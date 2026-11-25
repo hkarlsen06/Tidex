@@ -43,72 +43,110 @@ if [ -z "$latest" ] || [ $(( $(date +%s) - $(stat -c %Y "$latest") )) -gt $((3*3
   PROBLEMS+=("paeonia: hourly backup older than 3h")
 fi
 
-# Paeonia capacity: warn while there is still headroom, before requests stall.
-# The cgroup counters start over when the container starts. The container keeps its id
-# when Docker restarts it after a kill, so the kernel log still matches it.
+# Paeonia capacity: warn before memory pressure and when tasks stall on it.
 MEMORY_STATE=/run/supabase-watchdog-paeonia-memory.state
 MEMORY_EVENTS_STATE=/run/supabase-watchdog-paeonia-memory-events.state
-MEMORY_PROBLEM="paeonia: convex-backend-1 memory at or above 70% of its mem_limit for at least 10 minutes"
+MEMORY_PROBLEM="paeonia: convex-backend-1 memory excluding disk file cache at or above 70% of its mem_limit for at least 10 minutes"
 MEMORY_ACTIVE=0
+OOM_KILLED=0
 grep -Fxq "$MEMORY_PROBLEM" "$STATE" && MEMORY_ACTIVE=1
 read -r ID STARTED < <(docker inspect -f "{{.Id}} {{.State.StartedAt}}" convex-backend-1 2>/dev/null)
 CG=/sys/fs/cgroup/system.slice/docker-$ID.scope
-if [ -n "$ID" ] && [ -r "$CG/memory.current" ] && [ "$(cat "$CG/memory.max")" != max ]; then
+if [ -n "$ID" ] && [ -r "$CG/memory.current" ]; then
+  INSTANCE="$ID/$STARTED"
   NOW=$(date +%s)
-  MEMORY_CURRENT=$(cat "$CG/memory.current")
-  MEMORY_LIMIT=$(cat "$CG/memory.max")
-  INACTIVE_FILE=$(awk '$1 == "inactive_file" { print $2 }' "$CG/memory.stat")
-  [[ "$INACTIVE_FILE" =~ ^[0-9]+$ ]] || INACTIVE_FILE=0
-  # Match Docker's working set: exclude inactive file cache that Linux can reclaim.
-  WORKING_MEMORY=$MEMORY_CURRENT
-  (( INACTIVE_FILE < MEMORY_CURRENT )) && WORKING_MEMORY=$(( MEMORY_CURRENT - INACTIVE_FILE ))
-  MEMORY_PERCENT=$(( WORKING_MEMORY * 100 / MEMORY_LIMIT ))
-  PHASE=
-  if [ "$MEMORY_ACTIVE" -eq 0 ] && [ "$MEMORY_PERCENT" -ge 70 ]; then
-    PHASE=high
-  elif [ "$MEMORY_ACTIVE" -eq 1 ] && (( WORKING_MEMORY * 100 <= MEMORY_LIMIT * 65 )); then
-    PHASE=recovery
-  fi
-  if [ -n "$PHASE" ]; then
-    PREVIOUS_INSTANCE= PREVIOUS_PHASE= SINCE= LAST_CHECK=
-    [ ! -r "$MEMORY_STATE" ] || read -r PREVIOUS_INSTANCE PREVIOUS_PHASE SINCE LAST_CHECK < "$MEMORY_STATE"
-    if [[ "$PREVIOUS_INSTANCE" != "$ID/$STARTED" || "$PREVIOUS_PHASE" != "$PHASE" \
-      || ! "$SINCE" =~ ^[0-9]+$ || ! "$LAST_CHECK" =~ ^[0-9]+$ ]] \
-      || (( SINCE > LAST_CHECK || LAST_CHECK > NOW || NOW - LAST_CHECK >= 600 )); then
-      SINCE=$NOW
+  MEMORY_CURRENT=$(cat "$CG/memory.current" 2>/dev/null)
+  MEMORY_LIMIT=$(cat "$CG/memory.max" 2>/dev/null)
+  read -r FILE_MEMORY SHMEM ANON_MEMORY ACTIVE_FILE INACTIVE_FILE < <(
+    awk '
+      $1 == "file" { file = $2 }
+      $1 == "shmem" { shmem = $2 }
+      $1 == "anon" { anon = $2 }
+      $1 == "active_file" { active_file = $2 }
+      $1 == "inactive_file" { inactive_file = $2 }
+      END {
+        if (file != "" && shmem != "")
+          printf "%s %s %.0f %.0f %.0f\n", file, shmem, anon, active_file, inactive_file
+      }
+    ' "$CG/memory.stat" 2>/dev/null
+  )
+  if [[ "$MEMORY_CURRENT" =~ ^[0-9]+$ && "$MEMORY_LIMIT" =~ ^[1-9][0-9]*$ \
+    && "$FILE_MEMORY" =~ ^[0-9]+$ && "$SHMEM" =~ ^[0-9]+$ ]]; then
+    # The file counter includes tmpfs and shared memory. Keep those in the capacity check.
+    DISK_CACHE=$(( FILE_MEMORY > SHMEM ? FILE_MEMORY - SHMEM : 0 ))
+    NON_FILE_MEMORY=$(( MEMORY_CURRENT > DISK_CACHE ? MEMORY_CURRENT - DISK_CACHE : 0 ))
+    MEMORY_PERCENT=$(( NON_FILE_MEMORY * 100 / MEMORY_LIMIT ))
+    PHASE=
+    if [ "$MEMORY_ACTIVE" -eq 0 ] && [ "$MEMORY_PERCENT" -ge 70 ]; then
+      PHASE=high
+    elif [ "$MEMORY_ACTIVE" -eq 1 ] && (( NON_FILE_MEMORY * 100 <= MEMORY_LIMIT * 65 )); then
+      PHASE=recovery
     fi
-    printf '%s %s %s %s\n' "$ID/$STARTED" "$PHASE" "$SINCE" "$NOW" > "$MEMORY_STATE"
-    if [ $(( NOW - SINCE )) -ge 600 ]; then
-      if [ "$PHASE" = high ]; then MEMORY_ACTIVE=1; else MEMORY_ACTIVE=0; fi
+    if [ -n "$PHASE" ]; then
+      PREVIOUS_INSTANCE= PREVIOUS_PHASE= SINCE= LAST_CHECK=
+      [ ! -r "$MEMORY_STATE" ] || read -r PREVIOUS_INSTANCE PREVIOUS_PHASE SINCE LAST_CHECK < "$MEMORY_STATE"
+      # The non-file prefix invalidates samples taken under the old capacity metric.
+      if [[ "$PREVIOUS_INSTANCE" != "non-file/$INSTANCE" || "$PREVIOUS_PHASE" != "$PHASE" \
+        || ! "$SINCE" =~ ^[0-9]+$ || ! "$LAST_CHECK" =~ ^[0-9]+$ ]] \
+        || (( SINCE > LAST_CHECK || LAST_CHECK > NOW || NOW - LAST_CHECK >= 600 )); then
+        SINCE=$NOW
+      fi
+      printf '%s %s %s %s\n' "non-file/$INSTANCE" "$PHASE" "$SINCE" "$NOW" > "$MEMORY_STATE"
+      if [ $(( NOW - SINCE )) -ge 600 ]; then
+        if [ "$PHASE" = high ]; then MEMORY_ACTIVE=1; else MEMORY_ACTIVE=0; fi
+        : > "$MEMORY_STATE"
+      fi
+    else
       : > "$MEMORY_STATE"
     fi
+    MEMORY_SWAP=$(cat "$CG/memory.swap.current" 2>/dev/null)
+    printf 'paeonia memory: non_file=%sMiB (%s%%), total=%sMiB, disk_cache=%sMiB, limit=%sMiB, alert=%s, anon=%sMiB, active_file=%sMiB, inactive_file=%sMiB, swap=%sMiB\n' \
+    "$(( NON_FILE_MEMORY / 1048576 ))" "$MEMORY_PERCENT" "$(( MEMORY_CURRENT / 1048576 ))" \
+    "$(( DISK_CACHE / 1048576 ))" "$(( MEMORY_LIMIT / 1048576 ))" "$MEMORY_ACTIVE" \
+    "$(( ANON_MEMORY / 1048576 ))" "$(( ACTIVE_FILE / 1048576 ))" "$(( INACTIVE_FILE / 1048576 ))" "$(( MEMORY_SWAP / 1048576 ))"
   else
+    [ "$MEMORY_LIMIT" = max ] || PROBLEMS+=("paeonia: could not read convex-backend-1 memory usage")
     : > "$MEMORY_STATE"
   fi
-  printf 'paeonia memory: working_set=%sMiB (%s%%), total=%sMiB, inactive_file=%sMiB, limit=%sMiB, alert=%s\n' \
-    "$(( WORKING_MEMORY / 1048576 ))" "$MEMORY_PERCENT" "$(( MEMORY_CURRENT / 1048576 ))" \
-    "$(( INACTIVE_FILE / 1048576 ))" "$(( MEMORY_LIMIT / 1048576 ))" "$MEMORY_ACTIVE"
-  # Establish a baseline on first observation. A lifetime counter does not prove
-  # a current incident or a request failure. Only alert when it increases.
-  LIMIT_HITS=$(awk '$1 == "max" { print $2 }' "$CG/memory.events")
-  PREVIOUS_INSTANCE= PREVIOUS_HITS=
-  [ ! -r "$MEMORY_EVENTS_STATE" ] || read -r PREVIOUS_INSTANCE PREVIOUS_HITS < "$MEMORY_EVENTS_STATE"
-  if [[ "$LIMIT_HITS" =~ ^[0-9]+$ ]]; then
-    if [[ "$PREVIOUS_INSTANCE" = "$ID/$STARTED" && "$PREVIOUS_HITS" =~ ^[0-9]+$ ]] \
-      && (( LIMIT_HITS > PREVIOUS_HITS )); then
-      PROBLEMS+=("paeonia: convex-backend-1 reached its mem_limit since the previous watchdog check")
+
+  read -r LIMIT_HITS OOM_EVENTS OOM_KILLS < <(
+    awk '
+      $1 == "max" { hits = $2 }
+      $1 == "oom" { oom = $2 }
+      $1 == "oom_kill" { kills = $2 }
+      END { if (hits != "" && oom != "" && kills != "") print hits, oom, kills }
+    ' "$CG/memory.events" 2>/dev/null
+  )
+  STALL_US=$(awk '$1 == "some" { for (i = 2; i <= NF; i++) if ($i ~ /^total=/) print substr($i, 7) }' \
+    "$CG/memory.pressure" 2>/dev/null)
+  PREVIOUS_INSTANCE= PREVIOUS_CHECK= PREVIOUS_STALL_US= PREVIOUS_OOM= PREVIOUS_KILLS=
+  [ ! -r "$MEMORY_EVENTS_STATE" ] || read -r PREVIOUS_INSTANCE PREVIOUS_CHECK PREVIOUS_STALL_US PREVIOUS_OOM PREVIOUS_KILLS < "$MEMORY_EVENTS_STATE"
+  if [[ "$PREVIOUS_INSTANCE" = "$INSTANCE" ]]; then
+    # PSI some counts time when at least one task waits on memory, in microseconds.
+    if [[ "$STALL_US" =~ ^[0-9]+$ && "$PREVIOUS_STALL_US" =~ ^[0-9]+$ && "$PREVIOUS_CHECK" =~ ^[0-9]+$ ]] \
+      && (( NOW > PREVIOUS_CHECK && STALL_US - PREVIOUS_STALL_US >= (NOW - PREVIOUS_CHECK) * 10000 )); then
+      PROBLEMS+=("paeonia: convex-backend-1 tasks stalled on memory for at least 1% of the time since the previous watchdog check")
     fi
-    printf '%s %s\n' "$ID/$STARTED" "$LIMIT_HITS" > "$MEMORY_EVENTS_STATE"
-  else
-    PROBLEMS+=("paeonia: could not read convex-backend-1 memory-limit counter")
+    if [[ "$OOM_KILLS" =~ ^[0-9]+$ && "$PREVIOUS_KILLS" =~ ^[0-9]+$ ]] && (( OOM_KILLS > PREVIOUS_KILLS )); then
+      OOM_KILLED=1
+    elif [[ "$OOM_EVENTS" =~ ^[0-9]+$ && "$PREVIOUS_OOM" =~ ^[0-9]+$ ]] && (( OOM_EVENTS > PREVIOUS_OOM )); then
+      PROBLEMS+=("paeonia: convex-backend-1 entered an out-of-memory state since the previous watchdog check")
+    fi
   fi
+  [[ "$LIMIT_HITS" =~ ^[0-9]+$ && "$OOM_EVENTS" =~ ^[0-9]+$ && "$OOM_KILLS" =~ ^[0-9]+$ && "$STALL_US" =~ ^[0-9]+$ ]] \
+    || PROBLEMS+=("paeonia: could not read convex-backend-1 memory pressure or event counters")
+  printf 'paeonia memory counters: limit_hits=%s oom=%s oom_kill=%s stalled_us=%s\n' \
+    "${LIMIT_HITS:-unknown}" "${OOM_EVENTS:-unknown}" "${OOM_KILLS:-unknown}" "${STALL_US:-unknown}"
+  printf '%s %s %s %s %s\n' "$INSTANCE" "$NOW" "${STALL_US:-unknown}" "${OOM_EVENTS:-unknown}" "${OOM_KILLS:-unknown}" > "$MEMORY_EVENTS_STATE"
 else
   : > "$MEMORY_STATE"
   : > "$MEMORY_EVENTS_STATE"
 fi
 [ "$MEMORY_ACTIVE" -eq 1 ] && PROBLEMS+=("$MEMORY_PROBLEM")
-[ -n "$ID" ] && journalctl -k --since "-6min" -q --no-pager | grep -q "oom-kill:.*docker-$ID.scope" \
-  && PROBLEMS+=("paeonia: the kernel killed convex-backend-1 for running out of memory in the last few minutes")
+# The cgroup counters reset on restart. Docker keeps the container ID, so the kernel log still matches.
+if [ "$OOM_KILLED" -eq 1 ] || { [ -n "$ID" ] && journalctl -k --since "-6min" -q --no-pager | grep -q "oom-kill:.*docker-$ID.scope"; }; then
+  PROBLEMS+=("paeonia: the kernel killed convex-backend-1 for running out of memory in the last few minutes")
+fi
 docker logs --since 6m convex-backend-1 2>&1 | grep -q -E "Too many concurrent requests|SystemTimeout|Query execution time out" \
   && PROBLEMS+=("paeonia: convex-backend-1 turned away or timed out requests in the last few minutes")
 

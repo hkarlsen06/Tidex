@@ -31,6 +31,11 @@ It checks the three retained Supabase containers, both production Convex
 backends, backup freshness and host capacity. Update its explicit service
 checks when retiring the bridge. Keep Paeonia's checks intact.
 
+The Paeonia capacity alert counts memory outside disk file cache, including
+shared memory. It also alerts on out-of-memory events and when Linux reports
+that tasks stalled on memory for at least 1% of the time between checks.
+The journal records memory-limit hits alongside those pressure counters.
+
 one-s has 4 vCPU and 8 GB RAM. Tidex and Paeonia share the host with agent
 sessions. The resolved Supabase Compose file puts retired services in the
 `retired` profile with `restart: no`. Normal Compose startup keeps only
