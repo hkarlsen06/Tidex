@@ -200,7 +200,7 @@ elif args[:2] == ["simctl", "io"] and "screenshot" in args:
         assert not builds(commands), commands
 
     result, _ = run("lock", "pool")
-    assert result.stdout.splitlines() == ["Shared iPhone", "Shared iPhone 2", "Shared iPhone 3"], result.stdout
+    assert result.stdout.splitlines() == ["Shared iPhone", "Shared iPhone 2"], result.stdout
     for count, expected in (("1", 1), ("2", 2), ("3", 3)):
         result, _ = run("lock", "pool", IOS_AGENT_SIMULATORS=count)
         assert len(result.stdout.splitlines()) == expected
@@ -216,7 +216,7 @@ elif args[:2] == ["simctl", "io"] and "screenshot" in args:
     result, commands = run("lock", "acquire", "simulator")
     assert result.stdout.strip() == "Shared iPhone 2", result.stdout
     assert ["ios-agent", "simulator-lease", "Shared iPhone 2", "600"] in commands, commands
-    # A release leaves the simulator booted. ios-agent shuts it down once nobody has taken it for five minutes.
+    # A release leaves the simulator booted. ios-agent shuts it down once nobody has taken it for two minutes.
     _, commands = run("lock", "release", "simulator")
     assert not any(command[:3] == ["xcrun", "simctl", "shutdown"] for command in commands), commands
     assert not (root / "sim-locks/simulator-2").exists()
