@@ -124,8 +124,8 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
   let shift: ShiftWithComputations
   /// User's currency for formatting
   let currency: String
-  /// Tariff supplement rules from the applicable snapshot (filtered by weekday)
-  let tariffRules: [SupplementRule]
+  /// The wage snapshot the payroll engine picked for this shift
+  let wageSnapshot: WageSnapshot?
   /// Callback when supplements are saved
   let onSave: (CustomSupplementsData?) -> Void
   /// Callback when editing is cancelled
@@ -158,6 +158,9 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
 
   /// Haptic feedback
   private let impactHaptic = UIImpactFeedbackGenerator(style: .medium)
+
+  /// The job's supplement rules from the snapshot, before any weekday filtering
+  private var tariffRules: [SupplementRule] { wageSnapshot?.effectiveSupplements ?? [] }
 
   /// Get the weekday (1-7, Mon-Sun) from shift date
   private var shiftWeekday: Int {
@@ -514,6 +517,14 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
 
 // MARK: - Preview
 
+private func previewSnapshot(rules: [SupplementRule]) -> WageSnapshot {
+  WageSnapshot(
+    id: "preview-snapshot", user_id: "user-1", from_date: nil, hourly_wage: 200, wage_level: nil,
+    tariff_type_id: nil, supplements: SupplementRulesSnapshot(rules: rules), tax_enabled: nil,
+    tax_percentage: nil, break_enabled: nil, break_method: nil, break_threshold_hours: nil,
+    break_deduction_minutes: nil, created_at: nil)
+}
+
 #Preview("Editor - No Custom") {
   CustomSupplementsEditorSheet(
     shift: ShiftWithComputations(
@@ -541,10 +552,10 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
       taxPercentage: 0
     ),
     currency: "kr",
-    tariffRules: [
+    wageSnapshot: previewSnapshot(rules: [
       SupplementRule(days: [1, 2, 3, 4, 5], from: "21:00", to: "06:00", rate: 45),
       SupplementRule(days: [6, 7], from: "00:00", to: "24:00", rate: 55),
-    ],
+    ]),
     onSave: { _ in },
     onCancel: {}
   )
@@ -579,9 +590,9 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
       taxPercentage: 0
     ),
     currency: "kr",
-    tariffRules: [
+    wageSnapshot: previewSnapshot(rules: [
       SupplementRule(days: [1, 2, 3, 4, 5], from: "21:00", to: "06:00", rate: 45)
-    ],
+    ]),
     onSave: { _ in },
     onCancel: {}
   )

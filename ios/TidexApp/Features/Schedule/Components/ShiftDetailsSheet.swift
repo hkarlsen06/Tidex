@@ -93,7 +93,8 @@ struct ShiftDetailsPresentationPolicy: Equatable {
 struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explicit_top_level_acl file_types_order line_length type_body_length
   private let initialShift: ShiftWithComputations
   @State private var recalculatedShift: ShiftWithComputations?
-  @State private var recalculatedTariffRules: [SupplementRule]?
+  /// The wage snapshot behind the supplements editor. A recalculation replaces it.
+  @State private var wageSnapshot: WageSnapshot?
   @State var showingPaySettings = false
 
   var shift: ShiftWithComputations { recalculatedShift ?? initialShift }
@@ -113,10 +114,6 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
   let snapshotShareContext: ShiftSnapshotShareContext
   /// Set for a friend's shift whose schedule zone differs from the viewer's.
   let sharedTime: SharedShiftTimeContext?
-  /// Tariff supplement rules from the applicable snapshot (used for supplements editor)
-  private let initialTariffRules: [SupplementRule]
-  private var tariffRules: [SupplementRule] { recalculatedTariffRules ?? initialTariffRules }
-
   @Environment(AppCoordinator.self) var coordinator
   @Environment(\.userCurrency) var currency
   @Environment(\.layoutDirection) var layoutDirection
@@ -244,7 +241,7 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     snapshotShareContext: ShiftSnapshotShareContext = .own,
     sharedTime: SharedShiftTimeContext? = nil,
     startInEditMode: Bool = false,
-    tariffRules: [SupplementRule] = []
+    wageSnapshot: WageSnapshot? = nil
   ) {
     self.initialShift = shift
     self.jobName = jobName
@@ -261,7 +258,7 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     self.snapshotShareContext = snapshotShareContext
     self.sharedTime = sharedTime
     self.startInEditMode = startInEditMode
-    self.initialTariffRules = tariffRules
+    _wageSnapshot = State(initialValue: wageSnapshot)
   }
 
   var formattedDate: String {
@@ -570,7 +567,7 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
       CustomSupplementsEditorSheet(
         shift: shift,
         currency: currency,
-        tariffRules: tariffRules,
+        wageSnapshot: wageSnapshot,
         onSave: { customSupplements in
           showingSupplementsEditor = false
           if isEditing {
@@ -836,7 +833,7 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
         snapshots: context.snapshots, settings: context.settings, jobs: context.jobs
       ))
     if let updated = results.first(where: { $0.id == shift.id }) {
-      recalculatedTariffRules = updated.wageSnapshotSupplements(in: context.snapshots)
+      wageSnapshot = updated.wageSnapshot(in: context.snapshots)
       recalculatedShift = updated
     } else {
       errorMessage = String(localized: .settingsPayErrorLoadFailed)

@@ -307,7 +307,9 @@ extension PayrollTotalsTests {
         year: 2_026, month: 11, shifts: rows, recurring: [], snapshots: snapshots,
         settings: UserSettings.defaults(for: "user-1"), jobs: jobs))
     let rules = Dictionary(
-      uniqueKeysWithValues: computed.map { ($0.id, $0.wageSnapshotSupplements(in: snapshots)) })
+      uniqueKeysWithValues: computed.map {
+        ($0.id, $0.wageSnapshot(in: snapshots)?.effectiveSupplements ?? [])
+      })
 
     XCTAssertEqual(rules["tananger-shift"], [tanangerRule])
     XCTAssertEqual(rules["unassigned-shift"], [solaRule])

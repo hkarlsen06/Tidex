@@ -479,7 +479,7 @@ internal struct ShiftsView: View {  // swiftlint:disable:this type_body_length
       onShowInCalendarRequested: showsCalendarSubscriptionCTA
         ? { openCalendarSubscriptionSetupFromShifts() } : nil,
       startInEditMode: startInEditMode,
-      tariffRules: shift.wageSnapshotSupplements(in: viewModel.snapshots)
+      wageSnapshot: shift.wageSnapshot(in: viewModel.snapshots)
     )
     .userCurrency(viewModel.jobForShift(shift)?.currency ?? viewModel.currency)
     .presentationDetents([.medium, .large])
