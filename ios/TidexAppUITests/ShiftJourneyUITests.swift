@@ -239,6 +239,14 @@ final class ShiftJourneyUITests: XCTestCase {
       Double(saved.label.split(separator: "|").last ?? "") ?? 0, 418_600 / 1_950, accuracy: 0.001)
   }
 
+  func testSwedishUserPayingInKronerIsOfferedOnlyAnHourlyWage() {
+    let app = XCUIApplication()
+    launchTariffJourney(app, type: "", language: "sv", theme: "light", region: "SE")
+    XCTAssertTrue(
+      app.sliders.firstMatch.waitForExistence(timeout: timeout), app.debugDescription)
+    XCTAssertFalse(app.buttons["tariff.agreement"].exists, app.debugDescription)
+  }
+
   func testAgreementSetupRequiresChoicesAndSavesTheExactNightGuardVariant() {
     let app = XCUIApplication()
     launchTariffJourney(app, type: "", language: "en", theme: "dark")
@@ -378,10 +386,11 @@ final class ShiftJourneyUITests: XCTestCase {
   }
 
   private func launchTariffJourney(
-    _ app: XCUIApplication, type: String, language: String, theme: String, largeText: Bool = false
+    _ app: XCUIApplication, type: String, language: String, theme: String, largeText: Bool = false,
+    region: String = "NO"
   ) {
     app.launchArguments = [
-      "-ui-testing", "-AppleLanguages", "(\(language))", "-AppleLocale", "\(language)_NO",
+      "-ui-testing", "-AppleLanguages", "(\(language))", "-AppleLocale", "\(language)_\(region)",
       "-cachedTheme", theme,
     ]
     if largeText {
