@@ -3,6 +3,8 @@ import SwiftUI
 /// The prominent way to record new pay terms. It asks what changed, then opens that editor.
 struct AddPayChangeButton: View {
   let onSelect: (WageSnapshotEditorSection) -> Void
+  /// Offers a payday change when set. Two-weekly pay has no monthly payday to change.
+  var onSelectPayday: (() -> Void)?
   @State private var isAsking = false
 
   var body: some View {
@@ -27,6 +29,9 @@ struct AddPayChangeButton: View {
       ForEach(WageSnapshotEditorSection.allCases, id: \.self) { section in
         Button(String(localized: section.title)) { onSelect(section) }
       }
+      if let onSelectPayday {
+        Button(String(localized: .settingsPayCurrentPayday), action: onSelectPayday)
+      }
     }
   }
 }
@@ -43,80 +48,111 @@ extension WageSnapshotEditorSection {
   }
 }
 
-/// Saved wage entries, newest first, each with what it changed.
+/// Saved wage entries and payday changes, newest first, each with what it changed.
 struct WageHistoryTimelineView: View {
-  let entries: [WageTimelineEntry]
+  let items: [PayHistoryItem]
   let currency: String
   let onSelect: (WageSnapshot) -> Void
+  let onSelectPayday: (PaydayTimeline.Change) -> Void
 
   var body: some View {
     PaySettingsSection(
       title: .settingsPayTimelineTitle, footer: Text(.settingsPayTimelineInfoTip)
     ) {
-      if entries.isEmpty {
+      if items.isEmpty {
         Text(.settingsPayTimelineEmpty)
           .font(.tidexSubheadline)
           .foregroundStyle(Color.tidexTextSecondary)
           .frame(maxWidth: .infinity)
           .padding(Spacing.xl)
       } else {
-        ForEach(entries) { entry in
-          if entry.id != entries.first?.id {
+        ForEach(items) { item in
+          if item.id != items.first?.id {
             PaySettingsRowDivider()
           }
-          HistoryEntryRow(entry: entry, currency: currency) {
-            Haptics.play(.light)
-            onSelect(entry.snapshot)
-          }
+          row(item)
         }
+      }
+    }
+  }
+
+  @ViewBuilder
+  private func row(_ item: PayHistoryItem) -> some View {
+    switch item {
+    case .wage(let entry):
+      let summary = WageEntrySummary(entry: entry, currency: currency)
+      HistoryRow(
+        id: item.id, title: entry.title, headline: summary.headline, details: summary.details,
+        type: entry.type
+      ) {
+        Haptics.play(.light)
+        onSelect(entry.snapshot)
+      }
+    case .payday(let change, let type):
+      HistoryRow(
+        id: item.id,
+        title: String(
+          localized: .settingsPayHistoryPaydayFrom(
+            WageTimelineProcessor.formatDate(change.effectiveFromWindowStart, locale: .appLocale))),
+        headline: PaydayText.change(change), details: [], type: type
+      ) {
+        Haptics.play(.light)
+        onSelectPayday(change)
       }
     }
   }
 }
 
-private struct HistoryEntryRow: View {
-  @Environment(\.layoutDirection) private var layoutDirection
+/// What a wage entry's history row says.
+private struct WageEntrySummary {
   let entry: WageTimelineEntry
   let currency: String
-  let action: () -> Void
 
   /// The wage change leads. Without one, the first other change does, and the starting pay
   /// shows its wage.
-  private var headline: String {
-    if let wageChange = entry.wageChange { return rtlAdjusted(wageChange) }
+  var headline: String {
+    if let wageChange = entry.wageChange { return wageChange }
     if entry.snapshot.isBaseline {
       return PaySettingsSummary(currency: currency).hourlyWage(entry.snapshot)
     }
-    return entry.otherChanges.first.map(rtlAdjusted)
-      ?? String(localized: .settingsPayHistoryNoChanges)
+    return entry.otherChanges.first ?? String(localized: .settingsPayHistoryNoChanges)
   }
 
-  private var details: [String] {
-    let others = entry.otherChanges.map(rtlAdjusted)
-    return entry.wageChange == nil && !entry.snapshot.isBaseline
-      ? Array(others.dropFirst()) : others
+  var details: [String] {
+    entry.wageChange == nil && !entry.snapshot.isBaseline
+      ? Array(entry.otherChanges.dropFirst()) : entry.otherChanges
   }
+}
+
+private struct HistoryRow: View {
+  @Environment(\.layoutDirection) private var layoutDirection
+  let id: String
+  let title: String
+  let headline: String
+  let details: [String]
+  let type: WageTimelineEntry.EntryType
+  let action: () -> Void
 
   var body: some View {
     Button(action: action) {
       HStack(spacing: Spacing.sm) {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
           HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
-            Text(entry.title)
+            Text(title)
               .font(.tidexLabel)
               .foregroundStyle(Color.tidexTextSecondary)
             Spacer(minLength: Spacing.xs)
             marker
           }
 
-          Text(headline)
-            .font(entry.type == .past ? .tidexBodyMedium : .tidexHeadline)
+          Text(rtlAdjusted(headline))
+            .font(type == .past ? .tidexBodyMedium : .tidexHeadline)
             .foregroundStyle(Color.tidexTextPrimary)
             .monospacedDigit()
             .fixedSize(horizontal: false, vertical: true)
 
           if !details.isEmpty {
-            Text(details.joined(separator: " · "))
+            Text(details.map(rtlAdjusted).joined(separator: " · "))
               .font(.tidexFootnote)
               .foregroundStyle(Color.tidexTextSecondary)
               .fixedSize(horizontal: false, vertical: true)
@@ -135,12 +171,12 @@ private struct HistoryEntryRow: View {
     }
     .buttonStyle(.plain)
     .accessibilityElement(children: .combine)
-    .accessibilityIdentifier("pay-history.period.\(entry.id)")
+    .accessibilityIdentifier("pay-history.period.\(id)")
   }
 
   @ViewBuilder
   private var marker: some View {
-    switch entry.type {
+    switch type {
     case .current:
       markerText(.settingsPayHistoryCurrent, color: .tidexBlueText)
     case .future:

@@ -307,7 +307,7 @@ struct WageSnapshotEditorSheet: View {
   }
 }
 
-private struct PayEditorErrorBanner: View {
+struct PayEditorErrorBanner: View {
   let message: String
 
   var body: some View {

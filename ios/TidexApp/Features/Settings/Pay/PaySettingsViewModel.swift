@@ -10,13 +10,16 @@ enum PaySettingsPresentation: Identifiable {
   case editor(WageEditorRoute)
   /// The read-only detail of one history entry.
   case entry(WageSnapshot)
-  case payday
+  case changePayday
+  /// The detail of one recorded payday change.
+  case paydayChange(PaydayTimeline.Change)
 
   var id: String {
     switch self {
     case .editor(let route): route.id
     case .entry(let snapshot): "entry-\(snapshot.id)"
-    case .payday: "payday"
+    case .changePayday: "change-payday"
+    case .paydayChange(let change): "payday-\(change.effectiveFromWindowStart)"
     }
   }
 }
@@ -107,20 +110,11 @@ final class PaySettingsViewModel {
   private var userId: String?
   private var pendingInitialSelectedJobId: String?
 
-  // MARK: - Debounce
-
-  @ObservationIgnored private var payrollDaySaveTask: Task<Void, Never>?
-
   // MARK: - Init
 
   init(initialSelectedJobId: String? = nil, initialDate: Date = Date()) {
     pendingInitialSelectedJobId = initialSelectedJobId
     reviewDate = initialDate
-  }
-
-  deinit {
-    // Cancel any pending debounce tasks to prevent orphaned operations
-    payrollDaySaveTask?.cancel()
   }
 
   // MARK: - Load Data
@@ -326,6 +320,23 @@ extension PaySettingsViewModel {
     PayoutSchedule(job: selectedJob, fallbackPayrollDay: selectedJobPayrollDay)
   }
 
+  var selectedJobPaydayTimeline: PaydayTimeline {
+    PaydayTimeline(payrollDay: selectedJobPayrollDay, history: selectedJob?.payday_history ?? [])
+  }
+
+  /// Two-weekly pay has its paydays from the pay period, so it has no monthly payday to change.
+  var canChangePayday: Bool {
+    selectedJob != nil && !selectedJobPayPeriod.isBiweekly
+  }
+
+  /// Wage entries and, for monthly pay, payday changes.
+  var historyItems: [PayHistoryItem] {
+    PayHistoryItem.merged(
+      wage: timelineEntries,
+      payday: canChangePayday ? selectedJobPaydayTimeline.changes : [],
+      today: Date().toISODateString())
+  }
+
   func selectJob(_ jobId: String) {
     guard selectedJobId != jobId else { return }
     requiresJobReselection = false
@@ -529,8 +540,15 @@ extension PaySettingsViewModel {
     presentedSheet = .editor(.correct(snapshot))
   }
 
-  func openPayday() {
-    presentedSheet = .payday
+  func openPaydayChange() {
+    guard canChangePayday else { return }
+    clearError()
+    presentedSheet = .changePayday
+  }
+
+  func openPaydayEntry(_ change: PaydayTimeline.Change) {
+    clearError()
+    presentedSheet = .paydayChange(change)
   }
 
   func closeSheet() {
@@ -716,45 +734,41 @@ extension PaySettingsViewModel {
 
   // MARK: - Global Settings Updates
 
-  /// Update payroll day with debouncing
-  func updatePayrollDay(_ value: Int) {
-    payrollDaySaveTask?.cancel()
-
-    payrollDaySaveTask = Task {
-      do {
-        try await Task.sleep(for: .seconds(1))  // 1 second debounce
-        guard !Task.isCancelled else { return }
-
-        await savePayrollDay(value)
-      } catch {
-        // Task was cancelled
-      }
+  /// Saves a payday change or fix from the editor. An unchanged timeline saves nothing.
+  func savePayday(_ timeline: PaydayTimeline) async -> Bool {
+    guard let userId = currentLocalUserId(), let selectedJobId else {
+      errorMessage = String(localized: .settingsPayErrorNotAuthenticated)
+      return false
     }
-  }
-
-  private func savePayrollDay(_ value: Int) async {
-    guard
-      let userId = currentLocalUserId(),
-      let selectedJobId,
-      let selectedJob
-    else { return }
+    guard timeline != selectedJobPaydayTimeline else {
+      closeSheet()
+      return true
+    }
+    guard timeline.history.count <= PaydayChange.historyLimit else {
+      errorMessage = String(localized: .settingsPayPaydayLimit(PaydayChange.historyLimit))
+      return false
+    }
 
     do {
-      _ = try await jobsRepository.updateJobPaySettings(
-        userId: userId,
-        jobId: selectedJobId,
-        payrollDay: value,
-        halfTaxMonth: selectedJob.half_tax_month,
-        monthlyGoal: selectedJob.monthly_goal,
-        payPeriod: selectedJob.pay_period
-      )
-
-      refreshData()
-      notifyDashboardDataChanged()
-      logger.info("Updated payroll day to: \(value)")
+      _ = try await jobsRepository.updateJobPayday(
+        userId: userId, jobId: selectedJobId, timeline: timeline)
     } catch {
-      logger.error("Failed to update payroll day: \(error.localizedDescription)")
+      logger.error("Failed to save payday: \(error.localizedDescription)")
       errorMessage = ErrorTranslations.translate(error, fallback: .settingsPayErrorSaveFailed)
+      return false
+    }
+
+    refreshData()
+    notifyDashboardDataChanged()
+    Haptics.play(.success)
+    closeSheet()
+    return true
+  }
+
+  /// A failure closes the detail, so the error alert can show.
+  func removePaydayChange(_ change: PaydayTimeline.Change) async {
+    if !(await savePayday(selectedJobPaydayTimeline.removing(change))) {
+      closeSheet()
     }
   }
 

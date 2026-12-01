@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The pay settings in effect on one date, today unless the user checks another. Each row
-/// opens the editor for that setting.
+/// opens the editor for that setting, except a two-weekly payday, which the pay period sets.
 struct CurrentPayCard: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Binding var date: Date
@@ -93,7 +93,7 @@ struct CurrentPayCard: View {
       subtitle: window.map(\.adjustedPayoutDate).map {
         String(localized: .settingsPayCurrentPaidOn(Self.format($0)))
       },
-      action: onEditPayday
+      action: schedule.period.isBiweekly ? nil : onEditPayday
     )
     .accessibilityIdentifier("pay-settings.current.payday")
   }

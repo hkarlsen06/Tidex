@@ -77,6 +77,18 @@ struct PaydayTimeline: Equatable, Sendable {
     return Self.canonical(payrollDay: restored, history: remaining)
   }
 
+  /// Undoes one of `changes`.
+  func removing(_ change: Change) -> PaydayTimeline {
+    PayPeriodCalendar.adding(days: -1, to: change.effectiveFromWindowStart)
+      .map(removingChange(at:)) ?? self
+  }
+
+  /// The last work day that `change` sets the payday for, or nil when no later change follows.
+  func lastDay(of change: Change) -> String? {
+    changes.first { $0.effectiveFromWindowStart > change.effectiveFromWindowStart }
+      .flatMap { PayPeriodCalendar.adding(days: -1, to: $0.effectiveFromWindowStart) }
+  }
+
   /// Drops each entry whose payday the next stretch repeats, so every entry is a real change.
   private static func canonical(payrollDay: Int, history: [PaydayChange]) -> PaydayTimeline {
     let nextDays = history.dropFirst().map(\.payrollDay) + [payrollDay]

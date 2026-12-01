@@ -329,6 +329,76 @@ internal final class PayPeriodTests: XCTestCase {
     XCTAssertEqual(timeline.correctingPayday(to: 10, forWindowEnding: "2026-07-31"), timeline)
   }
 
+  internal func testPaydayChangeStartsWithTheFirstPeriodNotYetPaid() {
+    let timeline = PaydayTimeline(payrollDay: 15, history: [])
+    let onPayday = PaydayChangeDraft(current: timeline, period: .calendarMonth, today: "2026-11-15")
+
+    XCTAssertEqual(onPayday.windowStart, "2026-10-01")
+    XCTAssertEqual(onPayday.newDay, 15)
+    XCTAssertFalse(onPayday.hasChanges)
+    XCTAssertEqual(
+      PaydayChangeDraft(current: timeline, period: .calendarMonth, today: "2026-11-16")
+        .windowStart,
+      "2026-11-01")
+  }
+
+  internal func testPaydayChangeToTheSameDayKeepsLaterChanges() {
+    var draft = PaydayChangeDraft(
+      current: Self.calendarTimeline, period: .calendarMonth, today: "2026-05-10")
+    draft.windowStart = "2026-05-01"
+
+    XCTAssertEqual(draft.newDay, 10)
+    XCTAssertFalse(draft.hasChanges)
+    draft.newDay = 12
+    XCTAssertEqual(draft.replacedChanges.map(\.effectiveFromWindowStart), ["2026-09-01"])
+    XCTAssertEqual(
+      draft.result,
+      PaydayTimeline(
+        payrollDay: 12,
+        history: [
+          PaydayChange(until: "2026-03-31", payrollDay: 5),
+          PaydayChange(until: "2026-04-30", payrollDay: 10),
+        ]))
+    draft.mode = .fix
+    XCTAssertEqual(draft.replacedChanges, [])
+    XCTAssertEqual(
+      draft.result,
+      PaydayTimeline(
+        payrollDay: 20,
+        history: [
+          PaydayChange(until: "2026-03-31", payrollDay: 5),
+          PaydayChange(until: "2026-08-31", payrollDay: 12),
+        ]))
+  }
+
+  internal func testPaydayChangePreviewsAMonthWithTwoPayoutsOrNone() {
+    var earlier = PaydayChangeDraft(
+      current: PaydayTimeline(payrollDay: 25, history: []), period: Self.sixteenth,
+      today: "2026-09-20")
+    earlier.windowStart = "2026-10-16"
+    earlier.newDay = 10
+
+    XCTAssertEqual(earlier.payoutGaps.map(\.kind), [.noPayout])
+    XCTAssertEqual(earlier.payoutGaps.map(\.month), ["2026-11-01"])
+    XCTAssertEqual(earlier.payoutGaps.first?.lastBefore.payoutDate, "2026-10-25")
+    XCTAssertEqual(earlier.payoutGaps.first?.firstAfter.payoutDate, "2026-12-10")
+
+    var later = PaydayChangeDraft(
+      current: PaydayTimeline(payrollDay: 10, history: []), period: Self.sixteenth,
+      today: "2026-09-20")
+    later.windowStart = "2026-10-16"
+    later.newDay = 25
+
+    XCTAssertEqual(later.payoutGaps.map(\.kind), [.twoPayouts])
+    XCTAssertEqual(later.payoutGaps.map(\.month), ["2026-11-01"])
+
+    var calendar = PaydayChangeDraft(
+      current: PaydayTimeline(payrollDay: 25, history: []), period: .calendarMonth,
+      today: "2026-09-20")
+    calendar.newDay = 10
+    XCTAssertEqual(calendar.payoutGaps, [])
+  }
+
   internal func testChangesListEachPaydayMove() {
     XCTAssertEqual(
       Self.calendarTimeline.changes,

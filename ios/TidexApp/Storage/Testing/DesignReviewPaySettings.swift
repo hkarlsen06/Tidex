@@ -1,16 +1,19 @@
 #if DEBUG
   import SwiftUI
 
-  /// The pay settings screen's parts on fixture entries, with the work date 15 November 2026
-  /// and payday on the 15th. A save shows the planner's writes as `pay-history.saved-result`.
+  /// The pay settings screen's parts on fixture entries, with the work date and today
+  /// 15 November 2026 and payday on the 15th. A wage save shows the planner's writes as
+  /// `pay-history.saved-result`. Payday changes save into the screen's own state.
   struct DesignReviewPaySettings: View {
     /// Opens the tax editor on a saved collective-agreement entry instead of the screen.
     let showsEditorAlone: Bool
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var date = Date.fromISODateString("2026-11-15") ?? .now
+    @State private var date = Self.today
     @State private var presentation: PaySettingsPresentation?
     @State private var saved = ""
+    @State private var payday = PaydayTimeline(payrollDay: 15, history: [])
+    private static let today = Date.fromISODateString("2026-11-15") ?? .now
 
     var body: some View {
       if !saved.isEmpty, showsEditorAlone {
@@ -37,9 +40,9 @@
     private var screen: some View {
       let snapshots = Self.snapshots
       let entries = WageTimelineProcessor.processSnapshots(
-        snapshots, locale: .appLocale, currency: "kr",
-        today: Date.fromISODateString("2026-11-15") ?? .now)
-      let schedule = PayoutSchedule(period: .calendarMonth, payrollDay: 15, paydayHistory: [])
+        snapshots, locale: .appLocale, currency: "kr", today: Self.today)
+      let schedule = PayoutSchedule(
+        period: .calendarMonth, payrollDay: payday.payrollDay, paydayHistory: payday.history)
       let context = PaySettingsContext(
         workDate: date, snapshots: snapshots, schedule: schedule, halfTaxMonth: 12)
       let openChange = { (section: WageSnapshotEditorSection) in
@@ -51,10 +54,14 @@
             CurrentPayCard(
               date: $date, snapshots: snapshots, currency: "kr", schedule: schedule,
               halfTaxMonth: 12, onEdit: openChange,
-              onEditPayday: { presentation = .payday })
-            AddPayChangeButton(onSelect: openChange)
+              onEditPayday: { presentation = .changePayday })
+            AddPayChangeButton(
+              onSelect: openChange, onSelectPayday: { presentation = .changePayday })
             WageHistoryTimelineView(
-              entries: entries, currency: "kr", onSelect: { presentation = .entry($0) })
+              items: PayHistoryItem.merged(
+                wage: entries, payday: payday.changes, today: Self.today.toISODateString()),
+              currency: "kr", onSelect: { presentation = .entry($0) },
+              onSelectPayday: { presentation = .paydayChange($0) })
             if !saved.isEmpty {
               savedResult
             }
@@ -94,11 +101,24 @@
             onCorrect: { self.presentation = .editor(.correct(snapshot)) }, onDelete: {},
             onClose: { self.presentation = nil })
         }
-      case .payday:
-        PaydaySheet(
-          jobId: "pay-review", payrollDay: 15, payPeriod: .calendarMonth,
-          onUpdatePayrollDay: { _ in }, onUpdatePayPeriod: { _ in },
-          onClose: { self.presentation = nil })
+      case .changePayday:
+        PaydayChangeSheet(
+          timeline: payday, period: .calendarMonth, today: Self.today,
+          onSave: { timeline in
+            payday = timeline
+            self.presentation = nil
+            return true
+          }, onCancel: { self.presentation = nil })
+      case .paydayChange(let change):
+        PaydayChangeDetailSheet(
+          change: change,
+          schedule: PayoutSchedule(
+            period: .calendarMonth, payrollDay: payday.payrollDay, paydayHistory: payday.history),
+          through: payday.lastDay(of: change),
+          onRemove: {
+            payday = payday.removing(change)
+            self.presentation = nil
+          }, onClose: { self.presentation = nil })
       }
     }
 

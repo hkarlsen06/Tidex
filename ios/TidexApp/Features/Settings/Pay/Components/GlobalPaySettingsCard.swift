@@ -144,9 +144,10 @@ struct GlobalPaySettingsCard: View {
 /// The monthly payday, from the 1st to the last day of the month.
 struct PayrollDayPickerRow: View {
   @Binding var selection: Int
+  var title: LocalizedStringResource = .settingsPayGlobalPayrollDay
 
   var body: some View {
-    PaySettingsPickerRow(title: .settingsPayGlobalPayrollDay, selection: $selection) {
+    PaySettingsPickerRow(title: title, selection: $selection) {
       ForEach(1...31, id: \.self) { day in
         Text(Self.title(for: day)).tag(day)
       }

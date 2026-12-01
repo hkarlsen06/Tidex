@@ -195,7 +195,7 @@ enum WageTimelineProcessor {
   }
 
   /// Format a single date, hiding year if it's the current year
-  private static func formatDate(_ isoDate: String, locale: Locale) -> String {
+  static func formatDate(_ isoDate: String, locale: Locale) -> String {
     guard let date = Date.fromISODateString(isoDate) else { return isoDate }
 
     let calendar = Calendar.gregorianCurrent

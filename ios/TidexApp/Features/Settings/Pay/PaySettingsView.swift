@@ -130,13 +130,20 @@ extension PaySettingsView {
       )
     case .entry(let snapshot):
       entryDetail(snapshot)
-    case .payday:
-      PaydaySheet(
-        jobId: viewModel.selectedJobId,
-        payrollDay: viewModel.selectedJobPayrollDay,
-        payPeriod: viewModel.selectedJobPayPeriod,
-        onUpdatePayrollDay: { viewModel.updatePayrollDay($0) },
-        onUpdatePayPeriod: { await viewModel.updatePayPeriod($0) },
+    case .changePayday:
+      PaydayChangeSheet(
+        timeline: viewModel.selectedJobPaydayTimeline,
+        period: viewModel.selectedJobPayPeriod,
+        saveError: viewModel.errorMessage,
+        onSave: { await viewModel.savePayday($0) },
+        onCancel: { viewModel.closeSheet() }
+      )
+    case .paydayChange(let change):
+      PaydayChangeDetailSheet(
+        change: change,
+        schedule: viewModel.selectedJobPayoutSchedule,
+        through: viewModel.selectedJobPaydayTimeline.lastDay(of: change),
+        onRemove: { await viewModel.removePaydayChange(change) },
         onClose: { viewModel.closeSheet() }
       )
     }
@@ -206,12 +213,7 @@ extension PaySettingsView {
 
         if viewModel.isSelectedJobConfigured {
           currentPayCard
-          AddPayChangeButton { viewModel.openChange($0) }
-          WageHistoryTimelineView(
-            entries: viewModel.timelineEntries,
-            currency: viewModel.userCurrency,
-            onSelect: { viewModel.openEntry($0) }
-          )
+          payHistory
           jobPayCard
         } else {
           finishPaySetupPanel
@@ -237,7 +239,21 @@ extension PaySettingsView {
       schedule: viewModel.selectedJobPayoutSchedule,
       halfTaxMonth: viewModel.selectedJobHalfTaxMonth,
       onEdit: { viewModel.openChange($0) },
-      onEditPayday: { viewModel.openPayday() }
+      onEditPayday: { viewModel.openPaydayChange() }
+    )
+  }
+
+  @ViewBuilder
+  private var payHistory: some View {
+    AddPayChangeButton(
+      onSelect: { viewModel.openChange($0) },
+      onSelectPayday: viewModel.canChangePayday ? { viewModel.openPaydayChange() } : nil
+    )
+    WageHistoryTimelineView(
+      items: viewModel.historyItems,
+      currency: viewModel.userCurrency,
+      onSelect: { viewModel.openEntry($0) },
+      onSelectPayday: { viewModel.openPaydayEntry($0) }
     )
   }
 
