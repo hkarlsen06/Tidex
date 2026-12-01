@@ -61,7 +61,7 @@ extension HoursData {
     }
     self.init(
       start: CalendarGridHelper.formatTime(span.opening.start),
-      end: CalendarGridHelper.formatTime(span.closing.end),
+      end: CalendarGridHelper.formatTime(span.closesAtMidnight ? "24:00" : span.closing.end),
       crossesMidnight: span.closesNextDay
     )
   }
@@ -69,9 +69,11 @@ extension HoursData {
 
 /// The shifts that open and close a day: the earliest start and the latest end. An end at or
 /// before its start is on the next day, so "18:00 to 00:00" closes a day after "02:00 to 07:30".
+/// A day that closes exactly at midnight closes at 24:00, whether the shift stored 00:00 or 24:00.
 struct DayShiftSpan<Shift> {
   let opening: Shift
   let closing: Shift
+  let closesAtMidnight: Bool
   let closesNextDay: Bool
 
   init?(_ shifts: [Shift], start: (Shift) -> String, end: (Shift) -> String) {
@@ -90,7 +92,8 @@ struct DayShiftSpan<Shift> {
     else { return nil }
     self.opening = opening.shift
     self.closing = closing.shift
-    closesNextDay = closing.end >= minutesPerDay
+    closesAtMidnight = closing.end == minutesPerDay
+    closesNextDay = closing.end > minutesPerDay
   }
 }
 

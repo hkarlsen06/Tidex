@@ -881,8 +881,8 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     let draft = ShiftRow(
       id: row.id, user_id: row.user_id, job_id: row.job_id,
       shift_date: editedDate.toISODateString(),
-      start_time: ShiftTimeFieldFormat.storedTime(from: start, original: shift.startTime),
-      end_time: ShiftTimeFieldFormat.storedTime(from: end, original: shift.endTime),
+      start_time: start.toHourMinuteString(),
+      end_time: ShiftTimeFieldFormat.storedEndTime(from: end, start: start),
       note: row.note, custom_pause_windows: row.custom_pause_windows,
       custom_supplements: supplements, created_at: row.created_at, updated_at: row.updated_at,
       recurring_id: row.recurring_id, recurring_anchor_weekday: row.recurring_anchor_weekday)
@@ -897,11 +897,12 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
       return false
     }
     let newDate = editedDate.toISODateString()
-    let newStartTime = ShiftTimeFieldFormat.storedTime(from: start, original: shift.startTime)
-    let newEndTime = ShiftTimeFieldFormat.storedTime(from: end, original: shift.endTime)
+    let newStartTime = start.toHourMinuteString()
+    let newEndTime = ShiftTimeFieldFormat.storedEndTime(from: end, start: start)
+    let saved = ShiftSchedule(shift.shift)
 
-    return newDate != shift.shiftDate || newStartTime != String(shift.startTime.prefix(5))
-      || newEndTime != String(shift.endTime.prefix(5)) || supplementsEdit.isChanged || noteWasEdited
+    return newDate != saved.shiftDate || newStartTime != saved.startTime
+      || newEndTime != saved.endTime || supplementsEdit.isChanged || noteWasEdited
   }
 
   private var trimmedEditedNote: String? {
@@ -954,8 +955,9 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     }
     // Validate times (basic validation)
     let newDate = editedDate.toISODateString()
-    let newStartTime = ShiftTimeFieldFormat.storedTime(from: startTime, original: shift.startTime)
-    let newEndTime = ShiftTimeFieldFormat.storedTime(from: endTime, original: shift.endTime)
+    let newStartTime = startTime.toHourMinuteString()
+    let newEndTime = ShiftTimeFieldFormat.storedEndTime(from: endTime, start: startTime)
+    let saved = ShiftSchedule(shift.shift)
 
     // Clear any previous error
     errorMessage = nil
@@ -971,9 +973,9 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     }
 
     let isNoteOnlySave =
-      newDate == shift.shiftDate
-      && newStartTime == String(shift.startTime.prefix(5))
-      && newEndTime == String(shift.endTime.prefix(5))
+      newDate == saved.shiftDate
+      && newStartTime == saved.startTime
+      && newEndTime == saved.endTime
       && !supplementsEdit.isChanged
       && noteWasEdited
 
