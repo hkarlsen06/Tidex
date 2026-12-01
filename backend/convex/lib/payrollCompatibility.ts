@@ -39,7 +39,7 @@ export function requirePayrollRevision(
     throw new ConvexError({
       code: "payroll_update_required",
       message:
-        "Update Tidex to use this job's tariff rules. Your saved pay settings have not changed.",
+        "Update Tidex to use this job's pay rules. Your saved pay settings have not changed.",
     });
   }
 }
