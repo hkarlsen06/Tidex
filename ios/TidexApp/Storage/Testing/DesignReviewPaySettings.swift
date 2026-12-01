@@ -17,7 +17,7 @@
       } else if showsEditorAlone {
         WageSnapshotEditorSheet(
           route: .change(.tax, from: date),
-          snapshots: [Self.savedTariffSnapshot],
+          snapshots: [Self.savedTariffSnapshot], schedule: schedule, today: Self.today,
           onSave: { target, settings in
             let writes = Self.plannedWrites(target, settings, [Self.savedTariffSnapshot])
             guard case .create(let input) = writes.first else { return false }
@@ -37,22 +37,21 @@
       let snapshots = Self.snapshots
       let entries = WageTimelineProcessor.processSnapshots(
         snapshots, locale: .appLocale, currency: "kr", today: Self.today)
-      let schedule = PayoutSchedule(
-        period: .calendarMonth, payrollDay: payday.payrollDay, paydayHistory: payday.history)
       let context = PaySettingsContext(
         workDate: date, snapshots: snapshots, schedule: schedule, halfTaxMonth: 12)
-      let openChange = { (section: WageSnapshotEditorSection) in
-        presentation = .editor(.change(section, from: context.defaultChangeDate(for: section)))
-      }
       return NavigationStack {
         ScrollView {
           VStack(spacing: Spacing.lg) {
             CurrentPayCard(
               date: $date, snapshots: snapshots, currency: "kr", schedule: schedule,
-              halfTaxMonth: 12, onEdit: openChange,
+              halfTaxMonth: 12, today: Self.today,
+              onEdit: {
+                presentation = .editor(.currentPayRow($0, context: context, today: Self.today))
+              },
               onEditPayday: { presentation = .changePayday })
             AddPayChangeButton(
-              onSelect: openChange, onSelectPayday: { presentation = .changePayday })
+              onSelect: { presentation = .editor(.change($0, from: Self.today)) },
+              onSelectPayday: { presentation = .changePayday })
             WageHistoryTimelineView(
               items: PayHistoryItem.merged(
                 wage: entries, payday: payday.changes, today: Self.today.toISODateString()),
@@ -82,8 +81,8 @@
       switch presentation {
       case .editor(let route):
         WageSnapshotEditorSheet(
-          route: route, snapshots: Self.snapshots,
-          halfTaxMonth: HalfTaxMonthSetting(month: 12) { _ in }, shiftCount: { _ in 4 },
+          route: route, snapshots: Self.snapshots, schedule: schedule, today: Self.today,
+          halfTaxMonth: HalfTaxMonthSetting(month: 12) { _ in true }, shiftCount: { _ in 4 },
           onSave: { target, settings in
             saved = Self.plannedWrites(target, settings, Self.snapshots)
               .map(Self.describe).joined(separator: ";")
@@ -108,14 +107,18 @@
       case .paydayChange(let change):
         PaydayChangeDetailSheet(
           change: change,
-          schedule: PayoutSchedule(
-            period: .calendarMonth, payrollDay: payday.payrollDay, paydayHistory: payday.history),
+          schedule: schedule,
           through: payday.lastDay(of: change),
           onRemove: {
             payday = payday.removing(change)
             self.presentation = nil
           }, onClose: { self.presentation = nil })
       }
+    }
+
+    private var schedule: PayoutSchedule {
+      PayoutSchedule(
+        period: .calendarMonth, payrollDay: payday.payrollDay, paydayHistory: payday.history)
     }
 
     private static func plannedWrites(

@@ -115,6 +115,7 @@ extension PaySettingsView {
       WageSnapshotEditorSheet(
         route: route,
         snapshots: viewModel.snapshots,
+        schedule: viewModel.selectedJobPayoutSchedule,
         userCurrency: viewModel.userCurrency,
         saveError: viewModel.errorMessage,
         halfTaxMonth: HalfTaxMonthSetting(month: viewModel.selectedJobHalfTaxMonth) { month in
@@ -236,7 +237,7 @@ extension PaySettingsView {
       currency: viewModel.userCurrency,
       schedule: viewModel.selectedJobPayoutSchedule,
       halfTaxMonth: viewModel.selectedJobHalfTaxMonth,
-      onEdit: { viewModel.openChange($0) },
+      onEdit: { viewModel.openCurrentPayRow($0) },
       onEditPayday: { viewModel.openPaydayChange() }
     )
   }
@@ -244,7 +245,7 @@ extension PaySettingsView {
   @ViewBuilder
   private var payHistory: some View {
     AddPayChangeButton(
-      onSelect: { viewModel.openChange($0) },
+      onSelect: { viewModel.openNewChange($0) },
       onSelectPayday: viewModel.canChangePayday ? { viewModel.openPaydayChange() } : nil
     )
     WageHistoryTimelineView(

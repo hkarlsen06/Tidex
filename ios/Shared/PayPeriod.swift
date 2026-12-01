@@ -217,6 +217,16 @@ struct PayoutSchedule: Equatable, Sendable {
     }
   }
 
+  /// The earliest window whose nominal payday is on or after the date. Tax follows the payday,
+  /// so this is the first payout a tax change from that date affects.
+  func firstWindow(paidOnOrAfter dateISO: String) -> PayWindow? {
+    guard var first = window(containing: dateISO) else { return nil }
+    while let previous = previousWindow(before: first), previous.payoutDate >= dateISO {
+      first = previous
+    }
+    return first
+  }
+
   /// The window paid out just before `window`.
   func previousWindow(before window: PayWindow) -> PayWindow? {
     guard let dayBefore = PayPeriodCalendar.adding(days: -1, to: window.start) else { return nil }

@@ -7,6 +7,7 @@ struct CurrentPayCard: View {
   let currency: String
   let schedule: PayoutSchedule
   let halfTaxMonth: Int?
+  var today = Date()
   let onEdit: (WageSnapshotEditorSection) -> Void
   let onEditPayday: () -> Void
 
@@ -17,7 +18,7 @@ struct CurrentPayCard: View {
 
   private var summary: PaySettingsSummary { PaySettingsSummary(currency: currency) }
 
-  private var isToday: Bool { Calendar.gregorianCurrent.isDateInToday(date) }
+  private var isToday: Bool { Calendar.gregorianCurrent.isDate(date, inSameDayAs: today) }
 
   private var title: LocalizedStringResource {
     isToday ? .settingsPayCurrentTitle : .settingsPayCurrentTitleOnDate(Self.format(date))
@@ -129,7 +130,7 @@ struct CurrentPayCard: View {
   private var todayButton: some View {
     if !isToday {
       Button(String(localized: .commonToday)) {
-        date = Date()
+        date = today
       }
       .font(.tidexSubheadline)
       .foregroundStyle(Color.tidexBlueText)

@@ -24,8 +24,9 @@ struct PaySettingsContext {
     appliesHalfTax = halfTaxMonth == payoutMonth
   }
 
-  func defaultChangeDate(for section: WageSnapshotEditorSection) -> Date {
-    Date.fromISODateString(section == .tax ? taxDate : workDate) ?? Date()
+  /// The date whose entry a Current pay row shows. Tax comes from the payday's entry.
+  func entryDate(for section: WageSnapshotEditorSection) -> String {
+    section == .tax ? taxDate : workDate
   }
 
   var effectiveTaxPercentage: Double {

@@ -62,7 +62,8 @@ final class TidexAppUITests: XCTestCase {
     app.buttons["Save"].tap()
     let saved = app.staticTexts["pay-history.saved-result"]
     XCTAssertTrue(saved.waitForExistence(timeout: defaultTimeout), app.debugDescription)
-    XCTAssertEqual(saved.label, "create|250.0|2026-12-15|25.0")
+    // The card shows today, so the tax change starts today from the entry in effect today.
+    XCTAssertEqual(saved.label, "create|200.0|2026-11-15|25.0")
   }
 
   @MainActor

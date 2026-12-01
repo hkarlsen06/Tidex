@@ -299,7 +299,7 @@ extension PaySettingsViewModel {
   }
 
   var selectedJobPayrollDay: Int {
-    selectedJob?.payroll_day ?? 1
+    selectedJob?.payroll_day ?? globalSettings?.effectivePayrollDay ?? 15
   }
 
   var selectedJobHalfTaxMonth: Int? {
@@ -511,12 +511,17 @@ extension PaySettingsViewModel {
     )
   }
 
-  func openChange(_ section: WageSnapshotEditorSection) {
+  func openNewChange(_ section: WageSnapshotEditorSection) {
+    clearError()
+    presentedSheet = .editor(.change(section, from: Date()))
+  }
+
+  func openCurrentPayRow(_ section: WageSnapshotEditorSection) {
     clearError()
     let context = PaySettingsContext(
       workDate: reviewDate, snapshots: snapshots, schedule: selectedJobPayoutSchedule,
       halfTaxMonth: selectedJobHalfTaxMonth)
-    presentedSheet = .editor(.change(section, from: context.defaultChangeDate(for: section)))
+    presentedSheet = .editor(.currentPayRow(section, context: context, today: Date()))
   }
 
   func openEntry(_ snapshot: WageSnapshot) {
@@ -697,19 +702,21 @@ extension PaySettingsViewModel {
     }
   }
 
-  /// Update half tax month (immediate, no debounce needed for picker)
-  func updateHalfTaxMonth(_ value: Int?) async {
+  func updateHalfTaxMonth(_ value: Int?) async -> Bool {
     guard
       let userId = currentLocalUserId(),
       let selectedJobId,
       let selectedJob
-    else { return }
+    else {
+      errorMessage = String(localized: .settingsPayErrorSaveFailed)
+      return false
+    }
 
     do {
       _ = try await jobsRepository.updateJobPaySettings(
         userId: userId,
         jobId: selectedJobId,
-        payrollDay: selectedJob.payroll_day ?? 1,
+        payrollDay: selectedJobPayrollDay,
         halfTaxMonth: value,
         monthlyGoal: selectedJob.monthly_goal,
         payPeriod: selectedJob.pay_period
@@ -718,9 +725,11 @@ extension PaySettingsViewModel {
       refreshData()
       notifyDashboardDataChanged()
       logger.info("Updated half tax month to: \(value ?? 0)")
+      return true
     } catch {
       logger.error("Failed to update half tax month: \(error.localizedDescription)")
       errorMessage = ErrorTranslations.translate(error, fallback: .settingsPayErrorSaveFailed)
+      return false
     }
   }
 
@@ -735,7 +744,7 @@ extension PaySettingsViewModel {
       _ = try await jobsRepository.updateJobPaySettings(
         userId: userId,
         jobId: selectedJobId,
-        payrollDay: selectedJob.payroll_day ?? 1,
+        payrollDay: selectedJobPayrollDay,
         halfTaxMonth: selectedJob.half_tax_month,
         monthlyGoal: selectedJob.monthly_goal,
         payPeriod: value.isCalendarMonth ? nil : value

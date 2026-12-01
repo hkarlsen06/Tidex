@@ -5,6 +5,7 @@ struct WageEditorTimingSection: View {
   @Binding var date: Date
   let correctedEntry: CorrectedEntry?
   let hasDateConflict: Bool
+  let firstTaxPayout: Date
 
   struct CorrectedEntry {
     let isBaseline: Bool
@@ -29,7 +30,9 @@ struct WageEditorTimingSection: View {
     datePicker(label: .settingsPayEditorFromWhen)
     footnote(
       section == .tax
-        ? String(localized: .settingsPayEditorTaxChangeHelp(formattedDate))
+        ? String(
+          localized: .settingsPayEditorTaxChangeFirstPayout(
+            formattedDate, Self.format(firstTaxPayout)))
         : String(localized: .settingsPayEditorChangeHelp(formattedDate)))
     if correctedEntry != nil {
       Button(String(localized: .settingsPayEditorFixMistake)) {
@@ -98,7 +101,9 @@ struct WageEditorTimingSection: View {
     }
   }
 
-  private var formattedDate: String {
+  private var formattedDate: String { Self.format(date) }
+
+  private static func format(_ date: Date) -> String {
     date.formatted(.dateTime.day().month(.wide).year().calendar(.gregorian))
   }
 

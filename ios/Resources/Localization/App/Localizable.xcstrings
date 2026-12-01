@@ -341411,6 +341411,288 @@
         }
       }
     },
+    "settings.pay.editor.halfTaxYearly" : {
+      "comment" : "Footnote under the half-tax month picker in the tax editor. The half-tax month is a yearly job setting, not part of the dated tax change.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ينطبق على ذلك الشهر كل عام، بما في ذلك الدفعات السابقة."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Важи за този месец всяка година, включително за по-ранни плащания."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "প্রতি বছর ওই মাসের জন্য প্রযোজ্য, আগের পেমেন্টগুলোর ক্ষেত্রেও।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S'aplica a aquest mes cada any, inclosos els pagaments anteriors."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Platí pro tento měsíc každý rok, i pro dřívější výplaty."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gælder den måned hvert år, også for tidligere udbetalinger."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gilt jedes Jahr für diesen Monat, auch für frühere Auszahlungen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ισχύει για αυτόν τον μήνα κάθε χρόνο, και για προηγούμενες πληρωμές."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applies to that month every year, including earlier payouts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se aplica a ese mes todos los años, incluidos los pagos anteriores."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kehtib sellele kuule igal aastal, ka varasemate väljamaksete puhul."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هر سال برای همین ماه اعمال می‌شود، از جمله پرداخت‌های قبلی."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koskee tätä kuukautta joka vuosi, myös aiempia maksuja."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nalalapat sa buwang iyon taon-taon, kasama ang mga naunang bayad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’applique à ce mois chaque année, y compris aux paiements antérieurs."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "חל על החודש הזה בכל שנה, כולל תשלומים קודמים."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हर साल उस महीने पर लागू होता है, पिछले भुगतानों पर भी।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vrijedi za taj mjesec svake godine, uključujući ranije isplate."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minden évben erre a hónapra vonatkozik, a korábbi kifizetésekre is."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berlaku untuk bulan itu setiap tahun, termasuk pembayaran sebelumnya."
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gildir um þann mánuð á hverju ári, líka fyrri útborganir."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vale per quel mese ogni anno, anche per i pagamenti precedenti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "毎年その月に適用され、過去の支給分にも反映されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "매년 해당 월에 적용되며, 이전 지급액에도 적용됩니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taikoma tam mėnesiui kasmet, įskaitant ankstesnes išmokas."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiecas uz šo mēnesi katru gadu, arī uz agrākām izmaksām."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gjelder den måneden hvert år, også for tidligere utbetalinger."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geldt elk jaar voor die maand, ook voor eerdere uitbetalingen."
+          }
+        },
+        "nn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gjeld den månaden kvart år, også for tidlegare utbetalingar."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dotyczy tego miesiąca co roku, także wcześniejszych wypłat."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vale para esse mês todo ano, inclusive para pagamentos anteriores."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se aplică acelei luni în fiecare an, inclusiv plăților anterioare."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Применяется к этому месяцу каждый год, в том числе к прошлым выплатам."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Platí pre daný mesiac každý rok vrátane skorších výplat."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velja za izbrani mesec vsako leto, tudi za pretekla izplačila."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Važi za taj mesec svake godine, uključujući i ranije isplate."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gäller den månaden varje år, även för tidigare utbetalningar."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hutumika kwa mwezi huo kila mwaka, ikiwemo malipo ya awali."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ஒவ்வொரு ஆண்டும் அந்த மாதத்திற்குப் பொருந்தும், முந்தைய கொடுப்பனவுகளுக்கும் சேர்த்து."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้กับเดือนนั้นทุกปี รวมถึงการจ่ายเงินก่อนหน้านี้ด้วย"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önceki ödemeler de dahil olmak üzere her yıl o ay için geçerlidir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Діє для цього місяця щороку, зокрема й для попередніх виплат."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ہر سال اسی مہینے پر لاگو ہوتا ہے، پچھلی ادائیگیوں سمیت۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Áp dụng cho tháng đó hằng năm, kể cả các khoản chi trả trước đây."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每年的这个月都适用，包括之前的发薪。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每年的這個月份都適用，包括先前已發放的薪資。"
+          }
+        }
+      }
+    },
     "settings.pay.editor.loadingTariff" : {
       "comment" : "Placeholder shown while tariff rates are loading in the wage entry editor.",
       "extractionState" : "manual",
@@ -346205,6 +346487,288 @@
         }
       }
     },
+    "settings.pay.editor.tariffSupplementsFollowWage" : {
+      "comment" : "Note in the supplements editor for a job paid by tariff. The supplements are read-only and change with the hourly wage the user picks.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تتبع بدلات الاتفاقية الأجر بالساعة الذي تختاره."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тарифните добавки следват почасовото възнаграждение, което изберете."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ট্যারিফের অতিরিক্ত ভাতা আপনার বেছে নেওয়া ঘণ্টাপ্রতি মজুরি অনুসরণ করে।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Els complements del conveni segueixen el salari per hora que triïs."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarifní příplatky se řídí hodinovou mzdou, kterou zvolíte."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overenskomsttillæggene følger den timeløn, du vælger."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarifzuschläge richten sich nach dem Stundenlohn, den du wählst."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Οι προσαυξήσεις της συλλογικής σύμβασης ακολουθούν το ωρομίσθιο που επιλέγεις."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tariff supplements follow the hourly wage you choose."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los complementos del convenio siguen el salario por hora que elijas."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tariifi lisatasud järgivad sinu valitud tunnitasu."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فوق‌العاده‌های تعرفه از دستمزد ساعتی‌ای که انتخاب می‌کنید پیروی می‌کنند."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TES-lisät määräytyvät valitsemasi tuntipalkan mukaan."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sumusunod ang mga dagdag-sahod ng tariff sa sahod kada oras na pipiliin mo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les majorations conventionnelles suivent le salaire horaire que vous choisissez."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "התוספות לפי ההסכם הקיבוצי משתנות בהתאם לשכר השעתי שתבחרו."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टैरिफ भत्ते आपके चुने गए प्रति घंटा वेतन के अनुसार तय होते हैं।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarifni dodaci prate odabranu satnicu."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tarifa szerinti pótlékok a választott órabéredhez igazodnak."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambahan tarif mengikuti upah per jam yang Anda pilih."
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Álag samkvæmt kjarasamningi fylgir tímakaupinu sem þú velur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le maggiorazioni contrattuali seguono la paga oraria che scegli."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "協約の手当は、選んだ時給に連動します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "단체협약 수당은 선택한 시급에 따라 달라집니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarifiniai priedai keičiasi pagal jūsų pasirinktą valandinį atlygį."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarifa piemaksas mainās atbilstoši stundas algai, ko izvēlies."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarifftilleggene følger timelønnen du velger."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cao-toeslagen volgen het uurloon dat je kiest."
+          }
+        },
+        "nn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarifftillegga følgjer timeløna du vel."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodatki taryfowe zależą od wybranej przez Ciebie stawki godzinowej."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os adicionais do acordo coletivo seguem o salário por hora que você escolher."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sporurile din tarif se ajustează după salariul orar pe care îl alegi."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тарифные доплаты зависят от выбранной почасовой ставки."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarifné príplatky sa riadia hodinovou mzdou, ktorú zvolíte."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarifni dodatki sledijo urni postavki, ki jo izbereš."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarifni dodaci prate satnicu koju izabereš."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilläggen enligt kollektivavtalet följer timlönen du väljer."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyongeza za makubaliano ya pamoja hufuata mshahara wa saa unaouchagua."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ஒப்பந்தக் கூடுதல் ஊதியம், நீங்கள் தேர்ந்தெடுக்கும் மணிநேர ஊதியத்திற்கேற்ப மாறும்."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค่าตอบแทนเพิ่มตามข้อตกลงจะเปลี่ยนไปตามค่าจ้างรายชั่วโมงที่คุณเลือก"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarife ek ödemeleri, seçtiğiniz saatlik ücrete göre belirlenir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тарифні доплати залежать від погодинної ставки, яку ви виберете."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ٹیرف کے اضافی معاوضے آپ کی منتخب کردہ فی گھنٹہ اجرت کے مطابق ہوتے ہیں۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phụ cấp theo thỏa ước thay đổi theo mức lương theo giờ bạn chọn."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "集体协议补贴会随你选择的时薪变化。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "協約津貼會隨你選擇的時薪而變動。"
+          }
+        }
+      }
+    },
     "settings.pay.editor.tariffTypeLabel" : {
       "comment" : "Label of the picker for which tariff agreement (collective wage agreement) applies.",
       "extractionState" : "manual",
@@ -346769,284 +347333,284 @@
         }
       }
     },
-    "settings.pay.editor.taxChangeHelp" : {
-      "comment" : "Note under the start date of a new tax change. Tax is looked up on the payday, so the change applies to payouts from that date. Argument is the date, e.g. '15 December 2026'.",
+    "settings.pay.editor.taxChangeFirstPayout" : {
+      "comment" : "Note under the start date of a new tax change. Tax is looked up on the payday, so the change applies to payouts from that date. First argument is the start date, second is the date of the first payout the change affects, both like '15 December 2026'.",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ينطبق على الأجر الذي تتقاضاه اعتبارًا من %@. تحتفظ أيام الراتب السابقة بضريبتها."
+            "value" : "ينطبق على الأجر الذي تستلمه اعتبارًا من %1$@. أول دفعة يشملها التغيير ستكون في %2$@."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Важи за заплатите, които получавате от %@. По-ранните дни на изплащане запазват данъка си."
+            "value" : "Важи за възнаграждението, което получавате от %1$@. Първото засегнато плащане е на %2$@."
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ থেকে যে বেতন পাবেন তাতে প্রযোজ্য। আগের বেতনের দিনগুলোর কর বদলাবে না।"
+            "value" : "%1$@ থেকে আপনি যে বেতন পান, তার ক্ষেত্রে প্রযোজ্য। প্রথম যে পেমেন্টে এর প্রভাব পড়বে, সেটি %2$@ তারিখের।"
           }
         },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S'aplica al sou que cobris a partir del dia %@. Els dies de pagament anteriors mantenen els seus impostos."
+            "value" : "S'aplica al sou que cobris a partir del %1$@. El primer pagament afectat és el del %2$@."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Platí pro mzdu vyplacenou od %@. Dřívější výplaty si ponechají svou daň."
+            "value" : "Platí pro mzdu, kterou dostanete od %1$@. První výplata, které se změna týká, je %2$@."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gælder løn, du får udbetalt fra den %@. Tidligere lønningsdage beholder deres skat."
+            "value" : "Gælder løn, du får udbetalt fra %1$@. Den første udbetaling, der ændres, er %2$@."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gilt für Lohn, den du ab dem %@ ausgezahlt bekommst. Frühere Zahltage behalten ihre Steuer."
+            "value" : "Gilt für Lohn, der dir ab dem %1$@ ausgezahlt wird. Die erste betroffene Auszahlung ist am %2$@."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ισχύει για αποδοχές που λαμβάνετε από τις %@. Οι προηγούμενες ημέρες πληρωμής διατηρούν τον φόρο τους."
+            "value" : "Ισχύει για αποδοχές που πληρώνεσαι από %1$@. Η πρώτη πληρωμή που επηρεάζεται είναι στις %2$@."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Applies to pay you receive from %@. Earlier paydays keep their tax."
+            "value" : "Applies to pay you receive from %1$@. The first payout it affects is %2$@."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se aplica al salario que cobres a partir del %@. Los días de pago anteriores mantienen sus impuestos."
+            "value" : "Se aplica al salario que recibas a partir del %1$@. El primer pago afectado es el %2$@."
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kehtib palgale, mille saad alates %@. Varasemate palgapäevade maks jääb samaks."
+            "value" : "Kehtib palgale, mis makstakse välja alates kuupäevast %1$@. Esimene väljamakse, mida see mõjutab, on %2$@."
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "برای حقوقی که از %@ دریافت می‌کنید اعمال می‌شود. مالیات روزهای حقوق قبلی تغییر نمی‌کند."
+            "value" : "برای حقوقی اعمال می‌شود که از %1$@ دریافت می‌کنید. اولین پرداختی که تغییر می‌کند در %2$@ است."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Koskee palkkaa, joka maksetaan %@ alkaen. Aiempien palkkapäivien vero pysyy ennallaan."
+            "value" : "Koskee palkkaa, jonka saat %1$@ alkaen. Ensimmäinen maksu, johon muutos vaikuttaa, on %2$@."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para sa sahod na matatanggap mo mula %@. Hindi magbabago ang buwis ng mga naunang araw ng sahod."
+            "value" : "Nalalapat sa sahod na matatanggap mo mula %1$@. Ang unang bayad na maaapektuhan ay sa %2$@."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S’applique à la paie versée à partir du %@. Les jours de paie antérieurs conservent leur impôt."
+            "value" : "S’applique à la paie que vous recevez à partir du %1$@. Le premier paiement concerné est celui du %2$@."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "חל על שכר שתקבלו החל מ־%@. ימי משכורת קודמים שומרים על המס שלהם."
+            "value" : "חל על שכר שמשולם לכם החל מ-%1$@. התשלום הראשון שיושפע הוא ב-%2$@."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ से मिलने वाले वेतन पर लागू होता है। पहले के वेतन दिवसों का कर नहीं बदलेगा।"
+            "value" : "%1$@ से मिलने वाले वेतन पर लागू होता है। इसका असर पहली बार %2$@ के भुगतान पर पड़ेगा।"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odnosi se na plaću koju primate od %@. Raniji dani isplate zadržavaju svoj porez."
+            "value" : "Vrijedi za plaću isplaćenu od %1$@. Prva isplata na koju utječe je ona od %2$@."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A %@ napjától kapott bérre vonatkozik. A korábbi fizetési napok adója nem változik."
+            "value" : "Azokra a bérekre vonatkozik, amelyeket %1$@ napjától kapsz. Az első érintett kifizetés: %2$@."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Berlaku untuk gaji yang Anda terima mulai %@. Pajak pada hari gajian sebelumnya tidak berubah."
+            "value" : "Berlaku untuk gaji yang Anda terima mulai %1$@. Pembayaran pertama yang terpengaruh adalah %2$@."
           }
         },
         "is" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gildir um laun sem þú færð greidd frá %@. Skattur á fyrri launadögum helst óbreyttur."
+            "value" : "Gildir um laun sem þú færð greidd frá %1$@. Fyrsta útborgunin sem breytist er %2$@."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vale per la paga che ricevi dal %@. I giorni di paga precedenti mantengono le loro imposte."
+            "value" : "Vale per la paga che ricevi dal %1$@. Il primo pagamento interessato è quello del %2$@."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@以降に支給される給与に適用されます。それより前の給料日の税額は変わりません。"
+            "value" : "%1$@以降に受け取る給与に適用されます。最初に変わる支給は%2$@です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@부터 받는 급여에 적용됩니다. 이전 급여일의 세금은 바뀌지 않습니다."
+            "value" : "%1$@부터 지급받는 급여에 적용됩니다. 변경되는 첫 지급일은 %2$@입니다."
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taikoma atlyginimui, kurį gausite nuo %@. Ankstesnėmis atlyginimo dienomis mokesčiai nesikeičia."
+            "value" : "Taikoma atlyginimui, išmokamam nuo %1$@. Pirmoji pakitusi išmoka – %2$@."
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attiecas uz algu, ko saņem, sākot ar datumu %@. Iepriekšējās algas dienās nodoklis nemainās."
+            "value" : "Attiecas uz algu, ko saņem, sākot no šī datuma: %1$@. Pirmā ietekmētā izmaksa: %2$@."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gjelder lønn du får utbetalt fra %@. Tidligere lønningsdager beholder skatten sin."
+            "value" : "Gjelder lønn du får utbetalt fra %1$@. Den første utbetalingen som endres, er %2$@."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geldt voor loon dat je vanaf %@ uitbetaald krijgt. Eerdere betaaldagen houden hun belasting."
+            "value" : "Geldt voor loon dat je vanaf %1$@ uitbetaald krijgt. De eerste uitbetaling die verandert, is op %2$@."
           }
         },
         "nn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gjeld lønn du får utbetalt frå %@. Tidlegare lønningsdagar beheld skatten sin."
+            "value" : "Gjeld løn du får utbetalt frå %1$@. Den første utbetalinga som blir endra, er %2$@."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dotyczy wynagrodzenia wypłacanego od %@. Podatek od wcześniejszych wypłat się nie zmieni."
+            "value" : "Dotyczy wynagrodzenia wypłacanego od %1$@. Pierwsza wypłata, której to dotyczy, przypada %2$@."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vale para o pagamento que você receber a partir de %@. Dias de pagamento anteriores mantêm o imposto."
+            "value" : "Vale para o salário que você receber a partir de %1$@. O primeiro pagamento afetado é o de %2$@."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se aplică salariului primit începând cu %@. Zilele de plată anterioare își păstrează impozitul."
+            "value" : "Se aplică salariului pe care îl primești începând cu %1$@. Prima plată afectată este cea din %2$@."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Действует для зарплаты, выплачиваемой с %@. Налог за более ранние дни выплаты не изменится."
+            "value" : "Применяется к зарплате, которую вы получаете с %1$@. Первая затронутая выплата — %2$@."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Platí pre mzdu vyplatenú od %@. Skoršie výplatné dni si zachovajú pôvodnú daň."
+            "value" : "Platí pre mzdu, ktorú dostanete od %1$@. Prvá výplata, ktorú ovplyvní, je %2$@."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Velja za plačo, izplačano od dne %@ naprej. Prejšnja izplačila ohranijo dosedanji davek."
+            "value" : "Velja za plačo, ki jo prejmeš od datuma %1$@ naprej. Prvo izplačilo, na katero vpliva, je %2$@."
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Važi za platu koju primaš od %@. Raniji dani isplate zadržavaju svoj porez."
+            "value" : "Važi za platu koju primaš od datuma %1$@. Prva isplata na koju utiče je %2$@."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gäller lön som betalas ut från och med %@. Tidigare lönedagar behåller sin skatt."
+            "value" : "Gäller lön som betalas ut från och med %1$@. Den första utbetalningen som påverkas är %2$@."
           }
         },
         "sw" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inahusu malipo utakayopokea kuanzia %@. Siku za malipo za awali hubaki na kodi yake."
+            "value" : "Hutumika kwa malipo utakayopokea kuanzia %1$@. Malipo ya kwanza yatakayoathiriwa ni ya tarehe %2$@."
           }
         },
         "ta" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ முதல் நீங்கள் பெறும் ஊதியத்திற்குப் பொருந்தும். முந்தைய சம்பள நாட்களின் வரி மாறாது."
+            "value" : "%1$@ முதல் நீங்கள் பெறும் ஊதியத்திற்குப் பொருந்தும். இந்த மாற்றம் பொருந்தும் முதல் கொடுப்பனவு %2$@ அன்று."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "มีผลกับค่าจ้างที่คุณได้รับตั้งแต่วันที่ %@ วันจ่ายเงินก่อนหน้านั้นจะใช้ภาษีเดิม"
+            "value" : "ใช้กับค่าจ้างที่คุณได้รับตั้งแต่ %1$@ การจ่ายเงินครั้งแรกที่มีผลคือวันที่ %2$@"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ tarihinden itibaren aldığınız ücretler için geçerlidir. Önceki maaş günlerindeki vergi değişmez."
+            "value" : "%1$@ tarihinden itibaren aldığınız ücretler için geçerlidir. Bu değişiklikten etkilenen ilk ödeme %2$@ tarihinde."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Стосується зарплати, яку ви отримаєте з %@. Для попередніх днів виплати податок не зміниться."
+            "value" : "Діє для зарплати, яку ви отримуєте з %1$@. Перша виплата, якої це стосується, — %2$@."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ سے ملنے والی تنخواہ پر لاگو ہوتا ہے۔ پچھلے تنخواہ کے دنوں کا ٹیکس نہیں بدلے گا۔"
+            "value" : "یہ تبدیلی %1$@ سے ملنے والی تنخواہ پر لاگو ہوتی ہے۔ اس سے متاثر ہونے والی پہلی ادائیگی %2$@ کو ہے۔"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Áp dụng cho lương bạn nhận từ %@. Các ngày trả lương trước đó giữ nguyên thuế."
+            "value" : "Áp dụng cho lương bạn nhận từ ngày %1$@. Lần chi trả đầu tiên chịu ảnh hưởng là ngày %2$@."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "适用于自%@起发放的工资。之前发薪日的税额保持不变。"
+            "value" : "适用于你从%1$@起领取的工资。首次受影响的发薪日是%2$@。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "適用於 %@ 起發放的薪資。先前發薪日的稅額維持不變。"
+            "value" : "適用於你自 %1$@ 起領取的薪資。第一筆受影響的薪資發放日為 %2$@。"
           }
         }
       }
