@@ -1,0 +1,156 @@
+import Foundation
+
+/// The pay editor's form values for one wage entry, and how they turn back into an entry.
+struct WageEditorDraft {
+  /// Collective-agreement rates exist only for Norwegian krone.
+  let canUseTariff: Bool
+  /// The saved entry the draft started from.
+  private(set) var source: WageSnapshot?
+
+  var usePreset: Bool
+  var wageLevel = 1
+  var customWage: Double = 200
+  var usesSavedTariffRates = false
+  var savedTariffSupplements = SupplementRulesSnapshot(rules: [])
+  var tariffTypeId: String?
+  var tariffVersion: TariffVersion?
+  var isLoadingTariff = false
+  var supplements: [OnboardingSupplementRule] = []
+  var overtimeEnabled = false
+  var overtimeThresholdHours = OvertimeConfig.defaultWeeklyThresholdHours
+  var overtimeRules: [OvertimeRuleDraft] = []
+  var retainSupplements = false
+  var premiumBaseMultiplier: Double?
+  var overtimeBaseRate: Double?
+  var retainedSupplements: [SupplementRule]?
+  var breakEnabled = true
+  var breakMethod: BreakMethod = .proportional
+  var breakThresholdHours = 5.5
+  var breakDeductionMinutes = 30
+  var taxEnabled = false
+  var taxPercentage: Double = 0
+
+  /// Editable rows do not convert back to identical saved rules (Sunday and day order change),
+  /// so rows the user left alone return the saved rules. Otherwise an untouched section would
+  /// count as edited.
+  private var untouchedSupplements:
+    (rows: [OnboardingSupplementRule], saved: SupplementRulesSnapshot)?
+  private var untouchedOvertime: (edited: OvertimeConfig, saved: OvertimeConfig)?
+
+  init(source: WageSnapshot?, canUseTariff: Bool) {
+    self.canUseTariff = canUseTariff
+    self.source = source
+    usePreset = canUseTariff
+    if let source {
+      load(WageSnapshotEditorInput(from: source))
+      usesSavedTariffRates = source.wage_level != nil
+    } else {
+      setOvertime(canUseTariff ? PayrollCalculator.presetOvertimeConfig : .disabled)
+    }
+  }
+
+  var overtimeConfig: OvertimeConfig {
+    OvertimeConfig(
+      enabled: overtimeEnabled,
+      weeklyThresholdHours: overtimeThresholdHours,
+      rules: overtimeRules.map { $0.toRule() },
+      retainSupplements: retainSupplements,
+      premiumBaseMultiplier: premiumBaseMultiplier,
+      baseRate: overtimeBaseRate,
+      retainedSupplements: retainedSupplements
+    )
+  }
+
+  var resolvedSupplements: SupplementRulesSnapshot {
+    guard canUseTariff, usePreset else {
+      if let untouchedSupplements, untouchedSupplements.rows == supplements {
+        return untouchedSupplements.saved
+      }
+      return SupplementRulesSnapshot(rules: supplements.map { $0.toSupplementRule() })
+    }
+    if usesSavedTariffRates { return savedTariffSupplements }
+    return tariffVersion?.supplements ?? SupplementRulesSnapshot(rules: [])
+  }
+
+  var canSave: Bool {
+    guard overtimeConfig.isValidForEditing else { return false }
+    if canUseTariff, usePreset {
+      return usesSavedTariffRates
+        || (!isLoadingTariff && tariffVersion?.rate(forLevel: wageLevel) != nil)
+    }
+    return customWage.isFinite && customWage > 0
+  }
+
+  func input(fromDate: Date?) -> WageSnapshotEditorInput {
+    let usesTariff = canUseTariff && usePreset
+    let wage =
+      usesTariff && !usesSavedTariffRates
+      ? tariffVersion?.rate(forLevel: wageLevel) ?? customWage : customWage
+    var overtime = overtimeConfig
+    if let untouchedOvertime, untouchedOvertime.edited == overtime {
+      overtime = untouchedOvertime.saved
+    }
+    return WageSnapshotEditorInput(
+      fromDate: fromDate,
+      hourlyWage: wage,
+      wageLevel: usesTariff ? wageLevel : nil,
+      supplements: resolvedSupplements,
+      overtime: overtime,
+      taxEnabled: taxEnabled,
+      taxPercentage: taxPercentage,
+      breakEnabled: breakEnabled,
+      breakMethod: breakEnabled && breakMethod == .none ? .proportional : breakMethod,
+      breakThresholdHours: breakThresholdHours,
+      breakDeductionMinutes: breakDeductionMinutes,
+      tariffTypeId: usesTariff
+        ? (usesSavedTariffRates ? source?.tariff_type_id : tariffTypeId) : nil
+    )
+  }
+
+  /// Moves the draft onto the entry in effect on a new date. Settings the user changed stay;
+  /// the rest come from that entry.
+  mutating func rebase(onto next: WageSnapshot) {
+    guard let previous = source, previous.id != next.id else { return }
+    let current = input(fromDate: nil)
+    let inheritsWage =
+      current.hourlyWage == previous.hourly_wage
+      && current.wageLevel == previous.wage_level && current.tariffTypeId == previous.tariff_type_id
+    source = next
+    load(current.rebasingUneditedSettings(from: previous, onto: next))
+    if inheritsWage { usesSavedTariffRates = usePreset }
+  }
+
+  /// A new entry, or a newly chosen agreement, starts with the agreement's overtime rules.
+  mutating func applyTariffOvertimeDefault(force: Bool) {
+    guard canUseTariff, usePreset, force || source == nil else { return }
+    setOvertime(tariffVersion?.effectiveOvertime ?? PayrollCalculator.presetOvertimeConfig)
+  }
+
+  private mutating func load(_ input: WageSnapshotEditorInput) {
+    usePreset = canUseTariff && input.wageLevel != nil
+    wageLevel = input.wageLevel ?? 1
+    customWage = input.hourlyWage
+    tariffTypeId = input.tariffTypeId
+    supplements = input.supplements.rules.map(OnboardingSupplementRule.init)
+    savedTariffSupplements = input.supplements
+    untouchedSupplements = (supplements, input.supplements)
+    setOvertime(input.overtime)
+    untouchedOvertime = (overtimeConfig, input.overtime)
+    taxEnabled = input.taxEnabled
+    taxPercentage = input.taxPercentage
+    breakEnabled = input.breakEnabled
+    breakMethod = input.breakMethod
+    breakThresholdHours = input.breakThresholdHours
+    breakDeductionMinutes = input.breakDeductionMinutes
+  }
+
+  private mutating func setOvertime(_ overtime: OvertimeConfig) {
+    overtimeEnabled = overtime.enabled
+    overtimeThresholdHours = overtime.weeklyThresholdHours
+    overtimeRules = overtime.rules.map(OvertimeRuleDraft.init)
+    retainSupplements = overtime.retainSupplements
+    premiumBaseMultiplier = overtime.premiumBaseMultiplier
+    overtimeBaseRate = overtime.baseRate
+    retainedSupplements = overtime.retainedSupplements
+  }
+}

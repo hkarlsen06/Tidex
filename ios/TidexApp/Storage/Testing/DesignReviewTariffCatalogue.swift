@@ -34,9 +34,11 @@
           Text(verbatim: saved).accessibilityIdentifier("tariff.overtime-saved-result")
         } else if let snapshot {
           WageSnapshotEditorSheet(
-            mode: .edit, snapshot: snapshot, snapshots: [snapshot],
-            initialSection: showsPay ? .wage : .overtime,
-            onSave: { input in
+            route: .change(
+              showsPay ? .wage : .overtime,
+              from: snapshot.from_date.flatMap { Date.fromISODateString($0) } ?? .now),
+            snapshots: [snapshot],
+            onSave: { _, input in
               let dated = input.overtime.rules.filter { $0.dates != nil }
               if showsPay {
                 saved =
@@ -45,7 +47,7 @@
                 saved = "\(input.hourlyWage)|\(dated.count)|\(dated.map(\.percent).max() ?? 0)"
               }
               return true
-            }, onDelete: { _ in }, onCancel: {})
+            }, onCancel: {})
         } else {
           ProgressView()
         }

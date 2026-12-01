@@ -4,20 +4,16 @@ import UIKit
 struct PaySettingsSheet: View {
   let jobId: String?
   let workDate: Date
-  var initiallyExpandPayReview = false
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
     NavigationStack {
-      PaySettingsView(
-        initialJobId: jobId, initialDate: workDate,
-        initiallyExpandPayReview: initiallyExpandPayReview
-      )
-      .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
-          Button(String(localized: .commonDone)) { dismiss() }
+      PaySettingsView(initialJobId: jobId, initialDate: workDate)
+        .toolbar {
+          ToolbarItem(placement: .confirmationAction) {
+            Button(String(localized: .commonDone)) { dismiss() }
+          }
         }
-      }
     }
     .presentationDetents([.large])
   }

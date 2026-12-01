@@ -10,6 +10,8 @@ struct TaxDeductionSection: View {
   @ScaledMetric(relativeTo: .headline) private var percentageInputWidth: CGFloat = 64
   @Binding var enabled: Bool
   @Binding var percentage: Double
+  /// Shows the job's half-tax month picker when set.
+  var halfTaxMonth: Binding<Int?>?
 
   @State private var showingPercentageInput = false
   @FocusState private var isPercentageInputFocused: Bool
@@ -40,6 +42,11 @@ struct TaxDeductionSection: View {
           .foregroundStyle(Color.tidexTextSecondary)
           .fixedSize(horizontal: false, vertical: true)
           .transition(.opacity)
+
+        if let halfTaxMonth {
+          halfTaxMonthPicker(halfTaxMonth)
+            .transition(.opacity)
+        }
       }
 
       Text(.settingsPayReviewDateExplanation)
@@ -48,6 +55,37 @@ struct TaxDeductionSection: View {
         .fixedSize(horizontal: false, vertical: true)
     }
     .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: enabled)
+  }
+
+  private func halfTaxMonthPicker(_ selection: Binding<Int?>) -> some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.sm) {
+        halfTaxMonthTitle
+        Spacer(minLength: Spacing.xs)
+        halfTaxMonthMenu(selection).fixedSize()
+      }
+      VStack(alignment: .leading, spacing: Spacing.xxs) {
+        halfTaxMonthTitle
+        halfTaxMonthMenu(selection)
+      }
+    }
+    .frame(minHeight: 44)
+  }
+
+  private var halfTaxMonthTitle: some View {
+    Text(.settingsPayGlobalHalfTaxMonth)
+      .font(.tidexBody)
+      .foregroundStyle(Color.tidexTextPrimary)
+  }
+
+  private func halfTaxMonthMenu(_ selection: Binding<Int?>) -> some View {
+    Picker(String(localized: .settingsPayGlobalHalfTaxMonth), selection: selection) {
+      HalfTaxMonthOptions()
+    }
+    .labelsHidden()
+    .pickerStyle(.menu)
+    .tint(.tidexTextSecondary)
+    .accessibilityIdentifier("pay-settings.half-tax-month")
   }
 
   // MARK: - Percentage Input
@@ -220,17 +258,17 @@ private struct QuickPercentageButton: View {
         }
         Text("\(value)%")
       }
-        .font(isSelected ? .tidexLabelStrong : .tidexLabel)
-        .foregroundStyle(isSelected ? Color.tidexTextOnBrand : Color.tidexTextSecondary)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, Spacing.xs)
-        .frame(minHeight: 44)
-        .background(isSelected ? Color.tidexBrandPrimary : Color.tidexSurfaceSecondary)
-        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
-        .overlay(
-          RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous)
-            .stroke(isSelected ? Color.clear : Color.tidexBorder, lineWidth: 1)
-        )
+      .font(isSelected ? .tidexLabelStrong : .tidexLabel)
+      .foregroundStyle(isSelected ? Color.tidexTextOnBrand : Color.tidexTextSecondary)
+      .frame(maxWidth: .infinity)
+      .padding(.vertical, Spacing.xs)
+      .frame(minHeight: 44)
+      .background(isSelected ? Color.tidexBrandPrimary : Color.tidexSurfaceSecondary)
+      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
+      .overlay(
+        RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous)
+          .stroke(isSelected ? Color.clear : Color.tidexBorder, lineWidth: 1)
+      )
     }
     .buttonStyle(.plain)
     .accessibilityAddTraits(isSelected ? .isSelected : [])

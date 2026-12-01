@@ -607,8 +607,7 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
       }
     ) {
       if let date = Date.fromISODateString(shift.shiftDate) {
-        PaySettingsSheet(
-          jobId: shift.shift.job_id, workDate: date, initiallyExpandPayReview: true)
+        PaySettingsSheet(jobId: shift.shift.job_id, workDate: date)
       }
     }
     .sheet(isPresented: $showingSendToChatSheet) {

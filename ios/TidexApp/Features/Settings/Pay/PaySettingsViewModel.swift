@@ -4,6 +4,23 @@ import os.log
 
 private let logger = Logger(subsystem: "com.tidex.app", category: "PaySettingsViewModel")
 
+// MARK: - Sheets
+
+enum PaySettingsPresentation: Identifiable {
+  case editor(WageEditorRoute)
+  /// The read-only detail of one history entry.
+  case entry(WageSnapshot)
+  case payday
+
+  var id: String {
+    switch self {
+    case .editor(let route): route.id
+    case .entry(let snapshot): "entry-\(snapshot.id)"
+    case .payday: "payday"
+    }
+  }
+}
+
 // MARK: - Pay Settings ViewModel
 
 /// ViewModel for the Pay Settings screen
@@ -65,17 +82,9 @@ final class PaySettingsViewModel {
     !hasTariffSnapshots
   }
 
-  // MARK: - Editor State
+  // MARK: - Sheets
 
-  /// Whether the editor sheet is showing
-  var showingEditor = false
-
-  /// Current editor mode
-  var editorMode: EditorMode = .create
-
-  /// Selected snapshot for editing (nil for create mode)
-  var selectedSnapshot: WageSnapshot?
-  var editorSection: WageSnapshotEditorSection?
+  var presentedSheet: PaySettingsPresentation?
 
   // MARK: - Delete Confirmation State
 
@@ -87,13 +96,6 @@ final class PaySettingsViewModel {
 
   /// Number of shifts affected by deletion
   private(set) var affectedShiftCount = 0
-
-  // MARK: - Editor Mode
-
-  enum EditorMode {
-    case create
-    case edit
-  }
 
   // MARK: - Dependencies
 
@@ -502,39 +504,41 @@ extension PaySettingsViewModel {
     )
   }
 
-  // MARK: - Editor Actions
+  // MARK: - Sheets
 
-  /// Open editor in create mode
-  func openCreateEditor() {
+  /// A new change for one section, from the date the current pay card shows.
+  func openChange(_ section: WageSnapshotEditorSection) {
     clearError()
-    editorMode = .create
-    editorSection = nil
-    selectedSnapshot = nil
-    showingEditor = true
+    let context = PaySettingsContext(
+      workDate: reviewDate, snapshots: snapshots, payrollDay: selectedJobPayrollDay,
+      halfTaxMonth: selectedJobHalfTaxMonth, payPeriod: selectedJobPayPeriod)
+    presentedSheet = .editor(.change(section, from: context.defaultChangeDate(for: section)))
   }
 
-  /// Open editor in edit mode for a specific snapshot
-  func openEditEditor(snapshot: WageSnapshot, section: WageSnapshotEditorSection? = nil) {
+  func openEntry(_ snapshot: WageSnapshot) {
     clearError()
-    editorMode = .edit
-    editorSection = section
-    selectedSnapshot = snapshot
-    showingEditor = true
+    presentedSheet = .entry(snapshot)
   }
 
-  /// Close the editor
-  func closeEditor() {
-    showingEditor = false
-    selectedSnapshot = nil
+  func correctEntry(_ snapshot: WageSnapshot) {
+    clearError()
+    presentedSheet = .editor(.correct(snapshot))
+  }
+
+  func openPayday() {
+    presentedSheet = .payday
+  }
+
+  func closeSheet() {
+    presentedSheet = nil
+  }
+
+  func timelineEntry(for snapshot: WageSnapshot) -> WageTimelineEntry? {
+    timelineEntries.first { $0.id == snapshot.id }
   }
 
   private func notifyDashboardDataChanged() {
     NotificationCenter.default.postShiftsDidChange(context: .fullReload)
-  }
-
-  private func hasDateConflict(_ input: WageSnapshotEditorInput, excludingId: String?) -> Bool {
-    guard let fromDate = input.fromDate else { return false }
-    return hasSnapshotOnDate(fromDate.toISODateString(), excludingId: excludingId)
   }
 
   /// Refresh the UI after a snapshot was created, updated or deleted.
@@ -542,53 +546,78 @@ extension PaySettingsViewModel {
     refreshData()
     notifyDashboardDataChanged()
     Haptics.play(.success)
-    closeEditor()
+    closeSheet()
   }
 
-  // MARK: - Snapshot CRUD
+  // MARK: - Saving Changes
 
-  /// Create a new wage snapshot
-  func createSnapshot(input: WageSnapshotEditorInput) async -> Bool {
+  /// Stores an edit from the pay editor. The planner decides which entries it creates or
+  /// updates, so later entries that copied an old value follow the change.
+  func saveChange(target: WageChangeTarget, settings: WageSnapshotEditorInput) async -> Bool {
     guard let userId = currentLocalUserId() else {
       errorMessage = String(localized: .settingsPayErrorNotAuthenticated)
       return false
     }
 
-    // Validate date uniqueness
-    if hasDateConflict(input, excludingId: nil) {
-      errorMessage = String(localized: .settingsPayErrorDateConflict)
+    let writes: [WageSnapshotWrite]
+    do {
+      writes = try WageChangePlanner.writes(for: target, settings: settings, in: snapshots)
+    } catch {
+      errorMessage =
+        error == .dateTaken
+        ? String(localized: .settingsPayErrorDateConflict)
+        : String(localized: .settingsPayErrorUpdateFailed)
       return false
+    }
+    guard !writes.isEmpty else {
+      closeSheet()
+      return true
     }
 
     do {
-      let fromDate = input.fromDate
-
-      _ = try await snapshotsRepository.createSnapshot(
-        userId: userId,
-        jobId: selectedJobId,
-        fromDate: fromDate,
-        hourlyWage: input.hourlyWage,
-        wageLevel: input.wageLevel,
-        tariffTypeId: input.tariffTypeId,
-        supplements: input.supplements,
-        overtime: input.overtime,
-        taxEnabled: input.taxEnabled,
-        taxPercentage: input.taxPercentage,
-        breakEnabled: input.breakEnabled,
-        breakMethod: input.breakMethod.rawValue,
-        breakThresholdHours: input.breakThresholdHours,
-        breakDeductionMinutes: input.breakDeductionMinutes
-      )
-
-      finishSnapshotChange()
-
-      logger.info("Created new wage snapshot")
-      return true
+      for write in writes {
+        try await persist(write, userId: userId)
+      }
     } catch {
-      logger.error("Failed to create snapshot: \(error.localizedDescription)")
-      errorMessage = ErrorTranslations.translate(error, fallback: .settingsPayErrorCreateFailed)
+      logger.error("Failed to save wage change: \(error.localizedDescription)")
+      errorMessage = ErrorTranslations.translate(error, fallback: .settingsPayErrorUpdateFailed)
+      refreshData()
       return false
     }
+
+    finishSnapshotChange()
+    logger.info("Saved wage change with \(writes.count) writes")
+    return true
+  }
+
+  private func persist(_ write: WageSnapshotWrite, userId: String) async throws {
+    switch write {
+    case .create(let input):
+      try await createSnapshot(userId: userId, input: input)
+    case .update(let id, let input):
+      guard try await persistSnapshotUpdate(id: id, input: input) else {
+        throw WageChangePlanError.entryNotFound
+      }
+    }
+  }
+
+  private func createSnapshot(userId: String, input: WageSnapshotEditorInput) async throws {
+    _ = try await snapshotsRepository.createSnapshot(
+      userId: userId,
+      jobId: selectedJobId,
+      fromDate: input.fromDate,
+      hourlyWage: input.hourlyWage,
+      wageLevel: input.wageLevel,
+      tariffTypeId: input.tariffTypeId,
+      supplements: input.supplements,
+      overtime: input.overtime,
+      taxEnabled: input.taxEnabled,
+      taxPercentage: input.taxPercentage,
+      breakEnabled: input.breakEnabled,
+      breakMethod: input.breakMethod.rawValue,
+      breakThresholdHours: input.breakThresholdHours,
+      breakDeductionMinutes: input.breakDeductionMinutes
+    )
   }
 
   /// Saves the edited snapshot and returns false when it no longer exists.
@@ -616,38 +645,6 @@ extension PaySettingsViewModel {
     ) != nil
   }
 
-  /// Update an existing wage snapshot
-  func updateSnapshot(id: String, input: WageSnapshotEditorInput) async -> Bool {
-    guard currentLocalUserId() != nil else {
-      errorMessage = String(localized: .settingsPayErrorNotAuthenticated)
-      return false
-    }
-
-    // Validate date uniqueness (excluding current snapshot)
-    if hasDateConflict(input, excludingId: id) {
-      errorMessage = String(localized: .settingsPayErrorDateConflict)
-      return false
-    }
-
-    do {
-      guard
-        try await persistSnapshotUpdate(id: id, input: input)
-      else {
-        errorMessage = String(localized: .settingsPayErrorUpdateFailed)
-        return false
-      }
-
-      finishSnapshotChange()
-
-      logger.info("Updated wage snapshot: \(id)")
-      return true
-    } catch {
-      logger.error("Failed to update snapshot: \(error.localizedDescription)")
-      errorMessage = ErrorTranslations.translate(error, fallback: .settingsPayErrorUpdateFailed)
-      return false
-    }
-  }
-
   // MARK: - Delete Flow
 
   /// Request deletion of a snapshot (shows confirmation)
@@ -657,8 +654,7 @@ extension PaySettingsViewModel {
       return
     }
 
-    // Count affected shifts
-    affectedShiftCount = countAffectedShifts(for: snapshot)
+    affectedShiftCount = shiftCount(for: snapshot)
     snapshotToDelete = snapshot
     showingDeleteConfirmation = true
   }
@@ -680,6 +676,7 @@ extension PaySettingsViewModel {
     } catch {
       logger.error("Failed to delete snapshot: \(error.localizedDescription)")
       errorMessage = ErrorTranslations.translate(error, fallback: .settingsPayErrorDeleteFailed)
+      closeSheet()
     }
 
     showingDeleteConfirmation = false
@@ -696,8 +693,8 @@ extension PaySettingsViewModel {
 
   // MARK: - Affected Shifts Calculation
 
-  /// Count shifts that would be affected by deleting a snapshot
-  private func countAffectedShifts(for snapshot: WageSnapshot) -> Int {
+  /// Shifts whose pay or tax uses this entry, so editing or deleting it recalculates them.
+  func shiftCount(for snapshot: WageSnapshot) -> Int {
     guard let userId = currentLocalUserId() else { return 0 }
 
     // Get all shifts
@@ -711,16 +708,6 @@ extension PaySettingsViewModel {
         halfTaxMonth: selectedJobHalfTaxMonth, payPeriod: selectedJobPayPeriod)
       return context.wageSnapshot?.id == snapshot.id || context.taxSnapshot?.id == snapshot.id
     }.count
-  }
-
-  // MARK: - Validation Helpers
-
-  /// Check if a snapshot exists on a given date
-  private func hasSnapshotOnDate(_ isoDate: String?, excludingId: String?) -> Bool {
-    return snapshots.contains { snapshot in
-      guard snapshot.id != excludingId else { return false }
-      return snapshot.from_date == isoDate
-    }
   }
 
   // MARK: - Global Settings Updates

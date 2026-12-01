@@ -2,24 +2,17 @@ import SwiftUI
 
 // MARK: - Pay Settings View
 
-/// Main pay settings screen displaying wage history timeline and global settings
+/// A job's pay: what is in effect now, a way to record new pay terms, and the history of changes.
 struct PaySettingsView: View {
   @Environment(\.dismiss) private var dismiss
   @State private var viewModel: PaySettingsViewModel
   @State private var showingEditJobSheet = false
   @State private var paySetupJob: Job?
   @State private var showingArchiveConfirmation = false
-  @State private var isPayReviewExpanded: Bool
   @ScaledMetric(relativeTo: .body) private var actionIconWidth: CGFloat = 22
-  /// Shifts open this screen to check a date, so the date review goes above the history.
-  private let showsReviewFirst: Bool
 
-  init(
-    initialJobId: String? = nil, initialDate: Date = Date(),
-    initiallyExpandPayReview: Bool = false
-  ) {
-    _isPayReviewExpanded = State(initialValue: initiallyExpandPayReview)
-    showsReviewFirst = initiallyExpandPayReview
+  /// A shift opens this screen with its date, and the current pay card shows that date.
+  init(initialJobId: String? = nil, initialDate: Date = Date()) {
     _viewModel = State(
       wrappedValue: PaySettingsViewModel(
         initialSelectedJobId: initialJobId, initialDate: initialDate
@@ -41,8 +34,8 @@ struct PaySettingsView: View {
     }
     .navigationTitle(String(localized: .settingsPayTitle))
     .navigationBarTitleDisplayMode(.inline)
-    .sheet(isPresented: $viewModel.showingEditor) {
-      editorSheetContent
+    .sheet(item: $viewModel.presentedSheet) { sheet in
+      sheetContent(sheet)
     }
     .sheet(item: $paySetupJob) { job in
       JobPaySetupSheet(
@@ -97,7 +90,7 @@ struct PaySettingsView: View {
     .alert(
       viewModel.errorTitle ?? String(localized: .commonError),
       isPresented: .init(
-        get: { viewModel.errorMessage != nil && !viewModel.showingEditor },
+        get: { viewModel.errorMessage != nil && viewModel.presentedSheet == nil },
         set: { if !$0 { viewModel.clearError() } }
       )
     ) {
@@ -118,49 +111,67 @@ struct PaySettingsView: View {
 
 extension PaySettingsView {
   @ViewBuilder
-  private var editorSheetContent: some View {
-    WageSnapshotEditorSheet(
-      mode: viewModel.editorMode,
-      snapshot: viewModel.selectedSnapshot,
-      snapshots: viewModel.snapshots,
-      initialDate: viewModel.reviewDate,
-      userCurrency: viewModel.userCurrency,
-      saveError: viewModel.errorMessage,
-      initialSection: viewModel.editorSection,
-      onSave: { input in
-        if viewModel.editorMode == .create {
-          return await viewModel.createSnapshot(input: input)
-        }
-        if let snapshot = viewModel.selectedSnapshot {
-          return await viewModel.updateSnapshot(id: snapshot.id, input: input)
-        }
-        return false
-      },
-      onDelete: { snapshot in
-        viewModel.requestDelete(snapshot: snapshot)
-      },
-      onCancel: {
-        viewModel.closeEditor()
-      }
-    )
-    .confirmationDialog(
-      String(localized: .settingsPayDeleteConfirmTitle),
-      isPresented: $viewModel.showingDeleteConfirmation,
-      titleVisibility: .visible
-    ) {
-      Button(role: .destructive) {
-        Task { await viewModel.confirmDelete() }
-      } label: {
-        Text(.commonDelete)
-      }
+  private func sheetContent(_ sheet: PaySettingsPresentation) -> some View {
+    switch sheet {
+    case .editor(let route):
+      WageSnapshotEditorSheet(
+        route: route,
+        snapshots: viewModel.snapshots,
+        userCurrency: viewModel.userCurrency,
+        saveError: viewModel.errorMessage,
+        halfTaxMonth: HalfTaxMonthSetting(month: viewModel.selectedJobHalfTaxMonth) { month in
+          await viewModel.updateHalfTaxMonth(month)
+        },
+        shiftCount: { viewModel.shiftCount(for: $0) },
+        onSave: { target, settings in
+          await viewModel.saveChange(target: target, settings: settings)
+        },
+        onCancel: { viewModel.closeSheet() }
+      )
+    case .entry(let snapshot):
+      entryDetail(snapshot)
+    case .payday:
+      PaydaySheet(
+        jobId: viewModel.selectedJobId,
+        payrollDay: viewModel.selectedJobPayrollDay,
+        payPeriod: viewModel.selectedJobPayPeriod,
+        onUpdatePayrollDay: { viewModel.updatePayrollDay($0) },
+        onUpdatePayPeriod: { await viewModel.updatePayPeriod($0) },
+        onClose: { viewModel.closeSheet() }
+      )
+    }
+  }
 
-      Button(role: .cancel) {
-        viewModel.cancelDelete()
-      } label: {
-        Text(.commonCancel)
+  @ViewBuilder
+  private func entryDetail(_ snapshot: WageSnapshot) -> some View {
+    if let entry = viewModel.timelineEntry(for: snapshot) {
+      WageEntryDetailSheet(
+        entry: entry,
+        currency: viewModel.userCurrency,
+        shiftCount: viewModel.shiftCount(for: snapshot),
+        onCorrect: { viewModel.correctEntry(snapshot) },
+        onDelete: { viewModel.requestDelete(snapshot: snapshot) },
+        onClose: { viewModel.closeSheet() }
+      )
+      .confirmationDialog(
+        String(localized: .settingsPayDeleteConfirmTitle),
+        isPresented: $viewModel.showingDeleteConfirmation,
+        titleVisibility: .visible
+      ) {
+        Button(role: .destructive) {
+          Task { await viewModel.confirmDelete() }
+        } label: {
+          Text(.commonDelete)
+        }
+
+        Button(role: .cancel) {
+          viewModel.cancelDelete()
+        } label: {
+          Text(.commonCancel)
+        }
+      } message: {
+        Text(deleteConfirmationMessage)
       }
-    } message: {
-      Text(deleteConfirmationMessage)
     }
   }
 
@@ -194,15 +205,14 @@ extension PaySettingsView {
         }
 
         if viewModel.isSelectedJobConfigured {
-          if showsReviewFirst {
-            reviewCard
-            wageHistory
-          } else {
-            wageHistory
-            reviewCard
-          }
-
-          globalPaySettingsCard
+          currentPayCard
+          AddPayChangeButton { viewModel.openChange($0) }
+          WageHistoryTimelineView(
+            entries: viewModel.timelineEntries,
+            currency: viewModel.userCurrency,
+            onSelect: { viewModel.openEntry($0) }
+          )
+          jobPayCard
         } else {
           finishPaySetupPanel
         }
@@ -219,17 +229,27 @@ extension PaySettingsView {
     }
   }
 
-  private var globalPaySettingsCard: some View {
+  private var currentPayCard: some View {
+    CurrentPayCard(
+      date: $viewModel.reviewDate,
+      snapshots: viewModel.snapshots,
+      currency: viewModel.userCurrency,
+      payrollDay: viewModel.selectedJobPayrollDay,
+      halfTaxMonth: viewModel.selectedJobHalfTaxMonth,
+      payPeriod: viewModel.selectedJobPayPeriod,
+      onEdit: { viewModel.openChange($0) },
+      onEditPayday: { viewModel.openPayday() }
+    )
+  }
+
+  private var jobPayCard: some View {
     GlobalPaySettingsCard(
+      title: .settingsPayJobTitle,
       jobId: viewModel.selectedJobId,
       currency: viewModel.userCurrency,
       payrollDay: viewModel.selectedJobPayrollDay,
       halfTaxMonth: viewModel.selectedJobHalfTaxMonth,
       canChangeCurrency: viewModel.canChangeCurrency,
-      onUpdatePayrollDay: { viewModel.updatePayrollDay($0) },
-      onUpdateHalfTaxMonth: { value in
-        await viewModel.updateHalfTaxMonth(value)
-      },
       onUpdateCurrency: { value in
         await viewModel.updateCurrency(value)
       },
@@ -237,28 +257,6 @@ extension PaySettingsView {
       onUpdatePayPeriod: { value in
         await viewModel.updatePayPeriod(value)
       }
-    )
-  }
-
-  private var reviewCard: some View {
-    PaySettingsReviewCard(
-      isExpanded: $isPayReviewExpanded,
-      workDate: $viewModel.reviewDate,
-      snapshots: viewModel.snapshots,
-      currency: viewModel.userCurrency,
-      payrollDay: viewModel.selectedJobPayrollDay,
-      halfTaxMonth: viewModel.selectedJobHalfTaxMonth,
-      payPeriod: viewModel.selectedJobPayPeriod,
-      onEdit: { viewModel.openEditEditor(snapshot: $0, section: $1) }
-    )
-  }
-
-  private var wageHistory: some View {
-    WageHistoryTimelineView(
-      entries: viewModel.timelineEntries,
-      currency: viewModel.userCurrency,
-      onAddNew: { viewModel.openCreateEditor() },
-      onEdit: { snapshot in viewModel.openEditEditor(snapshot: snapshot) }
     )
   }
 

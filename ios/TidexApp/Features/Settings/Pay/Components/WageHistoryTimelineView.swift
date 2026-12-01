@@ -1,405 +1,184 @@
 import SwiftUI
 
-// MARK: - Wage History Timeline View
+/// The prominent way to record new pay terms. It asks what changed, then opens that editor.
+struct AddPayChangeButton: View {
+  let onSelect: (WageSnapshotEditorSection) -> Void
+  @State private var isAsking = false
 
-/// Visual timeline displaying wage snapshots with change detection
+  var body: some View {
+    Button {
+      isAsking = true
+    } label: {
+      Label(.settingsPayTimelineAddChange, systemImage: "plus")
+        .font(.tidexLabelStrong)
+        .foregroundStyle(Color.tidexTextOnBrand)
+        .frame(maxWidth: .infinity, minHeight: Spacing.buttonHeight)
+        .background(Color.tidexBlue, in: Capsule())
+        .contentShape(Capsule())
+    }
+    .buttonStyle(.plain)
+    .accessibilityIdentifier("pay-history.add-change")
+    .accessibilityHint(Text(.settingsPayTimelineAddChangeHint))
+    .sensoryFeedback(.impact(weight: .light), trigger: isAsking) { _, new in new }
+    .confirmationDialog(
+      String(localized: .settingsPayAddChangeQuestion), isPresented: $isAsking,
+      titleVisibility: .visible
+    ) {
+      ForEach(WageSnapshotEditorSection.allCases, id: \.self) { section in
+        Button(String(localized: section.title)) { onSelect(section) }
+      }
+    }
+  }
+}
+
+extension WageSnapshotEditorSection {
+  var title: LocalizedStringResource {
+    switch self {
+    case .wage: .settingsPayReviewHourlyWage
+    case .supplements: .settingsPayEditorSupplementsTitle
+    case .overtime: .settingsPayEditorOvertimeTitle
+    case .tax: .settingsPayEditorTaxTitle
+    case .breaks: .settingsPayEditorBreakTitle
+    }
+  }
+}
+
+/// Saved wage entries, newest first, each with what it changed.
 struct WageHistoryTimelineView: View {
   let entries: [WageTimelineEntry]
   let currency: String
-  let onAddNew: () -> Void
-  let onEdit: (WageSnapshot) -> Void
+  let onSelect: (WageSnapshot) -> Void
 
   var body: some View {
     PaySettingsSection(
       title: .settingsPayTimelineTitle, footer: Text(.settingsPayTimelineInfoTip)
     ) {
       if entries.isEmpty {
-        emptyState
+        Text(.settingsPayTimelineEmpty)
+          .font(.tidexSubheadline)
+          .foregroundStyle(Color.tidexTextSecondary)
+          .frame(maxWidth: .infinity)
+          .padding(Spacing.xl)
       } else {
-        ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
-          TimelineEntryRow(
-            entry: entry,
-            currency: currency,
-            isFirst: index == 0,
-            isLast: index == entries.count - 1,
-            hasFutureAbove: hasFutureAbove(at: index),
-            onEdit: { onEdit(entry.snapshot) }
-          )
+        ForEach(entries) { entry in
+          if entry.id != entries.first?.id {
+            PaySettingsRowDivider()
+          }
+          HistoryEntryRow(entry: entry, currency: currency) {
+            Haptics.play(.light)
+            onSelect(entry.snapshot)
+          }
         }
       }
-
-      PaySettingsRowDivider()
-      addChangeButton
     }
   }
-
-  private var addChangeButton: some View {
-    Button(action: {
-      Haptics.play(.light)
-      onAddNew()
-    }) {
-      Label(.settingsPayTimelineAddChange, systemImage: "plus")
-        .font(.tidexBodyMedium)
-        .foregroundStyle(Color.tidexBlueText)
-        .padding(.horizontal, Spacing.md)
-        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-        .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .accessibilityIdentifier("pay-history.add-change")
-    .accessibilityHint(Text(.settingsPayTimelineAddChangeHint))
-  }
-
-  // MARK: - Empty State
-
-  @ViewBuilder
-  private var emptyState: some View {
-    VStack(spacing: Spacing.sm) {
-      Image(systemName: "clock.badge.questionmark")
-        .font(.tidexAmountLarge)
-        .foregroundStyle(Color.tidexTextMuted)
-        .accessibilityHidden(true)
-
-      Text(.settingsPayTimelineEmpty)
-        .font(.tidexSubheadline)
-        .foregroundStyle(Color.tidexTextSecondary)
-        .multilineTextAlignment(.center)
-    }
-    .frame(maxWidth: .infinity)
-    .padding(.vertical, Spacing.xl)
-    .padding(.horizontal, Spacing.md)
-  }
-
-  // MARK: - Helpers
-
-  private func hasFutureAbove(at index: Int) -> Bool {
-    guard index > 0 else { return false }
-    return entries[index - 1].type == .future
-  }
-
 }
 
-// MARK: - Timeline Entry Row
-
-private struct TimelineEntryRow: View {
+private struct HistoryEntryRow: View {
   @Environment(\.layoutDirection) private var layoutDirection
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   let entry: WageTimelineEntry
   let currency: String
-  let isFirst: Bool
-  let isLast: Bool
-  let hasFutureAbove: Bool
-  let onEdit: () -> Void
+  let action: () -> Void
 
-  /// Non-wage changes (excludes wage changes from the list)
-  private var nonWageChanges: [WageChange] {
-    entry.changes.filter { $0.type != .wage }
+  /// The wage change leads. Without one, the first other change does, and the starting pay
+  /// shows its wage.
+  private var headline: String {
+    if let wageChange = entry.wageChange { return rtlAdjusted(wageChange) }
+    if entry.snapshot.isBaseline {
+      return PaySettingsSummary(currency: currency).hourlyWage(entry.snapshot)
+    }
+    return entry.otherChanges.first.map(rtlAdjusted)
+      ?? String(localized: .settingsPayHistoryNoChanges)
   }
 
-  private var verticalPadding: CGFloat {
-    entry.type == .current ? Spacing.md : Spacing.sm
+  private var details: [String] {
+    let others = entry.otherChanges.map(rtlAdjusted)
+    return entry.wageChange == nil && !entry.snapshot.isBaseline
+      ? Array(others.dropFirst()) : others
   }
 
   var body: some View {
-    Button {
-      Haptics.play(.light)
-      onEdit()
-    } label: {
-      HStack(alignment: .center, spacing: 0) {
-        // Timeline indicator (dot and lines) - no vertical padding
-        timelineIndicator
-          .frame(width: Spacing.lg)
-          .padding(.leading, Spacing.md)
-          .padding(.trailing, Spacing.xs)
-          .accessibilityHidden(true)
-
-        content
-          .padding(.vertical, verticalPadding)
-          .padding(.trailing, Spacing.md)
-      }
-      .background(
-        entry.type == .current
-          ? Color.tidexBrandPrimary.opacity(0.08)
-          : Color.clear
-      )
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel(Text(.settingsPayTimelineEditPeriod(entry.dateRange)))
-    .accessibilityValue(
-      ([String(localized: statusTitle), formattedWage] + nonWageChanges.map(\.description))
-        .joined(separator: ", ")
-    )
-    .accessibilityIdentifier("pay-history.period.\(entry.id)")
-  }
-
-  private var content: some View {
-    HStack(spacing: Spacing.sm) {
-      VStack(alignment: .leading, spacing: Spacing.xxs) {
-        if dynamicTypeSize.isAccessibilitySize {
-          dateText
-          wageTitle
-        } else {
-          HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-            dateText
+    Button(action: action) {
+      HStack(spacing: Spacing.sm) {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+          HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+            Text(entry.title)
+              .font(.tidexLabel)
+              .foregroundStyle(Color.tidexTextSecondary)
             Spacer(minLength: Spacing.xs)
-            wageTitle
+            marker
+          }
+
+          Text(headline)
+            .font(entry.type == .past ? .tidexBodyMedium : .tidexHeadline)
+            .foregroundStyle(Color.tidexTextPrimary)
+            .monospacedDigit()
+            .fixedSize(horizontal: false, vertical: true)
+
+          if !details.isEmpty {
+            Text(details.joined(separator: " · "))
+              .font(.tidexFootnote)
+              .foregroundStyle(Color.tidexTextSecondary)
+              .fixedSize(horizontal: false, vertical: true)
           }
         }
 
-        changesText
+        Image(systemName: "chevron.right")
+          .font(.tidexCaption)
+          .foregroundStyle(Color.tidexTextMuted)
+          .accessibilityHidden(true)
       }
-
-      Image(systemName: "chevron.right")
-        .font(.tidexCaption)
-        .foregroundStyle(Color.tidexTextMuted)
-        .accessibilityHidden(true)
+      .padding(.horizontal, Spacing.md)
+      .padding(.vertical, Spacing.sm)
+      .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+      .contentShape(Rectangle())
     }
-  }
-
-  // MARK: - Timeline Indicator
-
-  @ViewBuilder
-  private var timelineIndicator: some View {
-    GeometryReader { geometry in
-      let centerX = geometry.size.width / 2
-      let centerY = geometry.size.height / 2
-
-      ZStack {
-        // Top line - from very top to center
-        if !isFirst {
-          topLineView
-            .frame(width: 2, height: centerY)
-            .position(x: centerX, y: centerY / 2)
-        }
-
-        // Bottom line - from center to very bottom
-        if !isLast {
-          bottomLineView
-            .frame(width: 2, height: centerY)
-            .position(x: centerX, y: centerY + centerY / 2)
-        }
-
-        // Dot centered
-        Circle()
-          .fill(dotColor)
-          .frame(width: dotSize, height: dotSize)
-          .position(x: centerX, y: centerY)
-      }
-    }
-  }
-
-  private var dotSize: CGFloat {
-    entry.type == .current ? 14 : 8
-  }
-
-  private var dotColor: Color {
-    switch entry.type {
-    case .future:
-      return .tidexTextMuted
-
-    case .current:
-      return .tidexBrandPrimary
-
-    case .past:
-      return .tidexTextMuted
-    }
+    .buttonStyle(.plain)
+    .accessibilityElement(children: .combine)
+    .accessibilityIdentifier("pay-history.period.\(entry.id)")
   }
 
   @ViewBuilder
-  private var topLineView: some View {
-    if entry.type == .future || hasFutureAbove {
-      DashedLineRect(color: .tidexBorder)
-    } else {
-      Rectangle()
-        .fill(Color.tidexBorder)
-    }
-  }
-
-  @ViewBuilder
-  private var bottomLineView: some View {
-    if entry.type == .future {
-      DashedLineRect(color: .tidexBorder)
-    } else {
-      Rectangle()
-        .fill(Color.tidexBorder)
-    }
-  }
-
-  // MARK: - Title View
-
-  private var formattedWage: String {
-    let wage = entry.snapshot.hourly_wage
-    let formatted = CurrencyConfig.formatPlain(wage, includeDecimals: true)
-    let currencyConfig = CurrencyConfig.get(currency)
-    let perHour = String(localized: .commonPerHourShort)
-
-    switch currencyConfig.display {
-    case .prefix:
-      return "\(currency)\(formatted)\(perHour)"
-
-    case .suffix:
-      return "\(formatted) \(currency)\(perHour)"
-    }
-  }
-
-  private var statusTitle: LocalizedStringResource {
+  private var marker: some View {
     switch entry.type {
     case .current:
-      return .settingsPayTimelineCurrent
+      markerText(.settingsPayHistoryCurrent, color: .tidexBlueText)
     case .future:
-      return .settingsPayTimelineScheduled
+      markerText(.settingsPayHistoryScheduled, color: .tidexTextSecondary)
     case .past:
-      return .settingsPayTimelinePrevious
+      EmptyView()
     }
   }
 
-  private var dateText: some View {
-    Text(entry.dateRange)
-      .font(.tidexLabel)
-      .foregroundStyle(entry.type == .past ? Color.tidexTextSecondary : Color.tidexTextPrimary)
-      .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-      .minimumScaleFactor(0.8)
+  private func markerText(_ title: LocalizedStringResource, color: Color) -> some View {
+    Text(title)
+      .font(.tidexFootnoteStrong)
+      .foregroundStyle(color)
+      .padding(.horizontal, Spacing.xs)
+      .padding(.vertical, Spacing.micro)
+      .background(color.opacity(0.12), in: Capsule())
   }
 
-  private var wageTitle: some View {
-    Text(formattedWage)
-      .font(entry.type == .current ? .tidexTitle : .tidexBodyMedium)
-      .foregroundStyle(Color.tidexTextPrimary)
-      .monospacedDigit()
-      .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
-  }
-
-  /// All non-wage changes in one line under the date and wage. The edit sheet shows the full list.
-  @ViewBuilder
-  private var changesText: some View {
-    if !nonWageChanges.isEmpty {
-      Text(
-        nonWageChanges.map { rtlAdjustedChangeDescription($0.description) }.joined(separator: " · ")
-      )
-      .font(.tidexFootnote)
-      .foregroundStyle(Color.tidexTextSecondary)
-      .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-    }
-  }
-
-  private func rtlAdjustedChangeDescription(_ description: String) -> String {
+  /// Right-to-left languages read "old → new" from the right, so the values swap and the arrow
+  /// turns, and the numbers stay left-to-right inside the sentence.
+  private func rtlAdjusted(_ description: String) -> String {
     guard layoutDirection == .rightToLeft else { return description }
-    if let swapped = swapArrowValues(description, separator: " \u{2192} ", arrow: " \u{2190} ") {
-      return swapped
+    for (separator, arrow) in [(" \u{2192} ", " \u{2190} "), ("\u{2192}", "\u{2190}")] {
+      let parts = description.components(separatedBy: separator)
+      guard parts.count == 2 else { continue }
+      let left = parts[0].trimmingCharacters(in: .whitespacesAndNewlines)
+      let right = parts[1].trimmingCharacters(in: .whitespacesAndNewlines)
+      let prefix = String(
+        left.prefix { character in
+          let scalar = character.unicodeScalars.first?.value
+          return
+            !(character.isNumber || "%.,".contains(character) || scalar == 0x066B
+            || scalar == 0x066C)
+        })
+      let oldValue = left.dropFirst(prefix.count).trimmingCharacters(in: .whitespacesAndNewlines)
+      let ordered = oldValue.isEmpty ? "\(right)\(arrow)\(left)" : "\(right)\(arrow)\(oldValue)"
+      return "\(prefix)\u{2066}\(ordered)\u{2069}"
     }
-    if let swapped = swapArrowValues(description, separator: "\u{2192}", arrow: "\u{2190}") {
-      return swapped
-    }
-    if let swapped = swapArrowValues(description, separator: " -> ", arrow: " <- ") {
-      return swapped
-    }
-    if let swapped = swapArrowValues(description, separator: "->", arrow: "<-") { return swapped }
     return description
   }
-
-  private func swapArrowValues(_ description: String, separator: String, arrow: String) -> String? {
-    let parts = description.components(separatedBy: separator)
-    guard parts.count == 2 else { return nil }
-    let left = parts[0].trimmingCharacters(in: .whitespacesAndNewlines)
-    let right = parts[1].trimmingCharacters(in: .whitespacesAndNewlines)
-    let prefix = left.prefix { character in
-      let scalar = character.unicodeScalars.first
-      let isNumber = character.isNumber
-      let isNumericSymbol =
-        character == "%" || character == "." || character == "," || scalar?.value == 0x066B
-        || scalar?.value == 0x066C
-      return !(isNumber || isNumericSymbol)
-    }
-    let prefixString = String(prefix)
-    let oldValue = left.dropFirst(prefix.count).trimmingCharacters(in: .whitespacesAndNewlines)
-    let newValue = right
-    let ordered = oldValue.isEmpty ? "\(right)\(arrow)\(left)" : "\(newValue)\(arrow)\(oldValue)"
-    // Force the numeric/arrow sequence to render LTR within the RTL prefix.
-    return "\(prefixString)\u{2066}\(ordered)\u{2069}"
-  }
-}
-
-// MARK: - Dashed Line
-
-private struct DashedLineRect: View {
-  let color: Color
-
-  var body: some View {
-    GeometryReader { geometry in
-      Path { path in
-        path.move(to: CGPoint(x: geometry.size.width / 2, y: 0))
-        path.addLine(to: CGPoint(x: geometry.size.width / 2, y: geometry.size.height))
-      }
-      .stroke(color, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-    }
-  }
-}
-
-// MARK: - Preview
-
-private func previewSnapshot(
-  id: String,
-  fromDate: String?,
-  hourlyWage: Double,
-  wageLevel: Int
-) -> WageSnapshot {
-  WageSnapshot(
-    id: id,
-    user_id: "test",
-    from_date: fromDate,
-    hourly_wage: hourlyWage,
-    wage_level: wageLevel,
-    tariff_type_id: nil,
-    supplements: SupplementRulesSnapshot(rules: []),
-    tax_enabled: nil,
-    tax_percentage: nil,
-    break_enabled: nil,
-    break_method: nil,
-    break_threshold_hours: nil,
-    break_deduction_minutes: nil,
-    created_at: nil
-  )
-}
-
-private let previewTimelineEntries: [WageTimelineEntry] = [
-  WageTimelineEntry(
-    id: "1",
-    snapshot: previewSnapshot(id: "1", fromDate: "2025-02-01", hourlyWage: 195.0, wageLevel: 2),
-    type: .future,
-    dateRange: "1. Feb 2025 -",
-    endDate: nil,
-    changes: []
-  ),
-  WageTimelineEntry(
-    id: "2",
-    snapshot: previewSnapshot(id: "2", fromDate: "2024-06-01", hourlyWage: 184.54, wageLevel: 1),
-    type: .current,
-    dateRange: "1. Jun 2024 - na",
-    endDate: nil,
-    changes: [
-      WageChange(description: "180,00 -> 184,54 kr/t", type: .wage)
-    ]
-  ),
-  WageTimelineEntry(
-    id: "3",
-    snapshot: previewSnapshot(id: "3", fromDate: nil, hourlyWage: 180.0, wageLevel: 1),
-    type: .past,
-    dateRange: "Standard (grunnlinje)",
-    endDate: nil,
-    changes: []
-  ),
-]
-
-#Preview {
-  ScrollView {
-    WageHistoryTimelineView(
-      entries: previewTimelineEntries,
-      currency: "kr",
-      onAddNew: {},
-      onEdit: { _ in }
-    )
-    .padding()
-  }
-  .background(Color.tidexBackground)
 }
