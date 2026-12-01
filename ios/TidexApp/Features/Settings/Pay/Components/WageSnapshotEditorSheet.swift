@@ -17,12 +17,16 @@ enum WageEditorRoute: Identifiable {
     }
   }
 
-  /// A Current pay row starts a new change from today while the card shows today. On any
-  /// other date it fixes the entry the row shows, so looking back never back-dates a change.
+  /// A Current pay row starts a new change from today, unless the card shows another date
+  /// whose entry is not the one in effect today. Then it fixes the entry the row shows, so
+  /// looking back never back-dates a change.
   static func currentPayRow(
-    _ section: WageSnapshotEditorSection, context: PaySettingsContext, today: Date
+    _ section: WageSnapshotEditorSection, context: PaySettingsContext,
+    snapshots: [WageSnapshot], today: Date
   ) -> WageEditorRoute {
+    let inEffectToday = SnapshotsService.snapshotForDate(today.toISODateString(), from: snapshots)
     guard context.workDate != today.toISODateString(),
+      context.entry(for: section)?.id != inEffectToday?.id,
       let shown = Date.fromISODateString(context.entryDate(for: section))
     else {
       return .change(section, from: today)
