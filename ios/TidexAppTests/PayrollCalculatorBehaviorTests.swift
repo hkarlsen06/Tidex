@@ -397,6 +397,90 @@ extension PayrollCalculatorBehaviorTests {
       ).supplementPay, 40, accuracy: 0.001)
   }
 
+  /// 2026-12-26 is a Saturday and Boxing Day: a +30 kr weekend rule overlaps a +100% holiday rule.
+  func testAddOnRuleSumsWithOverlappingSupplementWhileUngroupedRulesCompete() throws {
+    func gross(_ weekend: SupplementCombination, _ holiday: SupplementCombination) -> Double {
+      let snapshot = TestFixtures.wageSnapshot(
+        hourlyWage: 215,
+        supplements: [
+          SupplementRule(
+            days: [6], from: "17:00", to: "21:00", rate: 30, stackingGroup: weekend.stackingGroup),
+          SupplementRule(
+            days: Array(1...7), from: "17:00", to: "21:00", percent: 100,
+            stackingGroup: holiday.stackingGroup),
+        ], breakEnabled: false)
+      let row = TestFixtures.shift(shiftDate: "2026-12-26", startTime: "17:00", endTime: "21:00")
+      return PayrollCalculator.computeShift(row, snapshot: snapshot).gross
+    }
+
+    XCTAssertEqual(gross(.highestWins, .newAddOn()), 1_840, accuracy: 0.001)
+    XCTAssertEqual(gross(.highestWins, .highestWins), 1_720, accuracy: 0.001)
+    XCTAssertEqual(gross(.newAddOn(), .newAddOn()), 1_840, accuracy: 0.001)
+  }
+
+  func testTwoAddOnRulesBothAddWhileTwoUngroupedRulesStillCompete() throws {
+    func supplementPay(_ first: SupplementCombination, _ second: SupplementCombination) -> Double {
+      let snapshot = TestFixtures.wageSnapshot(
+        hourlyWage: 200,
+        supplements: [
+          SupplementRule(
+            days: Array(1...7), from: "17:00", to: "21:00", rate: 30,
+            stackingGroup: first.stackingGroup),
+          SupplementRule(
+            days: Array(1...7), from: "18:00", to: "20:00", rate: 20,
+            stackingGroup: second.stackingGroup),
+        ], breakEnabled: false)
+      let row = TestFixtures.shift(shiftDate: "2026-02-02", startTime: "17:00", endTime: "21:00")
+      return PayrollCalculator.computeShift(row, snapshot: snapshot).supplementPay
+    }
+
+    XCTAssertEqual(supplementPay(.newAddOn(), .newAddOn()), 4 * 30 + 2 * 20, accuracy: 0.001)
+    XCTAssertEqual(supplementPay(.highestWins, .highestWins), 4 * 30, accuracy: 0.001)
+  }
+
+  func testSupplementCombinationRoundTripsThroughStackingGroup() {
+    XCTAssertEqual(SupplementCombination(stackingGroup: nil), .highestWins)
+    XCTAssertEqual(SupplementCombination(stackingGroup: ""), .highestWins)
+    XCTAssertNil(SupplementCombination.highestWins.stackingGroup)
+    XCTAssertEqual(SupplementCombination(stackingGroup: "night"), .agreement("night"))
+    XCTAssertEqual(SupplementCombination.agreement("night").stackingGroup, "night")
+    XCTAssertEqual(SupplementCombination(stackingGroup: "add-on:abc"), .addsOnTop("add-on:abc"))
+    XCTAssertEqual(SupplementCombination.addsOnTop("add-on:abc").stackingGroup, "add-on:abc")
+
+    let fresh = SupplementCombination.newAddOn()
+    XCTAssertTrue(fresh.isAddsOnTop)
+    XCTAssertEqual(SupplementCombination(stackingGroup: fresh.stackingGroup), fresh)
+    XCTAssertNotEqual(fresh, .newAddOn())
+  }
+
+  func testSwitchingAnAddOnKeepsItsGroupAndAgreementGroupsNeverChange() {
+    let on = SupplementCombination.highestWins.settingAddsOnTop(true)
+    XCTAssertTrue(on.isAddsOnTop)
+    XCTAssertEqual(on.settingAddsOnTop(true), on)
+    XCTAssertEqual(on.settingAddsOnTop(false), .highestWins)
+    XCTAssertEqual(SupplementCombination.highestWins.settingAddsOnTop(false), .highestWins)
+    XCTAssertEqual(
+      SupplementCombination.agreement("night").settingAddsOnTop(true), .agreement("night"))
+    XCTAssertEqual(
+      SupplementCombination.agreement("night").settingAddsOnTop(false), .agreement("night"))
+  }
+
+  func testEditorModelsCarryTheCombinationIntoStorage() {
+    var shiftRule = CustomSupplementRuleWithId(from: "17:00", to: "21:00", percent: 100)
+    XCTAssertEqual(shiftRule.combination, .highestWins)
+    XCTAssertNil(shiftRule.toCustomSupplementRule().stackingGroup)
+    shiftRule.combination = shiftRule.combination.settingAddsOnTop(true)
+    let stored = shiftRule.toCustomSupplementRule()
+    XCTAssertEqual(stored.combination, shiftRule.combination)
+    XCTAssertEqual(CustomSupplementRuleWithId(from: stored).combination, shiftRule.combination)
+
+    var jobRule = OnboardingSupplementRule(days: [6], fromTime: "17:00", toTime: "21:00")
+    jobRule.combination = .newAddOn()
+    XCTAssertEqual(jobRule.toSupplementRule().combination, jobRule.combination)
+    jobRule.value = 40
+    XCTAssertEqual(jobRule.toSupplementRule().combination, jobRule.combination)
+  }
+
   private func sharedCalculation(row: ShiftRow, snapshot: WageSnapshot) throws
     -> SharingComputedShift
   {

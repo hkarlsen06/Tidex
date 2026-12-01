@@ -66,6 +66,21 @@ struct CustomSupplementRuleWithId: Identifiable, Equatable {
     )
   }
 
+  /// How this rule combines with the supplements it overlaps. It lives in `sourceRule`, which
+  /// `toCustomSupplementRule()` writes to storage.
+  var combination: SupplementCombination {
+    get { sourceRule?.combination ?? .highestWins }
+    set {
+      guard newValue != combination else { return }
+      var source =
+        sourceRule
+        ?? SupplementRule(
+          days: Array(1...7), from: from, to: to, rate: rate, percent: percent)
+      source.combination = newValue
+      sourceRule = source
+    }
+  }
+
   /// Supplement type based on whether rate or percent is set
   var supplementType: SupplementType {
     if percent != nil {
@@ -432,7 +447,8 @@ struct SupplementRuleEditorSheet: View {
       VStack(spacing: Spacing.xxs) {
         Text(title)
           .font(supplementType == type ? .tidexLabelStrong : .tidexLabel)
-          .foregroundStyle(supplementType == type ? Color.tidexTextPrimary : Color.tidexTextSecondary)
+          .foregroundStyle(
+            supplementType == type ? Color.tidexTextPrimary : Color.tidexTextSecondary)
 
         Text(verbatim: subtitle)
           .font(.tidexCaptionRegular)

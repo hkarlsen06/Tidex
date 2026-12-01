@@ -1,3 +1,5 @@
+import Foundation
+
 // MARK: - Supplement Rule
 
 /// Supplement rule for time-based wage additions
@@ -13,7 +15,7 @@ struct SupplementRule: Codable, Equatable, Sendable {
   let rate: Double?
   /// Percentage supplement (e.g., 50 for 50% of base rate)
   let percent: Double?
-  let stackingGroup: String?
+  var stackingGroup: String?
   let dates: [String]?
   let excludedDates: [String]?
   let shiftStartDates: [String]?
@@ -21,6 +23,12 @@ struct SupplementRule: Codable, Equatable, Sendable {
   let shiftStartBefore: String?
   let minimumRate: Double?
   let percentageBaseRate: Double?
+
+  /// How this rule combines with other supplements that overlap it.
+  var combination: SupplementCombination {
+    get { SupplementCombination(stackingGroup: stackingGroup) }
+    set { stackingGroup = newValue.stackingGroup }
+  }
 
   init(
     days: [Int], from: String, to: String, rate: Double? = nil, percent: Double? = nil,
@@ -45,6 +53,72 @@ struct SupplementRule: Codable, Equatable, Sendable {
   }
 }
 
+// MARK: - Supplement Combination
+
+/// How a supplement combines with the others that overlap it, derived from `stackingGroup`.
+/// The engine pays the highest rate inside each group and sums the groups. A rule with no group
+/// shares the "" group, so overlapping ungrouped rules compete.
+enum SupplementCombination: Equatable, Sendable {
+  /// No group. Only the highest overlapping supplement counts.
+  case highestWins
+  /// The user's own switch. The rule has a group of its own, so it never competes with another.
+  case addsOnTop(String)
+  /// A group set by a collective agreement.
+  case agreement(String)
+
+  static let addOnPrefix = "add-on:"
+
+  init(stackingGroup: String?) {
+    guard let stackingGroup, !stackingGroup.isEmpty else {
+      self = .highestWins
+      return
+    }
+    self =
+      stackingGroup.hasPrefix(Self.addOnPrefix)
+      ? .addsOnTop(stackingGroup) : .agreement(stackingGroup)
+  }
+
+  var stackingGroup: String? {
+    switch self {
+    case .highestWins:
+      return nil
+
+    case .addsOnTop(let group), .agreement(let group):
+      return group
+    }
+  }
+
+  var isAddsOnTop: Bool {
+    if case .addsOnTop = self { return true }
+    return false
+  }
+
+  var isAgreement: Bool {
+    if case .agreement = self { return true }
+    return false
+  }
+
+  /// A group nobody else has, so two add-on rules never share one.
+  static func newAddOn() -> Self {
+    .addsOnTop(addOnPrefix + UUID().uuidString)
+  }
+
+  /// The combination after the user flips the switch. An add-on rule that stays on keeps its
+  /// group, and an agreement group never changes.
+  func settingAddsOnTop(_ isOn: Bool) -> Self {
+    switch self {
+    case .agreement:
+      return self
+
+    case .addsOnTop:
+      return isOn ? self : .highestWins
+
+    case .highestWins:
+      return isOn ? .newAddOn() : self
+    }
+  }
+}
+
 // MARK: - Custom Supplement Rule (Per-Shift)
 
 /// Custom supplement rule saved on a shift (without days field)
@@ -64,6 +138,10 @@ struct CustomSupplementRule: Codable, Equatable, Sendable {
   var shiftStartBefore: String?
   var minimumRate: Double?
   var percentageBaseRate: Double?
+
+  var combination: SupplementCombination {
+    SupplementCombination(stackingGroup: stackingGroup)
+  }
 }
 
 /// Container for custom supplements on a shift

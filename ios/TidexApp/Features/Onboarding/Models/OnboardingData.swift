@@ -334,6 +334,22 @@ struct OnboardingSupplementRule: Identifiable, Equatable {
     case percent
   }
 
+  /// How this rule combines with the supplements it overlaps. It lives in `sourceRule`, which
+  /// `toSupplementRule()` saves.
+  var combination: SupplementCombination {
+    get { sourceRule?.combination ?? .highestWins }
+    set {
+      guard newValue != combination else { return }
+      var source =
+        sourceRule
+        ?? SupplementRule(
+          days: Array(days).sorted(), from: fromTime, to: toTime,
+          rate: type == .fixed ? value : nil, percent: type == .percent ? value : nil)
+      source.combination = newValue
+      sourceRule = source
+    }
+  }
+
   /// Convert to SupplementRule for saving
   func toSupplementRule() -> SupplementRule {
     SupplementRule(
