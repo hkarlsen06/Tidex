@@ -323,23 +323,20 @@ extension LocalStoreActor {
       throw LocalStoreWriteError.notFound
     }
 
-    var newDirtyFields = localJob.dirtyFieldKeys
-
-    if localJob.payrollDay != timeline.payrollDay {
-      localJob.payrollDay = timeline.payrollDay
-      newDirtyFields.insert(.payrollDay)
-    }
-
     let historyJSON = timeline.history.paydayHistoryStorageJSON
-    if localJob.paydayHistoryJSON != historyJSON {
-      localJob.paydayHistoryJSON = historyJSON
-      newDirtyFields.insert(.paydayHistory)
+    guard localJob.payrollDay != timeline.payrollDay || localJob.paydayHistoryJSON != historyJSON
+    else {
+      return localJob.toJob()
     }
 
-    localJob.dirtyFieldKeys = newDirtyFields
+    // The history is relative to the current payday, so the two sync as one value. A merge
+    // that took one from another device and kept the other would change past payouts.
+    localJob.payrollDay = timeline.payrollDay
+    localJob.paydayHistoryJSON = historyJSON
+    localJob.dirtyFieldKeys = localJob.dirtyFieldKeys.union([.payrollDay, .paydayHistory])
     localJob.localUpdatedAt = Date()
 
-    if !newDirtyFields.isEmpty, localJob.syncStatus == .clean {
+    if localJob.syncStatus == .clean {
       localJob.syncStatus = .dirty
     }
 

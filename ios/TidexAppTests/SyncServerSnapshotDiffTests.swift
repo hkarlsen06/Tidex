@@ -300,7 +300,7 @@ final class SyncServerSnapshotDiffTests: XCTestCase {
 
     XCTAssertEqual(
       updated.changedFields(from: original),
-      Set([.color, .currency, .isDefault, .payrollDay, .archivedAt])
+      Set([.color, .currency, .isDefault, .payrollDay, .paydayHistory, .archivedAt])
     )
   }
 

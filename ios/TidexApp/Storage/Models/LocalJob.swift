@@ -221,17 +221,15 @@ struct JobServerSnapshot: Codable, Equatable {
     if sortOrder != other.sortOrder {
       changed.insert(.sortOrder)
     }
-    if payrollDay != other.payrollDay {
-      changed.insert(.payrollDay)
+    // A payday history is relative to the payday, so a merge keeps or takes both.
+    if payrollDay != other.payrollDay || paydayHistory != other.paydayHistory {
+      changed.formUnion([.payrollDay, .paydayHistory])
     }
     if halfTaxMonth != other.halfTaxMonth {
       changed.insert(.halfTaxMonth)
     }
     if payPeriod != other.payPeriod {
       changed.insert(.payPeriod)
-    }
-    if paydayHistory != other.paydayHistory {
-      changed.insert(.paydayHistory)
     }
     if monthlyGoal != other.monthlyGoal {
       changed.insert(.monthlyGoal)

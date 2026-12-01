@@ -308,3 +308,41 @@ internal final class SyncPushMergeTests: XCTestCase {
     XCTAssertEqual(acknowledged.dirtyFieldKeys, [])
   }
 }
+
+// MARK: - D: a job's payday and its history merge as one value
+
+extension SyncPushMergeTests {
+
+  internal func testPaydayEditKeepsItsPaydayWhenAnotherDeviceChangedThePayday() async throws {
+    let store = try makeStoreActor()
+    let job = try await store.createJob(
+      userId: userId, name: "Store", color: nil, currency: "kr", isDefault: true, sortOrder: 0,
+      payrollDay: 10, halfTaxMonth: nil, monthlyGoal: nil)
+    await store.markJobClean(id: job.id)
+
+    // Payouts before October were on the 5th. The payday from October stays the 10th.
+    let local = PaydayTimeline(
+      payrollDay: 10, history: [PaydayChange(lastWindowEnd: "2026-09-30", payrollDay: 5)])
+    _ = try await store.updateJobPayday(id: job.id, timeline: local)
+
+    let serverJSON = """
+      {"id": "\(job.id)", "user_id": "\(userId)", "name": "Store", "currency": "kr",
+       "is_default": true, "sort_order": 0, "payroll_day": 15, "payday_history": [],
+       "updated_at": "2026-10-02T12:00:00Z", "revision": 2}
+      """
+    let serverRow = try JSONDecoder().decode(SyncJobRow.self, from: Data(serverJSON.utf8))
+    let serverUpdatedAt = try XCTUnwrap(ISO8601DateFormatter().date(from: serverRow.updated_at))
+    await store.autoMergeJob(
+      id: job.id, serverRow: serverRow, serverUpdatedAt: serverUpdatedAt, serverRevision: 2,
+      archivedAt: nil, deletedAt: nil,
+      newSnapshot: JobServerSnapshot.from(row: serverRow, updatedAt: serverUpdatedAt))
+
+    let storedRecord = try await store.jobCopy(id: job.id)
+    let merged = try XCTUnwrap(storedRecord).toJob()
+    XCTAssertEqual(PaydayTimeline(job: merged, fallbackPayrollDay: 1), local)
+    XCTAssertEqual(
+      PayoutSchedule(job: merged, fallbackPayrollDay: 1).payoutDate(for: "2026-09-15"),
+      "2026-10-05")
+    XCTAssertEqual(try XCTUnwrap(storedRecord).dirtyFieldKeys, [.payrollDay, .paydayHistory])
+  }
+}
