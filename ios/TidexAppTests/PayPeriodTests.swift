@@ -287,6 +287,48 @@ internal final class PayPeriodTests: XCTestCase {
       timeline)
   }
 
+  internal func testFixingAPaydayRewritesOnlyThatStretch() {
+    let timeline = Self.calendarTimeline
+
+    XCTAssertEqual(
+      timeline.correctingPayday(to: 12, forWindowEnding: "2026-05-31"),
+      PaydayTimeline(
+        payrollDay: 20,
+        history: [
+          PaydayChange(until: "2026-03-31", payrollDay: 5),
+          PaydayChange(until: "2026-08-31", payrollDay: 12),
+        ]))
+    XCTAssertEqual(
+      timeline.correctingPayday(to: 1, forWindowEnding: "2025-01-31"),
+      PaydayTimeline(
+        payrollDay: 20,
+        history: [
+          PaydayChange(until: "2026-03-31", payrollDay: 1),
+          PaydayChange(until: "2026-08-31", payrollDay: 10),
+        ]))
+    XCTAssertEqual(
+      timeline.correctingPayday(to: 25, forWindowEnding: "2027-02-28"),
+      PaydayTimeline(payrollDay: 25, history: timeline.history))
+  }
+
+  internal func testFixingAPaydayToItsNeighboursJoinsTheStretches() {
+    let timeline = Self.calendarTimeline
+
+    XCTAssertEqual(
+      timeline.correctingPayday(to: 20, forWindowEnding: "2026-06-30"),
+      PaydayTimeline(payrollDay: 20, history: [PaydayChange(until: "2026-03-31", payrollDay: 5)]))
+    let joined = timeline.correctingPayday(to: 5, forWindowEnding: "2026-04-30")
+    XCTAssertEqual(
+      joined,
+      PaydayTimeline(payrollDay: 20, history: [PaydayChange(until: "2026-08-31", payrollDay: 5)]))
+    let schedule = PayoutSchedule(
+      period: .calendarMonth, payrollDay: joined.payrollDay, paydayHistory: joined.history)
+    XCTAssertEqual(schedule.payoutDate(for: "2026-02-10"), "2026-03-05")
+    XCTAssertEqual(schedule.payoutDate(for: "2026-08-10"), "2026-09-05")
+    XCTAssertEqual(schedule.payoutDate(for: "2026-09-10"), "2026-10-20")
+    XCTAssertEqual(timeline.correctingPayday(to: 10, forWindowEnding: "2026-07-31"), timeline)
+  }
+
   internal func testChangesListEachPaydayMove() {
     XCTAssertEqual(
       Self.calendarTimeline.changes,

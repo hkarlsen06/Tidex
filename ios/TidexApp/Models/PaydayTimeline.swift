@@ -52,6 +52,17 @@ struct PaydayTimeline: Equatable, Sendable {
     return Self.canonical(payrollDay: newDay, history: kept + [boundary])
   }
 
+  /// Sets the payday of the stretch that pays the window ending `windowEnd`, as if it had
+  /// always been `newDay`. Other stretches keep their paydays and dates.
+  func correctingPayday(to newDay: Int, forWindowEnding windowEnd: String) -> PaydayTimeline {
+    guard let index = history.firstIndex(where: { $0.until >= windowEnd }) else {
+      return Self.canonical(payrollDay: newDay, history: history)
+    }
+    var corrected = history
+    corrected[index] = PaydayChange(until: history[index].until, payrollDay: newDay)
+    return Self.canonical(payrollDay: payrollDay, history: corrected)
+  }
+
   /// Undoes the change after the entry ending `until`: the windows it moved go back to the
   /// payday before it. Unknown dates leave the timeline as it is.
   func removingChange(at until: String) -> PaydayTimeline {
