@@ -465,8 +465,11 @@ extension DashboardViewModel {
 
     let current = Date.currentYearMonth()  // swiftlint:disable:this explicit_type_interface
     if displayYM.year == current.year, displayYM.month == current.month {
-      let nextYM = nextYearMonth(from: displayYM)  // swiftlint:disable:this explicit_type_interface
-      months.insert(PayrollReadMonth(year: nextYM.year, month: nextYM.month))
+      var nextYM = displayYM  // swiftlint:disable:this explicit_type_interface
+      for _ in 0..<DashboardPayrollSelector.monthsSearchedForNextPayout {
+        nextYM = nextYearMonth(from: nextYM)
+        months.insert(PayrollReadMonth(year: nextYM.year, month: nextYM.month))
+      }
     }
 
     return months

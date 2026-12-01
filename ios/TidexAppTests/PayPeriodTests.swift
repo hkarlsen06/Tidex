@@ -665,6 +665,24 @@ internal final class PayPeriodTests: XCTestCase {
   private func makeAdjustment(payoutDate: String) -> PayrollAdjustment {
     PayrollAdjustment(
       id: "adjustment",
+  internal func testDashboardFindsTheNextPayoutPastAMonthWithNone() throws {
+    let job = TestFixtures.job(
+      id: "job", isDefault: true, payrollDay: 10,
+      payPeriod: .monthly(startDay: 16, payoutMonthOffset: 0),
+      paydayHistory: [PaydayChange(lastWindowEnd: "2026-09-15", payrollDay: 25)])
+    let now = try XCTUnwrap(Date.fromISODateString("2026-09-26"))
+
+    let next = DashboardPayrollSelector.select(
+      displayYM: (year: 2_026, month: 9), jobs: [job], fallbackPayrollDay: 25,
+      isViewingCurrentMonth: true, now: now)
+
+    XCTAssertEqual(next?.payoutDate.toISODateString(), "2026-11-10")
+    XCTAssertEqual(next?.payoutMonth, 11)
+    XCTAssertEqual(
+      next?.windowsByJobId["job"],
+      PayWindow(start: "2026-09-16", end: "2026-10-15", payoutDate: "2026-11-10"))
+  }
+
       user_id: "user-1",
       job_id: "job",
       amount: 500,

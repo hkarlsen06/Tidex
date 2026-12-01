@@ -87,6 +87,10 @@ struct DashboardPayrollSelection: Equatable {  // swiftlint:disable:this explici
 }
 
 enum DashboardPayrollSelector {  // swiftlint:disable:this explicit_acl explicit_top_level_acl
+  /// A payday change can leave a month with no payout, so the next payout after the current
+  /// month can be two months ahead. The window and payday rules keep it within three.
+  static let monthsSearchedForNextPayout = 3  // swiftlint:disable:this explicit_acl
+
   static func select(  // swiftlint:disable:this explicit_acl type_contents_order
     displayYM: (year: Int, month: Int),
     jobs: [Job],
@@ -131,16 +135,19 @@ enum DashboardPayrollSelector {  // swiftlint:disable:this explicit_acl explicit
         )
       }
 
-      let nextYM = Date.nextYearMonth(from: displayYM)  // swiftlint:disable:this explicit_type_interface
-      return makeSelections(
-        payoutYM: nextYM,
-        candidates: payoutCandidates(
-          for: nextYM,
+      var payoutYM = displayYM  // swiftlint:disable:this explicit_type_interface
+      for _ in 0..<monthsSearchedForNextPayout {
+        payoutYM = Date.nextYearMonth(from: payoutYM)
+        let candidates = payoutCandidates(  // swiftlint:disable:this explicit_type_interface
+          for: payoutYM,
           jobs: jobs,
           fallbackPayrollDay: fallbackPayrollDay
-        ),
-        calendar: calendar
-      )
+        )
+        if !candidates.isEmpty {
+          return makeSelections(payoutYM: payoutYM, candidates: candidates, calendar: calendar)
+        }
+      }
+      return []
     }
 
     return makeSelections(
