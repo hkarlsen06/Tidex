@@ -857,7 +857,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     try await store.save()
 
     let timeline = PaydayTimeline(payrollDay: 10, history: [])
-      .changingPayday(to: 20, fromWindowStarting: "2026-10-01", period: .calendarMonth)
+      .changingPayday(to: 20, fromFirstWindowOnOrAfter: "2026-10-01", period: .calendarMonth)
     let updated = try await store.updateJobPayday(id: created.id, timeline: timeline)
 
     let localRecord = try await store.jobCopy(id: created.id)
@@ -865,7 +865,8 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     XCTAssertEqual(local.syncStatus, .dirty)
     XCTAssertEqual(local.dirtyFieldKeys, [.payrollDay, .paydayHistory])
     XCTAssertEqual(updated.payroll_day, 20)
-    XCTAssertEqual(updated.payday_history, [PaydayChange(until: "2026-09-30", payrollDay: 10)])
+    XCTAssertEqual(
+      updated.payday_history, [PaydayChange(lastWindowEnd: "2026-09-30", payrollDay: 10)])
     XCTAssertEqual(
       PayoutSchedule(job: updated, fallbackPayrollDay: 1).payoutDate(for: "2026-09-15"),
       "2026-10-10")

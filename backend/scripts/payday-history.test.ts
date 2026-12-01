@@ -10,8 +10,6 @@ import {
   payWindowsPaidInMonth,
 } from "../convex/lib/mcp/payPeriod";
 
-// The same vectors as the payday history cases in ios/TidexAppTests/PayPeriodTests.swift.
-
 const calendarMonth = { type: "monthly" as const, startDay: 1, payoutMonthOffset: 1 as const };
 const sixteenth = { type: "monthly" as const, startDay: 16, payoutMonthOffset: 0 as const };
 
@@ -30,7 +28,6 @@ function eachDay(from: string, to: string): string[] {
   return days;
 }
 
-/** Every worked day from July to December 2026 is in exactly one window paid in some month. */
 function expectEveryDayPaidOnce(s: PayoutSchedule) {
   const months = Array.from({ length: 10 }, (_, i) => ({ year: 2026 + Math.floor((5 + i) / 12), month: ((5 + i) % 12) + 1 }));
   const windows = months.flatMap(({ year, month }) => payWindowsPaidInMonth(s, year, month));

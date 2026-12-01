@@ -450,7 +450,6 @@ export function paySnapshotView(
   };
 }
 
-/** Earlier paydays, oldest first. Each one paid the pay periods that ended on or before its date. */
 function paydayHistoryView(stored: unknown) {
   const history = parsePaydayHistory(stored);
   return history.length === 0

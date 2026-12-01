@@ -195,13 +195,10 @@ final class WageChangePlannerTests: XCTestCase {
     XCTAssertEqual(december.supplements, tariffBaseline.supplements)
   }
 
-  // MARK: - Store stand-in
-
   private func entry(on date: String, in snapshots: [WageSnapshot]) -> WageSnapshot? {
     SnapshotsService.snapshotForDate(date, from: snapshots)
   }
 
-  /// Applies the writes the way the snapshots repository stores them.
   private func applying(_ writes: [WageSnapshotWrite], to snapshots: [WageSnapshot])
     -> [WageSnapshot]
   {

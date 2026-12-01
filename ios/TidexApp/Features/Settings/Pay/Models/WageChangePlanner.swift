@@ -1,10 +1,7 @@
 import Foundation
 
-/// Where an edit from the pay editor lands.
 enum WageChangeTarget: Equatable {
-  /// New pay terms from an ISO date. Shifts before it keep their pay.
   case startingOn(String)
-  /// A fix to one saved entry, which recalculates every shift it covers.
   case correcting(snapshotId: String)
 }
 
@@ -15,16 +12,9 @@ enum WageSnapshotWrite: Equatable {
 
 enum WageChangePlanError: Error, Equatable {
   case entryNotFound
-  /// A corrected entry was moved onto the start date of another entry.
   case dateTaken
 }
 
-/// Turns one edit into the wage entry writes that store it.
-///
-/// Only the sections whose values differ from the entry being changed count as edited. Later
-/// entries that still hold the old value of an edited section get the new value too, because
-/// they copied it when they were created. The first later entry with a different value was a
-/// deliberate change, so the walk for that section stops there.
 enum WageChangePlanner {
   static func writes(
     for target: WageChangeTarget,
@@ -65,7 +55,7 @@ enum WageChangePlanner {
     }
     return [write]
       + carryForward(
-        edited, from: original, to: settings, after: date,
+        edited, from: original, to: settings, afterEntryStarting: date,
         in: snapshots.filter { $0.id != base.id })
   }
 
@@ -93,17 +83,15 @@ enum WageChangePlanner {
     corrected.fromDate = startDate.flatMap { Date.fromISODateString($0) }
     return [.update(id: id, corrected)]
       + carryForward(
-        edited, from: original, to: settings, after: startDate,
+        edited, from: original, to: settings, afterEntryStarting: startDate,
         in: snapshots.filter { $0.id != id })
   }
 
-  /// `date` nil means the baseline, so every dated entry comes after it. `others` leaves out
-  /// the entry the edit itself writes.
   private static func carryForward(
     _ sections: [WageSnapshotEditorSection],
     from old: WageSnapshotEditorInput,
     to new: WageSnapshotEditorInput,
-    after date: String?,
+    afterEntryStarting date: String?,
     in others: [WageSnapshot]
   ) -> [WageSnapshotWrite] {
     let later =

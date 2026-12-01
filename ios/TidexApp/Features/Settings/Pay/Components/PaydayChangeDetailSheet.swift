@@ -1,11 +1,8 @@
 import SwiftUI
 
-/// One recorded payday change: the pay periods it moves and their first payout on the new day.
 struct PaydayChangeDetailSheet: View {
   let change: PaydayTimeline.Change
-  /// The schedule with this change, for its first payout.
   let schedule: PayoutSchedule
-  /// Last work day this change covers. Nil when no later change follows it.
   let through: String?
   let onRemove: () async -> Void
   let onClose: () -> Void

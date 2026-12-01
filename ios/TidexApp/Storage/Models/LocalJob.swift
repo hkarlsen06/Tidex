@@ -30,7 +30,6 @@ final class LocalJob {
   var halfTaxMonth: Int?
   /// JSON-encoded `PayPeriod`, or nil for the calendar-month default. See `PayPeriod.storageJSON`.
   var payPeriodJSON: String?
-  /// JSON-encoded `[PaydayChange]`, or nil when the payday never changed. Added in `SchemaV2`.
   var paydayHistoryJSON: String?
   var monthlyGoal: Int?
   var archivedAt: Date?
@@ -277,7 +276,6 @@ extension JobServerSnapshot {
     payrollDay = try container.decodeIfPresent(Int.self, forKey: .payrollDay)
     halfTaxMonth = try container.decodeIfPresent(Int.self, forKey: .halfTaxMonth)
     payPeriod = try container.decodeIfPresent(PayPeriod.self, forKey: .payPeriod) ?? .calendarMonth
-    // Snapshots saved before payday history existed have no key.
     paydayHistory = try container.decodeIfPresent([PaydayChange].self, forKey: .paydayHistory) ?? []
     monthlyGoal = try container.decodeIfPresent(Int.self, forKey: .monthlyGoal)
     archivedAt = try container.decodeIfPresent(Date.self, forKey: .archivedAt)

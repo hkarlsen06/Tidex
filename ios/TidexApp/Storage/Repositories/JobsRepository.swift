@@ -408,7 +408,6 @@ extension JobsRepository {
     }
   }
 
-  /// Saves a job's payday and payday history together. Build `timeline` with `PaydayTimeline`.
   func updateJobPayday(userId: String, jobId: String, timeline: PaydayTimeline) async throws -> Job
   {
     let updated = try await localStore.storeActor.updateJobPayday(id: jobId, timeline: timeline)

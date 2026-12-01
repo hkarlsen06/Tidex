@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Short values for saved pay settings, as the current pay card and entry details show them.
 struct PaySettingsSummary {
   let currency: String
 
@@ -43,13 +42,11 @@ struct PaySettingsSummary {
       ))
   }
 
-  /// The entry's own tax percentage, before any half-tax month.
   func tax(_ snapshot: WageSnapshot) -> String {
     guard snapshot.effectiveTaxEnabled else { return String(localized: .settingsPayReviewOff) }
     return percent(snapshot.effectiveTaxPercentage)
   }
 
-  /// The tax a payday uses, with half tax in the job's half-tax month.
   func tax(on context: PaySettingsContext) -> String {
     guard let snapshot = context.taxSnapshot, snapshot.effectiveTaxEnabled else {
       return String(localized: .settingsPayReviewOff)
@@ -62,7 +59,6 @@ struct PaySettingsSummary {
     (value / 100).formatted(.percent.precision(.fractionLength(0...2)).locale(.appLocale))
   }
 
-  /// "30 min", "5,5 t": abbreviated units in the app locale.
   private func duration(_ value: Double, unit: UnitDuration) -> String {
     Measurement(value: value, unit: unit).formatted(
       .measurement(
@@ -73,8 +69,6 @@ struct PaySettingsSummary {
   }
 }
 
-/// One setting: its name and an optional note on the left, the value on the right. With an
-/// action, the row is a button that opens the setting's editor.
 struct PaySettingsSummaryRow: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   let title: LocalizedStringResource

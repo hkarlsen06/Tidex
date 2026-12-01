@@ -18,10 +18,8 @@ export type PayWindow = {
   payoutMonth: number;
 };
 
-/** One entry of jobs.payday_history: pay windows ending on or before `until` were paid on `payroll_day`. */
 export type PaydayChange = { until: string; payroll_day: number };
 
-/** A job's pay period, its current payday and the paydays it had before (PayoutSchedule in Swift). */
 export type PayoutSchedule = {
   period: StoredPayPeriod;
   payrollDay: number;
@@ -60,7 +58,6 @@ export function parseStoredPayPeriod(stored: unknown): StoredPayPeriod {
   return CALENDAR_MONTH_PERIOD;
 }
 
-/** jobs_payday_history_valid: entries sorted by a strictly increasing `until`, paydays 1-31. */
 export function isPaydayHistory(value: unknown): value is PaydayChange[] {
   if (!Array.isArray(value) || value.length > PAYDAY_HISTORY_LIMIT) return false;
   return value.every((entry, i) => {
@@ -79,12 +76,10 @@ export function isPaydayHistory(value: unknown): value is PaydayChange[] {
   });
 }
 
-/** A stored jobs.payday_history. Anything unreadable counts as no history, like Job.swift. */
 export function parsePaydayHistory(stored: unknown): PaydayChange[] {
   return isPaydayHistory(stored) ? stored : [];
 }
 
-/** The schedule of a job row, with the user's payday when the job has none. */
 export function payoutScheduleFor(
   job: { payroll_day?: number; pay_period?: unknown; payday_history?: unknown } | undefined,
   fallbackPayrollDay?: number,
@@ -96,7 +91,6 @@ export function payoutScheduleFor(
   };
 }
 
-/** The payday of the window ending on `windowEnd`: the first change still in effect then, else the current one. */
 export function paydayForWindowEnding(schedule: PayoutSchedule, windowEnd: string): number {
   return schedule.paydayHistory.find((c) => c.until >= windowEnd)?.payroll_day ?? schedule.payrollDay;
 }
@@ -169,6 +163,18 @@ function biweeklyWindow(anchorEnd: string, payoutDelayDays: number, blockOffset:
   return { start, end, payoutDate, payoutMonth: Number(payoutDate.slice(5, 7)) };
 }
 
+/** The only monthly windows that can pay out in a month, because the payout offset is 0 or 1. */
+function monthlyWindowsEndingInMonthOrMonthBefore(
+  schedule: PayoutSchedule,
+  period: MonthlyPeriod,
+  year: number,
+  month: number,
+): PayWindow[] {
+  return [prevYearMonth(year, month), { year, month }]
+    .map((endYM) => (period.startDay === 1 ? endYM : prevYearMonth(endYM.year, endYM.month)))
+    .map((startYM) => monthlyWindow(schedule, period, startYM.year, startYM.month));
+}
+
 /** The pay window containing a worked date (matches PayoutSchedule.window(containing:)). */
 export function payWindowForDate(schedule: PayoutSchedule, dateISO: string): PayWindow {
   const { period } = schedule;
@@ -187,20 +193,13 @@ export function payoutDateForDate(schedule: PayoutSchedule, dateISO: string): st
   return payWindowForDate(schedule, dateISO).payoutDate;
 }
 
-/**
- * Pay windows whose nominal payday falls in (year, month), earliest first. A monthly window
- * is paid in the month it ends or the month after, so the windows ending in this month and
- * the month before cover every candidate. A payday change can pay two of them in one month,
- * or none.
- */
 export function payWindowsPaidInMonth(schedule: PayoutSchedule, year: number, month: number): PayWindow[] {
   const { period } = schedule;
   if (period.type === "monthly") {
     const monthKey = formatYMD(year, month, 1).slice(0, 7);
-    return [prevYearMonth(year, month), { year, month }]
-      .map((endYM) => (period.startDay === 1 ? endYM : prevYearMonth(endYM.year, endYM.month)))
-      .map((startYM) => monthlyWindow(schedule, period, startYM.year, startYM.month))
-      .filter((w) => w.payoutDate.startsWith(monthKey));
+    return monthlyWindowsEndingInMonthOrMonthBefore(schedule, period, year, month).filter((w) =>
+      w.payoutDate.startsWith(monthKey),
+    );
   }
   const firstDay = formatYMD(year, month, 1);
   const lastDay = formatYMD(year, month, daysInMonth(year, month));

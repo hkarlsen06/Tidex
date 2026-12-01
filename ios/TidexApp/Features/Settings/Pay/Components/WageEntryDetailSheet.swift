@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// One saved wage entry, read-only: its dates, what it changed and every setting it holds.
-/// Correcting or deleting it are secondary actions, because both recalculate past pay.
 struct WageEntryDetailSheet: View {
   let entry: WageTimelineEntry
   let currency: String

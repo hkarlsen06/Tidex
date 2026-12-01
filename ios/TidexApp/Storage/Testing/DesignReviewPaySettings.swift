@@ -1,11 +1,7 @@
 #if DEBUG
   import SwiftUI
 
-  /// The pay settings screen's parts on fixture entries, with the work date and today
-  /// 15 November 2026 and payday on the 15th. A wage save shows the planner's writes as
-  /// `pay-history.saved-result`. Payday changes save into the screen's own state.
   struct DesignReviewPaySettings: View {
-    /// Opens the tax editor on a saved collective-agreement entry instead of the screen.
     let showsEditorAlone: Bool
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -128,7 +124,6 @@
       (try? WageChangePlanner.writes(for: target, settings: settings, in: snapshots)) ?? []
     }
 
-    /// "create|200.0|2026-11-15|20.0": the kind of write, wage, start date and tax percentage.
     private static func describe(_ write: WageSnapshotWrite) -> String {
       let (kind, input) =
         switch write {

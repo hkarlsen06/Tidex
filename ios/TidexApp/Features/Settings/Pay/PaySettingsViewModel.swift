@@ -4,14 +4,10 @@ import os.log
 
 private let logger = Logger(subsystem: "com.tidex.app", category: "PaySettingsViewModel")
 
-// MARK: - Sheets
-
 enum PaySettingsPresentation: Identifiable {
   case editor(WageEditorRoute)
-  /// The read-only detail of one history entry.
   case entry(WageSnapshot)
   case changePayday
-  /// The detail of one recorded payday change.
   case paydayChange(PaydayTimeline.Change)
 
   var id: String {
@@ -84,8 +80,6 @@ final class PaySettingsViewModel {
   var canChangeCurrency: Bool {
     !hasTariffSnapshots
   }
-
-  // MARK: - Sheets
 
   var presentedSheet: PaySettingsPresentation?
 
@@ -324,12 +318,10 @@ extension PaySettingsViewModel {
     PaydayTimeline(payrollDay: selectedJobPayrollDay, history: selectedJob?.payday_history ?? [])
   }
 
-  /// Two-weekly pay has its paydays from the pay period, so it has no monthly payday to change.
   var canChangePayday: Bool {
     selectedJob != nil && !selectedJobPayPeriod.isBiweekly
   }
 
-  /// Wage entries and, for monthly pay, payday changes.
   var historyItems: [PayHistoryItem] {
     PayHistoryItem.merged(
       wage: timelineEntries,
@@ -519,9 +511,6 @@ extension PaySettingsViewModel {
     )
   }
 
-  // MARK: - Sheets
-
-  /// A new change for one section, from the date the current pay card shows.
   func openChange(_ section: WageSnapshotEditorSection) {
     clearError()
     let context = PaySettingsContext(
@@ -571,10 +560,6 @@ extension PaySettingsViewModel {
     closeSheet()
   }
 
-  // MARK: - Saving Changes
-
-  /// Stores an edit from the pay editor. The planner decides which entries it creates or
-  /// updates, so later entries that copied an old value follow the change.
   func saveChange(target: WageChangeTarget, settings: WageSnapshotEditorInput) async -> Bool {
     guard let userId = currentLocalUserId() else {
       errorMessage = String(localized: .settingsPayErrorNotAuthenticated)
@@ -715,7 +700,6 @@ extension PaySettingsViewModel {
 
   // MARK: - Affected Shifts Calculation
 
-  /// Shifts whose pay or tax uses this entry, so editing or deleting it recalculates them.
   func shiftCount(for snapshot: WageSnapshot) -> Int {
     guard let userId = currentLocalUserId() else { return 0 }
 
@@ -734,7 +718,6 @@ extension PaySettingsViewModel {
 
   // MARK: - Global Settings Updates
 
-  /// Saves a payday change or fix from the editor. An unchanged timeline saves nothing.
   func savePayday(_ timeline: PaydayTimeline) async -> Bool {
     guard let userId = currentLocalUserId(), let selectedJobId else {
       errorMessage = String(localized: .settingsPayErrorNotAuthenticated)
@@ -765,7 +748,6 @@ extension PaySettingsViewModel {
     return true
   }
 
-  /// A failure closes the detail, so the error alert can show.
   func removePaydayChange(_ change: PaydayTimeline.Change) async {
     if !(await savePayday(selectedJobPaydayTimeline.removing(change))) {
       closeSheet()

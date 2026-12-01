@@ -83,7 +83,7 @@ internal final class LocalStoreMigrationTests: XCTestCase {
       XCTAssertEqual(shift.dirtyFieldKeys, [.note])
 
       dirtyJob.paydayHistoryJSON =
-        [PaydayChange(until: "2026-09-30", payrollDay: 10)].paydayHistoryStorageJSON
+        [PaydayChange(lastWindowEnd: "2026-09-30", payrollDay: 10)].paydayHistoryStorageJSON
       try context.save()
     }
 
@@ -92,7 +92,7 @@ internal final class LocalStoreMigrationTests: XCTestCase {
       $0.id == "dirty-job"
     }
     XCTAssertEqual(
-      saved?.toJob().payday_history, [PaydayChange(until: "2026-09-30", payrollDay: 10)])
+      saved?.toJob().payday_history, [PaydayChange(lastWindowEnd: "2026-09-30", payrollDay: 10)])
   }
 
   internal func testFailedStoreIsUntouchedAndReplacementRejectsEditsAndSyncState() async throws {
@@ -139,7 +139,6 @@ internal final class LocalStoreMigrationTests: XCTestCase {
     return try XCTUnwrap(metadata[NSStoreModelVersionHashesKey] as? [String: Data])
   }
 
-  // LocalStore.makeSchema from main at 4f45c9dd, with the job model as it was then.
   private var unversionedSchema: Schema {
     Schema([
       SchemaV1.LocalJob.self,

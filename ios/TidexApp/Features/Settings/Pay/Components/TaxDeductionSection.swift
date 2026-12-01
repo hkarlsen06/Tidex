@@ -10,7 +10,6 @@ struct TaxDeductionSection: View {
   @ScaledMetric(relativeTo: .headline) private var percentageInputWidth: CGFloat = 64
   @Binding var enabled: Bool
   @Binding var percentage: Double
-  /// Shows the job's half-tax month picker when set.
   var halfTaxMonth: Binding<Int?>?
 
   @State private var showingPercentageInput = false

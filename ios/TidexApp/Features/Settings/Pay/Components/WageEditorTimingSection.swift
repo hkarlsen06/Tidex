@@ -1,13 +1,8 @@
 import SwiftUI
 
-/// The top of the pay editor. It says when an edit applies, and whether it is new pay terms
-/// from a date or a fix to a saved entry.
 struct WageEditorTimingSection: View {
-  /// The section a new change edits. Nil when the user corrects an entry from its detail.
-  let changedSection: WageSnapshotEditorSection?
+  @Binding var timing: WageEditorTiming
   @Binding var date: Date
-  @Binding var isFixingMistake: Bool
-  /// The saved entry a fix or correction rewrites.
   let correctedEntry: CorrectedEntry?
   let hasDateConflict: Bool
 
@@ -19,8 +14,8 @@ struct WageEditorTimingSection: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
-      if let changedSection, !isFixingMistake {
-        newChange(changedSection)
+      if case .newChange(let section) = timing {
+        newChange(section)
       } else {
         correction
       }
@@ -38,7 +33,7 @@ struct WageEditorTimingSection: View {
         : String(localized: .settingsPayEditorChangeHelp(formattedDate)))
     if correctedEntry != nil {
       Button(String(localized: .settingsPayEditorFixMistake)) {
-        isFixingMistake = true
+        timing = .fixingMistake(section)
       }
       .font(.tidexSubheadline)
       .foregroundStyle(Color.tidexBlueText)
@@ -49,7 +44,7 @@ struct WageEditorTimingSection: View {
 
   @ViewBuilder
   private var correction: some View {
-    if changedSection != nil {
+    if timing.section != nil {
       label(.settingsPayEditorFixMistake)
     } else if correctedEntry?.isBaseline == true {
       label(.settingsPayEditorFromDateLabel)
@@ -75,7 +70,7 @@ struct WageEditorTimingSection: View {
 
     if let correctedEntry {
       VStack(spacing: 0) {
-        if changedSection != nil {
+        if timing.section != nil {
           PaySettingsRow(title: .settingsPayEntryPeriod) {
             Text(correctedEntry.range).foregroundStyle(Color.tidexTextSecondary)
           }
@@ -93,9 +88,9 @@ struct WageEditorTimingSection: View {
 
     footnote(String(localized: .settingsPayEditorEditImpact))
 
-    if changedSection != nil {
+    if case .fixingMistake(let section) = timing {
       Button(String(localized: .settingsPayEditorNewChangeInstead)) {
-        isFixingMistake = false
+        timing = .newChange(section)
       }
       .font(.tidexSubheadline)
       .foregroundStyle(Color.tidexBlueText)

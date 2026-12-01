@@ -2,7 +2,6 @@ import SwiftUI
 
 // MARK: - Pay Settings View
 
-/// A job's pay: what is in effect now, a way to record new pay terms, and the history of changes.
 struct PaySettingsView: View {
   @Environment(\.dismiss) private var dismiss
   @State private var viewModel: PaySettingsViewModel
@@ -11,7 +10,6 @@ struct PaySettingsView: View {
   @State private var showingArchiveConfirmation = false
   @ScaledMetric(relativeTo: .body) private var actionIconWidth: CGFloat = 22
 
-  /// A shift opens this screen with its date, and the current pay card shows that date.
   init(initialJobId: String? = nil, initialDate: Date = Date()) {
     _viewModel = State(
       wrappedValue: PaySettingsViewModel(

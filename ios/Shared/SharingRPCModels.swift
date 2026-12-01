@@ -388,7 +388,6 @@ struct SharingRPCJobRow: Codable, Equatable, Sendable {
   let sortOrder: Int?
   let payrollDay: Int?
   let payPeriod: PayPeriod?
-  /// Missing from payloads made before payday history existed.
   let paydayHistory: [PaydayChange]?
   let halfTaxMonth: Int?
   let monthlyGoal: Double?

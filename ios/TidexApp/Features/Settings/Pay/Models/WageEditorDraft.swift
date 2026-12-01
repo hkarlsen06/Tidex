@@ -1,10 +1,7 @@
 import Foundation
 
-/// The pay editor's form values for one wage entry, and how they turn back into an entry.
 struct WageEditorDraft {
-  /// Collective-agreement rates exist only for Norwegian krone.
   let canUseTariff: Bool
-  /// The saved entry the draft started from.
   private(set) var source: WageSnapshot?
 
   var usePreset: Bool
@@ -30,9 +27,6 @@ struct WageEditorDraft {
   var taxEnabled = false
   var taxPercentage: Double = 0
 
-  /// Editable rows do not convert back to identical saved rules (Sunday and day order change),
-  /// so rows the user left alone return the saved rules. Otherwise an untouched section would
-  /// count as edited.
   private var untouchedSupplements:
     (rows: [OnboardingSupplementRule], saved: SupplementRulesSnapshot)?
   private var untouchedOvertime: (edited: OvertimeConfig, saved: OvertimeConfig)?
@@ -107,8 +101,6 @@ struct WageEditorDraft {
     )
   }
 
-  /// Moves the draft onto the entry in effect on a new date. Settings the user changed stay;
-  /// the rest come from that entry.
   mutating func rebase(onto next: WageSnapshot) {
     guard let previous = source, previous.id != next.id else { return }
     let current = input(fromDate: nil)
@@ -120,7 +112,6 @@ struct WageEditorDraft {
     if inheritsWage { usesSavedTariffRates = usePreset }
   }
 
-  /// A new entry, or a newly chosen agreement, starts with the agreement's overtime rules.
   mutating func applyTariffOvertimeDefault(force: Bool) {
     guard canUseTariff, usePreset, force || source == nil else { return }
     setOvertime(tariffVersion?.effectiveOvertime ?? PayrollCalculator.presetOvertimeConfig)

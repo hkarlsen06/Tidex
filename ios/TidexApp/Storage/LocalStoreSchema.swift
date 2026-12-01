@@ -32,7 +32,6 @@ internal enum SchemaV1: VersionedSchema {
   }
 }
 
-/// Adds `LocalJob.paydayHistoryJSON`.
 internal enum SchemaV2: VersionedSchema {
   internal static let versionIdentifier = Schema.Version(2, 0, 0)
 
@@ -48,8 +47,6 @@ internal enum LocalStoreMigrationPlan: SchemaMigrationPlan {
     [.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)]
   }
 }
-
-// MARK: - Released models
 
 extension SchemaV1 {
   /// `LocalJob` as released in schema 1. Keep it frozen.

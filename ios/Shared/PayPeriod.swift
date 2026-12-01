@@ -94,42 +94,33 @@ extension PayPeriod: Codable {
   }
 }
 
-// MARK: - Payday History
-
-/// One earlier payday of a job: pay windows ending on or before `until` (yyyy-MM-dd) were paid
-/// on `payrollDay`. A job stores these sorted by `until` in `jobs.payday_history`, and
-/// `jobs.payroll_day` stays the payday for every later window.
 struct PaydayChange: Codable, Equatable, Sendable {
-  let until: String
+  let lastWindowEnd: String
   let payrollDay: Int
 
-  /// The server rejects longer histories.
   static let historyLimit = 50
 
   private enum CodingKeys: String, CodingKey {
-    case until
+    case lastWindowEnd = "until"
     case payrollDay = "payroll_day"
   }
 }
 
 extension [PaydayChange] {
-  /// Sorted by a strictly increasing `until`, with real dates and paydays 1-31.
   var isValidPaydayHistory: Bool {
     count <= PaydayChange.historyLimit
       && allSatisfy {
-        PayPeriodCalendar.adding(days: 0, to: $0.until) == $0.until
+        PayPeriodCalendar.adding(days: 0, to: $0.lastWindowEnd) == $0.lastWindowEnd
           && (1...31).contains($0.payrollDay)
       }
-      && zip(self, dropFirst()).allSatisfy { $0.until < $1.until }
+      && zip(self, dropFirst()).allSatisfy { $0.lastWindowEnd < $1.lastWindowEnd }
   }
 
-  /// JSON string for local storage, or nil when there is no history.
   var paydayHistoryStorageJSON: String? {
     guard !isEmpty, let data = try? JSONEncoder().encode(self) else { return nil }
     return String(data: data, encoding: .utf8)
   }
 
-  /// Decodes a stored JSON string. A missing or invalid value is no history.
   static func paydayHistory(fromStorageJSON json: String?) -> Self {
     guard let data = json?.data(using: .utf8),
       let history = try? JSONDecoder().decode(Self.self, from: data)
@@ -139,7 +130,6 @@ extension [PaydayChange] {
     return history.validPaydayHistory
   }
 
-  /// Self when valid, else no history, so a bad server value never moves a payday.
   var validPaydayHistory: Self { isValidPaydayHistory ? self : [] }
 }
 
@@ -166,14 +156,11 @@ struct PayWindow: Equatable, Sendable {
 /// A job's pay period together with its monthly payday.
 struct PayoutSchedule: Equatable, Sendable {
   let period: PayPeriod
-  /// The current day of month for monthly payouts (1-31, clamped to the month's length).
   let payrollDay: Int
-  /// Earlier paydays, sorted by `until`. Two-weekly pay ignores them.
   let paydayHistory: [PaydayChange]
 
-  /// The payday of the monthly window that ends on `windowEnd`.
   func payrollDay(forWindowEnding windowEnd: String) -> Int {
-    paydayHistory.first { $0.until >= windowEnd }?.payrollDay ?? payrollDay
+    paydayHistory.first { $0.lastWindowEnd >= windowEnd }?.payrollDay ?? payrollDay
   }
 
   /// The pay window that a worked day belongs to.
@@ -205,14 +192,8 @@ struct PayoutSchedule: Equatable, Sendable {
   func windows(paidInYear year: Int, month: Int) -> [PayWindow] {
     switch period {
     case .monthly(let startDay, _):
-      // A monthly window is paid in the month it ends or the month after, so the windows
-      // ending this month and last month are the only candidates. After a payday change a
-      // month can pay both of them, or neither.
       let monthPrefix = String(format: "%04d-%02d-", year, month)
-      let thisMonth = (year: year, month: month)
-      return [PayPeriodCalendar.previousYearMonth(from: thisMonth), thisMonth]
-        .map { endYM in startDay == 1 ? endYM : PayPeriodCalendar.previousYearMonth(from: endYM) }
-        .map { monthlyWindow(startYM: $0, startDay: startDay) }
+      return monthlyWindowsEndingInMonthOrMonthBefore(year: year, month: month, startDay: startDay)
         .filter { $0.payoutDate.hasPrefix(monthPrefix) }
 
     case .biweekly(let anchorEnd, let delay):
@@ -252,6 +233,16 @@ struct PayoutSchedule: Equatable, Sendable {
   /// next month. Otherwise work from 28 September to 27 October would be paid 10 October.
   private static func payoutMonthOffset(startDay: Int, stored: Int, payrollDay: Int) -> Int {
     canPayInEndMonth(startDay: startDay, payrollDay: payrollDay) ? stored : 1
+  }
+
+  /// The only monthly windows that can pay out in a month, because the payout offset is 0 or 1.
+  private func monthlyWindowsEndingInMonthOrMonthBefore(year: Int, month: Int, startDay: Int)
+    -> [PayWindow]
+  {
+    let thisMonth = (year: year, month: month)
+    return [PayPeriodCalendar.previousYearMonth(from: thisMonth), thisMonth]
+      .map { endYM in startDay == 1 ? endYM : PayPeriodCalendar.previousYearMonth(from: endYM) }
+      .map { monthlyWindow(startYM: $0, startDay: startDay) }
   }
 
   private func monthlyWindow(startYM: (year: Int, month: Int), startDay: Int) -> PayWindow {

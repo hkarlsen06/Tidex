@@ -2,18 +2,15 @@ import Foundation
 
 // MARK: - Wage Timeline Entry
 
-/// One wage entry in the pay history change log, with what changed from the entry before it.
 struct WageTimelineEntry: Identifiable {
   let id: String
   let snapshot: WageSnapshot
   let type: EntryType
-  /// "From 1 Dec 2026", or the starting pay for the baseline.
   let title: String
   let dateRange: String
   let endDate: String?
   let changes: [WageChange]
 
-  /// "205 → 215 kr/h" when the hourly wage changed.
   var wageChange: String? {
     changes.first { $0.type == .wage }?.description
   }
@@ -112,7 +109,6 @@ enum WageTimelineProcessor {
     return entries
   }
 
-  /// The dates one entry covers, as the history shows them.
   static func dateRange(of snapshot: WageSnapshot, in snapshots: [WageSnapshot], locale: Locale)
     -> String
   {

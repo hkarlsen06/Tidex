@@ -244,7 +244,6 @@ internal struct SyncJobRow: Codable, Sendable {
   internal let half_tax_month: Int?
   /// An unreadable value falls back to nil (calendar month) instead of failing the row.
   internal let pay_period: PayPeriod?  // swiftlint:disable:this identifier_name
-  /// An unreadable value falls back to no history instead of failing the row.
   internal let payday_history: [PaydayChange]  // swiftlint:disable:this identifier_name
   internal let monthly_goal: Int?
   internal let archived_at: String?

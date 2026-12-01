@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// One block on the pay settings screen: an optional small heading, rows on a card, and an
-/// optional note.
 struct PaySettingsSection<Content: View>: View {
   let title: LocalizedStringResource?
   var footer: Text?

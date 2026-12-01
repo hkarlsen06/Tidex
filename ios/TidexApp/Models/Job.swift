@@ -13,7 +13,6 @@ struct Job: Codable, Identifiable, Equatable {
   let half_tax_month: Int?
   /// nil means calendar month, paid on `payroll_day` the month after.
   let pay_period: PayPeriod?  // swiftlint:disable:this identifier_name
-  /// Earlier paydays. `payroll_day` is the payday for every window after the last one.
   let payday_history: [PaydayChange]  // swiftlint:disable:this identifier_name
   let monthly_goal: Int?
   let archived_at: String?

@@ -130,9 +130,7 @@ export default defineSchema({
     revision: v.number(),
     currency: v.string(),
     pay_period: optJson,
-    // [{ until: YYYY-MM-DD, payroll_day }], sorted by until. payroll_day above is the current
-    // payday. Pay windows ending on or before an entry's until were paid on its payroll_day.
-    payday_history: optJson,
+    payday_history: v.optional(v.array(v.object({ until: v.string(), payroll_day: v.number() }))),
   })
     .index("by_uuid", ["id"])
     .index("by_user_revision", ["user_id", "revision"]),

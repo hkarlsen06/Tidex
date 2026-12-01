@@ -3,12 +3,8 @@ import os.log
 
 private let logger = Logger(subsystem: "com.tidex.app", category: "WageSnapshotEditorSheet")
 
-/// What the pay editor opens for.
 enum WageEditorRoute: Identifiable {
-  /// New pay terms for one section from a date. The user can switch to fixing the entry in
-  /// effect on that date instead.
   case change(WageSnapshotEditorSection, from: Date)
-  /// Corrects every section of one saved entry in place.
   case correct(WageSnapshot)
 
   var id: String {
@@ -19,13 +15,24 @@ enum WageEditorRoute: Identifiable {
   }
 }
 
-/// The job's half-tax month, edited next to the tax percentage and saved on the job.
+enum WageEditorTiming: Equatable {
+  case newChange(WageSnapshotEditorSection)
+  case fixingMistake(WageSnapshotEditorSection)
+  case correctingEntry
+
+  var section: WageSnapshotEditorSection? {
+    switch self {
+    case .newChange(let section), .fixingMistake(let section): section
+    case .correctingEntry: nil
+    }
+  }
+}
+
 struct HalfTaxMonthSetting {
   let month: Int?
   let save: (Int?) async -> Void
 }
 
-/// Edits one section of pay as a new dated change, or corrects a saved entry in place.
 struct WageSnapshotEditorSheet: View {
   let route: WageEditorRoute
   let snapshots: [WageSnapshot]
@@ -38,7 +45,7 @@ struct WageSnapshotEditorSheet: View {
 
   @State private var draft: WageEditorDraft
   @State private var date: Date
-  @State private var isFixingMistake = false
+  @State private var timing: WageEditorTiming
   @State private var selectedHalfTaxMonth: Int?
   @State private var isSaving = false
 
@@ -67,12 +74,14 @@ struct WageSnapshotEditorSheet: View {
     let source: WageSnapshot?
     let initialDate: Date
     switch route {
-    case .change(_, let from):
+    case .change(let section, let from):
       source = SnapshotsService.snapshotForDate(from.toISODateString(), from: snapshots)
       initialDate = from
+      _timing = State(initialValue: .newChange(section))
     case .correct(let snapshot):
       source = snapshot
       initialDate = snapshot.from_date.flatMap { Date.fromISODateString($0) } ?? Date()
+      _timing = State(initialValue: .correctingEntry)
     }
     _draft = State(
       initialValue: WageEditorDraft(source: source, canUseTariff: userCurrency == "kr"))
@@ -81,15 +90,7 @@ struct WageSnapshotEditorSheet: View {
   }
 
   private var visibleSections: [WageSnapshotEditorSection] {
-    switch route {
-    case .change(let section, _): [section]
-    case .correct: WageSnapshotEditorSection.allCases
-    }
-  }
-
-  private var changedSection: WageSnapshotEditorSection? {
-    if case .change(let section, _) = route { return section }
-    return nil
+    timing.section.map { [$0] } ?? WageSnapshotEditorSection.allCases
   }
 
   var body: some View {
@@ -103,7 +104,7 @@ struct WageSnapshotEditorSheet: View {
         }
         .interactiveDismissDisabled(isSaving)
         .onChange(of: date) { _, newDate in
-          guard changedSection != nil,
+          guard timing.section != nil,
             let next = SnapshotsService.snapshotForDate(newDate.toISODateString(), from: snapshots)
           else { return }
           draft.rebase(onto: next)
@@ -118,7 +119,7 @@ struct WageSnapshotEditorSheet: View {
   }
 
   private var navigationTitle: String {
-    switch changedSection {
+    switch timing.section {
     case .wage: String(localized: .settingsPayReviewHourlyWage)
     case .supplements: String(localized: .settingsPayEditorSupplementsTitle)
     case .overtime: String(localized: .settingsPayEditorOvertimeTitle)
@@ -136,9 +137,8 @@ struct WageSnapshotEditorSheet: View {
       ScrollView {
         VStack(spacing: Spacing.lg) {
           WageEditorTimingSection(
-            changedSection: changedSection,
+            timing: $timing,
             date: $date,
-            isFixingMistake: $isFixingMistake,
             correctedEntry: correctedEntry,
             hasDateConflict: hasDateConflict
           )
@@ -249,9 +249,6 @@ struct WageSnapshotEditorSheet: View {
     )
   }
 
-  // MARK: - Save
-
-  /// The saved entry a fix or correction rewrites.
   private var entryBeingCorrected: WageSnapshot? {
     switch route {
     case .change: draft.source
@@ -279,20 +276,21 @@ struct WageSnapshotEditorSheet: View {
   }
 
   private var target: WageChangeTarget? {
-    if changedSection != nil, !isFixingMistake {
+    if case .newChange = timing {
       return .startingOn(date.toISODateString())
     }
     return entryBeingCorrected.map { .correcting(snapshotId: $0.id) }
   }
 
-  /// A fix from the change editor never moves the entry. A correction from the entry detail
-  /// may move a dated entry's start.
+  /// Only a whole-entry correction can move the entry's start date.
   private var settingsDate: Date? {
-    guard let entry = entryBeingCorrected, isFixingMistake || changedSection == nil else {
-      return date
+    guard let entry = entryBeingCorrected else { return date }
+    switch timing {
+    case .newChange: return date
+    case _ where entry.isBaseline: return nil
+    case .fixingMistake: return entry.from_date.flatMap { Date.fromISODateString($0) }
+    case .correctingEntry: return date
     }
-    if entry.isBaseline { return nil }
-    return changedSection == nil ? date : entry.from_date.flatMap { Date.fromISODateString($0) }
   }
 
   private func save() async {
@@ -334,7 +332,6 @@ struct PayEditorErrorBanner: View {
 extension OnboardingSupplementRule {
   /// Create from a SupplementRule
   init(from rule: SupplementRule) {
-    // SupplementRule uses 0 for Sunday in older data. OnboardingSupplementRule uses 1-7 (Monday-Sunday).
     let convertedDays = Set(rule.days.map { $0 == 0 ? 7 : $0 })
 
     self.id = UUID()

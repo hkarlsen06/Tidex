@@ -1,9 +1,7 @@
 import SwiftUI
 
-/// The prominent way to record new pay terms. It asks what changed, then opens that editor.
 struct AddPayChangeButton: View {
   let onSelect: (WageSnapshotEditorSection) -> Void
-  /// Offers a payday change when set. Two-weekly pay has no monthly payday to change.
   var onSelectPayday: (() -> Void)?
   @State private var isAsking = false
 
@@ -48,7 +46,6 @@ extension WageSnapshotEditorSection {
   }
 }
 
-/// Saved wage entries and payday changes, newest first, each with what it changed.
 struct WageHistoryTimelineView: View {
   let items: [PayHistoryItem]
   let currency: String
@@ -103,13 +100,10 @@ struct WageHistoryTimelineView: View {
   }
 }
 
-/// What a wage entry's history row says.
 private struct WageEntrySummary {
   let entry: WageTimelineEntry
   let currency: String
 
-  /// The wage change leads. Without one, the first other change does, and the starting pay
-  /// shows its wage.
   var headline: String {
     if let wageChange = entry.wageChange { return wageChange }
     if entry.snapshot.isBaseline {
@@ -195,8 +189,6 @@ private struct HistoryRow: View {
       .background(color.opacity(0.12), in: Capsule())
   }
 
-  /// Right-to-left languages read "old → new" from the right, so the values swap and the arrow
-  /// turns, and the numbers stay left-to-right inside the sentence.
   private func rtlAdjusted(_ description: String) -> String {
     guard layoutDirection == .rightToLeft else { return description }
     for (separator, arrow) in [(" \u{2192} ", " \u{2190} "), ("\u{2192}", "\u{2190}")] {

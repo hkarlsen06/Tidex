@@ -314,7 +314,6 @@ extension LocalStoreActor {
     return localJob.toJob()
   }
 
-  /// Saves a payday change in one write, so the current payday and the history never sync apart.
   internal func updateJobPayday(id: String, timeline: PaydayTimeline) throws -> Job {
     let descriptor = FetchDescriptor<LocalJob>(
       predicate: #Predicate { $0.id == id }

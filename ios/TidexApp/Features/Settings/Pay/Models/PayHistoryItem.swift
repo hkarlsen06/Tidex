@@ -1,6 +1,5 @@
 import Foundation
 
-/// One row of the pay history: a saved wage entry or a payday change.
 enum PayHistoryItem: Identifiable {
   case wage(WageTimelineEntry)
   case payday(PaydayTimeline.Change, type: WageTimelineEntry.EntryType)
@@ -12,7 +11,6 @@ enum PayHistoryItem: Identifiable {
     }
   }
 
-  /// The first work day it covers. Starting pay has none.
   private var startDate: String? {
     switch self {
     case .wage(let entry): entry.snapshot.from_date
@@ -20,8 +18,6 @@ enum PayHistoryItem: Identifiable {
     }
   }
 
-  /// Newest first, with starting pay last. A wage entry comes before a payday change that
-  /// starts the same day.
   static func merged(
     wage entries: [WageTimelineEntry], payday changes: [PaydayTimeline.Change], today: String
   ) -> [PayHistoryItem] {

@@ -2,8 +2,6 @@ import SwiftUI
 
 // MARK: - Global Pay Settings Card
 
-/// Card for a job's pay settings that have no dates: currency and pay period, and the payday
-/// and half-tax month where a caller shows them.
 struct GlobalPaySettingsCard: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   var title: LocalizedStringResource = .settingsPayGlobalTitle
@@ -12,9 +10,7 @@ struct GlobalPaySettingsCard: View {
   let payrollDay: Int
   let halfTaxMonth: Int?
   let canChangeCurrency: Bool
-  /// Shows the payday picker when set.
   var onUpdatePayrollDay: ((Int) -> Void)?
-  /// Shows the half-tax month picker when set.
   var onUpdateHalfTaxMonth: ((Int?) async -> Void)?
   let onUpdateCurrency: (String) async -> Void
   var payPeriod: PayPeriod = .calendarMonth
@@ -126,8 +122,6 @@ struct GlobalPaySettingsCard: View {
     .sensoryFeedback(.impact(weight: .light), trigger: showingCurrencyPicker) { _, new in new }
   }
 
-  // MARK: - Half-Tax Month Picker
-
   private var halfTaxMonthPicker: some View {
     PaySettingsPickerRow(title: .settingsPayGlobalHalfTaxMonth, selection: $selectedHalfTaxMonth) {
       HalfTaxMonthOptions()
@@ -141,7 +135,6 @@ struct GlobalPaySettingsCard: View {
   }
 }
 
-/// The monthly payday, from the 1st to the last day of the month.
 struct PayrollDayPickerRow: View {
   @Binding var selection: Int
   var title: LocalizedStringResource = .settingsPayGlobalPayrollDay
@@ -176,7 +169,6 @@ struct PayrollDayPickerRow: View {
   }
 }
 
-/// The months a job can withhold half tax in.
 struct HalfTaxMonthOptions: View {
   var body: some View {
     Text(.settingsPayGlobalHalfTaxMonthOff)

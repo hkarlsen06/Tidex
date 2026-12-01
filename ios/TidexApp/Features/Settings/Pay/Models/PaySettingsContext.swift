@@ -24,8 +24,6 @@ struct PaySettingsContext {
     appliesHalfTax = halfTaxMonth == payoutMonth
   }
 
-  /// Where a new change to a section starts unless the user picks another date. Tax is looked
-  /// up on the payday, so a tax change starts on the payday for this work date.
   func defaultChangeDate(for section: WageSnapshotEditorSection) -> Date {
     Date.fromISODateString(section == .tax ? taxDate : workDate) ?? Date()
   }

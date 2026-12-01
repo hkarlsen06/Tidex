@@ -3,8 +3,6 @@ import os.log
 
 private let logger = Logger(subsystem: "com.tidex.app", category: "WageEditorWageSection")
 
-/// The hourly wage editor: the user's own rate, or a collective agreement level with the
-/// agreement's rates for the editor's date.
 struct WageEditorWageSection: View {
   @Binding var draft: WageEditorDraft
   let date: Date

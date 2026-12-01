@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// The pay settings in effect on one date, today unless the user checks another. Each row
-/// opens the editor for that setting, except a two-weekly payday, which the pay period sets.
 struct CurrentPayCard: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Binding var date: Date

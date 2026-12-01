@@ -2,8 +2,6 @@ import Foundation
 
 // MARK: - Editor Input Model
 
-/// The groups of settings a wage entry holds. Each one is edited, compared and carried
-/// forward as a unit.
 enum WageSnapshotEditorSection: Hashable, CaseIterable {
   case wage, supplements, overtime, tax, breaks
 }
