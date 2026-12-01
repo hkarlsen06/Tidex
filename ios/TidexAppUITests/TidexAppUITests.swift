@@ -49,7 +49,6 @@ final class TidexAppUITests: XCTestCase {
     app.launch()
     let taxSettings = app.buttons["pay-settings.review-tax"]
     XCTAssertTrue(taxSettings.waitForExistence(timeout: defaultTimeout), app.debugDescription)
-    // Work on 15 November is paid on 15 December, the half-tax month, from the 30% entry.
     XCTAssertTrue(taxSettings.label.contains("15%"), taxSettings.label)
     XCTAssertTrue(taxSettings.label.contains("December 15, 2026"), taxSettings.label)
     attachAppStoreScreenshot(app, name: "pay-current-card")
@@ -88,8 +87,6 @@ final class TidexAppUITests: XCTestCase {
     app.buttons["Save"].tap()
     let saved = app.staticTexts["pay-history.saved-result"]
     XCTAssertTrue(saved.waitForExistence(timeout: defaultTimeout), app.debugDescription)
-    // A new entry from 15 November with that date's wage, and the scheduled raise, which
-    // still held the old threshold, takes the new one too.
     XCTAssertEqual(
       saved.label, "create|200.0|2026-11-15|20.0;update:future|250.0|2026-12-01|30.0")
   }
@@ -136,7 +133,6 @@ final class TidexAppUITests: XCTestCase {
     payday.tap()
     changePayday(in: app, to: "22nd of each month", startingWithPeriodPaid: "December 22, 2026")
 
-    // Work on 15 November is in the first period paid on the new day.
     XCTAssertTrue(payday.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     XCTAssertTrue(payday.label.contains("December 22, 2026"), payday.label)
     let entry = app.buttons["pay-history.period.payday-2026-11-01"]
@@ -166,11 +162,11 @@ final class TidexAppUITests: XCTestCase {
   private func changePayday(
     in app: XCUIApplication, to day: String, startingWithPeriodPaid payout: String
   ) {
-    let newDay = app.buttons["New payday"]
+    let newDay = app.buttons["payday-editor.day"]
     XCTAssertTrue(newDay.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     newDay.tap()
     app.buttons[day].tap()
-    app.buttons["Starts with pay for"].tap()
+    app.buttons["payday-editor.window"].tap()
     let period = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "paid \(payout)"))
       .firstMatch
     XCTAssertTrue(period.waitForExistence(timeout: defaultTimeout), app.debugDescription)
@@ -270,6 +266,7 @@ final class TidexAppUITests: XCTestCase {
     XCTAssertTrue(methods.isHittable, app.debugDescription)
     methods.tap()
     let threshold = app.steppers["pay-settings.break-threshold"]
+    XCTAssertTrue(threshold.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     for _ in 0..<3 where !threshold.isHittable { scrollUp(in: app.windows.firstMatch) }
     XCTAssertTrue(threshold.isHittable, app.debugDescription)
     threshold.buttons["pay-settings.break-threshold-Increment"].tap()

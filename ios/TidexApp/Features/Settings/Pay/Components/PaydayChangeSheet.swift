@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Records a new payday from a chosen pay window, or fixes the payday of the stretch that pays
-/// it. Monthly pay only, since two-weekly pay sets its paydays with the pay period.
 struct PaydayChangeSheet: View {
   let saveError: String?
   let onSave: (PaydayTimeline) async -> Bool
@@ -57,7 +55,9 @@ struct PaydayChangeSheet: View {
     PaySettingsSection(title: nil, footer: footer) {
       PayrollDayPickerRow(
         selection: $draft.newDay,
-        title: isFixing ? .settingsPayPaydayCorrectDay : .settingsPayPaydayNewDay)
+        title: isFixing ? .settingsPayPaydayCorrectDay : .settingsPayPaydayNewDay
+      )
+      .accessibilityIdentifier("payday-editor.day")
       PaySettingsRowDivider()
       PaySettingsRow(title: isFixing ? .settingsPayPaydayFixFor : .settingsPayPaydayStartsWith) {
         Picker(String(localized: .settingsPayPaydayStartsWith), selection: $draft.windowStart) {
@@ -68,6 +68,7 @@ struct PaydayChangeSheet: View {
         .labelsHidden()
         .pickerStyle(.menu)
         .tint(.tidexTextSecondary)
+        .accessibilityIdentifier("payday-editor.window")
         .sensoryFeedback(.selection, trigger: draft.windowStart)
       }
       if isFixing {
@@ -88,7 +89,6 @@ struct PaydayChangeSheet: View {
         + String(localized: .settingsPayPaydayReplacesLater))
   }
 
-  /// The window as it would be paid on the chosen day.
   private func paidOnNewDay(_ window: PayWindow) -> PayWindow {
     PayoutSchedule(period: draft.period, payrollDay: draft.newDay, paydayHistory: [])
       .window(containing: window.start) ?? window
@@ -154,9 +154,7 @@ struct PaydayChangeSheet: View {
   }
 }
 
-/// How the pay screen writes paydays, pay windows and their dates.
 enum PaydayText {
-  /// "15th" or "15.", and "last day" for the 31st, which every month clamps to its last day.
   static func day(_ day: Int) -> String {
     if day >= 31 { return String(localized: .settingsPayPaydayLastDayShort) }
     let formatter = NumberFormatter()
@@ -165,18 +163,15 @@ enum PaydayText {
     return formatter.string(from: day as NSNumber) ?? "\(day)"
   }
 
-  /// "Payday 15th → 25th".
   static func change(_ change: PaydayTimeline.Change) -> String {
     String(localized: .settingsPayHistoryPaydayChange(day(change.oldDay), day(change.newDay)))
   }
 
-  /// "15th → 25th".
   static func days(_ change: PaydayTimeline.Change) -> String {
     "\(day(change.oldDay)) \u{2192} \(day(change.newDay))"
   }
 
-  /// "Work 1–30 November, paid 15 December 2026", with the payout moved off weekends and
-  /// holidays. Full month names, because Norwegian short names end in a period.
+  /// Full month names, because Norwegian short names end in a period.
   static func window(_ window: PayWindow) -> String {
     let start = Date.fromISODateString(window.start) ?? Date()
     let end = Date.fromISODateString(window.end) ?? start
@@ -189,14 +184,12 @@ enum PaydayText {
     return String(localized: .settingsPayPaydayWindow(work, paid))
   }
 
-  /// "November 2026" for a yyyy-MM-dd date.
   static func month(_ isoDate: String) -> String {
     (Date.fromISODateString(isoDate) ?? Date()).formatted(
       Date.FormatStyle(locale: .appLocale, calendar: Calendar(identifier: .gregorian))
         .month(.wide).year())
   }
 
-  /// Work dates from one window start through another window end. Nil ends are open.
   static func range(from start: String?, through end: String?) -> String {
     let format = { (date: String) in
       WageTimelineProcessor.formatDate(date, locale: .appLocale)
