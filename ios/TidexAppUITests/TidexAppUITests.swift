@@ -125,6 +125,61 @@ final class TidexAppUITests: XCTestCase {
   }
 
   @MainActor
+  func testPaydayChangeFromAChosenPeriodShowsInHistoryAndCanBeRemoved() {
+    let app = makeApp(scenario: "design-review")
+    app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "pay-settings-review"
+    app.launch()
+    let payday = app.buttons["pay-settings.current.payday"]
+    XCTAssertTrue(payday.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    XCTAssertTrue(payday.label.contains("December 15, 2026"), payday.label)
+    for _ in 0..<3 where !payday.isHittable { app.swipeUp() }
+    payday.tap()
+    changePayday(in: app, to: "22nd of each month", startingWithPeriodPaid: "December 22, 2026")
+
+    // Work on 15 November is in the first period paid on the new day.
+    XCTAssertTrue(payday.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    XCTAssertTrue(payday.label.contains("December 22, 2026"), payday.label)
+    let entry = app.buttons["pay-history.period.payday-2026-11-01"]
+    XCTAssertTrue(entry.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    for _ in 0..<4 where !entry.isHittable { app.swipeUp() }
+    XCTAssertTrue(entry.label.contains("15th") && entry.label.contains("22nd"), entry.label)
+    attachAppStoreScreenshot(app, name: "pay-history-payday-change")
+    entry.tap()
+
+    let remove = app.buttons["pay-history.payday.remove"]
+    XCTAssertTrue(remove.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    remove.tap()
+    let confirm = app.buttons.matching(
+      NSPredicate(
+        format: "label == %@ AND identifier != %@", "Remove this change",
+        "pay-history.payday.remove")
+    ).firstMatch
+    XCTAssertTrue(confirm.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    confirm.tap()
+
+    XCTAssertTrue(entry.waitForNonExistence(timeout: defaultTimeout), app.debugDescription)
+    for _ in 0..<4 where !payday.isHittable { app.swipeDown() }
+    XCTAssertTrue(payday.label.contains("December 15, 2026"), payday.label)
+  }
+
+  @MainActor
+  private func changePayday(
+    in app: XCUIApplication, to day: String, startingWithPeriodPaid payout: String
+  ) {
+    let newDay = app.buttons["New payday"]
+    XCTAssertTrue(newDay.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    newDay.tap()
+    app.buttons[day].tap()
+    app.buttons["Starts with pay for"].tap()
+    let period = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "paid \(payout)"))
+      .firstMatch
+    XCTAssertTrue(period.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    period.tap()
+    attachAppStoreScreenshot(app, name: "pay-change-payday")
+    app.buttons["Save"].tap()
+  }
+
+  @MainActor
   func testEditingTaxPreservesSavedTariffWageAndSupplements() {
     let app = makeApp(scenario: "design-review")
     app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "pay-history-tariff-editor"
