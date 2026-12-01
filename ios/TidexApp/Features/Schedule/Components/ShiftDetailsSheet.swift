@@ -410,7 +410,7 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
   }
 
   var canEditSupplements: Bool {
-    onUpdate != nil && !tariffRules.isEmpty
+    onUpdate != nil
   }
 
   var canEditPauseWindows: Bool {
