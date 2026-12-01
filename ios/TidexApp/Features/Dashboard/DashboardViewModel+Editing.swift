@@ -6,17 +6,6 @@ import os.log  // swiftlint:disable:this sorted_imports
 
 extension DashboardViewModel {
 
-  /// Get tariff supplement rules for a specific shift date
-  /// Used by ShiftDetailsSheet to show applicable tariff rules
-  /// - Parameter shiftDate: ISO date string (YYYY-MM-DD)
-  /// - Returns: Array of supplement rules from the applicable snapshot
-  func getTariffRules(for shiftDate: String) -> [SupplementRule] {  // swiftlint:disable:this explicit_acl line_length type_contents_order
-    guard let snapshot = SnapshotsService.snapshotForDate(shiftDate, from: snapshots) else {
-      return []
-    }
-    return snapshot.effectiveSupplements
-  }
-
   /// Get a recurring shift by ID
   /// - Parameter id: The recurring shift ID
   /// - Returns: The recurring shift if found
@@ -150,7 +139,8 @@ extension DashboardViewModel {
     do {
       try await updateShift(editResult)
     } catch {
-      dashboardViewModelLogger.error("❌ Failed to end persisted shift: \(error.localizedDescription)")
+      dashboardViewModelLogger.error(
+        "❌ Failed to end persisted shift: \(error.localizedDescription)")
     }
   }
 
@@ -188,7 +178,8 @@ extension DashboardViewModel {
         guard let recurringId = editResult.recurringId,
           let userId = cachedUserId
         else {
-          dashboardViewModelLogger.error("Missing recurringId or userId for virtual shift conversion")
+          dashboardViewModelLogger.error(
+            "Missing recurringId or userId for virtual shift conversion")
           throw ShiftSaveError.missingRecurringInfo
         }
 
@@ -314,7 +305,8 @@ extension DashboardViewModel {
           let recurringShift = recurringShifts.first(where: { $0.id == recurringId })
             ?? recurringShiftsRepository.getRecurringShift(id: recurringId)
         else {
-          dashboardViewModelLogger.error("Recurring shift not found for pause update: \(recurringId)")
+          dashboardViewModelLogger.error(
+            "Recurring shift not found for pause update: \(recurringId)")
           return
         }
 
@@ -334,7 +326,8 @@ extension DashboardViewModel {
       await reloadFromLocal()
       notifyShiftsDidChange(context: changeContext)
     } catch {
-      dashboardViewModelLogger.error("❌ Failed to update shift pause windows: \(error.localizedDescription)")
+      dashboardViewModelLogger.error(
+        "❌ Failed to update shift pause windows: \(error.localizedDescription)")
     }
   }
 

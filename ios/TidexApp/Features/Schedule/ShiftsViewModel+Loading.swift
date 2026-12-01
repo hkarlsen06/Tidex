@@ -8,17 +8,6 @@ extension ShiftsViewModel {
 
   // MARK: - Public Methods
 
-  /// Get tariff supplement rules for a specific shift date
-  /// Used by CustomSupplementsEditorSheet to show applicable tariff rules
-  /// - Parameter shiftDate: ISO date string (YYYY-MM-DD)
-  /// - Returns: Array of supplement rules from the applicable snapshot
-  func getTariffRules(for shiftDate: String) -> [SupplementRule] {
-    guard let snapshot = SnapshotsService.snapshotForDate(shiftDate, from: snapshots) else {
-      return []
-    }
-    return snapshot.effectiveSupplements
-  }
-
   /// Load all shifts data for current month (initial load)
   /// Reads from local repositories only - sync is triggered by AppCoordinator
   func loadShifts() async {

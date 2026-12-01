@@ -252,7 +252,8 @@ extension PayrollTotalsTests {
   func testMissingJobSnapshotFallsBackToDefaultJobBeforeLegacyWagesAndTax() throws {
     let settings = UserSettings.defaults(for: "user-1")
     let jobs = [
-      TestFixtures.job(id: "default", isDefault: true), TestFixtures.job(id: "other", isDefault: false),
+      TestFixtures.job(id: "default", isDefault: true),
+      TestFixtures.job(id: "other", isDefault: false),
     ]
     let row = TestFixtures.shift(
       shiftDate: "2026-02-02", startTime: "08:00", endTime: "10:00", jobId: "other")
@@ -263,14 +264,53 @@ extension PayrollTotalsTests {
         id: "default", hourlyWage: 200, taxEnabled: true, taxPercentage: 20,
         breakEnabled: false, jobId: "default"),
     ]
-    let shared = try XCTUnwrap(sharedShifts(
-      row: row, settings: settings, snapshots: snapshots, jobs: jobs, mode: .visible).first)
+    let shared = try XCTUnwrap(
+      sharedShifts(
+        row: row, settings: settings, snapshots: snapshots, jobs: jobs, mode: .visible
+      ).first)
     XCTAssertEqual(shared.computed.gross, 400)
     XCTAssertEqual(shared.taxPercentage, 20)
-    let owner = try XCTUnwrap(PayrollEngine.computeShiftsForMonth(.init(
-      year: 2_026, month: 2, shifts: [row], recurring: [], snapshots: snapshots, settings: settings, jobs: jobs)).first)
+    let owner = try XCTUnwrap(
+      PayrollEngine.computeShiftsForMonth(
+        .init(
+          year: 2_026, month: 2, shifts: [row], recurring: [], snapshots: snapshots,
+          settings: settings, jobs: jobs)
+      ).first)
     XCTAssertEqual(owner.netPay, 320)
     XCTAssertEqual(owner.calculationContext?.wageSnapshotId, "default")
+  }
+
+  func testShiftSupplementEditorPrefillsTheShiftsOwnJobRules() throws {
+    let jobs = [
+      TestFixtures.job(id: "sola", isDefault: true),
+      TestFixtures.job(id: "tananger", isDefault: false),
+    ]
+    let solaRule = SupplementRule(days: [6, 7], from: "00:00", to: "23:30", rate: 30)
+    let tanangerRule = SupplementRule(days: [6, 7], from: "00:00", to: "21:00", rate: 30)
+    // The Schedule holds every job's snapshots, and Sola's is the newer one.
+    let snapshots = [
+      TestFixtures.wageSnapshot(
+        id: "sola", fromDate: "2026-11-01", supplements: [solaRule], jobId: "sola"),
+      TestFixtures.wageSnapshot(
+        id: "tananger", fromDate: "2026-10-01", supplements: [tanangerRule], jobId: "tananger"),
+      TestFixtures.wageSnapshot(id: "legacy"),
+    ]
+    let rows = [
+      TestFixtures.shift(
+        id: "tananger-shift", shiftDate: "2026-11-28", startTime: "10:00", endTime: "18:00",
+        jobId: "tananger"),
+      TestFixtures.shift(
+        id: "unassigned-shift", shiftDate: "2026-11-29", startTime: "10:00", endTime: "18:00"),
+    ]
+    let computed = PayrollEngine.computeShiftsForMonth(
+      .init(
+        year: 2_026, month: 11, shifts: rows, recurring: [], snapshots: snapshots,
+        settings: UserSettings.defaults(for: "user-1"), jobs: jobs))
+    let rules = Dictionary(
+      uniqueKeysWithValues: computed.map { ($0.id, $0.wageSnapshotSupplements(in: snapshots)) })
+
+    XCTAssertEqual(rules["tananger-shift"], [tanangerRule])
+    XCTAssertEqual(rules["unassigned-shift"], [solaRule])
   }
 
   func testLegacyShiftWithoutDefaultUsesFirstActiveJobScheduleAndWage() throws {
@@ -282,10 +322,15 @@ extension PayrollTotalsTests {
       TestFixtures.wageSnapshot(
         hourlyWage: 200, taxEnabled: true, taxPercentage: 20, breakEnabled: false, jobId: job.id),
     ]
-    let owner = try XCTUnwrap(PayrollEngine.computeShiftsForMonth(.init(
-      year: 2_026, month: 2,
-      shifts: [TestFixtures.shift(shiftDate: "2026-02-02", startTime: "08:00", endTime: "10:00")],
-      recurring: [], snapshots: snapshots, settings: nil, jobs: [job])).first)
+    let owner = try XCTUnwrap(
+      PayrollEngine.computeShiftsForMonth(
+        .init(
+          year: 2_026, month: 2,
+          shifts: [
+            TestFixtures.shift(shiftDate: "2026-02-02", startTime: "08:00", endTime: "10:00")
+          ],
+          recurring: [], snapshots: snapshots, settings: nil, jobs: [job])
+      ).first)
     XCTAssertEqual(owner.grossPay, 400)
     XCTAssertEqual(owner.netPay, 360)
     XCTAssertEqual(owner.calculationContext?.scheduledPayoutDate, "2026-02-25")
@@ -298,12 +343,20 @@ extension PayrollTotalsTests {
     let payload = SharingRPCPayloadInput(
       ownerId: "user-1", showEarnings: false,
       settings: try decoder.decode(SharingRPCUserSettings.self, from: Data("{}".utf8)),
-      shifts: [try decoder.decode(SharingRPCShiftRow.self, from: encoder.encode(TestFixtures.shift(
-        shiftDate: "2026-02-02", startTime: "08:00", endTime: "10:00")))],
+      shifts: [
+        try decoder.decode(
+          SharingRPCShiftRow.self,
+          from: encoder.encode(
+            TestFixtures.shift(
+              shiftDate: "2026-02-02", startTime: "08:00", endTime: "10:00")))
+      ],
       recurringShifts: [],
-      snapshots: [try decoder.decode(SharingRPCWageSnapshot.self, from: encoder.encode(snapshot))], jobs: [])
-    let hidden = try XCTUnwrap(SharingComputeCore.computeMonthShifts(
-      payload: payload, year: 2_026, month: 2, mode: .visible).first)
+      snapshots: [try decoder.decode(SharingRPCWageSnapshot.self, from: encoder.encode(snapshot))],
+      jobs: [])
+    let hidden = try XCTUnwrap(
+      SharingComputeCore.computeMonthShifts(
+        payload: payload, year: 2_026, month: 2, mode: .visible
+      ).first)
     XCTAssertEqual(hidden.computed.paidHours, 2)
     XCTAssertEqual(hidden.computed.basePay, 0)
     XCTAssertEqual(hidden.computed.supplementPay, 0)
@@ -315,9 +368,10 @@ extension PayrollTotalsTests {
     XCTAssertNil(hidden.calculationContext)
     XCTAssertFalse(hidden.taxEnabled)
     XCTAssertEqual(hidden.taxPercentage, 0)
-    XCTAssertNil(SharingComputeCore.payoutTaxSettings(
-      year: 2_026, month: 2, settings: payload.settings, snapshots: payload.snapshots,
-      jobs: [], mode: .hidden))
+    XCTAssertNil(
+      SharingComputeCore.payoutTaxSettings(
+        year: 2_026, month: 2, settings: payload.settings, snapshots: payload.snapshots,
+        jobs: [], mode: .hidden))
   }
 }
 
@@ -326,8 +380,11 @@ extension PayrollTotalsTests {
     let row = TestFixtures.shift(shiftDate: "2026-02-02", startTime: "08:00", endTime: "10:00")
     let snapshot = TestFixtures.wageSnapshot(
       hourlyWage: 200, breakEnabled: true, breakThresholdHours: -1, breakDeductionMinutes: 30)
-    let shared = try XCTUnwrap(sharedShifts(
-      row: row, settings: .defaults(for: "user-1"), snapshots: [snapshot], jobs: [], mode: .visible).first)
+    let shared = try XCTUnwrap(
+      sharedShifts(
+        row: row, settings: .defaults(for: "user-1"), snapshots: [snapshot], jobs: [],
+        mode: .visible
+      ).first)
     XCTAssertEqual(shared.computed.gross, 400)
     XCTAssertEqual(shared.computed.paidHours, 2)
     XCTAssertEqual(PayrollCalculator.computeShift(row, snapshot: snapshot).gross, 400)

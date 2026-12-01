@@ -836,10 +836,7 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
         snapshots: context.snapshots, settings: context.settings, jobs: context.jobs
       ))
     if let updated = results.first(where: { $0.id == shift.id }) {
-      recalculatedTariffRules =
-        context.snapshots.first {
-          $0.id == updated.calculationContext?.wageSnapshotId
-        }?.supplements.rules ?? []
+      recalculatedTariffRules = updated.wageSnapshotSupplements(in: context.snapshots)
       recalculatedShift = updated
     } else {
       errorMessage = String(localized: .settingsPayErrorLoadFailed)

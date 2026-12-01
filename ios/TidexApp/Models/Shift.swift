@@ -253,6 +253,13 @@ struct ShiftWithComputations: Identifiable, Equatable {
   var paidHours: Double {
     computed.paidHours
   }
+
+  /// Supplement rules of the wage snapshot the payroll engine picked for this shift.
+  /// `snapshots` holds every job's snapshots, so a lookup by date alone can return another job's rules.
+  func wageSnapshotSupplements(in snapshots: [WageSnapshot]) -> [SupplementRule] {
+    guard let snapshotId = calculationContext?.wageSnapshotId else { return [] }
+    return snapshots.first { $0.id == snapshotId }?.effectiveSupplements ?? []
+  }
 }
 
 enum ShiftNoteSupport {

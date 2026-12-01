@@ -99,7 +99,7 @@ struct DashboardView: View {  // swiftlint:disable:this explicit_acl explicit_to
       onShowInCalendarRequested: {
         openCalendarSubscriptionSetupFromDashboard()
       },
-      tariffRules: viewModel.getTariffRules(for: shift.shiftDate)
+      tariffRules: shift.wageSnapshotSupplements(in: viewModel.snapshots)
     )
     // Sheets don't get the card content's currency, so pass the shift's own.
     .userCurrency(
