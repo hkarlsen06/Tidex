@@ -623,7 +623,9 @@ describe("catalogue trust boundaries", () => {
   });
   test("overdue source reviews are visible and do not invent new rates", () => {
     expect(overdueTariffs("2026-11-06")).toEqual([]);
-    expect(overdueTariffs("2026-12-01").length).toBe(tariffCatalogue.length);
+    expect(overdueTariffs("2026-12-01")).toEqual([]);
+    expect(overdueTariffs("2027-02-28")).toEqual([]);
+    expect(overdueTariffs("2027-03-01").length).toBe(tariffCatalogue.length);
     expect(holidayCalendarDue("2027-12-30")).toBe(false);
     expect(holidayCalendarDue("2027-12-31")).toBe(true);
     expect(

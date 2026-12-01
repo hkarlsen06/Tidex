@@ -27,10 +27,10 @@ Run the review command monthly, and weekly during active wage settlements:
 
 ```sh
 bun backend/scripts/tariffs.ts review
-bun backend/scripts/tariffs.ts review --as-of 2026-12-01
+bun backend/scripts/tariffs.ts review --as-of 2027-03-01
 ```
 
-The command prints overdue agreements with their sources and exits with status 1 if any review is due. `--as-of` makes the check reproducible. The first review is due on 1 December 2026. A source change never writes rates automatically.
+The command prints overdue agreements with their sources and exits with status 1 if any review is due. `--as-of` makes the check reproducible. The 1 December 2026 review is done, and the next is due on 1 March 2027, ahead of the 2027 interim settlements, which usually take effect from April to June. A source change never writes rates automatically.
 
 Open each agreement's `source_urls`, compare the final rate table and approved protocol with the data, then update `verified_on` and `review_on` only after completing that review. Do not infer approval from a proposal or a voting brochure. Some official URLs replace the document in place. For example, HK's Handelsoverenskomsten link now contains the 2026-2028 text.
 

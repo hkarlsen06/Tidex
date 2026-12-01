@@ -88,7 +88,7 @@ export const existingTariffs: CatalogueEntry[] = [
 ];
 
 const riksRatesSource =
-  "https://www.fellesforbundet.no/globalassets/lonn-og-tariffsaker/tariffavtaler/overenskomster-20262028/satser-landsoverenskomst-fra-1.-juni-2026.pdf";
+  "https://www.fellesforbundet.no/wp-content/uploads/2015/12/Riksavtalens-satser-fra-1.-juni-2026.pdf";
 const riksRulesSource =
   "https://www.nhoreiseliv.no/contentassets/3b3a903b8ed84576a60df30606b3fe5b/riksavtalen-2024---2026.pdf";
 const seniorities = [0, 2, 4, 6, 8, 10];
