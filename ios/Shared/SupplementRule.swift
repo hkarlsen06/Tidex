@@ -119,6 +119,36 @@ enum SupplementCombination: Equatable, Sendable {
   }
 }
 
+extension [SupplementRule] {
+  /// The rules as a job with custom pay shows them, where the user's switch is the only
+  /// combination. The rules without a group, or else the largest agreement group, compete as
+  /// before, and every other agreement group adds on top. Rules that shared a group still share
+  /// one, so pay stays the same.
+  func withUserCombinations() -> [SupplementRule] {
+    var sizes: [String: Int] = [:]
+    var hasHighestWins = false
+    for rule in self {
+      switch rule.combination {
+      case .agreement(let group): sizes[group, default: 0] += 1
+      case .highestWins: hasHighestWins = true
+      case .addsOnTop: break
+      }
+    }
+    let competing =
+      hasHighestWins
+      ? nil
+      : sizes.min { ($1.value, $0.key) < ($0.value, $1.key) }?.key
+    return map { rule in
+      guard case .agreement(let group) = rule.combination else { return rule }
+      var rule = rule
+      rule.combination =
+        group == competing
+        ? .highestWins : .addsOnTop(SupplementCombination.addOnPrefix + "agreement-" + group)
+      return rule
+    }
+  }
+}
+
 // MARK: - Custom Supplement Rule (Per-Shift)
 
 /// Custom supplement rule saved on a shift (without days field)

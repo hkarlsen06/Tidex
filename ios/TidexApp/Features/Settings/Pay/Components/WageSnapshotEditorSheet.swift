@@ -65,9 +65,14 @@ struct WageSnapshotEditorSheet: View {  // swiftlint:disable:this explicit_acl e
     snapshot?.isBaseline ?? false
   }
 
-  /// Whether tariff option is available (only for Norwegian krone)
+  /// Agreements are Norwegian. A job already on one keeps the option.
   private var showTariffOption: Bool {
-    userCurrency == "kr"
+    Self.offersAgreements(
+      currency: userCurrency, existing: snapshot?.wage_level ?? inheritedSnapshot?.wage_level)
+  }
+
+  private static func offersAgreements(currency: String, existing wageLevel: Int?) -> Bool {
+    currency == "kr" && (wageLevel != nil || Locale.isNorwegianUser())
   }
 
   private var currency: String {
@@ -103,15 +108,13 @@ struct WageSnapshotEditorSheet: View {  // swiftlint:disable:this explicit_acl e
     self.onDelete = onDelete
     self.onCancel = onCancel
 
-    // Tariff is only available for Norwegian krone
-    let canUseTariff = userCurrency == "kr"
-
     let source =
       mode == .edit
       ? snapshot
       : SnapshotsService.snapshotForDate(
         initialDate.toISODateString(), from: snapshots
       )
+    let canUseTariff = Self.offersAgreements(currency: userCurrency, existing: source?.wage_level)
     _fromDate = State(
       initialValue: mode == .edit
         ? source?.from_date.flatMap { Date.fromISODateString($0) } ?? initialDate : initialDate)
@@ -122,7 +125,8 @@ struct WageSnapshotEditorSheet: View {  // swiftlint:disable:this explicit_acl e
       _wageLevel = State(initialValue: source.wage_level ?? 1)
       _customWage = State(initialValue: source.hourly_wage)
       _supplements = State(
-        initialValue: source.supplements.rules.map(OnboardingSupplementRule.init))
+        initialValue: source.supplements.rules.withUserCombinations().map(
+          OnboardingSupplementRule.init))
       _overtimeEnabled = State(initialValue: source.overtime.enabled)
       _overtimeThresholdHours = State(initialValue: source.overtime.weeklyThresholdHours)
       _overtimeRules = State(initialValue: source.overtime.rules.map(OvertimeRuleDraft.init))
@@ -722,7 +726,7 @@ struct WageSnapshotEditorSheet: View {  // swiftlint:disable:this explicit_acl e
     usePreset = showTariffOption && input.wageLevel != nil
     wageLevel = input.wageLevel ?? 1
     customWage = input.hourlyWage
-    supplements = input.supplements.rules.map(OnboardingSupplementRule.init)
+    supplements = input.supplements.rules.withUserCombinations().map(OnboardingSupplementRule.init)
     savedTariffSupplements = input.supplements
     tariffTypeId = input.tariffTypeId
     if inheritsWage { usesSavedTariffRates = usePreset }
