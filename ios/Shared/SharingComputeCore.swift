@@ -342,13 +342,11 @@ enum SharingComputeCore {
       jobs: jobs
     )
     let summaryJobId = context.defaultJobId
-    let payrollDay =
-      summaryJobId.flatMap { context.jobsById[$0]?.payrollDay } ?? settings.effectivePayrollDay
     let scopedSnapshots = snapshotsForJob(jobId: summaryJobId, context: context)
 
-    let schedule = PayoutSchedule(
-      period: summaryJobId.flatMap { context.jobsById[$0]?.payPeriod } ?? .calendarMonth,
-      payrollDay: payrollDay)
+    let schedule = payoutSchedule(
+      for: summaryJobId.flatMap { context.jobsById[$0] },
+      fallbackPayrollDay: settings.effectivePayrollDay)
     let payoutDate = schedule.payoutDate(for: monthStart(year: year, month: month))
 
     guard let snapshot = snapshotForDate(payoutDate, from: scopedSnapshots) else {
@@ -438,6 +436,15 @@ enum SharingComputeCore {
     }
   }
 
+  private static func payoutSchedule(
+    for job: SharingRPCJobRow?, fallbackPayrollDay: Int
+  ) -> PayoutSchedule {
+    PayoutSchedule(
+      period: job?.payPeriod ?? .calendarMonth,
+      payrollDay: job?.payrollDay ?? fallbackPayrollDay,
+      paydayHistory: job?.paydayHistory?.validPaydayHistory ?? [])
+  }
+
   // MARK: - Core Calculation
 
   private static func computeShiftWithTax(
@@ -446,13 +453,11 @@ enum SharingComputeCore {
     mode: SharingRPCMode
   ) -> SharingComputedShift {
     let effectiveJobId = shift.jobId ?? context.defaultJobId
-    let payrollDay =
-      effectiveJobId.flatMap { context.jobsById[$0]?.payrollDay } ?? context.fallbackPayrollDay
     let scopedSnapshots = snapshotsForJob(jobId: effectiveJobId, context: context)
 
-    let schedule = PayoutSchedule(
-      period: effectiveJobId.flatMap { context.jobsById[$0]?.payPeriod } ?? .calendarMonth,
-      payrollDay: payrollDay)
+    let schedule = payoutSchedule(
+      for: effectiveJobId.flatMap { context.jobsById[$0] },
+      fallbackPayrollDay: context.fallbackPayrollDay)
     let payoutDate = schedule.payoutDate(for: shift.shiftDate)
 
     let wageSnapshot = snapshotForDate(shift.shiftDate, from: scopedSnapshots)

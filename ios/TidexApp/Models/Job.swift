@@ -13,6 +13,8 @@ struct Job: Codable, Identifiable, Equatable {
   let half_tax_month: Int?
   /// nil means calendar month, paid on `payroll_day` the month after.
   let pay_period: PayPeriod?  // swiftlint:disable:this identifier_name
+  /// Earlier paydays. `payroll_day` is the payday for every window after the last one.
+  let payday_history: [PaydayChange]  // swiftlint:disable:this identifier_name
   let monthly_goal: Int?
   let archived_at: String?
   let deleted_at: String?
@@ -34,7 +36,8 @@ struct Job: Codable, Identifiable, Equatable {
     deleted_at: String?,
     created_at: String?,
     updated_at: String?,  // swiftlint:disable:this identifier_name
-    pay_period: PayPeriod? = nil  // swiftlint:disable:this identifier_name
+    pay_period: PayPeriod? = nil,  // swiftlint:disable:this identifier_name
+    payday_history: [PaydayChange] = []  // swiftlint:disable:this identifier_name
   ) {
     self.id = id
     self.user_id = user_id
@@ -46,6 +49,7 @@ struct Job: Codable, Identifiable, Equatable {
     self.payroll_day = payroll_day
     self.half_tax_month = half_tax_month
     self.pay_period = pay_period
+    self.payday_history = payday_history
     self.monthly_goal = monthly_goal
     self.archived_at = archived_at
     self.deleted_at = deleted_at
@@ -64,6 +68,7 @@ struct Job: Codable, Identifiable, Equatable {
     case payroll_day
     case half_tax_month
     case pay_period  // swiftlint:disable:this identifier_name
+    case payday_history  // swiftlint:disable:this identifier_name
     case monthly_goal
     case archived_at
     case deleted_at
@@ -85,6 +90,9 @@ struct Job: Codable, Identifiable, Equatable {
     half_tax_month = try container.decodeIfPresent(Int.self, forKey: .half_tax_month)
     // An unreadable value falls back to the calendar month instead of failing the whole job.
     pay_period = try? container.decodeIfPresent(PayPeriod.self, forKey: .pay_period)
+    payday_history =
+      (try? container.decodeIfPresent([PaydayChange].self, forKey: .payday_history))?
+      .validPaydayHistory ?? []
     monthly_goal = try container.decodeIfPresent(Int.self, forKey: .monthly_goal)
     archived_at = try container.decodeIfPresent(String.self, forKey: .archived_at)
     deleted_at = try container.decodeIfPresent(String.self, forKey: .deleted_at)

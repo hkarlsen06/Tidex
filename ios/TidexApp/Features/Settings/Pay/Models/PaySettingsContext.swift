@@ -15,10 +15,14 @@ struct PaySettingsContext {
     snapshots: [WageSnapshot],
     payrollDay: Int,
     halfTaxMonth: Int?,
-    payPeriod: PayPeriod = .calendarMonth
+    payPeriod: PayPeriod = .calendarMonth,
+    paydayHistory: [PaydayChange] = []
   ) {
     self.workDate = workDate.toISODateString()
-    taxDate = PayoutSchedule(period: payPeriod, payrollDay: payrollDay).payoutDate(for: self.workDate)
+    taxDate = PayoutSchedule(
+      period: payPeriod, payrollDay: payrollDay, paydayHistory: paydayHistory
+    )
+    .payoutDate(for: self.workDate)
     wageSnapshot = SnapshotsService.snapshotForDate(self.workDate, from: snapshots)
     taxSnapshot = SnapshotsService.snapshotForDate(taxDate, from: snapshots)
     payoutMonth = PayPeriodCalendar.components(taxDate)?.month ?? 1
@@ -30,6 +34,7 @@ struct PaySettingsContext {
     return PayoutTaxSettings(
       enabled: taxSnapshot.effectiveTaxEnabled,
       percentage: taxSnapshot.effectiveTaxPercentage
-    ).adjusted(payoutMonth: payoutMonth, halfTaxMonth: appliesHalfTax ? payoutMonth : nil).percentage
+    ).adjusted(payoutMonth: payoutMonth, halfTaxMonth: appliesHalfTax ? payoutMonth : nil)
+      .percentage
   }
 }

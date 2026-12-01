@@ -52,11 +52,13 @@ struct PayrollEngine {
       endDate: request.visibleRange?.end.toISODateString()
         ?? SharingComputeCore.monthEnd(year: request.year, month: request.month),
       mode: .visible)
-    let originals = Dictionary(request.shifts.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+    let originals = Dictionary(
+      request.shifts.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
     let recurringById = Dictionary(
       request.recurring.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
     return computed.map { value in
-      let row = originals[value.id]
+      let row =
+        originals[value.id]
         ?? value.recurringId.flatMap { recurringById[$0] }?.makeVirtualShift(
           date: value.shiftDate, weekday: value.recurringAnchorWeekday ?? 0, id: value.id)
         ?? ShiftRow(
@@ -70,7 +72,8 @@ struct PayrollEngine {
         calculationContext: value.calculationContext.map {
           ShiftCalculationContext(
             wageSnapshotId: $0.wageSnapshotId, taxSnapshotId: $0.taxSnapshotId,
-            scheduledPayoutDate: $0.scheduledPayoutDate, effectiveTaxPercentage: value.taxPercentage,
+            scheduledPayoutDate: $0.scheduledPayoutDate,
+            effectiveTaxPercentage: value.taxPercentage,
             halfTaxApplied: $0.halfTaxApplied)
         })
     }
@@ -88,14 +91,15 @@ struct PayrollEngine {
   private static func sharingCustomSupplements(_ custom: CustomSupplementsData)
     -> SharingRPCCustomSupplements
   {
-    SharingRPCCustomSupplements(rules: custom.rules.map {
-      SharingRPCCustomSupplementRule(
-        stackingGroup: $0.stackingGroup, dates: $0.dates, excludedDates: $0.excludedDates,
-        shiftStartDates: $0.shiftStartDates, excludedShiftStartDates: $0.excludedShiftStartDates,
-        shiftStartBefore: $0.shiftStartBefore, minimumRate: $0.minimumRate,
-        percentageBaseRate: $0.percentageBaseRate,
-        from: $0.from, to: $0.to, rate: $0.rate, percent: $0.percent, isCustom: $0.isCustom)
-    })
+    SharingRPCCustomSupplements(
+      rules: custom.rules.map {
+        SharingRPCCustomSupplementRule(
+          stackingGroup: $0.stackingGroup, dates: $0.dates, excludedDates: $0.excludedDates,
+          shiftStartDates: $0.shiftStartDates, excludedShiftStartDates: $0.excludedShiftStartDates,
+          shiftStartBefore: $0.shiftStartBefore, minimumRate: $0.minimumRate,
+          percentageBaseRate: $0.percentageBaseRate,
+          from: $0.from, to: $0.to, rate: $0.rate, percent: $0.percent, isCustom: $0.isCustom)
+      })
   }
 
   static func sharingRule(_ rule: SupplementRule) -> SharingRPCSupplementRule {
@@ -114,7 +118,8 @@ struct PayrollEngine {
         SharingRPCOvertimeRule(
           days: $0.days, appliesOnHolidays: $0.appliesOnHolidays, from: $0.from, to: $0.to,
           percent: $0.percent, dates: $0.dates, excludedDates: $0.excludedDates)
-      }, retainSupplements: config.retainSupplements, premiumBaseMultiplier: config.premiumBaseMultiplier,
+      }, retainSupplements: config.retainSupplements,
+      premiumBaseMultiplier: config.premiumBaseMultiplier,
       baseRate: config.baseRate, retainedSupplements: config.retainedSupplements?.map(sharingRule))
   }
 
@@ -123,7 +128,8 @@ struct PayrollEngine {
       id: snapshot.id, userId: snapshot.user_id, jobId: snapshot.job_id,
       fromDate: snapshot.from_date, hourlyWage: snapshot.hourly_wage,
       wageLevel: snapshot.wage_level, tariffTypeId: snapshot.tariff_type_id,
-      supplements: SharingRPCSupplementRulesSnapshot(rules: snapshot.supplements.rules.map(sharingRule)),
+      supplements: SharingRPCSupplementRulesSnapshot(
+        rules: snapshot.supplements.rules.map(sharingRule)),
       overtime: sharingOvertime(snapshot.overtime),
       taxEnabled: snapshot.tax_enabled, taxPercentage: snapshot.tax_percentage,
       breakEnabled: snapshot.break_enabled, breakMethod: snapshot.break_method,
@@ -135,7 +141,8 @@ struct PayrollEngine {
     SharingRPCJobRow(
       id: job.id, userId: job.user_id, name: job.name, color: job.color,
       currency: job.currency, isDefault: job.is_default, sortOrder: job.sort_order,
-      payrollDay: job.payroll_day, payPeriod: job.pay_period, halfTaxMonth: job.half_tax_month,
+      payrollDay: job.payroll_day, payPeriod: job.pay_period, paydayHistory: job.payday_history,
+      halfTaxMonth: job.half_tax_month,
       monthlyGoal: job.monthly_goal.map(Double.init), archivedAt: job.archived_at,
       deletedAt: job.deleted_at, createdAt: job.created_at, updatedAt: job.updated_at)
   }
@@ -153,7 +160,8 @@ struct PayrollEngine {
         }
       }, exclusions: recurring.exclusions,
       dateSpecificPauseWindows: recurring.date_specific_pause_windows,
-      dateSpecificSupplements: recurring.date_specific_supplements?.mapValues(sharingCustomSupplements))
+      dateSpecificSupplements: recurring.date_specific_supplements?.mapValues(
+        sharingCustomSupplements))
   }
 
   static func appComputed(_ computed: SharingComputedShiftComputed, id: String) -> ShiftComputed {

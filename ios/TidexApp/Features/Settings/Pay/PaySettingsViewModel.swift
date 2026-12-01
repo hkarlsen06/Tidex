@@ -708,7 +708,8 @@ extension PaySettingsViewModel {
       guard let date = Date.fromISODateString(shift.shift_date) else { return false }
       let context = PaySettingsContext(
         workDate: date, snapshots: snapshots, payrollDay: selectedJobPayrollDay,
-        halfTaxMonth: selectedJobHalfTaxMonth, payPeriod: selectedJobPayPeriod)
+        halfTaxMonth: selectedJobHalfTaxMonth, payPeriod: selectedJobPayPeriod,
+        paydayHistory: selectedJob?.payday_history ?? [])
       return context.wageSnapshot?.id == snapshot.id || context.taxSnapshot?.id == snapshot.id
     }.count
   }

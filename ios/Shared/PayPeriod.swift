@@ -94,6 +94,55 @@ extension PayPeriod: Codable {
   }
 }
 
+// MARK: - Payday History
+
+/// One earlier payday of a job: pay windows ending on or before `until` (yyyy-MM-dd) were paid
+/// on `payrollDay`. A job stores these sorted by `until` in `jobs.payday_history`, and
+/// `jobs.payroll_day` stays the payday for every later window.
+struct PaydayChange: Codable, Equatable, Sendable {
+  let until: String
+  let payrollDay: Int
+
+  /// The server rejects longer histories.
+  static let historyLimit = 50
+
+  private enum CodingKeys: String, CodingKey {
+    case until
+    case payrollDay = "payroll_day"
+  }
+}
+
+extension [PaydayChange] {
+  /// Sorted by a strictly increasing `until`, with real dates and paydays 1-31.
+  var isValidPaydayHistory: Bool {
+    count <= PaydayChange.historyLimit
+      && allSatisfy {
+        PayPeriodCalendar.adding(days: 0, to: $0.until) == $0.until
+          && (1...31).contains($0.payrollDay)
+      }
+      && zip(self, dropFirst()).allSatisfy { $0.until < $1.until }
+  }
+
+  /// JSON string for local storage, or nil when there is no history.
+  var paydayHistoryStorageJSON: String? {
+    guard !isEmpty, let data = try? JSONEncoder().encode(self) else { return nil }
+    return String(data: data, encoding: .utf8)
+  }
+
+  /// Decodes a stored JSON string. A missing or invalid value is no history.
+  static func paydayHistory(fromStorageJSON json: String?) -> Self {
+    guard let data = json?.data(using: .utf8),
+      let history = try? JSONDecoder().decode(Self.self, from: data)
+    else {
+      return []
+    }
+    return history.validPaydayHistory
+  }
+
+  /// Self when valid, else no history, so a bad server value never moves a payday.
+  var validPaydayHistory: Self { isValidPaydayHistory ? self : [] }
+}
+
 // MARK: - Pay Window
 
 /// One pay period and the payout it belongs to. Dates are yyyy-MM-dd strings.
@@ -117,8 +166,15 @@ struct PayWindow: Equatable, Sendable {
 /// A job's pay period together with its monthly payday.
 struct PayoutSchedule: Equatable, Sendable {
   let period: PayPeriod
-  /// Day of month for monthly payouts (1-31, clamped to the month's length).
+  /// The current day of month for monthly payouts (1-31, clamped to the month's length).
   let payrollDay: Int
+  /// Earlier paydays, sorted by `until`. Two-weekly pay ignores them.
+  let paydayHistory: [PaydayChange]
+
+  /// The payday of the monthly window that ends on `windowEnd`.
+  func payrollDay(forWindowEnding windowEnd: String) -> Int {
+    paydayHistory.first { $0.until >= windowEnd }?.payrollDay ?? payrollDay
+  }
 
   /// The pay window that a worked day belongs to.
   func window(containing dateISO: String) -> PayWindow? {
@@ -148,18 +204,22 @@ struct PayoutSchedule: Equatable, Sendable {
   /// Windows whose nominal payday falls in the given month, earliest first.
   func windows(paidInYear year: Int, month: Int) -> [PayWindow] {
     switch period {
-    case .monthly(let startDay, let storedOffset):
-      var endYM = (year: year, month: month)
-      for _ in 0..<payoutMonthOffset(startDay: startDay, stored: storedOffset) {
-        endYM = PayPeriodCalendar.previousYearMonth(from: endYM)
-      }
-      let startYM = startDay == 1 ? endYM : PayPeriodCalendar.previousYearMonth(from: endYM)
-      return [monthlyWindow(startYM: startYM, startDay: startDay)]
+    case .monthly(let startDay, _):
+      // A monthly window is paid in the month it ends or the month after, so the windows
+      // ending this month and last month are the only candidates. After a payday change a
+      // month can pay both of them, or neither.
+      let monthPrefix = String(format: "%04d-%02d-", year, month)
+      let thisMonth = (year: year, month: month)
+      return [PayPeriodCalendar.previousYearMonth(from: thisMonth), thisMonth]
+        .map { endYM in startDay == 1 ? endYM : PayPeriodCalendar.previousYearMonth(from: endYM) }
+        .map { monthlyWindow(startYM: $0, startDay: startDay) }
+        .filter { $0.payoutDate.hasPrefix(monthPrefix) }
 
     case .biweekly(let anchorEnd, let delay):
       let firstDay = String(format: "%04d-%02d-01", year, month)
       let lastDay = String(
-        format: "%04d-%02d-%02d", year, month, PayPeriodCalendar.daysInMonth(year: year, month: month))
+        format: "%04d-%02d-%02d", year, month,
+        PayPeriodCalendar.daysInMonth(year: year, month: month))
       guard let daysToMonthStart = PayPeriodCalendar.daysBetween(anchorEnd, firstDay) else {
         return []
       }
@@ -190,8 +250,8 @@ struct PayoutSchedule: Equatable, Sendable {
 
   /// The stored offset, except that a same-month payday before the period ends moves to the
   /// next month. Otherwise work from 28 September to 27 October would be paid 10 October.
-  private func payoutMonthOffset(startDay: Int, stored: Int) -> Int {
-    Self.canPayInEndMonth(startDay: startDay, payrollDay: payrollDay) ? stored : 1
+  private static func payoutMonthOffset(startDay: Int, stored: Int, payrollDay: Int) -> Int {
+    canPayInEndMonth(startDay: startDay, payrollDay: payrollDay) ? stored : 1
   }
 
   private func monthlyWindow(startYM: (year: Int, month: Int), startDay: Int) -> PayWindow {
@@ -205,11 +265,15 @@ struct PayoutSchedule: Equatable, Sendable {
     else {
       return PayWindow(start: start, end: end, payoutDate: end)
     }
+    let payday = payrollDay(forWindowEnding: end)
     var payoutYM = (year: endParts.year, month: endParts.month)
-    for _ in 0..<payoutMonthOffset(startDay: startDay, stored: storedOffset) {
+    for _
+      in 0..<Self.payoutMonthOffset(startDay: startDay, stored: storedOffset, payrollDay: payday)
+    {
       payoutYM = PayPeriodCalendar.nextYearMonth(from: payoutYM)
     }
-    let day = min(max(payrollDay, 1), PayPeriodCalendar.daysInMonth(year: payoutYM.year, month: payoutYM.month))
+    let day = min(
+      max(payday, 1), PayPeriodCalendar.daysInMonth(year: payoutYM.year, month: payoutYM.month))
     let payout = String(format: "%04d-%02d-%02d", payoutYM.year, payoutYM.month, day)
     return PayWindow(start: start, end: end, payoutDate: payout)
   }

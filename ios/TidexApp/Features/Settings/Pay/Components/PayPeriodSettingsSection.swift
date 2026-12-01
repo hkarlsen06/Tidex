@@ -120,7 +120,7 @@ struct PayPeriodSettingsSection: View {
   /// "Work from 16 August to 15 September is paid on 25 September." for the period containing
   /// today. Full month names, because Norwegian short names end in a period.
   private var exampleText: String? {
-    let schedule = PayoutSchedule(period: draft, payrollDay: payrollDay)
+    let schedule = PayoutSchedule(period: draft, payrollDay: payrollDay, paydayHistory: [])
     guard let window = schedule.window(containing: Date().toISODateString()),
       let start = Date.fromISODateString(window.start),
       let end = Date.fromISODateString(window.end)
@@ -130,7 +130,8 @@ struct PayPeriodSettingsSection: View {
     let format = Date.FormatStyle.dateTime.day().month(.wide).calendar(.gregorian)
     return String(
       localized: .settingsPayPeriodExample(
-        start.formatted(format), end.formatted(format), window.adjustedPayoutDate.formatted(format)))
+        start.formatted(format), end.formatted(format), window.adjustedPayoutDate.formatted(format))
+    )
   }
 
   /// Sets the controls from the saved value. Options that are not selected keep sensible

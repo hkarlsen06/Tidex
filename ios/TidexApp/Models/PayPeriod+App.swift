@@ -13,7 +13,8 @@ extension PayoutSchedule {
   init(job: Job?, fallbackPayrollDay: Int) {
     self.init(
       period: job?.pay_period ?? .calendarMonth,
-      payrollDay: job?.payroll_day ?? fallbackPayrollDay
+      payrollDay: job?.payroll_day ?? fallbackPayrollDay,
+      paydayHistory: job?.payday_history ?? []
     )
   }
 }
