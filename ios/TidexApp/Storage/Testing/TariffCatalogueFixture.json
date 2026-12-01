@@ -1985,7 +1985,7 @@
       "id": "catalogue:2026-11:bygg_allmenngjort",
       "tariff_type_id": "bygg_allmenngjort",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Bygg, allmenngjort",
       "categories": [
         {
@@ -2010,10 +2010,10 @@
         }
       ],
       "rates": {
-        "1": 239.61,
-        "2": 249,
-        "3": 264.32,
-        "-1": 162.44
+        "1": 250.63,
+        "2": 260.45,
+        "3": 276.48,
+        "-1": 169.91
       },
       "supplements": {
         "rules": []
@@ -2071,7 +2071,7 @@
       "id": "catalogue:2026-11:renhold_allmenngjort",
       "tariff_type_id": "renhold_allmenngjort",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Renhold, allmenngjort",
       "categories": [
         {
@@ -2086,8 +2086,8 @@
         }
       ],
       "rates": {
-        "1": 236.54,
-        "-1": 185.55
+        "1": 247.29,
+        "-1": 196.05
       },
       "supplements": {
         "rules": [
@@ -26078,7 +26078,7 @@
       "id": "catalogue:2026-11:hospitality_allmenngjort",
       "tariff_type_id": "hospitality_allmenngjort",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Hotell og servering, allmenngjort",
       "categories": [
         {
@@ -26103,10 +26103,10 @@
         }
       ],
       "rates": {
-        "1": 204.79,
-        "-3": 142.58,
-        "-1": 152.08,
-        "-2": 166.34
+        "1": 215.29,
+        "-3": 153.08,
+        "-1": 162.58,
+        "-2": 176.84
       },
       "supplements": {
         "rules": []
@@ -26164,7 +26164,7 @@
       "id": "catalogue:2026-11:automotive_allmenngjort",
       "tariff_type_id": "automotive_allmenngjort",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2026-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Bilbransjen, allmenngjort",
       "categories": [
         {
@@ -26189,10 +26189,10 @@
         }
       ],
       "rates": {
-        "1": 208,
-        "2": 212,
-        "3": 223.5,
-        "4": 237
+        "1": 223.5,
+        "2": 228,
+        "3": 249,
+        "4": 257
       },
       "supplements": {
         "rules": []
@@ -26250,7 +26250,7 @@
       "id": "catalogue:2026-11:freight_allmenngjort",
       "tariff_type_id": "freight_allmenngjort",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Godstransport, allmenngjort",
       "categories": [
         {
@@ -26260,7 +26260,7 @@
         }
       ],
       "rates": {
-        "1": 229
+        "1": 244.5
       },
       "supplements": {
         "rules": []
@@ -26318,7 +26318,7 @@
       "id": "catalogue:2026-11:coach_allmenngjort",
       "tariff_type_id": "coach_allmenngjort",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Turbuss, allmenngjort",
       "categories": [
         {
@@ -26328,7 +26328,7 @@
         }
       ],
       "rates": {
-        "1": 218.62
+        "1": 229.62
       },
       "supplements": {
         "rules": []
@@ -26694,7 +26694,7 @@
       "id": "catalogue:2026-11:electrical_allmenngjort_375",
       "tariff_type_id": "electrical_allmenngjort_375",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Elektro, 37,5 t allmenngjort",
       "categories": [
         {
@@ -26709,8 +26709,8 @@
         }
       ],
       "rates": {
-        "1": 241.77,
-        "2": 270.45
+        "1": 254.27,
+        "2": 282.95
       },
       "supplements": {
         "rules": []
@@ -26804,7 +26804,7 @@
       "id": "catalogue:2026-11:electrical_allmenngjort_365",
       "tariff_type_id": "electrical_allmenngjort_365",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Elektro, 36,5 t allmenngjort",
       "categories": [
         {
@@ -26819,8 +26819,8 @@
         }
       ],
       "rates": {
-        "1": 248.39449800000003,
-        "2": 277.86033000000003
+        "1": 261.236998,
+        "2": 290.70283
       },
       "supplements": {
         "rules": [
@@ -26929,7 +26929,7 @@
       "id": "catalogue:2026-11:electrical_allmenngjort_355",
       "tariff_type_id": "electrical_allmenngjort_355",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Elektro, 35,5 t allmenngjort",
       "categories": [
         {
@@ -26944,8 +26944,8 @@
         }
       ],
       "rates": {
-        "1": 255.381651,
-        "2": 285.676335
+        "1": 268.585401,
+        "2": 298.880085
       },
       "supplements": {
         "rules": [
@@ -27054,7 +27054,7 @@
       "id": "catalogue:2026-11:electrical_allmenngjort_336",
       "tariff_type_id": "electrical_allmenngjort_336",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Elektro, 33,6 t allmenngjort",
       "categories": [
         {
@@ -27069,8 +27069,8 @@
         }
       ],
       "rates": {
-        "1": 269.83949700000005,
-        "2": 301.849245
+        "1": 283.790747,
+        "2": 315.800495
       },
       "supplements": {
         "rules": [
@@ -27467,7 +27467,7 @@
       "id": "catalogue:2026-11:shipyard_allmenngjort",
       "tariff_type_id": "shipyard_allmenngjort",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Skips- og verftsindustri, dagarbeid allmenngjort",
       "categories": [
         {
@@ -27487,9 +27487,9 @@
         }
       ],
       "rates": {
-        "1": 197.61,
-        "2": 207.14,
-        "3": 216.79
+        "1": 211.49,
+        "2": 221.95,
+        "3": 232.55
       },
       "supplements": {
         "rules": []

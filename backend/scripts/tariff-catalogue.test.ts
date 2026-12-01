@@ -231,7 +231,32 @@ describe("reviewed catalogue payroll outcomes", () => {
     expect(
       supplement("hospitality_allmenngjort", "2026-11-08", "22:00", "23:00"),
     ).toBe(0);
-    expect(entry("hospitality_allmenngjort").version.rates["1"]).toBe(204.79);
+    expect(entry("hospitality_allmenngjort").version.rates["1"]).toBe(215.29);
+  });
+  test("generally applied minimums carry the rates in force from 6 November 2026", () => {
+    const expected: Record<string, Record<string, number>> = {
+      bygg_allmenngjort: { "-1": 169.91, "1": 250.63, "2": 260.45, "3": 276.48 },
+      renhold_allmenngjort: { "-1": 196.05, "1": 247.29 },
+      hospitality_allmenngjort: { "-3": 153.08, "-1": 162.58, "-2": 176.84, "1": 215.29 },
+      automotive_allmenngjort: { "1": 223.5, "2": 228, "3": 249, "4": 257 },
+      freight_allmenngjort: { "1": 244.5 },
+      coach_allmenngjort: { "1": 229.62 },
+      shipyard_allmenngjort: { "1": 211.49, "2": 221.95, "3": 232.55 },
+      electrical_allmenngjort_375: { "1": 254.27, "2": 282.95 },
+    };
+    for (const [id, rates] of Object.entries(expected)) {
+      const { version } = entry(id);
+      expect(version.rates).toEqual(rates);
+      expect(version.legal_effective_date).toBe("2026-11-06");
+    }
+    for (const [id, factor] of [
+      ["electrical_allmenngjort_365", 1.0274],
+      ["electrical_allmenngjort_355", 1.0563],
+      ["electrical_allmenngjort_336", 1.1161],
+    ] as const) {
+      expect(entry(id).version.rates["1"]).toBeCloseTo(254.27 * factor, 8);
+      expect(entry(id).version.rates["2"]).toBeCloseTo(282.95 * factor, 8);
+    }
   });
   test("retail agreements have distinct Saturday payments", () => {
     expect(supplement("hk_retail", "2026-11-07", "16:00", "17:00")).toBe(55);
@@ -319,7 +344,7 @@ describe("catalogue stacking groups", () => {
   ];
   const pinnedPay: [string, ...number[]][] = [
     ["hk_retail", 1326.24, 2035.32, 1240.16, 1650.32, 1560.32, 1604.32, 2242.96, 2242.96],
-    ["renhold_allmenngjort", 1477.24, 1892.32, 946.16, 2124.32, 1892.32, 1892.32, 2554.63, 2554.63],
+    ["renhold_allmenngjort", 1541.74, 1978.32, 989.16, 2210.32, 1978.32, 1978.32, 2670.73, 2670.73],
     ["riksavtalen_hotel", 1324.92, 1911.44, 987.24, 2103.74, 3444.64, 2798.77, 2664.96, 3552.29],
     ["riksavtalen_guard_375", 1324.92, 1911.44, 987.24, 2019.14, 3444.64, 2798.77, 2664.96, 3552.29],
     ["riksavtalen_manual_375", 1324.92, 1911.44, 987.24, 2168.36, 3444.64, 2798.77, 2664.96, 3552.29],
@@ -334,9 +359,9 @@ describe("catalogue stacking groups", () => {
     ["grossist_virke_2", 2076.56, 2768.75, 1384.37, 2768.75, 2768.75, 2768.75, 2768.75, 2768.75],
     ["grossist_virke_3", 2312.97, 3083.96, 1541.98, 3083.96, 3083.96, 3083.96, 3083.96, 3083.96],
     ["agriculture_relief_allmenngjort", 1096.8, 1828, 914, 1462.4, 1828, 1828, 2339.84, 2339.84],
-    ["electrical_allmenngjort_365", 1736.98, 2315.97, 1157.98, 2315.97, 2315.97, 2315.97, 3185.35, 3185.35],
-    ["electrical_allmenngjort_355", 1928.31, 2571.08, 1285.54, 2571.08, 2571.08, 2571.08, 3464.91, 3464.91],
-    ["electrical_allmenngjort_336", 2015.06, 2686.75, 1343.37, 2686.75, 2686.75, 2686.75, 3631.18, 3631.18],
+    ["electrical_allmenngjort_365", 1826.78, 2435.71, 1217.85, 2435.71, 2435.71, 2435.71, 3350.04, 3350.04],
+    ["electrical_allmenngjort_355", 2028, 2704.01, 1352, 2704.01, 2704.01, 2704.01, 3644.05, 3644.05],
+    ["electrical_allmenngjort_336", 2119.23, 2825.66, 1412.82, 2825.66, 2825.66, 2825.66, 3818.92, 3818.92],
     ["fish_processing_allmenngjort_2", 1699.85, 2266.46, 1133.23, 2266.46, 2266.46, 2266.46, 2927.52, 2927.52],
     ["fish_processing_allmenngjort_3", 1770.68, 2360.9, 1180.45, 2360.9, 2360.9, 2360.9, 3021.95, 3021.95],
   ];
