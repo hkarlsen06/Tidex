@@ -129,6 +129,10 @@ describe("reviewed catalogue payroll outcomes", () => {
     expect(overtime.wagePeriods[0].totalRate).toBeCloseTo(level1 * 2 + 65, 8);
     expect(overtime.wagePeriods.at(-1)?.totalRate).toBeCloseTo(level1 * 3, 8);
   });
+  test("HK pays a part-timer's Christmas Eve evening as ordinary UB", () => {
+    expect(supplement("hk_retail", "2026-12-24", "18:00", "19:00")).toBe(22);
+    expect(supplement("hk_retail", "2026-12-24", "13:00", "14:00")).toBe(0);
+  });
   test("security apprentices receive half adult supplements within their training plan", () => {
     const id = "vekter_apprentice_375";
     const wage = entry(id).version.rates["21"];

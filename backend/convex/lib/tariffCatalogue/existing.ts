@@ -34,6 +34,9 @@ export const existingTariffs: CatalogueEntry[] = [
     nb: "Butikk, HK–Virke",
     legalDate: "2026-04-01",
     source: hkSource,
+    sources: [
+      "https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/landsoverenskomsten-hk/landsoverenskomsten-2026-2028-virke-hk2.pdf",
+    ],
     categories: [
       [-1, "Under 16", "Under 16 år", 136.41],
       [-2, "16–17 years", "16–17 år", 139.4],
@@ -49,9 +52,9 @@ export const existingTariffs: CatalogueEntry[] = [
     rules: hkRules,
     overtime: standardOvertime(37.5, "08:00"),
     noteEn:
-      "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay, apprentices and holiday-eve arrangements require your contract. Weekly overtime threshold only.",
+      "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. On Christmas Eve, New Year's Eve and Whit Saturday ordinary time ends at 13:15. Full-time staff are paid 100% overtime after that, part-time staff only beyond 37.5 hours that week or 9 hours that day, so no eve pay is added. Weekly overtime threshold only.",
     noteNb:
-      "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn, lærlinger og helligdagsaftener krever arbeidsavtalen din. Overtid beregnes bare etter uketerskelen.",
+      "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Julaften, nyttårsaften og pinseaften slutter ordinær arbeidstid kl. 13.15. Heltidsansatte får 100 % overtid etter det, deltidsansatte bare utover 37,5 timer den uken eller 9 timer den dagen, så det legges ikke til aftentillegg. Overtid beregnes bare etter uketerskelen.",
   }),
   tariff({
     id: "bygg_allmenngjort",

@@ -5,7 +5,7 @@
       "display_name": "Butikk, HK–Virke",
       "display_name_en": "Retail, HK–Virke",
       "display_name_nb": "Butikk, HK–Virke",
-      "description": "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn, lærlinger og helligdagsaftener krever arbeidsavtalen din. Overtid beregnes bare etter uketerskelen.",
+      "description": "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Julaften, nyttårsaften og pinseaften slutter ordinær arbeidstid kl. 13.15. Heltidsansatte får 100 % overtid etter det, deltidsansatte bare utover 37,5 timer den uken eller 9 timer den dagen, så det legges ikke til aftentillegg. Overtid beregnes bare etter uketerskelen.",
       "country": "NO",
       "is_default": true,
       "presentation": {
@@ -1971,15 +1971,16 @@
       },
       "source_url": "https://www.virke.no/tariff-og-lonn/finn-tariffavtale/landsoverenskomsten-hk/",
       "source_urls": [
-        "https://www.virke.no/tariff-og-lonn/finn-tariffavtale/landsoverenskomsten-hk/"
+        "https://www.virke.no/tariff-og-lonn/finn-tariffavtale/landsoverenskomsten-hk/",
+        "https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/landsoverenskomsten-hk/landsoverenskomsten-2026-2028-virke-hk2.pdf"
       ],
       "verified_on": "2026-11-06",
       "review_on": "2026-12-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay, apprentices and holiday-eve arrangements require your contract. Weekly overtime threshold only.",
-      "coverage_note_en": "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay, apprentices and holiday-eve arrangements require your contract. Weekly overtime threshold only.",
-      "coverage_note_nb": "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn, lærlinger og helligdagsaftener krever arbeidsavtalen din. Overtid beregnes bare etter uketerskelen."
+      "coverage_note": "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. On Christmas Eve, New Year's Eve and Whit Saturday ordinary time ends at 13:15. Full-time staff are paid 100% overtime after that, part-time staff only beyond 37.5 hours that week or 9 hours that day, so no eve pay is added. Weekly overtime threshold only.",
+      "coverage_note_en": "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. On Christmas Eve, New Year's Eve and Whit Saturday ordinary time ends at 13:15. Full-time staff are paid 100% overtime after that, part-time staff only beyond 37.5 hours that week or 9 hours that day, so no eve pay is added. Weekly overtime threshold only.",
+      "coverage_note_nb": "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Julaften, nyttårsaften og pinseaften slutter ordinær arbeidstid kl. 13.15. Heltidsansatte får 100 % overtid etter det, deltidsansatte bare utover 37,5 timer den uken eller 9 timer den dagen, så det legges ikke til aftentillegg. Overtid beregnes bare etter uketerskelen."
     },
     {
       "id": "catalogue:2026-11:bygg_allmenngjort",
