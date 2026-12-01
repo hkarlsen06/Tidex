@@ -1662,3 +1662,60 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     // Required explicitly by the repository.s lifecycle lint policy.
   }
 }
+
+// MARK: - Planned pay changes
+
+extension LocalStoreDirtyTrackingTests {
+  internal func testPlannedPayChangeLandsEveryWriteInOneSave() async throws {
+    let store = try makeStoreActor()
+    let baseline = try await createTaxedSnapshot(in: store, fromDate: nil, wage: 200)
+    let raise = try await createTaxedSnapshot(in: store, fromDate: "2027-01-01", wage: 220)
+    var settings = WageSnapshotEditorInput(from: baseline)
+    settings.taxPercentage = 25
+    let writes = try WageChangePlanner.writes(
+      for: .startingOn("2026-12-01"), settings: settings, in: [raise, baseline])
+    XCTAssertEqual(writes.count, 2)
+
+    try await store.applyWageSnapshotWrites(writes, userId: userId, jobId: "job-1")
+
+    let saved = try await store.allWageSnapshotCopies(userId: userId).map { $0.toWageSnapshot() }
+    XCTAssertEqual(saved.count, 3)
+    func entry(on day: String) throws -> WageSnapshot {
+      try XCTUnwrap(SnapshotsService.snapshotForDate(day, from: saved), day)
+    }
+    XCTAssertEqual(try entry(on: "2026-11-30").effectiveTaxPercentage, 20)
+    XCTAssertEqual(try entry(on: "2026-12-15").effectiveTaxPercentage, 25)
+    XCTAssertEqual(try entry(on: "2027-02-01").hourly_wage, 220)
+    XCTAssertEqual(try entry(on: "2027-02-01").effectiveTaxPercentage, 25)
+  }
+
+  internal func testPlannedPayChangeSavesNothingWhenOneWriteFails() async throws {
+    let store = try makeStoreActor()
+    let baseline = try await createTaxedSnapshot(in: store, fromDate: nil, wage: 200)
+    var settings = WageSnapshotEditorInput(from: baseline)
+    settings.fromDate = Date.fromISODateString("2026-12-01")
+    settings.taxPercentage = 25
+
+    do {
+      try await store.applyWageSnapshotWrites(
+        [.create(settings), .update(id: "deleted-elsewhere", settings)], userId: userId,
+        jobId: "job-1")
+      XCTFail("A write to a missing entry must fail the whole change")
+    } catch {
+      XCTAssertEqual(error as? LocalStoreWriteError, .notFound)
+    }
+
+    let saved = try await store.allWageSnapshotCopies(userId: userId)
+    XCTAssertEqual(saved.map(\.id), [baseline.id])
+  }
+
+  private func createTaxedSnapshot(in store: LocalStoreActor, fromDate: String?, wage: Double)
+    async throws -> WageSnapshot
+  {
+    try await store.createWageSnapshot(
+      userId: userId, jobId: "job-1", fromDate: fromDate.flatMap { Date.fromISODateString($0) },
+      hourlyWage: wage, wageLevel: nil, tariffTypeId: nil,
+      supplements: SupplementRulesSnapshot(rules: []), taxEnabled: true, taxPercentage: 20,
+      breakEnabled: nil, breakMethod: nil, breakThresholdHours: nil, breakDeductionMinutes: nil)
+  }
+}

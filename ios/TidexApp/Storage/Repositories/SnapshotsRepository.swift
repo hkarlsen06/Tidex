@@ -395,6 +395,12 @@ extension SnapshotsRepository {
     }
   }
 
+  func applyWrites(_ writes: [WageSnapshotWrite], userId: String, jobId: String?) async throws {
+    try await localStore.storeActor.applyWageSnapshotWrites(writes, userId: userId, jobId: jobId)
+    logger.info("Saved \(writes.count) wage snapshot writes")
+    triggerSync(userId: userId)
+  }
+
   /// Mark a snapshot for deletion
   /// - Parameter id: Snapshot ID
   func deleteSnapshot(id: String) async throws {

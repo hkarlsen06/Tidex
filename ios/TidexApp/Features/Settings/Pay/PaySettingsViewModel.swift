@@ -582,9 +582,7 @@ extension PaySettingsViewModel {
     }
 
     do {
-      for write in writes {
-        try await persist(write, userId: userId)
-      }
+      try await snapshotsRepository.applyWrites(writes, userId: userId, jobId: selectedJobId)
     } catch {
       logger.error("Failed to save wage change: \(error.localizedDescription)")
       errorMessage = ErrorTranslations.translate(error, fallback: .settingsPayErrorUpdateFailed)
@@ -595,61 +593,6 @@ extension PaySettingsViewModel {
     finishSnapshotChange()
     logger.info("Saved wage change with \(writes.count) writes")
     return true
-  }
-
-  private func persist(_ write: WageSnapshotWrite, userId: String) async throws {
-    switch write {
-    case .create(let input):
-      try await createSnapshot(userId: userId, input: input)
-    case .update(let id, let input):
-      guard try await persistSnapshotUpdate(id: id, input: input) else {
-        throw WageChangePlanError.entryNotFound
-      }
-    }
-  }
-
-  private func createSnapshot(userId: String, input: WageSnapshotEditorInput) async throws {
-    _ = try await snapshotsRepository.createSnapshot(
-      userId: userId,
-      jobId: selectedJobId,
-      fromDate: input.fromDate,
-      hourlyWage: input.hourlyWage,
-      wageLevel: input.wageLevel,
-      tariffTypeId: input.tariffTypeId,
-      supplements: input.supplements,
-      overtime: input.overtime,
-      taxEnabled: input.taxEnabled,
-      taxPercentage: input.taxPercentage,
-      breakEnabled: input.breakEnabled,
-      breakMethod: input.breakMethod.rawValue,
-      breakThresholdHours: input.breakThresholdHours,
-      breakDeductionMinutes: input.breakDeductionMinutes
-    )
-  }
-
-  /// Saves the edited snapshot and returns false when it no longer exists.
-  private func persistSnapshotUpdate(id: String, input: WageSnapshotEditorInput) async throws
-    -> Bool
-  {
-    try await snapshotsRepository.updateSnapshot(
-      id: id,
-      jobId: selectedJobId,
-      fromDate: input.fromDate,
-      hourlyWage: input.hourlyWage,
-      wageLevel: input.wageLevel,
-      updateWageLevel: true,
-      tariffTypeId: input.tariffTypeId,
-      updateTariffTypeId: true,
-      supplements: input.supplements,
-      overtime: input.overtime,
-      taxEnabled: input.taxEnabled,
-      taxPercentage: input.taxPercentage,
-      updateTaxPercentage: true,
-      breakEnabled: input.breakEnabled,
-      breakMethod: input.breakMethod.rawValue,
-      breakThresholdHours: input.breakThresholdHours,
-      breakDeductionMinutes: input.breakDeductionMinutes
-    ) != nil
   }
 
   // MARK: - Delete Flow

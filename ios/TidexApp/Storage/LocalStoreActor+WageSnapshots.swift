@@ -100,7 +100,8 @@ extension LocalStoreActor {
     breakEnabled: Bool?,
     breakMethod: String?,
     breakThresholdHours: Double?,
-    breakDeductionMinutes: Int?
+    breakDeductionMinutes: Int?,
+    commit: Bool = true
   ) throws -> WageSnapshot {
     let id = UUID().lowercasedString
     let now = Date()
@@ -160,7 +161,7 @@ extension LocalStoreActor {
     )
 
     modelContext.insert(localSnapshot)
-    try modelContext.save()
+    if commit { try modelContext.save() }
     return localSnapshot.toWageSnapshot()
   }
 
@@ -182,7 +183,8 @@ extension LocalStoreActor {
     breakEnabled: Bool?,
     breakMethod: String?,
     breakThresholdHours: Double?,
-    breakDeductionMinutes: Int?
+    breakDeductionMinutes: Int?,
+    commit: Bool = true
   ) throws -> WageSnapshot {
     let descriptor = FetchDescriptor<LocalWageSnapshot>(
       predicate: #Predicate { $0.id == id }
@@ -296,8 +298,43 @@ extension LocalStoreActor {
       localSnapshot.syncStatus = .dirty
     }
 
-    try modelContext.save()
+    if commit { try modelContext.save() }
     return localSnapshot.toWageSnapshot()
+  }
+
+  /// Applies a planned pay change in one save, so a failed write leaves no part of it behind.
+  internal func applyWageSnapshotWrites(
+    _ writes: [WageSnapshotWrite], userId: String, jobId: String?
+  ) throws {
+    do {
+      for write in writes {
+        switch write {
+        case .create(let input):
+          _ = try createWageSnapshot(
+            userId: userId, jobId: jobId, fromDate: input.fromDate, hourlyWage: input.hourlyWage,
+            wageLevel: input.wageLevel, tariffTypeId: input.tariffTypeId,
+            supplements: input.supplements, overtime: input.overtime,
+            taxEnabled: input.taxEnabled, taxPercentage: input.taxPercentage,
+            breakEnabled: input.breakEnabled, breakMethod: input.breakMethod.rawValue,
+            breakThresholdHours: input.breakThresholdHours,
+            breakDeductionMinutes: input.breakDeductionMinutes, commit: false)
+        case .update(let id, let input):
+          _ = try updateWageSnapshot(
+            id: id, jobId: jobId, fromDate: input.fromDate, hourlyWage: input.hourlyWage,
+            wageLevel: input.wageLevel, updateWageLevel: true, tariffTypeId: input.tariffTypeId,
+            updateTariffTypeId: true, supplements: input.supplements, overtime: input.overtime,
+            taxEnabled: input.taxEnabled, taxPercentage: input.taxPercentage,
+            updateTaxPercentage: true, breakEnabled: input.breakEnabled,
+            breakMethod: input.breakMethod.rawValue,
+            breakThresholdHours: input.breakThresholdHours,
+            breakDeductionMinutes: input.breakDeductionMinutes, commit: false)
+        }
+      }
+      try modelContext.save()
+    } catch {
+      modelContext.rollback()
+      throw error
+    }
   }
 
   internal func markWageSnapshotPendingDelete(id: String) throws {
