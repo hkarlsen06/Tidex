@@ -36,6 +36,7 @@ struct WageScreen: View {
       }
     }
     .onAppear {
+      keepAgreementsInNorway()
       if !data.hasInitializedWageForLocale {
         // Initialize custom wage based on currency's wage range tier (only once)
         let currencyConfig = CurrencyConfig.get(data.currency)
@@ -58,6 +59,7 @@ struct WageScreen: View {
       // Tariff uses kr (Norwegian krone) - reset currency when switching to tariff
       if newType == .tariff {
         data.currency = "kr"
+        keepAgreementsInNorway()
       }
     }
     .onChange(of: data.currency) { oldCurrency, newCurrency in
@@ -109,7 +111,8 @@ struct WageScreen: View {
         }
       }
       .scrollDismissesKeyboard(.interactively)
-      .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+      .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification))
+      { _ in
         guard data.wageType == .custom else { return }
         scrollCustomWageInputIntoView(scrollProxy)
       }
@@ -234,7 +237,12 @@ struct WageScreen: View {
   // MARK: - Wage Type Toggle
 
   private var isTariffAvailable: Bool {
-    data.currency == "kr"
+    data.currency == "kr" && Locale.isNorwegianUser()
+  }
+
+  /// Saved progress can hold an agreement from before agreements were limited to Norway.
+  private func keepAgreementsInNorway() {
+    if data.wageType == .tariff, !isTariffAvailable { data.wageType = .custom }
   }
 
   @ViewBuilder
@@ -333,7 +341,9 @@ extension WageScreen {
     if tariffLoadFailed {
       return .tariffUnavailable
     }
-    if isLoadingTariffData || (!data.selectedTariffTypeId.isEmpty && data.currentTariffVersion == nil) {
+    if isLoadingTariffData
+      || (!data.selectedTariffTypeId.isEmpty && data.currentTariffVersion == nil)
+    {
       return .onboardingWageTariffLoadingRates
     }
     if data.selectedTariffTypeId.isEmpty {

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "tidex": {
+      "type": "streamable-http",
+      "url": "https://actions.tidex.no/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "client": { "mode": "cimd" },
+            "baseScopes": ["tidex:read", "tidex:write", "offline_access"]
+          }
+        }
+      }
+    }
+  }
+}

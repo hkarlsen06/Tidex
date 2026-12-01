@@ -34,6 +34,9 @@ export const existingTariffs: CatalogueEntry[] = [
     nb: "Butikk, HK–Virke",
     legalDate: "2026-04-01",
     source: hkSource,
+    sources: [
+      "https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/landsoverenskomsten-hk/landsoverenskomsten-2026-2028-virke-hk2.pdf",
+    ],
     categories: [
       [-1, "Under 16", "Under 16 år", 136.41],
       [-2, "16–17 years", "16–17 år", 139.4],
@@ -49,21 +52,21 @@ export const existingTariffs: CatalogueEntry[] = [
     rules: hkRules,
     overtime: standardOvertime(37.5, "08:00"),
     noteEn:
-      "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay, apprentices and holiday-eve arrangements require your contract. Weekly overtime threshold only.",
+      "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. On Christmas Eve, New Year's Eve and Whit Saturday ordinary time ends at 13:15. Full-time staff are paid 100% overtime after that, part-time staff only beyond 37.5 hours that week or 9 hours that day, so no eve pay is added. Weekly overtime threshold only.",
     noteNb:
-      "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn, lærlinger og helligdagsaftener krever arbeidsavtalen din. Overtid beregnes bare etter uketerskelen.",
+      "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Julaften, nyttårsaften og pinseaften slutter ordinær arbeidstid kl. 13.15. Heltidsansatte får 100 % overtid etter det, deltidsansatte bare utover 37,5 timer den uken eller 9 timer den dagen, så det legges ikke til aftentillegg. Overtid beregnes bare etter uketerskelen.",
   }),
   tariff({
     id: "bygg_allmenngjort",
     en: "Construction, statutory minimum",
     nb: "Bygg, allmenngjort",
-    legalDate: "2025-06-15",
+    legalDate: "2026-11-06",
     source: minimumSource,
     categories: [
-      [-1, "Under 18", "Under 18 år", 162.44],
-      [1, "Unskilled, no experience", "Ufaglært uten bransjeerfaring", 239.61],
-      [2, "Unskilled, at least 1 year", "Ufaglært, minst 1 års erfaring", 249],
-      [3, "Qualified worker", "Fagarbeider", 264.32],
+      [-1, "Under 18", "Under 18 år", 169.91],
+      [1, "Unskilled, no experience", "Ufaglært uten bransjeerfaring", 250.63],
+      [2, "Unskilled, at least 1 year", "Ufaglært, minst 1 års erfaring", 260.45],
+      [3, "Qualified worker", "Fagarbeider", 276.48],
     ],
     noteEn: `${scopeEn} Weekly overtime threshold only.`,
     noteNb: `${scopeNb} Overtid beregnes bare etter uketerskelen.`,
@@ -72,11 +75,11 @@ export const existingTariffs: CatalogueEntry[] = [
     id: "renhold_allmenngjort",
     en: "Cleaning, statutory minimum",
     nb: "Renhold, allmenngjort",
-    legalDate: "2025-06-15",
+    legalDate: "2026-11-06",
     source: minimumSource,
     categories: [
-      [-1, "Under 18", "Under 18 år", 185.55],
-      [1, "Adult", "Voksen", 236.54],
+      [-1, "Under 18", "Under 18 år", 196.05],
+      [1, "Adult", "Voksen", 247.29],
     ],
     rules: [{ days: allDays, from: "21:00", to: "06:00", rate: 29 }],
     noteEn: `${scopeEn} Not the collective agreement. Weekly overtime threshold only.`,
@@ -85,7 +88,7 @@ export const existingTariffs: CatalogueEntry[] = [
 ];
 
 const riksRatesSource =
-  "https://www.fellesforbundet.no/globalassets/lonn-og-tariffsaker/tariffavtaler/overenskomster-20262028/satser-landsoverenskomst-fra-1.-juni-2026.pdf";
+  "https://www.fellesforbundet.no/wp-content/uploads/2015/12/Riksavtalens-satser-fra-1.-juni-2026.pdf";
 const riksRulesSource =
   "https://www.nhoreiseliv.no/contentassets/3b3a903b8ed84576a60df30606b3fe5b/riksavtalen-2024---2026.pdf";
 const seniorities = [0, 2, 4, 6, 8, 10];

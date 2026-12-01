@@ -120,6 +120,7 @@ struct SettingsView: View {
     case notifications
     case appearance
     case siriAndWidgets
+    case connectAI
     case pay(jobId: String?)
     case recurringShifts
     case calendarSync(calendarSetupIntent: CalendarSubscriptionSetupIntent? = nil)
@@ -302,6 +303,9 @@ extension SettingsView {
     case .siriAndWidgets:
       SiriAndWidgetsSettingsView()
 
+    case .connectAI:
+      ConnectAISettingsView()
+
     case .pay(let jobId):
       PaySettingsView(initialJobId: jobId)
 
@@ -428,6 +432,11 @@ extension SettingsView {
         Label(String(localized: .settingsMenuSiriWidgetsLabel), systemImage: "apps.iphone")
       }
       .accessibilityIdentifier("settings.siri-widgets")
+
+      NavigationLink(value: SettingsDestination.connectAI) {
+        Label(String(localized: .settingsConnectAILabel), systemImage: "sparkles")
+      }
+      .accessibilityIdentifier("settings.connect-ai")
 
       NavigationLink(value: SettingsDestination.feedback) {
         Label(String(localized: .settingsMenuFeedbackLabel), systemImage: "message")

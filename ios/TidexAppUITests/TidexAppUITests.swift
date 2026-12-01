@@ -179,6 +179,23 @@ final class TidexAppUITests: XCTestCase {
   }
 
   @MainActor
+  func testSwitchingAnAgreementJobToCustomPayShowsWhichCopiedRulesAddOnTop() {
+    let app = makeApp(scenario: "design-review")
+    app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "agreement-to-custom"
+    app.launch()
+    let custom = app.buttons["Hourly wage"]
+    XCTAssertTrue(custom.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    custom.tap()
+    let onTop = app.staticTexts.matching(NSPredicate(format: "label == %@", "On top"))
+    XCTAssertTrue(onTop.firstMatch.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    XCTAssertEqual(onTop.count, 1, app.debugDescription)
+    app.buttons["Save"].tap()
+    let saved = app.staticTexts["pay-history.saved-result"]
+    XCTAssertTrue(saved.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    XCTAssertEqual(saved.label, "custom|top,highest,highest")
+  }
+
+  @MainActor
   func testEditingTaxPreservesSavedTariffWageAndSupplements() {
     let app = makeApp(scenario: "design-review")
     app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "pay-history-tariff-editor"

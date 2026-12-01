@@ -5,7 +5,7 @@
       "display_name": "Butikk, HK–Virke",
       "display_name_en": "Retail, HK–Virke",
       "display_name_nb": "Butikk, HK–Virke",
-      "description": "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn, lærlinger og helligdagsaftener krever arbeidsavtalen din. Overtid beregnes bare etter uketerskelen.",
+      "description": "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Julaften, nyttårsaften og pinseaften slutter ordinær arbeidstid kl. 13.15. Heltidsansatte får 100 % overtid etter det, deltidsansatte bare utover 37,5 timer den uken eller 9 timer den dagen, så det legges ikke til aftentillegg. Overtid beregnes bare etter uketerskelen.",
       "country": "NO",
       "is_default": true,
       "presentation": {
@@ -559,7 +559,7 @@
       "display_name": "Butikk, NHO Butikkoverenskomsten",
       "display_name_en": "Retail, NHO Butikkoverenskomsten",
       "display_name_nb": "Butikk, NHO Butikkoverenskomsten",
-      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Bare ukentlig overtid. Overtid etter daglig arbeidsplan og minstebetaling ved tilkalling må tilpasses manuelt. Ferievikarer har ikke UB. Vilkåret om når nattovertid begynner og oppsatte fridager må kontrolleres mot avtalen din.",
+      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Bare ukentlig overtid. Overtid etter daglig arbeidsplan og minstebetaling ved tilkalling må tilpasses manuelt. Ferievikarer har ikke UB. Arbeid etter kl. 13.00 julaften og nyttårsaften betales som overtid med 100 % uten UB. Andre dager før en helligdag er overtid etter den ordinære arbeidsdagen 100 %, noe Tidex ikke beregner. Vilkåret om når nattovertid begynner og oppsatte fridager må kontrolleres mot avtalen din.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -1971,21 +1971,22 @@
       },
       "source_url": "https://www.virke.no/tariff-og-lonn/finn-tariffavtale/landsoverenskomsten-hk/",
       "source_urls": [
-        "https://www.virke.no/tariff-og-lonn/finn-tariffavtale/landsoverenskomsten-hk/"
+        "https://www.virke.no/tariff-og-lonn/finn-tariffavtale/landsoverenskomsten-hk/",
+        "https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/landsoverenskomsten-hk/landsoverenskomsten-2026-2028-virke-hk2.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay, apprentices and holiday-eve arrangements require your contract. Weekly overtime threshold only.",
-      "coverage_note_en": "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay, apprentices and holiday-eve arrangements require your contract. Weekly overtime threshold only.",
-      "coverage_note_nb": "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn, lærlinger og helligdagsaftener krever arbeidsavtalen din. Overtid beregnes bare etter uketerskelen."
+      "coverage_note": "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. On Christmas Eve, New Year's Eve and Whit Saturday ordinary time ends at 13:15. Full-time staff are paid 100% overtime after that, part-time staff only beyond 37.5 hours that week or 9 hours that day, so no eve pay is added. Weekly overtime threshold only.",
+      "coverage_note_en": "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. On Christmas Eve, New Year's Eve and Whit Saturday ordinary time ends at 13:15. Full-time staff are paid 100% overtime after that, part-time staff only beyond 37.5 hours that week or 9 hours that day, so no eve pay is added. Weekly overtime threshold only.",
+      "coverage_note_nb": "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Julaften, nyttårsaften og pinseaften slutter ordinær arbeidstid kl. 13.15. Heltidsansatte får 100 % overtid etter det, deltidsansatte bare utover 37,5 timer den uken eller 9 timer den dagen, så det legges ikke til aftentillegg. Overtid beregnes bare etter uketerskelen."
     },
     {
       "id": "catalogue:2026-11:bygg_allmenngjort",
       "tariff_type_id": "bygg_allmenngjort",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Bygg, allmenngjort",
       "categories": [
         {
@@ -2010,10 +2011,10 @@
         }
       ],
       "rates": {
-        "1": 239.61,
-        "2": 249,
-        "3": 264.32,
-        "-1": 162.44
+        "1": 250.63,
+        "2": 260.45,
+        "3": 276.48,
+        "-1": 169.91
       },
       "supplements": {
         "rules": []
@@ -2059,8 +2060,8 @@
       "source_urls": [
         "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime threshold only.",
@@ -2071,7 +2072,7 @@
       "id": "catalogue:2026-11:renhold_allmenngjort",
       "tariff_type_id": "renhold_allmenngjort",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Renhold, allmenngjort",
       "categories": [
         {
@@ -2086,8 +2087,8 @@
         }
       ],
       "rates": {
-        "1": 236.54,
-        "-1": 185.55
+        "1": 247.29,
+        "-1": 196.05
       },
       "supplements": {
         "rules": [
@@ -2148,8 +2149,8 @@
       "source_urls": [
         "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Not the collective agreement. Weekly overtime threshold only.",
@@ -2783,13 +2784,13 @@
           }
         ]
       },
-      "source_url": "https://www.fellesforbundet.no/globalassets/lonn-og-tariffsaker/tariffavtaler/overenskomster-20262028/satser-landsoverenskomst-fra-1.-juni-2026.pdf",
+      "source_url": "https://www.fellesforbundet.no/wp-content/uploads/2015/12/Riksavtalens-satser-fra-1.-juni-2026.pdf",
       "source_urls": [
-        "https://www.fellesforbundet.no/globalassets/lonn-og-tariffsaker/tariffavtaler/overenskomster-20262028/satser-landsoverenskomst-fra-1.-juni-2026.pdf",
+        "https://www.fellesforbundet.no/wp-content/uploads/2015/12/Riksavtalens-satser-fra-1.-juni-2026.pdf",
         "https://www.nhoreiseliv.no/contentassets/3b3a903b8ed84576a60df30606b3fe5b/riksavtalen-2024---2026.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only.",
@@ -3487,13 +3488,13 @@
           }
         ]
       },
-      "source_url": "https://www.fellesforbundet.no/globalassets/lonn-og-tariffsaker/tariffavtaler/overenskomster-20262028/satser-landsoverenskomst-fra-1.-juni-2026.pdf",
+      "source_url": "https://www.fellesforbundet.no/wp-content/uploads/2015/12/Riksavtalens-satser-fra-1.-juni-2026.pdf",
       "source_urls": [
-        "https://www.fellesforbundet.no/globalassets/lonn-og-tariffsaker/tariffavtaler/overenskomster-20262028/satser-landsoverenskomst-fra-1.-juni-2026.pdf",
+        "https://www.fellesforbundet.no/wp-content/uploads/2015/12/Riksavtalens-satser-fra-1.-juni-2026.pdf",
         "https://www.nhoreiseliv.no/contentassets/3b3a903b8ed84576a60df30606b3fe5b/riksavtalen-2024---2026.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only.",
@@ -4206,13 +4207,13 @@
           }
         ]
       },
-      "source_url": "https://www.fellesforbundet.no/globalassets/lonn-og-tariffsaker/tariffavtaler/overenskomster-20262028/satser-landsoverenskomst-fra-1.-juni-2026.pdf",
+      "source_url": "https://www.fellesforbundet.no/wp-content/uploads/2015/12/Riksavtalens-satser-fra-1.-juni-2026.pdf",
       "source_urls": [
-        "https://www.fellesforbundet.no/globalassets/lonn-og-tariffsaker/tariffavtaler/overenskomster-20262028/satser-landsoverenskomst-fra-1.-juni-2026.pdf",
+        "https://www.fellesforbundet.no/wp-content/uploads/2015/12/Riksavtalens-satser-fra-1.-juni-2026.pdf",
         "https://www.nhoreiseliv.no/contentassets/3b3a903b8ed84576a60df30606b3fe5b/riksavtalen-2024---2026.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only.",
@@ -4846,13 +4847,13 @@
           }
         ]
       },
-      "source_url": "https://www.fellesforbundet.no/globalassets/lonn-og-tariffsaker/tariffavtaler/overenskomster-20262028/satser-landsoverenskomst-fra-1.-juni-2026.pdf",
+      "source_url": "https://www.fellesforbundet.no/wp-content/uploads/2015/12/Riksavtalens-satser-fra-1.-juni-2026.pdf",
       "source_urls": [
-        "https://www.fellesforbundet.no/globalassets/lonn-og-tariffsaker/tariffavtaler/overenskomster-20262028/satser-landsoverenskomst-fra-1.-juni-2026.pdf",
+        "https://www.fellesforbundet.no/wp-content/uploads/2015/12/Riksavtalens-satser-fra-1.-juni-2026.pdf",
         "https://www.nhoreiseliv.no/contentassets/3b3a903b8ed84576a60df30606b3fe5b/riksavtalen-2024---2026.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only.",
@@ -5550,13 +5551,13 @@
           }
         ]
       },
-      "source_url": "https://www.fellesforbundet.no/globalassets/lonn-og-tariffsaker/tariffavtaler/overenskomster-20262028/satser-landsoverenskomst-fra-1.-juni-2026.pdf",
+      "source_url": "https://www.fellesforbundet.no/wp-content/uploads/2015/12/Riksavtalens-satser-fra-1.-juni-2026.pdf",
       "source_urls": [
-        "https://www.fellesforbundet.no/globalassets/lonn-og-tariffsaker/tariffavtaler/overenskomster-20262028/satser-landsoverenskomst-fra-1.-juni-2026.pdf",
+        "https://www.fellesforbundet.no/wp-content/uploads/2015/12/Riksavtalens-satser-fra-1.-juni-2026.pdf",
         "https://www.nhoreiseliv.no/contentassets/3b3a903b8ed84576a60df30606b3fe5b/riksavtalen-2024---2026.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only.",
@@ -6269,13 +6270,13 @@
           }
         ]
       },
-      "source_url": "https://www.fellesforbundet.no/globalassets/lonn-og-tariffsaker/tariffavtaler/overenskomster-20262028/satser-landsoverenskomst-fra-1.-juni-2026.pdf",
+      "source_url": "https://www.fellesforbundet.no/wp-content/uploads/2015/12/Riksavtalens-satser-fra-1.-juni-2026.pdf",
       "source_urls": [
-        "https://www.fellesforbundet.no/globalassets/lonn-og-tariffsaker/tariffavtaler/overenskomster-20262028/satser-landsoverenskomst-fra-1.-juni-2026.pdf",
+        "https://www.fellesforbundet.no/wp-content/uploads/2015/12/Riksavtalens-satser-fra-1.-juni-2026.pdf",
         "https://www.nhoreiseliv.no/contentassets/3b3a903b8ed84576a60df30606b3fe5b/riksavtalen-2024---2026.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only.",
@@ -9489,8 +9490,8 @@
         "https://www.nhosh.no/contentassets/385855c87911442eaf6c8fccaf866049/tariffbrev-2026-vekter.pdf",
         "https://www.virke.no/globalassets/uploaded-files/finn-tariffavtale/vekteroverenskomsten-2024-2026-nho-service-og-handel-naf.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Choose the schedule in your contract. Qualified categories include 14.50 fagbrev pay. Apprentices use the published 37.5-hour amounts. Work-plan overtime, same-shift call-outs, service allowances and continuous shift arrangements require manual adjustment.",
@@ -14228,8 +14229,8 @@
         "https://www.nhosh.no/contentassets/385855c87911442eaf6c8fccaf866049/tariffbrev-2026-vekter.pdf",
         "https://www.virke.no/globalassets/uploaded-files/finn-tariffavtale/vekteroverenskomsten-2024-2026-nho-service-og-handel-naf.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Apprentice work within the training plan, with half supplement rates. Work outside that plan uses the adult entry table. Weekly overtime uses the adult entry wage and full supplements; other work-plan changes require manual adjustment.",
@@ -17443,8 +17444,8 @@
         "https://www.nhosh.no/contentassets/385855c87911442eaf6c8fccaf866049/tariffbrev-2026-vekter.pdf",
         "https://www.virke.no/globalassets/uploaded-files/finn-tariffavtale/vekteroverenskomsten-2024-2026-nho-service-og-handel-naf.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Choose the schedule in your contract. Qualified categories include 14.50 fagbrev pay. Apprentices use the published 37.5-hour amounts. Work-plan overtime, same-shift call-outs, service allowances and continuous shift arrangements require manual adjustment.",
@@ -20658,8 +20659,8 @@
         "https://www.nhosh.no/contentassets/385855c87911442eaf6c8fccaf866049/tariffbrev-2026-vekter.pdf",
         "https://www.virke.no/globalassets/uploaded-files/finn-tariffavtale/vekteroverenskomsten-2024-2026-nho-service-og-handel-naf.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Choose the schedule in your contract. Qualified categories include 14.50 fagbrev pay. Apprentices use the published 37.5-hour amounts. Work-plan overtime, same-shift call-outs, service allowances and continuous shift arrangements require manual adjustment.",
@@ -21030,8 +21031,8 @@
         "https://hk.no/shared-files/6846/",
         "https://www.nhosh.no/contentassets/abb252e3ee844c1b8d259089b5dcc038/tariffbrev-hok-2026.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment.",
@@ -21185,6 +21186,28 @@
             "from": "16:00",
             "to": "24:00",
             "rate": 84
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "dates": [
+              "2026-12-24",
+              "2026-12-31",
+              "2027-12-24",
+              "2027-12-31",
+              "2028-12-24",
+              "2028-12-31"
+            ],
+            "from": "13:00",
+            "to": "24:00",
+            "percent": 100
           }
         ]
       },
@@ -21267,6 +21290,29 @@
             "to": "24:00",
             "percent": 100,
             "appliesOnHolidays": false
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "13:00",
+            "to": "24:00",
+            "percent": 100,
+            "appliesOnHolidays": false,
+            "dates": [
+              "2026-12-24",
+              "2026-12-31",
+              "2027-12-24",
+              "2027-12-31",
+              "2028-12-24",
+              "2028-12-31"
+            ]
           }
         ]
       },
@@ -21275,13 +21321,13 @@
         "https://www.nhosh.no/contentassets/6aa225fee04043d9b9a6bc9e0a1986a3/protokoll-butikkoverenskomsten-2026-07-09.pdf",
         "https://hk.no/shared-files/7703/"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment. UB excludes holiday substitutes. The night-overtime start condition and scheduled time off must be checked against your contract.",
-      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment. UB excludes holiday substitutes. The night-overtime start condition and scheduled time off must be checked against your contract.",
-      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Bare ukentlig overtid. Overtid etter daglig arbeidsplan og minstebetaling ved tilkalling må tilpasses manuelt. Ferievikarer har ikke UB. Vilkåret om når nattovertid begynner og oppsatte fridager må kontrolleres mot avtalen din."
+      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment. UB excludes holiday substitutes. Work after 13:00 on Christmas Eve and New Year's Eve is paid as 100% overtime without UB. On other days before a public holiday, overtime after your ordinary working day is 100%, which Tidex does not apply. The night-overtime start condition and scheduled time off must be checked against your contract.",
+      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment. UB excludes holiday substitutes. Work after 13:00 on Christmas Eve and New Year's Eve is paid as 100% overtime without UB. On other days before a public holiday, overtime after your ordinary working day is 100%, which Tidex does not apply. The night-overtime start condition and scheduled time off must be checked against your contract.",
+      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Bare ukentlig overtid. Overtid etter daglig arbeidsplan og minstebetaling ved tilkalling må tilpasses manuelt. Ferievikarer har ikke UB. Arbeid etter kl. 13.00 julaften og nyttårsaften betales som overtid med 100 % uten UB. Andre dager før en helligdag er overtid etter den ordinære arbeidsdagen 100 %, noe Tidex ikke beregner. Vilkåret om når nattovertid begynner og oppsatte fridager må kontrolleres mot avtalen din."
     },
     {
       "id": "catalogue:2026-11:energy_hk_virke",
@@ -21716,8 +21762,8 @@
         "https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/bensinstasjonoversenskomsten-virkehk/energistasjonsoverkomsten-2024-2026-virke-hk2.pdf",
         "https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/energistasjonsoverenskomsten-hk/protokoll-05.10.26---hovedoppgjoret-2026---energistasjonsoverenskomsten-virke-hk.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment.",
@@ -22157,8 +22203,8 @@
         "https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/bensinstasjonoversenskomsten-virkehk/energistasjonsoverkomsten-2024-2026-virke-hk2.pdf",
         "https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/energistasjonsoverenskomsten-hk/protokoll-05.10.26---hovedoppgjoret-2026---energistasjonsoverenskomsten-virke-hk.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment.",
@@ -22324,8 +22370,8 @@
         "https://www.virke.no/tariff-og-lonn/finn-tariffavtale/grossistoverenskomsten-ff/",
         "https://www.virke.no/globalassets/6.tariff-og-lonn/tariffavtaler/2020/grossistoverenskomsten-virke-fellesforbundet-2024-2026-korrig.-19.11.24.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment. Early work must be agreed locally. Company-specific BTA and the 150% combined shift/overtime cap require the local agreement.",
@@ -22471,8 +22517,8 @@
         "https://www.virke.no/tariff-og-lonn/finn-tariffavtale/grossistoverenskomsten-ff/",
         "https://www.virke.no/globalassets/6.tariff-og-lonn/tariffavtaler/2020/grossistoverenskomsten-virke-fellesforbundet-2024-2026-korrig.-19.11.24.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment. Shift overtime depends on the scheduled shift and is entered manually. Company-specific BTA and the 150% combined shift/overtime cap require the local agreement.",
@@ -22618,8 +22664,8 @@
         "https://www.virke.no/tariff-og-lonn/finn-tariffavtale/grossistoverenskomsten-ff/",
         "https://www.virke.no/globalassets/6.tariff-og-lonn/tariffavtaler/2020/grossistoverenskomsten-virke-fellesforbundet-2024-2026-korrig.-19.11.24.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment. Shift overtime depends on the scheduled shift and is entered manually. Company-specific BTA and the 150% combined shift/overtime cap require the local agreement.",
@@ -23011,8 +23057,8 @@
         "https://www.nhosh.no/contentassets/38c2c52065f34c9c8efb8ba648fcef41/tariffbrev-2026-renhold.pdf",
         "https://arbeidsmandsforbundet.no/wp-content/uploads/2025/01/Renholdsbedrifter%E2%80%93NHO-Service-og-Handel%E2%80%93overenskomst-2024-2026.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Weekly overtime only. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment.",
@@ -23556,8 +23602,8 @@
         "https://www.nhosh.no/contentassets/38c2c52065f34c9c8efb8ba648fcef41/tariffbrev-2026-renhold.pdf",
         "https://arbeidsmandsforbundet.no/wp-content/uploads/2025/01/Renholdsbedrifter%E2%80%93NHO-Service-og-Handel%E2%80%93overenskomst-2024-2026.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Published apprentice rates for 37.5-hour weeks. Overtime uses the unskilled adult entry wage, including its supplements. Work-plan triggers and local arrangements require manual adjustment.",
@@ -23949,8 +23995,8 @@
         "https://www.nhosh.no/contentassets/38c2c52065f34c9c8efb8ba648fcef41/tariffbrev-2026-renhold.pdf",
         "https://arbeidsmandsforbundet.no/wp-content/uploads/2025/01/Renholdsbedrifter%E2%80%93NHO-Service-og-Handel%E2%80%93overenskomst-2024-2026.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Weekly overtime only. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment.",
@@ -24342,8 +24388,8 @@
         "https://www.nhosh.no/contentassets/38c2c52065f34c9c8efb8ba648fcef41/tariffbrev-2026-renhold.pdf",
         "https://arbeidsmandsforbundet.no/wp-content/uploads/2025/01/Renholdsbedrifter%E2%80%93NHO-Service-og-Handel%E2%80%93overenskomst-2024-2026.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Weekly overtime only. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment.",
@@ -24735,8 +24781,8 @@
         "https://www.virke.no/tariff-og-lonn/finn-tariffavtale/renholdsoverenskomsten/",
         "https://www.virke.no/globalassets/6.tariff-og-lonn/tariffavtaler/renholdsoverenskomsten-2024-2026-virke-naf.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Weekly overtime only. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment.",
@@ -25280,8 +25326,8 @@
         "https://www.virke.no/tariff-og-lonn/finn-tariffavtale/renholdsoverenskomsten/",
         "https://www.virke.no/globalassets/6.tariff-og-lonn/tariffavtaler/renholdsoverenskomsten-2024-2026-virke-naf.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Published apprentice rates for 37.5-hour weeks. Overtime uses the unskilled adult entry wage, including its supplements. Work-plan triggers and local arrangements require manual adjustment.",
@@ -25673,8 +25719,8 @@
         "https://www.virke.no/tariff-og-lonn/finn-tariffavtale/renholdsoverenskomsten/",
         "https://www.virke.no/globalassets/6.tariff-og-lonn/tariffavtaler/renholdsoverenskomsten-2024-2026-virke-naf.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Weekly overtime only. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment.",
@@ -26066,8 +26112,8 @@
         "https://www.virke.no/tariff-og-lonn/finn-tariffavtale/renholdsoverenskomsten/",
         "https://www.virke.no/globalassets/6.tariff-og-lonn/tariffavtaler/renholdsoverenskomsten-2024-2026-virke-naf.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Weekly overtime only. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment.",
@@ -26078,7 +26124,7 @@
       "id": "catalogue:2026-11:hospitality_allmenngjort",
       "tariff_type_id": "hospitality_allmenngjort",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Hotell og servering, allmenngjort",
       "categories": [
         {
@@ -26103,10 +26149,10 @@
         }
       ],
       "rates": {
-        "1": 204.79,
-        "-3": 142.58,
-        "-1": 152.08,
-        "-2": 166.34
+        "1": 215.29,
+        "-3": 153.08,
+        "-1": 162.58,
+        "-2": 176.84
       },
       "supplements": {
         "rules": []
@@ -26152,8 +26198,8 @@
       "source_urls": [
         "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime threshold only. Daily limits and agreed averaging require your work schedule. No automatic evening, night or weekend premiums.",
@@ -26164,7 +26210,7 @@
       "id": "catalogue:2026-11:automotive_allmenngjort",
       "tariff_type_id": "automotive_allmenngjort",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2026-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Bilbransjen, allmenngjort",
       "categories": [
         {
@@ -26189,10 +26235,10 @@
         }
       ],
       "rates": {
-        "1": 208,
-        "2": 212,
-        "3": 223.5,
-        "4": 237
+        "1": 223.5,
+        "2": 228,
+        "3": 249,
+        "4": 257
       },
       "supplements": {
         "rules": []
@@ -26238,8 +26284,8 @@
       "source_urls": [
         "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime threshold only. Daily limits and agreed averaging require your work schedule. Excludes vehicle sales, glass replacement and petrol stations unless the regulation specifically applies.",
@@ -26250,7 +26296,7 @@
       "id": "catalogue:2026-11:freight_allmenngjort",
       "tariff_type_id": "freight_allmenngjort",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Godstransport, allmenngjort",
       "categories": [
         {
@@ -26260,7 +26306,7 @@
         }
       ],
       "rates": {
-        "1": 229
+        "1": 244.5
       },
       "supplements": {
         "rules": []
@@ -26306,8 +26352,8 @@
       "source_urls": [
         "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime threshold only. Daily limits and agreed averaging require your work schedule. Own-account transport excluded. Multi-day minimum paid hours and travel allowances must be entered separately.",
@@ -26318,7 +26364,7 @@
       "id": "catalogue:2026-11:coach_allmenngjort",
       "tariff_type_id": "coach_allmenngjort",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Turbuss, allmenngjort",
       "categories": [
         {
@@ -26328,7 +26374,7 @@
         }
       ],
       "rates": {
-        "1": 218.62
+        "1": 229.62
       },
       "supplements": {
         "rules": []
@@ -26374,8 +26420,8 @@
       "source_urls": [
         "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime threshold only. Daily limits and agreed averaging require your work schedule. Tendered public transport is excluded. Subsistence is separate.",
@@ -26460,8 +26506,8 @@
       "source_urls": [
         "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime threshold only. Daily limits and agreed averaging require your work schedule. Rates do not apply below 16 or above 70.",
@@ -26540,8 +26586,8 @@
       "source_urls": [
         "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime threshold only. Daily limits and agreed averaging require your work schedule.",
@@ -26682,8 +26728,8 @@
       "source_urls": [
         "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime threshold only. Daily limits and agreed averaging require your work schedule.",
@@ -26694,7 +26740,7 @@
       "id": "catalogue:2026-11:electrical_allmenngjort_375",
       "tariff_type_id": "electrical_allmenngjort_375",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Elektro, 37,5 t allmenngjort",
       "categories": [
         {
@@ -26709,8 +26755,8 @@
         }
       ],
       "rates": {
-        "1": 241.77,
-        "2": 270.45
+        "1": 254.27,
+        "2": 282.95
       },
       "supplements": {
         "rules": []
@@ -26792,8 +26838,8 @@
       "source_urls": [
         "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime threshold only. Daily limits and agreed averaging require your work schedule. Excludes offshore petroleum. Select only the agreed shift arrangement.",
@@ -26804,7 +26850,7 @@
       "id": "catalogue:2026-11:electrical_allmenngjort_365",
       "tariff_type_id": "electrical_allmenngjort_365",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Elektro, 36,5 t allmenngjort",
       "categories": [
         {
@@ -26819,8 +26865,8 @@
         }
       ],
       "rates": {
-        "1": 248.39449800000003,
-        "2": 277.86033000000003
+        "1": 261.236998,
+        "2": 290.70283
       },
       "supplements": {
         "rules": [
@@ -26917,8 +26963,8 @@
       "source_urls": [
         "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime threshold only. Daily limits and agreed averaging require your work schedule. Excludes offshore petroleum. Select only the agreed shift arrangement.",
@@ -26929,7 +26975,7 @@
       "id": "catalogue:2026-11:electrical_allmenngjort_355",
       "tariff_type_id": "electrical_allmenngjort_355",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Elektro, 35,5 t allmenngjort",
       "categories": [
         {
@@ -26944,8 +26990,8 @@
         }
       ],
       "rates": {
-        "1": 255.381651,
-        "2": 285.676335
+        "1": 268.585401,
+        "2": 298.880085
       },
       "supplements": {
         "rules": [
@@ -27042,8 +27088,8 @@
       "source_urls": [
         "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime threshold only. Daily limits and agreed averaging require your work schedule. Excludes offshore petroleum. Select only the agreed shift arrangement.",
@@ -27054,7 +27100,7 @@
       "id": "catalogue:2026-11:electrical_allmenngjort_336",
       "tariff_type_id": "electrical_allmenngjort_336",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Elektro, 33,6 t allmenngjort",
       "categories": [
         {
@@ -27069,8 +27115,8 @@
         }
       ],
       "rates": {
-        "1": 269.83949700000005,
-        "2": 301.849245
+        "1": 283.790747,
+        "2": 315.800495
       },
       "supplements": {
         "rules": [
@@ -27167,8 +27213,8 @@
       "source_urls": [
         "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime threshold only. Daily limits and agreed averaging require your work schedule. Excludes offshore petroleum. Select only the agreed shift arrangement.",
@@ -27253,8 +27299,8 @@
       "source_urls": [
         "https://nnn.no/wp-content/uploads/2026/11/Allmenngjoring-Fiskeindustribedrifter.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime threshold only. Daily limits and agreed averaging require your work schedule. Workers over 17 with 12 weeks in the business use adult rates. The prior regulation was repealed in August. This version starts on 6 November and includes Longyearbyen and Ny-Ålesund.",
@@ -27354,8 +27400,8 @@
       "source_urls": [
         "https://nnn.no/wp-content/uploads/2026/11/Allmenngjoring-Fiskeindustribedrifter.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime threshold only. Daily limits and agreed averaging require your work schedule. Workers over 17 with 12 weeks in the business use adult rates. The prior regulation was repealed in August. This version starts on 6 November and includes Longyearbyen and Ny-Ålesund.",
@@ -27455,8 +27501,8 @@
       "source_urls": [
         "https://nnn.no/wp-content/uploads/2026/11/Allmenngjoring-Fiskeindustribedrifter.pdf"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime threshold only. Daily limits and agreed averaging require your work schedule. Workers over 17 with 12 weeks in the business use adult rates. The prior regulation was repealed in August. This version starts on 6 November and includes Longyearbyen and Ny-Ålesund.",
@@ -27467,7 +27513,7 @@
       "id": "catalogue:2026-11:shipyard_allmenngjort",
       "tariff_type_id": "shipyard_allmenngjort",
       "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "legal_effective_date": "2026-11-06",
       "name": "Skips- og verftsindustri, dagarbeid allmenngjort",
       "categories": [
         {
@@ -27487,9 +27533,9 @@
         }
       ],
       "rates": {
-        "1": 197.61,
-        "2": 207.14,
-        "3": 216.79
+        "1": 211.49,
+        "2": 221.95,
+        "3": 232.55
       },
       "supplements": {
         "rules": []
@@ -27571,8 +27617,8 @@
       "source_urls": [
         "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime threshold only. Daily limits and agreed averaging require your work schedule. Day work only. Shift and overnight-assignment allowances require the agreed arrangement.",
@@ -28152,8 +28198,8 @@
         "https://www.ks.no/globalassets/fagomrader/lonn-og-tariff/tariff-2024/hovedtariffavtalen-2026-2028---interaktiv-til-nettsiden.pdf",
         "https://www.ks.no/fagomrader/lonn-og-tariff/hovedtariffavtalen/endringer-i-tilleggene-i-hta-kapittel-1--5-fra-forste-oktober/"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Minimum annual salaries divided by 1950 hours. Ordinary supplements use October 2026 rates. Excludes Oslo, teaching, leaders and local agreements. Weekly overtime only. Daily scheduled overtime and night-shift extension after 06:00 require manual adjustment.",
@@ -28749,8 +28795,8 @@
         "https://www.ks.no/globalassets/fagomrader/lonn-og-tariff/tariff-2024/hovedtariffavtalen-2026-2028---interaktiv-til-nettsiden.pdf",
         "https://www.ks.no/fagomrader/lonn-og-tariff/hovedtariffavtalen/endringer-i-tilleggene-i-hta-kapittel-1--5-fra-forste-oktober/"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Minimum annual salaries divided by 1846 hours. Ordinary supplements use October 2026 rates. Excludes Oslo, teaching, leaders and local agreements. Rota overtime and night-shift extension after 06:00 require your work plan and must be entered manually.",
@@ -29346,8 +29392,8 @@
         "https://www.ks.no/globalassets/fagomrader/lonn-og-tariff/tariff-2024/hovedtariffavtalen-2026-2028---interaktiv-til-nettsiden.pdf",
         "https://www.ks.no/fagomrader/lonn-og-tariff/hovedtariffavtalen/endringer-i-tilleggene-i-hta-kapittel-1--5-fra-forste-oktober/"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Minimum annual salaries divided by 1747.2 hours. Ordinary supplements use October 2026 rates. Excludes Oslo, teaching, leaders and local agreements. Rota overtime and night-shift extension after 06:00 require your work plan and must be entered manually.",
@@ -29835,8 +29881,8 @@
       "source_urls": [
         "https://pbl.no/tariff-og-loenn/hovedavtale-og-hovedtariffavtale-2024-2026"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly equivalents of annual minima, annual salary / 1950. Overtime premium uses annual salary / 1850. Weekly overtime only. Daily work-plan triggers, call-out minimums, managers, youth, apprentices and additional-education supplements require manual settings.",
@@ -30340,8 +30386,8 @@
       "source_urls": [
         "https://pbl.no/tariff-og-loenn/hovedavtale-og-hovedtariffavtale-2024-2026"
       ],
-      "verified_on": "2026-11-06",
-      "review_on": "2026-12-01",
+      "verified_on": "2026-12-01",
+      "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
       "coverage_note": "Hourly equivalents of annual minima, annual salary / 1950. Overtime premium uses annual salary / 1850. Weekly overtime only. Daily work-plan triggers, call-out minimums, managers, youth, apprentices and additional-education supplements require manual settings.",

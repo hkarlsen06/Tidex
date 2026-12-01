@@ -113,7 +113,10 @@ struct WageSnapshotEditorSheet: View {
       _timing = State(initialValue: .correctingEntry)
     }
     _draft = State(
-      initialValue: WageEditorDraft(source: source, canUseTariff: userCurrency == "kr"))
+      initialValue: WageEditorDraft(
+        source: source,
+        canUseTariff: WageEditorDraft.offersAgreements(
+          currency: userCurrency, existing: source?.wage_level)))
     _date = State(initialValue: initialDate)
     _selectedHalfTaxMonth = State(initialValue: halfTaxMonth?.month)
   }

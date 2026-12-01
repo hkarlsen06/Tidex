@@ -344,8 +344,8 @@ final class SharedScheduleProjectionTests: XCTestCase {
     XCTAssertEqual(shown.map(\.shiftDate), ["2026-10-06", "2026-10-06"])
     let hours = try XCTUnwrap(HoursData(spanning: shown.map { ($0.startTime, $0.endTime) }))
     XCTAssertEqual(hours.start, "02:00")
-    XCTAssertEqual(hours.end, "00:00")
-    XCTAssertTrue(hours.crossesMidnight)
+    XCTAssertEqual(hours.end, "24:00")
+    XCTAssertFalse(hours.crossesMidnight)
   }
 
   func testUnreadableShiftStaysOnItsRecordedDay() {

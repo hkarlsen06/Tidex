@@ -27,16 +27,16 @@ Run the review command monthly, and weekly during active wage settlements:
 
 ```sh
 bun backend/scripts/tariffs.ts review
-bun backend/scripts/tariffs.ts review --as-of 2026-12-01
+bun backend/scripts/tariffs.ts review --as-of 2027-03-01
 ```
 
-The command prints overdue agreements with their sources and exits with status 1 if any review is due. `--as-of` makes the check reproducible. The first review is due on 1 December 2026. A source change never writes rates automatically.
+The command prints overdue agreements with their sources and exits with status 1 if any review is due. `--as-of` makes the check reproducible. The 1 December 2026 review is done, and the next is due on 1 March 2027, ahead of the 2027 interim settlements, which usually take effect from April to June. A source change never writes rates automatically.
 
 Open each agreement's `source_urls`, compare the final rate table and approved protocol with the data, then update `verified_on` and `review_on` only after completing that review. Do not infer approval from a proposal or a voting brochure. Some official URLs replace the document in place. For example, HK's Handelsoverenskomsten link now contains the 2026-2028 text.
 
 Read dated legal decisions as well as summary pages. The fish-processing regulation effective 6 November 2026 is newer than the general minimum-pay page's August repeal notice.
 
-Holiday dates are compiled for 2026-2028. The app refuses a new reviewed selection after `valid_through`. Extend the calendar and rerun boundary examples before extending that date. Do not use the validity date as a promise that future wage settlements have been reviewed.
+Holiday dates are compiled for 2026-2028. Saved wage snapshots copy them, so their holiday pay stops after 2028 unless their dates are extended too. The review command fails from a year before `valid_through` to give notice. The app refuses a new reviewed selection after `valid_through`. Extend the calendar and rerun boundary examples before extending that date. Do not use the validity date as a promise that future wage settlements have been reviewed.
 
 ## Compare production without writing
 

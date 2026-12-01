@@ -159,7 +159,10 @@ export const friendRef = {
   description: "Friend ID, username, or name from list_friends.",
 };
 
-export const readOnly = { readOnlyHint: true, openWorldHint: false };
+// Annotation presets. OpenAI's plugin review counts every write as destructive unless it only
+// adds, so a create-or-update tool overwrites, and a message or a new share can't be taken back.
+export const readOnly = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 export const adds = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
-export const updates = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
-export const destructive = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false };
+export const overwrites = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false };
+export const deletes = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false };
+export const reachesOthers = { readOnlyHint: false, destructiveHint: true, openWorldHint: true };

@@ -3,6 +3,7 @@ import {
   CATALOGUE_REVISION,
   exportCatalogue,
   overdueTariffs,
+  holidayCalendarDue,
   requireCatalogueRevision,
   tariffCatalogue,
   validateCatalogue,
@@ -128,6 +129,24 @@ describe("reviewed catalogue payroll outcomes", () => {
     expect(overtime.wagePeriods[0].totalRate).toBeCloseTo(level1 * 2 + 65, 8);
     expect(overtime.wagePeriods.at(-1)?.totalRate).toBeCloseTo(level1 * 3, 8);
   });
+  test("Butikk pays work after 13:00 on Christmas and New Year's Eve as 100% overtime", () => {
+    expect(supplement("butikk_nho", "2026-12-24", "18:00", "19:00")).toBe(198.68);
+    expect(supplement("butikk_nho", "2027-12-31", "13:00", "14:00")).toBe(198.68);
+    expect(supplement("butikk_nho", "2026-12-24", "12:00", "13:00")).toBe(0);
+    expect(supplement("butikk_nho", "2026-12-23", "18:00", "19:00")).toBe(21);
+    const eve = overtimeOutcome("butikk_nho", "2026-12-24", "12:00", "14:00");
+    expect(eve.wagePeriods.at(-1)?.totalRate).toBeCloseTo(397.36, 8);
+    const ordinary = overtimeOutcome("butikk_nho", "2026-12-23", "12:00", "14:00");
+    expect(ordinary.wagePeriods.at(-1)?.totalRate).toBeCloseTo(298.02, 8);
+  });
+  test("HK pays a part-timer's Christmas Eve evening as ordinary UB", () => {
+    expect(supplement("hk_retail", "2026-12-24", "18:00", "19:00")).toBe(22);
+    expect(supplement("hk_retail", "2026-12-24", "13:00", "14:00")).toBe(0);
+  });
+  test("Riksavtalen pays no weekend UB on a Saturday holiday eve, before or after 15:00", () => {
+    expect(supplement("riksavtalen_hotel", "2027-05-15", "14:00", "16:00")).toBe(215.29);
+    expect(supplement("riksavtalen_hotel", "2027-05-08", "14:00", "16:00")).toBe(63.04);
+  });
   test("security apprentices receive half adult supplements within their training plan", () => {
     const id = "vekter_apprentice_375";
     const wage = entry(id).version.rates["21"];
@@ -230,7 +249,32 @@ describe("reviewed catalogue payroll outcomes", () => {
     expect(
       supplement("hospitality_allmenngjort", "2026-11-08", "22:00", "23:00"),
     ).toBe(0);
-    expect(entry("hospitality_allmenngjort").version.rates["1"]).toBe(204.79);
+    expect(entry("hospitality_allmenngjort").version.rates["1"]).toBe(215.29);
+  });
+  test("generally applied minimums carry the rates in force from 6 November 2026", () => {
+    const expected: Record<string, Record<string, number>> = {
+      bygg_allmenngjort: { "-1": 169.91, "1": 250.63, "2": 260.45, "3": 276.48 },
+      renhold_allmenngjort: { "-1": 196.05, "1": 247.29 },
+      hospitality_allmenngjort: { "-3": 153.08, "-1": 162.58, "-2": 176.84, "1": 215.29 },
+      automotive_allmenngjort: { "1": 223.5, "2": 228, "3": 249, "4": 257 },
+      freight_allmenngjort: { "1": 244.5 },
+      coach_allmenngjort: { "1": 229.62 },
+      shipyard_allmenngjort: { "1": 211.49, "2": 221.95, "3": 232.55 },
+      electrical_allmenngjort_375: { "1": 254.27, "2": 282.95 },
+    };
+    for (const [id, rates] of Object.entries(expected)) {
+      const { version } = entry(id);
+      expect(version.rates).toEqual(rates);
+      expect(version.legal_effective_date).toBe("2026-11-06");
+    }
+    for (const [id, factor] of [
+      ["electrical_allmenngjort_365", 1.0274],
+      ["electrical_allmenngjort_355", 1.0563],
+      ["electrical_allmenngjort_336", 1.1161],
+    ] as const) {
+      expect(entry(id).version.rates["1"]).toBeCloseTo(254.27 * factor, 8);
+      expect(entry(id).version.rates["2"]).toBeCloseTo(282.95 * factor, 8);
+    }
   });
   test("retail agreements have distinct Saturday payments", () => {
     expect(supplement("hk_retail", "2026-11-07", "16:00", "17:00")).toBe(55);
@@ -308,6 +352,7 @@ describe("catalogue stacking groups", () => {
   // Eve at level 1, then the Saturday and Christmas Eve shifts with one hour
   // before overtime. Captured from the catalogue before Handel's eve rules got a group.
   // Handel's Christmas Eve shift since gained two hours of evening UB, 44.00.
+  // Butikk's Christmas Eve shift since pays 100% overtime from 13:00.
   const shifts: [string, string, string][] = [
     ["2026-11-09", "17:00", "23:00"],
     ["2026-11-14", "12:00", "20:00"],
@@ -318,7 +363,7 @@ describe("catalogue stacking groups", () => {
   ];
   const pinnedPay: [string, ...number[]][] = [
     ["hk_retail", 1326.24, 2035.32, 1240.16, 1650.32, 1560.32, 1604.32, 2242.96, 2242.96],
-    ["renhold_allmenngjort", 1477.24, 1892.32, 946.16, 2124.32, 1892.32, 1892.32, 2554.63, 2554.63],
+    ["renhold_allmenngjort", 1541.74, 1978.32, 989.16, 2210.32, 1978.32, 1978.32, 2670.73, 2670.73],
     ["riksavtalen_hotel", 1324.92, 1911.44, 987.24, 2103.74, 3444.64, 2798.77, 2664.96, 3552.29],
     ["riksavtalen_guard_375", 1324.92, 1911.44, 987.24, 2019.14, 3444.64, 2798.77, 2664.96, 3552.29],
     ["riksavtalen_manual_375", 1324.92, 1911.44, 987.24, 2168.36, 3444.64, 2798.77, 2664.96, 3552.29],
@@ -326,16 +371,16 @@ describe("catalogue stacking groups", () => {
     ["riksavtalen_guard_355", 1396.2, 2006.48, 1034.76, 2114.18, 3634.72, 2953.21, 2801.58, 3748.31],
     ["riksavtalen_manual_355", 1396.2, 2006.48, 1034.76, 2263.4, 3634.72, 2953.21, 2801.58, 3748.31],
     ["handel_nho", 1330.8, 2111.4, 1263.2, 1656.4, 1566.4, 2932.05, 2937, 4258.65],
-    ["butikk_nho", 1339.08, 2051.44, 794.72, 1673.44, 1589.44, 1631.44, 2980.2, 2284.82],
+    ["butikk_nho", 1339.08, 2051.44, 794.72, 1673.44, 1589.44, 2980.2, 2980.2, 2980.2],
     ["energy_hk_virke", 1256.48, 1623.64, 882.32, 1804.64, 3137.28, 2549.04, 2254.92, 3235.32],
     ["energy_hk_virke_355", 1322.76, 1712.01, 926.51, 1893.01, 3314.02, 2692.64, 2381.95, 3417.59],
     ["grossist_virke_1", 1684.32, 2358.05, 1122.88, 2807.2, 2245.76, 2245.76, 4126.58, 3228.28],
     ["grossist_virke_2", 2076.56, 2768.75, 1384.37, 2768.75, 2768.75, 2768.75, 2768.75, 2768.75],
     ["grossist_virke_3", 2312.97, 3083.96, 1541.98, 3083.96, 3083.96, 3083.96, 3083.96, 3083.96],
     ["agriculture_relief_allmenngjort", 1096.8, 1828, 914, 1462.4, 1828, 1828, 2339.84, 2339.84],
-    ["electrical_allmenngjort_365", 1736.98, 2315.97, 1157.98, 2315.97, 2315.97, 2315.97, 3185.35, 3185.35],
-    ["electrical_allmenngjort_355", 1928.31, 2571.08, 1285.54, 2571.08, 2571.08, 2571.08, 3464.91, 3464.91],
-    ["electrical_allmenngjort_336", 2015.06, 2686.75, 1343.37, 2686.75, 2686.75, 2686.75, 3631.18, 3631.18],
+    ["electrical_allmenngjort_365", 1826.78, 2435.71, 1217.85, 2435.71, 2435.71, 2435.71, 3350.04, 3350.04],
+    ["electrical_allmenngjort_355", 2028, 2704.01, 1352, 2704.01, 2704.01, 2704.01, 3644.05, 3644.05],
+    ["electrical_allmenngjort_336", 2119.23, 2825.66, 1412.82, 2825.66, 2825.66, 2825.66, 3818.92, 3818.92],
     ["fish_processing_allmenngjort_2", 1699.85, 2266.46, 1133.23, 2266.46, 2266.46, 2266.46, 2927.52, 2927.52],
     ["fish_processing_allmenngjort_3", 1770.68, 2360.9, 1180.45, 2360.9, 2360.9, 2360.9, 3021.95, 3021.95],
   ];
@@ -578,7 +623,11 @@ describe("catalogue trust boundaries", () => {
   });
   test("overdue source reviews are visible and do not invent new rates", () => {
     expect(overdueTariffs("2026-11-06")).toEqual([]);
-    expect(overdueTariffs("2026-12-01").length).toBe(tariffCatalogue.length);
+    expect(overdueTariffs("2026-12-01")).toEqual([]);
+    expect(overdueTariffs("2027-02-28")).toEqual([]);
+    expect(overdueTariffs("2027-03-01").length).toBe(tariffCatalogue.length);
+    expect(holidayCalendarDue("2027-12-30")).toBe(false);
+    expect(holidayCalendarDue("2027-12-31")).toBe(true);
     expect(
       exportCatalogue().versions.find((v) => v.tariff_type_id === "hk_retail")
         ?.rates["6"],

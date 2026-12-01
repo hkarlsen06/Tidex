@@ -50,4 +50,15 @@ Agreements whose rules all compete stay unlabelled. A label would change no pay,
 
 No saved wage snapshot was changed. On 1 December 2026 no live snapshot used Handel, energy stations or PBL.
 
-Left for later: Riksavtalen's eve exclusion, HK holiday eves and overtime, holiday dates after 2028, the seven pre-review security snapshots, and rate review.
+
+## Holiday eves, 1 December 2026
+
+Butikk now pays work after 13:00 on Christmas Eve and New Year's Eve as 100% overtime without UB. HK gives the eve 100% only as overtime, which part-timers earn beyond 37.5 hours a week or 9 hours a day, so its rules are unchanged and its note says so. Riksavtalen's text excludes ordinary supplements for the whole eve, so its rules are unchanged. The [source interpretations](source-interpretations.md#holiday-eves-outside-ordinary-time) quote the clauses. No saved wage snapshot was changed.
+
+## Remaining audit items, 1 December 2026
+
+- A job switched from an agreement to custom pay now shows the copied rules with the user's own combinations: the largest group competes and the others add on top, so pay stays the same and the "add on top" switch tells the truth.
+- Swedish and Danish users are no longer offered Norwegian agreements. The app offers them in Norway's region or a Norwegian app language, and keeps them for a job already on one.
+- The generally applied minimums carry the rates from 6 November 2026. Every other family matched its sources, so the next review is 1 March 2027.
+- `tariffs.ts review` fails from 31 December 2027, a year before saved holiday dates run out.
+- No saved snapshot changed. The seven pre-review security snapshots, the daily overtime limit for part-timers, and overtime that starts at the end of a person's ordinary day are left, for the reasons in the decision log.

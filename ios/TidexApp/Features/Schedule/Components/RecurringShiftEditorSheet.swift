@@ -38,13 +38,13 @@ struct RecurringShiftEditorSheet: View {
     guard let startTime = editedStartTime, let endTime = editedEndTime else {
       return false
     }
-    let newStartTime = ShiftTimeFieldFormat.storedTime(
-      from: startTime, original: recurringShift.cleanStartTime)
-    let newEndTime = ShiftTimeFieldFormat.storedTime(
-      from: endTime, original: recurringShift.cleanEndTime)
+    let newStartTime = startTime.toHourMinuteString()
+    let newEndTime = ShiftTimeFieldFormat.storedEndTime(from: endTime, start: startTime)
+    let savedEndTime = ShiftSchedule.storedEndTime(
+      recurringShift.cleanEndTime, start: recurringShift.cleanStartTime)
 
     return newStartTime != recurringShift.cleanStartTime
-      || newEndTime != recurringShift.cleanEndTime
+      || newEndTime != savedEndTime
       || editedRepeatInterval != recurringShift.repeat_interval_weeks
       || editedSelectedDays != recurringShift.selected_days
       || editedEndCondition != recurringShift.end_condition
@@ -388,10 +388,8 @@ struct RecurringShiftEditorSheet: View {
 
     let result = RecurringShiftEditResult(
       recurringId: recurringShift.id,
-      startTime: ShiftTimeFieldFormat.storedTime(
-        from: startTime, original: recurringShift.cleanStartTime),
-      endTime: ShiftTimeFieldFormat.storedTime(
-        from: endTime, original: recurringShift.cleanEndTime),
+      startTime: startTime.toHourMinuteString(),
+      endTime: ShiftTimeFieldFormat.storedEndTime(from: endTime, start: startTime),
       repeatIntervalWeeks: editedRepeatInterval,
       selectedDays: editedSelectedDays,
       endCondition: editedEndCondition,
@@ -434,10 +432,9 @@ enum ShiftTimeFieldFormat {
     )
   }
 
-  /// Formats a picker value, keeping a stored "24:00" end when the user left it at midnight.
-  static func storedTime(from date: Date, original: String) -> String {
-    let formatted = date.toHourMinuteString()
-    return formatted == "00:00" && original.hasPrefix("24:00") ? "24:00" : formatted
+  /// Formats an end picker value the way Add Shift stores it, so a midnight end is "24:00".
+  static func storedEndTime(from date: Date, start: Date) -> String {
+    ShiftSchedule.storedEndTime(date.toHourMinuteString(), start: start.toHourMinuteString())
   }
 }
 

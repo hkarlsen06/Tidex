@@ -438,6 +438,38 @@ extension PayrollCalculatorBehaviorTests {
     XCTAssertEqual(supplementPay(.highestWins, .highestWins), 4 * 30, accuracy: 0.001)
   }
 
+  /// 2026-11-14 is a Saturday. An agreement's night group adds to its calendar group.
+  func testAgreementRulesOnACustomJobKeepTheirPayAndARuleTheUserAddsCompetesAsShown() throws {
+    let agreement = [
+      SupplementRule(
+        days: Array(1...7), from: "21:00", to: "06:00", rate: 25, stackingGroup: "night"),
+      SupplementRule(days: [6], from: "00:00", to: "24:00", rate: 40, stackingGroup: "calendar"),
+      SupplementRule(days: [7], from: "00:00", to: "24:00", rate: 60, stackingGroup: "calendar"),
+    ]
+    let userRule = SupplementRule(days: [6], from: "20:00", to: "22:00", rate: 50)
+    func supplementPay(_ rules: [SupplementRule]) -> Double {
+      let snapshot = TestFixtures.wageSnapshot(
+        hourlyWage: 200, supplements: rules, breakEnabled: false)
+      let row = TestFixtures.shift(shiftDate: "2026-11-14", startTime: "20:00", endTime: "22:00")
+      return PayrollCalculator.computeShift(row, snapshot: snapshot).supplementPay
+    }
+
+    let custom = agreement.withUserCombinations()
+    XCTAssertEqual(supplementPay(agreement), 2 * 40 + 25, accuracy: 0.001)
+    XCTAssertEqual(supplementPay(custom), 2 * 40 + 25, accuracy: 0.001)
+    XCTAssertEqual(supplementPay(custom + [userRule]), 2 * 50 + 25, accuracy: 0.001)
+    XCTAssertEqual(custom.map(\.combination.isAddsOnTop), [true, false, false])
+    XCTAssertEqual(custom.withUserCombinations(), custom)
+
+    let withUngrouped = [userRule] + agreement
+    XCTAssertEqual(
+      supplementPay(withUngrouped.withUserCombinations()), supplementPay(withUngrouped),
+      accuracy: 0.001)
+    XCTAssertEqual(
+      withUngrouped.withUserCombinations().map(\.combination.isAddsOnTop),
+      [false, true, true, true])
+  }
+
   func testSupplementCombinationRoundTripsThroughStackingGroup() {
     XCTAssertEqual(SupplementCombination(stackingGroup: nil), .highestWins)
     XCTAssertEqual(SupplementCombination(stackingGroup: ""), .highestWins)

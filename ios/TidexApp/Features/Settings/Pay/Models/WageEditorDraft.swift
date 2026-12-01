@@ -31,6 +31,11 @@ struct WageEditorDraft {
     (rows: [OnboardingSupplementRule], saved: SupplementRulesSnapshot)?
   private var untouchedOvertime: (edited: OvertimeConfig, saved: OvertimeConfig)?
 
+  /// Agreements are Norwegian. A job already on one keeps the option.
+  static func offersAgreements(currency: String, existing wageLevel: Int?) -> Bool {
+    currency == "kr" && (wageLevel != nil || Locale.isNorwegianUser())
+  }
+
   init(source: WageSnapshot?, canUseTariff: Bool) {
     self.canUseTariff = canUseTariff
     self.source = source
@@ -122,9 +127,11 @@ struct WageEditorDraft {
     wageLevel = input.wageLevel ?? 1
     customWage = input.hourlyWage
     tariffTypeId = input.tariffTypeId
-    supplements = input.supplements.rules.map(OnboardingSupplementRule.init)
+    // A custom job's copied agreement rules show with the user's combinations.
+    supplements = input.supplements.rules.withUserCombinations().map(OnboardingSupplementRule.init)
     savedTariffSupplements = input.supplements
-    untouchedSupplements = (supplements, input.supplements)
+    // Switching an agreement entry to custom pay saves the rows, which carry the user's combinations.
+    untouchedSupplements = input.wageLevel == nil ? (supplements, input.supplements) : nil
     setOvertime(input.overtime)
     untouchedOvertime = (overtimeConfig, input.overtime)
     taxEnabled = input.taxEnabled

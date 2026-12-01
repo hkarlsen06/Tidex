@@ -23,7 +23,7 @@ struct HolidaySupplementSuggestion: Equatable {
     shiftDate: String, startTime: String, endTime: String,
     region: Locale.Region? = Locale.current.region, appLocale: Locale = .appLocale
   ) {
-    guard region?.identifier == "NO" || appLocale.isNorwegian,
+    guard Locale.isNorwegianUser(region: region, appLocale: appLocale),
       let date = Date.fromISODateString(shiftDate),
       let window = Self.holidayWindow(
         shiftDate: shiftDate, startTime: startTime, endTime: endTime)

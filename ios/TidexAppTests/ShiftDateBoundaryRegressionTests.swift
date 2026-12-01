@@ -29,15 +29,41 @@ final class ShiftDateBoundaryRegressionTests: XCTestCase {
 
     XCTAssertEqual(calendar.component(.hour, from: midnight), 0)
     XCTAssertEqual(calendar.component(.minute, from: midnight), 0)
-    XCTAssertEqual(ShiftTimeFieldFormat.storedTime(from: midnight, original: "24:00"), "24:00")
-    XCTAssertEqual(ShiftTimeFieldFormat.storedTime(from: midnight, original: "16:00"), "00:00")
+    let evening = try XCTUnwrap(ShiftTimeFieldFormat.pickerDate(from: "16:00", on: day))
+    XCTAssertEqual(ShiftTimeFieldFormat.storedEndTime(from: midnight, start: evening), "24:00")
+    XCTAssertEqual(ShiftTimeFieldFormat.storedEndTime(from: midnight, start: midnight), "00:00")
+  }
+
+  func testDayCellShowsAMidnightEndAs2400HoweverItWasStored() throws {
+    for stored in ["00:00", "24:00"] {
+      let hours = try XCTUnwrap(HoursData(spanning: [("16:00", stored)]))
+      XCTAssertEqual(hours.end, "24:00", stored)
+      XCTAssertFalse(hours.crossesMidnight, stored)
+    }
+    let overnight = try XCTUnwrap(HoursData(spanning: [("22:00", "00:30")]))
+    XCTAssertEqual(overnight.end, "00:30")
+    XCTAssertTrue(overnight.crossesMidnight)
+  }
+
+  func testShiftEndingAtMidnightShows2400HoweverItWasStored() throws {
+    let locale = Locale(identifier: "nb_NO")
+    let ranges = try [
+      ("16:00", "24:00"), ("16:00", "00:00"), ("00:00", "00:00"), ("22:00", "00:30"),
+    ].map { start, end in
+      let interval = try XCTUnwrap(
+        SharedShiftInterval(
+          date: "2026-12-01", startTime: start, endTime: end, timeZoneIdentifier: "Europe/Oslo"))
+      return interval.timeRange(in: interval.timeZone, locale: locale)
+    }
+    XCTAssertEqual(ranges, ["16:00 – 24:00", "16:00 – 24:00", "00:00 – 24:00", "22:00 – 00:30"])
   }
 
   func testEditedTimeReplacesStored2400() throws {
     let day = try XCTUnwrap(Date.fromISODateString("2026-09-27"))
     let edited = try XCTUnwrap(ShiftTimeFieldFormat.pickerDate(from: "22:30", on: day))
 
-    XCTAssertEqual(ShiftTimeFieldFormat.storedTime(from: edited, original: "24:00"), "22:30")
+    let evening = try XCTUnwrap(ShiftTimeFieldFormat.pickerDate(from: "16:00", on: day))
+    XCTAssertEqual(ShiftTimeFieldFormat.storedEndTime(from: edited, start: evening), "22:30")
     XCTAssertNil(ShiftTimeFieldFormat.pickerDate(from: "25:00", on: day))
   }
 
@@ -60,7 +86,8 @@ final class ShiftDateBoundaryRegressionTests: XCTestCase {
     let fixedParsed = try XCTUnwrap(
       Date.fromISODateString("2026-09-28", in: try XCTUnwrap(TimeZone(identifier: "UTC"))))
     XCTAssertEqual(gregorian.component(.year, from: fixedParsed), 2_026)
-    XCTAssertEqual(fixedParsed.toISODateString(in: try XCTUnwrap(TimeZone(identifier: "UTC"))), "2026-09-28")
+    XCTAssertEqual(
+      fixedParsed.toISODateString(in: try XCTUnwrap(TimeZone(identifier: "UTC"))), "2026-09-28")
   }
 
   /// A machine "HH:mm" formatter built from an Arabic locale renders native-script digits, so the
@@ -68,7 +95,8 @@ final class ShiftDateBoundaryRegressionTests: XCTestCase {
   /// (POSIX locale) must always produce Western digits for storage/comparison.
   func testHourMinuteFormattingIsIndependentOfDeviceLocale() throws {
     let timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
-    let time = try XCTUnwrap(FormatterCache.hourMinuteFormatter(timeZone: timeZone).date(from: "14:30"))
+    let time = try XCTUnwrap(
+      FormatterCache.hourMinuteFormatter(timeZone: timeZone).date(from: "14:30"))
 
     let buggyFormatter = DateFormatter()
     buggyFormatter.locale = Locale(identifier: "ar_SA")
@@ -98,9 +126,10 @@ final class ShiftDateBoundaryRegressionTests: XCTestCase {
 
 extension ShiftDateBoundaryRegressionTests {
   func testSharedRecurringEndWindowIncludesFinalCalendarDayAndPreservesOwnerNotes() throws {
-    for (anchor, condition) in [("2026-02-02", EndCondition.months(value: 1)),
-      ("2025-03-02", EndCondition.years(value: 1))]
-    {
+    for (anchor, condition) in [
+      ("2026-02-02", EndCondition.months(value: 1)),
+      ("2025-03-02", EndCondition.years(value: 1)),
+    ] {
       let recurring = RecurringShiftRow(
         id: "weekly", user_id: "user-1", start_time: "08:00", end_time: "10:00",
         repeat_interval_weeks: 0, selected_days: ["1": anchor], end_condition: condition,
@@ -109,13 +138,19 @@ extension ShiftDateBoundaryRegressionTests {
       let decoder = JSONDecoder()
       let payload = SharingRPCPayloadInput(
         ownerId: "user-1", showEarnings: true,
-        settings: try decoder.decode(SharingRPCUserSettings.self, from: Data("{}".utf8)), shifts: [],
-        recurringShifts: [try decoder.decode(SharingRPCRecurringShiftRow.self, from: encoder.encode(recurring))],
+        settings: try decoder.decode(SharingRPCUserSettings.self, from: Data("{}".utf8)),
+        shifts: [],
+        recurringShifts: [
+          try decoder.decode(SharingRPCRecurringShiftRow.self, from: encoder.encode(recurring))
+        ],
         snapshots: [], jobs: [])
-      let shared = SharingComputeCore.computeMonthShifts(payload: payload, year: 2_026, month: 3, mode: .visible)
+      let shared = SharingComputeCore.computeMonthShifts(
+        payload: payload, year: 2_026, month: 3, mode: .visible)
       XCTAssertEqual(shared.map(\.shiftDate), ["2026-03-02"])
-      let owner = PayrollEngine.computeShiftsForMonth(.init(
-        year: 2_026, month: 3, shifts: [], recurring: [recurring], snapshots: [], settings: nil, jobs: []))
+      let owner = PayrollEngine.computeShiftsForMonth(
+        .init(
+          year: 2_026, month: 3, shifts: [], recurring: [recurring], snapshots: [], settings: nil,
+          jobs: []))
       XCTAssertEqual(owner.map(\.shiftDate), ["2026-03-02"])
       XCTAssertEqual(owner.first?.note, "Private note")
     }

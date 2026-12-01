@@ -180,7 +180,7 @@ final class ShiftJourneyUITests: XCTestCase {
   func testTariffSelectionSavesAdditionalSeniorityCategory() {
     let app = XCUIApplication()
     app.launchArguments = [
-      "-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-cachedTheme", "dark",
+      "-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_NO", "-cachedTheme", "dark",
     ]
     app.launchEnvironment["TIDEX_UI_TEST_SCENARIO"] = "design-review"
     app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "tariff-catalogue"
@@ -237,6 +237,14 @@ final class ShiftJourneyUITests: XCTestCase {
     XCTAssertTrue(saved.label.hasPrefix("ks_ch4_375|1|"))
     XCTAssertEqual(
       Double(saved.label.split(separator: "|").last ?? "") ?? 0, 418_600 / 1_950, accuracy: 0.001)
+  }
+
+  func testSwedishUserPayingInKronerIsOfferedOnlyAnHourlyWage() {
+    let app = XCUIApplication()
+    launchTariffJourney(app, type: "", language: "sv", theme: "light", region: "SE")
+    XCTAssertTrue(
+      app.sliders.firstMatch.waitForExistence(timeout: timeout), app.debugDescription)
+    XCTAssertFalse(app.buttons["tariff.agreement"].exists, app.debugDescription)
   }
 
   func testAgreementSetupRequiresChoicesAndSavesTheExactNightGuardVariant() {
@@ -378,10 +386,12 @@ final class ShiftJourneyUITests: XCTestCase {
   }
 
   private func launchTariffJourney(
-    _ app: XCUIApplication, type: String, language: String, theme: String, largeText: Bool = false
+    _ app: XCUIApplication, type: String, language: String, theme: String, largeText: Bool = false,
+    region: String = "NO"
   ) {
     app.launchArguments = [
-      "-ui-testing", "-AppleLanguages", "(\(language))", "-cachedTheme", theme,
+      "-ui-testing", "-AppleLanguages", "(\(language))", "-AppleLocale", "\(language)_\(region)",
+      "-cachedTheme", theme,
     ]
     if largeText {
       app.launchArguments += [

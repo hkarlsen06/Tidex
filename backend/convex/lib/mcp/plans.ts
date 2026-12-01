@@ -1,11 +1,10 @@
 import { isScheduleTimeZone } from "../scheduleTimeZone";
 import {
-  adds,
   allowOnly,
   type Args,
   boolean,
   date,
-  destructive,
+  deletes,
   endTime,
   integer,
   jobRef,
@@ -14,10 +13,10 @@ import {
   oneOf,
   optional,
   optionalString,
+  overwrites,
   requiredString,
   text,
   time,
-  updates,
 } from "./args";
 import type { ToolSpec } from "./registry";
 import { addDays, MINUTES_PER_DAY, minutes, parseTime, ToolError } from "./shiftTimes";
@@ -206,7 +205,7 @@ export const saveEvent = {
       "Events with start and end are timed on one day; without them they are all-day and may span to end_date. " +
       "Reminders are local phone notifications scheduled the next time the app syncs.",
     inputSchema: { type: "object", properties: eventProperties, additionalProperties: false },
-    annotations: { title: "Create or update event", ...adds },
+    annotations: { title: "Create or update event", ...overwrites },
   },
   scope: "write",
   parse: (args) => {
@@ -244,7 +243,7 @@ export const deleteEvent = {
       required: ["id"],
       additionalProperties: false,
     },
-    annotations: { title: "Delete event", ...destructive },
+    annotations: { title: "Delete event", ...deletes },
   },
   scope: "write",
   parse: (args) => {
@@ -343,7 +342,7 @@ export const savePayrollAdjustment = {
       "Creates a bonus, back pay or correction on a payday (omit id) or updates an existing one (pass id from get_earnings). " +
       "When creating: pass amount, description and payout_date; omit job to use the default job.",
     inputSchema: { type: "object", properties: adjustmentProperties, additionalProperties: false },
-    annotations: { title: "Create or update payroll adjustment", ...adds },
+    annotations: { title: "Create or update payroll adjustment", ...overwrites },
   },
   scope: "write",
   parse: (args) => {
@@ -382,7 +381,7 @@ export const deletePayrollAdjustment = {
       required: ["id"],
       additionalProperties: false,
     },
-    annotations: { title: "Delete payroll adjustment", ...destructive },
+    annotations: { title: "Delete payroll adjustment", ...deletes },
   },
   scope: "write",
   parse: (args) => {
@@ -430,7 +429,7 @@ export const updateSettings = {
       "Updates app settings and schedule time zone. Pass only what changes. " +
       "Notification settings are stored on the phone and can only be changed in the Tidex app.",
     inputSchema: { type: "object", properties: settingsProperties, additionalProperties: false },
-    annotations: { title: "Update settings", ...updates },
+    annotations: { title: "Update settings", ...overwrites },
   },
   scope: "write",
   parse: (args): SettingsChange => {

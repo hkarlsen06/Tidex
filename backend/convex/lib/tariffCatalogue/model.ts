@@ -10,7 +10,8 @@ import { validatePresentations } from "./presentation";
 export const CATALOGUE_REVISION = "2026-11";
 export const CHECKED_ON = "2026-11-06";
 export const VALID_THROUGH = "2028-12-31";
-export const REVIEW_ON = "2026-12-01";
+export const VERIFIED_ON = "2026-12-01";
+export const REVIEW_ON = "2027-03-01";
 export const allDays = [1, 2, 3, 4, 5, 6, 7];
 export const weekdays = [1, 2, 3, 4, 5];
 export const minimumSource =
@@ -119,7 +120,7 @@ export function tariff(input: {
       overtime: input.overtime ?? statutoryOvertime(),
       source_url: input.source,
       source_urls: [...new Set([input.source, ...(input.sources ?? [])])],
-      verified_on: CHECKED_ON,
+      verified_on: VERIFIED_ON,
       review_on: REVIEW_ON,
       valid_through: VALID_THROUGH,
       catalogue_revision: CATALOGUE_REVISION,

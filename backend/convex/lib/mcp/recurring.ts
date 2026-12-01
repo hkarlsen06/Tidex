@@ -1,11 +1,10 @@
 import { generateVirtualShiftsForMonth, resolveEndWindow, toISODate } from "../shared/recurring/utils";
 import {
-  adds,
   allowOnly,
   type Args,
   boolean,
   date,
-  destructive,
+  deletes,
   endTime,
   integer,
   jobRef,
@@ -13,6 +12,7 @@ import {
   nearDate,
   optional,
   optionalString,
+  overwrites,
   requiredString,
   time,
 } from "./args";
@@ -203,7 +203,7 @@ export const saveRecurringShift = {
       },
       additionalProperties: false,
     },
-    annotations: { title: "Create or update recurring shift", ...adds },
+    annotations: { title: "Create or update recurring shift", ...overwrites },
   },
   scope: "write",
   parse: (args) => {
@@ -308,7 +308,7 @@ export const deleteRecurringShift = {
       required: ["id"],
       additionalProperties: false,
     },
-    annotations: { title: "Delete recurring shift", ...destructive },
+    annotations: { title: "Delete recurring shift", ...deletes },
   },
   scope: "write",
   parse: (args) => {

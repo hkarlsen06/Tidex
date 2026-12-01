@@ -44,7 +44,11 @@ struct WageSnapshotEditorInput: Equatable {
     let replacement = Self(from: next)
     var result = self
     for section in WageSnapshotEditorSection.allCases
-    where hasSameSettings(as: original, in: section) {
+    where hasSameSettings(as: original, in: section)
+      || section == .supplements
+        // A custom job's editor shows copied agreement rules with the user's combinations.
+        && supplements.rules == original.supplements.rules.withUserCombinations()
+    {
       result.copySettings(in: section, from: replacement)
     }
     return result

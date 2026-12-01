@@ -187,6 +187,13 @@ export const methodNotAllowed = httpAction(async () =>
   config() === null ? notFound() : new Response(null, { status: 405, headers: { Allow: "POST" } }),
 );
 
+/** The token OpenAI's plugin portal shows to verify that we own this host, as plain text. */
+export const openaiAppsChallenge = httpAction(async () => {
+  const token = process.env.OPENAI_APPS_CHALLENGE?.trim();
+  if (!token) return notFound();
+  return new Response(token, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+});
+
 /** OAuth protected resource metadata (RFC 9728), which tells clients to get a token from Clerk. */
 export const protectedResource = httpAction(async () => {
   const settings = config();
