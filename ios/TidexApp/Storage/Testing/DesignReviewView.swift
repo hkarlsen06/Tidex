@@ -103,6 +103,8 @@
             ShiftDetailsSheet(shift: Self.shifts[0], onUpdate: { _ in }, startInEditMode: true)
               .environment(AppCoordinator.shared)
           }
+        case "holiday-supplements", "agreement-supplements":
+          DesignReviewHolidaySupplements(agreement: screen == "agreement-supplements")
         case "payroll-breakdown":
           ShiftDetailsSheet(shift: Self.payrollBreakdownShift, jobName: "Harbour")
             .environment(AppCoordinator.shared)
