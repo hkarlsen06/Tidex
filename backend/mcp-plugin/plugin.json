@@ -95,6 +95,7 @@
         "commerce_description": "Tidex sells nothing and processes no payments. It tracks the user's own shifts and pay."
       },
       "publication": {
+        "countries": [],
         "release_notes": "First release. Read your schedule and after-tax earnings, manage shifts, recurring shifts, events, jobs, pay and payroll adjustments, and message friends on Tidex.",
         "translations": {
           "nb-NO": {
