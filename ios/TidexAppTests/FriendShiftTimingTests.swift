@@ -86,6 +86,19 @@ final class FriendShiftTimingTests: XCTestCase {
     }
   }
 
+  func testShiftEndingAtMidnightShows2400HoweverItWasStored() throws {
+    let locale = Locale(identifier: "nb_NO")
+    let ranges = try [
+      ("16:00", "24:00"), ("16:00", "00:00"), ("00:00", "00:00"), ("22:00", "00:30"),
+    ].map { start, end in
+      let interval = try XCTUnwrap(
+        SharedShiftInterval(
+          date: "2026-12-01", startTime: start, endTime: end, timeZoneIdentifier: "Europe/Oslo"))
+      return interval.timeRange(in: interval.timeZone, locale: locale)
+    }
+    XCTAssertEqual(ranges, ["16:00 – 24:00", "16:00 – 24:00", "00:00 – 24:00", "22:00 – 00:30"])
+  }
+
   func testOffsetComparisonUsesTheShiftDateInsteadOfTodaysOffsetOrZoneName() throws {
     let oslo = try XCTUnwrap(TimeZone(identifier: "Europe/Oslo"))
     for (date, hour) in [("2026-10-20", 15), ("2026-10-28", 14)] {
