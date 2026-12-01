@@ -86,12 +86,14 @@ struct PaySettingsSummaryRow: View {
             .foregroundStyle(Color.tidexTextMuted)
             .accessibilityHidden(true)
         }
+        .padding(.horizontal, Spacing.md)
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .accessibilityElement(children: .combine)
     } else {
       HStack(spacing: Spacing.sm) { content }
+        .padding(.horizontal, Spacing.md)
         .accessibilityElement(children: .combine)
     }
   }
@@ -111,7 +113,6 @@ struct PaySettingsSummaryRow: View {
           .multilineTextAlignment(.trailing)
       }
     }
-    .padding(.horizontal, Spacing.md)
     .padding(.vertical, Spacing.xs)
     .frame(minHeight: 52)
   }
