@@ -204,7 +204,9 @@ private struct SupplementRuleCard: View {
   let onDelete: () -> Void
 
   private var ruleSummary: String {
-    "\(rule.spokenDaysDescription), \(rule.timeDescription)"
+    let summary = "\(rule.spokenDaysDescription), \(rule.timeDescription)"
+    guard rule.combination.isAddsOnTop else { return summary }
+    return "\(summary), \(String(localized: .supplementsAddOnTopTag))"
   }
 
   var body: some View {
@@ -227,6 +229,10 @@ private struct SupplementRuleCard: View {
           Text(rule.valueDescription(locale: locale, currency: currency))
             .font(.tidexLabel)
             .foregroundStyle(Color.tidexSuccess)
+        }
+
+        if rule.combination.isAddsOnTop {
+          SupplementOnTopTag()
         }
       }
       .accessibilityElement(children: .combine)

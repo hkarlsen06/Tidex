@@ -114,6 +114,10 @@ struct SupplementsEditorSection: View {
         Text(rule.timeDescription)
           .font(.tidexCaptionRegular)
           .foregroundStyle(Color.tidexTextSecondary)
+
+        if rule.combination.isAddsOnTop {
+          SupplementOnTopTag()
+        }
       }
 
       if !dynamicTypeSize.isAccessibilitySize {
@@ -146,8 +150,7 @@ struct SupplementsEditorSection: View {
         .frame(minWidth: 44, minHeight: 44)
         .contentShape(Rectangle())
     }
-    .accessibilityLabel(
-      Text(.supplementsEditRuleAccessibility("\(rule.daysDescription), \(rule.timeDescription)")))
+    .accessibilityLabel(Text(.supplementsEditRuleAccessibility(ruleSummary(rule))))
   }
 
   private func deleteButton(for rule: OnboardingSupplementRule) -> some View {
@@ -162,9 +165,14 @@ struct SupplementsEditorSection: View {
         .frame(minWidth: 44, minHeight: 44)
         .contentShape(Rectangle())
     }
-    .accessibilityLabel(
-      Text(
-        .supplementsDeleteRuleAccessibility("\(rule.daysDescription), \(rule.timeDescription)")))
+    .accessibilityLabel(Text(.supplementsDeleteRuleAccessibility(ruleSummary(rule))))
+  }
+
+  /// What VoiceOver reads to name a rule, including whether it is paid on top.
+  private func ruleSummary(_ rule: OnboardingSupplementRule) -> String {
+    let summary = "\(rule.daysDescription), \(rule.timeDescription)"
+    guard rule.combination.isAddsOnTop else { return summary }
+    return "\(summary), \(String(localized: .supplementsAddOnTopTag))"
   }
 
   private func formatDays(_ days: [Int]) -> String {

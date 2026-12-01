@@ -101,6 +101,7 @@ struct SupplementRuleEditor: View {
       timeSection
       typeSection
       valueSection
+      addOnSection
 
       Spacer()
         .frame(height: 80)
@@ -133,13 +134,18 @@ struct SupplementRuleEditor: View {
         if currentStep >= .value {
           valueSection
             .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
+
+          addOnSection
+            .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
         }
       }
       .padding(Spacing.lg)
       .padding(.bottom, Spacing.bottomScrollMargin)
     }
     .frame(minHeight: minHeight)
-    .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8), value: currentStep)
+    .animation(
+      reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8), value: currentStep
+    )
     .onChange(of: currentStep) { _, step in
       // New sections appear below the focused control, so tell VoiceOver which one was added.
       switch step {
@@ -147,13 +153,16 @@ struct SupplementRuleEditor: View {
         break
 
       case .time:
-        AccessibilityNotification.Announcement(String(localized: .onboardingSupplementsTimeLabel)).post()
+        AccessibilityNotification.Announcement(String(localized: .onboardingSupplementsTimeLabel))
+          .post()
 
       case .type:
-        AccessibilityNotification.Announcement(String(localized: .onboardingSupplementsTypeLabel)).post()
+        AccessibilityNotification.Announcement(String(localized: .onboardingSupplementsTypeLabel))
+          .post()
 
       case .value:
-        AccessibilityNotification.Announcement(String(localized: .onboardingSupplementsValueLabel)).post()
+        AccessibilityNotification.Announcement(String(localized: .onboardingSupplementsValueLabel))
+          .post()
       }
     }
   }
@@ -254,6 +263,21 @@ struct SupplementRuleEditor: View {
       currency: currency,
       hourRateSuffix: hourRateSuffix
     )
+  }
+
+  // MARK: - Add-on Section
+
+  /// A rule from a collective agreement follows the agreement, so it has no switch.
+  @ViewBuilder
+  private var addOnSection: some View {
+    if !editedRule.combination.isAgreement {
+      SupplementAddOnToggle(
+        isOn: Binding(
+          get: { editedRule.combination.isAddsOnTop },
+          set: { editedRule.combination = editedRule.combination.settingAddsOnTop($0) }
+        )
+      )
+    }
   }
 
   // MARK: - Type Section
