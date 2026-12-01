@@ -46,6 +46,25 @@ final class SnapshotsServiceSelectionTests: XCTestCase {
     XCTAssertTrue(rebased.breakEnabled)
   }
 
+  func testMovingNewChangeFromACustomJobWithCopiedAgreementRulesTakesTheOlderSupplements() {
+    let older = TestFixtures.wageSnapshot(
+      hourlyWage: 200,
+      supplements: [SupplementRule(days: [1], from: "18:00", to: "21:00", rate: 20)])
+    let newer = TestFixtures.wageSnapshot(
+      fromDate: "2026-08-01", hourlyWage: 220,
+      supplements: [
+        SupplementRule(days: [1], from: "18:00", to: "21:00", rate: 30, stackingGroup: "evening"),
+        SupplementRule(days: [6], from: "00:00", to: "24:00", rate: 40, stackingGroup: "weekend"),
+      ])
+    var draft = WageSnapshotEditorInput(from: newer)
+    draft.supplements = SupplementRulesSnapshot(
+      rules: newer.supplements.rules.withUserCombinations())
+
+    let rebased = draft.rebasingUneditedSettings(from: newer, onto: older)
+
+    XCTAssertEqual(rebased.supplements, older.supplements)
+  }
+
   func testMovingNewChangePreservesEditedTaxBreakAndOvertimeSettings() {
     let original = TestFixtures.wageSnapshot(hourlyWage: 200)
     let next = TestFixtures.wageSnapshot(hourlyWage: 220, taxPercentage: 30)

@@ -40,7 +40,10 @@ struct WageSnapshotEditorInput {
       result.wageLevel = replacement.wageLevel
       result.tariffTypeId = replacement.tariffTypeId
     }
-    if supplements == original.supplements {
+    // A custom job's editor shows copied agreement rules with the user's combinations.
+    if supplements == original.supplements
+      || supplements.rules == original.supplements.rules.withUserCombinations()
+    {
       result.supplements = replacement.supplements
     }
     if overtime == original.overtime {
