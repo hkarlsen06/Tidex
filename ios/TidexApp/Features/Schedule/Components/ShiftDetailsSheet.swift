@@ -565,7 +565,7 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     }
     .sheet(isPresented: $showingSupplementsEditor) {
       CustomSupplementsEditorSheet(
-        shift: shift,
+        shift: supplementsEditorShift,
         currency: currency,
         wageSnapshot: wageSnapshot,
         onSave: { customSupplements in
@@ -866,6 +866,29 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
   /// Format Date to HH:mm string
   func formatTimeToString(_ date: Date) -> String {
     date.toHourMinuteString()
+  }
+
+  /// The shift the supplements editor works on. In edit mode that is the pending date, times and
+  /// supplements, so the rules it fills in and suggests cover the hours that will be saved.
+  private var supplementsEditorShift: ShiftWithComputations {
+    guard isEditing, let start = editedStartTime, let end = editedEndTime else { return shift }
+    let row = shift.shift
+    let supplements: CustomSupplementsData? =
+      switch supplementsEdit {
+      case .unchanged: row.custom_supplements
+      case .changed(let pending): pending
+      }
+    let draft = ShiftRow(
+      id: row.id, user_id: row.user_id, job_id: row.job_id,
+      shift_date: editedDate.toISODateString(),
+      start_time: ShiftTimeFieldFormat.storedTime(from: start, original: shift.startTime),
+      end_time: ShiftTimeFieldFormat.storedTime(from: end, original: shift.endTime),
+      note: row.note, custom_pause_windows: row.custom_pause_windows,
+      custom_supplements: supplements, created_at: row.created_at, updated_at: row.updated_at,
+      recurring_id: row.recurring_id, recurring_anchor_weekday: row.recurring_anchor_weekday)
+    return ShiftWithComputations(
+      shift: draft, computed: shift.computed, taxEnabled: shift.taxEnabled,
+      taxPercentage: shift.taxPercentage, calculationContext: shift.calculationContext)
   }
 
   /// Check if any changes have been made
