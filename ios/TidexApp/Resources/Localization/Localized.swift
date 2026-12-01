@@ -15,6 +15,14 @@ extension Locale {
     return code == "nb" || code == "nn" || code == "no"
   }
 
+  /// Whether Norwegian agreements and public holidays apply: Norway's region or a Norwegian app
+  /// language. Swedish and Danish users also pay in "kr", so the currency can't tell.
+  static func isNorwegianUser(
+    region: Locale.Region? = Locale.current.region, appLocale: Locale = .appLocale
+  ) -> Bool {
+    region?.identifier == "NO" || appLocale.isNorwegian
+  }
+
   /// Language code for URLs (e.g., "en", "no", "de")
   /// Maps Norwegian variants to "no" for URL consistency
   var urlLanguageCode: String {

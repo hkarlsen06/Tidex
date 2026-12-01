@@ -109,7 +109,8 @@ struct WageScreen: View {
         }
       }
       .scrollDismissesKeyboard(.interactively)
-      .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+      .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification))
+      { _ in
         guard data.wageType == .custom else { return }
         scrollCustomWageInputIntoView(scrollProxy)
       }
@@ -234,7 +235,7 @@ struct WageScreen: View {
   // MARK: - Wage Type Toggle
 
   private var isTariffAvailable: Bool {
-    data.currency == "kr"
+    data.currency == "kr" && Locale.isNorwegianUser()
   }
 
   @ViewBuilder
@@ -333,7 +334,9 @@ extension WageScreen {
     if tariffLoadFailed {
       return .tariffUnavailable
     }
-    if isLoadingTariffData || (!data.selectedTariffTypeId.isEmpty && data.currentTariffVersion == nil) {
+    if isLoadingTariffData
+      || (!data.selectedTariffTypeId.isEmpty && data.currentTariffVersion == nil)
+    {
       return .onboardingWageTariffLoadingRates
     }
     if data.selectedTariffTypeId.isEmpty {
