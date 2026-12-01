@@ -98,6 +98,7 @@ extension LocalJob: UnmanagedCopyable {
       payrollDay: payrollDay,
       halfTaxMonth: halfTaxMonth,
       payPeriodJSON: payPeriodJSON,
+      paydayHistoryJSON: paydayHistoryJSON,
       monthlyGoal: monthlyGoal,
       archivedAt: archivedAt,
       deletedAt: deletedAt,

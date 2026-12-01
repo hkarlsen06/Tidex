@@ -848,6 +848,29 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     XCTAssertEqual(local.toJob().pay_period, newPayPeriod)
   }
 
+  internal func testUpdateJobPaydaySavesPaydayAndHistoryTogether() async throws {
+    let store = try makeStoreActor()
+    let created = try await store.createJob(
+      userId: userId, name: "Store", color: nil, currency: "kr", isDefault: false, sortOrder: 0,
+      payrollDay: 10, halfTaxMonth: nil, monthlyGoal: nil)
+    await store.markJobClean(id: created.id)
+    try await store.save()
+
+    let timeline = PaydayTimeline(payrollDay: 10, history: [])
+      .changingPayday(to: 20, fromWindowStarting: "2026-10-01", period: .calendarMonth)
+    let updated = try await store.updateJobPayday(id: created.id, timeline: timeline)
+
+    let localRecord = try await store.jobCopy(id: created.id)
+    let local = try XCTUnwrap(localRecord)
+    XCTAssertEqual(local.syncStatus, .dirty)
+    XCTAssertEqual(local.dirtyFieldKeys, [.payrollDay, .paydayHistory])
+    XCTAssertEqual(updated.payroll_day, 20)
+    XCTAssertEqual(updated.payday_history, [PaydayChange(until: "2026-09-30", payrollDay: 10)])
+    XCTAssertEqual(
+      PayoutSchedule(job: updated, fallbackPayrollDay: 1).payoutDate(for: "2026-09-15"),
+      "2026-10-10")
+  }
+
   internal func testReorderJobsDirtiesOnlyJobsWhoseOrderChanged() async throws {
     let store = try makeStoreActor()
     var jobIds: [String] = []
@@ -1095,6 +1118,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
       payrollDay: 20,
       halfTaxMonth: 11,
       payPeriod: .calendarMonth,
+      paydayHistory: [],
       monthlyGoal: 35_000,
       archivedAt: nil,
       deletedAt: nil,
@@ -1163,6 +1187,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
       payrollDay: 20,
       halfTaxMonth: 11,
       payPeriod: .calendarMonth,
+      paydayHistory: [],
       monthlyGoal: 40_000,
       archivedAt: nil,
       deletedAt: nil,
@@ -1525,7 +1550,8 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     XCTAssertEqual(syncedSnapshot, serverSnapshot)
   }
 
-  internal func testResolveStoredUserSettingsConflictKeepLocalKeepsLocalValuesAndUpdatesServerMetadata()
+  internal func
+    testResolveStoredUserSettingsConflictKeepLocalKeepsLocalValuesAndUpdatesServerMetadata()
     async throws
   {
     let store = try makeStoreActor()

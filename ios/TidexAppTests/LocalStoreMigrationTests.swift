@@ -7,7 +7,8 @@ import XCTest
 @MainActor
 internal final class LocalStoreMigrationTests: XCTestCase {
   private let userId = "migration-user"
-  private let savedSnapshot = Data("""
+  private let savedSnapshot = Data(
+    """
     {"shiftDate":"2026-03-02","startTime":"08:00","endTime":"17:00",
     "updatedAt":"2026-03-01T12:00:00Z","revision":41}
     """.utf8)
@@ -15,7 +16,6 @@ internal final class LocalStoreMigrationTests: XCTestCase {
   internal func testUnversionedStorePreservesOfflineWorkAndRemainsPersistent() throws {
     let storeURL = try temporaryStoreURL()
     try writeUnversionedStore(at: storeURL)
-    let originalHashes = try modelHashes(at: storeURL)
 
     try autoreleasepool {
       let store = LocalStore(configuration: ModelConfiguration(url: storeURL))
@@ -38,23 +38,61 @@ internal final class LocalStoreMigrationTests: XCTestCase {
       XCTAssertEqual(message.body, "Queued offline")
       XCTAssertEqual(message.clientId, "offline-client-id")
       XCTAssertEqual(message.sendStateRaw, FriendMessageSendState.sending.rawValue)
-      let draft = try XCTUnwrap(context.fetch(FetchDescriptor<LocalPendingFriendComposerDraft>()).first)
+      let draft = try XCTUnwrap(
+        context.fetch(FetchDescriptor<LocalPendingFriendComposerDraft>()).first)
       XCTAssertEqual(draft.draftText, "Unsent draft")
       XCTAssertEqual(draft.attachmentData, Data([1, 2, 3]))
       let state = try XCTUnwrap(context.fetch(FetchDescriptor<LocalSyncState>()).first)
       XCTAssertEqual(state.lastRevisionUserShifts, 91)
       XCTAssertEqual(state.lastRevisionJobs, 92)
 
-      dirtyShift.note = "Saved after adopting V1"
+      dirtyShift.note = "Saved after upgrading"
       try context.save()
     }
 
-    XCTAssertEqual(try modelHashes(at: storeURL), originalHashes)
+    XCTAssertEqual(try modelHashes(at: storeURL), try freshStoreHashes(for: SchemaV2.self))
     let reopened = LocalStore(configuration: ModelConfiguration(url: storeURL))
     XCTAssertFalse(reopened.isStorageUnavailable)
     let shifts = try reopened.mainContext.fetch(FetchDescriptor<LocalUserShift>())
-    XCTAssertEqual(shifts.first { $0.id == "dirty-shift" }?.note, "Saved after adopting V1")
+    XCTAssertEqual(shifts.first { $0.id == "dirty-shift" }?.note, "Saved after upgrading")
     XCTAssertEqual(shifts.first { $0.id == "deleted-shift" }?.syncStatus, .pendingDelete)
+  }
+
+  internal func testVersionOneStoreKeepsOfflineJobsAfterAddingPaydayHistory() throws {
+    let storeURL = try temporaryStoreURL()
+    let jobSnapshot = Data(#"{"name":"Cafe","revision":7}"#.utf8)
+    try writeVersionOneStore(at: storeURL, jobSnapshot: jobSnapshot)
+
+    try autoreleasepool {
+      let store = LocalStore(configuration: ModelConfiguration(url: storeURL))
+      XCTAssertFalse(store.isStorageUnavailable)
+      let context = store.mainContext
+      let jobs = try context.fetch(FetchDescriptor<LocalJob>())
+      let dirtyJob = try XCTUnwrap(jobs.first { $0.id == "dirty-job" })
+      XCTAssertEqual(dirtyJob.syncStatus, .dirty)
+      XCTAssertEqual(dirtyJob.dirtyFieldKeys, [.payrollDay, .name])
+      XCTAssertEqual(dirtyJob.payrollDay, 20)
+      XCTAssertEqual(dirtyJob.serverRevision, 7)
+      XCTAssertEqual(dirtyJob.lastSyncedSnapshot, jobSnapshot)
+      XCTAssertNil(dirtyJob.paydayHistoryJSON)
+      XCTAssertEqual(dirtyJob.toJob().payday_history, [])
+      let deletedJob = try XCTUnwrap(jobs.first { $0.id == "deleted-job" })
+      XCTAssertEqual(deletedJob.syncStatus, .pendingDelete)
+      XCTAssertNil(deletedJob.paydayHistoryJSON)
+      let shift = try XCTUnwrap(context.fetch(FetchDescriptor<LocalUserShift>()).first)
+      XCTAssertEqual(shift.dirtyFieldKeys, [.note])
+
+      dirtyJob.paydayHistoryJSON =
+        [PaydayChange(until: "2026-09-30", payrollDay: 10)].paydayHistoryStorageJSON
+      try context.save()
+    }
+
+    let reopened = LocalStore(configuration: ModelConfiguration(url: storeURL))
+    let saved = try reopened.mainContext.fetch(FetchDescriptor<LocalJob>()).first {
+      $0.id == "dirty-job"
+    }
+    XCTAssertEqual(
+      saved?.toJob().payday_history, [PaydayChange(until: "2026-09-30", payrollDay: 10)])
   }
 
   internal func testFailedStoreIsUntouchedAndReplacementRejectsEditsAndSyncState() async throws {
@@ -85,16 +123,26 @@ internal final class LocalStoreMigrationTests: XCTestCase {
     return directory.appendingPathComponent("default.store")
   }
 
+  private func freshStoreHashes(for version: any VersionedSchema.Type) throws -> [String: Data] {
+    let url = try temporaryStoreURL()
+    try autoreleasepool {
+      let schema = Schema(versionedSchema: version)
+      _ = try ModelContainer(
+        for: schema, configurations: [ModelConfiguration(schema: schema, url: url)])
+    }
+    return try modelHashes(at: url)
+  }
+
   private func modelHashes(at url: URL) throws -> [String: Data] {
     let metadata = try NSPersistentStoreCoordinator.metadataForPersistentStore(
       ofType: NSSQLiteStoreType, at: url, options: nil)
     return try XCTUnwrap(metadata[NSStoreModelVersionHashesKey] as? [String: Data])
   }
 
-  // LocalStore.makeSchema from main at 4f45c9dd. Keep this independent of SchemaV1.
+  // LocalStore.makeSchema from main at 4f45c9dd, with the job model as it was then.
   private var unversionedSchema: Schema {
     Schema([
-      LocalJob.self,
+      SchemaV1.LocalJob.self,
       LocalUserShift.self,
       LocalEvent.self,
       LocalRecurringShift.self,
@@ -118,6 +166,27 @@ internal final class LocalStoreMigrationTests: XCTestCase {
     ])
   }
 
+  private func writeVersionOneStore(at storeURL: URL, jobSnapshot: Data) throws {
+    try autoreleasepool {
+      let schema = Schema(versionedSchema: SchemaV1.self)
+      let container = try ModelContainer(
+        for: schema, configurations: [ModelConfiguration(schema: schema, url: storeURL)])
+      let context = ModelContext(container)
+      for (id, status) in [("dirty-job", SyncStatus.dirty), ("deleted-job", .pendingDelete)] {
+        context.insert(
+          SchemaV1.LocalJob(
+            id: id, userId: userId, name: "Cafe", isDefault: false, sortOrder: 0, payrollDay: 20,
+            serverUpdatedAt: Date(), serverRevision: 7, syncStatusRaw: status.rawValue,
+            dirtyFields: Data(#"["payroll_day","name"]"#.utf8), lastSyncedSnapshot: jobSnapshot,
+            localUpdatedAt: Date()))
+      }
+      let dirtyShift = makeShift(id: "dirty-shift", status: .dirty)
+      dirtyShift.dirtyFieldKeys = [.note]
+      context.insert(dirtyShift)
+      try context.save()
+    }
+  }
+
   private func writeUnversionedStore(at url: URL) throws {
     try autoreleasepool {
       let schema = unversionedSchema
@@ -128,19 +197,22 @@ internal final class LocalStoreMigrationTests: XCTestCase {
       dirtyShift.dirtyFieldKeys = [.startTime, .note]
       context.insert(dirtyShift)
       context.insert(makeShift(id: "deleted-shift", status: .pendingDelete))
-      context.insert(LocalMessage(
-        id: "queued-message", viewerUserId: userId, threadId: "thread", senderUserId: userId,
-        messageTypeRaw: "text", body: "Queued offline", clientId: "offline-client-id",
-        replyToMessageId: nil, createdAt: Date(), editedAt: nil, deletedAt: nil,
-        sendStateRaw: FriendMessageSendState.sending.rawValue
-      ))
-      context.insert(LocalPendingFriendComposerDraft(
-        viewerUserId: userId, threadId: "thread", draftText: "Unsent draft",
-        attachmentData: Data([1, 2, 3])
-      ))
-      context.insert(LocalSyncState(
-        userId: userId, lastRevisionUserShifts: 91, lastRevisionJobs: 92
-      ))
+      context.insert(
+        LocalMessage(
+          id: "queued-message", viewerUserId: userId, threadId: "thread", senderUserId: userId,
+          messageTypeRaw: "text", body: "Queued offline", clientId: "offline-client-id",
+          replyToMessageId: nil, createdAt: Date(), editedAt: nil, deletedAt: nil,
+          sendStateRaw: FriendMessageSendState.sending.rawValue
+        ))
+      context.insert(
+        LocalPendingFriendComposerDraft(
+          viewerUserId: userId, threadId: "thread", draftText: "Unsent draft",
+          attachmentData: Data([1, 2, 3])
+        ))
+      context.insert(
+        LocalSyncState(
+          userId: userId, lastRevisionUserShifts: 91, lastRevisionJobs: 92
+        ))
       try context.save()
     }
   }

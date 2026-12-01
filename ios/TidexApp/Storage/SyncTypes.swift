@@ -100,6 +100,7 @@ internal enum JobField: String, Codable, CaseIterable {
   case monthlyGoal = "monthly_goal"
   case name = "name"
   case payPeriod = "pay_period"
+  case paydayHistory = "payday_history"
   case payrollDay = "payroll_day"
   case sortOrder = "sort_order"
 }

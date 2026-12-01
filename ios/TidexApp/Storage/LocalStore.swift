@@ -66,15 +66,16 @@ internal final class LocalStore {
     #if DEBUG
       usesScreenshotMemoryStore = AppStoreScreenshotFixture.isActive
     #endif
-    self.init(configuration: ModelConfiguration(
-      schema: Schema(versionedSchema: SchemaV1.self),
-      isStoredInMemoryOnly: usesScreenshotMemoryStore,
-      allowsSave: true
-    ))
+    self.init(
+      configuration: ModelConfiguration(
+        schema: Schema(versionedSchema: SchemaV2.self),
+        isStoredInMemoryOnly: usesScreenshotMemoryStore,
+        allowsSave: true
+      ))
   }
 
   internal init(configuration: ModelConfiguration) {
-    let schema = Schema(versionedSchema: SchemaV1.self)
+    let schema = Schema(versionedSchema: SchemaV2.self)
     do {
       container = try ModelContainer(
         for: schema,
@@ -87,7 +88,8 @@ internal final class LocalStore {
       kLocalStoreLogger.error(
         "Failed to open LocalStore: \(String(reflecting: error), privacy: .public)")
       kLocalStoreLogger.error(
-        "LocalStore error details: \(String(reflecting: (error as NSError).userInfo), privacy: .private)")
+        "LocalStore error details: \(String(reflecting: (error as NSError).userInfo), privacy: .private)"
+      )
       do {
         container = try Self.makeUnavailableContainer(schema: schema)
       } catch {
@@ -113,9 +115,11 @@ internal final class LocalStore {
     }
     return try ModelContainer(
       for: schema,
-      configurations: [ModelConfiguration(
-        schema: schema, url: url, allowsSave: false, cloudKitDatabase: .none
-      )]
+      configurations: [
+        ModelConfiguration(
+          schema: schema, url: url, allowsSave: false, cloudKitDatabase: .none
+        )
+      ]
     )
   }
 

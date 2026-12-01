@@ -30,6 +30,8 @@ final class LocalJob {
   var halfTaxMonth: Int?
   /// JSON-encoded `PayPeriod`, or nil for the calendar-month default. See `PayPeriod.storageJSON`.
   var payPeriodJSON: String?
+  /// JSON-encoded `[PaydayChange]`, or nil when the payday never changed. Added in `SchemaV2`.
+  var paydayHistoryJSON: String?
   var monthlyGoal: Int?
   var archivedAt: Date?
   var deletedAt: Date?
@@ -104,6 +106,7 @@ final class LocalJob {
     payrollDay: Int? = nil,
     halfTaxMonth: Int? = nil,
     payPeriodJSON: String? = nil,
+    paydayHistoryJSON: String? = nil,
     monthlyGoal: Int? = nil,
     archivedAt: Date? = nil,
     deletedAt: Date? = nil,
@@ -126,6 +129,7 @@ final class LocalJob {
     self.payrollDay = payrollDay
     self.halfTaxMonth = halfTaxMonth
     self.payPeriodJSON = payPeriodJSON
+    self.paydayHistoryJSON = paydayHistoryJSON
     self.monthlyGoal = monthlyGoal
     self.archivedAt = archivedAt
     self.deletedAt = deletedAt
@@ -159,6 +163,7 @@ struct JobServerSnapshot: Codable, Equatable {
   /// Normalized to `.calendarMonth` when unset, so the two representations of "no override"
   /// (a NULL column and an explicit calendar-month JSON value) never register as a diff.
   let payPeriod: PayPeriod
+  let paydayHistory: [PaydayChange]
   let monthlyGoal: Int?
   let archivedAt: Date?
   let deletedAt: Date?
@@ -178,6 +183,7 @@ struct JobServerSnapshot: Codable, Equatable {
       payrollDay: row.payroll_day,
       halfTaxMonth: row.half_tax_month,
       payPeriod: row.pay_period ?? .calendarMonth,
+      paydayHistory: row.payday_history,
       monthlyGoal: row.monthly_goal,
       archivedAt: row.archived_at.flatMap { parseJobISO8601($0) },
       deletedAt: row.deleted_at.flatMap { parseJobISO8601($0) },
@@ -225,6 +231,9 @@ struct JobServerSnapshot: Codable, Equatable {
     if payPeriod != other.payPeriod {
       changed.insert(.payPeriod)
     }
+    if paydayHistory != other.paydayHistory {
+      changed.insert(.paydayHistory)
+    }
     if monthlyGoal != other.monthlyGoal {
       changed.insert(.monthlyGoal)
     }
@@ -249,6 +258,7 @@ extension JobServerSnapshot {
     case payrollDay
     case halfTaxMonth
     case payPeriod
+    case paydayHistory
     case monthlyGoal
     case archivedAt
     case deletedAt
@@ -267,6 +277,8 @@ extension JobServerSnapshot {
     payrollDay = try container.decodeIfPresent(Int.self, forKey: .payrollDay)
     halfTaxMonth = try container.decodeIfPresent(Int.self, forKey: .halfTaxMonth)
     payPeriod = try container.decodeIfPresent(PayPeriod.self, forKey: .payPeriod) ?? .calendarMonth
+    // Snapshots saved before payday history existed have no key.
+    paydayHistory = try container.decodeIfPresent([PaydayChange].self, forKey: .paydayHistory) ?? []
     monthlyGoal = try container.decodeIfPresent(Int.self, forKey: .monthlyGoal)
     archivedAt = try container.decodeIfPresent(Date.self, forKey: .archivedAt)
     deletedAt = try container.decodeIfPresent(Date.self, forKey: .deletedAt)
@@ -294,7 +306,8 @@ extension LocalJob {
       deleted_at: deletedAt.map { formatJobISO8601($0) },
       created_at: createdAt.map { formatJobISO8601($0) },
       updated_at: formatJobISO8601(serverUpdatedAt),
-      pay_period: payPeriodJSON.map { PayPeriod.fromStorageJSON($0) }
+      pay_period: payPeriodJSON.map { PayPeriod.fromStorageJSON($0) },
+      payday_history: .paydayHistory(fromStorageJSON: paydayHistoryJSON)
     )
   }
 
@@ -313,6 +326,7 @@ extension LocalJob {
       payrollDay: serverRow.payroll_day,
       halfTaxMonth: serverRow.half_tax_month,
       payPeriodJSON: serverRow.pay_period?.storageJSON,
+      paydayHistoryJSON: serverRow.payday_history.paydayHistoryStorageJSON,
       monthlyGoal: serverRow.monthly_goal,
       archivedAt: serverRow.archived_at.flatMap { parseJobISO8601($0) },
       deletedAt: serverRow.deleted_at.flatMap { parseJobISO8601($0) },

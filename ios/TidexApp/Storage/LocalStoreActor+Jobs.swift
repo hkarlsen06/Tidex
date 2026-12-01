@@ -53,6 +53,7 @@ extension LocalStoreActor {
       existing.payrollDay = job.payrollDay
       existing.halfTaxMonth = job.halfTaxMonth
       existing.payPeriodJSON = job.payPeriodJSON
+      existing.paydayHistoryJSON = job.paydayHistoryJSON
       existing.monthlyGoal = job.monthlyGoal
       existing.archivedAt = job.archivedAt
       existing.deletedAt = job.deletedAt
@@ -152,6 +153,7 @@ extension LocalStoreActor {
       payrollDay: payrollDay,
       halfTaxMonth: halfTaxMonth,
       payPeriod: payPeriod ?? .calendarMonth,
+      paydayHistory: [],
       monthlyGoal: monthlyGoal,
       archivedAt: nil,
       deletedAt: nil,
@@ -303,6 +305,40 @@ extension LocalStoreActor {
 
     localJob.dirtyFieldKeys = newDirtyFields
     localJob.localUpdatedAt = now
+
+    if !newDirtyFields.isEmpty, localJob.syncStatus == .clean {
+      localJob.syncStatus = .dirty
+    }
+
+    try modelContext.save()
+    return localJob.toJob()
+  }
+
+  /// Saves a payday change in one write, so the current payday and the history never sync apart.
+  internal func updateJobPayday(id: String, timeline: PaydayTimeline) throws -> Job {
+    let descriptor = FetchDescriptor<LocalJob>(
+      predicate: #Predicate { $0.id == id }
+    )
+
+    guard let localJob = try modelContext.fetch(descriptor).first else {
+      throw LocalStoreWriteError.notFound
+    }
+
+    var newDirtyFields = localJob.dirtyFieldKeys
+
+    if localJob.payrollDay != timeline.payrollDay {
+      localJob.payrollDay = timeline.payrollDay
+      newDirtyFields.insert(.payrollDay)
+    }
+
+    let historyJSON = timeline.history.paydayHistoryStorageJSON
+    if localJob.paydayHistoryJSON != historyJSON {
+      localJob.paydayHistoryJSON = historyJSON
+      newDirtyFields.insert(.paydayHistory)
+    }
+
+    localJob.dirtyFieldKeys = newDirtyFields
+    localJob.localUpdatedAt = Date()
 
     if !newDirtyFields.isEmpty, localJob.syncStatus == .clean {
       localJob.syncStatus = .dirty
@@ -480,6 +516,7 @@ extension LocalStoreActor {
     localJob.payrollDay = serverSnapshot.payrollDay
     localJob.halfTaxMonth = serverSnapshot.halfTaxMonth
     localJob.payPeriodJSON = serverSnapshot.payPeriod.storageJSON
+    localJob.paydayHistoryJSON = serverSnapshot.paydayHistory.paydayHistoryStorageJSON
     localJob.monthlyGoal = serverSnapshot.monthlyGoal
     localJob.archivedAt = serverSnapshot.archivedAt
     localJob.deletedAt = serverSnapshot.deletedAt

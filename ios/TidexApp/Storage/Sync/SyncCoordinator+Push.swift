@@ -77,7 +77,8 @@ extension SyncCoordinator {
       do {
         result = try await pushJob(job, userId: userId, storeActor: storeActor, isRetry: false)
       } catch let error where Self.isRowRejection(error) {
-        syncCoordinatorLogger.error("Server rejected job \(jobId.prefix(8)): \(error.localizedDescription)")
+        syncCoordinatorLogger.error(
+          "Server rejected job \(jobId.prefix(8)): \(error.localizedDescription)")
         await storeActor.markJobConflict(id: jobId, serverSnapshot: nil)
         result = .conflict
       } catch {
@@ -135,6 +136,11 @@ extension SyncCoordinator {
       .payPeriod, "pay_period",
       try job.payPeriodJSON.flatMap { $0.data(using: .utf8) }.jsonOrNull {
         try requireAnyJSON($0, table: .jobs, id: job.id, field: "pay_period")
+      })
+    try update.set(
+      .paydayHistory, "payday_history",
+      try job.paydayHistoryJSON.flatMap { $0.data(using: .utf8) }.jsonOrNull {
+        try requireAnyJSON($0, table: .jobs, id: job.id, field: "payday_history")
       })
     update.set(.monthlyGoal, "monthly_goal", job.monthlyGoal.jsonOrNull { .integer($0) })
     update.set(
@@ -321,6 +327,9 @@ extension SyncCoordinator {
       "pay_period": try job.payPeriodJSON.flatMap { $0.data(using: .utf8) }.map {
         try requireAnyJSON($0, table: .jobs, id: jobId, field: "pay_period")
       },
+      "payday_history": try job.paydayHistoryJSON.flatMap { $0.data(using: .utf8) }.map {
+        try requireAnyJSON($0, table: .jobs, id: jobId, field: "payday_history")
+      },
       "monthly_goal": job.monthlyGoal.map { AnyJSON.integer($0) },
       "archived_at": job.archivedAt.map { AnyJSON.string(formatTimestamp($0)) },
     ]
@@ -369,7 +378,8 @@ extension SyncCoordinator {
 
     guard let serverRow else {
       if job.serverRevision == 0 {
-        syncCoordinatorLogger.debug("Job \(jobId.prefix(8)) is new (serverRevision=0), attempting INSERT")
+        syncCoordinatorLogger.debug(
+          "Job \(jobId.prefix(8)) is new (serverRevision=0), attempting INSERT")
         return try await insertJob(job, userId: userId, storeActor: storeActor)
       }
       syncCoordinatorLogger.debug("Job \(jobId.prefix(8)) was deleted on server")

@@ -149,6 +149,7 @@ extension LocalJob: SyncPushTrackedModel {
       payrollDay: payrollDay,
       halfTaxMonth: halfTaxMonth,
       payPeriod: PayPeriod.fromStorageJSON(payPeriodJSON),
+      paydayHistory: .paydayHistory(fromStorageJSON: paydayHistoryJSON),
       monthlyGoal: monthlyGoal,
       archivedAt: archivedAt,
       deletedAt: deletedAt,

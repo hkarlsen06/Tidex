@@ -39,6 +39,7 @@ extension LocalStoreActor {
     existing.payrollDay = serverRow.payroll_day
     existing.halfTaxMonth = serverRow.half_tax_month
     existing.payPeriodJSON = serverRow.pay_period?.storageJSON
+    existing.paydayHistoryJSON = serverRow.payday_history.paydayHistoryStorageJSON
     existing.monthlyGoal = serverRow.monthly_goal
     existing.archivedAt = archivedAt
     existing.deletedAt = deletedAt
@@ -115,6 +116,9 @@ extension LocalStoreActor {
     mergeUnlessDirty(.payrollDay) { existing.payrollDay = serverRow.payroll_day }
     mergeUnlessDirty(.halfTaxMonth) { existing.halfTaxMonth = serverRow.half_tax_month }
     mergeUnlessDirty(.payPeriod) { existing.payPeriodJSON = serverRow.pay_period?.storageJSON }
+    mergeUnlessDirty(.paydayHistory) {
+      existing.paydayHistoryJSON = serverRow.payday_history.paydayHistoryStorageJSON
+    }
     mergeUnlessDirty(.monthlyGoal) { existing.monthlyGoal = serverRow.monthly_goal }
     mergeUnlessDirty(.archivedAt) { existing.archivedAt = archivedAt }
     mergeUnlessDirty(.deletedAt) { existing.deletedAt = deletedAt }
