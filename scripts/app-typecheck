@@ -87,6 +87,32 @@ def target_arguments():
     stop(f"Xcode gave no compiler arguments for the {SCHEME} scheme")
 
 
+def for_simulator_build(arguments):
+    """Xcode 27 answers the index query with device paths even for a simulator destination,
+    while the wrappers build for the simulator, so point the paths at the simulator build."""
+    def mapped(argument):
+        argument = argument.replace("Debug-iphoneos", "Debug-iphonesimulator").replace("-VFS-iphoneos", "-VFS-iphonesimulator")
+        argument = re.sub(r"iPhoneOS(\.platform|\d+(\.\d+)*\.sdk)", r"iPhoneSimulator\1", argument)
+        argument = re.sub(r"^(\w+-apple-ios[\d.]+)$", r"\1-simulator", argument)
+        cache = re.fullmatch(r"(.*/)iphoneos([^/]+?)-([^-/]+)-[0-9a-f]+\.sdkstatcache", argument)
+        if cache:
+            found = glob.glob(f"{cache[1]}iphonesimulator{cache[2]}-{cache[3]}-*.sdkstatcache")
+            argument = found[0] if found else None
+        return argument
+
+    if not any("Debug-iphoneos" in argument for argument in arguments):
+        return arguments
+    result = []
+    for argument in map(mapped, arguments):
+        if argument is None:
+            # A stat cache only speeds up header lookups. Drop it with the flags that pass it on.
+            while result and result[-1] in ("-Xcc", "-ivfsstatcache"):
+                result.pop()
+        else:
+            result.append(argument)
+    return result
+
+
 def changed_files():
     def git(*arguments):
         return subprocess.run(["git", "-C", ROOT, "-c", "core.quotepath=off", *arguments],
@@ -144,7 +170,7 @@ if not everything and not requested:
 NO_BUILD = "this worktree has no build yet. Run a wrapper once. After that this check takes seconds."
 if not has_build_folder():
     stop(NO_BUILD)
-arguments = target_arguments()
+arguments = for_simulator_build(target_arguments())
 sources = [argument for argument in arguments if argument.endswith(".swift")]
 # The symbols a build generates are among the sources, and a build that stopped early has not written them.
 if any(not os.path.exists(path) for path in sources if not path.startswith(ROOT + "/")):
