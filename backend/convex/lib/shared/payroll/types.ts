@@ -82,6 +82,9 @@ export type Job = {
   updated_at?: string;
 };
 
+/** Custom rules that add on top of other supplements each get this prefix plus a unique id, so they never compete. */
+export const ADD_ON_STACKING_GROUP_PREFIX = "add-on:";
+
 export type SupplementRule = {
   days: number[]; // 1-7 Mon..Sun
   from: HHMM; // inclusive

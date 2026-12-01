@@ -1,4 +1,4 @@
-import type { BreakMethod, OvertimeConfig, SupplementRule } from "../shared/payroll/types";
+import { ADD_ON_STACKING_GROUP_PREFIX, type BreakMethod, type OvertimeConfig, type SupplementRule } from "../shared/payroll/types";
 import { type CatalogueEntry, tariffCatalogue } from "../tariffCatalogue";
 import {
   adds,
@@ -407,6 +407,7 @@ function supplementView(rule: SupplementRule) {
     to: rule.to,
     ...(rule.rate !== undefined ? { amount: rule.rate } : {}),
     ...(rule.percent !== undefined ? { percent: rule.percent } : {}),
+    ...(rule.stackingGroup?.startsWith(ADD_ON_STACKING_GROUP_PREFIX) ? { adds_on_top: true } : {}),
   };
 }
 
@@ -545,7 +546,7 @@ export function parsePayPeriod(value: unknown): PayPeriod | null {
 /** A custom supplement as OnboardingSupplementRule.toSupplementRule saves it. */
 export function parseSupplement(value: unknown, field: string): SupplementRule {
   const r = object(value, field);
-  allowOnly(r, ["days", "from", "to", "amount", "percent"]);
+  allowOnly(r, ["days", "from", "to", "amount", "percent", "adds_on_top"]);
   if (!Array.isArray(r.days) || r.days.length === 0) throw new ToolError(`${field}.days must list weekdays from 1 (Monday) to 7 (Sunday).`);
   const days = [...new Set(r.days.map((d) => integer(d, `${field}.days`, 1, 7)))].sort((a, b) => a - b);
   const from = parseTime(r.from, `${field}.from`) as SupplementRule["from"];
@@ -556,9 +557,16 @@ export function parseSupplement(value: unknown, field: string): SupplementRule {
   if (hasAmount === hasPercent) {
     throw new ToolError(`${field} needs exactly one of amount (added per hour, in the job's currency) or percent (of the hourly wage).`);
   }
-  return hasAmount
-    ? { days, from, to, rate: positive(r.amount, `${field}.amount`, 100_000) }
-    : { days, from, to, percent: positive(r.percent, `${field}.percent`, 1000) };
+  const addsOnTop = optional(r.adds_on_top, (v) => boolean(v, `${field}.adds_on_top`)) === true;
+  return {
+    days,
+    from,
+    to,
+    ...(hasAmount
+      ? { rate: positive(r.amount, `${field}.amount`, 100_000) }
+      : { percent: positive(r.percent, `${field}.percent`, 1000) }),
+    ...(addsOnTop ? { stackingGroup: `${ADD_ON_STACKING_GROUP_PREFIX}${crypto.randomUUID()}` } : {}),
+  };
 }
 
 /** Parses flat pay, tax and break fields into PaySettings. */
@@ -674,6 +682,7 @@ const supplementSchema = {
     to: endTimeSchema,
     amount: { type: "number", exclusiveMinimum: 0, description: "Fixed extra per hour in the job currency." },
     percent: { type: "number", exclusiveMinimum: 0, description: "Extra percent of the hourly wage." },
+    adds_on_top: { type: "boolean", description: "Pay this supplement in addition to other overlapping supplements instead of only the highest one." },
   },
   required: ["days", "from", "to"],
   additionalProperties: false,

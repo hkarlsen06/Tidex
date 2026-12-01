@@ -7,6 +7,7 @@ import {
   getTariff,
   jobView,
   payPeriodView,
+  paySnapshotView,
   placement,
   saveJob,
   setPay,
@@ -190,6 +191,45 @@ describe("custom pay", () => {
     expect(refused(supplement({ from: "6pm", amount: 20 }))).toContain("time like");
     expect(refused(supplement({ amount: -5 }))).toContain("above 0");
     expect(refused(supplement({ amount: 20, rate: 20 }))).toContain("Unknown argument");
+  });
+});
+
+describe("supplements that add on top", () => {
+  const window = { days: [6], from: "17:00", to: "21:00" };
+  const rules = (...extra: Record<string, unknown>[]) => [{ ...window, amount: 30, ...extra[0] }, { ...window, percent: 100, ...extra[1] }];
+  const stored = (supplements: Record<string, unknown>[]) =>
+    storedSnapshot("w1", undefined, newPay({ hourly_wage: 215, supplements, break_enabled: false }));
+  const groups = (snapshot: ReturnType<typeof storedSnapshot>) =>
+    (snapshot.supplements as { rules: { stackingGroup?: string }[] }).rules.map((r) => r.stackingGroup);
+
+  test("adds_on_top gives each rule its own add-on group and no flag stores no group", () => {
+    const both = groups(stored(rules({ adds_on_top: true }, { adds_on_top: true })));
+    expect(both[0]).toStartWith("add-on:");
+    expect(both[1]).toStartWith("add-on:");
+    expect(both[0]).not.toBe(both[1]);
+    expect(groups(stored(rules()))).toEqual([undefined, undefined]);
+    expect(groups(stored(rules({ adds_on_top: false }, {})))).toEqual([undefined, undefined]);
+  });
+
+  test("a rule with an add-on group reads back as adds_on_top, so a read then write keeps it", () => {
+    const snapshot = stored(rules({}, { adds_on_top: true }));
+    const view = paySnapshotView({ ...snapshot, id: "w1" }, { includeSupplements: true });
+    const shown = view.supplements as Record<string, unknown>[];
+    expect(shown[0]).not.toHaveProperty("adds_on_top");
+    expect(shown[1]!.adds_on_top).toBe(true);
+    const rewritten = stored(shown);
+    expect(groups(rewritten)[0]).toBeUndefined();
+    expect(groups(rewritten)[1]).toStartWith("add-on:");
+  });
+
+  test("overlapping supplements pay the highest one unless the percent rule adds on top", () => {
+    const saturday: [string, string, string][] = [["2026-12-05", "17:00", "21:00"]];
+    expect(gross([stored(rules())], saturday)).toBe(1720);
+    expect(gross([stored(rules({}, { adds_on_top: true }))], saturday)).toBe(1840);
+  });
+
+  test("adds_on_top must be a boolean", () => {
+    expect(refused(() => settings({ hourly_wage: 200, supplements: [{ ...window, amount: 20, adds_on_top: "yes" }] }))).toContain("adds_on_top");
   });
 });
 
