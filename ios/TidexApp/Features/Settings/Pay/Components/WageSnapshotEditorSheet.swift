@@ -317,7 +317,8 @@ extension WageSnapshotEditorSheet {
         date: $date,
         correctedEntry: correctedEntry,
         hasDateConflict: hasDateConflict,
-        firstTaxPayout: firstTaxPayout
+        firstTaxPayout: firstTaxPayout,
+        laterTaxOverride: laterTaxOverride
       )
 
       ForEach(visibleSections, id: \.self) { section in
@@ -389,7 +390,6 @@ extension WageSnapshotEditorSheet {
     .padding(.horizontal)
   }
 
-  /// Tax follows the payday, so a tax change first affects the first payout on or after its date.
   /// A fix keeps the entry where it is, so its tariff rates are the ones in force when it starts.
   private var tariffDate: Date {
     guard case .fixingMistake = timing else { return date }
@@ -397,6 +397,14 @@ extension WageSnapshotEditorSheet {
     return entryBeingCorrected?.from_date.flatMap { Date.fromISODateString($0) } ?? fixedOn
   }
 
+  private var laterTaxOverride: WageChangePlanner.TaxOverride? {
+    guard timing == .newChange(.tax) else { return nil }
+    return WageChangePlanner.laterTaxOverride(
+      of: draft.input(fromDate: date), startingOn: date.toISODateString(), schedule: schedule,
+      in: snapshots)
+  }
+
+  /// Tax follows the payday, so a tax change first affects the first payout on or after its date.
   private var firstTaxPayout: Date {
     schedule.firstWindow(paidOnOrAfter: date.toISODateString())?.adjustedPayoutDate ?? date
   }

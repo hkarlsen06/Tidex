@@ -348179,6 +348179,288 @@
         }
       }
     },
+    "settings.pay.editor.taxLaterChangeOverrides" : {
+      "comment" : "Warning under the tax settings of a new tax change. A later pay change with its own tax starts before the first payout this change affects, so that payout keeps the later change's tax. First argument is the later change's start date, second is the payout date, both like '15 December 2026'.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تغيير أجرك الذي يبدأ في %1$@ له ضريبته الخاصة، لذا تُطبَّق تلك الضريبة على الدفعة في %2$@."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Промяната в заплащането ви от %1$@ има собствен данък, затова за плащането на %2$@ се прилага този данък."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ থেকে শুরু হওয়া আপনার বেতন-পরিবর্তনে আলাদা কর নির্ধারিত আছে, তাই %2$@ তারিখের পেমেন্টে সেই কর প্রযোজ্য হবে।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El teu canvi de sou a partir del %1$@ té el seu propi impost, així que el pagament del %2$@ fa servir aquest impost."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaše změna mzdy od %1$@ má vlastní daň, takže se pro výplatu dne %2$@ použije tato daň."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din lønændring fra %1$@ har sin egen skat, så udbetalingen den %2$@ bruger den skat."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Lohnänderung ab dem %1$@ hat eine eigene Steuer, daher gilt für die Auszahlung am %2$@ diese Steuer."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η αλλαγή αμοιβής σου από τις %1$@ έχει δικό της φόρο, οπότε η πληρωμή στις %2$@ υπολογίζεται με αυτόν τον φόρο."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your pay change from %1$@ has its own tax, so the payout on %2$@ uses that tax."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu cambio salarial del %1$@ tiene sus propios impuestos, así que el pago del %2$@ usa esos impuestos."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sinu palgamuudatusel, mis kehtib alates kuupäevast %1$@, on oma maks, seega kasutatakse kuupäeva %2$@ väljamaksel seda maksu."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تغییر حقوقی‌تان که از %1$@ شروع می‌شود مالیات خودش را دارد، پس پرداخت در %2$@ با همان مالیات محاسبه می‌شود."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palkkamuutoksellasi %1$@ alkaen on oma vero, joten %2$@ maksettavaan palkkaan sovelletaan sitä."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "May sariling buwis ang pagbabago mo sa sahod mula %1$@, kaya ang buwis na iyon ang gagamitin sa bayad sa %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre modification de rémunération à partir du %1$@ a ses propres réglages d’impôt : le paiement du %2$@ applique donc ces réglages."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לשינוי השכר שלכם מ-%1$@ יש מס משלו, ולכן התשלום ב-%2$@ מחושב לפי המס הזה."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ से लागू आपके वेतन बदलाव में उसका अपना कर है, इसलिए %2$@ के भुगतान पर वही कर लगेगा।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaša promjena plaće od %1$@ ima vlastiti porez pa se za isplatu na dan %2$@ primjenjuje taj porez."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A %1$@ napjától érvényes bérmódosításodhoz saját adó tartozik, ezért a %2$@ napján esedékes kifizetés ezt az adót használja."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perubahan gaji Anda mulai %1$@ memiliki pajak sendiri, jadi pembayaran pada %2$@ menggunakan pajak tersebut."
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launabreytingin þín frá %1$@ er með eigin skatt, svo útborgunin þann %2$@ notar þann skatt."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua modifica della paga dal %1$@ ha imposte proprie, quindi il pagamento del %2$@ applica quelle imposte."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@からの給与変更には独自の税設定があるため、%2$@の支給にはその税設定が使われます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@부터 적용되는 급여 변경에 별도 세금이 설정되어 있어 %2$@ 지급분에는 그 세금이 적용됩니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jūsų atlygio pakeitimui nuo %1$@ nustatyti atskiri mokesčiai, todėl jie taikomi %2$@ išmokai."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tavām algas izmaiņām ar sākuma datumu %1$@ ir savs nodoklis, tāpēc izmaksai ar datumu %2$@ tiek piemērots šis nodoklis."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endringen fra %1$@ har egen skatt, så utbetalingen %2$@ bruker den skatten."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je loonwijziging vanaf %1$@ heeft een eigen belasting, dus voor de uitbetaling op %2$@ geldt die belasting."
+          }
+        },
+        "nn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endringa frå %1$@ har eigen skatt, så utbetalinga %2$@ brukar den skatten."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoja zmiana wynagrodzenia od %1$@ ma własne ustawienia podatku, więc do wypłaty w dniu %2$@ zostanie zastosowany ten podatek."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua alteração salarial de %1$@ tem imposto próprio, então o pagamento de %2$@ usa esse imposto."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modificarea salarială din %1$@ are impozit propriu, așa că plata din %2$@ folosește acel impozit."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У изменения оплаты с %1$@ свой налог, поэтому для выплаты %2$@ используется именно он."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaša zmena od %1$@ má vlastnú daň, takže pre výplatu dňa %2$@ platí táto daň."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprememba plačila od datuma %1$@ ima lasten davek, zato za izplačilo dne %2$@ velja ta davek."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Promena zarade od datuma %1$@ ima sopstveni porez, pa se za isplatu na dan %2$@ koristi taj porez."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din löneändring från och med %1$@ har egen skatt, så utbetalningen den %2$@ använder den skatten."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mabadiliko yako ya malipo kuanzia %1$@ yana kodi yake yenyewe, kwa hivyo malipo ya tarehe %2$@ yanatumia kodi hiyo."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ முதல் தொடங்கும் உங்கள் ஊதிய மாற்றத்திற்குத் தனி வரி உள்ளது, எனவே %2$@ அன்றைய கொடுப்பனவுக்கு அந்த வரியே பயன்படுத்தப்படும்."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การเปลี่ยนแปลงค่าจ้างของคุณตั้งแต่ %1$@ มีการตั้งค่าภาษีของตัวเอง การจ่ายเงินวันที่ %2$@ จึงใช้ภาษีนั้น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ tarihinden itibaren geçerli ücret değişikliğinizin kendi vergisi var, bu yüzden %2$@ tarihindeki ödemede o vergi kullanılır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваша зміна оплати з %1$@ має власний податок, тому до виплати %2$@ застосовується саме він."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ سے شروع ہونے والی آپ کی اجرت کی تبدیلی کا اپنا ٹیکس ہے، اس لیے %2$@ کو ہونے والی ادائیگی پر وہی ٹیکس لاگو ہوتا ہے۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thay đổi lương từ ngày %1$@ có thuế riêng, nên lần chi trả vào ngày %2$@ sẽ dùng thuế đó."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你从%1$@起的薪资更改有单独的税务设置，因此%2$@发放的工资将采用该税务设置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你自 %1$@ 起的薪資變更有專屬的稅額設定，因此 %2$@ 的薪資發放會採用該設定。"
+          }
+        }
+      }
+    },
     "settings.pay.editor.taxPercentage" : {
       "comment" : "Label of the field for the tax percentage.",
       "extractionState" : "manual",

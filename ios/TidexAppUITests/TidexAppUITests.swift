@@ -59,6 +59,8 @@ final class TidexAppUITests: XCTestCase {
     XCTAssertTrue(taxToggle.isHittable, "Tax settings should open as their own editor")
     attachAppStoreScreenshot(app, name: "pay-tax-change")
     app.buttons["25%"].tap()
+    // The 1 December entry keeps 30% tax and starts before the 15 December payout.
+    XCTAssertTrue(app.staticTexts["pay-editor.tax-later-change"].exists, app.debugDescription)
     app.buttons["Save"].tap()
     let saved = app.staticTexts["pay-history.saved-result"]
     XCTAssertTrue(saved.waitForExistence(timeout: defaultTimeout), app.debugDescription)

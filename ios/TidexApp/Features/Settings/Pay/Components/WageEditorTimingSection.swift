@@ -6,6 +6,7 @@ struct WageEditorTimingSection: View {
   let correctedEntry: CorrectedEntry?
   let hasDateConflict: Bool
   let firstTaxPayout: Date
+  var laterTaxOverride: WageChangePlanner.TaxOverride?
 
   struct CorrectedEntry {
     let isBaseline: Bool
@@ -34,6 +35,17 @@ struct WageEditorTimingSection: View {
           localized: .settingsPayEditorTaxChangeFirstPayout(
             formattedDate, Self.format(firstTaxPayout)))
         : String(localized: .settingsPayEditorChangeHelp(formattedDate)))
+    if let laterTaxOverride {
+      Text(
+        .settingsPayEditorTaxLaterChangeOverrides(
+          Self.format(laterTaxOverride.start),
+          Self.format(laterTaxOverride.payout.adjustedPayoutDate))
+      )
+      .font(.tidexFootnote)
+      .foregroundStyle(Color.tidexWarning)
+      .fixedSize(horizontal: false, vertical: true)
+      .accessibilityIdentifier("pay-editor.tax-later-change")
+    }
     if correctedEntry != nil {
       Button(String(localized: .settingsPayEditorFixMistake)) {
         timing = .fixingMistake(section)
@@ -102,6 +114,10 @@ struct WageEditorTimingSection: View {
   }
 
   private var formattedDate: String { Self.format(date) }
+
+  private static func format(_ isoDate: String) -> String {
+    Date.fromISODateString(isoDate).map { format($0) } ?? isoDate
+  }
 
   private static func format(_ date: Date) -> String {
     date.formatted(.dateTime.day().month(.wide).year().calendar(.gregorian))

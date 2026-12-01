@@ -29,6 +29,35 @@ enum WageChangePlanner {
     }
   }
 
+  /// A later entry with its own tax that starts by the first payout a tax change affects.
+  struct TaxOverride: Equatable {
+    let start: String
+    let payout: PayWindow
+  }
+
+  /// A tax change from `date` is carried into later entries only while they match the entry
+  /// it replaces, so the first later entry that keeps its own tax sets the payouts after it.
+  static func laterTaxOverride(
+    of settings: WageSnapshotEditorInput, startingOn date: String, schedule: PayoutSchedule,
+    in snapshots: [WageSnapshot]
+  ) -> TaxOverride? {
+    guard let payout = schedule.firstWindow(paidOnOrAfter: date) else { return nil }
+    let replaced = SnapshotsService.snapshotForDate(date, from: snapshots)
+      .map { WageSnapshotEditorInput(from: $0) }
+    let later =
+      snapshots
+      .filter { $0.from_date.map { $0 > date && $0 <= payout.payoutDate } ?? false }
+      .sorted { ($0.from_date ?? "") < ($1.from_date ?? "") }
+    let isCarried = later.allSatisfy { entry in
+      replaced.map { WageSnapshotEditorInput(from: entry).hasSameSettings(as: $0, in: .tax) }
+        ?? false
+    }
+    guard !isCarried, let last = later.last, let start = last.from_date,
+      !WageSnapshotEditorInput(from: last).hasSameSettings(as: settings, in: .tax)
+    else { return nil }
+    return TaxOverride(start: start, payout: payout)
+  }
+
   private static func change(
     startingOn date: String, settings: WageSnapshotEditorInput, in snapshots: [WageSnapshot]
   ) -> [WageSnapshotWrite] {

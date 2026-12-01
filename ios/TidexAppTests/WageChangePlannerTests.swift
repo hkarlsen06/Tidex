@@ -195,6 +195,29 @@ final class WageChangePlannerTests: XCTestCase {
     XCTAssertEqual(december.supplements, tariffBaseline.supplements)
   }
 
+  func testALaterEntryWithItsOwnTaxBeforeTheFirstPayoutOverridesATaxChange() {
+    let schedule = PayoutSchedule(period: .calendarMonth, payrollDay: 15, paydayHistory: [])
+    let ownTax = TestFixtures.wageSnapshot(
+      id: "own-tax", fromDate: "2026-12-01", hourlyWage: 250, taxEnabled: true, taxPercentage: 30)
+    let sameTax = TestFixtures.wageSnapshot(
+      id: "same-tax", fromDate: "2026-12-01", hourlyWage: 250, taxEnabled: true, taxPercentage: 20)
+    var settings = WageSnapshotEditorInput(from: baseline)
+    settings.taxPercentage = 25
+
+    func override(_ snapshots: [WageSnapshot], from date: String) -> String? {
+      WageChangePlanner.laterTaxOverride(
+        of: settings, startingOn: date, schedule: schedule, in: snapshots)?.start
+    }
+
+    XCTAssertEqual(override([ownTax, baseline], from: "2026-11-16"), "2026-12-01")
+    XCTAssertNil(
+      override([sameTax, baseline], from: "2026-11-16"),
+      "An entry with the replaced tax takes the change too")
+    XCTAssertNil(
+      override([ownTax, baseline], from: "2026-12-16"),
+      "The entry starts before the change, so it is the one being replaced")
+  }
+
   private func entry(on date: String, in snapshots: [WageSnapshot]) -> WageSnapshot? {
     SnapshotsService.snapshotForDate(date, from: snapshots)
   }
