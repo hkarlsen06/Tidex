@@ -9,7 +9,7 @@
           "auth": {
             "type": "oauth",
             "client": { "mode": "cimd" },
-            "baseScopes": ["tidex:read", "tidex:write"]
+            "baseScopes": ["tidex:read", "tidex:write", "offline_access"]
           }
         }
       }
