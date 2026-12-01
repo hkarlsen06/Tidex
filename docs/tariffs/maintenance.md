@@ -36,7 +36,7 @@ Open each agreement's `source_urls`, compare the final rate table and approved p
 
 Read dated legal decisions as well as summary pages. The fish-processing regulation effective 6 November 2026 is newer than the general minimum-pay page's August repeal notice.
 
-Holiday dates are compiled for 2026-2028. The app refuses a new reviewed selection after `valid_through`. Extend the calendar and rerun boundary examples before extending that date. Do not use the validity date as a promise that future wage settlements have been reviewed.
+Holiday dates are compiled for 2026-2028. Saved wage snapshots copy them, so their holiday pay stops after 2028 unless their dates are extended too. The review command fails from a year before `valid_through` to give notice. The app refuses a new reviewed selection after `valid_through`. Extend the calendar and rerun boundary examples before extending that date. Do not use the validity date as a promise that future wage settlements have been reviewed.
 
 ## Compare production without writing
 

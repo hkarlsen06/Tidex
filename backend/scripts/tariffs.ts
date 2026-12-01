@@ -6,6 +6,8 @@ import {
   CATALOGUE_REVISION,
   exportCatalogue,
   overdueTariffs,
+  holidayCalendarDue,
+  VALID_THROUGH,
   tariffCatalogue,
   unavailableTariffs,
   validateCatalogue,
@@ -92,13 +94,18 @@ try {
       await output(exportCatalogue());
       break;
     case "review": {
-      const overdue = overdueTariffs(values["as-of"] ?? today);
+      const asOf = values["as-of"] ?? today;
+      const overdue = overdueTariffs(asOf);
+      const calendarDue = holidayCalendarDue(asOf);
       await output({
         revision: CATALOGUE_REVISION,
-        as_of: values["as-of"] ?? today,
+        as_of: asOf,
         overdue,
+        ...(calendarDue && {
+          holiday_calendar: `Holiday dates end on ${VALID_THROUGH}. Extend the calendar, then add the new dates to saved wage snapshots before then.`,
+        }),
       });
-      if (overdue.length) process.exitCode = 1;
+      if (overdue.length || calendarDue) process.exitCode = 1;
       break;
     }
     case "diff": {

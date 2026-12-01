@@ -3,9 +3,17 @@ import { statutoryTariffs } from "./tariffCatalogue/statutory";
 import { retailTariffs } from "./tariffCatalogue/retail";
 import { cleaningTariffs } from "./tariffCatalogue/cleaning";
 import { publicSectorTariffs } from "./tariffCatalogue/publicSector";
-import { CATALOGUE_REVISION, validateCatalogue } from "./tariffCatalogue/model";
+import {
+  CATALOGUE_REVISION,
+  VALID_THROUGH,
+  validateCatalogue,
+} from "./tariffCatalogue/model";
 import { withPresentation } from "./tariffCatalogue/presentation";
-export { CATALOGUE_REVISION, validateCatalogue } from "./tariffCatalogue/model";
+export {
+  CATALOGUE_REVISION,
+  VALID_THROUGH,
+  validateCatalogue,
+} from "./tariffCatalogue/model";
 export type { CatalogueEntry, CatalogueVersion } from "./tariffCatalogue/model";
 
 export const tariffCatalogue = [
@@ -55,6 +63,11 @@ export function exportCatalogue() {
     types: tariffCatalogue.map((entry) => entry.type),
     versions: tariffCatalogue.map((entry) => entry.version),
   };
+}
+// Saved jobs copy dated holiday rules, so their dates run out with the
+// calendar. A year's notice leaves time to extend both.
+export function holidayCalendarDue(on: string) {
+  return on >= `${Number(VALID_THROUGH.slice(0, 4)) - 1}-12-31`;
 }
 export function overdueTariffs(on: string) {
   if (
