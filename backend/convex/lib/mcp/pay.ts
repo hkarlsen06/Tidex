@@ -1,6 +1,6 @@
 import { ADD_ON_STACKING_GROUP_PREFIX, type BreakMethod, type OvertimeConfig, type SupplementRule } from "../shared/payroll/types";
 import { type CatalogueEntry, tariffCatalogue } from "../tariffCatalogue";
-import { parsePaydayHistory } from "./payPeriod";
+import { canonicalPaydays, parsePaydayHistory } from "./payPeriod";
 import {
   adds,
   allowOnly,
@@ -450,8 +450,8 @@ export function paySnapshotView(
   };
 }
 
-function paydayHistoryView(stored: unknown) {
-  const history = parsePaydayHistory(stored);
+function paydayHistoryView(payrollDay: number, stored: unknown) {
+  const history = canonicalPaydays(payrollDay, parsePaydayHistory(stored)).paydayHistory;
   return history.length === 0
     ? {}
     : { earlier_paydays: history.map((c) => ({ payroll_day: c.payroll_day, for_periods_ending_by: c.until })) };
@@ -488,7 +488,7 @@ export function jobView(
     payroll_day: job.payroll_day ?? 15,
     half_tax_month: job.half_tax_month === undefined ? "none" : HALF_TAX_NAMES[job.half_tax_month],
     pay_period: payPeriodView(job.pay_period),
-    ...paydayHistoryView(job.payday_history),
+    ...paydayHistoryView(job.payroll_day ?? 15, job.payday_history),
     current_pay: current === null ? null : paySnapshotView(current, { includeSupplements: false }),
     ...(options.includePayHistory
       ? {

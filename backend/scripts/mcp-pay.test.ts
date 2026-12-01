@@ -281,6 +281,26 @@ describe("saving pay", () => {
 });
 
 describe("jobs", () => {
+  test("the assistant sees only payday changes that change the payday", () => {
+    const view = jobView(
+      {
+        id: JOB,
+        name: "Café",
+        currency: "kr",
+        is_default: true,
+        payroll_day: 20,
+        payday_history: [
+          { until: "2026-08-31", payroll_day: 10 },
+          { until: "2026-09-30", payroll_day: 10 },
+          { until: "2026-10-31", payroll_day: 20 },
+        ],
+      },
+      [],
+      { today: "2026-12-20" },
+    );
+    expect(view.earlier_paydays).toEqual([{ payroll_day: 10, for_periods_ending_by: "2026-09-30" }]);
+  });
+
   const active = [
     { id: "a", is_default: true, sort_order: 0 },
     { id: "b", is_default: false, sort_order: 3 },
