@@ -51,7 +51,11 @@ struct HolidaySupplementSuggestion: Equatable {
     else { return nil }
     let startsOnHoliday = isHoliday(date)
     let crossesMidnight = end > 24 * 60
-    guard crossesMidnight else { return startsOnHoliday ? (startTime, endTime) : nil }
+    // A 00:00–00:00 shift runs the whole day. Its rule needs 24:00, because the engine skips a
+    // window whose ends are equal.
+    guard crossesMidnight else {
+      return startsOnHoliday ? (startTime, end == 24 * 60 ? "24:00" : endTime) : nil
+    }
 
     let endsOnHoliday = nextDay(after: date).map(isHoliday) ?? false
     switch (startsOnHoliday, endsOnHoliday) {
@@ -67,6 +71,11 @@ struct HolidaySupplementSuggestion: Equatable {
     case (false, false):
       return nil
     }
+  }
+
+  /// Whether `rules` already holds this supplement, so the card has nothing left to offer.
+  func isAccepted(in rules: [CustomSupplementRuleWithId]) -> Bool {
+    rules.contains { $0.combination.isAddsOnTop && $0.from == from && $0.to == to }
   }
 
   /// The rule the editor opens with: +100% over the holiday hours, paid on top.

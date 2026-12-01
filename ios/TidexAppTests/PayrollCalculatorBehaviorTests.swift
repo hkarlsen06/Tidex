@@ -492,6 +492,7 @@ extension PayrollCalculatorBehaviorTests {
     XCTAssertEqual(window("2026-12-24", "22:00", "06:00"), ["00:00", "06:00"])
     XCTAssertEqual(window("2026-12-25", "22:00", "06:00"), ["00:00", "24:00"])
     XCTAssertEqual(window("2026-12-26", "22:00", "06:00"), ["22:00", "24:00"])
+    XCTAssertEqual(window("2026-12-26", "00:00", "00:00"), ["00:00", "24:00"])
     XCTAssertNil(window("2026-12-24", "09:00", "17:00"))
     XCTAssertNil(window("2026-12-27", "09:00", "17:00"))
     XCTAssertNil(window("2026-12-23", "22:00", "06:00"))
@@ -514,6 +515,18 @@ extension PayrollCalculatorBehaviorTests {
         PayrollCalculator.computeShift(row, snapshot: snapshot).supplementPay, hours * 215,
         accuracy: 0.001, date)
     }
+
+    let fullDay = try XCTUnwrap(
+      HolidaySupplementSuggestion.holidayWindow(
+        shiftDate: "2026-12-26", startTime: "00:00", endTime: "00:00"))
+    var rule = CustomSupplementRuleWithId(from: fullDay.from, to: fullDay.to, percent: 100)
+    rule.combination = .newAddOn()
+    let row = TestFixtures.shift(
+      shiftDate: "2026-12-26", startTime: "00:00", endTime: "00:00",
+      customSupplements: CustomSupplementsData(rules: [rule.toCustomSupplementRule()]))
+    XCTAssertEqual(
+      PayrollCalculator.computeShift(row, snapshot: snapshot).supplementPay, 24 * 215,
+      accuracy: 0.001, "a 24-hour shift on a holiday")
   }
 
   private func sharedCalculation(row: ShiftRow, snapshot: WageSnapshot) throws
