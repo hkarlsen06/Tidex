@@ -116,6 +116,35 @@ enum ApplicableSupplements {
   }
 }
 
+// MARK: - Rule Editor Presentation
+
+/// Which rule editor the shift supplements editor shows. One value drives `.sheet(item:)`, so the
+/// sheet is always built from the rule it was opened for.
+private enum RuleEditorPresentation: Identifiable {
+  case add(prefill: CustomSupplementRuleWithId?)
+  case edit(CustomSupplementRuleWithId)
+
+  var id: String {
+    switch self {
+    case .add(let prefill):
+      return "add-\(prefill?.id ?? "blank")"
+
+    case .edit(let rule):
+      return "edit-\(rule.id)"
+    }
+  }
+
+  var editing: CustomSupplementRuleWithId? {
+    if case .edit(let rule) = self { return rule }
+    return nil
+  }
+
+  var prefill: CustomSupplementRuleWithId? {
+    if case .add(let prefill) = self { return prefill }
+    return nil
+  }
+}
+
 // MARK: - Custom Supplements Editor Sheet
 
 /// Full-screen sheet for editing custom supplements on a shift
@@ -144,14 +173,8 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
   /// Whether the shift originally had custom supplements
   @State private var hadCustomSupplements: Bool = false
 
-  /// Currently editing rule (for sheet)
-  @State private var editingRule: CustomSupplementRuleWithId?
-
-  /// Rule the editor opens filled in with when the user adds the suggested holiday supplement
-  @State private var prefilledRule: CustomSupplementRuleWithId?
-
-  /// Whether showing add/edit rule sheet
-  @State private var showingRuleEditor = false
+  /// The rule editor on screen, if any
+  @State private var ruleEditor: RuleEditorPresentation?
 
   /// Whether the user has explicitly modified rules (added, edited, or deleted)
   @State private var userHasModifiedRules: Bool = false
@@ -207,7 +230,7 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
         .navigationTitle(String(localized: .supplementsEditTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbarContent }
-        .sheet(isPresented: $showingRuleEditor) { ruleEditorSheet }
+        .sheet(item: $ruleEditor) { ruleEditorSheet($0) }
         .alert(
           String(localized: .supplementsDeleteRuleTitle),
           isPresented: .init(
@@ -281,18 +304,18 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
     }
   }
 
-  private var ruleEditorSheet: some View {
+  private func ruleEditorSheet(_ presentation: RuleEditorPresentation) -> some View {
     SupplementRuleEditorSheet(
-      rule: editingRule,
-      prefill: prefilledRule,
+      rule: presentation.editing,
+      prefill: presentation.prefill,
       forcesAddOn: isAgreementShift,
       currency: currency,
       onSave: { updatedRule in
         handleRuleSaved(updatedRule)
-        showingRuleEditor = false
+        ruleEditor = nil
       },
       onCancel: {
-        showingRuleEditor = false
+        ruleEditor = nil
       }
     )
   }
@@ -388,9 +411,7 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
           isAgreementShift: isAgreementShift,
           onEdit: {
             impactHaptic.impactOccurred()
-            editingRule = rule
-            prefilledRule = nil
-            showingRuleEditor = true
+            ruleEditor = .edit(rule)
           },
           onDelete: {
             impactHaptic.impactOccurred()
@@ -409,9 +430,7 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
 
       Button {
         impactHaptic.impactOccurred()
-        editingRule = nil
-        prefilledRule = suggestion.draftRule()
-        showingRuleEditor = true
+        ruleEditor = .add(prefill: suggestion.draftRule())
       } label: {
         Text(.supplementsHolidayAdd)
           .font(.tidexLabel)
@@ -432,9 +451,7 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
   private var addRuleButton: some View {
     Button {
       impactHaptic.impactOccurred()
-      editingRule = nil
-      prefilledRule = nil
-      showingRuleEditor = true
+      ruleEditor = .add(prefill: nil)
     } label: {
       HStack(spacing: Spacing.xs) {
         Image(systemName: "plus.circle.fill")
@@ -483,8 +500,6 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
       rules.append(rule)
     }
     userHasModifiedRules = true
-    editingRule = nil
-    prefilledRule = nil
   }
 
   private func deleteRule(_ rule: CustomSupplementRuleWithId) {
