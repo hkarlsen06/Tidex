@@ -39,8 +39,8 @@ struct PaydayChangeDetailSheet: View {
       PaySettingsRowDivider()
       PaySettingsSummaryRow(
         title: .settingsPayEntryPeriod,
-        value: PaydayText.range(from: change.effectiveFromWindowStart, through: through))
-      if let first = schedule.window(containing: change.effectiveFromWindowStart) {
+        value: PaydayText.range(from: change.firstWindowStart, through: through))
+      if let first = schedule.window(containing: change.firstWindowStart) {
         PaySettingsRowDivider()
         PaySettingsSummaryRow(
           title: .settingsPayPaydayFirstPayout,

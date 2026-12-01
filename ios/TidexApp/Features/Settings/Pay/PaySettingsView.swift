@@ -141,7 +141,8 @@ extension PaySettingsView {
       PaydayChangeDetailSheet(
         change: change,
         schedule: viewModel.selectedJobPayoutSchedule,
-        through: viewModel.selectedJobPaydayTimeline.lastDay(of: change),
+        through: viewModel.selectedJobPaydayTimeline.lastDay(
+          of: change, period: viewModel.selectedJobPayPeriod),
         onRemove: { await viewModel.removePaydayChange(change) },
         onClose: { viewModel.closeSheet() }
       )

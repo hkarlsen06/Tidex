@@ -15,7 +15,7 @@ enum PaySettingsPresentation: Identifiable {
     case .editor(let route): route.id
     case .entry(let snapshot): "entry-\(snapshot.id)"
     case .changePayday: "change-payday"
-    case .paydayChange(let change): "payday-\(change.effectiveFromWindowStart)"
+    case .paydayChange(let change): "payday-\(change.lastWindowEnd)"
     }
   }
 }
@@ -325,7 +325,8 @@ extension PaySettingsViewModel {
   var historyItems: [PayHistoryItem] {
     PayHistoryItem.merged(
       wage: timelineEntries,
-      payday: canChangePayday ? selectedJobPaydayTimeline.changes : [],
+      payday: canChangePayday
+        ? selectedJobPaydayTimeline.changes(period: selectedJobPayPeriod) : [],
       today: Date().toISODateString())
   }
 

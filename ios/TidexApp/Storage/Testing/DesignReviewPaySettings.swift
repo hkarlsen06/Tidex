@@ -54,7 +54,8 @@
               onSelectPayday: { presentation = .changePayday })
             WageHistoryTimelineView(
               items: PayHistoryItem.merged(
-                wage: entries, payday: payday.changes, today: Self.today.toISODateString()),
+                wage: entries, payday: payday.changes(period: .calendarMonth),
+                today: Self.today.toISODateString()),
               currency: "kr", onSelect: { presentation = .entry($0) },
               onSelectPayday: { presentation = .paydayChange($0) })
             if !saved.isEmpty {
@@ -108,7 +109,7 @@
         PaydayChangeDetailSheet(
           change: change,
           schedule: schedule,
-          through: payday.lastDay(of: change),
+          through: payday.lastDay(of: change, period: .calendarMonth),
           onRemove: {
             payday = payday.removing(change)
             self.presentation = nil

@@ -233,6 +233,12 @@ struct PayoutSchedule: Equatable, Sendable {
     return self.window(containing: dayBefore)
   }
 
+  /// The window paid out just after `window`.
+  func nextWindow(after window: PayWindow) -> PayWindow? {
+    guard let dayAfter = PayPeriodCalendar.adding(days: 1, to: window.end) else { return nil }
+    return self.window(containing: dayAfter)
+  }
+
   /// Whether a monthly period starting on `startDay` can be paid in the month it ends.
   /// Payday has to come after the period's last day, so the calendar month never can.
   static func canPayInEndMonth(startDay: Int, payrollDay: Int) -> Bool {

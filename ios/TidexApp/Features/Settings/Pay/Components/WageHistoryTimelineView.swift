@@ -90,7 +90,7 @@ struct WageHistoryTimelineView: View {
         id: item.id,
         title: String(
           localized: .settingsPayHistoryPaydayFrom(
-            WageTimelineProcessor.formatDate(change.effectiveFromWindowStart, locale: .appLocale))),
+            WageTimelineProcessor.formatDate(change.firstWindowStart, locale: .appLocale))),
         headline: PaydayText.change(change), details: [], type: type
       ) {
         Haptics.play(.light)

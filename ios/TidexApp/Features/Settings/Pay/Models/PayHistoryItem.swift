@@ -7,25 +7,23 @@ enum PayHistoryItem: Identifiable {
   var id: String {
     switch self {
     case .wage(let entry): entry.id
-    case .payday(let change, _): "payday-\(change.effectiveFromWindowStart)"
+    case .payday(let change, _): "payday-\(change.lastWindowEnd)"
     }
   }
 
   private var startDate: String? {
     switch self {
     case .wage(let entry): entry.snapshot.from_date
-    case .payday(let change, _): change.effectiveFromWindowStart
+    case .payday(let change, _): change.firstWindowStart
     }
   }
 
   static func merged(
     wage entries: [WageTimelineEntry], payday changes: [PaydayTimeline.Change], today: String
   ) -> [PayHistoryItem] {
-    let current = changes.last { $0.effectiveFromWindowStart <= today }
+    // Only the wage entry in use today gets the Current tag, so the list has one.
     let paydayItems = changes.map { change in
-      let type: WageTimelineEntry.EntryType =
-        change.effectiveFromWindowStart > today ? .future : change == current ? .current : .past
-      return PayHistoryItem.payday(change, type: type)
+      PayHistoryItem.payday(change, type: change.firstWindowStart > today ? .future : .past)
     }
     return (entries.map(PayHistoryItem.wage) + paydayItems).sorted { lhs, rhs in
       let left = lhs.startDate ?? ""

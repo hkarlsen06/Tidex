@@ -76,7 +76,7 @@ struct PaydayChangeDraft {
 
   var replacedChanges: [PaydayTimeline.Change] {
     guard mode == .change, hasChanges, let chosenWindow else { return [] }
-    return current.changes.filter { $0.effectiveFromWindowStart > chosenWindow.start }
+    return current.changes(period: period).filter { $0.lastWindowEnd >= chosenWindow.start }
   }
 
   var fixedStretch: (from: String?, through: String?) {
@@ -140,15 +140,12 @@ struct PaydayChangeDraft {
       firstUnpaid = previous
     }
     var windows = [firstUnpaid]
-    for _ in 0..<6 {
+    for _ in 0..<24 {
       guard let previous = schedule.previousWindow(before: windows[0]) else { break }
       windows.insert(previous, at: 0)
     }
     for _ in 0..<3 {
-      guard let last = windows.last,
-        let nextStart = PayPeriodCalendar.adding(days: 1, to: last.end),
-        let next = schedule.window(containing: nextStart)
-      else { break }
+      guard let last = windows.last, let next = schedule.nextWindow(after: last) else { break }
       windows.append(next)
     }
     return (windows, firstUnpaid)

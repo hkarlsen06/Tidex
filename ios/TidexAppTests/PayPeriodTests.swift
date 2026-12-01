@@ -368,7 +368,7 @@ internal final class PayPeriodTests: XCTestCase {
     XCTAssertEqual(draft.newDay, 10)
     XCTAssertFalse(draft.hasChanges)
     draft.newDay = 12
-    XCTAssertEqual(draft.replacedChanges.map(\.effectiveFromWindowStart), ["2026-09-01"])
+    XCTAssertEqual(draft.replacedChanges.map(\.lastWindowEnd), ["2026-08-31"])
     XCTAssertEqual(
       draft.result,
       PaydayTimeline(
@@ -419,12 +419,47 @@ internal final class PayPeriodTests: XCTestCase {
 
   internal func testChangesListEachPaydayMove() {
     XCTAssertEqual(
-      Self.calendarTimeline.changes,
+      Self.calendarTimeline.changes(period: .calendarMonth),
       [
-        PaydayTimeline.Change(effectiveFromWindowStart: "2026-04-01", oldDay: 5, newDay: 10),
-        PaydayTimeline.Change(effectiveFromWindowStart: "2026-09-01", oldDay: 10, newDay: 20),
+        PaydayTimeline.Change(
+          lastWindowEnd: "2026-03-31", firstWindowStart: "2026-04-01", oldDay: 5, newDay: 10),
+        PaydayTimeline.Change(
+          lastWindowEnd: "2026-08-31", firstWindowStart: "2026-09-01", oldDay: 10, newDay: 20),
       ])
-    XCTAssertEqual(PaydayTimeline(payrollDay: 20, history: []).changes, [])
+    XCTAssertEqual(PaydayTimeline(payrollDay: 20, history: []).changes(period: .calendarMonth), [])
+  }
+
+  internal func testAPaydayWrittenEqualToTheLastEntryIsNotAChange() throws {
+    // An old build or the assistant saved the 15th again over a history ending on the 15th.
+    let timeline = PaydayTimeline(
+      payrollDay: 15,
+      history: [
+        PaydayChange(lastWindowEnd: "2026-08-31", payrollDay: 10),
+        PaydayChange(lastWindowEnd: "2026-10-31", payrollDay: 15),
+      ])
+
+    XCTAssertEqual(
+      timeline.changes(period: .calendarMonth),
+      [
+        PaydayTimeline.Change(
+          lastWindowEnd: "2026-08-31", firstWindowStart: "2026-09-01", oldDay: 10, newDay: 15)
+      ])
+    XCTAssertEqual(
+      timeline.removing(try XCTUnwrap(timeline.changes(period: .calendarMonth).first)),
+      PaydayTimeline(payrollDay: 10, history: []))
+  }
+
+  internal func testChangesRecordedInCalendarMonthsStartWithTheCurrentPeriodsWindows() throws {
+    let changes = Self.calendarTimeline.changes(period: Self.sixteenth)
+
+    XCTAssertEqual(changes.map(\.firstWindowStart), ["2026-03-16", "2026-08-16"])
+    XCTAssertEqual(changes.map(\.lastWindowEnd), ["2026-03-31", "2026-08-31"])
+    let first = try XCTUnwrap(changes.first)
+    XCTAssertEqual(Self.calendarTimeline.lastDay(of: first, period: Self.sixteenth), "2026-08-15")
+    XCTAssertEqual(
+      Self.calendarTimeline.removing(first),
+      PaydayTimeline(
+        payrollDay: 20, history: [PaydayChange(lastWindowEnd: "2026-08-31", payrollDay: 5)]))
   }
 
   // MARK: - Two-weekly

@@ -5,27 +5,38 @@ struct PaydayTimeline: Equatable, Sendable {
   let history: [PaydayChange]
 
   struct Change: Equatable, Sendable {
-    let effectiveFromWindowStart: String
+    /// The end of the last window paid on `oldDay`. Identifies the change in the history.
+    let lastWindowEnd: String
+    /// The start of the first window paid on `newDay`, in the job's current pay period.
+    let firstWindowStart: String
     let oldDay: Int
     let newDay: Int
   }
 
+  /// Drops entries that keep the payday of the stretch after them. Old builds, the assistant
+  /// and the settings mirror can write a payday equal to the last entry's.
   init(payrollDay: Int, history: [PaydayChange]) {
+    let nextDays = history.dropFirst().map(\.payrollDay) + [payrollDay]
     self.payrollDay = payrollDay
-    self.history = history
+    self.history = zip(history, nextDays).filter { $0.payrollDay != $1 }.map(\.0)
   }
 
   init(job: Job, fallbackPayrollDay: Int) {
     self.init(payrollDay: job.payroll_day ?? fallbackPayrollDay, history: job.payday_history)
   }
 
-  var changes: [Change] {
-    history.enumerated().compactMap { index, entry in
-      guard let start = PayPeriodCalendar.adding(days: 1, to: entry.lastWindowEnd) else {
-        return nil
-      }
-      let next = index + 1 < history.count ? history[index + 1].payrollDay : payrollDay
-      return Change(effectiveFromWindowStart: start, oldDay: entry.payrollDay, newDay: next)
+  /// The history was recorded in whatever pay period the job had then, so each change starts
+  /// with the first window of the current period that ends after its last old window.
+  func changes(period: PayPeriod) -> [Change] {
+    let schedule = PayoutSchedule(period: period, payrollDay: payrollDay, paydayHistory: history)
+    let nextDays = history.dropFirst().map(\.payrollDay) + [payrollDay]
+    return zip(history, nextDays).compactMap { entry, next in
+      guard let window = schedule.window(containing: entry.lastWindowEnd),
+        let first = window.end > entry.lastWindowEnd ? window : schedule.nextWindow(after: window)
+      else { return nil }
+      return Change(
+        lastWindowEnd: entry.lastWindowEnd, firstWindowStart: first.start,
+        oldDay: entry.payrollDay, newDay: next)
     }
   }
 
@@ -43,16 +54,16 @@ struct PaydayTimeline: Equatable, Sendable {
     let kept = history.filter { $0.lastWindowEnd < lastOldEnd }
     let boundary = PaydayChange(
       lastWindowEnd: lastOldEnd, payrollDay: schedule.payrollDay(forWindowEnding: lastOldEnd))
-    return Self.canonical(payrollDay: newDay, history: kept + [boundary])
+    return PaydayTimeline(payrollDay: newDay, history: kept + [boundary])
   }
 
   func correctingPayday(to newDay: Int, forWindowEnding windowEnd: String) -> PaydayTimeline {
     guard let index = history.firstIndex(where: { $0.lastWindowEnd >= windowEnd }) else {
-      return Self.canonical(payrollDay: newDay, history: history)
+      return PaydayTimeline(payrollDay: newDay, history: history)
     }
     var corrected = history
     corrected[index] = PaydayChange(lastWindowEnd: history[index].lastWindowEnd, payrollDay: newDay)
-    return Self.canonical(payrollDay: payrollDay, history: corrected)
+    return PaydayTimeline(payrollDay: payrollDay, history: corrected)
   }
 
   func removingChange(endingAt lastWindowEnd: String) -> PaydayTimeline {
@@ -65,24 +76,18 @@ struct PaydayTimeline: Equatable, Sendable {
     if index < remaining.count {
       remaining[index] = PaydayChange(
         lastWindowEnd: remaining[index].lastWindowEnd, payrollDay: restored)
-      return Self.canonical(payrollDay: payrollDay, history: remaining)
+      return PaydayTimeline(payrollDay: payrollDay, history: remaining)
     }
-    return Self.canonical(payrollDay: restored, history: remaining)
+    return PaydayTimeline(payrollDay: restored, history: remaining)
   }
 
   func removing(_ change: Change) -> PaydayTimeline {
-    PayPeriodCalendar.adding(days: -1, to: change.effectiveFromWindowStart)
-      .map(removingChange(endingAt:)) ?? self
+    removingChange(endingAt: change.lastWindowEnd)
   }
 
-  func lastDay(of change: Change) -> String? {
-    changes.first { $0.effectiveFromWindowStart > change.effectiveFromWindowStart }
-      .flatMap { PayPeriodCalendar.adding(days: -1, to: $0.effectiveFromWindowStart) }
-  }
-
-  private static func canonical(payrollDay: Int, history: [PaydayChange]) -> PaydayTimeline {
-    let nextDays = history.dropFirst().map(\.payrollDay) + [payrollDay]
-    let changes = zip(history, nextDays).filter { $0.payrollDay != $1 }.map(\.0)
-    return PaydayTimeline(payrollDay: payrollDay, history: changes)
+  /// The day before the next change's first window, or nil when the change is the latest.
+  func lastDay(of change: Change, period: PayPeriod) -> String? {
+    changes(period: period).first { $0.lastWindowEnd > change.lastWindowEnd }
+      .flatMap { PayPeriodCalendar.adding(days: -1, to: $0.firstWindowStart) }
   }
 }

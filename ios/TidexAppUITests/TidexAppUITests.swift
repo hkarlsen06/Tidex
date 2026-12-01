@@ -136,7 +136,7 @@ final class TidexAppUITests: XCTestCase {
 
     XCTAssertTrue(payday.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     XCTAssertTrue(payday.label.contains("December 22, 2026"), payday.label)
-    let entry = app.buttons["pay-history.period.payday-2026-11-01"]
+    let entry = app.buttons["pay-history.period.payday-2026-10-31"]
     XCTAssertTrue(entry.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     for _ in 0..<4 where !entry.isHittable { app.swipeUp() }
     XCTAssertTrue(entry.label.contains("15th") && entry.label.contains("22nd"), entry.label)
