@@ -6,6 +6,7 @@ import {
   dateOffset,
   holidayDates,
   holidayRules,
+  overtimeRule,
   scopeEn,
   scopeNb,
   standardOvertime,
@@ -39,6 +40,12 @@ const handelRules: SupplementRule[] = [
     { stackingGroup: "holiday" },
   ),
 ];
+const butikkEves = calendars.flatMap((c) => [c.christmasEve, c.newYearEve]);
+const butikkOvertime = standardOvertime(37.5, "08:00", "12:00");
+butikkOvertime.rules.push({
+  ...overtimeRule(allDays, "13:00", "24:00", 100),
+  dates: butikkEves,
+});
 export const retailTariffs: CatalogueEntry[] = [
   tariff({
     id: "handel_nho",
@@ -106,10 +113,11 @@ export const retailTariffs: CatalogueEntry[] = [
       { days: weekdays, from: "21:00", to: "24:00", rate: 42 },
       { days: [6], from: "13:00", to: "16:00", rate: 42 },
       { days: [6], from: "16:00", to: "24:00", rate: 84 },
+      datedPercent(butikkEves, "13:00", "24:00", 100),
     ],
-    overtime: standardOvertime(37.5, "08:00", "12:00"),
-    noteEn: `${retailNoteEn} UB excludes holiday substitutes. The night-overtime start condition and scheduled time off must be checked against your contract.`,
-    noteNb: `${retailNoteNb} Ferievikarer har ikke UB. Vilkåret om når nattovertid begynner og oppsatte fridager må kontrolleres mot avtalen din.`,
+    overtime: butikkOvertime,
+    noteEn: `${retailNoteEn} UB excludes holiday substitutes. Work after 13:00 on Christmas Eve and New Year's Eve is paid as 100% overtime without UB. On other days before a public holiday, overtime after your ordinary working day is 100%, which Tidex does not apply. The night-overtime start condition and scheduled time off must be checked against your contract.`,
+    noteNb: `${retailNoteNb} Ferievikarer har ikke UB. Arbeid etter kl. 13.00 julaften og nyttårsaften betales som overtid med 100 % uten UB. Andre dager før en helligdag er overtid etter den ordinære arbeidsdagen 100 %, noe Tidex ikke beregner. Vilkåret om når nattovertid begynner og oppsatte fridager må kontrolleres mot avtalen din.`,
   }),
 ];
 retailTariffs[0].version.overtime.rules.push({

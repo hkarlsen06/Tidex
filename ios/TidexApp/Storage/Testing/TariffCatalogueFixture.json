@@ -559,7 +559,7 @@
       "display_name": "Butikk, NHO Butikkoverenskomsten",
       "display_name_en": "Retail, NHO Butikkoverenskomsten",
       "display_name_nb": "Butikk, NHO Butikkoverenskomsten",
-      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Bare ukentlig overtid. Overtid etter daglig arbeidsplan og minstebetaling ved tilkalling må tilpasses manuelt. Ferievikarer har ikke UB. Vilkåret om når nattovertid begynner og oppsatte fridager må kontrolleres mot avtalen din.",
+      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Bare ukentlig overtid. Overtid etter daglig arbeidsplan og minstebetaling ved tilkalling må tilpasses manuelt. Ferievikarer har ikke UB. Arbeid etter kl. 13.00 julaften og nyttårsaften betales som overtid med 100 % uten UB. Andre dager før en helligdag er overtid etter den ordinære arbeidsdagen 100 %, noe Tidex ikke beregner. Vilkåret om når nattovertid begynner og oppsatte fridager må kontrolleres mot avtalen din.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -21186,6 +21186,28 @@
             "from": "16:00",
             "to": "24:00",
             "rate": 84
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "dates": [
+              "2026-12-24",
+              "2026-12-31",
+              "2027-12-24",
+              "2027-12-31",
+              "2028-12-24",
+              "2028-12-31"
+            ],
+            "from": "13:00",
+            "to": "24:00",
+            "percent": 100
           }
         ]
       },
@@ -21268,6 +21290,29 @@
             "to": "24:00",
             "percent": 100,
             "appliesOnHolidays": false
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "13:00",
+            "to": "24:00",
+            "percent": 100,
+            "appliesOnHolidays": false,
+            "dates": [
+              "2026-12-24",
+              "2026-12-31",
+              "2027-12-24",
+              "2027-12-31",
+              "2028-12-24",
+              "2028-12-31"
+            ]
           }
         ]
       },
@@ -21280,9 +21325,9 @@
       "review_on": "2026-12-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment. UB excludes holiday substitutes. The night-overtime start condition and scheduled time off must be checked against your contract.",
-      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment. UB excludes holiday substitutes. The night-overtime start condition and scheduled time off must be checked against your contract.",
-      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Bare ukentlig overtid. Overtid etter daglig arbeidsplan og minstebetaling ved tilkalling må tilpasses manuelt. Ferievikarer har ikke UB. Vilkåret om når nattovertid begynner og oppsatte fridager må kontrolleres mot avtalen din."
+      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment. UB excludes holiday substitutes. Work after 13:00 on Christmas Eve and New Year's Eve is paid as 100% overtime without UB. On other days before a public holiday, overtime after your ordinary working day is 100%, which Tidex does not apply. The night-overtime start condition and scheduled time off must be checked against your contract.",
+      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment. UB excludes holiday substitutes. Work after 13:00 on Christmas Eve and New Year's Eve is paid as 100% overtime without UB. On other days before a public holiday, overtime after your ordinary working day is 100%, which Tidex does not apply. The night-overtime start condition and scheduled time off must be checked against your contract.",
+      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Bare ukentlig overtid. Overtid etter daglig arbeidsplan og minstebetaling ved tilkalling må tilpasses manuelt. Ferievikarer har ikke UB. Arbeid etter kl. 13.00 julaften og nyttårsaften betales som overtid med 100 % uten UB. Andre dager før en helligdag er overtid etter den ordinære arbeidsdagen 100 %, noe Tidex ikke beregner. Vilkåret om når nattovertid begynner og oppsatte fridager må kontrolleres mot avtalen din."
     },
     {
       "id": "catalogue:2026-11:energy_hk_virke",

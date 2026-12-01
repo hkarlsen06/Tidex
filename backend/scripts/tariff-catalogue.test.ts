@@ -129,6 +129,16 @@ describe("reviewed catalogue payroll outcomes", () => {
     expect(overtime.wagePeriods[0].totalRate).toBeCloseTo(level1 * 2 + 65, 8);
     expect(overtime.wagePeriods.at(-1)?.totalRate).toBeCloseTo(level1 * 3, 8);
   });
+  test("Butikk pays work after 13:00 on Christmas and New Year's Eve as 100% overtime", () => {
+    expect(supplement("butikk_nho", "2026-12-24", "18:00", "19:00")).toBe(198.68);
+    expect(supplement("butikk_nho", "2027-12-31", "13:00", "14:00")).toBe(198.68);
+    expect(supplement("butikk_nho", "2026-12-24", "12:00", "13:00")).toBe(0);
+    expect(supplement("butikk_nho", "2026-12-23", "18:00", "19:00")).toBe(21);
+    const eve = overtimeOutcome("butikk_nho", "2026-12-24", "12:00", "14:00");
+    expect(eve.wagePeriods.at(-1)?.totalRate).toBeCloseTo(397.36, 8);
+    const ordinary = overtimeOutcome("butikk_nho", "2026-12-23", "12:00", "14:00");
+    expect(ordinary.wagePeriods.at(-1)?.totalRate).toBeCloseTo(298.02, 8);
+  });
   test("HK pays a part-timer's Christmas Eve evening as ordinary UB", () => {
     expect(supplement("hk_retail", "2026-12-24", "18:00", "19:00")).toBe(22);
     expect(supplement("hk_retail", "2026-12-24", "13:00", "14:00")).toBe(0);
@@ -338,6 +348,7 @@ describe("catalogue stacking groups", () => {
   // Eve at level 1, then the Saturday and Christmas Eve shifts with one hour
   // before overtime. Captured from the catalogue before Handel's eve rules got a group.
   // Handel's Christmas Eve shift since gained two hours of evening UB, 44.00.
+  // Butikk's Christmas Eve shift since pays 100% overtime from 13:00.
   const shifts: [string, string, string][] = [
     ["2026-11-09", "17:00", "23:00"],
     ["2026-11-14", "12:00", "20:00"],
@@ -356,7 +367,7 @@ describe("catalogue stacking groups", () => {
     ["riksavtalen_guard_355", 1396.2, 2006.48, 1034.76, 2114.18, 3634.72, 2953.21, 2801.58, 3748.31],
     ["riksavtalen_manual_355", 1396.2, 2006.48, 1034.76, 2263.4, 3634.72, 2953.21, 2801.58, 3748.31],
     ["handel_nho", 1330.8, 2111.4, 1263.2, 1656.4, 1566.4, 2932.05, 2937, 4258.65],
-    ["butikk_nho", 1339.08, 2051.44, 794.72, 1673.44, 1589.44, 1631.44, 2980.2, 2284.82],
+    ["butikk_nho", 1339.08, 2051.44, 794.72, 1673.44, 1589.44, 2980.2, 2980.2, 2980.2],
     ["energy_hk_virke", 1256.48, 1623.64, 882.32, 1804.64, 3137.28, 2549.04, 2254.92, 3235.32],
     ["energy_hk_virke_355", 1322.76, 1712.01, 926.51, 1893.01, 3314.02, 2692.64, 2381.95, 3417.59],
     ["grossist_virke_1", 1684.32, 2358.05, 1122.88, 2807.2, 2245.76, 2245.76, 4126.58, 3228.28],
