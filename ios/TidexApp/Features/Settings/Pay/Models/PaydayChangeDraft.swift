@@ -1,16 +1,11 @@
 import Foundation
 
-/// The Change payday editor's choices for a monthly pay period, and the timeline that saving
-/// them would store.
 struct PaydayChangeDraft {
   enum Mode: Equatable {
-    /// Windows from the chosen one on are paid on the new day.
     case change
-    /// The stretch that pays the chosen window always had the new day.
     case fix
   }
 
-  /// A month that a change leaves with two payouts or none, and the two payouts around it.
   struct PayoutGap: Equatable {
     enum Kind: Equatable {
       case twoPayouts
@@ -18,7 +13,6 @@ struct PaydayChangeDraft {
     }
 
     let kind: Kind
-    /// yyyy-MM-dd, the first day of that month.
     let month: String
     let lastBefore: PayWindow
     let firstAfter: PayWindow
@@ -26,14 +20,11 @@ struct PaydayChangeDraft {
 
   let current: PaydayTimeline
   let period: PayPeriod
-  /// Windows the user can start the change with, earliest first.
   let windowOptions: [PayWindow]
   var mode: Mode = .change
   var newDay: Int
-  /// Start of the chosen window.
   var windowStart: String
 
-  /// Defaults to the first window paid today or later, on the payday it has now.
   init(current: PaydayTimeline, period: PayPeriod, today: String) {
     self.current = current
     self.period = period
@@ -59,7 +50,6 @@ struct PaydayChangeDraft {
     currentSchedule.window(containing: windowStart)
   }
 
-  /// The payday the chosen window has before this edit.
   var dayInEffect: Int? {
     chosenWindow.map { currentSchedule.payrollDay(forWindowEnding: $0.end) }
   }
@@ -69,14 +59,12 @@ struct PaydayChangeDraft {
     switch mode {
     case .change:
       return current.changingPayday(
-        to: newDay, fromWindowStarting: chosenWindow.start, period: period)
+        to: newDay, fromFirstWindowOnOrAfter: chosenWindow.start, period: period)
     case .fix:
       return current.correctingPayday(to: newDay, forWindowEnding: chosenWindow.end)
     }
   }
 
-  /// A change to the day the window already has would only drop later changes, which their
-  /// own Remove action does on purpose.
   var hasChanges: Bool {
     if mode == .change, newDay == dayInEffect { return false }
     return result != current
@@ -86,23 +74,20 @@ struct PaydayChangeDraft {
     result.history.count > PaydayChange.historyLimit
   }
 
-  /// Recorded changes after the chosen window that a new change replaces.
   var replacedChanges: [PaydayTimeline.Change] {
     guard mode == .change, hasChanges, let chosenWindow else { return [] }
     return current.changes.filter { $0.effectiveFromWindowStart > chosenWindow.start }
   }
 
-  /// The windows a fix rewrites: from the first one, or every earlier window when nil, through
-  /// the last one, or every later window when nil.
   var fixedStretch: (from: String?, through: String?) {
     let history = current.history
     guard let chosenWindow else { return (nil, nil) }
-    let index = history.firstIndex { $0.until >= chosenWindow.end } ?? history.count
-    let from = index > 0 ? PayPeriodCalendar.adding(days: 1, to: history[index - 1].until) : nil
-    return (from, index < history.count ? history[index].until : nil)
+    let index = history.firstIndex { $0.lastWindowEnd >= chosenWindow.end } ?? history.count
+    let from =
+      index > 0 ? PayPeriodCalendar.adding(days: 1, to: history[index - 1].lastWindowEnd) : nil
+    return (from, index < history.count ? history[index].lastWindowEnd : nil)
   }
 
-  /// Months around the edited stretch that would get two payouts or none.
   var payoutGaps: [PayoutGap] {
     guard hasChanges, let chosenWindow else { return [] }
     let starts: [String?] =
@@ -145,12 +130,12 @@ struct PaydayChangeDraft {
       lastBefore: lastBefore, firstAfter: firstAfter)
   }
 
-  /// Six windows before the first unpaid one and three after it.
   private static func windowOptions(schedule: PayoutSchedule, today: String)
     -> (windows: [PayWindow], firstUnpaid: PayWindow?)
   {
     guard var firstUnpaid = schedule.window(containing: today) else { return ([], nil) }
-    while let previous = schedule.previousWindow(before: firstUnpaid), previous.payoutDate >= today
+    while let previous = schedule.previousWindow(before: firstUnpaid),
+      previous.adjustedPayoutDate.toISODateString() >= today
     {
       firstUnpaid = previous
     }
