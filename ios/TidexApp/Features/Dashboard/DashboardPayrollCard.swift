@@ -142,7 +142,7 @@ enum DashboardPayrollSelector {  // swiftlint:disable:this explicit_acl explicit
           for: payoutYM,
           jobs: jobs,
           fallbackPayrollDay: fallbackPayrollDay
-        )
+        ).filter { $0.payoutDate >= startOfToday }
         if !candidates.isEmpty {
           return makeSelections(payoutYM: payoutYM, candidates: candidates, calendar: calendar)
         }

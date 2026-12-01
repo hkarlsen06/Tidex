@@ -690,6 +690,20 @@ internal final class PayPeriodTests: XCTestCase {
       PayWindow(start: "2026-09-16", end: "2026-10-15", payoutDate: "2026-11-10"))
   }
 
+  internal func testDashboardSkipsANextMonthPayoutAlreadyPaidEarly() throws {
+    let job = TestFixtures.job(
+      id: "job", isDefault: true, payrollDay: 1, payPeriod: nil, paydayHistory: [])
+    let now = try XCTUnwrap(Date.fromISODateString("2026-10-31"))
+
+    let next = DashboardPayrollSelector.select(
+      displayYM: (year: 2_026, month: 10), jobs: [job], fallbackPayrollDay: 1,
+      isViewingCurrentMonth: true, now: now)
+
+    XCTAssertEqual(
+      next?.payoutDate.toISODateString(), "2026-12-01",
+      "Sunday 1 November is paid on Friday 30 October")
+  }
+
   internal func testAdjustmentGoesToOnePayoutWhenAMonthHasSeveral() throws {
     let paydays = try ["2026-10-02", "2026-10-16", "2026-10-30"].map {
       try XCTUnwrap(Date.fromISODateString($0))
