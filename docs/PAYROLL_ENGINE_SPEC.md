@@ -212,6 +212,7 @@ Each user has one or more jobs. New table added in the multi-job rollout.
 | `is_default` | `boolean` | No | `false` | Exactly one active default per user |
 | `sort_order` | `smallint` | No | `0` | Display ordering |
 | `payroll_day` | `integer` | Yes | `15` | Day of month (1-31) payroll is received for this job |
+| `payday_history` | `json` | Yes | `NULL` | Earlier paydays, `[{until, payroll_day}]` sorted by `until`. A monthly pay window ending on or before `until` was paid on that `payroll_day`; later windows use `payroll_day` |
 | `half_tax_month` | `integer` | Yes | `NULL` | Month (11 or 12) for half-tax; `NULL` = disabled |
 | `monthly_goal` | `integer` | Yes | `20000` | Monthly earnings goal for this job |
 | `currency` | `text` | No | `'kr'` | Immutable display currency for this job |
@@ -230,6 +231,7 @@ Each user has one or more jobs. New table added in the multi-job rollout.
 - Archived jobs (`archived_at IS NOT NULL`) remain visible in historical shift views but are excluded from Add Shift pickers
 - Soft-deleted jobs (`deleted_at IS NOT NULL`) are excluded from all active queries
 - `payroll_day` resolution for payout date: shift job value → default job value → `user_settings.payroll_day` → `1`
+- `PayoutSchedule` and `backend/convex/lib/mcp/payPeriod.ts` pick each monthly window's payday from `payday_history` by the window's last day. A month where the payday moved can pay two windows or none
 - Job `currency` is captured at job creation and used for dashboard grouping, payout variants, and mixed-currency breakdowns
 
 ### B.4.6 `payroll_adjustments` — Manual Payout Corrections

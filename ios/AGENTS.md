@@ -31,7 +31,7 @@ Paths are under `ios/TidexApp/` unless they start with `ios/`.
 
 ## Local storage
 
-`Storage/LocalStoreSchema.swift` defines `SchemaV1` and `LocalStoreMigrationPlan`. Before changing a persisted model, preserve the released model definitions under their versioned schema, add `SchemaV2`, and append a V1-to-V2 migration stage to the plan. Keep V1's entity names and stored properties unchanged. Every persisted schema change needs a version and stage, including additive fields, renames, type or optionality changes, constraints and relationships. Use a lightweight stage when SwiftData can preserve the data itself, and a custom stage when values need conversion or backfilling. Test an on-disk upgrade with dirty rows, pending deletes and queued messages. A failed store must stay on disk, with editing and sync blocked until it opens again.
+`Storage/LocalStoreSchema.swift` defines the versioned schemas and `LocalStoreMigrationPlan`. The latest is `SchemaV2`, and `LocalStore` opens the store with it. Before changing a persisted model, keep its released definition as a frozen copy under the current schema, as `SchemaV1.LocalJob` is, add the next version, and append a stage from the current version to the plan. Keep the released entity names and stored properties unchanged. Every persisted schema change needs a version and stage, including additive fields, renames, type or optionality changes, constraints and relationships. Use a lightweight stage when SwiftData can preserve the data itself, and a custom stage when values need conversion or backfilling. Test an on-disk upgrade with dirty rows, pending deletes and queued messages. A failed store must stay on disk, with editing and sync blocked until it opens again.
 
 ## State
 
