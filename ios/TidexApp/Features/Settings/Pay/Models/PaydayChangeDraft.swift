@@ -133,12 +133,7 @@ struct PaydayChangeDraft {
   private static func windowOptions(schedule: PayoutSchedule, today: String)
     -> (windows: [PayWindow], firstUnpaid: PayWindow?)
   {
-    guard var firstUnpaid = schedule.window(containing: today) else { return ([], nil) }
-    while let previous = schedule.previousWindow(before: firstUnpaid),
-      previous.adjustedPayoutDate.toISODateString() >= today
-    {
-      firstUnpaid = previous
-    }
+    guard let firstUnpaid = schedule.firstUnpaidWindow(today: today) else { return ([], nil) }
     var windows = [firstUnpaid]
     for _ in 0..<24 {
       guard let previous = schedule.previousWindow(before: windows[0]) else { break }

@@ -101,8 +101,12 @@ struct WageSnapshotEditorSheet: View {
     let initialDate: Date
     switch route {
     case .change(let section, let from):
-      source = SnapshotsService.snapshotForDate(from.toISODateString(), from: snapshots)
-      initialDate = from
+      initialDate =
+        section == .tax
+        ? schedule.taxChangeStart(today: from.toISODateString())
+          .flatMap { Date.fromISODateString($0) } ?? from
+        : from
+      source = SnapshotsService.snapshotForDate(initialDate.toISODateString(), from: snapshots)
       _timing = State(initialValue: .newChange(section))
     case .fix(let section, let on):
       source = SnapshotsService.snapshotForDate(on.toISODateString(), from: snapshots)
