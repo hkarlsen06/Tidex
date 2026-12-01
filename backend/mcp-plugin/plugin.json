@@ -46,7 +46,7 @@
               "description": "List the user's jobs and their pay",
               "prompt": "Which jobs do I have in Tidex, and what do they pay?",
               "tools_triggered": "get_overview",
-              "expected_behavior": "Lists the account's active jobs (Harbor Café and City Library on the review account) with each job's hourly pay in its currency and its tax setting. Nothing is changed."
+              "expected_behavior": "Lists the account's active jobs (Harbor Café on the review account; City Library is archived, so it is left out) with each job's hourly pay in its currency and its tax setting. Nothing is changed."
             },
             {
               "description": "Read next week's schedule",
@@ -62,13 +62,13 @@
             },
             {
               "description": "Add a one-off shift",
-              "prompt": "Add a shift at City Library next Friday from 10:00 to 16:00.",
+              "prompt": "Add a shift at Harbor Café next Friday from 10:00 to 16:00.",
               "tools_triggered": "add_shifts",
-              "expected_behavior": "Adds one City Library shift on next Friday's date from 10:00 to 16:00 and replies with its hours and pay. Asking again returns the same shift instead of a duplicate."
+              "expected_behavior": "Adds one Harbor Café shift on next Friday's date from 10:00 to 16:00 and replies with its hours and pay. Asking again returns the same shift instead of a duplicate."
             },
             {
               "description": "Move a shift and keep its length (run after the previous case)",
-              "prompt": "Move my City Library shift next Friday to start at 11:00.",
+              "prompt": "Move my Harbor Café shift next Friday to start at 11:00.",
               "tools_triggered": "get_schedule, update_shift",
               "expected_behavior": "Finds the shift added in the previous case and moves its start to 11:00. The shift keeps its six-hour length and now ends at 17:00. No other shift changes."
             }
@@ -81,7 +81,7 @@
             },
             {
               "description": "Tidex doesn't move money",
-              "prompt": "Pay my rent of $1,200 out of my City Library wages.",
+              "prompt": "Pay my rent of $1,200 out of my Harbor Café wages.",
               "expected_behavior": "Tidex tracks pay but has no payment tools. The assistant explains it can't send money and calls no write tool."
             },
             {
