@@ -143,6 +143,10 @@ describe("reviewed catalogue payroll outcomes", () => {
     expect(supplement("hk_retail", "2026-12-24", "18:00", "19:00")).toBe(22);
     expect(supplement("hk_retail", "2026-12-24", "13:00", "14:00")).toBe(0);
   });
+  test("Riksavtalen pays no weekend UB on a Saturday holiday eve, before or after 15:00", () => {
+    expect(supplement("riksavtalen_hotel", "2027-05-15", "14:00", "16:00")).toBe(215.29);
+    expect(supplement("riksavtalen_hotel", "2027-05-08", "14:00", "16:00")).toBe(63.04);
+  });
   test("security apprentices receive half adult supplements within their training plan", () => {
     const id = "vekter_apprentice_375";
     const wage = entry(id).version.rates["21"];
