@@ -192,13 +192,14 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
   /// a rule the user adds always sits on top of them.
   private var isAgreementShift: Bool { wageSnapshot?.tariff_type_id != nil }
 
-  /// The holiday supplement to offer, until the shift has a rule that adds on top.
+  /// The holiday supplement to offer, until the shift has it.
   private var holidaySuggestion: HolidaySupplementSuggestion? {
-    guard !isAgreementShift, !rules.contains(where: { $0.combination.isAddsOnTop }) else {
-      return nil
-    }
-    return HolidaySupplementSuggestion(
-      shiftDate: shift.shiftDate, startTime: shift.startTime, endTime: shift.endTime)
+    guard !isAgreementShift,
+      let suggestion = HolidaySupplementSuggestion(
+        shiftDate: shift.shiftDate, startTime: shift.startTime, endTime: shift.endTime),
+      !suggestion.isAccepted(in: rules)
+    else { return nil }
+    return suggestion
   }
 
   /// Get the weekday (1-7, Mon-Sun) from shift date
