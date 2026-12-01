@@ -248,7 +248,7 @@ struct SupplementRuleEditorSheet: View {
   let rule: CustomSupplementRuleWithId?
   /// A rule to fill the form with when adding, such as a suggested holiday supplement.
   let prefill: CustomSupplementRuleWithId?
-  /// On an agreement shift every rule the user adds is paid on top, so the switch is hidden.
+  /// On an agreement shift every new rule the user adds is paid on top, so the switch is hidden.
   let forcesAddOn: Bool
   let currency: String
   let onSave: (CustomSupplementRuleWithId) -> Void
@@ -770,8 +770,10 @@ struct SupplementRuleEditorSheet: View {
       sourceRule: editedSourceRule
     )
     // A rule that stays on keeps its group, and one the user never switched on stays ungrouped.
+    // Only a new rule is forced on top. An agreement's ungrouped rule must keep competing when
+    // its time or amount is edited.
     newRule.combination = (seed?.combination ?? .highestWins).settingAddsOnTop(
-      addsOnTop || forcesAddOn)
+      addsOnTop || (forcesAddOn && rule == nil))
 
     onSave(newRule)
   }
