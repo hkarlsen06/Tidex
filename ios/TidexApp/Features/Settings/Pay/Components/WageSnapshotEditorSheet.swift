@@ -332,7 +332,7 @@ extension WageSnapshotEditorSheet {
   private func sectionEditor(_ section: WageSnapshotEditorSection) -> some View {
     switch section {
     case .wage:
-      WageEditorWageSection(draft: $draft, date: date, currency: userCurrency)
+      WageEditorWageSection(draft: $draft, date: tariffDate, currency: userCurrency)
         .padding(.horizontal)
     case .supplements:
       supplementsSection
@@ -390,6 +390,13 @@ extension WageSnapshotEditorSheet {
   }
 
   /// Tax follows the payday, so a tax change first affects the first payout on or after its date.
+  /// A fix keeps the entry where it is, so its tariff rates are the ones in force when it starts.
+  private var tariffDate: Date {
+    guard case .fixingMistake = timing else { return date }
+    let fixedOn = if case .fix(_, let on) = route { on } else { date }
+    return entryBeingCorrected?.from_date.flatMap { Date.fromISODateString($0) } ?? fixedOn
+  }
+
   private var firstTaxPayout: Date {
     schedule.firstWindow(paidOnOrAfter: date.toISODateString())?.adjustedPayoutDate ?? date
   }
