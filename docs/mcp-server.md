@@ -138,6 +138,16 @@ Done on 2026-11-21:
 4. Caddy passes `/.well-known/oauth-protected-resource*` and `/mcp` on `actions.tidex.no` to Convex unchanged.
 5. The privacy policy (dated 2026-11-21, version unchanged) says a connected AI assistant can read and change Tidex data, including messages with friends and the schedules friends share.
 
+## ChatGPT plugin
+
+`backend/mcp-plugin/` is the package OpenAI's plugin directory takes as a ZIP. `plugin.json` holds the listing, the review test cases and the release notes. `mcp.json` names the production server and asks for both scopes with CIMD client registration. OpenAI documents that `auth` object on the server entry, although the Agent Plugins 1.0.0 schema allows no extra fields there. Build the ZIP from the repository root:
+
+```
+(cd backend/mcp-plugin && zip -qFSr /tmp/tidex-plugin.zip . -x '*.DS_Store')
+```
+
+OpenAI scans the live server daily, so tool changes reach ChatGPT once they pass its automated checks, with no new ZIP. A change to the package needs a higher `version`, a new ZIP uploaded in the OpenAI Platform dashboard and another review.
+
 ## Open questions
 
-- Directory listings in ChatGPT's app directory and Claude's connector directory need their own review and submission.
+- Claude's connector directory listing needs its own review and submission.

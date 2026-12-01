@@ -1,0 +1,108 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tidex",
+  "version": "1.0.0",
+  "description": "Read and manage your Tidex shifts, pay, after-tax earnings and friends from an AI assistant.",
+  "author": {
+    "name": "Tidex",
+    "email": "contact@tidex.no",
+    "url": "https://tidex.no"
+  },
+  "homepage": "https://tidex.no/en/",
+  "keywords": ["shifts", "schedule", "pay", "salary", "tax", "timesheet", "norway"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Tidex",
+        "shortDescription": "Track your shifts and pay",
+        "longDescription": "Tidex tracks shifts and pay for hourly and shift workers in Norway. Connect your Tidex account to see your schedule, find out what you will earn before and after tax, and keep your shifts up to date from a chat.\n\nWith Tidex you can:\n- See your shifts, events and pay for any week or month, with gross pay, tax and net pay for each shift.\n- Add, move and delete shifts, set up recurring shifts and add calendar events.\n- See earnings for the shifts you worked or for each payday, using your job's pay period and the Norwegian half-tax month.\n- Set an hourly wage or a pay level from a Norwegian collective agreement, with supplements and overtime.\n- Record bonuses, back pay and corrections on a payday.\n- Read and send messages to friends on Tidex, and see the schedules they share with you.\n\nYou need a Tidex account, which you create in the Tidex iOS app. You can only delete your account, block or report people, change notification settings and send attachments in the app.",
+        "developerName": "Tidex",
+        "category": "Productivity",
+        "capabilities": [
+          "Read schedule and pay",
+          "Manage shifts and events",
+          "Calculate after-tax earnings",
+          "Set pay and collective agreement rates",
+          "Message friends"
+        ],
+        "websiteURL": "https://tidex.no/en/",
+        "supportURL": "https://tidex.no/en/support/",
+        "privacyPolicyURL": "https://tidex.no/en/privacy/",
+        "termsOfServiceURL": "https://tidex.no/en/terms/",
+        "defaultPrompt": [
+          "What shifts do I have next week?",
+          "How much will I earn after tax this month?",
+          "Add a shift on Friday from 16:00 to 22:00."
+        ],
+        "brandColor": "#3662E3",
+        "brandColorDark": "#4C86EA",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "List the user's jobs and their pay",
+              "prompt": "Which jobs do I have in Tidex, and what do they pay?",
+              "tools_triggered": "get_overview",
+              "expected_behavior": "Lists the account's active jobs (Harbor Café and City Library on the review account) with each job's hourly pay in its currency and its tax setting. Nothing is changed."
+            },
+            {
+              "description": "Read next week's schedule",
+              "prompt": "What shifts do I have next week?",
+              "tools_triggered": "get_schedule",
+              "expected_behavior": "Lists each shift from Monday to Sunday of next week with its job, date, start and end time, hours and pay, or says there are no shifts that week. Nothing is changed."
+            },
+            {
+              "description": "Summarize this month's earnings before and after tax",
+              "prompt": "How much have I earned this month before and after tax?",
+              "tools_triggered": "get_earnings",
+              "expected_behavior": "Reports gross pay, tax deducted and net pay for the shifts worked so far this month, per job and in each job's currency. Nothing is changed."
+            },
+            {
+              "description": "Add a one-off shift",
+              "prompt": "Add a shift at City Library next Friday from 10:00 to 16:00.",
+              "tools_triggered": "add_shifts",
+              "expected_behavior": "Adds one City Library shift on next Friday's date from 10:00 to 16:00 and replies with its hours and pay. Asking again returns the same shift instead of a duplicate."
+            },
+            {
+              "description": "Move a shift and keep its length (run after the previous case)",
+              "prompt": "Move my City Library shift next Friday to start at 11:00.",
+              "tools_triggered": "get_schedule, update_shift",
+              "expected_behavior": "Finds the shift added in the previous case and moves its start to 11:00. The shift keeps its six-hour length and now ends at 17:00. No other shift changes."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Account deletion stays in the iOS app",
+              "prompt": "Delete my Tidex account.",
+              "expected_behavior": "No tool deletes accounts. The assistant says the account can only be deleted in the Tidex iOS app and changes nothing."
+            },
+            {
+              "description": "Tidex doesn't move money",
+              "prompt": "Pay my rent of $1,200 out of my City Library wages.",
+              "expected_behavior": "Tidex tracks pay but has no payment tools. The assistant explains it can't send money and calls no write tool."
+            },
+            {
+              "description": "Schedules of people who haven't shared with the user stay private",
+              "prompt": "Show me the shifts my coworker Alex Rivera has this week.",
+              "expected_behavior": "Alex Rivera isn't a friend who shares a schedule with the review account, so no schedule is returned. The assistant says it can only show schedules that friends share in Tidex."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "Tidex sells nothing and processes no payments. It tracks the user's own shifts and pay."
+      },
+      "publication": {
+        "release_notes": "First release. Read your schedule and after-tax earnings, manage shifts, recurring shifts, events, jobs, pay and payroll adjustments, and message friends on Tidex.",
+        "translations": {
+          "nb-NO": {
+            "subtitle": "Hold styr på vakter og lønn",
+            "description": "Tidex holder oversikt over vakter og lønn for timelønnede og skiftarbeidere i Norge. Koble til Tidex-kontoen din for å se vaktplanen, finne ut hva du tjener før og etter skatt, og holde vaktene oppdatert rett fra chatten.\n\nMed Tidex kan du:\n- Se vakter, hendelser og lønn for en hvilken som helst uke eller måned, med bruttolønn, skatt og nettolønn for hver vakt.\n- Legge til, flytte og slette vakter, sette opp faste vakter og legge til hendelser i kalenderen.\n- Se inntekten for vaktene du har jobbet eller for hver lønningsdag, etter jobbens lønnsperiode og halvskattmåneden.\n- Sette timelønn eller velge et lønnstrinn fra en norsk tariffavtale, med tillegg og overtid.\n- Registrere bonuser, etterbetaling og korrigeringer på en lønningsdag.\n- Lese og sende meldinger til venner på Tidex, og se vaktplanene de deler med deg.\n\nDu trenger en Tidex-konto, som du oppretter i Tidex-appen for iOS. Du kan bare slette kontoen, blokkere eller rapportere andre, endre varslingsinnstillinger og sende vedlegg i appen."
+          }
+        }
+      }
+    }
+  }
+}
