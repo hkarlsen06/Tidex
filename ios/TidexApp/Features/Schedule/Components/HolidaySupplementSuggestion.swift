@@ -1,0 +1,82 @@
+import Foundation
+
+/// A +100% supplement the shift supplements editor offers when a shift touches a Norwegian
+/// public holiday. The caller decides whether the job's pay already covers holidays.
+struct HolidaySupplementSuggestion: Equatable {
+  static let percent: Double = 100
+
+  let holidayName: String
+  /// Start of the holiday part of the shift (HH:mm).
+  let from: String
+  /// End of the holiday part of the shift (HH:mm, or 24:00).
+  let to: String
+
+  init(holidayName: String, from: String, to: String) {
+    self.holidayName = holidayName
+    self.from = from
+    self.to = to
+  }
+
+  /// The suggestion for a shift, or nil when the user is outside Norway or the shift misses
+  /// every public holiday.
+  init?(
+    shiftDate: String, startTime: String, endTime: String,
+    region: Locale.Region? = Locale.current.region, appLocale: Locale = .appLocale
+  ) {
+    guard region?.identifier == "NO" || appLocale.isNorwegian,
+      let date = Date.fromISODateString(shiftDate),
+      let window = Self.holidayWindow(
+        shiftDate: shiftDate, startTime: startTime, endTime: endTime)
+    else { return nil }
+    let holidayDate =
+      NorwegianHolidays.isPublicHoliday(date) ? date : Self.nextDay(after: date) ?? date
+    guard
+      let name = NorwegianHolidays.getHolidayName(
+        holidayDate, locale: appLocale.isNorwegian ? "no" : "en")
+    else { return nil }
+    self.init(holidayName: name, from: window.from, to: window.to)
+  }
+
+  /// The part of the shift that falls on a public holiday, as a clock window.
+  ///
+  /// A shift-specific rule applies on every weekday and the engine places its window on the
+  /// shift's day and on the next day. A shift that crosses midnight therefore gets a window up to
+  /// 24:00 for a holiday start, and from 00:00 for a holiday that begins at midnight.
+  static func holidayWindow(
+    shiftDate: String, startTime: String, endTime: String,
+    isHoliday: (Date) -> Bool = NorwegianHolidays.isPublicHoliday
+  ) -> (from: String, to: String)? {
+    guard let date = Date.fromISODateString(shiftDate),
+      let (_, end) = WagePeriodBuilder.shiftMinutes(startTime: startTime, endTime: endTime)
+    else { return nil }
+    let startsOnHoliday = isHoliday(date)
+    let crossesMidnight = end > 24 * 60
+    guard crossesMidnight else { return startsOnHoliday ? (startTime, endTime) : nil }
+
+    let endsOnHoliday = nextDay(after: date).map(isHoliday) ?? false
+    switch (startsOnHoliday, endsOnHoliday) {
+    case (true, true):
+      return ("00:00", "24:00")
+
+    case (true, false):
+      return (startTime, "24:00")
+
+    case (false, true):
+      return ("00:00", endTime)
+
+    case (false, false):
+      return nil
+    }
+  }
+
+  /// The rule the editor opens with: +100% over the holiday hours, paid on top.
+  func draftRule() -> CustomSupplementRuleWithId {
+    var rule = CustomSupplementRuleWithId(from: from, to: to, percent: Self.percent)
+    rule.combination = .newAddOn()
+    return rule
+  }
+
+  private static func nextDay(after date: Date) -> Date? {
+    Calendar.gregorianCurrent.date(byAdding: .day, value: 1, to: date)
+  }
+}

@@ -121,6 +121,9 @@ struct CustomSupplementRuleWithId: Identifiable, Equatable {
 struct ShiftSupplementRuleCard: View {
   let rule: CustomSupplementRuleWithId
   let currency: String
+  /// Whether the shift's job follows a collective agreement. Rules from the job read "Tariff" then
+  /// and "Job" otherwise.
+  let isAgreementShift: Bool
   let onEdit: () -> Void
   let onDelete: () -> Void
 
@@ -134,11 +137,19 @@ struct ShiftSupplementRuleCard: View {
     String(localized: .calendarAccessibilityTimeRange(rule.from, rule.to))
   }
 
+  private var badgeTitle: LocalizedStringResource {
+    if rule.isCustom { return .supplementsCustom }
+    return isAgreementShift ? .supplementsTariff : .supplementsJob
+  }
+
   private var ruleDescription: String {
-    let badge =
-      rule.isCustom
-      ? String(localized: .supplementsCustom) : String(localized: .supplementsTariff)
-    return "\(badge), \(timeRangeDescription), \(rule.formattedValue(currency: currency))"
+    var parts = [String(localized: badgeTitle)]
+    if rule.combination.isAddsOnTop {
+      parts.append(String(localized: .supplementsAddOnTopTag))
+    }
+    parts.append(timeRangeDescription)
+    parts.append(rule.formattedValue(currency: currency))
+    return parts.joined(separator: ", ")
   }
 
   var body: some View {
@@ -147,22 +158,22 @@ struct ShiftSupplementRuleCard: View {
       VStack(alignment: .leading, spacing: Spacing.xs) {
         // Badge
         HStack(spacing: Spacing.xs) {
-          Text(
-            rule.isCustom
-              ? String(localized: .supplementsCustom)
-              : String(localized: .supplementsTariff)
-          )
-          .font(.tidexMicro)
-          .foregroundStyle(rule.isCustom ? Color.tidexBlueText : Color.tidexTextSecondary)
-          .padding(.horizontal, Spacing.xs)
-          .padding(.vertical, 3)
-          .background(
-            Capsule()
-              .fill(
-                rule.isCustom
-                  ? Color.tidexBlue.opacity(0.15)
-                  : Color.tidexSurfaceSecondary)
-          )
+          Text(badgeTitle)
+            .font(.tidexMicro)
+            .foregroundStyle(rule.isCustom ? Color.tidexBlueText : Color.tidexTextSecondary)
+            .padding(.horizontal, Spacing.xs)
+            .padding(.vertical, 3)
+            .background(
+              Capsule()
+                .fill(
+                  rule.isCustom
+                    ? Color.tidexBlue.opacity(0.15)
+                    : Color.tidexSurfaceSecondary)
+            )
+
+          if rule.combination.isAddsOnTop {
+            SupplementOnTopTag()
+          }
 
           Spacer()
         }
@@ -235,6 +246,10 @@ struct ShiftSupplementRuleCard: View {
 /// Simplified version without days selection since we're in shift context
 struct SupplementRuleEditorSheet: View {
   let rule: CustomSupplementRuleWithId?
+  /// A rule to fill the form with when adding, such as a suggested holiday supplement.
+  let prefill: CustomSupplementRuleWithId?
+  /// On an agreement shift every rule the user adds is paid on top, so the switch is hidden.
+  let forcesAddOn: Bool
   let currency: String
   let onSave: (CustomSupplementRuleWithId) -> Void
   let onCancel: () -> Void
@@ -247,9 +262,18 @@ struct SupplementRuleEditorSheet: View {
   @State private var value: Double = 45
   @State private var valueInputText: String = ""
   @State private var showingValueInput: Bool = false
+  @State private var addsOnTop: Bool = false
   @FocusState private var isValueInputFocused: Bool
 
   private var isEditing: Bool { rule != nil }
+
+  /// The rule the form starts from.
+  private var seed: CustomSupplementRuleWithId? { rule ?? prefill }
+
+  /// A rule from an agreement follows the agreement, so it has no switch.
+  private var showsAddOnSwitch: Bool {
+    !forcesAddOn && !(seed?.combination.isAgreement ?? false)
+  }
 
   /// Currency configuration for display
   private var currencyConfig: CurrencyOption {
@@ -264,21 +288,26 @@ struct SupplementRuleEditorSheet: View {
 
   init(
     rule: CustomSupplementRuleWithId?,
+    prefill: CustomSupplementRuleWithId? = nil,
+    forcesAddOn: Bool = false,
     currency: String = "kr",
     onSave: @escaping (CustomSupplementRuleWithId) -> Void,
     onCancel: @escaping () -> Void
   ) {
     self.rule = rule
+    self.prefill = prefill
+    self.forcesAddOn = forcesAddOn
     self.currency = currency
     self.onSave = onSave
     self.onCancel = onCancel
 
-    // Initialize state from rule
-    if let existingRule = rule {
+    // Initialize state from the rule being edited, or from the suggestion being added
+    if let existingRule = rule ?? prefill {
       _fromTime = State(initialValue: parseTime(existingRule.from) ?? Date())
       _toTime = State(initialValue: parseTime(existingRule.to) ?? Date())
       _supplementType = State(initialValue: existingRule.supplementType)
       _value = State(initialValue: existingRule.value)
+      _addsOnTop = State(initialValue: existingRule.combination.isAddsOnTop)
     } else {
       // Defaults for new rule
       _fromTime = State(initialValue: parseTime("21:00") ?? Date())
@@ -289,7 +318,16 @@ struct SupplementRuleEditorSheet: View {
   }
 
   private func parseTime(_ timeString: String) -> Date? {
-    FormatterCache.hourMinuteFormatter().date(from: String(timeString.prefix(5)))
+    // A picker holds a time of day, so 24:00 shows as midnight.
+    let clock = timeString.hasPrefix("24:00") ? "00:00" : String(timeString.prefix(5))
+    return FormatterCache.hourMinuteFormatter().date(from: clock)
+  }
+
+  /// The end time to store. A rule that ended at 24:00 keeps it when the picker stays at midnight.
+  private var savedToTime: String {
+    let picked = formatTime(toTime)
+    guard picked == "00:00", seed?.to.hasPrefix("24:00") == true else { return picked }
+    return "24:00"
   }
 
   private func formatTime(_ date: Date) -> String {
@@ -328,6 +366,10 @@ struct SupplementRuleEditorSheet: View {
 
           // Value section
           valueSection
+
+          if showsAddOnSwitch {
+            SupplementAddOnToggle(isOn: $addsOnTop)
+          }
         }
         .padding(Spacing.lg)
       }
@@ -718,15 +760,18 @@ struct SupplementRuleEditorSheet: View {
   private func saveRule() {
     UINotificationFeedbackGenerator().notificationOccurred(.success)
 
-    let newRule = CustomSupplementRuleWithId(
+    var newRule = CustomSupplementRuleWithId(
       id: rule?.id ?? UUID().uuidString,
       from: formatTime(fromTime),
-      to: formatTime(toTime),
+      to: savedToTime,
       rate: supplementType == .fixed ? value : nil,
       percent: supplementType == .percent ? value : nil,
       isCustom: true,
       sourceRule: editedSourceRule
     )
+    // A rule that stays on keeps its group, and one the user never switched on stays ungrouped.
+    newRule.combination = (seed?.combination ?? .highestWins).settingAddsOnTop(
+      addsOnTop || forcesAddOn)
 
     onSave(newRule)
   }
@@ -744,6 +789,7 @@ struct SupplementRuleEditorSheet: View {
         isCustom: false
       ),
       currency: "kr",
+      isAgreementShift: true,
       onEdit: {},
       onDelete: {}
     )
@@ -756,6 +802,7 @@ struct SupplementRuleEditorSheet: View {
         isCustom: true
       ),
       currency: "kr",
+      isAgreementShift: true,
       onEdit: {},
       onDelete: {}
     )

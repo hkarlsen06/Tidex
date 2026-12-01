@@ -147,6 +147,9 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
   /// Currently editing rule (for sheet)
   @State private var editingRule: CustomSupplementRuleWithId?
 
+  /// Rule the editor opens filled in with when the user adds the suggested holiday supplement
+  @State private var prefilledRule: CustomSupplementRuleWithId?
+
   /// Whether showing add/edit rule sheet
   @State private var showingRuleEditor = false
 
@@ -161,6 +164,19 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
 
   /// The job's supplement rules from the snapshot, before any weekday filtering
   private var tariffRules: [SupplementRule] { wageSnapshot?.effectiveSupplements ?? [] }
+
+  /// Whether the shift's job follows a collective agreement. Agreement rules have named groups, so
+  /// a rule the user adds always sits on top of them.
+  private var isAgreementShift: Bool { wageSnapshot?.tariff_type_id != nil }
+
+  /// The holiday supplement to offer, until the shift has a rule that adds on top.
+  private var holidaySuggestion: HolidaySupplementSuggestion? {
+    guard !isAgreementShift, !rules.contains(where: { $0.combination.isAddsOnTop }) else {
+      return nil
+    }
+    return HolidaySupplementSuggestion(
+      shiftDate: shift.shiftDate, startTime: shift.startTime, endTime: shift.endTime)
+  }
 
   /// Get the weekday (1-7, Mon-Sun) from shift date
   private var shiftWeekday: Int {
@@ -223,6 +239,10 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
         // Info header
         infoHeader
 
+        if let holidaySuggestion {
+          holidayCard(holidaySuggestion)
+        }
+
         // Rules list
         if rules.isEmpty {
           emptyState
@@ -264,6 +284,8 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
   private var ruleEditorSheet: some View {
     SupplementRuleEditorSheet(
       rule: editingRule,
+      prefill: prefilledRule,
+      forcesAddOn: isAgreementShift,
       currency: currency,
       onSave: { updatedRule in
         handleRuleSaved(updatedRule)
@@ -363,9 +385,11 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
         ShiftSupplementRuleCard(
           rule: rule,
           currency: currency,
+          isAgreementShift: isAgreementShift,
           onEdit: {
             impactHaptic.impactOccurred()
             editingRule = rule
+            prefilledRule = nil
             showingRuleEditor = true
           },
           onDelete: {
@@ -377,11 +401,39 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
     }
   }
 
+  private func holidayCard(_ suggestion: HolidaySupplementSuggestion) -> some View {
+    VStack(alignment: .leading, spacing: Spacing.sm) {
+      Text(.supplementsHolidayTitle(suggestion.holidayName))
+        .font(.tidexLabel)
+        .foregroundStyle(Color.tidexTextPrimary)
+
+      Button {
+        impactHaptic.impactOccurred()
+        editingRule = nil
+        prefilledRule = suggestion.draftRule()
+        showingRuleEditor = true
+      } label: {
+        Text(.supplementsHolidayAdd)
+          .font(.tidexLabel)
+          .foregroundStyle(Color.tidexBlueText)
+          .frame(maxWidth: .infinity, minHeight: 44)
+          .background(Color.tidexBlue.opacity(0.08))
+          .clipShape(Capsule())
+      }
+      .buttonStyle(.plain)
+    }
+    .padding(Spacing.md)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(Color.tidexSurfacePrimary)
+    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
+  }
+
   @ViewBuilder
   private var addRuleButton: some View {
     Button {
       impactHaptic.impactOccurred()
       editingRule = nil
+      prefilledRule = nil
       showingRuleEditor = true
     } label: {
       HStack(spacing: Spacing.xs) {
@@ -432,6 +484,7 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
     }
     userHasModifiedRules = true
     editingRule = nil
+    prefilledRule = nil
   }
 
   private func deleteRule(_ rule: CustomSupplementRuleWithId) {
