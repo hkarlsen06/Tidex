@@ -29,12 +29,14 @@ const handelRules: SupplementRule[] = [
     "13:15",
     "24:00",
     100,
+    { stackingGroup: "holiday" },
   ),
   datedPercent(
     calendars.map((c) => c.easterEve),
     "00:00",
     "24:00",
     100,
+    { stackingGroup: "holiday" },
   ),
 ];
 export const retailTariffs: CatalogueEntry[] = [

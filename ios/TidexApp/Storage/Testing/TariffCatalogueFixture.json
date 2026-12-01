@@ -20817,7 +20817,8 @@
             ],
             "from": "13:15",
             "to": "24:00",
-            "percent": 100
+            "percent": 100,
+            "stackingGroup": "holiday"
           },
           {
             "days": [
@@ -20836,7 +20837,8 @@
             ],
             "from": "00:00",
             "to": "24:00",
-            "percent": 100
+            "percent": 100,
+            "stackingGroup": "holiday"
           }
         ]
       },
@@ -20998,7 +21000,8 @@
             ],
             "from": "13:15",
             "to": "24:00",
-            "percent": 100
+            "percent": 100,
+            "stackingGroup": "holiday"
           },
           {
             "days": [
@@ -21017,7 +21020,8 @@
             ],
             "from": "00:00",
             "to": "24:00",
-            "percent": 100
+            "percent": 100,
+            "stackingGroup": "holiday"
           }
         ]
       },

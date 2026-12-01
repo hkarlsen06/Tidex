@@ -11,9 +11,10 @@ import {
   applyWeeklyOvertime,
   computeShift,
 } from "../convex/lib/shared/payroll/calc";
-import type {
-  WageSnapshot,
-  ShiftRow,
+import {
+  ADD_ON_STACKING_GROUP_PREFIX,
+  type WageSnapshot,
+  type ShiftRow,
 } from "../convex/lib/shared/payroll/types";
 import { buildWagePeriods } from "../convex/lib/shared/payroll/periods";
 import type { CatalogueEntry } from "../convex/lib/tariffCatalogue/model";
@@ -107,6 +108,25 @@ describe("reviewed catalogue payroll outcomes", () => {
       "20:00",
     );
     expect(ordinary.wagePeriods.at(-1)?.totalRate).toBeCloseTo(293.7, 8);
+  });
+  test("Handel pays holiday-eve pay on top of ordinary UB except during overtime", () => {
+    const level1 = entry("handel_nho").version.rates["1"];
+    expect(supplement("handel_nho", "2027-03-27", "18:00", "19:00")).toBeCloseTo(
+      level1 + 120,
+      8,
+    );
+    expect(supplement("handel_nho", "2026-12-24", "18:00", "19:00")).toBeCloseTo(
+      level1 + 22,
+      8,
+    );
+    expect(supplement("handel_nho", "2026-12-24", "12:00", "13:00")).toBe(0);
+    // Christmas Eve 2028 is a Sunday: Sunday UB all hour, eve pay from 13:15.
+    expect(ordinaryGross("handel_nho", "2028-12-24", "13:00", "14:00")).toBeCloseTo(462.65, 2);
+    // Whit Eve 2027 is a Saturday with 55 UB from 13:00, eve pay from 13:15.
+    expect(ordinaryGross("handel_nho", "2027-05-15", "13:00", "14:00")).toBeCloseTo(397.65, 2);
+    const overtime = overtimeOutcome("handel_nho", "2027-03-27", "17:00", "19:00");
+    expect(overtime.wagePeriods[0].totalRate).toBeCloseTo(level1 * 2 + 65, 8);
+    expect(overtime.wagePeriods.at(-1)?.totalRate).toBeCloseTo(level1 * 3, 8);
   });
   test("security apprentices receive half adult supplements within their training plan", () => {
     const id = "vekter_apprentice_375";
@@ -234,6 +254,102 @@ describe("reviewed catalogue payroll outcomes", () => {
     expect(entry("pbl_day").version.overtime.premiumBaseMultiplier).toBe(
       1950 / 1850,
     );
+  });
+});
+function ordinaryGross(id: string, date: string, start: string, end: string) {
+  const t = entry(id).version;
+  const wage: WageSnapshot = {
+    id: "wage",
+    user_id: "user",
+    job_id: "job",
+    from_date: null,
+    hourly_wage: t.rates["1"],
+    wage_level: 1,
+    tariff_type_id: id,
+    supplements: t.supplements,
+    overtime: { ...t.overtime, enabled: false },
+    tax_enabled: false,
+    tax_percentage: 0,
+    break_enabled: false,
+    break_method: "none",
+    break_threshold_hours: 0,
+    break_deduction_minutes: 0,
+  };
+  const shift: ShiftRow = {
+    id: "shift",
+    user_id: "user",
+    job_id: "job",
+    shift_date: date,
+    start_time: start,
+    end_time: end,
+  };
+  return computeShift(shift, {}, [], wage).gross;
+}
+describe("catalogue stacking groups", () => {
+  test("no catalogue supplement takes a group meant for a user's own rules", () => {
+    for (const { type, version } of tariffCatalogue)
+      for (const rule of [
+        ...version.supplements.rules,
+        ...(version.overtime.retainedSupplements ?? []),
+      ]) {
+        expect(rule.stackingGroup, type.id).not.toBe("");
+        expect(
+          rule.stackingGroup?.startsWith(ADD_ON_STACKING_GROUP_PREFIX) ?? false,
+          type.id,
+        ).toBe(false);
+      }
+    for (const group of ["", `${ADD_ON_STACKING_GROUP_PREFIX}1`]) {
+      const copy = structuredClone(tariffCatalogue);
+      copy[0].version.supplements.rules[0].stackingGroup = group;
+      expect(() => validateCatalogue(copy)).toThrow("user's group");
+    }
+  });
+  // Weekday evening, Saturday, Sunday, overnight, Christmas Day and Christmas
+  // Eve at level 1, then the Saturday and Christmas Eve shifts with one hour
+  // before overtime. Captured from the catalogue before Handel's eve rules got a group.
+  // Handel's Christmas Eve shift since gained two hours of evening UB, 44.00.
+  const shifts: [string, string, string][] = [
+    ["2026-11-09", "17:00", "23:00"],
+    ["2026-11-14", "12:00", "20:00"],
+    ["2026-11-15", "10:00", "14:00"],
+    ["2026-11-10", "22:00", "06:00"],
+    ["2026-12-25", "10:00", "18:00"],
+    ["2026-12-24", "12:00", "20:00"],
+  ];
+  const pinnedPay: [string, ...number[]][] = [
+    ["hk_retail", 1326.24, 2035.32, 1240.16, 1650.32, 1560.32, 1604.32, 2242.96, 2242.96],
+    ["renhold_allmenngjort", 1477.24, 1892.32, 946.16, 2124.32, 1892.32, 1892.32, 2554.63, 2554.63],
+    ["riksavtalen_hotel", 1324.92, 1911.44, 987.24, 2103.74, 3444.64, 2798.77, 2664.96, 3552.29],
+    ["riksavtalen_guard_375", 1324.92, 1911.44, 987.24, 2019.14, 3444.64, 2798.77, 2664.96, 3552.29],
+    ["riksavtalen_manual_375", 1324.92, 1911.44, 987.24, 2168.36, 3444.64, 2798.77, 2664.96, 3552.29],
+    ["riksavtalen_other_355", 1396.2, 2006.48, 1034.76, 2198.78, 3634.72, 2953.21, 2801.58, 3748.31],
+    ["riksavtalen_guard_355", 1396.2, 2006.48, 1034.76, 2114.18, 3634.72, 2953.21, 2801.58, 3748.31],
+    ["riksavtalen_manual_355", 1396.2, 2006.48, 1034.76, 2263.4, 3634.72, 2953.21, 2801.58, 3748.31],
+    ["handel_nho", 1330.8, 2111.4, 1263.2, 1656.4, 1566.4, 2932.05, 2937, 4258.65],
+    ["butikk_nho", 1339.08, 2051.44, 794.72, 1673.44, 1589.44, 1631.44, 2980.2, 2284.82],
+    ["energy_hk_virke", 1256.48, 1623.64, 882.32, 1804.64, 3137.28, 2549.04, 2254.92, 3235.32],
+    ["energy_hk_virke_355", 1322.76, 1712.01, 926.51, 1893.01, 3314.02, 2692.64, 2381.95, 3417.59],
+    ["grossist_virke_1", 1684.32, 2358.05, 1122.88, 2807.2, 2245.76, 2245.76, 4126.58, 3228.28],
+    ["grossist_virke_2", 2076.56, 2768.75, 1384.37, 2768.75, 2768.75, 2768.75, 2768.75, 2768.75],
+    ["grossist_virke_3", 2312.97, 3083.96, 1541.98, 3083.96, 3083.96, 3083.96, 3083.96, 3083.96],
+    ["agriculture_relief_allmenngjort", 1096.8, 1828, 914, 1462.4, 1828, 1828, 2339.84, 2339.84],
+    ["electrical_allmenngjort_365", 1736.98, 2315.97, 1157.98, 2315.97, 2315.97, 2315.97, 3185.35, 3185.35],
+    ["electrical_allmenngjort_355", 1928.31, 2571.08, 1285.54, 2571.08, 2571.08, 2571.08, 3464.91, 3464.91],
+    ["electrical_allmenngjort_336", 2015.06, 2686.75, 1343.37, 2686.75, 2686.75, 2686.75, 3631.18, 3631.18],
+    ["fish_processing_allmenngjort_2", 1699.85, 2266.46, 1133.23, 2266.46, 2266.46, 2266.46, 2927.52, 2927.52],
+    ["fish_processing_allmenngjort_3", 1770.68, 2360.9, 1180.45, 2360.9, 2360.9, 2360.9, 3021.95, 3021.95],
+  ];
+  test("pinned agreement shifts keep their pay", () => {
+    for (const [id, ...expected] of pinnedPay) {
+      const actual = [
+        ...shifts.map(([date, start, end]) =>
+          ordinaryGross(id, date, start, end),
+        ),
+        overtimeOutcome(id, ...shifts[1]).gross,
+        overtimeOutcome(id, ...shifts[5]).gross,
+      ];
+      expect([id, ...actual]).toEqual([id, ...expected]);
+    }
   });
 });
 describe("agreement selection metadata", () => {

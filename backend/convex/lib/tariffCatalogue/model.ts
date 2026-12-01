@@ -1,7 +1,8 @@
-import type {
-  OvertimeConfig,
-  OvertimeRule,
-  SupplementRule,
+import {
+  ADD_ON_STACKING_GROUP_PREFIX,
+  type OvertimeConfig,
+  type OvertimeRule,
+  type SupplementRule,
 } from "../shared/payroll/types";
 import { getNorwegianHolidays } from "../shared/payroll/norwegianHolidays";
 import { validatePresentations } from "./presentation";
@@ -337,6 +338,14 @@ export function validateCatalogue(entries: CatalogueEntry[]): void {
       }
       if ("appliesOnHolidays" in rule && from > to)
         throw new Error(`Overnight overtime must be split ${type.id}`);
+      // Unlabelled agreement rules compete in the shared group, so older builds
+      // can still edit them. add-on: groups belong to rules a user adds.
+      if (
+        !("appliesOnHolidays" in rule) &&
+        (rule.stackingGroup === "" ||
+          rule.stackingGroup?.startsWith(ADD_ON_STACKING_GROUP_PREFIX))
+      )
+        throw new Error(`Supplement has a user's group ${type.id}`);
       if (
         !("appliesOnHolidays" in rule) &&
         (rule.rate === undefined) === (rule.percent === undefined)
