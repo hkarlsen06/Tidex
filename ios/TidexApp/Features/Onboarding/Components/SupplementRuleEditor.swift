@@ -100,8 +100,7 @@ struct SupplementRuleEditor: View {
       daysSection
       timeSection
       typeSection
-      valueSection
-      addOnSection
+      valueStep
 
       Spacer()
         .frame(height: 80)
@@ -132,10 +131,7 @@ struct SupplementRuleEditor: View {
 
         // Value input (visible after type selected)
         if currentStep >= .value {
-          valueSection
-            .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
-
-          addOnSection
+          valueStep
             .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
         }
       }
@@ -263,6 +259,14 @@ struct SupplementRuleEditor: View {
       currency: currency,
       hourRateSuffix: hourRateSuffix
     )
+  }
+
+  /// The last step: the amount and whether the supplement adds on top of overlapping ones.
+  private var valueStep: some View {
+    VStack(spacing: Spacing.lg) {
+      valueSection
+      addOnSection
+    }
   }
 
   // MARK: - Add-on Section
