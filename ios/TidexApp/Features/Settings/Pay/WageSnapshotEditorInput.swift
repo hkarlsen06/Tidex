@@ -60,7 +60,7 @@ struct WageSnapshotEditorInput: Equatable {
     case .overtime:
       overtime == other.overtime
     case .tax:
-      taxEnabled == other.taxEnabled && taxPercentage == other.taxPercentage
+      taxEnabled == other.taxEnabled && (!taxEnabled || taxPercentage == other.taxPercentage)
     case .breaks:
       breakEnabled == other.breakEnabled && breakMethod == other.breakMethod
         && breakThresholdHours == other.breakThresholdHours

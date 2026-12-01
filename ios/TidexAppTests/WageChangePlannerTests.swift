@@ -58,6 +58,24 @@ final class WageChangePlannerTests: XCTestCase {
     XCTAssertEqual(entry(on: "2026-11-30", in: result)?.effectiveTaxPercentage, 20)
   }
 
+  func testTurningTaxOnIsCarriedPastEntriesThatOnlyKeptAnOldPercentageWithTaxOff() throws {
+    let noTax = TestFixtures.wageSnapshot(
+      id: "baseline", hourlyWage: 200, taxEnabled: false, taxPercentage: 0)
+    let raise = TestFixtures.wageSnapshot(
+      id: "raise", fromDate: "2027-01-01", hourlyWage: 220, taxEnabled: false, taxPercentage: 25)
+    var settings = WageSnapshotEditorInput(from: noTax)
+    settings.taxEnabled = true
+    settings.taxPercentage = 30
+
+    let writes = try WageChangePlanner.writes(
+      for: .startingOn("2026-12-01"), settings: settings, in: [raise, noTax])
+    let result = applying(writes, to: [raise, noTax])
+
+    let afterRaise = try XCTUnwrap(entry(on: "2027-02-01", in: result))
+    XCTAssertEqual(afterRaise.hourly_wage, 220)
+    XCTAssertEqual(afterRaise.effectiveTaxPercentage, 30)
+  }
+
   func testCarryForwardStopsAtTheFirstEntryThatChangedThatSectionOnPurpose() throws {
     let copy = TestFixtures.wageSnapshot(
       id: "copy", fromDate: "2027-01-01", hourlyWage: 220, taxEnabled: true, taxPercentage: 20)
