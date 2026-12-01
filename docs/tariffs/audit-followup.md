@@ -41,3 +41,13 @@ These entries are reconstructed from commits and current documentation. This fol
 The filtered historical readback confirms Tidex 3.1.1 build `20261106.1337`; the install outcome is successful. The receipt deliberately excludes other installed apps and device identifiers. The task used in-place installation without an uninstall or data-clear command. No content-level before/after integrity comparison was performed, so that stronger claim is not made.
 
 The resumed audit is now recorded as completed rather than still unavailable. The two design-agent proposals and agreement remain recorded in [selection-design.md](selection-design.md); the delayed audit did not evaluate that design record. The decision log now points directly to retained deployment, test and device evidence rather than only to narrative summaries.
+
+## Stacking groups, 1 December 2026
+
+Handel holiday-eve pay now adds to ordinary UB. Energy stations and PBL keep holiday and weekend pay in one group, because their texts forbid paying both. The [source interpretations](source-interpretations.md#holiday-pay-alongside-ordinary-ub) quote the clauses.
+
+Agreements whose rules all compete stay unlabelled. A label would change no pay, but builds without payroll revision `2026-11` cannot edit labelled jobs, and a job switched to custom pay would keep the hidden label, so a rule the user adds would add on top instead of competing. Validation rejects an empty or `add-on:` group in the catalogue.
+
+No saved wage snapshot was changed. On 1 December 2026 no live snapshot used Handel, energy stations or PBL.
+
+Left for later: Riksavtalen's eve exclusion, HK holiday eves and overtime, holiday dates after 2028, the seven pre-review security snapshots, and rate review.

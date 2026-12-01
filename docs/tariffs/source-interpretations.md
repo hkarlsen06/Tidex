@@ -1,6 +1,6 @@
 # Tariff source decisions
 
-Verified on 6 November 2026. The catalogue files record the source URLs for every rate. This document records interpretations that affect calculation behavior and the limits that require employer-specific inputs.
+Verified on 6 November 2026. The holiday and UB rules below were checked again on 1 December 2026. The catalogue files record the source URLs for every rate. This document records interpretations that affect calculation behavior and the limits that require employer-specific inputs.
 
 ## Preserve entitlement boundaries
 
@@ -8,7 +8,17 @@ HK-Virke, NHO Handelsoverenskomsten, NHO Butikkoverenskomsten, and energy statio
 
 Sources: [HK section 14.3](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/landsoverenskomsten-hk/landsoverenskomsten-2024-2026-virke-hk-korrigert-14.11.2024.pdf), [Handelsoverenskomsten sections 3.9.4 and 3.11](https://hk.no/shared-files/6846/), [Butikkoverenskomsten sections 10 and 11](https://hk.no/shared-files/7703/), [energy stations section 2.6.2](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/bensinstasjonoversenskomsten-virkehk/energistasjonsoverkomsten-2024-2026-virke-hk2.pdf), and [Riksavtalen section 4.3.6](https://www.nhoreiseliv.no/contentassets/3b3a903b8ed84576a60df30606b3fe5b/riksavtalen-2024---2026.pdf).
 
-Handel's exclusion is specifically section 3.9.1 ordinary UB. Section 3.9.2 holiday-eve pay continues during overtime, so it is an explicit retained subset. At level 1, an Easter Eve overtime hour is 195.80 base plus 195.80 holiday-eve pay plus 97.90 overtime, totaling 489.50. Energy stations use the equivalent distinction between sections 2.5 and 2.6. Their Easter Eve holiday payment begins at 15:00, and weekday morning overtime switches from 100% to 50% at 06:00.
+Handel's exclusion is specifically section 3.9.1 ordinary UB. Section 3.9.2 holiday-eve pay continues during overtime, so it is an explicit retained subset. At level 1, an Easter Eve overtime hour before 13:00 is 195.80 base plus 195.80 holiday-eve pay plus 97.90 overtime, totaling 489.50. Energy stations use the equivalent distinction between sections 2.5 and 2.6. Their Easter Eve holiday payment begins at 15:00, and weekday morning overtime switches from 100% to 50% at 06:00.
+
+## Holiday pay alongside ordinary UB
+
+Handelsoverenskomsten 2026-2028 section 3.9.2 says: "For arbeid på jul- nyttårs- og pinseaften etter kl. 13.15 betales 100 % tillegg per time. For arbeid på påskeaften betales minst 100 % tillegg per time hele døgnet." Section 3.9.4 is the only limit on section 3.9.1 UB: "Det skal ikke betales tillegg etter 3.9.1 for timer som det betales overtidsgodtgjøring, turnus- eller skifttillegg for." No clause excludes UB on an eve, so the eve rules have their own group and add to UB. At level 1, Easter Eve 18:00-19:00 pays 195.80 base, 195.80 eve pay and 120 UB, 511.60 in total. The same hour as overtime pays base, eve pay and the 100% premium, without UB.
+
+Energy stations section 2.5.2 says: "Det kan ikke ytes tillegg etter § 2.5.2 og § 2.6.1 samtidig." The 5 October 2026 protocol leaves sections 2.5 and 2.6 unchanged. Holiday pay and UB stay in one group, and the higher amount applies.
+
+PBL section 5.1.2 says: "Det kan ikke betales flere tillegg etter pkt. 5 for sammenfallende tidsrom, dog betales tillegg etter pkt. 5.2 for samme tidsrom som det betales etter pkt. 5.3, 5.4 eller 5.5." Weekend pay (5.3) and holiday pay (5.4) therefore share one group, and evening and night pay (5.2) adds to either. KS keeps separate weekend and holiday groups. PBL does not copy them.
+
+Sources: [Handelsoverenskomsten sections 3.9.2 and 3.9.4](https://hk.no/shared-files/6846/), [energy stations section 2.5.2](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/bensinstasjonoversenskomsten-virkehk/energistasjonsoverkomsten-2024-2026-virke-hk2.pdf), [energy stations 2026 protocol](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/energistasjonsoverenskomsten-hk/protokoll-05.10.26---hovedoppgjoret-2026---energistasjonsoverenskomsten-virke-hk.pdf), [PBL section 5.1.2](https://pbl.no/tariff-og-loenn/hovedavtale-og-hovedtariffavtale-2024-2026).
 
 ## Security ordinary additions continue during overtime
 
