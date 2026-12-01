@@ -15,6 +15,7 @@ import { movedTimes, parseRange, parseShiftId, recurringOccurrenceId, shiftTimes
 import { checkKeySet, verifyAccessToken } from "../convex/lib/mcp/token";
 import type { LiveActivityRegularShift } from "../convex/lib/shared/liveActivityScheduling";
 import type { WageSnapshot } from "../convex/lib/shared/payroll/types";
+import { openaiAppsChallenge } from "../convex/mcp";
 import { getOverview as getOverviewHandler, payTools } from "../convex/mcpPay";
 import { planTools } from "../convex/mcpPlans";
 import { getEarnings as getEarningsHandler, getSchedule as getScheduleHandler, shiftTools } from "../convex/mcpShifts";
@@ -329,6 +330,33 @@ describe("MCP protocol", () => {
         scope === "read",
         scope === "write" && definition.name !== "add_shifts",
       ]);
+    }
+  });
+});
+
+describe("OpenAI domain verification", () => {
+  const challenge = () =>
+    (openaiAppsChallenge as unknown as { _handler: (ctx: unknown, request: Request) => Promise<Response> })._handler(
+      {},
+      new Request("https://actions.tidex.no/.well-known/openai-apps-challenge"),
+    );
+
+  test("serves the token as plain text once it is set, and 404 before", async () => {
+    const saved = process.env.OPENAI_APPS_CHALLENGE;
+    try {
+      delete process.env.OPENAI_APPS_CHALLENGE;
+      expect((await challenge()).status).toBe(404);
+      process.env.OPENAI_APPS_CHALLENGE = "";
+      expect((await challenge()).status).toBe(404);
+
+      process.env.OPENAI_APPS_CHALLENGE = "abc123token\n";
+      const response = await challenge();
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Content-Type")).toStartWith("text/plain");
+      expect(await response.text()).toBe("abc123token");
+    } finally {
+      if (saved === undefined) delete process.env.OPENAI_APPS_CHALLENGE;
+      else process.env.OPENAI_APPS_CHALLENGE = saved;
     }
   });
 });

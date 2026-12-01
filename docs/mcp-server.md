@@ -112,6 +112,7 @@ Deployment environment variables:
 
 - `MCP_RESOURCE_URL`: the public MCP URL. Its path must be `/mcp`; any other value turns the server off and logs an error. Production: `https://actions.tidex.no/mcp`. Dev: `http://127.0.0.1:3211/mcp`.
 - `CLERK_JWT_ISSUER_DOMAIN`: already set. It is the issuer for both app sessions and OAuth tokens.
+- `OPENAI_APPS_CHALLENGE`: the domain verification token OpenAI's plugin portal shows. `GET /.well-known/openai-apps-challenge` returns it as plain text, and 404 while it is unset.
 
 Clerk instance settings, under OAuth applications -> Settings, or `PATCH /v1/instance/oauth_application_settings` in the Backend API:
 
