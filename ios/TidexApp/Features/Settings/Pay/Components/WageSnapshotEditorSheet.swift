@@ -3,182 +3,128 @@ import os.log
 
 private let logger = Logger(subsystem: "com.tidex.app", category: "WageSnapshotEditorSheet")
 
-// MARK: - Wage Snapshot Editor Sheet
+/// What the pay editor opens for.
+enum WageEditorRoute: Identifiable {
+  /// New pay terms for one section from a date. The user can switch to fixing the entry in
+  /// effect on that date instead.
+  case change(WageSnapshotEditorSection, from: Date)
+  /// Corrects every section of one saved entry in place.
+  case correct(WageSnapshot)
 
-enum WageSnapshotEditorSection: Hashable {
-  case wage, supplements, overtime, tax, breaks
+  var id: String {
+    switch self {
+    case .change(let section, let date): "change-\(section)-\(date.toISODateString())"
+    case .correct(let snapshot): "correct-\(snapshot.id)"
+    }
+  }
 }
 
-/// Sheet for creating or editing a wage snapshot
-struct WageSnapshotEditorSheet: View {  // swiftlint:disable:this explicit_acl explicit_top_level_acl type_body_length
-  let mode: PaySettingsViewModel.EditorMode
-  let snapshot: WageSnapshot?
+/// The job's half-tax month, edited next to the tax percentage and saved on the job.
+struct HalfTaxMonthSetting {
+  let month: Int?
+  let save: (Int?) async -> Void
+}
+
+/// Edits one section of pay as a new dated change, or corrects a saved entry in place.
+struct WageSnapshotEditorSheet: View {
+  let route: WageEditorRoute
   let snapshots: [WageSnapshot]
-  /// User's currency from settings
   let userCurrency: String
   let saveError: String?
-  let initialSection: WageSnapshotEditorSection?
-  let onSave: (WageSnapshotEditorInput) async -> Bool
-  let onDelete: (WageSnapshot) -> Void
+  var halfTaxMonth: HalfTaxMonthSetting?
+  var shiftCount: (WageSnapshot) -> Int = { _ in 0 }
+  let onSave: (WageChangeTarget, WageSnapshotEditorInput) async -> Bool
   let onCancel: () -> Void
 
-  // Form state
-  @State private var fromDate = Date()  // swiftlint:disable:this explicit_type_interface
-  @State private var usePreset: Bool = true
-  @State private var wageLevel: Int = 1
-  @State private var customWage: Double = 200
-  @State private var supplements: [OnboardingSupplementRule] = []
-  @State private var overtimeEnabled: Bool = false
-  @State private var overtimeThresholdHours: Double = OvertimeConfig.defaultWeeklyThresholdHours
-  @State private var overtimeRules: [OvertimeRuleDraft] = []
-  @State private var retainSupplements = false
-  @State private var premiumBaseMultiplier: Double?
-  @State private var overtimeBaseRate: Double?
-  @State private var retainedSupplements: [SupplementRule]?
-  @State private var breakEnabled: Bool = true
-  @State private var breakMethod: BreakMethod = .proportional
-  @State private var breakThresholdHours: Double = 5.5
-  @State private var breakDeductionMinutes: Int = 30
-  @State private var taxEnabled: Bool = false
-  @State private var taxPercentage: Double = 0
-  @State private var inheritedSnapshot: WageSnapshot?
-  @State private var usesSavedTariffRates = false
-  @State private var savedTariffSupplements = SupplementRulesSnapshot(rules: [])
-  @State private var shouldApplyTariffOvertime = false
-
+  @State private var draft: WageEditorDraft
+  @State private var date: Date
+  @State private var isFixingMistake = false
+  @State private var selectedHalfTaxMonth: Int?
   @State private var isSaving = false
-  @State private var errorMessage: String?
 
-  // Supplements editor
   @State private var showingSupplementEditor = false
   @State private var editingSupplementRule: OnboardingSupplementRule?
 
-  // Tariff versioning state
-  @State private var tariffTypes: [TariffType] = []
-  @State private var tariffSelectionDraft: TariffSelection?
-  @State private var tariffVersion: TariffVersion?
-  @State private var tariffTypeName: String?
-  @State private var tariffTypeId: String?
-  @State private var isLoadingTariff = false
-
-  private var isBaseline: Bool {
-    snapshot?.isBaseline ?? false
-  }
-
-  /// Whether tariff option is available (only for Norwegian krone)
-  private var showTariffOption: Bool {
-    userCurrency == "kr"
-  }
-
-  private var currency: String {
-    userCurrency
-  }
-
-  /// Display name for the current tariff version (e.g., "HK Detaljhandel - 2024")
-  private var tariffVersionDisplayName: String? {
-    guard let version = tariffVersion, let typeName = tariffTypeName else { return nil }
-    let year = String(version.effective_date.prefix(4))
-    return "\(typeName) - \(year)"
-  }
-
   init(
-    mode: PaySettingsViewModel.EditorMode,
-    snapshot: WageSnapshot?,
+    route: WageEditorRoute,
     snapshots: [WageSnapshot],
-    initialDate: Date = Date(),
     userCurrency: String = "kr",
     saveError: String? = nil,
-    initialSection: WageSnapshotEditorSection? = nil,
-    onSave: @escaping (WageSnapshotEditorInput) async -> Bool,
-    onDelete: @escaping (WageSnapshot) -> Void,
+    halfTaxMonth: HalfTaxMonthSetting? = nil,
+    shiftCount: @escaping (WageSnapshot) -> Int = { _ in 0 },
+    onSave: @escaping (WageChangeTarget, WageSnapshotEditorInput) async -> Bool,
     onCancel: @escaping () -> Void
   ) {
-    self.mode = mode
-    self.snapshot = snapshot
+    self.route = route
     self.snapshots = snapshots
     self.userCurrency = userCurrency
     self.saveError = saveError
-    self.initialSection = initialSection
+    self.halfTaxMonth = halfTaxMonth
+    self.shiftCount = shiftCount
     self.onSave = onSave
-    self.onDelete = onDelete
     self.onCancel = onCancel
 
-    // Tariff is only available for Norwegian krone
-    let canUseTariff = userCurrency == "kr"
-
-    let source =
-      mode == .edit
-      ? snapshot
-      : SnapshotsService.snapshotForDate(
-        initialDate.toISODateString(), from: snapshots
-      )
-    _fromDate = State(
-      initialValue: mode == .edit
-        ? source?.from_date.flatMap { Date.fromISODateString($0) } ?? initialDate : initialDate)
-    _inheritedSnapshot = State(initialValue: source)
-
-    if let source {
-      _usePreset = State(initialValue: canUseTariff && source.wage_level != nil)
-      _wageLevel = State(initialValue: source.wage_level ?? 1)
-      _customWage = State(initialValue: source.hourly_wage)
-      _supplements = State(
-        initialValue: source.supplements.rules.map(OnboardingSupplementRule.init))
-      _overtimeEnabled = State(initialValue: source.overtime.enabled)
-      _overtimeThresholdHours = State(initialValue: source.overtime.weeklyThresholdHours)
-      _overtimeRules = State(initialValue: source.overtime.rules.map(OvertimeRuleDraft.init))
-      _retainSupplements = State(initialValue: source.overtime.retainSupplements)
-      _premiumBaseMultiplier = State(initialValue: source.overtime.premiumBaseMultiplier)
-      _overtimeBaseRate = State(initialValue: source.overtime.baseRate)
-      _retainedSupplements = State(initialValue: source.overtime.retainedSupplements)
-      _breakEnabled = State(
-        initialValue: source.effectiveBreakEnabled && source.breakMethod != .none)
-      _breakMethod = State(initialValue: source.breakMethod)
-      _breakThresholdHours = State(initialValue: source.effectiveBreakThresholdHours)
-      _breakDeductionMinutes = State(initialValue: source.effectiveBreakDeductionMinutes)
-      _taxEnabled = State(initialValue: source.effectiveTaxEnabled)
-      _taxPercentage = State(initialValue: source.effectiveTaxPercentage)
-      _tariffTypeId = State(initialValue: source.tariff_type_id)
-      _usesSavedTariffRates = State(initialValue: source.wage_level != nil)
-      _savedTariffSupplements = State(initialValue: source.supplements)
-    } else {
-      // No existing snapshot - default to custom wage if tariff not available
-      _usePreset = State(initialValue: canUseTariff)
-      let defaultOvertime = canUseTariff ? PayrollCalculator.presetOvertimeConfig : .disabled
-      _overtimeEnabled = State(initialValue: defaultOvertime.enabled)
-      _overtimeThresholdHours = State(initialValue: defaultOvertime.weeklyThresholdHours)
-      _overtimeRules = State(initialValue: defaultOvertime.rules.map { OvertimeRuleDraft($0) })
+    let source: WageSnapshot?
+    let initialDate: Date
+    switch route {
+    case .change(_, let from):
+      source = SnapshotsService.snapshotForDate(from.toISODateString(), from: snapshots)
+      initialDate = from
+    case .correct(let snapshot):
+      source = snapshot
+      initialDate = snapshot.from_date.flatMap { Date.fromISODateString($0) } ?? Date()
     }
+    _draft = State(
+      initialValue: WageEditorDraft(source: source, canUseTariff: userCurrency == "kr"))
+    _date = State(initialValue: initialDate)
+    _selectedHalfTaxMonth = State(initialValue: halfTaxMonth?.month)
+  }
+
+  private var visibleSections: [WageSnapshotEditorSection] {
+    switch route {
+    case .change(let section, _): [section]
+    case .correct: WageSnapshotEditorSection.allCases
+    }
+  }
+
+  private var changedSection: WageSnapshotEditorSection? {
+    if case .change(let section, _) = route { return section }
+    return nil
   }
 
   var body: some View {
     NavigationStack {
       editorContent
-        .navigationTitle(
-          mode == .create
-            ? String(localized: .settingsPayEditorCreateTitle)
-            : String(localized: .settingsPayEditorEditTitle)
-        )
+        .navigationTitle(navigationTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbarContent }
         .sheet(isPresented: $showingSupplementEditor) {
           supplementEditorSheet
         }
         .interactiveDismissDisabled(isSaving)
-        .task {
-          await loadTariffVersion()
+        .onChange(of: date) { _, newDate in
+          guard changedSection != nil,
+            let next = SnapshotsService.snapshotForDate(newDate.toISODateString(), from: snapshots)
+          else { return }
+          draft.rebase(onto: next)
         }
-        .task(id: tariffLookupID) {
-          await loadTariffVersionForDate(fromDate)
-        }
-        .onChange(of: fromDate) { _, newDate in
-          rebaseInheritedSettings(for: newDate)
-        }
-        .onChange(of: overtimeEnabled) { _, enabled in
-          if enabled, overtimeRules.isEmpty {
-            overtimeThresholdHours = OvertimeConfig.defaultWeeklyThresholdHours
-            overtimeRules = OvertimeConfig.seededDefaults.rules.map { OvertimeRuleDraft($0) }
+        .onChange(of: draft.overtimeEnabled) { _, enabled in
+          if enabled, draft.overtimeRules.isEmpty {
+            draft.overtimeThresholdHours = OvertimeConfig.defaultWeeklyThresholdHours
+            draft.overtimeRules = OvertimeConfig.seededDefaults.rules.map { OvertimeRuleDraft($0) }
           }
         }
+    }
+  }
+
+  private var navigationTitle: String {
+    switch changedSection {
+    case .wage: String(localized: .settingsPayReviewHourlyWage)
+    case .supplements: String(localized: .settingsPayEditorSupplementsTitle)
+    case .overtime: String(localized: .settingsPayEditorOvertimeTitle)
+    case .tax: String(localized: .settingsPayEditorTaxTitle)
+    case .breaks: String(localized: .settingsPayEditorBreakTitle)
+    case nil: String(localized: .settingsPayEditorCorrectTitle)
     }
   }
 
@@ -187,78 +133,72 @@ struct WageSnapshotEditorSheet: View {  // swiftlint:disable:this explicit_acl e
       Color.tidexBackground
         .ignoresSafeArea()
 
-      ScrollViewReader { proxy in
-        ScrollView {
-          editorSections
-            .adaptiveContentWidth()
-        }
-        .scrollDismissesKeyboard(.interactively)
-        .onAppear {
-          if let initialSection {
-            proxy.scrollTo(initialSection, anchor: .top)
+      ScrollView {
+        VStack(spacing: Spacing.lg) {
+          WageEditorTimingSection(
+            changedSection: changedSection,
+            date: $date,
+            isFixingMistake: $isFixingMistake,
+            correctedEntry: correctedEntry,
+            hasDateConflict: hasDateConflict
+          )
+
+          ForEach(visibleSections, id: \.self) { section in
+            Divider()
+              .padding(.horizontal)
+            sectionEditor(section)
+          }
+
+          if let saveError {
+            PayEditorErrorBanner(message: saveError)
+              .padding(.horizontal)
           }
         }
+        .padding(.vertical, Spacing.lg)
+        .adaptiveContentWidth()
       }
+      .scrollDismissesKeyboard(.interactively)
     }
   }
 
-  private var editorSections: some View {
-    VStack(spacing: Spacing.lg) {
-      // Date section (or baseline indicator)
-      dateSection
-
-      Divider()
+  @ViewBuilder
+  private func sectionEditor(_ section: WageSnapshotEditorSection) -> some View {
+    switch section {
+    case .wage:
+      WageEditorWageSection(draft: $draft, date: date, currency: userCurrency)
         .padding(.horizontal)
-
-      // Wage source selector
-      wageSourceSelector
-        .padding(.horizontal)
-        .id(WageSnapshotEditorSection.wage)
-
-      Divider()
-        .padding(.horizontal)
-
-      // Supplements section
+    case .supplements:
       supplementsSection
-
-      Divider()
-        .padding(.horizontal)
-
-      // Overtime section
+    case .overtime:
       OvertimeEditorSection(
-        enabled: $overtimeEnabled,
-        thresholdHours: $overtimeThresholdHours,
-        rules: $overtimeRules
+        enabled: $draft.overtimeEnabled,
+        thresholdHours: $draft.overtimeThresholdHours,
+        rules: $draft.overtimeRules
       )
-      .id(WageSnapshotEditorSection.overtime)
-
-      Divider()
-        .padding(.horizontal)
-
-      deductionSections
-
-      if mode == .edit, !isBaseline {
-        Divider()
-          .padding(.horizontal, Spacing.md)
-        deleteButton
-          .padding(.horizontal, Spacing.md)
-      }
-
-      // Error message
-      if let error = errorMessage ?? saveError {
-        errorBanner(error)
-          .padding(.horizontal)
-      }
+    case .tax:
+      TaxDeductionSection(
+        enabled: $draft.taxEnabled,
+        percentage: $draft.taxPercentage,
+        halfTaxMonth: halfTaxMonth == nil ? nil : $selectedHalfTaxMonth
+      )
+      .padding(.horizontal)
+    case .breaks:
+      BreakDeductionSection(
+        enabled: $draft.breakEnabled,
+        method: $draft.breakMethod,
+        thresholdHours: $draft.breakThresholdHours,
+        deductionMinutes: $draft.breakDeductionMinutes
+      )
+      .padding(.horizontal)
     }
-    .padding(.vertical, Spacing.lg)
   }
 
   private var supplementsSection: some View {
     SupplementsEditorSection(
-      usePreset: usePreset,
-      presetRules: resolvedSupplements.rules,
-      supplements: $supplements,
-      currency: currency,
+      usePreset: draft.usePreset,
+      presetRules: draft.resolvedSupplements.rules,
+      supplements: $draft.supplements,
+      currency: userCurrency,
       onAdd: {
         editingSupplementRule = nil
         showingSupplementEditor = true
@@ -267,67 +207,6 @@ struct WageSnapshotEditorSheet: View {  // swiftlint:disable:this explicit_acl e
         editingSupplementRule = rule
         showingSupplementEditor = true
       }
-    )
-    .id(WageSnapshotEditorSection.supplements)
-  }
-
-  private var deductionSections: some View {
-    Group {
-      // Tax deduction section
-      TaxDeductionSection(
-        enabled: $taxEnabled,
-        percentage: $taxPercentage
-      )
-      .padding(.horizontal)
-      .id(WageSnapshotEditorSection.tax)
-
-      Divider()
-        .padding(.horizontal)
-
-      // Break deduction section
-      BreakDeductionSection(
-        enabled: $breakEnabled,
-        method: $breakMethod,
-        thresholdHours: $breakThresholdHours,
-        deductionMinutes: $breakDeductionMinutes
-      )
-      .padding(.horizontal)
-      .id(WageSnapshotEditorSection.breaks)
-    }
-  }
-
-  private var wageSourceSelector: some View {
-    WageSourceSelector(
-      usePreset: Binding(
-        get: { usePreset },
-        set: {
-          guard usePreset != $0 else { return }
-          usePreset = $0
-          usesSavedTariffRates = false
-        }
-      ),
-      wageLevel: Binding(
-        get: { wageLevel },
-        set: {
-          guard wageLevel != $0 else { return }
-          wageLevel = $0
-          usesSavedTariffRates = false
-        }
-      ),
-      customWage: $customWage,
-      currency: currency,
-      showTariffOption: showTariffOption,
-      tariffVersion: tariffVersion,
-      savedTariffRate: usesSavedTariffRates ? customWage : nil,
-      selectorFooterContent: showTariffOption && usePreset
-        ? AnyView(tariffVersionIndicator)
-        : nil,
-      selectorDetailsContent: showTariffOption && usePreset
-        ? AnyView(
-          VStack(alignment: .leading, spacing: Spacing.sm) {
-            TariffCalculationCoverage(overtime: currentOvertimeConfig)
-            if let tariffVersion { TariffSourceDetails(version: tariffVersion) }
-          }) : nil
     )
   }
 
@@ -351,16 +230,14 @@ struct WageSnapshotEditorSheet: View {  // swiftlint:disable:this explicit_acl e
   private var supplementEditorSheet: some View {
     SupplementRuleEditor(
       rule: editingSupplementRule,
-      currency: currency,
+      currency: userCurrency,
       onSave: { rule in
         if let editingRule = editingSupplementRule {
-          // Update existing rule
-          if let index = supplements.firstIndex(where: { $0.id == editingRule.id }) {
-            supplements[index] = rule
+          if let index = draft.supplements.firstIndex(where: { $0.id == editingRule.id }) {
+            draft.supplements[index] = rule
           }
         } else {
-          // Add new rule
-          supplements.append(rule)
+          draft.supplements.append(rule)
         }
         showingSupplementEditor = false
         editingSupplementRule = nil
@@ -372,251 +249,68 @@ struct WageSnapshotEditorSheet: View {  // swiftlint:disable:this explicit_acl e
     )
   }
 
-  // MARK: - Tariff Version Loading
+  // MARK: - Save
 
-  private var tariffLookupID: String {
-    "\(tariffTypeId ?? ""): \(fromDate.toISODateString())"
-  }
-
-  /// Load tariff version based on mode and date
-  private func loadTariffVersion() async {
-    guard showTariffOption else { return }
-
-    do {
-      // First, load all available tariff types
-      let types = try await TariffVersionService.shared.getTariffTypes()
-      tariffTypes = types
-
-      if let typeID = tariffTypeId {
-        tariffTypeName = types.first { $0.id == typeID }?.displayName
-      }
-
-    } catch {
-      logger.error("Failed to load tariff version: \(error.localizedDescription)")
+  /// The saved entry a fix or correction rewrites.
+  private var entryBeingCorrected: WageSnapshot? {
+    switch route {
+    case .change: draft.source
+    case .correct(let snapshot): snapshot
     }
   }
 
-  /// Reload tariff version for a specific date (when date picker changes)
-  private func loadTariffVersionForDate(_ date: Date) async {
-    guard showTariffOption, let typeId = tariffTypeId else { return }
-
-    isLoadingTariff = true
-    tariffVersion = nil
-    defer {
-      if !Task.isCancelled { isLoadingTariff = false }
-    }
-
-    let isoDate = date.toISODateString()
-
-    do {
-      let version = try await TariffVersionService.shared.getTariffVersionForDate(
-        tariffType: typeId,
-        date: isoDate
-      )
-      guard !Task.isCancelled, tariffTypeId == typeId,
-        fromDate.toISODateString() == isoDate
-      else { return }
-      tariffVersion = version
-      if !usesSavedTariffRates, let version, version.rate(forLevel: wageLevel) == nil {
-        wageLevel = 0
-      }
-      applyTariffOvertimeDefaultIfNeeded(force: shouldApplyTariffOvertime)
-      shouldApplyTariffOvertime = false
-      logger.info(
-        "Reloaded tariff version for date \(isoDate): \(tariffVersion?.effective_date ?? "none")")
-    } catch {
-      guard !Task.isCancelled else { return }
-      logger.error("Failed to reload tariff version for date: \(error.localizedDescription)")
-    }
+  private var correctedEntry: WageEditorTimingSection.CorrectedEntry? {
+    guard let entry = entryBeingCorrected else { return nil }
+    return .init(
+      isBaseline: entry.isBaseline,
+      range: WageTimelineProcessor.dateRange(of: entry, in: snapshots, locale: .appLocale),
+      shiftCount: shiftCount(entry))
   }
 
-  // MARK: - Can Save
+  private var hasDateConflict: Bool {
+    guard case .correct(let snapshot) = route, !snapshot.isBaseline else { return false }
+    return snapshots.contains {
+      $0.id != snapshot.id && $0.from_date == date.toISODateString()
+    }
+  }
 
   private var canSave: Bool {
-    guard !hasDateConflict else { return false }
-    guard currentOvertimeConfig.isValidForEditing else {
-      return false
+    !hasDateConflict && draft.canSave
+  }
+
+  private var target: WageChangeTarget? {
+    if changedSection != nil, !isFixingMistake {
+      return .startingOn(date.toISODateString())
     }
-    if usePreset {
-      return usesSavedTariffRates
-        || (!isLoadingTariff && tariffVersion?.rate(forLevel: wageLevel) != nil)
+    return entryBeingCorrected.map { .correcting(snapshotId: $0.id) }
+  }
+
+  /// A fix from the change editor never moves the entry. A correction from the entry detail
+  /// may move a dated entry's start.
+  private var settingsDate: Date? {
+    guard let entry = entryBeingCorrected, isFixingMistake || changedSection == nil else {
+      return date
     }
-    return customWage.isFinite && customWage > 0
+    if entry.isBaseline { return nil }
+    return changedSection == nil ? date : entry.from_date.flatMap { Date.fromISODateString($0) }
   }
 
-  private var currentOvertimeConfig: OvertimeConfig {
-    OvertimeConfig(
-      enabled: overtimeEnabled,
-      weeklyThresholdHours: overtimeThresholdHours,
-      rules: overtimeRules.map { $0.toRule() },
-      retainSupplements: retainSupplements,
-      premiumBaseMultiplier: premiumBaseMultiplier,
-      baseRate: overtimeBaseRate,
-      retainedSupplements: retainedSupplements
-    )
-  }
-
-  private func applyTariffOvertimeDefaultIfNeeded(force: Bool = false) {
-    guard showTariffOption, usePreset else { return }
-    guard force || (snapshot == nil && inheritedSnapshot == nil) else { return }
-    let defaultOvertime = tariffVersion?.effectiveOvertime ?? PayrollCalculator.presetOvertimeConfig
-    overtimeEnabled = defaultOvertime.enabled
-    overtimeThresholdHours = defaultOvertime.weeklyThresholdHours
-    overtimeRules = defaultOvertime.rules.map { OvertimeRuleDraft($0) }
-    retainSupplements = defaultOvertime.retainSupplements
-    premiumBaseMultiplier = defaultOvertime.premiumBaseMultiplier
-    overtimeBaseRate = defaultOvertime.baseRate
-    retainedSupplements = defaultOvertime.retainedSupplements
-  }
-
-  // MARK: - Tariff Version Indicator
-
-  @ViewBuilder
-  private var tariffVersionIndicator: some View {
-    VStack(alignment: .leading, spacing: Spacing.xxs) {
-      // Tariff type picker - always show when tariff types are loaded
-      if !tariffTypes.isEmpty {
-        tariffTypePicker
-      }
-
-      if isLoadingTariff {
-        ProgressView()
-          .frame(maxWidth: .infinity, alignment: .leading)
-      }
-
-      tariffRatesStatus
+  private func save() async {
+    guard canSave, !isSaving, let target else { return }
+    isSaving = true
+    if let halfTaxMonth, selectedHalfTaxMonth != halfTaxMonth.month {
+      await halfTaxMonth.save(selectedHalfTaxMonth)
+    }
+    if !(await onSave(target, draft.input(fromDate: settingsDate))) {
+      isSaving = false
     }
   }
+}
 
-  private var tariffTypePicker: some View {
-    TariffSetupSelector(
-      types: tariffTypes, selectedTypeID: tariffTypeId, draft: $tariffSelectionDraft
-    ) {
-      id, previousID in
-      let previous = tariffTypes.first { $0.id == previousID }
-      let next = tariffTypes.first { $0.id == id }
-      tariffTypeId = id
-      tariffTypeName = next?.displayName
-      tariffVersion = nil
-      isLoadingTariff = false
-      if id != nil, !TariffSelection.canPreserveCategory(from: previous, to: next) {
-        wageLevel = 0
-      }
-      usesSavedTariffRates = false
-      shouldApplyTariffOvertime = true
-    }
-  }
+private struct PayEditorErrorBanner: View {
+  let message: String
 
-  @ViewBuilder
-  private var tariffRatesStatus: some View {
-    if usesSavedTariffRates {
-      Text(.settingsPayEditorSavedTariff)
-        .font(.tidexFootnote)
-        .foregroundStyle(Color.tidexTextSecondary)
-      Button(String(localized: .settingsPayEditorRefreshTariff)) {
-        usesSavedTariffRates = false
-        applyTariffOvertimeDefaultIfNeeded(force: true)
-      }
-      .disabled(isLoadingTariff || tariffVersion?.rate(forLevel: wageLevel) == nil)
-    } else if !isLoadingTariff, tariffTypeId != nil, tariffVersion == nil {
-      Text(.settingsPayEditorTariffUnavailable)
-        .font(.tidexFootnote)
-        .foregroundStyle(Color.tidexWarning)
-      Button(String(localized: .commonRetry)) {
-        Task {
-          await loadTariffVersion()
-          await loadTariffVersionForDate(fromDate)
-        }
-      }
-    }
-  }
-
-  /// Format effective date for display
-  private func formatEffectiveDate(_ isoDate: String) -> String {
-    guard let date = Date.fromISODateString(isoDate) else { return isoDate }
-
-    let displayFormatter = DateFormatter()
-    displayFormatter.locale = .appLocale
-    displayFormatter.setLocalizedDateFormatFromTemplate("MMMM yyyy")
-    return displayFormatter.string(from: date)
-  }
-
-  // MARK: - Date Section
-
-  @ViewBuilder
-  private var dateSection: some View {
-    VStack(alignment: .leading, spacing: Spacing.sm) {
-      Text(.settingsPayEditorFromDateLabel)
-        .font(.tidexLabel)
-        .foregroundStyle(Color.tidexTextSecondary)
-
-      if isBaseline {
-        // Baseline indicator
-        HStack {
-          Image(systemName: "clock.arrow.circlepath")
-            .foregroundStyle(Color.tidexTextSecondary)
-            .accessibilityHidden(true)
-
-          Text(.settingsPayEditorBaselineIndicator)
-            .font(.tidexSubheadline)
-            .foregroundStyle(Color.tidexTextPrimary)
-
-          Spacer()
-        }
-
-        Text(.settingsPayEditorBaselineHelp)
-          .font(.tidexFootnote)
-          .foregroundStyle(Color.tidexTextSecondary)
-      } else {
-        // Date picker
-        DatePicker(selection: $fromDate, displayedComponents: .date) {
-          Text(.settingsPayEditorFromDateLabel)
-        }
-        .labelsHidden()
-        .datePickerStyle(.compact)
-        .accessibilityLabel(Text(.settingsPayEditorFromDateLabel))
-        .tint(.tidexBlueText)
-        .frame(maxWidth: .infinity, alignment: .leading)
-
-        Text(.settingsPayEditorFromDateHelp)
-          .font(.tidexFootnote)
-          .foregroundStyle(Color.tidexTextSecondary)
-      }
-
-      dateNotes
-    }
-    .padding(.horizontal)
-  }
-
-  @ViewBuilder
-  private var dateNotes: some View {
-    Text(mode == .edit ? .settingsPayEditorEditImpact : .settingsPayEditorCreateImpact)
-      .font(.tidexFootnote)
-      .foregroundStyle(Color.tidexTextSecondary)
-      .fixedSize(horizontal: false, vertical: true)
-
-    if let nextDate = nextChangeDate {
-      Text(
-        .settingsPayEditorNextChange(
-          nextDate.formatted(.dateTime.day().month().year().calendar(.gregorian)))
-      )
-      .font(.tidexFootnote)
-      .foregroundStyle(Color.tidexTextSecondary)
-      .fixedSize(horizontal: false, vertical: true)
-    }
-
-    if hasDateConflict {
-      Text(.settingsPayEditorDateConflictHelp)
-        .font(.tidexFootnote)
-        .foregroundStyle(Color.tidexError)
-        .announcesToVoiceOver(String(localized: .settingsPayEditorDateConflictHelp))
-    }
-  }
-
-  // MARK: - Error Banner
-
-  @ViewBuilder
-  private func errorBanner(_ message: String) -> some View {
+  var body: some View {
     HStack(spacing: Spacing.xs) {
       Image(systemName: "exclamationmark.triangle.fill")
         .foregroundStyle(Color.tidexError)
@@ -633,125 +327,6 @@ struct WageSnapshotEditorSheet: View {  // swiftlint:disable:this explicit_acl e
     .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
     .announcesToVoiceOver(message)
   }
-
-  // MARK: - Delete Button
-
-  @ViewBuilder
-  private var deleteButton: some View {
-    Button(action: {
-      Haptics.play(.medium)
-      if let snapshot {
-        onDelete(snapshot)
-      }
-    }) {
-      HStack(spacing: Spacing.xs) {
-        Image(systemName: "trash")
-          .font(.tidexBody)
-          .accessibilityHidden(true)
-
-        Text(.settingsPayEditorDelete)
-          .font(.tidexButton)
-      }
-      .foregroundStyle(Color.tidexError)
-      .frame(maxWidth: .infinity, minHeight: Spacing.buttonHeight)
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .disabled(isSaving)
-  }
-
-  // MARK: - Save
-
-  private var hasDateConflict: Bool {
-    guard !isBaseline else { return false }
-    return snapshots.contains {
-      $0.id != snapshot?.id && $0.from_date == fromDate.toISODateString()
-    }
-  }
-
-  private var nextChangeDate: Date? {
-    snapshots.filter { $0.id != snapshot?.id }
-      .compactMap(\.from_date)
-      .filter { isBaseline || $0 > fromDate.toISODateString() }
-      .min()
-      .flatMap { Date.fromISODateString($0) }
-  }
-
-  private var resolvedSupplements: SupplementRulesSnapshot {
-    guard showTariffOption, usePreset else {
-      return SupplementRulesSnapshot(rules: supplements.map { $0.toSupplementRule() })
-    }
-    if usesSavedTariffRates { return savedTariffSupplements }
-    return tariffVersion?.supplements ?? SupplementRulesSnapshot(rules: [])
-  }
-
-  private var editorInput: WageSnapshotEditorInput {
-    let effectiveUsePreset = showTariffOption && usePreset
-    let wage =
-      effectiveUsePreset && !usesSavedTariffRates
-      ? tariffVersion?.rate(forLevel: wageLevel) ?? customWage : customWage
-    return WageSnapshotEditorInput(
-      fromDate: isBaseline ? nil : fromDate,
-      hourlyWage: wage,
-      wageLevel: effectiveUsePreset ? wageLevel : nil,
-      supplements: resolvedSupplements,
-      overtime: currentOvertimeConfig,
-      taxEnabled: taxEnabled,
-      taxPercentage: taxPercentage,
-      breakEnabled: breakEnabled,
-      breakMethod: breakEnabled && breakMethod == .none ? .proportional : breakMethod,
-      breakThresholdHours: breakThresholdHours,
-      breakDeductionMinutes: breakDeductionMinutes,
-      tariffTypeId: effectiveUsePreset
-        ? (usesSavedTariffRates ? inheritedSnapshot?.tariff_type_id : tariffTypeId) : nil
-    )
-  }
-
-  private func rebaseInheritedSettings(for date: Date) {
-    guard mode == .create, let previous = inheritedSnapshot,
-      let next = SnapshotsService.snapshotForDate(date.toISODateString(), from: snapshots),
-      previous.id != next.id
-    else { return }
-
-    let current = editorInput
-    let inheritsWage =
-      current.hourlyWage == previous.hourly_wage
-      && current.wageLevel == previous.wage_level && current.tariffTypeId == previous.tariff_type_id
-    let input = current.rebasingUneditedSettings(from: previous, onto: next)
-    inheritedSnapshot = next
-    usePreset = showTariffOption && input.wageLevel != nil
-    wageLevel = input.wageLevel ?? 1
-    customWage = input.hourlyWage
-    supplements = input.supplements.rules.map(OnboardingSupplementRule.init)
-    savedTariffSupplements = input.supplements
-    tariffTypeId = input.tariffTypeId
-    if inheritsWage { usesSavedTariffRates = usePreset }
-    overtimeEnabled = input.overtime.enabled
-    overtimeThresholdHours = input.overtime.weeklyThresholdHours
-    overtimeRules = input.overtime.rules.map(OvertimeRuleDraft.init)
-    retainSupplements = input.overtime.retainSupplements
-    premiumBaseMultiplier = input.overtime.premiumBaseMultiplier
-    overtimeBaseRate = input.overtime.baseRate
-    retainedSupplements = input.overtime.retainedSupplements
-    taxEnabled = input.taxEnabled
-    taxPercentage = input.taxPercentage
-    breakEnabled = input.breakEnabled
-    breakMethod = input.breakMethod
-    breakThresholdHours = input.breakThresholdHours
-    breakDeductionMinutes = input.breakDeductionMinutes
-  }
-
-  private func save() async {
-    guard canSave, !isSaving else { return }
-    isSaving = true
-    errorMessage = nil
-    let success = await onSave(editorInput)
-
-    if !success {
-      // Error message should be set by the view model
-      isSaving = false
-    }
-  }
 }
 
 // MARK: - OnboardingSupplementRule Extension
@@ -759,15 +334,8 @@ struct WageSnapshotEditorSheet: View {  // swiftlint:disable:this explicit_acl e
 extension OnboardingSupplementRule {
   /// Create from a SupplementRule
   init(from rule: SupplementRule) {
-    // Convert day format: SupplementRule uses 0-6 (Sunday-Saturday), OnboardingSupplementRule uses 1-7 (Monday-Sunday)
-    let convertedDays = Set(
-      rule.days.map { day -> Int in
-        // Convert 0-6 (Sun-Sat) to 1-7 (Mon-Sun)
-        if day == 0 {
-          return 7
-        }
-        return day
-      })
+    // SupplementRule uses 0 for Sunday in older data. OnboardingSupplementRule uses 1-7 (Monday-Sunday).
+    let convertedDays = Set(rule.days.map { $0 == 0 ? 7 : $0 })
 
     self.id = UUID()
     self.days = convertedDays
@@ -781,13 +349,11 @@ extension OnboardingSupplementRule {
 
 // MARK: - Preview
 
-#Preview("Create Mode") {
+#Preview("Change tax") {
   WageSnapshotEditorSheet(
-    mode: .create,
-    snapshot: nil,
+    route: .change(.tax, from: Date()),
     snapshots: [],
-    onSave: { _ in true },
-    onDelete: { _ in },
+    onSave: { _, _ in true },
     onCancel: {}
   )
 }

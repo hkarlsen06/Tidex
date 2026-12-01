@@ -2,15 +2,25 @@ import Foundation
 
 // MARK: - Wage Timeline Entry
 
-/// Processed timeline entry for display in the wage history timeline
-/// Wraps a WageSnapshot with computed metadata for visual presentation
+/// One wage entry in the pay history change log, with what changed from the entry before it.
 struct WageTimelineEntry: Identifiable {
   let id: String
   let snapshot: WageSnapshot
   let type: EntryType
+  /// "From 1 Dec 2026", or the starting pay for the baseline.
+  let title: String
   let dateRange: String
   let endDate: String?
   let changes: [WageChange]
+
+  /// "205 → 215 kr/h" when the hourly wage changed.
+  var wageChange: String? {
+    changes.first { $0.type == .wage }?.description
+  }
+
+  var otherChanges: [String] {
+    changes.filter { $0.type != .wage }.map(\.description)
+  }
 
   /// Type of timeline entry based on temporal position
   enum EntryType {
@@ -23,8 +33,7 @@ struct WageTimelineEntry: Identifiable {
 // MARK: - Wage Change
 
 /// Describes a change between consecutive snapshots
-struct WageChange: Identifiable {
-  let id = UUID()
+struct WageChange {
   let description: String
   let type: ChangeType
 
@@ -91,6 +100,9 @@ enum WageTimelineProcessor {
           id: snapshot.id,
           snapshot: snapshot,
           type: entryType,
+          title: snapshot.from_date.map {
+            String(localized: .settingsPayPeriodFrom(formatDate($0, locale: locale)))
+          } ?? String(localized: .settingsPayHistoryStartingPay),
           dateRange: dateRange,
           endDate: endDate,
           changes: changes
@@ -98,6 +110,21 @@ enum WageTimelineProcessor {
     }
 
     return entries
+  }
+
+  /// The dates one entry covers, as the history shows them.
+  static func dateRange(of snapshot: WageSnapshot, in snapshots: [WageSnapshot], locale: Locale)
+    -> String
+  {
+    let next = snapshots.compactMap(\.from_date)
+      .filter { from in snapshot.from_date.map { from > $0 } ?? true }
+      .min()
+    let endDate = next.flatMap { nextDate in
+      Date.fromISODateString(nextDate)
+        .flatMap { Calendar.gregorianCurrent.date(byAdding: .day, value: -1, to: $0) }?
+        .toISODateString()
+    }
+    return formatDateRange(fromDate: snapshot.from_date, endDate: endDate, locale: locale)
   }
 
   // MARK: - Private Helpers

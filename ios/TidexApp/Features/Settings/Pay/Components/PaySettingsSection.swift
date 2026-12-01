@@ -1,18 +1,21 @@
 import SwiftUI
 
-/// One block on the pay settings screen: a small heading, rows on a card, and an optional note.
+/// One block on the pay settings screen: an optional small heading, rows on a card, and an
+/// optional note.
 struct PaySettingsSection<Content: View>: View {
-  let title: LocalizedStringResource
+  let title: LocalizedStringResource?
   var footer: Text?
   @ViewBuilder let content: Content
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
-      Text(title)
-        .font(.tidexLabel)
-        .foregroundStyle(Color.tidexTextSecondary)
-        .padding(.horizontal, Spacing.md)
-        .accessibilityAddTraits(.isHeader)
+      if let title {
+        Text(title)
+          .font(.tidexLabel)
+          .foregroundStyle(Color.tidexTextSecondary)
+          .padding(.horizontal, Spacing.md)
+          .accessibilityAddTraits(.isHeader)
+      }
 
       VStack(alignment: .leading, spacing: 0) {
         content

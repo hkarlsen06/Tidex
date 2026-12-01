@@ -2,8 +2,14 @@ import Foundation
 
 // MARK: - Editor Input Model
 
+/// The groups of settings a wage entry holds. Each one is edited, compared and carried
+/// forward as a unit.
+enum WageSnapshotEditorSection: Hashable, CaseIterable {
+  case wage, supplements, overtime, tax, breaks
+}
+
 /// Input data for creating/updating a wage snapshot
-struct WageSnapshotEditorInput {
+struct WageSnapshotEditorInput: Equatable {
   var fromDate: Date?
   var hourlyWage: Double
   var wageLevel: Int?
@@ -32,34 +38,54 @@ struct WageSnapshotEditorInput {
     let original = Self(from: previous)
     let replacement = Self(from: next)
     var result = self
-
-    if hourlyWage == original.hourlyWage, wageLevel == original.wageLevel,
-      tariffTypeId == original.tariffTypeId
-    {
-      result.hourlyWage = replacement.hourlyWage
-      result.wageLevel = replacement.wageLevel
-      result.tariffTypeId = replacement.tariffTypeId
-    }
-    if supplements == original.supplements {
-      result.supplements = replacement.supplements
-    }
-    if overtime == original.overtime {
-      result.overtime = replacement.overtime
-    }
-    if taxEnabled == original.taxEnabled, taxPercentage == original.taxPercentage {
-      result.taxEnabled = replacement.taxEnabled
-      result.taxPercentage = replacement.taxPercentage
-    }
-    if breakEnabled == original.breakEnabled, breakMethod == original.breakMethod,
-      breakThresholdHours == original.breakThresholdHours,
-      breakDeductionMinutes == original.breakDeductionMinutes
-    {
-      result.breakEnabled = replacement.breakEnabled
-      result.breakMethod = replacement.breakMethod
-      result.breakThresholdHours = replacement.breakThresholdHours
-      result.breakDeductionMinutes = replacement.breakDeductionMinutes
+    for section in WageSnapshotEditorSection.allCases
+    where hasSameSettings(as: original, in: section) {
+      result.copySettings(in: section, from: replacement)
     }
     return result
+  }
+
+  func hasSameSettings(as other: Self, in section: WageSnapshotEditorSection) -> Bool {
+    switch section {
+    case .wage:
+      hourlyWage == other.hourlyWage && wageLevel == other.wageLevel
+        && tariffTypeId == other.tariffTypeId
+    case .supplements:
+      supplements == other.supplements
+    case .overtime:
+      overtime == other.overtime
+    case .tax:
+      taxEnabled == other.taxEnabled && taxPercentage == other.taxPercentage
+    case .breaks:
+      breakEnabled == other.breakEnabled && breakMethod == other.breakMethod
+        && breakThresholdHours == other.breakThresholdHours
+        && breakDeductionMinutes == other.breakDeductionMinutes
+    }
+  }
+
+  mutating func copySettings(in section: WageSnapshotEditorSection, from other: Self) {
+    switch section {
+    case .wage:
+      hourlyWage = other.hourlyWage
+      wageLevel = other.wageLevel
+      tariffTypeId = other.tariffTypeId
+    case .supplements:
+      supplements = other.supplements
+    case .overtime:
+      overtime = other.overtime
+    case .tax:
+      taxEnabled = other.taxEnabled
+      taxPercentage = other.taxPercentage
+    case .breaks:
+      breakEnabled = other.breakEnabled
+      breakMethod = other.breakMethod
+      breakThresholdHours = other.breakThresholdHours
+      breakDeductionMinutes = other.breakDeductionMinutes
+    }
+  }
+
+  func sectionsDiffering(from other: Self) -> [WageSnapshotEditorSection] {
+    WageSnapshotEditorSection.allCases.filter { !hasSameSettings(as: other, in: $0) }
   }
 
   /// Create input from an existing snapshot

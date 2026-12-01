@@ -43,34 +43,31 @@ final class TidexAppUITests: XCTestCase {
   }
 
   @MainActor
-  func testPayReviewOpensThePayoutTaxPeriodDirectly() {
+  func testTaxIsOneTapFromTheCurrentPayCard() {
     let app = makeApp(scenario: "design-review")
     app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "pay-settings-review"
     app.launch()
-    let review = app.buttons["pay-settings.review-disclosure"]
-    XCTAssertTrue(review.waitForExistence(timeout: defaultTimeout), app.debugDescription)
-    XCTAssertTrue(review.label.contains("Pay settings on a date"), review.label)
-    XCTAssertTrue(review.label.contains("November 15, 2026"), review.label)
     let taxSettings = app.buttons["pay-settings.review-tax"]
-    XCTAssertFalse(taxSettings.exists, "The pay-settings date review should start collapsed")
-    attachAppStoreScreenshot(app, name: "pay-review-collapsed")
-    review.tap()
     XCTAssertTrue(taxSettings.waitForExistence(timeout: defaultTimeout), app.debugDescription)
-    attachAppStoreScreenshot(app, name: "pay-review-date-settings")
+    // Work on 15 November is paid on 15 December, the half-tax month, from the 30% entry.
+    XCTAssertTrue(taxSettings.label.contains("15%"), taxSettings.label)
+    XCTAssertTrue(taxSettings.label.contains("December 15, 2026"), taxSettings.label)
+    attachAppStoreScreenshot(app, name: "pay-current-card")
     if !taxSettings.isHittable { app.swipeUp() }
     taxSettings.tap()
     let taxToggle = app.switches["pay-settings.tax-toggle"]
     XCTAssertTrue(taxToggle.waitForExistence(timeout: defaultTimeout), app.debugDescription)
-    XCTAssertTrue(taxToggle.isHittable, "Tax settings should open at the tax section")
-    attachAppStoreScreenshot(app, name: "pay-review-payout-tax-period")
+    XCTAssertTrue(taxToggle.isHittable, "Tax settings should open as their own editor")
+    attachAppStoreScreenshot(app, name: "pay-tax-change")
+    app.buttons["25%"].tap()
     app.buttons["Save"].tap()
     let saved = app.staticTexts["pay-history.saved-result"]
     XCTAssertTrue(saved.waitForExistence(timeout: defaultTimeout), app.debugDescription)
-    XCTAssertEqual(saved.label, "250.0|2026-12-01")
+    XCTAssertEqual(saved.label, "create|250.0|2026-12-15|25.0")
   }
 
   @MainActor
-  func testAddingPayHistoryUsesTheSelectedWorkDateSettings() {
+  func testAddingAChangeCopiesTheSelectedDatesSettingsAndCarriesForward() {
     let app = makeApp(scenario: "design-review")
     app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "pay-settings-review"
     app.launch()
@@ -78,17 +75,27 @@ final class TidexAppUITests: XCTestCase {
     XCTAssertTrue(add.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     if !add.isHittable { app.swipeUp() }
     add.tap()
-    let rate = app.staticTexts["pay-settings.hourly-wage"].firstMatch
-    XCTAssertTrue(rate.waitForExistence(timeout: defaultTimeout), app.debugDescription)
-    XCTAssertTrue(rate.label.contains("200"), rate.label)
+    let breaks = app.buttons["Break deduction"]
+    XCTAssertTrue(breaks.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    breaks.tap()
+    let methods = app.buttons["pay-settings.break-method"]
+    XCTAssertTrue(methods.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    methods.tap()
+    let threshold = app.steppers["pay-settings.break-threshold"]
+    for _ in 0..<3 where !threshold.isHittable { app.swipeUp() }
+    threshold.buttons["pay-settings.break-threshold-Increment"].tap()
+    attachAppStoreScreenshot(app, name: "pay-add-change-breaks")
     app.buttons["Save"].tap()
     let saved = app.staticTexts["pay-history.saved-result"]
     XCTAssertTrue(saved.waitForExistence(timeout: defaultTimeout), app.debugDescription)
-    XCTAssertEqual(saved.label, "200.0|2026-11-15")
+    // A new entry from 15 November with that date's wage, and the scheduled raise, which
+    // still held the old threshold, takes the new one too.
+    XCTAssertEqual(
+      saved.label, "create|200.0|2026-11-15|20.0;update:future|250.0|2026-12-01|30.0")
   }
 
   @MainActor
-  func testPayHistoryPeriodRowOpensItsSettings() {
+  func testPayHistoryEntryOpensItsDetailAndCorrectsItInPlace() {
     let app = makeApp(scenario: "design-review")
     app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "pay-settings-review"
     app.launch()
@@ -96,16 +103,25 @@ final class TidexAppUITests: XCTestCase {
     XCTAssertTrue(period.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     for _ in 0..<4 where !period.isHittable { app.swipeUp() }
     XCTAssertTrue(period.isHittable, app.debugDescription)
-    attachAppStoreScreenshot(app, name: "pay-history-periods")
+    XCTAssertTrue(period.label.contains("Scheduled"), period.label)
+    XCTAssertTrue(period.label.contains("200") && period.label.contains("250"), period.label)
+    attachAppStoreScreenshot(app, name: "pay-history-change-log")
     period.tap()
+    let correct = app.buttons["pay-history.entry.correct"]
+    XCTAssertTrue(correct.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    attachAppStoreScreenshot(app, name: "pay-history-entry-detail")
+    for _ in 0..<4 where !correct.isHittable { app.swipeUp() }
+    correct.tap()
     let rate = app.staticTexts["pay-settings.hourly-wage"].firstMatch
     XCTAssertTrue(rate.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     XCTAssertTrue(rate.label.contains("250"), rate.label)
-    attachAppStoreScreenshot(app, name: "pay-history-period-editor")
+    let preset = app.buttons["25%"]
+    for _ in 0..<6 where !preset.isHittable { app.swipeUp() }
+    preset.tap()
     app.buttons["Save"].tap()
     let saved = app.staticTexts["pay-history.saved-result"]
     XCTAssertTrue(saved.waitForExistence(timeout: defaultTimeout), app.debugDescription)
-    XCTAssertEqual(saved.label, "250.0|2026-12-01")
+    XCTAssertEqual(saved.label, "update:future|250.0|2026-12-01|25.0")
   }
 
   @MainActor
@@ -166,21 +182,20 @@ final class TidexAppUITests: XCTestCase {
   }
 
   @MainActor
-  func testPayReviewRemainsUsableWithLargeText() {
+  func testCurrentPayCardRemainsUsableWithLargeText() {
     let app = makeApp(scenario: "design-review")
     app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "pay-settings-accessibility"
     app.launch()
-    let review = app.buttons["pay-settings.review-disclosure"]
-    XCTAssertTrue(review.waitForExistence(timeout: defaultTimeout), app.debugDescription)
-    attachAppStoreScreenshot(app, name: "pay-review-large-text-top")
-    review.tap()
     let taxSettings = app.buttons["pay-settings.review-tax"]
+    XCTAssertTrue(taxSettings.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    attachAppStoreScreenshot(app, name: "pay-current-large-text-top")
     for _ in 0..<6 where !taxSettings.isHittable { scrollUp(in: app.windows.firstMatch) }
     XCTAssertTrue(taxSettings.isHittable, app.debugDescription)
-    attachAppStoreScreenshot(app, name: "pay-review-large-text")
+    attachAppStoreScreenshot(app, name: "pay-current-large-text")
     taxSettings.tap()
     let toggle = app.switches["pay-settings.tax-toggle"]
     XCTAssertTrue(toggle.waitForExistence(timeout: defaultTimeout))
+    for _ in 0..<3 where !toggle.isHittable { scrollUp(in: app.windows.firstMatch) }
     XCTAssertTrue(toggle.isHittable, app.debugDescription)
     let preset = app.buttons["25%"]
     for _ in 0..<3 where !preset.isHittable { scrollUp(in: app.windows.firstMatch) }
@@ -188,8 +203,14 @@ final class TidexAppUITests: XCTestCase {
     XCTAssertGreaterThanOrEqual(preset.frame.height, 44)
     preset.tap()
     XCTAssertTrue(preset.isSelected, app.debugDescription)
-    attachAppStoreScreenshot(app, name: "pay-review-large-text-tax-editor")
+    attachAppStoreScreenshot(app, name: "pay-current-large-text-tax-editor")
+    app.buttons["Cancel"].tap()
+    let breaks = app.buttons["pay-settings.current.breaks"]
+    XCTAssertTrue(breaks.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    for _ in 0..<6 where !breaks.isHittable { scrollUp(in: app.windows.firstMatch) }
+    breaks.tap()
     let methods = app.buttons["pay-settings.break-method"]
+    XCTAssertTrue(methods.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     for _ in 0..<5 where !methods.isHittable { scrollUp(in: app.windows.firstMatch) }
     XCTAssertTrue(methods.isHittable, app.debugDescription)
     methods.tap()
@@ -198,7 +219,7 @@ final class TidexAppUITests: XCTestCase {
     XCTAssertTrue(threshold.isHittable, app.debugDescription)
     threshold.buttons["pay-settings.break-threshold-Increment"].tap()
     XCTAssertEqual(threshold.value as? String, "6 hours")
-    attachAppStoreScreenshot(app, name: "pay-review-large-text-break-editor")
+    attachAppStoreScreenshot(app, name: "pay-current-large-text-break-editor")
   }
 
   @MainActor

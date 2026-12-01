@@ -13,20 +13,21 @@ struct PaySettingsContext {
   init(
     workDate: Date,
     snapshots: [WageSnapshot],
-    payrollDay: Int,
-    halfTaxMonth: Int?,
-    payPeriod: PayPeriod = .calendarMonth,
-    paydayHistory: [PaydayChange] = []
+    schedule: PayoutSchedule,
+    halfTaxMonth: Int?
   ) {
     self.workDate = workDate.toISODateString()
-    taxDate = PayoutSchedule(
-      period: payPeriod, payrollDay: payrollDay, paydayHistory: paydayHistory
-    )
-    .payoutDate(for: self.workDate)
+    taxDate = schedule.payoutDate(for: self.workDate)
     wageSnapshot = SnapshotsService.snapshotForDate(self.workDate, from: snapshots)
     taxSnapshot = SnapshotsService.snapshotForDate(taxDate, from: snapshots)
     payoutMonth = PayPeriodCalendar.components(taxDate)?.month ?? 1
     appliesHalfTax = halfTaxMonth == payoutMonth
+  }
+
+  /// Where a new change to a section starts unless the user picks another date. Tax is looked
+  /// up on the payday, so a tax change starts on the payday for this work date.
+  func defaultChangeDate(for section: WageSnapshotEditorSection) -> Date {
+    Date.fromISODateString(section == .tax ? taxDate : workDate) ?? Date()
   }
 
   var effectiveTaxPercentage: Double {

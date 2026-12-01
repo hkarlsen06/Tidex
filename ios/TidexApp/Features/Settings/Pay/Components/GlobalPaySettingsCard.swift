@@ -2,16 +2,20 @@ import SwiftUI
 
 // MARK: - Global Pay Settings Card
 
-/// Card for editing a job's pay settings: currency, pay period, payroll day, and half-tax month
+/// Card for a job's pay settings that have no dates: currency and pay period, and the payday
+/// and half-tax month where a caller shows them.
 struct GlobalPaySettingsCard: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  var title: LocalizedStringResource = .settingsPayGlobalTitle
   let jobId: String?
   let currency: String
   let payrollDay: Int
   let halfTaxMonth: Int?
   let canChangeCurrency: Bool
-  let onUpdatePayrollDay: (Int) -> Void
-  let onUpdateHalfTaxMonth: (Int?) async -> Void
+  /// Shows the payday picker when set.
+  var onUpdatePayrollDay: ((Int) -> Void)?
+  /// Shows the half-tax month picker when set.
+  var onUpdateHalfTaxMonth: ((Int?) async -> Void)?
   let onUpdateCurrency: (String) async -> Void
   var payPeriod: PayPeriod = .calendarMonth
   /// Shows the pay period picker when set.
@@ -24,7 +28,7 @@ struct GlobalPaySettingsCard: View {
   @State private var showingCurrencyPicker = false
 
   var body: some View {
-    PaySettingsSection(title: .settingsPayGlobalTitle, footer: footer) {
+    PaySettingsSection(title: title, footer: footer) {
       if let onUpdatePayPeriod {
         PayPeriodSettingsSection(
           jobId: jobId,
@@ -36,13 +40,18 @@ struct GlobalPaySettingsCard: View {
       }
 
       // Two-weekly pay has its own paydays, so the monthly payday only applies to monthly periods.
-      if !payPeriod.isBiweekly {
-        payrollDayInput
+      if let onUpdatePayrollDay, !payPeriod.isBiweekly {
+        PayrollDayPickerRow(selection: $selectedPayrollDay)
+          .onChange(of: selectedPayrollDay) { _, newValue in
+            onUpdatePayrollDay(newValue)
+          }
         PaySettingsRowDivider()
       }
 
-      halfTaxMonthPicker
-      PaySettingsRowDivider()
+      if onUpdateHalfTaxMonth != nil {
+        halfTaxMonthPicker
+        PaySettingsRowDivider()
+      }
       currencyInput
     }
     .onAppear {
@@ -117,35 +126,42 @@ struct GlobalPaySettingsCard: View {
     .sensoryFeedback(.impact(weight: .light), trigger: showingCurrencyPicker) { _, new in new }
   }
 
-  // MARK: - Payroll Day Input
+  // MARK: - Half-Tax Month Picker
 
-  private var payrollDayInput: some View {
-    PaySettingsPickerRow(title: .settingsPayGlobalPayrollDay, selection: $selectedPayrollDay) {
-      ForEach(1...31, id: \.self) { day in
-        Text(payrollDayOptionTitle(day)).tag(day)
+  private var halfTaxMonthPicker: some View {
+    PaySettingsPickerRow(title: .settingsPayGlobalHalfTaxMonth, selection: $selectedHalfTaxMonth) {
+      HalfTaxMonthOptions()
+    }
+    .onChange(of: selectedHalfTaxMonth) { _, newValue in
+      Task {
+        await onUpdateHalfTaxMonth?(newValue)
       }
     }
-    .onChange(of: selectedPayrollDay) { _, newValue in
-      onUpdatePayrollDay(newValue)
+    .sensoryFeedback(.selection, trigger: selectedHalfTaxMonth)
+  }
+}
+
+/// The monthly payday, from the 1st to the last day of the month.
+struct PayrollDayPickerRow: View {
+  @Binding var selection: Int
+
+  var body: some View {
+    PaySettingsPickerRow(title: .settingsPayGlobalPayrollDay, selection: $selection) {
+      ForEach(1...31, id: \.self) { day in
+        Text(Self.title(for: day)).tag(day)
+      }
     }
-    .sensoryFeedback(.selection, trigger: selectedPayrollDay)
+    .sensoryFeedback(.selection, trigger: selection)
   }
 
-  private func payrollDayOptionTitle(_ day: Int) -> String {
+  static func title(for day: Int) -> String {
     if day == 31 {
       return String(localized: .settingsPayPayrollDayLastDay)
     }
-
-    return formatPayrollDay(day)
-  }
-
-  private func formatPayrollDay(_ day: Int) -> String {
-    // Format ordinal based on language
     let ordinal: String
     if Locale.current.isNorwegian {
       ordinal = "\(day)"
     } else {
-      // English ordinal suffixes
       let suffix: String
       switch day {
       case 1, 21, 31: suffix = "st"
@@ -157,24 +173,17 @@ struct GlobalPaySettingsCard: View {
     }
     return String(localized: .settingsPayPayrollDayFormat(ordinal))
   }
+}
 
-  // MARK: - Half-Tax Month Picker
-
-  private var halfTaxMonthPicker: some View {
-    PaySettingsPickerRow(title: .settingsPayGlobalHalfTaxMonth, selection: $selectedHalfTaxMonth) {
-      Text(.settingsPayGlobalHalfTaxMonthOff)
-        .tag(nil as Int?)
-      Text(.settingsPayGlobalHalfTaxMonthNovember)
-        .tag(11 as Int?)
-      Text(.settingsPayGlobalHalfTaxMonthDecember)
-        .tag(12 as Int?)
-    }
-    .onChange(of: selectedHalfTaxMonth) { _, newValue in
-      Task {
-        await onUpdateHalfTaxMonth(newValue)
-      }
-    }
-    .sensoryFeedback(.selection, trigger: selectedHalfTaxMonth)
+/// The months a job can withhold half tax in.
+struct HalfTaxMonthOptions: View {
+  var body: some View {
+    Text(.settingsPayGlobalHalfTaxMonthOff)
+      .tag(nil as Int?)
+    Text(.settingsPayGlobalHalfTaxMonthNovember)
+      .tag(11 as Int?)
+    Text(.settingsPayGlobalHalfTaxMonthDecember)
+      .tag(12 as Int?)
   }
 }
 
