@@ -101,15 +101,13 @@ struct WageSnapshotEditorSheet: View {
     let initialDate: Date
     switch route {
     case .change(let section, let from):
-      initialDate =
-        section == .tax
-        ? Date.fromISODateString(schedule.taxChangeStart(today: from.toISODateString())) ?? from
-        : from
+      initialDate = section.newChangeDate(from: from, schedule: schedule)
       source = SnapshotsService.snapshotForDate(initialDate.toISODateString(), from: snapshots)
       _timing = State(initialValue: .newChange(section))
     case .fix(let section, let on):
       source = SnapshotsService.snapshotForDate(on.toISODateString(), from: snapshots)
-      initialDate = today
+      // A fix ignores this date; it is where "New change instead" starts.
+      initialDate = section.newChangeDate(from: today, schedule: schedule)
       _timing = State(initialValue: .fixingMistake(section))
     case .correct(let snapshot):
       source = snapshot

@@ -4,6 +4,13 @@ import Foundation
 
 enum WageSnapshotEditorSection: Hashable, CaseIterable {
   case wage, supplements, overtime, tax, breaks
+
+  /// Where a new change made on `from` starts by default. Tax is never back-dated onto a payout
+  /// already received.
+  func newChangeDate(from: Date, schedule: PayoutSchedule) -> Date {
+    guard self == .tax else { return from }
+    return Date.fromISODateString(schedule.taxChangeStart(today: from.toISODateString())) ?? from
+  }
 }
 
 /// Input data for creating/updating a wage snapshot
