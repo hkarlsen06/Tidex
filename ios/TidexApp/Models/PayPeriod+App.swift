@@ -30,12 +30,13 @@ extension PayoutSchedule {
     return first
   }
 
-  /// Where a tax change starts by default. Tax follows the nominal payday, so starting the day
-  /// after the last payout already received changes the next payout and none paid before.
-  func taxChangeStart(today: String) -> String? {
+  /// Where a tax change starts by default: today, or the day after the nominal payday of a
+  /// payout already received early, so the change never reaches a payout already paid.
+  func taxChangeStart(today: String) -> String {
     guard let first = firstUnpaidWindow(today: today),
-      let received = previousWindow(before: first)
-    else { return nil }
-    return PayPeriodCalendar.adding(days: 1, to: received.payoutDate)
+      let received = previousWindow(before: first),
+      let dayAfter = PayPeriodCalendar.adding(days: 1, to: received.payoutDate)
+    else { return today }
+    return max(today, dayAfter)
   }
 }

@@ -360,14 +360,13 @@ internal final class PayPeriodTests: XCTestCase {
       "Sunday 15 November is paid on Friday the 13th, so October's pay is already out")
   }
 
-  internal func testTaxChangeStartsAfterTheLastPayoutReceived() {
+  internal func testTaxChangeStartsTodayAfterAPlainPayout() {
     let schedule = PayoutSchedule(period: .calendarMonth, payrollDay: 20, paydayHistory: [])
 
     let start = schedule.taxChangeStart(today: "2026-11-25")
 
-    XCTAssertEqual(start, "2026-11-21", "Friday 20 November is paid")
-    XCTAssertEqual(
-      start.flatMap { schedule.firstWindow(paidOnOrAfter: $0)?.payoutDate }, "2026-12-20")
+    XCTAssertEqual(start, "2026-11-25", "Friday 20 November is paid")
+    XCTAssertEqual(schedule.firstWindow(paidOnOrAfter: start)?.payoutDate, "2026-12-20")
   }
 
   internal func testTaxChangeSkipsAPayoutPaidEarlyBeforeAWeekendPayday() {
@@ -377,8 +376,7 @@ internal final class PayPeriodTests: XCTestCase {
 
     XCTAssertEqual(
       start, "2026-11-16", "Sunday 15 November is paid on Friday the 13th, before today")
-    XCTAssertEqual(
-      start.flatMap { schedule.firstWindow(paidOnOrAfter: $0)?.payoutDate }, "2026-12-15")
+    XCTAssertEqual(schedule.firstWindow(paidOnOrAfter: start)?.payoutDate, "2026-12-15")
   }
 
   internal func testPaydayChangeToTheSameDayKeepsLaterChanges() {
