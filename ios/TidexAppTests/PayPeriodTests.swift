@@ -591,6 +591,24 @@ internal final class PayPeriodTests: XCTestCase {
       "2026-09-04")
   }
 
+  internal func testDashboardKeepsBothPeriodsWhenAPaydayChangeMovesThemToOneDay() throws {
+    let job = TestFixtures.job(
+      id: "job", isDefault: true, payrollDay: 3,
+      payPeriod: .monthly(startDay: 3, payoutMonthOffset: 0),
+      paydayHistory: [PaydayChange(lastWindowEnd: "2026-12-02", payrollDay: 2)])
+
+    // 2 and 3 January 2027 are a weekend after New Year's Day, so both move to 31 December.
+    let selections = DashboardPayrollSelector.selections(
+      displayYM: (year: 2_027, month: 1), jobs: [job], fallbackPayrollDay: 25,
+      isViewingCurrentMonth: false)
+
+    XCTAssertEqual(selections.map { $0.payoutDate.toISODateString() }, ["2026-12-31"])
+    XCTAssertEqual(selections.first?.jobIds, ["job"])
+    XCTAssertEqual(
+      selections.first?.windowsByJobId["job"],
+      PayWindow(start: "2026-11-03", end: "2027-01-02", payoutDate: "2027-01-02"))
+  }
+
   internal func testAdjustmentGoesToOnePayoutWhenAMonthHasSeveral() throws {
     let paydays = try ["2026-10-02", "2026-10-16", "2026-10-30"].map {
       try XCTUnwrap(Date.fromISODateString($0))

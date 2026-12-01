@@ -203,21 +203,32 @@ enum DashboardPayrollSelector {  // swiftlint:disable:this explicit_acl explicit
     while let candidate = earliestCandidate(in: remaining) {
       let selectedDate = candidate.payoutDate  // swiftlint:disable:this explicit_type_interface
       let sameDay = remaining.filter { calendar.isDate($0.payoutDate, inSameDayAs: selectedDate) }  // swiftlint:disable:this explicit_type_interface line_length
+      var seenJobIds = Set<String>()  // swiftlint:disable:this explicit_type_interface
 
       selections.append(
         DashboardPayrollSelection(
           payoutYear: payoutYM.year,
           payoutMonth: payoutYM.month,
           payoutDate: selectedDate,
-          jobIds: sameDay.map(\.job.id),
+          jobIds: sameDay.map(\.job.id).filter { seenJobIds.insert($0).inserted },
           windowsByJobId: Dictionary(
-            sameDay.map { ($0.job.id, $0.window) }, uniquingKeysWith: { first, _ in first })
+            sameDay.map { ($0.job.id, $0.window) }, uniquingKeysWith: Self.joined)
         ))  // swiftlint:disable:this multiline_arguments_brackets
 
       remaining.removeAll { calendar.isDate($0.payoutDate, inSameDayAs: selectedDate) }
     }
 
     return selections
+  }
+
+  // swiftlint:disable:next type_contents_order
+  /// Two periods of one job can be paid on the same adjusted day after a payday change.
+  /// They are back to back, so the payout covers both.
+  private static func joined(_ first: PayWindow, _ second: PayWindow) -> PayWindow {
+    PayWindow(
+      start: min(first.start, second.start),
+      end: max(first.end, second.end),
+      payoutDate: min(first.payoutDate, second.payoutDate))
   }
 
   private struct PayoutCandidate {
