@@ -46,9 +46,9 @@
               date: $date, snapshots: snapshots, currency: "kr", schedule: schedule,
               halfTaxMonth: 12, today: Self.today,
               onEdit: {
-                presentation = .editor(
-                  .currentPayRow(
-                    $0, context: context, snapshots: snapshots, today: Self.today))
+                let today = PaySettingsContext(
+                  workDate: Self.today, snapshots: snapshots, schedule: schedule, halfTaxMonth: 12)
+                presentation = .editor(.currentPayRow($0, shown: context, today: today))
               },
               onEditPayday: { presentation = .changePayday })
             AddPayChangeButton(

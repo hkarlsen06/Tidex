@@ -519,11 +519,13 @@ extension PaySettingsViewModel {
 
   func openCurrentPayRow(_ section: WageSnapshotEditorSection) {
     clearError()
-    let context = PaySettingsContext(
-      workDate: reviewDate, snapshots: snapshots, schedule: selectedJobPayoutSchedule,
-      halfTaxMonth: selectedJobHalfTaxMonth)
+    func context(on date: Date) -> PaySettingsContext {
+      PaySettingsContext(
+        workDate: date, snapshots: snapshots, schedule: selectedJobPayoutSchedule,
+        halfTaxMonth: selectedJobHalfTaxMonth)
+    }
     presentedSheet = .editor(
-      .currentPayRow(section, context: context, snapshots: snapshots, today: Date()))
+      .currentPayRow(section, shown: context(on: reviewDate), today: context(on: Date())))
   }
 
   func openEntry(_ snapshot: WageSnapshot) {
