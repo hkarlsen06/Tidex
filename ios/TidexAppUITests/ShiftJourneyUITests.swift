@@ -180,7 +180,7 @@ final class ShiftJourneyUITests: XCTestCase {
   func testTariffSelectionSavesAdditionalSeniorityCategory() {
     let app = XCUIApplication()
     app.launchArguments = [
-      "-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-cachedTheme", "dark",
+      "-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_NO", "-cachedTheme", "dark",
     ]
     app.launchEnvironment["TIDEX_UI_TEST_SCENARIO"] = "design-review"
     app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "tariff-catalogue"
@@ -381,7 +381,8 @@ final class ShiftJourneyUITests: XCTestCase {
     _ app: XCUIApplication, type: String, language: String, theme: String, largeText: Bool = false
   ) {
     app.launchArguments = [
-      "-ui-testing", "-AppleLanguages", "(\(language))", "-cachedTheme", theme,
+      "-ui-testing", "-AppleLanguages", "(\(language))", "-AppleLocale", "\(language)_NO",
+      "-cachedTheme", theme,
     ]
     if largeText {
       app.launchArguments += [
