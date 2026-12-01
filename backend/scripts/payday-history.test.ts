@@ -211,6 +211,30 @@ describe("save_job payroll_day", () => {
     expect(payoutDateForDate(after, "2026-11-01")).toBe("2026-12-25");
   });
 
+  test("restating the current payday keeps a planned change", () => {
+    const planned = schedule(calendarMonth, 20, [{ until: "2026-12-31", payroll_day: 10 }]);
+    expect(paydayChangedOn(planned, 20, "2026-12-15")).toEqual({
+      payrollDay: 20,
+      paydayHistory: [{ until: "2026-12-31", payroll_day: 10 }],
+    });
+  });
+
+  test("restating the payday of the next payout keeps a planned change", () => {
+    const planned = schedule(calendarMonth, 20, [{ until: "2026-12-31", payroll_day: 10 }]);
+    expect(paydayChangedOn(planned, 10, "2026-12-15")).toEqual({
+      payrollDay: 20,
+      paydayHistory: [{ until: "2026-12-31", payroll_day: 10 }],
+    });
+  });
+
+  test("a job with no payday keeps the user's payday for payouts already received", () => {
+    const job = { pay_period: undefined, payday_history: undefined };
+    expect(paydayChangedOn(payoutScheduleFor(job, 10), 25, "2026-12-15")).toEqual({
+      payrollDay: 25,
+      paydayHistory: [{ until: "2026-11-30", payroll_day: 10 }],
+    });
+  });
+
   test("two-weekly jobs store the day as given", () => {
     const period = { type: "biweekly" as const, anchorEnd: "2026-11-08", payoutDelayDays: 5 };
     const history = [{ until: "2026-08-31", payroll_day: 10 }];

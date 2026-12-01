@@ -245,7 +245,7 @@ export function firstUnpaidWindow(schedule: PayoutSchedule, today: string): PayW
 }
 
 /** Drops entries that keep the payday of the stretch after them, like PaydayTimeline.init. */
-function canonicalPaydays(payrollDay: number, history: PaydayChange[]): { payrollDay: number; paydayHistory: PaydayChange[] } {
+export function canonicalPaydays(payrollDay: number, history: PaydayChange[]): { payrollDay: number; paydayHistory: PaydayChange[] } {
   const nextDays = [...history.slice(1).map((c) => c.payroll_day), payrollDay];
   return { payrollDay, paydayHistory: history.filter((c, i) => c.payroll_day !== nextDays[i]) };
 }
@@ -273,15 +273,20 @@ export function changingPayday(
 /**
  * What a new payday written on `today` stores, as the app records it: payouts already received
  * keep their date and the rest move to `newDay`. Two-weekly jobs have their own paydays, so the
- * day is stored as given.
+ * day is stored as given. A day that is already current, or already pays the next payout, leaves
+ * the job as it is, so restating it never cancels a planned change.
  */
 export function paydayChangedOn(
   schedule: PayoutSchedule,
   newDay: number,
   today: string,
 ): { payrollDay: number; paydayHistory: PaydayChange[] } {
+  const unchanged = { payrollDay: schedule.payrollDay, paydayHistory: schedule.paydayHistory };
+  if (newDay === schedule.payrollDay) return unchanged;
   if (schedule.period.type === "biweekly") return { payrollDay: newDay, paydayHistory: schedule.paydayHistory };
-  const changed = changingPayday(schedule, newDay, firstUnpaidWindow(schedule, today).start);
+  const firstUnpaid = firstUnpaidWindow(schedule, today);
+  if (newDay === paydayForWindowEnding(schedule, firstUnpaid.end)) return unchanged;
+  const changed = changingPayday(schedule, newDay, firstUnpaid.start);
   if (changed.paydayHistory.length > PAYDAY_HISTORY_LIMIT) {
     throw new ToolError(`The job already has ${PAYDAY_HISTORY_LIMIT} payday changes. Remove one in the Tidex app first.`);
   }

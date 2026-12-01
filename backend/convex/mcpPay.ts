@@ -212,10 +212,14 @@ export const updateJob = internalMutation({
     change("name", args.name);
     change("color", args.color);
     if (args.payroll_day !== undefined) {
-      const schedule = payoutScheduleFor({
-        ...job,
-        pay_period: args.pay_period === undefined ? job.pay_period : args.pay_period,
-      });
+      const settings = await ctx.db
+        .query("user_settings")
+        .withIndex("by_user_revision", (q) => q.eq("user_id", user.id))
+        .unique();
+      const schedule = payoutScheduleFor(
+        { ...job, pay_period: args.pay_period === undefined ? job.pay_period : args.pay_period },
+        settings === null ? undefined : (settings.payroll_day ?? 1),
+      );
       const payroll_day = args.payroll_day;
       const changed = checked(() => paydayChangedOn(schedule, payroll_day, today));
       change("payroll_day", changed.payrollDay);
