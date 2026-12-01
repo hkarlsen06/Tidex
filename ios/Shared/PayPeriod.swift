@@ -4,7 +4,7 @@ import Foundation
 
 /// How a job groups worked days into payouts. Stored as JSON in `jobs.pay_period`.
 /// A job without a stored value uses `.calendarMonth`.
-enum PayPeriod: Equatable, Sendable {
+enum PayPeriod: Hashable, Sendable {
   /// A month-long period starting on `startDay` (1-28). Start day 1 is the calendar month.
   /// `payoutMonthOffset` is 0 when pay comes in the month the period ends, 1 for the month after.
   case monthly(startDay: Int, payoutMonthOffset: Int)
@@ -94,7 +94,7 @@ extension PayPeriod: Codable {
   }
 }
 
-struct PaydayChange: Codable, Equatable, Sendable {
+struct PaydayChange: Codable, Hashable, Sendable {
   let lastWindowEnd: String
   let payrollDay: Int
 
