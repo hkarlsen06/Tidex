@@ -1,14 +1,47 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import {
+  adjustedPayoutDate,
+  changingPayday,
+  firstUnpaidWindow,
   isPaydayHistory,
   PAYDAY_HISTORY_LIMIT,
   type PaydayChange,
+  paydayChangedOn,
   type PayoutSchedule,
   payoutDateForDate,
   payoutScheduleFor,
   payWindowForDate,
   payWindowsPaidInMonth,
+  type StoredPayPeriod,
 } from "../convex/lib/mcp/payPeriod";
+import { ToolError } from "../convex/lib/mcp/shiftTimes";
+
+type Vectors = {
+  changes: {
+    name: string;
+    period: StoredPayPeriod;
+    payroll_day: number;
+    payday_history: PaydayChange[];
+    new_payroll_day: number;
+    first_window_date: string;
+    expected_payroll_day: number;
+    expected_payday_history: PaydayChange[];
+  }[];
+  first_unpaid: {
+    name: string;
+    period: StoredPayPeriod;
+    payroll_day: number;
+    payday_history: PaydayChange[];
+    today: string;
+    expected_window_start: string;
+  }[];
+};
+
+// PaydayChangeVectorTests.swift checks the app against the same file.
+const vectors: Vectors = JSON.parse(
+  readFileSync(new URL("../../ios/TidexAppTests/Fixtures/PaydayChangeVectors.json", import.meta.url), "utf8"),
+);
 
 const calendarMonth = { type: "monthly" as const, startDay: 1, payoutMonthOffset: 1 as const };
 const sixteenth = { type: "monthly" as const, startDay: 16, payoutMonthOffset: 0 as const };
@@ -145,5 +178,51 @@ describe("jobs_payday_history_valid", () => {
       Array.from({ length: n }, (_, i) => ({ until: `${2000 + i}-01-31`, payroll_day: 10 }));
     expect(isPaydayHistory(entries(PAYDAY_HISTORY_LIMIT))).toBe(true);
     expect(isPaydayHistory(entries(PAYDAY_HISTORY_LIMIT + 1))).toBe(false);
+  });
+});
+
+describe("changing the payday like the app", () => {
+  test.each(vectors.changes.map((v) => [v.name, v] as const))("%s", (_, v) => {
+    expect(changingPayday(schedule(v.period, v.payroll_day, v.payday_history), v.new_payroll_day, v.first_window_date)).toEqual({
+      payrollDay: v.expected_payroll_day,
+      paydayHistory: v.expected_payday_history,
+    });
+  });
+
+  test.each(vectors.first_unpaid.map((v) => [v.name, v] as const))("%s", (_, v) => {
+    expect(firstUnpaidWindow(schedule(v.period, v.payroll_day, v.payday_history), v.today).start).toBe(v.expected_window_start);
+  });
+
+  test("a payday on a weekend, a Monday or a holiday moves back to the Tuesday to Friday before", () => {
+    expect(adjustedPayoutDate("2026-11-15")).toBe("2026-11-13");
+    expect(adjustedPayoutDate("2026-11-16")).toBe("2026-11-13");
+    expect(adjustedPayoutDate("2027-01-02")).toBe("2026-12-31");
+    expect(adjustedPayoutDate("2026-12-15")).toBe("2026-12-15");
+  });
+});
+
+describe("save_job payroll_day", () => {
+  test("payouts already received keep their date", () => {
+    const s = schedule(calendarMonth, 15, []);
+    const changed = paydayChangedOn(s, 25, "2026-12-15");
+    expect(changed).toEqual({ payrollDay: 25, paydayHistory: [{ until: "2026-10-31", payroll_day: 15 }] });
+    const after = schedule(calendarMonth, changed.payrollDay, changed.paydayHistory);
+    expect(payoutDateForDate(after, "2026-10-31")).toBe("2026-11-15");
+    expect(payoutDateForDate(after, "2026-11-01")).toBe("2026-12-25");
+  });
+
+  test("two-weekly jobs store the day as given", () => {
+    const period = { type: "biweekly" as const, anchorEnd: "2026-11-08", payoutDelayDays: 5 };
+    const history = [{ until: "2026-08-31", payroll_day: 10 }];
+    expect(paydayChangedOn(schedule(period, 15, history), 25, "2026-12-15")).toEqual({ payrollDay: 25, paydayHistory: history });
+  });
+
+  test("refuses a change past the history limit", () => {
+    const full = Array.from({ length: PAYDAY_HISTORY_LIMIT }, (_, i) => ({
+      until: `${1970 + i}-01-31`,
+      payroll_day: 10 + (i % 2),
+    }));
+    expect(() => paydayChangedOn(schedule(calendarMonth, 12, full), 20, "2026-12-15")).toThrow(ToolError);
+    expect(paydayChangedOn(schedule(calendarMonth, 12, full), 12, "2026-12-15").paydayHistory).toHaveLength(PAYDAY_HISTORY_LIMIT);
   });
 });

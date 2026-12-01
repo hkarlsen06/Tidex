@@ -757,7 +757,8 @@ export const saveJob = {
     description:
       "Creates a new job with its base pay (omit id) or updates an existing job's details (pass id). " +
       "When creating: pass name plus either hourly_wage or tariff_type_id and tariff_level (currency defaults to default job currency or kr; tariff jobs are always kr). " +
-      "When updating: pass id plus any of name, color, payroll_day, half_tax_month, pay_period, make_default or archived. Use set_pay to change an existing job's pay.",
+      "When updating: pass id plus any of name, color, payroll_day, half_tax_month, pay_period, make_default or archived. Use set_pay to change an existing job's pay. " +
+      "A new payroll_day on a monthly job applies from the first pay period not yet paid out. Payouts already received keep their date, and get_overview lists them under earlier_paydays. Two-weekly jobs have their own paydays and ignore payroll_day.",
     inputSchema: {
       type: "object",
       properties: {

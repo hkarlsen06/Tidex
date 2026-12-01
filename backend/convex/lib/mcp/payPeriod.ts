@@ -1,3 +1,4 @@
+import { isNorwegianPublicHoliday } from "../shared/payroll/norwegianHolidays";
 import { addDays, parseDate, ToolError } from "./shiftTimes";
 
 // Port of ios/Shared/PayPeriod.swift so the MCP server computes the same pay windows,
@@ -213,6 +214,78 @@ export function payWindowsPaidInMonth(schedule: PayoutSchedule, year: number, mo
     block += 1;
   }
   return windows;
+}
+
+/**
+ * Matches PayrollDateAdjuster.swift: a payday on a weekend, a Monday or a Norwegian public holiday
+ * moves back to the closest Tuesday to Friday that is not a holiday.
+ */
+export function adjustedPayoutDate(nominal: string): string {
+  let date = nominal;
+  for (let i = 0; i < 10; i++) {
+    const day = new Date(`${date}T00:00:00Z`);
+    const weekday = day.getUTCDay();
+    if (weekday >= 2 && weekday <= 5 && !isNorwegianPublicHoliday(day)) break;
+    date = addDays(date, -1);
+  }
+  return date;
+}
+
+/**
+ * The first window not paid out by `today`: the window containing today, or an earlier one whose
+ * adjusted payday is today or later. Matches the first choice in the app's Change payday sheet.
+ */
+export function firstUnpaidWindow(schedule: PayoutSchedule, today: string): PayWindow {
+  let first = payWindowForDate(schedule, today);
+  for (;;) {
+    const previous = payWindowForDate(schedule, addDays(first.start, -1));
+    if (adjustedPayoutDate(previous.payoutDate) < today) return first;
+    first = previous;
+  }
+}
+
+/** Drops entries that keep the payday of the stretch after them, like PaydayTimeline.init. */
+function canonicalPaydays(payrollDay: number, history: PaydayChange[]): { payrollDay: number; paydayHistory: PaydayChange[] } {
+  const nextDays = [...history.slice(1).map((c) => c.payroll_day), payrollDay];
+  return { payrollDay, paydayHistory: history.filter((c, i) => c.payroll_day !== nextDays[i]) };
+}
+
+/**
+ * Port of PaydayTimeline.changingPayday: the window containing `firstWindowDate` (or the next one
+ * when the date is inside a window) and every later window are paid on `newDay`. Earlier windows
+ * keep the payday they had, recorded in the returned history.
+ */
+export function changingPayday(
+  schedule: PayoutSchedule,
+  newDay: number,
+  firstWindowDate: string,
+): { payrollDay: number; paydayHistory: PaydayChange[] } {
+  const current = canonicalPaydays(schedule.payrollDay, schedule.paydayHistory);
+  const canonical = { ...schedule, ...current };
+  const window = payWindowForDate(canonical, firstWindowDate);
+  const start = window.start === firstWindowDate ? window.start : addDays(window.end, 1);
+  const lastOldEnd = addDays(start, -1);
+  const kept = current.paydayHistory.filter((c) => c.until < lastOldEnd);
+  const boundary = { until: lastOldEnd, payroll_day: paydayForWindowEnding(canonical, lastOldEnd) };
+  return canonicalPaydays(newDay, [...kept, boundary]);
+}
+
+/**
+ * What a new payday written on `today` stores, as the app records it: payouts already received
+ * keep their date and the rest move to `newDay`. Two-weekly jobs have their own paydays, so the
+ * day is stored as given.
+ */
+export function paydayChangedOn(
+  schedule: PayoutSchedule,
+  newDay: number,
+  today: string,
+): { payrollDay: number; paydayHistory: PaydayChange[] } {
+  if (schedule.period.type === "biweekly") return { payrollDay: newDay, paydayHistory: schedule.paydayHistory };
+  const changed = changingPayday(schedule, newDay, firstUnpaidWindow(schedule, today).start);
+  if (changed.paydayHistory.length > PAYDAY_HISTORY_LIMIT) {
+    throw new ToolError(`The job already has ${PAYDAY_HISTORY_LIMIT} payday changes. Remove one in the Tidex app first.`);
+  }
+  return changed;
 }
 
 /** Parses YYYY-MM into its calendar bounds. */

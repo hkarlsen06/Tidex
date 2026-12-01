@@ -17,7 +17,7 @@ import {
   snapshotRow,
   snapshotUpdate,
 } from "./lib/mcp/pay";
-import { localNowInTimeZone } from "./lib/mcp/payPeriod";
+import { localNowInTimeZone, paydayChangedOn, payoutScheduleFor } from "./lib/mcp/payPeriod";
 import { recurringView } from "./lib/mcp/recurring";
 import { type McpTool, tool } from "./lib/mcp/registry";
 import { PAYROLL_REVISION } from "./lib/payrollCompatibility";
@@ -211,7 +211,16 @@ export const updateJob = internalMutation({
     };
     change("name", args.name);
     change("color", args.color);
-    change("payroll_day", args.payroll_day);
+    if (args.payroll_day !== undefined) {
+      const schedule = payoutScheduleFor({
+        ...job,
+        pay_period: args.pay_period === undefined ? job.pay_period : args.pay_period,
+      });
+      const payroll_day = args.payroll_day;
+      const changed = checked(() => paydayChangedOn(schedule, payroll_day, today));
+      change("payroll_day", changed.payrollDay);
+      change("payday_history", changed.paydayHistory.length > 0 ? changed.paydayHistory : null);
+    }
     change("half_tax_month", args.half_tax_month);
     change("pay_period", args.pay_period);
 

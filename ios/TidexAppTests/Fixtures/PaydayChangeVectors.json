@@ -1,0 +1,102 @@
+{
+  "changes": [
+    {
+      "name": "a change after the recorded changes adds one",
+      "period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 },
+      "payroll_day": 20,
+      "payday_history": [{ "until": "2026-03-31", "payroll_day": 5 }, { "until": "2026-08-31", "payroll_day": 10 }],
+      "new_payroll_day": 25,
+      "first_window_date": "2027-01-01",
+      "expected_payroll_day": 25,
+      "expected_payday_history": [
+        { "until": "2026-03-31", "payroll_day": 5 },
+        { "until": "2026-08-31", "payroll_day": 10 },
+        { "until": "2026-12-31", "payroll_day": 20 }
+      ]
+    },
+    {
+      "name": "a change between recorded changes replaces the later ones",
+      "period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 },
+      "payroll_day": 20,
+      "payday_history": [{ "until": "2026-03-31", "payroll_day": 5 }, { "until": "2026-08-31", "payroll_day": 10 }],
+      "new_payroll_day": 25,
+      "first_window_date": "2026-06-01",
+      "expected_payroll_day": 25,
+      "expected_payday_history": [{ "until": "2026-03-31", "payroll_day": 5 }, { "until": "2026-05-31", "payroll_day": 10 }]
+    },
+    {
+      "name": "a change before every recorded change keeps only the oldest payday",
+      "period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 },
+      "payroll_day": 20,
+      "payday_history": [{ "until": "2026-03-31", "payroll_day": 5 }, { "until": "2026-08-31", "payroll_day": 10 }],
+      "new_payroll_day": 25,
+      "first_window_date": "2026-01-01",
+      "expected_payroll_day": 25,
+      "expected_payday_history": [{ "until": "2025-12-31", "payroll_day": 5 }]
+    },
+    {
+      "name": "the payday already in effect changes nothing",
+      "period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 },
+      "payroll_day": 20,
+      "payday_history": [{ "until": "2026-03-31", "payroll_day": 5 }, { "until": "2026-08-31", "payroll_day": 10 }],
+      "new_payroll_day": 20,
+      "first_window_date": "2026-09-01",
+      "expected_payroll_day": 20,
+      "expected_payday_history": [{ "until": "2026-03-31", "payroll_day": 5 }, { "until": "2026-08-31", "payroll_day": 10 }]
+    },
+    {
+      "name": "a date inside a window starts the change with the next window",
+      "period": { "type": "monthly", "startDay": 16, "payoutMonthOffset": 0 },
+      "payroll_day": 25,
+      "payday_history": [],
+      "new_payroll_day": 10,
+      "first_window_date": "2026-09-20",
+      "expected_payroll_day": 10,
+      "expected_payday_history": [{ "until": "2026-10-15", "payroll_day": 25 }]
+    },
+    {
+      "name": "an entry with the payday of the stretch after it is dropped",
+      "period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 },
+      "payroll_day": 15,
+      "payday_history": [{ "until": "2026-08-31", "payroll_day": 10 }, { "until": "2026-10-31", "payroll_day": 15 }],
+      "new_payroll_day": 20,
+      "first_window_date": "2026-12-01",
+      "expected_payroll_day": 20,
+      "expected_payday_history": [{ "until": "2026-08-31", "payroll_day": 10 }, { "until": "2026-11-30", "payroll_day": 15 }]
+    }
+  ],
+  "first_unpaid": [
+    {
+      "name": "on payday the period paid that day is still open",
+      "period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 },
+      "payroll_day": 15,
+      "payday_history": [],
+      "today": "2026-12-15",
+      "expected_window_start": "2026-11-01"
+    },
+    {
+      "name": "the day after payday that period is paid",
+      "period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 },
+      "payroll_day": 15,
+      "payday_history": [],
+      "today": "2026-12-16",
+      "expected_window_start": "2026-12-01"
+    },
+    {
+      "name": "a Sunday payday is paid the Friday before",
+      "period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 },
+      "payroll_day": 15,
+      "payday_history": [],
+      "today": "2026-11-14",
+      "expected_window_start": "2026-11-01"
+    },
+    {
+      "name": "a period paid in the month it ends is open until its payday",
+      "period": { "type": "monthly", "startDay": 16, "payoutMonthOffset": 0 },
+      "payroll_day": 25,
+      "payday_history": [],
+      "today": "2026-09-20",
+      "expected_window_start": "2026-08-16"
+    }
+  ]
+}
