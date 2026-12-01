@@ -15,8 +15,10 @@ import { movedTimes, parseRange, parseShiftId, recurringOccurrenceId, shiftTimes
 import { checkKeySet, verifyAccessToken } from "../convex/lib/mcp/token";
 import type { LiveActivityRegularShift } from "../convex/lib/shared/liveActivityScheduling";
 import type { WageSnapshot } from "../convex/lib/shared/payroll/types";
-import { getOverview as getOverviewHandler } from "../convex/mcpPay";
-import { getEarnings as getEarningsHandler, getSchedule as getScheduleHandler } from "../convex/mcpShifts";
+import { getOverview as getOverviewHandler, payTools } from "../convex/mcpPay";
+import { planTools } from "../convex/mcpPlans";
+import { getEarnings as getEarningsHandler, getSchedule as getScheduleHandler, shiftTools } from "../convex/mcpShifts";
+import { socialTools } from "../convex/mcpSocial";
 
 const RESOURCE = "https://actions.tidex.no/mcp";
 const calls: { userId: string; name: string; args: unknown }[] = [];
@@ -316,6 +318,18 @@ describe("MCP protocol", () => {
     ).json();
     expect(body.error.code).toBe(-32602);
     expect(calls).toHaveLength(0);
+  });
+
+  test("only reads are read-only, and every write but adding shifts is destructive", () => {
+    for (const { definition, scope } of [...payTools, ...shiftTools, ...planTools, ...socialTools]) {
+      const { readOnlyHint, destructiveHint, openWorldHint } = definition.annotations;
+      expect([definition.name, typeof openWorldHint]).toEqual([definition.name, "boolean"]);
+      expect([definition.name, readOnlyHint, destructiveHint]).toEqual([
+        definition.name,
+        scope === "read",
+        scope === "write" && definition.name !== "add_shifts",
+      ]);
+    }
   });
 });
 

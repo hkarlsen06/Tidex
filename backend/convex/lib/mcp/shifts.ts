@@ -4,7 +4,7 @@ import {
   type Args,
   boolean,
   date,
-  destructive,
+  deletes,
   endTime,
   jobFilter,
   jobRef,
@@ -15,11 +15,11 @@ import {
   oneOf,
   optional,
   optionalString,
+  overwrites,
   parseDateQuery,
   readOnly,
   requiredString,
   time,
-  updates,
 } from "./args";
 import type { ToolSpec } from "./registry";
 import { parseShiftId, parseTime, ToolError } from "./shiftTimes";
@@ -188,7 +188,7 @@ export const updateShift = {
       required: ["id"],
       additionalProperties: false,
     },
-    annotations: { title: "Update shift", ...updates },
+    annotations: { title: "Update shift", ...overwrites },
   },
   scope: "write",
   parse: (args) => {
@@ -231,7 +231,7 @@ export const deleteShifts = {
       required: ["ids"],
       additionalProperties: false,
     },
-    annotations: { title: "Delete shifts", ...destructive },
+    annotations: { title: "Delete shifts", ...deletes },
   },
   scope: "write",
   parse: (args) => {

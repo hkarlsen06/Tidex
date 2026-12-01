@@ -19,7 +19,7 @@ export type ToolDefinition = {
   annotations: {
     title: string;
     readOnlyHint: boolean;
-    destructiveHint?: boolean;
+    destructiveHint: boolean;
     idempotentHint?: boolean;
     openWorldHint: boolean;
   };

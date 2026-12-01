@@ -3,17 +3,18 @@ import {
   allowOnly,
   boolean,
   date,
-  destructive,
+  deletes,
   friendRef,
   integer,
   MAX_RANGE_DAYS,
   month,
   optional,
   optionalString,
+  overwrites,
   parseDateQuery,
+  reachesOthers,
   readOnly,
   requiredString,
-  updates,
 } from "./args";
 import type { ToolSpec } from "./registry";
 import { ToolError } from "./shiftTimes";
@@ -27,7 +28,6 @@ export const MAX_SENDS = 10;
 const threadId = { type: "string", description: "Conversation thread_id from list_friends or get_messages." };
 const limit = { type: "integer", minimum: 1, maximum: 100 };
 const flag = (description: string) => ({ type: "boolean", description });
-const reachesOthers = { readOnlyHint: false, destructiveHint: false, openWorldHint: true };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -219,7 +219,7 @@ export const markRead = {
       },
       additionalProperties: false,
     },
-    annotations: { title: "Mark conversation read", ...updates },
+    annotations: { title: "Mark conversation read", ...overwrites },
   },
   scope: "write",
   parse: (args) => {
@@ -304,7 +304,7 @@ export const stopSharing = {
       required: ["friend"],
       additionalProperties: false,
     },
-    annotations: { title: "Stop sharing shifts", ...destructive, idempotentHint: true },
+    annotations: { title: "Stop sharing shifts", ...deletes, idempotentHint: true },
   },
   scope: "write",
   parse: (args) => {

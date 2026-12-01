@@ -1,24 +1,23 @@
 import { ADD_ON_STACKING_GROUP_PREFIX, type BreakMethod, type OvertimeConfig, type SupplementRule } from "../shared/payroll/types";
 import { type CatalogueEntry, tariffCatalogue } from "../tariffCatalogue";
 import {
-  adds,
   allowOnly,
   type Args,
   boolean,
   date,
-  destructive,
+  deletes,
   integer,
   jobRef,
   numberRange,
   oneOf,
   optional,
   optionalString,
+  overwrites,
   positive,
   readOnly,
   requiredString,
   time,
   today,
-  updates,
 } from "./args";
 import type { ToolSpec } from "./registry";
 import { parseDate, parseTime, ToolError } from "./shiftTimes";
@@ -764,7 +763,7 @@ export const saveJob = {
       },
       additionalProperties: false,
     },
-    annotations: { title: "Create or update job", ...adds },
+    annotations: { title: "Create or update job", ...overwrites },
   },
   scope: "write",
   parse: (args) => {
@@ -854,7 +853,7 @@ export const deleteJob = {
       required: ["job"],
       additionalProperties: false,
     },
-    annotations: { title: "Delete job", ...destructive, idempotentHint: true },
+    annotations: { title: "Delete job", ...deletes, idempotentHint: true },
   },
   scope: "write",
   parse: (args) => {
@@ -914,7 +913,7 @@ export const setPay = {
       },
       additionalProperties: false,
     },
-    annotations: { title: "Set pay", ...updates },
+    annotations: { title: "Set pay", ...overwrites },
   },
   scope: "write",
   parse: (args) => {

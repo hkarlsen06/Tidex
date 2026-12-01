@@ -51,9 +51,9 @@ The app reads each synced table in pages and one row it can't decode stops that 
 | `get_overview` | read | Today's date and time in the user's time zone, active jobs with their current pay and tax settings, recurring shift series, app and notification settings, unread message count and friend count. Pass `include_pay_history: true` for full pay timelines and supplement rules, or `include_archived: true` for archived jobs. |
 | `get_schedule` | read | Shifts (one-off and recurring occurrences), calendar events and a pay summary for a `month` or `from`/`to` range (up to 366 days, defaulting to 14 days from today). Each shift includes hours, break minutes, gross pay, net pay after tax, tax deducted, effective tax percent, half-tax flag and payout date. One-off shifts use their UUID and recurring occurrences use `recurring:<series_id>:<YYYY-MM-DD>`; both work directly in `update_shift` and `delete_shifts`. |
 | `get_earnings` | read | Gross pay, net pay after tax, tax deducted, base pay, supplements, overtime, paid hours and payroll adjustments per currency and job. `by: "worked"` (default) sums shifts worked in a `month` or `from`/`to` range (up to 366 days). `by: "payout"` sums paychecks paid out in a `month` using each job's pay period, half-tax month and payroll adjustments. |
-| `add_shifts` | write | Adds 1 to 50 one-off shifts in one call, resolving `job` by ID or name (defaulting to the default job). Existing identical shifts are returned without creating duplicates. |
-| `update_shift` | write | Updates any shift by its `id` from `get_schedule` (one-off shift or recurring occurrence). A new `start` without `end` keeps the length. On a recurring occurrence, changing only `note` updates that date's note on the series; changing date, times or job converts that date into a one-off shift. |
-| `delete_shifts` | write, destructive | Deletes 1 to 50 shifts by their `ids` from `get_schedule`. One-off shifts are soft-deleted and recurring occurrences are skipped on their series. |
+| `add_shifts` | adds | Adds 1 to 50 one-off shifts in one call, resolving `job` by ID or name (defaulting to the default job). Existing identical shifts are returned without creating duplicates. |
+| `update_shift` | overwrites | Updates any shift by its `id` from `get_schedule` (one-off shift or recurring occurrence). A new `start` without `end` keeps the length. On a recurring occurrence, changing only `note` updates that date's note on the series; changing date, times or job converts that date into a one-off shift. |
+| `delete_shifts` | deletes | Deletes 1 to 50 shifts by their `ids` from `get_schedule`. One-off shifts are soft-deleted and recurring occurrences are skipped on their series. |
 
 `lib/mcp/payPeriod.ts` ports `ios/Shared/PayPeriod.swift`, and `lib/mcp/earnings.ts` mirrors `SharingComputeCore.computeShiftsInRange` and `PayrollAdjustmentCalculator.swift`: weekly overtime from the start of the ISO week, conflict exclusion, payout-date tax snapshot lookup and Norwegian half-tax months (`november` or `december`). Adding a shift queues the same debounced friend notification as adding it in the app.
 
@@ -61,13 +61,13 @@ The app reads each synced table in pages and one row it can't decode stops that 
 
 | Tool | Kind | What it does |
 | --- | --- | --- |
-| `save_recurring_shift` | write | Creates a repeating shift series (omit `id`) or updates/stops an existing series (pass `id`). Uses flat end fields (`end_date`, `end_after_months`, `end_after_years`, `never_ends`). Overlapping dates are skipped on creation and returned as `skipped_dates`. |
-| `delete_recurring_shift` | write, destructive | Deletes a whole repeating series, past dates included. |
-| `save_event` | write | Creates (omit `id`) or updates (pass `id`) a private calendar event, timed or all-day, with up to four local phone reminders. |
-| `delete_event` | write, destructive | Deletes an event by `id`. |
-| `save_payroll_adjustment` | write | Creates (omit `id`) or updates (pass `id`) a bonus, back pay or correction on a payday, returning its taxed `net_amount`. A job without tax on `payout_date` gets `net_manual`. |
-| `delete_payroll_adjustment` | write, destructive | Deletes a payroll adjustment by `id`. |
-| `update_settings` | write | Updates `theme`, `calendar_color_style`, `show_clock_buttons`, `startup_tab` and `time_zone`. Notification preferences live on the phone and can only be read in `get_overview`. |
+| `save_recurring_shift` | overwrites | Creates a repeating shift series (omit `id`) or updates/stops an existing series (pass `id`). Uses flat end fields (`end_date`, `end_after_months`, `end_after_years`, `never_ends`). Overlapping dates are skipped on creation and returned as `skipped_dates`. |
+| `delete_recurring_shift` | deletes | Deletes a whole repeating series, past dates included. |
+| `save_event` | overwrites | Creates (omit `id`) or updates (pass `id`) a private calendar event, timed or all-day, with up to four local phone reminders. |
+| `delete_event` | deletes | Deletes an event by `id`. |
+| `save_payroll_adjustment` | overwrites | Creates (omit `id`) or updates (pass `id`) a bonus, back pay or correction on a payday, returning its taxed `net_amount`. A job without tax on `payout_date` gets `net_manual`. |
+| `delete_payroll_adjustment` | deletes | Deletes a payroll adjustment by `id`. |
+| `update_settings` | overwrites | Updates `theme`, `calendar_color_style`, `show_clock_buttons`, `startup_tab` and `time_zone`. Notification preferences live on the phone and can only be read in `get_overview`. |
 
 A recurring series that ends at midnight is stored with the end `24:00`, as the app sends it. An older series may store `00:00`, which the app and tools read the same way.
 
@@ -75,9 +75,9 @@ A recurring series that ends at midnight is stored with the end `24:00`, as the 
 
 | Tool | Kind | What it does |
 | --- | --- | --- |
-| `save_job` | write | Creates a job and its base pay in one transaction (omit `id`) with flat pay, tax and break fields, or updates an existing job's name, color, payday, half-tax month, pay period, default flag or archived state (pass `id`). |
-| `delete_job` | write, destructive | Permanently deletes an archived job and its history in two calls: first without `confirmation_token` to preview row counts and get a token, then with the token after user confirmation. |
-| `set_pay` | write | Sets a job's base pay (omit `from_date`), adds or updates a dated pay change (`from_date`), or removes a dated pay change (`from_date` with `remove: true`) using flat fields (`hourly_wage`, `tariff_type_id`, `tariff_level`, `supplements`, `overtime_enabled`, `overtime_weekly_hours`, `tax_enabled`, `tax_percent`, `break_enabled`, `break_method`, `break_threshold_hours`, `break_minutes`). Omitted fields stay as they are on that date. |
+| `save_job` | overwrites | Creates a job and its base pay in one transaction (omit `id`) with flat pay, tax and break fields, or updates an existing job's name, color, payday, half-tax month, pay period, default flag or archived state (pass `id`). |
+| `delete_job` | deletes | Permanently deletes an archived job and its history in two calls: first without `confirmation_token` to preview row counts and get a token, then with the token after user confirmation. |
+| `set_pay` | overwrites | Sets a job's base pay (omit `from_date`), adds or updates a dated pay change (`from_date`), or removes a dated pay change (`from_date` with `remove: true`) using flat fields (`hourly_wage`, `tariff_type_id`, `tariff_level`, `supplements`, `overtime_enabled`, `overtime_weekly_hours`, `tax_enabled`, `tax_percent`, `break_enabled`, `break_method`, `break_threshold_hours`, `break_minutes`). Omitted fields stay as they are on that date. |
 | `find_tariffs` | read | Searches Norwegian collective agreements and statutory minimum wages (`search`) or returns full levels, hourly wages, validity dates and overtime rules for one `tariff_type_id`. Narrow searches (10 or fewer matching variants) include levels directly. |
 
 Tariff pay uses the catalogue's current version only, so a tariff change dated outside that version's validity window is refused with a suggestion to pass `hourly_wage` for custom pay.
@@ -89,16 +89,18 @@ Tariff pay uses the catalogue's current version only, so a tariff change dated o
 | `list_friends` | read | Friends with flat sharing flags (`shares_with_me`, `i_share_with_them`, earnings visibility, mute, hidden), `thread_id` and `unread_count`. Never returns email addresses; blocked pairs are excluded. | none |
 | `get_friend_schedule` | read | A friend's shifts for a `month` or `from`/`to` range (up to 366 days, defaulting to 14 days), resolved by friend ID, username or name. Includes gross pay, net pay after tax, tax deducted and summary totals only when the friend shares earnings. Hidden and blocked friends are refused. | none |
 | `get_messages` | read | Without `friend` or `thread_id`, lists conversations newest first with unread counts and pagination. With `friend` (ID, username or name) or `thread_id`, reads messages oldest first. Never marks messages as read. | none |
-| `send_message` | write | Sends a plain-text message by `friend` or `thread_id`, tagged `sent_via: "mcp"` in metadata. Passing the same `client_id` makes retries idempotent. | message push, unless the friend muted the conversation |
-| `mark_read` | write | Marks all messages in a conversation as read by `friend` or `thread_id`. Sends a read receipt. | none |
-| `update_sharing` | write | Starts sharing with a Tidex user (`username_or_email`, earnings hidden unless `show_my_earnings: true`) or updates sharing flags (`show_my_earnings`, `notify_them`, `hidden`, `notify_me`) for an existing `friend`. | share-started push on new shares, if the other person allows it |
-| `stop_sharing` | write, destructive | Stops sharing the user's shifts with a `friend`. Blocked pairs are refused so deleting a share can't lift a block. | none |
+| `send_message` | reaches others | Sends a plain-text message by `friend` or `thread_id`, tagged `sent_via: "mcp"` in metadata. Passing the same `client_id` makes retries idempotent. | message push, unless the friend muted the conversation |
+| `mark_read` | overwrites | Marks all messages in a conversation as read by `friend` or `thread_id`. Sends a read receipt. | none |
+| `update_sharing` | reaches others | Starts sharing with a Tidex user (`username_or_email`, earnings hidden unless `show_my_earnings: true`) or updates sharing flags (`show_my_earnings`, `notify_them`, `hidden`, `notify_me`) for an existing `friend`. | share-started push on new shares, if the other person allows it |
+| `stop_sharing` | deletes | Stops sharing the user's shifts with a `friend`. Blocked pairs are refused so deleting a share can't lift a block. | none |
 
 Blocking, unblocking, reporting, typing indicators, screenshot reports, username and profile picture changes, and attachments stay in the app.
 
 ### Adding a tool
 
 Each tool is one `McpTool` entry (`lib/mcp/registry.ts`): its `definition` for `tools/list`, its `scope` (`read` or `write`), a `parse` that checks arguments and throws `ToolError`, and a `run` that calls the area's internal Convex function for the user. Put the definition, scope and parser in `lib/mcp/<area>.ts` so `bun test` can import them without Convex. Put the internal functions in `mcp<Area>.ts`, export the area's tool array, and include it in `tools` in `mcp.ts`.
+
+The Kind column in the tables above is the annotation preset from `lib/mcp/args.ts` that the tool uses. OpenAI's plugin review counts a write as destructive unless it only adds, so a write tool uses `overwrites`, `deletes` or `reachesOthers`, and `mcp.test.ts` names the one tool allowed `adds`.
 
 ## Limits
 
