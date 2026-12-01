@@ -481,6 +481,41 @@ extension PayrollCalculatorBehaviorTests {
     XCTAssertEqual(jobRule.toSupplementRule().combination, jobRule.combination)
   }
 
+  /// 24 December 2026 is a Thursday and not a holiday. 25 and 26 December are, 27 December is not.
+  func testHolidayWindowFollowsWhichDaysOfTheShiftAreHolidays() {
+    func window(_ date: String, _ start: String, _ end: String) -> [String]? {
+      HolidaySupplementSuggestion.holidayWindow(shiftDate: date, startTime: start, endTime: end)
+        .map { [$0.from, $0.to] }
+    }
+
+    XCTAssertEqual(window("2026-12-26", "09:00", "17:00"), ["09:00", "17:00"])
+    XCTAssertEqual(window("2026-12-24", "22:00", "06:00"), ["00:00", "06:00"])
+    XCTAssertEqual(window("2026-12-25", "22:00", "06:00"), ["00:00", "24:00"])
+    XCTAssertEqual(window("2026-12-26", "22:00", "06:00"), ["22:00", "24:00"])
+    XCTAssertNil(window("2026-12-24", "09:00", "17:00"))
+    XCTAssertNil(window("2026-12-27", "09:00", "17:00"))
+    XCTAssertNil(window("2026-12-23", "22:00", "06:00"))
+    XCTAssertNil(window("2026-12-27", "22:00", "06:00"))
+  }
+
+  func testHolidayWindowPaysExactlyTheHolidayHoursOfAnOvernightShift() throws {
+    let snapshot = TestFixtures.wageSnapshot(hourlyWage: 215, breakEnabled: false)
+    let holidayHours = [("2026-12-24", 6.0), ("2026-12-25", 8.0), ("2026-12-26", 2.0)]
+    for (date, hours) in holidayHours {
+      let window = try XCTUnwrap(
+        HolidaySupplementSuggestion.holidayWindow(
+          shiftDate: date, startTime: "22:00", endTime: "06:00"))
+      var rule = CustomSupplementRuleWithId(from: window.from, to: window.to, percent: 100)
+      rule.combination = .newAddOn()
+      let row = TestFixtures.shift(
+        shiftDate: date, startTime: "22:00", endTime: "06:00",
+        customSupplements: CustomSupplementsData(rules: [rule.toCustomSupplementRule()]))
+      XCTAssertEqual(
+        PayrollCalculator.computeShift(row, snapshot: snapshot).supplementPay, hours * 215,
+        accuracy: 0.001, date)
+    }
+  }
+
   private func sharedCalculation(row: ShiftRow, snapshot: WageSnapshot) throws
     -> SharingComputedShift
   {
