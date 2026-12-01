@@ -823,7 +823,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
       currency: "kr",
       isDefault: false,
       sortOrder: 0,
-      payrollDay: 25,
+      payrollDay: nil,
       halfTaxMonth: nil,
       monthlyGoal: nil
     )
@@ -834,7 +834,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     let newPayPeriod = PayPeriod.biweekly(anchorEnd: "2026-09-13", payoutDelayDays: 5)
     _ = try await store.updateJobPaySettings(
       id: created.id,
-      payrollDay: 25,
+      payrollDay: nil,
       halfTaxMonth: nil,
       monthlyGoal: nil,
       payPeriod: newPayPeriod
@@ -846,6 +846,24 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     XCTAssertEqual(local.syncStatus, .dirty)
     XCTAssertEqual(local.dirtyFieldKeys, Set([.payPeriod]))
     XCTAssertEqual(local.toJob().pay_period, newPayPeriod)
+    XCTAssertNil(local.toJob().payroll_day)
+  }
+
+  internal func testUpdateJobPaySettingsSyncsANewPaydayWithItsHistory() async throws {
+    let store = try makeStoreActor()
+    let created = try await store.createJob(
+      userId: userId, name: "Store", color: nil, currency: "kr", isDefault: false, sortOrder: 0,
+      payrollDay: 10, halfTaxMonth: nil, monthlyGoal: nil)
+    await store.markJobClean(id: created.id)
+    try await store.save()
+
+    _ = try await store.updateJobPaySettings(
+      id: created.id, payrollDay: 20, halfTaxMonth: nil, monthlyGoal: nil, payPeriod: nil)
+
+    let localRecord = try await store.jobCopy(id: created.id)
+    let local = try XCTUnwrap(localRecord)
+    XCTAssertEqual(local.dirtyFieldKeys, [.payrollDay, .paydayHistory])
+    XCTAssertEqual(local.toJob().payroll_day, 20)
   }
 
   internal func testUpdateJobPaydaySavesPaydayAndHistoryTogether() async throws {

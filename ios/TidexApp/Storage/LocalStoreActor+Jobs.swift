@@ -264,9 +264,10 @@ extension LocalStoreActor {
     return localJob.toJob()
   }
 
+  /// A nil `payrollDay` leaves the payday and its history as they are.
   internal func updateJobPaySettings(
     id: String,
-    payrollDay: Int,
+    payrollDay: Int?,
     halfTaxMonth: Int?,
     monthlyGoal: Int?,
     payPeriod: PayPeriod?
@@ -282,9 +283,10 @@ extension LocalStoreActor {
     var newDirtyFields = localJob.dirtyFieldKeys
     let now = Date()
 
-    if localJob.payrollDay != payrollDay {
+    if let payrollDay, localJob.payrollDay != payrollDay {
       localJob.payrollDay = payrollDay
-      newDirtyFields.insert(.payrollDay)
+      // The history is relative to the current payday, so the two sync as one value.
+      newDirtyFields.formUnion([.payrollDay, .paydayHistory])
     }
 
     if localJob.halfTaxMonth != halfTaxMonth {

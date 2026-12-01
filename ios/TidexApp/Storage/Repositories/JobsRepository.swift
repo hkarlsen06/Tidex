@@ -384,7 +384,7 @@ extension JobsRepository {
   func updateJobPaySettings(
     userId: String,
     jobId: String,
-    payrollDay: Int,
+    payrollDay: Int?,
     halfTaxMonth: Int?,
     monthlyGoal: Int?,
     payPeriod: PayPeriod?

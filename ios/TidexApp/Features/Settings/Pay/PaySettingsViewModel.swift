@@ -717,7 +717,7 @@ extension PaySettingsViewModel {
       _ = try await jobsRepository.updateJobPaySettings(
         userId: userId,
         jobId: selectedJobId,
-        payrollDay: selectedJobPayrollDay,
+        payrollDay: nil,
         halfTaxMonth: value,
         monthlyGoal: selectedJob.monthly_goal,
         payPeriod: selectedJob.pay_period
@@ -745,7 +745,7 @@ extension PaySettingsViewModel {
       _ = try await jobsRepository.updateJobPaySettings(
         userId: userId,
         jobId: selectedJobId,
-        payrollDay: selectedJobPayrollDay,
+        payrollDay: nil,
         halfTaxMonth: selectedJob.half_tax_month,
         monthlyGoal: selectedJob.monthly_goal,
         payPeriod: value.isCalendarMonth ? nil : value
