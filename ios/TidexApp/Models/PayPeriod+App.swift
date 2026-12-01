@@ -22,6 +22,9 @@ extension PayoutSchedule {
   /// holiday is already paid.
   func firstUnpaidWindow(today: String) -> PayWindow? {
     guard var first = window(containing: today) else { return nil }
+    while first.adjustedPayoutDate.toISODateString() < today, let next = nextWindow(after: first) {
+      first = next
+    }
     while let previous = previousWindow(before: first),
       previous.adjustedPayoutDate.toISODateString() >= today
     {

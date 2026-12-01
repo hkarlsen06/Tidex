@@ -97,6 +97,14 @@
       "payday_history": [],
       "today": "2026-09-20",
       "expected_window_start": "2026-08-16"
+    },
+    {
+      "name": "the period containing today can already be paid before a weekend",
+      "period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 },
+      "payroll_day": 1,
+      "payday_history": [],
+      "today": "2026-10-31",
+      "expected_window_start": "2026-11-01"
     }
   ]
 }

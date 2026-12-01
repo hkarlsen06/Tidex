@@ -232,11 +232,12 @@ export function adjustedPayoutDate(nominal: string): string {
 }
 
 /**
- * The first window not paid out by `today`: the window containing today, or an earlier one whose
- * adjusted payday is today or later. Matches the first choice in the app's Change payday sheet.
+ * The first window not paid out by `today`: the earliest window whose adjusted payday is today or
+ * later. Today's own window may already be paid early before a weekend or holiday. Matches the first choice in the app's Change payday sheet.
  */
 export function firstUnpaidWindow(schedule: PayoutSchedule, today: string): PayWindow {
   let first = payWindowForDate(schedule, today);
+  while (adjustedPayoutDate(first.payoutDate) < today) first = payWindowForDate(schedule, addDays(first.end, 1));
   for (;;) {
     const previous = payWindowForDate(schedule, addDays(first.start, -1));
     if (adjustedPayoutDate(previous.payoutDate) < today) return first;
