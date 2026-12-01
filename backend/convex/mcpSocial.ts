@@ -232,6 +232,7 @@ export const friendSchedule = internalQuery({
           payroll_day: j.payroll_day ?? undefined,
           half_tax_month: (j.half_tax_month ?? undefined) as 11 | 12 | undefined,
           pay_period: j.pay_period ?? undefined,
+          payday_history: j.payday_history ?? undefined,
           is_default: j.is_default,
         })),
         snapshotFor: (shift) => applicableWageSnapshot(shift, snapshots),

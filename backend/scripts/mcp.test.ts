@@ -538,19 +538,19 @@ describe("MCP pay periods, tax and earnings", () => {
   });
 
   test("biweekly and custom monthly pay periods match PayPeriod.swift", () => {
-    const customMonthly = { type: "monthly" as const, startDay: 16, payoutMonthOffset: 0 as const };
-    expect(payWindowForDate(customMonthly, 20, "2026-12-10")).toEqual({
+    const customMonthly = { period: { type: "monthly" as const, startDay: 16, payoutMonthOffset: 0 as const }, payrollDay: 20, paydayHistory: [] };
+    expect(payWindowForDate(customMonthly, "2026-12-10")).toEqual({
       start: "2026-11-16",
       end: "2026-12-15",
       payoutDate: "2026-12-20",
       payoutMonth: 12,
     });
-    expect(payWindowsPaidInMonth(customMonthly, 20, 2026, 12)).toEqual([
+    expect(payWindowsPaidInMonth(customMonthly, 2026, 12)).toEqual([
       { start: "2026-11-16", end: "2026-12-15", payoutDate: "2026-12-20", payoutMonth: 12 },
     ]);
 
-    const biweekly = { type: "biweekly" as const, anchorEnd: "2026-11-08", payoutDelayDays: 5 };
-    expect(payWindowsPaidInMonth(biweekly, 15, 2026, 11)).toEqual([
+    const biweekly = { period: { type: "biweekly" as const, anchorEnd: "2026-11-08", payoutDelayDays: 5 }, payrollDay: 15, paydayHistory: [] };
+    expect(payWindowsPaidInMonth(biweekly, 2026, 11)).toEqual([
       { start: "2026-10-26", end: "2026-11-08", payoutDate: "2026-11-13", payoutMonth: 11 },
       { start: "2026-11-09", end: "2026-11-22", payoutDate: "2026-11-27", payoutMonth: 11 },
     ]);

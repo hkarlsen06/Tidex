@@ -7,7 +7,7 @@ import {
 import { applyWeeklyOvertime, computeShift } from "../shared/payroll/calc";
 import type { UserSettings, WageSnapshot } from "../shared/payroll/types";
 import {
-  parseStoredPayPeriod,
+  payoutScheduleFor,
   payoutDateForDate,
   payWindowsPaidInMonth,
   type PayWindow,
@@ -21,6 +21,7 @@ export type JobPayMeta = {
   payroll_day?: number;
   half_tax_month?: 11 | 12;
   pay_period?: unknown;
+  payday_history?: unknown;
   is_default?: boolean;
 };
 
@@ -197,9 +198,7 @@ export function computeShiftsWithPay(input: {
   ): ComputedShiftPay => {
     const baseShift = shift as LiveActivityRegularShift;
     const job = jobsById.get(baseShift.job_id);
-    const period = parseStoredPayPeriod(job?.pay_period);
-    const payrollDay = job?.payroll_day ?? input.fallbackPayrollDay ?? 15;
-    const payoutDate = payoutDateForDate(period, payrollDay, baseShift.shift_date);
+    const payoutDate = payoutDateForDate(payoutScheduleFor(job, input.fallbackPayrollDay), baseShift.shift_date);
     const taxSnapshot = input.snapshotFor({ ...baseShift, shift_date: payoutDate });
     const halfTaxMonth = resolvedHalfTaxMonth(job, input.fallbackHalfTaxMonth);
     const { taxEnabled, effectiveTaxPercent, halfTaxApplied } = taxForPayout(payoutDate, taxSnapshot, halfTaxMonth);
@@ -246,9 +245,7 @@ export function computeShiftsWithPay(input: {
 
   const formatUnpaid = (shift: LiveActivityRegularShift): ComputedShiftPay => {
     const job = jobsById.get(shift.job_id);
-    const period = parseStoredPayPeriod(job?.pay_period);
-    const payrollDay = job?.payroll_day ?? input.fallbackPayrollDay ?? 15;
-    const payoutDate = payoutDateForDate(period, payrollDay, shift.shift_date);
+    const payoutDate = payoutDateForDate(payoutScheduleFor(job, input.fallbackPayrollDay), shift.shift_date);
     const duration = rawShiftDurationHours(shift.start_time, shift.end_time);
     return {
       id: shift.id,
@@ -534,9 +531,7 @@ export function payoutEarningsReport(input: {
   const targetJobs = input.filterJobId ? input.jobs.filter((j) => j.id === input.filterJobId) : input.jobs;
   const windowsByJob: { job: JobPayMeta; window: PayWindow }[] = [];
   for (const job of targetJobs) {
-    const period = parseStoredPayPeriod(job.pay_period);
-    const payrollDay = job.payroll_day ?? input.fallbackPayrollDay ?? 15;
-    for (const w of payWindowsPaidInMonth(period, payrollDay, input.year, input.month)) {
+    for (const w of payWindowsPaidInMonth(payoutScheduleFor(job, input.fallbackPayrollDay), input.year, input.month)) {
       windowsByJob.push({ job, window: w });
     }
   }

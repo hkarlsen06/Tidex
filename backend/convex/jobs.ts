@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { type MutationCtx, mutation } from "./_generated/server";
 import { requireViewer } from "./lib/auth";
+import { isPaydayHistory } from "./lib/mcp/payPeriod";
 import { cancelShiftAdded } from "./lib/notify";
 import { nextRevision } from "./lib/revision";
 import { chars, reject, syncedTable } from "./lib/syncWrite";
@@ -71,6 +72,9 @@ const jobs = syncedTable(
         reject("invalid_row", "jobs_payroll_day_check");
       }
       if (!validPayPeriod(job.pay_period)) reject("invalid_row", "jobs_pay_period_valid");
+      if (job.payday_history !== undefined && !isPaydayHistory(job.payday_history)) {
+        reject("invalid_row", "jobs_payday_history_valid");
+      }
       if (prev !== null && prev.currency !== job.currency) reject("currency_immutable");
       // idx_jobs_default: one live default job per user.
       if (job.is_default && isLive(job)) {

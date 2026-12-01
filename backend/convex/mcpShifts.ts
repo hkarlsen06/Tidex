@@ -14,7 +14,7 @@ import {
 import {
   localNowInTimeZone,
   parseMonth,
-  parseStoredPayPeriod,
+  payoutScheduleFor,
   payWindowsPaidInMonth,
   weekdayName,
 } from "./lib/mcp/payPeriod";
@@ -242,9 +242,8 @@ export const getEarnings = internalQuery({
       const targetJobs = filterJobId ? jobs.filter((j) => j.id === filterJobId) : jobs;
       const windowBounds: string[] = [];
       for (const job of targetJobs) {
-        const period = parseStoredPayPeriod(job.pay_period);
-        const payrollDay = job.payroll_day ?? settings?.payroll_day ?? 15;
-        for (const w of payWindowsPaidInMonth(period, payrollDay, parsedMonth.year, parsedMonth.month)) {
+        const schedule = payoutScheduleFor(job, settings?.payroll_day);
+        for (const w of payWindowsPaidInMonth(schedule, parsedMonth.year, parsedMonth.month)) {
           windowBounds.push(w.start, w.end);
         }
       }
