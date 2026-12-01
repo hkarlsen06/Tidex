@@ -2,6 +2,12 @@ import SwiftUI
 
 // MARK: - Global Pay Settings Card
 
+/// A job's pay period with its paydays, and how to save a new period.
+struct PayPeriodSetting {
+  let schedule: PayoutSchedule
+  let save: (PayPeriod) async -> Void
+}
+
 struct GlobalPaySettingsCard: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   var title: LocalizedStringResource = .settingsPayGlobalTitle
@@ -13,9 +19,8 @@ struct GlobalPaySettingsCard: View {
   var onUpdatePayrollDay: ((Int) -> Void)?
   var onUpdateHalfTaxMonth: ((Int?) async -> Void)?
   let onUpdateCurrency: (String) async -> Void
-  var payPeriod: PayPeriod = .calendarMonth
-  /// Shows the pay period picker when set.
-  var onUpdatePayPeriod: ((PayPeriod) async -> Void)?
+  /// Shows the pay period picker when set. Without it the job is paid by calendar month.
+  var payPeriod: PayPeriodSetting?
 
   @State private var selectedCurrency: String = "kr"
   @State private var selectedPayrollDay: Int = 1
@@ -25,18 +30,14 @@ struct GlobalPaySettingsCard: View {
 
   var body: some View {
     PaySettingsSection(title: title, footer: footer) {
-      if let onUpdatePayPeriod {
+      if let payPeriod {
         PayPeriodSettingsSection(
-          jobId: jobId,
-          payPeriod: payPeriod,
-          payrollDay: selectedPayrollDay,
-          onUpdate: onUpdatePayPeriod
-        )
+          jobId: jobId, schedule: payPeriod.schedule, onUpdate: payPeriod.save)
         PaySettingsRowDivider()
       }
 
       // Two-weekly pay has its own paydays, so the monthly payday only applies to monthly periods.
-      if let onUpdatePayrollDay, !payPeriod.isBiweekly {
+      if let onUpdatePayrollDay, payPeriod?.schedule.period.isBiweekly != true {
         PayrollDayPickerRow(selection: $selectedPayrollDay)
           .onChange(of: selectedPayrollDay) { _, newValue in
             onUpdatePayrollDay(newValue)
@@ -91,7 +92,7 @@ struct GlobalPaySettingsCard: View {
     if !canChangeCurrency {
       return Text(.settingsPayCurrencyTariffWarning)
     }
-    if onUpdatePayPeriod == nil, payPeriod.isCalendarMonth {
+    if payPeriod == nil {
       return Text(.settingsPayGlobalPayrollDayHelper)
     }
     return nil

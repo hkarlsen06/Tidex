@@ -4,8 +4,9 @@ import SwiftUI
 /// Every change is saved through `onUpdate`.
 struct PayPeriodSettingsSection: View {
   let jobId: String?
-  let payPeriod: PayPeriod
-  let payrollDay: Int
+  /// The saved period with the job's paydays. The example and the payout month choice use the
+  /// payday in effect for the period that contains today.
+  let schedule: PayoutSchedule
   let onUpdate: (PayPeriod) async -> Void
 
   private enum Kind: Hashable {
@@ -39,13 +40,13 @@ struct PayPeriodSettingsSection: View {
           .padding(.bottom, Spacing.sm)
       }
     }
-    .onAppear { load(payPeriod) }
-    .onChange(of: jobId) { _, _ in load(payPeriod) }
+    .onAppear { load(schedule.period) }
+    .onChange(of: jobId) { _, _ in load(schedule.period) }
     .onChange(of: draft) { _, newValue in
-      guard newValue != payPeriod else { return }
+      guard newValue != schedule.period else { return }
       Task { await onUpdate(newValue) }
     }
-    .sensoryFeedback(.selection, trigger: draft) { _, new in new != payPeriod }
+    .sensoryFeedback(.selection, trigger: draft) { _, new in new != schedule.period }
   }
 
   @ViewBuilder private var kindOptions: some View {
@@ -61,7 +62,7 @@ struct PayPeriodSettingsSection: View {
         }
       }
       // A payday on or before the period's last day is always paid the month after.
-      if PayoutSchedule.canPayInEndMonth(startDay: startDay, payrollDay: payrollDay) {
+      if PayoutSchedule.canPayInEndMonth(startDay: startDay, payrollDay: shownPayrollDay) {
         PaySettingsRowDivider()
         PaySettingsPickerRow(title: .settingsPayPeriodPayoutMonth, selection: $payoutMonthOffset) {
           Text(.settingsPayPeriodPayoutSameMonth).tag(0)
@@ -117,11 +118,23 @@ struct PayPeriodSettingsSection: View {
     )
   }
 
+  private var draftSchedule: PayoutSchedule {
+    PayoutSchedule(
+      period: draft, payrollDay: schedule.payrollDay, paydayHistory: schedule.paydayHistory)
+  }
+
+  private var shownWindow: PayWindow? {
+    draftSchedule.window(containing: Date().toISODateString())
+  }
+
+  private var shownPayrollDay: Int {
+    shownWindow.map { draftSchedule.payrollDay(forWindowEnding: $0.end) } ?? schedule.payrollDay
+  }
+
   /// "Work from 16 August to 15 September is paid on 25 September." for the period containing
   /// today. Full month names, because Norwegian short names end in a period.
   private var exampleText: String? {
-    let schedule = PayoutSchedule(period: draft, payrollDay: payrollDay, paydayHistory: [])
-    guard let window = schedule.window(containing: Date().toISODateString()),
+    guard let window = shownWindow,
       let start = Date.fromISODateString(window.start),
       let end = Date.fromISODateString(window.end)
     else {

@@ -268,8 +268,7 @@ extension PaySettingsView {
       onUpdateCurrency: { value in
         await viewModel.updateCurrency(value)
       },
-      payPeriod: viewModel.selectedJobPayPeriod,
-      onUpdatePayPeriod: { value in
+      payPeriod: PayPeriodSetting(schedule: viewModel.selectedJobPayoutSchedule) { value in
         await viewModel.updatePayPeriod(value)
       }
     )
