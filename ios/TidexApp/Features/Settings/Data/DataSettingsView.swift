@@ -143,11 +143,13 @@ struct DataSettingsView: View {
           VStack(alignment: .leading, spacing: Spacing.micro) {
             Text(title)
               .font(.tidexBodyMedium)
-              .foregroundStyle(Color.tidexTextPrimary)
+              .foregroundStyle(Color.tidexBlueText)
 
-            Text(isLoading && viewModel.isSyncing ? String(localized: .dataExportSyncing) : description)
-              .font(.tidexFootnote)
-              .foregroundStyle(Color.tidexTextSecondary)
+            Text(
+              isLoading && viewModel.isSyncing ? String(localized: .dataExportSyncing) : description
+            )
+            .font(.tidexFootnote)
+            .foregroundStyle(Color.tidexTextSecondary)
           }
         } icon: {
           Image(systemName: icon)
@@ -177,6 +179,7 @@ struct DataSettingsView: View {
         Label {
           VStack(alignment: .leading, spacing: Spacing.micro) {
             Text(.dataExportShare)
+              .font(.tidexBodyMedium)
               .foregroundStyle(Color.tidexBlueText)
 
             Text(url.lastPathComponent)
