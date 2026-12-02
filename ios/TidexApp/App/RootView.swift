@@ -812,11 +812,12 @@ struct LoadingView: View {
       clientId: String,
       body: String?,
       replyToMessageId: String?,
-      attachments _: [FriendOutgoingAttachment],
+      attachments: [FriendOutgoingAttachment],
       metadataData: Data?
     ) async -> FriendMessage {
       await Task.yield()
       sentMessageCount += 1
+      let createdAt = Date(timeIntervalSince1970: 1_762_000_200 + Double(sentMessageCount))
 
       let message = FriendMessage(
         id: "ui-test-sent-\(sentMessageCount)",
@@ -826,11 +827,24 @@ struct LoadingView: View {
         body: body,
         clientId: clientId,
         replyToMessageId: replyToMessageId,
-        createdAt: Date(timeIntervalSince1970: 1_762_000_200 + Double(sentMessageCount)),
+        createdAt: createdAt,
         editedAt: nil,
         deletedAt: nil,
         metadataData: metadataData,
-        attachments: [],
+        attachments: attachments.enumerated().map { index, attachment in
+          FriendMessageAttachment(
+            id: "\(attachment.attachmentId)-\(sentMessageCount)-\(index)",
+            attachmentIndex: index,
+            kind: .image,
+            storageBucket: "ui-testing",
+            storagePath: attachment.storagePath,
+            mimeType: attachment.mimeType,
+            byteSize: attachment.byteSize,
+            width: attachment.width,
+            height: attachment.height,
+            createdAt: createdAt
+          )
+        },
         reactions: [],
         sendState: .sent,
         failureMessage: nil
@@ -969,17 +983,28 @@ struct LoadingView: View {
       await Task.yield()
     }
 
-    func uploadImageAttachment(threadId _: String, image _: ImageAttachment) async
+    /// Keeps the picked image in the chat's image cache, where a sent image is drawn from,
+    /// because this fake has no storage to download it from.
+    func uploadImageAttachment(threadId _: String, image: ImageAttachment) async
       -> FriendOutgoingAttachment
     {
       await Task.yield()
+      let storagePath = "ui-testing/\(image.id).jpg"
+      let picture = UIImage(data: image.data)
+      if let picture {
+        ImageCache.shared.set(
+          picture,
+          for: FriendsChatImageLoader.cacheURL(for: storagePath, variant: .original),
+          policy: .messageAttachment
+        )
+      }
       return FriendOutgoingAttachment(
         attachmentId: "ui-test-upload",
-        storagePath: "ui-testing/image.jpg",
-        mimeType: "image/jpeg",
-        byteSize: 0,
-        width: nil,
-        height: nil
+        storagePath: storagePath,
+        mimeType: image.mediaType,
+        byteSize: Int64(image.data.count),
+        width: picture.map { Int($0.size.width * $0.scale) },
+        height: picture.map { Int($0.size.height * $0.scale) }
       )
     }
 
