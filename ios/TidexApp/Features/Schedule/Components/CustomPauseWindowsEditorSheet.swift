@@ -247,7 +247,7 @@ struct CustomPauseWindowsEditorSheet: View {
     } label: {
       HStack(spacing: Spacing.xs) {
         Image(systemName: "plus")
-          .foregroundStyle(Color.tidexTextPrimary)
+          .foregroundStyle(Color.tidexBlueText)
         Text(.shiftsPauseEditorAddWindow)
           .foregroundStyle(Color.tidexBlueText)
       }
