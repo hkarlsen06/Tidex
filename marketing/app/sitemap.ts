@@ -3,7 +3,7 @@ import { locales } from '@/lib/i18n/config';
 
 export const dynamic = 'force-static';
 
-const localizedPaths = ['', '/support', '/privacy', '/terms', '/security'];
+const localizedPaths = ['', '/support', '/ai', '/privacy', '/terms', '/security'];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
