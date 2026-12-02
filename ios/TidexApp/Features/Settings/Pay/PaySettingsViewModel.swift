@@ -124,7 +124,7 @@ final class PaySettingsViewModel {
     clearError()
 
     do {
-      let userId = try await resolveUserIdForLocalData()
+      let userId = try await AuthSessionManager.shared.localDataUserId()
       self.userId = userId
       let jobs = jobsRepository.getActiveJobs(for: userId)
       activeJobs = jobs
@@ -279,23 +279,6 @@ extension PaySettingsViewModel {
     userId = offlineUserId
     logger.info("Using offline user id fallback for pay settings")
     return offlineUserId
-  }
-
-  private func resolveUserIdForLocalData() async throws -> String {
-    do {
-      return try await AuthSessionManager.shared.getUserId()
-    } catch {
-      guard AuthSessionManager.shared.isTransientSessionResolutionError(error) else {
-        throw error
-      }
-
-      if let offlineUserId = AuthSessionManager.shared.offlineUserIdFallback() {
-        logger.info("Using offline user id fallback for pay settings")
-        return offlineUserId
-      }
-
-      throw error
-    }
   }
 
   var jobNeedingSetupBeforeAddingSecond: Job? {

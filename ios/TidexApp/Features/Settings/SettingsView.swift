@@ -536,7 +536,7 @@ extension SettingsView {
     defer { isOpeningPaySettings = false }
 
     do {
-      let userId = try await AuthSessionManager.shared.getUserId()
+      let userId = try await AuthSessionManager.shared.localDataUserId()
       payChooserUserId = userId
       refreshPayJobLists(for: userId)
       refreshPayChooserDefaults(for: userId)
@@ -579,7 +579,7 @@ extension SettingsView {
       if let payChooserUserId {
         userId = payChooserUserId
       } else {
-        userId = try await AuthSessionManager.shared.getUserId()
+        userId = try await AuthSessionManager.shared.localDataUserId()
         payChooserUserId = userId
       }
 
@@ -609,7 +609,7 @@ extension SettingsView {
     if let payChooserUserId {
       return payChooserUserId
     }
-    return try? await AuthSessionManager.shared.getUserId()
+    return try? await AuthSessionManager.shared.localDataUserId()
   }
 
   private func completeConfiguredPayJob(input: AddJobSetupInput) async -> Bool {

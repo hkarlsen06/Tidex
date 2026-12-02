@@ -393,15 +393,8 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
 
   private func resolveUserIdForLocalData() async -> String? {
     do {
-      return try await AuthSessionManager.shared.getUserId()
+      return try await AuthSessionManager.shared.localDataUserId()
     } catch {
-      if AuthSessionManager.shared.isTransientSessionResolutionError(error),
-        let offlineUserId = AuthSessionManager.shared.offlineUserIdFallback()
-      {
-        kLogger.info("Using offline user id fallback for data exports")
-        return offlineUserId
-      }
-
       kLogger.error("Failed to get user session: \(error.localizedDescription)")
       return nil
     }
