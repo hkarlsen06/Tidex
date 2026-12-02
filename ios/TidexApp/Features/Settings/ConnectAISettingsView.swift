@@ -86,11 +86,7 @@ struct ConnectAISettingsView: View {
 
   private var capabilitiesSection: some View {
     Section {
-      // One divider-free row, so the list reads as information rather than tappable rows.
-      VStack(alignment: .leading, spacing: Spacing.sm) {
-        ForEach(Self.rows, id: \.systemImage, content: rowView)
-      }
-      .padding(.vertical, Spacing.xs)
+      ForEach(Self.rows, id: \.systemImage, content: rowView)
     } header: {
       Text(.settingsConnectAICapabilitiesHeader)
     } footer: {
@@ -118,15 +114,14 @@ struct ConnectAISettingsView: View {
   }
 
   private func rowView(_ row: Row) -> some View {
-    HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+    Label {
+      Text(row.title)
+        .font(.tidexBody)
+        .foregroundStyle(Color.tidexTextPrimary)
+    } icon: {
       Image(systemName: row.systemImage)
         .foregroundStyle(Color.tidexTextSecondary)
-        .frame(width: 22)
-        .accessibilityHidden(true)
-      Text(row.title)
-        .foregroundStyle(Color.tidexTextPrimary)
     }
-    .font(.tidexBody)
   }
 }
 
