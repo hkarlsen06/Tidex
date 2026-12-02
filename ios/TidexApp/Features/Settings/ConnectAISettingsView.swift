@@ -34,6 +34,20 @@ struct ConnectAISettingsView: View {
     URL(string: "\(TermsVersion.baseURL)/\(Locale.current.urlLanguageCode)/privacy")
   }
 
+  private let listingsOverride: [AIAssistant: URL]?
+
+  /// `listings` replaces the links from `app-config.json`, for previews.
+  init(listings: [AIAssistant: URL]? = nil) {
+    listingsOverride = listings
+  }
+
+  private var listings: [AIAssistant: URL] { listingsOverride ?? AppGate.shared.aiListings }
+
+  private func connectURL(for assistant: AIAssistant) -> URL? {
+    if let listing = listings[assistant] { return listing }
+    return assistant == .claude ? Self.claudeConnectorURL : nil
+  }
+
   @Environment(\.openURL) private var openURL
   @State private var didCopy = false
   @State private var resetCopyTask: Task<Void, Never>?
@@ -42,6 +56,7 @@ struct ConnectAISettingsView: View {
     Form {
       Group {
         connectSection
+        addressSection
         capabilitiesSection
       }
       .listRowBackground(Color.tidexSurfacePrimary)
@@ -54,18 +69,22 @@ struct ConnectAISettingsView: View {
 
   private var connectSection: some View {
     Section {
-      if let url = Self.claudeConnectorURL {
-        Button {
-          openURL(url)
-        } label: {
-          Label(
-            String(localized: .settingsConnectAIConnectButton), systemImage: "arrow.up.forward.app"
-          )
-          .font(.tidexBodyMedium)
-          .foregroundStyle(Color.tidexBlueText)
+      ForEach(AIAssistant.allCases, id: \.self) { assistant in
+        if let url = connectURL(for: assistant) {
+          Button {
+            openURL(url)
+          } label: {
+            Label(String(localized: assistant.connectLabel), systemImage: "arrow.up.forward.app")
+              .font(.tidexBodyMedium)
+              .foregroundStyle(Color.tidexBlueText)
+          }
         }
       }
+    }
+  }
 
+  private var addressSection: some View {
+    Section {
       Button(action: copyServerURL) {
         HStack {
           Text(Self.serverURL.absoluteString)
@@ -79,8 +98,12 @@ struct ConnectAISettingsView: View {
       .accessibilityLabel(
         String(localized: didCopy ? .settingsConnectAICopied : .settingsConnectAICopyAddress)
       )
+    } header: {
+      Text(.settingsConnectAIOtherAssistantsHeader)
     } footer: {
-      Text(.settingsConnectAIConnectFooter)
+      Text(
+        listings[.chatGPT] == nil
+          ? .settingsConnectAIConnectFooter : .settingsConnectAIListedFooter)
     }
   }
 
@@ -125,8 +148,19 @@ struct ConnectAISettingsView: View {
   }
 }
 
-#Preview {
+#Preview("Not listed") {
   NavigationStack {
     ConnectAISettingsView()
+  }
+}
+
+#Preview("Listed") {
+  NavigationStack {
+    ConnectAISettingsView(
+      listings: [
+        .claude: URL(string: "https://claude.ai/directory/tidex")!,
+        .chatGPT: URL(string: "https://chatgpt.com/apps/tidex")!,
+      ]
+    )
   }
 }

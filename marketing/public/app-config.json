@@ -1,4 +1,5 @@
 {
   "minimumVersion": "3.1.0",
-  "maintenance": false
+  "maintenance": false,
+  "aiListings": {}
 }

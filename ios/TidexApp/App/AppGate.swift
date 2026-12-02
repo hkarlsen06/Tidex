@@ -6,7 +6,8 @@ import os.log
 private let logger = Logger(subsystem: "no.tidex.app", category: "AppGate")
 
 /// Blocks the app while `app-config.json` on tidex.no says this version is too old
-/// or the backend is down for maintenance.
+/// or the backend is down for maintenance. The file also carries the links to Tidex's
+/// listings in the AI assistants' connector directories.
 /// If the file can't be fetched, the app keeps the last answer, so an outage of tidex.no never locks anyone out.
 @MainActor
 @Observable
@@ -14,6 +15,7 @@ final class AppGate {
   static let shared = AppGate()
 
   private(set) var block: AppGateBlock?
+  private(set) var aiListings: [AIAssistant: URL] = [:]
   private var refreshTask: Task<Void, Never>?
 
   private let appVersion =
@@ -44,6 +46,7 @@ final class AppGate {
       }
       let config = try JSONDecoder().decode(AppGateConfig.self, from: data)
       block = AppGateConfig.block(for: config, appVersion: appVersion)
+      aiListings = config.aiListings
     } catch {
       logger.warning("Failed to fetch app-config.json: \(error.localizedDescription)")
     }
@@ -55,10 +58,35 @@ enum AppGateBlock: Equatable {
   case maintenance
 }
 
-/// The contents of `marketing/public/app-config.json`. Both fields are optional so the file can grow.
+/// The contents of `marketing/public/app-config.json`. Every field is optional so the file can grow.
 struct AppGateConfig: Decodable, Equatable {
   var minimumVersion: String?
   var maintenance: Bool?
+  /// Raw `aiListings` values. Read them through `aiListings`, which drops unsafe links.
+  var rawAIListings: [String: String]?
+
+  var aiListings: [AIAssistant: URL] { AIAssistant.listings(from: rawAIListings) }
+
+  enum CodingKeys: String, CodingKey {
+    case minimumVersion, maintenance
+    case rawAIListings = "aiListings"
+  }
+
+  init(
+    minimumVersion: String? = nil, maintenance: Bool? = nil, rawAIListings: [String: String]? = nil
+  ) {
+    self.minimumVersion = minimumVersion
+    self.maintenance = maintenance
+    self.rawAIListings = rawAIListings
+  }
+
+  /// A malformed `aiListings` must never fail the whole decode, or the update and maintenance gate would go silent.
+  init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    minimumVersion = try container.decodeIfPresent(String.self, forKey: .minimumVersion)
+    maintenance = try container.decodeIfPresent(Bool.self, forKey: .maintenance)
+    rawAIListings = try? container.decodeIfPresent([String: String].self, forKey: .rawAIListings)
+  }
 
   /// A too-old app gets the update screen even during maintenance, since it can't use the backend afterwards.
   static func block(for config: Self, appVersion: String) -> AppGateBlock? {

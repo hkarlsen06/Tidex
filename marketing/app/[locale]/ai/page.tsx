@@ -5,6 +5,7 @@ import { locales, type Locale } from '@/lib/i18n/config';
 import { MarketingLocaleToggle } from '../../../components/MarketingLocaleToggle';
 import { MarketingHomeLink } from '../../../components/MarketingHomeLink';
 import { localizedPageMetadata } from '@/lib/metadata';
+import appConfig from '@/public/app-config.json';
 
 interface LocaleAIPageProps {
   params: Promise<{ locale: string }>;
@@ -14,6 +15,21 @@ const serverURL = 'https://actions.tidex.no/mcp';
 
 // The same link as the app's "Connect to Claude" button: it opens Claude's add-connector form filled in.
 const claudeConnectURL = `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Tidex&connectorUrl=${encodeURIComponent(serverURL)}`;
+
+// The links in app-config.json's aiListings, which the iOS app reads too. Only https links on the assistant's own host count.
+function listingURL(key: 'claude' | 'chatgpt', host: string): string | undefined {
+  const value = (appConfig.aiListings as Record<string, unknown> | undefined)?.[key];
+  if (typeof value !== 'string') return undefined;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname === host ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const claudeListingURL = listingURL('claude', 'claude.ai');
+const chatgptListingURL = listingURL('chatgpt', 'chatgpt.com');
 
 type ToolGroup = { title: string; tools: [name: string, description: string][] };
 
@@ -33,10 +49,27 @@ function aiCopy(locale: Locale) {
         'Claude opens with the connector name and address filled in. Add the connector.',
         'Sign in with your Tidex account and approve the access Claude asks for.',
       ],
+      claudeListedSteps: [
+        'In the Tidex app, open settings, tap Connect your AI and then Connect to Claude. On a computer, use the button below.',
+        'Claude opens the Tidex page in its connector directory. Connect Tidex.',
+        'Sign in with your Tidex account and approve the access Claude asks for.',
+      ],
       claudeButton: 'Add Tidex to Claude',
+      chatgptTitle: 'ChatGPT',
+      chatgptSteps: [
+        'In the Tidex app, open settings, tap Connect your AI and then Connect to ChatGPT. On a computer, use the button below.',
+        'ChatGPT opens the Tidex page in its app directory. Connect Tidex.',
+        'Sign in with your Tidex account and approve the access ChatGPT asks for.',
+      ],
+      chatgptButton: 'Add Tidex to ChatGPT',
       otherTitle: 'ChatGPT and other assistants',
+      otherListedTitle: 'Other assistants',
       otherSteps: [
         'Add a custom connector, also called an MCP server, with the server address above. In ChatGPT, this depends on your plan.',
+        'Sign in with your Tidex account and approve the access the assistant asks for.',
+      ],
+      otherListedSteps: [
+        'Add a custom connector, also called an MCP server, with the server address above.',
         'Sign in with your Tidex account and approve the access the assistant asks for.',
       ],
       promptsTitle: 'Things to ask',
@@ -120,10 +153,27 @@ function aiCopy(locale: Locale) {
       'Claude åpnes med navnet og adressen fylt ut. Legg til tilkoblingen.',
       'Logg inn med Tidex-kontoen din og godkjenn tilgangen Claude ber om.',
     ],
+    claudeListedSteps: [
+      'Åpne innstillingene i Tidex-appen, trykk på Koble til AI-en din og deretter Koble til Claude. På en datamaskin bruker du knappen nedenfor.',
+      'Claude åpner Tidex-siden i oversikten over tilkoblinger. Koble til Tidex.',
+      'Logg inn med Tidex-kontoen din og godkjenn tilgangen Claude ber om.',
+    ],
     claudeButton: 'Legg til Tidex i Claude',
+    chatgptTitle: 'ChatGPT',
+    chatgptSteps: [
+      'Åpne innstillingene i Tidex-appen, trykk på Koble til AI-en din og deretter Koble til ChatGPT. På en datamaskin bruker du knappen nedenfor.',
+      'ChatGPT åpner Tidex-siden i appoversikten sin. Koble til Tidex.',
+      'Logg inn med Tidex-kontoen din og godkjenn tilgangen ChatGPT ber om.',
+    ],
+    chatgptButton: 'Legg til Tidex i ChatGPT',
     otherTitle: 'ChatGPT og andre assistenter',
+    otherListedTitle: 'Andre assistenter',
     otherSteps: [
       'Legg til en egendefinert kobling, også kalt en MCP-server, med serveradressen ovenfor. I ChatGPT avhenger dette av abonnementet ditt.',
+      'Logg inn med Tidex-kontoen din og godkjenn tilgangen assistenten ber om.',
+    ],
+    otherListedSteps: [
+      'Legg til en egendefinert kobling, også kalt en MCP-server, med serveradressen ovenfor.',
       'Logg inn med Tidex-kontoen din og godkjenn tilgangen assistenten ber om.',
     ],
     promptsTitle: 'Dette kan du spørre om',
@@ -234,6 +284,8 @@ export default async function LocaleAIPage({ params }: LocaleAIPageProps) {
   const copy = aiCopy(typedLocale);
   const email = dictionary.legal.contactEmail;
   const card = 'rounded-xl border border-border-subtle bg-surface-primary p-6';
+  const button =
+    'mt-5 inline-block rounded-lg bg-brand-gradient-start px-4 py-2 text-sm font-semibold text-text-inverse transition-colors hover:bg-brand-gradient-mid';
 
   return (
     <main className="min-h-screen bg-background text-text-primary">
@@ -258,17 +310,25 @@ export default async function LocaleAIPage({ params }: LocaleAIPageProps) {
         <div className="grid gap-4 sm:grid-cols-2">
           <section className={card}>
             <h2 className="text-lg font-semibold">{copy.claudeTitle}</h2>
-            <Steps steps={copy.claudeSteps} />
-            <a
-              className="mt-5 inline-block rounded-lg bg-brand-gradient-start px-4 py-2 text-sm font-semibold text-text-inverse transition-colors hover:bg-brand-gradient-mid"
-              href={claudeConnectURL}
-            >
+            <Steps steps={claudeListingURL ? copy.claudeListedSteps : copy.claudeSteps} />
+            <a className={button} href={claudeListingURL ?? claudeConnectURL}>
               {copy.claudeButton}
             </a>
           </section>
+          {chatgptListingURL && (
+            <section className={card}>
+              <h2 className="text-lg font-semibold">{copy.chatgptTitle}</h2>
+              <Steps steps={copy.chatgptSteps} />
+              <a className={button} href={chatgptListingURL}>
+                {copy.chatgptButton}
+              </a>
+            </section>
+          )}
           <section className={card}>
-            <h2 className="text-lg font-semibold">{copy.otherTitle}</h2>
-            <Steps steps={copy.otherSteps} />
+            <h2 className="text-lg font-semibold">
+              {chatgptListingURL ? copy.otherListedTitle : copy.otherTitle}
+            </h2>
+            <Steps steps={chatgptListingURL ? copy.otherListedSteps : copy.otherSteps} />
           </section>
         </div>
 
