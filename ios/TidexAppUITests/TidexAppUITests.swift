@@ -35,7 +35,7 @@ final class TidexAppUITests: XCTestCase {
     app.launch()
     let taxToggle = app.switches["pay-settings.tax-toggle"]
     XCTAssertTrue(taxToggle.waitForExistence(timeout: defaultTimeout), app.debugDescription)
-    taxToggle.tap()
+    flip(taxToggle)
     let hint = text(containingLabel: "one flat percentage", in: app)
     _ = hint.waitForExistence(timeout: 3)
     attachAppStoreScreenshot(app, name: "billing-tax-flat-rate")
@@ -388,7 +388,7 @@ final class TidexAppUITests: XCTestCase {
     let taxToggle = app.switches["pay-settings.tax-toggle"]
     XCTAssertTrue(taxToggle.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     XCTAssertTrue(taxToggle.isHittable, app.debugDescription)
-    taxToggle.tap()
+    flip(taxToggle)
     app.buttons["Save"].tap()
     let saved = app.staticTexts["pay-history.saved-result"]
     XCTAssertTrue(saved.waitForExistence(timeout: defaultTimeout), app.debugDescription)
@@ -496,7 +496,7 @@ final class TidexAppUITests: XCTestCase {
     let app = launchOvertimeEditor("overtime-simple")
     let toggle = app.switches["pay-settings.overtime-toggle"]
     XCTAssertTrue(toggle.waitForExistence(timeout: defaultTimeout), app.debugDescription)
-    toggle.tap()
+    flip(toggle)
     let everyHour = app.buttons["pay-settings.overtime-rate.0"]
     XCTAssertTrue(everyHour.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     XCTAssertTrue(everyHour.label.contains("Every day"), everyHour.label)
@@ -1990,6 +1990,7 @@ final class TidexAppUITests: XCTestCase {
     field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
     field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + hours)
     app.toolbars.buttons["Done"].firstMatch.tap()
+    XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: defaultTimeout))
   }
 
   private func makeApp(scenario: String) -> XCUIApplication {
@@ -2001,6 +2002,22 @@ final class TidexAppUITests: XCTestCase {
 
   private func staticText(withExactLabel label: String, in app: XCUIApplication) -> XCUIElement {
     app.staticTexts.matching(NSPredicate(format: "label == %@", label)).firstMatch
+  }
+
+  /// A Toggle's element spans its whole row, and a tap at its centre lands on the label, so tap
+  /// the switch itself. A tap while the screen is still settling can be dropped, so wait for the
+  /// value to change and tap again if it did not.
+  private func flip(_ toggle: XCUIElement) {
+    let control = toggle.switches.firstMatch
+    let target = control.exists ? control : toggle
+    let before = toggle.value as? String ?? ""
+    let flipped = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "value != %@", before), object: toggle)
+    for _ in 0..<3 {
+      target.tap()
+      if XCTWaiter.wait(for: [flipped], timeout: 2) == .completed { return }
+    }
+    XCTFail("\(toggle.identifier) stayed \(before)")
   }
 
   private func text(containingLabel label: String, in app: XCUIApplication) -> XCUIElement {
