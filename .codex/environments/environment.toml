@@ -49,18 +49,9 @@ copy_dir supabase/.temp
 # Optional local signing/cert material if present
 copy_dir certificates
 
-# Make the local Chat fork available as ../Chat for iOS worktrees.
-if [ -d "$SOURCE_ROOT/../Chat/.git" ] && [ ! -e "$WORKTREE_ROOT/../Chat" ]; then
-  ln -s "$SOURCE_ROOT/../Chat" "$WORKTREE_ROOT/../Chat"
-fi
-
 cd "$WORKTREE_ROOT"
 
 bun install --frozen-lockfile
-
-if [ -d "$WORKTREE_ROOT/../Chat/.git" ]; then
-  ./scripts/set-chat-package-source.sh local
-fi
 '''
 
 [cleanup]

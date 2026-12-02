@@ -1,4 +1,3 @@
-import ExyteChat
 import ImageIO
 import SwiftUI
 import UIKit

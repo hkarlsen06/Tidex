@@ -968,7 +968,7 @@ final class FriendsThreadViewModelTests: XCTestCase {
     XCTAssertNil(viewModel.sendErrorMessage)
   }
 
-  func testLoadOlderMessagesAppendsOlderPageAndSetsRestoreTarget() async throws {
+  func testLoadOlderMessagesAddsTheOlderPage() async throws {
     let repository = try makeRepository()
     let route = makeRoute()
     let mockService = MockFriendsMessagingService()
@@ -1045,10 +1045,9 @@ final class FriendsThreadViewModelTests: XCTestCase {
     )
 
     await viewModel.load()
-    await viewModel.loadOlderMessagesIfNeeded(currentFirstMessageId: newestMessage.id)
+    await viewModel.loadOlderMessages()
 
     XCTAssertEqual(viewModel.messages.map(\.id), [olderMessage.id, newestMessage.id])
-    XCTAssertEqual(viewModel.restoreScrollTargetMessageId, newestMessage.id)
     XCTAssertFalse(viewModel.hasMoreHistoricalMessages)
   }
 

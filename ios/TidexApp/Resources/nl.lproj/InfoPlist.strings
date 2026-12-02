@@ -18,9 +18,6 @@
 /* Photo library save description */
 "NSPhotoLibraryAddUsageDescription" = "Tidex heeft toegang nodig om gedeelde kalender-, rooster- en chatafbeeldingen op te slaan in je fototheek.";
 
-/* NSLocationWhenInUseUsageDescription */
-"NSLocationWhenInUseUsageDescription" = "Tidex gebruikt je locatie niet. De chatbibliotheek ondersteunt het delen van je locatie, maar deze functie is uitgeschakeld in Tidex.";
-
 /* Face ID usage description */
 "NSFaceIDUsageDescription" = "Tidex gebruikt Face ID om je account te beveiligen.";
 

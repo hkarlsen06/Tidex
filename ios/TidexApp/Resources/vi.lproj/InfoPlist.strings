@@ -18,9 +18,6 @@
 /* Photo library save description */
 "NSPhotoLibraryAddUsageDescription" = "Tidex cần quyền truy cập thư viện ảnh để lưu hình ảnh lịch, ca làm việc được chia sẻ và hình ảnh trò chuyện.";
 
-/* NSLocationWhenInUseUsageDescription */
-"NSLocationWhenInUseUsageDescription" = "Tidex không sử dụng vị trí của bạn. Thư viện trò chuyện có tính năng chia sẻ vị trí, nhưng tính năng này đã bị tắt trong Tidex.";
-
 /* Face ID usage description */
 "NSFaceIDUsageDescription" = "Cho phép Tidex dùng Face ID để đăng nhập nhanh và an toàn.";
 

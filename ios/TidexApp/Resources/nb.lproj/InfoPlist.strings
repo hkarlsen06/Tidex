@@ -15,9 +15,6 @@
 /* Camera usage description */
 "NSCameraUsageDescription" = "Tidex trenger tilgang til kameraet for å ta profilbilder.";
 
-/* NSLocationWhenInUseUsageDescription */
-"NSLocationWhenInUseUsageDescription" = "Tidex bruker ikke posisjonen din. Chatbiblioteket har støtte for posisjonsdeling, men dette er deaktivert i Tidex.";
-
 /* Photo library save description */
 "NSPhotoLibraryAddUsageDescription" = "Tidex trenger tilgang til å lagre delte kalendre, skiftbilder og chatbilder i fotobiblioteket ditt.";
 

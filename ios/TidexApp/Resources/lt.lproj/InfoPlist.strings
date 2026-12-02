@@ -18,9 +18,6 @@
 /* Photo library save description */
 "NSPhotoLibraryAddUsageDescription" = "Tidex reikalinga prieiga, kad išsaugotų bendrinamus kalendoriaus, pamainų ir pokalbių vaizdus jūsų nuotraukų bibliotekoje.";
 
-/* NSLocationWhenInUseUsageDescription */
-"NSLocationWhenInUseUsageDescription" = "Tidex nenaudoja jūsų buvimo vietos. Pokalbių bibliotekoje yra vietos bendrinimo funkcija, tačiau Tidex ji išjungta.";
-
 /* Face ID usage description */
 "NSFaceIDUsageDescription" = "Tidex naudoja „Face ID“, kad galėtumėte saugiai prisijungti.";
 

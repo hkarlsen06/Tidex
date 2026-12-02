@@ -614,8 +614,9 @@ final class ShiftsViewModel: MonthNavigable {
       object: nil,
       queue: .main
     ) { [weak self] notification in
+      let shiftDateString = notification.userInfo?["shift_date"] as? String
       Task { @MainActor in
-        self?.handleShiftReminderTap(notification)
+        self?.handleShiftReminderTap(shiftDateString: shiftDateString)
       }
     }
 
@@ -626,14 +627,13 @@ final class ShiftsViewModel: MonthNavigable {
       object: nil,
       queue: .main
     ) { [weak self] notification in
+      let senderID = (notification.object as AnyObject?).map(ObjectIdentifier.init)
+      let context = notification.shiftChangeContext
       Task { @MainActor in
-        guard let self else {
+        guard let self, senderID != ObjectIdentifier(self) else {
           return
         }
-        if let sender = notification.object as AnyObject?, sender === self {
-          return
-        }
-        await self.handleExternalShiftsDidChange(notification.shiftChangeContext)
+        await self.handleExternalShiftsDidChange(context)
       }
     }
   }

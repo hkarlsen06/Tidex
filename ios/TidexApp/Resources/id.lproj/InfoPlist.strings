@@ -18,9 +18,6 @@
 /* Photo library save description */
 "NSPhotoLibraryAddUsageDescription" = "Tidex membutuhkan akses untuk menyimpan gambar kalender bersama, shift, dan chat ke galeri foto Anda.";
 
-/* NSLocationWhenInUseUsageDescription */
-"NSLocationWhenInUseUsageDescription" = "Tidex tidak menggunakan lokasi Anda. Pustaka chat menyertakan fitur berbagi lokasi, tetapi fitur ini dinonaktifkan di Tidex.";
-
 /* Face ID usage description */
 "NSFaceIDUsageDescription" = "Izinkan Tidex menggunakan Face ID untuk masuk dengan aman.";
 

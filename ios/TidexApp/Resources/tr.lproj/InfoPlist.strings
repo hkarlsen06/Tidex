@@ -18,9 +18,6 @@
 /* Photo library save description */
 "NSPhotoLibraryAddUsageDescription" = "Tidex, paylaşılan takvim, vardiya ve sohbet görüntülerini fotoğraf kitaplığınıza kaydetmek için erişim izni gerektirir.";
 
-/* NSLocationWhenInUseUsageDescription */
-"NSLocationWhenInUseUsageDescription" = "Tidex konumunuzu kullanmaz. Sohbet kütüphanesinde konum paylaşımı bulunur, ancak bu özellik Tidex'te devre dışıdır.";
-
 /* Face ID usage description */
 "NSFaceIDUsageDescription" = "Tidex, hızlı ve güvenli giriş yapmanız için Face ID kullanır.";
 

@@ -1,4 +1,3 @@
-import ExyteChat
 import Photos
 import SwiftUI
 import UIKit
@@ -7,11 +6,9 @@ import os
 struct FriendsThreadView: View {
   private static let bottomMessageComposerClearance: CGFloat = 14
   private static let timestampRevealResetAnimationDuration: TimeInterval = 0.18
-
-  @MainActor
-  private final class ChatListRuntime {
-    var lastWillDisplayPresentedMessageID: String?
-  }
+  /// Older messages load about two screens before the list reaches its oldest row, so a fast
+  /// scroll keeps going while they arrive.
+  private static let olderMessagesLoadDistance: CGFloat = 1_600
 
   private enum AccessibilityID {
     static let unreadPill = "friends-thread.unread-pill"
@@ -25,16 +22,6 @@ struct FriendsThreadView: View {
   private struct PendingForwardAttachment: Identifiable {
     let id = UUID()
     let snapshot: FriendShiftSnapshot
-  }
-
-  private struct PendingAttachmentReactionTarget: Equatable {
-    let messageId: String
-    let attachmentId: String
-    let createdAt: Date
-
-    func isValid(for messageId: String, now: Date = .now) -> Bool {
-      self.messageId == messageId && now.timeIntervalSince(createdAt) <= 10
-    }
   }
 
   private static func normalizedIdentifier(_ value: String?) -> String? {
@@ -54,7 +41,10 @@ struct FriendsThreadView: View {
   @State private var viewModel: FriendsThreadViewModel
   @State private var composerBridge = FriendsThreadComposerBridge()
   @State private var reactionPaletteStore = FriendsChatReactionPaletteStore()
-  @State private var chatListRuntime = ChatListRuntime()
+  @State private var listHandle = FriendsChatListHandle()
+  @State private var menu = FriendsChatMenuPresenter()
+  @State private var scrollRequest: FriendsChatScrollRequest?
+  @State private var composerHeight: CGFloat = 0
   @State private var chatProjectionStore = FriendsThreadChatProjectionStore()
 
   @State private var pendingReportTarget: ReportTarget?
@@ -74,11 +64,8 @@ struct FriendsThreadView: View {
   @State private var isAttachmentDrawerOpen = false
   @State private var lastHandledNavigationRequestId: UUID?
   @State private var shouldScrollToNextOutgoingMessage = false
-  @State private var liveEdgeTargetPresentedMessageID: String?
   @State private var selectedImageGallery: SelectedImageGallery?
   @State private var pendingForwardAttachment: PendingForwardAttachment?
-  @State private var activeAttachmentReactionTarget: PendingAttachmentReactionTarget?
-  @State private var pendingAttachmentReactionTarget: PendingAttachmentReactionTarget?
   @State private var timestampRevealOffset: CGFloat = 0
   @State private var visibilityOwnerId = UUID()
 
@@ -148,8 +135,7 @@ struct FriendsThreadView: View {
       counterpartLastReadMessageId: viewModel.counterpartReadState?.lastReadMessageId,
       counterpartLastReadAt: viewModel.counterpartReadState?.lastReadAt,
       showsTypingIndicator: viewModel.counterpartIsTyping,
-      typingIndicatorCreatedAt: viewModel.thread.lastMessageAt ?? viewModel.thread.createdAt,
-      reactionAttachmentTargets: activeReactionAttachmentTargets
+      typingIndicatorCreatedAt: viewModel.thread.lastMessageAt ?? viewModel.thread.createdAt
     )
   }
 
@@ -157,33 +143,14 @@ struct FriendsThreadView: View {
     chatProjectionStore.projection(for: chatProjectionInput)
   }
 
-  private var activeReactionAttachmentTargets: [String: String] {
-    [activeAttachmentReactionTarget, pendingAttachmentReactionTarget]
-      .compactMap { target -> (String, String)? in
-        guard let target, target.isValid(for: target.messageId) else { return nil }
-        return (target.messageId, target.attachmentId)
-      }
-      .reduce(into: [:]) { targets, pair in
-        targets[pair.0] = pair.1
-      }
-  }
-
-  private var viewportScrollRequest: FriendsThreadChatViewportScrollRequest? {
-    FriendsThreadChatViewportRequestResolver.request(
-      replyTargetMessageId: viewModel.replyScrollTargetMessageId,
-      restoreTargetMessageId: viewModel.restoreScrollTargetMessageId,
-      liveEdgeTargetPresentedMessageID: liveEdgeTargetPresentedMessageID,
-      messages: viewModel.messages,
-      viewerUserId: viewModel.viewerUserId
-    )
-  }
-
   private var highlightedPresentedMessageID: String? {
-    FriendsThreadChatViewportRequestResolver.presentedMessageID(
-      for: highlightedMessageId,
-      messages: viewModel.messages,
-      viewerUserId: viewModel.viewerUserId
-    )
+    highlightedMessageId.flatMap(presentedMessageID(for:))
+  }
+
+  private func presentedMessageID(for messageId: String) -> String? {
+    viewModel.messages.first { $0.id == messageId }.map {
+      FriendsThreadMessagePresentationID.make(for: $0, viewerUserId: viewModel.viewerUserId)
+    }
   }
 
   private var shouldStickToLatest: Bool {
@@ -259,6 +226,10 @@ struct FriendsThreadView: View {
       }
       .onChange(of: chatProjection.presentedMessageIDs) { oldValue, newValue in
         handleMessageIDsChange(from: oldValue, to: newValue)
+      }
+      .onChange(of: viewModel.replyScrollTargetMessageId, initial: true) { _, messageId in
+        guard let rowID = messageId.flatMap(presentedMessageID(for:)) else { return }
+        scrollRequest = FriendsChatScrollRequest(target: .row(rowID, animated: !reduceMotion))
       }
       .onDisappear {
         SensitiveContentPresentationState.shared.clearVisibleContextIfOwnedByFriendThread(
@@ -534,123 +505,59 @@ struct FriendsThreadView: View {
 
   private var chatView: some View {
     let projection = chatProjection
-    let highlightedMessages = FriendsThreadExyteHighlightRedrawResolver.applyingHighlightMarker(
-      to: projection.exyteMessages,
-      highlightedPresentedMessageID: highlightedPresentedMessageID
-    )
+    return ZStack(alignment: .bottom) {
+      FriendsChatList(
+        sections: projection.sections(highlighting: highlightedPresentedMessageID),
+        scrollRequest: scrollRequest,
+        // A request during a load would return at once and leave the list waiting for a new
+        // drag before it asks again.
+        olderMessages: FriendsChatOlderMessages(
+          hasMore: viewModel.hasMoreHistoricalMessages && !viewModel.isLoadingOlderMessages,
+          triggerDistance: Self.olderMessagesLoadDistance,
+          load: { await viewModel.loadOlderMessages() }
+        ),
+        bottomInset: composerHeight + Self.bottomMessageComposerClearance,
+        handle: listHandle,
+        canOpenMenu: { menuContent(forRow: $0, attachmentID: nil) != nil },
+        onOpenMenu: openMenu,
+        onDistanceFromNewestChange: { distance in
+          let isPinned = distance <= 1
+          if isPinned != isPinnedToBottom { isPinnedToBottom = isPinned }
+        },
+        onScrollRequestFinished: handleScrollRequestFinished,
+        onVisibleRowsChanged: { rowIDs in
+          let newestMessageRow = rowIDs.first { $0 != FriendsThreadChatProjection.typingRowID }
+          viewModel.updateLatestVisibleMessage(messageId: newestMessageRow.flatMap(messageID(for:)))
+        },
+        onPulledPastNewest: focusComposerAfterPullUp,
+        onTimestampRevealChanged: handleBackgroundTimestampRevealChanged,
+        onTimestampRevealEnded: handleBackgroundTimestampRevealEnded,
+        row: { id in chatRow(id: id, projection: projection) }
+      )
 
-    return ChatView(
-      messages: highlightedMessages,
-      chatType: .conversation,
-      replyMode: .quote,
-      didSendMessage: { draft in
-        Task { @MainActor in
-          _ = await viewModel.sendMessage(content: draft.text)
-        }
-      },
-      messageBuilder: { params in
-        chatRow(
-          for: params.message,
-          projection: projection,
-          messageFrame: params.messageFrame,
-          showContextMenu: params.showContextMenuClosure
-        )
-      },
-      inputViewBuilder: { params in
-        FriendsThreadComposerHostedView(
-          configuration: composerConfiguration,
-          bridge: composerBridge,
-          text: params.text
-        )
-      },
-      messageMenuAction: handleMessageMenuAction
-    )
-    .localization(chatLocalization)
-    .showDateHeaders(true)
-    .appliesFocusModifierToCustomInputView(false)
-    .animateMessageUpdates(false)
-    .dateHeaderBuilder { date in
-      FriendsThreadDateSeparator(date: date)
+      FriendsThreadComposerHostedView(
+        configuration: composerConfiguration,
+        bridge: composerBridge
+      )
+      .onGeometryChange(for: CGFloat.self, of: \.size.height) { composerHeight = $0 }
+      .overlay(alignment: .top) {
+        scrollToLatestOverlay
+      }
     }
-    .betweenListAndInputViewBuilder {
-      chatFooterAccessory
-    }
-    .showMessageTimeView(false)
-    .showMessageMenuOnLongPress(true)
-    .showScrollToBottomButton(false)
-    .setAvailableInputs([.text])
-    .keyboardDismissMode(.interactive)
-    .contentInsets(bottom: Self.bottomMessageComposerClearance)
-    .onWillDisplayCell(handleChatCellWillDisplay)
-    .enableLoadMoreOlderMessages(
-      triggerType: .cellIndex(50),
-      hasMoreToLoad: viewModel.hasMoreHistoricalMessages,
-      handleClosure: {
-        guard
-          let lastWillDisplayPresentedMessageID = chatListRuntime.lastWillDisplayPresentedMessageID,
-          let currentFirstMessageId = messageID(for: lastWillDisplayPresentedMessageID)
-        else { return }
-        await viewModel.loadOlderMessagesIfNeeded(
-          currentFirstMessageId: currentFirstMessageId
-        )
-      },
-      loadingIndicatorBuilder: { EmptyView() }
-    )
-    .onMessageReaction(
-      didReactTo: { message, draftReaction in
-        guard case .emoji(let emoji) = draftReaction.type else { return }
-        guard let friendMessage = projection.presentedMessageLookup[message.id] else { return }
-        let attachmentId = resolvedPendingAttachmentReactionTarget(
-          forMessageId: friendMessage.id
-        )?.attachmentId
-        activeAttachmentReactionTarget = nil
-        pendingAttachmentReactionTarget = nil
-        handleReactionSelection(emoji, forMessageId: friendMessage.id, attachmentId: attachmentId)
-        FriendsThreadAttachmentReactionMenuTarget.clear(messageId: friendMessage.id)
-      },
-      canReactTo: { message in
-        projection.presentedMessageLookup[message.id]?.canReact ?? false
-      },
-      availableReactionsFor: { _ in
-        reactionPaletteStore.displayEmojis.map(ReactionType.emoji)
-      },
-      allowEmojiSearchFor: { message in
-        projection.presentedMessageLookup[message.id]?.canReact ?? false
-      },
-      shouldShowOverviewFor: { _ in false }
-    )
-    .chatTheme(chatTheme)
+    // The emoji keyboard of the long-press menu leaves the chat where it is.
+    .ignoresSafeArea(menu.isPresented ? .keyboard : [])
     .overlay {
-      ZStack {
-        FriendsThreadChatViewportBridge(
-          messages: highlightedMessages,
-          scrollRequest: viewportScrollRequest,
-          observedPresentedMessageID: nil,
-          highlightedPresentedMessageID: highlightedPresentedMessageID,
-          onPinnedToBottomChanged: {
-            isPinnedToBottom = $0
-          },
-          onLatestVisiblePresentedMessageIDChanged: { presentedMessageID in
-            viewModel.updateLatestVisibleMessage(
-              messageId: presentedMessageID.flatMap(messageID(for:))
-            )
-          },
-          onObservedPresentedMessageVisible: { _ in },
-          onDidHandleScrollRequest: handleViewportScrollRequest,
-          onPulledUpPastBottom: focusComposerAfterPullUp
-        )
-
-        FriendsThreadNavigationGestureBridge {
-          dismiss()
-        }
-
-        FriendsThreadTimestampRevealGestureBridge(
-          isEnabled: !viewModel.messages.isEmpty,
-          onChanged: handleBackgroundTimestampRevealChanged,
-          onEnded: handleBackgroundTimestampRevealEnded
-        )
+      FriendsThreadNavigationGestureBridge {
+        dismiss()
       }
       .allowsHitTesting(false)
+    }
+    .onDisappear { menu.dismiss(animated: false) }
+    // A row that leaves the chat, such as a message its sender deleted, takes its menu with it.
+    .onChange(
+      of: menu.rowID.map { projection.rowProjectionsByPresentedMessageID[$0] == nil } ?? false
+    ) { _, isGone in
+      if isGone { menu.dismiss(animated: true) }
     }
   }
 
@@ -659,10 +566,8 @@ struct FriendsThreadView: View {
     viewModel.requestComposerFocus()
   }
 
-  /// Floats above the composer at zero height. ExyteChat sizes the list's content inset from this
-  /// view, so a button with height changed the inset mid-scroll each time the list left or reached
-  /// the bottom, which stalled the table right after a flick.
-  private var chatFooterAccessory: some View {
+  /// Sits just above the composer without taking space, so it never moves the list.
+  private var scrollToLatestOverlay: some View {
     Color.clear
       .frame(height: 0)
       .overlay(alignment: .bottom) {
@@ -682,44 +587,27 @@ struct FriendsThreadView: View {
   }
 
   @ViewBuilder
-  private func chatRow(
-    for exyteMessage: ExyteChat.Message,
-    projection: FriendsThreadChatProjection,
-    messageFrame: Binding<CGRect>?,
-    showContextMenu: @escaping () -> Void
-  )
-    -> some View
-  {
-    if exyteMessage.id == FriendsThreadExyteMessageFactory.typingIndicatorMessageID {
+  private func chatRow(id: String, projection: FriendsThreadChatProjection) -> some View {
+    if id == FriendsThreadChatProjection.typingRowID {
       FriendsChatTypingRow(
         counterpartName: firstName(from: counterpartDisplayName),
         counterpartAvatarUrl: counterpartAvatarUrl,
         counterpartInitials: FriendsChatMessageGrouping.initials(from: counterpartDisplayName),
         joinsPrevious: projection.typingIndicatorJoinsPrevious
       )
-      .id(exyteMessage.id)
-    } else if let rowProjection = projection.rowProjectionsByPresentedMessageID[exyteMessage.id] {
-      messageRow(
-        for: exyteMessage,
-        rowProjection: rowProjection,
-        messageCount: projection.messages.count,
-        messageFrame: messageFrame,
-        showContextMenu: showContextMenu
-      )
-    } else {
-      EmptyView()
+    } else if let rowProjection = projection.rowProjectionsByPresentedMessageID[id] {
+      messageRow(id: id, rowProjection: rowProjection, messageCount: projection.messages.count)
     }
   }
 
   private func messageRow(
-    for exyteMessage: ExyteChat.Message,
+    id: String,
     rowProjection: FriendsThreadMessageRowProjection,
-    messageCount: Int,
-    messageFrame: Binding<CGRect>?,
-    showContextMenu: @escaping () -> Void
+    messageCount: Int
   ) -> some View {
     let message = rowProjection.message
     let senderName = rowProjection.isCurrentUser ? currentUserDisplayName : counterpartDisplayName
+    let listHandle = listHandle
 
     return FriendsChatMessageRowContent(
       message: message,
@@ -729,11 +617,7 @@ struct FriendsThreadView: View {
       counterpartAvatarUrl: counterpartAvatarUrl,
       counterpartAvatarInitials: FriendsChatMessageGrouping.initials(
         from: counterpartDisplayName),
-      isHighlighted: FriendsThreadExyteHighlightRedrawResolver.isHighlighted(exyteMessage),
-      highlightedAttachmentId: highlightedAttachmentId(for: message),
-      visibleMessageText: FriendsThreadExyteHighlightRedrawResolver.visibleText(
-        for: exyteMessage
-      ),
+      isHighlighted: id == highlightedPresentedMessageID,
       senderFirstName: firstName(from: senderName),
       separatorDate: nil,
       showsSenderLabel: false,
@@ -741,38 +625,35 @@ struct FriendsThreadView: View {
       messageStatus: rowProjection.messageStatus,
       stackingOrder: Double(messageCount - rowProjection.index),
       onRetry: { retry(message) },
-      onShowReactionMenu: {
-        showReactionMenu(for: message, attachmentId: $0, showContextMenu: showContextMenu)
+      onShowReactionMenu: { attachmentID in
+        guard message.canReact else { return }
+        listHandle.openMenu(rowID: id, attachmentID: attachmentID)
       },
       onTapQuotedMessage: { handleQuotedMessageTap(for: message) },
       onOpenImageAttachment: { selectedImageGallery = SelectedImageGallery(attachmentID: $0.id) },
-      onImageReactionPressChanged: {
-        handleImageReactionPressChanged(message: message, attachment: $0, isPressing: $1)
-      },
-      onPrepareImageReaction: { prepareImageReaction(message: message, attachment: $0) },
+      onImageFramesChange: { listHandle.setImageFrames($0, rowID: id) },
       onOpenShiftSnapshot: { openShiftSnapshot($0) },
-      onReplySwipe: canReply(to: message) ? { viewModel.setReplyTarget(message) } : nil,
+      onReplySwipe: FriendsThreadMessageMenuAction.canReply(to: message)
+        ? { viewModel.setReplyTarget(message) } : nil,
       timestampRevealOffset: $timestampRevealOffset,
-      messageFrame: messageFrame,
       accessibilitySenderName: rowProjection.isCurrentUser
         ? String(localized: .friendsChatPreviewYou) : firstName(from: senderName),
-      accessibilityActions: messageAccessibilityActions(for: exyteMessage, message: message)
+      accessibilityActions: messageAccessibilityActions(for: message)
     )
-    .id(exyteMessage.id)
   }
 
   /// The long-press menu and the quick reactions as VoiceOver and Voice Control actions.
-  private func messageAccessibilityActions(
-    for exyteMessage: ExyteChat.Message,
-    message: FriendMessage
-  ) -> [FriendsChatAccessibilityAction] {
-    var actions = FriendsThreadMessageMenuAction.menuItems(for: exyteMessage)
-      .filter { $0 != .reply || canReply(to: message) }
-      .map { menuAction in
-        FriendsChatAccessibilityAction(name: menuAction.title()) {
-          handleMessageMenuAction(menuAction, { _, _ in }, exyteMessage)
-        }
+  private func messageAccessibilityActions(for message: FriendMessage)
+    -> [FriendsChatAccessibilityAction]
+  {
+    var actions = FriendsThreadMessageMenuAction.menuItems(
+      for: message, viewerUserId: viewModel.viewerUserId
+    )
+    .map { menuAction in
+      FriendsChatAccessibilityAction(name: menuAction.title()) {
+        handleMenuAction(menuAction, on: message)
       }
+    }
 
     if message.canReact {
       for emoji in reactionPaletteStore.displayEmojis {
@@ -788,50 +669,75 @@ struct FriendsThreadView: View {
     return actions
   }
 
+  // MARK: - Long-press menu
+
+  /// What the menu offers on a row, or nil when it offers nothing, so the row opens no menu.
+  /// With `attachmentID`, its reactions are that image's.
+  private func menuContent(forRow rowID: String, attachmentID: String?) -> FriendsChatMenuContent? {
+    guard let row = chatProjection.rowProjectionsByPresentedMessageID[rowID] else { return nil }
+    let message = row.message
+    let actions = FriendsThreadMessageMenuAction.menuItems(
+      for: message, viewerUserId: viewModel.viewerUserId)
+    let reactions = message.canReact ? menuReactions(of: message, attachmentID: attachmentID) : nil
+    guard !actions.isEmpty || reactions != nil else { return nil }
+    return FriendsChatMenuContent(
+      side: row.isCurrentUser ? .trailing : .leading,
+      createdAt: message.createdAt,
+      actions: actions,
+      reactions: reactions
+    )
+  }
+
+  private func menuReactions(of message: FriendMessage, attachmentID: String?)
+    -> FriendsChatMenuContent.Reactions
+  {
+    let reactions =
+      attachmentID.flatMap { id in message.attachments.first { $0.id == id }?.reactions }
+      ?? message.reactions
+    return FriendsChatMenuContent.Reactions(
+      emojis: reactionPaletteStore.displayEmojis,
+      current: Set(reactions.filter(\.viewerHasReacted).map(\.emoji))
+    )
+  }
+
+  private func openMenu(_ source: FriendsChatMenuSource) {
+    guard let content = menuContent(forRow: source.rowID, attachmentID: source.attachmentID)
+    else { return }
+    // By position, because a just-sent image swaps its local id for the server's.
+    let attachmentIndex = source.attachmentID.flatMap { id in
+      menuMessage(rowID: source.rowID)?.attachments.firstIndex { $0.id == id }
+    }
+    UIApplication.shared.sendAction(
+      #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    menu.present(
+      source,
+      content: content,
+      bubbleInset: source.attachmentID == nil
+        ? FriendsChatMessageRowContent.bubbleInset(isCurrentUser: content.side == .trailing) : 0,
+      // The row's message as it is when the choice lands: it may have been sent, edited or
+      // deleted while the menu was open.
+      onAction: { action in
+        guard let message = menuMessage(rowID: source.rowID) else { return }
+        handleMenuAction(action, on: message)
+      },
+      onReact: { emoji in
+        guard let message = menuMessage(rowID: source.rowID) else { return }
+        let attachmentID = attachmentIndex.flatMap {
+          message.attachments.indices.contains($0) ? message.attachments[$0].id : nil
+        }
+        handleReactionSelection(emoji, forMessageId: message.id, attachmentId: attachmentID)
+      }
+    )
+  }
+
+  private func menuMessage(rowID: String) -> FriendMessage? {
+    chatProjection.rowProjectionsByPresentedMessageID[rowID]?.message
+  }
+
   private func retry(_ message: FriendMessage) {
     Task {
       await viewModel.retryMessage(messageId: message.id)
     }
-  }
-
-  private func highlightedAttachmentId(for message: FriendMessage) -> String? {
-    let attachmentHighlightTarget =
-      activeAttachmentReactionTarget?.isValid(for: message.id) == true
-      ? activeAttachmentReactionTarget
-      : pendingAttachmentReactionTarget
-    guard attachmentHighlightTarget?.isValid(for: message.id) == true else { return nil }
-    return attachmentHighlightTarget?.attachmentId
-  }
-
-  private func handleImageReactionPressChanged(
-    message: FriendMessage,
-    attachment: FriendMessageAttachment,
-    isPressing: Bool
-  ) {
-    if isPressing {
-      activeAttachmentReactionTarget = PendingAttachmentReactionTarget(
-        messageId: message.id,
-        attachmentId: attachment.id,
-        createdAt: .now
-      )
-    } else if pendingAttachmentReactionTarget?.attachmentId != attachment.id {
-      activeAttachmentReactionTarget = nil
-    }
-  }
-
-  private func prepareImageReaction(message: FriendMessage, attachment: FriendMessageAttachment) {
-    let target = PendingAttachmentReactionTarget(
-      messageId: message.id,
-      attachmentId: attachment.id,
-      createdAt: .now
-    )
-    activeAttachmentReactionTarget = target
-    pendingAttachmentReactionTarget = target
-  }
-
-  /// Unsent rows have a local id that the send RPC rejects as a reply reference.
-  private func canReply(to message: FriendMessage) -> Bool {
-    message.messageType == .user && message.deletedAt == nil && message.sendState == .sent
   }
 
   private func handleBackgroundTimestampRevealChanged(_ value: FriendsChatReplyDragValue) {
@@ -1052,52 +958,6 @@ struct FriendsThreadView: View {
     }
   }
 
-  private var chatLocalization: ChatLocalization {
-    ChatLocalization(
-      inputPlaceholder: String(localized: .friendsChatPlaceholder),
-      signatureText: String(localized: .friendsChatSignatureText),
-      cancelButtonText: String(localized: .commonCancel),
-      recentToggleText: String(localized: .friendsChatRecentToggle),
-      waitingForNetwork: String(localized: .friendsChatWaitingForNetwork),
-      recordingText: String(localized: .friendsChatRecording),
-      replyToText: String(localized: .friendsChatReplyTo)
-    )
-  }
-
-  private var chatTheme: ChatTheme {
-    ChatTheme(
-      colors: .init(
-        mainBG: .clear,
-        mainTint: .tidexBlueText,
-        mainText: .tidexTextPrimary,
-        mainCaptionText: .tidexTextSecondary,
-        messageMyBG: .tidexBrandPrimary,
-        messageReadStatus: .tidexBlueText,
-        messageMyText: .tidexTextOnBrand,
-        messageMyTimeText: .tidexTextOnBrand,
-        messageFriendBG: .tidexSurfacePrimary,
-        messageFriendText: .tidexTextPrimary,
-        messageFriendTimeText: .tidexTextMuted,
-        messageSystemBG: .tidexSurfaceSecondary,
-        messageSystemText: .tidexTextPrimary,
-        messageSystemTimeText: .tidexTextMuted,
-        inputBG: .tidexBackground,
-        inputText: .tidexTextPrimary,
-        inputPlaceholderText: .tidexTextMuted,
-        inputSignatureBG: .tidexBackground,
-        inputSignatureText: .tidexTextPrimary,
-        inputSignaturePlaceholderText: .tidexTextMuted,
-        menuBG: .tidexSurfacePrimary,
-        menuText: .tidexTextPrimary,
-        menuTextDelete: .tidexError,
-        statusError: .tidexError,
-        statusGray: .tidexTextMuted,
-        sendButtonBackground: .tidexBrandPrimary,
-        recordDot: .tidexError
-      )
-    )
-  }
-
   private func syncComposerBridge() {
     composerBridge.onDraftChanged = { draft in
       guard viewModel.draft != draft else { return }
@@ -1153,19 +1013,11 @@ struct FriendsThreadView: View {
       guard isAttachmentDrawerOpen != isOpen else { return }
       isAttachmentDrawerOpen = isOpen
     }
-    composerBridge.onHeightChanged = nil
   }
 
-  private func handleMessageMenuAction(
-    _ action: FriendsThreadMessageMenuAction,
-    _: (ExyteChat.Message, DefaultMessageMenuAction) -> Void,
-    _ message: ExyteChat.Message
+  private func handleMenuAction(
+    _ action: FriendsThreadMessageMenuAction, on friendMessage: FriendMessage
   ) {
-    guard let friendMessage = chatProjection.presentedMessageLookup[message.id] else { return }
-    activeAttachmentReactionTarget = nil
-    pendingAttachmentReactionTarget = nil
-    FriendsThreadAttachmentReactionMenuTarget.clear(messageId: friendMessage.id)
-
     switch action {
     case .reply:
       viewModel.setReplyTarget(friendMessage)
@@ -1208,13 +1060,13 @@ struct FriendsThreadView: View {
     case .appendedOutgoing:
       unreadIncomingCount = 0
       showsNewMessagesPill = false
-      if let scrollTarget = FriendsThreadOutgoingAppendScrollResolver.scrollTarget(
+      if FriendsThreadOutgoingAppendScrollResolver.scrollTarget(
         change: change,
         shouldScrollToNextOutgoingMessage: shouldScrollToNextOutgoingMessage,
         newMessageIDs: newValue
-      ) {
+      ) != nil {
         shouldScrollToNextOutgoingMessage = false
-        requestScrollToBottom(presentedMessageID: scrollTarget)
+        requestScrollToBottom()
       }
       return
 
@@ -1257,8 +1109,8 @@ struct FriendsThreadView: View {
     ).post()
   }
 
-  private func requestScrollToBottom(presentedMessageID: String? = nil) {
-    liveEdgeTargetPresentedMessageID = presentedMessageID ?? chatProjection.presentedMessageIDs.last
+  private func requestScrollToBottom() {
+    scrollRequest = FriendsChatScrollRequest(target: .newest)
   }
 
   private func openCounterpartShiftPreview(preview: SharerShiftPreview) {
@@ -1300,87 +1152,28 @@ struct FriendsThreadView: View {
     }
   }
 
-  private func showReactionMenu(
-    for message: FriendMessage,
-    attachmentId: String?,
-    showContextMenu: () -> Void
-  ) {
-    guard message.canReact else { return }
-
-    if let attachmentId {
-      let target = PendingAttachmentReactionTarget(
-        messageId: message.id,
-        attachmentId: attachmentId,
-        createdAt: .now
-      )
-      activeAttachmentReactionTarget = target
-      pendingAttachmentReactionTarget = target
-      FriendsThreadAttachmentReactionMenuTarget.set(
-        messageId: message.id,
-        attachmentId: attachmentId
-      )
-    } else {
-      activeAttachmentReactionTarget = nil
-      pendingAttachmentReactionTarget = nil
-      FriendsThreadAttachmentReactionMenuTarget.clear(messageId: message.id)
-    }
-
-    showContextMenu()
-  }
-
-  private func resolvedPendingAttachmentReactionTarget(
-    forMessageId messageId: String
-  ) -> PendingAttachmentReactionTarget? {
-    if let target = pendingAttachmentReactionTarget {
-      if target.isValid(for: messageId) {
-        return target
-      }
-      pendingAttachmentReactionTarget = nil
-    }
-
-    if let attachmentId = FriendsThreadAttachmentReactionMenuTarget.attachmentId(for: messageId) {
-      return PendingAttachmentReactionTarget(
-        messageId: messageId,
-        attachmentId: attachmentId,
-        createdAt: .now
-      )
-    }
-
-    return nil
-  }
-
   private func handleQuotedMessageTap(for message: FriendMessage) {
     Task {
       await viewModel.scrollToReplyTarget(for: message)
     }
   }
 
-  private func handleChatCellWillDisplay(_ message: ExyteChat.Message) {
-    chatListRuntime.lastWillDisplayPresentedMessageID = message.id
-  }
+  private func handleScrollRequestFinished(_ request: FriendsChatScrollRequest) {
+    switch request.target {
+    case .row(let rowID, _):
+      // A jump finishes only its own target. One that a newer scroll replaced still clears it, so
+      // the same quote can jump again, but highlights nothing.
+      guard let messageId = viewModel.replyScrollTargetMessageId,
+        presentedMessageID(for: messageId) == rowID
+      else { return }
+      if request.id == scrollRequest?.id { flashHighlightedMessage(messageId) }
+      viewModel.consumeReplyScrollTarget()
 
-  private func handleViewportScrollRequest(_ request: FriendsThreadChatViewportScrollRequest) {
-    switch request.kind {
-    case .reply:
-      completeReplyScrollRequest(request)
-
-    case .restore:
-      Task { @MainActor in
-        viewModel.consumeRestoreScrollTarget()
-      }
-
-    case .liveEdge:
+    case .newest:
       isPinnedToBottom = true
       unreadIncomingCount = 0
       showsNewMessagesPill = false
-      liveEdgeTargetPresentedMessageID = nil
     }
-  }
-
-  private func completeReplyScrollRequest(_ request: FriendsThreadChatViewportScrollRequest) {
-    flashHighlightedMessage(request.messageID)
-    viewModel.consumeReplyScrollTarget()
-    viewModel.consumeRestoreScrollTarget()
   }
 
   private func replyPreviewModel(for message: FriendMessage) -> FriendsChatReplyPreviewModel {
@@ -1634,8 +1427,7 @@ private struct FriendsChatTypingRow: View {
 
         FriendsChatReactionAnchoredBubbleCard(
           isCurrentUser: false,
-          groupContext: groupContext,
-          messageFrame: nil
+          groupContext: groupContext
         ) {
           HStack(spacing: 5) {
             ForEach(0..<3, id: \.self) { index in
@@ -1729,7 +1521,7 @@ final class FriendsChatReactionPaletteStore {
   }
 }
 
-private struct FriendsThreadDateSeparator: View {
+struct FriendsThreadDateSeparator: View {
   let date: Date
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize

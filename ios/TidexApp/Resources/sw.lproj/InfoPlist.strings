@@ -18,9 +18,6 @@
 /* Photo library save description */
 "NSPhotoLibraryAddUsageDescription" = "Tidex inahitaji ruhusa ili kuhifadhi picha za kalenda iliyoshirikiwa, zamu na gumzo kwenye maktaba yako ya picha.";
 
-/* NSLocationWhenInUseUsageDescription */
-"NSLocationWhenInUseUsageDescription" = "Tidex haitumii eneo lako. Maktaba ya mazungumzo inajumuisha kushiriki eneo, lakini kipengele hiki kimezimwa katika Tidex.";
-
 /* Face ID usage description */
 "NSFaceIDUsageDescription" = "Ruhusu Tidex kutumia Face ID ili uingie kwa usalama.";
 

@@ -20,10 +20,8 @@ extension ShiftsViewModel {
   // MARK: - Deep Linking
 
   /// Handle shift reminder notification tap - navigate to the shift's date
-  func handleShiftReminderTap(_ notification: Notification) {
-    guard let userInfo = notification.userInfo,
-      let shiftDateString = userInfo["shift_date"] as? String
-    else {
+  func handleShiftReminderTap(shiftDateString: String?) {
+    guard let shiftDateString else {
       kScheduleLogger.warning("Shift reminder tap missing shift_date")
       return
     }

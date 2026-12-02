@@ -25,7 +25,6 @@
     "ios:l10n:audit-errors": "swift ios/Scripts/audit-strings.swift --error-descriptions",
     "ios:l10n:validate": "swift ios/Scripts/validate-localization.swift",
     "maint:size-hotspots": "./scripts/report-size-hotspots.sh",
-    "ios:chat-package:check": "./scripts/check-chat-package-source.sh",
     "tariff:hk-virke:backpay": "bunx deno@2.9.6 run --frozen --allow-env --allow-net --config supabase/functions/deno.json scripts/hk-virke-backpay.ts",
     "screenshots": "python3 scripts/capture-app-store-screenshots.py",
     "screenshots:3d": "node scripts/render-3d-screenshots.mjs",

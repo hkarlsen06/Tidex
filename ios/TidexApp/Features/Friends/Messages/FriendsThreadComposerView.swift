@@ -1,4 +1,3 @@
-import ExyteChat
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -45,7 +44,6 @@ final class FriendsThreadComposerBridge {
         -> FriendsComposerAttachmentDraft?
     )?
   var onFocusChanged: ((Bool) -> Void)?
-  var onHeightChanged: ((CGFloat) -> Void)?
   var onAttachmentDrawerOpenChanged: ((Bool) -> Void)?
 
   func cancelMode() {
@@ -60,10 +58,6 @@ final class FriendsThreadComposerBridge {
   func saveEdit(content: String) async -> Bool {
     guard let onSaveEdit else { return false }
     return await onSaveEdit(content)
-  }
-
-  func reportHeight(_ height: CGFloat) {
-    onHeightChanged?(height)
   }
 
   func reportFocusChanged(_ isFocused: Bool) {
@@ -147,7 +141,7 @@ struct FriendsThreadComposerHostedView: View {
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   let configuration: FriendsThreadComposerConfiguration
   let bridge: FriendsThreadComposerBridge
-  let text: Binding<String>
+  @State private var text = ""
   @State private var attachmentController = FriendsComposerAttachmentController()
   @State private var selectedPhotoItems: [PhotosPickerItem] = []
   @State private var isSubmitting = false
@@ -183,17 +177,6 @@ struct FriendsThreadComposerHostedView: View {
     .fixedSize(horizontal: false, vertical: true)
     .frame(maxWidth: horizontalSizeClass == .regular ? AdaptiveMaxWidth.tabContent : .infinity)
     .frame(maxWidth: .infinity, alignment: .bottom)
-    .background(
-      GeometryReader { geometry in
-        Color.clear.preference(
-          key: FriendsThreadComposerHeightPreferenceKey.self,
-          value: geometry.size.height
-        )
-      }
-    )
-    .onPreferenceChange(FriendsThreadComposerHeightPreferenceKey.self) { height in
-      bridge.reportHeight(height)
-    }
     .task(id: configuration.draftText) {
       syncTextFromConfigurationIfNeeded()
     }
@@ -217,7 +200,9 @@ struct FriendsThreadComposerHostedView: View {
       // A thumbnail removed or a message sent also clears the photo's checkmark.
       deselectUnstagedPhotos(in: stagedAttachments)
     }
-    .onChange(of: attachmentController.isShowingCamera || attachmentController.isShowingShiftCalendar) { _, shown in
+    .onChange(
+      of: attachmentController.isShowingCamera || attachmentController.isShowingShiftCalendar
+    ) { _, shown in
       if shown { awaitingPickerDismissal = true }
     }
     .onChange(of: attachmentController.isShowingPhotoLibrary) { _, shown in
@@ -245,7 +230,8 @@ struct FriendsThreadComposerHostedView: View {
       .ignoresSafeArea()
     }
     .sheet(
-      isPresented: $attachmentController.isShowingShiftCalendar, onDismiss: attachmentPickerDidDismiss
+      isPresented: $attachmentController.isShowingShiftCalendar,
+      onDismiss: attachmentPickerDidDismiss
     ) {
       FriendsComposerShiftCalendarPicker { shift in
         await handleShiftSelection(shift)
@@ -274,7 +260,7 @@ struct FriendsThreadComposerHostedView: View {
     }
     .scrollDismissesKeyboard(.interactively)
     .onScrollGeometryChange(for: Bool.self) { geometry in
-      geometry.contentOffset.y > FriendsThreadChatViewportResolver.pullUpToFocusThreshold
+      geometry.contentOffset.y > FriendsChatListController.pullToFocusDistance
     } action: { _, isPulledUp in
       if isPulledUp, !isComposerFocused {
         composerFocusTrigger += 1
@@ -451,15 +437,15 @@ extension FriendsThreadComposerHostedView {
   }
 
   private var composerText: String {
-    text.wrappedValue
+    text
   }
 
   private var composerTextBinding: Binding<String> {
     Binding(
       get: { composerText },
       set: { newValue in
-        if text.wrappedValue != newValue {
-          text.wrappedValue = newValue
+        if text != newValue {
+          text = newValue
         }
         if configuration.draftText != newValue {
           bridge.onDraftChanged?(newValue)
@@ -691,8 +677,8 @@ extension FriendsThreadComposerHostedView {
   }
 
   private func syncTextFromConfigurationIfNeeded() {
-    guard text.wrappedValue != configuration.draftText else { return }
-    text.wrappedValue = configuration.draftText
+    guard text != configuration.draftText else { return }
+    text = configuration.draftText
   }
 
   private func dismissKeyboard() {
@@ -717,7 +703,8 @@ private struct FriendsThreadComposerPlusButton: View {
       Image(systemName: "plus")
         .font(.system(size: iconSize, weight: .semibold))
         .foregroundStyle(
-          isDisabled ? Color.tidexTextMuted : (isOpen ? Color.tidexBlueText : Color.tidexTextPrimary)
+          isDisabled
+            ? Color.tidexTextMuted : (isOpen ? Color.tidexBlueText : Color.tidexTextPrimary)
         )
         .rotationEffect(.degrees(isOpen ? 45 : 0))
         .frame(width: Spacing.buttonHeight, height: Spacing.buttonHeight)
@@ -884,7 +871,8 @@ private struct FriendsThreadComposerAttachmentDrawer: View {
           .minimumScaleFactor(isRow ? 0.8 : 1)
       }
       .foregroundStyle(
-        isUnavailable ? Color.tidexTextMuted : (isActive ? Color.tidexBlueText : Color.tidexTextPrimary)
+        isUnavailable
+          ? Color.tidexTextMuted : (isActive ? Color.tidexBlueText : Color.tidexTextPrimary)
       )
       .frame(
         maxWidth: .infinity, minHeight: isRow ? 44 : 64, alignment: isRow ? .leading : .center
@@ -1210,13 +1198,5 @@ private struct FriendsThreadComposerCloseButton: View {
     }
     .buttonStyle(.plain)
     .accessibilityLabel(accessibilityLabel)
-  }
-}
-
-private struct FriendsThreadComposerHeightPreferenceKey: PreferenceKey {
-  static let defaultValue: CGFloat = 0
-
-  static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-    value = nextValue()
   }
 }

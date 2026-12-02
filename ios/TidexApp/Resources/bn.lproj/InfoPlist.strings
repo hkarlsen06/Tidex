@@ -18,9 +18,6 @@
 /* Photo library save description */
 "NSPhotoLibraryAddUsageDescription" = "Tidex শেয়ার করা ক্যালেন্ডার, শিফট এবং চ্যাটের ছবি আপনার ফটো লাইব্রেরিতে সংরক্ষণ করতে অ্যাক্সেস প্রয়োজন।";
 
-/* NSLocationWhenInUseUsageDescription */
-"NSLocationWhenInUseUsageDescription" = "Tidex আপনার অবস্থান ব্যবহার করে না। চ্যাট লাইব্রেরিতে অবস্থান শেয়ার করার সুবিধা রয়েছে, তবে Tidex-এ এটি নিষ্ক্রিয়।";
-
 /* Face ID usage description */
 "NSFaceIDUsageDescription" = "Tidex-এ নিরাপদে সাইন ইন করতে Face ID ব্যবহার করুন।";
 

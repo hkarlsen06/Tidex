@@ -162,7 +162,6 @@ internal final class FriendsThreadViewModel {
   private(set) var isThreadReadOnly = false
   private(set) var counterpartReadState: FriendThreadState?
   private(set) var counterpartIsTyping = false
-  private(set) var restoreScrollTargetMessageId: String?
   private(set) var replyScrollTargetMessageId: String?
   private(set) var quotedMessagesById: [String: FriendMessage] = [:]
   private(set) var counterpartShiftPreview: SharerShiftPreview?
@@ -414,20 +413,10 @@ internal final class FriendsThreadViewModel {
     }
   }
 
-  func loadOlderMessagesIfNeeded(currentFirstMessageId: String) async {
-    guard !isLoadingOlderMessages, hasMoreHistoricalMessages,
-      let oldestLoadedMessage = messages.first,
-      oldestLoadedMessage.id == currentFirstMessageId
-    else {
-      return
-    }
-
-    _ = await loadOlderMessages(
-      before: oldestLoadedMessage, preserveScrollTargetMessageId: currentFirstMessageId)
-  }
-
-  func consumeRestoreScrollTarget() {
-    restoreScrollTargetMessageId = nil
+  /// Loads the page before the oldest loaded message. The list keeps what is on screen in place.
+  func loadOlderMessages() async {
+    guard hasMoreHistoricalMessages, let oldestLoadedMessage = messages.first else { return }
+    _ = await loadOlderMessages(before: oldestLoadedMessage)
   }
 
   func consumeReplyScrollTarget() {
@@ -546,19 +535,14 @@ internal final class FriendsThreadViewModel {
     guard let replyToMessageId = message.replyToMessageId else { return }
 
     if messages.contains(where: { $0.id == replyToMessageId }) {
-      restoreScrollTargetMessageId = nil
       replyScrollTargetMessageId = replyToMessageId
       return
     }
 
     while hasMoreHistoricalMessages, let oldestLoadedMessage = messages.first {
-      let didLoadPage = await loadOlderMessages(
-        before: oldestLoadedMessage,
-        preserveScrollTargetMessageId: oldestLoadedMessage.id
-      )
+      let didLoadPage = await loadOlderMessages(before: oldestLoadedMessage)
 
       if messages.contains(where: { $0.id == replyToMessageId }) {
-        restoreScrollTargetMessageId = nil
         replyScrollTargetMessageId = replyToMessageId
         return
       }
@@ -1519,10 +1503,7 @@ internal final class FriendsThreadViewModel {
     }
   }
 
-  private func loadOlderMessages(
-    before oldestLoadedMessage: FriendMessage,
-    preserveScrollTargetMessageId: String?
-  ) async -> Bool {
+  private func loadOlderMessages(before oldestLoadedMessage: FriendMessage) async -> Bool {
     guard !isLoadingOlderMessages else { return false }
 
     isLoadingOlderMessages = true
@@ -1541,9 +1522,6 @@ internal final class FriendsThreadViewModel {
 
       await repository.saveMessages(olderMessages, in: route.threadId, for: viewerUserId)
       loadFromCache()
-      if let preserveScrollTargetMessageId {
-        restoreScrollTargetMessageId = preserveScrollTargetMessageId
-      }
       return true
     } catch {
       kThreadLogger.error("Failed to load older messages: \(error.localizedDescription)")
@@ -1590,19 +1568,14 @@ internal final class FriendsThreadViewModel {
 
   private func focusMessage(messageId: String) async {
     if messages.contains(where: { $0.id == messageId }) {
-      restoreScrollTargetMessageId = nil
       replyScrollTargetMessageId = messageId
       return
     }
 
     while hasMoreHistoricalMessages, let oldestLoadedMessage = messages.first {
-      let didLoadPage = await loadOlderMessages(
-        before: oldestLoadedMessage,
-        preserveScrollTargetMessageId: oldestLoadedMessage.id
-      )
+      let didLoadPage = await loadOlderMessages(before: oldestLoadedMessage)
 
       if messages.contains(where: { $0.id == messageId }) {
-        restoreScrollTargetMessageId = nil
         replyScrollTargetMessageId = messageId
         return
       }
@@ -1617,7 +1590,6 @@ internal final class FriendsThreadViewModel {
       guard message.threadId == route.threadId, message.deletedAt == nil else { return }
       await repository.saveMessages([message], in: route.threadId, for: viewerUserId)
       loadFromCache()
-      restoreScrollTargetMessageId = nil
       replyScrollTargetMessageId = messageId
     } catch {
       kThreadLogger.error("Failed to focus message \(messageId): \(error.localizedDescription)")

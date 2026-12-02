@@ -31,8 +31,6 @@ struct AdminReportConversation: View {
       counterpartAvatarInitials: FriendsChatMessageGrouping.initials(
         from: report.reportedDisplayName),
       isHighlighted: false,
-      highlightedAttachmentId: nil,
-      visibleMessageText: message.normalizedBody ?? "",
       senderFirstName: nil,
       separatorDate: Self.startsDay(message, after: previous) ? message.createdAt : nil,
       showsSenderLabel: false,
@@ -45,12 +43,10 @@ struct AdminReportConversation: View {
       onShowReactionMenu: { _ in },
       onTapQuotedMessage: {},
       onOpenImageAttachment: { _ in },
-      onImageReactionPressChanged: { _, _ in },
-      onPrepareImageReaction: { _ in },
+      onImageFramesChange: { _ in },
       onOpenShiftSnapshot: { _ in },
       onReplySwipe: nil,
-      timestampRevealOffset: .constant(0),
-      messageFrame: nil
+      timestampRevealOffset: .constant(0)
     )
     // Deleted messages stay visible here as evidence, dimmed.
     .opacity(message.deletedAt == nil ? 1 : 0.45)

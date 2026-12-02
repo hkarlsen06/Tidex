@@ -18,9 +18,6 @@
 /* Photo library save description */
 "NSPhotoLibraryAddUsageDescription" = "Tidex ha bisogno dell'accesso alla libreria foto per salvare immagini di calendario e turni condivisi e immagini della chat.";
 
-/* NSLocationWhenInUseUsageDescription */
-"NSLocationWhenInUseUsageDescription" = "Tidex non utilizza la tua posizione. La libreria della chat include la condivisione della posizione, disabilitata in Tidex.";
-
 /* Face ID usage description */
 "NSFaceIDUsageDescription" = "Tidex usa Face ID per proteggere l'accesso ai tuoi turni.";
 

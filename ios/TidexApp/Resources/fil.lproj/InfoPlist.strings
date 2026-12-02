@@ -18,9 +18,6 @@
 /* Photo library save description */
 "NSPhotoLibraryAddUsageDescription" = "Kailangan ng Tidex ng access sa photo library upang mag-save ng shared calendar, shift at chat images.";
 
-/* NSLocationWhenInUseUsageDescription */
-"NSLocationWhenInUseUsageDescription" = "Hindi ginagamit ng Tidex ang iyong lokasyon. May kasamang pagbabahagi ng lokasyon ang chat library, ngunit hindi ito pinagana sa Tidex.";
-
 /* Face ID usage description */
 "NSFaceIDUsageDescription" = "Gamitin ang Face ID para ligtas na mabuksan ang Tidex.";
 

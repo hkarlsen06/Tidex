@@ -1,9 +1,8 @@
-import ExyteChat
 import XCTest
 
 @testable import Tidex
 
-final class FriendsThreadExyteChatTests: XCTestCase {
+final class FriendsThreadChatListProjectionTests: XCTestCase {
   func testFriendsChatLinkifierDetectsTidexDeepLinks() {
     let links = FriendsChatMessageLinkifier.links(in: "Open tidex://settings/pay when ready")
 
@@ -26,50 +25,36 @@ final class FriendsThreadExyteChatTests: XCTestCase {
   }
 
   func testCurrentUserMenuItemsIncludeEditAndDeleteForTextMessage() {
-    let message = Message(
-      id: "message-1",
-      user: User(id: "viewer", name: "Viewer", avatarURL: nil, isCurrentUser: true),
-      createdAt: Date(),
-      text: "Hello"
-    )
+    let message = makeMessage(id: "message-1", senderUserId: "viewer", createdAt: Date())
 
     XCTAssertEqual(
-      FriendsThreadMessageMenuAction.menuItems(for: message),
+      FriendsThreadMessageMenuAction.menuItems(for: message, viewerUserId: "viewer"),
       [.reply, .copy, .edit, .delete]
     )
   }
 
-  func testCounterpartOnlyReactionChangeProducesUnequalExyteMessage() {
-    let context = FriendsThreadExyteMessageFactory.Context(
-      messagesById: [:],
-      viewerUserId: "viewer",
-      currentUserDisplayName: "Viewer Person",
-      counterpartDisplayName: "Other Person",
-      counterpartAvatarUrl: nil,
-      latestOutgoingMessageId: nil,
-      readReceiptMessageId: nil
+  func testUnsentMessageOffersNoReply() {
+    let message = makeMessage(
+      id: "message-1", senderUserId: "viewer", createdAt: Date(), sendState: .failed)
+
+    XCTAssertEqual(
+      FriendsThreadMessageMenuAction.menuItems(for: message, viewerUserId: "viewer"),
+      [.copy, .edit, .delete]
     )
+  }
+
+  func testCounterpartOnlyReactionChangeRedrawsTheRow() {
     let createdAt = Date(timeIntervalSince1970: 1_775_433_600)
-    let plain = FriendsThreadExyteMessageFactory.makeMessage(
-      makeMessage(id: "message-1", senderUserId: "viewer", createdAt: createdAt),
-      context: context
-    )
-    let reacted = FriendsThreadExyteMessageFactory.makeMessage(
-      makeMessage(
-        id: "message-1",
-        senderUserId: "viewer",
-        createdAt: createdAt,
-        reactions: [FriendMessageReaction(emoji: "🔥", count: 1, viewerHasReacted: false)]
-      ),
-      context: context
-    )
-    let unchanged = FriendsThreadExyteMessageFactory.makeMessage(
-      makeMessage(id: "message-1", senderUserId: "viewer", createdAt: createdAt),
-      context: context
+    let plain = makeMessage(id: "message-1", senderUserId: "viewer", createdAt: createdAt)
+    let reacted = makeMessage(
+      id: "message-1",
+      senderUserId: "viewer",
+      createdAt: createdAt,
+      reactions: [FriendMessageReaction(emoji: "🔥", count: 1, viewerHasReacted: false)]
     )
 
-    XCTAssertNotEqual(plain, reacted)
-    XCTAssertEqual(plain, unchanged)
+    XCTAssertNotEqual(rowVersions(of: [plain]), rowVersions(of: [reacted]))
+    XCTAssertEqual(rowVersions(of: [plain]), rowVersions(of: [plain]))
   }
 
   func testShiftSnapshotNavigationRoutesOwnSnapshotToShiftsHighlight() {
@@ -252,23 +237,12 @@ final class FriendsThreadExyteChatTests: XCTestCase {
     XCTAssertEqual(message.logicalRowIdentity(viewerUserId: "other"), "message:message-1")
   }
 
-  func testMenuItemsIgnoreTransientHighlightMarkerForMediaOnlyMessage() {
-    let highlightedMediaOnlyMessage =
-      FriendsThreadExyteHighlightRedrawResolver
-      .applyingHighlightMarker(
-        to: [
-          Message(
-            id: "message-2",
-            user: User(id: "other", name: "Other", avatarURL: nil, isCurrentUser: false),
-            createdAt: Date(),
-            text: ""
-          )
-        ],
-        highlightedPresentedMessageID: "message-2"
-      )[0]
+  func testMediaOnlyMessageOffersNoCopy() {
+    let message = makeMessage(
+      id: "message-2", senderUserId: "other", createdAt: Date(), body: nil)
 
     XCTAssertEqual(
-      FriendsThreadMessageMenuAction.menuItems(for: highlightedMediaOnlyMessage),
+      FriendsThreadMessageMenuAction.menuItems(for: message, viewerUserId: "viewer"),
       [.reply, .report]
     )
   }
@@ -360,18 +334,16 @@ final class FriendsThreadExyteChatTests: XCTestCase {
         counterpartLastReadMessageId: outgoing.id,
         counterpartLastReadAt: baseDate.addingTimeInterval(1),
         showsTypingIndicator: true,
-        typingIndicatorCreatedAt: incoming.createdAt,
-        reactionAttachmentTargets: [:]
+        typingIndicatorCreatedAt: incoming.createdAt
       )
     )
 
     XCTAssertEqual(projection.presentedMessageIDs, ["client:outgoing", "message:incoming"])
     XCTAssertEqual(projection.presentedMessageLookup["message:incoming"]?.id, incoming.id)
-    XCTAssertEqual(projection.presentedMessageIndexLookup["message:incoming"], 1)
     XCTAssertEqual(projection.imageAttachments.map(\.id), ["image-0"])
     XCTAssertEqual(
-      projection.exyteMessages.map(\.id),
-      ["client:outgoing", "message:incoming", "typing-indicator"])
+      projection.sections.flatMap(\.items).map(\.id),
+      ["typing-indicator", "message:incoming", "client:outgoing"])
     XCTAssertTrue(projection.typingIndicatorJoinsPrevious)
     XCTAssertTrue(
       projection.rowProjectionsByPresentedMessageID["message:incoming"]?
@@ -383,6 +355,24 @@ final class FriendsThreadExyteChatTests: XCTestCase {
     )
   }
 
+  private func rowVersions(of messages: [FriendMessage]) -> [Int] {
+    FriendsThreadChatProjection.make(
+      input: .init(
+        messages: messages,
+        viewerUserId: "viewer",
+        currentUserDisplayName: "Viewer Person",
+        counterpartDisplayName: "Other Person",
+        counterpartAvatarUrl: nil,
+        quotedMessagesById: [:],
+        counterpartLastReadMessageId: nil,
+        counterpartLastReadAt: nil,
+        showsTypingIndicator: false,
+        typingIndicatorCreatedAt: Date(timeIntervalSince1970: 0)
+      )
+    )
+    .sections.flatMap(\.items).map(\.version)
+  }
+
   private func makeMessage(
     id: String,
     senderUserId: String,
@@ -391,7 +381,8 @@ final class FriendsThreadExyteChatTests: XCTestCase {
     body: String? = "Hello",
     deletedAt: Date? = nil,
     metadataData: Data? = nil,
-    reactions: [FriendMessageReaction] = []
+    reactions: [FriendMessageReaction] = [],
+    sendState: FriendMessageSendState = .sent
   ) -> FriendMessage {
     FriendMessage(
       id: id,
@@ -407,7 +398,7 @@ final class FriendsThreadExyteChatTests: XCTestCase {
       metadataData: metadataData,
       attachments: [],
       reactions: reactions,
-      sendState: .sent,
+      sendState: sendState,
       failureMessage: nil
     )
   }

@@ -50,8 +50,6 @@ The inventory command was `rg -n 'asyncAfter|Task\.sleep' ios/TidexApp ios/Share
 | `Features/Friends/FriendsView.swift:965` | Keep remote typing expiry when no stop event arrives. |
 | `Features/Friends/FriendsView.swift:974` | Keep the typing-stop grace period to avoid flicker. |
 | `Features/Friends/Messages/FriendsThreadComposerView.swift:659` | Replace repeated focus attempts with picker dismissal callbacks. PhotosPicker uses its presentation binding change because it has no onDismiss callback. |
-| `Features/Friends/Messages/FriendsThreadExyteChat.swift` | Keep the UIKit reply-scroll settling workaround. Self-sizing rows and table reloads can interrupt animated scrolling. The bridge observes content offset and size, but those changes do not mark the end of interrupted scrolling or row sizing. UIList owns the table delegate. There is no single reliable completion event. |
-| `Features/Friends/Messages/FriendsThreadExyteChat.swift` | Keep the UIKit deferred-scroll workaround. Retry after the fork has applied its pending table layout. Request identity checks reject superseded work. |
 | `Features/Friends/Messages/FriendsChatMessageRowContent.swift:1079` | Replace the reset timer with the swipe-reset animation completion. |
 | `Features/Friends/Messages/FriendsChatMessageRowContent.swift:1090` | Replace the reply handoff timer with the same animation completion. |
 | `Features/Friends/Messages/FriendsThreadViewModel.swift:411` | Keep the cancellable visible-read debounce. |

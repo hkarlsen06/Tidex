@@ -29,7 +29,7 @@ Read the relevant guide before changing code or infrastructure in these areas:
 |---|---|
 | Shared simulators, `scripts/lock`, spare device eligibility, simulator rules | [docs/agent-guides/simulators-and-locks.md](docs/agent-guides/simulators-and-locks.md) |
 | `one-s` SSH/Docker access, production/dev Convex, APNs, retained Supabase Edge Functions, SQL migrations & cron jobs | [docs/agent-guides/backend-and-supabase-ops.md](docs/agent-guides/backend-and-supabase-ops.md) |
-| App Store Connect (`asc` CLI, credentials) and forked `../Chat` Swift package local/remote switching | [docs/agent-guides/chat-and-asc.md](docs/agent-guides/chat-and-asc.md) |
+| App Store Connect (`asc` CLI, credentials) | [docs/agent-guides/app-store-connect.md](docs/agent-guides/app-store-connect.md) |
 | Prose rules for docs, comments, release notes, and user-facing copy | [docs/agent-guides/writing-style.md](docs/agent-guides/writing-style.md) |
 
 ## Tests

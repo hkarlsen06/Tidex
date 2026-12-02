@@ -18,9 +18,6 @@
 /* Photo library save description */
 "NSPhotoLibraryAddUsageDescription" = "Tidex זקוק לגישה כדי לשמור תמונות של לוח שנה ומשמרות משותפים ותמונות מהצ׳אט בספריית התמונות שלך.";
 
-/* NSLocationWhenInUseUsageDescription */
-"NSLocationWhenInUseUsageDescription" = "Tidex אינה משתמשת במיקום שלך. ספריית הצ׳אט כוללת אפשרות לשיתוף מיקום, אך היא מושבתת ב-Tidex.";
-
 /* Face ID usage description */
 "NSFaceIDUsageDescription" = "Tidex משתמשת ב-Face ID כדי לאפשר לך להיכנס לאפליקציה במהירות ובאבטחה.";
 
