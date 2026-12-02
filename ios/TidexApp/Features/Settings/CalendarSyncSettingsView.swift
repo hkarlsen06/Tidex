@@ -124,7 +124,9 @@ struct CalendarSyncSettingsView: View {
               await viewModel.openCalendarSubscription()
             }
           } label: {
-            Label(String(localized: .calendarSubscriptionOpenButton), systemImage: "arrow.up.forward.app")
+            Label(
+              String(localized: .calendarSubscriptionOpenButton),
+              systemImage: "arrow.up.forward.app")
           }
         }
 
@@ -133,7 +135,8 @@ struct CalendarSyncSettingsView: View {
             await viewModel.rotateCalendarSubscription()
           }
         } label: {
-          Label(String(localized: .calendarSubscriptionRotateButton), systemImage: "arrow.clockwise")
+          Label(
+            String(localized: .calendarSubscriptionRotateButton), systemImage: "arrow.clockwise")
         }
       } else {
         Button {
@@ -141,10 +144,12 @@ struct CalendarSyncSettingsView: View {
             await viewModel.setupCalendarSubscription(mode: setupMode)
           }
         } label: {
-          Label(String(localized: .calendarSubscriptionSetupButton), systemImage: "calendar.badge.plus")
+          Label(
+            String(localized: .calendarSubscriptionSetupButton), systemImage: "calendar.badge.plus")
         }
       }
     }
+    .font(.tidexBodyMedium)
     .foregroundStyle(Color.tidexBlueText)
     .disabled(viewModel.isUpdatingCalendarSubscription)
   }
@@ -162,7 +167,8 @@ struct CalendarSyncSettingsView: View {
       } label: {
         Label(String(localized: .commonRetry), systemImage: "arrow.clockwise")
       }
-      .foregroundStyle(Color.tidexBlue)
+      .font(.tidexBodyMedium)
+      .foregroundStyle(Color.tidexBlueText)
     }
   }
 
@@ -170,10 +176,12 @@ struct CalendarSyncSettingsView: View {
     Section {
       Button {
         viewModel.copyCalendarSubscriptionFallbackURL()
-        AccessibilityNotification.Announcement(String(localized: .settingsAccessibilityCopied)).post()
+        AccessibilityNotification.Announcement(String(localized: .settingsAccessibilityCopied))
+          .post()
       } label: {
         Label(String(localized: .calendarSubscriptionCopyLinkButton), systemImage: "doc.on.doc")
       }
+      .font(.tidexBodyMedium)
       .foregroundStyle(Color.tidexBlueText)
     } footer: {
       Text(.calendarSubscriptionFallbackDescription)
