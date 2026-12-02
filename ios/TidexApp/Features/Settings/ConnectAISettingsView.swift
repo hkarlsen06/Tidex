@@ -2,19 +2,20 @@ import SwiftUI
 
 /// How to connect an AI assistant to the Tidex MCP server.
 struct ConnectAISettingsView: View {
-  private struct Row {
-    let title: LocalizedStringResource
-    let systemImage: String
+  /// What tapping an assistant's card does.
+  private enum CardAction {
+    case connect(URL)
+    /// The assistant has no link to open, so the user adds the server address by hand.
+    case copyAddress
   }
 
-  private static let rows = [
-    Row(title: .settingsConnectAICapabilitySchedule, systemImage: "calendar"),
-    Row(title: .settingsConnectAICapabilityShifts, systemImage: "plus.circle"),
-    Row(title: .settingsConnectAICapabilityJobs, systemImage: "briefcase"),
-    Row(title: .settingsConnectAICapabilityFriends, systemImage: "person.2"),
-  ]
-
   static let serverURL = ConvexAPI.configuredSiteURL.appending(path: "mcp")
+
+  /// The address with zero-width spaces where it may wrap, so large text breaks it at a dot
+  /// instead of adding a hyphen that is not part of the address.
+  private static let wrappableServerAddress = serverURL.absoluteString
+    .replacingOccurrences(of: "//", with: "//\u{200B}")
+    .replacingOccurrences(of: ".", with: "\u{200B}.")
 
   static var claudeConnectorURL: URL? {
     // Claude reads the connector address from one query value. `URLComponents.queryItems`
@@ -48,81 +49,225 @@ struct ConnectAISettingsView: View {
     return assistant == .claude ? Self.claudeConnectorURL : nil
   }
 
+  private func action(for assistant: AIAssistant) -> CardAction {
+    connectURL(for: assistant).map(CardAction.connect) ?? .copyAddress
+  }
+
   @Environment(\.openURL) private var openURL
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @ScaledMetric(relativeTo: .title3) private var scaledLogoSize: CGFloat = 36
+  private var logoSize: CGFloat { min(scaledLogoSize, 56) }
   @State private var didCopy = false
   @State private var resetCopyTask: Task<Void, Never>?
 
   var body: some View {
-    Form {
-      Group {
-        connectSection
-        addressSection
-        capabilitiesSection
+    ScrollView {
+      VStack(spacing: Spacing.xl) {
+        hero
+        assistantCards
+        serverAddress
+        accessNote
       }
-      .listRowBackground(Color.tidexSurfacePrimary)
+      .padding(.horizontal, Spacing.md)
+      .padding(.top, Spacing.lg)
+      .padding(.bottom, Spacing.xl)
     }
-    .tidexListBackground()
+    .background(TidexAppBackground())
     .navigationTitle(String(localized: .settingsConnectAILabel))
     .navigationBarTitleDisplayMode(.inline)
     .onDisappear { resetCopyTask?.cancel() }
   }
 
-  private var connectSection: some View {
-    Section {
-      ForEach(AIAssistant.allCases, id: \.self) { assistant in
-        if let url = connectURL(for: assistant) {
-          Button {
-            openURL(url)
-          } label: {
-            Label(String(localized: assistant.connectLabel), systemImage: "arrow.up.forward.app")
-              .font(.tidexBodyMedium)
-              .foregroundStyle(Color.tidexBlueText)
-          }
+  // MARK: - Hero
+
+  private var hero: some View {
+    VStack(spacing: Spacing.lg) {
+      // At accessibility text sizes the bubbles would push the assistants off the first screen.
+      if !dynamicTypeSize.isAccessibilitySize {
+        VStack(spacing: Spacing.xs) {
+          promptBubble(.settingsConnectAIExamplePromptSchedule, edge: .leading)
+          promptBubble(.settingsConnectAIExamplePromptAddShift, edge: .trailing)
         }
+        .padding(.horizontal, Spacing.md)
       }
+
+      Text(.settingsConnectAIHeroTitle)
+        .font(.tidexScreenTitle)
+        .foregroundStyle(Color.tidexTextPrimary)
+        .multilineTextAlignment(.center)
+        .accessibilityAddTraits(.isHeader)
     }
   }
 
-  private var addressSection: some View {
-    Section {
-      Button(action: copyServerURL) {
-        HStack {
-          Text(Self.serverURL.absoluteString)
-            .font(.system(.footnote, design: .monospaced))
-            .foregroundStyle(Color.tidexTextPrimary)
-          Spacer()
-          Image(systemName: didCopy ? "checkmark" : "doc.on.doc")
-            .foregroundStyle(Color.tidexBlueText)
+  /// An example request, drawn as a chat bubble that hangs from `edge`.
+  private func promptBubble(_ text: LocalizedStringResource, edge: HorizontalEdge) -> some View {
+    let tail = CornerRadius.xxs
+    let round = CornerRadius.bubble
+    return Text(text)
+      .font(.tidexBody)
+      .foregroundStyle(Color.tidexTextPrimary)
+      .padding(.horizontal, Spacing.md)
+      .padding(.vertical, Spacing.xsm)
+      .background(
+        Color.tidexSurfacePrimary,
+        in: UnevenRoundedRectangle(
+          topLeadingRadius: round,
+          bottomLeadingRadius: edge == .leading ? tail : round,
+          bottomTrailingRadius: edge == .trailing ? tail : round,
+          topTrailingRadius: round
+        )
+      )
+      .frame(maxWidth: .infinity, alignment: edge == .leading ? .leading : .trailing)
+      .padding(edge == .leading ? .trailing : .leading, Spacing.xl)
+  }
+
+  // MARK: - Assistants
+
+  private var assistantCards: some View {
+    let layout =
+      dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(spacing: Spacing.sm))
+      : AnyLayout(HStackLayout(spacing: Spacing.sm))
+    return layout {
+      ForEach(AIAssistant.allCases, id: \.self, content: card)
+    }
+    .fixedSize(horizontal: false, vertical: true)
+  }
+
+  @ViewBuilder
+  private func card(for assistant: AIAssistant) -> some View {
+    switch action(for: assistant) {
+    case .connect(let url):
+      Button {
+        openURL(url)
+      } label: {
+        cardBody(for: assistant) {
+          pill(
+            .settingsConnectAIConnect, systemImage: "arrow.up.right",
+            text: .tidexTextOnBrand, fill: .tidexBlue)
         }
       }
+      .buttonStyle(.plain)
+      .accessibilityLabel(String(localized: assistant.connectLabel))
+    case .copyAddress:
+      Button(action: copyServerURL) {
+        cardBody(for: assistant, caption: .settingsConnectAICustomConnector) {
+          pill(
+            didCopy ? .settingsConnectAICopied : .settingsConnectAICopyAddressButton,
+            systemImage: didCopy ? "checkmark" : "doc.on.doc",
+            text: .tidexBlueText, fill: .tidexBlue.opacity(0.16))
+        }
+      }
+      .buttonStyle(.plain)
+    }
+  }
+
+  private func cardBody(
+    for assistant: AIAssistant, caption: LocalizedStringResource? = nil,
+    @ViewBuilder action: () -> some View
+  ) -> some View {
+    VStack(alignment: .leading, spacing: Spacing.sm) {
+      // The file is drawn larger than its slot when it has clear space built in, so both marks
+      // show at the same size.
+      Image(assistant.logoName)
+        .resizable()
+        .scaledToFit()
+        .frame(
+          width: logoSize / assistant.logoFillFraction,
+          height: logoSize / assistant.logoFillFraction
+        )
+        .frame(width: logoSize, height: logoSize)
+        .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: Spacing.micro) {
+        Text(verbatim: assistant.name)
+          .font(.tidexTitle)
+          .foregroundStyle(Color.tidexTextPrimary)
+        if let caption {
+          Text(caption)
+            .font(.tidexFootnote)
+            .foregroundStyle(Color.tidexTextSecondary)
+        }
+      }
+      Spacer(minLength: Spacing.xxs)
+      action()
+    }
+    .padding(Spacing.md)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    .background(
+      Color.tidexSurfacePrimary, in: RoundedRectangle(cornerRadius: CornerRadius.card)
+    )
+    .contentShape(RoundedRectangle(cornerRadius: CornerRadius.card))
+  }
+
+  /// A capsule at one line of text that keeps its corners when the text wraps.
+  private static let pillShape = RoundedRectangle(cornerRadius: CornerRadius.card)
+
+  private func pill(
+    _ title: LocalizedStringResource, systemImage: String, text: Color, fill: Color
+  ) -> some View {
+    // A long translation drops the icon before it wraps.
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.xxs) {
+        Text(title)
+        Image(systemName: systemImage)
+          .imageScale(.small)
+          .accessibilityHidden(true)
+      }
+      .lineLimit(1)
+      Text(title)
+        .lineLimit(1)
+      Text(title)
+        .multilineTextAlignment(.center)
+    }
+    .font(.tidexLabelStrong)
+    .foregroundStyle(text)
+    .padding(.horizontal, Spacing.xs)
+    .padding(.vertical, Spacing.xxs)
+    .frame(maxWidth: .infinity, minHeight: Spacing.xxl)
+    .background(fill, in: Self.pillShape)
+  }
+
+  // MARK: - Server address
+
+  private var serverAddress: some View {
+    VStack(spacing: Spacing.xs) {
+      Text(.settingsConnectAIOtherAssistantsHeader)
+        .font(.tidexFootnote)
+        .foregroundStyle(Color.tidexTextSecondary)
+      Button(action: copyServerURL) {
+        HStack(spacing: Spacing.xs) {
+          Text(verbatim: Self.wrappableServerAddress)
+            .font(.tidexMonoCaptionRegular)
+            .foregroundStyle(Color.tidexTextPrimary)
+          Image(systemName: didCopy ? "checkmark" : "doc.on.doc")
+            .font(.tidexFootnoteStrong)
+            .foregroundStyle(Color.tidexBlueText)
+        }
+        .padding(.horizontal, Spacing.md)
+        .padding(.vertical, Spacing.xsm)
+        .background(Color.tidexSurfacePrimary, in: Self.pillShape)
+        .contentShape(Self.pillShape)
+      }
+      .buttonStyle(.plain)
       .accessibilityLabel(
         String(localized: didCopy ? .settingsConnectAICopied : .settingsConnectAICopyAddress)
       )
-    } header: {
-      Text(.settingsConnectAIOtherAssistantsHeader)
-    } footer: {
-      Text(
-        listings[.chatGPT] == nil
-          ? .settingsConnectAIConnectFooter : .settingsConnectAIListedFooter)
     }
   }
 
-  private var capabilitiesSection: some View {
-    Section {
-      ForEach(Self.rows, id: \.systemImage, content: rowView)
-    } header: {
-      Text(.settingsConnectAICapabilitiesHeader)
-    } footer: {
-      VStack(alignment: .leading, spacing: Spacing.sm) {
-        Text(.settingsConnectAICapabilitiesFooter)
-        if let privacyURL {
-          Link(destination: privacyURL) {
-            Text(.settingsConnectAIPrivacyLink)
-              .foregroundStyle(Color.tidexBlueText)
-          }
+  private var accessNote: some View {
+    VStack(spacing: Spacing.xxs) {
+      Text(.settingsConnectAIAccessNote)
+        .foregroundStyle(Color.tidexTextSecondary)
+        .multilineTextAlignment(.center)
+      if let privacyURL {
+        Link(destination: privacyURL) {
+          Text(.settingsConnectAIPrivacyLink)
+            .foregroundStyle(Color.tidexBlueText)
         }
       }
     }
+    .font(.tidexFootnote)
   }
 
   private func copyServerURL() {
@@ -133,17 +278,6 @@ struct ConnectAISettingsView: View {
       try? await Task.sleep(for: .seconds(2))
       guard !Task.isCancelled else { return }
       didCopy = false
-    }
-  }
-
-  private func rowView(_ row: Row) -> some View {
-    Label {
-      Text(row.title)
-        .font(.tidexBody)
-        .foregroundStyle(Color.tidexTextPrimary)
-    } icon: {
-      Image(systemName: row.systemImage)
-        .foregroundStyle(Color.tidexTextSecondary)
     }
   }
 }

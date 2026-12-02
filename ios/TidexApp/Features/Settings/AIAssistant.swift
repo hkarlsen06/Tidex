@@ -21,6 +21,31 @@ enum AIAssistant: CaseIterable {
     }
   }
 
+  /// The product name, which is the same in every language.
+  var name: String {
+    switch self {
+    case .claude: "Claude"
+    case .chatGPT: "ChatGPT"
+    }
+  }
+
+  /// The mark from the company's own press kit, unchanged.
+  var logoName: String {
+    switch self {
+    case .claude: "ClaudeSpark"
+    case .chatGPT: "OpenAIBlossom"
+    }
+  }
+
+  /// How much of the logo file's width the mark fills. OpenAI's file has clear space around the
+  /// Blossom, and Anthropic's Spark reaches the edges of its file.
+  var logoFillFraction: CGFloat {
+    switch self {
+    case .claude: 1
+    case .chatGPT: 366.0 / 716.0
+    }
+  }
+
   var connectLabel: LocalizedStringResource {
     switch self {
     case .claude: .settingsConnectAIConnectButton
