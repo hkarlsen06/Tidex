@@ -36,15 +36,29 @@ internal enum SchemaV2: VersionedSchema {
   internal static let versionIdentifier = Schema.Version(2, 0, 0)
 
   internal static var models: [any PersistentModel.Type] {
-    [LocalJob.self] + SchemaV1.models.filter { $0 != SchemaV1.LocalJob.self }
+    [SchemaV2.LocalJob.self] + SchemaV1.models.filter { $0 != SchemaV1.LocalJob.self }
+  }
+}
+
+/// Adds `LocalJob.payPeriodHistoryJSON`.
+internal enum SchemaV3: VersionedSchema {
+  internal static let versionIdentifier = Schema.Version(3, 0, 0)
+
+  internal static var models: [any PersistentModel.Type] {
+    [LocalJob.self] + SchemaV2.models.filter { $0 != SchemaV2.LocalJob.self }
   }
 }
 
 internal enum LocalStoreMigrationPlan: SchemaMigrationPlan {
-  internal static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self] }
+  internal static var schemas: [any VersionedSchema.Type] {
+    [SchemaV1.self, SchemaV2.self, SchemaV3.self]
+  }
 
   internal static var stages: [MigrationStage] {
-    [.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)]
+    [
+      .lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self),
+      .lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV3.self),
+    ]
   }
 }
 
@@ -62,6 +76,54 @@ extension SchemaV1 {
     internal var payrollDay: Int?
     internal var halfTaxMonth: Int?
     internal var payPeriodJSON: String?
+    internal var monthlyGoal: Int?
+    internal var archivedAt: Date?
+    internal var deletedAt: Date?
+    internal var createdAt: Date?
+    internal var serverUpdatedAt: Date
+    internal var serverRevision: Int64
+    internal var syncStatusRaw: String
+    internal var dirtyFields: Data
+    internal var lastSyncedSnapshot: Data
+    internal var localUpdatedAt: Date
+    internal var conflictServerSnapshot: Data?
+
+    internal init(
+      id: String, userId: String, name: String, isDefault: Bool, sortOrder: Int,
+      payrollDay: Int?, serverUpdatedAt: Date, serverRevision: Int64, syncStatusRaw: String,
+      dirtyFields: Data, lastSyncedSnapshot: Data, localUpdatedAt: Date
+    ) {
+      self.id = id
+      self.userId = userId
+      self.name = name
+      self.isDefault = isDefault
+      self.sortOrder = sortOrder
+      self.payrollDay = payrollDay
+      self.serverUpdatedAt = serverUpdatedAt
+      self.serverRevision = serverRevision
+      self.syncStatusRaw = syncStatusRaw
+      self.dirtyFields = dirtyFields
+      self.lastSyncedSnapshot = lastSyncedSnapshot
+      self.localUpdatedAt = localUpdatedAt
+    }
+  }
+}
+
+extension SchemaV2 {
+  /// `LocalJob` as released in schema 2. Keep it frozen.
+  @Model
+  internal final class LocalJob {
+    @Attribute(.unique) internal var id: String
+    internal var userId: String
+    internal var name: String
+    internal var color: String?
+    internal var currency: String = "kr"
+    internal var isDefault: Bool
+    internal var sortOrder: Int
+    internal var payrollDay: Int?
+    internal var halfTaxMonth: Int?
+    internal var payPeriodJSON: String?
+    internal var paydayHistoryJSON: String?
     internal var monthlyGoal: Int?
     internal var archivedAt: Date?
     internal var deletedAt: Date?

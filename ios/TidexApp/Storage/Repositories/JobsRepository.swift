@@ -408,6 +408,18 @@ extension JobsRepository {
     }
   }
 
+  /// Saves the pay period and its history together. Check `PayPeriodTimeline.exceedsHistoryLimit`
+  /// first, or this throws `LocalStoreWriteError.historyLimit`.
+  func changeJobPayPeriod(
+    userId: String, jobId: String, to period: PayPeriod, afterWindowEnding lastWindowEnd: String?
+  ) async throws -> Job {
+    let updated = try await localStore.storeActor.changeJobPayPeriod(
+      id: jobId, to: period, afterWindowEnding: lastWindowEnd)
+    logger.info("Changed pay period for job: \(jobId)")
+    triggerSync(userId: userId)
+    return updated
+  }
+
   func updateJobPayday(userId: String, jobId: String, timeline: PaydayTimeline) async throws -> Job
   {
     let updated = try await localStore.storeActor.updateJobPayday(id: jobId, timeline: timeline)

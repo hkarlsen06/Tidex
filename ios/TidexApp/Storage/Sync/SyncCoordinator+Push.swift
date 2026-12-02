@@ -138,6 +138,11 @@ extension SyncCoordinator {
         try requireAnyJSON($0, table: .jobs, id: job.id, field: "pay_period")
       })
     try update.set(
+      .payPeriodHistory, "pay_period_history",
+      try job.payPeriodHistoryJSON.flatMap { $0.data(using: .utf8) }.jsonOrNull {
+        try requireAnyJSON($0, table: .jobs, id: job.id, field: "pay_period_history")
+      })
+    try update.set(
       .paydayHistory, "payday_history",
       try job.paydayHistoryJSON.flatMap { $0.data(using: .utf8) }.jsonOrNull {
         try requireAnyJSON($0, table: .jobs, id: job.id, field: "payday_history")
@@ -326,6 +331,9 @@ extension SyncCoordinator {
       "half_tax_month": job.halfTaxMonth.map { AnyJSON.integer($0) },
       "pay_period": try job.payPeriodJSON.flatMap { $0.data(using: .utf8) }.map {
         try requireAnyJSON($0, table: .jobs, id: jobId, field: "pay_period")
+      },
+      "pay_period_history": try job.payPeriodHistoryJSON.flatMap { $0.data(using: .utf8) }.map {
+        try requireAnyJSON($0, table: .jobs, id: jobId, field: "pay_period_history")
       },
       "payday_history": try job.paydayHistoryJSON.flatMap { $0.data(using: .utf8) }.map {
         try requireAnyJSON($0, table: .jobs, id: jobId, field: "payday_history")

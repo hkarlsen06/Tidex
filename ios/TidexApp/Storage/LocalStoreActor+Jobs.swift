@@ -53,6 +53,7 @@ extension LocalStoreActor {
       existing.payrollDay = job.payrollDay
       existing.halfTaxMonth = job.halfTaxMonth
       existing.payPeriodJSON = job.payPeriodJSON
+      existing.payPeriodHistoryJSON = job.payPeriodHistoryJSON
       existing.paydayHistoryJSON = job.paydayHistoryJSON
       existing.monthlyGoal = job.monthlyGoal
       existing.archivedAt = job.archivedAt
@@ -153,6 +154,7 @@ extension LocalStoreActor {
       payrollDay: payrollDay,
       halfTaxMonth: halfTaxMonth,
       payPeriod: payPeriod ?? .calendarMonth,
+      payPeriodHistory: [],
       paydayHistory: [],
       monthlyGoal: monthlyGoal,
       archivedAt: nil,
@@ -299,16 +301,48 @@ extension LocalStoreActor {
       newDirtyFields.insert(.monthlyGoal)
     }
 
-    let payPeriodJSON = payPeriod?.storageJSON
-    if localJob.payPeriodJSON != payPeriodJSON {
-      localJob.payPeriodJSON = payPeriodJSON
-      newDirtyFields.insert(.payPeriod)
+    // A pay period written alone replaces the current period after the last change, as an old
+    // build's write does on the server.
+    let periods = PayPeriodTimeline(
+      current: payPeriod ?? .calendarMonth,
+      history: .payPeriodHistory(fromStorageJSON: localJob.payPeriodHistoryJSON))
+    if localJob.writePayPeriods(periods) {
+      newDirtyFields.formUnion([.payPeriod, .payPeriodHistory])
     }
 
     localJob.dirtyFieldKeys = newDirtyFields
     localJob.localUpdatedAt = now
 
     if !newDirtyFields.isEmpty, localJob.syncStatus == .clean {
+      localJob.syncStatus = .dirty
+    }
+
+    try modelContext.save()
+    return localJob.toJob()
+  }
+
+  /// Records a pay period change. Windows up to the one containing `lastWindowEnd` keep their
+  /// period, and a nil `lastWindowEnd` applies `period` to every window.
+  internal func changeJobPayPeriod(
+    id: String, to period: PayPeriod, afterWindowEnding lastWindowEnd: String?
+  ) throws -> Job {
+    let descriptor = FetchDescriptor<LocalJob>(
+      predicate: #Predicate { $0.id == id }
+    )
+
+    guard let localJob = try modelContext.fetch(descriptor).first else {
+      throw LocalStoreWriteError.notFound
+    }
+
+    let periods = PayPeriodTimeline(job: localJob.toJob())
+      .changingPayPeriod(to: period, afterWindowEnding: lastWindowEnd)
+    guard !periods.exceedsHistoryLimit else { throw LocalStoreWriteError.historyLimit }
+    guard localJob.writePayPeriods(periods) else { return localJob.toJob() }
+
+    // The history is relative to the current period, so the two sync as one value.
+    localJob.dirtyFieldKeys = localJob.dirtyFieldKeys.union([.payPeriod, .payPeriodHistory])
+    localJob.localUpdatedAt = Date()
+    if localJob.syncStatus == .clean {
       localJob.syncStatus = .dirty
     }
 
@@ -514,6 +548,7 @@ extension LocalStoreActor {
     localJob.payrollDay = serverSnapshot.payrollDay
     localJob.halfTaxMonth = serverSnapshot.halfTaxMonth
     localJob.payPeriodJSON = serverSnapshot.payPeriod.storageJSON
+    localJob.payPeriodHistoryJSON = serverSnapshot.payPeriodHistory.payPeriodHistoryStorageJSON
     localJob.paydayHistoryJSON = serverSnapshot.paydayHistory.paydayHistoryStorageJSON
     localJob.monthlyGoal = serverSnapshot.monthlyGoal
     localJob.archivedAt = serverSnapshot.archivedAt
@@ -527,5 +562,19 @@ extension LocalStoreActor {
     localJob.localUpdatedAt = Date()
 
     try modelContext.save()
+  }
+}
+
+extension LocalJob {
+  /// Returns whether the period or its history changed. Compares values, because JSONEncoder
+  /// orders keys differently from one launch to the next.
+  fileprivate func writePayPeriods(_ periods: PayPeriodTimeline) -> Bool {
+    guard
+      PayPeriod.fromStorageJSON(payPeriodJSON) != periods.current
+        || .payPeriodHistory(fromStorageJSON: payPeriodHistoryJSON) != periods.history
+    else { return false }
+    payPeriodJSON = periods.current.storageJSON
+    payPeriodHistoryJSON = periods.history.payPeriodHistoryStorageJSON
+    return true
   }
 }

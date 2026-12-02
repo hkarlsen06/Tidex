@@ -214,6 +214,8 @@ struct PayPeriodTimeline: Hashable, Sendable {
       period: history[index].payPeriod, first: first, last: history[index].lastWindowEnd)
   }
 
+  var exceedsHistoryLimit: Bool { history.count > PayPeriodChange.historyLimit }
+
   /// `nil` applies `period` to every window. Otherwise windows up to the end of the window
   /// containing `lastWindowEnd` keep the period they had, and later ones use `period`.
   func changingPayPeriod(to period: PayPeriod, afterWindowEnding lastWindowEnd: String?)

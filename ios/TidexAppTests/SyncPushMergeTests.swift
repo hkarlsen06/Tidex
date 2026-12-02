@@ -346,3 +346,74 @@ extension SyncPushMergeTests {
     XCTAssertEqual(try XCTUnwrap(storedRecord).dirtyFieldKeys, [.payrollDay, .paydayHistory])
   }
 }
+
+// MARK: - E: a job's pay period and its history merge as one value
+
+extension SyncPushMergeTests {
+
+  private func mergeServerJob(
+    _ store: LocalStoreActor, id: String, payPeriod: String, history: String
+  ) async throws {
+    let serverJSON = """
+      {"id": "\(id)", "user_id": "\(userId)", "name": "Store", "currency": "kr",
+       "is_default": true, "sort_order": 0, "payroll_day": 20, "pay_period": \(payPeriod),
+       "pay_period_history": \(history), "updated_at": "2026-11-02T12:00:00Z", "revision": 2}
+      """
+    let serverRow = try JSONDecoder().decode(SyncJobRow.self, from: Data(serverJSON.utf8))
+    let serverUpdatedAt = try XCTUnwrap(ISO8601DateFormatter().date(from: serverRow.updated_at))
+    await store.autoMergeJob(
+      id: id, serverRow: serverRow, serverUpdatedAt: serverUpdatedAt, serverRevision: 2,
+      archivedAt: nil, deletedAt: nil,
+      newSnapshot: JobServerSnapshot.from(row: serverRow, updatedAt: serverUpdatedAt))
+  }
+
+  internal func testPayPeriodEditKeepsItsHistoryWhenAnotherDeviceChangedThePeriod() async throws {
+    let store = try makeStoreActor()
+    let job = try await store.createJob(
+      userId: userId, name: "Store", color: nil, currency: "kr", isDefault: true, sortOrder: 0,
+      payrollDay: 20, halfTaxMonth: nil, monthlyGoal: nil)
+    await store.markJobClean(id: job.id)
+
+    // Calendar months until October. From November the 16th to the 15th.
+    let local = try await store.changeJobPayPeriod(
+      id: job.id, to: .monthly(startDay: 16, payoutMonthOffset: 0),
+      afterWindowEnding: "2026-10-31")
+    try await mergeServerJob(
+      store, id: job.id,
+      payPeriod: #"{"type": "biweekly", "anchorEnd": "2026-11-08", "payoutDelayDays": 4}"#,
+      history: "null")
+
+    let storedRecord = try await store.jobCopy(id: job.id)
+    let merged = try XCTUnwrap(storedRecord).toJob()
+    XCTAssertEqual(PayPeriodTimeline(job: merged), PayPeriodTimeline(job: local))
+    XCTAssertEqual(
+      PayoutSchedule(job: merged, fallbackPayrollDay: 1).payoutDate(for: "2026-10-10"),
+      "2026-11-20")
+    XCTAssertEqual(try XCTUnwrap(storedRecord).dirtyFieldKeys, [.payPeriod, .payPeriodHistory])
+  }
+
+  internal func testAPayPeriodChangeFromAnotherDeviceArrivesWithItsHistory() async throws {
+    let store = try makeStoreActor()
+    let job = try await store.createJob(
+      userId: userId, name: "Store", color: nil, currency: "kr", isDefault: true, sortOrder: 0,
+      payrollDay: 20, halfTaxMonth: nil, monthlyGoal: nil)
+    await store.markJobClean(id: job.id)
+    _ = try await store.updateJobPaySettings(
+      id: job.id, payrollDay: nil, halfTaxMonth: 12, monthlyGoal: nil, payPeriod: nil)
+
+    try await mergeServerJob(
+      store, id: job.id,
+      payPeriod: #"{"type": "monthly", "startDay": 16, "payoutMonthOffset": 0}"#,
+      history:
+        #"[{"until": "2026-10-31", "pay_period": {"type": "monthly", "startDay": 1, "payoutMonthOffset": 1}}]"#
+    )
+
+    let storedRecord = try await store.jobCopy(id: job.id)
+    let merged = try XCTUnwrap(storedRecord).toJob()
+    let schedule = PayoutSchedule(job: merged, fallbackPayrollDay: 1)
+    XCTAssertEqual(schedule.payoutDate(for: "2026-10-10"), "2026-11-20")
+    XCTAssertEqual(schedule.payoutDate(for: "2026-11-05"), "2026-11-20")
+    XCTAssertEqual(merged.half_tax_month, 12)
+    XCTAssertEqual(try XCTUnwrap(storedRecord).dirtyFieldKeys, [.halfTaxMonth])
+  }
+}

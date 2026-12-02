@@ -47,6 +47,7 @@ extension LocalStoreActor {
     existing.payrollDay = serverRow.payroll_day
     existing.halfTaxMonth = serverRow.half_tax_month
     existing.payPeriodJSON = serverRow.pay_period?.storageJSON
+    existing.payPeriodHistoryJSON = serverRow.pay_period_history.payPeriodHistoryStorageJSON
     existing.paydayHistoryJSON = serverRow.payday_history.paydayHistoryStorageJSON
     existing.monthlyGoal = serverRow.monthly_goal
     existing.archivedAt = archivedAt
@@ -141,6 +142,7 @@ extension LocalStoreActor {
     existing.payrollDay = serverSnapshot.payrollDay
     existing.halfTaxMonth = serverSnapshot.halfTaxMonth
     existing.payPeriodJSON = serverSnapshot.payPeriod.storageJSON
+    existing.payPeriodHistoryJSON = serverSnapshot.payPeriodHistory.payPeriodHistoryStorageJSON
     existing.paydayHistoryJSON = serverSnapshot.paydayHistory.paydayHistoryStorageJSON
     existing.monthlyGoal = serverSnapshot.monthlyGoal
     existing.archivedAt = serverSnapshot.archivedAt

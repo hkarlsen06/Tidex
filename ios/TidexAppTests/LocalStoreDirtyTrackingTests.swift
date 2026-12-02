@@ -844,7 +844,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
 
     let local = try XCTUnwrap(localRecord)
     XCTAssertEqual(local.syncStatus, .dirty)
-    XCTAssertEqual(local.dirtyFieldKeys, Set([.payPeriod]))
+    XCTAssertEqual(local.dirtyFieldKeys, [.payPeriod, .payPeriodHistory])
     XCTAssertEqual(local.toJob().pay_period, newPayPeriod)
     XCTAssertNil(local.toJob().payroll_day)
   }
@@ -889,6 +889,91 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     XCTAssertEqual(
       PayoutSchedule(job: updated, fallbackPayrollDay: 1).payoutDate(for: "2026-09-15"),
       "2026-10-10")
+  }
+
+  internal func testChangeJobPayPeriodSavesThePeriodAndItsHistoryTogether() async throws {
+    let store = try makeStoreActor()
+    let created = try await store.createJob(
+      userId: userId, name: "Store", color: nil, currency: "kr", isDefault: false, sortOrder: 0,
+      payrollDay: 20, halfTaxMonth: nil, monthlyGoal: nil)
+    await store.markJobClean(id: created.id)
+    try await store.save()
+
+    let sixteenth = PayPeriod.monthly(startDay: 16, payoutMonthOffset: 0)
+    let updated = try await store.changeJobPayPeriod(
+      id: created.id, to: sixteenth, afterWindowEnding: "2026-10-31")
+
+    let localRecord = try await store.jobCopy(id: created.id)
+    let local = try XCTUnwrap(localRecord)
+    XCTAssertEqual(local.syncStatus, .dirty)
+    XCTAssertEqual(local.dirtyFieldKeys, [.payPeriod, .payPeriodHistory])
+    XCTAssertEqual(updated.pay_period, sixteenth)
+    XCTAssertEqual(
+      updated.pay_period_history,
+      [PayPeriodChange(lastWindowEnd: "2026-10-31", payPeriod: .calendarMonth)])
+    let schedule = PayoutSchedule(job: updated, fallbackPayrollDay: 1)
+    XCTAssertEqual(schedule.payoutDate(for: "2026-10-10"), "2026-11-20")
+    XCTAssertEqual(schedule.payoutDate(for: "2026-11-05"), "2026-11-20")
+
+    let everyPeriod = try await store.changeJobPayPeriod(
+      id: created.id, to: sixteenth, afterWindowEnding: nil)
+    XCTAssertEqual(everyPeriod.pay_period_history, [])
+    XCTAssertEqual(
+      PayoutSchedule(job: everyPeriod, fallbackPayrollDay: 1).payoutDate(for: "2026-10-10"),
+      "2026-10-20")
+  }
+
+  internal func testChangeJobPayPeriodRefusesMoreChangesThanTheServerKeeps() async throws {
+    let store = try makeStoreActor()
+    let created = try await store.createJob(
+      userId: userId, name: "Store", color: nil, currency: "kr", isDefault: false, sortOrder: 0,
+      payrollDay: 20, halfTaxMonth: nil, monthlyGoal: nil)
+    let periods = [PayPeriod.calendarMonth, .monthly(startDay: 16, payoutMonthOffset: 0)]
+    var month = (year: 2_020, month: 1)
+    for index in 0..<PayPeriodChange.historyLimit {
+      _ = try await store.changeJobPayPeriod(
+        id: created.id, to: periods[(index + 1) % 2],
+        afterWindowEnding: String(format: "%04d-%02d-10", month.year, month.month))
+      month = PayPeriodCalendar.nextYearMonth(from: PayPeriodCalendar.nextYearMonth(from: month))
+    }
+    let full = try await store.jobCopy(id: created.id)
+    XCTAssertEqual(full?.toJob().pay_period_history.count, PayPeriodChange.historyLimit)
+
+    do {
+      _ = try await store.changeJobPayPeriod(
+        id: created.id, to: periods[1], afterWindowEnding: "2030-01-10")
+      XCTFail("A 51st change must be refused")
+    } catch LocalStoreWriteError.historyLimit {
+      let unchanged = try await store.jobCopy(id: created.id)
+      XCTAssertEqual(unchanged?.toJob().pay_period_history, full?.toJob().pay_period_history)
+    }
+  }
+
+  internal func testAPayPeriodSavedWithOtherPaySettingsKeepsTheHistoryConsistent() async throws {
+    let store = try makeStoreActor()
+    let created = try await store.createJob(
+      userId: userId, name: "Store", color: nil, currency: "kr", isDefault: false, sortOrder: 0,
+      payrollDay: 20, halfTaxMonth: nil, monthlyGoal: nil)
+    let sixteenth = PayPeriod.monthly(startDay: 16, payoutMonthOffset: 0)
+    _ = try await store.changeJobPayPeriod(
+      id: created.id, to: sixteenth, afterWindowEnding: "2026-10-31")
+    await store.markJobClean(id: created.id)
+    try await store.save()
+
+    let restated = try await store.updateJobPaySettings(
+      id: created.id, payrollDay: nil, halfTaxMonth: 12, monthlyGoal: nil, payPeriod: sixteenth)
+    XCTAssertEqual(
+      restated.pay_period_history,
+      [PayPeriodChange(lastWindowEnd: "2026-10-31", payPeriod: .calendarMonth)])
+    let restatedRecord = try await store.jobCopy(id: created.id)
+    XCTAssertEqual(restatedRecord?.dirtyFieldKeys, [.halfTaxMonth])
+
+    let back = try await store.updateJobPaySettings(
+      id: created.id, payrollDay: nil, halfTaxMonth: 12, monthlyGoal: nil, payPeriod: nil)
+    XCTAssertNil(back.pay_period)
+    XCTAssertEqual(back.pay_period_history, [])
+    let backRecord = try await store.jobCopy(id: created.id)
+    XCTAssertEqual(backRecord?.dirtyFieldKeys, [.halfTaxMonth, .payPeriod, .payPeriodHistory])
   }
 
   internal func testReorderJobsDirtiesOnlyJobsWhoseOrderChanged() async throws {
@@ -1138,6 +1223,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
       payrollDay: 20,
       halfTaxMonth: 11,
       payPeriod: .calendarMonth,
+      payPeriodHistory: [],
       paydayHistory: [],
       monthlyGoal: 35_000,
       archivedAt: nil,
@@ -1207,6 +1293,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
       payrollDay: 20,
       halfTaxMonth: 11,
       payPeriod: .calendarMonth,
+      payPeriodHistory: [],
       paydayHistory: [],
       monthlyGoal: 40_000,
       archivedAt: nil,
