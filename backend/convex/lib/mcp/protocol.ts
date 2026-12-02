@@ -21,7 +21,7 @@ export const SERVER_INFO = { name: "tidex", title: "Tidex", version: "2.0.0" };
 const INSTRUCTIONS =
   "Tidex tracks the user's work shifts, jobs, pay, tax and calendar events, and lets them share schedules and chat with friends. " +
   "Call get_overview first when you need today's date, time zone, jobs, pay setup or recurring shifts. " +
-  "Dates are YYYY-MM-DD and times are HH:mm on the user's local clock; a shift whose end is at or before start ends the next day. " +
+  "Dates are YYYY-MM-DD and times are HH:mm on the user's local clock. A shift that ends at midnight ends at 24:00, never 23:59, and a shift whose end is before its start ends the next day. " +
   "get_schedule returns shifts with both gross and after-tax net pay, and its shift ids work directly in update_shift and delete_shifts for both one-off and recurring shifts. " +
   "Use get_earnings for worked-period totals or payout-month paychecks (by: 'payout'). " +
   "Jobs and friends can be passed by ID or name. Confirm with the user before deleting data, sending messages or starting a share.";
