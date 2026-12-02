@@ -380,7 +380,7 @@ extension PaySettingsView {
       jobActionRow(
         icon: "archivebox",
         title: String(localized: .settingsPayJobActionsArchive),
-        tint: .tidexTextPrimary,
+        tint: .tidexBlueText,
         isEnabled: viewModel.canArchiveSelectedJob && !viewModel.isProcessingJobAction
       )
     }

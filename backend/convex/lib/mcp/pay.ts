@@ -655,7 +655,11 @@ export function parseFlatPaySettings(args: Args): PaySettings {
 
 // ---------- Shared schemas ----------
 
-const endTimeSchema = { type: "string", pattern: "^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$", description: "HH:mm, 24-hour clock" };
+const endTimeSchema = {
+  type: "string",
+  pattern: "^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$",
+  description: "HH:mm, 24-hour clock. Midnight at the end of the day is 24:00, never 23:59.",
+};
 
 const payPeriodSchema = {
   type: "object",

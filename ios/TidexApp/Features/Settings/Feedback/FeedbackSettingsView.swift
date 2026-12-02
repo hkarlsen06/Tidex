@@ -54,6 +54,7 @@ struct FeedbackSettingsView: View {
         viewModel.resetSuccess()
       } label: {
         Text(.feedbackSubmitAnother)
+          .font(.tidexBodyMedium)
           .foregroundStyle(Color.tidexBlueText)
       }
     }

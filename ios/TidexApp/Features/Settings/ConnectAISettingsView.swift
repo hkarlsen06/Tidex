@@ -58,14 +58,11 @@ struct ConnectAISettingsView: View {
         Button {
           openURL(url)
         } label: {
-          Label {
-            Text(.settingsConnectAIConnectButton)
-              .font(.tidexBody)
-              .foregroundStyle(Color.tidexTextPrimary)
-          } icon: {
-            Image(systemName: "arrow.up.forward.app")
-              .foregroundStyle(Color.tidexBlueText)
-          }
+          Label(
+            String(localized: .settingsConnectAIConnectButton), systemImage: "arrow.up.forward.app"
+          )
+          .font(.tidexBodyMedium)
+          .foregroundStyle(Color.tidexBlueText)
         }
       }
 
@@ -123,7 +120,7 @@ struct ConnectAISettingsView: View {
         .foregroundStyle(Color.tidexTextPrimary)
     } icon: {
       Image(systemName: row.systemImage)
-        .foregroundStyle(Color.tidexBlueText)
+        .foregroundStyle(Color.tidexTextSecondary)
     }
   }
 }

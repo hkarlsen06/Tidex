@@ -21,7 +21,7 @@ export function parseDate(value: unknown, field: string): string {
 /** HH:mm from 00:00 to 23:59. An end may also be 24:00. */
 export function parseTime(value: unknown, field: string, allowEndOfDay = false): string {
   if (typeof value === "string" && (TIME.test(value) || (allowEndOfDay && value === "24:00"))) return value;
-  throw new ToolError(`${field} must be a time like 08:30, from 00:00 to 23:59.`);
+  throw new ToolError(`${field} must be a time like 08:30, from 00:00 to ${allowEndOfDay ? "24:00" : "23:59"}.`);
 }
 
 export function addDays(date: string, days: number): string {

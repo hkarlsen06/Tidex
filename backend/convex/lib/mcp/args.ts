@@ -144,7 +144,8 @@ export const time = { type: "string", pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
 export const endTime = {
   type: "string",
   pattern: "^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$",
-  description: "HH:mm, 24-hour clock. An end at or before start is on the next day.",
+  description:
+    "HH:mm, 24-hour clock. A shift that ends at midnight ends at 24:00, never 23:59. An end before start is on the next day.",
 };
 export const jobRef = {
   type: "string",
