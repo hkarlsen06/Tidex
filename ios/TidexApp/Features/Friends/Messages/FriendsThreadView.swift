@@ -630,7 +630,11 @@ struct FriendsThreadView: View {
         listHandle.openMenu(rowID: id, attachmentID: attachmentID)
       },
       onTapQuotedMessage: { handleQuotedMessageTap(for: message) },
-      onOpenImageAttachment: { selectedImageGallery = SelectedImageGallery(attachmentID: $0.id) },
+      onOpenImageAttachment: { attachment in
+        // On a device, the finger lifting from a long press still ends the image's tap.
+        guard !menu.isPresented else { return }
+        selectedImageGallery = SelectedImageGallery(attachmentID: attachment.id)
+      },
       onImageFramesChange: { listHandle.setImageFrames($0, rowID: id) },
       onOpenShiftSnapshot: { openShiftSnapshot($0) },
       onReplySwipe: FriendsThreadMessageMenuAction.canReply(to: message)
