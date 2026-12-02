@@ -93,7 +93,7 @@ final class SnapshotsServiceSelectionTests: XCTestCase {
     let context = PaySettingsContext(
       workDate: try XCTUnwrap(Date.fromISODateString("2026-01-31")),
       snapshots: [taxChange, baseline],
-      schedule: PayoutSchedule(period: .calendarMonth, payrollDay: 31, paydayHistory: []),
+      schedule: PayoutSchedule(periods: .always(.calendarMonth), payrollDay: 31, paydayHistory: []),
       halfTaxMonth: nil)
 
     XCTAssertEqual(context.wageSnapshot?.id, "baseline")
@@ -107,14 +107,14 @@ final class SnapshotsServiceSelectionTests: XCTestCase {
     let snapshot = TestFixtures.wageSnapshot(taxEnabled: true, taxPercentage: 30)
     let context = PaySettingsContext(
       workDate: date, snapshots: [snapshot],
-      schedule: PayoutSchedule(period: .calendarMonth, payrollDay: 15, paydayHistory: []),
+      schedule: PayoutSchedule(periods: .always(.calendarMonth), payrollDay: 15, paydayHistory: []),
       halfTaxMonth: 12)
     XCTAssertTrue(context.appliesHalfTax)
     XCTAssertEqual(context.effectiveTaxPercentage, 15)
 
     let missing = PaySettingsContext(
       workDate: date, snapshots: [],
-      schedule: PayoutSchedule(period: .calendarMonth, payrollDay: 15, paydayHistory: []),
+      schedule: PayoutSchedule(periods: .always(.calendarMonth), payrollDay: 15, paydayHistory: []),
       halfTaxMonth: nil)
     XCTAssertNil(missing.wageSnapshot)
     XCTAssertNil(missing.taxSnapshot)

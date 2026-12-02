@@ -86,8 +86,7 @@ struct WageSnapshotEditorSheet: View {
     _date = State(initialValue: initialDate)
     _payout = State(
       initialValue: PayoutChangeDraft(
-        timeline: PaydayTimeline(payrollDay: schedule.payrollDay, history: schedule.paydayHistory),
-        period: schedule.period, today: today.toISODateString(), items: items))
+        schedule: schedule, today: today.toISODateString(), items: items))
     _selectedHalfTaxMonth = State(initialValue: halfTaxMonth?.month)
   }
 
@@ -419,7 +418,7 @@ extension OnboardingSupplementRule {
   WageSnapshotEditorSheet(
     route: .change([.wage, .tax], from: Date()),
     snapshots: [],
-    schedule: PayoutSchedule(period: .calendarMonth, payrollDay: 15, paydayHistory: []),
+    schedule: PayoutSchedule(periods: .always(.calendarMonth), payrollDay: 15, paydayHistory: []),
     onSave: { _ in true },
     onCancel: {}
   )

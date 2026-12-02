@@ -1,7 +1,7 @@
 import Foundation
 
-/// A new pay period, saved with the end of the last pay period that keeps the old one.
-struct PayPeriodChange: Equatable {
+/// A new pay period and the end of the last pay period that keeps the old one.
+struct NewPayPeriod: Equatable {
   /// Nil for a calendar month.
   let period: PayPeriod?
   let afterWindowEnding: String?
@@ -17,11 +17,13 @@ struct PayoutChangeDraft {
   /// another.
   let firstUnpaidStart: String?
 
-  init(timeline: PaydayTimeline, period: PayPeriod, today: String, items: Set<PayChangeItem>) {
-    changesPayday = items.contains(.payday) && !period.isBiweekly
+  init(schedule: PayoutSchedule, today: String, items: Set<PayChangeItem>) {
+    changesPayday = items.contains(.payday) && !schedule.period.isBiweekly
     changesPeriod = items.contains(.payPeriod)
-    payday = PaydayChangeDraft(current: timeline, period: period, today: today)
-    self.period = period
+    payday = PaydayChangeDraft(
+      current: PaydayTimeline(payrollDay: schedule.payrollDay, history: schedule.paydayHistory),
+      periods: schedule.periods, today: today)
+    period = schedule.period
     firstUnpaidStart = payday.windowOptions.isEmpty ? nil : payday.windowStart
   }
 
@@ -34,9 +36,9 @@ struct PayoutChangeDraft {
     showsPayday && payday.hasChanges ? payday.result : nil
   }
 
-  var periodResult: PayPeriodChange? {
-    guard changesPeriod, period != payday.period else { return nil }
-    return PayPeriodChange(
+  var periodResult: NewPayPeriod? {
+    guard changesPeriod, period != payday.periods.current else { return nil }
+    return NewPayPeriod(
       period: period.isCalendarMonth ? nil : period,
       afterWindowEnding: payday.chosenWindow.flatMap {
         PayPeriodCalendar.adding(days: -1, to: $0.start)
@@ -61,7 +63,7 @@ struct PayoutChangeDraft {
   /// The window as it is paid after the change.
   func paid(_ window: PayWindow) -> PayWindow {
     guard showsPayday else { return window }
-    return PayoutSchedule(period: payday.period, payrollDay: payday.newDay, paydayHistory: [])
+    return PayoutSchedule(periods: payday.periods, payrollDay: payday.newDay, paydayHistory: [])
       .window(containing: window.start) ?? window
   }
 }

@@ -11,6 +11,8 @@ internal enum LocalStoreWriteError: Error {
   case missingConflictSnapshot
   case notFound
   case notInConflict
+  /// The change would keep more earlier values than the server accepts.
+  case historyLimit
 }
 
 // MARK: - Local Store
@@ -68,14 +70,14 @@ internal final class LocalStore {
     #endif
     self.init(
       configuration: ModelConfiguration(
-        schema: Schema(versionedSchema: SchemaV2.self),
+        schema: Schema(versionedSchema: SchemaV3.self),
         isStoredInMemoryOnly: usesScreenshotMemoryStore,
         allowsSave: true
       ))
   }
 
   internal init(configuration: ModelConfiguration) {
-    let schema = Schema(versionedSchema: SchemaV2.self)
+    let schema = Schema(versionedSchema: SchemaV3.self)
     do {
       container = try ModelContainer(
         for: schema,

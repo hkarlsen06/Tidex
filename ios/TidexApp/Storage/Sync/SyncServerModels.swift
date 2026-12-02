@@ -244,6 +244,7 @@ internal struct SyncJobRow: Codable, Sendable {
   internal let half_tax_month: Int?
   /// An unreadable value falls back to nil (calendar month) instead of failing the row.
   internal let pay_period: PayPeriod?  // swiftlint:disable:this identifier_name
+  internal let pay_period_history: [PayPeriodChange]  // swiftlint:disable:this identifier_name
   internal let payday_history: [PaydayChange]  // swiftlint:disable:this identifier_name
   internal let monthly_goal: Int?
   internal let archived_at: String?
@@ -263,6 +264,7 @@ internal struct SyncJobRow: Codable, Sendable {
     case payroll_day
     case half_tax_month
     case pay_period  // swiftlint:disable:this identifier_name
+    case pay_period_history  // swiftlint:disable:this identifier_name
     case payday_history  // swiftlint:disable:this identifier_name
     case monthly_goal
     case archived_at
@@ -286,6 +288,9 @@ internal struct SyncJobRow: Codable, Sendable {
     payroll_day = try container.decodeIfPresent(Int.self, forKey: .payroll_day)
     half_tax_month = try container.decodeIfPresent(Int.self, forKey: .half_tax_month)
     pay_period = try? container.decodeIfPresent(PayPeriod.self, forKey: .pay_period)
+    pay_period_history =
+      (try? container.decodeIfPresent([PayPeriodChange].self, forKey: .pay_period_history))?
+      .validPayPeriodHistory ?? []
     payday_history =
       (try? container.decodeIfPresent([PaydayChange].self, forKey: .payday_history))?
       .validPaydayHistory ?? []

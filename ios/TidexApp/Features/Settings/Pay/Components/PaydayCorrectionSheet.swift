@@ -10,7 +10,7 @@ struct PaydayCorrectionSheet: View {
   @State private var isSaving = false
 
   init(
-    timeline: PaydayTimeline, period: PayPeriod, today: Date = Date(),
+    timeline: PaydayTimeline, periods: PayPeriodTimeline, today: Date = Date(),
     correcting change: PaydayTimeline.Change, saveError: String? = nil,
     onSave: @escaping (PaydayTimeline) async -> Bool, onCancel: @escaping () -> Void
   ) {
@@ -19,7 +19,7 @@ struct PaydayCorrectionSheet: View {
     self.onCancel = onCancel
     _draft = State(
       initialValue: PaydayChangeDraft(
-        current: timeline, period: period, today: today.toISODateString(), editing: change))
+        current: timeline, periods: periods, today: today.toISODateString(), editing: change))
   }
 
   var body: some View {

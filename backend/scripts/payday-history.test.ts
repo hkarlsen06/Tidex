@@ -7,6 +7,7 @@ import {
   isPaydayHistory,
   PAYDAY_HISTORY_LIMIT,
   type PaydayChange,
+  type PayPeriodChange,
   paydayChangedOn,
   type PayoutSchedule,
   payoutDateForDate,
@@ -31,6 +32,7 @@ type Vectors = {
   first_unpaid: {
     name: string;
     period: StoredPayPeriod;
+    pay_period_history?: PayPeriodChange[];
     payroll_day: number;
     payday_history: PaydayChange[];
     today: string;
@@ -46,8 +48,13 @@ const vectors: Vectors = JSON.parse(
 const calendarMonth = { type: "monthly" as const, startDay: 1, payoutMonthOffset: 1 as const };
 const sixteenth = { type: "monthly" as const, startDay: 16, payoutMonthOffset: 0 as const };
 
-function schedule(period: PayoutSchedule["period"], payrollDay: number, paydayHistory: PaydayChange[]): PayoutSchedule {
-  return { period, payrollDay, paydayHistory };
+function schedule(
+  period: PayoutSchedule["period"],
+  payrollDay: number,
+  paydayHistory: PaydayChange[],
+  periodHistory: PayPeriodChange[] = [],
+): PayoutSchedule {
+  return { period, periodHistory, payrollDay, paydayHistory };
 }
 
 const paid = (s: PayoutSchedule, year: number, month: number) =>
@@ -140,6 +147,7 @@ describe("payday history", () => {
     expect(payoutScheduleFor(job).paydayHistory).toEqual([]);
     expect(payoutScheduleFor({ payday_history: [{ until: "2026-09-30", payroll_day: 10 }] }, 12)).toEqual({
       period: calendarMonth,
+      periodHistory: [],
       payrollDay: 12,
       paydayHistory: [{ until: "2026-09-30", payroll_day: 10 }],
     });
@@ -190,7 +198,8 @@ describe("changing the payday like the app", () => {
   });
 
   test.each(vectors.first_unpaid.map((v) => [v.name, v] as const))("%s", (_, v) => {
-    expect(firstUnpaidWindow(schedule(v.period, v.payroll_day, v.payday_history), v.today).start).toBe(v.expected_window_start);
+    const s = schedule(v.period, v.payroll_day, v.payday_history, v.pay_period_history);
+    expect(firstUnpaidWindow(s, v.today).start).toBe(v.expected_window_start);
   });
 
   test("a payday on a weekend, a Monday or a holiday moves back to the Tuesday to Friday before", () => {

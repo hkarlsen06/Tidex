@@ -71,6 +71,7 @@ enum TestFixtures {
     payrollDay: Int? = 25,
     halfTaxMonth: Int? = nil,
     payPeriod: PayPeriod? = nil,
+    payPeriodHistory: [PayPeriodChange] = [],
     paydayHistory: [PaydayChange] = []
   ) -> Job {
     Job(
@@ -89,6 +90,7 @@ enum TestFixtures {
       created_at: nil,
       updated_at: nil,
       pay_period: payPeriod,
+      pay_period_history: payPeriodHistory,
       payday_history: paydayHistory
     )
   }

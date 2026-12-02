@@ -4,8 +4,10 @@ import XCTest
 
 final class PayrollEngineDateLogicTests: XCTestCase {
   func testPayoutScheduleClampsToMonthEnd() {
-    let payoutDate = PayoutSchedule(period: .calendarMonth, payrollDay: 31, paydayHistory: [])
-      .payoutDate(for: "2026-01-15")
+    let payoutDate = PayoutSchedule(
+      periods: .always(.calendarMonth), payrollDay: 31, paydayHistory: []
+    )
+    .payoutDate(for: "2026-01-15")
 
     XCTAssertEqual(payoutDate, "2026-02-28")
   }
@@ -53,8 +55,10 @@ final class PayrollEngineDateLogicTests: XCTestCase {
   }
 
   func testPayoutScheduleRollsOverYearBoundary() {
-    let payoutDate = PayoutSchedule(period: .calendarMonth, payrollDay: 15, paydayHistory: [])
-      .payoutDate(for: "2026-12-10")
+    let payoutDate = PayoutSchedule(
+      periods: .always(.calendarMonth), payrollDay: 15, paydayHistory: []
+    )
+    .payoutDate(for: "2026-12-10")
 
     XCTAssertEqual(payoutDate, "2027-01-15")
   }

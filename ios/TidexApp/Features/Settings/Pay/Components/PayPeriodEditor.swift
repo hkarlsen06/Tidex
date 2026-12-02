@@ -137,7 +137,8 @@ struct PayPeriodEditor: View {
   /// "Work from 16 August to 15 September is paid on 25 September." for the period containing
   /// today. Full month names, because Norwegian short names end in a period.
   private var exampleText: String? {
-    let schedule = PayoutSchedule(period: draft, payrollDay: payrollDay, paydayHistory: [])
+    let schedule = PayoutSchedule(
+      periods: .always(draft), payrollDay: payrollDay, paydayHistory: [])
     guard let window = schedule.window(containing: Date().toISODateString()),
       let start = Date.fromISODateString(window.start),
       let end = Date.fromISODateString(window.end)

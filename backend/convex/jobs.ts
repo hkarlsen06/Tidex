@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { type MutationCtx, mutation } from "./_generated/server";
 import { requireViewer } from "./lib/auth";
-import { isPaydayHistory } from "./lib/mcp/payPeriod";
+import { canonicalPayPeriodHistoryFix, isPayPeriodHistory, isPaydayHistory } from "./lib/mcp/payPeriod";
 import { cancelShiftAdded } from "./lib/notify";
 import { nextRevision } from "./lib/revision";
 import { chars, reject, syncedTable } from "./lib/syncWrite";
@@ -63,6 +63,9 @@ const jobs = syncedTable(
       currency: (await userSettings(ctx, userId))?.currency ?? "kr",
     }),
 
+    // Old builds write pay_period alone, which can leave the last history entry equal to it.
+    canonicalize: (job) => canonicalPayPeriodHistoryFix(job),
+
     check: async (ctx, job, prev) => {
       if (chars(job.name) < 1 || chars(job.name) > 100) reject("invalid_row", "jobs_name_check");
       if (job.color !== undefined && !/^#[0-9a-fA-F]{6}$/.test(job.color)) {
@@ -72,6 +75,9 @@ const jobs = syncedTable(
         reject("invalid_row", "jobs_payroll_day_check");
       }
       if (!validPayPeriod(job.pay_period)) reject("invalid_row", "jobs_pay_period_valid");
+      if (job.pay_period_history !== undefined && !isPayPeriodHistory(job.pay_period_history)) {
+        reject("invalid_row", "jobs_pay_period_history_valid");
+      }
       if (job.payday_history !== undefined && !isPaydayHistory(job.payday_history)) {
         reject("invalid_row", "jobs_payday_history_valid");
       }

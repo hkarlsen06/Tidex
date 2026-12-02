@@ -19,7 +19,7 @@ struct PaydayChangeDraft {
   }
 
   let current: PaydayTimeline
-  let period: PayPeriod
+  let periods: PayPeriodTimeline
   let windowOptions: [PayWindow]
   var mode: Mode = .change
   var newDay: Int
@@ -27,13 +27,13 @@ struct PaydayChangeDraft {
 
   /// Editing a saved change corrects the payday for every pay period it covers.
   init(
-    current: PaydayTimeline, period: PayPeriod, today: String,
+    current: PaydayTimeline, periods: PayPeriodTimeline, today: String,
     editing change: PaydayTimeline.Change? = nil
   ) {
     self.current = current
-    self.period = period
+    self.periods = periods
     let schedule = PayoutSchedule(
-      period: period, payrollDay: current.payrollDay, paydayHistory: current.history)
+      periods: periods, payrollDay: current.payrollDay, paydayHistory: current.history)
     let options = Self.windowOptions(schedule: schedule, today: today)
     windowOptions = options.windows
     if let change {
@@ -49,11 +49,11 @@ struct PaydayChangeDraft {
   }
 
   var currentSchedule: PayoutSchedule {
-    PayoutSchedule(period: period, payrollDay: current.payrollDay, paydayHistory: current.history)
+    PayoutSchedule(periods: periods, payrollDay: current.payrollDay, paydayHistory: current.history)
   }
 
   var resultSchedule: PayoutSchedule {
-    PayoutSchedule(period: period, payrollDay: result.payrollDay, paydayHistory: result.history)
+    PayoutSchedule(periods: periods, payrollDay: result.payrollDay, paydayHistory: result.history)
   }
 
   var chosenWindow: PayWindow? {
@@ -69,7 +69,7 @@ struct PaydayChangeDraft {
     switch mode {
     case .change:
       return current.changingPayday(
-        to: newDay, fromFirstWindowOnOrAfter: chosenWindow.start, period: period)
+        to: newDay, fromFirstWindowOnOrAfter: chosenWindow.start, periods: periods)
     case .fix:
       return current.correctingPayday(to: newDay, forWindowEnding: chosenWindow.end)
     }
@@ -86,7 +86,7 @@ struct PaydayChangeDraft {
 
   var replacedChanges: [PaydayTimeline.Change] {
     guard mode == .change, hasChanges, let chosenWindow else { return [] }
-    return current.changes(period: period).filter { $0.lastWindowEnd >= chosenWindow.start }
+    return current.changes(periods: periods).filter { $0.lastWindowEnd >= chosenWindow.start }
   }
 
   var fixedStretch: (from: String?, through: String?) {

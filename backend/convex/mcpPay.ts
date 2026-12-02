@@ -17,7 +17,14 @@ import {
   snapshotRow,
   snapshotUpdate,
 } from "./lib/mcp/pay";
-import { localNowInTimeZone, paydayChangedOn, payoutScheduleFor } from "./lib/mcp/payPeriod";
+import {
+  CALENDAR_MONTH_PERIOD,
+  localNowInTimeZone,
+  payChangedOn,
+  payoutScheduleFor,
+  samePayPeriod,
+  type StoredPayPeriod,
+} from "./lib/mcp/payPeriod";
 import { recurringView } from "./lib/mcp/recurring";
 import { type McpTool, tool } from "./lib/mcp/registry";
 import { PAYROLL_REVISION } from "./lib/payrollCompatibility";
@@ -211,22 +218,24 @@ export const updateJob = internalMutation({
     };
     change("name", args.name);
     change("color", args.color);
-    if (args.payroll_day !== undefined) {
+    if (args.pay_period !== undefined || args.payroll_day !== undefined) {
       const settings = await ctx.db
         .query("user_settings")
         .withIndex("by_user_revision", (q) => q.eq("user_id", user.id))
         .unique();
-      const schedule = payoutScheduleFor(
-        { ...job, pay_period: args.pay_period === undefined ? job.pay_period : args.pay_period },
-        settings === null ? undefined : (settings.payroll_day ?? 1),
-      );
-      const payroll_day = args.payroll_day;
-      const changed = checked(() => paydayChangedOn(schedule, payroll_day, today));
-      change("payroll_day", changed.payrollDay);
-      change("payday_history", changed.paydayHistory.length > 0 ? changed.paydayHistory : null);
+      const schedule = payoutScheduleFor(job, settings === null ? undefined : (settings.payroll_day ?? 1));
+      const period = args.pay_period === undefined ? undefined : ((args.pay_period ?? CALENDAR_MONTH_PERIOD) as StoredPayPeriod);
+      const changed = checked(() => payChangedOn(schedule, { period, payrollDay: args.payroll_day }, today));
+      if (period !== undefined) {
+        change("pay_period", samePayPeriod(changed.period, CALENDAR_MONTH_PERIOD) ? null : changed.period);
+        change("pay_period_history", changed.periodHistory.length > 0 ? changed.periodHistory : null);
+      }
+      if (args.payroll_day !== undefined) {
+        change("payroll_day", changed.payrollDay);
+        change("payday_history", changed.paydayHistory.length > 0 ? changed.paydayHistory : null);
+      }
     }
     change("half_tax_month", args.half_tax_month);
-    change("pay_period", args.pay_period);
 
     if (args.archived === true && !isArchived) {
       const refusal = archiveRefusal(job, active);

@@ -144,7 +144,7 @@ extension PaySettingsView {
         change: change,
         schedule: viewModel.selectedJobPayoutSchedule,
         through: viewModel.selectedJobPaydayTimeline.lastDay(
-          of: change, period: viewModel.selectedJobPayPeriod),
+          of: change, periods: viewModel.selectedJobPayoutSchedule.periods),
         onEdit: { viewModel.correctPaydayChange(change) },
         onRemove: { await viewModel.removePaydayChange(change) },
         onClose: { viewModel.closeSheet() }
@@ -164,7 +164,7 @@ extension PaySettingsView {
   private func correctionSheet(_ change: PaydayTimeline.Change) -> some View {
     PaydayCorrectionSheet(
       timeline: viewModel.selectedJobPaydayTimeline,
-      period: viewModel.selectedJobPayPeriod,
+      periods: viewModel.selectedJobPayoutSchedule.periods,
       correcting: change,
       saveError: viewModel.errorMessage,
       onSave: { await viewModel.savePayday($0) },

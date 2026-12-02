@@ -9,10 +9,17 @@ extension PayWindow {
   }
 }
 
+extension PayPeriodTimeline {
+  init(job: Job?) {
+    self.init(
+      current: job?.pay_period ?? .calendarMonth, history: job?.pay_period_history ?? [])
+  }
+}
+
 extension PayoutSchedule {
   init(job: Job?, fallbackPayrollDay: Int) {
     self.init(
-      period: job?.pay_period ?? .calendarMonth,
+      periods: PayPeriodTimeline(job: job),
       payrollDay: job?.payroll_day ?? fallbackPayrollDay,
       paydayHistory: job?.payday_history ?? []
     )

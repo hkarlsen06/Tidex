@@ -14,7 +14,7 @@ enum WageSnapshotWrite: Equatable {
 struct PayChange {
   var snapshot: (target: WageChangeTarget, settings: WageSnapshotEditorInput)?
   var payday: PaydayTimeline?
-  var payPeriod: PayPeriodChange?
+  var payPeriod: NewPayPeriod?
 }
 
 enum WageChangePlanError: Error, Equatable {

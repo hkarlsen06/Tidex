@@ -130,6 +130,7 @@ export default defineSchema({
     revision: v.number(),
     currency: v.string(),
     pay_period: optJson,
+    pay_period_history: v.optional(v.array(v.object({ until: v.string(), pay_period: v.any() }))),
     payday_history: v.optional(v.array(v.object({ until: v.string(), payroll_day: v.number() }))),
   })
     .index("by_uuid", ["id"])

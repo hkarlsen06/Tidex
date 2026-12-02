@@ -440,7 +440,9 @@ enum SharingComputeCore {
     for job: SharingRPCJobRow?, fallbackPayrollDay: Int
   ) -> PayoutSchedule {
     PayoutSchedule(
-      period: job?.payPeriod ?? .calendarMonth,
+      periods: PayPeriodTimeline(
+        current: job?.payPeriod ?? .calendarMonth,
+        history: job?.payPeriodHistory?.validPayPeriodHistory ?? []),
       payrollDay: job?.payrollDay ?? fallbackPayrollDay,
       paydayHistory: job?.paydayHistory?.validPaydayHistory ?? [])
   }

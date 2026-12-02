@@ -6,7 +6,8 @@ internal final class PayPeriodTests: XCTestCase {
   // MARK: - Monthly
 
   internal func testCalendarMonthIsPaidTheMonthAfter() {
-    let schedule = PayoutSchedule(period: .calendarMonth, payrollDay: 20, paydayHistory: [])
+    let schedule = PayoutSchedule(
+      periods: .always(.calendarMonth), payrollDay: 20, paydayHistory: [])
 
     XCTAssertEqual(
       schedule.window(containing: "2026-09-10"),
@@ -15,14 +16,16 @@ internal final class PayPeriodTests: XCTestCase {
   }
 
   internal func testCalendarMonthClampsPaydayToShortMonths() {
-    let schedule = PayoutSchedule(period: .calendarMonth, payrollDay: 31, paydayHistory: [])
+    let schedule = PayoutSchedule(
+      periods: .always(.calendarMonth), payrollDay: 31, paydayHistory: [])
 
     XCTAssertEqual(schedule.payoutDate(for: "2027-01-10"), "2027-02-28")
   }
 
   internal func testMidMonthPeriodPaidTheSameMonth() {
     let schedule = PayoutSchedule(
-      period: .monthly(startDay: 16, payoutMonthOffset: 0), payrollDay: 25, paydayHistory: [])
+      periods: .always(.monthly(startDay: 16, payoutMonthOffset: 0)), payrollDay: 25,
+      paydayHistory: [])
 
     XCTAssertEqual(
       schedule.window(containing: "2026-09-15"),
@@ -37,7 +40,8 @@ internal final class PayPeriodTests: XCTestCase {
 
   internal func testMidMonthPeriodPaidTheMonthAfter() {
     let schedule = PayoutSchedule(
-      period: .monthly(startDay: 16, payoutMonthOffset: 1), payrollDay: 12, paydayHistory: [])
+      periods: .always(.monthly(startDay: 16, payoutMonthOffset: 1)), payrollDay: 12,
+      paydayHistory: [])
 
     XCTAssertEqual(schedule.payoutDate(for: "2026-09-10"), "2026-10-12")
     XCTAssertEqual(
@@ -47,7 +51,8 @@ internal final class PayPeriodTests: XCTestCase {
 
   internal func testSameMonthPaydayBeforePeriodEndMovesToNextMonth() {
     let schedule = PayoutSchedule(
-      period: .monthly(startDay: 28, payoutMonthOffset: 0), payrollDay: 10, paydayHistory: [])
+      periods: .always(.monthly(startDay: 28, payoutMonthOffset: 0)), payrollDay: 10,
+      paydayHistory: [])
 
     XCTAssertEqual(
       schedule.window(containing: "2026-09-29"),
@@ -61,11 +66,13 @@ internal final class PayPeriodTests: XCTestCase {
 
   internal func testMonthlyWindowsPaidInMonthMatchWindowContainingDay() throws {
     let schedules = [
-      PayoutSchedule(period: .calendarMonth, payrollDay: 20, paydayHistory: []),
+      PayoutSchedule(periods: .always(.calendarMonth), payrollDay: 20, paydayHistory: []),
       PayoutSchedule(
-        period: .monthly(startDay: 16, payoutMonthOffset: 0), payrollDay: 25, paydayHistory: []),
+        periods: .always(.monthly(startDay: 16, payoutMonthOffset: 0)), payrollDay: 25,
+        paydayHistory: []),
       PayoutSchedule(
-        period: .monthly(startDay: 21, payoutMonthOffset: 1), payrollDay: 5, paydayHistory: []),
+        periods: .always(.monthly(startDay: 21, payoutMonthOffset: 1)), payrollDay: 5,
+        paydayHistory: []),
     ]
     for schedule in schedules {
       for month in 1...12 {
@@ -103,7 +110,7 @@ internal final class PayPeriodTests: XCTestCase {
 
   internal func testCalendarMonthPaysEarlierMonthsOnTheOldPayday() {
     let schedule = PayoutSchedule(
-      period: .calendarMonth, payrollDay: 20,
+      periods: .always(.calendarMonth), payrollDay: 20,
       paydayHistory: [PaydayChange(lastWindowEnd: "2026-09-30", payrollDay: 10)])
 
     XCTAssertEqual(schedule.payoutDate(for: "2026-09-30"), "2026-10-10")
@@ -115,7 +122,7 @@ internal final class PayPeriodTests: XCTestCase {
 
   internal func testPaydayBeforeThePeriodEndsLeavesAMonthWithoutPayout() {
     let schedule = PayoutSchedule(
-      period: Self.sixteenth, payrollDay: 10,
+      periods: .always(Self.sixteenth), payrollDay: 10,
       paydayHistory: [PaydayChange(lastWindowEnd: "2026-09-15", payrollDay: 25)])
 
     XCTAssertEqual(paid(schedule, 2_026, 9), ["2026-08-16..2026-09-15 -> 2026-09-25"])
@@ -127,7 +134,7 @@ internal final class PayPeriodTests: XCTestCase {
 
   internal func testPaydayAfterThePeriodEndsPaysTwoWindowsInOneMonth() throws {
     let schedule = PayoutSchedule(
-      period: Self.sixteenth, payrollDay: 25,
+      periods: .always(Self.sixteenth), payrollDay: 25,
       paydayHistory: [PaydayChange(lastWindowEnd: "2026-09-15", payrollDay: 10)])
 
     XCTAssertEqual(paid(schedule, 2_026, 9), ["2026-07-16..2026-08-15 -> 2026-09-10"])
@@ -143,7 +150,7 @@ internal final class PayPeriodTests: XCTestCase {
 
   internal func testFutureDatedChangeKeepsTheOldPaydayUntilThen() {
     let schedule = PayoutSchedule(
-      period: .calendarMonth, payrollDay: 5,
+      periods: .always(.calendarMonth), payrollDay: 5,
       paydayHistory: [PaydayChange(lastWindowEnd: "2027-01-31", payrollDay: 20)])
 
     XCTAssertEqual(schedule.payoutDate(for: "2026-12-15"), "2027-01-20")
@@ -153,7 +160,7 @@ internal final class PayPeriodTests: XCTestCase {
 
   internal func testSeveralChangesEachPayTheirOwnWindows() {
     let schedule = PayoutSchedule(
-      period: .calendarMonth, payrollDay: 25,
+      periods: .always(.calendarMonth), payrollDay: 25,
       paydayHistory: [
         PaydayChange(lastWindowEnd: "2026-08-31", payrollDay: 5),
         PaydayChange(lastWindowEnd: "2026-10-31", payrollDay: 15),
@@ -220,13 +227,13 @@ internal final class PayPeriodTests: XCTestCase {
 
     XCTAssertEqual(
       timeline.changingPayday(
-        to: 25, fromFirstWindowOnOrAfter: "2027-01-01", period: .calendarMonth),
+        to: 25, fromFirstWindowOnOrAfter: "2027-01-01", periods: .always(.calendarMonth)),
       PaydayTimeline(
         payrollDay: 25,
         history: timeline.history + [PaydayChange(lastWindowEnd: "2026-12-31", payrollDay: 20)]))
     XCTAssertEqual(
       timeline.changingPayday(
-        to: 25, fromFirstWindowOnOrAfter: "2026-06-01", period: .calendarMonth),
+        to: 25, fromFirstWindowOnOrAfter: "2026-06-01", periods: .always(.calendarMonth)),
       PaydayTimeline(
         payrollDay: 25,
         history: [
@@ -235,7 +242,7 @@ internal final class PayPeriodTests: XCTestCase {
         ]))
     XCTAssertEqual(
       timeline.changingPayday(
-        to: 25, fromFirstWindowOnOrAfter: "2026-01-01", period: .calendarMonth),
+        to: 25, fromFirstWindowOnOrAfter: "2026-01-01", periods: .always(.calendarMonth)),
       PaydayTimeline(
         payrollDay: 25, history: [PaydayChange(lastWindowEnd: "2025-12-31", payrollDay: 5)]))
   }
@@ -245,30 +252,34 @@ internal final class PayPeriodTests: XCTestCase {
 
     XCTAssertEqual(
       timeline.changingPayday(
-        to: 20, fromFirstWindowOnOrAfter: "2026-09-01", period: .calendarMonth),
+        to: 20, fromFirstWindowOnOrAfter: "2026-09-01", periods: .always(.calendarMonth)),
       timeline)
     XCTAssertEqual(
       timeline.changingPayday(
-        to: 10, fromFirstWindowOnOrAfter: "2026-06-01", period: .calendarMonth
+        to: 10, fromFirstWindowOnOrAfter: "2026-06-01", periods: .always(.calendarMonth)
       )
-      .changingPayday(to: 20, fromFirstWindowOnOrAfter: "2026-09-01", period: .calendarMonth),
+      .changingPayday(
+        to: 20, fromFirstWindowOnOrAfter: "2026-09-01", periods: .always(.calendarMonth)),
       timeline)
     XCTAssertEqual(
       PaydayTimeline(payrollDay: 15, history: [])
-        .changingPayday(to: 15, fromFirstWindowOnOrAfter: "2026-09-16", period: Self.sixteenth),
+        .changingPayday(
+          to: 15, fromFirstWindowOnOrAfter: "2026-09-16", periods: .always(Self.sixteenth)),
       PaydayTimeline(payrollDay: 15, history: []))
   }
 
   internal func testChangingPaydayFromInsideAWindowStartsAtTheNextWindow() {
     let changed = PaydayTimeline(payrollDay: 25, history: [])
-      .changingPayday(to: 10, fromFirstWindowOnOrAfter: "2026-09-20", period: Self.sixteenth)
+      .changingPayday(
+        to: 10, fromFirstWindowOnOrAfter: "2026-09-20", periods: .always(Self.sixteenth))
 
     XCTAssertEqual(
       changed,
       PaydayTimeline(
         payrollDay: 10, history: [PaydayChange(lastWindowEnd: "2026-10-15", payrollDay: 25)]))
     let schedule = PayoutSchedule(
-      period: Self.sixteenth, payrollDay: changed.payrollDay, paydayHistory: changed.history)
+      periods: .always(Self.sixteenth), payrollDay: changed.payrollDay,
+      paydayHistory: changed.history)
     XCTAssertEqual(schedule.payoutDate(for: "2026-10-15"), "2026-10-25")
     XCTAssertEqual(schedule.payoutDate(for: "2026-10-16"), "2026-12-10")
   }
@@ -287,7 +298,7 @@ internal final class PayPeriodTests: XCTestCase {
     XCTAssertEqual(timeline.removingChange(endingAt: "2026-05-31"), timeline)
     XCTAssertEqual(
       timeline.changingPayday(
-        to: 25, fromFirstWindowOnOrAfter: "2027-01-01", period: .calendarMonth
+        to: 25, fromFirstWindowOnOrAfter: "2027-01-01", periods: .always(.calendarMonth)
       )
       .removingChange(endingAt: "2026-12-31"),
       timeline)
@@ -330,7 +341,8 @@ internal final class PayPeriodTests: XCTestCase {
       PaydayTimeline(
         payrollDay: 20, history: [PaydayChange(lastWindowEnd: "2026-08-31", payrollDay: 5)]))
     let schedule = PayoutSchedule(
-      period: .calendarMonth, payrollDay: joined.payrollDay, paydayHistory: joined.history)
+      periods: .always(.calendarMonth), payrollDay: joined.payrollDay, paydayHistory: joined.history
+    )
     XCTAssertEqual(schedule.payoutDate(for: "2026-02-10"), "2026-03-05")
     XCTAssertEqual(schedule.payoutDate(for: "2026-08-10"), "2026-09-05")
     XCTAssertEqual(schedule.payoutDate(for: "2026-09-10"), "2026-10-20")
@@ -339,13 +351,14 @@ internal final class PayPeriodTests: XCTestCase {
 
   internal func testPaydayChangeStartsWithTheFirstPeriodNotYetPaid() {
     let timeline = PaydayTimeline(payrollDay: 15, history: [])
-    let onPayday = PaydayChangeDraft(current: timeline, period: .calendarMonth, today: "2026-12-15")
+    let onPayday = PaydayChangeDraft(
+      current: timeline, periods: .always(.calendarMonth), today: "2026-12-15")
 
     XCTAssertEqual(onPayday.windowStart, "2026-11-01")
     XCTAssertEqual(onPayday.newDay, 15)
     XCTAssertFalse(onPayday.hasChanges)
     XCTAssertEqual(
-      PaydayChangeDraft(current: timeline, period: .calendarMonth, today: "2026-12-16")
+      PaydayChangeDraft(current: timeline, periods: .always(.calendarMonth), today: "2026-12-16")
         .windowStart,
       "2026-12-01")
   }
@@ -354,14 +367,15 @@ internal final class PayPeriodTests: XCTestCase {
     let timeline = PaydayTimeline(payrollDay: 15, history: [])
 
     XCTAssertEqual(
-      PaydayChangeDraft(current: timeline, period: .calendarMonth, today: "2026-11-14")
+      PaydayChangeDraft(current: timeline, periods: .always(.calendarMonth), today: "2026-11-14")
         .windowStart,
       "2026-11-01",
       "Sunday 15 November is paid on Friday the 13th, so October's pay is already out")
   }
 
   internal func testTaxChangeStartsTodayAfterAPlainPayout() {
-    let schedule = PayoutSchedule(period: .calendarMonth, payrollDay: 20, paydayHistory: [])
+    let schedule = PayoutSchedule(
+      periods: .always(.calendarMonth), payrollDay: 20, paydayHistory: [])
 
     let start = schedule.taxChangeStart(today: "2026-11-25")
 
@@ -370,7 +384,8 @@ internal final class PayPeriodTests: XCTestCase {
   }
 
   internal func testTaxChangeSkipsAPayoutPaidEarlyBeforeAWeekendPayday() {
-    let schedule = PayoutSchedule(period: .calendarMonth, payrollDay: 15, paydayHistory: [])
+    let schedule = PayoutSchedule(
+      periods: .always(.calendarMonth), payrollDay: 15, paydayHistory: [])
 
     let start = schedule.taxChangeStart(today: "2026-11-14")
 
@@ -380,7 +395,8 @@ internal final class PayPeriodTests: XCTestCase {
   }
 
   internal func testTaxChangeSkipsTheCurrentPeriodWhenItIsPaidEarly() {
-    let schedule = PayoutSchedule(period: .calendarMonth, payrollDay: 1, paydayHistory: [])
+    let schedule = PayoutSchedule(
+      periods: .always(.calendarMonth), payrollDay: 1, paydayHistory: [])
 
     let start = schedule.taxChangeStart(today: "2026-10-31")
 
@@ -390,7 +406,7 @@ internal final class PayPeriodTests: XCTestCase {
 
   internal func testPaydayChangeToTheSameDayKeepsLaterChanges() {
     var draft = PaydayChangeDraft(
-      current: Self.calendarTimeline, period: .calendarMonth, today: "2026-05-10")
+      current: Self.calendarTimeline, periods: .always(.calendarMonth), today: "2026-05-10")
     draft.windowStart = "2026-05-01"
 
     XCTAssertEqual(draft.newDay, 10)
@@ -419,7 +435,7 @@ internal final class PayPeriodTests: XCTestCase {
 
   internal func testPaydayChangePreviewsAMonthWithTwoPayoutsOrNone() {
     var earlier = PaydayChangeDraft(
-      current: PaydayTimeline(payrollDay: 25, history: []), period: Self.sixteenth,
+      current: PaydayTimeline(payrollDay: 25, history: []), periods: .always(Self.sixteenth),
       today: "2026-09-20")
     earlier.windowStart = "2026-10-16"
     earlier.newDay = 10
@@ -430,7 +446,7 @@ internal final class PayPeriodTests: XCTestCase {
     XCTAssertEqual(earlier.payoutGaps.first?.firstAfter.payoutDate, "2026-12-10")
 
     var later = PaydayChangeDraft(
-      current: PaydayTimeline(payrollDay: 10, history: []), period: Self.sixteenth,
+      current: PaydayTimeline(payrollDay: 10, history: []), periods: .always(Self.sixteenth),
       today: "2026-09-20")
     later.windowStart = "2026-10-16"
     later.newDay = 25
@@ -439,7 +455,7 @@ internal final class PayPeriodTests: XCTestCase {
     XCTAssertEqual(later.payoutGaps.map(\.month), ["2026-11-01"])
 
     var calendar = PaydayChangeDraft(
-      current: PaydayTimeline(payrollDay: 25, history: []), period: .calendarMonth,
+      current: PaydayTimeline(payrollDay: 25, history: []), periods: .always(.calendarMonth),
       today: "2026-09-20")
     calendar.newDay = 10
     XCTAssertEqual(calendar.payoutGaps, [])
@@ -447,14 +463,15 @@ internal final class PayPeriodTests: XCTestCase {
 
   internal func testChangesListEachPaydayMove() {
     XCTAssertEqual(
-      Self.calendarTimeline.changes(period: .calendarMonth),
+      Self.calendarTimeline.changes(periods: .always(.calendarMonth)),
       [
         PaydayTimeline.Change(
           lastWindowEnd: "2026-03-31", firstWindowStart: "2026-04-01", oldDay: 5, newDay: 10),
         PaydayTimeline.Change(
           lastWindowEnd: "2026-08-31", firstWindowStart: "2026-09-01", oldDay: 10, newDay: 20),
       ])
-    XCTAssertEqual(PaydayTimeline(payrollDay: 20, history: []).changes(period: .calendarMonth), [])
+    XCTAssertEqual(
+      PaydayTimeline(payrollDay: 20, history: []).changes(periods: .always(.calendarMonth)), [])
   }
 
   internal func testAPaydayWrittenEqualToTheLastEntryIsNotAChange() throws {
@@ -467,23 +484,24 @@ internal final class PayPeriodTests: XCTestCase {
       ])
 
     XCTAssertEqual(
-      timeline.changes(period: .calendarMonth),
+      timeline.changes(periods: .always(.calendarMonth)),
       [
         PaydayTimeline.Change(
           lastWindowEnd: "2026-08-31", firstWindowStart: "2026-09-01", oldDay: 10, newDay: 15)
       ])
     XCTAssertEqual(
-      timeline.removing(try XCTUnwrap(timeline.changes(period: .calendarMonth).first)),
+      timeline.removing(try XCTUnwrap(timeline.changes(periods: .always(.calendarMonth)).first)),
       PaydayTimeline(payrollDay: 10, history: []))
   }
 
   internal func testChangesRecordedInCalendarMonthsStartWithTheCurrentPeriodsWindows() throws {
-    let changes = Self.calendarTimeline.changes(period: Self.sixteenth)
+    let changes = Self.calendarTimeline.changes(periods: .always(Self.sixteenth))
 
     XCTAssertEqual(changes.map(\.firstWindowStart), ["2026-03-16", "2026-08-16"])
     XCTAssertEqual(changes.map(\.lastWindowEnd), ["2026-03-31", "2026-08-31"])
     let first = try XCTUnwrap(changes.first)
-    XCTAssertEqual(Self.calendarTimeline.lastDay(of: first, period: Self.sixteenth), "2026-08-15")
+    XCTAssertEqual(
+      Self.calendarTimeline.lastDay(of: first, periods: .always(Self.sixteenth)), "2026-08-15")
     XCTAssertEqual(
       Self.calendarTimeline.removing(first),
       PaydayTimeline(
@@ -494,7 +512,7 @@ internal final class PayPeriodTests: XCTestCase {
 
   internal func testBiweeklyWindowsFollowTheAnchor() {
     let schedule = PayoutSchedule(
-      period: .biweekly(anchorEnd: "2026-09-13", payoutDelayDays: 5), payrollDay: 1,
+      periods: .always(.biweekly(anchorEnd: "2026-09-13", payoutDelayDays: 5)), payrollDay: 1,
       paydayHistory: [])
 
     XCTAssertEqual(
@@ -510,7 +528,7 @@ internal final class PayPeriodTests: XCTestCase {
 
   internal func testBiweeklyCanPayTwoOrThreeTimesAMonth() {
     let schedule = PayoutSchedule(
-      period: .biweekly(anchorEnd: "2026-09-13", payoutDelayDays: 5), payrollDay: 1,
+      periods: .always(.biweekly(anchorEnd: "2026-09-13", payoutDelayDays: 5)), payrollDay: 1,
       paydayHistory: [])
 
     XCTAssertEqual(
@@ -523,13 +541,14 @@ internal final class PayPeriodTests: XCTestCase {
 
   internal func testPreviousWindowIsTheOneBefore() throws {
     let biweekly = PayoutSchedule(
-      period: .biweekly(anchorEnd: "2026-09-13", payoutDelayDays: 5), payrollDay: 1,
+      periods: .always(.biweekly(anchorEnd: "2026-09-13", payoutDelayDays: 5)), payrollDay: 1,
       paydayHistory: [])
     let window = try XCTUnwrap(biweekly.window(containing: "2026-09-20"))
     XCTAssertEqual(biweekly.previousWindow(before: window)?.payoutDate, "2026-09-18")
 
     let monthly = PayoutSchedule(
-      period: .monthly(startDay: 16, payoutMonthOffset: 0), payrollDay: 25, paydayHistory: [])
+      periods: .always(.monthly(startDay: 16, payoutMonthOffset: 0)), payrollDay: 25,
+      paydayHistory: [])
     let januaryWindow = try XCTUnwrap(monthly.window(containing: "2027-01-10"))
     XCTAssertEqual(monthly.previousWindow(before: januaryWindow)?.payoutDate, "2026-12-25")
   }

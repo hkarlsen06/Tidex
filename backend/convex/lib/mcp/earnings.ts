@@ -21,6 +21,7 @@ export type JobPayMeta = {
   payroll_day?: number;
   half_tax_month?: 11 | 12;
   pay_period?: unknown;
+  pay_period_history?: unknown;
   payday_history?: unknown;
   is_default?: boolean;
 };

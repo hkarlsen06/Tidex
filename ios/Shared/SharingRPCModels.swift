@@ -388,6 +388,7 @@ struct SharingRPCJobRow: Codable, Equatable, Sendable {
   let sortOrder: Int?
   let payrollDay: Int?
   let payPeriod: PayPeriod?
+  let payPeriodHistory: [PayPeriodChange]?
   let paydayHistory: [PaydayChange]?
   let halfTaxMonth: Int?
   let monthlyGoal: Double?
@@ -406,6 +407,7 @@ struct SharingRPCJobRow: Codable, Equatable, Sendable {
     case sortOrder = "sort_order"
     case payrollDay = "payroll_day"
     case payPeriod = "pay_period"
+    case payPeriodHistory = "pay_period_history"
     case paydayHistory = "payday_history"
     case halfTaxMonth = "half_tax_month"
     case monthlyGoal = "monthly_goal"
