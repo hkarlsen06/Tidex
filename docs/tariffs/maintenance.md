@@ -54,6 +54,8 @@ bun backend/scripts/tariffs.ts diff --url http://127.0.0.1:3210 --output /tmp/ti
 
 Publishing the reviewed catalogue happens through a reviewed backend deployment. Do not copy rich rule JSON into legacy tariff tables. Old clients cannot calculate those rules.
 
+`diff` reports what builds without the revision see, and that is the five-entry database catalogue. When a rate changes for HK, Riksavtalen (hotel), vekter, bygg or allmenngjort renhold, give those builds the new rates too. Copy the agreement's latest `tariff_versions` row, change only `id`, `name`, `effective_date`, `rates` and `created_at` (an ISO string), and append it with `bunx convex import --table tariff_versions --append`. Export `CONVEX_SELF_HOSTED_URL` and `CONVEX_SELF_HOSTED_ADMIN_KEY` from `backend/.env.production` one at a time, because the admin key contains a `|` that breaks sourcing the file. Revision clients ignore a database row dated on or after the catalogue's effective date.
+
 ## Inventory affected jobs
 
 The internal maintenance queries require a deployment administrator key. They are not exposed to app sessions. Use an explicit env file so the deployment is visible in the command.
