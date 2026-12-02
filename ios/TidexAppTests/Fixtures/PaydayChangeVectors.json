@@ -105,6 +105,167 @@
       "payday_history": [],
       "today": "2026-10-31",
       "expected_window_start": "2026-11-01"
+    },
+    {
+      "name": "the last period before a pay period change is open until its payday",
+      "period": { "type": "monthly", "startDay": 16, "payoutMonthOffset": 0 },
+      "pay_period_history": [{ "until": "2026-10-31", "pay_period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 } }],
+      "payroll_day": 20,
+      "payday_history": [],
+      "today": "2026-11-18",
+      "expected_window_start": "2026-10-01"
+    },
+    {
+      "name": "both payouts on the day after a pay period change are paid the day after",
+      "period": { "type": "monthly", "startDay": 16, "payoutMonthOffset": 0 },
+      "pay_period_history": [{ "until": "2026-10-31", "pay_period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 } }],
+      "payroll_day": 20,
+      "payday_history": [],
+      "today": "2026-11-21",
+      "expected_window_start": "2026-11-16"
+    },
+    {
+      "name": "two weeks paid before the last month leave the open stretch after them",
+      "period": { "type": "biweekly", "anchorEnd": "2026-11-08", "payoutDelayDays": 4 },
+      "pay_period_history": [{ "until": "2026-10-31", "pay_period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 } }],
+      "payroll_day": 20,
+      "payday_history": [],
+      "today": "2026-11-14",
+      "expected_window_start": "2026-11-09"
+    }
+  ],
+  "pay_period_changes": [
+    {
+      "name": "a change records the period before it",
+      "period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 },
+      "pay_period_history": [],
+      "new_period": { "type": "monthly", "startDay": 16, "payoutMonthOffset": 0 },
+      "after_window_ending": "2026-10-31",
+      "expected_period": { "type": "monthly", "startDay": 16, "payoutMonthOffset": 0 },
+      "expected_pay_period_history": [{ "until": "2026-10-31", "pay_period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 } }]
+    },
+    {
+      "name": "a day inside a window ends the old period with that window",
+      "period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 },
+      "pay_period_history": [],
+      "new_period": { "type": "monthly", "startDay": 16, "payoutMonthOffset": 0 },
+      "after_window_ending": "2026-10-20",
+      "expected_period": { "type": "monthly", "startDay": 16, "payoutMonthOffset": 0 },
+      "expected_pay_period_history": [{ "until": "2026-10-31", "pay_period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 } }]
+    },
+    {
+      "name": "no day applies the period to every window",
+      "period": { "type": "monthly", "startDay": 16, "payoutMonthOffset": 0 },
+      "pay_period_history": [{ "until": "2026-10-31", "pay_period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 } }],
+      "new_period": { "type": "biweekly", "anchorEnd": "2026-11-08", "payoutDelayDays": 4 },
+      "after_window_ending": null,
+      "expected_period": { "type": "biweekly", "anchorEnd": "2026-11-08", "payoutDelayDays": 4 },
+      "expected_pay_period_history": []
+    },
+    {
+      "name": "a change before a later change replaces it",
+      "period": { "type": "biweekly", "anchorEnd": "2026-11-08", "payoutDelayDays": 4 },
+      "pay_period_history": [{ "until": "2026-10-31", "pay_period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 } }, { "until": "2027-01-15", "pay_period": { "type": "monthly", "startDay": 16, "payoutMonthOffset": 0 } }],
+      "new_period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 },
+      "after_window_ending": "2026-11-15",
+      "expected_period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 },
+      "expected_pay_period_history": [{ "until": "2026-10-31", "pay_period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 } }, { "until": "2026-11-15", "pay_period": { "type": "monthly", "startDay": 16, "payoutMonthOffset": 0 } }]
+    },
+    {
+      "name": "changing back from the same window removes the change",
+      "period": { "type": "monthly", "startDay": 16, "payoutMonthOffset": 0 },
+      "pay_period_history": [{ "until": "2026-10-31", "pay_period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 } }],
+      "new_period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 },
+      "after_window_ending": "2026-10-31",
+      "expected_period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 },
+      "expected_pay_period_history": []
+    },
+    {
+      "name": "an entry with the period of the stretch after it is dropped",
+      "period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 },
+      "pay_period_history": [{ "until": "2026-08-31", "pay_period": { "type": "monthly", "startDay": 16, "payoutMonthOffset": 0 } }, { "until": "2026-10-31", "pay_period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 } }],
+      "new_period": { "type": "monthly", "startDay": 16, "payoutMonthOffset": 0 },
+      "after_window_ending": "2026-12-31",
+      "expected_period": { "type": "monthly", "startDay": 16, "payoutMonthOffset": 0 },
+      "expected_pay_period_history": [{ "until": "2026-08-31", "pay_period": { "type": "monthly", "startDay": 16, "payoutMonthOffset": 0 } }, { "until": "2026-12-31", "pay_period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 } }]
+    }
+  ],
+  "pay_windows": [
+    {
+      "name": "the first window after a change runs to the new period's next end and is paid like a whole period",
+      "period": { "type": "monthly", "startDay": 16, "payoutMonthOffset": 0 },
+      "pay_period_history": [{ "until": "2026-10-31", "pay_period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 } }],
+      "payroll_day": 20,
+      "payday_history": [],
+      "dates": [
+        { "date": "2026-10-10", "window": "2026-10-01..2026-10-31 -> 2026-11-20" },
+        { "date": "2026-11-05", "window": "2026-11-01..2026-11-15 -> 2026-11-20" },
+        { "date": "2026-11-16", "window": "2026-11-16..2026-12-15 -> 2026-12-20" }
+      ],
+      "paid_in": [
+        { "month": "2026-10", "windows": ["2026-09-01..2026-09-30 -> 2026-10-20"] },
+        { "month": "2026-11", "windows": ["2026-10-01..2026-10-31 -> 2026-11-20", "2026-11-01..2026-11-15 -> 2026-11-20"] },
+        { "month": "2026-12", "windows": ["2026-11-16..2026-12-15 -> 2026-12-20"] }
+      ]
+    },
+    {
+      "name": "moving to calendar months pays the rest of the month with that month",
+      "period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 },
+      "pay_period_history": [{ "until": "2026-10-15", "pay_period": { "type": "monthly", "startDay": 16, "payoutMonthOffset": 0 } }],
+      "payroll_day": 20,
+      "payday_history": [],
+      "dates": [
+        { "date": "2026-10-10", "window": "2026-09-16..2026-10-15 -> 2026-10-20" },
+        { "date": "2026-10-20", "window": "2026-10-16..2026-10-31 -> 2026-11-20" },
+        { "date": "2026-11-05", "window": "2026-11-01..2026-11-30 -> 2026-12-20" }
+      ],
+      "paid_in": [
+        { "month": "2026-10", "windows": ["2026-09-16..2026-10-15 -> 2026-10-20"] },
+        { "month": "2026-11", "windows": ["2026-10-16..2026-10-31 -> 2026-11-20"] }
+      ]
+    },
+    {
+      "name": "two-weekly periods after calendar months can pay the first one before the last month",
+      "period": { "type": "biweekly", "anchorEnd": "2026-11-08", "payoutDelayDays": 4 },
+      "pay_period_history": [{ "until": "2026-10-31", "pay_period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 } }],
+      "payroll_day": 20,
+      "payday_history": [],
+      "dates": [
+        { "date": "2026-11-01", "window": "2026-11-01..2026-11-08 -> 2026-11-12" },
+        { "date": "2026-11-09", "window": "2026-11-09..2026-11-22 -> 2026-11-26" }
+      ],
+      "paid_in": [
+        { "month": "2026-11", "windows": ["2026-10-01..2026-10-31 -> 2026-11-20", "2026-11-01..2026-11-08 -> 2026-11-12", "2026-11-09..2026-11-22 -> 2026-11-26"] }
+      ]
+    },
+    {
+      "name": "a payday recorded before a pay period change still pays its windows",
+      "period": { "type": "monthly", "startDay": 16, "payoutMonthOffset": 0 },
+      "pay_period_history": [{ "until": "2026-10-31", "pay_period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 } }],
+      "payroll_day": 20,
+      "payday_history": [{ "until": "2026-08-31", "payroll_day": 10 }],
+      "dates": [
+        { "date": "2026-08-10", "window": "2026-08-01..2026-08-31 -> 2026-09-10" },
+        { "date": "2026-09-10", "window": "2026-09-01..2026-09-30 -> 2026-10-20" }
+      ],
+      "paid_in": [
+        { "month": "2026-09", "windows": ["2026-08-01..2026-08-31 -> 2026-09-10"] }
+      ]
+    },
+    {
+      "name": "changing back keeps the stretch between",
+      "period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 },
+      "pay_period_history": [{ "until": "2026-10-31", "pay_period": { "type": "monthly", "startDay": 1, "payoutMonthOffset": 1 } }, { "until": "2027-01-15", "pay_period": { "type": "monthly", "startDay": 16, "payoutMonthOffset": 0 } }],
+      "payroll_day": 20,
+      "payday_history": [],
+      "dates": [
+        { "date": "2026-12-10", "window": "2026-11-16..2026-12-15 -> 2026-12-20" },
+        { "date": "2027-01-20", "window": "2027-01-16..2027-01-31 -> 2027-02-20" }
+      ],
+      "paid_in": [
+        { "month": "2027-01", "windows": ["2026-12-16..2027-01-15 -> 2027-01-20"] },
+        { "month": "2027-02", "windows": ["2027-01-16..2027-01-31 -> 2027-02-20"] }
+      ]
     }
   ]
 }

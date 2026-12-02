@@ -1,6 +1,6 @@
 import { ADD_ON_STACKING_GROUP_PREFIX, type BreakMethod, type OvertimeConfig, type SupplementRule } from "../shared/payroll/types";
 import { type CatalogueEntry, tariffCatalogue } from "../tariffCatalogue";
-import { canonicalPaydays, parsePaydayHistory } from "./payPeriod";
+import { canonicalPaydays, parsePaydayHistory, payPeriodsFor } from "./payPeriod";
 import {
   allowOnly,
   type Args,
@@ -387,7 +387,8 @@ export function payPeriodView(stored: unknown) {
   if (p.type === "biweekly" && typeof p.anchorEnd === "string" && int(p.payoutDelayDays) >= 0 && int(p.payoutDelayDays) <= 27) {
     return { type: "biweekly", period_end: p.anchorEnd, payout_delay_days: p.payoutDelayDays as number };
   }
-  if (p.type === "monthly" && int(p.startDay) >= 1 && int(p.startDay) <= 28 && (p.payoutMonthOffset === 0 || p.payoutMonthOffset === 1)) {
+  const isCalendarMonth = p.startDay === 1 && p.payoutMonthOffset === 1;
+  if (p.type === "monthly" && !isCalendarMonth && int(p.startDay) >= 1 && int(p.startDay) <= 28 && (p.payoutMonthOffset === 0 || p.payoutMonthOffset === 1)) {
     return { type: "monthly", start_day: p.startDay as number, payout_month_offset: p.payoutMonthOffset };
   }
   return { type: "calendar_month" };
@@ -456,6 +457,18 @@ function paydayHistoryView(payrollDay: number, stored: unknown) {
     : { earlier_paydays: history.map((c) => ({ payroll_day: c.payroll_day, for_periods_ending_by: c.until })) };
 }
 
+function payPeriodHistoryView(job: { pay_period?: unknown; pay_period_history?: unknown }) {
+  const history = payPeriodsFor(job).periodHistory;
+  return history.length === 0
+    ? {}
+    : {
+        earlier_pay_periods: history.map((c) => ({
+          pay_period: payPeriodView(c.pay_period),
+          for_periods_ending_by: c.until,
+        })),
+      };
+}
+
 export function jobView(
   job: {
     id: string;
@@ -467,6 +480,7 @@ export function jobView(
     payroll_day?: number;
     half_tax_month?: HalfTaxMonth;
     pay_period?: unknown;
+    pay_period_history?: unknown;
     payday_history?: unknown;
   },
   snapshots: (StoredSnapshot & { id: string; from_date?: string })[],
@@ -487,6 +501,7 @@ export function jobView(
     payroll_day: job.payroll_day ?? 15,
     half_tax_month: job.half_tax_month === undefined ? "none" : HALF_TAX_NAMES[job.half_tax_month],
     pay_period: payPeriodView(job.pay_period),
+    ...payPeriodHistoryView(job),
     ...paydayHistoryView(job.payroll_day ?? 15, job.payday_history),
     current_pay: current === null ? null : paySnapshotView(current, { includeSupplements: false }),
     ...(options.includePayHistory
@@ -761,7 +776,8 @@ export const saveJob = {
       "Creates a new job with its base pay (omit id) or updates an existing job's details (pass id). " +
       "When creating: pass name plus either hourly_wage or tariff_type_id and tariff_level (currency defaults to default job currency or kr; tariff jobs are always kr). " +
       "When updating: pass id plus any of name, color, payroll_day, half_tax_month, pay_period, make_default or archived. Use set_pay to change an existing job's pay. " +
-      "A new payroll_day on a monthly job applies from the first pay period not yet paid out. Payouts already received keep their date, and get_overview lists them under earlier_paydays. Two-weekly jobs have their own paydays and ignore payroll_day.",
+      "A new payroll_day on a monthly job applies from the first pay period not yet paid out. Payouts already received keep their date, and get_overview lists them under earlier_paydays. Two-weekly jobs have their own paydays and ignore payroll_day. " +
+      "A new pay_period also applies from the first pay period not yet paid out. Earlier periods keep theirs, and get_overview lists them under earlier_pay_periods.",
     inputSchema: {
       type: "object",
       properties: {
