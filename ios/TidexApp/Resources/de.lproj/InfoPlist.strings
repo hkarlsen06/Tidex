@@ -18,9 +18,6 @@
 /* Photo library save description */
 "NSPhotoLibraryAddUsageDescription" = "Tidex benötigt Zugriff, um freigegebene Kalender- und Schichtbilder sowie Chatbilder in deiner Fotobibliothek zu speichern.";
 
-/* NSLocationWhenInUseUsageDescription */
-"NSLocationWhenInUseUsageDescription" = "Tidex verwendet deinen Standort nicht. Die Chat-Bibliothek unterstützt das Teilen des Standorts, diese Funktion ist in Tidex jedoch deaktiviert.";
-
 /* Face ID usage description */
 "NSFaceIDUsageDescription" = "Tidex verwendet Face ID, damit du dich sicher anmelden kannst.";
 

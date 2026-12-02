@@ -18,9 +18,6 @@
 /* Photo library save description */
 "NSPhotoLibraryAddUsageDescription" = "Tidex necessita accés per guardar imatges del calendari i torns compartits i imatges del xat a la teva biblioteca de fotos.";
 
-/* NSLocationWhenInUseUsageDescription */
-"NSLocationWhenInUseUsageDescription" = "Tidex no utilitza la teva ubicació. La biblioteca de xat inclou l’opció de compartir la ubicació, però està desactivada a Tidex.";
-
 /* Face ID usage description */
 "NSFaceIDUsageDescription" = "Tidex utilitza Face ID per protegir l'accés als teus torns.";
 

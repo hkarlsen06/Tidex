@@ -100,7 +100,6 @@ const TIDEX_APP_PATH = path.join(IOS_ROOT, "TidexApp/Resources");
 const INFO_PLIST_TRANSLATABLE_KEYS = [
   "NSCameraUsageDescription",
   "NSFaceIDUsageDescription",
-  "NSLocationWhenInUseUsageDescription",
   "NSPhotoLibraryAddUsageDescription",
   "NSCalendarsFullAccessUsageDescription",
 ];

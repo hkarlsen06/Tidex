@@ -18,9 +18,6 @@
 /* Photo library save description */
 "NSPhotoLibraryAddUsageDescription" = "Tidex требует доступ к медиатеке для сохранения календарей, изображений смен и изображений из чата.";
 
-/* NSLocationWhenInUseUsageDescription */
-"NSLocationWhenInUseUsageDescription" = "Tidex не использует вашу геопозицию. Библиотека чата поддерживает передачу геопозиции, но в Tidex эта функция отключена.";
-
 /* Face ID usage description */
 "NSFaceIDUsageDescription" = "Разрешите Tidex использовать Face ID для быстрого и безопасного входа.";
 

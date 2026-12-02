@@ -18,9 +18,6 @@
 /* Photo library save description */
 "NSPhotoLibraryAddUsageDescription" = "Tidex treng tilgang til å lagra delte kalenderar, skiftbilete og chatbilete i fotogalleriet ditt.";
 
-/* NSLocationWhenInUseUsageDescription */
-"NSLocationWhenInUseUsageDescription" = "Tidex brukar ikkje posisjonen din. Chat-biblioteket inneheld posisjonsdeling, men dette er deaktivert i Tidex.";
-
 /* Face ID usage description */
 "NSFaceIDUsageDescription" = "Tidex brukar Face ID for å gi deg trygg tilgang til appen.";
 

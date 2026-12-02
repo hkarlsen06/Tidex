@@ -18,9 +18,6 @@
 /* Photo library save description */
 "NSPhotoLibraryAddUsageDescription" = "Tidex þarf aðgang til að vista deildar dagatals-, vakta- og spjallmyndir á myndasafnið þitt.";
 
-/* NSLocationWhenInUseUsageDescription */
-"NSLocationWhenInUseUsageDescription" = "Tidex notar ekki staðsetningu þína. Spjallkerfið býður upp á staðsetningardeilingu, en hún er óvirk í Tidex.";
-
 /* Face ID usage description */
 "NSFaceIDUsageDescription" = "Tidex notar Face ID til að þú getir skráð þig inn á öruggan hátt.";
 
