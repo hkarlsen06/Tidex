@@ -683,6 +683,7 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
       hasher.combine(job.payroll_day ?? -1)
       hasher.combine(job.payday_history)
       hasher.combine(job.pay_period)
+      hasher.combine(job.pay_period_history)
       hasher.combine(job.half_tax_month ?? -1)
       hasher.combine(job.monthly_goal ?? -1)
       hasher.combine(job.currency)
