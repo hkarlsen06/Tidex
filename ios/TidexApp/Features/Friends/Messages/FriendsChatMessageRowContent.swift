@@ -1,4 +1,3 @@
-import ExyteChat
 import ImageIO
 import SwiftUI
 import UIKit
@@ -11,6 +10,12 @@ struct FriendsChatMessageRowContent: View {
   private static let avatarSize: CGFloat = AvatarView.Size.small
   private static let replySwipeResetAnimationDuration: TimeInterval = 0.18
 
+  /// How far the bubble sits in from the row's edge: the row's padding, and on the other
+  /// person's rows also the avatar column.
+  static func bubbleInset(isCurrentUser: Bool) -> CGFloat {
+    isCurrentUser ? Spacing.sm : Spacing.sm + avatarSize + Spacing.xs
+  }
+
   let message: FriendMessage
   let quotedPreview: FriendsChatReplyPreviewModel?
   let isCurrentUser: Bool
@@ -18,8 +23,6 @@ struct FriendsChatMessageRowContent: View {
   let counterpartAvatarUrl: String?
   let counterpartAvatarInitials: String
   let isHighlighted: Bool
-  let highlightedAttachmentId: String?
-  let visibleMessageText: String
   let senderFirstName: String?
   let separatorDate: Date?
   let showsSenderLabel: Bool
@@ -30,12 +33,11 @@ struct FriendsChatMessageRowContent: View {
   let onShowReactionMenu: (String?) -> Void
   let onTapQuotedMessage: () -> Void
   let onOpenImageAttachment: (FriendMessageAttachment) -> Void
-  let onImageReactionPressChanged: (FriendMessageAttachment, Bool) -> Void
-  let onPrepareImageReaction: (FriendMessageAttachment) -> Void
+  /// The row's image frames by attachment id, so a long press on one lifts that image alone.
+  let onImageFramesChange: ([String: CGRect]) -> Void
   let onOpenShiftSnapshot: (FriendShiftSnapshot) -> Void
   let onReplySwipe: (() -> Void)?
   @Binding var timestampRevealOffset: CGFloat
-  let messageFrame: Binding<CGRect>?
   /// Name VoiceOver reads for the sender ("You" for the user's own messages). Omitted when nil.
   var accessibilitySenderName: String?
   /// Reply, copy, edit, forward, delete, report and quick reactions, as VoiceOver actions.
@@ -49,7 +51,6 @@ struct FriendsChatMessageRowContent: View {
   @State private var payloadFrame: CGRect = .zero
 
   private struct PayloadLayout {
-    let isShowingAttachmentReactionTarget: Bool
     let hasMessageText: Bool
     let imageAttachments: [FriendMessageAttachment]
     let shiftSnapshot: FriendShiftSnapshot?
@@ -63,37 +64,26 @@ struct FriendsChatMessageRowContent: View {
     let showsMetadataRow: Bool
   }
 
+  private var messageText: String {
+    message.normalizedBody ?? ""
+  }
+
   private var payloadLayout: PayloadLayout {
-    let menuAttachmentId: String? =
-      messageFrame != nil
-      ? FriendsThreadAttachmentReactionMenuTarget.attachmentId(for: message.id)
-      : nil
-    let targetAttachmentId: String? = menuAttachmentId ?? highlightedAttachmentId
-    let isShowingAttachmentReactionTarget: Bool = messageFrame != nil && targetAttachmentId != nil
-    let hasMessageText: Bool =
-      !isShowingAttachmentReactionTarget
-      && !visibleMessageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    let allImageAttachments: [FriendMessageAttachment] = message.attachments.filter { attachment in
+    let hasMessageText: Bool = !messageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    let imageAttachments: [FriendMessageAttachment] = message.attachments.filter { attachment in
       attachment.kind == .image
     }
-    let imageAttachments: [FriendMessageAttachment] =
-      if isShowingAttachmentReactionTarget, let targetAttachmentId {
-        allImageAttachments.filter { $0.id == targetAttachmentId }
-      } else {
-        allImageAttachments
-      }
     let shiftSnapshot: FriendShiftSnapshot? = message.shiftSnapshot
     let fallbackPreviewText: String? = message.previewText
     let showsFallbackBubble: Bool =
       !hasMessageText && imageAttachments.isEmpty && shiftSnapshot == nil
       && fallbackPreviewText != nil
-    let showsReplyPreview: Bool = !isShowingAttachmentReactionTarget && quotedPreview != nil
+    let showsReplyPreview: Bool = quotedPreview != nil
     let showsBubblePayload: Bool = showsFallbackBubble || hasMessageText
     let payloadCount: Int =
       (showsReplyPreview ? 1 : 0) + imageAttachments.count + (showsBubblePayload ? 1 : 0)
     let imagePayloadStartIndex: Int = showsReplyPreview ? 1 : 0
     return PayloadLayout(
-      isShowingAttachmentReactionTarget: isShowingAttachmentReactionTarget,
       hasMessageText: hasMessageText,
       imageAttachments: imageAttachments,
       shiftSnapshot: shiftSnapshot,
@@ -104,8 +94,7 @@ struct FriendsChatMessageRowContent: View {
       usesStandalonePayloadGrouping: showsReplyPreview || !imageAttachments.isEmpty,
       imagePayloadStartIndex: imagePayloadStartIndex,
       bubblePayloadIndex: imagePayloadStartIndex + imageAttachments.count,
-      showsMetadataRow: !isShowingAttachmentReactionTarget
-        && (inlineMetadataStatus != nil || message.editedAt != nil)
+      showsMetadataRow: inlineMetadataStatus != nil || message.editedAt != nil
     )
   }
 
@@ -218,30 +207,21 @@ struct FriendsChatMessageRowContent: View {
     if attachment.kind == .image {
       replySwipeContainer(id: "image-\(attachment.id)") {
         FriendsChatImageView(
-          messageId: message.id,
           attachment: attachment,
           isCurrentUser: isCurrentUser,
           groupContext: payloadGroupContext(
             at: layout.imagePayloadStartIndex + index, layout: layout),
-          canOpenAttachment: canOpenAttachment,
           canReact: message.canReact,
           isHighlighted: false,
           onOpenImageAttachment: onOpenImageAttachment,
-          onShowReactionMenu: onShowReactionMenu,
-          onReactionPressChanged: onImageReactionPressChanged,
-          onPrepareReaction: onPrepareImageReaction
+          onShowReactionMenu: onShowReactionMenu
         )
       }
       .chatMessageAccessibility(
         label: imageAccessibilityLabel(index: index, layout: layout),
         isImage: true,
         actions: messageAccessibilityActions,
-        onActivate: canOpenAttachment ? { onOpenImageAttachment(attachment) } : nil
-      )
-      .friendsChatMessageFrame(
-        !layout.hasMessageText && layout.shiftSnapshot == nil
-          && index == layout.imageAttachments.count - 1
-          ? messageFrame : nil
+        onActivate: { onOpenImageAttachment(attachment) }
       )
       .overlay(alignment: reactionAlignment) {
         imageReactionOverlay(attachment, index: index, layout: layout)
@@ -264,7 +244,7 @@ struct FriendsChatMessageRowContent: View {
           for: attachment,
           index: index,
           imageCount: layout.imageAttachments.count,
-          allowsMessageFallback: !layout.isShowingAttachmentReactionTarget
+          allowsMessageFallback: true
         )
       reactionStrip(
         for: reactionTarget.reactions,
@@ -283,19 +263,13 @@ struct FriendsChatMessageRowContent: View {
         isCurrentUser: isCurrentUser,
         showsOwnerHeader: shiftSnapshot.ownerUserId != message.senderUserId,
         topInset: layout.imageAttachments.isEmpty ? 0 : Spacing.xs,
-        onTap: messageFrame == nil
-          ? {
-            onOpenShiftSnapshot(shiftSnapshot)
-          } : nil
+        onTap: { onOpenShiftSnapshot(shiftSnapshot) }
       )
     }
     .chatMessageAccessibility(
       label: shiftAccessibilityLabel(shiftSnapshot, layout: layout),
       actions: messageAccessibilityActions,
-      onActivate: messageFrame == nil ? { onOpenShiftSnapshot(shiftSnapshot) } : nil
-    )
-    .friendsChatMessageFrame(
-      layout.hasMessageText || !layout.imageAttachments.isEmpty ? nil : messageFrame
+      onActivate: { onOpenShiftSnapshot(shiftSnapshot) }
     )
     .overlay(alignment: reactionAlignment) {
       if !layout.hasMessageText, layout.imageAttachments.isEmpty {
@@ -313,7 +287,6 @@ struct FriendsChatMessageRowContent: View {
       groupContext: payloadGroupContext(at: layout.bubblePayloadIndex, layout: layout),
       minWidth: Self.minimumBubbleWidthForTimestamp,
       maxWidth: resolvedMaximumTextBubbleWidth,
-      messageFrame: messageFrame,
       replySwipe: textBubbleReplySwipeConfiguration(id: "fallback-\(message.id)")
     ) {
       Text(fallbackPreviewText)
@@ -337,28 +310,23 @@ struct FriendsChatMessageRowContent: View {
       groupContext: payloadGroupContext(at: layout.bubblePayloadIndex, layout: layout),
       minWidth: Self.minimumBubbleWidthForTimestamp,
       maxWidth: resolvedMaximumTextBubbleWidth,
-      messageFrame: messageFrame,
       replySwipe: textBubbleReplySwipeConfiguration(id: "text-\(message.id)")
     ) {
       FriendsChatLinkedMessageText(
-        text: visibleMessageText,
+        text: messageText,
         isCurrentUser: isCurrentUser
       )
     } reaction: {
       reactionStrip(for: message.reactions)
     }
     .chatMessageAccessibility(
-      label: textAccessibilityLabel(visibleMessageText),
+      label: textAccessibilityLabel(messageText),
       actions: messageAccessibilityActions
     )
     .highPriorityGesture(messageMenuDoubleTapGesture)
   }
 
   // MARK: - VoiceOver
-
-  private var canOpenAttachment: Bool {
-    messageFrame == nil
-  }
 
   private var messageReactions: [FriendMessageReaction] {
     message.reactions + message.attachments.flatMap(\.reactions)
@@ -404,11 +372,10 @@ struct FriendsChatMessageRowContent: View {
 
   /// Every payload of a message carries the same actions, so they work wherever VoiceOver focus is.
   private var messageAccessibilityActions: [FriendsChatAccessibilityAction] {
-    guard messageFrame == nil else { return [] }
     var actions = accessibilityActions
     // The links sit inside the combined element, so VoiceOver's Links rotor can't reach them.
-    if !visibleMessageText.isEmpty {
-      for link in FriendsChatMessageLinkifier.links(in: visibleMessageText) {
+    if !messageText.isEmpty {
+      for link in FriendsChatMessageLinkifier.links(in: messageText) {
         actions.append(
           FriendsChatAccessibilityAction(
             name: String(localized: .friendsAccessibilityOpenLink(link.text))
@@ -465,7 +432,7 @@ struct FriendsChatMessageRowContent: View {
   }
 
   private var shouldHighlightWholeMessage: Bool {
-    isHighlighted && highlightedAttachmentId == nil
+    isHighlighted
       && !message.attachments.contains { attachment in
         attachment.kind == .image
       }
@@ -516,12 +483,19 @@ struct FriendsChatMessageRowContent: View {
       content()
         .offset(x: timestampRevealContentOffset)
     }
-    .friendsChatMessageFrame($rowFrame)
+    .onGeometryChange(for: CGRect.self) {
+      $0.frame(in: .global)
+    } action: {
+      rowFrame = $0
+    }
     .overlay(alignment: timestampRevealSurfaceAlignment) {
       timestampRevealSurface
     }
     .onPreferenceChange(FriendsChatReplyPayloadFramePreferenceKey.self) { frames in
       payloadFrame = Self.unionFrame(frames.values)
+    }
+    .onPreferenceChange(FriendsChatImageFramePreferenceKey.self) { frames in
+      onImageFramesChange(frames)
     }
   }
 
@@ -912,7 +886,7 @@ struct FriendsChatMessageRowContent: View {
           )
           .zIndex(2)
           // Reactions are in the message label, and the React action opens the picker.
-          .accessibilityHidden(messageFrame == nil)
+          .accessibilityHidden(true)
       }
     }
   }
@@ -983,7 +957,7 @@ struct FriendsChatMessageRowContent: View {
   }
 }
 
-enum FriendsChatMessageStatus: Equatable {
+enum FriendsChatMessageStatus: Hashable {
   case sending
   case delivered
   case read

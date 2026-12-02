@@ -1,4 +1,3 @@
-import ExyteChat
 import ImageIO
 import SwiftUI
 import UIKit
@@ -78,7 +77,6 @@ struct FriendsChatReactionAnchoredBubbleCard<Content: View, Reaction: View, Stat
   var minWidth: CGFloat?
   // swiftlint:disable:next explicit_acl
   var maxWidth: CGFloat?
-  let messageFrame: Binding<CGRect>?
   // swiftlint:disable:next explicit_acl
   var replySwipe: FriendsChatReplySwipeConfiguration?
   @ViewBuilder let content: () -> Content
@@ -155,7 +153,6 @@ struct FriendsChatReactionAnchoredBubbleCard<Content: View, Reaction: View, Stat
       .overlay(alignment: isCurrentUser ? .bottomLeading : .bottomTrailing) {
         status()
       }
-      .friendsChatMessageFrame(messageFrame)
   }
 
   private var bubbleOffset: CGFloat {
@@ -235,7 +232,6 @@ extension FriendsChatReactionAnchoredBubbleCard where Status == EmptyView {
     groupContext: FriendsChatMessageGroupContext,
     minWidth: CGFloat? = nil,
     maxWidth: CGFloat? = nil,
-    messageFrame: Binding<CGRect>?,
     replySwipe: FriendsChatReplySwipeConfiguration? = nil,
     @ViewBuilder content: @escaping () -> Content,
     @ViewBuilder reaction: @escaping () -> Reaction
@@ -244,21 +240,9 @@ extension FriendsChatReactionAnchoredBubbleCard where Status == EmptyView {
     self.groupContext = groupContext
     self.minWidth = minWidth
     self.maxWidth = maxWidth
-    self.messageFrame = messageFrame
     self.replySwipe = replySwipe
     self.content = content
     self.reaction = reaction
     self.status = { EmptyView() }
-  }
-}
-
-extension View {
-  @ViewBuilder
-  func friendsChatMessageFrame(_ messageFrame: Binding<CGRect>?) -> some View {
-    if let messageFrame {
-      frameGetter(messageFrame)
-    } else {
-      self
-    }
   }
 }

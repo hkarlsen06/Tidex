@@ -2,33 +2,6 @@
   "originHash" : "4932cc541f1ab91920bd314b77f2372a8585fba2554132259284f94a24f79a1a",
   "pins" : [
     {
-      "identity" : "activityindicatorview",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/exyte/ActivityIndicatorView",
-      "state" : {
-        "revision" : "41f89372c018decaf965e8dddeb6e5347741beb4",
-        "version" : "2.0.2"
-      }
-    },
-    {
-      "identity" : "anchoredpopup",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/exyte/AnchoredPopup.git",
-      "state" : {
-        "revision" : "f93c51e75ff4e5242328ac24c8fb12f1f1e84eda",
-        "version" : "1.3.1"
-      }
-    },
-    {
-      "identity" : "chat",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/hkarlsen06/Chat.git",
-      "state" : {
-        "branch" : "main",
-        "revision" : "c6f7460e6ac73ce9e09eec9e1652e7bb33d275e2"
-      }
-    },
-    {
       "identity" : "clerk-ios",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/clerk/clerk-ios.git",
@@ -44,24 +17,6 @@
       "state" : {
         "revision" : "1c69cdd9723ffb5857f48aa360d079ed09d614fd",
         "version" : "0.8.2"
-      }
-    },
-    {
-      "identity" : "kingfisher",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/onevcat/Kingfisher",
-      "state" : {
-        "revision" : "80e7d020ea0a76b65431ebba839046cea2e7ea8e",
-        "version" : "8.15.0"
-      }
-    },
-    {
-      "identity" : "mediapicker",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/exyte/MediaPicker.git",
-      "state" : {
-        "revision" : "3d1db8d5b1f553d066d67a57590f211ab534a531",
-        "version" : "3.4.7"
       }
     },
     {

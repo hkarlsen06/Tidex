@@ -1,7 +1,12 @@
-import ExyteChat
 import Foundation
 import SwiftUI
 import UIKit
+
+enum FriendsThreadMessagePresentationID {
+  static func make(for message: FriendMessage, viewerUserId: String) -> String {
+    message.logicalRowIdentity(viewerUserId: viewerUserId)
+  }
+}
 
 struct FriendsThreadMessageRowProjection {
   let message: FriendMessage
@@ -13,6 +18,8 @@ struct FriendsThreadMessageRowProjection {
 }
 
 struct FriendsThreadChatProjection {
+  static let typingRowID = "typing-indicator"
+
   struct Input: Equatable {
     let messages: [FriendMessage]
     let viewerUserId: String
@@ -24,52 +31,24 @@ struct FriendsThreadChatProjection {
     let counterpartLastReadAt: Date?
     let showsTypingIndicator: Bool
     let typingIndicatorCreatedAt: Date
-    let reactionAttachmentTargets: [String: String]
-
-    init(
-      messages: [FriendMessage],
-      viewerUserId: String,
-      currentUserDisplayName: String,
-      counterpartDisplayName: String,
-      counterpartAvatarUrl: String?,
-      quotedMessagesById: [String: FriendMessage],
-      counterpartLastReadMessageId: String?,
-      counterpartLastReadAt: Date?,
-      showsTypingIndicator: Bool,
-      typingIndicatorCreatedAt: Date,
-      reactionAttachmentTargets: [String: String] = [:]
-    ) {
-      self.messages = messages
-      self.viewerUserId = viewerUserId
-      self.currentUserDisplayName = currentUserDisplayName
-      self.counterpartDisplayName = counterpartDisplayName
-      self.counterpartAvatarUrl = counterpartAvatarUrl
-      self.quotedMessagesById = quotedMessagesById
-      self.counterpartLastReadMessageId = counterpartLastReadMessageId
-      self.counterpartLastReadAt = counterpartLastReadAt
-      self.showsTypingIndicator = showsTypingIndicator
-      self.typingIndicatorCreatedAt = typingIndicatorCreatedAt
-      self.reactionAttachmentTargets = reactionAttachmentTargets
-    }
   }
 
   // swiftlint:disable:next explicit_acl explicit_type_interface
   static let empty = Self(
     messages: [],
-    exyteMessages: [],
+    sections: [],
     presentedMessageLookup: [:],
     presentedMessageIDs: [],
-    presentedMessageIndexLookup: [:],
     imageAttachments: [],
     rowProjectionsByPresentedMessageID: [:],
     typingIndicatorJoinsPrevious: false
   )
 
   let messages: [FriendMessage]
-  let exyteMessages: [ExyteChat.Message]
+  /// Days newest first, rows newest first within a day, the typing row newest of all.
+  let sections: [FriendsChatListSection]
   let presentedMessageLookup: [String: FriendMessage]
   let presentedMessageIDs: [String]
-  let presentedMessageIndexLookup: [String: Int]
   let imageAttachments: [FriendMessageAttachment]
   let rowProjectionsByPresentedMessageID: [String: FriendsThreadMessageRowProjection]
   let typingIndicatorJoinsPrevious: Bool
@@ -90,31 +69,20 @@ struct FriendsThreadChatProjection {
       counterpartLastReadMessageId: input.counterpartLastReadMessageId,
       counterpartLastReadAt: input.counterpartLastReadAt
     )
-    var exyteMessages = FriendsThreadExyteMessageFactory.makeMessages(
-      messages: input.messages,
-      conversation: .init(
-        viewerUserId: input.viewerUserId,
-        currentUserDisplayName: input.currentUserDisplayName,
-        counterpartDisplayName: input.counterpartDisplayName,
-        counterpartAvatarUrl: input.counterpartAvatarUrl,
-        quotedMessagesById: input.quotedMessagesById,
-        counterpartLastReadMessageId: input.counterpartLastReadMessageId,
-        counterpartLastReadAt: input.counterpartLastReadAt,
-        showsTypingIndicator: input.showsTypingIndicator,
-        typingIndicatorCreatedAt: input.typingIndicatorCreatedAt,
-        reactionAttachmentTargets: input.reactionAttachmentTargets
-      )
+    let messagesById = Dictionary(
+      input.messages.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }
     )
+    .merging(input.quotedMessagesById) { current, _ in current }
 
     var presentedMessageLookup: [String: FriendMessage] = [:]
     var presentedMessageIDs: [String] = []
-    var presentedMessageIndexLookup: [String: Int] = [:]
     var rowProjectionsByPresentedMessageID: [String: FriendsThreadMessageRowProjection] = [:]
+    var itemsByDay: [Date: [FriendsChatListItem]] = [:]
     presentedMessageLookup.reserveCapacity(input.messages.count)
     presentedMessageIDs.reserveCapacity(input.messages.count)
-    presentedMessageIndexLookup.reserveCapacity(input.messages.count)
     rowProjectionsByPresentedMessageID.reserveCapacity(input.messages.count)
 
+    let calendar = Calendar.gregorianCurrent
     let lastMessageIndex = input.messages.indices.last
     for index in input.messages.indices {
       let message = input.messages[index]
@@ -150,16 +118,7 @@ struct FriendsThreadChatProjection {
         latestOutgoingMessageId: latestOutgoingMessageId,
         readReceiptMessageId: readReceiptMessageId
       )
-
-      // Neighbouring messages change the bubble shape without changing this row's own message.
-      exyteMessages[index].triggerRedraw = FriendsThreadExyteMessageFactory.redrawToken(
-        of: [AnyHashable(exyteMessages[index].triggerRedraw), AnyHashable(groupContext)]
-      )
-
-      presentedMessageIDs.append(presentedMessageID)
-      presentedMessageLookup[presentedMessageID] = message
-      presentedMessageIndexLookup[presentedMessageID] = index
-      rowProjectionsByPresentedMessageID[presentedMessageID] = FriendsThreadMessageRowProjection(
+      let rowProjection = FriendsThreadMessageRowProjection(
         message: message,
         index: index,
         isCurrentUser: isCurrentUser,
@@ -172,18 +131,24 @@ struct FriendsThreadChatProjection {
           messageStatus: messageStatus
         )
       )
+
+      presentedMessageIDs.append(presentedMessageID)
+      presentedMessageLookup[presentedMessageID] = message
+      rowProjectionsByPresentedMessageID[presentedMessageID] = rowProjection
+      itemsByDay[calendar.startOfDay(for: message.createdAt), default: []].append(
+        FriendsChatListItem(
+          id: presentedMessageID,
+          version: RowVersion(
+            row: rowProjection,
+            quotedMessage: message.replyToMessageId.flatMap { messagesById[$0] },
+            input: input
+          ).hashValue
+        )
+      )
     }
 
-    return Self(
-      messages: input.messages,
-      exyteMessages: exyteMessages,
-      presentedMessageLookup: presentedMessageLookup,
-      presentedMessageIDs: presentedMessageIDs,
-      presentedMessageIndexLookup: presentedMessageIndexLookup,
-      imageAttachments: FriendsThreadImageGalleryResolver.imageAttachments(
-        messages: input.messages),
-      rowProjectionsByPresentedMessageID: rowProjectionsByPresentedMessageID,
-      typingIndicatorJoinsPrevious: input.messages.last.map {
+    let typingIndicatorJoinsPrevious =
+      input.messages.last.map {
         shouldJoinTypingIndicator(
           message: $0,
           index: lastMessageIndex,
@@ -192,7 +157,76 @@ struct FriendsThreadChatProjection {
           showsTypingIndicator: input.showsTypingIndicator
         )
       } ?? false
+
+    var sections = itemsByDay.keys.sorted(by: >).map { day in
+      FriendsChatListSection(day: day, items: itemsByDay[day, default: []].reversed())
+    }
+    if input.showsTypingIndicator {
+      let typingRow = FriendsChatListItem(
+        id: typingRowID,
+        version: [
+          AnyHashable(typingIndicatorJoinsPrevious), AnyHashable(input.counterpartDisplayName),
+          AnyHashable(input.counterpartAvatarUrl),
+        ].hashValue
+      )
+      if let newest = sections.first {
+        sections[0] = FriendsChatListSection(day: newest.day, items: [typingRow] + newest.items)
+      } else {
+        sections = [
+          FriendsChatListSection(
+            day: calendar.startOfDay(for: input.typingIndicatorCreatedAt), items: [typingRow])
+        ]
+      }
+    }
+
+    return Self(
+      messages: input.messages,
+      sections: sections,
+      presentedMessageLookup: presentedMessageLookup,
+      presentedMessageIDs: presentedMessageIDs,
+      imageAttachments: FriendsThreadImageGalleryResolver.imageAttachments(
+        messages: input.messages),
+      rowProjectionsByPresentedMessageID: rowProjectionsByPresentedMessageID,
+      typingIndicatorJoinsPrevious: typingIndicatorJoinsPrevious
     )
+  }
+
+  /// The sections with the highlighted row's version changed, so only that row redraws when the
+  /// highlight comes and goes.
+  func sections(highlighting presentedMessageID: String?) -> [FriendsChatListSection] {
+    guard let presentedMessageID else { return sections }
+    return sections.map { section in
+      FriendsChatListSection(
+        day: section.day,
+        items: section.items.map { item in
+          item.id == presentedMessageID
+            ? FriendsChatListItem(id: item.id, version: [item.version, 1].hashValue) : item
+        }
+      )
+    }
+  }
+
+  /// Everything a message row draws, so its version changes whenever its drawing does.
+  private struct RowVersion: Hashable {
+    let message: FriendMessage
+    let quotedMessage: FriendMessage?
+    let groupContext: FriendsChatMessageGroupContext
+    let messageStatus: FriendsChatMessageStatus?
+    let shouldShowTimestamp: Bool
+    let currentUserDisplayName: String
+    let counterpartDisplayName: String
+    let counterpartAvatarUrl: String?
+
+    init(row: FriendsThreadMessageRowProjection, quotedMessage: FriendMessage?, input: Input) {
+      message = row.message
+      self.quotedMessage = quotedMessage
+      groupContext = row.groupContext
+      messageStatus = row.messageStatus
+      shouldShowTimestamp = row.shouldShowTimestamp
+      currentUserDisplayName = input.currentUserDisplayName
+      counterpartDisplayName = input.counterpartDisplayName
+      counterpartAvatarUrl = input.counterpartAvatarUrl
+    }
   }
 
   private static func shouldJoinTypingIndicator(
@@ -231,45 +265,5 @@ final class FriendsThreadChatProjectionStore {
     cachedInput = input
     cachedProjection = FriendsThreadChatProjection.make(input: input)
     return cachedProjection
-  }
-}
-
-enum FriendsThreadExyteHighlightRedrawResolver {
-  private static let redrawMarker = "\u{2060}"
-
-  static func applyingHighlightMarker(
-    to messages: [ExyteChat.Message],
-    highlightedPresentedMessageID: String?
-  ) -> [ExyteChat.Message] {
-    messages.map { message in
-      guard message.id == highlightedPresentedMessageID else {
-        return message
-      }
-      var highlightedMessage = message
-      highlightedMessage.attributedText += AttributedString(redrawMarker)
-      return highlightedMessage
-    }
-  }
-
-  static func isHighlighted(_ message: ExyteChat.Message) -> Bool {
-    String(message.attributedText.characters).hasSuffix(redrawMarker)
-  }
-
-  static func visibleText(for message: ExyteChat.Message) -> String {
-    let text = String(message.attributedText.characters)
-    guard isHighlighted(message) else {
-      return text
-    }
-    return String(text.dropLast(redrawMarker.count))
-  }
-}
-
-enum FriendsThreadHighlightRefreshResolver {
-  static func shouldRefreshRows(
-    force: Bool,
-    highlightedPresentedMessageID: String?,
-    lastHighlightedPresentedMessageID: String?
-  ) -> Bool {
-    force || highlightedPresentedMessageID != lastHighlightedPresentedMessageID
   }
 }

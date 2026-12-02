@@ -31,9 +31,6 @@ jobs:
             brew install swiftlint
           fi
 
-      - name: Check Chat package source
-        run: bun run ios:chat-package:check
-
       - name: Report size hotspots
         run: bun run maint:size-hotspots
 

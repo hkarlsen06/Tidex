@@ -1,11 +1,8 @@
-import ExyteChat
 import Foundation
 import SwiftUI
 import UIKit
 
-enum FriendsThreadMessageMenuAction: MessageMenuAction, Sendable {
-  static let shiftSnapshotForwardMarker = "__tidex_shift_snapshot__"
-
+enum FriendsThreadMessageMenuAction: Hashable, Sendable {
   case reply
   case copy
   case edit
@@ -57,34 +54,33 @@ enum FriendsThreadMessageMenuAction: MessageMenuAction, Sendable {
     }
   }
 
-  static func menuItems(for message: ExyteChat.Message) -> [Self] {
-    let hasText = !FriendsThreadExyteHighlightRedrawResolver.visibleText(for: message)
-      .trimmingCharacters(in: .whitespacesAndNewlines)
+  static func menuItems(for message: FriendMessage, viewerUserId: String) -> [Self] {
+    let hasText = !(message.normalizedBody ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
       .isEmpty
-    let canForwardShiftSnapshot = message.giphyMediaId == shiftSnapshotForwardMarker
-
-    if message.user.isCurrentUser {
-      var items: [Self] = [.reply]
+    var items: [Self] = canReply(to: message) ? [.reply] : []
+    if hasText {
+      items.append(.copy)
+    }
+    if message.senderUserId == viewerUserId {
       if hasText {
-        items.append(.copy)
         items.append(.edit)
       }
-      if canForwardShiftSnapshot {
+      if message.shiftSnapshot != nil {
         items.append(.forward)
       }
       items.append(.delete)
       return items
     }
-
-    var items: [Self] = [.reply]
-    if hasText {
-      items.append(.copy)
-    }
-    if canForwardShiftSnapshot {
+    if message.shiftSnapshot != nil {
       items.append(.forward)
     }
     items.append(.report)
     return items
+  }
+
+  /// Unsent rows have a local id that the send RPC rejects as a reply reference.
+  static func canReply(to message: FriendMessage) -> Bool {
+    message.messageType == .user && message.deletedAt == nil && message.sendState == .sent
   }
 }
 
@@ -495,20 +491,9 @@ enum FriendsThreadCounterpartPreviewNavigationResolver {
   }
 }
 
-enum FriendsThreadAttachmentTapGuard {
-  static let messageMenuRecognitionDuration: TimeInterval = 0.35
-  private static let tapSuppressionDuration: TimeInterval = 0.75
-
-  static func suppressedUntilAfterMenuRecognition(now: Date = .now) -> Date {
-    now.addingTimeInterval(tapSuppressionDuration)
-  }
-
-  static func shouldHandleTap(suppressedUntil: Date?, now: Date = .now) -> Bool {
-    guard let suppressedUntil else {
-      return true
-    }
-    return now >= suppressedUntil
-  }
+enum FriendsThreadMessageMenuGesture {
+  /// How long a press on a message lasts before its menu opens.
+  static let pressDuration: TimeInterval = 0.35
 }
 
 enum FriendsThreadShiftSnapshotNavigationResolver {
@@ -549,256 +534,5 @@ enum FriendsThreadShiftSnapshotNavigationResolver {
     let isVisible = !cachedFriends.chatOnlyUserIds.contains(ownerUserId)
     _ = sharer
     return isVisible
-  }
-}
-
-struct FriendsThreadChatViewportScrollRequest: Equatable {
-  enum Kind: Equatable {
-    case reply
-    case restore
-    case liveEdge
-  }
-
-  let kind: Kind
-  let messageID: String
-  let presentedMessageID: String
-}
-
-enum FriendsThreadChatViewportScrollDeferralResolver {
-  static func shouldDefer(
-    kind: FriendsThreadChatViewportScrollRequest.Kind,
-    hasDeferredInitialReplyScroll: Bool,
-    isUserInteracting: Bool
-  ) -> Bool {
-    switch kind {
-    case .reply:
-      isUserInteracting || !hasDeferredInitialReplyScroll
-
-    case .restore:
-      isUserInteracting
-
-    case .liveEdge:
-      false
-    }
-  }
-}
-
-enum FriendsThreadChatViewportResolver {
-  private static let pinnedToBottomThreshold: CGFloat = 1
-  static let pullUpToFocusThreshold: CGFloat = 24
-  private static let bottomEdgeTolerance: CGFloat = 8
-
-  struct LayoutSnapshot {
-    private let messageIDsSignature: [String]
-    private let presentedMessageIDsByIndexPath: [IndexPath: String]
-    private let indexPathsByPresentedMessageID: [String: IndexPath]
-    private let orderByPresentedMessageID: [String: Int]
-
-    init(messages: [ExyteChat.Message]) {
-      messageIDsSignature = messages.map(\.id)
-
-      let calendar = Calendar.gregorianCurrent
-      var messagesByDay: [Date: [ExyteChat.Message]] = [:]
-      var orderByPresentedMessageID: [String: Int] = [:]
-
-      for (order, message) in messages.enumerated() {
-        let day = calendar.startOfDay(for: message.createdAt)
-        messagesByDay[day, default: []].append(message)
-        orderByPresentedMessageID[message.id] = order
-      }
-
-      var presentedMessageIDsByIndexPath: [IndexPath: String] = [:]
-      var indexPathsByPresentedMessageID: [String: IndexPath] = [:]
-      let sectionDates = messagesByDay.keys.sorted(by: >)
-
-      for (sectionIndex, sectionDate) in sectionDates.enumerated() {
-        let sectionMessages = Array(messagesByDay[sectionDate, default: []].reversed())
-        for (rowIndex, message) in sectionMessages.enumerated() {
-          let indexPath = IndexPath(row: rowIndex, section: sectionIndex)
-          presentedMessageIDsByIndexPath[indexPath] = message.id
-          indexPathsByPresentedMessageID[message.id] = indexPath
-        }
-      }
-
-      self.presentedMessageIDsByIndexPath = presentedMessageIDsByIndexPath
-      self.indexPathsByPresentedMessageID = indexPathsByPresentedMessageID
-      self.orderByPresentedMessageID = orderByPresentedMessageID
-    }
-
-    func matches(messages: [ExyteChat.Message]) -> Bool {
-      messageIDsSignature == messages.map(\.id)
-    }
-
-    func indexPath(for presentedMessageID: String) -> IndexPath? {
-      indexPathsByPresentedMessageID[presentedMessageID]
-    }
-
-    func presentedMessageID(for indexPath: IndexPath) -> String? {
-      presentedMessageIDsByIndexPath[indexPath]
-    }
-
-    @MainActor
-    func latestVisiblePresentedMessageID(in tableView: UITableView) -> String? {
-      let visibleIndexPaths = (tableView.indexPathsForVisibleRows ?? []).filter { indexPath in
-        tableView.numberOfSections > indexPath.section
-          && tableView.numberOfRows(inSection: indexPath.section) > indexPath.row
-      }
-
-      var latestVisiblePresentedMessageID: String?
-      var latestVisibleOrder = Int.min
-
-      for indexPath in visibleIndexPaths {
-        guard
-          let presentedMessageID = presentedMessageID(for: indexPath),
-          let order = orderByPresentedMessageID[presentedMessageID]
-        else {
-          continue
-        }
-
-        if order >= latestVisibleOrder {
-          latestVisibleOrder = order
-          latestVisiblePresentedMessageID = presentedMessageID
-        }
-      }
-
-      return latestVisiblePresentedMessageID
-    }
-  }
-
-  static func isPinnedToBottom(contentOffsetY: CGFloat) -> Bool {
-    contentOffsetY <= pinnedToBottomThreshold
-  }
-
-  static func isAtBottomEdge(contentOffsetY: CGFloat, topInset: CGFloat) -> Bool {
-    contentOffsetY <= -topInset + bottomEdgeTolerance
-  }
-
-  /// The chat table is inverted, so pulling up past the newest message overscrolls
-  /// to a negative offset.
-  static func isPulledUpPastBottom(contentOffsetY: CGFloat, topInset: CGFloat) -> Bool {
-    contentOffsetY < -topInset - pullUpToFocusThreshold
-  }
-
-  static func layoutSnapshot(messages: [ExyteChat.Message]) -> LayoutSnapshot {
-    LayoutSnapshot(messages: messages)
-  }
-
-  static func indexPath(for presentedMessageID: String, in messages: [ExyteChat.Message])
-    -> IndexPath?
-  {
-    layoutSnapshot(messages: messages).indexPath(for: presentedMessageID)
-  }
-
-  static func indexPath(for presentedMessageID: String, in layoutSnapshot: LayoutSnapshot)
-    -> IndexPath?
-  {
-    layoutSnapshot.indexPath(for: presentedMessageID)
-  }
-
-  @MainActor
-  static func latestVisiblePresentedMessageID(
-    in tableView: UITableView,
-    messages: [ExyteChat.Message]
-  ) -> String? {
-    layoutSnapshot(messages: messages).latestVisiblePresentedMessageID(in: tableView)
-  }
-
-  @MainActor
-  static func latestVisiblePresentedMessageID(
-    in tableView: UITableView,
-    layoutSnapshot: LayoutSnapshot
-  ) -> String? {
-    layoutSnapshot.latestVisiblePresentedMessageID(in: tableView)
-  }
-
-  private static func presentedMessageID(for indexPath: IndexPath, in messages: [ExyteChat.Message])
-    -> String?
-  {
-    layoutSnapshot(messages: messages).presentedMessageID(for: indexPath)
-  }
-}
-
-enum FriendsThreadChatViewportRequestResolver {
-  static func presentedMessageID(
-    for messageId: String?,
-    messages: [FriendMessage],
-    viewerUserId: String
-  ) -> String? {
-    guard let messageId else {
-      return nil
-    }
-    guard let message = messages.first(where: { $0.id == messageId }) else {
-      return nil
-    }
-    return FriendsThreadMessagePresentationID.make(for: message, viewerUserId: viewerUserId)
-  }
-
-  static func request(
-    replyTargetMessageId: String?,
-    restoreTargetMessageId: String?,
-    liveEdgeTargetPresentedMessageID: String?,
-    messages: [FriendMessage],
-    viewerUserId: String
-  ) -> FriendsThreadChatViewportScrollRequest? {
-    if let replyRequest = makeRequest(
-      kind: .reply,
-      messageId: replyTargetMessageId,
-      messages: messages,
-      viewerUserId: viewerUserId
-    ) {
-      return replyRequest
-    }
-
-    if let restoreRequest = makeRequest(
-      kind: .restore,
-      messageId: restoreTargetMessageId,
-      messages: messages,
-      viewerUserId: viewerUserId
-    ) {
-      return restoreRequest
-    }
-
-    return makePresentedMessageIDRequest(
-      kind: .liveEdge,
-      presentedMessageID: liveEdgeTargetPresentedMessageID
-    )
-  }
-
-  private static func makeRequest(
-    kind: FriendsThreadChatViewportScrollRequest.Kind,
-    messageId: String?,
-    messages: [FriendMessage],
-    viewerUserId: String
-  ) -> FriendsThreadChatViewportScrollRequest? {
-    guard let messageId else {
-      return nil
-    }
-    guard let message = messages.first(where: { $0.id == messageId }) else {
-      return nil
-    }
-
-    return FriendsThreadChatViewportScrollRequest(
-      kind: kind,
-      messageID: messageId,
-      presentedMessageID: FriendsThreadMessagePresentationID.make(
-        for: message,
-        viewerUserId: viewerUserId
-      )
-    )
-  }
-
-  private static func makePresentedMessageIDRequest(
-    kind: FriendsThreadChatViewportScrollRequest.Kind,
-    presentedMessageID: String?
-  ) -> FriendsThreadChatViewportScrollRequest? {
-    guard let presentedMessageID else {
-      return nil
-    }
-
-    return FriendsThreadChatViewportScrollRequest(
-      kind: kind,
-      messageID: presentedMessageID,
-      presentedMessageID: presentedMessageID
-    )
   }
 }
