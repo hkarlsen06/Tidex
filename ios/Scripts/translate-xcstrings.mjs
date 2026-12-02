@@ -1,7 +1,6 @@
 #!/usr/bin/env bun
 
 import fs from "fs/promises";
-import { rmSync } from "fs";
 import os from "os";
 import path from "path";
 import { execFileSync } from "child_process";
@@ -14,13 +13,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const MODEL = process.env.TIDEX_TRANSLATE_MODEL?.trim() || "claude-opus-5-5";
 const EFFORT = process.env.TIDEX_TRANSLATE_EFFORT?.trim() || "high";
-// With this beta, a request that a safety classifier declines reruns on the API's default fallback model.
-const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 const REQUEST_TIMEOUT_MS = 300_000;
 const MAX_TOKENS = 32_000;
 const BATCH_SIZE = 30;
-// One slot per language, so a commit with a few new strings finishes in one round of requests.
-const CONCURRENCY = 48;
+// Each request is a claude process of about 300 MB. Measured on this Mac: 8 at once took 91 s, 16 took 52 s.
+const CONCURRENCY = Number.parseInt(process.env.TIDEX_TRANSLATE_CONCURRENCY ?? "", 10) || 12;
 
 const ENGLISH = { code: "en", name: "English" };
 
@@ -128,7 +125,6 @@ let currentSave = null;
 let currentMultibar = null;
 let isShuttingDown = false;
 const shutdownController = new AbortController();
-const openRequestBodies = new Set();
 
 // Graceful shutdown handler
 async function saveAndExit(signal) {
@@ -142,7 +138,6 @@ async function saveAndExit(signal) {
   }
 
   console.log("\n⚠ Interrupt received, saving progress...");
-  for (const bodyPath of openRequestBodies) rmSync(bodyPath, { force: true });
 
   try {
     await currentSave?.();
@@ -267,82 +262,76 @@ const TRANSLATION_SCHEMA = {
   required: ["translations"],
 };
 
-function antError(stdout, stderr) {
-  // ant prints the failed call as `POST "<url>": 429 Too Many Requests` and the API's error as JSON.
-  const status = Number(stderr.match(/: (\d{3}) /)?.[1]) || undefined;
-  let detail;
+// Where claude runs. It must sit outside every repository, so no project CLAUDE.md or hook loads.
+const CLAUDE_CWD = os.tmpdir();
+
+// `claude -p --output-format json` prints an array of events that ends with the result event.
+// A failed call sets is_error and api_error_status on that event and exits with 1.
+function claudeError(stdout, stderr, exitCode) {
+  let result;
   try {
-    detail = JSON.parse(stdout).error?.message;
+    result = [JSON.parse(stdout)].flat().findLast((event) => event.type === "result");
   } catch {
-    detail = undefined;
+    result = undefined;
   }
-  const hint = status === 401 ? " Run `ant auth login`." : "";
-  const error = new Error(
-    `Claude request failed${status ? ` (${status})` : ""}: ${detail || stderr.trim() || "ant printed nothing"}.${hint}`
-  );
+  const status = result?.api_error_status ?? undefined;
+  const detail = result?.result || stderr.trim() || `claude exited with code ${exitCode} and printed nothing`;
+  const hint = status === 401 ? " Run `claude` and sign in with /login." : "";
+  const error = new Error(`Claude request failed${status ? ` (${status})` : ""}: ${detail}${hint}`);
   error.status = status;
   error.retryable = status === undefined;
   return error;
 }
 
-// Sends one Messages API request through the ant CLI, which signs it with the `ant auth login`
-// profile or ANTHROPIC_API_KEY. ant replaces any body string that starts with "@" by the contents
-// of the file it names, so every text block in a request starts with fixed text.
-async function sendToClaude(body) {
-  const ant = Bun.which("ant", { PATH: process.env.PATH });
-  if (!ant) {
-    throw new Error("The ant CLI is not installed. Run `brew install anthropics/tap/ant`, then `ant auth login`.");
+// Runs one request through the Claude Code CLI, which signs in with the user's subscription.
+// Returns the CLI's result event: the structured output, stop_reason and usage.
+async function askClaude(system, content) {
+  const claude = Bun.which("claude", { PATH: process.env.PATH });
+  if (!claude) {
+    throw new Error("The claude CLI is not installed. Install Claude Code, then run `claude` and sign in with /login.");
   }
   const signal = AbortSignal.any([
     shutdownController.signal,
     AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   ]);
-  // ant reads the body from a file, not a pipe. When many large requests start together a piped
-  // body arrives late, and ant then runs without it and fails with "Required flags not set".
-  const bodyPath = path.join(os.tmpdir(), `tidex-translate-${randomUUID()}.json`);
-  openRequestBodies.add(bodyPath);
-  try {
-    await fs.writeFile(bodyPath, JSON.stringify(body), { mode: 0o600 });
-    const child = Bun.spawn(
-      [ant, "beta:messages", "create", "--beta", FALLBACK_BETA, "--format", "json", "--format-error", "json"],
-      { stdin: Bun.file(bodyPath), stdout: "pipe", stderr: "pipe", env: process.env, signal }
-    );
-    const [stdout, stderr, exitCode] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-      child.exited,
-    ]);
-    signal.throwIfAborted();
-    if (exitCode !== 0) throw antError(stdout, stderr);
-    return JSON.parse(stdout);
-  } finally {
-    await fs.rm(bodyPath, { force: true });
-    openRequestBodies.delete(bodyPath);
-  }
-}
+  const text = (blocks) => blocks.map((block) => block.text).join("\n\n");
+  // An API key in the environment would bill the API account instead of the subscription.
+  const { ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, ...env } = process.env;
+  const child = Bun.spawn(
+    [
+      claude, "-p", "--model", MODEL, "--effort", EFFORT, "--output-format", "json",
+      "--json-schema", JSON.stringify(TRANSLATION_SCHEMA), "--system-prompt", text(system),
+      "--tools", "", "--no-session-persistence", "--strict-mcp-config", "--setting-sources", "",
+    ],
+    {
+      cwd: CLAUDE_CWD,
+      stdin: new Blob([text(content)]),
+      stdout: "pipe",
+      stderr: "pipe",
+      env: { ...env, CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(MAX_TOKENS) },
+      signal,
+    }
+  );
+  const [stdout, stderr, exitCode] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ]);
+  signal.throwIfAborted();
+  if (exitCode !== 0) throw claudeError(stdout, stderr, exitCode);
+  const result = [JSON.parse(stdout)].flat().findLast((event) => event.type === "result");
+  if (!result || result.is_error) throw claudeError(stdout, stderr, exitCode);
 
-async function askClaude(system, content) {
-  const message = await sendToClaude({
-    model: MODEL,
-    max_tokens: MAX_TOKENS,
-    fallbacks: "default",
-    thinking: { type: "adaptive" },
-    output_config: {
-      effort: EFFORT,
-      format: { type: "json_schema", schema: TRANSLATION_SCHEMA },
-    },
-    system,
-    messages: [{ role: "user", content }],
-  });
-  const usage = message.usage ?? {};
+  const usage = result.usage ?? {};
   stats.requests++;
   stats.inputTokens += (usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0);
   stats.cachedInputTokens += usage.cache_read_input_tokens ?? 0;
   stats.outputTokens += usage.output_tokens ?? 0;
-  if (message.content?.some((block) => block.type === "fallback")) {
-    reportProgress(`${MODEL} declined a request, so ${message.model} answered it.`);
+  const answeredBy = Object.keys(result.modelUsage ?? {});
+  if (answeredBy.length > 0 && !answeredBy.includes(MODEL)) {
+    reportProgress(`${MODEL} did not answer a request, ${answeredBy.join(", ")} did.`);
   }
-  return message;
+  return result;
 }
 
 function normalizeTranslationsPayload(payload, expectedIds) {
@@ -367,16 +356,12 @@ function normalizeTranslationsPayload(payload, expectedIds) {
 
 async function requestTranslations(system, content, expectedIds) {
   return withRetry(async () => {
-    const message = await askClaude(system, content);
-    if (message.stop_reason === "max_tokens") {
+    const result = await askClaude(system, content);
+    if (result.stop_reason === "max_tokens") {
       throw Object.assign(new Error("Claude ran out of output space"), { truncated: true });
     }
-    if (message.stop_reason !== "end_turn") {
-      throw new Error(`Claude stopped without translating (${message.stop_details?.category ?? message.stop_reason})`);
-    }
     try {
-      const text = message.content.findLast((block) => block.type === "text")?.text ?? "";
-      return normalizeTranslationsPayload(JSON.parse(text), expectedIds);
+      return normalizeTranslationsPayload(result.structured_output, expectedIds);
     } catch (error) {
       error.retryable = true;
       throw error;
@@ -1036,7 +1021,7 @@ async function main(args = process.argv.slice(2)) {
 
   console.log("XCStrings Translator v3");
   console.log("=======================");
-  console.log(`Model: ${MODEL} (effort ${EFFORT}) through the ant CLI`);
+  console.log(`Model: ${MODEL} (effort ${EFFORT}) through the claude CLI`);
   console.log(`Target languages: ${TARGET_LANGUAGES.map((l) => l.name).join(", ")}`);
   if (isTargetedRun) {
     console.log(`Target files: ${xcstringsFiles.join(", ")}`);
@@ -1093,7 +1078,7 @@ async function main(args = process.argv.slice(2)) {
   return 0;
 }
 
-export { main, translateXcstrings, collectTranslationWork, createCatalogSaver, sendToClaude,
+export { main, translateXcstrings, collectTranslationWork, createCatalogSaver, askClaude,
   normalizeTranslationsPayload, formatMatches, xcstringsStringify, TARGET_LANGUAGES };
 
 if (import.meta.main) {

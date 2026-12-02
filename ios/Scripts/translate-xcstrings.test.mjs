@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import {
-  main, collectTranslationWork, formatMatches, normalizeTranslationsPayload, sendToClaude,
+  main, collectTranslationWork, formatMatches, normalizeTranslationsPayload, askClaude,
   xcstringsStringify, TARGET_LANGUAGES,
 } from "./translate-xcstrings.mjs";
 
@@ -16,33 +16,41 @@ let directory;
 let log;
 let errorLog;
 
-// The translator calls Claude through the ant CLI. Here `ant` is a stand-in that posts the request
-// body to this file's server and prints the reply the way ant does, so each test answers in-process.
+// The translator calls Claude through the claude CLI. Here `claude` is a stand-in that posts its
+// arguments and prompt to this file's server and prints the reply the way `claude -p --output-format
+// json` does, so each test answers in-process.
 beforeAll(async () => {
   server = Bun.serve({
     port: 0,
     fetch: async (request) => {
-      const body = await request.json();
-      const payload = JSON.parse(body.messages[0].content.at(-1).text);
+      const { args, prompt } = await request.json();
+      const body = { system: args[args.indexOf("--system-prompt") + 1], prompt, args };
+      // The last block of the prompt is the batch. The blocks before it are reference translations.
+      const payload = JSON.parse(prompt.split("\n\n").at(-1));
       return respond({ body, items: payload.strings, locale: payload.targetLanguage?.code });
     },
   });
-  stubDirectory = await fs.mkdtemp(path.join(os.tmpdir(), "tidex-ant-stub-"));
-  await fs.writeFile(path.join(stubDirectory, "ant"), `#!${process.execPath}
-    const response = await fetch(process.env.TIDEX_TEST_ANT_URL, { method: "POST", body: await Bun.stdin.text() });
-    process.stdout.write(await response.text());
-    if (!response.ok) {
-      console.error(\`POST "https://api.anthropic.com/v1/messages?beta=true": \${response.status} \${response.statusText}\`);
-      process.exit(1);
-    }
+  stubDirectory = await fs.mkdtemp(path.join(os.tmpdir(), "tidex-claude-stub-"));
+  await fs.writeFile(path.join(stubDirectory, "claude"), `#!${process.execPath}
+    const response = await fetch(process.env.TIDEX_TEST_CLAUDE_URL, {
+      method: "POST",
+      body: JSON.stringify({ args: process.argv.slice(2), prompt: await Bun.stdin.text() }),
+    });
+    const reply = await response.json();
+    const result = response.ok
+      ? { type: "result", is_error: false, api_error_status: null, stop_reason: reply.stop_reason,
+          structured_output: reply.structured_output, usage: { input_tokens: 1, output_tokens: 1 } }
+      : { type: "result", is_error: true, api_error_status: response.status, result: reply.error.message };
+    process.stdout.write(JSON.stringify([{ type: "system", subtype: "init" }, result]));
+    process.exit(response.ok ? 0 : 1);
   `, { mode: 0o755 });
   process.env.PATH = `${stubDirectory}:${originalPath}`;
-  process.env.TIDEX_TEST_ANT_URL = server.url.href;
+  process.env.TIDEX_TEST_CLAUDE_URL = server.url.href;
 });
 
 afterAll(async () => {
   process.env.PATH = originalPath;
-  delete process.env.TIDEX_TEST_ANT_URL;
+  delete process.env.TIDEX_TEST_CLAUDE_URL;
   await server.stop(true);
   await fs.rm(stubDirectory, { recursive: true, force: true });
 });
@@ -113,15 +121,13 @@ function setCatalogString(file, ...args) {
 
 function reply(stopReason, translations = []) {
   return Response.json({
-    type: "message",
     stop_reason: stopReason,
-    content: [{ type: "text", text: JSON.stringify({ translations }) }],
-    usage: { input_tokens: 1, output_tokens: 1 },
+    structured_output: stopReason === "max_tokens" ? undefined : { translations },
   });
 }
 
 function completed(items, value = (item) => item.english ?? item.norwegian) {
-  return reply("end_turn", items.flatMap((item) =>
+  return reply("tool_use", items.flatMap((item) =>
     item.translate.map((slot) => ({ id: slot.id, translation: value(item, slot) }))));
 }
 
@@ -488,7 +494,7 @@ test("a hanging request is aborted at its deadline", async () => {
   const timeout = spyOn(AbortSignal, "timeout").mockImplementation(() => originalTimeout(200));
   respond = () => new Promise(() => {});
   try {
-    await expect(sendToClaude({ messages: [{ role: "user", content: [{ type: "text", text: "{}" }] }] }))
+    await expect(askClaude([{ type: "text", text: "system" }], [{ type: "text", text: "{}" }]))
       .rejects.toMatchObject({ name: "TimeoutError" });
   } finally {
     timeout.mockRestore();
