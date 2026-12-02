@@ -367,19 +367,7 @@ final class StatsViewModel {  // swiftlint:disable:this explicit_acl explicit_to
   }
 
   private func resolveUserIdForLocalStats() async throws -> String {
-    do {
-      let session = try await AuthSessionManager.shared.getSession()  // swiftlint:disable:this explicit_type_interface
-      return session.normalizedUserId
-    } catch {
-      guard AuthSessionManager.shared.isTransientSessionResolutionError(error),
-        let offlineUserId = AuthSessionManager.shared.offlineUserIdFallback()
-      else {
-        throw error
-      }
-
-      logger.info("Using offline user id fallback for local stats")
-      return offlineUserId
-    }
+    try await AuthSessionManager.shared.localDataUserId()
   }
 
   /// Refresh stats by syncing first, then recomputing from local data

@@ -594,19 +594,7 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
 
   // swiftlint:disable:next type_contents_order
   private static func resolveUserIdForLocalStats() async throws -> String {
-    do {
-      let session = try await AuthSessionManager.shared.getSession()  // swiftlint:disable:this explicit_type_interface
-      return session.normalizedUserId
-    } catch {
-      guard AuthSessionManager.shared.isTransientSessionResolutionError(error),
-        let offlineUserId = AuthSessionManager.shared.offlineUserIdFallback()
-      else {
-        throw error
-      }
-
-      logger.info("Using offline user id fallback for local stats")
-      return offlineUserId
-    }
+    try await AuthSessionManager.shared.localDataUserId()
   }
 
   nonisolated static func fingerprintSettingsForCaching(_ settings: UserSettings) -> Int {  // swiftlint:disable:this explicit_acl line_length

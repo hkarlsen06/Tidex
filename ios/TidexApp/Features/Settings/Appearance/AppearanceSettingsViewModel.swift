@@ -143,17 +143,8 @@ internal final class AppearanceSettingsViewModel {
 
   private func resolveUserIdForLocalSettings() async -> String? {
     do {
-      return try await AuthSessionManager.shared.getUserId()
+      return try await AuthSessionManager.shared.localDataUserId()
     } catch {
-      if AuthSessionManager.shared.isTransientSessionResolutionError(error),
-        let offlineUserId = AuthSessionManager.shared.offlineUserIdFallback()
-      {
-        AppearanceSettingsConstants.logger.info(
-          "Using offline user id fallback for appearance settings"
-        )
-        return offlineUserId
-      }
-
       AppearanceSettingsConstants.logger.error(
         "Failed to get user session: \(error.localizedDescription)"
       )

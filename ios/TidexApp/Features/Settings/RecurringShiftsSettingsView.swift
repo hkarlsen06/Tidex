@@ -132,25 +132,15 @@ struct RecurringShiftsSettingsView: View {
       recurringShifts = sortRecurringShifts(shifts)
     } catch {
       logger.error("Failed to load recurring shifts settings: \(error.localizedDescription)")
-      errorMessage = ErrorTranslations.translate(error, fallback: .settingsRecurringShiftsLoadFailed)
+      errorMessage = ErrorTranslations.translate(
+        error, fallback: .settingsRecurringShiftsLoadFailed)
     }
 
     isLoading = false
   }
 
   private func resolveRecurringSettingsUserId() async throws -> String {
-    do {
-      let session = try await AuthSessionManager.shared.getSession()
-      return session.normalizedUserId
-    } catch {
-      guard AuthSessionManager.shared.isTransientSessionResolutionError(error),
-        let offlineUserId = AuthSessionManager.shared.offlineUserIdFallback()
-      else {
-        throw error
-      }
-
-      return offlineUserId
-    }
+    try await AuthSessionManager.shared.localDataUserId()
   }
 
   private func updateRecurringShift(_ editResult: RecurringShiftEditResult) async {
@@ -170,7 +160,8 @@ struct RecurringShiftsSettingsView: View {
       Haptics.play(.success)
     } catch {
       logger.error("Failed to update recurring shift from settings: \(error.localizedDescription)")
-      errorMessage = ErrorTranslations.translate(error, fallback: .settingsRecurringShiftsSaveFailed)
+      errorMessage = ErrorTranslations.translate(
+        error, fallback: .settingsRecurringShiftsSaveFailed)
     }
   }
 
@@ -182,7 +173,8 @@ struct RecurringShiftsSettingsView: View {
       Haptics.play(.success)
     } catch {
       logger.error("Failed to delete recurring shift from settings: \(error.localizedDescription)")
-      errorMessage = ErrorTranslations.translate(error, fallback: .settingsRecurringShiftsDeleteFailed)
+      errorMessage = ErrorTranslations.translate(
+        error, fallback: .settingsRecurringShiftsDeleteFailed)
     }
   }
 
