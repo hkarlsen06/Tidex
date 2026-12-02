@@ -117,6 +117,11 @@
           DesignReviewPaySettings(screen: .editChange)
         case "pay-payout-change":
           DesignReviewPaySettings(screen: .payoutChange)
+        case "edit-job":
+          EditWorkplaceSheet(
+            initialName: "Nord", initialColorHex: nil,
+            currency: JobCurrencySetting(value: "kr", canChange: true, save: { _ in })
+          ) { _, _ in true }
         case "job-pay-setup":
           if savedPayDescription.isEmpty {
             JobPaySetupSheet(job: Self.payReviewJob, initialCurrency: "$") { input in

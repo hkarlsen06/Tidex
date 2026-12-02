@@ -305,6 +305,48 @@ final class TidexAppUITests: XCTestCase {
   }
 
   @MainActor
+  func testPayPeriodChangeFromAChosenPeriodListsTheFirstNewPeriod() {
+    let app = makeApp(scenario: "design-review")
+    app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "pay-settings-review"
+    app.launch()
+    let row = app.buttons["pay-settings.current.pay-period"]
+    XCTAssertTrue(row.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+    row.tap()
+    openChange(in: app)
+    let custom = app.buttons["pay-period.custom-monthly"]
+    XCTAssertTrue(custom.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    custom.tap()
+    let sixteenth = app.buttons["pay-settings.day.16"]
+    for _ in 0..<6 where !sixteenth.isHittable { app.swipeUp() }
+    sixteenth.tap()
+
+    // Each choice is the first period under the new one: it starts where the old one would
+    // have, stops on the 15th and is paid with the whole period it ends.
+    let november = app.buttons["payday-editor.window.2026-11-01"]
+    for _ in 0..<6 where !november.isHittable { app.swipeUp() }
+    XCTAssertTrue(november.isSelected, "The first pay period not yet paid is chosen")
+    XCTAssertTrue(
+      november.label.contains("November 1") && november.label.contains("15")
+        && november.label.contains("December 15"), november.label)
+    XCTAssertFalse(november.label.contains("30"), november.label)
+    let december = app.buttons["payday-editor.window.2026-12-01"]
+    for _ in 0..<3 where !december.isHittable { app.swipeUp() }
+    XCTAssertTrue(
+      december.label.contains("December 1") && december.label.contains("January 15"),
+      december.label)
+    XCTAssertFalse(december.label.contains("31"), december.label)
+    december.tap()
+    attachAppStoreScreenshot(app, name: "pay-period-change-from-december")
+    app.buttons["Save"].tap()
+
+    let saved = app.staticTexts["pay-history.saved-result"]
+    XCTAssertTrue(saved.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    // November is the last calendar month, and the 16th takes over from December 1.
+    XCTAssertEqual(saved.label, "period|monthly(startDay: 16, payoutMonthOffset: 0)|2026-11-30")
+  }
+
+  @MainActor
   private func changePayday(
     in app: XCUIApplication, to day: String, startingWithPeriodPaid payout: String
   ) {
@@ -574,6 +616,13 @@ final class TidexAppUITests: XCTestCase {
       XCTAssertTrue(example.isHittable, payout.debugDescription)
       attachAppStoreScreenshot(payout, name: "pay-period-editor-nb\(suffix)-lower")
       payout.terminate()
+
+      let editJob = norwegianDesignReview("edit-job", largeText: largeText)
+      XCTAssertTrue(
+        editJob.navigationBars.firstMatch.waitForExistence(timeout: defaultTimeout),
+        editJob.debugDescription)
+      attachAppStoreScreenshot(editJob, name: "edit-job-nb\(suffix)")
+      editJob.terminate()
 
       let checklist = norwegianDesignReview("pay-what-changed", largeText: largeText)
       let period = checklist.buttons["pay-change.pay-period"]

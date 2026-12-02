@@ -923,6 +923,36 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
       "2026-10-20")
   }
 
+  /// The editor saves the payday, then the pay period. The new payday must start with the first
+  /// pay period under the new period, as the editor's list of pay periods showed it.
+  internal func testAPaydayAndPayPeriodSavedTogetherMatchTheEditorsPreview() async throws {
+    let store = try makeStoreActor()
+    let created = try await store.createJob(
+      userId: userId, name: "Store", color: nil, currency: "kr", isDefault: false, sortOrder: 0,
+      payrollDay: 20, halfTaxMonth: nil, monthlyGoal: nil)
+    var draft = PayoutChangeDraft(
+      schedule: PayoutSchedule(job: created, fallbackPayrollDay: 20), today: "2026-11-18",
+      items: [.payday, .payPeriod])
+    let november = try XCTUnwrap(draft.upcomingWindows.first { $0.start == "2026-11-01" })
+    draft.choose(november)
+    draft.payday.newDay = 25
+    draft.period = .monthly(startDay: 16, payoutMonthOffset: 0)
+    let shown = draft.firstWindow(startingWith: november)
+    XCTAssertEqual(
+      shown, PayWindow(start: "2026-11-01", end: "2026-11-15", payoutDate: "2026-11-25"))
+
+    let payday = try XCTUnwrap(draft.paydayResult)
+    let period = try XCTUnwrap(draft.periodResult)
+    _ = try await store.updateJobPayday(id: created.id, timeline: payday)
+    let saved = try await store.changeJobPayPeriod(
+      id: created.id, to: period.period, afterWindowEnding: period.afterWindowEnding)
+
+    let schedule = PayoutSchedule(job: saved, fallbackPayrollDay: 20)
+    XCTAssertEqual(schedule.window(containing: "2026-11-01"), shown)
+    XCTAssertEqual(schedule.payoutDate(for: "2026-10-31"), "2026-11-20")
+    XCTAssertEqual(schedule, draft.resultSchedule)
+  }
+
   internal func testChangeJobPayPeriodRefusesMoreChangesThanTheServerKeeps() async throws {
     let store = try makeStoreActor()
     let created = try await store.createJob(
