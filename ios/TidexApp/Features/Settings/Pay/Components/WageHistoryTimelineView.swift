@@ -1,14 +1,10 @@
 import SwiftUI
 
 struct AddPayChangeButton: View {
-  let onSelect: (WageSnapshotEditorSection) -> Void
-  var onSelectPayday: (() -> Void)?
-  @State private var isAsking = false
+  let action: () -> Void
 
   var body: some View {
-    Button {
-      isAsking = true
-    } label: {
+    Button(action: action) {
       Label(.settingsPayTimelineAddChange, systemImage: "plus")
         .font(.tidexLabelStrong)
         .foregroundStyle(Color.tidexTextOnBrand)
@@ -19,30 +15,6 @@ struct AddPayChangeButton: View {
     .buttonStyle(.plain)
     .accessibilityIdentifier("pay-history.add-change")
     .accessibilityHint(Text(.settingsPayTimelineAddChangeHint))
-    .sensoryFeedback(.impact(weight: .light), trigger: isAsking) { _, new in new }
-    .confirmationDialog(
-      String(localized: .settingsPayAddChangeQuestion), isPresented: $isAsking,
-      titleVisibility: .visible
-    ) {
-      ForEach(WageSnapshotEditorSection.allCases, id: \.self) { section in
-        Button(String(localized: section.title)) { onSelect(section) }
-      }
-      if let onSelectPayday {
-        Button(String(localized: .settingsPayCurrentPayday), action: onSelectPayday)
-      }
-    }
-  }
-}
-
-extension WageSnapshotEditorSection {
-  var title: LocalizedStringResource {
-    switch self {
-    case .wage: .settingsPayReviewHourlyWage
-    case .supplements: .settingsPayEditorSupplementsTitle
-    case .overtime: .settingsPayEditorOvertimeTitle
-    case .tax: .settingsPayEditorTaxTitle
-    case .breaks: .settingsPayEditorBreakTitle
-    }
   }
 }
 

@@ -85,12 +85,15 @@ struct WageEntryDetailSheet: View {
   private var actions: some View {
     VStack(spacing: Spacing.xs) {
       Button(action: onCorrect) {
-        Label(.settingsPayEntryCorrect, systemImage: "pencil")
-          .font(.tidexBodyMedium)
-          .foregroundStyle(Color.tidexBlueText)
-          .frame(maxWidth: .infinity, minHeight: Spacing.buttonHeight)
-          .background(Color.tidexSurfacePrimary, in: Capsule())
-          .contentShape(Capsule())
+        Label(
+          entry.snapshot.isBaseline ? .settingsPayEntryEditStartingPay : .settingsPayEntryCorrect,
+          systemImage: "pencil"
+        )
+        .font(.tidexBodyMedium)
+        .foregroundStyle(Color.tidexBlueText)
+        .frame(maxWidth: .infinity, minHeight: Spacing.buttonHeight)
+        .background(Color.tidexSurfacePrimary, in: Capsule())
+        .contentShape(Capsule())
       }
       .buttonStyle(.plain)
       .accessibilityIdentifier("pay-history.entry.correct")

@@ -1,40 +1,43 @@
 import SwiftUI
 
 struct WageEditorTimingSection: View {
-  @Binding var timing: WageEditorTiming
-  @Binding var date: Date
-  let correctedEntry: CorrectedEntry?
-  let hasDateConflict: Bool
-  let firstTaxPayout: Date
-  var laterTaxOverride: WageChangePlanner.TaxOverride?
-
-  struct CorrectedEntry {
-    let isBaseline: Bool
-    let range: String
-    let shiftCount: Int
+  enum Mode {
+    case newChange(
+      Set<WageSnapshotEditorSection>, firstTaxPayout: Date,
+      laterTaxOverride: WageChangePlanner.TaxOverride?)
+    case correction(Correction)
   }
+
+  struct Correction {
+    let entry: WageSnapshot
+    let endDate: String?
+    let shiftCount: Int
+    let hasDateConflict: Bool
+  }
+
+  @Binding var date: Date
+  let mode: Mode
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
-      if case .newChange(let section) = timing {
-        newChange(section)
-      } else {
-        correction
+      switch mode {
+      case .newChange(let sections, let firstTaxPayout, let laterTaxOverride):
+        newChange(sections, firstTaxPayout: firstTaxPayout, laterTaxOverride: laterTaxOverride)
+      case .correction(let correction):
+        self.correction(correction)
       }
     }
     .padding(.horizontal)
   }
 
   @ViewBuilder
-  private func newChange(_ section: WageSnapshotEditorSection) -> some View {
+  private func newChange(
+    _ sections: Set<WageSnapshotEditorSection>, firstTaxPayout: Date,
+    laterTaxOverride: WageChangePlanner.TaxOverride?
+  ) -> some View {
     label(.settingsPayEditorFromWhen)
     datePicker(label: .settingsPayEditorFromWhen)
-    footnote(
-      section == .tax
-        ? String(
-          localized: .settingsPayEditorTaxChangeFirstPayout(
-            formattedDate, Self.format(firstTaxPayout)))
-        : String(localized: .settingsPayEditorChangeHelp(formattedDate)))
+    footnote(Self.newChangeHelp(sections, from: date, firstTaxPayout: firstTaxPayout))
     if let laterTaxOverride {
       Text(
         .settingsPayEditorTaxLaterChangeOverrides(
@@ -46,74 +49,62 @@ struct WageEditorTimingSection: View {
       .fixedSize(horizontal: false, vertical: true)
       .accessibilityIdentifier("pay-editor.tax-later-change")
     }
-    if correctedEntry != nil {
-      Button(String(localized: .settingsPayEditorFixMistake)) {
-        timing = .fixingMistake(section)
-      }
-      .font(.tidexSubheadline)
-      .foregroundStyle(Color.tidexBlueText)
-      .frame(minHeight: 44)
-      .accessibilityIdentifier("pay-editor.fix-mistake")
+  }
+
+  /// Work settings apply by shift date and tax by payout date, so a change with both says when each
+  /// one starts.
+  private static func newChangeHelp(
+    _ sections: Set<WageSnapshotEditorSection>, from date: Date, firstTaxPayout: Date
+  ) -> String {
+    let changesTax = sections.contains(.tax)
+    guard sections != [.tax] else {
+      return String(
+        localized: .settingsPayEditorTaxChangeFirstPayout(format(date), format(firstTaxPayout)))
     }
+    let work = String(localized: .settingsPayEditorChangeHelp(format(date)))
+    guard changesTax else { return work }
+    return work + " "
+      + String(localized: .settingsPayEditorTaxFirstPayout(format(firstTaxPayout)))
   }
 
   @ViewBuilder
-  private var correction: some View {
-    if timing.section != nil {
-      label(.settingsPayEditorFixMistake)
-    } else if correctedEntry?.isBaseline == true {
-      label(.settingsPayEditorFromDateLabel)
-      Label {
-        Text(.settingsPayEditorBaselineIndicator)
-      } icon: {
-        Image(systemName: "clock.arrow.circlepath")
-          .foregroundStyle(Color.tidexTextSecondary)
-      }
-      .font(.tidexSubheadline)
-      .foregroundStyle(Color.tidexTextPrimary)
-      footnote(String(localized: .settingsPayEditorBaselineHelp))
-    } else {
+  private func correction(_ correction: Correction) -> some View {
+    if !correction.entry.isBaseline {
       label(.settingsPayEditorFromDateLabel)
       datePicker(label: .settingsPayEditorFromDateLabel)
-      if hasDateConflict {
+      if correction.hasDateConflict {
         Text(.settingsPayEditorDateConflictHelp)
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexError)
           .announcesToVoiceOver(String(localized: .settingsPayEditorDateConflictHelp))
       }
     }
-
-    if let correctedEntry {
-      VStack(spacing: 0) {
-        if timing.section != nil {
-          PaySettingsRow(title: .settingsPayEntryPeriod) {
-            Text(correctedEntry.range).foregroundStyle(Color.tidexTextSecondary)
-          }
-          PaySettingsRowDivider()
-        }
-        PaySettingsRow(title: .settingsPayEditorRecalculates) {
-          Text(.commonShiftCount(correctedEntry.shiftCount))
-            .foregroundStyle(Color.tidexTextSecondary)
-        }
-      }
-      .font(.tidexBody)
-      .background(Color.tidexSurfacePrimary)
-      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
-    }
-
-    footnote(String(localized: .settingsPayEditorEditImpact))
-
-    if case .fixingMistake(let section) = timing {
-      Button(String(localized: .settingsPayEditorNewChangeInstead)) {
-        timing = .newChange(section)
-      }
+    Text(Self.impact(of: correction))
       .font(.tidexSubheadline)
-      .foregroundStyle(Color.tidexBlueText)
-      .frame(minHeight: 44)
-    }
+      .foregroundStyle(Color.tidexTextPrimary)
+      .fixedSize(horizontal: false, vertical: true)
+      .accessibilityIdentifier("pay-editor.correction-impact")
   }
 
-  private var formattedDate: String { Self.format(date) }
+  private static func impact(of correction: Correction) -> String {
+    guard correction.shiftCount > 0 else {
+      return String(localized: .settingsPayCorrectionNoShifts)
+    }
+    let shifts = String(localized: .commonShiftCount(correction.shiftCount))
+    let day = { (isoDate: String) in
+      WageTimelineProcessor.formatDate(isoDate, locale: .appLocale)
+    }
+    switch (correction.entry.from_date, correction.endDate) {
+    case (let start?, let end?):
+      return String(localized: .settingsPayCorrectionImpactRange(shifts, day(start), day(end)))
+    case (let start?, nil):
+      return String(localized: .settingsPayCorrectionImpactFrom(shifts, day(start)))
+    case (nil, let end?):
+      return String(localized: .settingsPayCorrectionImpactUntil(shifts, day(end)))
+    case (nil, nil):
+      return String(localized: .settingsPayCorrectionImpactAll(shifts))
+    }
+  }
 
   private static func format(_ isoDate: String) -> String {
     Date.fromISODateString(isoDate).map { format($0) } ?? isoDate

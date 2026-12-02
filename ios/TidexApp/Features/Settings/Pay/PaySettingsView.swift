@@ -111,6 +111,12 @@ extension PaySettingsView {
   @ViewBuilder
   private func sheetContent(_ sheet: PaySettingsPresentation) -> some View {
     switch sheet {
+    case .whatChanged(let item):
+      PayChangeChecklistSheet(
+        items: viewModel.changeItems, checked: item,
+        onContinue: { viewModel.startChange($0) },
+        onPayday: viewModel.canChangePayday ? { viewModel.openPaydayChange() } : nil,
+        onCancel: { viewModel.closeSheet() })
     case .editor(let route):
       WageSnapshotEditorSheet(
         route: route,
@@ -130,23 +136,31 @@ extension PaySettingsView {
     case .entry(let snapshot):
       entryDetail(snapshot)
     case .changePayday:
-      PaydayChangeSheet(
-        timeline: viewModel.selectedJobPaydayTimeline,
-        period: viewModel.selectedJobPayPeriod,
-        saveError: viewModel.errorMessage,
-        onSave: { await viewModel.savePayday($0) },
-        onCancel: { viewModel.closeSheet() }
-      )
+      paydaySheet(editing: nil)
+    case .editPayday(let change):
+      paydaySheet(editing: change)
     case .paydayChange(let change):
       PaydayChangeDetailSheet(
         change: change,
         schedule: viewModel.selectedJobPayoutSchedule,
         through: viewModel.selectedJobPaydayTimeline.lastDay(
           of: change, period: viewModel.selectedJobPayPeriod),
+        onEdit: { viewModel.editPaydayChange(change) },
         onRemove: { await viewModel.removePaydayChange(change) },
         onClose: { viewModel.closeSheet() }
       )
     }
+  }
+
+  private func paydaySheet(editing change: PaydayTimeline.Change?) -> some View {
+    PaydayChangeSheet(
+      timeline: viewModel.selectedJobPaydayTimeline,
+      period: viewModel.selectedJobPayPeriod,
+      editing: change,
+      saveError: viewModel.errorMessage,
+      onSave: { await viewModel.savePayday($0) },
+      onCancel: { viewModel.closeSheet() }
+    )
   }
 
   @ViewBuilder
@@ -245,10 +259,7 @@ extension PaySettingsView {
 
   @ViewBuilder
   private var payHistory: some View {
-    AddPayChangeButton(
-      onSelect: { viewModel.openNewChange($0) },
-      onSelectPayday: viewModel.canChangePayday ? { viewModel.openPaydayChange() } : nil
-    )
+    AddPayChangeButton { viewModel.openNewChange() }
     WageHistoryTimelineView(
       items: viewModel.historyItems,
       currency: viewModel.userCurrency,

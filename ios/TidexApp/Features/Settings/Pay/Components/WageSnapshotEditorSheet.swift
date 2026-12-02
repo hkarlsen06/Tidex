@@ -4,44 +4,15 @@ import os.log
 private let logger = Logger(subsystem: "com.tidex.app", category: "WageSnapshotEditorSheet")
 
 enum WageEditorRoute: Identifiable {
-  case change(WageSnapshotEditorSection, from: Date)
-  /// Fixes one section of the entry in effect on a date, without moving it.
-  case fix(WageSnapshotEditorSection, on: Date)
+  case change(Set<WageSnapshotEditorSection>, from: Date)
   case correct(WageSnapshot)
 
   var id: String {
     switch self {
-    case .change(let section, let date): "change-\(section)-\(date.toISODateString())"
-    case .fix(let section, let date): "fix-\(section)-\(date.toISODateString())"
-    case .correct(let snapshot): "correct-\(snapshot.id)"
-    }
-  }
-
-  /// A Current pay row starts a new change from today, unless the card shows another date
-  /// whose entry is not the one the row shows for today. Then it fixes the entry the row
-  /// shows, so looking back never back-dates a change.
-  static func currentPayRow(
-    _ section: WageSnapshotEditorSection, shown: PaySettingsContext, today: PaySettingsContext
-  ) -> WageEditorRoute {
-    let todayDate = Date.fromISODateString(today.workDate) ?? Date()
-    guard shown.entry(for: section)?.id != today.entry(for: section)?.id,
-      let shownOn = Date.fromISODateString(shown.entryDate(for: section))
-    else {
-      return .change(section, from: todayDate)
-    }
-    return .fix(section, on: shownOn)
-  }
-}
-
-enum WageEditorTiming: Equatable {
-  case newChange(WageSnapshotEditorSection)
-  case fixingMistake(WageSnapshotEditorSection)
-  case correctingEntry
-
-  var section: WageSnapshotEditorSection? {
-    switch self {
-    case .newChange(let section), .fixingMistake(let section): section
-    case .correctingEntry: nil
+    case .change(let sections, let date):
+      let names = WageSnapshotEditorSection.allCases.filter(sections.contains).map { "\($0)" }
+      return "change-\(names.joined(separator: "+"))-\(date.toISODateString())"
+    case .correct(let snapshot): return "correct-\(snapshot.id)"
     }
   }
 }
@@ -55,7 +26,6 @@ struct WageSnapshotEditorSheet: View {
   let route: WageEditorRoute
   let snapshots: [WageSnapshot]
   let schedule: PayoutSchedule
-  let today: Date
   let userCurrency: String
   let saveError: String?
   var halfTaxMonth: HalfTaxMonthSetting?
@@ -65,18 +35,19 @@ struct WageSnapshotEditorSheet: View {
 
   @State private var draft: WageEditorDraft
   @State private var date: Date
-  @State private var timing: WageEditorTiming
   @State private var selectedHalfTaxMonth: Int?
   @State private var isSaving = false
 
   @State private var showingSupplementEditor = false
   @State private var editingSupplementRule: OnboardingSupplementRule?
 
+  /// Fixed when the sheet opens, so the title stays put while the user edits.
+  private let usesAgreement: Bool
+
   init(
     route: WageEditorRoute,
     snapshots: [WageSnapshot],
     schedule: PayoutSchedule,
-    today: Date = Date(),
     userCurrency: String = "kr",
     saveError: String? = nil,
     halfTaxMonth: HalfTaxMonthSetting? = nil,
@@ -87,7 +58,6 @@ struct WageSnapshotEditorSheet: View {
     self.route = route
     self.snapshots = snapshots
     self.schedule = schedule
-    self.today = today
     self.userCurrency = userCurrency
     self.saveError = saveError
     self.halfTaxMonth = halfTaxMonth
@@ -98,20 +68,15 @@ struct WageSnapshotEditorSheet: View {
     let source: WageSnapshot?
     let initialDate: Date
     switch route {
-    case .change(let section, let from):
-      initialDate = section.newChangeDate(from: from, schedule: schedule)
+    case .change(let sections, let from):
+      initialDate = WageSnapshotEditorSection.newChangeDate(
+        for: sections, from: from, schedule: schedule)
       source = SnapshotsService.snapshotForDate(initialDate.toISODateString(), from: snapshots)
-      _timing = State(initialValue: .newChange(section))
-    case .fix(let section, let on):
-      source = SnapshotsService.snapshotForDate(on.toISODateString(), from: snapshots)
-      // A fix ignores this date; it is where "New change instead" starts.
-      initialDate = section.newChangeDate(from: today, schedule: schedule)
-      _timing = State(initialValue: .fixingMistake(section))
     case .correct(let snapshot):
       source = snapshot
       initialDate = snapshot.from_date.flatMap { Date.fromISODateString($0) } ?? Date()
-      _timing = State(initialValue: .correctingEntry)
     }
+    usesAgreement = PayChangeItem.usesAgreement(source, currency: userCurrency)
     _draft = State(
       initialValue: WageEditorDraft(
         source: source,
@@ -121,8 +86,27 @@ struct WageSnapshotEditorSheet: View {
     _selectedHalfTaxMonth = State(initialValue: halfTaxMonth?.month)
   }
 
+  /// The sections a new change edits. Nil when correcting a saved entry, which shows them all.
+  private var changedSections: Set<WageSnapshotEditorSection>? {
+    guard case .change(let sections, _) = route else { return nil }
+    return sections
+  }
+
+  private var isOnAgreementRates: Bool { draft.canUseTariff && draft.usePreset }
+
+  /// An agreement sets the supplements and overtime that go with the chosen pay grade.
+  private var savedSections: Set<WageSnapshotEditorSection> {
+    guard let changedSections else { return Set(WageSnapshotEditorSection.allCases) }
+    guard isOnAgreementRates, changedSections.contains(.wage) else { return changedSections }
+    return changedSections.union([.supplements, .overtime])
+  }
+
   private var visibleSections: [WageSnapshotEditorSection] {
-    timing.section.map { [$0] } ?? WageSnapshotEditorSection.allCases
+    guard let changedSections else { return WageSnapshotEditorSection.allCases }
+    return WageSnapshotEditorSection.allCases.filter { section in
+      changedSections.contains(section)
+        && !(section == .supplements && isOnAgreementRates && changedSections.contains(.wage))
+    }
   }
 
   var body: some View {
@@ -136,7 +120,6 @@ struct WageSnapshotEditorSheet: View {
         }
         .interactiveDismissDisabled(isSaving)
         .onChange(of: date) { _, _ in rebaseNewChange() }
-        .onChange(of: timing) { _, _ in rebaseNewChange() }
         .onChange(of: draft.overtimeEnabled) { _, enabled in
           if enabled, draft.overtimeRules.isEmpty {
             draft.overtimeThresholdHours = OvertimeConfig.defaultWeeklyThresholdHours
@@ -149,26 +132,23 @@ struct WageSnapshotEditorSheet: View {
   /// A new change starts from the entry in effect on its date. Sections the user has not
   /// touched follow that entry, so they are not saved as edits.
   private func rebaseNewChange() {
-    guard case .newChange = timing,
+    guard changedSections != nil,
       let next = SnapshotsService.snapshotForDate(date.toISODateString(), from: snapshots)
     else { return }
     draft.rebase(onto: next)
   }
 
-  /// Tariff supplements are set by the hourly wage choice, so there is nothing to save here.
-  private var showsTariffSupplementsOnly: Bool {
-    visibleSections == [.supplements] && draft.canUseTariff && draft.usePreset
-  }
-
   private var navigationTitle: String {
-    switch timing.section {
-    case .wage: String(localized: .settingsPayReviewHourlyWage)
-    case .supplements: String(localized: .settingsPayEditorSupplementsTitle)
-    case .overtime: String(localized: .settingsPayEditorOvertimeTitle)
-    case .tax: String(localized: .settingsPayEditorTaxTitle)
-    case .breaks: String(localized: .settingsPayEditorBreakTitle)
-    case nil: String(localized: .settingsPayEditorCorrectTitle)
+    if let entry = entryBeingCorrected {
+      return WageTimelineProcessor.title(of: entry, locale: .appLocale)
     }
+    let sections = changedSections ?? []
+    let items = PayChangeItem.items(usesAgreement: usesAgreement)
+      .filter { !$0.sections.isDisjoint(with: sections) }
+    guard items.count == 1, let item = items.first else {
+      return String(localized: .settingsPayChangeNewTitle)
+    }
+    return String(localized: item.title)
   }
 
   private var editorContent: some View {
@@ -194,24 +174,18 @@ struct WageSnapshotEditorSheet: View {
 
   @ToolbarContentBuilder
   private var toolbarContent: some ToolbarContent {
-    if showsTariffSupplementsOnly {
-      ToolbarItem(placement: .confirmationAction) {
-        Button(String(localized: .commonDone), action: onCancel)
+    ToolbarItem(placement: .cancellationAction) {
+      Button(String(localized: .commonCancel)) {
+        onCancel()
       }
-    } else {
-      ToolbarItem(placement: .cancellationAction) {
-        Button(String(localized: .commonCancel)) {
-          onCancel()
-        }
-        .disabled(isSaving)
+      .disabled(isSaving)
+    }
+    ToolbarItem(placement: .confirmationAction) {
+      Button(String(localized: .commonSave)) {
+        Task { await save() }
       }
-      ToolbarItem(placement: .confirmationAction) {
-        Button(String(localized: .commonSave)) {
-          Task { await save() }
-        }
-        .disabled(!canSave || isSaving)
-        .fontWeight(.semibold)
-      }
+      .disabled(!canSave || isSaving)
+      .fontWeight(.semibold)
     }
   }
 
@@ -238,24 +212,14 @@ struct WageSnapshotEditorSheet: View {
   }
 
   private var entryBeingCorrected: WageSnapshot? {
-    switch route {
-    case .change, .fix: draft.source
-    case .correct(let snapshot): snapshot
-    }
-  }
-
-  private var correctedEntry: WageEditorTimingSection.CorrectedEntry? {
-    guard let entry = entryBeingCorrected else { return nil }
-    return .init(
-      isBaseline: entry.isBaseline,
-      range: WageTimelineProcessor.dateRange(of: entry, in: snapshots, locale: .appLocale),
-      shiftCount: shiftCount(entry))
+    guard case .correct(let snapshot) = route else { return nil }
+    return snapshot
   }
 
   private var hasDateConflict: Bool {
-    guard case .correct(let snapshot) = route, !snapshot.isBaseline else { return false }
+    guard let entry = entryBeingCorrected, !entry.isBaseline else { return false }
     return snapshots.contains {
-      $0.id != snapshot.id && $0.from_date == date.toISODateString()
+      $0.id != entry.id && $0.from_date == date.toISODateString()
     }
   }
 
@@ -263,26 +227,30 @@ struct WageSnapshotEditorSheet: View {
     !hasDateConflict && draft.canSave
   }
 
-  private var target: WageChangeTarget? {
-    if case .newChange = timing {
-      return .startingOn(date.toISODateString())
-    }
-    return entryBeingCorrected.map { .correcting(snapshotId: $0.id) }
+  private var target: WageChangeTarget {
+    entryBeingCorrected.map { .correcting(snapshotId: $0.id) }
+      ?? .startingOn(date.toISODateString())
   }
 
-  /// Only a whole-entry correction can move the entry's start date.
-  private var settingsDate: Date? {
-    guard let entry = entryBeingCorrected else { return date }
-    switch timing {
-    case .newChange: return date
-    case _ where entry.isBaseline: return nil
-    case .fixingMistake: return entry.from_date.flatMap { Date.fromISODateString($0) }
-    case .correctingEntry: return date
+  /// A new change keeps every unchecked section exactly as the entry in effect on its date has
+  /// it. A correction can move the entry's start, except for the first entry, which has none.
+  private var settings: WageSnapshotEditorInput {
+    if let entry = entryBeingCorrected {
+      return draft.input(fromDate: entry.isBaseline ? nil : date)
     }
+    let edited = draft.input(fromDate: date)
+    guard let base = SnapshotsService.snapshotForDate(date.toISODateString(), from: snapshots)
+    else { return edited }
+    var settings = WageSnapshotEditorInput(from: base)
+    settings.fromDate = date
+    for section in savedSections {
+      settings.copySettings(in: section, from: edited)
+    }
+    return settings
   }
 
   private func save() async {
-    guard canSave, !isSaving, let target else { return }
+    guard canSave, !isSaving else { return }
     isSaving = true
     if let halfTaxMonth, selectedHalfTaxMonth != halfTaxMonth.month,
       !(await halfTaxMonth.save(selectedHalfTaxMonth))
@@ -290,7 +258,7 @@ struct WageSnapshotEditorSheet: View {
       isSaving = false
       return
     }
-    if !(await onSave(target, draft.input(fromDate: settingsDate))) {
+    if !(await onSave(target, settings)) {
       isSaving = false
     }
   }
@@ -301,37 +269,31 @@ struct WageSnapshotEditorSheet: View {
 extension WageSnapshotEditorSheet {
   @ViewBuilder
   private var editorSections: some View {
-    if showsTariffSupplementsOnly {
-      supplementsSection
-      Text(.settingsPayEditorTariffSupplementsFollowWage)
-        .font(.tidexFootnote)
-        .foregroundStyle(Color.tidexTextSecondary)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal)
-    } else {
-      WageEditorTimingSection(
-        timing: $timing,
-        date: $date,
-        correctedEntry: correctedEntry,
-        hasDateConflict: hasDateConflict,
-        firstTaxPayout: firstTaxPayout,
-        laterTaxOverride: laterTaxOverride
-      )
+    WageEditorTimingSection(date: $date, mode: timingMode)
 
-      ForEach(visibleSections, id: \.self) { section in
-        Divider()
-          .padding(.horizontal)
-        sectionEditor(section)
-      }
+    ForEach(visibleSections, id: \.self) { section in
+      Divider()
+        .padding(.horizontal)
+      sectionEditor(section)
     }
+  }
+
+  private var timingMode: WageEditorTimingSection.Mode {
+    guard let entry = entryBeingCorrected else {
+      return .newChange(
+        changedSections ?? [], firstTaxPayout: firstTaxPayout, laterTaxOverride: laterTaxOverride)
+    }
+    return .correction(
+      .init(
+        entry: entry, endDate: WageTimelineProcessor.endDate(of: entry, in: snapshots),
+        shiftCount: shiftCount(entry), hasDateConflict: hasDateConflict))
   }
 
   @ViewBuilder
   private func sectionEditor(_ section: WageSnapshotEditorSection) -> some View {
     switch section {
     case .wage:
-      WageEditorWageSection(draft: $draft, date: tariffDate, currency: userCurrency)
+      WageEditorWageSection(draft: $draft, date: date, currency: userCurrency)
         .padding(.horizontal)
     case .supplements:
       supplementsSection
@@ -388,18 +350,10 @@ extension WageSnapshotEditorSheet {
     .padding(.horizontal)
   }
 
-  /// A fix keeps the entry where it is, so its tariff rates are the ones in force when it starts.
-  private var tariffDate: Date {
-    guard case .fixingMistake = timing else { return date }
-    let fixedOn = if case .fix(_, let on) = route { on } else { date }
-    return entryBeingCorrected?.from_date.flatMap { Date.fromISODateString($0) } ?? fixedOn
-  }
-
   private var laterTaxOverride: WageChangePlanner.TaxOverride? {
-    guard timing == .newChange(.tax) else { return nil }
+    guard changedSections?.contains(.tax) == true else { return nil }
     return WageChangePlanner.laterTaxOverride(
-      of: draft.input(fromDate: date), startingOn: date.toISODateString(), schedule: schedule,
-      in: snapshots)
+      of: settings, startingOn: date.toISODateString(), schedule: schedule, in: snapshots)
   }
 
   /// Tax follows the payday, so a tax change first affects the first payout on or after its date.
@@ -449,9 +403,9 @@ extension OnboardingSupplementRule {
 
 // MARK: - Preview
 
-#Preview("Change tax") {
+#Preview("Change wage and tax") {
   WageSnapshotEditorSheet(
-    route: .change(.tax, from: Date()),
+    route: .change([.wage, .tax], from: Date()),
     snapshots: [],
     schedule: PayoutSchedule(period: .calendarMonth, payrollDay: 15, paydayHistory: []),
     onSave: { _, _ in true },

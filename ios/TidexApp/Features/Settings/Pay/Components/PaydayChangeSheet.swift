@@ -9,7 +9,8 @@ struct PaydayChangeSheet: View {
   @State private var isSaving = false
 
   init(
-    timeline: PaydayTimeline, period: PayPeriod, today: Date = Date(), saveError: String? = nil,
+    timeline: PaydayTimeline, period: PayPeriod, today: Date = Date(),
+    editing change: PaydayTimeline.Change? = nil, saveError: String? = nil,
     onSave: @escaping (PaydayTimeline) async -> Bool, onCancel: @escaping () -> Void
   ) {
     self.saveError = saveError
@@ -17,10 +18,10 @@ struct PaydayChangeSheet: View {
     self.onCancel = onCancel
     _draft = State(
       initialValue: PaydayChangeDraft(
-        current: timeline, period: period, today: today.toISODateString()))
+        current: timeline, period: period, today: today.toISODateString(), editing: change))
   }
 
-  private var isFixing: Bool { draft.mode == .fix }
+  private var isEditing: Bool { draft.mode == .fix }
 
   var body: some View {
     NavigationStack {
@@ -36,14 +37,14 @@ struct PaydayChangeSheet: View {
           } else if let saveError {
             PayEditorErrorBanner(message: saveError)
           }
-          modeButton
         }
         .padding(Spacing.md)
         .adaptiveContentWidth()
       }
       .background(Color.tidexBackground)
       .navigationTitle(
-        String(localized: isFixing ? .settingsPayEditorFixMistake : .settingsPayPaydayChangeTitle)
+        String(
+          localized: isEditing ? .settingsPayPaydayDetailTitle : .settingsPayPaydayChangeTitle)
       )
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { toolbarContent }
@@ -55,34 +56,34 @@ struct PaydayChangeSheet: View {
     PaySettingsSection(title: nil, footer: footer) {
       PayrollDayPickerRow(
         selection: $draft.newDay,
-        title: isFixing ? .settingsPayPaydayCorrectDay : .settingsPayPaydayNewDay
+        title: isEditing ? .settingsPayPaydayCorrectDay : .settingsPayPaydayNewDay
       )
       .accessibilityIdentifier("payday-editor.day")
       PaySettingsRowDivider()
-      PaySettingsRow(title: isFixing ? .settingsPayPaydayFixFor : .settingsPayPaydayStartsWith) {
-        Picker(String(localized: .settingsPayPaydayStartsWith), selection: $draft.windowStart) {
-          ForEach(draft.windowOptions, id: \.start) { window in
-            Text(PaydayText.window(paidOnNewDay(window))).tag(window.start)
-          }
-        }
-        .labelsHidden()
-        .pickerStyle(.menu)
-        .tint(.tidexTextSecondary)
-        .accessibilityIdentifier("payday-editor.window")
-        .sensoryFeedback(.selection, trigger: draft.windowStart)
-      }
-      if isFixing {
-        PaySettingsRowDivider()
+      if isEditing {
         PaySettingsSummaryRow(
           title: .settingsPayEntryPeriod,
           value: PaydayText.range(
             from: draft.fixedStretch.from, through: draft.fixedStretch.through))
+      } else {
+        PaySettingsRow(title: .settingsPayPaydayStartsWith) {
+          Picker(String(localized: .settingsPayPaydayStartsWith), selection: $draft.windowStart) {
+            ForEach(draft.windowOptions, id: \.start) { window in
+              Text(PaydayText.window(paidOnNewDay(window))).tag(window.start)
+            }
+          }
+          .labelsHidden()
+          .pickerStyle(.menu)
+          .tint(.tidexTextSecondary)
+          .accessibilityIdentifier("payday-editor.window")
+          .sensoryFeedback(.selection, trigger: draft.windowStart)
+        }
       }
     }
   }
 
   private var footer: Text {
-    if isFixing { return Text(.settingsPayPaydayFixHelp) }
+    if isEditing { return Text(.settingsPayPaydayFixHelp) }
     if draft.replacedChanges.isEmpty { return Text(.settingsPayPaydayChangeHelp) }
     return Text(
       verbatim: String(localized: .settingsPayPaydayChangeHelp) + " "
@@ -114,20 +115,6 @@ struct PaydayChangeSheet: View {
       }
     }
     .accessibilityIdentifier("payday-editor.gap")
-  }
-
-  private var modeButton: some View {
-    Button(
-      String(
-        localized: isFixing ? .settingsPayEditorNewChangeInstead : .settingsPayEditorFixMistake)
-    ) {
-      draft.mode = isFixing ? .change : .fix
-    }
-    .font(.tidexSubheadline)
-    .foregroundStyle(Color.tidexBlueText)
-    .frame(minHeight: 44)
-    .padding(.horizontal, Spacing.md)
-    .accessibilityIdentifier("payday-editor.fix-mistake")
   }
 
   @ToolbarContentBuilder

@@ -4,6 +4,7 @@ struct PaydayChangeDetailSheet: View {
   let change: PaydayTimeline.Change
   let schedule: PayoutSchedule
   let through: String?
+  let onEdit: () -> Void
   let onRemove: () async -> Void
   let onClose: () -> Void
 
@@ -14,7 +15,10 @@ struct PaydayChangeDetailSheet: View {
       ScrollView {
         VStack(spacing: Spacing.lg) {
           overview
-          removeButton
+          VStack(spacing: Spacing.xs) {
+            editButton
+            removeButton
+          }
         }
         .padding(.horizontal, Spacing.md)
         .padding(.vertical, Spacing.lg)
@@ -48,6 +52,19 @@ struct PaydayChangeDetailSheet: View {
             .dateTime.day().month(.wide).year().calendar(.gregorian)))
       }
     }
+  }
+
+  private var editButton: some View {
+    Button(action: onEdit) {
+      Label(.settingsPayEntryCorrect, systemImage: "pencil")
+        .font(.tidexBodyMedium)
+        .foregroundStyle(Color.tidexBlueText)
+        .frame(maxWidth: .infinity, minHeight: Spacing.buttonHeight)
+        .background(Color.tidexSurfacePrimary, in: Capsule())
+        .contentShape(Capsule())
+    }
+    .buttonStyle(.plain)
+    .accessibilityIdentifier("pay-history.payday.edit")
   }
 
   private var removeButton: some View {

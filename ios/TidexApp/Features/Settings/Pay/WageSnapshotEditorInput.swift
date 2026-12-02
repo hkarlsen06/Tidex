@@ -7,8 +7,8 @@ enum WageSnapshotEditorSection: Hashable, CaseIterable {
 
   /// Where a new change made on `from` starts by default. Tax is never back-dated onto a payout
   /// already received.
-  func newChangeDate(from: Date, schedule: PayoutSchedule) -> Date {
-    guard self == .tax else { return from }
+  static func newChangeDate(for sections: Set<Self>, from: Date, schedule: PayoutSchedule) -> Date {
+    guard sections.contains(.tax) else { return from }
     return Date.fromISODateString(schedule.taxChangeStart(today: from.toISODateString())) ?? from
   }
 }

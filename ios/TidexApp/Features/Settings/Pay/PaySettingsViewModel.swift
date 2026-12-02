@@ -5,18 +5,38 @@ import os.log
 private let logger = Logger(subsystem: "com.tidex.app", category: "PaySettingsViewModel")
 
 enum PaySettingsPresentation: Identifiable {
+  case whatChanged(checked: PayChangeItem?)
   case editor(WageEditorRoute)
   case entry(WageSnapshot)
   case changePayday
+  case editPayday(PaydayTimeline.Change)
   case paydayChange(PaydayTimeline.Change)
 
   var id: String {
     switch self {
+    case .whatChanged(let item): "what-changed-\(item?.accessibilityID ?? "")"
     case .editor(let route): route.id
     case .entry(let snapshot): "entry-\(snapshot.id)"
     case .changePayday: "change-payday"
+    case .editPayday(let change): "edit-payday-\(change.lastWindowEnd)"
     case .paydayChange(let change): "payday-\(change.lastWindowEnd)"
     }
+  }
+
+  /// A Current pay row asks what changed, with that row checked. When the card shows another
+  /// date whose entry is not today's, the row opens that entry instead, so looking back never
+  /// back-dates a change.
+  static func currentPayRow(
+    _ section: WageSnapshotEditorSection, shown: PaySettingsContext, today: PaySettingsContext,
+    currency: String
+  ) -> PaySettingsPresentation {
+    if let entry = shown.entry(for: section), entry.id != today.entry(for: section)?.id {
+      return .entry(entry)
+    }
+    return .whatChanged(
+      checked: PayChangeItem(
+        section,
+        usesAgreement: PayChangeItem.usesAgreement(today.wageSnapshot, currency: currency)))
   }
 }
 
@@ -512,20 +532,31 @@ extension PaySettingsViewModel {
     )
   }
 
-  func openNewChange(_ section: WageSnapshotEditorSection) {
+  private func context(on date: Date) -> PaySettingsContext {
+    PaySettingsContext(
+      workDate: date, snapshots: snapshots, schedule: selectedJobPayoutSchedule,
+      halfTaxMonth: selectedJobHalfTaxMonth)
+  }
+
+  var changeItems: [PayChangeItem] {
+    PayChangeItem.items(
+      usesAgreement: PayChangeItem.usesAgreement(
+        context(on: Date()).wageSnapshot, currency: userCurrency))
+  }
+
+  func openNewChange() {
     clearError()
-    presentedSheet = .editor(.change(section, from: Date()))
+    presentedSheet = .whatChanged(checked: nil)
   }
 
   func openCurrentPayRow(_ section: WageSnapshotEditorSection) {
     clearError()
-    func context(on date: Date) -> PaySettingsContext {
-      PaySettingsContext(
-        workDate: date, snapshots: snapshots, schedule: selectedJobPayoutSchedule,
-        halfTaxMonth: selectedJobHalfTaxMonth)
-    }
-    presentedSheet = .editor(
-      .currentPayRow(section, shown: context(on: reviewDate), today: context(on: Date())))
+    presentedSheet = .currentPayRow(
+      section, shown: context(on: reviewDate), today: context(on: Date()), currency: userCurrency)
+  }
+
+  func startChange(_ sections: Set<WageSnapshotEditorSection>) {
+    presentedSheet = .editor(.change(sections, from: Date()))
   }
 
   func openEntry(_ snapshot: WageSnapshot) {
@@ -536,6 +567,11 @@ extension PaySettingsViewModel {
   func correctEntry(_ snapshot: WageSnapshot) {
     clearError()
     presentedSheet = .editor(.correct(snapshot))
+  }
+
+  func editPaydayChange(_ change: PaydayTimeline.Change) {
+    clearError()
+    presentedSheet = .editPayday(change)
   }
 
   func openPaydayChange() {
@@ -661,9 +697,7 @@ extension PaySettingsViewModel {
 
     return shifts.filter { shift in
       guard let date = Date.fromISODateString(shift.shift_date) else { return false }
-      let context = PaySettingsContext(
-        workDate: date, snapshots: snapshots, schedule: selectedJobPayoutSchedule,
-        halfTaxMonth: selectedJobHalfTaxMonth)
+      let context = self.context(on: date)
       return context.wageSnapshot?.id == snapshot.id || context.taxSnapshot?.id == snapshot.id
     }.count
   }

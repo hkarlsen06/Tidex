@@ -2,7 +2,11 @@
   import SwiftUI
 
   struct DesignReviewPaySettings: View {
-    let showsEditorAlone: Bool
+    enum Screen {
+      case history, tariffTaxEditor, whatChanged, newChange, editChange
+    }
+
+    let screen: Screen
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var date = Self.today
@@ -12,28 +16,39 @@
     private static let today = Date.fromISODateString("2026-11-15") ?? .now
 
     var body: some View {
-      if !saved.isEmpty, showsEditorAlone {
+      if !saved.isEmpty, screen != .history {
         savedResult
-      } else if showsEditorAlone {
-        WageSnapshotEditorSheet(
-          route: .change(.tax, from: date),
-          snapshots: [Self.savedTariffSnapshot], schedule: schedule, today: Self.today,
-          onSave: { target, settings in
-            let writes = Self.plannedWrites(target, settings, [Self.savedTariffSnapshot])
-            guard case .create(let input) = writes.first else { return false }
-            saved = "\(input.hourlyWage)|\(input.supplements.rules.count)|\(input.taxEnabled)"
-            return true
-          }, onCancel: {})
       } else {
-        screen
+        switch screen {
+        case .history: history
+        case .tariffTaxEditor: tariffTaxEditor
+        case .whatChanged:
+          PayChangeChecklistSheet(
+            items: PayChangeItem.items(usesAgreement: true), checked: .payGrade,
+            onContinue: { _ in }, onPayday: {}, onCancel: {})
+        case .newChange: sheet(.editor(.change([.wage, .tax], from: Self.today)), entries: [])
+        case .editChange: sheet(.editor(.correct(Self.snapshots[0])), entries: [])
+        }
       }
+    }
+
+    private var tariffTaxEditor: some View {
+      WageSnapshotEditorSheet(
+        route: .change([.tax], from: date),
+        snapshots: [Self.savedTariffSnapshot], schedule: schedule,
+        onSave: { target, settings in
+          let writes = Self.plannedWrites(target, settings, [Self.savedTariffSnapshot])
+          guard case .create(let input) = writes.first else { return false }
+          saved = "\(input.hourlyWage)|\(input.supplements.rules.count)|\(input.taxEnabled)"
+          return true
+        }, onCancel: {})
     }
 
     private var savedResult: some View {
       Text(verbatim: saved).accessibilityIdentifier("pay-history.saved-result")
     }
 
-    private var screen: some View {
+    private var history: some View {
       let snapshots = Self.snapshots
       let entries = WageTimelineProcessor.processSnapshots(
         snapshots, locale: .appLocale, currency: "kr", today: Self.today)
@@ -48,12 +63,10 @@
               onEdit: {
                 let today = PaySettingsContext(
                   workDate: Self.today, snapshots: snapshots, schedule: schedule, halfTaxMonth: 12)
-                presentation = .editor(.currentPayRow($0, shown: context, today: today))
+                presentation = .currentPayRow($0, shown: context, today: today, currency: "kr")
               },
               onEditPayday: { presentation = .changePayday })
-            AddPayChangeButton(
-              onSelect: { presentation = .editor(.change($0, from: Self.today)) },
-              onSelectPayday: { presentation = .changePayday })
+            AddPayChangeButton { presentation = .whatChanged(checked: nil) }
             WageHistoryTimelineView(
               items: PayHistoryItem.merged(
                 wage: entries, payday: payday.changes(period: .calendarMonth),
@@ -82,9 +95,14 @@
       -> some View
     {
       switch presentation {
+      case .whatChanged(let item):
+        PayChangeChecklistSheet(
+          items: PayChangeItem.items(usesAgreement: false), checked: item,
+          onContinue: { self.presentation = .editor(.change($0, from: Self.today)) },
+          onPayday: { self.presentation = .changePayday }, onCancel: { self.presentation = nil })
       case .editor(let route):
         WageSnapshotEditorSheet(
-          route: route, snapshots: Self.snapshots, schedule: schedule, today: Self.today,
+          route: route, snapshots: Self.snapshots, schedule: schedule,
           halfTaxMonth: HalfTaxMonthSetting(month: 12) { _ in true }, shiftCount: { _ in 4 },
           onSave: { target, settings in
             saved = Self.plannedWrites(target, settings, Self.snapshots)
@@ -100,23 +118,30 @@
             onClose: { self.presentation = nil })
         }
       case .changePayday:
-        PaydayChangeSheet(
-          timeline: payday, period: .calendarMonth, today: Self.today,
-          onSave: { timeline in
-            payday = timeline
-            self.presentation = nil
-            return true
-          }, onCancel: { self.presentation = nil })
+        paydaySheet(editing: nil)
+      case .editPayday(let change):
+        paydaySheet(editing: change)
       case .paydayChange(let change):
         PaydayChangeDetailSheet(
           change: change,
           schedule: schedule,
           through: payday.lastDay(of: change, period: .calendarMonth),
+          onEdit: { self.presentation = .editPayday(change) },
           onRemove: {
             payday = payday.removing(change)
             self.presentation = nil
           }, onClose: { self.presentation = nil })
       }
+    }
+
+    private func paydaySheet(editing change: PaydayTimeline.Change?) -> some View {
+      PaydayChangeSheet(
+        timeline: payday, period: .calendarMonth, today: Self.today, editing: change,
+        onSave: { timeline in
+          payday = timeline
+          self.presentation = nil
+          return true
+        }, onCancel: { self.presentation = nil })
     }
 
     private var schedule: PayoutSchedule {

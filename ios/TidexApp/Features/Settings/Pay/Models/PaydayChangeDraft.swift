@@ -25,13 +25,23 @@ struct PaydayChangeDraft {
   var newDay: Int
   var windowStart: String
 
-  init(current: PaydayTimeline, period: PayPeriod, today: String) {
+  /// Editing a saved change corrects the payday for every pay period it covers.
+  init(
+    current: PaydayTimeline, period: PayPeriod, today: String,
+    editing change: PaydayTimeline.Change? = nil
+  ) {
     self.current = current
     self.period = period
     let schedule = PayoutSchedule(
       period: period, payrollDay: current.payrollDay, paydayHistory: current.history)
     let options = Self.windowOptions(schedule: schedule, today: today)
     windowOptions = options.windows
+    if let change {
+      mode = .fix
+      windowStart = change.firstWindowStart
+      newDay = change.newDay
+      return
+    }
     windowStart = options.firstUnpaid?.start ?? today
     newDay =
       options.firstUnpaid.map { schedule.payrollDay(forWindowEnding: $0.end) }

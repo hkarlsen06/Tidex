@@ -35,7 +35,7 @@
         } else if let snapshot {
           WageSnapshotEditorSheet(
             route: .change(
-              showsPay ? .wage : .overtime,
+              showsPay ? [.wage] : [.overtime],
               from: snapshot.from_date.flatMap { Date.fromISODateString($0) } ?? .now),
             snapshots: [snapshot],
             schedule: PayoutSchedule(period: .calendarMonth, payrollDay: 15, paydayHistory: []),

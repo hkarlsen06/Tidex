@@ -97,9 +97,7 @@ enum WageTimelineProcessor {
           id: snapshot.id,
           snapshot: snapshot,
           type: entryType,
-          title: snapshot.from_date.map {
-            String(localized: .settingsPayPeriodFrom(formatDate($0, locale: locale)))
-          } ?? String(localized: .settingsPayHistoryStartingPay),
+          title: title(of: snapshot, locale: locale),
           dateRange: dateRange,
           endDate: endDate,
           changes: changes
@@ -109,18 +107,18 @@ enum WageTimelineProcessor {
     return entries
   }
 
-  static func dateRange(of snapshot: WageSnapshot, in snapshots: [WageSnapshot], locale: Locale)
-    -> String
-  {
-    let next = snapshots.compactMap(\.from_date)
+  static func title(of snapshot: WageSnapshot, locale: Locale) -> String {
+    snapshot.from_date.map {
+      String(localized: .settingsPayPeriodFrom(formatDate($0, locale: locale)))
+    } ?? String(localized: .settingsPayHistoryStartingPay)
+  }
+
+  /// The last day `snapshot` applies to, the day before the next entry starts.
+  static func endDate(of snapshot: WageSnapshot, in snapshots: [WageSnapshot]) -> String? {
+    snapshots.compactMap(\.from_date)
       .filter { from in snapshot.from_date.map { from > $0 } ?? true }
       .min()
-    let endDate = next.flatMap { nextDate in
-      Date.fromISODateString(nextDate)
-        .flatMap { Calendar.gregorianCurrent.date(byAdding: .day, value: -1, to: $0) }?
-        .toISODateString()
-    }
-    return formatDateRange(fromDate: snapshot.from_date, endDate: endDate, locale: locale)
+      .flatMap { PayPeriodCalendar.adding(days: -1, to: $0) }
   }
 
   // MARK: - Private Helpers
@@ -178,7 +176,7 @@ enum WageTimelineProcessor {
       if let endDate {
         return String(localized: .settingsPayPeriodThrough(formatDate(endDate, locale: locale)))
       }
-      return String(localized: .settingsPayPeriodAllDates)
+      return String(localized: .settingsPayPeriodAllShifts)
     }
 
     let formattedFrom = formatDate(fromDate, locale: locale)

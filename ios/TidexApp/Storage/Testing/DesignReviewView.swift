@@ -102,11 +102,17 @@
           ShiftDetailsSheet(shift: Self.payrollBreakdownShift, jobName: "Harbour")
             .environment(AppCoordinator.shared)
         case "pay-settings-review", "pay-settings-accessibility":
-          DesignReviewPaySettings(showsEditorAlone: false)
+          DesignReviewPaySettings(screen: .history)
             .dynamicTypeSize(
               screen == "pay-settings-accessibility" ? .accessibility3 : dynamicTypeSize)
         case "pay-history-tariff-editor":
-          DesignReviewPaySettings(showsEditorAlone: true)
+          DesignReviewPaySettings(screen: .tariffTaxEditor)
+        case "pay-what-changed":
+          DesignReviewPaySettings(screen: .whatChanged)
+        case "pay-new-change":
+          DesignReviewPaySettings(screen: .newChange)
+        case "pay-edit-change":
+          DesignReviewPaySettings(screen: .editChange)
         case "job-pay-setup":
           if savedPayDescription.isEmpty {
             JobPaySetupSheet(job: Self.payReviewJob, initialCurrency: "$") { input in
