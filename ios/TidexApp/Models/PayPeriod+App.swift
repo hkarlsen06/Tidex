@@ -25,6 +25,11 @@ extension PayoutSchedule {
     )
   }
 
+  /// The pay period a worked day is paid under.
+  func period(on dateISO: String) -> PayPeriod {
+    periods.stretch(containing: dateISO).period
+  }
+
   /// The first window not paid out by `today`. A payout moved early before a weekend or a
   /// holiday is already paid.
   func firstUnpaidWindow(today: String) -> PayWindow? {

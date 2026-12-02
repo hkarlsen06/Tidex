@@ -52,7 +52,7 @@ struct CurrentPayCard: View {
       paydayRow
       PaySettingsRowDivider()
       PaySettingsSummaryRow(
-        title: .settingsPayPeriodTitle, value: schedule.period.title,
+        title: .settingsPayPeriodTitle, value: schedule.period(on: date.toISODateString()).title,
         action: { onOpen(.payPeriod) }
       )
       .accessibilityIdentifier("pay-settings.current.pay-period")
@@ -119,7 +119,7 @@ struct CurrentPayCard: View {
     }
     return PaySettingsSummaryRow(
       title: .settingsPayCurrentPayday,
-      value: schedule.period.isBiweekly
+      value: schedule.period(on: date.toISODateString()).isBiweekly
         ? String(localized: .settingsPayPeriodBiweekly)
         : PaydayText.everyMonth(payrollDay),
       subtitle: subtitle,

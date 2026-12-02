@@ -384941,6 +384941,24 @@
         }
       }
     },
+    "settings.pay.period.limit" : {
+      "comment" : "Error in the pay change editor when a job already has the most pay period changes it can store. %lld is the limit, 50.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A job can keep up to %lld pay period changes."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En jobb kan ha opptil %lld endringer av lønnsperiode."
+          }
+        }
+      }
+    },
     "settings.pay.period.payday" : {
       "comment" : "Pay settings for two-weekly pay: date picker label for the payday of the period chosen above.",
       "extractionState" : "manual",

@@ -196,7 +196,7 @@ struct PaySetupSheet: View {
     return PaySettingsSection(title: sectionTitle) {
       PaySettingsSummaryRow(
         title: .settingsPayCurrentPayday,
-        value: schedule.period.isBiweekly
+        value: schedule.period(on: date.toISODateString()).isBiweekly
           ? String(localized: .settingsPayPeriodBiweekly)
           : PaydayText.everyMonth(
             window.map { schedule.payrollDay(forWindowEnding: $0.end) } ?? schedule.payrollDay))
@@ -213,9 +213,10 @@ struct PaySetupSheet: View {
   }
 
   private var payPeriod: some View {
-    let window = schedule.window(containing: date.toISODateString())
+    let day = date.toISODateString()
+    let window = schedule.window(containing: day)
     return PaySettingsSection(title: sectionTitle) {
-      PaySettingsSummaryRow(title: .settingsPayPeriodTitle, value: schedule.period.title)
+      PaySettingsSummaryRow(title: .settingsPayPeriodTitle, value: schedule.period(on: day).title)
       if let window {
         PaySettingsRowDivider()
         PaySettingsSummaryRow(

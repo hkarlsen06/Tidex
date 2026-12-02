@@ -118,7 +118,7 @@ struct PaydayChangeDraft {
     }
   }
 
-  private static func gap(between lastBefore: PayWindow, and firstAfter: PayWindow) -> PayoutGap? {
+  static func gap(between lastBefore: PayWindow, and firstAfter: PayWindow) -> PayoutGap? {
     guard let before = PayPeriodCalendar.components(lastBefore.payoutDate),
       let after = PayPeriodCalendar.components(firstAfter.payoutDate)
     else { return nil }

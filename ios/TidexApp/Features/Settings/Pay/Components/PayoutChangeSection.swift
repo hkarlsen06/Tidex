@@ -13,15 +13,20 @@ struct PayoutChangeSection: View {
         }
       }
       if draft.changesPeriod {
-        PayPeriodEditor(period: $draft.period, payrollDay: draft.payday.newDay)
+        PayPeriodEditor(
+          period: $draft.period, payrollDay: draft.payday.newDay, example: draft.periodExample)
       }
       windows
-      ForEach(draft.showsPayday ? draft.payday.payoutGaps : [], id: \.month) { gap in
+      ForEach(draft.payoutGaps, id: \.month) { gap in
         PayoutGapPreview(gap: gap)
       }
-      if draft.exceedsHistoryLimit {
+      if draft.exceedsPaydayLimit {
         PayEditorErrorBanner(
           message: String(localized: .settingsPayPaydayLimit(PaydayChange.historyLimit)))
+      }
+      if draft.exceedsPeriodLimit {
+        PayEditorErrorBanner(
+          message: String(localized: .settingsPayPeriodLimit(PayPeriodChange.historyLimit)))
       }
     }
     .onAppear {
@@ -69,13 +74,15 @@ struct PayoutChangeSection: View {
     }
   }
 
+  /// Each choice shows the first pay period paid under the change when it starts there.
   private func row(_ window: PayWindow) -> some View {
-    PayChoiceRow(
-      title: PaydayText.work(window),
-      subtitle: String(localized: .settingsPayCurrentPaidOn(PaydayText.date(draft.paid(window)))),
+    let first = draft.firstWindow(startingWith: window)
+    return PayChoiceRow(
+      title: PaydayText.work(first),
+      subtitle: String(localized: .settingsPayCurrentPaidOn(PaydayText.date(first))),
       isSelected: draft.payday.windowStart == window.start
     ) {
-      draft.payday.windowStart = window.start
+      draft.choose(window)
     }
     .accessibilityIdentifier("payday-editor.window.\(window.start)")
   }

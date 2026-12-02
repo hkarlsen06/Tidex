@@ -3,8 +3,10 @@ import SwiftUI
 /// How a job groups worked days into payouts.
 struct PayPeriodEditor: View {
   @Binding var period: PayPeriod
-  /// The payday the example and the payout month choice use.
+  /// The payday the payout month choice uses.
   let payrollDay: Int
+  /// A whole pay period under the new schedule, for the example sentence.
+  let example: PayWindow?
 
   private enum Kind: Hashable, CaseIterable {
     case calendarMonth
@@ -57,6 +59,9 @@ struct PayPeriodEditor: View {
     }
     .onAppear { load(period) }
     .onChange(of: draft) { _, newValue in period = newValue }
+    .onChange(of: period) { _, newValue in
+      if newValue != draft { load(newValue) }
+    }
   }
 
   @ViewBuilder private var kindOptions: some View {
@@ -134,21 +139,19 @@ struct PayPeriodEditor: View {
     )
   }
 
-  /// "Work from 16 August to 15 September is paid on 25 September." for the period containing
-  /// today. Full month names, because Norwegian short names end in a period.
+  /// "Work from 16 August to 15 September is paid on 25 September." Full month names, because
+  /// Norwegian short names end in a period.
   private var exampleText: String? {
-    let schedule = PayoutSchedule(
-      periods: .always(draft), payrollDay: payrollDay, paydayHistory: [])
-    guard let window = schedule.window(containing: Date().toISODateString()),
-      let start = Date.fromISODateString(window.start),
-      let end = Date.fromISODateString(window.end)
+    guard let example, let start = Date.fromISODateString(example.start),
+      let end = Date.fromISODateString(example.end)
     else {
       return nil
     }
     let format = Date.FormatStyle.dateTime.day().month(.wide).calendar(.gregorian)
     return String(
       localized: .settingsPayPeriodExample(
-        start.formatted(format), end.formatted(format), window.adjustedPayoutDate.formatted(format))
+        start.formatted(format), end.formatted(format), example.adjustedPayoutDate.formatted(format)
+      )
     )
   }
 

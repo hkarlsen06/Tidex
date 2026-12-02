@@ -177,7 +177,7 @@
       }
       if let period = change.payPeriod {
         parts.append(
-          "period|\(period.period?.storageJSON ?? "calendar")|\(period.afterWindowEnding ?? "all")")
+          "period|\(period.period)|\(period.afterWindowEnding ?? "all")")
       }
       return parts.joined(separator: ";")
     }

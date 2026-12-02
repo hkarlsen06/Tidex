@@ -598,15 +598,16 @@ extension PaySettingsViewModel {
   /// Saves the dated entry first, then the payday, then the pay period. A step that fails after
   /// an earlier one saved closes the editor, so saving again can't add the entry twice.
   func saveChange(_ change: PayChange) async -> Bool {
-    guard let userId = currentLocalUserId() else {
-      errorMessage = String(localized: .settingsPayErrorNotAuthenticated)
+    if let blocker = saveBlocker(for: change) {
+      errorMessage = blocker
       return false
     }
 
     var savedAny = false
     if let snapshot = change.snapshot {
-      guard let wrote = await writeSnapshot(snapshot.target, snapshot.settings, userId: userId)
-      else { return false }
+      guard let wrote = await writeSnapshot(snapshot.target, snapshot.settings) else {
+        return false
+      }
       savedAny = wrote
     }
 
@@ -629,10 +630,28 @@ extension PaySettingsViewModel {
     return true
   }
 
+  /// Why the change can't be saved at all. Checked before anything is written, so the editor
+  /// stays open. The store refuses a pay period change past the history limit.
+  private func saveBlocker(for change: PayChange) -> String? {
+    guard currentLocalUserId() != nil else {
+      return String(localized: .settingsPayErrorNotAuthenticated)
+    }
+    guard let payPeriod = change.payPeriod,
+      PayPeriodTimeline(job: selectedJob)
+        .changingPayPeriod(to: payPeriod.period, afterWindowEnding: payPeriod.afterWindowEnding)
+        .exceedsHistoryLimit
+    else { return nil }
+    return Self.payPeriodLimitMessage
+  }
+
   /// Whether anything was written, or nil when the change could not be saved.
-  private func writeSnapshot(
-    _ target: WageChangeTarget, _ settings: WageSnapshotEditorInput, userId: String
-  ) async -> Bool? {
+  private func writeSnapshot(_ target: WageChangeTarget, _ settings: WageSnapshotEditorInput)
+    async -> Bool?
+  {
+    guard let userId = currentLocalUserId() else {
+      errorMessage = String(localized: .settingsPayErrorNotAuthenticated)
+      return nil
+    }
     let writes: [WageSnapshotWrite]
     do {
       writes = try WageChangePlanner.writes(for: target, settings: settings, in: snapshots)
@@ -794,35 +813,32 @@ extension PaySettingsViewModel {
     }
   }
 
-  /// Nil is a calendar month. `afterWindowEnding` is the end of the last pay period that keeps
-  /// the old period, or nil for every pay period.
-  func changePayPeriod(to period: PayPeriod?, afterWindowEnding: String?) async -> Bool {
-    guard
-      let userId = currentLocalUserId(),
-      let selectedJobId,
-      let selectedJob
-    else {
+  /// `afterWindowEnding` is the end of the last pay period that keeps the old period, or nil for
+  /// every pay period.
+  func changePayPeriod(to period: PayPeriod, afterWindowEnding: String?) async -> Bool {
+    guard let userId = currentLocalUserId(), let selectedJobId else {
       errorMessage = String(localized: .settingsPayErrorSaveFailed)
       return false
     }
 
     do {
-      _ = try await jobsRepository.updateJobPaySettings(
-        userId: userId,
-        jobId: selectedJobId,
-        payrollDay: nil,
-        halfTaxMonth: selectedJob.half_tax_month,
-        monthlyGoal: selectedJob.monthly_goal,
-        payPeriod: period
-      )
+      _ = try await jobsRepository.changeJobPayPeriod(
+        userId: userId, jobId: selectedJobId, to: period, afterWindowEnding: afterWindowEnding)
       refreshData()
-      logger.info("Updated pay period")
+      logger.info("Changed pay period")
       return true
+    } catch LocalStoreWriteError.historyLimit {
+      errorMessage = Self.payPeriodLimitMessage
+      return false
     } catch {
-      logger.error("Failed to update pay period: \(error.localizedDescription)")
+      logger.error("Failed to change pay period: \(error.localizedDescription)")
       errorMessage = ErrorTranslations.translate(error, fallback: .settingsPayErrorSaveFailed)
       return false
     }
+  }
+
+  private static var payPeriodLimitMessage: String {
+    String(localized: .settingsPayPeriodLimit(PayPeriodChange.historyLimit))
   }
 
   // MARK: - Message Clearing
