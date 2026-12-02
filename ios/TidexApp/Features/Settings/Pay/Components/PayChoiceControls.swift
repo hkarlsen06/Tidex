@@ -49,8 +49,6 @@ struct DayOfMonthGrid: View {
   /// What VoiceOver reads for a day, such as "12th of each month".
   let label: (Int) -> String
 
-  @ScaledMetric(relativeTo: .body) private var cellHeight: CGFloat = 44
-
   private var numbered: [Int] { Array(1...min(days.upperBound, 30)) }
   private var offersLastDay: Bool { days.upperBound >= 31 }
 
@@ -85,7 +83,7 @@ struct DayOfMonthGrid: View {
         .lineLimit(1)
         .minimumScaleFactor(0.7)
         .foregroundStyle(isSelected ? Color.tidexTextOnBrand : Color.tidexTextPrimary)
-        .frame(maxWidth: .infinity, minHeight: cellHeight)
+        .frame(maxWidth: .infinity, minHeight: 44)
         .background {
           if isSelected {
             RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous)

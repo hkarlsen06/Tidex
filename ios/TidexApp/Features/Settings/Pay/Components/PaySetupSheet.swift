@@ -98,7 +98,7 @@ struct PaySetupSheet: View {
     ForEach(rules.indices, id: \.self) { index in
       let rule = OnboardingSupplementRule(from: rules[index])
       PaySettingsSummaryRow(
-        verbatim: Text(verbatim: rule.daysDescription),
+        verbatim: rule.daysDescription,
         value: rule.valueDescription(locale: .appLocale, currency: currency),
         subtitle: rule.timeDescription)
       PaySettingsRowDivider()

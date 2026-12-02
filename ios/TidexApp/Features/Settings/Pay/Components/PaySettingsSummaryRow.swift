@@ -85,10 +85,14 @@ struct PaySettingsSummaryRow: View {
     title: LocalizedStringResource, value: String, subtitle: String? = nil,
     action: (() -> Void)? = nil
   ) {
-    self.init(verbatim: Text(title), value: value, subtitle: subtitle, action: action)
+    self.init(title: Text(title), value: value, subtitle: subtitle, action: action)
   }
 
-  init(verbatim title: Text, value: String, subtitle: String? = nil, action: (() -> Void)? = nil) {
+  init(verbatim title: String, value: String, subtitle: String? = nil, action: (() -> Void)? = nil) {
+    self.init(title: Text(verbatim: title), value: value, subtitle: subtitle, action: action)
+  }
+
+  private init(title: Text, value: String, subtitle: String?, action: (() -> Void)?) {
     self.title = title
     self.value = value
     self.subtitle = subtitle
@@ -128,8 +132,10 @@ struct PaySettingsSummaryRow: View {
       } else {
         label
         Spacer(minLength: Spacing.sm)
+        // A subtitle wraps before the value does.
         valueText
           .multilineTextAlignment(.trailing)
+          .layoutPriority(subtitle == nil ? 0 : 1)
       }
     }
     .padding(.vertical, Spacing.xs)
