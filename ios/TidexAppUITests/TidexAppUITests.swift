@@ -295,6 +295,138 @@ final class TidexAppUITests: XCTestCase {
   }
 
   @MainActor
+  func testOvertimeSetUpWithOneRateSavesTheRateAndWeeklyHours() {
+    let app = launchOvertimeEditor("overtime-simple")
+    let toggle = app.switches["pay-settings.overtime-toggle"]
+    XCTAssertTrue(toggle.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    toggle.tap()
+    let everyHour = app.buttons["pay-settings.overtime-rate.0"]
+    XCTAssertTrue(everyHour.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    XCTAssertTrue(everyHour.label.contains("Every day"), everyHour.label)
+    XCTAssertTrue(everyHour.label.contains("+50%"), everyHour.label)
+    attachAppStoreScreenshot(app, name: "overtime-simple-on")
+
+    everyHour.tap()
+    let done = app.buttons["overtime-rate.done"]
+    XCTAssertTrue(done.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    app.buttons["+40%"].tap()
+    XCTAssertTrue(text(containingLabel: "308", in: app).exists, app.debugDescription)
+    attachAppStoreScreenshot(app, name: "overtime-rate-sheet")
+    done.tap()
+    app.buttons["pay-settings.overtime-rate.1"].tap()
+    XCTAssertTrue(done.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    app.buttons["+100%"].tap()
+    done.tap()
+    typeOvertimeHours("37.5", in: app)
+
+    XCTAssertTrue(everyHour.label.contains("+40%"), everyHour.label)
+    attachAppStoreScreenshot(app, name: "overtime-simple-edited")
+    app.buttons["Save"].tap()
+    let saved = app.staticTexts["overtime.saved-result"]
+    XCTAssertTrue(saved.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    XCTAssertEqual(
+      saved.label, "true|37.5|false|1234567 00:00-24:00 40;1234567 00:00-24:00 100 H|0|true")
+    // The Current pay card names the percentages, not just the weekly hours.
+    let summary = app.descendants(matching: .any)["overtime.saved-summary"].label
+    XCTAssertTrue(summary.contains("+40\u{2013}100% after 37.5"), summary)
+  }
+
+  @MainActor
+  func testOvertimeRateChangeKeepsTheOtherRatesAndAddsANightRate() {
+    let app = launchOvertimeEditor("overtime-rates")
+    let day = app.buttons["pay-settings.overtime-rate.1"]
+    XCTAssertTrue(day.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    XCTAssertTrue(day.label.contains("Mon\u{2013}Sat"), day.label)
+    XCTAssertTrue(day.label.contains("08:00\u{2013}21:00"), day.label)
+    XCTAssertTrue(day.label.contains("375"), day.label)
+    attachAppStoreScreenshot(app, name: "overtime-rates")
+
+    day.tap()
+    let done = app.buttons["overtime-rate.done"]
+    XCTAssertTrue(done.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    app.buttons["+40%"].tap()
+    done.tap()
+    let add = app.buttons["pay-settings.overtime-add-rate"]
+    for _ in 0..<4 where !add.isHittable { app.swipeUp() }
+    add.tap()
+    XCTAssertTrue(done.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    XCTAssertTrue(text(containingLabel: "Ends the next day", in: app).exists, app.debugDescription)
+    attachAppStoreScreenshot(app, name: "overtime-new-night-rate")
+    done.tap()
+    let night = app.buttons["pay-settings.overtime-rate.4"]
+    XCTAssertTrue(night.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    XCTAssertTrue(night.label.contains("21:00\u{2013}06:00"), night.label)
+    attachAppStoreScreenshot(app, name: "overtime-rates-edited")
+
+    app.buttons["Save"].tap()
+    let saved = app.staticTexts["overtime.saved-result"]
+    XCTAssertTrue(saved.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    XCTAssertEqual(
+      saved.label,
+      "true|37.5|false|123456 00:00-08:00 100;123456 08:00-21:00 40;123456 21:00-24:00 100;"
+        + "7 00:00-24:00 100 H;1234567 00:00-24:00 100 H;1234567 21:00-24:00 100;"
+        + "1234567 00:00-06:00 100|0|true")
+  }
+
+  @MainActor
+  func testOvertimeAgreementKeepsItsSetDatesWhenTheWeeklyHoursChange() {
+    let app = launchOvertimeEditor("overtime-agreement")
+    let hours = app.textFields["pay-settings.overtime-threshold"]
+    XCTAssertTrue(hours.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    XCTAssertEqual(hours.value as? String, "37.5")
+    typeOvertimeHours("40", in: app)
+    let dates = app.buttons["pay-settings.overtime-dates.0"]
+    for _ in 0..<6 where !dates.isHittable { app.swipeUp() }
+    dates.tap()
+    attachAppStoreScreenshot(app, name: "overtime-agreement-dates")
+
+    app.buttons["Save"].tap()
+    let saved = app.staticTexts["overtime.saved-result"]
+    XCTAssertTrue(saved.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    XCTAssertTrue(saved.label.hasPrefix("true|40|false|123456 00:00-06:00 100;"), saved.label)
+    XCTAssertTrue(saved.label.hasSuffix("|3|true"), saved.label)
+  }
+
+  /// The overtime editor in Norwegian, at the default and the largest text size, and the
+  /// warning that keeps it from saving when a day has no rate.
+  @MainActor
+  func testOvertimeEditorInNorwegianAndLargeText() {
+    for largeText in [false, true] {
+      let app = XCUIApplication()
+      app.launchArguments = [
+        "-ui-testing", "-AppleLanguages", "(nb)", "-AppleLocale", "nb_NO", "-cachedTheme", "dark",
+      ]
+      if largeText {
+        app.launchArguments += [
+          "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ]
+      }
+      app.launchEnvironment["TIDEX_UI_TEST_SCENARIO"] = "design-review"
+      app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "overtime-rates"
+      app.launch()
+      let suffix = largeText ? "-large" : ""
+      let first = app.buttons["pay-settings.overtime-rate.0"]
+      XCTAssertTrue(first.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+      attachAppStoreScreenshot(app, name: "overtime-rates-nb\(suffix)")
+      let sunday = app.buttons["pay-settings.overtime-rate.3"]
+      for _ in 0..<6 where !sunday.isHittable { app.swipeUp() }
+      attachAppStoreScreenshot(app, name: "overtime-rates-nb\(suffix)-lower")
+      sunday.tap()
+      let delete = app.buttons["overtime-rate.delete"]
+      XCTAssertTrue(delete.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+      attachAppStoreScreenshot(app, name: "overtime-rate-sheet-nb\(suffix)")
+      for _ in 0..<6 where !delete.isHittable { app.swipeUp() }
+      delete.tap()
+      let problem = app.descendants(matching: .any)["pay-settings.overtime-problem"]
+      XCTAssertTrue(problem.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+      XCTAssertTrue(problem.label.contains("Ingen sats dekker søndag."), problem.label)
+      XCTAssertFalse(app.buttons["Lagre"].isEnabled, app.debugDescription)
+      attachAppStoreScreenshot(app, name: "overtime-gap-nb\(suffix)")
+      app.terminate()
+    }
+  }
+
+  @MainActor
   func testOvernightPayrollBreakdownSeparatesOvertimeAndUnpaidBreak() {
     let app = makeApp(scenario: "design-review")
     app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "payroll-breakdown"
@@ -1579,6 +1711,24 @@ final class TidexAppUITests: XCTestCase {
     let add = app.buttons["month-accessory.add-shift"]
     XCTAssertTrue(add.waitForExistence(timeout: 30), app.debugDescription)
     add.tap()
+  }
+
+  private func launchOvertimeEditor(_ screen: String) -> XCUIApplication {
+    let app = makeApp(scenario: "design-review")
+    app.launchArguments += ["-cachedTheme", "dark"]
+    app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = screen
+    app.launch()
+    return app
+  }
+
+  /// Replaces the weekly overtime hours and closes the keyboard, which commits the number.
+  private func typeOvertimeHours(_ hours: String, in app: XCUIApplication) {
+    let field = app.textFields["pay-settings.overtime-threshold"]
+    for _ in 0..<4 where !field.isHittable { app.swipeUp() }
+    // The number is right-aligned, so a tap at the trailing edge puts the cursor after it.
+    field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+    field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + hours)
+    app.toolbars.buttons["Done"].firstMatch.tap()
   }
 
   private func makeApp(scenario: String) -> XCUIApplication {
