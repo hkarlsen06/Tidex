@@ -366,6 +366,7 @@ struct LoadingView: View {
       case appStoreScreenshots = "app-store-screenshots"
       case friendsChat = "friends-chat"
       case friendsChatReply = "friends-chat-reply"
+      case friendsChatLongHistory = "friends-chat-long-history"
     }
 
     let scenario: Scenario
@@ -392,7 +393,7 @@ struct LoadingView: View {
       case .appStoreScreenshots:
         AppStoreScreenshotView()
 
-      case .friendsChat, .friendsChatReply:
+      case .friendsChat, .friendsChatReply, .friendsChatLongHistory:
         FriendsThreadUITestHostView(configuration: configuration)
       }
     }
@@ -434,14 +435,19 @@ struct LoadingView: View {
     ) async throws -> FriendsThreadViewModel {
       let storage = try FriendsThreadUITestStorage.make()
       let thread = FriendsThreadUITestFixtures.thread
+      let isLongHistory = scenario == .friendsChatLongHistory
+      let messages =
+        isLongHistory
+        ? FriendsThreadUITestFixtures.longHistory : FriendsThreadUITestFixtures.messages
       let service = FriendsThreadUITestService(
         threadSummary: thread,
-        messages: FriendsThreadUITestFixtures.messages
+        messages: messages,
+        olderPageDelay: isLongHistory ? .milliseconds(600) : .zero
       )
 
       await storage.repository.saveThread(thread, for: FriendsThreadUITestFixtures.viewerUserId)
       await storage.repository.saveMessages(
-        FriendsThreadUITestFixtures.messages,
+        Array(messages.suffix(FriendsThreadUITestService.pageSize)),
         in: thread.id,
         for: FriendsThreadUITestFixtures.viewerUserId
       )
@@ -541,6 +547,29 @@ struct LoadingView: View {
         failureMessage: nil
       ),
     ]
+
+    /// 300 messages, so a fast fling reaches the top while older pages are still arriving.
+    static let longHistory: [FriendMessage] = (0..<300).map { index in
+      let isOutgoing = index % 3 == 0
+      let lineCount = index % 4 + 1
+      return FriendMessage(
+        id: "ui-test-history-\(index)",
+        threadId: thread.id,
+        senderUserId: isOutgoing ? viewerUserId : counterpartUserId,
+        messageType: .user,
+        body: (1...lineCount).map { "Message \(index), line \($0)" }.joined(separator: "\n"),
+        clientId: isOutgoing ? "ui-test-history-client-\(index)" : "",
+        replyToMessageId: index > 0 && index % 17 == 0 ? "ui-test-history-\(index - 5)" : nil,
+        createdAt: Date(timeIntervalSince1970: 1_761_000_000 + Double(index) * 600),
+        editedAt: nil,
+        deletedAt: nil,
+        metadataData: nil,
+        attachments: [],
+        reactions: [],
+        sendState: .sent,
+        failureMessage: nil
+      )
+    }
   }
 
   private struct FriendsThreadUITestStorage {
@@ -645,13 +674,31 @@ struct LoadingView: View {
 
   @MainActor
   private final class FriendsThreadUITestService: FriendsMessagingServiceProviding {
+    static let pageSize = 50
+
     private var threadSummary: FriendThread
     private var messages: [FriendMessage]
+    private let olderPageDelay: Duration
     private var sentMessageCount = 0
 
-    init(threadSummary: FriendThread, messages: [FriendMessage]) {
+    init(threadSummary: FriendThread, messages: [FriendMessage], olderPageDelay: Duration) {
       self.threadSummary = threadSummary
       self.messages = messages
+      self.olderPageDelay = olderPageDelay
+    }
+
+    private func page(before cursor: FriendMessageCursor?, limit: Int) -> FriendThreadMessagesPage {
+      let end =
+        cursor.flatMap { cursor in messages.firstIndex { $0.id == cursor.messageId } }
+        ?? messages.endIndex
+      let start = max(messages.startIndex, end - limit)
+      return FriendThreadMessagesPage(
+        messages: Array(messages[start..<end]),
+        nextCursor: start > 0
+          ? FriendMessageCursor(createdAt: messages[start].createdAt, messageId: messages[start].id)
+          : nil,
+        hasMore: start > 0
+      )
     }
 
     func getOrCreateDirectThread(otherUserId _: String) async -> FriendThread {
@@ -702,21 +749,22 @@ struct LoadingView: View {
 
     func listThreadMessagesV2(
       threadId _: String,
-      limit _: Int,
-      before _: FriendMessageCursor?
+      limit: Int,
+      before cursor: FriendMessageCursor?
     ) async -> FriendThreadMessagesPage {
-      await Task.yield()
-      return FriendThreadMessagesPage(
-        messages: messages,
-        nextCursor: nil,
-        hasMore: false
-      )
+      if cursor != nil, olderPageDelay > .zero {
+        try? await Task.sleep(for: olderPageDelay)
+      } else {
+        await Task.yield()
+      }
+      return page(before: cursor, limit: limit)
     }
 
-    func fetchThreadSyncSnapshotV2(threadId _: String, messageLimit _: Int) async
+    func fetchThreadSyncSnapshotV2(threadId _: String, messageLimit: Int) async
       -> FriendThreadSyncSnapshot
     {
       await Task.yield()
+      let newestPage = page(before: nil, limit: messageLimit)
       let viewerState = FriendThreadState(
         threadId: threadSummary.id,
         userId: FriendsThreadUITestFixtures.viewerUserId,
@@ -737,11 +785,11 @@ struct LoadingView: View {
             oauthAvatarUrl: threadSummary.counterpartOAuthAvatarUrl
           )
         },
-        messages: messages,
-        nextCursor: nil,
+        messages: newestPage.messages,
+        nextCursor: newestPage.nextCursor,
         snapshotVersion: 0,
         retainedFromVersion: 0,
-        hasMore: false
+        hasMore: newestPage.hasMore
       )
     }
 
