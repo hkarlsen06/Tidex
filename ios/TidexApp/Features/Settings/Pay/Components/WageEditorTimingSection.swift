@@ -79,14 +79,18 @@ struct WageEditorTimingSection: View {
           .announcesToVoiceOver(String(localized: .settingsPayEditorDateConflictHelp))
       }
     }
-    Text(Self.impact(of: correction))
+    Text(impact(of: correction))
       .font(.tidexSubheadline)
       .foregroundStyle(Color.tidexTextPrimary)
       .fixedSize(horizontal: false, vertical: true)
       .accessibilityIdentifier("pay-editor.correction-impact")
   }
 
-  private static func impact(of correction: Correction) -> String {
+  private func impact(of correction: Correction) -> String {
+    // The shift count describes the change as saved, so a moved start says only what moves.
+    if let saved = correction.entry.from_date, saved != date.toISODateString() {
+      return String(localized: .settingsPayCorrectionMoved(Self.format(date), Self.format(saved)))
+    }
     guard correction.shiftCount > 0 else {
       return String(localized: .settingsPayCorrectionNoShifts)
     }
@@ -95,11 +99,11 @@ struct WageEditorTimingSection: View {
     switch (correction.entry.from_date, correction.endDate) {
     case (let start?, let end?):
       return String(
-        localized: .settingsPayCorrectionImpactRange(shifts, format(start), format(end)))
+        localized: .settingsPayCorrectionImpactRange(shifts, Self.format(start), Self.format(end)))
     case (let start?, nil):
-      return String(localized: .settingsPayCorrectionImpactFrom(shifts, format(start)))
+      return String(localized: .settingsPayCorrectionImpactFrom(shifts, Self.format(start)))
     case (nil, let end?):
-      return String(localized: .settingsPayCorrectionImpactUntil(shifts, format(end)))
+      return String(localized: .settingsPayCorrectionImpactUntil(shifts, Self.format(end)))
     case (nil, nil):
       return String(localized: .settingsPayCorrectionImpactAll(shifts))
     }

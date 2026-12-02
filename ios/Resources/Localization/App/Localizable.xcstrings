@@ -337073,6 +337073,24 @@
         }
       }
     },
+    "settings.pay.correction.moved" : {
+      "comment" : "Pay editor, while correcting a saved pay change whose start date the user has moved. %1$@ is the new start date, %2$@ the saved one, both written out in full.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moves this change to start on %1$@ instead of %2$@."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flytter endringen til å gjelde fra %1$@ i stedet for %2$@."
+          }
+        }
+      }
+    },
     "settings.pay.correction.noShifts" : {
       "comment" : "When editing saved pay settings that no shift uses yet.",
       "extractionState" : "manual",
