@@ -1255,6 +1255,28 @@ final class TidexAppUITests: XCTestCase {
   }
 
   @MainActor
+  func testJobsAndPayOpensFromTheProfileTab() {
+    let app = makeApp(scenario: "app-store-screenshots")
+    app.launchArguments += ["-defaultStartupTab", "home"]
+    app.launch()
+    let profileTab = app.buttons.matching(
+      NSPredicate(format: "label == %@ OR label ENDSWITH %@", "Profile", ", Profile")
+    ).firstMatch
+    XCTAssertTrue(profileTab.waitForExistence(timeout: 30), app.debugDescription)
+    profileTab.tap()
+    let jobsAndPay = app.buttons["Jobs & Pay"]
+    for _ in 0..<4 where !jobsAndPay.isHittable { app.swipeUp() }
+    jobsAndPay.tap()
+    let job = app.cells.buttons.matching(NSPredicate(format: "label ENDSWITH %@", ", Default"))
+      .firstMatch
+    XCTAssertTrue(job.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    job.tap()
+    let addChange = app.buttons["pay-history.add-change"]
+    XCTAssertTrue(addChange.waitForExistence(timeout: 20), app.debugDescription)
+    attachAppStoreScreenshot(app, name: "jobs-and-pay-from-profile")
+  }
+
+  @MainActor
   func testEmptyPastMonthCanAddAShiftAfterUsingEventMode() {
     let app = makeApp(scenario: "app-store-screenshots")
     app.launchArguments += ["-defaultStartupTab", "home", "-shiftsViewMode", "YES"]
