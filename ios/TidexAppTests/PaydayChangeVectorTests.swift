@@ -44,7 +44,7 @@ final class PaydayChangeVectorTests: XCTestCase {
       let changed = PaydayTimeline(payrollDay: vector.payroll_day, history: vector.payday_history)
         .changingPayday(
           to: vector.new_payroll_day, fromFirstWindowOnOrAfter: vector.first_window_date,
-          period: vector.period)
+          periods: .always(vector.period))
       XCTAssertEqual(
         changed,
         PaydayTimeline(
@@ -59,7 +59,7 @@ final class PaydayChangeVectorTests: XCTestCase {
     for vector in cases {
       let draft = PaydayChangeDraft(
         current: PaydayTimeline(payrollDay: vector.payroll_day, history: vector.payday_history),
-        period: vector.period, today: vector.today)
+        periods: .always(vector.period), today: vector.today)
       XCTAssertEqual(draft.windowStart, vector.expected_window_start, vector.name)
     }
   }

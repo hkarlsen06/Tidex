@@ -12,7 +12,8 @@
       } else {
         WageSnapshotEditorSheet(
           route: .correct(Self.snapshot), snapshots: [Self.snapshot],
-          schedule: PayoutSchedule(period: .calendarMonth, payrollDay: 15, paydayHistory: []),
+          schedule: PayoutSchedule(
+            periods: .always(.calendarMonth), payrollDay: 15, paydayHistory: []),
           onSave: { _, input in
             saved =
               "\(input.tariffTypeId ?? "custom")|"

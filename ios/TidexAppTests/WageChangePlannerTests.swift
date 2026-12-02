@@ -214,7 +214,8 @@ final class WageChangePlannerTests: XCTestCase {
   }
 
   func testALaterEntryWithItsOwnTaxBeforeTheFirstPayoutOverridesATaxChange() {
-    let schedule = PayoutSchedule(period: .calendarMonth, payrollDay: 15, paydayHistory: [])
+    let schedule = PayoutSchedule(
+      periods: .always(.calendarMonth), payrollDay: 15, paydayHistory: [])
     let ownTax = TestFixtures.wageSnapshot(
       id: "own-tax", fromDate: "2026-12-01", hourlyWage: 250, taxEnabled: true, taxPercentage: 30)
     let sameTax = TestFixtures.wageSnapshot(

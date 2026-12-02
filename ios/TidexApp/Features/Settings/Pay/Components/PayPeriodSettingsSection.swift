@@ -120,7 +120,8 @@ struct PayPeriodSettingsSection: View {
 
   private var draftSchedule: PayoutSchedule {
     PayoutSchedule(
-      period: draft, payrollDay: schedule.payrollDay, paydayHistory: schedule.paydayHistory)
+      periods: .always(draft), payrollDay: schedule.payrollDay,
+      paydayHistory: schedule.paydayHistory)
   }
 
   private var shownWindow: PayWindow? {

@@ -133,6 +133,187 @@ extension [PaydayChange] {
   var validPaydayHistory: Self { isValidPaydayHistory ? self : [] }
 }
 
+struct PayPeriodChange: Codable, Hashable, Sendable {
+  let lastWindowEnd: String
+  let payPeriod: PayPeriod
+
+  static let historyLimit = 50
+
+  private enum CodingKeys: String, CodingKey {
+    case lastWindowEnd = "until"
+    case payPeriod = "pay_period"
+  }
+}
+
+extension [PayPeriodChange] {
+  var isValidPayPeriodHistory: Bool {
+    count <= PayPeriodChange.historyLimit
+      && allSatisfy { PayPeriodCalendar.adding(days: 0, to: $0.lastWindowEnd) == $0.lastWindowEnd }
+      && zip(self, dropFirst()).allSatisfy { $0.lastWindowEnd < $1.lastWindowEnd }
+  }
+
+  var payPeriodHistoryStorageJSON: String? {
+    guard !isEmpty, let data = try? JSONEncoder().encode(self) else { return nil }
+    return String(data: data, encoding: .utf8)
+  }
+
+  static func payPeriodHistory(fromStorageJSON json: String?) -> Self {
+    guard let data = json?.data(using: .utf8),
+      let history = try? JSONDecoder().decode(Self.self, from: data)
+    else {
+      return []
+    }
+    return history.validPayPeriodHistory
+  }
+
+  var validPayPeriodHistory: Self { isValidPayPeriodHistory ? self : [] }
+}
+
+// MARK: - Pay Period Timeline
+
+/// A job's pay period over time. A window ending on or before an entry's `lastWindowEnd` is in
+/// that entry's period, and later windows are in `current`.
+struct PayPeriodTimeline: Hashable, Sendable {
+  let current: PayPeriod
+  let history: [PayPeriodChange]
+
+  /// Drops entries that keep the period of the stretch after them. Old builds and the assistant
+  /// write `current` alone, which can make the last entry equal to it.
+  init(current: PayPeriod, history: [PayPeriodChange]) {
+    let nextPeriods = history.dropFirst().map(\.payPeriod) + [current]
+    self.current = current
+    self.history = zip(history, nextPeriods).filter { $0.payPeriod != $1 }.map(\.0)
+  }
+
+  /// One period for every window.
+  static func always(_ period: PayPeriod) -> PayPeriodTimeline {
+    PayPeriodTimeline(current: period, history: [])
+  }
+
+  /// The days paid under one period. `first` is nil before the earliest change and `last` is nil
+  /// for the current period.
+  struct Stretch: Equatable, Sendable {
+    let period: PayPeriod
+    let first: String?
+    let last: String?
+  }
+
+  var stretches: [Stretch] {
+    (0...history.count).map(stretch(at:))
+  }
+
+  func stretch(containing dateISO: String) -> Stretch {
+    stretch(at: history.firstIndex { $0.lastWindowEnd >= dateISO } ?? history.count)
+  }
+
+  private func stretch(at index: Int) -> Stretch {
+    let first =
+      index > 0 ? PayPeriodCalendar.adding(days: 1, to: history[index - 1].lastWindowEnd) : nil
+    guard index < history.count else { return Stretch(period: current, first: first, last: nil) }
+    return Stretch(
+      period: history[index].payPeriod, first: first, last: history[index].lastWindowEnd)
+  }
+
+  /// `nil` applies `period` to every window. Otherwise windows up to the end of the window
+  /// containing `lastWindowEnd` keep the period they had, and later ones use `period`.
+  func changingPayPeriod(to period: PayPeriod, afterWindowEnding lastWindowEnd: String?)
+    -> PayPeriodTimeline
+  {
+    guard let lastWindowEnd else { return .always(period) }
+    let stretch = stretch(containing: lastWindowEnd)
+    guard let natural = stretch.period.naturalBounds(containing: lastWindowEnd),
+      let lastOldEnd = stretch.clip(natural)?.end
+    else { return self }
+    let kept = history.filter { $0.lastWindowEnd < lastOldEnd }
+    let boundary = PayPeriodChange(lastWindowEnd: lastOldEnd, payPeriod: stretch.period)
+    return PayPeriodTimeline(current: period, history: kept + [boundary])
+  }
+}
+
+extension PayPeriodTimeline.Stretch {
+  fileprivate func clip(_ natural: (start: String, end: String)) -> (start: String, end: String)? {
+    let start = max(natural.start, first ?? natural.start)
+    let end = min(natural.end, last ?? natural.end)
+    return start <= end ? (start, end) : nil
+  }
+}
+
+extension PayPeriod {
+  /// The period's own window around a day, before a change cuts it.
+  fileprivate func naturalBounds(containing dateISO: String) -> (start: String, end: String)? {
+    guard let date = PayPeriodCalendar.components(dateISO) else { return nil }
+    switch self {
+    case .monthly(let startDay, _):
+      var start = (year: date.year, month: date.month)
+      if date.day < startDay {
+        start = PayPeriodCalendar.previousYearMonth(from: start)
+      }
+      return Self.monthlyBounds(startYM: start, startDay: startDay)
+
+    case .biweekly(let anchorEnd, _):
+      guard let days = PayPeriodCalendar.daysBetween(anchorEnd, dateISO) else { return nil }
+      // Round up to the end of the 14-day block containing the date.
+      let blocks = Int((Double(days) / 14).rounded(.up))
+      return Self.biweeklyBounds(anchorEnd: anchorEnd, blockOffset: blocks)
+    }
+  }
+
+  /// The natural windows that can be paid in a month, earliest first. The payout month of a
+  /// monthly window is its end month plus 0 or 1, so only windows ending this month or the month
+  /// before qualify.
+  fileprivate func naturalBounds(possiblyPaidInYear year: Int, month: Int)
+    -> [(start: String, end: String)]
+  {
+    switch self {
+    case .monthly(let startDay, _):
+      let thisMonth = (year: year, month: month)
+      return [PayPeriodCalendar.previousYearMonth(from: thisMonth), thisMonth]
+        .map { endYM in
+          startDay == 1 ? endYM : PayPeriodCalendar.previousYearMonth(from: endYM)
+        }
+        .compactMap { Self.monthlyBounds(startYM: $0, startDay: startDay) }
+
+    case .biweekly(let anchorEnd, let delay):
+      let firstDay = String(format: "%04d-%02d-01", year, month)
+      let lastDay = String(
+        format: "%04d-%02d-%02d", year, month,
+        PayPeriodCalendar.daysInMonth(year: year, month: month))
+      guard let daysToMonthStart = PayPeriodCalendar.daysBetween(anchorEnd, firstDay) else {
+        return []
+      }
+      // First block whose payday (end + delay) is on or after the 1st.
+      var block = Int((Double(daysToMonthStart - delay) / 14).rounded(.up))
+      var result: [(start: String, end: String)] = []
+      while let bounds = Self.biweeklyBounds(anchorEnd: anchorEnd, blockOffset: block),
+        let payout = PayPeriodCalendar.adding(days: delay, to: bounds.end), payout <= lastDay
+      {
+        result.append(bounds)
+        block += 1
+      }
+      return result
+    }
+  }
+
+  private static func monthlyBounds(startYM: (year: Int, month: Int), startDay: Int)
+    -> (start: String, end: String)?
+  {
+    let start = String(format: "%04d-%02d-%02d", startYM.year, startYM.month, startDay)
+    let nextStartYM = PayPeriodCalendar.nextYearMonth(from: startYM)
+    let nextStart = String(format: "%04d-%02d-%02d", nextStartYM.year, nextStartYM.month, startDay)
+    guard let end = PayPeriodCalendar.adding(days: -1, to: nextStart) else { return nil }
+    return (start, end)
+  }
+
+  private static func biweeklyBounds(anchorEnd: String, blockOffset: Int)
+    -> (start: String, end: String)?
+  {
+    guard let end = PayPeriodCalendar.adding(days: blockOffset * 14, to: anchorEnd),
+      let start = PayPeriodCalendar.adding(days: -13, to: end)
+    else { return nil }
+    return (start, end)
+  }
+}
+
 // MARK: - Pay Window
 
 /// One pay period and the payout it belongs to. Dates are yyyy-MM-dd strings.
@@ -153,33 +334,25 @@ struct PayWindow: Equatable, Sendable {
 
 // MARK: - Payout Schedule
 
-/// A job's pay period together with its monthly payday.
+/// A job's pay periods together with its monthly payday.
 struct PayoutSchedule: Equatable, Sendable {
-  let period: PayPeriod
+  let periods: PayPeriodTimeline
   let payrollDay: Int
   let paydayHistory: [PaydayChange]
+
+  /// The pay period in effect now.
+  var period: PayPeriod { periods.current }
 
   func payrollDay(forWindowEnding windowEnd: String) -> Int {
     paydayHistory.first { $0.lastWindowEnd >= windowEnd }?.payrollDay ?? payrollDay
   }
 
-  /// The pay window that a worked day belongs to.
+  /// The pay window that a worked day belongs to. A window cut short by a pay period change is
+  /// paid when its whole period would have been.
   func window(containing dateISO: String) -> PayWindow? {
-    guard let date = PayPeriodCalendar.components(dateISO) else { return nil }
-
-    switch period {
-    case .monthly(let startDay, _):
-      var start = (year: date.year, month: date.month)
-      if date.day < startDay {
-        start = PayPeriodCalendar.previousYearMonth(from: start)
-      }
-      return monthlyWindow(startYM: start, startDay: startDay)
-
-    case .biweekly(let anchorEnd, _):
-      guard let days = PayPeriodCalendar.daysBetween(anchorEnd, dateISO) else { return nil }
-      // Round up to the end of the 14-day block containing the date.
-      let blocks = Int((Double(days) / 14).rounded(.up))
-      return biweeklyWindow(anchorEnd: anchorEnd, blockOffset: blocks)
+    let stretch = periods.stretch(containing: dateISO)
+    return stretch.period.naturalBounds(containing: dateISO).flatMap {
+      window(natural: $0, in: stretch)
     }
   }
 
@@ -190,31 +363,14 @@ struct PayoutSchedule: Equatable, Sendable {
 
   /// Windows whose nominal payday falls in the given month, earliest first.
   func windows(paidInYear year: Int, month: Int) -> [PayWindow] {
-    switch period {
-    case .monthly(let startDay, _):
-      let monthPrefix = String(format: "%04d-%02d-", year, month)
-      return monthlyWindowsEndingInMonthOrMonthBefore(year: year, month: month, startDay: startDay)
-        .filter { $0.payoutDate.hasPrefix(monthPrefix) }
-
-    case .biweekly(let anchorEnd, let delay):
-      let firstDay = String(format: "%04d-%02d-01", year, month)
-      let lastDay = String(
-        format: "%04d-%02d-%02d", year, month,
-        PayPeriodCalendar.daysInMonth(year: year, month: month))
-      guard let daysToMonthStart = PayPeriodCalendar.daysBetween(anchorEnd, firstDay) else {
-        return []
+    let monthPrefix = String(format: "%04d-%02d-", year, month)
+    return periods.stretches
+      .flatMap { stretch in
+        stretch.period.naturalBounds(possiblyPaidInYear: year, month: month)
+          .compactMap { window(natural: $0, in: stretch) }
       }
-      // First block whose payday (end + delay) is on or after the 1st.
-      var block = Int((Double(daysToMonthStart - delay) / 14).rounded(.up))
-      var result: [PayWindow] = []
-      while let window = biweeklyWindow(anchorEnd: anchorEnd, blockOffset: block),
-        window.payoutDate <= lastDay
-      {
-        result.append(window)
-        block += 1
-      }
-      return result
-    }
+      .filter { $0.payoutDate.hasPrefix(monthPrefix) }
+      .sorted { $0.start < $1.start }
   }
 
   /// The earliest window whose nominal payday is on or after the date. Tax follows the payday,
@@ -251,49 +407,35 @@ struct PayoutSchedule: Equatable, Sendable {
     canPayInEndMonth(startDay: startDay, payrollDay: payrollDay) ? stored : 1
   }
 
-  /// The only monthly windows that can pay out in a month, because the payout offset is 0 or 1.
-  private func monthlyWindowsEndingInMonthOrMonthBefore(year: Int, month: Int, startDay: Int)
-    -> [PayWindow]
+  private func window(natural: (start: String, end: String), in stretch: PayPeriodTimeline.Stretch)
+    -> PayWindow?
   {
-    let thisMonth = (year: year, month: month)
-    return [PayPeriodCalendar.previousYearMonth(from: thisMonth), thisMonth]
-      .map { endYM in startDay == 1 ? endYM : PayPeriodCalendar.previousYearMonth(from: endYM) }
-      .map { monthlyWindow(startYM: $0, startDay: startDay) }
+    guard let bounds = stretch.clip(natural),
+      let payout = Self.payoutDate(
+        period: stretch.period, periodEnd: natural.end,
+        payrollDay: payrollDay(forWindowEnding: bounds.end))
+    else { return nil }
+    return PayWindow(start: bounds.start, end: bounds.end, payoutDate: payout)
   }
 
-  private func monthlyWindow(startYM: (year: Int, month: Int), startDay: Int) -> PayWindow {
-    let start = String(format: "%04d-%02d-%02d", startYM.year, startYM.month, startDay)
-    let nextStartYM = PayPeriodCalendar.nextYearMonth(from: startYM)
-    let nextStart = String(format: "%04d-%02d-%02d", nextStartYM.year, nextStartYM.month, startDay)
-    let end = PayPeriodCalendar.adding(days: -1, to: nextStart) ?? start
+  private static func payoutDate(period: PayPeriod, periodEnd: String, payrollDay: Int) -> String? {
+    switch period {
+    case .monthly(let startDay, let storedOffset):
+      guard let endParts = PayPeriodCalendar.components(periodEnd) else { return nil }
+      var payoutYM = (year: endParts.year, month: endParts.month)
+      let offset = payoutMonthOffset(
+        startDay: startDay, stored: storedOffset, payrollDay: payrollDay)
+      for _ in 0..<offset {
+        payoutYM = PayPeriodCalendar.nextYearMonth(from: payoutYM)
+      }
+      let day = min(
+        max(payrollDay, 1),
+        PayPeriodCalendar.daysInMonth(year: payoutYM.year, month: payoutYM.month))
+      return String(format: "%04d-%02d-%02d", payoutYM.year, payoutYM.month, day)
 
-    guard case .monthly(_, let storedOffset) = period,
-      let endParts = PayPeriodCalendar.components(end)
-    else {
-      return PayWindow(start: start, end: end, payoutDate: end)
+    case .biweekly(_, let delay):
+      return PayPeriodCalendar.adding(days: delay, to: periodEnd)
     }
-    let payday = payrollDay(forWindowEnding: end)
-    var payoutYM = (year: endParts.year, month: endParts.month)
-    for _
-      in 0..<Self.payoutMonthOffset(startDay: startDay, stored: storedOffset, payrollDay: payday)
-    {
-      payoutYM = PayPeriodCalendar.nextYearMonth(from: payoutYM)
-    }
-    let day = min(
-      max(payday, 1), PayPeriodCalendar.daysInMonth(year: payoutYM.year, month: payoutYM.month))
-    let payout = String(format: "%04d-%02d-%02d", payoutYM.year, payoutYM.month, day)
-    return PayWindow(start: start, end: end, payoutDate: payout)
-  }
-
-  private func biweeklyWindow(anchorEnd: String, blockOffset: Int) -> PayWindow? {
-    guard case .biweekly(_, let delay) = period,
-      let end = PayPeriodCalendar.adding(days: blockOffset * 14, to: anchorEnd),
-      let start = PayPeriodCalendar.adding(days: -13, to: end),
-      let payout = PayPeriodCalendar.adding(days: delay, to: end)
-    else {
-      return nil
-    }
-    return PayWindow(start: start, end: end, payoutDate: payout)
   }
 }
 

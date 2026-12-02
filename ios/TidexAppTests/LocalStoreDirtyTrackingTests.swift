@@ -875,7 +875,8 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     try await store.save()
 
     let timeline = PaydayTimeline(payrollDay: 10, history: [])
-      .changingPayday(to: 20, fromFirstWindowOnOrAfter: "2026-10-01", period: .calendarMonth)
+      .changingPayday(
+        to: 20, fromFirstWindowOnOrAfter: "2026-10-01", periods: .always(.calendarMonth))
     let updated = try await store.updateJobPayday(id: created.id, timeline: timeline)
 
     let localRecord = try await store.jobCopy(id: created.id)

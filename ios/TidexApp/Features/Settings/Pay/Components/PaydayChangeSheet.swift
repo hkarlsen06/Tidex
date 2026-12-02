@@ -9,7 +9,7 @@ struct PaydayChangeSheet: View {
   @State private var isSaving = false
 
   init(
-    timeline: PaydayTimeline, period: PayPeriod, today: Date = Date(),
+    timeline: PaydayTimeline, periods: PayPeriodTimeline, today: Date = Date(),
     editing change: PaydayTimeline.Change? = nil, saveError: String? = nil,
     onSave: @escaping (PaydayTimeline) async -> Bool, onCancel: @escaping () -> Void
   ) {
@@ -18,7 +18,7 @@ struct PaydayChangeSheet: View {
     self.onCancel = onCancel
     _draft = State(
       initialValue: PaydayChangeDraft(
-        current: timeline, period: period, today: today.toISODateString(), editing: change))
+        current: timeline, periods: periods, today: today.toISODateString(), editing: change))
   }
 
   private var isEditing: Bool { draft.mode == .fix }
@@ -91,7 +91,7 @@ struct PaydayChangeSheet: View {
   }
 
   private func paidOnNewDay(_ window: PayWindow) -> PayWindow {
-    PayoutSchedule(period: draft.period, payrollDay: draft.newDay, paydayHistory: [])
+    PayoutSchedule(periods: draft.periods, payrollDay: draft.newDay, paydayHistory: [])
       .window(containing: window.start) ?? window
   }
 

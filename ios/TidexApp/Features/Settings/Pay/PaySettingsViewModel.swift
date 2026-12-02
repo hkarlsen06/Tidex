@@ -346,7 +346,7 @@ extension PaySettingsViewModel {
     PayHistoryItem.merged(
       wage: timelineEntries,
       payday: canChangePayday
-        ? selectedJobPaydayTimeline.changes(period: selectedJobPayPeriod) : [],
+        ? selectedJobPaydayTimeline.changes(periods: selectedJobPayoutSchedule.periods) : [],
       today: Date().toISODateString())
   }
 

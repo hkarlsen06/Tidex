@@ -13,6 +13,8 @@ struct Job: Codable, Identifiable, Equatable {
   let half_tax_month: Int?
   /// nil means calendar month, paid on `payroll_day` the month after.
   let pay_period: PayPeriod?  // swiftlint:disable:this identifier_name
+  /// Earlier pay periods. `pay_period` is the current one, so old builds keep reading it.
+  let pay_period_history: [PayPeriodChange]  // swiftlint:disable:this identifier_name
   let payday_history: [PaydayChange]  // swiftlint:disable:this identifier_name
   let monthly_goal: Int?
   let archived_at: String?
@@ -36,6 +38,7 @@ struct Job: Codable, Identifiable, Equatable {
     created_at: String?,
     updated_at: String?,  // swiftlint:disable:this identifier_name
     pay_period: PayPeriod? = nil,  // swiftlint:disable:this identifier_name
+    pay_period_history: [PayPeriodChange] = [],  // swiftlint:disable:this identifier_name
     payday_history: [PaydayChange] = []  // swiftlint:disable:this identifier_name
   ) {
     self.id = id
@@ -48,6 +51,7 @@ struct Job: Codable, Identifiable, Equatable {
     self.payroll_day = payroll_day
     self.half_tax_month = half_tax_month
     self.pay_period = pay_period
+    self.pay_period_history = pay_period_history
     self.payday_history = payday_history
     self.monthly_goal = monthly_goal
     self.archived_at = archived_at
@@ -67,6 +71,7 @@ struct Job: Codable, Identifiable, Equatable {
     case payroll_day
     case half_tax_month
     case pay_period  // swiftlint:disable:this identifier_name
+    case pay_period_history  // swiftlint:disable:this identifier_name
     case payday_history  // swiftlint:disable:this identifier_name
     case monthly_goal
     case archived_at
@@ -89,6 +94,9 @@ struct Job: Codable, Identifiable, Equatable {
     half_tax_month = try container.decodeIfPresent(Int.self, forKey: .half_tax_month)
     // An unreadable value falls back to the calendar month instead of failing the whole job.
     pay_period = try? container.decodeIfPresent(PayPeriod.self, forKey: .pay_period)
+    pay_period_history =
+      (try? container.decodeIfPresent([PayPeriodChange].self, forKey: .pay_period_history))?
+      .validPayPeriodHistory ?? []
     payday_history =
       (try? container.decodeIfPresent([PaydayChange].self, forKey: .payday_history))?
       .validPaydayHistory ?? []

@@ -397,7 +397,7 @@ extension OnboardingSupplementRule {
   WageSnapshotEditorSheet(
     route: .change([.wage, .tax], from: Date()),
     snapshots: [],
-    schedule: PayoutSchedule(period: .calendarMonth, payrollDay: 15, paydayHistory: []),
+    schedule: PayoutSchedule(periods: .always(.calendarMonth), payrollDay: 15, paydayHistory: []),
     onSave: { _, _ in true },
     onCancel: {}
   )

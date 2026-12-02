@@ -38,7 +38,8 @@
               showsPay ? [.wage] : [.overtime],
               from: snapshot.from_date.flatMap { Date.fromISODateString($0) } ?? .now),
             snapshots: [snapshot],
-            schedule: PayoutSchedule(period: .calendarMonth, payrollDay: 15, paydayHistory: []),
+            schedule: PayoutSchedule(
+              periods: .always(.calendarMonth), payrollDay: 15, paydayHistory: []),
             onSave: { _, input in
               let dated = input.overtime.rules.filter { $0.dates != nil }
               if showsPay {

@@ -69,7 +69,7 @@
             AddPayChangeButton { presentation = .whatChanged(checked: nil) }
             WageHistoryTimelineView(
               items: PayHistoryItem.merged(
-                wage: entries, payday: payday.changes(period: .calendarMonth),
+                wage: entries, payday: payday.changes(periods: .always(.calendarMonth)),
                 today: Self.today.toISODateString()),
               currency: "kr", onSelect: { presentation = .entry($0) },
               onSelectPayday: { presentation = .paydayChange($0) })
@@ -125,7 +125,7 @@
         PaydayChangeDetailSheet(
           change: change,
           schedule: schedule,
-          through: payday.lastDay(of: change, period: .calendarMonth),
+          through: payday.lastDay(of: change, periods: .always(.calendarMonth)),
           onEdit: { self.presentation = .editPayday(change) },
           onRemove: {
             payday = payday.removing(change)
@@ -136,7 +136,7 @@
 
     private func paydaySheet(editing change: PaydayTimeline.Change?) -> some View {
       PaydayChangeSheet(
-        timeline: payday, period: .calendarMonth, today: Self.today, editing: change,
+        timeline: payday, periods: .always(.calendarMonth), today: Self.today, editing: change,
         onSave: { timeline in
           payday = timeline
           self.presentation = nil
@@ -146,7 +146,8 @@
 
     private var schedule: PayoutSchedule {
       PayoutSchedule(
-        period: .calendarMonth, payrollDay: payday.payrollDay, paydayHistory: payday.history)
+        periods: .always(.calendarMonth), payrollDay: payday.payrollDay,
+        paydayHistory: payday.history)
     }
 
     private static func plannedWrites(

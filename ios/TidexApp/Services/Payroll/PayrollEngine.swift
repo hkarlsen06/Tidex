@@ -141,7 +141,8 @@ struct PayrollEngine {
     SharingRPCJobRow(
       id: job.id, userId: job.user_id, name: job.name, color: job.color,
       currency: job.currency, isDefault: job.is_default, sortOrder: job.sort_order,
-      payrollDay: job.payroll_day, payPeriod: job.pay_period, paydayHistory: job.payday_history,
+      payrollDay: job.payroll_day, payPeriod: job.pay_period,
+      payPeriodHistory: job.pay_period_history, paydayHistory: job.payday_history,
       halfTaxMonth: job.half_tax_month,
       monthlyGoal: job.monthly_goal.map(Double.init), archivedAt: job.archived_at,
       deletedAt: job.deleted_at, createdAt: job.created_at, updatedAt: job.updated_at)
