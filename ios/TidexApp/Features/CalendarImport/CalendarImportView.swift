@@ -204,6 +204,7 @@ internal struct CalendarImportView: View {
       } label: {
         HStack {
           Text(.calendarImportFindButton)
+            .font(.tidexBodyMedium)
           if model.isWorking, !model.hasFetched {
             Spacer()
             ProgressView()
