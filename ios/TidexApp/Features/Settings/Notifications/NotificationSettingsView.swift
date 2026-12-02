@@ -70,7 +70,7 @@ struct NotificationSettingsView: View {
     switch viewModel.notificationStatus {
     case .notDetermined:
       Section {
-        permissionRow(icon: "bell.badge", iconColor: .tidexBlueText) {
+        permissionRow(icon: "bell.badge", iconColor: .tidexTextSecondary) {
           Button {
             Task {
               await viewModel.requestNotificationPermission()
@@ -213,6 +213,7 @@ struct NotificationSettingsView: View {
         Image(systemName: "plus.circle.fill")
           .foregroundStyle(Color.tidexBlueText)
       }
+      .font(.tidexBodyMedium)
     }
   }
 
