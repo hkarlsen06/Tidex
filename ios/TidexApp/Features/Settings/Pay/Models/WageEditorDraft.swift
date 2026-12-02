@@ -80,11 +80,23 @@ struct WageEditorDraft {
     return customWage.isFinite && customWage > 0
   }
 
+  /// The hourly wage this entry saves.
+  var hourlyWage: Double {
+    canUseTariff && usePreset && !usesSavedTariffRates
+      ? tariffVersion?.rate(forLevel: wageLevel) ?? customWage : customWage
+  }
+
+  /// Turning overtime on for the first time starts from one rate for every hour.
+  mutating func setOvertimeEnabled(_ enabled: Bool) {
+    overtimeEnabled = enabled
+    guard enabled, overtimeRules.isEmpty else { return }
+    overtimeThresholdHours = OvertimeConfig.defaultWeeklyThresholdHours
+    overtimeRules = OvertimeRates.oneRate.map { OvertimeRuleDraft($0) }
+  }
+
   func input(fromDate: Date?) -> WageSnapshotEditorInput {
     let usesTariff = canUseTariff && usePreset
-    let wage =
-      usesTariff && !usesSavedTariffRates
-      ? tariffVersion?.rate(forLevel: wageLevel) ?? customWage : customWage
+    let wage = hourlyWage
     var overtime = overtimeConfig
     if let untouchedOvertime, untouchedOvertime.edited == overtime {
       overtime = untouchedOvertime.saved
@@ -145,7 +157,7 @@ struct WageEditorDraft {
   private mutating func setOvertime(_ overtime: OvertimeConfig) {
     overtimeEnabled = overtime.enabled
     overtimeThresholdHours = overtime.weeklyThresholdHours
-    overtimeRules = overtime.rules.map(OvertimeRuleDraft.init)
+    overtimeRules = overtime.rules.map { OvertimeRuleDraft($0) }
     retainSupplements = overtime.retainSupplements
     premiumBaseMultiplier = overtime.premiumBaseMultiplier
     overtimeBaseRate = overtime.baseRate

@@ -1,301 +1,307 @@
 import SwiftUI
 
-/// Overtime toggle with the weekly threshold and the editable rule list.
+/// Overtime for one pay entry: when it starts, what each overtime hour pays, and the
+/// agreement's set dates.
 struct OvertimeEditorSection: View {
-  @Binding var enabled: Bool
-  @Binding var thresholdHours: Double
-  @Binding var rules: [OvertimeRuleDraft]
+  @Binding var draft: WageEditorDraft
+  let currency: String
+
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @ScaledMetric(relativeTo: .body) private var thresholdWidth: CGFloat = 56
+  @FocusState private var isThresholdFocused: Bool
+  @State private var editing: Editing?
+
+  private enum Editing: Identifiable {
+    case new
+    case row(OvertimeRates.Row)
+
+    var id: String {
+      switch self {
+      case .new: "new"
+      case .row(let row): row.id.uuidString
+      }
+    }
+  }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Spacing.sm) {
-      Toggle(isOn: $enabled) {
-        VStack(alignment: .leading, spacing: Spacing.micro) {
-          Text(.settingsPayEditorOvertimeTitle)
-            .font(.tidexButton)
-            .foregroundStyle(Color.tidexTextPrimary)
+    VStack(alignment: .leading, spacing: Spacing.md) {
+      header
 
-          Text(.settingsPayEditorOvertimeSubtitle)
-            .font(.tidexCaptionRegular)
-            .foregroundStyle(Color.tidexTextSecondary)
+      if draft.overtimeEnabled {
+        VStack(alignment: .leading, spacing: Spacing.lg) {
+          thresholdGroup
+          ratesGroup
+          supplementsGroup
+          calendarGroup
         }
-      }
-      .tint(.tidexBrandPrimary)
-
-      if enabled {
-        thresholdField
-
-        ForEach($rules) { $rule in
-          if rule.dates == nil && rule.excludedDates == nil {
-            OvertimeRuleRow(rule: $rule) {
-              rules.removeAll { $0.id == rule.id }
-            }
-          }
-        }
-
-        if !calendarRules.isEmpty { calendarRuleDetails }
-
-        addRuleButton
+        .transition(.opacity.combined(with: .move(edge: .top)))
       }
     }
     .padding(.horizontal)
-  }
-
-  private var calendarRules: [OvertimeRuleDraft] {
-    rules.filter { $0.dates != nil || $0.excludedDates != nil }
-  }
-
-  private var calendarRuleDetails: some View {
-    DisclosureGroup {
-      ForEach(calendarRules) { rule in
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-          if let dates = rule.dates { Text(verbatim: dateList(dates)) }
-          if let dates = rule.excludedDates {
-            Text(.recurringExclusionsTitle)
-            Text(verbatim: dateList(dates))
-          }
-          Text(
-            verbatim:
-              "\(rule.from) - \(rule.to), +\(rule.percent.formatted(.number.locale(.appLocale)))%")
-        }
-        .font(.tidexFootnote)
-        .foregroundStyle(Color.tidexTextSecondary)
-      }
-    } label: {
-      Text(.tariffCalendarRules)
-        .font(.tidexLabel)
+    .animation(
+      reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8),
+      value: draft.overtimeEnabled
+    )
+    .sheet(item: $editing) { editing in
+      rateSheet(editing)
     }
-    .tint(.tidexBlueText)
   }
 
-  private func dateList(_ values: [String]) -> String {
-    values.map { value in
-      Date.fromISODateString(value)?.formatted(
-        .dateTime.day().month().year().locale(.appLocale)) ?? value
-    }.joined(separator: ", ")
-  }
-
-  private var thresholdField: some View {
+  private var header: some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
-      Text(.settingsPayEditorOvertimeThreshold)
-        .font(.tidexLabel)
-        .foregroundStyle(Color.tidexTextSecondary)
-
-      TextField(
-        "",
-        value: $thresholdHours,
-        format: .number.precision(.fractionLength(0...2))
-      )
-      .keyboardType(.decimalPad)
-      .textFieldStyle(.roundedBorder)
-      .accessibilityLabel(Text(.settingsPayEditorOvertimeThreshold))
-    }
-  }
-
-  private var addRuleButton: some View {
-    Button {
-      rules.append(
-        OvertimeRuleDraft(
-          days: Set(1...7),
-          appliesOnHolidays: false,
-          from: "00:00",
-          to: "24:00",
-          percent: 50
-        ))
-    } label: {
-      Label(String(localized: .settingsPayEditorOvertimeAddRule), systemImage: "plus")
-        .font(.tidexLabel)
-    }
-    .buttonStyle(.borderless)
-    .tint(.tidexBrandPrimary)
-  }
-}
-
-private struct OvertimeRuleRow: View {
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-  @Binding var rule: OvertimeRuleDraft
-  let onDelete: () -> Void
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: Spacing.xs) {
-      dayButtons
-
-      Toggle(isOn: $rule.appliesOnHolidays) {
-        Text(.settingsPayEditorOvertimeHolidayToggle)
-          .font(.tidexFootnote)
-          .foregroundStyle(Color.tidexTextSecondary)
+      Toggle(
+        isOn: Binding(get: { draft.overtimeEnabled }, set: { draft.setOvertimeEnabled($0) })
+      ) {
+        Text(.settingsPayEditorOvertimeTitle)
+          .font(.tidexButton)
+          .foregroundStyle(Color.tidexTextPrimary)
       }
       .tint(.tidexBrandPrimary)
+      .accessibilityIdentifier("pay-settings.overtime-toggle")
 
-      timeFields
+      Text(.settingsPayEditorOvertimeDescription)
+        .font(.tidexFootnote)
+        .foregroundStyle(Color.tidexTextSecondary)
+        .fixedSize(horizontal: false, vertical: true)
     }
-    .padding(Spacing.xs)
-    .background(Color.tidexSurfaceSecondary)
-    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
   }
 
-  private var dayButtons: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: Spacing.xs) {
-        ForEach(1...7, id: \.self) { day in
-          dayButton(day)
+  // MARK: - Threshold
+
+  private var thresholdGroup: some View {
+    PaySettingsSection(title: nil, footer: Text(.settingsPayEditorOvertimeWeekFooter)) {
+      PaySettingsRow(title: .settingsPayEditorOvertimeAfter) {
+        HStack(spacing: Spacing.xs) {
+          // A text field already reads as one, so the tap that focuses it adds no button trait.
+          // swiftlint:disable:next accessibility_trait_for_button
+          TextField(
+            "", value: $draft.overtimeThresholdHours,
+            format: .number.precision(.fractionLength(0...2)).locale(.appLocale)
+          )
+          .font(.tidexBodyMedium)
+          .foregroundStyle(Color.tidexBlueText)
+          .multilineTextAlignment(.trailing)
+          .keyboardType(.decimalPad)
+          .focused($isThresholdFocused)
+          .frame(width: thresholdWidth)
+          .padding(.horizontal, Spacing.xs)
+          .frame(minHeight: 44)
+          .background(Color.tidexSurfaceSecondary)
+          .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
+          // The whole box focuses the field, not just the number inside it.
+          .contentShape(Rectangle())
+          .onTapGesture { isThresholdFocused = true }
+          .accessibilityLabel(Text(.settingsPayEditorOvertimeAfter))
+          .accessibilityIdentifier("pay-settings.overtime-threshold")
+
+          Text(.settingsPayEditorOvertimeHoursPerWeek)
+            .font(.tidexBody)
+            .foregroundStyle(Color.tidexTextSecondary)
         }
       }
+    }
+    .toolbar {
+      ToolbarItemGroup(placement: .keyboard) {
+        if isThresholdFocused {
+          Spacer()
+          Button(String(localized: .commonDone)) { isThresholdFocused = false }
+            .fontWeight(.semibold)
+        }
+      }
+    }
+  }
 
-      // Names that no longer fit on one line wrap to a grid of larger targets.
-      LazyVGrid(
-        columns: [GridItem(.adaptive(minimum: 72), spacing: Spacing.xs)],
-        alignment: .leading,
-        spacing: Spacing.xs
+  // MARK: - Rates
+
+  private var ratesGroup: some View {
+    VStack(alignment: .leading, spacing: Spacing.sm) {
+      PaySettingsSection(title: .settingsPayEditorOvertimeRatesTitle, footer: ratesFooter) {
+        rateRows
+        addRateButton
+      }
+      problemLabel
+    }
+  }
+
+  private var rateRows: some View {
+    ForEach(Array(OvertimeRates.rows(draft.overtimeRules).enumerated()), id: \.element.id) {
+      index, row in
+      OvertimeRateRow(
+        title: row.rate.map(OvertimeRateText.title) ?? OvertimeRateText.days(row.rule.days),
+        subtitle: row.rate.map(OvertimeRateText.subtitle)
+          ?? "\(row.rule.from)\u{2013}\(row.rule.to)",
+        percent: OvertimeRateText.percent(row.rule.percent),
+        pay: hourlyPay(row.rule.percent)
       ) {
-        ForEach(1...7, id: \.self) { day in
-          dayButton(day)
-        }
+        editing = .row(row)
       }
+      .accessibilityIdentifier("pay-settings.overtime-rate.\(index)")
+      PaySettingsRowDivider()
     }
   }
 
-  private func dayButton(_ day: Int) -> some View {
-    let isSelected = rule.days.contains(day)
-    return Button {
-      if isSelected {
-        rule.days.remove(day)
-      } else {
-        rule.days.insert(day)
-      }
+  private var addRateButton: some View {
+    Button {
+      editing = .new
     } label: {
-      HStack(spacing: Spacing.micro) {
-        if isSelected {
-          Image(systemName: "checkmark")
-            .font(.tidexMicro.weight(.bold))
-            .accessibilityHidden(true)
-        }
-        Text(dayShortName(day))
-          .font(.tidexCaption)
-          .lineLimit(1)
-          .fixedSize(horizontal: true, vertical: false)
+      Label {
+        Text(.settingsPayEditorOvertimeAddRate)
+      } icon: {
+        Image(systemName: "plus")
       }
-      .foregroundStyle(isSelected ? Color.tidexTextOnBrand : Color.tidexTextSecondary)
-      .frame(minWidth: 30, minHeight: 28)
-      .padding(.horizontal, Spacing.micro)
-      .background(isSelected ? Color.tidexBrandPrimary : Color.tidexSurfaceSecondary)
-      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
-      .overlay(
-        RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous)
-          .stroke(isSelected ? Color.clear : Color.tidexBorder, lineWidth: 1)
-      )
-      // The chip stays compact. The tap area reaches 44pt.
-      .frame(maxWidth: .infinity, minHeight: 44)
+      .font(.tidexBody)
+      .foregroundStyle(Color.tidexBlueText)
+      .padding(.horizontal, Spacing.md)
+      .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
+    .accessibilityIdentifier("pay-settings.overtime-add-rate")
   }
 
-  private var timeFieldsLayout: AnyLayout {
-    dynamicTypeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
-      : AnyLayout(HStackLayout(spacing: Spacing.xs))
-  }
-
-  private var timeFields: some View {
-    timeFieldsLayout {
-      TextField(String(localized: .settingsPayEditorOvertimeFrom), text: $rule.from)
-        .textInputAutocapitalization(.never)
-        .keyboardType(.numbersAndPunctuation)
-        .textFieldStyle(.roundedBorder)
-
-      TextField(String(localized: .settingsPayEditorOvertimeTo), text: $rule.to)
-        .textInputAutocapitalization(.never)
-        .keyboardType(.numbersAndPunctuation)
-        .textFieldStyle(.roundedBorder)
-
-      TextField(
-        String(localized: .settingsPayEditorOvertimePercent),
-        value: $rule.percent,
-        format: .number.precision(.fractionLength(0...1))
-      )
-      .keyboardType(.decimalPad)
-      .textFieldStyle(.roundedBorder)
-
-      Button(action: onDelete) {
-        Image(systemName: "trash")
-          .foregroundStyle(Color.tidexError)
-          .frame(minWidth: 44, minHeight: 44)
-          .contentShape(Rectangle())
-          .accessibilityHidden(true)
+  @ViewBuilder
+  private var problemLabel: some View {
+    if let problem {
+      Label {
+        Text(verbatim: problem)
+      } icon: {
+        Image(systemName: "exclamationmark.triangle.fill")
       }
-      .accessibilityLabel(Text(.settingsAccessibilityDeleteOvertimeRule(ruleSummary)))
-      .buttonStyle(.plain)
+      .font(.tidexFootnote)
+      .foregroundStyle(Color.tidexWarning)
+      .fixedSize(horizontal: false, vertical: true)
+      .padding(.horizontal, Spacing.md)
+      .accessibilityElement(children: .combine)
+      .accessibilityIdentifier("pay-settings.overtime-problem")
     }
   }
 
-  /// The days and hours the rule covers, used to name the rule for VoiceOver.
-  private var ruleSummary: String {
-    let days = rule.days.sorted().map(dayShortName).joined(separator: ", ")
-    return "\(days) \(String(localized: .calendarAccessibilityTimeRange(rule.from, rule.to)))"
+  private var ratesFooter: Text {
+    var lines = [String(localized: .settingsPayEditorOvertimeRatesFooter)]
+    if OvertimeRates.hasOverlap(draft.overtimeRules.map { $0.toRule() }) {
+      lines.append(String(localized: .settingsPayEditorOvertimeOverlapFooter))
+    }
+    return Text(verbatim: lines.joined(separator: " "))
   }
 
-  private func dayShortName(_ day: Int) -> String {
-    switch day {
-    case 1: String(localized: .daysShortMon)
-    case 2: String(localized: .daysShortTue)
-    case 3: String(localized: .daysShortWed)
-    case 4: String(localized: .daysShortThu)
-    case 5: String(localized: .daysShortFri)
-    case 6: String(localized: .daysShortSat)
-    default: String(localized: .daysShortSun)
+  /// Why the entry can't be saved yet, in the words of the setting to fix.
+  private var problem: String? {
+    let hours = draft.overtimeThresholdHours
+    guard hours.isFinite, hours > 0 else {
+      return String(localized: .settingsPayEditorOvertimeThresholdMissing)
+    }
+    let rules = draft.overtimeRules.map { $0.toRule() }
+    guard rules.allSatisfy(OvertimeConfig.isValidRule) else {
+      return String(localized: .settingsPayEditorOvertimeUnreadable)
+    }
+    switch OvertimeRates.firstGap(in: rules) {
+    case .day(let day, let start, let end):
+      let name = OnboardingWeekday.name(for: day)
+      let hours =
+        start == 0 && end == OvertimeRate.dayMinutes
+        ? name : "\(name) \(OvertimeRateText.time(start, end))"
+      return String(localized: .settingsPayEditorOvertimeGap(hours))
+    case .publicHolidays:
+      return String(localized: .settingsPayEditorOvertimeHolidayGap)
+    case nil:
+      return nil
     }
   }
+
+  private func hourlyPay(_ percent: Double) -> String {
+    PaySettingsSummary(currency: currency).perHour(
+      OvertimeRates.hourlyPay(
+        percent: percent, wage: draft.hourlyWage, config: draft.overtimeConfig))
+  }
+
+  private func rateSheet(_ editing: Editing) -> some View {
+    let row: OvertimeRates.Row? =
+      if case .row(let row) = editing { row } else { nil }
+    let premiumBase = OvertimeRates.premiumBase(
+      wage: draft.hourlyWage, config: draft.overtimeConfig)
+    return OvertimeRateSheet(
+      initial: row.map { $0.rate ?? Self.fallbackRate(for: $0.rule) },
+      pay: hourlyPay,
+      premiumBase: premiumBase.map(PaySettingsSummary(currency: currency).perHour),
+      onSave: { rate in
+        if row == nil || row?.rate != rate {
+          draft.overtimeRules = OvertimeRates.replacing(row, with: rate, in: draft.overtimeRules)
+        }
+        self.editing = nil
+      },
+      onDelete: row.map { row in
+        {
+          draft.overtimeRules = OvertimeRates.replacing(row, with: nil, in: draft.overtimeRules)
+          self.editing = nil
+        }
+      },
+      onCancel: { self.editing = nil }
+    )
+  }
+
+  /// A starting point for a rule whose times payroll can't read.
+  private static func fallbackRate(for rule: OvertimeRuleDraft) -> OvertimeRate {
+    OvertimeRate(
+      days: .week(
+        rule.days.isEmpty ? OvertimeRate.allDays : rule.days,
+        alsoOnHolidays: rule.appliesOnHolidays),
+      start: 0, end: OvertimeRate.dayMinutes, percent: rule.percent > 0 ? rule.percent : 50)
+  }
+
 }
 
-struct OvertimeRuleDraft: Identifiable, Equatable {
-  let id: UUID
-  var days: Set<Int>
-  var appliesOnHolidays: Bool
-  var from: String
-  var to: String
-  var percent: Double
-  var dates: [String]?
-  var excludedDates: [String]?
+// MARK: - Supplements and set dates
 
-  init(
-    id: UUID = UUID(),
-    days: Set<Int>,
-    appliesOnHolidays: Bool,
-    from: String,
-    to: String,
-    percent: Double
-  ) {
-    self.id = id
-    self.days = days
-    self.appliesOnHolidays = appliesOnHolidays
-    self.from = from
-    self.to = to
-    self.percent = percent
-    dates = nil
-    excludedDates = nil
+extension OvertimeEditorSection {
+
+  @ViewBuilder
+  private var supplementsGroup: some View {
+    if draft.retainedSupplements == nil {
+      PaySettingsSection(
+        title: nil,
+        footer: Text(
+          draft.retainSupplements
+            ? .settingsPayEditorOvertimeKeepSupplementsOn
+            : .settingsPayEditorOvertimeKeepSupplementsOff)
+      ) {
+        Toggle(isOn: $draft.retainSupplements) {
+          Text(.settingsPayEditorOvertimeKeepSupplements)
+            .font(.tidexBody)
+            .foregroundStyle(Color.tidexTextPrimary)
+        }
+        .tint(.tidexBrandPrimary)
+        .padding(.horizontal, Spacing.md)
+        .frame(minHeight: 52)
+        .accessibilityIdentifier("pay-settings.overtime-keep-supplements")
+      }
+    } else {
+      Text(.settingsPayEditorOvertimeAgreementSupplements)
+        .font(.tidexFootnote)
+        .foregroundStyle(Color.tidexTextSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, Spacing.md)
+    }
   }
 
-  init(_ rule: OvertimeRule) {
-    id = UUID()
-    days = Set(rule.days)
-    appliesOnHolidays = rule.appliesOnHolidays
-    from = rule.from
-    to = rule.to
-    percent = rule.percent
-    dates = rule.dates
-    excludedDates = rule.excludedDates
-  }
+  // MARK: - Calendar rules
 
-  func toRule() -> OvertimeRule {
-    OvertimeRule(
-      days: Array(days).sorted(),
-      appliesOnHolidays: appliesOnHolidays,
-      from: from,
-      to: to,
-      percent: percent,
-      dates: dates,
-      excludedDates: excludedDates
-    )
+  @ViewBuilder
+  private var calendarGroup: some View {
+    let rules = draft.overtimeRules.filter(\.isCalendarRule)
+    if !rules.isEmpty {
+      PaySettingsSection(
+        title: .settingsPayEditorOvertimeAgreementDates,
+        footer: Text(.settingsPayEditorOvertimeAgreementDatesFooter)
+      ) {
+        ForEach(Array(rules.enumerated()), id: \.element.id) { index, rule in
+          if index > 0 { PaySettingsRowDivider() }
+          OvertimeCalendarRow(
+            rule: rule, percent: OvertimeRateText.percent(rule.percent),
+            pay: hourlyPay(rule.percent)
+          )
+          .accessibilityIdentifier("pay-settings.overtime-dates.\(index)")
+        }
+      }
+    }
   }
 }

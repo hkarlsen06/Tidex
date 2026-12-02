@@ -336,11 +336,7 @@ extension WageSnapshotEditorSheet {
     case .supplements:
       supplementsSection
     case .overtime:
-      OvertimeEditorSection(
-        enabled: $draft.overtimeEnabled,
-        thresholdHours: $draft.overtimeThresholdHours,
-        rules: $draft.overtimeRules
-      )
+      OvertimeEditorSection(draft: $draft, currency: userCurrency)
     case .tax:
       TaxDeductionSection(enabled: $draft.taxEnabled, percentage: $draft.taxPercentage)
         .padding(.horizontal)

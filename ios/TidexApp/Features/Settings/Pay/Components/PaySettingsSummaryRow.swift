@@ -4,7 +4,11 @@ struct PaySettingsSummary {
   let currency: String
 
   func hourlyWage(_ snapshot: WageSnapshot) -> String {
-    let number = CurrencyConfig.formatPlain(snapshot.hourly_wage, includeDecimals: true)
+    perHour(snapshot.hourly_wage)
+  }
+
+  func perHour(_ amount: Double) -> String {
+    let number = CurrencyConfig.formatPlain(amount, includeDecimals: true)
     let money =
       CurrencyConfig.get(currency).display == .prefix
       ? "\(currency)\(number)" : "\(number) \(currency)"
@@ -27,7 +31,8 @@ struct PaySettingsSummary {
       return String(localized: .settingsPayReviewOff)
     }
     return String(
-      localized: .settingsPayReviewOvertimeShort(
+      localized: .settingsPayReviewOvertimeRate(
+        OvertimeRateText.percentRange(overtime.rules.map(\.percent)),
         duration(overtime.weeklyThresholdHours, unit: .hours)))
   }
 
