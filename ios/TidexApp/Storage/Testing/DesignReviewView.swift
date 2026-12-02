@@ -28,6 +28,8 @@
           DesignReviewTariffOvertime()
         case "tariff-catalogue":
           DesignReviewTariffCatalogue()
+        case "overtime-simple", "overtime-rates", "overtime-agreement":
+          DesignReviewOvertime(screen: screen)
         case "screenshot-prompt":
           ScreenshotSharePromptOverlay(onDismiss: {}, onUseShareButton: {})
         case "onboarding", "signup-demo-shift":

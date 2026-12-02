@@ -120,12 +120,6 @@ struct WageSnapshotEditorSheet: View {
         }
         .interactiveDismissDisabled(isSaving)
         .onChange(of: date) { _, _ in rebaseNewChange() }
-        .onChange(of: draft.overtimeEnabled) { _, enabled in
-          if enabled, draft.overtimeRules.isEmpty {
-            draft.overtimeThresholdHours = OvertimeConfig.defaultWeeklyThresholdHours
-            draft.overtimeRules = OvertimeConfig.seededDefaults.rules.map { OvertimeRuleDraft($0) }
-          }
-        }
     }
   }
 
@@ -298,11 +292,7 @@ extension WageSnapshotEditorSheet {
     case .supplements:
       supplementsSection
     case .overtime:
-      OvertimeEditorSection(
-        enabled: $draft.overtimeEnabled,
-        thresholdHours: $draft.overtimeThresholdHours,
-        rules: $draft.overtimeRules
-      )
+      OvertimeEditorSection(draft: $draft, currency: userCurrency)
     case .tax:
       TaxDeductionSection(enabled: $draft.taxEnabled, percentage: $draft.taxPercentage)
         .padding(.horizontal)

@@ -370,8 +370,9 @@ final class ShiftJourneyUITests: XCTestCase {
     app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "tariff-overtime-editor"
     app.launchEnvironment["TIDEX_TEST_TARIFFS"] = "1"
     app.launch()
-    let rules = app.buttons["Calendar rules from the agreement"]
+    let rules = app.buttons["pay-settings.overtime-dates.0"]
     XCTAssertTrue(rules.waitForExistence(timeout: timeout), app.debugDescription)
+    for _ in 0..<6 where !rules.isHittable { app.swipeUp() }
     rules.tap()
     retainScreenshot(app, name: "tariff-calendar-overtime")
     app.buttons["Save"].tap()
