@@ -624,26 +624,40 @@ struct FriendsThreadView: View {
       showsTimestamp: rowProjection.shouldShowTimestamp,
       messageStatus: rowProjection.messageStatus,
       stackingOrder: Double(messageCount - rowProjection.index),
-      onRetry: { retry(message) },
-      onShowReactionMenu: { attachmentID in
+      onRetry: unlessMenuIsOpen { retry(message) },
+      onShowReactionMenu: unlessMenuIsOpen { attachmentID in
         guard message.canReact else { return }
         listHandle.openMenu(rowID: id, attachmentID: attachmentID)
       },
-      onTapQuotedMessage: { handleQuotedMessageTap(for: message) },
-      onOpenImageAttachment: { attachment in
-        // On a device, the finger lifting from a long press still ends the image's tap.
-        guard !menu.isPresented else { return }
+      onTapQuotedMessage: unlessMenuIsOpen { handleQuotedMessageTap(for: message) },
+      onOpenImageAttachment: unlessMenuIsOpen { attachment in
         selectedImageGallery = SelectedImageGallery(attachmentID: attachment.id)
       },
       onImageFramesChange: { listHandle.setImageFrames($0, rowID: id) },
-      onOpenShiftSnapshot: { openShiftSnapshot($0) },
+      onOpenShiftSnapshot: unlessMenuIsOpen { openShiftSnapshot($0) },
       onReplySwipe: FriendsThreadMessageMenuAction.canReply(to: message)
-        ? { viewModel.setReplyTarget(message) } : nil,
+        ? unlessMenuIsOpen { viewModel.setReplyTarget(message) } : nil,
       timestampRevealOffset: $timestampRevealOffset,
       accessibilitySenderName: rowProjection.isCurrentUser
         ? String(localized: .friendsChatPreviewYou) : firstName(from: senderName),
       accessibilityActions: messageAccessibilityActions(for: message)
     )
+  }
+
+  /// A row's own action. On a device, the finger that long-pressed a row lifts after the menu
+  /// has opened and still ends the row's taps, so those do nothing while the menu is open.
+  private func unlessMenuIsOpen(_ action: @escaping () -> Void) -> () -> Void {
+    { [menu] in
+      guard !menu.isPresented else { return }
+      action()
+    }
+  }
+
+  private func unlessMenuIsOpen<Value>(_ action: @escaping (Value) -> Void) -> (Value) -> Void {
+    { [menu] value in
+      guard !menu.isPresented else { return }
+      action(value)
+    }
   }
 
   /// The long-press menu and the quick reactions as VoiceOver and Voice Control actions.

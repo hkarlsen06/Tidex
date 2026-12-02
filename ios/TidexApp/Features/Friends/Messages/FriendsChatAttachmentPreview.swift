@@ -9,7 +9,6 @@ struct ChatShiftSnapshotCard: View {
   var topInset: CGFloat = 0
   // swiftlint:disable:next explicit_acl
   var onTap: (() -> Void)?
-  @State private var shouldSuppressNextTap: Bool = false
 
   private var ownerPrimaryTextColor: Color {
     .tidexTextMuted
@@ -20,21 +19,7 @@ struct ChatShiftSnapshotCard: View {
     if let onTap {
       cardContent
         .contentShape(Rectangle())
-        .onLongPressGesture(
-          minimumDuration: FriendsThreadMessageMenuGesture.pressDuration,
-          maximumDistance: 20,
-          perform: {
-            shouldSuppressNextTap = true
-          },
-          onPressingChanged: { _ in }
-        )
-        .onTapGesture {
-          guard !shouldSuppressNextTap else {
-            shouldSuppressNextTap = false
-            return
-          }
-          onTap()
-        }
+        .onTapGesture(perform: onTap)
         .accessibilityAddTraits(.isButton)
     } else {
       cardContent

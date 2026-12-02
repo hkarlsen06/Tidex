@@ -10,7 +10,7 @@ extension FriendsChatListController: UIGestureRecognizerDelegate {
     tableView.addGestureRecognizer(tap)
 
     let longPress = UILongPressGestureRecognizer(target: self, action: #selector(openMenu(_:)))
-    longPress.minimumPressDuration = FriendsThreadMessageMenuGesture.pressDuration
+    longPress.minimumPressDuration = 0.35
     // Once the menu opens, the row's own tap handlers must not also fire on release.
     longPress.cancelsTouchesInView = true
     longPress.delegate = self

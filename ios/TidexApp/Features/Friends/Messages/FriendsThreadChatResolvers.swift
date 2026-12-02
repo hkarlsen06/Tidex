@@ -491,11 +491,6 @@ enum FriendsThreadCounterpartPreviewNavigationResolver {
   }
 }
 
-enum FriendsThreadMessageMenuGesture {
-  /// How long a press on a message lasts before its menu opens.
-  static let pressDuration: TimeInterval = 0.35
-}
-
 enum FriendsThreadShiftSnapshotNavigationResolver {
   static func deepLink(
     for snapshot: FriendShiftSnapshot,
