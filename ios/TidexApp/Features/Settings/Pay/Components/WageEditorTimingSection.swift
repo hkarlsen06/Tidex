@@ -91,16 +91,15 @@ struct WageEditorTimingSection: View {
       return String(localized: .settingsPayCorrectionNoShifts)
     }
     let shifts = String(localized: .commonShiftCount(correction.shiftCount))
-    let day = { (isoDate: String) in
-      WageTimelineProcessor.formatDate(isoDate, locale: .appLocale)
-    }
+    // Full month names, because a Norwegian short month ends in a period, as the sentence does.
     switch (correction.entry.from_date, correction.endDate) {
     case (let start?, let end?):
-      return String(localized: .settingsPayCorrectionImpactRange(shifts, day(start), day(end)))
+      return String(
+        localized: .settingsPayCorrectionImpactRange(shifts, format(start), format(end)))
     case (let start?, nil):
-      return String(localized: .settingsPayCorrectionImpactFrom(shifts, day(start)))
+      return String(localized: .settingsPayCorrectionImpactFrom(shifts, format(start)))
     case (nil, let end?):
-      return String(localized: .settingsPayCorrectionImpactUntil(shifts, day(end)))
+      return String(localized: .settingsPayCorrectionImpactUntil(shifts, format(end)))
     case (nil, nil):
       return String(localized: .settingsPayCorrectionImpactAll(shifts))
     }

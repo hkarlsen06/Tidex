@@ -126,17 +126,11 @@ final class TidexAppUITests: XCTestCase {
     XCTAssertTrue(help.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     XCTAssertTrue(help.label.contains("The new tax applies from the payout on"), help.label)
     attachAppStoreScreenshot(app, name: "pay-new-change-wage-and-tax")
-    let typeRate = app.buttons["wage.type-rate"].firstMatch
-    for _ in 0..<3 where !typeRate.isHittable { app.swipeUp() }
-    typeRate.tap()
-    let rate = app.textFields.firstMatch
-    XCTAssertTrue(rate.waitForExistence(timeout: defaultTimeout), app.debugDescription)
-    rate.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 10) + "210")
-    // The typed rate applies when the keyboard closes.
-    app.swipeDown()
-    XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: defaultTimeout))
+    let slider = app.sliders.firstMatch
+    for _ in 0..<3 where !slider.isHittable { app.swipeUp() }
+    slider.adjust(toNormalizedSliderPosition: 1)
     let shownRate = app.staticTexts["pay-settings.hourly-wage"].firstMatch
-    XCTAssertTrue(shownRate.label.contains("210"), shownRate.label)
+    XCTAssertTrue(shownRate.label.contains("550"), shownRate.label)
     let preset = app.buttons["25%"]
     for _ in 0..<6 where !preset.isHittable { app.swipeUp() }
     preset.tap()
@@ -144,7 +138,7 @@ final class TidexAppUITests: XCTestCase {
     let saved = app.staticTexts["pay-history.saved-result"]
     XCTAssertTrue(saved.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     // One entry from the first day a tax change can start, with the new wage and tax.
-    XCTAssertEqual(saved.label, "create|210.0|2026-11-16|25.0")
+    XCTAssertEqual(saved.label, "create|550.0|2026-11-16|25.0")
   }
 
   @MainActor
@@ -167,7 +161,7 @@ final class TidexAppUITests: XCTestCase {
     correct.tap()
     let impact = app.staticTexts["pay-editor.correction-impact"]
     XCTAssertTrue(impact.waitForExistence(timeout: defaultTimeout), app.debugDescription)
-    XCTAssertTrue(impact.label.contains("4 shifts"), impact.label)
+    XCTAssertTrue(impact.label.contains("4 shifts from December 1, 2026."), impact.label)
     attachAppStoreScreenshot(app, name: "pay-history-entry-edit")
     let rate = app.staticTexts["pay-settings.hourly-wage"].firstMatch
     XCTAssertTrue(rate.waitForExistence(timeout: defaultTimeout), app.debugDescription)
