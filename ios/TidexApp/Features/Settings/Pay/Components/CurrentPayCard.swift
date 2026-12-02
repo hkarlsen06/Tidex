@@ -8,8 +8,7 @@ struct CurrentPayCard: View {
   let schedule: PayoutSchedule
   let halfTaxMonth: Int?
   var today = Date()
-  let onEdit: (WageSnapshotEditorSection) -> Void
-  let onEditPayday: () -> Void
+  let onOpen: (PayChangeItem) -> Void
 
   private var context: PaySettingsContext {
     PaySettingsContext(
@@ -21,7 +20,12 @@ struct CurrentPayCard: View {
   private var isToday: Bool { Calendar.gregorianCurrent.isDate(date, inSameDayAs: today) }
 
   private var title: LocalizedStringResource {
-    isToday ? .settingsPayCurrentTitle : .settingsPayCurrentTitleOnDate(Self.format(date))
+    isToday
+      ? .settingsPayCurrentTitle : .settingsPayCurrentTitleOnDate(PaydayText.date(date, now: today))
+  }
+
+  private var nextPayout: PayWindow? {
+    schedule.firstUnpaidWindow(today: today.toISODateString())
   }
 
   var body: some View {
@@ -33,8 +37,7 @@ struct CurrentPayCard: View {
       if context.taxSnapshot != nil {
         PaySettingsSummaryRow(
           title: .settingsPayEditorTaxTitle, value: summary.tax(on: context),
-          subtitle: String(localized: .settingsPayReviewTaxPayday(Self.format(context.taxDate))),
-          action: { onEdit(.tax) }
+          subtitle: taxPayoutNote(context), action: { onOpen(.tax) }
         )
         .accessibilityIdentifier("pay-settings.review-tax")
         PaySettingsRowDivider()
@@ -48,6 +51,12 @@ struct CurrentPayCard: View {
       }
       paydayRow
       PaySettingsRowDivider()
+      PaySettingsSummaryRow(
+        title: .settingsPayPeriodTitle, value: schedule.period.title,
+        action: { onOpen(.payPeriod) }
+      )
+      .accessibilityIdentifier("pay-settings.current.pay-period")
+      PaySettingsRowDivider()
       dateRow
     }
   }
@@ -56,43 +65,65 @@ struct CurrentPayCard: View {
   private func workRows(_ snapshot: WageSnapshot) -> some View {
     PaySettingsSummaryRow(
       title: .settingsPayReviewHourlyWage, value: summary.hourlyWage(snapshot),
-      subtitle: summary.wageSource(snapshot), action: { onEdit(.wage) }
+      subtitle: summary.wageSource(snapshot), action: { onOpen(.wage) }
     )
     .accessibilityIdentifier("pay-settings.current.wage")
     PaySettingsRowDivider()
     PaySettingsSummaryRow(
       title: .settingsPayEditorSupplementsTitle, value: summary.supplements(snapshot),
-      action: { onEdit(.supplements) }
+      action: { onOpen(.supplements) }
     )
     .accessibilityIdentifier("pay-settings.current.supplements")
     PaySettingsRowDivider()
     PaySettingsSummaryRow(
       title: .settingsPayEditorOvertimeTitle, value: summary.overtime(snapshot),
-      action: { onEdit(.overtime) }
+      action: { onOpen(.overtime) }
     )
     .accessibilityIdentifier("pay-settings.current.overtime")
     PaySettingsRowDivider()
     PaySettingsSummaryRow(
       title: .settingsPayEditorBreakTitle, value: summary.breaks(snapshot),
-      action: { onEdit(.breaks) }
+      action: { onOpen(.breaks) }
     )
     .accessibilityIdentifier("pay-settings.current.breaks")
     PaySettingsRowDivider()
   }
 
+  /// Tax follows the payout, so the card names the payout only when its tax differs from what
+  /// the next payout gets.
+  private func taxPayoutNote(_ context: PaySettingsContext) -> String? {
+    guard let window = schedule.window(containing: context.workDate),
+      let nextPayout, window.payoutDate != nextPayout.payoutDate,
+      let nextDate = Date.fromISODateString(nextPayout.start)
+    else { return nil }
+    let next = PaySettingsContext(
+      workDate: nextDate, snapshots: snapshots, schedule: schedule, halfTaxMonth: halfTaxMonth)
+    guard summary.tax(on: next) != summary.tax(on: context) else { return nil }
+    return String(
+      localized: .settingsPayCurrentTaxForPayout(
+        PaydayText.date(window.adjustedPayoutDate, now: today)))
+  }
+
+  /// Today the row says when the next payout comes. On another date it says when that date's
+  /// work is paid.
   private var paydayRow: some View {
-    let window = schedule.window(containing: date.toISODateString())
+    let window = isToday ? nextPayout : schedule.window(containing: date.toISODateString())
     let payrollDay =
       window.map { schedule.payrollDay(forWindowEnding: $0.end) } ?? schedule.payrollDay
+    let subtitle = window.map { window in
+      let payout = PaydayText.date(window.adjustedPayoutDate, now: today)
+      return isToday
+        ? String(localized: .settingsPayCurrentNextPayout(payout))
+        : String(
+          localized: .settingsPayCurrentPayFor(PaydayText.date(date, now: today), payout))
+    }
     return PaySettingsSummaryRow(
       title: .settingsPayCurrentPayday,
       value: schedule.period.isBiweekly
         ? String(localized: .settingsPayPeriodBiweekly)
-        : PayrollDayPickerRow.title(for: payrollDay),
-      subtitle: window.map(\.adjustedPayoutDate).map {
-        String(localized: .settingsPayCurrentPaidOn(Self.format($0)))
-      },
-      action: schedule.period.isBiweekly ? nil : onEditPayday
+        : PaydayText.everyMonth(payrollDay),
+      subtitle: subtitle,
+      action: { onOpen(.payday) }
     )
     .accessibilityIdentifier("pay-settings.current.payday")
   }
@@ -136,13 +167,5 @@ struct CurrentPayCard: View {
       .foregroundStyle(Color.tidexBlueText)
       .frame(minHeight: 44)
     }
-  }
-
-  private static func format(_ date: Date) -> String {
-    date.formatted(.dateTime.day().month(.wide).year().calendar(.gregorian))
-  }
-
-  private static func format(_ isoDate: String) -> String {
-    Date.fromISODateString(isoDate).map { Self.format($0) } ?? isoDate
   }
 }

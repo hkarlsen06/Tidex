@@ -13,7 +13,8 @@
         WageSnapshotEditorSheet(
           route: .correct(Self.snapshot), snapshots: [Self.snapshot],
           schedule: PayoutSchedule(period: .calendarMonth, payrollDay: 15, paydayHistory: []),
-          onSave: { _, input in
+          onSave: { change in
+            guard let input = change.snapshot?.settings else { return false }
             saved =
               "\(input.tariffTypeId ?? "custom")|"
               + input.supplements.rules.map { $0.combination.isAddsOnTop ? "top" : "highest" }

@@ -115,6 +115,8 @@
           DesignReviewPaySettings(screen: .newChange)
         case "pay-edit-change":
           DesignReviewPaySettings(screen: .editChange)
+        case "pay-payout-change":
+          DesignReviewPaySettings(screen: .payoutChange)
         case "job-pay-setup":
           if savedPayDescription.isEmpty {
             JobPaySetupSheet(job: Self.payReviewJob, initialCurrency: "$") { input in

@@ -19,22 +19,35 @@ struct PaySettingsSheet: View {
   }
 }
 
+/// A job's currency. Agreement pay is in Norwegian kroner, so a job with it can't change.
+struct JobCurrencySetting {
+  let value: String
+  let canChange: Bool
+  let save: (String) async -> Void
+}
+
 struct EditWorkplaceSheet: View {
   @Environment(\.dismiss) private var dismiss
 
+  let currency: JobCurrencySetting?
   let onSave: (String, String?) async -> Bool
 
   @State private var name: String
   @State private var selectedColor: Color
+  @State private var selectedCurrency: String
+  @State private var showingCurrencyPicker = false
   @State private var isSaving = false
   @State private var saveError: String?
 
   init(
     initialName: String,
     initialColorHex: String?,
+    currency: JobCurrencySetting? = nil,
     onSave: @escaping (String, String?) async -> Bool
   ) {
+    self.currency = currency
     self.onSave = onSave
+    _selectedCurrency = State(initialValue: currency?.value ?? "kr")
     _name = State(initialValue: initialName)
     _selectedColor = State(
       initialValue: Self.colorFromHex(initialColorHex)
@@ -49,6 +62,14 @@ struct EditWorkplaceSheet: View {
         .navigationTitle(String(localized: .settingsPayEditJobTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbarContent }
+        .sheet(isPresented: $showingCurrencyPicker) {
+          CurrencyPickerSheet(
+            selectedCurrency: $selectedCurrency, isPresented: $showingCurrencyPicker,
+            onSelect: { _ in }
+          )
+          .presentationDetents([.medium, .large])
+          .presentationDragIndicator(.visible)
+        }
     }
   }
 
@@ -68,6 +89,10 @@ struct EditWorkplaceSheet: View {
               selectedColor = Self.colorFromHex(hex) ?? .tidexBlue
             }
           }
+        }
+
+        if let currency {
+          currencySection(currency)
         }
 
         if let saveError {
@@ -101,6 +126,34 @@ struct EditWorkplaceSheet: View {
     }
   }
 
+  private func currencySection(_ currency: JobCurrencySetting) -> some View {
+    Section {
+      Button {
+        showingCurrencyPicker = true
+      } label: {
+        HStack(spacing: Spacing.xs) {
+          Text(.settingsPayGlobalCurrency)
+            .foregroundStyle(Color.tidexTextPrimary)
+          Spacer()
+          Text(CurrencyConfig.get(selectedCurrency).label)
+            .foregroundStyle(Color.tidexTextSecondary)
+          Image(systemName: currency.canChange ? "chevron.right" : "lock.fill")
+            .font(.tidexCaption)
+            .foregroundStyle(Color.tidexTextMuted)
+            .accessibilityHidden(true)
+        }
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .disabled(!currency.canChange)
+      .accessibilityIdentifier("edit-job.currency")
+    } footer: {
+      if !currency.canChange {
+        Text(.settingsPayCurrencyTariffWarning)
+      }
+    }
+  }
+
   private func save() async {
     let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmedName.isEmpty else {
@@ -110,6 +163,9 @@ struct EditWorkplaceSheet: View {
 
     isSaving = true
     let didSave = await onSave(trimmedName, Self.normalizedHex(from: selectedColor))
+    if didSave, let currency, currency.canChange, selectedCurrency != currency.value {
+      await currency.save(selectedCurrency)
+    }
     isSaving = false
 
     if didSave {

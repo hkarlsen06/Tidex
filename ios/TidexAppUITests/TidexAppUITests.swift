@@ -43,23 +43,27 @@ final class TidexAppUITests: XCTestCase {
   }
 
   @MainActor
-  func testCurrentPayTaxRowAsksWhatChangedWithTaxChecked() {
+  func testCurrentPayTaxRowShowsTheSetupAndChangesTaxFromIt() {
     let app = makeApp(scenario: "design-review")
     app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "pay-settings-review"
     app.launch()
     let taxSettings = app.buttons["pay-settings.review-tax"]
     XCTAssertTrue(taxSettings.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     XCTAssertTrue(taxSettings.label.contains("15%"), taxSettings.label)
-    XCTAssertTrue(taxSettings.label.contains("December 15, 2026"), taxSettings.label)
+    let payday = app.buttons["pay-settings.current.payday"]
+    XCTAssertTrue(payday.label.contains("Next payout December 15"), payday.label)
     attachAppStoreScreenshot(app, name: "pay-current-card")
     if !taxSettings.isHittable { app.swipeUp() }
     taxSettings.tap()
-    let tax = app.buttons["pay-change.tax"]
-    XCTAssertTrue(tax.waitForExistence(timeout: defaultTimeout), app.debugDescription)
-    XCTAssertTrue(tax.isSelected, app.debugDescription)
-    XCTAssertFalse(app.buttons["pay-change.wage"].isSelected, app.debugDescription)
-    attachAppStoreScreenshot(app, name: "pay-what-changed-tax")
-    app.buttons["pay-change.continue"].tap()
+    let change = app.buttons["pay-setup.change"]
+    XCTAssertTrue(change.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    XCTAssertFalse(
+      app.buttons["pay-change.continue"].exists, "A row shows the setup, not a checklist")
+    XCTAssertTrue(
+      text(containingLabel: "December 15", in: app).exists, "The tax names the payout it applies to"
+    )
+    attachAppStoreScreenshot(app, name: "pay-setup-tax")
+    change.tap()
     let taxToggle = app.switches["pay-settings.tax-toggle"]
     XCTAssertTrue(taxToggle.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     XCTAssertTrue(taxToggle.isHittable, "Tax settings should open as their own editor")
@@ -100,6 +104,72 @@ final class TidexAppUITests: XCTestCase {
     XCTAssertTrue(saved.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     XCTAssertEqual(
       saved.label, "create|200.0|2026-11-15|20.0;update:future|250.0|2026-12-01|30.0")
+  }
+
+  @MainActor
+  func testCurrentPayWageRowShowsTheWageAndChangesOnlyTheWage() {
+    let app = makeApp(scenario: "design-review")
+    app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "pay-settings-review"
+    app.launch()
+    let wage = app.buttons["pay-settings.current.wage"]
+    XCTAssertTrue(wage.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    wage.tap()
+    let change = app.buttons["pay-setup.change"]
+    XCTAssertTrue(change.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    XCTAssertTrue(app.navigationBars["Hourly wage"].exists, app.debugDescription)
+    XCTAssertTrue(text(containingLabel: "200", in: app).exists, app.debugDescription)
+    attachAppStoreScreenshot(app, name: "pay-setup-wage")
+    change.tap()
+    XCTAssertTrue(
+      app.navigationBars["Hourly wage"].waitForExistence(timeout: defaultTimeout),
+      app.debugDescription)
+    let slider = app.sliders.firstMatch
+    XCTAssertTrue(slider.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    XCTAssertFalse(app.switches["pay-settings.tax-toggle"].exists, "Only the wage is edited")
+    for _ in 0..<3 where !slider.isHittable { app.swipeUp() }
+    slider.adjust(toNormalizedSliderPosition: 1)
+    app.buttons["Save"].tap()
+    let saved = app.staticTexts["pay-history.saved-result"]
+    XCTAssertTrue(saved.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    XCTAssertEqual(saved.label, "create|550.0|2026-11-15|20.0")
+  }
+
+  @MainActor
+  func testCheckingWageAndPaydaySavesBoth() {
+    let app = makeApp(scenario: "design-review")
+    app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "pay-settings-review"
+    app.launch()
+    let add = app.buttons["pay-history.add-change"]
+    XCTAssertTrue(add.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    if !add.isHittable { app.swipeUp() }
+    add.tap()
+    let wage = app.buttons["pay-change.wage"]
+    XCTAssertTrue(wage.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    wage.tap()
+    app.buttons["pay-change.payday"].tap()
+    XCTAssertTrue(app.buttons["pay-change.pay-period"].exists, app.debugDescription)
+    attachAppStoreScreenshot(app, name: "pay-what-changed-wage-and-payday")
+    app.buttons["pay-change.continue"].tap()
+
+    XCTAssertTrue(
+      app.navigationBars["New change"].waitForExistence(timeout: defaultTimeout),
+      app.debugDescription)
+    let slider = app.sliders.firstMatch
+    for _ in 0..<3 where !slider.isHittable { app.swipeUp() }
+    slider.adjust(toNormalizedSliderPosition: 1)
+    let day = app.buttons["22nd of each month"]
+    for _ in 0..<8 where !day.isHittable { app.swipeUp() }
+    day.tap()
+    let period = app.buttons["payday-editor.window.2026-11-01"]
+    for _ in 0..<3 where !period.isHittable { app.swipeUp() }
+    XCTAssertTrue(period.isSelected, "The first pay period not yet paid is chosen")
+    XCTAssertTrue(period.label.contains("December 22"), period.label)
+    attachAppStoreScreenshot(app, name: "pay-new-change-wage-and-payday")
+    app.buttons["Save"].tap()
+    let saved = app.staticTexts["pay-history.saved-result"]
+    XCTAssertTrue(saved.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    // The wage entry from today, then October as the last period paid on the 15th.
+    XCTAssertEqual(saved.label, "create|550.0|2026-11-15|20.0;payday|22|2026-10-31")
   }
 
   @MainActor
@@ -182,13 +252,17 @@ final class TidexAppUITests: XCTestCase {
     app.launch()
     let payday = app.buttons["pay-settings.current.payday"]
     XCTAssertTrue(payday.waitForExistence(timeout: defaultTimeout), app.debugDescription)
-    XCTAssertTrue(payday.label.contains("December 15, 2026"), payday.label)
+    XCTAssertTrue(payday.label.contains("December 15"), payday.label)
     for _ in 0..<3 where !payday.isHittable { app.swipeUp() }
     payday.tap()
-    changePayday(in: app, to: "22nd of each month", startingWithPeriodPaid: "December 22, 2026")
+    let change = app.buttons["pay-setup.change"]
+    XCTAssertTrue(change.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    attachAppStoreScreenshot(app, name: "pay-setup-payday")
+    change.tap()
+    changePayday(in: app, to: "22nd of each month", startingWithPeriodPaid: "December 22")
 
     XCTAssertTrue(payday.waitForExistence(timeout: defaultTimeout), app.debugDescription)
-    XCTAssertTrue(payday.label.contains("December 22, 2026"), payday.label)
+    XCTAssertTrue(payday.label.contains("Next payout December 22"), payday.label)
     let entry = app.buttons["pay-history.period.payday-2026-10-31"]
     XCTAssertTrue(entry.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     for _ in 0..<4 where !entry.isHittable { app.swipeUp() }
@@ -198,11 +272,10 @@ final class TidexAppUITests: XCTestCase {
     let edit = app.buttons["pay-history.payday.edit"]
     XCTAssertTrue(edit.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     edit.tap()
-    let newDay = app.buttons["payday-editor.day"]
+    let newDay = app.buttons["21st of each month"]
     XCTAssertTrue(newDay.waitForExistence(timeout: defaultTimeout), app.debugDescription)
-    XCTAssertFalse(app.buttons["payday-editor.window"].exists, app.debugDescription)
+    XCTAssertFalse(app.buttons["payday-editor.show-earlier"].exists, app.debugDescription)
     newDay.tap()
-    app.buttons["21st of each month"].tap()
     attachAppStoreScreenshot(app, name: "pay-edit-payday-change")
     app.buttons["Save"].tap()
     XCTAssertTrue(payday.waitForExistence(timeout: defaultTimeout), app.debugDescription)
@@ -210,7 +283,15 @@ final class TidexAppUITests: XCTestCase {
     XCTAssertTrue(payday.label.contains("21st of each month"), payday.label)
     for _ in 0..<4 where !entry.isHittable { app.swipeUp() }
     entry.tap()
+    removePaydayChange(in: app)
 
+    XCTAssertTrue(entry.waitForNonExistence(timeout: defaultTimeout), app.debugDescription)
+    for _ in 0..<4 where !payday.isHittable { app.swipeDown() }
+    XCTAssertTrue(payday.label.contains("Next payout December 15"), payday.label)
+  }
+
+  @MainActor
+  private func removePaydayChange(in app: XCUIApplication) {
     let remove = app.buttons["pay-history.payday.remove"]
     XCTAssertTrue(remove.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     remove.tap()
@@ -221,24 +302,20 @@ final class TidexAppUITests: XCTestCase {
     ).firstMatch
     XCTAssertTrue(confirm.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     confirm.tap()
-
-    XCTAssertTrue(entry.waitForNonExistence(timeout: defaultTimeout), app.debugDescription)
-    for _ in 0..<4 where !payday.isHittable { app.swipeDown() }
-    XCTAssertTrue(payday.label.contains("December 15, 2026"), payday.label)
   }
 
   @MainActor
   private func changePayday(
     in app: XCUIApplication, to day: String, startingWithPeriodPaid payout: String
   ) {
-    let newDay = app.buttons["payday-editor.day"]
+    let newDay = app.buttons[day]
     XCTAssertTrue(newDay.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     newDay.tap()
-    app.buttons[day].tap()
-    app.buttons["payday-editor.window"].tap()
-    let period = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "paid \(payout)"))
-      .firstMatch
+    let period = app.buttons.matching(
+      NSPredicate(format: "label CONTAINS %@", "Paid on \(payout)")
+    ).firstMatch
     XCTAssertTrue(period.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    for _ in 0..<3 where !period.isHittable { app.swipeUp() }
     period.tap()
     attachAppStoreScreenshot(app, name: "pay-change-payday")
     app.buttons["Save"].tap()
@@ -330,7 +407,7 @@ final class TidexAppUITests: XCTestCase {
     XCTAssertTrue(taxSettings.isHittable, app.debugDescription)
     attachAppStoreScreenshot(app, name: "pay-current-large-text")
     taxSettings.tap()
-    continueChecklist(in: app, screenshot: "pay-what-changed-large-text")
+    openChange(in: app, screenshot: "pay-setup-large-text")
     let toggle = app.switches["pay-settings.tax-toggle"]
     XCTAssertTrue(toggle.waitForExistence(timeout: defaultTimeout))
     for _ in 0..<3 where !toggle.isHittable { scrollUp(in: app.windows.firstMatch) }
@@ -347,7 +424,7 @@ final class TidexAppUITests: XCTestCase {
     XCTAssertTrue(breaks.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     for _ in 0..<6 where !breaks.isHittable { scrollUp(in: app.windows.firstMatch) }
     breaks.tap()
-    continueChecklist(in: app)
+    openChange(in: app)
     let methods = app.buttons["pay-settings.break-method"]
     XCTAssertTrue(methods.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     for _ in 0..<5 where !methods.isHittable { scrollUp(in: app.windows.firstMatch) }
@@ -363,10 +440,11 @@ final class TidexAppUITests: XCTestCase {
   }
 
   @MainActor
-  private func continueChecklist(in app: XCUIApplication, screenshot: String? = nil) {
-    let proceed = app.buttons["pay-change.continue"]
+  private func openChange(in app: XCUIApplication, screenshot: String? = nil) {
+    let proceed = app.buttons["pay-setup.change"]
     XCTAssertTrue(proceed.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     if let screenshot { attachAppStoreScreenshot(app, name: screenshot) }
+    for _ in 0..<4 where !proceed.isHittable { scrollUp(in: app.windows.firstMatch) }
     XCTAssertTrue(proceed.isHittable, app.debugDescription)
     proceed.tap()
   }
@@ -466,6 +544,63 @@ final class TidexAppUITests: XCTestCase {
 
   /// The overtime editor in Norwegian, at the default and the largest text size, and the
   /// warning that keeps it from saving when a day has no rate.
+  @MainActor
+  func testPayChangesInNorwegianAndLargeText() {
+    for largeText in [false, true] {
+      let suffix = largeText ? "-large" : ""
+      let app = norwegianDesignReview("pay-settings-review", largeText: largeText)
+      let payday = app.buttons["pay-settings.current.payday"]
+      XCTAssertTrue(payday.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+      attachAppStoreScreenshot(app, name: "pay-current-nb\(suffix)")
+      for _ in 0..<6 where !payday.isHittable { scrollUp(in: app.windows.firstMatch) }
+      payday.tap()
+      openChange(in: app, screenshot: "pay-setup-payday-nb\(suffix)")
+      let day = app.buttons["pay-settings.day.22"]
+      XCTAssertTrue(day.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+      day.tap()
+      attachAppStoreScreenshot(app, name: "pay-payday-editor-nb\(suffix)")
+      let earlier = app.buttons["payday-editor.show-earlier"]
+      for _ in 0..<8 where !earlier.isHittable { scrollUp(in: app.windows.firstMatch) }
+      attachAppStoreScreenshot(app, name: "pay-payday-editor-nb\(suffix)-lower")
+      app.terminate()
+
+      let payout = norwegianDesignReview("pay-payout-change", largeText: largeText)
+      let custom = payout.buttons["pay-period.custom-monthly"]
+      for _ in 0..<6 where !custom.isHittable { scrollUp(in: payout.windows.firstMatch) }
+      custom.tap()
+      attachAppStoreScreenshot(payout, name: "pay-period-editor-nb\(suffix)")
+      let example = payout.staticTexts["pay-period.example"]
+      for _ in 0..<6 where !example.isHittable { scrollUp(in: payout.windows.firstMatch) }
+      XCTAssertTrue(example.isHittable, payout.debugDescription)
+      attachAppStoreScreenshot(payout, name: "pay-period-editor-nb\(suffix)-lower")
+      payout.terminate()
+
+      let checklist = norwegianDesignReview("pay-what-changed", largeText: largeText)
+      let period = checklist.buttons["pay-change.pay-period"]
+      XCTAssertTrue(period.waitForExistence(timeout: defaultTimeout), checklist.debugDescription)
+      period.tap()
+      attachAppStoreScreenshot(checklist, name: "pay-what-changed-nb\(suffix)")
+      checklist.terminate()
+    }
+  }
+
+  @MainActor
+  private func norwegianDesignReview(_ screen: String, largeText: Bool) -> XCUIApplication {
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-ui-testing", "-AppleLanguages", "(nb)", "-AppleLocale", "nb_NO", "-cachedTheme", "dark",
+    ]
+    if largeText {
+      app.launchArguments += [
+        "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+      ]
+    }
+    app.launchEnvironment["TIDEX_UI_TEST_SCENARIO"] = "design-review"
+    app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = screen
+    app.launch()
+    return app
+  }
+
   @MainActor
   func testOvertimeEditorInNorwegianAndLargeText() {
     for largeText in [false, true] {

@@ -2,103 +2,55 @@ import SwiftUI
 
 // MARK: - Global Pay Settings Card
 
-/// A job's pay period with its paydays, and how to save a new period.
-struct PayPeriodSetting {
-  let schedule: PayoutSchedule
-  let save: (PayPeriod) async -> Void
-}
-
+/// Payday, half-tax month and currency for a job being set up.
 struct GlobalPaySettingsCard: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-  var title: LocalizedStringResource = .settingsPayGlobalTitle
   let jobId: String?
   let currency: String
   let payrollDay: Int
   let halfTaxMonth: Int?
-  let canChangeCurrency: Bool
-  var onUpdatePayrollDay: ((Int) -> Void)?
-  var onUpdateHalfTaxMonth: ((Int?) async -> Void)?
-  let onUpdateCurrency: (String) async -> Void
-  /// Shows the pay period picker when set. Without it the job is paid by calendar month.
-  var payPeriod: PayPeriodSetting?
+  let onUpdatePayrollDay: (Int) -> Void
+  let onUpdateHalfTaxMonth: (Int?) -> Void
+  let onUpdateCurrency: (String) -> Void
 
   @State private var selectedCurrency: String = "kr"
   @State private var selectedPayrollDay: Int = 1
   @State private var selectedHalfTaxMonth: Int?
-  @State private var initializedJobId: String?
   @State private var showingCurrencyPicker = false
 
   var body: some View {
-    PaySettingsSection(title: title, footer: footer) {
-      if let payPeriod {
-        PayPeriodSettingsSection(
-          jobId: jobId, schedule: payPeriod.schedule, onUpdate: payPeriod.save)
-        PaySettingsRowDivider()
+    VStack(spacing: Spacing.lg) {
+      PaySettingsSection(
+        title: .settingsPayGlobalPayrollDay, footer: Text(.settingsPayGlobalPayrollDayHelper)
+      ) {
+        DayOfMonthGrid(selection: $selectedPayrollDay, label: PaydayText.everyMonth)
       }
-
-      // Two-weekly pay has its own paydays, so the monthly payday only applies to monthly periods.
-      if let onUpdatePayrollDay, payPeriod?.schedule.period.isBiweekly != true {
-        PayrollDayPickerRow(selection: $selectedPayrollDay)
-          .onChange(of: selectedPayrollDay) { _, newValue in
-            onUpdatePayrollDay(newValue)
-          }
+      PaySettingsSection(title: nil) {
+        HalfTaxMonthPicker(selection: $selectedHalfTaxMonth)
         PaySettingsRowDivider()
+        currencyInput
       }
-
-      if onUpdateHalfTaxMonth != nil {
-        halfTaxMonthPicker
-        PaySettingsRowDivider()
-      }
-      currencyInput
     }
-    .onAppear {
-      initializeFromInputs(force: true)
-    }
-    .onChange(of: jobId) { _, _ in
-      initializeFromInputs(force: true)
-    }
+    .onAppear(perform: load)
+    .onChange(of: jobId) { _, _ in load() }
+    .onChange(of: selectedPayrollDay) { _, newValue in onUpdatePayrollDay(newValue) }
+    .onChange(of: selectedHalfTaxMonth) { _, newValue in onUpdateHalfTaxMonth(newValue) }
     .sheet(isPresented: $showingCurrencyPicker) {
       CurrencyPickerSheet(
         selectedCurrency: $selectedCurrency,
         isPresented: $showingCurrencyPicker,
-        onSelect: { newCurrency in
-          Task {
-            await onUpdateCurrency(newCurrency)
-          }
-        }
+        onSelect: onUpdateCurrency
       )
       .presentationDetents([.medium, .large])
       .presentationDragIndicator(.visible)
     }
   }
 
-  private func initializeFromInputs(force: Bool = false) {
-    if !force, initializedJobId == jobId {
-      return
-    }
-
+  private func load() {
     selectedCurrency = currency
-
     selectedPayrollDay = payrollDay
     selectedHalfTaxMonth = halfTaxMonth
-    initializedJobId = jobId
   }
-
-  // MARK: - Footer
-
-  /// The pay period example explains the payday when it is shown, so the long helper
-  /// only appears where the pay period picker is hidden.
-  private var footer: Text? {
-    if !canChangeCurrency {
-      return Text(.settingsPayCurrencyTariffWarning)
-    }
-    if payPeriod == nil {
-      return Text(.settingsPayGlobalPayrollDayHelper)
-    }
-    return nil
-  }
-
-  // MARK: - Currency Input
 
   private var currencyInput: some View {
     Button {
@@ -111,7 +63,7 @@ struct GlobalPaySettingsCard: View {
             .foregroundStyle(Color.tidexTextSecondary)
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
 
-          Image(systemName: canChangeCurrency ? "chevron.right" : "lock.fill")
+          Image(systemName: "chevron.right")
             .font(.tidexCaption)
             .foregroundStyle(Color.tidexTextMuted)
             .accessibilityHidden(true)
@@ -119,71 +71,13 @@ struct GlobalPaySettingsCard: View {
       }
     }
     .buttonStyle(.plain)
-    .disabled(!canChangeCurrency)
     .sensoryFeedback(.impact(weight: .light), trigger: showingCurrencyPicker) { _, new in new }
-  }
-
-  private var halfTaxMonthPicker: some View {
-    PaySettingsPickerRow(title: .settingsPayGlobalHalfTaxMonth, selection: $selectedHalfTaxMonth) {
-      HalfTaxMonthOptions()
-    }
-    .onChange(of: selectedHalfTaxMonth) { _, newValue in
-      Task {
-        await onUpdateHalfTaxMonth?(newValue)
-      }
-    }
-    .sensoryFeedback(.selection, trigger: selectedHalfTaxMonth)
-  }
-}
-
-struct PayrollDayPickerRow: View {
-  @Binding var selection: Int
-  var title: LocalizedStringResource = .settingsPayGlobalPayrollDay
-
-  var body: some View {
-    PaySettingsPickerRow(title: title, selection: $selection) {
-      ForEach(1...31, id: \.self) { day in
-        Text(Self.title(for: day)).tag(day)
-      }
-    }
-    .sensoryFeedback(.selection, trigger: selection)
-  }
-
-  static func title(for day: Int) -> String {
-    if day == 31 {
-      return String(localized: .settingsPayPayrollDayLastDay)
-    }
-    let ordinal: String
-    if Locale.current.isNorwegian {
-      ordinal = "\(day)"
-    } else {
-      let suffix: String
-      switch day {
-      case 1, 21, 31: suffix = "st"
-      case 2, 22: suffix = "nd"
-      case 3, 23: suffix = "rd"
-      default: suffix = "th"
-      }
-      ordinal = "\(day)\(suffix)"
-    }
-    return String(localized: .settingsPayPayrollDayFormat(ordinal))
-  }
-}
-
-struct HalfTaxMonthOptions: View {
-  var body: some View {
-    Text(.settingsPayGlobalHalfTaxMonthOff)
-      .tag(nil as Int?)
-    Text(.settingsPayGlobalHalfTaxMonthNovember)
-      .tag(11 as Int?)
-    Text(.settingsPayGlobalHalfTaxMonthDecember)
-      .tag(12 as Int?)
   }
 }
 
 // MARK: - Currency Picker Sheet
 
-private struct CurrencyPickerSheet: View {
+struct CurrencyPickerSheet: View {
   @Binding var selectedCurrency: String
   @Binding var isPresented: Bool
   let onSelect: (String) -> Void
@@ -289,7 +183,6 @@ private struct CurrencyRow: View {
       currency: "kr",
       payrollDay: 15,
       halfTaxMonth: nil,
-      canChangeCurrency: true,
       onUpdatePayrollDay: { _ in },
       onUpdateHalfTaxMonth: { _ in },
       onUpdateCurrency: { _ in }

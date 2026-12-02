@@ -5,38 +5,23 @@ import os.log
 private let logger = Logger(subsystem: "com.tidex.app", category: "PaySettingsViewModel")
 
 enum PaySettingsPresentation: Identifiable {
-  case whatChanged(checked: PayChangeItem?)
+  case whatChanged
+  /// One part of the pay as it applies on the Current pay card's date.
+  case setup(PayChangeItem)
   case editor(WageEditorRoute)
   case entry(WageSnapshot)
-  case changePayday
-  case editPayday(PaydayTimeline.Change)
+  case correctPayday(PaydayTimeline.Change)
   case paydayChange(PaydayTimeline.Change)
 
   var id: String {
     switch self {
-    case .whatChanged(let item): "what-changed-\(item?.accessibilityID ?? "")"
+    case .whatChanged: "what-changed"
+    case .setup(let item): "setup-\(item.accessibilityID)"
     case .editor(let route): route.id
     case .entry(let snapshot): "entry-\(snapshot.id)"
-    case .changePayday: "change-payday"
-    case .editPayday(let change): "edit-payday-\(change.lastWindowEnd)"
+    case .correctPayday(let change): "correct-payday-\(change.lastWindowEnd)"
     case .paydayChange(let change): "payday-\(change.lastWindowEnd)"
     }
-  }
-
-  /// A Current pay row asks what changed, with that row checked. When the card shows another
-  /// date whose entry is not today's, the row opens that entry instead, so looking back never
-  /// back-dates a change.
-  static func currentPayRow(
-    _ section: WageSnapshotEditorSection, shown: PaySettingsContext, today: PaySettingsContext,
-    currency: String
-  ) -> PaySettingsPresentation {
-    if let entry = shown.entry(for: section), entry.id != today.entry(for: section)?.id {
-      return .entry(entry)
-    }
-    return .whatChanged(
-      checked: PayChangeItem(
-        section,
-        usesAgreement: PayChangeItem.usesAgreement(today.wageSnapshot, currency: currency)))
   }
 }
 
@@ -538,25 +523,36 @@ extension PaySettingsViewModel {
       halfTaxMonth: selectedJobHalfTaxMonth)
   }
 
+  private var usesAgreementToday: Bool {
+    PayChangeItem.usesAgreement(context(on: Date()).wageSnapshot, currency: userCurrency)
+  }
+
   var changeItems: [PayChangeItem] {
     PayChangeItem.items(
-      usesAgreement: PayChangeItem.usesAgreement(
-        context(on: Date()).wageSnapshot, currency: userCurrency))
+      usesAgreement: usesAgreementToday, paidBiweekly: selectedJobPayPeriod.isBiweekly)
   }
 
   func openNewChange() {
     clearError()
-    presentedSheet = .whatChanged(checked: nil)
+    presentedSheet = .whatChanged
   }
 
-  func openCurrentPayRow(_ section: WageSnapshotEditorSection) {
+  func openSetup(_ item: PayChangeItem) {
     clearError()
-    presentedSheet = .currentPayRow(
-      section, shown: context(on: reviewDate), today: context(on: Date()), currency: userCurrency)
+    presentedSheet = .setup(item)
   }
 
-  func startChange(_ sections: Set<WageSnapshotEditorSection>) {
-    presentedSheet = .editor(.change(sections, from: Date()))
+  /// A change made from a Current pay row starts today, whatever date the card shows.
+  func startChange(of item: PayChangeItem) {
+    startChange([
+      item.changing(
+        usesAgreement: usesAgreementToday, paidBiweekly: selectedJobPayPeriod.isBiweekly)
+    ])
+  }
+
+  func startChange(_ items: Set<PayChangeItem>) {
+    clearError()
+    presentedSheet = .editor(.change(items, from: Date()))
   }
 
   func openEntry(_ snapshot: WageSnapshot) {
@@ -569,15 +565,9 @@ extension PaySettingsViewModel {
     presentedSheet = .editor(.correct(snapshot))
   }
 
-  func editPaydayChange(_ change: PaydayTimeline.Change) {
+  func correctPaydayChange(_ change: PaydayTimeline.Change) {
     clearError()
-    presentedSheet = .editPayday(change)
-  }
-
-  func openPaydayChange() {
-    guard canChangePayday else { return }
-    clearError()
-    presentedSheet = .changePayday
+    presentedSheet = .correctPayday(change)
   }
 
   func openPaydayEntry(_ change: PaydayTimeline.Change) {
@@ -605,12 +595,44 @@ extension PaySettingsViewModel {
     closeSheet()
   }
 
-  func saveChange(target: WageChangeTarget, settings: WageSnapshotEditorInput) async -> Bool {
+  /// Saves the dated entry first, then the payday, then the pay period. A step that fails after
+  /// an earlier one saved closes the editor, so saving again can't add the entry twice.
+  func saveChange(_ change: PayChange) async -> Bool {
     guard let userId = currentLocalUserId() else {
       errorMessage = String(localized: .settingsPayErrorNotAuthenticated)
       return false
     }
 
+    var savedAny = false
+    if let snapshot = change.snapshot {
+      guard let wrote = await writeSnapshot(snapshot.target, snapshot.settings, userId: userId)
+      else { return false }
+      savedAny = wrote
+    }
+
+    if let payday = change.payday {
+      guard await writePayday(payday) else { return finishPartialChange(savedAny) }
+      savedAny = true
+    }
+    if let payPeriod = change.payPeriod {
+      guard
+        await changePayPeriod(to: payPeriod.period, afterWindowEnding: payPeriod.afterWindowEnding)
+      else { return finishPartialChange(savedAny) }
+      savedAny = true
+    }
+
+    if savedAny {
+      finishSnapshotChange()
+    } else {
+      closeSheet()
+    }
+    return true
+  }
+
+  /// Whether anything was written, or nil when the change could not be saved.
+  private func writeSnapshot(
+    _ target: WageChangeTarget, _ settings: WageSnapshotEditorInput, userId: String
+  ) async -> Bool? {
     let writes: [WageSnapshotWrite]
     do {
       writes = try WageChangePlanner.writes(for: target, settings: settings, in: snapshots)
@@ -619,25 +641,27 @@ extension PaySettingsViewModel {
         error == .dateTaken
         ? String(localized: .settingsPayErrorDateConflict)
         : String(localized: .settingsPayErrorUpdateFailed)
-      return false
+      return nil
     }
-    guard !writes.isEmpty else {
-      closeSheet()
-      return true
-    }
-
+    guard !writes.isEmpty else { return false }
     do {
       try await snapshotsRepository.applyWrites(writes, userId: userId, jobId: selectedJobId)
+      logger.info("Saved wage change with \(writes.count) writes")
+      return true
     } catch {
       logger.error("Failed to save wage change: \(error.localizedDescription)")
       errorMessage = ErrorTranslations.translate(error, fallback: .settingsPayErrorUpdateFailed)
       refreshData()
-      return false
+      return nil
     }
+  }
 
-    finishSnapshotChange()
-    logger.info("Saved wage change with \(writes.count) writes")
-    return true
+  private func finishPartialChange(_ savedAny: Bool) -> Bool {
+    guard savedAny else { return false }
+    refreshData()
+    notifyDashboardDataChanged()
+    closeSheet()
+    return false
   }
 
   // MARK: - Delete Flow
@@ -705,14 +729,17 @@ extension PaySettingsViewModel {
   // MARK: - Global Settings Updates
 
   func savePayday(_ timeline: PaydayTimeline) async -> Bool {
+    guard await writePayday(timeline) else { return false }
+    finishSnapshotChange()
+    return true
+  }
+
+  private func writePayday(_ timeline: PaydayTimeline) async -> Bool {
     guard let userId = currentLocalUserId(), let selectedJobId else {
       errorMessage = String(localized: .settingsPayErrorNotAuthenticated)
       return false
     }
-    guard timeline != selectedJobPaydayTimeline else {
-      closeSheet()
-      return true
-    }
+    guard timeline != selectedJobPaydayTimeline else { return true }
     guard timeline.history.count <= PaydayChange.historyLimit else {
       errorMessage = String(localized: .settingsPayPaydayLimit(PaydayChange.historyLimit))
       return false
@@ -721,17 +748,13 @@ extension PaySettingsViewModel {
     do {
       _ = try await jobsRepository.updateJobPayday(
         userId: userId, jobId: selectedJobId, timeline: timeline)
+      refreshData()
+      return true
     } catch {
       logger.error("Failed to save payday: \(error.localizedDescription)")
       errorMessage = ErrorTranslations.translate(error, fallback: .settingsPayErrorSaveFailed)
       return false
     }
-
-    refreshData()
-    notifyDashboardDataChanged()
-    Haptics.play(.success)
-    closeSheet()
-    return true
   }
 
   func removePaydayChange(_ change: PaydayTimeline.Change) async {
@@ -771,12 +794,17 @@ extension PaySettingsViewModel {
     }
   }
 
-  func updatePayPeriod(_ value: PayPeriod) async {
+  /// Nil is a calendar month. `afterWindowEnding` is the end of the last pay period that keeps
+  /// the old period, or nil for every pay period.
+  func changePayPeriod(to period: PayPeriod?, afterWindowEnding: String?) async -> Bool {
     guard
       let userId = currentLocalUserId(),
       let selectedJobId,
       let selectedJob
-    else { return }
+    else {
+      errorMessage = String(localized: .settingsPayErrorSaveFailed)
+      return false
+    }
 
     do {
       _ = try await jobsRepository.updateJobPaySettings(
@@ -785,15 +813,15 @@ extension PaySettingsViewModel {
         payrollDay: nil,
         halfTaxMonth: selectedJob.half_tax_month,
         monthlyGoal: selectedJob.monthly_goal,
-        payPeriod: value.isCalendarMonth ? nil : value
+        payPeriod: period
       )
-
       refreshData()
-      notifyDashboardDataChanged()
       logger.info("Updated pay period")
+      return true
     } catch {
       logger.error("Failed to update pay period: \(error.localizedDescription)")
       errorMessage = ErrorTranslations.translate(error, fallback: .settingsPayErrorSaveFailed)
+      return false
     }
   }
 

@@ -103,13 +103,9 @@ private struct HistoryRow: View {
     Button(action: action) {
       HStack(spacing: Spacing.sm) {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
-          HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
-            Text(title)
-              .font(.tidexLabel)
-              .foregroundStyle(Color.tidexTextSecondary)
-            Spacer(minLength: Spacing.xs)
-            marker
-          }
+          Text(title)
+            .font(.tidexLabel)
+            .foregroundStyle(Color.tidexTextSecondary)
 
           Text(rtlAdjusted(headline))
             .font(type == .past ? .tidexBodyMedium : .tidexHeadline)
@@ -124,6 +120,9 @@ private struct HistoryRow: View {
               .fixedSize(horizontal: false, vertical: true)
           }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+
+        marker
 
         Image(systemName: "chevron.right")
           .font(.tidexCaption)
@@ -159,6 +158,7 @@ private struct HistoryRow: View {
       .padding(.horizontal, Spacing.xs)
       .padding(.vertical, Spacing.micro)
       .background(color.opacity(0.12), in: Capsule())
+      .fixedSize()
   }
 
   private func rtlAdjusted(_ description: String) -> String {

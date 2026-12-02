@@ -24,10 +24,6 @@ struct PaySettingsContext {
     appliesHalfTax = halfTaxMonth == payoutMonth
   }
 
-  func entry(for section: WageSnapshotEditorSection) -> WageSnapshot? {
-    section == .tax ? taxSnapshot : wageSnapshot
-  }
-
   var effectiveTaxPercentage: Double {
     guard let taxSnapshot, taxSnapshot.effectiveTaxEnabled else { return 0 }
     return PayoutTaxSettings(

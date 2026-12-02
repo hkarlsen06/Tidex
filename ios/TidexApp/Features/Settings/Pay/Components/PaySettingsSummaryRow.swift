@@ -76,10 +76,24 @@ struct PaySettingsSummary {
 
 struct PaySettingsSummaryRow: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-  let title: LocalizedStringResource
+  let title: Text
   let value: String
   var subtitle: String?
   var action: (() -> Void)?
+
+  init(
+    title: LocalizedStringResource, value: String, subtitle: String? = nil,
+    action: (() -> Void)? = nil
+  ) {
+    self.init(verbatim: Text(title), value: value, subtitle: subtitle, action: action)
+  }
+
+  init(verbatim title: Text, value: String, subtitle: String? = nil, action: (() -> Void)? = nil) {
+    self.title = title
+    self.value = value
+    self.subtitle = subtitle
+    self.action = action
+  }
 
   var body: some View {
     if let action {
@@ -124,7 +138,7 @@ struct PaySettingsSummaryRow: View {
 
   private var label: some View {
     VStack(alignment: .leading, spacing: Spacing.micro) {
-      Text(title)
+      title
         .font(.tidexBody)
         .foregroundStyle(Color.tidexTextPrimary)
       if let subtitle {

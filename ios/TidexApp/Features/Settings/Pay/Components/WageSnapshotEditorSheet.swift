@@ -4,13 +4,13 @@ import os.log
 private let logger = Logger(subsystem: "com.tidex.app", category: "WageSnapshotEditorSheet")
 
 enum WageEditorRoute: Identifiable {
-  case change(Set<WageSnapshotEditorSection>, from: Date)
+  case change(Set<PayChangeItem>, from: Date)
   case correct(WageSnapshot)
 
   var id: String {
     switch self {
-    case .change(let sections, let date):
-      let names = WageSnapshotEditorSection.allCases.filter(sections.contains).map { "\($0)" }
+    case .change(let items, let date):
+      let names = PayChangeItem.allCases.filter(items.contains).map(\.accessibilityID)
       return "change-\(names.joined(separator: "+"))-\(date.toISODateString())"
     case .correct(let snapshot): return "correct-\(snapshot.id)"
     }
@@ -30,19 +30,17 @@ struct WageSnapshotEditorSheet: View {
   let saveError: String?
   var halfTaxMonth: HalfTaxMonthSetting?
   var shiftCount: (WageSnapshot) -> Int = { _ in 0 }
-  let onSave: (WageChangeTarget, WageSnapshotEditorInput) async -> Bool
+  let onSave: (PayChange) async -> Bool
   let onCancel: () -> Void
 
   @State private var draft: WageEditorDraft
+  @State private var payout: PayoutChangeDraft
   @State private var date: Date
   @State private var selectedHalfTaxMonth: Int?
   @State private var isSaving = false
 
   @State private var showingSupplementEditor = false
   @State private var editingSupplementRule: OnboardingSupplementRule?
-
-  /// Fixed when the sheet opens, so the title stays put while the user edits.
-  private let usesAgreement: Bool
 
   init(
     route: WageEditorRoute,
@@ -52,7 +50,8 @@ struct WageSnapshotEditorSheet: View {
     saveError: String? = nil,
     halfTaxMonth: HalfTaxMonthSetting? = nil,
     shiftCount: @escaping (WageSnapshot) -> Int = { _ in 0 },
-    onSave: @escaping (WageChangeTarget, WageSnapshotEditorInput) async -> Bool,
+    today: Date = Date(),
+    onSave: @escaping (PayChange) async -> Bool,
     onCancel: @escaping () -> Void
   ) {
     self.route = route
@@ -67,30 +66,43 @@ struct WageSnapshotEditorSheet: View {
 
     let source: WageSnapshot?
     let initialDate: Date
+    let items: Set<PayChangeItem>
     switch route {
-    case .change(let sections, let from):
+    case .change(let changed, let from):
+      items = changed
       initialDate = WageSnapshotEditorSection.newChangeDate(
-        for: sections, from: from, schedule: schedule)
+        for: changed.sections, from: from, schedule: schedule)
       source = SnapshotsService.snapshotForDate(initialDate.toISODateString(), from: snapshots)
     case .correct(let snapshot):
+      items = []
       source = snapshot
       initialDate = snapshot.from_date.flatMap { Date.fromISODateString($0) } ?? Date()
     }
-    usesAgreement = PayChangeItem.usesAgreement(source, currency: userCurrency)
     _draft = State(
       initialValue: WageEditorDraft(
         source: source,
         canUseTariff: WageEditorDraft.offersAgreements(
           currency: userCurrency, existing: source?.wage_level)))
     _date = State(initialValue: initialDate)
+    _payout = State(
+      initialValue: PayoutChangeDraft(
+        timeline: PaydayTimeline(payrollDay: schedule.payrollDay, history: schedule.paydayHistory),
+        period: schedule.period, today: today.toISODateString(), items: items))
     _selectedHalfTaxMonth = State(initialValue: halfTaxMonth?.month)
+  }
+
+  private var changedItems: Set<PayChangeItem>? {
+    guard case .change(let items, _) = route else { return nil }
+    return items
   }
 
   /// The sections a new change edits. Nil when correcting a saved entry, which shows them all.
   private var changedSections: Set<WageSnapshotEditorSection>? {
-    guard case .change(let sections, _) = route else { return nil }
-    return sections
+    changedItems?.sections
   }
+
+  /// Only payday and pay period, which have no start date of their own.
+  private var changesOnlyPayout: Bool { changedSections?.isEmpty == true }
 
   private var isOnAgreementRates: Bool { draft.canUseTariff && draft.usePreset }
 
@@ -136,10 +148,7 @@ struct WageSnapshotEditorSheet: View {
     if let entry = entryBeingCorrected {
       return WageTimelineProcessor.title(of: entry, locale: .appLocale)
     }
-    let sections = changedSections ?? []
-    let items = PayChangeItem.items(usesAgreement: usesAgreement)
-      .filter { !$0.sections.isDisjoint(with: sections) }
-    guard items.count == 1, let item = items.first else {
+    guard let items = changedItems, items.count == 1, let item = items.first else {
       return String(localized: .settingsPayChangeNewTitle)
     }
     return String(localized: item.title)
@@ -218,7 +227,15 @@ struct WageSnapshotEditorSheet: View {
   }
 
   private var canSave: Bool {
-    !hasDateConflict && draft.canSave
+    if payout.exceedsHistoryLimit { return false }
+    if changesOnlyPayout { return payout.hasChanges }
+    return !hasDateConflict && draft.canSave
+  }
+
+  private var change: PayChange {
+    PayChange(
+      snapshot: changesOnlyPayout ? nil : (target, settings),
+      payday: payout.paydayResult, payPeriod: payout.periodResult)
   }
 
   private var target: WageChangeTarget {
@@ -252,7 +269,7 @@ struct WageSnapshotEditorSheet: View {
       isSaving = false
       return
     }
-    if !(await onSave(target, settings)) {
+    if !(await onSave(change)) {
       isSaving = false
     }
   }
@@ -263,12 +280,22 @@ struct WageSnapshotEditorSheet: View {
 extension WageSnapshotEditorSheet {
   @ViewBuilder
   private var editorSections: some View {
-    WageEditorTimingSection(date: $date, mode: timingMode)
+    if !changesOnlyPayout {
+      WageEditorTimingSection(date: $date, mode: timingMode)
 
-    ForEach(visibleSections, id: \.self) { section in
-      Divider()
+      ForEach(visibleSections, id: \.self) { section in
+        Divider()
+          .padding(.horizontal)
+        sectionEditor(section)
+      }
+    }
+    if !payout.isEmpty {
+      if !changesOnlyPayout {
+        Divider()
+          .padding(.horizontal)
+      }
+      PayoutChangeSection(draft: $payout)
         .padding(.horizontal)
-      sectionEditor(section)
     }
   }
 
@@ -330,12 +357,7 @@ extension WageSnapshotEditorSheet {
   /// The half-tax month is a yearly job setting, not part of a dated entry.
   private var halfTaxMonthGroup: some View {
     PaySettingsSection(title: nil, footer: Text(.settingsPayEditorHalfTaxYearly)) {
-      PaySettingsPickerRow(
-        title: .settingsPayGlobalHalfTaxMonth, selection: $selectedHalfTaxMonth
-      ) {
-        HalfTaxMonthOptions()
-      }
-      .accessibilityIdentifier("pay-settings.half-tax-month")
+      HalfTaxMonthPicker(selection: $selectedHalfTaxMonth)
     }
     .padding(.horizontal)
   }
@@ -398,7 +420,7 @@ extension OnboardingSupplementRule {
     route: .change([.wage, .tax], from: Date()),
     snapshots: [],
     schedule: PayoutSchedule(period: .calendarMonth, payrollDay: 15, paydayHistory: []),
-    onSave: { _, _ in true },
+    onSave: { _ in true },
     onCancel: {}
   )
 }

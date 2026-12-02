@@ -69,22 +69,6 @@ struct PaySettingsRow<Value: View>: View {
   }
 }
 
-/// A row whose value is a menu of options.
-struct PaySettingsPickerRow<Selection: Hashable, Options: View>: View {
-  let title: LocalizedStringResource
-  @Binding var selection: Selection
-  @ViewBuilder let options: Options
-
-  var body: some View {
-    PaySettingsRow(title: title) {
-      Picker(String(localized: title), selection: $selection) { options }
-        .labelsHidden()
-        .pickerStyle(.menu)
-        .tint(.tidexTextSecondary)
-    }
-  }
-}
-
 /// The line between two rows, inset to where the row text starts.
 struct PaySettingsRowDivider: View {
   var body: some View {

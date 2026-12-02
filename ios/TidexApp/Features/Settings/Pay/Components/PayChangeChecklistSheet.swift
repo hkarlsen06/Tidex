@@ -1,46 +1,24 @@
 import SwiftUI
 
-/// "What changed?" Every checked item opens in one editor with one start date. Payday changes
-/// per pay period, not per date, so it opens its own sheet.
+/// "What changed?" Every checked item opens in one editor.
 struct PayChangeChecklistSheet: View {
   let items: [PayChangeItem]
-  let onContinue: (Set<WageSnapshotEditorSection>) -> Void
-  var onPayday: (() -> Void)?
+  let onContinue: (Set<PayChangeItem>) -> Void
   let onCancel: () -> Void
 
-  @State private var checked: Set<PayChangeItem>
+  @State private var checked: Set<PayChangeItem> = []
   @ScaledMetric(relativeTo: .body) private var checkWidth: CGFloat = 24
-
-  init(
-    items: [PayChangeItem], checked: PayChangeItem? = nil,
-    onContinue: @escaping (Set<WageSnapshotEditorSection>) -> Void,
-    onPayday: (() -> Void)? = nil, onCancel: @escaping () -> Void
-  ) {
-    self.items = items
-    self.onContinue = onContinue
-    self.onPayday = onPayday
-    self.onCancel = onCancel
-    _checked = State(initialValue: checked.map { [$0] } ?? [])
-  }
 
   var body: some View {
     NavigationStack {
       ScrollView {
-        VStack(spacing: Spacing.lg) {
-          PaySettingsSection(title: nil) {
-            ForEach(items, id: \.self) { item in
-              if item != items.first {
-                PaySettingsRowDivider()
-                  .padding(.leading, checkWidth + Spacing.sm)
-              }
-              row(item)
+        PaySettingsSection(title: nil) {
+          ForEach(items, id: \.self) { item in
+            if item != items.first {
+              PaySettingsRowDivider()
+                .padding(.leading, checkWidth + Spacing.sm)
             }
-          }
-          if let onPayday {
-            PaySettingsSection(title: nil) {
-              PaySettingsSummaryRow(title: .settingsPayCurrentPayday, value: "", action: onPayday)
-                .accessibilityIdentifier("pay-change.payday")
-            }
+            row(item)
           }
         }
         .padding(Spacing.md)
@@ -64,7 +42,7 @@ struct PayChangeChecklistSheet: View {
       if isChecked { checked.remove(item) } else { checked.insert(item) }
     } label: {
       HStack(spacing: Spacing.sm) {
-        Image(systemName: isChecked ? "checkmark.circle.fill" : "circle")
+        Image(systemName: isChecked ? "checkmark.square.fill" : "square")
           .font(.tidexBodyLarge)
           .foregroundStyle(isChecked ? Color.tidexBlueText : Color.tidexTextSecondary)
           .frame(width: checkWidth)
@@ -87,7 +65,7 @@ struct PayChangeChecklistSheet: View {
 
   private var continueButton: some View {
     Button {
-      onContinue(checked.reduce(into: []) { $0.formUnion($1.sections) })
+      onContinue(checked)
     } label: {
       Text(.commonContinue)
         .font(.tidexLabelStrong)

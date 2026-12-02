@@ -324,20 +324,9 @@ private struct JobPayScheduleSetupScreen: View {
       currency: currency,
       payrollDay: payrollDay,
       halfTaxMonth: halfTaxMonth,
-      canChangeCurrency: true,
-      onUpdatePayrollDay: { value in
-        payrollDay = value
-      },
-      onUpdateHalfTaxMonth: { value in
-        await MainActor.run {
-          halfTaxMonth = value
-        }
-      },
-      onUpdateCurrency: { value in
-        await MainActor.run {
-          currency = value
-        }
-      }
+      onUpdatePayrollDay: { payrollDay = $0 },
+      onUpdateHalfTaxMonth: { halfTaxMonth = $0 },
+      onUpdateCurrency: { currency = $0 }
     )
     .padding(.horizontal, Spacing.lg)
     .adaptiveContentWidth()

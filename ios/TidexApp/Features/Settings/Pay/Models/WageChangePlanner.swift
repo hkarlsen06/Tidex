@@ -10,6 +10,13 @@ enum WageSnapshotWrite: Equatable {
   case update(id: String, WageSnapshotEditorInput)
 }
 
+/// Everything one save in the pay editor writes.
+struct PayChange {
+  var snapshot: (target: WageChangeTarget, settings: WageSnapshotEditorInput)?
+  var payday: PaydayTimeline?
+  var payPeriod: PayPeriodChange?
+}
+
 enum WageChangePlanError: Error, Equatable {
   case entryNotFound
   case dateTaken

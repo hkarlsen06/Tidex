@@ -105,7 +105,7 @@ struct OvertimeCalendarRow: View {
 }
 
 /// The name and hours of a rate on the left, its percentage and hourly pay on the right.
-private struct OvertimeRowContent: View {
+struct OvertimeRowContent: View {
   let title: String
   let subtitle: String
   let percent: String

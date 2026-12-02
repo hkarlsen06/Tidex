@@ -47,7 +47,10 @@ struct PaySettingsView: View {
       if let job = viewModel.selectedJob {
         EditWorkplaceSheet(
           initialName: job.name,
-          initialColorHex: job.color
+          initialColorHex: job.color,
+          currency: JobCurrencySetting(
+            value: viewModel.userCurrency, canChange: viewModel.canChangeCurrency
+          ) { await viewModel.updateCurrency($0) }
         ) { name, color in
           await viewModel.updateSelectedJobMetadata(name: name, color: color)
         }
@@ -111,12 +114,13 @@ extension PaySettingsView {
   @ViewBuilder
   private func sheetContent(_ sheet: PaySettingsPresentation) -> some View {
     switch sheet {
-    case .whatChanged(let item):
+    case .whatChanged:
       PayChangeChecklistSheet(
-        items: viewModel.changeItems, checked: item,
+        items: viewModel.changeItems,
         onContinue: { viewModel.startChange($0) },
-        onPayday: viewModel.canChangePayday ? { viewModel.openPaydayChange() } : nil,
         onCancel: { viewModel.closeSheet() })
+    case .setup(let item):
+      setupSheet(item)
     case .editor(let route):
       WageSnapshotEditorSheet(
         route: route,
@@ -128,35 +132,40 @@ extension PaySettingsView {
           await viewModel.updateHalfTaxMonth(month)
         },
         shiftCount: { viewModel.shiftCount(for: $0) },
-        onSave: { target, settings in
-          await viewModel.saveChange(target: target, settings: settings)
-        },
+        onSave: { await viewModel.saveChange($0) },
         onCancel: { viewModel.closeSheet() }
       )
     case .entry(let snapshot):
       entryDetail(snapshot)
-    case .changePayday:
-      paydaySheet(editing: nil)
-    case .editPayday(let change):
-      paydaySheet(editing: change)
+    case .correctPayday(let change):
+      correctionSheet(change)
     case .paydayChange(let change):
       PaydayChangeDetailSheet(
         change: change,
         schedule: viewModel.selectedJobPayoutSchedule,
         through: viewModel.selectedJobPaydayTimeline.lastDay(
           of: change, period: viewModel.selectedJobPayPeriod),
-        onEdit: { viewModel.editPaydayChange(change) },
+        onEdit: { viewModel.correctPaydayChange(change) },
         onRemove: { await viewModel.removePaydayChange(change) },
         onClose: { viewModel.closeSheet() }
       )
     }
   }
 
-  private func paydaySheet(editing change: PaydayTimeline.Change?) -> some View {
-    PaydayChangeSheet(
+  private func setupSheet(_ item: PayChangeItem) -> some View {
+    PaySetupSheet(
+      item: item, date: viewModel.reviewDate, snapshots: viewModel.snapshots,
+      schedule: viewModel.selectedJobPayoutSchedule, currency: viewModel.userCurrency,
+      halfTaxMonth: viewModel.selectedJobHalfTaxMonth,
+      onChange: { viewModel.startChange(of: item) },
+      onClose: { viewModel.closeSheet() })
+  }
+
+  private func correctionSheet(_ change: PaydayTimeline.Change) -> some View {
+    PaydayCorrectionSheet(
       timeline: viewModel.selectedJobPaydayTimeline,
       period: viewModel.selectedJobPayPeriod,
-      editing: change,
+      correcting: change,
       saveError: viewModel.errorMessage,
       onSave: { await viewModel.savePayday($0) },
       onCancel: { viewModel.closeSheet() }
@@ -228,7 +237,6 @@ extension PaySettingsView {
         if viewModel.isSelectedJobConfigured {
           currentPayCard
           payHistory
-          jobPayCard
         } else {
           finishPaySetupPanel
         }
@@ -252,8 +260,7 @@ extension PaySettingsView {
       currency: viewModel.userCurrency,
       schedule: viewModel.selectedJobPayoutSchedule,
       halfTaxMonth: viewModel.selectedJobHalfTaxMonth,
-      onEdit: { viewModel.openCurrentPayRow($0) },
-      onEditPayday: { viewModel.openPaydayChange() }
+      onOpen: { viewModel.openSetup($0) }
     )
   }
 
@@ -265,23 +272,6 @@ extension PaySettingsView {
       currency: viewModel.userCurrency,
       onSelect: { viewModel.openEntry($0) },
       onSelectPayday: { viewModel.openPaydayEntry($0) }
-    )
-  }
-
-  private var jobPayCard: some View {
-    GlobalPaySettingsCard(
-      title: .settingsPayJobTitle,
-      jobId: viewModel.selectedJobId,
-      currency: viewModel.userCurrency,
-      payrollDay: viewModel.selectedJobPayrollDay,
-      halfTaxMonth: viewModel.selectedJobHalfTaxMonth,
-      canChangeCurrency: viewModel.canChangeCurrency,
-      onUpdateCurrency: { value in
-        await viewModel.updateCurrency(value)
-      },
-      payPeriod: PayPeriodSetting(schedule: viewModel.selectedJobPayoutSchedule) { value in
-        await viewModel.updatePayPeriod(value)
-      }
     )
   }
 

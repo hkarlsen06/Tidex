@@ -1,14 +1,18 @@
 import Foundation
 
-/// One line in the "What changed?" checklist. An agreement job picks a pay grade, and the
-/// agreement sets the supplements, so one line covers both.
-enum PayChangeItem: Hashable {
-  case wage, payGrade, supplements, overtime, tax, breaks
+/// One part of a job's pay that can change. An agreement job picks a pay grade, and the
+/// agreement sets the supplements, so one item covers both. Payday and pay period change per
+/// pay period, the others from a date.
+enum PayChangeItem: Hashable, CaseIterable {
+  case wage, payGrade, supplements, overtime, tax, breaks, payday, payPeriod
 
-  static func items(usesAgreement: Bool) -> [PayChangeItem] {
-    usesAgreement
+  /// The items the "What changed?" checklist offers. Two-weekly pay has its own paydays.
+  static func items(usesAgreement: Bool, paidBiweekly: Bool = false) -> [PayChangeItem] {
+    let pay: [PayChangeItem] =
+      usesAgreement
       ? [.payGrade, .overtime, .tax, .breaks]
       : [.wage, .supplements, .overtime, .tax, .breaks]
+    return pay + (paidBiweekly ? [.payPeriod] : [.payday, .payPeriod])
   }
 
   static func usesAgreement(_ snapshot: WageSnapshot?, currency: String) -> Bool {
@@ -16,13 +20,13 @@ enum PayChangeItem: Hashable {
     return WageEditorDraft.offersAgreements(currency: currency, existing: level)
   }
 
-  init(_ section: WageSnapshotEditorSection, usesAgreement: Bool) {
-    switch section {
-    case .wage, .supplements:
-      self = usesAgreement ? .payGrade : section == .wage ? .wage : .supplements
-    case .overtime: self = .overtime
-    case .tax: self = .tax
-    case .breaks: self = .breaks
+  /// The item a change to this part edits. On an agreement the pay grade sets the wage and the
+  /// supplements, and two-weekly pay sets its paydays with the period.
+  func changing(usesAgreement: Bool, paidBiweekly: Bool) -> PayChangeItem {
+    switch self {
+    case .wage, .supplements: usesAgreement ? .payGrade : self
+    case .payday: paidBiweekly ? .payPeriod : self
+    default: self
     }
   }
 
@@ -34,8 +38,11 @@ enum PayChangeItem: Hashable {
     case .overtime: [.overtime]
     case .tax: [.tax]
     case .breaks: [.breaks]
+    case .payday, .payPeriod: []
     }
   }
+
+  var changesPayout: Bool { self == .payday || self == .payPeriod }
 
   var title: LocalizedStringResource {
     switch self {
@@ -45,6 +52,8 @@ enum PayChangeItem: Hashable {
     case .overtime: .settingsPayEditorOvertimeTitle
     case .tax: .settingsPayEditorTaxTitle
     case .breaks: .settingsPayEditorBreakTitle
+    case .payday: .settingsPayCurrentPayday
+    case .payPeriod: .settingsPayPeriodTitle
     }
   }
 
@@ -56,6 +65,14 @@ enum PayChangeItem: Hashable {
     case .overtime: "overtime"
     case .tax: "tax"
     case .breaks: "breaks"
+    case .payday: "payday"
+    case .payPeriod: "pay-period"
     }
+  }
+}
+
+extension Set where Element == PayChangeItem {
+  var sections: Set<WageSnapshotEditorSection> {
+    reduce(into: []) { $0.formUnion($1.sections) }
   }
 }

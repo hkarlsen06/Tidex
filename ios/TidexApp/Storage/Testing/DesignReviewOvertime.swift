@@ -34,7 +34,8 @@
           WageSnapshotEditorSheet(
             route: .change([.overtime], from: Self.today), snapshots: [snapshot],
             schedule: PayoutSchedule(period: .calendarMonth, payrollDay: 15, paydayHistory: []),
-            onSave: { _, input in
+            onSave: { change in
+              guard let input = change.snapshot?.settings else { return false }
               saved = (Self.describe(input.overtime, saved: snapshot.overtime), input.overtime)
               return true
             }, onCancel: {})
