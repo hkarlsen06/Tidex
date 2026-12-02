@@ -84,7 +84,7 @@ struct SiriAndWidgetsSettingsView: View {
       }
     } icon: {
       Image(systemName: row.systemImage)
-        .foregroundStyle(Color.tidexBlueText)
+        .foregroundStyle(Color.tidexTextSecondary)
     }
   }
 }
