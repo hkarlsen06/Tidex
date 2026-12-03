@@ -351,7 +351,7 @@ extension FriendCard {
       // The globe beside the clocks marks times converted to the viewer's zone.
       if interval.differs() { parts.append(String(localized: .sharingTimeYourTime)) }
       parts.append(interval.datedTimeRange(locale: .appLocale))
-      if !Calendar.gregorianCurrent.isDate(interval.start, inSameDayAs: interval.end) {
+      if interval.endsNextDay() {
         parts.append(
           String(
             localized: .friendsCardEndsNextDay(interval.clock(interval.end, locale: .appLocale))))
@@ -531,9 +531,8 @@ extension FriendCard {
   ) -> some View {
     Group {
       Text(interval.clock(timing.start, locale: .appLocale))
-      let endText = interval.clock(timing.end, locale: .appLocale)
-      let crossesMidnight = !Calendar.gregorianCurrent.isDate(
-        timing.start, inSameDayAs: timing.end)
+      let endText = interval.endClock(locale: .appLocale)
+      let crossesMidnight = interval.endsNextDay()
       Text(verbatim: endText)
         // A small "+1" hangs off the end time's top corner, so the two clocks stay aligned.
         .overlay(alignment: .topTrailing) {

@@ -47,15 +47,18 @@ final class ShiftDateBoundaryRegressionTests: XCTestCase {
 
   func testShiftEndingAtMidnightShows2400HoweverItWasStored() throws {
     let locale = Locale(identifier: "nb_NO")
-    let ranges = try [
+    let intervals = try [
       ("16:00", "24:00"), ("16:00", "00:00"), ("00:00", "00:00"), ("22:00", "00:30"),
     ].map { start, end in
-      let interval = try XCTUnwrap(
+      try XCTUnwrap(
         SharedShiftInterval(
           date: "2026-12-01", startTime: start, endTime: end, timeZoneIdentifier: "Europe/Oslo"))
-      return interval.timeRange(in: interval.timeZone, locale: locale)
     }
-    XCTAssertEqual(ranges, ["16:00 – 24:00", "16:00 – 24:00", "00:00 – 24:00", "22:00 – 00:30"])
+    XCTAssertEqual(
+      intervals.map { $0.timeRange(in: $0.timeZone, locale: locale) },
+      ["16:00 – 24:00", "16:00 – 24:00", "00:00 – 24:00", "22:00 – 00:30"])
+    // The friend card marks only the last one as ending the next day.
+    XCTAssertEqual(intervals.map { $0.endsNextDay(in: $0.timeZone) }, [false, false, false, true])
   }
 
   func testEditedTimeReplacesStored2400() throws {

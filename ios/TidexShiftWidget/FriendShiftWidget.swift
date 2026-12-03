@@ -358,7 +358,7 @@ struct FriendShiftTimelineProvider: AppIntentTimelineProvider {
       friendInitials: friend.initials,
       shiftDate: formattedDate,
       startTime: interval.clock(interval.start),
-      endTime: interval.clock(interval.end),
+      endTime: interval.endClock(),
       netEarnings: netEarnings,
       showEarnings: showEarnings,
       hasShift: true,

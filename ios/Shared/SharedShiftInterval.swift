@@ -112,15 +112,27 @@ struct SharedShiftInterval: Equatable, Sendable {
     return formatter
   }
 
-  /// A shift that ends at midnight after starting the day before ends at 24:00.
   func timeRange(in zone: TimeZone = .current, locale: Locale = .current) -> String {
+    clock(start, in: zone, locale: locale) + " – " + endClock(in: zone, locale: locale)
+  }
+
+  /// A shift that ends at midnight after starting the day before ends at 24:00.
+  func endClock(in zone: TimeZone = .current, locale: Locale = .current) -> String {
+    endsAtMidnight(in: zone) ? "24:00" : clock(end, in: zone, locale: locale)
+  }
+
+  /// Whether the end falls on a later day than the start. A 24:00 end does not.
+  func endsNextDay(in zone: TimeZone = .current) -> Bool {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = zone
-    let endsAtMidnight =
-      end == calendar.startOfDay(for: end)
+    return !calendar.isDate(start, inSameDayAs: end) && !endsAtMidnight(in: zone)
+  }
+
+  private func endsAtMidnight(in zone: TimeZone) -> Bool {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = zone
+    return end == calendar.startOfDay(for: end)
       && calendar.isDate(start, inSameDayAs: end.addingTimeInterval(-1))
-    let endClock = endsAtMidnight ? "24:00" : clock(end, in: zone, locale: locale)
-    return clock(start, in: zone, locale: locale) + " – " + endClock
   }
 
   func dateLabel(_ instant: Date? = nil, in zone: TimeZone = .current, locale: Locale = .current)
