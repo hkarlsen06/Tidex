@@ -168,6 +168,7 @@ private struct RootContent: View {
               .transition(.opacity)
             } else {
               MainTabView()
+                .modifier(ConnectAIAnnouncementPresenter())
                 .overlay(alignment: .top) {
                   if let activeChatToast {
                     InAppChatToastView(

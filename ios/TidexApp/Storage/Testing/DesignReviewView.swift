@@ -30,6 +30,16 @@
           DesignReviewTariffCatalogue()
         case "overtime-simple", "overtime-rates", "overtime-agreement":
           DesignReviewOvertime(screen: screen)
+        case "whats-new-connect-ai":
+          TidexAppBackground()
+            .sheet(isPresented: .constant(true)) {
+              ConnectAIAnnouncementView(
+                links: AIAssistant.connectLinks(
+                  listings: [.chatGPT: URL(string: "https://chatgpt.com/apps/tidex")!]
+                ),
+                onClose: {}
+              )
+            }
         case "screenshot-prompt":
           ScreenshotSharePromptOverlay(onDismiss: {}, onUseShareButton: {})
         case "onboarding", "signup-demo-shift":

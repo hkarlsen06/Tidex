@@ -1292,11 +1292,15 @@ final class AppCoordinator {
     NotificationService.shared.setApplicationBadgeCount(0)
 
     if retainedUserId == nil, let bundleId = Bundle.main.bundleIdentifier {
-      let seenPreAuthOnboarding = UserDefaults.standard.bool(
-        forKey: "hasCompletedPreAuthOnboarding")
+      // What this device has already been shown stays true for the next account.
+      let deviceKeys = [
+        "hasCompletedPreAuthOnboarding", ConnectAIPromoCard.dismissedKey,
+        ConnectAIAnnouncement.statusKey,
+      ]
+      let deviceValues = deviceKeys.map { UserDefaults.standard.object(forKey: $0) }
       UserDefaults.standard.removePersistentDomain(forName: bundleId)
-      if seenPreAuthOnboarding {
-        UserDefaults.standard.set(true, forKey: "hasCompletedPreAuthOnboarding")
+      for (key, value) in zip(deviceKeys, deviceValues) where value != nil {
+        UserDefaults.standard.set(value, forKey: key)
       }
     }
 

@@ -25,6 +25,7 @@ struct TidexApp: App {
       Tips.hideAllTipsForTesting()
     }
     try? Tips.configure()
+    ConnectAIAnnouncement.resolveOnLaunch()
   }
 
   var body: some Scene {
