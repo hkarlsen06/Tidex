@@ -72,6 +72,7 @@ struct SettingsView: View {
   @State private var didApplyInitialDestination = false
   @State private var pendingPayChooser = false
   @State private var isVisible = false
+  @AppStorage(ConnectAIPromoCard.dismissedKey) private var hasDismissedConnectAICard = false
 
   private let jobsRepository = JobsRepository.shared
   private let settingsRepository = SettingsRepository.shared
@@ -272,6 +273,7 @@ extension SettingsView {
           profileCard
         }
 
+        connectAISection
         accountSection
         preferencesSection
         workSection
@@ -423,6 +425,20 @@ extension SettingsView {
         Label(String(localized: .calendarImportTitle), systemImage: "calendar.badge.plus")
       }
       .tint(.tidexTextPrimary)
+    }
+  }
+
+  @ViewBuilder
+  private var connectAISection: some View {
+    let links = AIAssistant.connectLinks(listings: AppGate.shared.aiListings)
+    if !hasDismissedConnectAICard, !links.isEmpty {
+      Section {
+        ConnectAIPromoCard(links: links) {
+          MotionTokens.animate(.subtle, reduceMotion: reduceMotion) {
+            hasDismissedConnectAICard = true
+          }
+        }
+      }
     }
   }
 

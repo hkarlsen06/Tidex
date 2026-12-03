@@ -53,6 +53,47 @@ enum AIAssistant: CaseIterable {
     }
   }
 
+  /// The address of the Tidex MCP server, which an assistant connects to.
+  static let serverURL = ConvexAPI.configuredSiteURL.appending(path: "mcp")
+
+  /// Opens Claude's form for adding a custom connector, filled in with the Tidex server.
+  private static var claudeConnectorURL: URL? {
+    // Claude reads the connector address from one query value. `URLComponents.queryItems`
+    // leaves ":" and "/" unencoded, so the value is encoded by hand.
+    var allowed = CharacterSet.alphanumerics
+    allowed.insert(charactersIn: "-._~")
+    guard
+      let value = serverURL.absoluteString.addingPercentEncoding(withAllowedCharacters: allowed)
+    else { return nil }
+    return URL(
+      string:
+        "https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Tidex&connectorUrl=\(value)"
+    )
+  }
+
+  /// The link that starts connecting Tidex to this assistant: its directory listing from
+  /// `listings`, else Claude's custom connector form. Nil when the user must add the server
+  /// address by hand.
+  func connectURL(listings: [Self: URL]) -> URL? {
+    if let listing = listings[self] { return listing }
+    return self == .claude ? Self.claudeConnectorURL : nil
+  }
+
+  /// An assistant with the link that connects Tidex to it.
+  struct ConnectLink: Identifiable {
+    let assistant: AIAssistant
+    let url: URL
+
+    var id: AIAssistant { assistant }
+  }
+
+  /// The assistants that have a link to open.
+  static func connectLinks(listings: [Self: URL]) -> [ConnectLink] {
+    allCases.compactMap { assistant in
+      assistant.connectURL(listings: listings).map { ConnectLink(assistant: assistant, url: $0) }
+    }
+  }
+
   /// Keeps only `https` links on the assistant's own host. Anything else is dropped.
   static func listings(from raw: [String: String]?) -> [Self: URL] {
     var listings: [Self: URL] = [:]
