@@ -1,5 +1,7 @@
 {
   "minimumVersion": "3.1.0",
   "maintenance": false,
-  "aiListings": {}
+  "aiListings": {
+    "chatgpt": "https://chatgpt.com/plugins/plugin_asdk_app_6b0eab31254081918dea5fde7a07a48e"
+  }
 }
