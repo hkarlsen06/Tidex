@@ -49,6 +49,10 @@
     @MainActor
     internal static func seed() throws {
       precondition(isActive)
+      // UserDefaults outlive the app between UI tests on one simulator, so an earlier test's
+      // pre-sign-up demo shift or unsaved Add draft would pre-fill this account's Add screen.
+      OnboardingFirstShiftCarryoverStore.clear()
+      UserDefaults.standard.removeObject(forKey: ShiftDraft.userDefaultsKey)
       if simulatesFailedInitialSync {
         SyncStatusManager.shared.syncFailed(message: String(localized: .syncSyncFailed))
         return
