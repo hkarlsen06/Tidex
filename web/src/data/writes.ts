@@ -4,6 +4,7 @@ import { useMutation } from "convex/react";
 import { useMemo } from "react";
 import { PAYROLL_REVISION } from "@payroll/revision";
 import { errorCode, errorMessage } from "./errors";
+import { onlyChanges } from "./changes";
 import { newId } from "./ids";
 import { useViewer } from "./viewer";
 
@@ -81,7 +82,10 @@ function settle<T extends IdTable>(result: WriteResult<T>): WriteResult<T> {
  * viewer as expected_user_id and the payroll revision, and returns a result instead of
  * throwing, so callers handle conflicts and refusals in one place. A conflict is retried
  * once on the server's revision with the same change, as the iOS sync does, before the
- * caller sees it.
+ * caller sees it. Pass the row you edited as `current` and only the columns that differ
+ * from it are sent, so the retry never overwrites a field the person didn't touch. When
+ * the person did change a field another device changed too, their value wins and a delete
+ * of a changed row goes through, as on iOS.
  */
 export function useWrites<T extends IdTable>(table: T) {
   const viewer = useViewer();
@@ -106,19 +110,21 @@ export function useWrites<T extends IdTable>(table: T) {
         if (first.status !== "conflict" || first.row === null || first.row.deleted_at != null) return first;
         return await attempt(first.row.revision as number);
       });
-    const update = (current: RowVersion, set: RowChanges<T>, clear?: ClearableColumn<T>[]) =>
-      withRebase(current, (revision) =>
+    const update = (current: RowVersion, set: RowChanges<T>, clear?: ClearableColumn<T>[]) => {
+      const changes = onlyChanges(current, set as object, clear);
+      return withRebase(current, (revision) =>
         run(() =>
           updateMutation({
             id: current.id,
             expected_revision: revision,
             expected_user_id: viewer.id,
-            set: withoutUndefined(set as object),
-            ...(clear?.length ? { clear } : {}),
+            set: changes.set,
+            ...(changes.clear.length ? { clear: changes.clear as ClearableColumn<T>[] } : {}),
             payroll_revision: PAYROLL_REVISION,
           }),
         ),
       );
+    };
     const remove = (current: RowVersion) =>
       withRebase(current, (revision) =>
         run(() =>
