@@ -1,0 +1,101 @@
+import { useAuth } from "@clerk/react";
+import { type AnyRouteMatch, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import type { UserSettings } from "@/data/settings";
+import { useGate } from "./gate";
+import { AcceptTerms } from "./screens/AcceptTerms";
+import { SessionUnavailable } from "./screens/SessionUnavailable";
+import { Splash } from "./screens/Splash";
+import { destination } from "./storage";
+import { startupPath } from "./tabs";
+
+type Zone = "app" | "auth" | "onboarding" | "public";
+
+function zoneOf(matches: AnyRouteMatch[]): Zone {
+  const ids = matches.map((m) => m.routeId as string);
+  if (ids.some((id) => id.startsWith("/_app"))) return "app";
+  if (ids.some((id) => id.startsWith("/_auth"))) return "auth";
+  if (ids.includes("/onboarding")) return "onboarding";
+  return "public";
+}
+
+/**
+ * The rendered route: its zone (from the pathless layout) and its href. Both come from the
+ * resolved state, because the pending location changes before the matches do.
+ */
+function useRoute(): { zone: Zone; href: string } {
+  return useRouterState({
+    select: (s) => ({ zone: zoneOf(s.matches), href: (s.resolvedLocation ?? s.location).href }),
+    structuralSharing: true,
+  });
+}
+
+/** Sends the visitor elsewhere, remembering where they were going when `from` is set (ROUTE-10). */
+function Redirect({ to, from }: { to: "/sign-in" | "/onboarding"; from?: string }) {
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (from) destination.save(from);
+    void navigate({ to, replace: true });
+  }, [to, from, navigate]);
+  return <Splash />;
+}
+
+// The Clerk session the app was last entered with, and where that entry goes.
+let entry: { sessionId: string; target: string | null } | null = null;
+
+/**
+ * The first app screen of a session: the saved destination, else the startup tab when the
+ * person arrives at Home or comes from sign-in or onboarding. Later visits to "/" stay on Home.
+ */
+function EnterApp({ zone, href, settings }: { zone: Zone; href: string; settings: UserSettings | null }) {
+  const { sessionId } = useAuth();
+  const navigate = useNavigate();
+  const [ready, setReady] = useState(() => entry?.sessionId === sessionId && zone === "app");
+
+  useEffect(() => {
+    if (!sessionId) return;
+    if (entry?.sessionId !== sessionId) {
+      const saved = destination.take();
+      entry = { sessionId, target: saved ?? (zone !== "app" || href === "/" ? startupPath(settings) : null) };
+    }
+    if (zone !== "app") {
+      const target = entry.target && entry.target !== href ? entry.target : startupPath(settings);
+      void navigate({ href: target, replace: true });
+      return;
+    }
+    const target = entry.target;
+    entry.target = null;
+    if (target && target !== href) void navigate({ href: target, replace: true });
+    else setReady(true);
+  }, [sessionId, zone, href, settings, navigate]);
+
+  return ready && zone === "app" ? <Outlet /> : <Splash />;
+}
+
+/** RootView: picks the screen for the session state, and keeps routes inside their zone. */
+export function Guard() {
+  const { gate } = useGate();
+  const { zone, href } = useRoute();
+
+  if (zone === "public") {
+    return (
+      <main id="main">
+        <Outlet />
+      </main>
+    );
+  }
+  switch (gate.kind) {
+    case "loading":
+      return <Splash />;
+    case "sessionUnavailable":
+      return <SessionUnavailable />;
+    case "terms":
+      return <AcceptTerms isUpdate={gate.isUpdate} />;
+    case "unauthenticated":
+      return zone === "auth" ? <Outlet /> : <Redirect to="/sign-in" from={zone === "app" ? href : undefined} />;
+    case "onboarding":
+      return zone === "onboarding" ? <Outlet /> : <Redirect to="/onboarding" from={zone === "app" ? href : undefined} />;
+    case "app":
+      return <EnterApp zone={zone} href={href} settings={gate.settings} />;
+  }
+}

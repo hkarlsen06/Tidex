@@ -1,0 +1,95 @@
+import { Link, Outlet } from "@tanstack/react-router";
+import { t } from "@/i18n";
+import { useUserSettings } from "@/data/settings";
+import { useViewer } from "@/data/viewer";
+import { Avatar } from "@/ui/Avatar";
+import { cn } from "@/ui/cn";
+import { Logo } from "@/ui/Logo";
+import { TABS, type TabId } from "./tabs";
+
+/** Unread or pending counts per tab. Features add theirs here (Friends: unread direct threads). */
+export function useTabBadges(): Partial<Record<TabId, number>> {
+  return {};
+}
+
+function TabIcon({ id, size }: { id: TabId; size: number }) {
+  const viewer = useViewer();
+  const settings = useUserSettings();
+  const tab = TABS.find((x) => x.id === id)!;
+  if (id === "profile") {
+    return <Avatar src={settings?.profile_picture_url ?? viewer.avatar_url} name={viewer.displayName} size={size} decorative />;
+  }
+  const Icon = tab.icon!;
+  return <Icon className="shrink-0" style={{ width: size, height: size }} strokeWidth={1.9} aria-hidden />;
+}
+
+function Badge({ count }: { count?: number }) {
+  if (!count) return null;
+  return (
+    <span className="absolute -top-1 start-[calc(50%+6px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-caption2 leading-[18px] font-semibold text-on-danger md:static md:ms-auto">
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
+
+/** Signed-in layout: bottom tab bar under 768 px, sidebar from 768 px. */
+export function Shell() {
+  const viewer = useViewer();
+  const badges = useTabBadges();
+  const label = (id: TabId, key: (typeof TABS)[number]["label"]) => (id === "profile" ? viewer.firstName : t(key));
+
+  return (
+    <div className="min-h-dvh md:grid md:grid-cols-[15rem_minmax(0,1fr)] lg:grid-cols-[16.5rem_minmax(0,1fr)]">
+      <nav
+        aria-label={t("web.a11y.mainNavigation")}
+        className="sticky top-0 hidden h-dvh flex-col gap-1 border-e border-separator bg-surface/60 px-3 py-5 md:flex"
+      >
+        <Link to="/" className="mb-6 flex items-center gap-2.5 px-3">
+          <Logo size={32} />
+          <span className="text-title3 font-bold tracking-tight text-text">Tidex</span>
+        </Link>
+        {TABS.map((tab) => (
+          <Link
+            key={tab.id}
+            to={tab.to}
+            activeOptions={{ exact: tab.to === "/" }}
+            className={cn(
+              "flex min-h-11 items-center gap-3 rounded-lg px-3 text-body font-medium text-text-2 transition-colors hover:bg-surface-2/70",
+              "data-[status=active]:bg-surface-2 data-[status=active]:font-semibold data-[status=active]:text-text",
+              tab.id === "profile" && "mt-auto",
+            )}
+          >
+            <TabIcon id={tab.id} size={tab.id === "profile" ? 28 : 22} />
+            <span className="truncate">{label(tab.id, tab.label)}</span>
+            <Badge count={badges[tab.id]} />
+          </Link>
+        ))}
+      </nav>
+
+      <main id="main" className="min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
+        <Outlet />
+      </main>
+
+      <nav
+        aria-label={t("web.a11y.mainNavigation")}
+        className="glass fixed inset-x-0 bottom-0 z-40 border-t border-separator safe-bottom md:hidden"
+      >
+        <ul className="mx-auto flex max-w-[600px]">
+          {TABS.map((tab) => (
+            <li key={tab.id} className="flex-1">
+              <Link
+                to={tab.to}
+                activeOptions={{ exact: tab.to === "/" }}
+                className="relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 pt-1.5 pb-1 text-text-3 data-[status=active]:text-brand dark:data-[status=active]:text-link"
+              >
+                <TabIcon id={tab.id} size={tab.id === "profile" ? 26 : 24} />
+                <span className="max-w-full truncate text-caption2 font-medium">{label(tab.id, tab.label)}</span>
+                <Badge count={badges[tab.id]} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+  );
+}

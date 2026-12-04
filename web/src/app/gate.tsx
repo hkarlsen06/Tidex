@@ -1,0 +1,165 @@
+import { useAuth } from "@clerk/react";
+import { api } from "@convex/_generated/api";
+import { useAction, useConvex, useConvexAuth, useMutation, useQuery } from "convex/react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { currentLanguage } from "@/i18n";
+import { errorCode } from "@/data/errors";
+import { type UserSettings, useUserSettings } from "@/data/settings";
+import { toViewer, type Viewer, ViewerContext } from "@/data/viewer";
+import { sentLocale, signupTerms } from "./storage";
+import { FALLBACK_REFERENCE, fetchTermsReference, needsAcceptance } from "./terms";
+
+/** RootView's state machine (ROUTE-01), in priority order. */
+export type Gate =
+  | { kind: "loading" }
+  | { kind: "unauthenticated" }
+  | { kind: "sessionUnavailable"; reason: string | null }
+  | { kind: "terms"; viewer: Viewer; isUpdate: boolean }
+  | { kind: "onboarding"; viewer: Viewer; settings: UserSettings | null }
+  | { kind: "app"; viewer: Viewer; settings: UserSettings | null };
+
+type GateValue = { gate: Gate; retry: () => void };
+const GateContext = createContext<GateValue | null>(null);
+
+export function useGate(): GateValue {
+  const value = useContext(GateContext);
+  if (!value) throw new Error("useGate() outside GateProvider");
+  return value;
+}
+
+const LOADING_CAP_MS = 15_000;
+
+type Lookup = { sessionId: string; status: "running" | "found" | "missing"; reason: string | null };
+type TermsCheck = { status: "pending" } | { status: "ok"; reference: number } | { status: "unreachable" };
+
+/** The live terms reference. Refetches on focus and when the network returns, like AppCoordinator's recheck. */
+function useTermsReference(enabled: boolean): TermsCheck {
+  const [check, setCheck] = useState<TermsCheck>({ status: "pending" });
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    const run = () =>
+      fetchTermsReference().then((reference) => {
+        if (alive) setCheck(reference === null ? { status: "unreachable" } : { status: "ok", reference });
+      });
+    run();
+    window.addEventListener("focus", run);
+    window.addEventListener("online", run);
+    return () => {
+      alive = false;
+      window.removeEventListener("focus", run);
+      window.removeEventListener("online", run);
+    };
+  }, [enabled]);
+  return check;
+}
+
+function useGateState(): GateValue {
+  const { isLoaded, isSignedIn, sessionId } = useAuth();
+  const convexAuth = useConvexAuth();
+  const convex = useConvex();
+  const signedIn = isLoaded && isSignedIn === true;
+  const authenticated = signedIn && convexAuth.isAuthenticated;
+
+  const current = useQuery(api.users.current, authenticated ? {} : "skip");
+  const ensureCurrent = useAction(api.users.ensureCurrent);
+  const acceptTerms = useMutation(api.users.acceptTerms);
+  const setLocale = useMutation(api.users.setLocale);
+  const [lookup, setLookup] = useState<Lookup | null>(null);
+  const [recordingTerms, setRecordingTerms] = useState(false);
+  const [stalled, setStalled] = useState(false);
+
+  // users:current, users:ensureCurrent if null, users:current again; once per Clerk session.
+  useEffect(() => {
+    if (!authenticated || current !== null || !sessionId || lookup?.sessionId === sessionId) return;
+    setLookup({ sessionId, status: "running", reason: null });
+    (async () => {
+      try {
+        await ensureCurrent({});
+        const again = await convex.query(api.users.current, {});
+        setLookup({ sessionId, status: again === null ? "missing" : "found", reason: null });
+      } catch (error) {
+        setLookup({ sessionId, status: "missing", reason: errorCode(error) });
+      }
+    })();
+  }, [authenticated, current, sessionId, lookup, ensureCurrent, convex]);
+
+  const user = current ?? null;
+  const viewer = useMemo(() => (user ? toViewer(user) : null), [user]);
+  const settings = useUserSettings({ enabled: viewer !== null });
+  const terms = useTermsReference(viewer !== null);
+
+  // A new account records the terms Sign up showed before anything else is decided.
+  useEffect(() => {
+    if (!viewer || recordingTerms || !signupTerms.isMarked()) return;
+    setRecordingTerms(true);
+    acceptTerms({})
+      .catch(() => {})
+      .finally(() => {
+        signupTerms.clear();
+        setRecordingTerms(false);
+      });
+  }, [viewer, recordingTerms, acceptTerms]);
+
+  // The app's language, for push text (users:setLocale), once per value.
+  useEffect(() => {
+    if (!viewer || viewer.is_impersonating) return;
+    const language = currentLanguage();
+    if (sentLocale.get(viewer.id) === language) return;
+    setLocale({ locale: language })
+      .then(() => sentLocale.set(viewer.id, language))
+      .catch(() => {});
+  }, [viewer, setLocale]);
+
+  let gate: Gate;
+  if (!isLoaded) gate = { kind: "loading" };
+  else if (!isSignedIn) gate = { kind: "unauthenticated" };
+  else if (convexAuth.isLoading) gate = { kind: "loading" };
+  else if (!convexAuth.isAuthenticated) gate = { kind: "sessionUnavailable", reason: "not_authenticated" };
+  else if (current === undefined) gate = { kind: "loading" };
+  else if (viewer === null) {
+    gate =
+      lookup?.sessionId === sessionId && lookup.status === "missing"
+        ? { kind: "sessionUnavailable", reason: lookup.reason }
+        : { kind: "loading" };
+  } else if (recordingTerms || signupTerms.isMarked() || settings === undefined) gate = { kind: "loading" };
+  else {
+    const accepted = viewer.terms_accepted_at;
+    let termsRequired: boolean | "wait";
+    if (!accepted) termsRequired = true;
+    else if (terms.status === "ok") termsRequired = needsAcceptance(accepted, terms.reference);
+    else if (terms.status === "unreachable") termsRequired = false;
+    else termsRequired = needsAcceptance(accepted, FALLBACK_REFERENCE) ? "wait" : false;
+
+    if (termsRequired === "wait") gate = { kind: "loading" };
+    else if (termsRequired) gate = { kind: "terms", viewer, isUpdate: accepted !== null };
+    else if (!viewer.finished_onboarding) gate = { kind: "onboarding", viewer, settings };
+    else gate = { kind: "app", viewer, settings };
+  }
+
+  // ROUTE-02: a signed-in launch that stays loading this long shows the retry screen.
+  const waiting = gate.kind === "loading" && signedIn;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setStalled(true), LOADING_CAP_MS);
+    return () => clearTimeout(timer);
+  }, [waiting]);
+  if (waiting && stalled) gate = { kind: "sessionUnavailable", reason: "timeout" };
+
+  const retry = useCallback(() => {
+    setStalled(false);
+    setLookup(null);
+  }, []);
+
+  return { gate, retry };
+}
+
+export function GateProvider({ children }: { children: ReactNode }) {
+  const value = useGateState();
+  const viewer = "viewer" in value.gate ? value.gate.viewer : null;
+  return (
+    <GateContext.Provider value={value}>
+      <ViewerContext.Provider value={viewer}>{children}</ViewerContext.Provider>
+    </GateContext.Provider>
+  );
+}
