@@ -254,7 +254,7 @@ type DetailRow = {
   custom_supplements?: unknown;
 };
 type PatternRow = { id: string; exclusions?: string[]; end_condition?: unknown; date_specific_notes?: Record<string, string> };
-type EventRow = { id: string; note: string; start_time?: string; end_time?: string };
+type EventRow = { id: string; note: string; notification_minutes_array?: number[] };
 
 const rows = <T>(accounts: Accounts, user: TestUser, query: "userShifts" | "recurringShifts" | "events") =>
   accounts.seed(user, async (convex) => (await convex.query(api[query].list, { payroll_revision: PAYROLL })) as T[]);
@@ -349,7 +349,7 @@ test("edit a shift's time and note, then its pause windows and supplements", asy
   await expect.poll(async () => (await rows<DetailRow>(accounts, user, "userShifts"))[0]?.custom_supplements ?? null).toBeNull();
 });
 
-test("a recurring occurrence: edit converts it, exclude one date, stop after a date", async ({ page, accounts }) => {
+test("a recurring occurrence: edit converts it, exclude one date, stop after a date, open the pattern", async ({ page, accounts }) => {
   const user = await accounts.create();
   const pattern = randomUUID();
   await accounts.seed(user, async (convex, userId) => {
@@ -386,9 +386,13 @@ test("a recurring occurrence: edit converts it, exclude one date, stop after a d
   await page.getByRole("alertdialog").getByRole("button", { name: "Stop this recurring shift after this date" }).click();
   await expect.poll(async () => (await rows<PatternRow>(accounts, user, "recurringShifts"))[0]?.end_condition).toEqual({ type: "end_date", date: monday });
   await expect(page.getByTestId("shift-row").getByRole("button", { name: new RegExp(longDay(third)) })).toHaveCount(0);
+
+  dialog = await openShift(page, new RegExp(longDay(monday)));
+  await dialog.getByRole("button", { name: "Manage recurring shifts" }).click();
+  await expect(page.getByRole("dialog", { name: "Edit Recurring Shift" })).toBeVisible();
 });
 
-test("edit an event's note from its details", async ({ page, accounts }) => {
+test("add a reminder and edit the note from an event's details", async ({ page, accounts }) => {
   const user = await accounts.create();
   const date = addDays(today, 1) <= monthEnd ? addDays(today, 1) : today;
   await accounts.seed(user, async (convex, userId) => {
@@ -405,6 +409,12 @@ test("edit an event's note from its details", async ({ page, accounts }) => {
   const dialog = page.getByRole("dialog", { name: "Event" });
   await settled(dialog);
   await expect(dialog).toContainText("Dentist");
+  await dialog.getByRole("button", { name: "Add reminder" }).click();
+  const picker = page.getByRole("dialog", { name: "Add Time" });
+  await settled(picker);
+  await picker.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByTestId("reminder-row")).toHaveText("1 hour before");
+  await expect.poll(async () => (await rows<EventRow>(accounts, user, "events"))[0]?.notification_minutes_array).toEqual([60]);
   await shot(page, "schedule", "event-details");
   await dialog.getByRole("button", { name: "Edit", exact: true }).click();
   await dialog.getByRole("textbox").first().fill("Dentist, bring forms");
