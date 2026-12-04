@@ -1,0 +1,36 @@
+import { Bell } from "lucide-react";
+import { t } from "@/i18n";
+import { ErrorBanner, ListSection, ToggleRow } from "@/ui";
+import { usePushSubscription } from "./usePushSubscription";
+
+/** The push switch for this browser, for the Notifications settings screen. */
+export function PushSettingsSection() {
+  const push = usePushSubscription();
+  if (push.status === "unavailable") return null;
+
+  const subtitle =
+    push.status === "unsupported"
+      ? t("web.push.unsupported")
+      : push.status === "install"
+        ? t("web.push.installHint")
+        : push.status === "denied"
+          ? t("notifications.permission.denied")
+          : undefined;
+  const footer = push.status === "denied" ? t("web.push.blockedHint") : push.status === "on" || push.status === "off" ? t("web.push.footer") : undefined;
+
+  return (
+    <>
+      <ListSection header={t("notifications.permission.title")} footer={footer}>
+        <ToggleRow
+          icon={Bell}
+          title={t("web.push.thisBrowser")}
+          subtitle={subtitle}
+          checked={push.status === "on"}
+          disabled={push.busy || (push.status !== "on" && push.status !== "off")}
+          onCheckedChange={(on) => void (on ? push.enable() : push.disable())}
+        />
+      </ListSection>
+      {push.failed && <ErrorBanner className="-mt-3 mb-6">{t("web.push.failed")}</ErrorBanner>}
+    </>
+  );
+}

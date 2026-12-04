@@ -703,6 +703,114 @@
         }
       }
     },
+    "web.push.blockedHint": {
+      "comment": "Shown when the browser has blocked notifications for the site.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To get notifications, allow them for this site in the browser's settings."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For å få varsler må du tillate dem for dette nettstedet i nettleserens innstillinger."
+          }
+        }
+      }
+    },
+    "web.push.failed": {
+      "comment": "Shown when turning push notifications on or off in the browser fails.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't change notifications in this browser. Try again."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunne ikke endre varsler i denne nettleseren. Prøv igjen."
+          }
+        }
+      }
+    },
+    "web.push.footer": {
+      "comment": "Below the Notifications settings for this browser. Says what arrives once push notifications are on.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminders and messages from friends show up in this browser, even when Tidex is closed."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Påminnelser og meldinger fra venner vises i denne nettleseren, også når Tidex er lukket."
+          }
+        }
+      }
+    },
+    "web.push.installHint": {
+      "comment": "On iPhone and iPad, Safari only allows notifications for web apps added to the Home Screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On iPhone and iPad, add Tidex to the Home Screen first. Tap Share, then Add to Home Screen, and open Tidex from there."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På iPhone og iPad må du først legge Tidex til på Hjem-skjermen. Trykk Del, så Legg til på Hjem-skjerm, og åpne Tidex derfra."
+          }
+        }
+      }
+    },
+    "web.push.thisBrowser": {
+      "comment": "Notifications settings: the switch that turns push notifications on or off for the browser in use.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This browser"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denne nettleseren"
+          }
+        }
+      }
+    },
+    "web.push.unsupported": {
+      "comment": "Shown when the browser has no Web Push support.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This browser can't show notifications."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denne nettleseren kan ikke vise varsler."
+          }
+        }
+      }
+    },
     "web.settings.avatar.zoom": {
       "comment": "Label of the zoom slider in the profile picture crop sheet.",
       "extractionState": "manual",

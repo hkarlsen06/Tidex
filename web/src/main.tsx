@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Providers } from "./app/providers";
 import { RouteError } from "./app/screens/RouteError";
+import { startServiceWorker } from "./features/push";
 import { initI18n } from "./i18n";
 import { routeTree } from "./routeTree.gen";
 import "./styles/app.css";
@@ -19,6 +20,8 @@ const router = createRouter({
   scrollRestoration: true,
   defaultErrorComponent: RouteError,
 });
+
+startServiceWorker((href) => router.navigate({ href }));
 
 declare module "@tanstack/react-router" {
   interface Register {

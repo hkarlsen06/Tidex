@@ -14,3 +14,7 @@
 
 /index.html
   Cache-Control: no-cache
+
+# Browsers check for a new service worker on every load.
+/sw.js
+  Cache-Control: no-cache
