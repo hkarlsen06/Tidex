@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { newEmail, shot, TEST_CODE, TEST_PASSWORD, test } from "./fixtures";
+import { clerkApi, newEmail, shot, TEST_CODE, TEST_PASSWORD, test } from "./fixtures";
 
 const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
 
@@ -63,6 +63,24 @@ test("logging in offline says the connection is down", async ({ page, context })
   await context.setOffline(true);
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Couldn't reach the server" })).toBeVisible();
+});
+
+test("a session ended from elsewhere keeps its screen for that account, not the next one on the tab", async ({ page, accounts }) => {
+  const [first, second] = await Promise.all([accounts.create(), accounts.create({ firstName: "Bea" })]);
+  await accounts.signIn(page, first);
+  await page.goto("/settings/data");
+  await expect(heading(page, "Shift report")).toBeVisible();
+
+  // "Log out everywhere" on another device; the tab learns it on its next token refresh.
+  type ClerkWindow = { Clerk: { session: { id: string; getToken(options: { skipCache: boolean }): Promise<string | null> } } };
+  const sessionId = await page.evaluate(() => (window as unknown as ClerkWindow).Clerk.session.id);
+  await clerkApi("POST", `/sessions/${sessionId}/revoke`);
+  await page.evaluate(() => (window as unknown as ClerkWindow).Clerk.session.getToken({ skipCache: true }).catch(() => null));
+  await expect(heading(page, "Log in")).toBeVisible();
+
+  await accounts.signIn(page, second);
+  await expect(heading(page, "Home")).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("the terms gate comes before the app", async ({ page, accounts }) => {

@@ -35,12 +35,12 @@ function useRoute(): { zone: Zone; href: string } {
 }
 
 /** Sends the visitor elsewhere, remembering where they were going when `from` is set (ROUTE-10). */
-function Redirect({ to, from }: { to: "/sign-in" | "/welcome" | "/onboarding"; from?: string }) {
+function Redirect({ to, from, owner }: { to: "/sign-in" | "/welcome" | "/onboarding"; from?: string; owner?: string }) {
   const navigate = useNavigate();
   useEffect(() => {
-    if (from) destination.save(from);
+    if (from) destination.save(from, owner ?? null);
     void navigate({ to, replace: true });
-  }, [to, from, navigate]);
+  }, [to, from, owner, navigate]);
   return <Splash />;
 }
 
@@ -59,7 +59,7 @@ function EnterApp({ zone, href, settings, viewerId }: { zone: Zone; href: string
   useEffect(() => {
     if (!sessionId) return;
     if (entry?.sessionId !== sessionId) {
-      const saved = destination.take();
+      const saved = destination.take(viewerId);
       entry = { sessionId, viewerId, target: saved ?? (zone !== "app" || href === "/" ? startupPath(settings) : null) };
     } else if (entry.viewerId !== viewerId) {
       // Impersonation started or ended, here or elsewhere: the other account's URL means nothing in this one.
@@ -103,7 +103,14 @@ export function Guard() {
     case "unauthenticated":
       if (zone === "auth") return <Outlet />;
       // A first visit to the app's own address lands on Welcome; once it is passed, and for deep links, Log in.
-      return <Redirect to={href === "/" && !preAuth.isDone() ? "/welcome" : "/sign-in"} from={zone === "app" ? href : undefined} />;
+      // A session that ended in the app (revoked, expired or signed out) keeps its place for its own user.
+      return (
+        <Redirect
+          to={href === "/" && !preAuth.isDone() ? "/welcome" : "/sign-in"}
+          from={zone === "app" ? href : undefined}
+          owner={entry?.viewerId}
+        />
+      );
     case "onboarding":
       return zone === "onboarding" ? <Outlet /> : <Redirect to="/onboarding" from={zone === "app" ? href : undefined} />;
     case "app":

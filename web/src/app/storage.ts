@@ -32,15 +32,23 @@ const session = {
 };
 
 const DESTINATION = "tidex.destination";
-/** Remembers where a signed-out visitor was going, so sign-in, terms and onboarding end there (ROUTE-10). */
+const DESTINATION_OWNER = "tidex.destination.owner";
+/**
+ * Remembers where a signed-out visitor was going, so sign-in, terms and onboarding end there (ROUTE-10).
+ * A place saved as someone's session ended has that `owner`, and only that user is taken back to it.
+ */
 export const destination = {
-  save(href: string) {
-    if (href !== "/" && !href.startsWith("/?")) session.set(DESTINATION, href);
+  save(href: string, owner: string | null = null) {
+    if (href === "/" || href.startsWith("/?")) return;
+    session.set(DESTINATION, href);
+    session.set(DESTINATION_OWNER, owner);
   },
-  take(): string | null {
+  take(viewerId: string): string | null {
     const href = session.get(DESTINATION);
+    const owner = session.get(DESTINATION_OWNER);
     session.set(DESTINATION, null);
-    return href;
+    session.set(DESTINATION_OWNER, null);
+    return owner === null || owner === viewerId ? href : null;
   },
 };
 
