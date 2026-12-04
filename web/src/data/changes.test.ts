@@ -16,6 +16,8 @@ test("only columns the row has are cleared", () => {
   expect(onlyChanges(shift, {}, ["note", "custom_supplements"]).clear).toEqual(["note"]);
 });
 
-test("a bare id and revision keeps the whole change", () => {
+test("a bare id and revision keeps the whole change, clears included", () => {
   expect(onlyChanges({ id: "s1", revision: 4 }, { note: "x", end_time: undefined })).toEqual({ set: { note: "x" }, clear: [] });
+  // Restoring an archived job sends only its version and clears archived_at; that clear must reach the server.
+  expect(onlyChanges({ id: "j1", revision: 2 }, {}, ["archived_at", "half_tax_month"]).clear).toEqual(["archived_at", "half_tax_month"]);
 });
