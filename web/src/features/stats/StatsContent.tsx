@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Plus, Share } from "lucide-react";
 import { useEffect } from "react";
+import { shareBuiltFile } from "@/features/data/deliver";
 import { useShiftExport } from "@/features/data/useShiftExport";
 import { sharedMonth } from "@/features/month/store";
 import { monthBounds } from "@/features/month/store";
@@ -64,7 +65,7 @@ export function StatsContent({
       title={t("data.export.pdf.button")}
       detail={range.label}
       icon={exporting ? <Spinner className="text-link" label={t("data.export.pdf.button")} /> : <Share className="size-5" aria-hidden />}
-      onClick={() => void exporter.run("pdf")}
+      onClick={() => void exporter.run("pdf").then((file) => file && shareBuiltFile(file))}
       disabled={!exporter.canExport}
       testId="stats-export"
     />

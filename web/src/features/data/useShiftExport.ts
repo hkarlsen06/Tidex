@@ -20,7 +20,7 @@ type State = {
   ready: File | null;
 };
 
-/** Builds the CSV or PDF of the live data, downloads it, and keeps it for the Share row. */
+/** Builds the CSV or PDF of the live data and keeps it for the Share row; `run` also returns it. */
 export function useShiftExport(range: DateRange | null) {
   const viewer = useViewer();
   const settings = useUserSettings();
@@ -38,8 +38,8 @@ export function useShiftExport(range: DateRange | null) {
   const canExport = loaded && range !== null && isValidRange(range) && state.busy === null;
 
   const run = useCallback(
-    async (format: ExportFormat) => {
-      if (range === null || !isValidRange(range)) return;
+    async (format: ExportFormat): Promise<File | null> => {
+      if (range === null || !isValidRange(range)) return null;
       setState({ busy: format, syncing: true, error: null, ready: null });
       try {
         await pendingWrites();
@@ -80,8 +80,10 @@ export function useShiftExport(range: DateRange | null) {
           file = new File([blob], name, { type: "application/pdf" });
         }
         setState({ busy: null, syncing: false, error: null, ready: file });
+        return file;
       } catch (error) {
         setState({ busy: null, syncing: false, error: errorMessage(error, format === "csv" ? "data.export.error.csvFailed" : "data.export.error.pdfFailed"), ready: null });
+        return null;
       }
     },
     [range, viewer],

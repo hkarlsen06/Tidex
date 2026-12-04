@@ -25,3 +25,15 @@ export async function shareFile(file: File): Promise<void> {
     if (!(error instanceof DOMException && error.name === "AbortError")) throw error;
   }
 }
+
+/**
+ * Shares a file built after the tap. A browser that no longer counts the tap as the user's
+ * go-ahead refuses the share sheet, so the file downloads instead.
+ */
+export async function shareBuiltFile(file: File): Promise<void> {
+  try {
+    await shareFile(file);
+  } catch {
+    downloadFile(file);
+  }
+}
