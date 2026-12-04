@@ -213,6 +213,30 @@ test("month navigation follows the shared month", async ({ page, accounts }) => 
   await expect(hero(page)).toContainText("700 kr");
 });
 
+test("an empty month keeps the page's height while scrolled down, then collapses at the top", async ({ page, accounts }, testInfo) => {
+  test.skip(testInfo.project.name !== "phone", "only the phone page scrolls");
+  const user = await accounts.create();
+  await seedTwoMonths(accounts, user);
+  await openStats(page, accounts, user);
+
+  await page.getByRole("button", { name: "Previous month" }).click();
+  await expect(hero(page)).toContainText("3,000 kr");
+  const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const full = await height();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+
+  await page.getByRole("button", { name: "Previous month" }).click();
+  await expect(hero(page)).toContainText("No shifts logged");
+  await expect(page.getByTestId("stats-add-shift")).toBeVisible();
+  await expect(page.getByTestId("stats-export")).toBeHidden();
+  expect(await height()).toBeGreaterThan(full - 20);
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.getByTestId("stats-export")).toHaveCount(0);
+  expect(await height()).toBeLessThan(full - 200);
+});
+
 test("pay in another currency is told apart and listed", async ({ page, accounts }) => {
   const user = await accounts.create();
   const now = thisMonth();

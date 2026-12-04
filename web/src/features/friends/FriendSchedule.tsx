@@ -14,6 +14,7 @@ import { JobBadge } from "@/ui/JobColor";
 import { Money } from "@/ui/Money";
 import { SegmentedControl } from "@/ui/SegmentedControl";
 import { Spinner } from "@/ui/Spinner";
+import { formatTimeRange } from "@/features/shifts/format";
 import { earningsOf } from "./calendar";
 import { FriendCalendar, MoneySum } from "./FriendCalendar";
 import { FriendShiftSheet, type TimeDisplay } from "./FriendShiftSheet";
@@ -330,7 +331,7 @@ export function ShiftRow({
           </p>
           <p className="tabular mt-1 flex items-center gap-1.5 text-subheadline text-text-2">
             <Clock className="size-4" aria-hidden />
-            {`${shift.startTime}–${shift.endTime}`}
+            {formatTimeRange(shift.startTime, shift.endTime)}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">

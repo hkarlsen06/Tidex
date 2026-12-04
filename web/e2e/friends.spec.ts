@@ -332,9 +332,9 @@ test("A's calendar of B: day totals, multi-day selection, details, and A's own s
   await expect(heading(page, "Bea Testesen")).toBeVisible();
 
   const calendar = page.getByTestId("friend-calendar");
-  await expect(cell(page, dates.day)).toContainText("9:00 AM");
-  await expect(cell(page, dates.day)).toContainText("5:00 PM");
-  await expect(cell(page, dates.recurring)).toContainText("6:30 AM");
+  await expect(cell(page, dates.day)).toContainText("09:00");
+  await expect(cell(page, dates.day)).toContainText("17:00");
+  await expect(cell(page, dates.recurring)).toContainText("06:30");
   const total = page.getByTestId("friend-calendar-total");
   await expect(total).toContainText(money(3750));
   await page.getByRole("radio", { name: "Earnings" }).click();
@@ -357,7 +357,7 @@ test("A's calendar of B: day totals, multi-day selection, details, and A's own s
   await page.getByTestId("friend-selection-bar").getByRole("button", { name: "Details" }).click();
   const sheet = page.getByRole("dialog", { name: "Shift Details" });
   await settled(sheet);
-  await expect(sheet.getByText("9:00 AM–5:00 PM")).toBeVisible();
+  await expect(sheet.getByText("09:00–17:00")).toBeVisible();
   await expect(sheet.getByText("Net Pay").or(sheet.getByText("Gross Pay"))).toBeVisible();
   await expect(sheet.getByText(money(1500)).first()).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Edit" })).toHaveCount(0);
@@ -382,7 +382,7 @@ test("A's calendar of B: day totals, multi-day selection, details, and A's own s
   await cell(page, dates.recurring).click();
   const second = page.getByRole("dialog", { name: "Shift Details" });
   await settled(second);
-  await expect(second.getByText("6:30 AM–10:15 AM")).toBeVisible();
+  await expect(second.getByText("06:30–10:15")).toBeVisible();
   await second.getByRole("button", { name: "Done" }).click();
   await expect(second).toBeHidden();
   await page.getByRole("button", { name: "Hide my shifts" }).click();
@@ -403,7 +403,7 @@ test("A taps B's shift without earnings: details show times and no pay", async (
   await accounts.signIn(page, ada);
   await page.goto("/friends");
   await openProfile(page, "Bea Testesen");
-  await expect(cell(page, dates.day)).toContainText("9:00 AM");
+  await expect(cell(page, dates.day)).toContainText("09:00");
   // Nothing to add up without earnings: no total, no selection bar, the tap opens the shift.
   await expect(page.getByTestId("friend-calendar-total")).toHaveCount(0);
   await shot(page, "friends-schedule", "calendar-no-earnings");
@@ -411,7 +411,7 @@ test("A taps B's shift without earnings: details show times and no pay", async (
   await expect(page.getByTestId("friend-selection-bar")).toHaveCount(0);
   const sheet = page.getByRole("dialog", { name: "Shift Details" });
   await settled(sheet);
-  await expect(sheet.getByText("9:00 AM–5:00 PM")).toBeVisible();
+  await expect(sheet.getByText("09:00–17:00")).toBeVisible();
   await expect(sheet.getByText(/Net Pay|Gross Pay/)).toHaveCount(0);
   await sheet.getByRole("button", { name: "Done" }).click();
 
@@ -420,7 +420,7 @@ test("A taps B's shift without earnings: details show times and no pay", async (
   await page.getByRole("button", { name: /09:00–17:00/ }).click();
   const fromList = page.getByRole("dialog", { name: "Shift Details" });
   await settled(fromList);
-  await expect(fromList.getByText("9:00 AM–5:00 PM")).toBeVisible();
+  await expect(fromList.getByText("09:00–17:00")).toBeVisible();
 });
 
 test("a shared-shift push opens the friend's calendar on the new shift's month, lit", async ({ page, accounts }) => {

@@ -14,6 +14,11 @@ type Row = { id: string; shift_date: string; start_time: string; end_time: strin
 // Dates come from the current month in Oslo, so the tests never depend on a calendar month.
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo" }).format(new Date());
 const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+/** ISO 8601 week number: the week holding the year's first Thursday is week 1. */
+const isoWeek = (date: string) => {
+  const thursday = Date.parse(`${addDays(date, 3 - ((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7))}T00:00:00Z`);
+  return Math.floor((thursday - Date.UTC(new Date(thursday).getUTCFullYear(), 0, 1)) / (7 * 86_400_000)) + 1;
+};
 /** The first Monday of the month: days 1-7, so +14 and +28 stay in most months and +0..+4 always do. */
 const monday = (() => {
   let date = `${today.slice(0, 7)}-01`;
@@ -77,10 +82,13 @@ test("shifts on three dates show in the calendar and the list with the engine's 
   await page.goto("/schedule");
   await showCalendar(page);
 
-  await expect(cell(page, d1)).toHaveAttribute("aria-label", /1 shift, 9:00 AM to 5:00 PM, 1,600 kr/);
-  await expect(cell(page, d2)).toHaveAttribute("aria-label", /1 shift, 8:00 AM to 12:00 PM, 800 kr/);
-  await expect(cell(page, d3)).toHaveAttribute("aria-label", /1 shift, 10:00 AM to 6:00 PM, 1,600 kr/);
+  await expect(cell(page, d1)).toHaveAttribute("aria-label", /1 shift, 09:00 to 17:00, 1,600 kr/);
+  await expect(cell(page, d2)).toHaveAttribute("aria-label", /1 shift, 08:00 to 12:00, 800 kr/);
+  await expect(cell(page, d3)).toHaveAttribute("aria-label", /1 shift, 10:00 to 18:00, 1,600 kr/);
   await expect(cell(page, addDays(d3, 1))).not.toHaveAttribute("aria-label", /shift/);
+  // The ISO week number sits on Mondays only.
+  await expect(cell(page, d1).getByTestId("week-number")).toHaveText(String(isoWeek(d1)));
+  await expect(cell(page, d2).getByTestId("week-number")).toHaveCount(0);
   await shot(page, "schedule", "calendar-hours");
 
   await page.getByRole("radio", { name: "Earnings" }).click();
@@ -121,7 +129,7 @@ test("an every-second-week pattern shows its occurrences on the right dates", as
   await showCalendar(page);
 
   const expected = [monday, addDays(monday, 14), addDays(monday, 28)].filter((d) => d <= monthEnd);
-  for (const date of expected) await expect(cell(page, date)).toHaveAttribute("aria-label", /1 shift, 6:00 AM to 10:00 AM, 800 kr/);
+  for (const date of expected) await expect(cell(page, date)).toHaveAttribute("aria-label", /1 shift, 06:00 to 10:00, 800 kr/);
   for (const date of [addDays(monday, 7), addDays(monday, 21)]) await expect(cell(page, date)).not.toHaveAttribute("aria-label", /shift/);
 
   await showList(page);

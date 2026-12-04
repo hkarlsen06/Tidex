@@ -111,10 +111,10 @@ test("calendar import: a file's timed shifts land in the chosen job, without dup
   const rows = page.getByTestId("import-shift");
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText("Morning shift");
-  await expect(rows.nth(0)).toContainText("9:00 AM");
+  await expect(rows.nth(0)).toContainText("09:00");
   await expect(rows.nth(1)).toContainText("Night shift, bar");
-  await expect(rows.nth(1)).toContainText("6:00 PM");
-  await expect(rows.nth(1)).toContainText("6:00 AM");
+  await expect(rows.nth(1)).toContainText("18:00");
+  await expect(rows.nth(1)).toContainText("06:00");
   await expect(page.getByText("Already in Tidex and skipped: 1")).toBeVisible();
   await shot(page, "calendar", "import-preview");
 

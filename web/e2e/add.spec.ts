@@ -137,7 +137,7 @@ test("recurring mode: every second week, with the day that is already taken save
   await expect(dialog.getByTestId("preview-title")).toHaveText("Recurring Shifts");
   await expect(dialog.getByTestId("preview-excluded")).toHaveText("1 excluded");
   await expect(dialog.getByTestId("preview-conflict")).toHaveCount(1);
-  await expect(dialog.getByTestId("preview-conflict")).toContainText("8:00 AM–4:00 PM");
+  await expect(dialog.getByTestId("preview-conflict")).toContainText("08:00–16:00");
   await shot(page, "add", "recurring-preview");
 
   expect(await page.evaluate(() => (window as unknown as { asked: number }).asked)).toBe(0);
@@ -241,11 +241,11 @@ test("settings: change a pattern's times and make it indefinite, then delete ano
   await accounts.signIn(page, user);
   await page.goto("/settings/recurring");
   await expect(page.getByRole("heading", { level: 1, name: "Recurring shifts" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /8:00 AM–4:00 PM/ })).toContainText("every 2 weeks");
-  await expect(page.getByRole("button", { name: /12:00 PM–4:00 PM/ })).toContainText("1 excluded");
+  await expect(page.getByRole("button", { name: /08:00–16:00/ })).toContainText("every 2 weeks");
+  await expect(page.getByRole("button", { name: /12:00–16:00/ })).toContainText("1 excluded");
   await shot(page, "add", "settings-recurring");
 
-  await page.getByRole("button", { name: /8:00 AM–4:00 PM/ }).click();
+  await page.getByRole("button", { name: /08:00–16:00/ }).click();
   const editor = page.getByRole("dialog", { name: "Edit Recurring Shift" });
   await settled(editor);
   await expect(editor.getByRole("radio", { name: "Months" })).toHaveAttribute("aria-checked", "true");
@@ -265,14 +265,14 @@ test("settings: change a pattern's times and make it indefinite, then delete ano
   expect(saved.end_condition ?? null).toBeNull();
   expect(saved.exclusions).toEqual([addDays(FIRST_MONDAY, 14)]);
 
-  await page.getByRole("button", { name: /12:00 PM–4:00 PM/ }).click();
+  await page.getByRole("button", { name: /12:00–16:00/ }).click();
   await settled(page.getByRole("dialog", { name: "Edit Recurring Shift" }));
   await page.getByRole("button", { name: "Delete recurring shift" }).click();
   const confirm = page.getByRole("alertdialog");
   await expect(confirm).toContainText("Delete Recurring Shift?");
   await confirm.getByRole("button", { name: "Delete", exact: true }).click();
   await expect.poll(async () => (await list(accounts, user, "recurringShifts")).map((p) => p.id)).toEqual([kept]);
-  await expect(page.getByRole("button", { name: /12:00 PM–4:00 PM/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /12:00–16:00/ })).toHaveCount(0);
 });
 
 test("a smart-prompt push opens Add with its date picked, in that date's month", async ({ page, accounts }) => {

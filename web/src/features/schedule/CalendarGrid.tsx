@@ -1,7 +1,7 @@
 import { AlertTriangle, CircleUserRound, User, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { currentLocale, t } from "@/i18n";
-import { formatDate, type GridDay } from "@/features/shifts/dates";
+import { formatDate, type GridDay, isoWeekNumber, weekdayIndex } from "@/features/shifts/dates";
 import { formatClock } from "@/features/shifts/format";
 import { cn, formatAmount, formatMoney, parseJobColor } from "@/ui";
 import type { CopyPreview, PreviewDay } from "./copyPreview";
@@ -181,7 +181,7 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
               ) : (
                 <CellContent summary={summary} mode={mode} target={isTarget ? previewed : undefined} conflict={conflict} colors={inMonth && !isSelected && !isTarget ? (jobColors ?? null) : null} />
               )}
-              {marker && <Marker kind={marker} />}
+              <Leading week={weekdayIndex(date) === 1 ? isoWeekNumber(date) : null} marker={marker} />
               {conflict && !isTarget && <AlertTriangle className="absolute end-0.5 top-0.5 size-3 text-warning" aria-hidden />}
               {summary && summary.eventCount > 0 && (
                 <span aria-hidden className="absolute inset-x-2 bottom-0.5 flex h-0.5 gap-[3px]" data-testid="event-bar">
@@ -198,8 +198,19 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
   );
 }
 
+/** The ISO week number on each Monday's cell, beside the marker so neither hides the other. */
+function Leading({ week, marker }: { week: number | null; marker: CellMarker | undefined }) {
+  if (week === null && !marker) return null;
+  return (
+    <span className="pointer-events-none absolute start-0.5 top-0.5 flex items-center gap-px" data-testid={week === null ? undefined : "week-number"}>
+      {week !== null && <span className="text-[9px] leading-3 tabular-nums text-text-3" aria-hidden>{week}</span>}
+      {marker && <Marker kind={marker} />}
+    </span>
+  );
+}
+
 function Marker({ kind }: { kind: CellMarker }) {
-  const className = "absolute start-0.5 top-0.5 size-3";
+  const className = "size-3";
   if (kind === "both") return <Users className={cn(className, "text-link")} aria-hidden data-marker="both" />;
   if (kind === "you") return <User className={cn(className, "text-text")} aria-hidden data-marker="you" />;
   return <CircleUserRound className={cn(className, "text-purple")} aria-hidden data-marker="friend" />;
