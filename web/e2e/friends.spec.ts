@@ -202,6 +202,8 @@ test("mute, hide, remove, block and unblock a friend", async ({ page, accounts }
     await page.getByRole("button", { name: "Add friend" }).click();
     await page.getByRole("menuitem", { name: "Add with email or username" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Hidden and blocked" }).click();
+    // The bottom sheet resizes to the new page; wait until it has settled on screen.
+    await expect(page.getByRole("dialog").getByRole("button", { name: /^(Show|Unblock), / }).first()).toBeInViewport({ ratio: 1 });
   };
 
   await accounts.signIn(page, ada);

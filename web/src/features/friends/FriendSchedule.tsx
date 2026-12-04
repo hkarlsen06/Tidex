@@ -20,6 +20,7 @@ import {
   byDateStartId,
   type FriendShift,
   isoWeek,
+  localToday,
   type MonthPayload,
   monthsBetween,
   shiftsInRange,
@@ -56,14 +57,9 @@ function useTimeDisplay(): [TimeDisplay, (value: TimeDisplay) => void] {
   return [value, set];
 }
 
-const todayLocal = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
-
 /** The month a friend's schedule opens on (FriendInitialMonthResolver). */
 export function initialMonth(previewDate: string | null, latestShiftDate: string | null, hasRecurring: boolean): YearMonth {
-  const date = previewDate ?? (!hasRecurring ? latestShiftDate : null) ?? todayLocal();
+  const date = previewDate ?? (!hasRecurring ? latestShiftDate : null) ?? localToday();
   return { year: Number(date.slice(0, 4)), month: Number(date.slice(5, 7)) };
 }
 
@@ -242,7 +238,7 @@ function ShiftRow({
   const date = new Date(`${shift.shiftDate}T12:00:00Z`);
   const weekday = new Intl.DateTimeFormat(language, { weekday: "long", timeZone: "UTC" }).format(date);
   const dayMonth = new Intl.DateTimeFormat(language, { day: "numeric", month: "short", timeZone: "UTC" }).format(date);
-  const today = shift.shiftDate === todayLocal();
+  const today = shift.shiftDate === localToday();
   const amount = shift.pay ? (shift.pay.taxEnabled ? shift.pay.net : shift.pay.gross) : null;
   return (
     <li className={cn("flex items-start gap-3 rounded-card bg-surface px-4 py-3", today && "ring-2 ring-brand")}>

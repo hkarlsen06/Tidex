@@ -25,7 +25,7 @@ import {
   friendsSince,
   shareFailureMessage,
 } from "./model";
-import { addDays, selectPreview, shiftsInRange } from "./schedule";
+import { addDays, localToday, selectPreview, shiftsInRange } from "./schedule";
 
 /**
  * One friend: who they are, their shared schedule, and every setting for the friendship
@@ -35,7 +35,7 @@ export function FriendDetail({ friend, bootstrap }: { friend: Friend; bootstrap:
   const connection = connectionOf(friend);
   const sharer = bootstrap.sharers.find((s) => s.id === friend.id) ?? null;
   const preview = bootstrap.previewPayloads.find((p) => p.sharer_id === friend.id);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localToday();
   const previewShift = preview ? selectPreview(shiftsInRange(preview, addDays(today, -30), addDays(today, 30)), preview.owner_time_zone, Date.now()) : null;
   const start = initialMonth(previewShift?.shift.shiftDate ?? null, sharer?.latestSharedShiftDate ?? null, sharer?.hasRecurringSharedShifts ?? false);
 

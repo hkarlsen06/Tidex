@@ -1,7 +1,7 @@
 import { api } from "@convex/_generated/api";
 import { useAction } from "convex/react";
 import { ChevronLeft, CircleCheck } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState, useSyncExternalStore } from "react";
 import { t } from "@/i18n";
 import { errorMessage } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
@@ -79,6 +79,7 @@ function AddForm({
   /** Set once the server started the share, until the live list names the new friend. */
   const [started, setStarted] = useState<{ before: Set<string>; identifier: string } | null>(null);
 
+  const offline = useOffline();
   const trimmed = identifier.trim();
   const hasHiddenOrBlocked =
     !!bootstrap &&
@@ -95,7 +96,7 @@ function AddForm({
 
   async function add(event?: FormEvent) {
     event?.preventDefault();
-    if (!trimmed || adding) return;
+    if (!trimmed || adding || offline) return;
     setAdding(true);
     setError(null);
     const before = new Set(bootstrap?.friends.filter((f) => f.iShareWith).map((f) => f.id));
@@ -123,7 +124,9 @@ function AddForm({
                 {error}
               </span>
             )}
-            {t(showEarnings ? "sharing.addFriend.sharesRightAwayWithEarnings" : "sharing.addFriend.sharesRightAway")}
+            {offline
+              ? t("sharing.offline.addFriendUnavailable")
+              : t(showEarnings ? "sharing.addFriend.sharesRightAwayWithEarnings" : "sharing.addFriend.sharesRightAway")}
           </>
         }
       >
@@ -143,11 +146,11 @@ function AddForm({
             spellCheck={false}
             enterKeyHint="done"
             autoFocus
-            disabled={adding}
+            disabled={adding || offline}
             aria-invalid={error ? true : undefined}
           />
         </div>
-        <ToggleRow title={t("sharing.showEarnings")} checked={showEarnings} onCheckedChange={setShowEarnings} disabled={adding} />
+        <ToggleRow title={t("sharing.showEarnings")} checked={showEarnings} onCheckedChange={setShowEarnings} disabled={adding || offline} />
       </ListSection>
 
       {hasHiddenOrBlocked && (
@@ -156,10 +159,25 @@ function AddForm({
         </ListSection>
       )}
 
-      <Button type="submit" block loading={adding} disabled={!trimmed}>
+      <Button type="submit" block loading={adding} disabled={!trimmed || offline}>
         {t("sharing.add")}
       </Button>
     </form>
+  );
+}
+
+/** Adding a friend needs the server, so the form waits while the browser is offline. */
+function useOffline() {
+  return useSyncExternalStore(
+    (onChange) => {
+      window.addEventListener("online", onChange);
+      window.addEventListener("offline", onChange);
+      return () => {
+        window.removeEventListener("online", onChange);
+        window.removeEventListener("offline", onChange);
+      };
+    },
+    () => !navigator.onLine,
   );
 }
 
@@ -205,6 +223,12 @@ function HiddenAndBlocked({ bootstrap, onBack }: { bootstrap: Bootstrap | undefi
       setBusy(null);
     }
   }
+
+  // Like iOS, the page closes itself once nobody is left on it.
+  const empty = !!bootstrap && hidden.length === 0 && blocked.length === 0;
+  useEffect(() => {
+    if (empty) onBack();
+  }, [empty, onBack]);
 
   const show = (friend: Friend) =>
     friend.sharesWithMe ? run(friend.id, () => writes.setHidden(friend.id, false)) : setHidden(friend.id, false);

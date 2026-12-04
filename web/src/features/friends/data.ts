@@ -4,23 +4,17 @@ import { useConvex, useMutation, useQuery } from "convex/react";
 import { useMemo } from "react";
 import { PAYROLL_REVISION } from "@/data/writes";
 import type { Bootstrap, Friend } from "./model";
+import { addDays, localToday } from "./schedule";
 
-const DAY_MS = 86_400_000;
 const PREVIEW_DAYS = 30;
-
-const localDate = (ms: number) => {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
 
 /** friendsBootstrap's arguments: a preview window 30 days either side of today. */
 export function useBootstrapArgs() {
-  const today = localDate(Date.now());
+  const today = localToday();
   return useMemo(() => {
-    const now = Date.parse(`${today}T12:00:00`);
     return {
-      preview_start_date: localDate(now - PREVIEW_DAYS * DAY_MS),
-      preview_end_date: localDate(now + PREVIEW_DAYS * DAY_MS),
+      preview_start_date: addDays(today, -PREVIEW_DAYS),
+      preview_end_date: addDays(today, PREVIEW_DAYS),
       payroll_revision: PAYROLL_REVISION,
     };
   }, [today]);

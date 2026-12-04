@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { useViewer } from "@/data/viewer";
 import { isBottomed, usePlacements, useHiddenOutgoing } from "./localPrefs";
 import { type Bootstrap, displayName, type Friend, type Sharer } from "./model";
-import { addDays, type FriendShift, type Interval, isoDate, selectPreview, shiftsInRange, statusAt } from "./schedule";
+import { addDays, type FriendShift, type Interval, localToday, selectPreview, shiftsInRange, statusAt } from "./schedule";
 
 /** How shifts flow, as the card shows it (FriendCard.Connection). */
 export type CardConnection = "mutual" | "theyShareOnly" | "userSharesOnly";
@@ -46,7 +46,7 @@ export function useFriendEntries(bootstrap: Bootstrap | undefined, now: number):
   const { hiddenIds } = useHiddenOutgoing(viewer.id);
   const { placements } = usePlacements(viewer.id);
   const threads = useDirectThreads();
-  const day = isoDate(now - new Date(now).getTimezoneOffset() * 60_000);
+  const day = localToday(now);
   // Previews only move between statuses as time passes; recompute them each minute.
   const minute = Math.floor(now / 60_000);
 

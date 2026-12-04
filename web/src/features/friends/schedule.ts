@@ -32,6 +32,11 @@ export function cleanClock(time: string): string {
 }
 
 export const isoDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+/** Today's date in the device's zone. */
+export function localToday(now = Date.now()): string {
+  const d = new Date(now);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 export const addDays = (date: string, days: number) => isoDate(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS);
 /** Monday is 0. */
 const isoWeekday = (date: string) => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
