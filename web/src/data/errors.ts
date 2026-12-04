@@ -22,6 +22,7 @@ const SERVER_CODES: Record<string, MessageKey> = {
   username_taken: "profile.errors.usernameTaken",
   username_blocked: "profile.errors.nameSafetyFilter",
   username_invalid: "profile.errors.usernameInvalid",
+  occurrence_gone: "web.shifts.occurrenceGone",
 };
 
 /**

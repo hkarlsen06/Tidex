@@ -195,7 +195,7 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
     if (outcome.status === "ok") announce(t("dashboard.accessibility.clockedOut"));
     else if (outcome.status === "error") toast.error(clockErrorText(outcome.error));
     else if (outcome.status === "conflict") toast.error(t("common.error.conflict"));
-    else toast.error(t("common.error.generic"));
+    else toast.error(outcome.message);
   };
 
   const onSaveReview = async (start: number, end: number, jobId: string | null) => {

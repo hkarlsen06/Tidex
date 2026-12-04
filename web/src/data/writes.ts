@@ -183,13 +183,15 @@ export function useWrites<T extends IdTable>(table: T) {
 /**
  * Saves an edited recurring occurrence as a stored shift and excludes its date from the
  * pattern in one server transaction. Send the same row id on a retry: the server then
- * answers "exists" and changes nothing.
+ * answers "exists" and changes nothing. An occurrence another device changed or deleted first
+ * comes back as an error with code "occurrence_gone". `noteFromPattern` gives the shift the
+ * date's note as the server has it, for an edit that left the note alone.
  */
 export function useReplaceOccurrence() {
   const viewer = useViewer();
   const mutation = useMutation(api.userShifts.replaceOccurrence);
   return useCallback(
-    (recurringId: string, date: string, row: NewRow<"user_shifts"> & { id: string }) =>
+    (recurringId: string, date: string, row: NewRow<"user_shifts"> & { id: string }, options: { noteFromPattern?: boolean } = {}) =>
       enqueue(recurringId, async (): Promise<WriteResult<"user_shifts">> => {
         try {
           const result = await mutation({
@@ -198,6 +200,7 @@ export function useReplaceOccurrence() {
             recurring_id: recurringId,
             date,
             row: withoutUndefined(row),
+            ...(options.noteFromPattern ? { note_from_pattern: true } : {}),
           });
           return settle(result as WriteResult<"user_shifts">);
         } catch (error) {

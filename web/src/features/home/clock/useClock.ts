@@ -183,16 +183,20 @@ export function useClock({
       const occurrence = target.shift.shift;
       const rule = recurring?.find((r) => r.id === occurrence.recurring_id);
       if (!rule) return { status: "error", error: "noActiveSession" };
-      const note = ((rule.date_specific_notes ?? {}) as Record<string, string>)[occurrence.shift_date];
-      // The server saves the shift and excludes the date together, so neither can land alone.
-      const replaced = await replaceOccurrence(rule.id, occurrence.shift_date, {
-        id: replacementId(rule.id, occurrence.shift_date),
-        job_id: occurrence.job_id ?? rule.job_id,
-        shift_date: occurrence.shift_date,
-        start_time: occurrence.start_time.slice(0, 5),
-        end_time: end,
-        ...(note ? { note } : {}),
-      });
+      // The server saves the shift and excludes the date together, so neither can land alone,
+      // and gives the shift the date's note as it has it.
+      const replaced = await replaceOccurrence(
+        rule.id,
+        occurrence.shift_date,
+        {
+          id: replacementId(rule.id, occurrence.shift_date),
+          job_id: occurrence.job_id ?? rule.job_id,
+          shift_date: occurrence.shift_date,
+          start_time: occurrence.start_time.slice(0, 5),
+          end_time: end,
+        },
+        { noteFromPattern: true },
+      );
       if (replaced.status === "error") return { status: "failed", message: replaced.message };
       replacementIds.current.delete(`${rule.id}:${occurrence.shift_date}`);
       return { status: "ok" };

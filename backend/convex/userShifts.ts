@@ -1,8 +1,12 @@
 import { v } from "convex/values";
+import type { Doc } from "./_generated/dataModel";
 import { mutation } from "./_generated/server";
 import { requireViewer } from "./lib/auth";
 import { cancelShiftAdded, queueShiftAdded } from "./lib/notify";
 import { byKeys, ownRowsQuery } from "./lib/ownRows";
+import { isValidISODate } from "./lib/shared/payroll/dates";
+import type { EndCondition, RecurringDraft, SelectedDays } from "./lib/shared/recurring/types";
+import { generateVirtualShiftsForMonth } from "./lib/shared/recurring/utils";
 import { reject, requireExpectedUser, requireLiveJob, syncedTable } from "./lib/syncWrite";
 import { recurringWrites } from "./recurringShifts";
 
@@ -44,11 +48,28 @@ export const insertMany = mutation({
   },
 });
 
+/** Whether `pattern` still puts a shift on `date`, as the app's schedule projects it. */
+function hasOccurrence(pattern: Doc<"recurring_shifts">, date: string): boolean {
+  if (pattern.deleted_at != null) return false;
+  const draft = {
+    start_time: pattern.start_time,
+    end_time: pattern.end_time,
+    repeat_interval_weeks: pattern.repeat_interval_weeks as RecurringDraft["repeat_interval_weeks"],
+    selected_days: (pattern.selected_days ?? {}) as SelectedDays,
+    end_condition: (pattern.end_condition ?? null) as EndCondition,
+    exclusions: Array.isArray(pattern.exclusions) ? (pattern.exclusions as string[]) : [],
+  };
+  const month = { year: Number(date.slice(0, 4)), month: Number(date.slice(5, 7)) };
+  return generateVirtualShiftsForMonth(month, draft).some((occurrence) => occurrence.date === date);
+}
+
 /**
  * Web only: saves an edited recurring occurrence as a stored shift and, in the same
- * transaction, excludes its date from the pattern and drops the date's note. A failure leaves
- * neither, and a retry with the same row id finds the shift and changes nothing. A pattern
- * deleted meanwhile keeps the edited shift, as the iOS sync does.
+ * transaction, excludes its date from the pattern and drops the date's note. A retry with the
+ * same row id finds the shift and changes nothing. An occurrence that is gone (excluded or
+ * converted on another device, its pattern deleted, or not the viewer's) throws
+ * "occurrence_gone" and writes nothing. With `note_from_pattern` the shift takes the date's
+ * note as the pattern holds it now instead of `row.note`, so a note edited elsewhere survives.
  */
 export const replaceOccurrence = mutation({
   args: {
@@ -57,29 +78,45 @@ export const replaceOccurrence = mutation({
     recurring_id: v.string(),
     date: v.string(),
     row: shifts.insertRow,
+    note_from_pattern: v.optional(v.boolean()),
   },
-  handler: async (ctx, { expected_user_id, payroll_revision, recurring_id, date, row }) => {
+  handler: async (ctx, { expected_user_id, payroll_revision, recurring_id, date, row, note_from_pattern }) => {
     const { user } = await requireViewer(ctx);
     requireExpectedUser(user.id, expected_user_id);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) reject("invalid", "date must be YYYY-MM-DD");
-    const saved = await shifts.insertFor(ctx, user.id, { row: row as Record<string, unknown> & { id: string }, payroll_revision });
-    if (saved.status === "exists") return saved;
+    if (!isValidISODate(date)) reject("invalid", "date must be YYYY-MM-DD");
+    const sent = row as Record<string, unknown> & { id: string };
+    // A retry of a conversion that saved finds its shift, and its date already excluded.
+    const retried = await ctx.db
+      .query("user_shifts")
+      .withIndex("by_uuid", (q) => q.eq("id", sent.id))
+      .unique();
+    if (retried !== null) return await shifts.insertFor(ctx, user.id, { row: sent, payroll_revision });
+
     const pattern = await ctx.db
       .query("recurring_shifts")
       .withIndex("by_uuid", (q) => q.eq("id", recurring_id))
       .unique();
-    if (pattern === null || pattern.user_id !== user.id || pattern.deleted_at !== undefined) return saved;
-    const exclusions: unknown[] = Array.isArray(pattern.exclusions) ? pattern.exclusions : [];
+    if (pattern === null || pattern.user_id !== user.id || !hasOccurrence(pattern, date)) {
+      reject("occurrence_gone", "The occurrence is no longer on the pattern");
+    }
     const notes = pattern.date_specific_notes as Record<string, unknown> | null | undefined;
-    const set: Record<string, unknown> = {};
-    if (!exclusions.includes(date)) set.exclusions = [...exclusions, date].sort();
-    if (notes && typeof notes === "object" && date in notes) {
-      const { [date]: _dropped, ...rest } = notes;
+    const notesByDate = notes && typeof notes === "object" ? notes : {};
+    let shift = sent;
+    if (note_from_pattern) {
+      const { note: _stale, ...rest } = sent;
+      const current = notesByDate[date];
+      const note = typeof current === "string" ? current.trim() : "";
+      shift = note ? { ...rest, note } : rest;
+    }
+    const saved = await shifts.insertFor(ctx, user.id, { row: shift, payroll_revision });
+
+    const exclusions: unknown[] = Array.isArray(pattern.exclusions) ? pattern.exclusions : [];
+    const set: Record<string, unknown> = { exclusions: [...exclusions, date].sort() };
+    if (date in notesByDate) {
+      const { [date]: _dropped, ...rest } = notesByDate;
       set.date_specific_notes = rest;
     }
-    if (Object.keys(set).length > 0) {
-      await recurringWrites.update(ctx, user.id, { id: recurring_id, expected_revision: pattern.revision, set, payroll_revision });
-    }
+    await recurringWrites.update(ctx, user.id, { id: recurring_id, expected_revision: pattern.revision, set, payroll_revision });
     return saved;
   },
 });

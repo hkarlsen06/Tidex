@@ -44,14 +44,30 @@ async function addUser(t: T) {
   return { id, as, job, pattern };
 }
 
-const replace = (user: Awaited<ReturnType<typeof addUser>>, date: string, row: Record<string, unknown>) =>
+const replace = (
+  user: Awaited<ReturnType<typeof addUser>>,
+  date: string,
+  row: Record<string, unknown>,
+  extra: { note_from_pattern?: boolean } = {},
+) =>
   user.as.mutation(api.userShifts.replaceOccurrence, {
     expected_user_id: user.id,
     payroll_revision: PAYROLL,
     recurring_id: user.pattern,
     date,
     row: { job_id: user.job, shift_date: date, start_time: "09:00", end_time: "17:00", ...row } as never,
+    ...extra,
   });
+
+/** The code a refused call threw, or null when it went through. */
+async function refusal(call: Promise<unknown>): Promise<string | null> {
+  try {
+    await call;
+    return null;
+  } catch (error) {
+    return error instanceof ConvexError ? (error.data as { code: string }).code : String(error);
+  }
+}
 
 const patternOf = async (user: Awaited<ReturnType<typeof addUser>>) =>
   (await user.as.query(api.recurringShifts.list, { payroll_revision: PAYROLL }))!.find((p) => p.id === user.pattern)!;
@@ -87,13 +103,7 @@ describe("replacing a recurring occurrence with a stored shift", () => {
     const t = convexTest(schema, modules);
     const user = await addUser(t);
     const before = await patternOf(user);
-    let code: string | null = null;
-    try {
-      await replace(user, "2026-12-21", { id: uuid(), job_id: uuid() });
-    } catch (error) {
-      code = error instanceof ConvexError ? (error.data as { code: string }).code : null;
-    }
-    expect(code).toBe("job_not_available");
+    expect(await refusal(replace(user, "2026-12-21", { id: uuid(), job_id: uuid() }))).toBe("job_not_available");
     expect(await shiftsOf(user)).toEqual([]);
     expect(await patternOf(user)).toEqual(before);
   });
@@ -118,13 +128,88 @@ describe("replacing a recurring occurrence with a stored shift", () => {
     const owner = await addUser(t);
     const other = await addUser(t);
     const before = await patternOf(owner);
-    await other.as.mutation(api.userShifts.replaceOccurrence, {
-      expected_user_id: other.id,
-      payroll_revision: PAYROLL,
-      recurring_id: owner.pattern,
-      date: "2026-12-21",
-      row: { id: uuid(), job_id: other.job, shift_date: "2026-12-21", start_time: "09:00", end_time: "17:00" },
-    });
+    const code = await refusal(
+      other.as.mutation(api.userShifts.replaceOccurrence, {
+        expected_user_id: other.id,
+        payroll_revision: PAYROLL,
+        recurring_id: owner.pattern,
+        date: "2026-12-21",
+        row: { id: uuid(), job_id: other.job, shift_date: "2026-12-21", start_time: "09:00", end_time: "17:00" },
+      }),
+    );
+    expect(code).toBe("occurrence_gone");
     expect(await patternOf(owner)).toEqual(before);
+    expect(await shiftsOf(other)).toEqual([]);
+  });
+
+  test("two tabs replacing the same occurrence leave one shift", async () => {
+    const t = convexTest(schema, modules);
+    const user = await addUser(t);
+    const first = uuid();
+    expect((await replace(user, "2026-12-21", { id: first })).status).toBe("ok");
+    expect(await refusal(replace(user, "2026-12-21", { id: uuid(), start_time: "10:00" }))).toBe("occurrence_gone");
+    expect((await shiftsOf(user)).map((s) => s.id)).toEqual([first]);
+  });
+
+  test("an occurrence another device excluded is not brought back", async () => {
+    const t = convexTest(schema, modules);
+    const user = await addUser(t);
+    const pattern = await patternOf(user);
+    await user.as.mutation(api.recurringShifts.update, {
+      id: user.pattern,
+      expected_revision: pattern.revision,
+      expected_user_id: user.id,
+      set: { exclusions: ["2026-12-14", "2026-12-21"] },
+      payroll_revision: PAYROLL,
+    });
+    expect(await refusal(replace(user, "2026-12-21", { id: uuid() }))).toBe("occurrence_gone");
+    expect(await shiftsOf(user)).toEqual([]);
+  });
+
+  test("a date the pattern does not put a shift on is refused", async () => {
+    const t = convexTest(schema, modules);
+    const user = await addUser(t);
+    // A Tuesday, and a Monday before the pattern's first one.
+    expect(await refusal(replace(user, "2026-12-22", { id: uuid() }))).toBe("occurrence_gone");
+    expect(await refusal(replace(user, "2026-11-30", { id: uuid() }))).toBe("occurrence_gone");
+    expect(await shiftsOf(user)).toEqual([]);
+  });
+
+  test("a deleted pattern's occurrence is refused", async () => {
+    const t = convexTest(schema, modules);
+    const user = await addUser(t);
+    const pattern = await patternOf(user);
+    await user.as.mutation(api.recurringShifts.remove, {
+      id: user.pattern,
+      expected_revision: pattern.revision,
+      expected_user_id: user.id,
+      payroll_revision: PAYROLL,
+    });
+    expect(await refusal(replace(user, "2026-12-21", { id: uuid() }))).toBe("occurrence_gone");
+    expect(await shiftsOf(user)).toEqual([]);
+  });
+
+  test("an untouched note is the one the pattern holds when the shift saves", async () => {
+    const t = convexTest(schema, modules);
+    const user = await addUser(t);
+    const pattern = await patternOf(user);
+    await user.as.mutation(api.recurringShifts.update, {
+      id: user.pattern,
+      expected_revision: pattern.revision,
+      expected_user_id: user.id,
+      set: { date_specific_notes: { "2026-12-21": "Inventory, bring keys", "2026-12-28": "Keep" } },
+      payroll_revision: PAYROLL,
+    });
+    // The tab still shows the note as it was before the other device's edit.
+    await replace(user, "2026-12-21", { id: uuid(), note: "Inventory" }, { note_from_pattern: true });
+    expect((await shiftsOf(user)).map((s) => s.note)).toEqual(["Inventory, bring keys"]);
+    expect((await patternOf(user)).date_specific_notes).toEqual({ "2026-12-28": "Keep" });
+  });
+
+  test("an untouched note on a date without one stores no note", async () => {
+    const t = convexTest(schema, modules);
+    const user = await addUser(t);
+    await replace(user, "2026-12-07", { id: uuid(), note: "Stale" }, { note_from_pattern: true });
+    expect((await shiftsOf(user)).map((s) => s.note ?? null)).toEqual([null]);
   });
 });

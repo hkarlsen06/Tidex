@@ -1081,6 +1081,24 @@
         }
       }
     },
+    "web.shifts.occurrenceGone": {
+      "comment": "Error after saving a recurring shift's single date when another device changed or deleted that date first. Nothing was saved.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This shift was changed or deleted on another device. Your change wasn't saved."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vakten ble endret eller slettet på en annen enhet. Endringen din ble ikke lagret."
+          }
+        }
+      }
+    },
     "web.stats.loading": {
       "comment": "Screen reader label while Stats loads.",
       "extractionState": "manual",

@@ -69,8 +69,11 @@ export type NewShiftRow = {
 export type OccurrenceEditPlan =
   /** Only the note changed: it is kept on the pattern for that date. */
   | { kind: "note"; note: string | null }
-  /** Anything else turns the occurrence into a stored shift and excludes the date from the pattern. */
-  | { kind: "convert"; insert: NewShiftRow };
+  /**
+   * Anything else turns the occurrence into a stored shift and excludes the date from the
+   * pattern. With `noteFromPattern` the server gives the shift the date's note as it is then.
+   */
+  | { kind: "convert"; insert: NewShiftRow; noteFromPattern: boolean };
 
 /** The pattern's date notes with `date` set to `note`, or without it when `note` is null. */
 export function withNote(row: PatternRow, date: string, note: string | null): Record<string, string> {
@@ -82,16 +85,16 @@ export function withNote(row: PatternRow, date: string, note: string | null): Re
 
 /**
  * ShiftsViewModel.convertVirtualShift. `original` is the occurrence as shown when editing
- * began; its note is the pattern's note for that date. A conversion carries that note, or the
- * edited one, to the new shift, and the server drops it from the pattern. Pause windows set for
- * the date are not carried over.
+ * began. A conversion carries the edited note to the new shift, or when the note was left
+ * alone, the pattern's note for that date as the server has it when the shift saves. The
+ * server drops it from the pattern. Pause windows set for the date are not carried over.
  */
 export function planOccurrenceEdit(
   row: PatternRow,
   original: { date: string; start: string; end: string },
   edit: ShiftEdit,
 ): OccurrenceEditPlan {
-  const note = (edit.noteEdited ? edit.note : (notesOf(row)[original.date] ?? null))?.trim() || null;
+  const note = edit.noteEdited ? edit.note?.trim() || null : null;
   // A legacy pattern stores a midnight end as 00:00 and the editor as 24:00; both are the same shift.
   const timesOrDateChanged =
     edit.date !== original.date || edit.start !== original.start || storedEndTime(edit.end, edit.start) !== storedEndTime(original.end, original.start);
@@ -108,6 +111,7 @@ export function planOccurrenceEdit(
       ...(note ? { note } : {}),
       ...(edit.supplements !== undefined ? { custom_supplements: edit.supplements } : {}),
     },
+    noteFromPattern: !edit.noteEdited,
   };
 }
 
