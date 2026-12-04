@@ -95,18 +95,29 @@ export function useJobActions() {
         return await insertBaseline(job.id, input.baseline);
       },
 
-      updateMetadata: (job: JobRow, name: string, color: string) => updateJob(job, { name: name.trim(), color }),
+      /** Name and colour, and the payday when the Add job flow changes it after creating the job. */
+      updateMetadata: (job: JobRow, name: string, color: string, payrollDay?: number) =>
+        updateJob(job, { name: name.trim(), color, ...(payrollDay !== undefined ? { payroll_day: payrollDay } : {}) }),
 
-      /** One live default: the old default goes first, or the server refuses the new one. */
+      /**
+       * One live default: the old default goes first, or the server refuses the new one. iOS swaps
+       * both in one local transaction, so when the target fails the old default is put back rather
+       * than leaving the account without one.
+       */
       async setDefault(target: JobRow, all: JobRow[]): Promise<ActionResult> {
+        const demoted: JobRow[] = [];
         for (const other of all.filter((j) => j.id !== target.id && j.is_default)) {
           const error = await updateJob(other, { is_default: false });
           if (error) return error;
+          demoted.push(other);
         }
-        return await updateJob(target, { is_default: true });
+        const error = await updateJob(target, { is_default: true });
+        if (error) for (const job of demoted) await updateJob(job, { is_default: true });
+        return error;
       },
 
-      archive: (job: JobRow) => updateJob(job, { archived_at: new Date().toISOString() }),
+      /** LocalStoreActor.archiveJob: an archived job is never the default. */
+      archive: (job: JobRow) => updateJob(job, { archived_at: new Date().toISOString(), is_default: false }),
 
       restore: (job: JobRow, activeJobs: JobRow[]) =>
         updateJob(job, { sort_order: Math.max(-1, ...activeJobs.map((j) => j.sort_order)) + 1 }, ["archived_at"]),

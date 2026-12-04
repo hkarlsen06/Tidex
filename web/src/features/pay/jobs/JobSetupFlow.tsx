@@ -187,12 +187,14 @@ function AddJobFlow({ open, onOpenChange, onDone, initialCurrency, activeJobs }:
           return;
         }
         setJob(created.job);
-      } else if (trimmed !== job.name || color !== job.color) {
-        const failed = await actions.updateMetadata(job, trimmed, color);
+      } else if (trimmed !== job.name || color !== job.color || payrollDay !== job.payroll_day) {
+        // The user came back to the details after the job was made; keep its row in step.
+        const failed = await actions.updateMetadata(job, trimmed, color, payrollDay);
         if (failed) {
           setError(failed);
           return;
         }
+        setJob({ ...job, name: trimmed, color, payroll_day: payrollDay });
       }
       setStep("wage");
       return;

@@ -81,6 +81,9 @@ test("normalizeOvertime follows the Swift decoder defaults", () => {
   expect(normalizeOvertime(null)).toEqual(DISABLED_OVERTIME);
   // Rows written as `overtime: {}` fail Swift's decode and fall back to disabled.
   expect(normalizeOvertime({} as OvertimeConfig)).toEqual(DISABLED_OVERTIME);
+  // A rule without appliesOnHolidays fails OvertimeRule's decoder, which disables the whole config.
+  const legacyRule = { days: [1], from: "00:00", to: "24:00", percent: 50 } as unknown as OvertimeRule;
+  expect(normalizeOvertime({ enabled: true, weeklyThresholdHours: 40, rules: [legacyRule] })).toEqual(DISABLED_OVERTIME);
   expect(normalizeOvertime({ enabled: true, weeklyThresholdHours: 37.5, rules: [] }).retainSupplements).toBe(false);
 });
 

@@ -93,7 +93,15 @@ function JobPaySettings({ job, data }: { job: JobRow; data: PayData }) {
   const [editingJob, setEditingJob] = useState(false);
   const [settingUp, setSettingUp] = useState(false);
   const [busy, setBusy] = useState(false);
-  const sheet = usePresentation();
+  const presentation = usePresentation();
+  // A sheet opens without the last error; the editor and the correction sheet show `error` as theirs.
+  const sheet = {
+    ...presentation,
+    present: (next: Presentation) => {
+      setError(null);
+      presentation.present(next);
+    },
+  };
 
   const snapshots = data.snapshotsFor(job.id);
   const currency = job.currency || data.defaultCurrency;
@@ -126,7 +134,6 @@ function JobPaySettings({ job, data }: { job: JobRow; data: PayData }) {
   })();
 
   const startChange = (items: Set<PayChangeItem>) => {
-    setError(null);
     sheet.present({ kind: "editor", route: { kind: "change", items, from: todayISO() } });
   };
 
@@ -258,12 +265,7 @@ function JobPaySettings({ job, data }: { job: JobRow; data: PayData }) {
             onOpen={(item) => sheet.present({ kind: "setup", item })}
           />
           <div className="flex flex-col gap-3">
-            <AddPayChangeButton
-              onClick={() => {
-                setError(null);
-                sheet.present({ kind: "whatChanged" });
-              }}
-            />
+            <AddPayChangeButton onClick={() => sheet.present({ kind: "whatChanged" })} />
             <WageHistoryTimeline
               items={history}
               currency={currency}

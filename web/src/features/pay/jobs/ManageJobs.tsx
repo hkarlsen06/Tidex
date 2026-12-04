@@ -136,7 +136,6 @@ export function ManageJobs() {
                 type="button"
                 onClick={() => openJob(job)}
                 className="flex min-h-14 min-w-0 flex-1 items-center gap-2 ps-4 text-start transition-colors hover:bg-surface-2/60"
-                aria-label={job.name}
               >
                 <JobName job={job} />
                 <span className="flex-1" />
@@ -168,9 +167,11 @@ export function ManageJobs() {
                     <ArrowDown className="size-5" aria-hidden />
                   </button>
                 </span>
+              ) : job.is_default ? (
+                // Holds the menu button's place so every row's chevron lines up.
+                <span className="size-11 shrink-0" aria-hidden />
               ) : (
-                !job.is_default && (
-                  <Menu>
+                <Menu>
                     <MenuTrigger
                       aria-label={t("web.jobs.actions", job.name)}
                       disabled={busyJobId !== null}
@@ -191,7 +192,6 @@ export function ManageJobs() {
                       )}
                     </MenuContent>
                   </Menu>
-                )
               )}
             </li>
           ))}

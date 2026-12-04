@@ -41,9 +41,26 @@ type SnapshotRow = NonNullable<WageDraft["source"]>;
 
 const rateFor = (version: TariffVersion | null, level: number): number | undefined => version?.rates[String(level)];
 
-/** Agreements are Norwegian. A job already on one keeps the option (WageEditorDraft.offersAgreements). */
-export function offersAgreements(currency: string, existingWageLevel: number | null | undefined, language = currentLanguage()): boolean {
-  const norwegian = ["nb", "nn", "no"].includes(language.toLowerCase().split("-")[0]!);
+/** The region the browser's language tag names, as `Locale.current.region`. "en" names none. */
+function browserRegion(): string | null {
+  try {
+    return new Intl.Locale(navigator.language).region ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Agreements are Norwegian. A job already on one keeps the option (WageEditorDraft.offersAgreements,
+ * with `Locale.isNorwegianUser`: a Norwegian region or app language).
+ */
+export function offersAgreements(
+  currency: string,
+  existingWageLevel: number | null | undefined,
+  language = currentLanguage(),
+  region = browserRegion(),
+): boolean {
+  const norwegian = region === "NO" || ["nb", "nn", "no"].includes(language.toLowerCase().split("-")[0]!);
   return currency === "kr" && (existingWageLevel != null || norwegian);
 }
 
