@@ -257,7 +257,7 @@ export function usePushSubscription() {
     if (canAsk) void enable();
   }, [canAsk, enable]);
 
-  return { status, busy, failed, enable, disable, askForReminders };
+  return { status, busy, failed, enable, disable, askForReminders, canAsk };
 }
 
 /**

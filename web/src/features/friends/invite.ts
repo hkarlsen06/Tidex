@@ -1,5 +1,5 @@
 import { t } from "@/i18n";
-import { askForNotifications } from "@/features/push";
+import { askForNotifications, canAskForNotifications } from "@/features/push";
 import { toast } from "@/ui/Toast";
 import { inviteLink } from "./model";
 
@@ -13,7 +13,7 @@ export async function shareInvite(userId: string) {
   if (typeof navigator.share === "function" && navigator.canShare?.({ text }) !== false) {
     try {
       await navigator.share({ text });
-      askForNotifications();
+      offerNotifications();
       return;
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
@@ -33,4 +33,13 @@ export async function copyInvite(userId: string) {
   } catch {
     toast.error(t("common.error.generic"));
   }
+}
+
+/**
+ * iOS asks for notification permission once the invite is sent. A browser shows its prompt only
+ * during a tap, and the share sheet used up this one, so a toast asks for another.
+ */
+function offerNotifications() {
+  if (!canAskForNotifications()) return;
+  toast.info(t("web.friends.invite.notify"), { action: { label: t("notifications.permission.enable"), onAction: askForNotifications } });
 }

@@ -595,6 +595,24 @@
         }
       }
     },
+    "web.friends.invite.notify": {
+      "comment": "Toast after the invite went out through the system share sheet. Its Enable button asks for notification permission.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get notified when your friend shares their shifts"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Få varsel når vennen din deler vaktene sine"
+          }
+        }
+      }
+    },
     "web.friends.inviteCopied": {
       "comment": "Toast after the invite message and link were copied to the clipboard.",
       "extractionState": "manual",

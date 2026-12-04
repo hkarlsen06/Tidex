@@ -458,3 +458,32 @@ test("a shared-shift push opens the friend's calendar on the new shift's month, 
   // Only for a moment, as on iOS.
   await expect(cell).not.toHaveAttribute("data-new", "true", { timeout: 8000 });
 });
+
+test("sharing an invite offers notifications from a tap of its own, since the share sheet used up the click", async ({ page, accounts }, info) => {
+  test.skip(info.project.name !== "desktop", "The toast doesn't depend on the viewport, and each run creates a Clerk user.");
+  const user = await accounts.create();
+  await page.addInitScript(() => {
+    const w = window as { e2eShared?: string[]; e2eAsked?: boolean[] };
+    w.e2eShared = [];
+    w.e2eAsked = [];
+    navigator.share = async (data) => void w.e2eShared!.push(data?.text ?? "");
+    navigator.canShare = () => true;
+    // Nobody has answered yet. The prompt records whether the tap that asked could still show it.
+    Object.defineProperty(Notification, "permission", { get: () => "default", configurable: true });
+    PushManager.prototype.getSubscription = async () => null;
+    PushManager.prototype.subscribe = async () => {
+      w.e2eAsked!.push(navigator.userActivation.isActive);
+      throw new DOMException("Dismissed", "NotAllowedError");
+    };
+  });
+  await accounts.signIn(page, user);
+  await page.goto("/friends");
+  await page.getByRole("button", { name: "Invite a friend" }).click();
+  await expect.poll(() => page.evaluate(() => (window as { e2eShared?: string[] }).e2eShared)).toEqual([expect.stringContaining("/invite/")]);
+
+  const toasts = page.getByRole("region", { name: "Notifications" });
+  await expect(toasts.getByText("Get notified when your friend shares their shifts")).toBeVisible();
+  await shot(page, "friends", "invite-notify");
+  await toasts.getByRole("button", { name: "Enable" }).click();
+  await expect.poll(() => page.evaluate(() => (window as { e2eAsked?: boolean[] }).e2eAsked)).toEqual([true]);
+});

@@ -13,15 +13,21 @@ export function askForNotifications() {
   asker?.();
 }
 
+/** Whether `askForNotifications` would show the browser's prompt. */
+export function canAskForNotifications() {
+  return asker !== null;
+}
+
 /** The app shell's one push subscription, which `askForNotifications` uses from anywhere in the app. */
 export function PushHost() {
-  const { askForReminders } = usePushSubscription();
+  const { askForReminders, canAsk } = usePushSubscription();
   useEffect(() => {
+    if (!canAsk) return;
     asker = askForReminders;
     return () => {
       if (asker === askForReminders) asker = null;
     };
-  }, [askForReminders]);
+  }, [askForReminders, canAsk]);
   return null;
 }
 
