@@ -1099,6 +1099,24 @@
         }
       }
     },
+    "web.sync.reconnecting": {
+      "comment": "Pill in the app shell while the browser is online but the connection to Tidex's server is down.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnecting..."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kobler til igjen ..."
+          }
+        }
+      }
+    },
     "web.update.message": {
       "comment": "Explains that reloading the page loads the new version.",
       "extractionState": "manual",

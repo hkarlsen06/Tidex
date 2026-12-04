@@ -13,10 +13,12 @@ export function AvatarEditor({
   src,
   name,
   onError,
+  disabled,
 }: {
   src: string | null | undefined;
   name: string;
   onError: (message: string | null) => void;
+  disabled?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const avatar = useAvatarUpload();
@@ -50,7 +52,7 @@ export function AvatarEditor({
     <>
       <button
         type="button"
-        disabled={avatar.busy}
+        disabled={avatar.busy || disabled}
         aria-label={t("profile.personalInfo.profilePicture")}
         onClick={() => (src ? setActions(true) : pick())}
         className="relative grid size-24 shrink-0 place-items-center rounded-full"

@@ -17,3 +17,17 @@ export const authDraft = {
     draft = { email: "", password: "" };
   },
 };
+
+let notice: string | null = null;
+
+/** A message for the next Log in screen, such as an Apple or Google attempt that did not finish. */
+export const authNotice = {
+  set(message: string) {
+    notice = message;
+  },
+  take() {
+    const message = notice;
+    notice = null;
+    return message;
+  },
+};

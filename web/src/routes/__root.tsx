@@ -3,6 +3,7 @@ import { t } from "@/i18n";
 import { useGate } from "@/app/gate";
 import { Guard } from "@/app/Guard";
 import { NotFound } from "@/app/screens/NotFound";
+import { RouteAnnouncer } from "@/app/RouteAnnouncer";
 import { useThemeSync } from "@/app/theme";
 import { ConfirmHost } from "@/ui/Confirm";
 import { ToastHost } from "@/ui/Toast";
@@ -24,6 +25,7 @@ function Root() {
         {t("web.a11y.skipToContent")}
       </a>
       <Guard />
+      <RouteAnnouncer />
       <ToastHost />
       <ConfirmHost />
     </>

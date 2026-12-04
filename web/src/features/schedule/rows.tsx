@@ -59,6 +59,7 @@ export function ShiftRow({ shift, flags, onOpen, actions, className }: { shift: 
       data-testid="shift-row"
       data-shift-id={row.id}
       data-conflict={flags.conflict || undefined}
+      data-today={flags.today || undefined}
       className={cn(
         card,
         "@container group relative border-2 border-transparent",
@@ -103,7 +104,7 @@ export function EventRow({ event, date, today, onOpen, actions, className }: { e
   const span = event.start_date === event.end_date ? null : `${range.format(new Date(`${event.start_date}T00:00:00Z`))} – ${range.format(new Date(`${event.end_date}T00:00:00Z`))}`;
   const label = [formatDate(date, { weekday: "long", day: "numeric", month: "long" }), ...(today ? [t("common.today")] : []), event.note, subtitle, ...(continuing && span ? [span] : [])].join(", ");
   return (
-    <div data-testid="event-row" data-event-id={event.id} className={cn(card, "@container group border-2 border-transparent", today && "border-brand", className)}>
+    <div data-testid="event-row" data-event-id={event.id} data-today={today || undefined} className={cn(card, "@container group border-2 border-transparent", today && "border-brand", className)}>
       <button type="button" className={mainButton} aria-label={label} onClick={onOpen}>
         <span className="flex min-w-0 flex-col gap-1">
           <DateLine date={date} today={today} />

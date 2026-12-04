@@ -92,9 +92,16 @@ async function engineShifts(accounts: Parameters<typeof seedMonth>[0], user: Tes
   });
 }
 
+/** Makes the file, then takes it from the Share row, which downloads where the browser has no share sheet. Nothing is saved before that, as on iOS. */
 async function exportAs(page: Page, name: RegExp): Promise<{ download: Download; bytes: Buffer }> {
-  const pending = page.waitForEvent("download");
   await page.getByRole("button", { name }).click();
+  const share = page.getByRole("button", { name: /^Share/ });
+  await expect(share).toBeVisible();
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "canShare", { value: undefined, configurable: true });
+  });
+  const pending = page.waitForEvent("download");
+  await share.click();
   const download = await pending;
   const path = await download.path();
   return { download, bytes: readFileSync(path) };

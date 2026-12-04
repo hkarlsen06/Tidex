@@ -1,8 +1,9 @@
 import { useUser } from "@clerk/react";
-import { Check, KeyRound } from "lucide-react";
+import { Check, KeyRound, WifiOff } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { AppleLogo, GoogleLogo } from "@/features/auth/components";
 import { clerkMessage } from "@/features/auth/clerkErrors";
+import { useOffline } from "@/data/connection";
 import { t } from "@/i18n";
 import { ErrorBanner } from "@/ui/Banner";
 import { confirm } from "@/ui/Confirm";
@@ -20,6 +21,7 @@ const PROVIDERS: { id: Provider; strategy: "oauth_google" | "oauth_apple"; logo:
 /** SecuritySettingsView: the password and the connected Google and Apple accounts, all from Clerk. */
 export function SecurityScreen() {
   const { user, isLoaded } = useUser();
+  const offline = useOffline();
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [busy, setBusy] = useState<Provider | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -80,6 +82,13 @@ export function SecurityScreen() {
         </ErrorBanner>
       )}
 
+      {offline && (
+        <p className="mb-6 flex items-center gap-2 px-4 text-footnote text-text-2" role="status">
+          <WifiOff className="size-4 shrink-0 text-text-3" aria-hidden />
+          {t("security.offline.manageUnavailable")}
+        </p>
+      )}
+
       <ListSection>
         <ListRow
           icon={KeyRound}
@@ -87,7 +96,7 @@ export function SecurityScreen() {
           subtitle={t(hasPassword ? "security.password.hasPassword" : "security.password.noPassword")}
           value={hasPassword ? undefined : <span className="text-link">{t("security.password.set")}</span>}
           chevron
-          disabled={!isLoaded}
+          disabled={!isLoaded || offline}
           onClick={() => setPasswordOpen(true)}
         />
       </ListSection>
@@ -128,7 +137,7 @@ export function SecurityScreen() {
                   : (`security.connections.${provider.id}.notConnected` as const),
               )}
               trailing={status}
-              disabled={!isLoaded || busy !== null || (isConnected && !removable)}
+              disabled={!isLoaded || offline || busy !== null || (isConnected && !removable)}
               onClick={isConnected ? () => void disconnect(provider) : () => void connect(provider)}
             />
           );

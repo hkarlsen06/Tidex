@@ -4,7 +4,7 @@ import { CalendarMinus, CircleMinus, Copy, Ellipsis, ImageUp, MessageCircle, Mov
 import { useState } from "react";
 import { useRecurringShifts, useShifts } from "@/data/reads";
 import { useSendShiftToChat } from "@/features/chat/useSendShiftToChat";
-import { t } from "@/i18n";
+import { currentLocale, t } from "@/i18n";
 import { Button, confirm, JobBadge, ListRow, ListSection, Money, Sheet, toast } from "@/ui";
 import { formatDate } from "@/features/shifts/dates";
 import { formatTimeRange } from "@/features/shifts/format";
@@ -172,7 +172,7 @@ export function ShiftDetailsSheet({
       </p>
       <p className="flex items-center gap-3 text-footnote text-text-2">
         <span>
-          {new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(shown.computed.paidHours)}{" "}
+          {new Intl.NumberFormat(currentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(shown.computed.paidHours)}{" "}
           {t("common.hours")}
         </span>
         {isOccurrence && (
@@ -264,7 +264,7 @@ export function ShiftDetailsSheet({
           title={t("shifts.details.breakRow")}
           subtitle={
             appliedWindows.length > 0
-              ? new Intl.ListFormat(undefined, { type: "conjunction", style: "narrow" }).format(appliedWindows.map((w) => `${w.start} – ${w.end}`))
+              ? new Intl.ListFormat(currentLocale(), { type: "conjunction", style: "narrow" }).format(appliedWindows.map((w) => `${w.start} – ${w.end}`))
               : pauseWindows
                 ? t("shifts.pause.section.editWindows")
                 : t("shifts.pause.section.addExactWindows")

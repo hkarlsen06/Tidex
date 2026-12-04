@@ -221,7 +221,14 @@ export function usePushSubscription() {
   else if (on) status = "on";
   else status = "off";
 
-  return { status, busy, failed, enable, disable };
+  // iOS asks for notification permission when something is saved with a reminder. A browser
+  // asks only from a click, so the save button calls this, and only while nobody has answered yet.
+  const canAsk = status === "off" && permission === "default";
+  const askForReminders = useCallback(() => {
+    if (canAsk) void enable();
+  }, [canAsk, enable]);
+
+  return { status, busy, failed, enable, disable, askForReminders };
 }
 
 /**

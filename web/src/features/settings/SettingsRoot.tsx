@@ -5,7 +5,6 @@ import {
   CalendarClock,
   CalendarPlus,
   FileText,
-  LogOut,
   type LucideIcon,
   MessageSquare,
   Palette,
@@ -14,13 +13,10 @@ import {
   Sparkles,
   UserLock,
 } from "lucide-react";
-import { useState } from "react";
 import { t } from "@/i18n";
-import { useSignOut } from "@/app/session";
 import { useUserSettings } from "@/data/settings";
 import { useViewer } from "@/data/viewer";
 import { Avatar } from "@/ui/Avatar";
-import { confirm } from "@/ui/Confirm";
 import { ListRow, ListSection } from "@/ui/List";
 import { Page } from "@/ui/Page";
 import { PageHeader } from "@/ui/PageHeader";
@@ -32,29 +28,8 @@ export function SettingsRoot() {
   const viewer = useViewer();
   const settings = useUserSettings();
   const listings = useAiListings();
-  const signOut = useSignOut();
-  const [signingOut, setSigningOut] = useState<"here" | "everywhere" | null>(null);
   // The Admin row hides while impersonating, because the viewer is then the target user.
   const showAdmin = viewer.role === "admin" && !viewer.is_impersonating;
-
-  const logOut = async (everywhere: boolean) => {
-    if (everywhere) {
-      const ok = await confirm({
-        title: t("userMenu.logoutEverywhereConfirmTitle"),
-        message: t("userMenu.logoutEverywhereConfirmDescription"),
-        confirmLabel: t("userMenu.logoutEverywhereConfirmAction"),
-        cancelLabel: t("userMenu.logoutEverywhereConfirmCancel"),
-        destructive: true,
-      });
-      if (!ok) return;
-    }
-    setSigningOut(everywhere ? "everywhere" : "here");
-    try {
-      await signOut({ everywhere });
-    } catch {
-      setSigningOut(null);
-    }
-  };
 
   const row = (to: React.ComponentProps<typeof ListRow>["to"], icon: LucideIcon, title: string) => (
     <ListRow to={to} icon={icon} title={title} />
@@ -105,22 +80,6 @@ export function SettingsRoot() {
           {row("/settings/admin", ShieldCheck, t("settings.menu.admin.label"))}
         </ListSection>
       )}
-
-      <ListSection header={t("profile.sessions.title")}>
-        <ListRow
-          icon={LogOut}
-          title={signingOut === "here" ? t("userMenu.loggingOut") : t("userMenu.logout")}
-          onClick={() => void logOut(false)}
-          disabled={signingOut !== null}
-        />
-        <ListRow
-          icon={LogOut}
-          title={signingOut === "everywhere" ? t("userMenu.logoutEverywhereLoading") : t("userMenu.logoutEverywhere")}
-          onClick={() => void logOut(true)}
-          disabled={signingOut !== null}
-          destructive
-        />
-      </ListSection>
     </Page>
   );
 }

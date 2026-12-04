@@ -1,11 +1,12 @@
 import { CalendarDays, List, ListFilter, SquareCheckBig, TriangleAlert } from "lucide-react";
-import { Component, type ReactNode, useMemo, useState } from "react";
+import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useUserSettings } from "@/data/settings";
 import { useNeedsWorkSetup } from "@/features/home/useHomeData";
 import { FirstShiftPrompt } from "@/features/home/FeaturedCards";
 import { WorkSetupPlaceholder } from "@/features/home/WorkSetupPlaceholder";
+import { useTabReselect } from "@/app/tabReselect";
 import { MonthPager } from "@/features/month/MonthPager";
-import { monthBounds, useSharedMonth } from "@/features/month/store";
+import { monthBounds, sharedMonth, useSharedMonth } from "@/features/month/store";
 import { currentLocale, t } from "@/i18n";
 import { Button, cn, contrastText, Page, PageHeader, parseJobColor, SegmentedControl, SkeletonRows, useIsSplit } from "@/ui";
 import { CalendarGrid, workplaceColors } from "./CalendarGrid";
@@ -25,6 +26,8 @@ import { useScheduleData } from "./useScheduleData";
 import { useNewlyAddedDates } from "@/features/celebration";
 import { EventDetailsSheet } from "./details/EventDetailsSheet";
 import { ShiftDetailsSheet } from "./details/ShiftDetailsSheet";
+
+const scrollBehavior = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
 /** The Schedule tab (ShiftsView): the month as a calendar and a list, with day, selection, copy and move actions. */
 export function ScheduleScreen() {
@@ -84,6 +87,25 @@ function ScheduleContent() {
   const view: ViewMode = picking ? "calendar" : viewMode;
   const showCalendar = split || view === "calendar";
   const showList = split || view === "list";
+
+  // Tapping the Shifts tab again scrolls a list to the top, and the next tap goes to today (handleTabReselection).
+  const topDone = useRef(false);
+  const [todayRequest, setTodayRequest] = useState(0);
+  useTabReselect("shifts", () => {
+    if (showList && !topDone.current) {
+      topDone.current = true;
+      window.scrollTo({ top: 0, behavior: scrollBehavior() });
+      return;
+    }
+    topDone.current = false;
+    sharedMonth.goToCurrent();
+    setTodayRequest((n) => n + 1);
+  });
+  const loaded = Boolean(data);
+  useEffect(() => {
+    if (todayRequest === 0 || !isCurrent || !loaded) return;
+    document.querySelector("[data-today]")?.scrollIntoView({ block: "center", behavior: scrollBehavior() });
+  }, [todayRequest, isCurrent, loaded]);
 
   const preview = useCopyPreview(
     interaction.kind === "copying" ? interaction.source : null,

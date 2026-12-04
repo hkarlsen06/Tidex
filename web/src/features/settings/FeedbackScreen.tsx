@@ -2,6 +2,7 @@ import { api } from "@convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import { CircleCheck, Clock, TriangleAlert } from "lucide-react";
 import { useState } from "react";
+import { useOffline } from "@/data/connection";
 import { currentLocale, t } from "@/i18n";
 import { ErrorBanner } from "@/ui/Banner";
 import { Button } from "@/ui/Button";
@@ -22,10 +23,11 @@ export function FeedbackScreen() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const offline = useOffline();
 
   const count = [...text].length;
   const over = count > MAX_LENGTH;
-  const canSend = text.trim() !== "" && !over && !sending;
+  const canSend = text.trim() !== "" && !over && !sending && !offline;
 
   const send = async () => {
     setSending(true);
@@ -73,13 +75,16 @@ export function FeedbackScreen() {
             rows={6}
             className="block min-h-40 w-full resize-y rounded-lg bg-surface px-4 py-3 text-body text-text outline-none placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-brand"
           />
-          <p
-            className={cn("mt-1.5 flex items-center justify-end gap-1 px-1 text-footnote tabular", over ? "text-danger" : "text-text-3")}
-            aria-label={over ? t("settings.accessibility.feedbackOverLimit", `${count} / ${MAX_LENGTH}`) : undefined}
-          >
-            {over && <TriangleAlert className="size-3.5" aria-hidden />}
-            {count} / {MAX_LENGTH}
-          </p>
+          <div className="mt-1.5 flex items-center gap-3 px-1 text-footnote">
+            {offline && <p className="text-text-2" role="status">{t("feedback.offline.submitUnavailable")}</p>}
+            <p
+              className={cn("ms-auto flex items-center gap-1 tabular", over ? "text-danger" : "text-text-3")}
+              aria-label={over ? t("settings.accessibility.feedbackOverLimit", `${count} / ${MAX_LENGTH}`) : undefined}
+            >
+              {over && <TriangleAlert className="size-3.5" aria-hidden />}
+              {count} / {MAX_LENGTH}
+            </p>
+          </div>
           <Button type="submit" block className="mt-4" loading={sending} disabled={!canSend}>
             {sending ? t("feedback.sending") : t("feedback.submit")}
           </Button>

@@ -9,6 +9,7 @@ export { EmptyState } from "./EmptyState";
 export { FieldShell, inputBox, MoneyField, NumberField, parseDecimal, PasswordField, TextField } from "./Field";
 export { contrastText, DEFAULT_JOB_COLOR, JOB_COLORS, JobBadge, JobColorDot, parseJobColor } from "./JobColor";
 export { ListRow, ListSection, Toggle, ToggleRow } from "./List";
+export { LoadingOverlay } from "./LoadingOverlay";
 export { Logo } from "./Logo";
 export { Money } from "./Money";
 export { amountFormatter, formatAmount, formatEmptyMoney, formatMoney } from "./format";

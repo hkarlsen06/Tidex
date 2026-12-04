@@ -5,7 +5,8 @@ import { currentLocale } from "@/i18n";
 import { cn } from "./cn";
 import { FieldShell, type FieldProps, inputBox, labelIdFor } from "./Field";
 
-const segments = "flex items-center gap-0.5 border-0 bg-transparent px-0 py-3 text-body tabular shadow-none [&_[data-slot$=segment]]:rounded-xxs [&_[data-slot$=segment]]:px-0.5 [&_[data-slot$=segment]]:outline-none [&_[data-slot$=segment]:focus]:bg-brand [&_[data-slot$=segment]:focus]:text-on-brand [&_[data-placeholder]]:text-text-3";
+// The part draws its own box, ring and height; the field wraps it in `inputBox`, so only the segments stay.
+const segments = "flex h-auto items-center gap-0.5 self-center border-0 bg-transparent px-0 py-3 text-body tabular shadow-none outline-none has-[:focus-visible]:outline-none [&_[data-slot$=segment]]:rounded-xxs [&_[data-slot$=segment]]:px-0.5 [&_[data-slot$=segment]]:outline-none [&_[data-slot$=segment]:focus]:bg-brand [&_[data-slot$=segment]:focus]:text-on-brand [&_[data-placeholder]]:text-text-3";
 
 /** A date typed segment by segment in the locale's order. Value is ISO `yyyy-MM-dd` or null. */
 export function DateField({

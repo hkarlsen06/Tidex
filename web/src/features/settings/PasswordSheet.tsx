@@ -5,6 +5,7 @@ import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
 import { PasswordField } from "@/ui/Field";
 import { Sheet } from "@/ui/Sheet";
+import { toast } from "@/ui/Toast";
 
 /** The set or change password sheet of SecuritySettingsView. */
 export function PasswordSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -42,6 +43,8 @@ function Form({ hasPassword, close }: { hasPassword: boolean; close: () => void 
     try {
       await user.updatePassword({ newPassword: next, ...(hasPassword ? { currentPassword: current } : {}) });
       close();
+      // iOS plays a success haptic and shows the row as set; a toast is the closest cue here.
+      toast.success(t("security.password.hasPassword"));
     } catch (failure) {
       setError(clerkMessage(failure));
       setBusy(false);

@@ -1,6 +1,6 @@
 import { Info } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
-import { t, tx } from "@/i18n";
+import { currentLocale, t, tx } from "@/i18n";
 import { cn, Sheet } from "@/ui";
 import { compact, monthLetters, percent, shortMonthName } from "./format";
 import type { Employment, EmploymentAverage } from "./lattice";
@@ -129,7 +129,7 @@ export function averageText(average: EmploymentAverage): ReactNode {
 export function EmploymentInfoButton({ fullTimeHoursPerWeek }: { fullTimeHoursPerWeek: number }) {
   const [open, setOpen] = useState(false);
   const id = useId();
-  const hours = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(fullTimeHoursPerWeek);
+  const hours = new Intl.NumberFormat(currentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(fullTimeHoursPerWeek);
   return (
     <>
       <button

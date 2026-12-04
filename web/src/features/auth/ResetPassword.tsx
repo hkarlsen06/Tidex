@@ -5,6 +5,7 @@ import { type FormEvent, useState } from "react";
 import { t } from "@/i18n";
 import { ErrorBanner, SuccessBanner } from "@/ui/Banner";
 import { Button } from "@/ui/Button";
+import { LoadingOverlay } from "@/ui/LoadingOverlay";
 import { clerkCode, clerkMessage, finalizeNavigate, isWrongCode, looksLikeEmail } from "./clerkErrors";
 import { CodeInput, CredentialGroup, CredentialInput, FieldError, FooterLinks, footerLink } from "./components";
 import { authDraft } from "./draft";
@@ -128,6 +129,7 @@ export function ResetPassword() {
 
   return (
     <div className="flex flex-col gap-6">
+      <LoadingOverlay loading={loading} />
       <div className="flex flex-col items-center gap-3 text-center">
         <div className="grid size-16 place-items-center rounded-full bg-brand/12">
           <KeyRound className="size-7 text-link" aria-hidden />

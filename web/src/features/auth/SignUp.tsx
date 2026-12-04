@@ -5,6 +5,7 @@ import { t } from "@/i18n";
 import { signupTerms } from "@/app/storage";
 import { ErrorBanner, SuccessBanner } from "@/ui/Banner";
 import { Button } from "@/ui/Button";
+import { LoadingOverlay } from "@/ui/LoadingOverlay";
 import { clerkCode, clerkMessage, finalizeNavigate, isWrongCode, looksLikeEmail } from "./clerkErrors";
 import {
   AuthHero,
@@ -150,6 +151,7 @@ export function SignUp() {
   if (step === "verify") {
     return (
       <div className="flex flex-col gap-6">
+        <LoadingOverlay loading={loading} />
         <div className="text-center">
           <h1 className="text-title3 font-semibold text-text">{t("signup.verify.title")}</h1>
           <p className="mt-2 text-body text-text-2">{t("signup.verify.subtitle", email.trim())}</p>
@@ -191,6 +193,7 @@ export function SignUp() {
 
   return (
     <div className="flex flex-col gap-6">
+      <LoadingOverlay loading={loading} />
       <AuthHero title="signup.title" subtitle={t("signup.subtitle")} />
       {messages}
       <div className="flex flex-col gap-4">

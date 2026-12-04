@@ -1,14 +1,17 @@
-import { Link, Outlet } from "@tanstack/react-router";
+import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { t } from "@/i18n";
 import { useUserSettings } from "@/data/settings";
 import { useViewer } from "@/data/viewer";
 import { CelebrationOverlay } from "@/features/celebration";
+import { sharedMonth } from "@/features/month/store";
 import { ChatNotifications, useUnreadThreadCount } from "@/features/chat/shell";
 import { FriendsShell } from "@/features/friends/shell";
 import { Avatar } from "@/ui/Avatar";
 import { cn } from "@/ui/cn";
 import { ImpersonationBanner } from "@/features/admin/ImpersonationBanner";
 import { Logo } from "@/ui/Logo";
+import { ConnectionPill } from "./ConnectionPill";
+import { tabReselect } from "./tabReselect";
 import { TABS, type TabId } from "./tabs";
 
 /** Unread or pending counts per tab. Features add theirs here (Friends: unread direct threads). */
@@ -31,9 +34,23 @@ function Badge({ count }: { count?: number }) {
   if (!count) return null;
   return (
     <span className="absolute -top-1 start-[calc(50%+6px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-caption2 leading-[18px] font-semibold text-on-danger md:static md:ms-auto">
-      {count > 99 ? "99+" : count}
+      <span aria-hidden>{count > 99 ? "99+" : count}</span>
+      <span className="sr-only">{t("friends.accessibility.unreadCount", count)}</span>
     </span>
   );
+}
+
+/** Home and Stats jump to this month, Shifts scrolls to the top and then to today (handleTabReselection). */
+function useReselect() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  return (tab: (typeof TABS)[number]) => {
+    const open = tab.to === "/" ? pathname === "/" : pathname === tab.to || pathname.startsWith(`${tab.to}/`);
+    if (!open) return;
+    if (tab.id === "home") {
+      sharedMonth.goToCurrent();
+      window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    } else tabReselect.emit(tab.id);
+  };
 }
 
 /** Signed-in layout: bottom tab bar under 768 px, sidebar from 768 px. */
@@ -41,6 +58,12 @@ export function Shell() {
   const viewer = useViewer();
   const badges = useTabBadges();
   const label = (id: TabId, key: (typeof TABS)[number]["label"]) => (id === "profile" ? viewer.firstName : t(key));
+  // The tab shows the first name, so the accessible name also says what the tab is.
+  const accessibleName = (id: TabId) => {
+    if (id !== "profile") return undefined;
+    return viewer.firstName === t("tabs.profile") ? undefined : `${viewer.firstName}, ${t("tabs.profile")}`;
+  };
+  const reselect = useReselect();
 
   return (
     <>
@@ -59,6 +82,8 @@ export function Shell() {
             key={tab.id}
             to={tab.to}
             activeOptions={{ exact: tab.to === "/" }}
+            aria-label={accessibleName(tab.id)}
+            onClick={() => reselect(tab)}
             className={cn(
               "flex min-h-11 items-center gap-3 rounded-lg px-3 text-body font-medium text-text-2 transition-colors hover:bg-surface-2/70",
               "data-[status=active]:bg-surface-2 data-[status=active]:font-semibold data-[status=active]:text-text",
@@ -72,6 +97,7 @@ export function Shell() {
         ))}
       </nav>
 
+      <ConnectionPill />
       <ChatNotifications />
       <FriendsShell />
       <CelebrationOverlay />
@@ -89,6 +115,8 @@ export function Shell() {
               <Link
                 to={tab.to}
                 activeOptions={{ exact: tab.to === "/" }}
+                aria-label={accessibleName(tab.id)}
+                onClick={() => reselect(tab)}
                 className="relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 pt-1.5 pb-1 text-text-3 data-[status=active]:text-brand dark:data-[status=active]:text-link"
               >
                 <TabIcon id={tab.id} size={tab.id === "profile" ? 26 : 24} />

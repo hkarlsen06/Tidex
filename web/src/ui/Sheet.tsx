@@ -1,4 +1,4 @@
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@ui-sdk/react/dialog";
+import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@ui-sdk/react/dialog";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { t } from "@/i18n";
@@ -49,6 +49,10 @@ export function Sheet({
       dismissible={dismissible}
       onDismissAttempt={onDismissAttempt}
     >
+      {/* The bottom sheet dims the page itself; the centered dialog needs this backdrop. */}
+      {presentation === "dialog" && (
+        <DialogBackdrop className="fixed inset-0 z-50 bg-scrim transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+      )}
       <DialogContent
         className={cn(
           "gap-0 border-0 bg-background p-0 text-body text-text shadow-floating",

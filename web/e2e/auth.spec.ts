@@ -49,6 +49,7 @@ test("sign in with a password, keep the destination, then sign out", async ({ pa
 
   await nav(page).getByRole("link", { name: user.firstName }).click();
   await expect(heading(page, "Account & Settings")).toBeVisible();
+  await page.getByRole("link", { name: /^Profile:/ }).click();
   await page.getByRole("button", { name: "Log out", exact: true }).click();
   await expect(heading(page, "Log in")).toBeVisible();
   await expect(page).toHaveURL(/\/sign-in$/);
@@ -75,7 +76,7 @@ test("tabs reach every main screen", async ({ page, accounts }) => {
     ["Schedule", "Schedule"],
     ["Stats", "Stats"],
     ["Friends", "Friends"],
-    [user.firstName, "Account & Settings"],
+    [`${user.firstName}, Profile`, "Account & Settings"],
     ["Home", "Home"],
   ]) {
     await nav(page).getByRole("link", { name: tab, exact: true }).click();

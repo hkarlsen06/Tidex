@@ -1,0 +1,44 @@
+import { CloudAlert, WifiOff } from "lucide-react";
+import { retryConnection, useSyncState } from "@/data/connection";
+import { t } from "@/i18n";
+import { cn } from "@/ui/cn";
+import { Spinner } from "@/ui/Spinner";
+
+/**
+ * SyncStatusIndicator for the web: a pill that shows only while something is off or in flight.
+ * Convex keeps the queries live and runs the writes, so "Offline" and "Reconnecting" stand in
+ * for iOS's offline and failed states, and "Syncing" for pending writes.
+ */
+export function ConnectionPill() {
+  const state = useSyncState();
+  const warning = state === "reconnecting";
+  return (
+    <div
+      className="pointer-events-none fixed inset-x-0 top-[calc(var(--banner-h,0px)+0.5rem)] z-40 flex justify-center px-4 md:ps-[16.5rem] lg:ps-[18rem]"
+      role="status"
+      aria-live="polite"
+    >
+      {state !== "synced" && (
+        <div
+          data-testid="sync-pill"
+          data-state={state}
+          className={cn(
+            "pointer-events-auto flex min-h-9 items-center gap-2 rounded-card px-3 text-footnote font-medium shadow-floating",
+            warning ? "border border-warning/25 bg-warning/12 text-text-2" : "bg-surface text-text-2",
+            state === "offline" && "text-text-3",
+          )}
+        >
+          {state === "syncing" && <Spinner className="size-4" />}
+          {state === "reconnecting" && <CloudAlert className="size-4 shrink-0 text-warning" aria-hidden />}
+          {state === "offline" && <WifiOff className="size-4 shrink-0 text-text-3" aria-hidden />}
+          <span>{state === "syncing" ? t("sync.syncing") : state === "offline" ? t("sync.offline") : t("web.sync.reconnecting")}</span>
+          {state !== "syncing" && (
+            <button type="button" onClick={retryConnection} className="-my-1 min-h-11 px-1 font-semibold text-link">
+              {t("common.retry")}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,11 +1,12 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { useRecurringShifts, useShifts } from "@/data/reads";
+import { useNotificationPreferences, useRecurringShifts, useShifts } from "@/data/reads";
 import { useViewer } from "@/data/viewer";
 import { useNeedsWorkSetup } from "@/features/home/useHomeData";
 import { WorkSetupPlaceholder } from "@/features/home/WorkSetupPlaceholder";
 import { celebrateDates, celebrateFirstShift, isFirstShiftSave } from "@/features/celebration";
 import { PayrollAdjustmentFormSheet, type PayrollAdjustmentFormContext } from "@/features/payroll";
+import { usePushSubscription } from "@/features/push";
 import { MonthPager } from "@/features/month/MonthPager";
 import { monthBounds, sharedMonth, useSharedMonth } from "@/features/month/store";
 import { useClock } from "@/features/shifts/pricing";
@@ -45,6 +46,8 @@ export function AddScreen() {
   const writes = useShiftWrites({ reportInsertError: (message) => (lastError.current = message) });
   const storedShifts = useShifts();
   const storedPatterns = useRecurringShifts();
+  const push = usePushSubscription();
+  const prefs = useNotificationPreferences();
 
   const [state, dispatch] = useReducer(formReducer, undefined, () => initialState(loadDraft(viewer.id, today) ?? emptyDraft(today)));
   const { draft } = state;
@@ -177,6 +180,9 @@ export function AddScreen() {
     if (blockers.length > 0) return setRequirements(true);
     if (draft.mode !== "events" && !jobConfigured) return sendToSetup(jobId!);
     if (draft.mode === "recurring") return setPreviewing(true);
+    // Like iOS, a save that will have reminders asks for notification permission. A browser asks from this click.
+    const shiftReminders = prefs !== undefined && (prefs?.shift_reminders_enabled ?? true) && (prefs?.shift_reminder_minutes_array?.length ?? 1) > 0;
+    if (draft.mode === "events" ? draft.event.reminders.length > 0 : shiftReminders) push.askForReminders();
     setBusy(true);
     setFailure(null);
     lastError.current = null;

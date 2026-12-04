@@ -4,12 +4,14 @@ import { useQuery } from "convex/react";
 import { Lock, UserLock } from "lucide-react";
 import { useState } from "react";
 import { useUserSettings } from "@/data/settings";
+import { useOffline } from "@/data/connection";
 import { useViewer } from "@/data/viewer";
 import { t } from "@/i18n";
 import { ErrorBanner } from "@/ui/Banner";
 import { ListRow, ListSection } from "@/ui/List";
 import { AvatarEditor } from "./profile/AvatarEditor";
 import { DeleteAccountSection } from "./profile/DeleteAccount";
+import { SessionsSection } from "./profile/SessionsSection";
 import { EmailChangeSheet } from "./profile/EmailChangeSheet";
 import { TextEditSheet } from "./profile/TextEditSheet";
 import { TimeZoneSection } from "./profile/TimeZoneRow";
@@ -26,6 +28,7 @@ export function ProfileScreen() {
   const { user } = useUser();
   const username = useQuery(api.sharing.myUsername, {});
   const saves = useProfileSaves();
+  const offline = useOffline();
   const [editing, setEditing] = useState<Editing>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,32 +48,42 @@ export function ProfileScreen() {
       )}
 
       <div className="mb-6 flex flex-col items-center gap-2 pt-2">
-        <AvatarEditor src={avatar} name={name || viewer.displayName} onError={setError} />
+        <AvatarEditor src={avatar} name={name || viewer.displayName} onError={setError} disabled={offline} />
         <p className="text-title2 font-semibold text-text">{name || t("profile.personalInfo.namePlaceholder")}</p>
         {username && <p className="text-subheadline text-text-2">@{username}</p>}
       </div>
 
       <ListSection
         header={t("profile.personalInfo.title")}
-        footer={oauthOnly ? t("profile.emailChange.oauthOnlyHint") : canChangeEmail ? undefined : t("profile.personalInfo.emailHint")}
+        footer={
+          offline
+            ? t("profile.offline.editingUnavailable")
+            : oauthOnly
+              ? t("profile.emailChange.oauthOnlyHint")
+              : canChangeEmail
+                ? undefined
+                : t("profile.personalInfo.emailHint")
+        }
       >
         <ListRow
           title={t("profile.personalInfo.nameLabel")}
           value={name || t("profile.personalInfo.namePlaceholder")}
           chevron
+          disabled={offline}
           onClick={() => setEditing("name")}
         />
         <ListRow
           title={t("profile.personalInfo.username.label")}
           value={username ? `@${username}` : t("profile.personalInfo.username.placeholder")}
           chevron
-          disabled={username === undefined}
+          disabled={username === undefined || offline}
           onClick={() => setEditing("username")}
         />
         <ListRow
           title={t("profile.personalInfo.emailLabel")}
           value={email}
           chevron={canChangeEmail}
+          disabled={offline}
           trailing={canChangeEmail ? undefined : <Lock className="size-4 shrink-0 text-text-3" aria-hidden />}
           onClick={canChangeEmail ? () => setEditing("email") : undefined}
         />
@@ -81,6 +94,8 @@ export function ProfileScreen() {
       <ListSection>
         <ListRow to="/settings/security" icon={UserLock} title={t("settings.menu.security.label")} />
       </ListSection>
+
+      <SessionsSection />
 
       <DeleteAccountSection />
 

@@ -2,6 +2,7 @@ import { api } from "@convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import { Briefcase, Calendar, CalendarClock, CalendarPlus, Check, ChevronRight, CircleStop, Copy, RefreshCw } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { retryConnection, useAfter } from "@/data/connection";
 import { errorCode, errorMessage } from "@/data/errors";
 import { currentLocale, type MessageKey, t } from "@/i18n";
 import { confirm, ErrorBanner, ListRow, ListSection, Page, PageHeader, Spinner, toast } from "@/ui";
@@ -15,6 +16,8 @@ const MODES: { value: Mode; icon: typeof Calendar; label: MessageKey }[] = [
   { value: "shifts_only", icon: Briefcase, label: "calendar.subscription.mode.shifts_only" },
   { value: "shifts_and_events", icon: CalendarClock, label: "calendar.subscription.mode.shifts_and_events" },
 ];
+
+const LOAD_FAILED_MS = 10_000;
 
 /** The feed token exists only in this reply, so it lives only in this screen's state. */
 type RevealedLink = { id: string; rawToken: string };
@@ -155,8 +158,17 @@ export function CalendarSync() {
     });
   };
 
+  // The status arrives over the live connection, which reports no error; a long wait stands for one.
+  const loadFailed = useAfter(status === undefined, LOAD_FAILED_MS);
+
   let body: ReactNode;
-  if (status === undefined) {
+  if (status === undefined && loadFailed) {
+    body = (
+      <ListSection footer={t("common.error.loadFailed")}>
+        <ListRow icon={RefreshCw} title={t("common.retry")} onClick={retryConnection} />
+      </ListSection>
+    );
+  } else if (status === undefined) {
     body = (
       <div className="flex items-center gap-3 rounded-lg bg-surface px-4 py-3 text-text-2" role="status">
         <Spinner />

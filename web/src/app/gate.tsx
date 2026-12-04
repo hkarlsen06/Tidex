@@ -1,7 +1,7 @@
 import { useAuth } from "@clerk/react";
 import { api } from "@convex/_generated/api";
 import { useAction, useConvex, useConvexAuth, useMutation, useQuery } from "convex/react";
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { currentLanguage } from "@/i18n";
 import { errorCode } from "@/data/errors";
 import { authDraft } from "@/features/auth/draft";
@@ -21,7 +21,7 @@ export type Gate =
   | { kind: "onboarding"; viewer: Viewer; settings: UserSettings | null }
   | { kind: "app"; viewer: Viewer; settings: UserSettings | null };
 
-type GateValue = { gate: Gate; retry: () => void };
+type GateValue = { gate: Gate; retry: () => void; recheckMaintenance: () => Promise<void> };
 const GateContext = createContext<GateValue | null>(null);
 
 export function useGate(): GateValue {
@@ -57,20 +57,32 @@ function useTermsReference(enabled: boolean): TermsCheck {
   return check;
 }
 
-/** tidex.no/app-config.json's maintenance flag, checked at launch and on focus. */
-function useMaintenance(): boolean {
+const MAINTENANCE_POLL_MS = 60_000;
+
+/**
+ * tidex.no/app-config.json's maintenance flag, checked at launch, on focus and every minute,
+ * so a tab left open gets out of the maintenance screen (RootView polls the same way).
+ */
+function useMaintenance(): { maintenance: boolean; refresh: () => Promise<void> } {
   const [maintenance, setMaintenance] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    const run = () => fetchMaintenance().then((value) => alive && setMaintenance(value));
-    run();
-    window.addEventListener("focus", run);
-    return () => {
-      alive = false;
-      window.removeEventListener("focus", run);
-    };
+  const alive = useRef(true);
+  const refresh = useCallback(async () => {
+    const value = await fetchMaintenance();
+    if (alive.current) setMaintenance(value);
   }, []);
-  return maintenance;
+  useEffect(() => {
+    alive.current = true;
+    void refresh();
+    const timer = setInterval(() => void refresh(), MAINTENANCE_POLL_MS);
+    const onFocus = () => void refresh();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      alive.current = false;
+      clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [refresh]);
+  return { maintenance, refresh };
 }
 
 function useGateState(): GateValue {
@@ -87,7 +99,7 @@ function useGateState(): GateValue {
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const [recordingTerms, setRecordingTerms] = useState(false);
   const [stalled, setStalled] = useState(false);
-  const maintenance = useMaintenance();
+  const { maintenance, refresh: recheckMaintenance } = useMaintenance();
 
   // The Log in / Create account prefill only matters before a session exists.
   useEffect(() => {
@@ -185,7 +197,20 @@ function useGateState(): GateValue {
     authRetry.bump();
   }, []);
 
-  return { gate, retry };
+  // A person who left the screen and comes back has probably fixed the connection; iOS
+  // re-runs checkSession on every foreground and token refresh the same way.
+  const unavailable = gate.kind === "sessionUnavailable";
+  useEffect(() => {
+    if (!unavailable) return;
+    window.addEventListener("focus", retry);
+    window.addEventListener("online", retry);
+    return () => {
+      window.removeEventListener("focus", retry);
+      window.removeEventListener("online", retry);
+    };
+  }, [unavailable, retry]);
+
+  return { gate, retry, recheckMaintenance };
 }
 
 export function GateProvider({ children }: { children: ReactNode }) {

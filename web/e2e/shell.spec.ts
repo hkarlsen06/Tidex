@@ -1,0 +1,175 @@
+import { randomUUID } from "node:crypto";
+import { expect, type Page } from "@playwright/test";
+import { type Accounts, api, shot, type TestUser, test } from "./fixtures";
+
+const PAYROLL = "2026-11";
+const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
+const nav = (page: Page) => page.getByRole("navigation", { name: "Main" }).locator("visible=true");
+
+const now = new Date();
+const monthLabel = (offset: number) => {
+  const date = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+  return `${new Intl.DateTimeFormat("en-US", { month: "long" }).format(date)} ${date.getFullYear()}`;
+};
+const pager = (page: Page, offset: number) => page.getByRole("button", { name: monthLabel(offset), exact: true });
+
+/** A job and a shift this month, so Home, Schedule and Stats all have something to show. */
+async function seedMonth(accounts: Accounts, user: TestUser) {
+  await accounts.seed(user, async (convex, userId) => {
+    const job = randomUUID();
+    const base = { expected_user_id: userId, payroll_revision: PAYROLL };
+    await convex.mutation(api.jobs.insert, { ...base, row: { id: job, name: "Harbor Cafe", is_default: true } });
+    await convex.mutation(api.wageSnapshots.insert, {
+      ...base,
+      row: { id: randomUUID(), job_id: job, hourly_wage: 200, supplements: { rules: [] }, overtime: {} },
+    });
+    const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+    await convex.mutation(api.userShifts.insert, { ...base, row: { id: randomUUID(), job_id: job, shift_date: day, start_time: "08:00", end_time: "12:00" } });
+  });
+}
+
+test("the sync pill and the screens that need the server follow the connection", async ({ page, accounts, context }) => {
+  const user = await accounts.create();
+  await accounts.signIn(page, user);
+  const pill = page.getByTestId("sync-pill");
+
+  await page.goto("/settings/profile");
+  await expect(heading(page, "Account")).toBeVisible();
+  await expect(pill).toHaveCount(0);
+  await context.setOffline(true);
+  await expect(pill).toContainText("Offline");
+  await expect(pill.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(page.getByText("Connect to the internet to edit profile details.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Name/ })).toBeDisabled();
+  await shot(page, "shell", "offline-profile");
+  await context.setOffline(false);
+  await expect(pill).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Name/ })).toBeEnabled();
+
+  await page.goto("/settings/security");
+  await expect(heading(page, "Login and security")).toBeVisible();
+  await context.setOffline(true);
+  await expect(page.getByText("Connect to the internet to manage security settings.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Password/ })).toBeDisabled();
+  await shot(page, "shell", "offline-security");
+  await context.setOffline(false);
+  await expect(page.getByRole("button", { name: /^Password/ })).toBeEnabled();
+
+  await page.goto("/settings/feedback");
+  await page.getByRole("textbox", { name: "Feedback" }).fill("A suggestion");
+  await expect(page.getByRole("button", { name: "Send Feedback" })).toBeEnabled();
+  await context.setOffline(true);
+  await expect(page.getByText("Connect to the internet to send feedback.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send Feedback" })).toBeDisabled();
+  await shot(page, "shell", "offline-feedback");
+  await context.setOffline(false);
+  await expect(page.getByRole("button", { name: "Send Feedback" })).toBeEnabled();
+});
+
+test("tapping the open tab again goes to this month, and Shifts scrolls up first", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await seedMonth(accounts, user);
+  await accounts.signIn(page, user);
+
+  await page.goto("/");
+  await expect(heading(page, "Home")).toBeVisible();
+  await page.getByRole("button", { name: "Previous month" }).first().click();
+  await expect(pager(page, -1)).toBeVisible();
+  await nav(page).getByRole("link", { name: "Home", exact: true }).click();
+  await expect(pager(page, 0)).toBeVisible();
+
+  await nav(page).getByRole("link", { name: "Stats", exact: true }).click();
+  await expect(heading(page, "Stats")).toBeVisible();
+  await page.getByRole("button", { name: "Previous month" }).first().click();
+  await expect(pager(page, -1)).toBeVisible();
+  await nav(page).getByRole("link", { name: "Stats", exact: true }).click();
+  await expect(pager(page, 0)).toBeVisible();
+
+  await nav(page).getByRole("link", { name: "Schedule", exact: true }).click();
+  await expect(heading(page, "Schedule")).toBeVisible();
+  await page.getByRole("button", { name: "Previous month" }).first().click();
+  await expect(pager(page, -1)).toBeAttached();
+  // A list scrolls to the top on the first tap and goes to today on the next; the grid goes straight to today.
+  const schedule = nav(page).getByRole("link", { name: "Schedule", exact: true });
+  await schedule.click();
+  if ((await pager(page, 0).count()) === 0) await schedule.click();
+  await expect(pager(page, 0)).toBeAttached();
+  await expect(page.locator("[data-today]").first()).toBeVisible();
+});
+
+test("each screen names the tab and announces itself", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await accounts.signIn(page, user);
+  await page.goto("/settings/notifications");
+  await expect(heading(page, "Notifications")).toBeVisible();
+  await expect(page).toHaveTitle("Notifications · Tidex");
+  await expect(page.getByTestId("route-announcer")).toHaveText("Notifications");
+
+  await nav(page).getByRole("link", { name: "Schedule", exact: true }).click();
+  await expect(page).toHaveTitle("Schedule · Tidex");
+  await expect(page.getByTestId("route-announcer")).toHaveText("Schedule");
+
+  // The Profile tab shows the first name, and says what it is.
+  await expect(nav(page).getByRole("link", { name: `${user.firstName}, Profile` })).toBeVisible();
+});
+
+test("Retry on the maintenance screen checks again", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await accounts.signIn(page, user);
+  let maintenance = true;
+  await page.route("https://tidex.no/app-config.json", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ maintenance }) }),
+  );
+  await page.goto("/");
+  await expect(heading(page, "Tidex is being updated")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await shot(page, "shell", "maintenance");
+  maintenance = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(heading(page, "Home")).toBeVisible();
+});
+
+test("the Log in screen blocks every tap while a request runs", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await page.route("**/v1/client/sign_ins**", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await route.continue();
+  });
+  await page.goto("/sign-in");
+  await page.getByRole("button", { name: "Email" }).click();
+  await page.getByRole("textbox", { name: "Email" }).fill(user.email);
+  await page.getByRole("textbox", { name: "Enter your password" }).fill(user.password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  const overlay = page.getByTestId("loading-overlay");
+  await expect(overlay).toBeVisible();
+  await shot(page, "shell", "login-loading");
+  const blocked = await page.evaluate(() => {
+    const link = [...document.querySelectorAll("a")].find((a) => a.textContent?.includes("Create account"));
+    const box = link!.getBoundingClientRect();
+    return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.closest("[data-testid=loading-overlay]") !== null;
+  });
+  expect(blocked).toBe(true);
+});
+
+test("a wide dialog dims the page, and a date field draws one box", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await accounts.signIn(page, user);
+
+  await page.goto("/settings/data");
+  await page.getByRole("radio", { name: "Custom period" }).click();
+  const from = page.getByRole("group", { name: "From" });
+  await from.getByRole("spinbutton").first().click();
+  const part = from.locator("[data-slot=date-input]");
+  await expect(part).toHaveCSS("border-top-width", "0px");
+  await expect(part).toHaveCSS("outline-style", "none");
+  await shot(page, "shell", "date-field");
+
+  await page.goto("/settings/security");
+  await page.getByRole("button", { name: /^Password/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Change password" });
+  await expect(dialog).toBeVisible();
+  const wide = (page.viewportSize()?.width ?? 0) >= 768;
+  if (wide) await expect(page.locator("[data-slot=dialog-backdrop]")).toBeVisible();
+  await page.waitForTimeout(500);
+  await shot(page, "shell", "dialog");
+});

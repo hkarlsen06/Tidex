@@ -312,3 +312,30 @@ test("deleting the account ends at the sign-in screen", async ({ page, accounts 
   );
   expect(gone).toBe(true);
 });
+
+test("logging out lives on the Profile screen, and a new password is confirmed", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await accounts.signIn(page, user);
+
+  await page.goto("/settings");
+  await expect(heading(page, "Account & Settings")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Log out", exact: true })).toHaveCount(0);
+
+  await page.goto("/settings/profile");
+  await expect(heading(page, "Account")).toBeVisible();
+  await expect(page.getByText("Sessions", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Log out", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Log out everywhere", exact: true })).toBeVisible();
+  await shot(page, "settings", "profile-sessions");
+
+  await page.goto("/settings/security");
+  await page.getByRole("button", { name: /^Password/ }).click();
+  const dialog = page.getByRole("dialog");
+  await settled(dialog);
+  await dialog.getByLabel("Current password").fill(user.password);
+  await dialog.getByLabel("New password", { exact: true }).fill("tidex-e2e-Nytt-passord-43");
+  await dialog.getByLabel("Confirm password").fill("tidex-e2e-Nytt-passord-43");
+  await dialog.getByRole("button", { name: "Update password" }).click();
+  await expect(page.getByText("Your password is set").first()).toBeVisible();
+  await expect(dialog).toBeHidden();
+});

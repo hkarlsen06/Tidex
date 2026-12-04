@@ -3,6 +3,7 @@ import { useAction } from "convex/react";
 import { ChevronLeft, CircleCheck } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { t } from "@/i18n";
+import { useOffline } from "@/data/connection";
 import { errorMessage } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
 import { Avatar } from "@/ui/Avatar";

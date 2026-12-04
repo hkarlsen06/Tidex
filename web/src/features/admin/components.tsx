@@ -123,7 +123,7 @@ export function SearchField({ value, onChange, label, placeholder }: { value: st
 
 export const LoadingRows = ({ rows = 5 }: { rows?: number }) => (
   <div role="status" aria-label="Loading">
-    <SkeletonRows rows={rows} />
+    <SkeletonRows rows={rows} label={null} />
   </div>
 );
 

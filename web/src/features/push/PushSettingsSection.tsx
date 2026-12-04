@@ -2,12 +2,11 @@ import { Bell } from "lucide-react";
 import { useViewer } from "@/data/viewer";
 import { t } from "@/i18n";
 import { ErrorBanner, ListSection, ToggleRow } from "@/ui";
-import { usePushSubscription } from "./usePushSubscription";
+import type { usePushSubscription } from "./usePushSubscription";
 
-/** The push switch for this browser, for the Notifications settings screen. */
-export function PushSettingsSection() {
+/** The push switch for this browser, for the Notifications settings screen. `push` is that screen's one `usePushSubscription()`. */
+export function PushSettingsSection({ push }: { push: ReturnType<typeof usePushSubscription> }) {
   const viewer = useViewer();
-  const push = usePushSubscription();
   // The switch acts on this browser, which belongs to the admin, not the impersonated user.
   if (push.status === "unavailable" || viewer.is_impersonating) return null;
 

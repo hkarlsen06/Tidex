@@ -6,7 +6,6 @@ import { useUserSettings } from "@/data/settings";
 import { useViewer } from "@/data/viewer";
 import { currentLocale, t } from "@/i18n";
 import { buildCsv } from "./csv";
-import { downloadFile } from "./deliver";
 import { type DateRange, exportFilename, isValidRange } from "./period";
 import { buildShiftReport } from "./report";
 
@@ -80,7 +79,6 @@ export function useShiftExport(range: DateRange | null) {
           });
           file = new File([blob], name, { type: "application/pdf" });
         }
-        downloadFile(file);
         setState({ busy: null, syncing: false, error: null, ready: file });
       } catch (error) {
         setState({ busy: null, syncing: false, error: errorMessage(error, format === "csv" ? "data.export.error.csvFailed" : "data.export.error.pdfFailed"), ready: null });

@@ -90,6 +90,7 @@ function TodayPlaceholder({ date, onAdd }: { date: string; onAdd: () => void }) 
   return (
     <button
       type="button"
+      data-today
       onClick={onAdd}
       aria-label={`${formatDate(date, { weekday: "long", day: "numeric", month: "long" })}, ${t("common.today")}. ${t("shifts.accessibility.addShiftTodayHint")}`}
       className="flex min-h-[4.25rem] w-full items-center justify-between gap-3 rounded-card border-2 border-brand bg-surface px-4 py-2.5 text-start"

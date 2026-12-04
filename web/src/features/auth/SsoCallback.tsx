@@ -2,12 +2,14 @@ import { HandleSSOCallback, useSignUp } from "@clerk/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Splash } from "@/app/screens/Splash";
-import { signupTerms } from "@/app/storage";
+import { t } from "@/i18n";
 import { finalizeNavigate } from "./clerkErrors";
+import { authNotice } from "./draft";
 
 /**
- * Where Apple and Google send the person back. A new account that still needs the legal
- * consent gets it here, as AuthService.finish does on iOS; the gate routes from there.
+ * Where Apple and Google send the person back. A new account only gets its legal consent
+ * flag set here, as AuthService.finish does on iOS; the gate then shows the terms screen,
+ * where the person accepts them.
  */
 export function SsoCallback() {
   const navigate = useNavigate();
@@ -21,7 +23,10 @@ export function SsoCallback() {
           finalizeNavigate(params);
           void navigate({ to: "/", replace: true });
         }}
-        navigateToSignIn={() => void navigate({ to: "/sign-in", replace: true })}
+        navigateToSignIn={() => {
+          authNotice.set(t("auth.error.sessionMissing"));
+          void navigate({ to: "/sign-in", replace: true });
+        }}
         navigateToSignUp={() => setContinueSignUp(true)}
       />
     </>
@@ -35,7 +40,6 @@ function ContinueSignUp() {
     (async () => {
       if (signUp.missingFields.includes("legal_accepted")) await signUp.update({ legalAccepted: true });
       if (signUp.status === "complete") {
-        signupTerms.mark();
         await signUp.finalize({ navigate: finalizeNavigate });
         void navigate({ to: "/", replace: true });
       } else {

@@ -2,6 +2,7 @@ import { api } from "@convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import { Check, Search } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useAfter, useOffline } from "@/data/connection";
 import { errorMessage } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
 import { t } from "@/i18n";
@@ -10,7 +11,11 @@ import { ErrorBanner } from "@/ui/Banner";
 import { cn } from "@/ui/cn";
 import { ListRow, ListSection } from "@/ui/List";
 import { Sheet } from "@/ui/Sheet";
+import { Spinner } from "@/ui/Spinner";
 import { deviceZone, offsetsDiffer, scheduleZones, zoneLabel } from "../timeZones";
+
+/** The zone is read over the live connection, which has no error to report, so a long wait stands for one. */
+const LOAD_FAILED_MS = 10_000;
 
 /** ScheduleTimeZoneSection: the zone friends see the viewer's shifts in. */
 export function TimeZoneSection() {
@@ -20,7 +25,9 @@ export function TimeZoneSection() {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const editable = !viewer.is_impersonating;
+  const offline = useOffline();
+  const loadFailed = useAfter(zone === undefined, LOAD_FAILED_MS);
+  const editable = !viewer.is_impersonating && !offline;
   const device = deviceZone();
 
   const choose = async (next: string) => {
@@ -45,13 +52,14 @@ export function TimeZoneSection() {
           <>
             {t("profile.scheduleTimeZone.description")}
             {viewer.is_impersonating && <span className="mt-1 block">{t("web.settings.impersonating")}</span>}
+            {loadFailed && <span className="mt-1 block text-danger">{t("common.error.loadFailed")}</span>}
             {differs && <span className="mt-1 block">{t("web.settings.profile.timeZoneDifferent")}</span>}
           </>
         }
       >
         <ListRow
           title={t("profile.scheduleTimeZone.title")}
-          value={zone === undefined ? "…" : zone === null ? t("profile.scheduleTimeZone.notSet") : zoneLabel(zone)}
+          value={zone === undefined ? <Spinner className="size-4" label={t("common.loading")} /> : zone === null ? t("profile.scheduleTimeZone.notSet") : zoneLabel(zone)}
           chevron
           onClick={() => setOpen(true)}
           disabled={!editable || zone === undefined}

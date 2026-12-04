@@ -13,10 +13,11 @@ export const TABS: readonly { id: TabId; to: "/" | "/schedule" | "/stats" | "/fr
   { id: "profile", to: "/settings", label: "tabs.profile" },
 ];
 
+// iOS dropped the Add tab, and a stored "add" opens Home there too (MainTabView.startupTab).
 const STARTUP_PATHS: Record<UserSettings["default_startup_tab"], string> = {
   home: "/",
   shifts: "/schedule",
-  add: "/add",
+  add: "/",
   stats: "/stats",
   sharing: "/friends",
 };

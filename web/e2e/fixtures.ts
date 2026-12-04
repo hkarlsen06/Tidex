@@ -63,7 +63,7 @@ async function deleteByEmail(email: string) {
   }
 }
 
-type Accounts = {
+export type Accounts = {
   /** A fresh address for a sign-up the test drives itself; deleted after the test. */
   email(): string;
   /** A dev Clerk user with a Tidex account, terms and onboarding as the test asks. */

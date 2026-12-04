@@ -81,7 +81,49 @@ test("blocked notifications explain where to allow them", async ({ page, account
   await page.goto("/settings/notifications");
   await expect(toggle(page)).toBeDisabled();
   await expect(page.getByText("allow them for this site in the browser's settings")).toBeVisible();
+  // The reminder and shared-shift sections wait until notifications are allowed, as on iOS.
+  await expect(page.getByRole("switch", { name: "Shift Reminders" })).toBeDisabled();
+  await expect(page.getByRole("switch", { name: "Shared Shifts" })).toBeDisabled();
   await shot(page, "push", "blocked");
+});
+
+test.describe("saving an event with a reminder", () => {
+  // Nobody has answered the permission prompt yet.
+  test.use({ permissions: [] });
+
+  test("asks to turn on push in this browser, as iOS asks for notification permission", async ({ page, accounts }) => {
+    const user = await accounts.create();
+    await fakePushService(page);
+    // Headless Chromium answers "denied" until told otherwise; here nobody has been asked, and subscribing is the answer.
+    await page.addInitScript(() => {
+      let permission: NotificationPermission = "default";
+      Object.defineProperty(Notification, "permission", { get: () => permission, configurable: true });
+      const subscribe = PushManager.prototype.subscribe;
+      PushManager.prototype.subscribe = async function (options) {
+        permission = "granted";
+        return subscribe.call(this, options);
+      };
+    });
+    await accounts.signIn(page, user);
+    await page.goto("/add");
+    expect(await page.evaluate(() => Notification.permission)).toBe("default");
+    await page.getByRole("radio", { name: "Events", exact: true }).click();
+    await page.getByLabel("Event", { exact: true }).fill("Dentist");
+    await page.locator("[data-date]").filter({ hasText: /^\d+$/ }).last().click();
+    await page.getByRole("textbox", { name: "Start" }).click();
+    await page.keyboard.type("1000");
+    await page.keyboard.type("1100");
+    await page.getByRole("button", { name: "Add reminder" }).click();
+    const picker = page.getByRole("dialog", { name: "Add Time" });
+    await expect(picker).toBeVisible();
+    await picker.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+    await picker.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByTestId("reminder-row")).toBeVisible();
+    expect(await accounts.seed(user, (convex) => convex.query(api.webPush.mine, {}))).toEqual([]);
+
+    await page.getByTestId("add-submit").click();
+    await expect.poll(() => accounts.seed(user, (convex) => convex.query(api.webPush.mine, {}))).toHaveLength(1);
+  });
 });
 
 test.describe("Safari on iPhone", () => {

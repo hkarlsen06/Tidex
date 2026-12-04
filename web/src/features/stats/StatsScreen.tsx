@@ -3,6 +3,7 @@ import { CalendarPlus, CircleAlert } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { WorkSetupPlaceholder } from "@/features/home/WorkSetupPlaceholder";
+import { useTabReselect } from "@/app/tabReselect";
 import { MonthPager } from "@/features/month/MonthPager";
 import { sharedMonth, useSharedMonth } from "@/features/month/store";
 import { t, textDirection } from "@/i18n";
@@ -25,6 +26,12 @@ export function StatsScreen() {
   const reduceMotion = useReducedMotion();
   const [scrubbing, setScrubbing] = useState(false);
   const swipe = useRef<{ x: number; y: number } | null>(null);
+
+  // Tapping the Stats tab again scrolls up first, then goes to this month (handleTabReselected).
+  useTabReselect("stats", () => {
+    if (window.scrollY > 8) window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+    else sharedMonth.goToCurrent();
+  });
 
   // A new period starts at the top, as on iOS.
   const first = useRef(true);

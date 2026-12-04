@@ -3,6 +3,7 @@ import { useState } from "react";
 import { t } from "@/i18n";
 import { ErrorBanner } from "@/ui/Banner";
 import { PushSettingsSection } from "@/features/push/PushSettingsSection";
+import { usePushSubscription } from "@/features/push/usePushSubscription";
 import { ListRow, ListSection, ToggleRow } from "@/ui/List";
 import { reminderLabel } from "./reminderFormat";
 import { ReminderSheet } from "./ReminderSheet";
@@ -14,11 +15,14 @@ type Picker = { editing: number | null; fromEmptyToggle: boolean };
 
 /**
  * NotificationSettingsView: shift reminders (up to four, longest first) and shared-shift
- * alerts. Smart notifications are scheduled on the phone, and the permission row is for
- * web push, which comes later; neither has a control here.
+ * alerts, behind the browser's push switch. Smart notifications are scheduled on the phone
+ * and have no control here.
  */
 export function NotificationsScreen() {
   const { prefs, save } = useReminderPrefs();
+  const push = usePushSubscription();
+  // iOS greys the reminder and shared-shift sections while the system blocks notifications.
+  const blocked = push.status === "denied";
   const [picker, setPicker] = useState<Picker | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -66,21 +70,21 @@ export function NotificationsScreen() {
         </ErrorBanner>
       )}
 
-      <PushSettingsSection />
+      <PushSettingsSection push={push} />
 
       <ListSection header={t("notifications.reminders.sectionTitle")} footer={t("notifications.reminders.description")}>
         <ToggleRow
           title={t("notifications.reminders.sectionTitle")}
           checked={remindersOn}
-          disabled={!prefs}
+          disabled={!prefs || blocked}
           onCheckedChange={toggleReminders}
         />
         {remindersOn &&
           minutes.map((m) => (
-            <ListRow key={m} icon={Clock} title={reminderLabel(m)} chevron onClick={() => setPicker({ editing: m, fromEmptyToggle: false })} />
+            <ListRow key={m} icon={Clock} title={reminderLabel(m)} chevron disabled={blocked} onClick={() => setPicker({ editing: m, fromEmptyToggle: false })} />
           ))}
         {remindersOn && minutes.length < MAX_REMINDERS && (
-          <ListRow icon={Plus} title={t("notifications.reminders.addTime")} onClick={() => setPicker({ editing: null, fromEmptyToggle: false })} />
+          <ListRow icon={Plus} title={t("notifications.reminders.addTime")} disabled={blocked} onClick={() => setPicker({ editing: null, fromEmptyToggle: false })} />
         )}
       </ListSection>
 
@@ -88,7 +92,7 @@ export function NotificationsScreen() {
         <ToggleRow
           title={t("notifications.shared.sectionTitle")}
           checked={prefs?.shared ?? false}
-          disabled={!prefs}
+          disabled={!prefs || blocked}
           onCheckedChange={(shared) => void persist({ shared })}
         />
       </ListSection>

@@ -6,6 +6,7 @@ import { t } from "@/i18n";
 import { signupTerms } from "@/app/storage";
 import { ErrorBanner, SuccessBanner } from "@/ui/Banner";
 import { Button } from "@/ui/Button";
+import { LoadingOverlay } from "@/ui/LoadingOverlay";
 import { PasswordToggle } from "./PasswordToggle";
 import { clerkCode, clerkMessage, finalizeNavigate, isWrongCode, looksLikeEmail } from "./clerkErrors";
 import {
@@ -20,7 +21,7 @@ import {
   OrSeparator,
   RevealEmailButton,
 } from "./components";
-import { authDraft } from "./draft";
+import { authDraft, authNotice } from "./draft";
 import { needsEmailCode } from "./secondFactor";
 
 type FieldErrors = { email?: string; password?: string };
@@ -38,7 +39,7 @@ export function SignIn() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => authNotice.take());
   const [success, setSuccess] = useState<string | null>(null);
   const [prompt, setPrompt] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -178,6 +179,7 @@ export function SignIn() {
   if (step === "code") {
     return (
       <div className="flex flex-col gap-6">
+        <LoadingOverlay loading={loading} />
         <div className="text-center">
           <h1 className="text-title3 font-semibold text-text">{t("otp.title")}</h1>
           <p className="mt-2 text-body text-text-2">{t("otp.subtitle", email.trim())}</p>
@@ -219,6 +221,7 @@ export function SignIn() {
 
   return (
     <div className="flex flex-col gap-6">
+      <LoadingOverlay loading={loading} />
       <AuthHero title="login.title" />
       {messages}
       <div className="flex flex-col gap-4">

@@ -52,8 +52,28 @@ type AnyMutation = FunctionReference<"mutation">;
 const rowQueues = new Map<string, Promise<unknown>>();
 const settledRevisions = new Map<string, number>();
 
+// How many writes are queued or running, for the shell's Syncing pill.
+let activeWrites = 0;
+const writeListeners = new Set<() => void>();
+export const writeActivity = {
+  get: () => activeWrites,
+  subscribe(listener: () => void) {
+    writeListeners.add(listener);
+    return () => writeListeners.delete(listener);
+  },
+};
+const writeCount = (change: number) => {
+  activeWrites += change;
+  for (const listener of writeListeners) listener();
+};
+
 export function enqueue<R>(id: string, task: () => Promise<R>): Promise<R> {
+  writeCount(1);
   const result = (rowQueues.get(id) ?? Promise.resolve()).then(task, task);
+  void result.then(
+    () => writeCount(-1),
+    () => writeCount(-1),
+  );
   const tail = result.catch(() => {});
   rowQueues.set(id, tail);
   void tail.then(() => {
