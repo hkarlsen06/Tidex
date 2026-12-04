@@ -6,7 +6,7 @@ import { currentLocale, t } from "@/i18n";
 import { Button, cn, Sheet, TimeField } from "@/ui";
 import { WorkplaceName } from "../CardParts";
 import { longDate } from "../format";
-import { type ClockOutError, type ClockSession, durationParts, isoDate, resolveReviewRange, timeString } from "./session";
+import { type ClockOutError, type ClockSession, durationParts, isoDate, minuteAligned, resolveReviewRange, timeString } from "./session";
 
 /** Clock in and Clock out, side by side (clockButtonsSection). */
 export function ClockButtons({
@@ -131,11 +131,15 @@ export function ClockOutReviewSheet({
 }) {
   const reduce = useReducedMotion();
   // Snapshotted once: the end does not tick while the sheet is open.
-  const [initial] = useState(() => ({
-    date: isoDate(session.startedAt, timeZone),
-    start: timeString(session.startedAt, timeZone),
-    end: timeString(Math.max(Date.now(), session.startedAt + 60_000), timeZone),
-  }));
+  const [initial] = useState(() => {
+    const original = { start: session.startedAt, end: minuteAligned(Math.max(Date.now(), session.startedAt + 60_000)) };
+    return {
+      original,
+      date: isoDate(original.start, timeZone),
+      start: timeString(original.start, timeZone),
+      end: timeString(original.end, timeZone),
+    };
+  });
   const [start, setStart] = useState<string | null>(initial.start);
   const [end, setEnd] = useState<string | null>(initial.end);
   const [jobId, setJobId] = useState<string | null>(session.jobId ?? jobs[0]?.id ?? null);
@@ -144,8 +148,8 @@ export function ClockOutReviewSheet({
   const [error, setError] = useState<string | null>(null);
 
   const range = useMemo(
-    () => (start && end ? resolveReviewRange(initial.date, start, end, timeZone) : null),
-    [start, end, initial.date, timeZone],
+    () => (start && end ? resolveReviewRange(initial.date, start, end, timeZone, initial.original) : null),
+    [start, end, initial, timeZone],
   );
   const duration = range ? durationParts(range.start, range.end) : null;
   const selectedJob = jobs.find((j) => j.id === jobId) ?? jobs[0];

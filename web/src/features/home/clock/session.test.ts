@@ -33,14 +33,14 @@ describe("clock session", () => {
     expect(shift).toMatchObject({ id: "s1", shift_date: "2026-03-10", start_time: "22:15", end_time: "01:05" });
   });
 
-  test("the review puts an end before the start on the next day", () => {
-    const range = resolveReviewRange("2026-03-10", "22:00", "06:00", OSLO);
+  test("the review puts an end typed before the start on the next day", () => {
+    const range = resolveReviewRange("2026-03-10", "22:00", "06:00", OSLO, { start: at("2026-03-10", "22:00"), end: at("2026-03-10", "23:00") });
     expect(range.crossesMidnight).toBe(true);
     expect(durationParts(range.start, range.end)).toEqual({ hours: 8, minutes: 0 });
   });
 
   test("a night across the spring DST change is one hour shorter", () => {
-    const range = resolveReviewRange("2026-03-28", "22:00", "06:00", OSLO);
+    const range = resolveReviewRange("2026-03-28", "22:00", "06:00", OSLO, { start: at("2026-03-28", "22:00"), end: at("2026-03-29", "06:00") });
     expect(durationParts(range.start, range.end)).toEqual({ hours: 7, minutes: 0 });
   });
 
@@ -79,5 +79,29 @@ describe("clock session", () => {
     expect(runningShift(stored, [recurring], now, OSLO, "stored")).toEqual({ kind: "persisted", shift: stored[0] });
     // Once the chosen shift has ended there is nothing to end, even while another one runs.
     expect(runningShift(stored, [recurring], at("2026-03-11", "16:30"), OSLO, recurring.shift.id)).toBeNull();
+  });
+
+  test("a session across the autumn clock change saves its 30 minutes, not 24.5 hours", () => {
+    // Oslo repeats 02:00-03:00 on 2026-10-25: from the first 02:45 to the second 02:15.
+    const start = at("2026-10-25", "02:45");
+    const end = at("2026-10-25", "02:15") + 60 * 60_000;
+    const range = resolveReviewRange("2026-10-25", "02:45", "02:15", OSLO, { start, end });
+    expect(durationParts(range.start, range.end)).toEqual({ hours: 0, minutes: 30 });
+    expect(range.crossesMidnight).toBe(false);
+    // Stored like iOS stores it: the start's date and both wall clocks.
+    expect(clockOutShift(session(start), range.start, range.end, "j1", OSLO)).toEqual({
+      shift: { id: "s1", job_id: "j1", shift_date: "2026-10-25", start_time: "02:45", end_time: "02:15" },
+    });
+  });
+
+  test("a time edited in the repeated hour is the first such time after the start", () => {
+    const start = at("2026-10-25", "02:45");
+    const secondPass = (time: string) => at("2026-10-25", time) + 60 * 60_000;
+    // The end typed as 02:15 is the second 02:15, the first one after the first 02:45.
+    const edited = resolveReviewRange("2026-10-25", "02:45", "02:15", OSLO, { start, end: secondPass("02:40") });
+    expect(durationParts(edited.start, edited.end)).toEqual({ hours: 0, minutes: 30 });
+    // A clock-in in the second pass keeps its instant; an end typed later that hour follows it.
+    const late = resolveReviewRange("2026-10-25", "02:10", "02:50", OSLO, { start: secondPass("02:10"), end: secondPass("02:30") });
+    expect(durationParts(late.start, late.end)).toEqual({ hours: 0, minutes: 40 });
   });
 });

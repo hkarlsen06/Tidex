@@ -122,19 +122,28 @@ export function runningShift<S extends ScheduledShift, O extends { shift: Schedu
   return computed ? { kind: "computed", shift: computed } : null;
 }
 
+const HOUR_MS = 60 * 60_000;
+
 /**
- * The review sheet's range: the end on the start's day, or the next day when it is not after the
- * start (ClockOutReviewSheet.resolvedEnd).
+ * The review sheet's range (ClockOutReviewSheet.resolvedEnd). A time still showing its original
+ * instant keeps that instant, as iOS keeps its Dates, so a session across the autumn clock change
+ * keeps its real length. An edited start is that time on the session's date, the first pass when
+ * the hour repeats. The end is the first time after the start that the clock shows it: later that
+ * day, in the repeated hour's second pass, or the next day.
  */
 export function resolveReviewRange(
   startDate: string,
   startTime: string,
   endTime: string,
   timeZone: string,
+  original: { start: number; end: number },
 ): { start: number; end: number; crossesMidnight: boolean } {
-  const start = instantAt(startDate, startTime, timeZone);
-  let end = instantAt(startDate, endTime, timeZone);
-  if (end <= start) end = instantAt(addDays(startDate, 1), endTime, timeZone);
+  const start = timeString(original.start, timeZone) === startTime ? original.start : instantAt(startDate, startTime, timeZone);
+  let end = timeString(original.end, timeZone) === endTime && original.end > start ? original.end : instantAt(startDate, endTime, timeZone);
+  if (end <= start) {
+    const repeated = end + HOUR_MS;
+    end = repeated > start && timeString(repeated, timeZone) === endTime ? repeated : instantAt(addDays(startDate, 1), endTime, timeZone);
+  }
   return { start, end, crossesMidnight: isoDate(end, timeZone) !== startDate };
 }
 
