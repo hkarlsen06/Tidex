@@ -106,3 +106,24 @@ describe("payout totals by currency", () => {
     expect(usd!.tax).toBeCloseTo(15, 9);
   });
 });
+
+describe("payable jobs on a payout", () => {
+  // Shop earned 1000 kr and has a -$1000 correction; Cafe earned 800 kr. Both pay on the 20th.
+  const jobs = jobsPaidIn("kr");
+  const correction = { ...bonus(-1000, "$", "net_manual"), job_id: "shop", category: "correction" as const };
+  const input = cardInput(jobs, [snapshot("shop", 125, null), snapshot("cafe", 100, null)], [correction]);
+
+  test("a job whose pay and correction are in different currencies stays on the payout", () => {
+    const [variant] = payoutCardVariantsByCurrency(input);
+    expect(variant!.jobIds).toEqual(["shop", "cafe"]);
+    expect(payoutTotalsByCurrency(variant!)).toEqual([
+      { currency: "kr", gross: 1800, net: null, tax: null, taxEnabled: false },
+      { currency: "$", gross: -1000, net: null, tax: null, taxEnabled: false },
+    ]);
+  });
+
+  test("the Swift card adds the currencies, so its job drops out", () => {
+    const [variant] = payoutCardVariants(input);
+    expect(variant!.jobIds).toEqual(["cafe"]);
+  });
+});

@@ -252,19 +252,31 @@ export function payoutCardVariants(
   input: PayoutCardInput,
   mode: "primary" | "previousPassed" = "primary",
 ): PayoutCardVariant[] {
-  return payoutCardVariantsByCurrency(input, mode).map((variant) => ({
+  // Swift drops a job whose pay adds up to zero across currencies.
+  return buildPayoutCardVariants(input, mode, (variant) => variant.gross !== 0).map((variant) => ({
     ...variant,
     breakdowns: variant.breakdowns.map(({ totalsByCurrency: _, ...breakdown }) => breakdown),
   }));
 }
 
 /**
- * payoutCardVariants with each workplace's totals per currency. Its own gross, net and tax add
- * an adjustment in another currency to the job's pay, as the Swift card does.
+ * payoutCardVariants with each workplace's totals per currency. A job is paid when any of its
+ * currencies has pay, so 1000 kr and a -$1000 correction don't cancel out. Its own gross, net and
+ * tax still add the currencies together, as the Swift card does.
  */
 export function payoutCardVariantsByCurrency(
   input: PayoutCardInput,
   mode: "primary" | "previousPassed" = "primary",
+): PayoutCardCurrencyVariant[] {
+  return buildPayoutCardVariants(input, mode, (variant) =>
+    variant.breakdowns.some((breakdown) => breakdown.totalsByCurrency.some((total) => total.gross !== 0)),
+  );
+}
+
+function buildPayoutCardVariants(
+  input: PayoutCardInput,
+  mode: "primary" | "previousPassed",
+  isPayable: (variant: PayoutCardCurrencyVariant) => boolean,
 ): PayoutCardCurrencyVariant[] {
   const { settings, jobs, displayYM, now, timeZone } = input;
   if (settings === null || jobs.length === 0) return [];
@@ -377,7 +389,7 @@ export function payoutCardVariantsByCurrency(
     });
   });
 
-  const payable = groups.map((group) => group.filter((variant) => variant.gross !== 0)).find((group) => group.length > 0);
+  const payable = groups.map((group) => group.filter(isPayable)).find((group) => group.length > 0);
   const chosen = payable ?? groups.find((group) => group.length > 0);
   if (chosen === undefined) return [];
   if (chosen.length === 1) {

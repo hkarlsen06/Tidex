@@ -11,6 +11,7 @@ import {
   type PayoutCardVariant,
   type PayoutSelection,
   payoutSelections,
+  payoutTotalsByCurrency,
   payrollAdjustmentTotals,
   payrollTaxSettingsForAdjustment,
   payrollTaxSettingsFromShifts,
@@ -355,7 +356,8 @@ export function payoutContext(input: {
     label,
     progress,
     canSetReceived,
-    showsReceivedToggle: canSetReceived && isPayday && payout.gross > 0,
+    // Like the card's amount, any currency with pay counts; 1000 kr and -$1000 don't cancel out.
+    showsReceivedToggle: canSetReceived && isPayday && payoutTotalsByCurrency(payout).some((total) => total.gross > 0),
     isPayday,
   };
 }
