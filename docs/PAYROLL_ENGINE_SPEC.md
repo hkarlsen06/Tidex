@@ -1,8 +1,8 @@
 # Tidex Payroll Engine Specification
 
-> **Version:** 3.5
-> **Last Updated:** 2026-09-29
-> **Source of Truth:** Shared payroll logic in the Tidex monorepo (`ios` and `supabase/functions/_shared`)
+> **Version:** 3.6
+> **Last Updated:** 2026-12-04
+> **Source of Truth:** The app's payroll code (`ios/Shared/SharingComputeCore.swift` and `ios/TidexApp/Services/Payroll`). `backend/convex/lib/shared/payroll` is its TypeScript port, held to the app by `ios/TidexAppTests/Fixtures/PayEngineVectors.json`.
 > **Purpose:** Enable re-implementation in any language (Swift, Kotlin, Go, etc.) with identical results
 
 ---
@@ -70,11 +70,15 @@ PayrollCalculator.computeShift(shift, snapshot: wageSnapshot)
 // ios/TidexApp/Services/Payroll/PayrollCalculator.swift
 ```
 
-**Shared TypeScript calculator (server-side tools):**
+**Shared TypeScript engine (Convex and the web app):**
 ```typescript
+computeShiftsForMonth(input, year, month, timeZone)
+// backend/convex/lib/shared/payroll/engine.ts
 computeShift(shift, settings, presetRules, snapshot, job?)
-// supabase/functions/_shared/payroll/calc.ts
+// backend/convex/lib/shared/payroll/calc.ts
 ```
+
+`computeShiftsForMonth` ports `SharingComputeCore.computeShiftsInRange`. It takes the user's time zone where the app uses the device's. `backend/scripts/pay-engine-vectors.ts` writes rows and the port's results to `PayEngineVectors.json`, and `PayEngineVectorTests` runs the app's own code on the same rows.
 
 The TypeScript `settings` and `job` parameters are compatibility arguments for older call sites. Payroll day, payout date, and tax snapshot selection are resolved by the caller. On iOS, `SharingComputeCore` resolves those settings. `PayrollEngine` maps the app models into that shared engine.
 
@@ -292,7 +296,7 @@ type SupplementRule = {
 
 ### B.6 Preset Supplement Rules (Tariff Default)
 
-From `PayrollCalculator.presetSupplementRules` and `supabase/functions/_shared/payroll/presets.ts`:
+From `PayrollCalculator.presetSupplementRules` and `backend/convex/lib/shared/payroll/presets.ts`:
 
 ```typescript
 const PRESET_SUPPLEMENT_RULES = [
@@ -307,7 +311,7 @@ const PRESET_SUPPLEMENT_RULES = [
 
 ### B.7 Preset Wage Rates (Tariff Levels)
 
-From `PayrollCalculator.presetWageRates` and `supabase/functions/_shared/payroll/calc.ts`:
+From `PayrollCalculator.presetWageRates` and `backend/convex/lib/shared/payroll/calc.ts`:
 
 | Level | Rate (NOK/hour) |
 |-------|-----------------|
@@ -391,7 +395,7 @@ Monthly totals remain shift-only. Payroll adjustments are shown in payout cards 
 
 ### D.1 Canonical Shift Object: `ShiftWithComputations`
 
-Mirrors `ios/TidexApp/Models/*` and `supabase/functions/_shared/payroll/types.ts`:
+Mirrors `ios/TidexApp/Models/*` and `backend/convex/lib/shared/payroll/types.ts`:
 
 ```typescript
 // ShiftRow now includes job_id
@@ -971,63 +975,16 @@ function resolveSupplementRules(
 
 ### F.7 Wage Periods Construction
 
-Implemented in `WagePeriodBuilder.swift` and `supabase/functions/_shared/payroll/periods.ts`:
+Implemented in `ios/Shared/WagePeriodBuilder.swift` and `backend/convex/lib/shared/payroll/periods.ts`.
 
-**Algorithm:**
-1. Collect all time boundaries (shift start/end + rule boundaries)
-2. Sort boundaries
-3. Create periods between consecutive boundaries
-4. For each period, find highest applicable supplement
-
-```typescript
-function buildWagePeriods(
-  startHHMM: string,
-  endHHMM: string,
-  weekday: number,
-  baseRate: number,
-  rules: SupplementRule[],
-): WagePeriod[] {
-  const start = toMin(startHHMM);
-  let end = toMin(endHHMM);
-  if (start == null || end == null) return [];
-  if (end <= start) end += 24 * 60;
-
-  const windows: { from: number; to: number; rate: number }[] = [];
-  for (const rule of rules) {
-    const from = toMin(rule.from);
-    const to = toMin(rule.to);
-    if (from == null || to == null || from === to) continue;
-    // Weekdays identify the rule's start day, including overnight carry from yesterday.
-    for (const dayOffset of [-1, 0, 1]) {
-      const ruleWeekday = ((weekday - 1 + dayOffset + 7) % 7) + 1;
-      if (!rule.days.includes(ruleWeekday)) continue;
-      const windowFrom = from + dayOffset * 24 * 60;
-      const windowTo = to + dayOffset * 24 * 60 + (to < from ? 24 * 60 : 0);
-      if (windowTo <= start || windowFrom >= end) continue;
-      windows.push({ from: windowFrom, to: windowTo, rate: resolveSupplementRate(rule, baseRate) });
-    }
-  }
-
-  const points = new Set<number>([start, end]);
-  for (const window of windows) {
-    points.add(Math.max(start, window.from));
-    points.add(Math.min(end, window.to));
-  }
-  const sorted = Array.from(points).sort((a, b) => a - b);
-  const periods: WagePeriod[] = [];
-  for (let index = 0; index < sorted.length - 1; index++) {
-    const fromMin = sorted[index], toMin = sorted[index + 1];
-    let supplementRate = 0;
-    for (const window of windows) {
-      if (fromMin >= window.from && toMin <= window.to) {
-        supplementRate = Math.max(supplementRate, window.rate);
-      }
-    }
-    periods.push({ fromMin, toMin, baseRate, supplementRate, totalRate: baseRate + supplementRate });
-  }
-  return periods;
-}
-```
+1. Times are minutes from midnight of the shift date. An end at or before the start adds 24 hours.
+2. A rule applies on the weekdays in `days` (1 is Monday). The builder tries each rule from the day before, the shift's day and the day after, so its window can reach into the shift across midnight. A window whose `to` is before its `from` ends the next day.
+3. Some rules apply to a subset of shifts:
+   - `dates` and `excludedDates` match the date the window starts on.
+   - `shiftStartDates` and `excludedShiftStartDates` match the shift's date.
+   - `shiftStartBefore` keeps the rule only for shifts that start before that time.
+4. The builder cuts the shift at its start, its end and every window edge inside it.
+5. Each period takes the highest rate in each `stackingGroup` and adds the groups together. Rules without a group form one group, so ungrouped rules don't stack.
 
 ### F.8 Supplement Rate Resolution
 
@@ -1038,20 +995,23 @@ function resolveSupplementRate(rule: SupplementRule, baseRate: number): number {
     return rule.rate;
   }
 
-  // Percentage of base rate
+  // Percentage of the rule's own base, else the shift's base rate, never below minimumRate
   if (rule.percent != null && Number.isFinite(rule.percent) && rule.percent >= 0) {
-    return (baseRate * rule.percent) / 100;
+    const basis = rule.percentageBaseRate ?? baseRate;
+    const minimum = rule.minimumRate ?? 0;
+    if (!Number.isFinite(basis) || basis < 0 || !Number.isFinite(minimum) || minimum < 0) return 0;
+    return Math.max(minimum, (basis * rule.percent) / 100);
   }
 
   return 0;
 }
 ```
 
-**Stacking behavior:** Highest-wins. Only the highest supplement rate applies to each time period.
+**Stacking behavior:** The highest rate wins within a stacking group, and the groups add up (F.7, step 5).
 
 ### F.9 Break Deduction
 
-Implemented in `BreakDeduction.swift` and `supabase/functions/_shared/payroll/breaks.ts`:
+Implemented in `BreakDeduction.swift` and `backend/convex/lib/shared/payroll/breaks.ts`:
 
 Exact `custom_pause_windows` take precedence over automatic break deduction. When normalized pause windows are present, the engine clips those intervals from wage periods, sets `breakAudit.source = "custom_pause_windows"`, sets `method = "none"`, and does not run `applyBreakDeduction`.
 
@@ -1163,19 +1123,23 @@ The earnings breakdown preserves explicit overtime intervals, including weekly r
 
 ### F.11 Tax Calculation
 
-Tax is applied downstream in `PayrollEngine`, dashboard aggregation, and payout-details code, not inside `computeShift`:
+`SharingComputeCore.computeShiftWithTax` sets each shift's tax, and `computeShiftsInRange` in `engine.ts` does the same in TypeScript. `computeShift` leaves tax out. The pay window decides the payout date, so a shift's payout month is not always the month after it.
 
 ```typescript
-const taxEnabled = snapshot.tax_enabled;
-const taxPercentage = Math.min(Math.max(snapshot.tax_percentage, 0), 100);
+const job = shift.job_id ? jobsById[shift.job_id] : defaultJob;
+// Nominal payday of the shift's pay window, before the weekend and holiday move.
+const payoutDate = payoutSchedule(job, settings.payroll_day ?? 1).payoutDate(shift.shift_date);
+const taxSnapshot = snapshotForDate(payoutDate, snapshotsForJob(job));
+const taxEnabled = taxSnapshot?.tax_enabled ?? false;
+const saved = taxSnapshot?.tax_percentage ?? 0;
+const taxPercentage = Number.isFinite(saved) ? Math.min(Math.max(saved, 0), 100) : 0;
 
-// Half-tax adjustment (based on payout month)
-const payoutMonth = shiftMonth === 12 ? 1 : shiftMonth + 1;
-const effectiveTaxPct = (halfTaxMonth === payoutMonth)
-  ? taxPercentage / 2
-  : taxPercentage;
+// The job's half_tax_month decides even when it is null. The setting counts only without a job.
+const halfTaxMonth = job ? job.half_tax_month : settings.half_tax_month;
+const halfTax = halfTaxMonth != null && halfTaxMonth === monthOf(payoutDate);
+const effectiveTaxPct = taxEnabled ? taxPercentage / (halfTax ? 2 : 1) : 0;
 
-const taxAmount = taxEnabled ? gross * (effectiveTaxPct / 100) : 0;
+const taxAmount = gross * (effectiveTaxPct / 100);
 const net = gross - taxAmount;
 ```
 
@@ -1255,6 +1219,19 @@ FUNCTION computeShift(shift, snapshot, presetRules):
     breakAudit
   }
 ```
+
+### F.13 Weekly overtime
+
+Implemented in `SharingComputeCore` and in `applyWeeklyOvertime` in `backend/convex/lib/shared/payroll/calc.ts`. It runs once the engine has priced the range's shifts and removed conflicts.
+
+- The snapshot on the shift's date holds the `overtime` config. The engine ignores the config when it is off, when the threshold is not above 0, or when `baseRate` or `premiumBaseMultiplier` is set but not above 0. It also ignores a config with an invalid rule, meaning one without days, with days outside 1-7, with `percent` not above 0, or with `from` not before `to`. Undated rules must cover every minute of each weekday, both as an ordinary day and as a holiday, or the engine ignores the config too.
+- Paid minutes add up per effective job and ISO week. A week starts at local midnight on Monday, and the engine splits a shift that crosses it. Within a week, periods count in time order, and shift ids break ties.
+- A minute after `weeklyThresholdHours × 60` is overtime when a rule matches it. The engine pays it `rate + rate × premiumBaseMultiplier × percent / 100`. `rate` is the config's `baseRate`, else the period's base rate, and `percent` is the highest among the matching rules. The engine drops the ordinary supplement unless `retainSupplements` keeps it or `retainedSupplements` lists the supplements that apply instead.
+- A rule matches by weekday, local time and date. `dates` limits it to those dates and `excludedDates` removes some. On a Norwegian public holiday only rules with `appliesOnHolidays` match. A rule with all seven days and `appliesOnHolidays` matches only holidays.
+- A minute after the threshold that no rule matches keeps its ordinary rate and is not overtime.
+- `overtimeMinutes` is the shift's overtime and `preOvertimeGross` its gross before overtime.
+
+Period times become instants by adding their minutes to local midnight of the shift date. On the days the clocks change, that puts every time after the change an hour off the wall clock, for the week split and for rule matching. The TypeScript port does the same in the time zone it is given.
 
 ---
 
@@ -1509,11 +1486,11 @@ Soft-deleted rows remain in sync long enough for clients to observe deletes, the
 
 ### H.3 Shared Server-Side Path
 
-Server-side code uses `supabase/functions/_shared/payroll/*` to compute shifts. The shared helpers contain only the calculation. The caller loads the rows and picks the snapshots.
+Convex code uses `backend/convex/lib/shared/payroll/*`. `computeShift` prices one shift with a snapshot the caller picked. `computeShiftsForMonth` takes the synced rows and does what the app does: snapshot scopes, tax by payout date, recurring shifts, conflicts and weekly overtime. The module has no Convex or Node dependencies, so the web app imports it too.
 
 ### H.4 Public Documentation Surface
 
-The marketing site renders a public, structured payroll docs page at `marketing/app/docs/payroll/page.tsx`. That page should stay conceptually aligned with this Markdown spec, but the implementation source of truth remains the iOS payroll services plus shared Supabase TypeScript helpers listed in the appendix.
+The marketing site renders a public, structured payroll docs page at `marketing/app/docs/payroll/page.tsx`. That page should stay conceptually aligned with this Markdown spec, but the implementation source of truth remains the iOS payroll code listed in the appendix.
 
 ---
 
@@ -2012,7 +1989,8 @@ The app and widget use the same Foundation-only payroll code in `ios/Shared`. Th
 | `computeShift` | `backend/convex/lib/shared/payroll/calc.ts` | Shared TypeScript per-shift calculation |
 | `buildWagePeriods` | `backend/convex/lib/shared/payroll/periods.ts` | Shared TypeScript period construction |
 | `applyBreakDeduction` | `backend/convex/lib/shared/payroll/breaks.ts` | Shared TypeScript break deduction |
-| `applyCustomPauseWindowClipping` | `backend/convex/lib/shared/payroll/pause-windows.ts` | Exact pause-window clipping |
+| `applyCustomPauseWindowClipping` | `backend/convex/lib/shared/payroll/pauseWindows.ts` | Exact pause-window clipping |
+| `computeShiftsForMonth` | `backend/convex/lib/shared/payroll/engine.ts` | TypeScript port of `SharingComputeCore`'s range pricing |
 | `payroll_adjustments` SQL | `supabase/migrations/20260514000516_add_payroll_adjustments.sql` | Manual payout corrections |
 | Public docs page | `marketing/app/docs/payroll/page.tsx` | Public rendered payroll documentation |
 
@@ -2022,8 +2000,8 @@ The app and widget use the same Foundation-only payroll code in `ios/Shared`. Th
 
 ### Notes for Non-TypeScript Implementations
 
-1. **Time handling**: All times are local (no timezone conversion needed for calculation)
-2. **Date parsing**: Use UTC-based parsing to avoid DST issues: `YYYY-MM-DDT00:00:00Z`
+1. **Time handling**: Shift times are local wall-clock times. Pay inside one shift needs no time zone. Weekly overtime, "today" and completed shifts use the user's zone (F.13)
+2. **Date parsing**: Parse plain dates as calendar dates, not as instants
 3. **Numeric precision**: Use decimal types or fixed-point arithmetic for currency
 4. **JSON parsing**: `supplements.rules` may be nested inside `{ rules: [...] }` object
 5. **Job resolution**: A shift without `job_id` should be assigned the user's default job before calculation
@@ -2036,9 +2014,9 @@ The app and widget use the same Foundation-only payroll code in `ios/Shared`. Th
 4. **Payout month calculation**: January + 1 = February (handle year rollover)
 5. **Snapshot selection**: Two different lookups required, both job-scoped:
    - Wage/supplements/break: Use **shift date** + **shift's job_id**
-   - Tax settings: Use **payout date** (shift month + 1) + **shift's job_id**
+   - Tax settings: Use the **nominal payout date** of the shift's pay window + **shift's job_id**
 6. **Cross-midnight**: End time can be less than start time (add 24 hours)
-7. **Payroll day resolution**: Shift job `payroll_day` takes priority, then default job, then `user_settings.payroll_day`
+7. **Payroll day resolution**: The shift's job `payroll_day` (the default job's for a shift without a job), then `user_settings.payroll_day`, then the 1st
 8. **Legacy snapshots**: Snapshots with `job_id = NULL` serve as fallback; do not discard them
 
 ---
