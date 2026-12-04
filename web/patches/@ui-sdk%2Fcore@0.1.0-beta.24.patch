@@ -1,0 +1,176 @@
+diff --git a/dist/foundation/popups/sheet-scroll-snap.js b/dist/foundation/popups/sheet-scroll-snap.js
+index db0bb452bc511164fc095d63cc357f2488f66e11..77187763fd5c0fa25f84f750758931298f042b2e 100644
+--- a/dist/foundation/popups/sheet-scroll-snap.js	
++++ b/dist/foundation/popups/sheet-scroll-snap.js
+@@ -35,6 +35,9 @@ function createScrollSnapDriver(options) {
+   let restTimer = 0;
+   let frame = 0;
+   let targetId = null;
++  let layouts = 0;
++  // A relayout that came while a finger was down, run when it lifts or at the next rest.
++  let heldBack = null;
+   const scrollAreas = /* @__PURE__ */ new Map();
+   const restoreChaining = /* @__PURE__ */ new Map();
+   let caught = null;
+@@ -85,6 +88,7 @@ function createScrollSnapDriver(options) {
+   const maxScroll = () => largestExtent() + overscrollRoom - extentAtTop;
+   const scrollExtent = () => Math.min(host.scrollTop + extentAtTop, largestExtent());
+   function layout() {
++    layouts++;
+     const config = options.config();
+     extentAtTop = config.dismissible ? -toolbarBleed : config.snapPoints[0].extent;
+     sheet.style.top = `${container() - extentAtTop}px`;
+@@ -143,8 +147,14 @@ function createScrollSnapDriver(options) {
+     options.onFrame(scrollExtent());
+   }
+   function onTouchEnd() {
++    const moved = dragging;
+     touching = false;
+     setDragging(false);
++    // Nothing scrolls after a tap, so a held relayout runs now rather than at a rest that never comes.
++    if (heldBack && (caught || !moved)) {
++      releaseCatch();
++      return relayoutNow(heldBack.fallback);
++    }
+     if (caught) {
+       releaseCatch();
+       const points = options.config().snapPoints;
+@@ -174,7 +184,7 @@ function createScrollSnapDriver(options) {
+       restMissed = true;
+       return;
+     }
+-    if (flip || closing) {
++    if (flip || closing || caughtUp()) {
+       return;
+     }
+     const config = options.config();
+@@ -195,11 +205,24 @@ function createScrollSnapDriver(options) {
+   }
+   function onVisibility(entries) {
+     const entry = entries[entries.length - 1];
+-    if (entry.isIntersecting || flip || closing || targetId === null || !options.config().dismissible) {
++    if (entry.isIntersecting || flip || closing || targetId === null || !options.config().dismissible || caughtUp()) {
+       return;
+     }
+     dismiss();
+   }
++  // The browser moves the scroll position without a swipe too. When the host grows past markers
++  // laid out for an older size, it clamps the position, often to 0, and its scrollend can arrive
++  // before the ResizeObserver that relays out. So a rest or a hidden sheet counts as a swipe only
++  // against a current layout. Returns false when the layout was current; otherwise it has relaid
++  // out and settled the sheet, or holds the relayout until the finger lifts.
++  function caughtUp() {
++    const before = layouts;
++    options.refresh?.();
++    if (heldBack && !touching) {
++      relayoutNow(heldBack.fallback);
++    }
++    return layouts !== before || !!heldBack;
++  }
+   function dismiss() {
+     closing = "swipe";
+     targetId = null;
+@@ -303,6 +326,39 @@ function createScrollSnapDriver(options) {
+       extentAt: (progress) => Math.min(largestExtent(), progress * max + extentAtTop)
+     });
+   }
++  function relayoutNow(fallback) {
++    heldBack = null;
++    const points = options.config().snapPoints;
++    const kept = points.findIndex((point2) => point2.id === targetId);
++    const wanted = points.findIndex((point2) => point2.id === fallback);
++    const index = kept >= 0 ? kept : wanted >= 0 ? wanted : nearestIndex(
++      points.map((point2) => point2.extent),
++      scrollExtent()
++    );
++    const top = extentAtTop;
++    layout();
++    const point = points[index];
++    if (point.id !== targetId) {
++      targetId = point.id;
++      options.onSnap(point.id, "content-resize");
++    }
++    if (flip) {
++      const moving = flip;
++      const now = performance.now();
++      if (moving.to !== point.extent || extentAtTop !== top) {
++        animateTo(
++          point.extent,
++          moving.extentAt(now - moving.startTime),
++          Math.max(now, moving.startTime),
++          () => settle(point.id)
++        );
++        flip = Object.assign(moving, flip);
++      }
++      return;
++    }
++    host.scrollTop = point.extent - extentAtTop;
++    settle(point.id);
++  }
+   function moveTo(id, reason) {
+     const point = options.config().snapPoints.find((entry) => entry.id === id);
+     if (!point || closing === "close") {
+@@ -319,6 +375,7 @@ function createScrollSnapDriver(options) {
+   return {
+     open(id, animate) {
+       closing = null;
++      heldBack = null;
+       stopScroll?.();
+       targetId = id;
+       layout();
+@@ -378,39 +435,14 @@ function createScrollSnapDriver(options) {
+       }
+     },
+     relayout(_immediate, fallback) {
+-      if (closing || touching) {
++      if (closing) {
+         return;
+       }
+-      const points = options.config().snapPoints;
+-      const kept = points.findIndex((point2) => point2.id === targetId);
+-      const wanted = points.findIndex((point2) => point2.id === fallback);
+-      const index = kept >= 0 ? kept : wanted >= 0 ? wanted : nearestIndex(
+-        points.map((point2) => point2.extent),
+-        scrollExtent()
+-      );
+-      const top = extentAtTop;
+-      layout();
+-      const point = points[index];
+-      if (point.id !== targetId) {
+-        targetId = point.id;
+-        options.onSnap(point.id, "content-resize");
+-      }
+-      if (flip) {
+-        const moving = flip;
+-        const now = performance.now();
+-        if (moving.to !== point.extent || extentAtTop !== top) {
+-          animateTo(
+-            point.extent,
+-            moving.extentAt(now - moving.startTime),
+-            Math.max(now, moving.startTime),
+-            () => settle(point.id)
+-          );
+-          flip = Object.assign(moving, flip);
+-        }
++      if (touching) {
++        heldBack = { fallback };
+         return;
+       }
+-      host.scrollTop = point.extent - extentAtTop;
+-      settle(point.id);
++      relayoutNow(fallback);
+     },
+     target: () => closing ? null : targetId,
+     isMoving: () => !!flip || dragging,
+diff --git a/dist/foundation/popups/sheet.js b/dist/foundation/popups/sheet.js
+index 24da28ca2c35f05ab2e4c6c134f17dfcddf7e5b9..9139798e003d135b0bb43f7257393a3448a904c8 100644
+--- a/dist/foundation/popups/sheet.js	
++++ b/dist/foundation/popups/sheet.js
+@@ -226,6 +226,7 @@ function attachSheet(el, input) {
+     },
+     onDismiss: options.onDismiss,
+     onDismissAttempt: options.onDismissAttempt,
++    refresh: () => relayout(false),
+     onDragChange: options.onDragChange,
+     isInteractive: (id) => sheet.isInteractiveAt(valueOf(id)),
+     onFrame: (extent) => destroyed || effects.apply(extent),

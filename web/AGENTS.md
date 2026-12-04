@@ -22,6 +22,7 @@ The web app at https://app.tidex.no, for Android users and desktop browsers. It 
 - Copy comes from the iOS catalog (`ios/Resources/Localization/App/Localizable.xcstrings`) through `t()`, under the key the iOS screen uses. Web-only copy goes in `src/i18n/Web.xcstrings` with `web.` keys, in English and Norwegian Bokmål at least.
 - Two panes side by side start at 1024 px (`useIsSplit`), not at 768 px, where the sidebar leaves too little room.
 - The iOS app is the spec. When the web and iOS differ, match iOS unless the browser can't do it.
+- `@ui-sdk/core` carries a patch in `patches/` that stops phone sheets from closing themselves after a resize. bun applies it only to the pinned version, so an upgrade drops it without a warning. On an upgrade, re-create it with `bun patch @ui-sdk/core` or delete it if upstream fixed the race, then run `e2e/sheet.spec.ts`.
 
 ## Deploy
 
