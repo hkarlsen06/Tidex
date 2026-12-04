@@ -11,6 +11,7 @@
     "pretypecheck": "bun run i18n",
     "typecheck": "tsc --noEmit -p .",
     "preview": "vite preview",
+    "test": "bun test src",
     "e2e": "playwright test"
   },
   "dependencies": {
