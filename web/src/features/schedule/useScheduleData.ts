@@ -27,10 +27,12 @@ export function useScheduleData(year: number, month: number) {
     const defaultJob = activeJobs.find((job) => job.is_default);
     const fallbackCurrency = settings?.currency ?? defaultJob?.currency ?? DEFAULT_CURRENCY.value;
     const currencyOf = (jobId: string | null) => (jobId ? jobsById.get(jobId)?.currency : undefined) ?? fallbackCurrency;
+    // Colours carry no meaning for a screen reader, so a day with several jobs names its workplaces.
+    const workplaceOf = (jobId: string | null) => (activeJobs.length > 1 ? (jobsById.get(jobId ?? defaultJob?.id ?? "")?.name || null) : null);
     const { excludedIds, conflictingIds } = priced.analysis;
     const byDate = buildDayItems(priced.shifts, events.filter((event) => event.deleted_at == null), range);
     const summaries = new Map<string, DaySummary>();
-    for (const [date, items] of byDate) summaries.set(date, summarizeDay(items, { excluded: excludedIds, conflicting: conflictingIds, currencyOf }));
+    for (const [date, items] of byDate) summaries.set(date, summarizeDay(items, { excluded: excludedIds, conflicting: conflictingIds, currencyOf, workplaceOf }));
 
     const storedNotes = new Map(stored.map((row) => [row.id, row.note]));
     const patternsById = new Map(patterns.map((row) => [row.id, row]));

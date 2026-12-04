@@ -24,8 +24,16 @@ function cellLabel(date: string, summary: DaySummary | undefined, today: boolean
   if (today) parts.push(t("common.today"));
   if (summary && summary.shiftCount > 0) {
     parts.push(t("common.shiftCount", summary.shiftCount));
-    if (summary.opens && summary.closes) parts.push(t("calendar.accessibility.timeRange", formatClock(summary.opens), formatClock(summary.closes)));
-    if (summary.net.length > 0) parts.push(summary.net.map((n) => formatMoney(n.amount, n.currency)).join(", "));
+    for (const { start, end, nextDay } of summary.times) {
+      const range = t("calendar.accessibility.timeRange", formatClock(start), formatClock(end));
+      parts.push(nextDay ? `${range}, ${t("calendar.accessibility.endsNextDay")}` : range);
+    }
+    const money = (amounts: DaySummary["net"]) => amounts.map((n) => formatMoney(n.amount, n.currency)).join(", ");
+    if (summary.net.length > 0) {
+      parts.push(summary.taxEnabled ? t("calendar.accessibility.earningsAfterBeforeTax", money(summary.net), money(summary.gross)) : money(summary.gross));
+    }
+    if (summary.workplaces.length > 0) parts.push(t("shifts.accessibility.workplace", summary.workplaces.join(", ")));
+    if (summary.hasExcluded) parts.push(t("shifts.excludedFromTotal"));
     if (summary.hasConflict) parts.push(t("shifts.accessibility.conflict"));
   }
   if (summary && summary.eventCount > 0) parts.push(t("calendar.accessibility.eventCount", summary.eventCount));
@@ -158,6 +166,9 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
               data-new={(summary && summary.shiftCount > 0 && highlighted?.has(date)) || undefined}
               aria-pressed={interaction.kind === "selecting" || interaction.kind === "copying" ? isSelected || isTarget : undefined}
               aria-label={labelOf ? labelOf(date, isToday) : cellLabel(date, summary, isToday)}
+              // Days of the neighbouring months are left to the pointer, as VoiceOver on iOS skips them.
+              aria-hidden={inMonth ? undefined : true}
+              tabIndex={inMonth ? undefined : -1}
               onClick={(event) => {
                 if (suppressClick.current) return;
                 onDay(date, event.metaKey || event.ctrlKey || event.shiftKey);

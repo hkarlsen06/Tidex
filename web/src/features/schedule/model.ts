@@ -80,6 +80,12 @@ export type DaySummary = {
   openJobId: string | null;
   closeJobId: string | null;
   hasConflict: boolean;
+  /** Each shift's times in start order, for the spoken label. */
+  times: { start: string; end: string; nextDay: boolean }[];
+  /** The distinct workplace names in shift order; empty when the user has one job. */
+  workplaces: string[];
+  /** Any shift on the day is left out of the totals. */
+  hasExcluded: boolean;
   /** Every shift on the day is an occurrence of a recurring shift. */
   recurringOnly: boolean;
 };
@@ -87,9 +93,18 @@ export type DaySummary = {
 /** HoursData(spanning:) and CalendarEarningsData for one date. */
 export function summarizeDay(
   items: readonly DayItem[],
-  rules: { excluded: ReadonlySet<string>; conflicting: ReadonlySet<string>; currencyOf: (jobId: string | null) => string },
+  rules: {
+    excluded: ReadonlySet<string>;
+    conflicting: ReadonlySet<string>;
+    currencyOf: (jobId: string | null) => string;
+    /** The workplace's name, or null when it isn't worth naming. */
+    workplaceOf?: (jobId: string | null) => string | null;
+  },
 ): DaySummary {
   const shifts = shiftsOf(items);
+  const sorted = shifts
+    .map((shift) => ({ start: clock(shift.shift.start_time), end: clock(shift.shift.end_time), jobId: shift.jobId }))
+    .sort((a, b) => clockMinutes(a.start) - clockMinutes(b.start));
   let opens: { start: string; minutes: number; jobId: string | null } | null = null;
   let closes: { end: string; minutes: number; jobId: string | null } | null = null;
   const net: Amount[] = [];
@@ -121,6 +136,9 @@ export function summarizeDay(
     openJobId: opens?.jobId ?? null,
     closeJobId: closes?.jobId ?? null,
     hasConflict: shifts.some((shift) => rules.conflicting.has(shift.shift.id)),
+    times: sorted.map(({ start, end }) => ({ start, end, nextDay: clockMinutes(end) <= clockMinutes(start) })),
+    workplaces: [...new Set(sorted.flatMap((shift) => rules.workplaceOf?.(shift.jobId) ?? []))],
+    hasExcluded: shifts.some((shift) => rules.excluded.has(shift.shift.id)),
     recurringOnly: shifts.length > 0 && shifts.every((shift) => shift.shift.recurring_id),
   };
 }

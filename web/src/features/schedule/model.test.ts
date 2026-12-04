@@ -79,6 +79,25 @@ describe("day summary", () => {
   });
 });
 
+describe("day summary for a screen reader", () => {
+  test("lists each shift in start order, the workplaces once, and what is left out of the total", () => {
+    const night = priced("n", "2026-12-04", "22:00", "06:00", 900, { job_id: "bar" });
+    const day = { ...priced("d", "2026-12-04", "09:00", "12:00", 300), jobId: "cafe" } as PricedShift;
+    const more = { ...priced("m", "2026-12-04", "13:00", "14:00", 100), jobId: "cafe" } as PricedShift;
+    const items = buildDayItems([night, day, more], [], range).get("2026-12-04")!;
+    const names: Record<string, string> = { cafe: "Cafe", job: "Bar" };
+    const summary = summarizeDay(items, { ...rules, excluded: new Set(["m"]), workplaceOf: (id) => (id ? names[id] ?? null : null) });
+    expect(summary.times).toEqual([
+      { start: "09:00", end: "12:00", nextDay: false },
+      { start: "13:00", end: "14:00", nextDay: false },
+      { start: "22:00", end: "06:00", nextDay: true },
+    ]);
+    expect(summary.workplaces).toEqual(["Cafe", "Bar"]);
+    expect(summary.hasExcluded).toBe(true);
+    expect(summarizeDay(items, rules).workplaces).toEqual([]);
+  });
+});
+
 describe("selection and copy rules", () => {
   const source = priced("s", "2026-12-04", "08:00", "16:00", 1);
 

@@ -552,6 +552,9 @@ test("a month in two currencies lists the other one from the header", async ({ p
   await page.goto("/schedule");
   await showCalendar(page);
 
+  // A screen reader hears the workplace by name, since the colours say nothing.
+  await expect(cell(page, monday)).toHaveAttribute("aria-label", /1 shift, 09:00 to 17:00, 1,600 kr, Job: Harbor Cafe/);
+
   await page.getByTestId("month-header").click();
   const breakdown = page.getByTestId("currency-breakdown");
   await expect(breakdown).toContainText("Night Library");

@@ -83,6 +83,10 @@ export function friendDaySummary(shifts: readonly FriendShift[], currency: (shif
     closesNextDay: (closes?.minutes ?? 0) > 1440,
     net,
     hasConflict: false,
+    // The friend calendar speaks its own label (FriendCalendar.labelOf).
+    times: [],
+    workplaces: [],
+    hasExcluded: false,
     recurringOnly: false,
   };
 }
