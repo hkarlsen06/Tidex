@@ -1,0 +1,103 @@
+import type { Page } from "@playwright/test";
+import { api, expect, shot, test } from "./fixtures";
+
+// Needs PushSettingsSection mounted on the Notifications screen.
+//
+// No Playwright browser can reach a real push service (Chromium builds have no FCM keys),
+// so the browser's PushManager is replaced with one that hands out an FCM-shaped
+// subscription with real keys. Everything after that is real: the hook, the dev
+// deployment's webPush functions and the schedule time zone.
+
+test.use({ channel: "chromium", permissions: ["notifications"], timezoneId: "Europe/Oslo" });
+
+async function fakePushService(page: Page) {
+  await page.addInitScript(() => {
+    const KEY = "e2e.pushSubscription";
+    type State = { endpoint: string; p256dh: string; auth: string; appKey: number[] };
+    const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const make = (s: State) =>
+      ({
+        endpoint: s.endpoint,
+        options: { userVisibleOnly: true, applicationServerKey: new Uint8Array(s.appKey).buffer },
+        toJSON: () => ({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }),
+        unsubscribe: async () => {
+          localStorage.removeItem(KEY);
+          return true;
+        },
+      }) as unknown as PushSubscription;
+    PushManager.prototype.getSubscription = async function () {
+      const raw = localStorage.getItem(KEY);
+      return raw === null ? null : make(JSON.parse(raw) as State);
+    };
+    PushManager.prototype.subscribe = async function (options?: PushSubscriptionOptionsInit) {
+      const pair = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"])) as CryptoKeyPair;
+      const s: State = {
+        endpoint: `https://fcm.googleapis.com/fcm/send/e2e-${crypto.randomUUID()}`,
+        p256dh: b64url(new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey))),
+        auth: b64url(crypto.getRandomValues(new Uint8Array(16))),
+        appKey: [...new Uint8Array(options!.applicationServerKey as ArrayBuffer)],
+      };
+      localStorage.setItem(KEY, JSON.stringify(s));
+      return make(s);
+    };
+  });
+}
+
+const toggle = (page: Page) => page.getByRole("switch", { name: /This browser/ });
+/** The whole row toggles the switch. */
+const row = (page: Page) => page.locator("label", { hasText: "This browser" });
+
+test("turn on push in this browser, keep it after a reload, then turn it off", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await fakePushService(page);
+  await accounts.signIn(page, user);
+  await page.goto("/settings/notifications");
+
+  await expect(toggle(page)).not.toBeChecked();
+  await expect(page.getByText("Reminders and messages from friends show up in this browser")).toBeVisible();
+  await shot(page, "push", "off");
+
+  await row(page).click();
+  await expect(toggle(page)).toBeChecked();
+  const saved = await accounts.seed(user, (convex) => convex.query(api.webPush.mine, {}));
+  expect(saved.map((s) => new URL(s.endpoint).host)).toEqual(["fcm.googleapis.com"]);
+  // Reminders are timed in the schedule zone, which the browser filled in.
+  expect(await accounts.seed(user, (convex) => convex.query(api.scheduleTimeZone.mine, {}))).toBe("Europe/Oslo");
+  await shot(page, "push", "on");
+
+  await page.reload();
+  await expect(toggle(page)).toBeChecked();
+
+  await row(page).click();
+  await expect(toggle(page)).not.toBeChecked();
+  await expect.poll(() => accounts.seed(user, (convex) => convex.query(api.webPush.mine, {}))).toEqual([]);
+});
+
+test("blocked notifications explain where to allow them", async ({ page, accounts }, info) => {
+  test.skip(info.project.name !== "desktop", "One viewport is enough for this state, and each run creates a Clerk user.");
+  const user = await accounts.create();
+  await page.addInitScript(() => Object.defineProperty(Notification, "permission", { get: () => "denied" }));
+  await accounts.signIn(page, user);
+  await page.goto("/settings/notifications");
+  await expect(toggle(page)).toBeDisabled();
+  await expect(page.getByText("allow them for this site in the browser's settings")).toBeVisible();
+  await shot(page, "push", "blocked");
+});
+
+test.describe("Safari on iPhone", () => {
+  test.use({
+    userAgent:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+    hasTouch: true,
+  });
+
+  test("outside the Home Screen it says to add Tidex there first", async ({ page, accounts }, info) => {
+    test.skip(info.project.name !== "phone", "Only phones and tablets run Safari for iOS, and each run creates a Clerk user.");
+    const user = await accounts.create();
+    await accounts.signIn(page, user);
+    await page.goto("/settings/notifications");
+    await expect(toggle(page)).toBeDisabled();
+    await expect(page.getByText("add Tidex to the Home Screen first")).toBeVisible();
+    await shot(page, "push", "install-hint");
+  });
+});

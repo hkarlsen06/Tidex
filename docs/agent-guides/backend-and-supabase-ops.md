@@ -72,10 +72,14 @@ The HTTP routes are in `backend/convex/http.ts`: `/health`, message images
 senders in `push.ts` and `liveActivities.ts` must stay in Convex's default
 runtime, because APNs needs HTTP/2 and fetch in the Node runtime (`"use node"`)
 can't speak it. Each deployment's environment holds `CLERK_JWT_ISSUER_DOMAIN`,
-`CLERK_SECRET_KEY`, the `APNS_*` keys and `GOTRUE_JWKS`. Set them with
+`CLERK_SECRET_KEY`, the `APNS_*` keys and `GOTRUE_JWKS`. Web Push to browsers
+(`webPush.ts`, `webReminders.ts`) also needs `VAPID_PUBLIC_KEY`,
+`VAPID_PRIVATE_KEY` (both base64url) and `VAPID_SUBJECT` (`https://tidex.no`);
+without all three it sends nothing. The development keys are in
+`Secrets/Tidex/vapid-dev.env`. Set them with
 `bunx convex env set` and pipe secrets in on stdin, so they never reach the
 shell history or the chat. `APNS_RECIPIENTS` decides who a deployment may push
-to: `all`, or user IDs separated by commas. Unset sends nothing. Production uses
+to, browsers included: `all`, or user IDs separated by commas. Unset sends nothing. Production uses
 `all` after cutover, and Supabase's push cron stays disabled. Development must
 stay unset or restricted to a test account because it holds copies of real
 device tokens. APNs provider tokens persist in the internal-only
