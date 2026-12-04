@@ -102,4 +102,16 @@ describe("an insert that resends an earlier try's id", () => {
     expect((await insertRow(monday as never, remote.send as never)).status).toBe("ok");
     expect(remote.live()).toEqual(["2026-12-07"]);
   });
+
+  test("the new id a deleted row's re-add got is kept, so resending after a reload adds nothing", async () => {
+    const remote = server();
+    await insertRow(monday as never, remote.send as never);
+    remote.rows.get("x")!.deleted_at = "2026-12-04T08:00:00Z";
+    // The draft keeps the id each row goes out under; a reload resends what it kept.
+    let kept = monday.id;
+    const keep = (id: string) => void (kept = id);
+    await insertRow(monday as never, remote.send as never, keep);
+    expect((await insertRow({ ...monday, id: kept } as never, remote.send as never, keep)).status).toBe("exists");
+    expect(remote.live()).toEqual(["2026-12-07"]);
+  });
 });

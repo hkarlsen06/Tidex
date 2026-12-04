@@ -100,9 +100,10 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
       return settle(table, result, (revision) => writes.remove({ id: current.id, revision }));
     }
 
-    async function insert<T extends Table>(table: T, row: NewRow<T>) {
+    /** `keepId` takes the new id a row gets when its own id names a deleted row (see insertRow). */
+    async function insert<T extends Table>(table: T, row: NewRow<T>, keepId?: (id: string) => void) {
       const writes = writersFor[table].writes as unknown as ReturnType<typeof useWrites<T>>;
-      const result = await insertRow(row, writes.insert);
+      const result = await insertRow(row, writes.insert, keepId);
       if (result.status === "error") (reportInsertError.current ?? toast.error)(result.message);
       return result.status === "ok" || result.status === "exists";
     }
@@ -136,7 +137,7 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
     }
 
     return {
-      insertShift: (row: NewShiftRow & { id?: string }) => insert("user_shifts", row as NewRow<"user_shifts">),
+      insertShift: (row: NewShiftRow & { id?: string }, keepId?: (id: string) => void) => insert("user_shifts", row as NewRow<"user_shifts">, keepId),
       insertShifts,
       updateShift: (row: RowVersion, set: RowChanges<"user_shifts">, clear?: ClearableColumn<"user_shifts">[]) =>
         update("user_shifts", row, set, clear),
@@ -146,9 +147,9 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
         clear?: ClearableColumn<"recurring_shifts">[],
         rebase?: Rebase<"recurring_shifts">,
       ) => update("recurring_shifts", row, set, clear, rebase),
-      insertRecurring: (row: NewRow<"recurring_shifts">) => insert("recurring_shifts", row),
+      insertRecurring: (row: NewRow<"recurring_shifts">, keepId?: (id: string) => void) => insert("recurring_shifts", row, keepId),
       deletePattern: (row: RecurringShiftRow) => remove("recurring_shifts", row),
-      insertEvent: (row: NewRow<"events">) => insert("events", row),
+      insertEvent: (row: NewRow<"events">, keepId?: (id: string) => void) => insert("events", row, keepId),
       updateEvent: (row: RowVersion, set: RowChanges<"events">, clear?: ClearableColumn<"events">[]) => update("events", row, set, clear),
       removeEvent: (row: RowVersion) => remove("events", row),
 

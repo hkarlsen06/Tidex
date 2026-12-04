@@ -119,12 +119,22 @@ export function AddScreen() {
     void navigate({ to: "/schedule" });
   };
 
-  /** Ids for the rows about to be sent, stored with the draft before the first write. */
+  /**
+   * Ids for the rows about to be sent, stored with the draft before the first write. `keepId(i)`
+   * stores the new id row i goes out under when its old one names a deleted row.
+   */
   const keepRowIds = (rows: readonly object[]) => {
     const { ids, rowIds } = idsForRows(draft, rows);
-    saveDraft(viewer.id, { ...draft, rowIds }, today);
-    dispatch({ type: "rowIds", rowIds });
-    return { ids, rowIds };
+    const store = () => {
+      saveDraft(viewer.id, { ...draft, rowIds }, today);
+      dispatch({ type: "rowIds", rowIds: { ...rowIds } });
+    };
+    store();
+    const keepId = (i: number) => (id: string) => {
+      rowIds[JSON.stringify(rows[i])] = id;
+      store();
+    };
+    return { ids, rowIds, keepId };
   };
 
   const submitSingle = async () => {
@@ -132,10 +142,10 @@ export function AddScreen() {
     const end = storedEndTime(draft.end!, start);
     const first = isFirstShiftSave(storedShifts, storedPatterns);
     const rows = draft.dates.map((date) => ({ job_id: jobId!, shift_date: date, start_time: start, end_time: end }));
-    const { ids, rowIds } = keepRowIds(rows);
+    const { ids, rowIds, keepId } = keepRowIds(rows);
     const saved: string[] = [];
     for (const [i, row] of rows.entries()) {
-      if (!(await writes.insertShift({ ...row, id: ids[i] }))) break;
+      if (!(await writes.insertShift({ ...row, id: ids[i] }, keepId(i)))) break;
       saved.push(row.shift_date);
     }
     const remaining = rows.filter((row) => !saved.includes(row.shift_date));
@@ -164,7 +174,8 @@ export function AddScreen() {
       ...(event.reminders.length > 0 ? { notification_minutes_array: event.reminders } : {}),
       ...(event.allDay && event.reminders.length > 0 && event.anchorTime ? { notification_anchor_time: event.anchorTime } : {}),
     };
-    const ok = await writes.insertEvent({ ...row, id: keepRowIds([row]).ids[0] });
+    const { ids, keepId } = keepRowIds([row]);
+    const ok = await writes.insertEvent({ ...row, id: ids[0] }, keepId(0));
     if (ok) finish(first);
     else fail(false);
   };
@@ -182,7 +193,8 @@ export function AddScreen() {
       ...(draft.endCondition ? { end_condition: draft.endCondition } : {}),
     };
     // The exclusions stay out of the key: once the pattern is saved, the preview counts its own days as clashes.
-    const ok = await writes.insertRecurring({ ...row, id: keepRowIds([row]).ids[0], exclusions: preview.conflicts });
+    const { ids, keepId } = keepRowIds([row]);
+    const ok = await writes.insertRecurring({ ...row, id: ids[0], exclusions: preview.conflicts }, keepId(0));
     if (ok) {
       setPreviewing(false);
       const skipped = new Set(preview.conflicts);
