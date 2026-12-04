@@ -59,6 +59,9 @@ async function normalizedUuid(candidates: (string | null | undefined)[], seed: s
 
 const blankToNull = (value: string | null | undefined) => value?.trim() || null;
 
+/** "HH:mm" as the server takes it: a shift stored as ending at 24:00 ends at 00:00. */
+const wireTime = (time: string) => (time.startsWith("24:00") ? "00:00" : time.slice(0, 5));
+
 export type SnapshotSource = {
   shift: PricedShift;
   jobName: string | null;
@@ -83,8 +86,8 @@ export async function buildSnapshot(source: SnapshotSource, includesEarnings: bo
     job_name: blankToNull(source.jobName),
     job_color_hex: blankToNull(source.jobColorHex),
     shift_date: row.shift_date,
-    start_time: row.start_time.slice(0, 5),
-    end_time: row.end_time.slice(0, 5),
+    start_time: wireTime(row.start_time),
+    end_time: wireTime(row.end_time),
     paid_hours: shift.computed.paidHours,
     currency: source.currency,
     includes_earnings: includesEarnings,
