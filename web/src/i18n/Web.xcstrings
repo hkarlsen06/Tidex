@@ -126,6 +126,60 @@
           }
         }
       }
+    },
+    "web.update.message": {
+      "comment": "Explains that reloading the page loads the new version.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload the page to keep using Tidex."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last inn siden på nytt for å fortsette å bruke Tidex."
+          }
+        }
+      }
+    },
+    "web.update.reload": {
+      "comment": "Button that reloads the page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last inn på nytt"
+          }
+        }
+      }
+    },
+    "web.update.title": {
+      "comment": "Shown when the server has pay rules this version of the web app doesn't know.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new version of Tidex is ready"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En ny versjon av Tidex er klar"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

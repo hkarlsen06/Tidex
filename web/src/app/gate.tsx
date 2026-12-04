@@ -7,11 +7,12 @@ import { errorCode } from "@/data/errors";
 import { type UserSettings, useUserSettings } from "@/data/settings";
 import { toViewer, type Viewer, ViewerContext } from "@/data/viewer";
 import { sentLocale, signupTerms } from "./storage";
-import { FALLBACK_REFERENCE, fetchTermsReference, needsAcceptance } from "./terms";
+import { FALLBACK_REFERENCE, fetchMaintenance, fetchTermsReference, needsAcceptance } from "./terms";
 
 /** RootView's state machine (ROUTE-01), in priority order. */
 export type Gate =
   | { kind: "loading" }
+  | { kind: "maintenance" }
   | { kind: "unauthenticated" }
   | { kind: "sessionUnavailable"; reason: string | null }
   | { kind: "terms"; viewer: Viewer; isUpdate: boolean }
@@ -54,6 +55,22 @@ function useTermsReference(enabled: boolean): TermsCheck {
   return check;
 }
 
+/** tidex.no/app-config.json's maintenance flag, checked at launch and on focus. */
+function useMaintenance(): boolean {
+  const [maintenance, setMaintenance] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    const run = () => fetchMaintenance().then((value) => alive && setMaintenance(value));
+    run();
+    window.addEventListener("focus", run);
+    return () => {
+      alive = false;
+      window.removeEventListener("focus", run);
+    };
+  }, []);
+  return maintenance;
+}
+
 function useGateState(): GateValue {
   const { isLoaded, isSignedIn, sessionId } = useAuth();
   const convexAuth = useConvexAuth();
@@ -68,6 +85,7 @@ function useGateState(): GateValue {
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const [recordingTerms, setRecordingTerms] = useState(false);
   const [stalled, setStalled] = useState(false);
+  const maintenance = useMaintenance();
 
   // users:current, users:ensureCurrent if null, users:current again; once per Clerk session.
   useEffect(() => {
@@ -112,7 +130,8 @@ function useGateState(): GateValue {
   }, [viewer, setLocale]);
 
   let gate: Gate;
-  if (!isLoaded) gate = { kind: "loading" };
+  if (maintenance) gate = { kind: "maintenance" };
+  else if (!isLoaded) gate = { kind: "loading" };
   else if (!isSignedIn) gate = { kind: "unauthenticated" };
   else if (convexAuth.isLoading) gate = { kind: "loading" };
   else if (!convexAuth.isAuthenticated) gate = { kind: "sessionUnavailable", reason: "not_authenticated" };
@@ -123,6 +142,9 @@ function useGateState(): GateValue {
         ? { kind: "sessionUnavailable", reason: lookup.reason }
         : { kind: "loading" };
   } else if (recordingTerms || signupTerms.isMarked() || settings === undefined) gate = { kind: "loading" };
+  // An admin acting as someone else passed these gates as themselves, and acceptTerms does
+  // nothing while impersonating, so the target's terms and onboarding never block them.
+  else if (viewer.is_impersonating) gate = { kind: "app", viewer, settings };
   else {
     const accepted = viewer.terms_accepted_at;
     let termsRequired: boolean | "wait";

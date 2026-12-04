@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { UserSettings } from "@/data/settings";
 import { useGate } from "./gate";
 import { AcceptTerms } from "./screens/AcceptTerms";
+import { Maintenance } from "./screens/Maintenance";
 import { SessionUnavailable } from "./screens/SessionUnavailable";
 import { Splash } from "./screens/Splash";
 import { destination } from "./storage";
@@ -77,6 +78,7 @@ export function Guard() {
   const { gate } = useGate();
   const { zone, href } = useRoute();
 
+  if (gate.kind === "maintenance") return <Maintenance />;
   if (zone === "public") {
     return (
       <main id="main">
@@ -96,6 +98,7 @@ export function Guard() {
     case "onboarding":
       return zone === "onboarding" ? <Outlet /> : <Redirect to="/onboarding" from={zone === "app" ? href : undefined} />;
     case "app":
-      return <EnterApp zone={zone} href={href} settings={gate.settings} />;
+      // Keyed by user, so starting or stopping impersonation drops every screen's state.
+      return <EnterApp key={gate.viewer.id} zone={zone} href={href} settings={gate.settings} />;
   }
 }

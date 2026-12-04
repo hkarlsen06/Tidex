@@ -33,11 +33,14 @@ export function needsAcceptance(acceptedAt: string | null, reference: number): b
 
 let cached: { reference: number; at: number } | null = null;
 
-/** The current reference from /legal/version.json (same origin), or null when unreachable. */
+/**
+ * The current reference from tidex.no/legal/version.json, or null when unreachable.
+ * Cloudflare Pages serves it with `access-control-allow-origin: *`.
+ */
 export async function fetchTermsReference(): Promise<number | null> {
   if (cached && Date.now() - cached.at < CACHE_MS) return cached.reference;
   try {
-    const response = await fetch("/legal/version.json", {
+    const response = await fetch("https://tidex.no/legal/version.json", {
       cache: "no-store",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
@@ -53,3 +56,20 @@ export async function fetchTermsReference(): Promise<number | null> {
 export const legalLanguage = (language: string) => (["nb", "nn", "no"].includes(language) ? "no" : "en");
 export const legalUrl = (doc: "terms" | "privacy", language: string) =>
   `https://tidex.no/${legalLanguage(language)}/${doc}`;
+
+/**
+ * Whether tidex.no/app-config.json says Tidex is down for maintenance (AppGate on iOS).
+ * False when it can't be read, so an outage of tidex.no never locks people out.
+ */
+export async function fetchMaintenance(): Promise<boolean> {
+  try {
+    const response = await fetch("https://tidex.no/app-config.json", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (response.status !== 200) return false;
+    return ((await response.json()) as { maintenance?: unknown }).maintenance === true;
+  } catch {
+    return false;
+  }
+}
