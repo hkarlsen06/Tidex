@@ -1,0 +1,126 @@
+import type { CustomSupplementsData } from "@payroll";
+import { storedEndTime } from "./time";
+
+// Recurring patterns are never materialized: an occurrence is a (pattern, date) pair the engine
+// projects. Editing one occurrence changes the pattern row, as ShiftsViewModel+Editing.swift does.
+
+export type Occurrence = { recurringId: string; date: string };
+
+/** The pattern fields these plans read. */
+export type PatternRow = {
+  id: string;
+  job_id?: string | null;
+  exclusions?: unknown;
+  date_specific_notes?: unknown;
+};
+
+/** The occurrence a priced shift stands for, or null for a stored shift. */
+export function occurrenceOf(shift: { recurring_id?: string | null; shift_date: string }): Occurrence | null {
+  return shift.recurring_id ? { recurringId: shift.recurring_id, date: shift.shift_date } : null;
+}
+
+const exclusionsOf = (row: PatternRow): string[] =>
+  Array.isArray(row.exclusions) ? row.exclusions.filter((d): d is string => typeof d === "string") : [];
+
+export const notesOf = (row: PatternRow): Record<string, string> =>
+  row.date_specific_notes && typeof row.date_specific_notes === "object" ? { ...(row.date_specific_notes as Record<string, string>) } : {};
+
+/** The pattern's exclusions with `dates` added, deduplicated and sorted. */
+export function withExclusions(row: PatternRow, dates: readonly string[]): string[] {
+  return [...new Set([...exclusionsOf(row), ...dates])].sort();
+}
+
+/** Shifts to delete, split into stored rows to remove and pattern dates to exclude, one write per pattern. */
+export function planDeletion(shifts: readonly { id: string; recurring_id?: string | null; shift_date: string }[]) {
+  const remove: string[] = [];
+  const exclude = new Map<string, string[]>();
+  for (const shift of shifts) {
+    const occurrence = occurrenceOf(shift);
+    if (!occurrence) remove.push(shift.id);
+    else exclude.set(occurrence.recurringId, [...(exclude.get(occurrence.recurringId) ?? []), occurrence.date]);
+  }
+  return { remove, exclude };
+}
+
+/** "Stop after this date": the pattern ends on the occurrence, inclusive. */
+export const stopAfterCondition = (date: string) => ({ type: "end_date" as const, date });
+
+/** What the person changed in the shift details editor. */
+export type ShiftEdit = {
+  date: string;
+  start: string;
+  end: string;
+  /** Trimmed; null or empty means no note. */
+  note: string | null;
+  noteEdited: boolean;
+  /** undefined leaves supplements as they are. */
+  supplements?: CustomSupplementsData;
+};
+
+export type NewShiftRow = {
+  job_id?: string;
+  shift_date: string;
+  start_time: string;
+  end_time: string;
+  note?: string;
+  custom_supplements?: CustomSupplementsData;
+};
+
+export type OccurrenceEditPlan =
+  /** Only the note changed: it is kept on the pattern for that date. */
+  | { kind: "note"; recurring: { date_specific_notes: Record<string, string> } }
+  /** Anything else turns the occurrence into a stored shift and excludes the date from the pattern. */
+  | { kind: "convert"; insert: NewShiftRow; recurring: { exclusions: string[]; date_specific_notes?: Record<string, string> } };
+
+/**
+ * ShiftsViewModel.convertVirtualShift. `original` is the occurrence as shown; its note is the
+ * pattern's note for that date. A conversion drops that note from the pattern and carries it,
+ * or the edited note, to the new shift. Pause windows set for the date are not carried over.
+ */
+export function planOccurrenceEdit(
+  row: PatternRow,
+  original: { date: string; start: string; end: string },
+  edit: ShiftEdit,
+): OccurrenceEditPlan {
+  const notes = notesOf(row);
+  const note = (edit.noteEdited ? edit.note : (notes[original.date] ?? null))?.trim() || null;
+  const timesOrDateChanged = edit.date !== original.date || edit.start !== original.start || edit.end !== original.end;
+
+  if (!timesOrDateChanged && edit.supplements === undefined && edit.noteEdited) {
+    if (note) notes[original.date] = note;
+    else delete notes[original.date];
+    return { kind: "note", recurring: { date_specific_notes: notes } };
+  }
+
+  const hadNote = original.date in notes;
+  delete notes[original.date];
+  return {
+    kind: "convert",
+    insert: {
+      ...(row.job_id ? { job_id: row.job_id } : {}),
+      shift_date: edit.date,
+      start_time: edit.start,
+      end_time: storedEndTime(edit.end, edit.start),
+      ...(note ? { note } : {}),
+      ...(edit.supplements !== undefined ? { custom_supplements: edit.supplements } : {}),
+    },
+    recurring: { exclusions: withExclusions(row, [original.date]), ...(hadNote ? { date_specific_notes: notes } : {}) },
+  };
+}
+
+/** A copy keeps the job, times and supplements; note and pause windows stay behind, as on iOS. */
+export function copyRows(
+  source: { job_id?: string | null; shift_date: string; start_time: string; end_time: string; custom_supplements?: CustomSupplementsData | null },
+  dates: readonly string[],
+): NewShiftRow[] {
+  return [...new Set(dates)]
+    .filter((date) => date !== source.shift_date)
+    .sort()
+    .map((date) => ({
+      ...(source.job_id ? { job_id: source.job_id } : {}),
+      shift_date: date,
+      start_time: source.start_time.slice(0, 5),
+      end_time: storedEndTime(source.end_time.slice(0, 5), source.start_time.slice(0, 5)),
+      ...(source.custom_supplements ? { custom_supplements: source.custom_supplements } : {}),
+    }));
+}
