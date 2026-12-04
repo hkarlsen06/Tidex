@@ -105,16 +105,23 @@ function FriendSettings({ friend, connection }: { friend: Friend; connection: Co
   const hidden = friend.sharesWithMe ? friend.sharesWithMe.hidden : hiddenIds.includes(friend.id);
   const since = friendsSince(friend);
 
-  /** Runs a server write; Convex shows it at once and rolls it back if it fails. */
-  async function run(action: () => Promise<unknown>, fallback: Parameters<typeof errorMessage>[1]) {
-    if (busy) return false;
-    setBusy(true);
+  /** A setting write; Convex shows it at once and rolls it back if it fails. Switches don't wait on each other. */
+  async function write(action: () => Promise<unknown>, fallback: Parameters<typeof errorMessage>[1]) {
     try {
       await action();
       return true;
     } catch (error) {
       toast.error(errorMessage(error, fallback));
       return false;
+    }
+  }
+
+  /** An action that changes the connection itself, one at a time. */
+  async function run(action: () => Promise<unknown>, fallback: Parameters<typeof errorMessage>[1]) {
+    if (busy) return false;
+    setBusy(true);
+    try {
+      return await write(action, fallback);
     } finally {
       setBusy(false);
     }
@@ -160,7 +167,7 @@ function FriendSettings({ friend, connection }: { friend: Friend; connection: Co
   }
 
   function toggleHidden() {
-    if (friend.sharesWithMe) void run(() => writes.setHidden(friend.id, !hidden), "sharing.error.updateSettings");
+    if (friend.sharesWithMe) void write(() => writes.setHidden(friend.id, !hidden), "sharing.error.updateSettings");
     else setHidden(friend.id, !hidden);
   }
 
@@ -171,14 +178,14 @@ function FriendSettings({ friend, connection }: { friend: Friend; connection: Co
           <ToggleRow
             title={t("sharing.menu.notifyMeOfTheirShifts", first)}
             checked={friend.sharesWithMe?.notificationFrequency !== "muted"}
-            onCheckedChange={(on) => void run(() => writes.setMuted(friend.id, !on), "sharing.error.updateNotifications")}
+            onCheckedChange={(on) => void write(() => writes.setMuted(friend.id, !on), "sharing.error.updateNotifications")}
           />
         )}
         {connection !== "incoming" && (
           <ToggleRow
             title={t("sharing.menu.notifyThemOfMyShifts", first)}
             checked={!friend.iShareWith?.ownerMuted}
-            onCheckedChange={(on) => void run(() => writes.setOwnerMuted(friend.id, !on), "sharing.error.updateNotifications")}
+            onCheckedChange={(on) => void write(() => writes.setOwnerMuted(friend.id, !on), "sharing.error.updateNotifications")}
           />
         )}
       </ListSection>
@@ -190,7 +197,7 @@ function FriendSettings({ friend, connection }: { friend: Friend; connection: Co
           <ToggleRow
             title={t("sharing.menu.showThemMyEarnings", first)}
             checked={friend.iShareWith?.showEarningsToThem ?? false}
-            onCheckedChange={(on) => void run(() => writes.setShowEarnings(friend.id, on), "sharing.error.updateSettings")}
+            onCheckedChange={(on) => void write(() => writes.setShowEarnings(friend.id, on), "sharing.error.updateSettings")}
           />
         )}
       </ListSection>
