@@ -1,6 +1,7 @@
 import { api } from "@convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useNotificationPreferences } from "@/data/reads";
 import { useViewer } from "@/data/viewer";
 import { serviceWorkerRegistration } from "./serviceWorker";
 
@@ -52,6 +53,13 @@ function subscribedWith(subscription: PushSubscription, publicKey: string) {
   return a.length === b.length && a.every((byte, i) => byte === b[i]);
 }
 
+// Shared by every instance of the hook, so two of them never repair the same subscription at once.
+let syncing = false;
+
+/** Whether a saved shift would get reminders: the iOS defaults count before a row exists, and a row with no times counts for nothing. */
+export const wantsShiftReminders = (prefs: ReturnType<typeof useNotificationPreferences>) =>
+  prefs !== undefined && (prefs?.shift_reminders_enabled ?? true) && (prefs?.shift_reminder_minutes_array?.length ?? 1) > 0;
+
 const browserTimeZone = () => {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -82,7 +90,20 @@ export function usePushSubscription() {
   );
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const syncing = useRef(false);
+
+  // The user can change the site's permission in the browser's settings and come back.
+  useEffect(() => {
+    if (support !== "supported") return;
+    const recheck = () => {
+      if (document.visibilityState === "visible") setPermission(Notification.permission);
+    };
+    window.addEventListener("focus", recheck);
+    document.addEventListener("visibilitychange", recheck);
+    return () => {
+      window.removeEventListener("focus", recheck);
+      document.removeEventListener("visibilitychange", recheck);
+    };
+  }, [support]);
 
   useEffect(() => {
     if (support !== "supported") return;
@@ -118,7 +139,7 @@ export function usePushSubscription() {
   // Brings the server row and this browser's subscription back in step after a load. While an
   // admin impersonates, `mine` is the target's, and the browser's subscription is the admin's.
   useEffect(() => {
-    if (viewer.is_impersonating || support !== "supported" || busy || syncing.current || typeof publicKey !== "string") return;
+    if (viewer.is_impersonating || support !== "supported" || busy || syncing || typeof publicKey !== "string") return;
     if (browserSubscription == null || mine === undefined) return;
     const subscription = browserSubscription;
     const saved = mine.some((s) => s.endpoint === subscription.endpoint);
@@ -129,7 +150,7 @@ export function usePushSubscription() {
       owner.set(viewer.id);
       return;
     }
-    syncing.current = true;
+    syncing = true;
     void (async () => {
       try {
         if (saved) await forget({ endpoint: subscription.endpoint });
@@ -154,10 +175,10 @@ export function usePushSubscription() {
       } catch {
         // The next load tries again.
       } finally {
-        syncing.current = false;
+        syncing = false;
       }
     })();
-  }, [support, busy, browserSubscription, mine, publicKey, viewer.id, viewer.is_impersonating, persist, forget]);
+  }, [support, busy, permission, browserSubscription, mine, publicKey, viewer.id, viewer.is_impersonating, persist, forget]);
 
   const on = browserSubscription != null && mine !== undefined && mine.some((s) => s.endpoint === browserSubscription.endpoint);
 

@@ -2,7 +2,10 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { api } from "@convex/_generated/api";
+import { useMutation } from "convex/react";
 import { useViewer } from "@/data/viewer";
+import { onWorkerMessage } from "@/features/push";
 import { t } from "@/i18n";
 import { Avatar } from "@/ui/Avatar";
 import { chatInitials, type PreviewKind, previewText } from "./format";
@@ -13,7 +16,8 @@ import { useTypingChanges } from "./typing";
 const SHOW_MS = 6000;
 const TYPING_COOLDOWN_MS = 12_000;
 
-type ChatToast = { id: number; threadId: string; name: string; avatar: string | null; preview: string };
+/** `threadId` is null for a notice with nowhere to go, such as a screenshot of the schedule. */
+type ChatToast = { id: number; threadId: string | null; name: string; avatar: string | null; preview: string };
 
 const nameOf = (thread: ThreadSummary) =>
   thread.counterpart_display_name?.trim() || thread.title?.trim() || t("friends.chat.typing.toast.senderFallback");
@@ -22,8 +26,9 @@ const avatarOf = (thread: ThreadSummary) =>
 
 /**
  * InAppChatToast for the web: one toast at a time, for six seconds, when a message lands in
- * a thread that isn't on screen (and isn't muted), or when someone starts typing there. The
- * app has no push here, so it watches threads:inbox and threads:typing. Tapping opens the chat.
+ * a thread that isn't on screen (and isn't muted), or when someone starts typing there. Those
+ * come from threads:inbox and threads:typing. Reactions and screenshots have no live data, so
+ * the service worker hands them over as pushes while the app is open. Tapping opens the chat.
  */
 export function ChatNotifications() {
   const viewer = useViewer();
@@ -34,6 +39,7 @@ export function ChatNotifications() {
   const lastMessages = useRef<Map<string, string | null> | null>(null);
   const typingShownAt = useRef(new Map<string, number>());
   const counter = useRef(0);
+  const markRead = useMutation(api.threads.markRead);
 
   const show = (next: Omit<ChatToast, "id">) => setToast({ ...next, id: ++counter.current });
 
@@ -57,6 +63,24 @@ export function ChatNotifications() {
     }
   }, [inbox, viewer.id]);
 
+  // A signed-in admin who impersonates has the target's data but their own browser's pushes.
+  const impersonating = viewer.is_impersonating;
+  useEffect(() => {
+    if (impersonating) return;
+    return onWorkerMessage((message) => {
+      if (message.type === "markRead") {
+        void markRead({ thread_id: message.threadId, through_message_id: message.messageId }).catch(() => {});
+        return;
+      }
+      const { type, title, body, url } = message.push;
+      if (type !== "thread_reaction" && type !== "thread_screenshot" && type !== "shifts_screenshotted") return;
+      const threadId = type === "shifts_screenshotted" ? null : (/^\/friends\/chat\/([^/?#]+)/.exec(url)?.[1] ?? null);
+      if (type !== "shifts_screenshotted" && threadId === null) return;
+      if (threadId !== null && type === "thread_reaction" && isThreadOpen(threadId)) return;
+      show({ threadId, name: title, avatar: null, preview: body });
+    });
+  }, [impersonating, markRead]);
+
   useTypingChanges((threadId, userId, typing) => {
     if (!typing || userId === viewer.id || pathname === "/friends" || isThreadOpen(threadId)) return;
     const thread = inbox?.threads.find((x) => x.thread_id === threadId);
@@ -75,7 +99,7 @@ export function ChatNotifications() {
 
   // A toast for the thread the person just opened has nothing left to say.
   useEffect(() => {
-    if (toast && isThreadOpen(toast.threadId)) setToast(null);
+    if (toast?.threadId && isThreadOpen(toast.threadId)) setToast(null);
   }, [pathname, toast]);
 
   return (
@@ -98,7 +122,7 @@ export function ChatNotifications() {
               onClick={() => {
                 const threadId = toast.threadId;
                 setToast(null);
-                void navigate({ to: "/friends/chat/$threadId", params: { threadId } });
+                if (threadId) void navigate({ to: "/friends/chat/$threadId", params: { threadId } });
               }}
               className="flex min-w-0 flex-1 items-center gap-3 py-1 text-start"
             >

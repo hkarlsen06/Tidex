@@ -3,6 +3,7 @@ import { useConvex, useMutation } from "convex/react";
 import { CircleCheck, CircleHelp, Link2, TriangleAlert, WifiOff, type LucideIcon } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { t } from "@/i18n";
+import { askForNotifications } from "@/features/push";
 import { errorMessage } from "@/data/errors";
 import { Avatar } from "@/ui/Avatar";
 import { Button } from "@/ui/Button";
@@ -77,6 +78,7 @@ export function InviteSheet({
     const { preview } = phase;
     setPhase({ kind: "confirm", preview, attempt: { state: "sharing" } });
     try {
+      askForNotifications();
       const result = await shareBack({ recipient_id: inviterId, show_earnings: showEarnings });
       if (result.success) setPhase({ kind: "shared", preview });
       else if (result.code === "exists") setPhase({ kind: "alreadySharing", preview });

@@ -7,7 +7,7 @@ import { WorkSetupPlaceholder } from "@/features/home/WorkSetupPlaceholder";
 import { celebrateDates, celebrateFirstShift, isFirstShiftSave } from "@/features/celebration";
 import { AddJobSheet, JobPaySetupSheet } from "@/features/pay";
 import { PayrollAdjustmentFormSheet, type PayrollAdjustmentFormContext } from "@/features/payroll";
-import { usePushSubscription } from "@/features/push";
+import { askForNotifications, wantsShiftReminders } from "@/features/push";
 import { MonthPager } from "@/features/month/MonthPager";
 import { monthBounds, sharedMonth, useSharedMonth } from "@/features/month/store";
 import { useClock } from "@/features/shifts/pricing";
@@ -36,7 +36,7 @@ const MODE_LABELS = {
 
 type PendingSetup = { jobId: string; then: "pick" | "add" };
 
-export function AddScreen() {
+export function AddScreen({ linkDate }: { linkDate?: string }) {
   const viewer = useViewer();
   const navigate = useNavigate();
   const wide = useIsWide();
@@ -49,7 +49,6 @@ export function AddScreen() {
   const writes = useShiftWrites({ reportInsertError: (message) => (lastError.current = message) });
   const storedShifts = useShifts();
   const storedPatterns = useRecurringShifts();
-  const push = usePushSubscription();
   const prefs = useNotificationPreferences();
 
   const [state, dispatch] = useReducer(formReducer, undefined, () => initialState(loadDraft(viewer.id, today) ?? emptyDraft(today)));
@@ -61,13 +60,14 @@ export function AddScreen() {
   const [pickingJob, setPickingJob] = useState(false);
   const [previewing, setPreviewing] = useState(false);
 
-  // An empty Schedule day hands its date over once, and wins over a restored draft.
+  // An empty Schedule day or a push link hands its date over once, and wins over a restored draft.
   useEffect(() => {
-    const date = sharedMonth.takePreselectedDate();
+    const date = linkDate ?? sharedMonth.takePreselectedDate();
     if (!date) return;
     dispatch({ type: "preselect", date });
     sharedMonth.goTo(Number(date.slice(0, 4)), Number(date.slice(5, 7)));
-  }, []);
+    if (linkDate) void navigate({ to: ".", search: {}, replace: true });
+  }, [linkDate, navigate]);
 
   // The form is kept for an hour: stored shortly after each change, and again when the screen closes.
   const latest = useRef({ draft, today });
@@ -207,8 +207,7 @@ export function AddScreen() {
 
   // Like iOS, a save that will have reminders asks for notification permission. A browser asks from the save click.
   const askForReminders = () => {
-    const shiftReminders = prefs !== undefined && (prefs?.shift_reminders_enabled ?? true) && (prefs?.shift_reminder_minutes_array?.length ?? 1) > 0;
-    if (draft.mode === "events" ? draft.event.reminders.length > 0 : shiftReminders) push.askForReminders();
+    if (draft.mode === "events" ? draft.event.reminders.length > 0 : wantsShiftReminders(prefs)) askForNotifications();
   };
 
   const add = async () => {

@@ -1,3 +1,4 @@
+export { askForNotifications, PushHost, useAppBadge } from "./host";
 export { PushSettingsSection } from "./PushSettingsSection";
-export { startServiceWorker } from "./serviceWorker";
-export { type PushStatus, useForgetBrowserPush, usePushSubscription } from "./usePushSubscription";
+export { closeNotifications, type ForegroundPush, onWorkerMessage, startServiceWorker, type WorkerMessage } from "./serviceWorker";
+export { type PushStatus, useForgetBrowserPush, usePushSubscription, wantsShiftReminders } from "./usePushSubscription";

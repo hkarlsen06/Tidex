@@ -3,6 +3,7 @@ import { useAction } from "convex/react";
 import { ChevronLeft, CircleCheck } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { t } from "@/i18n";
+import { askForNotifications } from "@/features/push";
 import { useOffline } from "@/data/connection";
 import { errorMessage } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
@@ -103,6 +104,8 @@ function AddForm({
     setError(null);
     const before = new Set(bootstrap?.friends.filter((f) => f.iShareWith).map((f) => f.id));
     try {
+      // Replies to the share arrive as pushes, so this is when iOS asks for permission. The click must still be fresh.
+      askForNotifications();
       const result = await createShare({ identifier: trimmed, show_earnings: showEarnings });
       if (!result.success) {
         setError(shareFailureMessage(result.code));

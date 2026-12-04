@@ -1046,19 +1046,19 @@
       }
     },
     "web.settings.notifications.accountNote": {
-      "comment": "Under the notification settings on the web: where the preferences live.",
+      "comment": "Under the notification settings on the web: which devices follow these preferences.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "These preferences are saved to your account. An iPhone that already has its own preferences keeps them."
+            "value": "Reminders here are for this browser; an iPhone keeps its own reminder times. Friend shift alerts follow this setting on every device."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Disse innstillingene lagres på kontoen din. En iPhone som allerede har egne innstillinger, beholder dem."
+            "value": "Påminnelser her gjelder denne nettleseren; en iPhone beholder sine egne påminnelsestider. Varsler om venners vakter følger denne innstillingen på alle enheter."
           }
         }
       }

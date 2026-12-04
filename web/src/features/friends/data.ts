@@ -3,6 +3,7 @@ import type { OptimisticLocalStore } from "convex/browser";
 import { useConvex, useMutation, useQuery } from "convex/react";
 import { useMemo } from "react";
 import { PAYROLL_REVISION } from "@/data/writes";
+import { askForNotifications } from "@/features/push";
 import type { Bootstrap, Friend } from "./model";
 import { addDays, localToday } from "./schedule";
 
@@ -109,7 +110,10 @@ export function useFriendWrites() {
       setHidden: (friendId: string, hidden: boolean) => updateSharer({ owner_id: friendId, hidden }),
       removeShare: (friendId: string) => removeShare({ viewer_id: friendId }),
       removeSharer: (friendId: string) => removeSharer({ owner_id: friendId }),
-      shareBack: (friendId: string, showEarnings = false) => shareBack({ recipient_id: friendId, show_earnings: showEarnings }),
+      shareBack: (friendId: string, showEarnings = false) => {
+        askForNotifications();
+        return shareBack({ recipient_id: friendId, show_earnings: showEarnings });
+      },
       block: (friendId: string) => blockUser({ other_user_id: friendId }),
       unblock: (friendId: string) => unblockUser({ other_user_id: friendId }),
       /** The direct thread's id, made if need be. Throws when the pair may not message. */

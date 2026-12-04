@@ -83,10 +83,31 @@ test("blocked notifications explain where to allow them", async ({ page, account
   await page.goto("/settings/notifications");
   await expect(toggle(page)).toBeDisabled();
   await expect(page.getByText("allow them for this site in the browser's settings")).toBeVisible();
-  // The reminder preferences are account-wide and drive the phone too, so a blocked browser leaves them editable.
+  // The shared-shift switch also decides what the server sends to the phone, so a blocked browser leaves the preferences editable.
   await expect(page.getByRole("switch", { name: "Shift Reminders" })).toBeEnabled();
   await expect(page.getByRole("switch", { name: "Shared Shifts" })).toBeEnabled();
   await shot(page, "push", "blocked");
+});
+
+test("allowing notifications in the browser's settings is noticed when the tab regains focus", async ({ page, accounts }, info) => {
+  test.skip(info.project.name !== "desktop", "One viewport is enough for this state, and each run creates a Clerk user.");
+  const user = await accounts.create();
+  await fakePushService(page);
+  await page.addInitScript(() => {
+    (window as { e2ePermission?: string }).e2ePermission = "denied";
+    Object.defineProperty(Notification, "permission", { get: () => (window as { e2ePermission?: string }).e2ePermission });
+  });
+  await accounts.signIn(page, user);
+  await page.goto("/settings/notifications");
+  await expect(toggle(page)).toBeDisabled();
+
+  // The user allows the site in the browser's settings and comes back to this tab.
+  await page.evaluate(() => {
+    (window as { e2ePermission?: string }).e2ePermission = "default";
+    window.dispatchEvent(new Event("focus"));
+  });
+  await expect(toggle(page)).toBeEnabled();
+  await expect(page.getByText("allow them for this site in the browser's settings")).toHaveCount(0);
 });
 
 test.describe("saving an event with a reminder", () => {

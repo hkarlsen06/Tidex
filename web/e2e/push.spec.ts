@@ -66,4 +66,18 @@ test("a push shows a notification, and clicking one opens its route in the open 
   await deliver({ ...reminder, id });
   await expect.poll(silent).toEqual([true]);
   expect(await shown()).toEqual([reminder]);
+
+  // While the app is open and focused the worker hands chat pushes to it instead of showing them (Chrome allows
+  // that; Safari needs a notification for every push, which sw.js shows quietly and the app closes).
+  await page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).forEach((n) => n.close()));
+  // The app's listeners mount a moment after the shell, so a push that arrives before that is delivered again.
+  await expect(async () => {
+    await deliver({ title: "Bea", body: "Reacted ❤️ to your message", tag: "thread-reaction:t9", url: "/friends/chat/t9", type: "thread_reaction" });
+    await expect(page.getByTestId("chat-toast")).toContainText("Reacted ❤️ to your message", { timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
+  expect(await shown()).toEqual([]);
+  await deliver({ title: "Bea", body: "Hello", tag: "thread-message:t9", url: "/friends/chat/t9", type: "thread_message", message_id: "m1" });
+  // A reminder is not the app's to answer.
+  await deliver({ ...reminder, tag: "shift-reminder:s2:10", id: "shift:s2" });
+  await expect.poll(shown).toEqual([{ ...reminder, tag: "shift-reminder:s2:10" }]);
 });

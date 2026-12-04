@@ -1,4 +1,5 @@
 import { t } from "@/i18n";
+import { askForNotifications } from "@/features/push";
 import { toast } from "@/ui/Toast";
 import { inviteLink } from "./model";
 
@@ -12,6 +13,7 @@ export async function shareInvite(userId: string) {
   if (typeof navigator.share === "function" && navigator.canShare?.({ text }) !== false) {
     try {
       await navigator.share({ text });
+      askForNotifications();
       return;
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
@@ -26,6 +28,8 @@ export async function copyInvite(userId: string) {
   try {
     await navigator.clipboard.writeText(text);
     toast.success(t("web.friends.inviteCopied"));
+    // Copying counts as sending, as it does on iOS.
+    askForNotifications();
   } catch {
     toast.error(t("common.error.generic"));
   }

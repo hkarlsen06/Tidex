@@ -5,6 +5,7 @@ import { errorCode } from "@/data/errors";
 import { newId } from "@/data/ids";
 import { useViewer } from "@/data/viewer";
 import { type MessageKey, t } from "@/i18n";
+import { askForNotifications } from "@/features/push";
 import { outbox, type PendingImage, type PendingMessage, usePendingMessages } from "./outbox";
 import { toggled } from "./reactions";
 import { type ShiftSnapshot, snapshotMetadata, snapshotOf } from "./snapshot";
@@ -218,6 +219,7 @@ export function useChatThread(threadId: string) {
 
   const send = useCallback(
     (input: { body: string; images: PendingImage[]; replyTo: string | null; snapshot?: ShiftSnapshot }) => {
+      askForNotifications();
       const clientId = newId();
       outbox.add({
         client_id: clientId,

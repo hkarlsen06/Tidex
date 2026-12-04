@@ -1,6 +1,11 @@
 // Shows Web Push notifications and opens the app on a click. The server sends
-// { title, body, tag, url, id? } (backend/convex/lib/webPush.ts). There is no fetch handler,
-// so the worker never touches page loads.
+// { title, body, tag, url, id?, type?, message_id?, badge? } (backend/convex/lib/webPush.ts).
+// There is no fetch handler, so the worker never touches page loads.
+//
+// Every push must end in a notification, with one exception. Safari (WebKit) revokes the
+// subscription of a site whose pushes show nothing, even while one of its windows is focused.
+// Chrome shows its own "updated in the background" notice instead, and Firefox spends a quota,
+// but both let a push pass unshown while a window of the site is focused and visible.
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
@@ -39,6 +44,43 @@ function appPath(value) {
   return url.origin === self.location.origin ? url.pathname + url.search + url.hash : "/";
 }
 
+const LABELS_CACHE = "tidex-notification-labels";
+const MARK_READ_KEY = "/labels/mark-read";
+
+const webkit = /Safari\//.test(self.navigator.userAgent) && !/Chrome|Chromium|CriOS|Edg|OPR|Android/.test(self.navigator.userAgent);
+
+// Pushes the open app answers itself, as AppDelegate does in the foreground: chat pushes become
+// a toast or nothing, and shared-shift pushes are noticed from the live friend list.
+const handledByOpenApp = (type) => type.startsWith("thread_") || type === "shifts_screenshotted" || type === "share_started" || type.startsWith("shared_shift_");
+
+/** Windows of this app the user is looking at right now. */
+async function visibleWindows() {
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  return windows.filter((client) => client.focused && client.visibilityState === "visible" && new URL(client.url).origin === self.location.origin);
+}
+
+async function setBadge(count) {
+  try {
+    if (count > 0) await self.navigator.setAppBadge(count);
+    else await self.navigator.clearAppBadge();
+  } catch {
+    // No Badging API here, or the app isn't installed.
+  }
+}
+
+async function markReadLabel() {
+  const answer = await (await caches.open(LABELS_CACHE)).match(MARK_READ_KEY);
+  return answer ? answer.text() : null;
+}
+
+self.addEventListener("message", (event) => {
+  const data = event.data;
+  // The worker can't translate, so the app hands it the label in the user's language.
+  if (data && data.type === "tidex:labels" && typeof data.markRead === "string") {
+    event.waitUntil(caches.open(LABELS_CACHE).then((cache) => cache.put(MARK_READ_KEY, new Response(data.markRead))));
+  }
+});
+
 self.addEventListener("push", (event) => {
   let message = {};
   try {
@@ -46,19 +88,34 @@ self.addEventListener("push", (event) => {
   } catch {
     message = {};
   }
-  const title = typeof message.title === "string" && message.title !== "" ? message.title : "Tidex";
+  const text = (value) => (typeof value === "string" && value !== "" ? value : null);
+  const title = text(message.title) ?? "Tidex";
+  const url = appPath(message.url);
+  const type = text(message.type) ?? "";
   const options = {
     body: typeof message.body === "string" ? message.body : "",
     icon: "/icons/icon-192.png",
-    data: { url: appPath(message.url) },
+    data: { url, type, messageId: text(message.message_id) },
   };
-  if (typeof message.tag === "string" && message.tag !== "") options.tag = message.tag;
-  const id = typeof message.id === "string" && message.id !== "" ? message.id : null;
+  if (text(message.tag) !== null) options.tag = message.tag;
+  const id = text(message.id);
   event.waitUntil(
     (async () => {
+      if (typeof message.badge === "number") await setBadge(message.badge);
       if (id !== null && !(await firstShowing(id))) {
         options.silent = true;
         options.renotify = false;
+      }
+      const watching = handledByOpenApp(type) ? await visibleWindows() : [];
+      if (watching.length > 0) {
+        for (const client of watching) client.postMessage({ type: "tidex:push", message: { type, title, body: options.body, tag: message.tag, url, messageId: options.data.messageId } });
+        // The app has it. Safari still needs the notification, so it appears quietly and the app closes it.
+        if (!webkit) return;
+        options.silent = true;
+        options.renotify = false;
+      } else if (type === "thread_message" && options.data.messageId !== null) {
+        const label = await markReadLabel().catch(() => null);
+        if (label !== null) options.actions = [{ action: "mark_read", title: label }];
       }
       await self.registration.showNotification(title, options);
     })(),
@@ -66,12 +123,18 @@ self.addEventListener("push", (event) => {
 });
 
 self.addEventListener("notificationclick", (event) => {
+  const { url, type, messageId } = event.notification.data || {};
   event.notification.close();
-  const path = appPath(event.notification.data && event.notification.data.url);
+  const path = appPath(url);
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
+      // Marking as read needs the signed-in app, so without a window it opens the chat, which marks it read.
+      if (event.action === "mark_read" && open !== undefined && type === "thread_message" && messageId) {
+        open.postMessage({ type: "tidex:markRead", threadId: path.split("/").pop(), messageId });
+        return;
+      }
       if (open === undefined) {
         await self.clients.openWindow(path);
         return;

@@ -2,7 +2,9 @@ import { zonedISODate } from "@payroll";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pendingInvite } from "@/app/storage";
+import { useNotificationPreferences } from "@/data/reads";
 import { useViewer } from "@/data/viewer";
+import { usePushSubscription, wantsShiftReminders } from "@/features/push";
 import { baselineInput } from "@/features/pay/jobs/JobSetupFlow";
 import { createDraft, offersAgreements, type WageDraft } from "@/features/pay/model/draft";
 import { t } from "@/i18n";
@@ -77,6 +79,8 @@ const snapshotOf = (baseline: ReturnType<typeof baselineInput>, jobId: string): 
 /** PostAuthOnboardingView: purpose, job, wage, then the result of the save. */
 export function PostAuthOnboarding() {
   const viewer = useViewer();
+  const push = usePushSubscription();
+  const prefs = useNotificationPreferences();
   const reduced = useReducedMotion();
   const setup = useOnboardingSetup();
   const funnel = useFunnel();
@@ -228,6 +232,8 @@ export function PostAuthOnboarding() {
 
   const keepShift = async (shift: CarriedShift) => {
     if (!outcome) return;
+    // The app asks for permission after a save that will have reminders. This is the one click a browser lets the prompt follow.
+    if (wantsShiftReminders(prefs)) push.askForReminders();
     setCarriedStatus({ kind: "saving" });
     const failed = await setup.keepCarriedShift(shift, outcome.jobId);
     if (failed) {
