@@ -1,0 +1,246 @@
+import { type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef } from "react";
+import { formatAmount } from "@/ui/format";
+import { t } from "@/i18n";
+import { cn } from "@/ui";
+import { formatDate, monthGridDays } from "./dates";
+import { type Drag, dragSelection, startDrag } from "./dragSelection";
+import { formatClock } from "./format";
+
+const WEEKDAYS = [
+  "calendar.weekday.monday",
+  "calendar.weekday.tuesday",
+  "calendar.weekday.wednesday",
+  "calendar.weekday.thursday",
+  "calendar.weekday.friday",
+  "calendar.weekday.saturday",
+  "calendar.weekday.sunday",
+] as const;
+
+const LONG_PRESS_MS = 300;
+const SCROLL_SLOP_PX = 10;
+
+export type MultiDateCalendarProps = {
+  year: number;
+  /** 1 to 12 */
+  month: number;
+  /** The chosen days, which stay chosen when the month changes. */
+  selected: ReadonlySet<string>;
+  /** A tap on a day of this month. */
+  onTapDate: (date: string) => void;
+  /** Press and drag (a long press on touch) over days of this month; gives the whole new selection. Omit to switch dragging off. */
+  onDragSelect?: (selection: Set<string>) => void;
+  /** Days drawn as repeats of a pattern: a tinted border and a dot. */
+  projected?: ReadonlySet<string>;
+  /** Selected or projected days that overlap a saved shift. */
+  conflicts?: ReadonlySet<string>;
+  /** Hours of a saved shift on a day, shown in muted text. */
+  hours?: ReadonlyMap<string, { start: string; end: string }>;
+  /** What a chosen day would pay. */
+  amounts?: ReadonlyMap<string, number>;
+  /** A lighter selection, for events. */
+  emphasis?: "standard" | "subtle";
+  /** Shows a check on a chosen day that has no amount yet. */
+  checkmark?: boolean;
+  today?: string;
+  label: string;
+  className?: string;
+};
+
+const dayOf = (date: string) => Number(date.slice(8, 10));
+
+/** The calendar behind Add: a Monday-first month where several days can be chosen by tapping or dragging. */
+export function MultiDateCalendar({
+  year,
+  month,
+  selected,
+  onTapDate,
+  onDragSelect,
+  projected,
+  conflicts,
+  hours,
+  amounts,
+  emphasis = "standard",
+  checkmark = true,
+  today,
+  label,
+  className,
+}: MultiDateCalendarProps) {
+  const days = useMemo(() => monthGridDays(year, month), [year, month]);
+  const inMonth = useMemo(() => days.filter((d) => d.inMonth).map((d) => d.date), [days]);
+  const grid = useRef<HTMLDivElement>(null);
+  const press = useRef<{ date: string; x: number; y: number; touch: boolean; timer?: number } | null>(null);
+  const drag = useRef<Drag | null>(null);
+  const swallowClick = useRef(false);
+  // The drag handlers close over these, so a fresh render never leaves them stale.
+  const latest = useRef({ selected, inMonth, onDragSelect });
+  latest.current = { selected, inMonth, onDragSelect };
+
+  // A drag on touch must not scroll the page. React's touch handlers are passive, so listen natively.
+  useEffect(() => {
+    const element = grid.current;
+    if (!element) return;
+    const block = (event: TouchEvent) => {
+      if (drag.current && event.cancelable) event.preventDefault();
+    };
+    element.addEventListener("touchmove", block, { passive: false });
+    return () => element.removeEventListener("touchmove", block);
+  }, []);
+
+  const dateAt = (x: number, y: number) => {
+    const cell = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-date]");
+    const date = cell?.dataset.date;
+    return date && latest.current.inMonth.includes(date) ? date : null;
+  };
+
+  const begin = (date: string) => {
+    drag.current = startDrag(date, latest.current.selected);
+    swallowClick.current = true;
+    navigator.vibrate?.(10);
+  };
+
+  const move = (date: string) => {
+    if (!drag.current || date === drag.current.hover) return;
+    drag.current = { ...drag.current, hover: date };
+    latest.current.onDragSelect?.(dragSelection(drag.current, latest.current.inMonth));
+  };
+
+  const finish = () => {
+    if (press.current?.timer) window.clearTimeout(press.current.timer);
+    press.current = null;
+    if (drag.current) window.setTimeout(() => (swallowClick.current = false), 0);
+    drag.current = null;
+  };
+
+  const onPointerDown = (event: ReactPointerEvent) => {
+    if (!onDragSelect || (event.pointerType === "mouse" && event.button !== 0)) return;
+    const date = dateAt(event.clientX, event.clientY);
+    if (!date) return;
+    const touch = event.pointerType !== "mouse";
+    press.current = {
+      date,
+      x: event.clientX,
+      y: event.clientY,
+      touch,
+      timer: touch ? window.setTimeout(() => begin(date), LONG_PRESS_MS) : undefined,
+    };
+  };
+
+  const onPointerMove = (event: ReactPointerEvent) => {
+    const current = press.current;
+    if (!current) return;
+    if (drag.current) {
+      const date = dateAt(event.clientX, event.clientY);
+      if (date) move(date);
+      return;
+    }
+    if (current.touch) {
+      // Moving before the long press is a scroll.
+      if (Math.hypot(event.clientX - current.x, event.clientY - current.y) > SCROLL_SLOP_PX) finish();
+      return;
+    }
+    const date = dateAt(event.clientX, event.clientY);
+    if (date && date !== current.date) {
+      begin(current.date);
+      move(date);
+    }
+  };
+
+  return (
+    <div className={cn("w-full select-none", className)}>
+      <div className="mb-1 grid grid-cols-7 gap-1 text-center text-caption font-semibold text-text-3" aria-hidden>
+        {WEEKDAYS.map((key) => (
+          <span key={key}>{t(key)}</span>
+        ))}
+      </div>
+      <div
+        ref={grid}
+        role="group"
+        aria-label={label}
+        className="grid grid-cols-7 gap-1"
+        style={{ WebkitTouchCallout: "none" }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={finish}
+        onPointerCancel={finish}
+        onContextMenu={(event) => onDragSelect && event.preventDefault()}
+      >
+        {days.map(({ date, inMonth: isInMonth }) => {
+          if (!isInMonth) {
+            return (
+              <span key={date} aria-hidden className="grid min-h-14 place-items-start rounded-md p-1 text-footnote text-text-3/50">
+                {dayOf(date)}
+              </span>
+            );
+          }
+          const isSelected = selected.has(date);
+          const isProjected = !isSelected && (projected?.has(date) ?? false);
+          const conflict = (isSelected || isProjected) && (conflicts?.has(date) ?? false);
+          const amount = isSelected ? amounts?.get(date) : undefined;
+          const shift = hours?.get(date);
+          const subtle = emphasis === "subtle";
+          return (
+            <button
+              key={date}
+              type="button"
+              data-date={date}
+              aria-pressed={isSelected}
+              aria-label={[
+                formatDate(date, { weekday: "long", day: "numeric", month: "long" }),
+                date === today ? t("common.today") : null,
+                shift ? `${t("shifts.accessibility.existingShift")}, ${formatClock(shift.start)}-${formatClock(shift.end)}` : null,
+                isProjected ? t("common.accessibility.repeatDay") : null,
+                conflict ? t("shifts.accessibility.conflict") : null,
+              ]
+                .filter(Boolean)
+                .join(", ")}
+              onClick={() => {
+                if (swallowClick.current) return;
+                onTapDate(date);
+              }}
+              className={cn(
+                "relative flex min-h-14 flex-col items-center rounded-md border-2 px-0.5 pt-1 pb-0.5 text-footnote transition-colors",
+                "touch-manipulation",
+                isSelected
+                  ? conflict
+                    ? "border-warning bg-warning/15 text-warning"
+                    : subtle
+                      ? "border-brand/60 bg-brand/10 text-text"
+                      : "border-brand bg-brand/15 text-text"
+                  : isProjected
+                    ? conflict
+                      ? "border-warning bg-warning/15 text-warning"
+                      : "border-brand bg-brand/15 text-link"
+                    : date === today
+                      ? "border-brand bg-surface text-text"
+                      : "border-transparent bg-surface text-text hover:bg-surface-2",
+              )}
+            >
+              <span className={cn("font-medium tabular", date === today && "text-link")}>{dayOf(date)}</span>
+              {amount !== undefined ? (
+                <span className={cn("mt-auto text-[0.625rem] leading-tight font-semibold tabular", conflict ? "text-warning" : "text-link")}>
+                  {formatAmount(amount)}
+                </span>
+              ) : isSelected && checkmark ? (
+                <span aria-hidden className={cn("mt-auto text-footnote font-bold", conflict ? "text-warning" : "text-link")}>
+                  ✓
+                </span>
+              ) : isProjected ? (
+                <span aria-hidden className={cn("mt-auto mb-1 size-1.5 rounded-full", conflict ? "bg-warning" : "bg-brand")} />
+              ) : shift ? (
+                <span className="mt-auto flex flex-col text-[0.5625rem] leading-tight text-text-3 tabular" dir="ltr">
+                  <span>{shift.start}</span>
+                  <span>{shift.end}</span>
+                </span>
+              ) : null}
+              {conflict && (
+                <span aria-hidden className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-warning" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+
