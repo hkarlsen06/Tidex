@@ -4,6 +4,7 @@ import { useUserSettings } from "@/data/settings";
 import { useViewer } from "@/data/viewer";
 import { Avatar } from "@/ui/Avatar";
 import { cn } from "@/ui/cn";
+import { ImpersonationBanner } from "@/features/admin/ImpersonationBanner";
 import { Logo } from "@/ui/Logo";
 import { TABS, type TabId } from "./tabs";
 
@@ -39,10 +40,12 @@ export function Shell() {
   const label = (id: TabId, key: (typeof TABS)[number]["label"]) => (id === "profile" ? viewer.firstName : t(key));
 
   return (
+    <>
+    <ImpersonationBanner />
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_minmax(0,1fr)] lg:grid-cols-[16.5rem_minmax(0,1fr)]">
       <nav
         aria-label={t("web.a11y.mainNavigation")}
-        className="sticky top-0 hidden h-dvh flex-col gap-1 border-e border-separator bg-surface/60 px-3 py-5 md:flex"
+        className="sticky top-[var(--banner-h,0px)] hidden h-[calc(100dvh-var(--banner-h,0px))] flex-col gap-1 border-e border-separator bg-surface/60 px-3 py-5 md:flex"
       >
         <Link to="/" className="mb-6 flex items-center gap-2.5 px-3">
           <Logo size={32} />
@@ -91,5 +94,6 @@ export function Shell() {
         </ul>
       </nav>
     </div>
+    </>
   );
 }

@@ -1,0 +1,173 @@
+import { randomUUID } from "node:crypto";
+import { ConvexHttpClient } from "convex/browser";
+import { type Page } from "@playwright/test";
+import { api, asUser, clerkApi, expect, shot, test, type TestUser } from "./fixtures";
+import { CONVEX_URL } from "./env";
+
+/**
+ * The dev deployment's superadmin (SUPERADMIN_USER_ID in backend/convex/admin.ts) has a
+ * Clerk user on the dev instance. Only that account can grant the admin role, so a test
+ * borrows a short Backend API session of it for one call: setAdmin on a throwaway user.
+ * Nothing else of the superadmin's is read or written; the grant leaves one audit row.
+ */
+const SUPERADMIN_CLERK_ID = process.env.E2E_SUPERADMIN_CLERK_ID ?? "user_3KxjwECIchQJibGNM074P22RnQx";
+const PAYROLL = "2026-11";
+
+const heading = (page: Page, name: string | RegExp, level = 1) => page.getByRole("heading", { level, name });
+const nav = (page: Page) => page.getByRole("navigation", { name: "Main" }).locator("visible=true");
+const adminTabs = (page: Page) => page.getByRole("navigation", { name: "Admin sections" });
+
+async function makeAdmin(accounts: Parameters<Parameters<typeof test>[2]>[0]["accounts"], user: TestUser) {
+  const id = await accounts.seed(user, async (_convex, tidexId) => tidexId);
+  const result = await asUser(SUPERADMIN_CLERK_ID, (convex) => convex.mutation(api.admin.setAdmin, { target_user_id: id, grant: true }));
+  expect(result.success, JSON.stringify(result)).toBe(true);
+  return id;
+}
+
+/** The user the browser session's token acts as: the web session's own view of the backend. */
+async function sessionView(page: Page) {
+  const token = await page.evaluate(() => (window as unknown as { Clerk: { session: { getToken(): Promise<string> } } }).Clerk.session.getToken());
+  const convex = new ConvexHttpClient(CONVEX_URL);
+  convex.setAuth(token);
+  const user = (await convex.query(api.users.current, {})) as { email: string; is_impersonating: boolean };
+  const jobs = (await convex.query(api.jobs.list, { payroll_revision: PAYROLL })) as { name: string }[];
+  return { email: user.email, impersonating: user.is_impersonating, jobs: jobs.map((j) => j.name) };
+}
+
+/** A user who never accepted the terms or finished onboarding, with a job of their own and a distinct name. */
+async function seedTarget(accounts: Parameters<Parameters<typeof test>[2]>[0]["accounts"], jobName: string, feedback?: string) {
+  const target = await accounts.create({ terms: false, onboarded: false });
+  const clerkUserId = (await clerkApi<{ id: string }[]>("GET", `/users?email_address=${encodeURIComponent(target.email)}`))[0].id;
+  await clerkApi("PATCH", `/users/${clerkUserId}`, { first_name: "Bjørn", last_name: "Impersonert" });
+  const tidexId = await accounts.seed(target, async (convex, id) => {
+    await convex.action(api.users.syncFromClerk, {});
+    await convex.mutation(api.jobs.insert, { row: { id: randomUUID(), name: jobName }, expected_user_id: id, payroll_revision: PAYROLL });
+    if (feedback) await convex.mutation(api.feedback.submit, { message: feedback });
+    return id;
+  });
+  return { target, tidexId };
+}
+
+test("an admin opens stats and users, impersonates a user who has not accepted terms, and stops", async ({ page, accounts }) => {
+  const jobName = `Bakeri ${randomUUID().slice(0, 6)}`;
+  const admin = await accounts.create();
+  await makeAdmin(accounts, admin);
+  const { target } = await seedTarget(accounts, jobName);
+
+  await accounts.signIn(page, admin);
+  await page.goto("/settings/admin");
+  await expect(heading(page, "Admin")).toBeVisible();
+  await expect(page.getByText("Users who opened the app")).toBeVisible();
+  await shot(page, "admin", "overview");
+
+  // Stats: the server's sections, drawn by kind.
+  await adminTabs(page).getByRole("link", { name: "Stats" }).click();
+  await expect(heading(page, "Shifts and pay", 2)).toBeVisible();
+  await expect(heading(page, "Sign-in problems", 2)).toBeVisible();
+  await shot(page, "admin", "stats");
+
+  // Users: search, open the account, see their detail.
+  await adminTabs(page).getByRole("link", { name: "Users" }).click();
+  await page.getByRole("searchbox", { name: "Search users" }).fill(target.email);
+  const row = page.getByRole("button", { name: /Bjørn Impersonert/ }).first();
+  await expect(row).toBeVisible();
+  await shot(page, "admin", "users");
+  await row.click();
+  await expect(heading(page, "Bjørn Impersonert", 2)).toBeVisible();
+  await expect(page.getByText(target.email, { exact: true })).toBeVisible();
+  await expect(page.getByText("Wage setup").or(page.getByText("No jobs or wages set up."))).toBeVisible();
+  await shot(page, "admin", "user-detail");
+
+  // Impersonation needs a reason of at least 5 characters.
+  const start = page.getByRole("button", { name: "Impersonate" });
+  await expect(start).toBeDisabled();
+  await page.getByRole("textbox", { name: "Reason" }).fill("abc");
+  await expect(start).toBeDisabled();
+  await page.getByRole("textbox", { name: "Reason" }).fill("Support case: calendar feed");
+  await expect(start).toBeEnabled();
+  expect(await sessionView(page)).toMatchObject({ email: admin.email, impersonating: false });
+  await start.click();
+
+  // The target never accepted the terms or finished onboarding, and the app still opens, with the banner.
+  const banner = page.getByRole("region", { name: "Impersonating: Bjørn Impersonert" });
+  await expect(banner).toBeVisible();
+  await expect(banner.getByText(/Expires in/)).toBeVisible();
+  await expect(heading(page, "Home")).toBeVisible();
+  await expect(nav(page).getByRole("link", { name: "Bjørn", exact: true })).toBeVisible();
+  await shot(page, "admin", "banner");
+  expect(await sessionView(page)).toEqual({ email: target.email, impersonating: true, jobs: [jobName] });
+
+  // Every screen keeps the banner, and the admin area is hidden while acting as someone else.
+  await nav(page).getByRole("link", { name: "Schedule", exact: true }).click();
+  await expect(banner).toBeVisible();
+  await page.goto("/settings/admin");
+  await expect(page.getByText("This page does not exist")).toBeVisible();
+  await expect(banner).toBeVisible();
+
+  // Stop: the admin is back with their own data.
+  await banner.getByRole("button", { name: "Stop impersonating" }).click();
+  await expect(banner).toBeHidden();
+  await expect(heading(page, "Home")).toBeVisible();
+  await expect(nav(page).getByRole("link", { name: admin.firstName, exact: true })).toBeVisible();
+  expect(await sessionView(page)).toEqual({ email: admin.email, impersonating: false, jobs: [] });
+  await page.goto("/settings/admin");
+  await expect(heading(page, "Admin")).toBeVisible();
+});
+
+test("an admin answers feedback and previews a broadcast audience", async ({ page, accounts }) => {
+  const admin = await accounts.create();
+  await makeAdmin(accounts, admin);
+  const complaint = `The calendar feed shows my shifts an hour late (${randomUUID().slice(0, 6)}).`;
+  const { target } = await seedTarget(accounts, "Kafé", complaint);
+  await accounts.signIn(page, admin);
+
+  await page.goto("/settings/admin/feedback");
+  const item = page.getByRole("button", { name: complaint });
+  await expect(item).toBeVisible();
+  await shot(page, "admin", "feedback");
+  await item.click();
+  await page.getByRole("textbox", { name: "Write a reply" }).fill("Thanks, we are looking into it.");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText(/Replied .*Sending again replaces it/)).toBeVisible();
+
+  await page.goto("/settings/admin/broadcast");
+  await expect(heading(page, "Recent", 2)).toBeVisible();
+  // Everyone and Active show the size of the audience before sending.
+  await expect(page.getByText("Recipients", { exact: true }).locator("xpath=following-sibling::*").first()).toHaveText(/^\d[\d,]*$/);
+  await page.getByRole("radio", { name: "Specific" }).click();
+  await expect(page.getByText("Pick at least one recipient.")).toBeVisible();
+  await page.getByRole("searchbox", { name: "Name, email or ID" }).fill(target.email);
+  await page.getByRole("button", { name: /Bjørn Impersonert/ }).click();
+  await expect(page.getByRole("list", { name: "Chosen recipients" })).toContainText("Bjørn Impersonert");
+  await expect(page.getByText("Fill in the English title and message.")).toBeVisible();
+  await shot(page, "admin", "broadcast");
+
+  await page.goto("/settings/admin/reports");
+  await expect(page.getByText(/\d+ reports$/)).toBeVisible();
+  await shot(page, "admin", "reports");
+  await page.goto("/settings/admin/shares");
+  await expect(page.getByText(/\d+ shares$/)).toBeVisible();
+  await shot(page, "admin", "shares");
+  await page.goto("/settings/admin/audit");
+  await expect(heading(page, "Audit log", 2)).toBeVisible();
+  await expect(page.getByText("Grant admin").first()).toBeVisible();
+  await shot(page, "admin", "audit");
+});
+
+test("a non-admin gets no admin page and no admin data", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await accounts.signIn(page, user);
+  await page.goto("/settings/admin");
+  await expect(page.getByText("This page does not exist")).toBeVisible();
+  await expect(heading(page, "Admin")).toHaveCount(0);
+
+  const error = await accounts.seed(user, async (convex) => {
+    try {
+      await convex.query(api.admin.listUsers, { page: 1, per_page: 1 });
+      return null;
+    } catch (e) {
+      return String(e);
+    }
+  });
+  expect(error).toContain("Admin access required");
+});

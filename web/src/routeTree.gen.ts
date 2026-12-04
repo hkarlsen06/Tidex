@@ -37,6 +37,14 @@ import { Route as AppSettingsProfileRouteImport } from './routes/_app/settings/p
 import { Route as AppSettingsRecurringRouteImport } from './routes/_app/settings/recurring'
 import { Route as AppSettingsSecurityRouteImport } from './routes/_app/settings/security'
 import { Route as AppFriendsChatThreadIdRouteImport } from './routes/_app/friends/chat.$threadId'
+import { Route as AppSettingsAdminIndexRouteImport } from './routes/_app/settings/admin/index'
+import { Route as AppSettingsAdminAuditRouteImport } from './routes/_app/settings/admin/audit'
+import { Route as AppSettingsAdminBroadcastRouteImport } from './routes/_app/settings/admin/broadcast'
+import { Route as AppSettingsAdminFeedbackRouteImport } from './routes/_app/settings/admin/feedback'
+import { Route as AppSettingsAdminReportsRouteImport } from './routes/_app/settings/admin/reports'
+import { Route as AppSettingsAdminSharesRouteImport } from './routes/_app/settings/admin/shares'
+import { Route as AppSettingsAdminStatsRouteImport } from './routes/_app/settings/admin/stats'
+import { Route as AppSettingsAdminUsersRouteImport } from './routes/_app/settings/admin/users'
 import { Route as AppSettingsJobsIndexRouteImport } from './routes/_app/settings/jobs/index'
 import { Route as AppSettingsJobsJobIdRouteImport } from './routes/_app/settings/jobs/$jobId'
 
@@ -180,6 +188,48 @@ const AppFriendsChatThreadIdRoute = AppFriendsChatThreadIdRouteImport.update({
   path: '/chat/$threadId',
   getParentRoute: () => AppFriendsRoute,
 } as any)
+const AppSettingsAdminIndexRoute = AppSettingsAdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSettingsAdminRoute,
+} as any)
+const AppSettingsAdminAuditRoute = AppSettingsAdminAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => AppSettingsAdminRoute,
+} as any)
+const AppSettingsAdminBroadcastRoute =
+  AppSettingsAdminBroadcastRouteImport.update({
+    id: '/broadcast',
+    path: '/broadcast',
+    getParentRoute: () => AppSettingsAdminRoute,
+  } as any)
+const AppSettingsAdminFeedbackRoute =
+  AppSettingsAdminFeedbackRouteImport.update({
+    id: '/feedback',
+    path: '/feedback',
+    getParentRoute: () => AppSettingsAdminRoute,
+  } as any)
+const AppSettingsAdminReportsRoute = AppSettingsAdminReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => AppSettingsAdminRoute,
+} as any)
+const AppSettingsAdminSharesRoute = AppSettingsAdminSharesRouteImport.update({
+  id: '/shares',
+  path: '/shares',
+  getParentRoute: () => AppSettingsAdminRoute,
+} as any)
+const AppSettingsAdminStatsRoute = AppSettingsAdminStatsRouteImport.update({
+  id: '/stats',
+  path: '/stats',
+  getParentRoute: () => AppSettingsAdminRoute,
+} as any)
+const AppSettingsAdminUsersRoute = AppSettingsAdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AppSettingsAdminRoute,
+} as any)
 const AppSettingsJobsIndexRoute = AppSettingsJobsIndexRouteImport.update({
   id: '/jobs/',
   path: '/jobs/',
@@ -205,7 +255,7 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof AuthSignUpRoute
   '/invite/$userId': typeof InviteUserIdRoute
   '/friends/$friendId': typeof AppFriendsFriendIdRoute
-  '/settings/admin': typeof AppSettingsAdminRoute
+  '/settings/admin': typeof AppSettingsAdminRouteWithChildren
   '/settings/appearance': typeof AppSettingsAppearanceRoute
   '/settings/calendar-import': typeof AppSettingsCalendarImportRoute
   '/settings/calendar-sync': typeof AppSettingsCalendarSyncRoute
@@ -218,7 +268,15 @@ export interface FileRoutesByFullPath {
   '/friends/': typeof AppFriendsIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
   '/friends/chat/$threadId': typeof AppFriendsChatThreadIdRoute
+  '/settings/admin/audit': typeof AppSettingsAdminAuditRoute
+  '/settings/admin/broadcast': typeof AppSettingsAdminBroadcastRoute
+  '/settings/admin/feedback': typeof AppSettingsAdminFeedbackRoute
+  '/settings/admin/reports': typeof AppSettingsAdminReportsRoute
+  '/settings/admin/shares': typeof AppSettingsAdminSharesRoute
+  '/settings/admin/stats': typeof AppSettingsAdminStatsRoute
+  '/settings/admin/users': typeof AppSettingsAdminUsersRoute
   '/settings/jobs/$jobId': typeof AppSettingsJobsJobIdRoute
+  '/settings/admin/': typeof AppSettingsAdminIndexRoute
   '/settings/jobs/': typeof AppSettingsJobsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -233,7 +291,6 @@ export interface FileRoutesByTo {
   '/sign-up': typeof AuthSignUpRoute
   '/invite/$userId': typeof InviteUserIdRoute
   '/friends/$friendId': typeof AppFriendsFriendIdRoute
-  '/settings/admin': typeof AppSettingsAdminRoute
   '/settings/appearance': typeof AppSettingsAppearanceRoute
   '/settings/calendar-import': typeof AppSettingsCalendarImportRoute
   '/settings/calendar-sync': typeof AppSettingsCalendarSyncRoute
@@ -246,7 +303,15 @@ export interface FileRoutesByTo {
   '/friends': typeof AppFriendsIndexRoute
   '/settings': typeof AppSettingsIndexRoute
   '/friends/chat/$threadId': typeof AppFriendsChatThreadIdRoute
+  '/settings/admin/audit': typeof AppSettingsAdminAuditRoute
+  '/settings/admin/broadcast': typeof AppSettingsAdminBroadcastRoute
+  '/settings/admin/feedback': typeof AppSettingsAdminFeedbackRoute
+  '/settings/admin/reports': typeof AppSettingsAdminReportsRoute
+  '/settings/admin/shares': typeof AppSettingsAdminSharesRoute
+  '/settings/admin/stats': typeof AppSettingsAdminStatsRoute
+  '/settings/admin/users': typeof AppSettingsAdminUsersRoute
   '/settings/jobs/$jobId': typeof AppSettingsJobsJobIdRoute
+  '/settings/admin': typeof AppSettingsAdminIndexRoute
   '/settings/jobs': typeof AppSettingsJobsIndexRoute
 }
 export interface FileRoutesById {
@@ -266,7 +331,7 @@ export interface FileRoutesById {
   '/invite/$userId': typeof InviteUserIdRoute
   '/_app/': typeof AppIndexRoute
   '/_app/friends/$friendId': typeof AppFriendsFriendIdRoute
-  '/_app/settings/admin': typeof AppSettingsAdminRoute
+  '/_app/settings/admin': typeof AppSettingsAdminRouteWithChildren
   '/_app/settings/appearance': typeof AppSettingsAppearanceRoute
   '/_app/settings/calendar-import': typeof AppSettingsCalendarImportRoute
   '/_app/settings/calendar-sync': typeof AppSettingsCalendarSyncRoute
@@ -279,7 +344,15 @@ export interface FileRoutesById {
   '/_app/friends/': typeof AppFriendsIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/friends/chat/$threadId': typeof AppFriendsChatThreadIdRoute
+  '/_app/settings/admin/audit': typeof AppSettingsAdminAuditRoute
+  '/_app/settings/admin/broadcast': typeof AppSettingsAdminBroadcastRoute
+  '/_app/settings/admin/feedback': typeof AppSettingsAdminFeedbackRoute
+  '/_app/settings/admin/reports': typeof AppSettingsAdminReportsRoute
+  '/_app/settings/admin/shares': typeof AppSettingsAdminSharesRoute
+  '/_app/settings/admin/stats': typeof AppSettingsAdminStatsRoute
+  '/_app/settings/admin/users': typeof AppSettingsAdminUsersRoute
   '/_app/settings/jobs/$jobId': typeof AppSettingsJobsJobIdRoute
+  '/_app/settings/admin/': typeof AppSettingsAdminIndexRoute
   '/_app/settings/jobs/': typeof AppSettingsJobsIndexRoute
 }
 export interface FileRouteTypes {
@@ -311,7 +384,15 @@ export interface FileRouteTypes {
     | '/friends/'
     | '/settings/'
     | '/friends/chat/$threadId'
+    | '/settings/admin/audit'
+    | '/settings/admin/broadcast'
+    | '/settings/admin/feedback'
+    | '/settings/admin/reports'
+    | '/settings/admin/shares'
+    | '/settings/admin/stats'
+    | '/settings/admin/users'
     | '/settings/jobs/$jobId'
+    | '/settings/admin/'
     | '/settings/jobs/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -326,7 +407,6 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/invite/$userId'
     | '/friends/$friendId'
-    | '/settings/admin'
     | '/settings/appearance'
     | '/settings/calendar-import'
     | '/settings/calendar-sync'
@@ -339,7 +419,15 @@ export interface FileRouteTypes {
     | '/friends'
     | '/settings'
     | '/friends/chat/$threadId'
+    | '/settings/admin/audit'
+    | '/settings/admin/broadcast'
+    | '/settings/admin/feedback'
+    | '/settings/admin/reports'
+    | '/settings/admin/shares'
+    | '/settings/admin/stats'
+    | '/settings/admin/users'
     | '/settings/jobs/$jobId'
+    | '/settings/admin'
     | '/settings/jobs'
   id:
     | '__root__'
@@ -371,7 +459,15 @@ export interface FileRouteTypes {
     | '/_app/friends/'
     | '/_app/settings/'
     | '/_app/friends/chat/$threadId'
+    | '/_app/settings/admin/audit'
+    | '/_app/settings/admin/broadcast'
+    | '/_app/settings/admin/feedback'
+    | '/_app/settings/admin/reports'
+    | '/_app/settings/admin/shares'
+    | '/_app/settings/admin/stats'
+    | '/_app/settings/admin/users'
     | '/_app/settings/jobs/$jobId'
+    | '/_app/settings/admin/'
     | '/_app/settings/jobs/'
   fileRoutesById: FileRoutesById
 }
@@ -581,6 +677,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFriendsChatThreadIdRouteImport
       parentRoute: typeof AppFriendsRoute
     }
+    '/_app/settings/admin/': {
+      id: '/_app/settings/admin/'
+      path: '/'
+      fullPath: '/settings/admin/'
+      preLoaderRoute: typeof AppSettingsAdminIndexRouteImport
+      parentRoute: typeof AppSettingsAdminRoute
+    }
+    '/_app/settings/admin/audit': {
+      id: '/_app/settings/admin/audit'
+      path: '/audit'
+      fullPath: '/settings/admin/audit'
+      preLoaderRoute: typeof AppSettingsAdminAuditRouteImport
+      parentRoute: typeof AppSettingsAdminRoute
+    }
+    '/_app/settings/admin/broadcast': {
+      id: '/_app/settings/admin/broadcast'
+      path: '/broadcast'
+      fullPath: '/settings/admin/broadcast'
+      preLoaderRoute: typeof AppSettingsAdminBroadcastRouteImport
+      parentRoute: typeof AppSettingsAdminRoute
+    }
+    '/_app/settings/admin/feedback': {
+      id: '/_app/settings/admin/feedback'
+      path: '/feedback'
+      fullPath: '/settings/admin/feedback'
+      preLoaderRoute: typeof AppSettingsAdminFeedbackRouteImport
+      parentRoute: typeof AppSettingsAdminRoute
+    }
+    '/_app/settings/admin/reports': {
+      id: '/_app/settings/admin/reports'
+      path: '/reports'
+      fullPath: '/settings/admin/reports'
+      preLoaderRoute: typeof AppSettingsAdminReportsRouteImport
+      parentRoute: typeof AppSettingsAdminRoute
+    }
+    '/_app/settings/admin/shares': {
+      id: '/_app/settings/admin/shares'
+      path: '/shares'
+      fullPath: '/settings/admin/shares'
+      preLoaderRoute: typeof AppSettingsAdminSharesRouteImport
+      parentRoute: typeof AppSettingsAdminRoute
+    }
+    '/_app/settings/admin/stats': {
+      id: '/_app/settings/admin/stats'
+      path: '/stats'
+      fullPath: '/settings/admin/stats'
+      preLoaderRoute: typeof AppSettingsAdminStatsRouteImport
+      parentRoute: typeof AppSettingsAdminRoute
+    }
+    '/_app/settings/admin/users': {
+      id: '/_app/settings/admin/users'
+      path: '/users'
+      fullPath: '/settings/admin/users'
+      preLoaderRoute: typeof AppSettingsAdminUsersRouteImport
+      parentRoute: typeof AppSettingsAdminRoute
+    }
     '/_app/settings/jobs/': {
       id: '/_app/settings/jobs/'
       path: '/jobs'
@@ -614,8 +766,33 @@ const AppFriendsRouteWithChildren = AppFriendsRoute._addFileChildren(
   AppFriendsRouteChildren,
 )
 
+interface AppSettingsAdminRouteChildren {
+  AppSettingsAdminAuditRoute: typeof AppSettingsAdminAuditRoute
+  AppSettingsAdminBroadcastRoute: typeof AppSettingsAdminBroadcastRoute
+  AppSettingsAdminFeedbackRoute: typeof AppSettingsAdminFeedbackRoute
+  AppSettingsAdminReportsRoute: typeof AppSettingsAdminReportsRoute
+  AppSettingsAdminSharesRoute: typeof AppSettingsAdminSharesRoute
+  AppSettingsAdminStatsRoute: typeof AppSettingsAdminStatsRoute
+  AppSettingsAdminUsersRoute: typeof AppSettingsAdminUsersRoute
+  AppSettingsAdminIndexRoute: typeof AppSettingsAdminIndexRoute
+}
+
+const AppSettingsAdminRouteChildren: AppSettingsAdminRouteChildren = {
+  AppSettingsAdminAuditRoute: AppSettingsAdminAuditRoute,
+  AppSettingsAdminBroadcastRoute: AppSettingsAdminBroadcastRoute,
+  AppSettingsAdminFeedbackRoute: AppSettingsAdminFeedbackRoute,
+  AppSettingsAdminReportsRoute: AppSettingsAdminReportsRoute,
+  AppSettingsAdminSharesRoute: AppSettingsAdminSharesRoute,
+  AppSettingsAdminStatsRoute: AppSettingsAdminStatsRoute,
+  AppSettingsAdminUsersRoute: AppSettingsAdminUsersRoute,
+  AppSettingsAdminIndexRoute: AppSettingsAdminIndexRoute,
+}
+
+const AppSettingsAdminRouteWithChildren =
+  AppSettingsAdminRoute._addFileChildren(AppSettingsAdminRouteChildren)
+
 interface AppSettingsRouteChildren {
-  AppSettingsAdminRoute: typeof AppSettingsAdminRoute
+  AppSettingsAdminRoute: typeof AppSettingsAdminRouteWithChildren
   AppSettingsAppearanceRoute: typeof AppSettingsAppearanceRoute
   AppSettingsCalendarImportRoute: typeof AppSettingsCalendarImportRoute
   AppSettingsCalendarSyncRoute: typeof AppSettingsCalendarSyncRoute
@@ -631,7 +808,7 @@ interface AppSettingsRouteChildren {
 }
 
 const AppSettingsRouteChildren: AppSettingsRouteChildren = {
-  AppSettingsAdminRoute: AppSettingsAdminRoute,
+  AppSettingsAdminRoute: AppSettingsAdminRouteWithChildren,
   AppSettingsAppearanceRoute: AppSettingsAppearanceRoute,
   AppSettingsCalendarImportRoute: AppSettingsCalendarImportRoute,
   AppSettingsCalendarSyncRoute: AppSettingsCalendarSyncRoute,

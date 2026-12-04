@@ -469,6 +469,42 @@
         }
       }
     },
+    "web.impersonation.expiresInHoursMinutes": {
+      "comment": "Impersonation banner countdown with hours left: hours then minutes.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expires in %lldh %lldm"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utløper om %lldt %lldm"
+          }
+        }
+      }
+    },
+    "web.impersonation.stopFailed": {
+      "comment": "Impersonation banner: shown when stopping the session failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't stop the session. Try again."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunne ikke avslutte økten. Prøv igjen."
+          }
+        }
+      }
+    },
     "web.notFound.title": {
       "comment": "Title of the page shown for an address the web app does not have.",
       "extractionState": "manual",
