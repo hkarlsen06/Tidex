@@ -3,7 +3,7 @@ import { mutation } from "./_generated/server";
 import { requireViewer } from "./lib/auth";
 import { canPostToThread } from "./lib/messaging";
 import { reject, requireExpectedUser } from "./lib/syncWrite";
-import { claimUpload, discardUpload, MAX_UPLOAD_BYTES, markUsed, openUploadIntent } from "./lib/uploadIntents";
+import { claimUpload, discardUpload, MAX_UPLOAD_BYTES, markUsed, openUploadIntent, requirePendingRoom } from "./lib/uploadIntents";
 import { ATTACHMENT_TYPES, recordUploadFor } from "./messages";
 
 // Message images from the web app, which can't call POST /attachments across origins.
@@ -40,6 +40,7 @@ export const record = mutation({
     if (claim.retry) return { storageId: storage_id };
     const threadId = claim.intent.thread_id!;
     await requirePosting(ctx, threadId, user.id);
+    await requirePendingRoom(ctx, user.id);
     const { file } = claim;
     if (file.size === 0 || file.size > MAX_UPLOAD_BYTES) return await discardUpload(ctx, storage_id, "file_too_large");
     if (!ATTACHMENT_TYPES.has(file.contentType ?? "")) {

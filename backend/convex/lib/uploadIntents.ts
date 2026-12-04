@@ -10,12 +10,17 @@ import { reject } from "./syncWrite";
 // on a file that passed all of that, and delete it.
 //
 // A file uploaded and never recorded is deleted by maintenance.purgeOrphanFiles. The
-// open-intent limit per hour bounds how many such files a user can leave until then.
+// intents-per-hour limit counts used intents too, and bounds how many such files a user
+// can leave until then. A recorded image waits a day for its message, so the pending cap
+// bounds those. A storage id is shown to nobody but its uploader until the file has a
+// reference, which makes a file claimable only by the uploader.
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const INTENT_TTL_MS = 15 * 60_000;
 export const INTENT_RETENTION_MS = 60 * 60_000;
-const OPEN_INTENTS_PER_HOUR = 30;
+const INTENTS_PER_HOUR = 60;
+const MAX_PENDING_ATTACHMENTS = 20;
+const PENDING_ATTACHMENT_MS = 86_400_000;
 
 type Purpose = Doc<"upload_intents">["purpose"];
 export type UploadError = "file_too_large" | "unsupported_file_type";
@@ -31,8 +36,10 @@ export async function openUploadIntent(
     .query("upload_intents")
     .withIndex("by_user_created_at", (q) => q.eq("user_id", userId).gt("created_at", since))
     .collect();
-  if (recent.filter((intent) => intent.used_at === undefined).length >= OPEN_INTENTS_PER_HOUR) {
-    reject("rate_limited", "Too many unfinished uploads");
+  if (recent.length >= INTENTS_PER_HOUR) reject("rate_limited", "Too many uploads");
+  if (purpose === "attachment") await requirePendingRoom(ctx, userId);
+  if ((await ctx.db.query("upload_sweep").first()) === null) {
+    await ctx.db.insert("upload_sweep", { swept_through: Date.now() });
   }
   const intentId = await ctx.db.insert("upload_intents", {
     user_id: userId,
@@ -41,6 +48,16 @@ export async function openUploadIntent(
     created_at: new Date().toISOString(),
   });
   return { upload_url: await ctx.storage.generateUploadUrl(), intent_id: intentId };
+}
+
+/** Images the user recorded and has not sent yet. */
+export async function requirePendingRoom(ctx: QueryCtx, userId: string) {
+  const since = new Date(Date.now() - PENDING_ATTACHMENT_MS).toISOString();
+  const pending = await ctx.db
+    .query("attachment_uploads")
+    .withIndex("by_user_created_at", (q) => q.eq("user_id", userId).gt("created_at", since))
+    .take(MAX_PENDING_ATTACHMENTS);
+  if (pending.length >= MAX_PENDING_ATTACHMENTS) reject("rate_limited", "Too many unsent images");
 }
 
 /**

@@ -151,25 +151,31 @@ export const purgeStaleMessagingRows = internalMutation({
 });
 
 /**
- * Files uploaded through a web upload URL that never reached a record step. Only files one
- * to three days old are checked, so files from before web uploads, and uploads still in
- * flight, are never touched.
+ * Files uploaded through a web upload URL that never reached a record step. The sweep
+ * covers files from the first web upload URL up to a day ago and remembers how far it
+ * got, so a missed run is made up on the next one. Files from before web uploads, and
+ * uploads still in flight, are never touched.
  */
 export const purgeOrphanFiles = internalMutation({
-  // The next run of a sweep starts after the last file it checked and keeps the first run's window.
+  // The next run of a sweep starts after the last file it checked and keeps the first run's end.
   args: { after: v.optional(v.number()), before: v.optional(v.number()) },
   handler: async (ctx, args) => {
-    const now = Date.now();
-    const before = args.before ?? now - DAY_MS;
+    const progress = await ctx.db.query("upload_sweep").first();
+    if (progress === null) return;
+    const before = args.before ?? Date.now() - DAY_MS;
     const files = await ctx.db.system
       .query("_storage")
-      .withIndex("by_creation_time", (q) => q.gt("_creationTime", args.after ?? now - 3 * DAY_MS).lt("_creationTime", before))
+      .withIndex("by_creation_time", (q) =>
+        (args.after === undefined ? q.gte("_creationTime", progress.swept_through) : q.gt("_creationTime", args.after)).lt("_creationTime", before),
+      )
       .take(FILE_BATCH);
     for (const file of files) {
       if (!(await isReferenced(ctx, file._id))) await ctx.storage.delete(file._id);
     }
     if (files.length >= FILE_BATCH) {
       await ctx.scheduler.runAfter(0, internal.maintenance.purgeOrphanFiles, { after: files[files.length - 1]._creationTime, before });
+    } else {
+      await ctx.db.patch(progress._id, { swept_through: Math.max(progress.swept_through, before) });
     }
   },
 });

@@ -435,7 +435,12 @@ export default defineSchema({
     created_at: ts,
   })
     .index("by_storage_id", ["storage_id"])
+    .index("by_user_created_at", ["user_id", "created_at"])
     .index("by_created_at", ["created_at"]),
+
+  // One row. Files created before swept_through have been through the orphan sweep, and
+  // none from before the first web upload URL are ever swept.
+  upload_sweep: defineTable({ swept_through: v.number() }),
 
   // An upload URL the web app asked for, from ctx.storage.generateUploadUrl. Such a URL
   // binds no user, so the record step accepts a file only with the uploader's own unused,

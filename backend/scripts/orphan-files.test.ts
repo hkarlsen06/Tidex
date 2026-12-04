@@ -24,6 +24,10 @@ test("the daily sweep deletes only unreferenced files one to three days old", as
   };
   const exists = (id: Id<"_storage">) => t.run(async (ctx) => (await ctx.db.system.get(id)) !== null);
 
+  setSystemTime(new Date(start - 6 * 24 * HOUR));
+  await t.run(async (ctx) => {
+    await ctx.db.insert("upload_sweep", { swept_through: start - 24 * HOUR });
+  });
   const tooOld = await store(start - 5 * 24 * HOUR);
   const orphan = await store(start);
   const picture = await store(start + HOUR);
@@ -52,4 +56,27 @@ test("the daily sweep deletes only unreferenced files one to three days old", as
   expect(await exists(picture)).toBe(true);
   expect(await exists(fresh)).toBe(true);
   expect(await exists(tooOld)).toBe(true);
+});
+
+test("a sweep that missed days still reaches an orphan older than three days, and never a file from before web uploads", async () => {
+  const t = convexTest(schema, modules);
+  const store = (at: number) => {
+    setSystemTime(new Date(at));
+    return t.run(async (ctx) => await ctx.storage.store(new Blob([new Uint8Array([1])], { type: "image/jpeg" })));
+  };
+  const exists = (id: Id<"_storage">) => t.run(async (ctx) => (await ctx.db.system.get(id)) !== null);
+
+  const before = await store(start - 2 * 24 * HOUR);
+  setSystemTime(new Date(start));
+  await t.run(async (ctx) => {
+    await ctx.db.insert("upload_sweep", { swept_through: start });
+  });
+  const orphan = await store(start + HOUR);
+
+  setSystemTime(new Date(start + 10 * 24 * HOUR));
+  await t.mutation(internal.maintenance.purgeOrphanFiles, {});
+
+  expect(await exists(orphan)).toBe(false);
+  expect(await exists(before)).toBe(true);
+  expect((await t.run(async (ctx) => await ctx.db.query("upload_sweep").first()))!.swept_through).toBe(start + 9 * 24 * HOUR);
 });
