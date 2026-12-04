@@ -1,5 +1,5 @@
 // Port of Features/Settings/Pay/PaySettingsView.swift and the parts of PaySettingsViewModel it drives.
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { Archive, CheckCircle2, CircleAlert, Pencil } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { type JobRow, useShifts, type WageSnapshotRow } from "@/data/reads";
@@ -63,11 +63,18 @@ function usePresentation() {
 export function PaySettingsPage({ jobId, workDate }: { jobId: string; workDate?: string }) {
   const data = usePayData();
   const job = data?.jobs.find((j) => j.id === jobId);
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
 
   return (
     <Page width="content">
-      {/* Opened from a shift or payout, Back returns there, as closing PaySettingsSheet does. */}
-      <PageHeader title={t("settings.pay.title")} back={{ to: "/settings/jobs" }} onBack={workDate ? () => window.history.back() : undefined} />
+      {/* Opened from a shift or payout, Back returns there, as closing PaySettingsSheet does. A dated
+          link opened in a new tab has nothing to return to, so Back goes to the jobs list. */}
+      <PageHeader
+        title={t("settings.pay.title")}
+        back={{ to: "/settings/jobs" }}
+        onBack={workDate && canGoBack ? () => router.history.back() : undefined}
+      />
       {!data ? (
         <SkeletonRows rows={4} />
       ) : !job || job.archived_at != null ? (

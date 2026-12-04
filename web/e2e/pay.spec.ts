@@ -454,6 +454,9 @@ test("pay settings opened with a work date show the rates that applied then", as
   await page.goto(`/settings/jobs/${jobId}?date=${addDays(today(), -30)}`);
   await expect(page.getByTestId("pay-settings.current.wage")).toContainText("180");
   await expect(page.getByRole("button", { name: "Today" })).toBeVisible();
+  // Opened straight from its URL, as in a new tab, Back has no page to return to and goes to the jobs list.
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(heading(page, "Manage jobs")).toBeVisible();
 
   await page.goto(`/settings/jobs/${jobId}`);
   await expect(page.getByTestId("pay-settings.current.wage")).toContainText("200");
