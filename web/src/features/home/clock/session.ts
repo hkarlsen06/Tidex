@@ -97,7 +97,9 @@ export function findOngoingShift<S extends { shift_date: string; start_time: str
   );
 }
 
-type ScheduledShift = { id: string; shift_date: string; start_time: string; end_time: string };
+type WallRow = { shift_date: string; start_time: string; end_time: string };
+
+type ScheduledShift = WallRow & { id: string };
 
 /**
  * The scheduled shift "end now" acts on: the one with `id` while it still runs, else the earliest
@@ -165,7 +167,44 @@ export function resolveReviewRange(
   return { start, end, crossesMidnight: isoDate(end, timeZone) !== isoDate(start, timeZone) };
 }
 
-export type ClockOutError = "clockChanged" | "invalidRange" | "maxDurationExceeded" | "noActiveSession";
+export type ClockOutError = "clockChanged" | "clockChangedEndNow" | "invalidRange" | "maxDurationExceeded" | "noActiveSession";
+
+const minutesOf = (time: string) => {
+  const [hours, minutes] = time.split(":").map(Number);
+  return hours * 60 + minutes;
+};
+
+/**
+ * Whether pay reads the row's end on the date `end` falls on. A row holds its start's date and two
+ * wall times, and pay reads an end not after the start as the next day (buildWagePeriods). Across
+ * a clock change the wall times can name another day than the real one: from the first 02:45 to
+ * the second 02:15 is 30 minutes, but a row 02:45-02:15 pays 23.5 hours.
+ */
+export function paysEndOnItsDate(row: WallRow, end: number, timeZone: string): boolean {
+  const endDate = minutesOf(row.end_time) <= minutesOf(row.start_time) ? addDays(row.shift_date, 1) : row.shift_date;
+  return endDate === isoDate(end, timeZone);
+}
+
+/** The end time "end now" writes on a running shift (endShiftNow), or why it can't. */
+export function endNowTime(shift: WallRow, now: number, timeZone: string): { endTime: string } | { error: ClockOutError } {
+  const endTime = timeString(now, timeZone);
+  // An end equal to the start reads as a 24-hour shift, so a shift can't end in its first minute.
+  if (endTime === shift.start_time.slice(0, 5)) return { error: "invalidRange" };
+  if (!paysEndOnItsDate({ ...shift, end_time: endTime }, now, timeZone)) return { error: "clockChangedEndNow" };
+  return { endTime };
+}
+
+/**
+ * The start a running stored shift takes from a session clocked in before it on the same day
+ * (ClockSessionReconciler), or null to leave the shift as it is. An overnight shift keeps its
+ * start when the earlier one would put its end on the start's day.
+ */
+export function handOverStart(session: ClockSession, ongoing: WallRow, timeZone: string): string | null {
+  const start = timeString(session.startedAt, timeZone);
+  if (isoDate(session.startedAt, timeZone) !== ongoing.shift_date || start >= ongoing.start_time.slice(0, 5)) return null;
+  const end = shiftEndInstant(ongoing.shift_date, ongoing.start_time.slice(0, 5), ongoing.end_time.slice(0, 5), timeZone);
+  return end !== null && paysEndOnItsDate({ ...ongoing, start_time: start }, end.getTime(), timeZone) ? start : null;
+}
 
 /** commitTemporaryClockOut's checks, then the shift to insert. */
 export function clockOutShift(
@@ -185,10 +224,7 @@ export function clockOutShift(
     start_time: timeString(start, timeZone),
     end_time: timeString(end, timeZone),
   };
-  // Pay reads an end not after the start as the next day. Across a clock change that can put the
-  // stored end on another day than the real one, paying 30 minutes as 23.5 hours, so refuse it.
-  const storedEndDate = shift.end_time <= shift.start_time ? addDays(shift.shift_date, 1) : shift.shift_date;
-  if (storedEndDate !== isoDate(end, timeZone)) return { error: "clockChanged" };
+  if (!paysEndOnItsDate(shift, end, timeZone)) return { error: "clockChanged" };
   return { shift };
 }
 

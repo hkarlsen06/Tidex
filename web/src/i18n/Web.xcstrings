@@ -541,6 +541,24 @@
         }
       }
     },
+    "web.clock.error.clockChangedEndNow": {
+      "comment": "Shown when ending a running shift now would save it with the wrong length because the clocks changed during the shift.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The clocks changed during this shift, so ending it now would save it with the wrong length. Open the shift to change its times."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klokken ble stilt om under denne vakten, så å avslutte den nå ville lagret den med feil lengde. Åpne vakten for å endre tidene."
+          }
+        }
+      }
+    },
     "web.conflict.deleted": {
       "comment": "Shown in the save-conflict sheet when the item no longer exists on the server.",
       "extractionState": "manual",

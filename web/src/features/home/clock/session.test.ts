@@ -3,7 +3,9 @@ import {
   type ClockSession,
   clockOutShift,
   durationParts,
+  endNowTime,
   findOngoingShift,
+  handOverStart,
   instantAt,
   minuteAligned,
   resolveReviewRange,
@@ -136,5 +138,25 @@ describe("clock session", () => {
     expect(clockOutShift(session(start), short.start, short.end, "j1", OSLO)).toEqual({
       shift: { id: "s1", job_id: "j1", shift_date: "2026-10-25", start_time: "02:10", end_time: "02:15" },
     });
+  });
+
+  test("ending a shift now in the repeated hour is refused when pay would read the end as the next day", () => {
+    // A shift scheduled from 02:45 on 2026-10-25 ended at the second 02:15 has run 30 minutes,
+    // but a row 02:45-02:15 would be paid as 23.5 hours.
+    const shift = { shift_date: "2026-10-25", start_time: "02:45", end_time: "05:00" };
+    const secondPass = (time: string) => at("2026-10-25", time) + 60 * 60_000;
+    expect(endNowTime(shift, secondPass("02:15"), OSLO)).toEqual({ error: "clockChangedEndNow" });
+    expect(endNowTime(shift, secondPass("02:55"), OSLO)).toEqual({ endTime: "02:55" });
+    // A night shift ended after midnight still ends the next day, across the change too.
+    const night = { shift_date: "2026-10-24", start_time: "22:00", end_time: "06:00" };
+    expect(endNowTime(night, secondPass("02:15"), OSLO)).toEqual({ endTime: "02:15" });
+  });
+
+  test("a hand-over leaves an overnight shift's start when the session began earlier that day", () => {
+    // Clocked in at 00:30 and never out; the 23:00-01:00 shift that day would become 00:30-01:00.
+    const overnight = { shift_date: "2026-03-10", start_time: "23:00", end_time: "01:00" };
+    expect(handOverStart(session(at("2026-03-10", "00:30")), overnight, OSLO)).toBeNull();
+    expect(handOverStart(session(at("2026-03-10", "22:40")), overnight, OSLO)).toBe("22:40");
+    expect(handOverStart(session(at("2026-03-10", "08:40")), { ...overnight, start_time: "09:00", end_time: "17:00" }, OSLO)).toBe("08:40");
   });
 });

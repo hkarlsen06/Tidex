@@ -8,12 +8,12 @@ import {
   type ClockSession,
   clockOutShift,
   clockSessionStore,
+  endNowTime,
   exceedsMaxDuration,
   findOngoingShift,
+  handOverStart,
   minuteAligned,
   runningShift,
-  timeString,
-  isoDate,
   type ClockOutError,
 } from "./session";
 
@@ -114,8 +114,8 @@ export function useClock({
     reconciling.current = true;
     void (async () => {
       try {
-        const start = timeString(session.startedAt, timeZone);
-        if (isoDate(session.startedAt, timeZone) === ongoing.shift_date && start < ongoing.start_time.slice(0, 5)) {
+        const start = handOverStart(session, ongoing, timeZone);
+        if (start !== null) {
           const result = await shiftWrites.update({ id: ongoing.id, revision: ongoing.revision as number }, { start_time: start });
           if (result.status !== "ok") {
             refused.current = attempt;
@@ -169,10 +169,9 @@ export function useClock({
     const at = Date.now();
     const target = runningShift(shifts ?? [], displayedMonthShifts ?? [], at, timeZone, shiftId);
     if (!target) return { status: "error", error: "noActiveSession" };
-    const end = timeString(at, timeZone);
-    // An end equal to the start reads as a 24-hour shift, so a shift can't end in its first minute.
-    const start = (target.kind === "persisted" ? target.shift : target.shift.shift).start_time.slice(0, 5);
-    if (start === end) return { status: "error", error: "invalidRange" };
+    const planned = endNowTime(target.kind === "persisted" ? target.shift : target.shift.shift, at, timeZone);
+    if ("error" in planned) return { status: "error", error: planned.error };
+    const end = planned.endTime;
     setBusy(true);
     try {
       if (target.kind === "persisted") {
