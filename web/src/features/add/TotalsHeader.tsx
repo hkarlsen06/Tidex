@@ -1,4 +1,4 @@
-import { Money } from "@/ui";
+import { formatMoney, Money } from "@/ui";
 import { t } from "@/i18n";
 import type { AddPricing } from "./useAddData";
 
@@ -8,7 +8,7 @@ export function TotalsHeader({ totals, currency }: { totals: AddPricing["totals"
   return (
     <div className="flex min-h-9 items-baseline justify-between gap-3 px-1 pb-2" data-testid="add-totals">
       {primary !== null ? (
-        <p className="text-headline text-text" aria-label={t("common.accessibility.totalAmount", `${Math.round(primary)} ${currency}`)}>
+        <p className="text-headline text-text" aria-label={t("common.accessibility.totalAmount", formatMoney(primary, currency))}>
           <Money amount={primary} currency={currency} />
         </p>
       ) : (

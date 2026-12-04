@@ -24,7 +24,7 @@ const schema = z.object({
     end: time.nullable(),
     jobId: z.string().nullable(),
     dates: z.array(date),
-    days: z.record(z.enum(["0", "1", "2", "3", "4", "5", "6"]), date),
+    days: z.partialRecord(z.enum(["0", "1", "2", "3", "4", "5", "6"]), date),
     interval: z.number().int().min(0).max(8),
     endCondition,
     event: z.object({
