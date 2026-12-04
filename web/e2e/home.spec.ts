@@ -221,6 +221,46 @@ test("the payout card opens its details, and an adjustment changes the payout", 
   await expect(card).toContainText(amount(2 * 5 * WAGE + 500));
 });
 
+test("editing an adjustment keeps its job and payment day", async ({ page, accounts }) => {
+  const now = osloNow();
+  const payMonth = now.day <= 24 ? monthsBack(now.year, now.month, 1) : { year: now.year, month: now.month };
+  const payoutMonth = monthsBack(payMonth.year, payMonth.month, -1);
+  const user = await accounts.create();
+  const { userId } = await seed(accounts, user, { payrollDay: 28, shifts: [{ date: ymd(payMonth.year, payMonth.month, 2), start: "08:00", end: "13:00" }] });
+  // No specific job, paid on the 10th: the payout on the 28th lists it under the default job.
+  const paidOn = ymd(payoutMonth.year, payoutMonth.month, 10);
+  const adjustmentId = randomUUID();
+  await accounts.seed(user, (convex) =>
+    convex.mutation(api.payrollAdjustments.insert, {
+      expected_user_id: userId,
+      payroll_revision: PAYROLL_REVISION,
+      row: { id: adjustmentId, amount: 500, currency: "kr", category: "bonus", tax_treatment: "net_manual", description: "Bonus", payout_date: paidOn },
+    }),
+  );
+  await accounts.signIn(page, user);
+  await page.goto("/");
+
+  await page.getByTestId("home-payroll-card").click();
+  const details = dialog(page, "Payout details");
+  await settled(details);
+  await details.getByRole("button", { name: /^Adjustments/ }).click();
+  await settled(details);
+  await details.getByTestId("payout-details-adjustment").click();
+  const form = page.getByRole("dialog").filter({ has: page.getByTestId("payroll-adjustment.amount") });
+  await settled(form);
+  await form.getByTestId("payroll-adjustment.description").fill("Holiday bonus");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form).toBeHidden();
+  await expect(details).toContainText("Holiday bonus");
+
+  const saved = await accounts.seed(user, async (convex) => {
+    const rows = (await convex.query(api.payrollAdjustments.list, { payroll_revision: PAYROLL_REVISION })) as { id: string; job_id?: string; payout_date: string }[];
+    return rows.find((row) => row.id === adjustmentId)!;
+  });
+  expect(saved.job_id).toBeUndefined();
+  expect(saved.payout_date).toBe(paidOn);
+});
+
 test("a just-finished shift is celebrated once", async ({ page, accounts }) => {
   const now = osloNow();
   test.skip(now.minutes < 70, "too close to midnight in Oslo");
