@@ -162,7 +162,10 @@ function useGateState(): GateValue {
   // ROUTE-02: a signed-in launch that stays loading this long shows the retry screen.
   const waiting = gate.kind === "loading" && signedIn;
   useEffect(() => {
-    if (!waiting) return;
+    if (!waiting) {
+      setStalled(false);
+      return;
+    }
     const timer = setTimeout(() => setStalled(true), LOADING_CAP_MS);
     return () => clearTimeout(timer);
   }, [waiting]);
