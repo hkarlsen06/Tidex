@@ -1,0 +1,173 @@
+import { useNavigate } from "@tanstack/react-router";
+import { useCallback, useMemo, useState } from "react";
+import type { EventRow } from "@/data/reads";
+import { sharedMonth } from "@/features/month/store";
+import { type PricedShift } from "@/features/shifts/pricing";
+import { useShiftWrites } from "@/features/shifts/useShiftWrites";
+import { t } from "@/i18n";
+import { confirm } from "@/ui";
+import { canMove, deletionSummary, IDLE, type Interaction, moveTarget, toggled, toggledTarget, withDragged } from "./interaction";
+import { shiftsOf } from "./model";
+import type { ScheduleData } from "./useScheduleData";
+
+export type DayOperation = "edit" | "details" | "copy" | "move";
+
+/** The screen's behaviour: what a tap, a drag or a menu choice does, and the writes behind it. */
+export function useScheduleActions(data: ScheduleData | null) {
+  const writes = useShiftWrites();
+  const navigate = useNavigate();
+  const [interaction, setInteraction] = useState<Interaction>(IDLE);
+  const [busy, setBusy] = useState(false);
+  const [daySheet, setDaySheet] = useState<{ date: string; operation: DayOperation | null } | null>(null);
+  const [shiftId, setShiftId] = useState<string | null>(null);
+  const [eventId, setEventId] = useState<string | null>(null);
+
+  const selectable = useCallback((date: string) => (data?.summaries.get(date)?.shiftCount ?? 0) > 0, [data]);
+  const shiftsOn = useCallback((date: string) => shiftsOf(data?.byDate.get(date)), [data]);
+
+  const addOn = useCallback(
+    (date: string) => {
+      sharedMonth.setPreselectedDate(date);
+      void navigate({ to: "/add" });
+    },
+    [navigate],
+  );
+
+  const startCopy = useCallback((source: PricedShift) => {
+    setDaySheet(null);
+    setShiftId(null);
+    setInteraction({ kind: "copying", source, targets: [] });
+  }, []);
+  const startMove = useCallback((source: PricedShift) => {
+    if (!canMove(source)) return;
+    setDaySheet(null);
+    setShiftId(null);
+    setInteraction({ kind: "moving", source });
+  }, []);
+
+  const runOperation = useCallback(
+    (operation: DayOperation, shift: PricedShift) => {
+      setDaySheet(null);
+      if (operation === "copy") startCopy(shift);
+      else if (operation === "move") startMove(shift);
+      else setShiftId(shift.shift.id);
+    },
+    [startCopy, startMove],
+  );
+
+  /** A day action on a single selected day: acts at once with one candidate, else opens the day to pick. */
+  const dayAction = useCallback(
+    (date: string, operation: DayOperation) => {
+      const candidates = shiftsOn(date).filter((shift) => operation !== "move" || canMove(shift));
+      if (candidates.length === 1) runOperation(operation, candidates[0]!);
+      else if (candidates.length > 1) setDaySheet({ date, operation });
+    },
+    [shiftsOn, runOperation],
+  );
+
+  const settle = useCallback(async (work: () => boolean | Promise<boolean>) => {
+    setBusy(true);
+    try {
+      return await work();
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const onDay = useCallback(
+    (date: string, modifier: boolean) => {
+      const hasShifts = selectable(date);
+      if (interaction.kind === "copying") return setInteraction(toggledTarget(interaction, date));
+      if (interaction.kind === "moving") {
+        const target = moveTarget(interaction.source, date);
+        if (!target) return setInteraction(IDLE);
+        void settle(() => writes.moveShift(interaction.source.shift.id, target)).then((ok) => ok && setInteraction(IDLE));
+        return;
+      }
+      if (interaction.kind === "selecting") {
+        if (hasShifts) setInteraction({ kind: "selecting", dates: toggled(interaction.dates, date) });
+        return;
+      }
+      if (modifier && hasShifts) return setInteraction({ kind: "selecting", dates: [date] });
+      if ((data?.byDate.get(date) ?? []).length === 0) return addOn(date);
+      setDaySheet({ date, operation: null });
+    },
+    [interaction, selectable, data, writes, settle, addOn],
+  );
+
+  const sweep = useCallback(
+    (visited: string[]) => setInteraction((prev) => ({ kind: "selecting", dates: withDragged(prev.kind === "selecting" ? prev.dates : [], visited, selectable) })),
+    [selectable],
+  );
+
+  const toggleSelectMode = useCallback(() => setInteraction((prev) => (prev.kind === "selecting" ? IDLE : { kind: "selecting", dates: [] })), []);
+
+  const confirmCopy = useCallback(async () => {
+    if (interaction.kind !== "copying") return;
+    const { source, targets } = interaction;
+    const failed = await settle(async () => {
+      const failedDates = await writes.copyShift(source.shift as never, targets);
+      if (failedDates.length > 0) setInteraction({ kind: "copying", source, targets: failedDates });
+      return failedDates.length === 0;
+    });
+    if (failed) setInteraction(IDLE);
+  }, [interaction, writes, settle]);
+
+  const selectedShifts = useMemo(() => (interaction.kind === "selecting" ? interaction.dates.flatMap(shiftsOn) : []), [interaction, shiftsOn]);
+
+  const deleteSelected = useCallback(async () => {
+    if (await settle(() => writes.deleteShifts(selectedShifts.map((shift) => shift.shift)))) setInteraction(IDLE);
+  }, [writes, selectedShifts, settle]);
+
+  /** Delete from a list row, after the same kind of confirmation the bar asks. */
+  const deleteShift = useCallback(
+    async (shift: PricedShift) => {
+      const recurring = deletionSummary([shift]).recurring;
+      const ok = await confirm({
+        title: recurring ? t("shifts.excludeConfirmTitle") : t("shifts.deleteConfirmTitle"),
+        message: recurring ? t("shifts.excludeConfirmMessage") : t("shifts.deleteConfirmMessage"),
+        confirmLabel: recurring ? t("shifts.excludeButton") : t("shifts.actions.delete"),
+        destructive: true,
+      });
+      if (ok) await writes.deleteShifts([shift.shift]);
+    },
+    [writes],
+  );
+
+  const deleteEvent = useCallback(
+    async (event: EventRow) => {
+      const ok = await confirm({ title: t("events.delete.confirm.title"), message: t("events.delete.confirm.message"), confirmLabel: t("events.delete.button"), destructive: true });
+      if (ok) await writes.removeEvent(event);
+    },
+    [writes],
+  );
+
+  return {
+    writes,
+    interaction,
+    setInteraction,
+    busy,
+    daySheet,
+    setDaySheet,
+    shiftId,
+    setShiftId,
+    eventId,
+    setEventId,
+    selectable,
+    shiftsOn,
+    selectedShifts,
+    addOn,
+    startCopy,
+    startMove,
+    runOperation,
+    dayAction,
+    onDay,
+    sweep,
+    toggleSelectMode,
+    confirmCopy,
+    deleteSelected,
+    deleteShift,
+    deleteEvent,
+    cancel: () => setInteraction(IDLE),
+  };
+}

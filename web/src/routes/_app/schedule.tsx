@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { t } from "@/i18n";
-import { Placeholder } from "@/app/Placeholder";
+import { ScheduleScreen } from "@/features/schedule/ScheduleScreen";
 
 export const Route = createFileRoute("/_app/schedule")({
-  component: () => <Placeholder title={t("tabs.shifts")} />,
+  component: ScheduleScreen,
 });
