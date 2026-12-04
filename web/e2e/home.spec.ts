@@ -373,6 +373,58 @@ test("a running shift with the clock buttons hidden offers Details or Shift is o
   await dismissCelebration(page);
 });
 
+test("Shift is over ends the featured recurring shift, not an overlapping stored one", async ({ page, accounts }) => {
+  const now = osloNow();
+  test.skip(now.minutes < 30 || now.minutes > 1380, "too close to midnight in Oslo");
+  const user = await accounts.create();
+  const today = ymd(now.year, now.month, now.day);
+  const ruleId = randomUUID();
+  const stored = { id: randomUUID(), start_time: hhmm(now.minutes - 10), end_time: hhmm(now.minutes + 50) };
+  const { userId, jobId } = await seed(accounts, user);
+  await accounts.seed(user, async (convex) => {
+    const base = { expected_user_id: userId, payroll_revision: PAYROLL_REVISION };
+    // Both run now. Home features the one that started first, the recurring one.
+    await convex.mutation(api.recurringShifts.insert, {
+      ...base,
+      row: {
+        id: ruleId,
+        job_id: jobId,
+        start_time: hhmm(now.minutes - 20),
+        end_time: hhmm(now.minutes + 40),
+        repeat_interval_weeks: 1,
+        selected_days: { [String(new Date(`${today}T12:00:00Z`).getUTCDay())]: today },
+        end_condition: { type: "end_date", date: today },
+        exclusions: [],
+      },
+    });
+    await convex.mutation(api.userShifts.insert, { ...base, row: { ...stored, job_id: jobId, shift_date: today } });
+    const saved = await convex.mutation(api.userSettings.insert, {
+      expected_user_id: userId,
+      row: { monthly_goal: 20000, payroll_day: 15, currency: "kr", default_shifts_view: "calendar", last_active: new Date().toISOString(), show_dashboard_clock_buttons: false },
+    });
+    expect(saved.status).toBe("ok");
+  });
+  await accounts.signIn(page, user);
+  await page.goto("/");
+
+  await page.getByRole("button", { name: /In progress/ }).click();
+  const actions = dialog(page, "In progress");
+  await settled(actions);
+  await actions.getByRole("button", { name: "Shift is over" }).click();
+  await expect(actions).toBeHidden();
+
+  type Row = { id: string; shift_date?: string; start_time: string; end_time: string; exclusions?: string[] };
+  const rows = () =>
+    accounts.seed(user, async (convex) => ({
+      shifts: (await convex.query(api.userShifts.list, { payroll_revision: PAYROLL_REVISION })) as Row[],
+      rules: (await convex.query(api.recurringShifts.list, { payroll_revision: PAYROLL_REVISION })) as Row[],
+    }));
+  await expect.poll(async () => (await rows()).rules.find((r) => r.id === ruleId)?.exclusions).toEqual([today]);
+  const { shifts } = await rows();
+  expect(shifts.find((s) => s.id === stored.id)).toMatchObject({ start_time: stored.start_time, end_time: stored.end_time });
+  expect(shifts.find((s) => s.id !== stored.id)).toMatchObject({ shift_date: today, start_time: hhmm(now.minutes - 20) });
+});
+
 test("clocking in on a job without a wage sets up its pay first, then clocks in", async ({ page, accounts }) => {
   const user = await accounts.create();
   const { userId } = await seed(accounts, user);
