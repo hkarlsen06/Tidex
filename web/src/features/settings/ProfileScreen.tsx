@@ -1,0 +1,111 @@
+import { useUser } from "@clerk/react";
+import { api } from "@convex/_generated/api";
+import { useQuery } from "convex/react";
+import { Lock, UserLock } from "lucide-react";
+import { useState } from "react";
+import { useUserSettings } from "@/data/settings";
+import { useViewer } from "@/data/viewer";
+import { t } from "@/i18n";
+import { ErrorBanner } from "@/ui/Banner";
+import { ListRow, ListSection } from "@/ui/List";
+import { AvatarEditor } from "./profile/AvatarEditor";
+import { DeleteAccountSection } from "./profile/DeleteAccount";
+import { EmailChangeSheet } from "./profile/EmailChangeSheet";
+import { TextEditSheet } from "./profile/TextEditSheet";
+import { TimeZoneSection } from "./profile/TimeZoneRow";
+import { useProfileSaves } from "./profile/useProfileSaves";
+import { SettingsPage } from "./SettingsPage";
+import { sanitizeUsernameInput } from "./username";
+
+type Editing = "name" | "username" | "email" | null;
+
+/** ProfileSettingsView: picture, name, username, email, schedule time zone, security and delete. */
+export function ProfileScreen() {
+  const viewer = useViewer();
+  const settings = useUserSettings();
+  const { user } = useUser();
+  const username = useQuery(api.sharing.myUsername, {});
+  const saves = useProfileSaves();
+  const [editing, setEditing] = useState<Editing>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const name = viewer.name?.trim() ?? "";
+  const email = user?.primaryEmailAddress?.emailAddress ?? viewer.email ?? "";
+  const oauthOnly = user ? !user.passwordEnabled && user.verifiedExternalAccounts.length > 0 : false;
+  const canChangeEmail = !!user && user.passwordEnabled && !oauthOnly;
+  const avatar = settings?.profile_picture_url ?? viewer.avatar_url;
+  const close = (open: boolean) => !open && setEditing(null);
+
+  return (
+    <SettingsPage title={t("profile.title")}>
+      {error && (
+        <ErrorBanner onDismiss={() => setError(null)} className="mb-4">
+          {error}
+        </ErrorBanner>
+      )}
+
+      <div className="mb-6 flex flex-col items-center gap-2 pt-2">
+        <AvatarEditor src={avatar} name={name || viewer.displayName} onError={setError} />
+        <p className="text-title2 font-semibold text-text">{name || t("profile.personalInfo.namePlaceholder")}</p>
+        {username && <p className="text-subheadline text-text-2">@{username}</p>}
+      </div>
+
+      <ListSection
+        header={t("profile.personalInfo.title")}
+        footer={oauthOnly ? t("profile.emailChange.oauthOnlyHint") : canChangeEmail ? undefined : t("profile.personalInfo.emailHint")}
+      >
+        <ListRow
+          title={t("profile.personalInfo.nameLabel")}
+          value={name || t("profile.personalInfo.namePlaceholder")}
+          chevron
+          onClick={() => setEditing("name")}
+        />
+        <ListRow
+          title={t("profile.personalInfo.username.label")}
+          value={username ? `@${username}` : t("profile.personalInfo.username.placeholder")}
+          chevron
+          disabled={username === undefined}
+          onClick={() => setEditing("username")}
+        />
+        <ListRow
+          title={t("profile.personalInfo.emailLabel")}
+          value={email}
+          chevron={canChangeEmail}
+          trailing={canChangeEmail ? undefined : <Lock className="size-4 shrink-0 text-text-3" aria-hidden />}
+          onClick={canChangeEmail ? () => setEditing("email") : undefined}
+        />
+      </ListSection>
+
+      <TimeZoneSection />
+
+      <ListSection>
+        <ListRow to="/settings/security" icon={UserLock} title={t("settings.menu.security.label")} />
+      </ListSection>
+
+      <DeleteAccountSection />
+
+      <TextEditSheet
+        open={editing === "name"}
+        onOpenChange={close}
+        title={t("profile.personalInfo.nameLabel")}
+        label={t("profile.personalInfo.nameLabel")}
+        placeholder={t("profile.personalInfo.namePlaceholder")}
+        initial={name}
+        save={(value) => saves.saveName(value, name)}
+        inputProps={{ autoComplete: "name" }}
+      />
+      <TextEditSheet
+        open={editing === "username"}
+        onOpenChange={close}
+        title={t("profile.personalInfo.username.label")}
+        label={t("profile.personalInfo.username.label")}
+        placeholder={t("profile.personalInfo.username.placeholder")}
+        initial={username ?? ""}
+        sanitize={sanitizeUsernameInput}
+        save={(value) => saves.saveUsername(value, username ?? "")}
+        inputProps={{ autoCapitalize: "none", autoCorrect: "off", spellCheck: false, autoComplete: "off" }}
+      />
+      <EmailChangeSheet open={editing === "email"} onOpenChange={close} />
+    </SettingsPage>
+  );
+}

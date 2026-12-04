@@ -27,6 +27,7 @@ import { Route as AppFriendsIndexRouteImport } from './routes/_app/friends/index
 import { Route as AppFriendsFriendIdRouteImport } from './routes/_app/friends/$friendId'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppSettingsAdminRouteImport } from './routes/_app/settings/admin'
+import { Route as AppSettingsAiRouteImport } from './routes/_app/settings/ai'
 import { Route as AppSettingsAppearanceRouteImport } from './routes/_app/settings/appearance'
 import { Route as AppSettingsCalendarImportRouteImport } from './routes/_app/settings/calendar-import'
 import { Route as AppSettingsCalendarSyncRouteImport } from './routes/_app/settings/calendar-sync'
@@ -135,6 +136,11 @@ const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
 const AppSettingsAdminRoute = AppSettingsAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsAiRoute = AppSettingsAiRouteImport.update({
+  id: '/ai',
+  path: '/ai',
   getParentRoute: () => AppSettingsRoute,
 } as any)
 const AppSettingsAppearanceRoute = AppSettingsAppearanceRouteImport.update({
@@ -262,6 +268,7 @@ export interface FileRoutesByFullPath {
   '/invite/$userId': typeof InviteUserIdRoute
   '/friends/$friendId': typeof AppFriendsFriendIdRoute
   '/settings/admin': typeof AppSettingsAdminRouteWithChildren
+  '/settings/ai': typeof AppSettingsAiRoute
   '/settings/appearance': typeof AppSettingsAppearanceRoute
   '/settings/calendar-import': typeof AppSettingsCalendarImportRoute
   '/settings/calendar-sync': typeof AppSettingsCalendarSyncRoute
@@ -298,6 +305,7 @@ export interface FileRoutesByTo {
   '/sign-up': typeof AuthSignUpRoute
   '/invite/$userId': typeof InviteUserIdRoute
   '/friends/$friendId': typeof AppFriendsFriendIdRoute
+  '/settings/ai': typeof AppSettingsAiRoute
   '/settings/appearance': typeof AppSettingsAppearanceRoute
   '/settings/calendar-import': typeof AppSettingsCalendarImportRoute
   '/settings/calendar-sync': typeof AppSettingsCalendarSyncRoute
@@ -340,6 +348,7 @@ export interface FileRoutesById {
   '/_app/': typeof AppIndexRoute
   '/_app/friends/$friendId': typeof AppFriendsFriendIdRoute
   '/_app/settings/admin': typeof AppSettingsAdminRouteWithChildren
+  '/_app/settings/ai': typeof AppSettingsAiRoute
   '/_app/settings/appearance': typeof AppSettingsAppearanceRoute
   '/_app/settings/calendar-import': typeof AppSettingsCalendarImportRoute
   '/_app/settings/calendar-sync': typeof AppSettingsCalendarSyncRoute
@@ -381,6 +390,7 @@ export interface FileRouteTypes {
     | '/invite/$userId'
     | '/friends/$friendId'
     | '/settings/admin'
+    | '/settings/ai'
     | '/settings/appearance'
     | '/settings/calendar-import'
     | '/settings/calendar-sync'
@@ -417,6 +427,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/invite/$userId'
     | '/friends/$friendId'
+    | '/settings/ai'
     | '/settings/appearance'
     | '/settings/calendar-import'
     | '/settings/calendar-sync'
@@ -458,6 +469,7 @@ export interface FileRouteTypes {
     | '/_app/'
     | '/_app/friends/$friendId'
     | '/_app/settings/admin'
+    | '/_app/settings/ai'
     | '/_app/settings/appearance'
     | '/_app/settings/calendar-import'
     | '/_app/settings/calendar-sync'
@@ -617,6 +629,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/settings/admin'
       preLoaderRoute: typeof AppSettingsAdminRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/ai': {
+      id: '/_app/settings/ai'
+      path: '/ai'
+      fullPath: '/settings/ai'
+      preLoaderRoute: typeof AppSettingsAiRouteImport
       parentRoute: typeof AppSettingsRoute
     }
     '/_app/settings/appearance': {
@@ -814,6 +833,7 @@ const AppSettingsAdminRouteWithChildren =
 
 interface AppSettingsRouteChildren {
   AppSettingsAdminRoute: typeof AppSettingsAdminRouteWithChildren
+  AppSettingsAiRoute: typeof AppSettingsAiRoute
   AppSettingsAppearanceRoute: typeof AppSettingsAppearanceRoute
   AppSettingsCalendarImportRoute: typeof AppSettingsCalendarImportRoute
   AppSettingsCalendarSyncRoute: typeof AppSettingsCalendarSyncRoute
@@ -830,6 +850,7 @@ interface AppSettingsRouteChildren {
 
 const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsAdminRoute: AppSettingsAdminRouteWithChildren,
+  AppSettingsAiRoute: AppSettingsAiRoute,
   AppSettingsAppearanceRoute: AppSettingsAppearanceRoute,
   AppSettingsCalendarImportRoute: AppSettingsCalendarImportRoute,
   AppSettingsCalendarSyncRoute: AppSettingsCalendarSyncRoute,

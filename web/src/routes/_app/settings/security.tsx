@@ -1,7 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { t } from "@/i18n";
-import { Placeholder } from "@/app/Placeholder";
+import { SecurityScreen } from "@/features/settings/SecurityScreen";
 
-export const Route = createFileRoute("/_app/settings/security")({
-  component: () => <Placeholder title={t("security.title")} />,
-});
+export const Route = createFileRoute("/_app/settings/security")({ component: SecurityScreen });

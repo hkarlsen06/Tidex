@@ -1,7 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { t } from "@/i18n";
-import { Placeholder } from "@/app/Placeholder";
+import { FeedbackScreen } from "@/features/settings/FeedbackScreen";
 
-export const Route = createFileRoute("/_app/settings/feedback")({
-  component: () => <Placeholder title={t("feedback.title")} />,
-});
+export const Route = createFileRoute("/_app/settings/feedback")({ component: FeedbackScreen });

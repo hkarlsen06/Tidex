@@ -703,6 +703,78 @@
         }
       }
     },
+    "web.settings.avatar.zoom": {
+      "comment": "Label of the zoom slider in the profile picture crop sheet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom"
+          }
+        }
+      }
+    },
+    "web.settings.impersonating": {
+      "comment": "Shown beside a setting that is off while an admin acts as another user.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not available while you are impersonating a user."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ikke tilgjengelig mens du opptrer som en annen bruker."
+          }
+        }
+      }
+    },
+    "web.settings.notifications.accountNote": {
+      "comment": "Under the notification settings on the web: where the preferences live.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These preferences are saved to your account. An iPhone that already has its own preferences keeps them."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disse innstillingene lagres på kontoen din. En iPhone som allerede har egne innstillinger, beholder dem."
+          }
+        }
+      }
+    },
+    "web.settings.profile.timeZoneDifferent": {
+      "comment": "Hint under the schedule time zone when this browser uses another zone.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your browser uses a different time zone."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nettleseren din bruker en annen tidssone."
+          }
+        }
+      }
+    },
     "web.update.message": {
       "comment": "Explains that reloading the page loads the new version.",
       "extractionState": "manual",

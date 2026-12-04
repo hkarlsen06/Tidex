@@ -1,7 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { t } from "@/i18n";
-import { Placeholder } from "@/app/Placeholder";
+import { ProfileScreen } from "@/features/settings/ProfileScreen";
 
-export const Route = createFileRoute("/_app/settings/profile")({
-  component: () => <Placeholder title={t("profile.title")} />,
-});
+export const Route = createFileRoute("/_app/settings/profile")({ component: ProfileScreen });

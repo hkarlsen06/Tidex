@@ -1,0 +1,171 @@
+import { useState } from "react";
+import { type ThemePreference, setThemePreference, useTheme } from "@/app/theme";
+import { useSettingsWrites, useUserSettings, type SettingsChanges } from "@/data/settings";
+import { t } from "@/i18n";
+import { ErrorBanner } from "@/ui/Banner";
+import { cn } from "@/ui/cn";
+import { ListSection, ToggleRow } from "@/ui/List";
+import { Select, type SelectOption } from "@/ui/Select";
+import { SegmentedControl } from "@/ui/SegmentedControl";
+import { SettingsPage } from "./SettingsPage";
+
+type CalendarColors = "workplace" | "monochrome";
+type StartupTab = "home" | "shifts" | "stats" | "sharing";
+const TABS: StartupTab[] = ["home", "shifts", "stats", "sharing"];
+const TAB_LABEL = { home: "tabs.home", shifts: "tabs.shifts", stats: "tabs.stats", sharing: "tabs.sharing" } as const;
+
+const THEMES: { value: ThemePreference; label: "appearance.theme.system" | "appearance.theme.light" | "appearance.theme.dark" }[] = [
+  { value: "system", label: "appearance.theme.system" },
+  { value: "light", label: "appearance.theme.light" },
+  { value: "dark", label: "appearance.theme.dark" },
+];
+
+/** AppearanceSettingsView: every control saves as soon as it changes. */
+export function AppearanceScreen() {
+  const settings = useUserSettings();
+  const writes = useSettingsWrites();
+  const { preference, resolved } = useTheme();
+  const [error, setError] = useState<string | null>(null);
+
+  const save = async (changes: SettingsChanges, failure?: string) => {
+    setError(null);
+    const result = await writes.update(changes);
+    if (result.status === "conflict") setError(t("common.error.conflict"));
+    else if (result.status === "error") setError(failure ?? result.message);
+  };
+
+  const colors: CalendarColors = settings?.calendar_content_color_style === "monochrome" ? "monochrome" : "workplace";
+  const startup: StartupTab = TABS.includes(settings?.default_startup_tab as StartupTab) ? (settings!.default_startup_tab as StartupTab) : "home";
+  const clockButtons = settings?.show_dashboard_clock_buttons ?? true;
+  const loading = settings === undefined;
+
+  const themeFooter =
+    preference === "system"
+      ? t("appearance.info.systemActive", t(resolved === "dark" ? "appearance.info.dark" : "appearance.info.light"))
+      : t(preference === "dark" ? "appearance.info.darkActive" : "appearance.info.lightActive");
+  const tabOptions: SelectOption<StartupTab>[] = TABS.map((tab) => ({ value: tab, label: t(TAB_LABEL[tab]) }));
+
+  return (
+    <SettingsPage title={t("appearance.title")}>
+      {error && (
+        <ErrorBanner onDismiss={() => setError(null)} className="mb-4">
+          {error}
+        </ErrorBanner>
+      )}
+
+      <section className="mb-6">
+        <h2 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">{t("appearance.theme.sectionTitle")}</h2>
+        <div role="radiogroup" aria-label={t("appearance.theme.sectionTitle")} className="grid grid-cols-3 gap-3">
+          {THEMES.map((theme) => (
+            <ThemeTile
+              key={theme.value}
+              theme={theme.value}
+              label={t(theme.label)}
+              selected={preference === theme.value}
+              disabled={loading}
+              onSelect={() => {
+                setThemePreference(theme.value);
+                void save({ theme: theme.value });
+              }}
+            />
+          ))}
+        </div>
+        <p className="mt-1.5 px-4 text-footnote text-text-3">{themeFooter}</p>
+      </section>
+
+      <ListSection
+        header={t("appearance.calendarContentColor.sectionTitle")}
+        footer={t(colors === "workplace" ? "appearance.calendarContentColor.workplaceDescription" : "appearance.calendarContentColor.monochromeDescription")}
+      >
+        <div className="p-3">
+          <SegmentedControl<CalendarColors>
+            aria-label={t("appearance.calendarContentColor.sectionTitle")}
+            value={colors}
+            onValueChange={(next) => void save({ calendar_content_color_style: next }, t("appearance.calendarContentColor.saveError"))}
+            options={[
+              { value: "workplace", label: t("appearance.calendarContentColor.workplace") },
+              { value: "monochrome", label: t("appearance.calendarContentColor.monochrome") },
+            ]}
+          />
+        </div>
+      </ListSection>
+
+      <ListSection header={t("appearance.dashboard.sectionTitle")} footer={t("appearance.dashboard.clockButtons.description")}>
+        <ToggleRow
+          title={t("appearance.dashboard.clockButtons.title")}
+          checked={clockButtons}
+          disabled={loading}
+          onCheckedChange={(next) => void save({ show_dashboard_clock_buttons: next })}
+        />
+      </ListSection>
+
+      <ListSection footer={t("appearance.startupTab.sectionDescription")}>
+        <div className="p-3">
+          <Select<StartupTab>
+            label={t("appearance.startupTab.sectionTitle")}
+            value={startup}
+            options={tabOptions}
+            disabled={loading}
+            onValueChange={(next) => void save({ default_startup_tab: next })}
+          />
+        </div>
+      </ListSection>
+    </SettingsPage>
+  );
+}
+
+const PREVIEW = {
+  light: { background: "#F5F5F3", card: "#FFFFFF", bar: "#D9DCE3" },
+  dark: { background: "#070B12", card: "#151C2A", bar: "#2B3547" },
+} as const;
+
+/** A miniature screen: light, dark, or half of each for the system setting. */
+function ThemeTile({
+  theme,
+  label,
+  selected,
+  disabled,
+  onSelect,
+}: {
+  theme: ThemePreference;
+  label: string;
+  selected: boolean;
+  disabled?: boolean;
+  onSelect: () => void;
+}) {
+  const half = (mode: "light" | "dark", clip?: string) => (
+    <span className="absolute inset-0 flex flex-col gap-1.5 p-2.5" style={{ background: PREVIEW[mode].background, clipPath: clip }}>
+      <span className="h-1.5 w-1/2 rounded-full" style={{ background: PREVIEW[mode].bar }} />
+      <span className="h-5 rounded-md" style={{ background: PREVIEW[mode].card }} />
+      <span className="h-5 rounded-md" style={{ background: PREVIEW[mode].card }} />
+    </span>
+  );
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      disabled={disabled}
+      onClick={onSelect}
+      className="flex min-h-11 flex-col items-center gap-2 rounded-lg p-1 text-subheadline text-text disabled:opacity-50"
+    >
+      <span
+        className={cn(
+          "relative block h-20 w-full overflow-hidden rounded-md border-2 transition-colors",
+          selected ? "border-brand" : "border-separator",
+        )}
+        aria-hidden
+      >
+        {theme === "system" ? (
+          <>
+            {half("light")}
+            {half("dark", "polygon(50% 0, 100% 0, 100% 100%, 50% 100%)")}
+          </>
+        ) : (
+          half(theme)
+        )}
+      </span>
+      <span className={selected ? "font-semibold" : undefined}>{label}</span>
+    </button>
+  );
+}

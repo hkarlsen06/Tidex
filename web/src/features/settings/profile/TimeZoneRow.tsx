@@ -1,0 +1,126 @@
+import { api } from "@convex/_generated/api";
+import { useMutation, useQuery } from "convex/react";
+import { Check, Search } from "lucide-react";
+import { useMemo, useState } from "react";
+import { errorMessage } from "@/data/errors";
+import { useViewer } from "@/data/viewer";
+import { t } from "@/i18n";
+import { Button } from "@/ui/Button";
+import { ErrorBanner } from "@/ui/Banner";
+import { cn } from "@/ui/cn";
+import { ListRow, ListSection } from "@/ui/List";
+import { Sheet } from "@/ui/Sheet";
+import { deviceZone, offsetsDiffer, scheduleZones, zoneLabel } from "../timeZones";
+
+/** ScheduleTimeZoneSection: the zone friends see the viewer's shifts in. */
+export function TimeZoneSection() {
+  const viewer = useViewer();
+  const zone = useQuery(api.scheduleTimeZone.mine, {});
+  const setZone = useMutation(api.scheduleTimeZone.setMine);
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const editable = !viewer.is_impersonating;
+  const device = deviceZone();
+
+  const choose = async (next: string) => {
+    setSaving(true);
+    setError(null);
+    try {
+      await setZone({ time_zone: next, expected_user_id: viewer.id });
+      setOpen(false);
+    } catch (failure) {
+      setError(errorMessage(failure));
+    }
+    setSaving(false);
+  };
+
+  const differs = zone != null && offsetsDiffer(zone, Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const showDevice = editable && device !== null && (zone === null || (zone !== undefined && zone !== device));
+
+  return (
+    <>
+      <ListSection
+        footer={
+          <>
+            {t("profile.scheduleTimeZone.description")}
+            {viewer.is_impersonating && <span className="mt-1 block">{t("web.settings.impersonating")}</span>}
+            {differs && <span className="mt-1 block">{t("web.settings.profile.timeZoneDifferent")}</span>}
+          </>
+        }
+      >
+        <ListRow
+          title={t("profile.scheduleTimeZone.title")}
+          value={zone === undefined ? "…" : zone === null ? t("profile.scheduleTimeZone.notSet") : zoneLabel(zone)}
+          chevron
+          onClick={() => setOpen(true)}
+          disabled={!editable || zone === undefined}
+        />
+        {showDevice && (
+          <ListRow title={t("profile.scheduleTimeZone.useDevice")} onClick={() => void choose(device)} disabled={saving} />
+        )}
+      </ListSection>
+      {error && !open && <ErrorBanner onDismiss={() => setError(null)} className="mb-6">{error}</ErrorBanner>}
+      <ZoneSheet open={open} onOpenChange={setOpen} current={zone ?? null} saving={saving} error={error} onChoose={choose} />
+    </>
+  );
+}
+
+function ZoneSheet({
+  open,
+  onOpenChange,
+  current,
+  saving,
+  error,
+  onChoose,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  current: string | null;
+  saving: boolean;
+  error: string | null;
+  onChoose: (zone: string) => void;
+}) {
+  // An unset zone starts the list at the browser's, which "Use this device's time zone" would pick.
+  const zones = useMemo(() => {
+    const all = scheduleZones();
+    const device = current === null ? deviceZone() : null;
+    return device ? [device, ...all.filter((zone) => zone !== device)] : all;
+  }, [current]);
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const shown = needle ? zones.filter((zone) => zoneLabel(zone).toLowerCase().includes(needle)) : zones;
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange} title={t("profile.scheduleTimeZone.title")} size="md">
+      <div className="flex flex-col gap-3 pt-1">
+        {error && <ErrorBanner>{error}</ErrorBanner>}
+        <label className="flex min-h-11 items-center gap-2 rounded-lg bg-surface-2 px-3 text-body text-text">
+          <Search className="size-4 shrink-0 text-text-3" aria-hidden />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t("profile.scheduleTimeZone.search")}
+            aria-label={t("profile.scheduleTimeZone.search")}
+            className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-text-3"
+          />
+        </label>
+        <ul className="max-h-[50dvh] overflow-y-auto rounded-lg bg-surface [&>li:not(:last-child)]:border-b [&>li:not(:last-child)]:border-separator">
+          {shown.map((zone) => (
+            <li key={zone}>
+              <Button
+                variant="plain"
+                disabled={saving}
+                onClick={() => onChoose(zone)}
+                className={cn("min-h-11 w-full justify-between rounded-none px-4 text-body font-normal text-text no-underline")}
+              >
+                <span className="truncate">{zoneLabel(zone)}</span>
+                {zone === current && <Check className="size-4 shrink-0 text-link" aria-hidden />}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Sheet>
+  );
+}

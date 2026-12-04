@@ -1,7 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { t } from "@/i18n";
-import { Placeholder } from "@/app/Placeholder";
+import { NotificationsScreen } from "@/features/settings/NotificationsScreen";
 
-export const Route = createFileRoute("/_app/settings/notifications")({
-  component: () => <Placeholder title={t("notifications.title")} />,
-});
+export const Route = createFileRoute("/_app/settings/notifications")({ component: NotificationsScreen });

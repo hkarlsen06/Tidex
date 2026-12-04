@@ -140,7 +140,7 @@ export function Toggle({
       aria-label={ariaLabel}
       className="relative inline-flex h-[31px] w-[51px] shrink-0 items-center rounded-full border-0 bg-surface-2 p-0.5 transition-colors duration-200 data-checked:bg-success disabled:opacity-50"
     >
-      <SwitchThumb className="block size-[27px] rounded-full bg-white shadow-[0_2px_4px_rgb(0_0_0/0.2)] transition-transform duration-200 ease-spring in-data-checked:translate-x-5 rtl:in-data-checked:-translate-x-5" />
+      <SwitchThumb className="block size-[27px] rounded-full bg-white data-checked:ms-0 shadow-[0_2px_4px_rgb(0_0_0/0.2)] transition-transform duration-200 ease-spring in-data-checked:translate-x-5 rtl:in-data-checked:-translate-x-5" />
     </Switch>
   );
 }
