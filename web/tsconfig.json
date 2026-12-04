@@ -14,7 +14,7 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["vite/client", "node"],
+    "types": ["vite/client", "node", "bun"],
     "paths": {
       "@/*": ["./src/*"],
       "@convex/*": ["../backend/convex/*"],
