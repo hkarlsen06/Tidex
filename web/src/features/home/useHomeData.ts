@@ -68,11 +68,11 @@ export function needsWorkSetup(jobs: readonly JobRow[], snapshots: readonly Wage
   return !job || !hasBaselineWage(job.id, snapshots);
 }
 
-/** Whether the Schedule and Add screens show the work-setup placeholder; false until the rows load. */
-export function useNeedsWorkSetup(): boolean {
+/** Whether the Schedule and Add screens show the work-setup placeholder; undefined until the rows load. */
+export function useNeedsWorkSetup(): boolean | undefined {
   const jobs = useJobs();
   const snapshots = useWageSnapshots();
-  return !!jobs && !!snapshots && needsWorkSetup(jobs, snapshots);
+  return jobs && snapshots ? needsWorkSetup(jobs, snapshots) : undefined;
 }
 
 function overlaps(event: EventRow, start: string, end: string) {

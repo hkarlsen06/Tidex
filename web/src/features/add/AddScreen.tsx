@@ -255,11 +255,12 @@ export function AddScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resume, data]);
 
-  if (needsWorkSetup) {
+  // Until the jobs load, a form that may give way to the placeholder would only flash.
+  if (needsWorkSetup !== false) {
     return (
       <Page width="wide">
         <PageHeader title={t("tabs.add")} />
-        <WorkSetupPlaceholder />
+        {needsWorkSetup && <WorkSetupPlaceholder />}
       </Page>
     );
   }

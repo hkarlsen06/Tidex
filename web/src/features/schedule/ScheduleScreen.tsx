@@ -160,11 +160,12 @@ function ScheduleContent() {
 
   const singleDate = interaction.kind === "selecting" && interaction.dates.length === 1 ? interaction.dates[0]! : null;
 
-  if (needsWorkSetup) {
+  // Until the jobs load, a form that may give way to the placeholder would only flash.
+  if (needsWorkSetup !== false) {
     return (
       <Page>
         <PageHeader title={t("tabs.shifts")} />
-        <WorkSetupPlaceholder />
+        {needsWorkSetup && <WorkSetupPlaceholder />}
       </Page>
     );
   }
