@@ -14,7 +14,8 @@ import { JobBadge } from "@/ui/JobColor";
 import { Money } from "@/ui/Money";
 import { SegmentedControl } from "@/ui/SegmentedControl";
 import { Spinner } from "@/ui/Spinner";
-import { FriendCalendar } from "./FriendCalendar";
+import { earningsOf } from "./calendar";
+import { FriendCalendar, MoneySum } from "./FriendCalendar";
 import { FriendShiftSheet, type TimeDisplay } from "./FriendShiftSheet";
 import { firstNameOnly, type Friend } from "./model";
 import { priceFriendShifts } from "./pay";
@@ -152,7 +153,6 @@ export function FriendSchedule({ friend, start }: { friend: Friend; start: YearM
         recorded={all}
         friendName={name}
         showEarnings={showEarnings}
-        currency={currency}
         currencyOf={currencyOf}
         jobNameOf={(shift) => jobOf(shift)?.name ?? null}
         cellMode={cellMode}
@@ -175,10 +175,9 @@ export function FriendSchedule({ friend, start }: { friend: Friend; start: YearM
       <div className="flex flex-col gap-5">
         {timeNode}
         {weeks.map(({ key, week, shifts }) => {
-          const total = shifts.reduce((sum, s) => sum + (s.pay ? (s.pay.taxEnabled ? s.pay.net : s.pay.gross) : 0), 0);
-          const priced = shifts.some((s) => s.pay);
+          const totals = earningsOf(shifts, currencyOf).map((e) => ({ currency: e.currency, amount: e.net }));
           // Hidden earnings keep the placeholder; shared ones show once the pay engine priced them.
-          const totalText = !showEarnings ? formatEmptyMoney(currency) : priced ? formatMoney(total, currency) : "";
+          const totalText = !showEarnings ? formatEmptyMoney(currency) : totals.map((a) => formatMoney(a.amount, a.currency)).join(" + ");
           return (
             <section key={key} aria-label={totalText ? t("shifts.accessibility.weekTotal", `${t("shifts.weekLabel")} ${week}`, totalText) : `${t("shifts.weekLabel")} ${week}`}>
               <h3 className="mb-2 flex items-baseline justify-between px-1">
@@ -187,8 +186,8 @@ export function FriendSchedule({ friend, start }: { friend: Friend; start: YearM
                 </span>
                 {!showEarnings ? (
                   <span className="tabular text-footnote font-semibold text-text-3">{totalText}</span>
-                ) : priced ? (
-                  <Money amount={total} currency={currency} className="text-footnote font-semibold text-text" />
+                ) : totals.length > 0 ? (
+                  <MoneySum amounts={totals} className="text-footnote font-semibold text-text" />
                 ) : null}
               </h3>
               <ul className="flex flex-col gap-2">

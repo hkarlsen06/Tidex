@@ -1,5 +1,5 @@
 import { CheckCircle2, CircleUserRound, Info, User, Users, X } from "lucide-react";
-import { type ReactNode, useCallback, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useCallback, useMemo, useState } from "react";
 import { t } from "@/i18n";
 import { CalendarGrid } from "@/features/schedule/CalendarGrid";
 import { NO_PREVIEW } from "@/features/schedule/copyPreview";
@@ -9,8 +9,9 @@ import { useScheduleData } from "@/features/schedule/useScheduleData";
 import { formatDate, monthGridDays } from "@/features/shifts/dates";
 import { formatClock } from "@/features/shifts/format";
 import { clock } from "@/features/shifts/time";
-import { Button, formatMoney, Money, SegmentedControl } from "@/ui";
-import { dayMarkers, friendDaySummary, groupByDate, headerAmounts, monthEarnings, selectionEarnings, shownAmount } from "./calendar";
+import type { Amount } from "@/features/schedule/model";
+import { Button, cn, formatMoney, Money, SegmentedControl } from "@/ui";
+import { dayMarkers, earningsOf, friendDaySummary, groupByDate, headerAmounts, monthEarnings, selectionEarnings } from "./calendar";
 import { type FriendShift, localToday } from "./schedule";
 
 type Props = {
@@ -22,7 +23,6 @@ type Props = {
   recorded: readonly FriendShift[];
   friendName: string;
   showEarnings: boolean;
-  currency: string;
   currencyOf: (shift: FriendShift) => string;
   jobNameOf: (shift: FriendShift) => string | null;
   cellMode: CellMode;
@@ -43,7 +43,6 @@ export function FriendCalendar({
   recorded,
   friendName,
   showEarnings,
-  currency,
   currencyOf,
   jobNameOf,
   cellMode,
@@ -92,8 +91,7 @@ export function FriendCalendar({
     else if (visited.length === 1) openFirst(visited[0]!);
   };
 
-  const monthTotal = monthEarnings(recorded, year, month);
-  const totals = headerAmounts(dates.length > 0 ? selectionEarnings(friendByDate, dates) : monthTotal);
+  const totals = headerAmounts(dates.length > 0 ? selectionEarnings(friendByDate, dates, currencyOf) : monthEarnings(recorded, year, month, currencyOf));
 
   function label(date: string, today: boolean) {
     const parts = [formatDate(date, { weekday: "long", day: "numeric", month: "long" })];
@@ -112,7 +110,7 @@ export function FriendCalendar({
       parts.push(...names);
       if (!superimposing) {
         parts.push(...friend.map(range));
-        if (mode === "money" && showEarnings) parts.push(formatMoney(friend.reduce((sum, s) => sum + shownAmount(s), 0), currency));
+        if (mode === "money" && showEarnings) parts.push(...earningsOf(friend, currencyOf).map((e) => formatMoney(e.net, e.currency)));
       }
     }
     if (markers?.get(date) === "both") parts.push(t("sharing.superimpose.legendBoth"));
@@ -124,8 +122,8 @@ export function FriendCalendar({
       {superimposing && <Legend friendName={friendName} />}
       {showEarnings && (
         <div className="flex items-baseline justify-between gap-3 px-1" data-testid="friend-calendar-total">
-          {totals.primary !== null ? <Money amount={totals.primary} currency={currency} className="text-headline font-semibold text-text" /> : <span className="text-headline font-semibold text-text">—</span>}
-          {totals.secondary !== null && <span className="tabular text-footnote text-text-2">{formatMoney(totals.secondary, currency)}</span>}
+          {totals.primary !== null ? <MoneySum amounts={totals.primary} className="text-headline font-semibold text-text" /> : <span className="text-headline font-semibold text-text">—</span>}
+          {totals.secondary !== null && <span className="tabular text-footnote text-text-2">{totals.secondary.map((a) => formatMoney(a.amount, a.currency)).join(" + ")}</span>}
         </div>
       )}
       {showEarnings && (
@@ -173,6 +171,20 @@ export function FriendCalendar({
         !superimposing && timeControl
       )}
     </div>
+  );
+}
+
+/** Pay in one or more currencies. Amounts in different currencies stay apart. */
+export function MoneySum({ amounts, className }: { amounts: readonly Amount[]; className?: string }) {
+  return (
+    <span className={cn("inline-flex flex-wrap items-baseline gap-x-1", className)}>
+      {amounts.map((a, i) => (
+        <Fragment key={a.currency}>
+          {i > 0 && <span aria-hidden>+</span>}
+          <Money amount={a.amount} currency={a.currency} />
+        </Fragment>
+      ))}
+    </span>
   );
 }
 
