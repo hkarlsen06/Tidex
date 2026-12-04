@@ -13,6 +13,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as SsoCallbackRouteImport } from './routes/sso-callback'
+import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAddRouteImport } from './routes/_app/add'
 import { Route as AppFriendsRouteImport } from './routes/_app/friends'
@@ -66,6 +67,11 @@ const OnboardingRoute = OnboardingRouteImport.update({
 const SsoCallbackRoute = SsoCallbackRouteImport.update({
   id: '/sso-callback',
   path: '/sso-callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -257,6 +263,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/onboarding': typeof OnboardingRoute
   '/sso-callback': typeof SsoCallbackRoute
+  '/welcome': typeof WelcomeRoute
   '/add': typeof AppAddRoute
   '/friends': typeof AppFriendsRouteWithChildren
   '/schedule': typeof AppScheduleRoute
@@ -297,6 +304,7 @@ export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/onboarding': typeof OnboardingRoute
   '/sso-callback': typeof SsoCallbackRoute
+  '/welcome': typeof WelcomeRoute
   '/add': typeof AppAddRoute
   '/schedule': typeof AppScheduleRoute
   '/stats': typeof AppStatsRoute
@@ -336,6 +344,7 @@ export interface FileRoutesById {
   '/_auth': typeof AuthRouteWithChildren
   '/onboarding': typeof OnboardingRoute
   '/sso-callback': typeof SsoCallbackRoute
+  '/welcome': typeof WelcomeRoute
   '/_app/add': typeof AppAddRoute
   '/_app/friends': typeof AppFriendsRouteWithChildren
   '/_app/schedule': typeof AppScheduleRoute
@@ -379,6 +388,7 @@ export interface FileRouteTypes {
     | '/'
     | '/onboarding'
     | '/sso-callback'
+    | '/welcome'
     | '/add'
     | '/friends'
     | '/schedule'
@@ -419,6 +429,7 @@ export interface FileRouteTypes {
     | '/'
     | '/onboarding'
     | '/sso-callback'
+    | '/welcome'
     | '/add'
     | '/schedule'
     | '/stats'
@@ -457,6 +468,7 @@ export interface FileRouteTypes {
     | '/_auth'
     | '/onboarding'
     | '/sso-callback'
+    | '/welcome'
     | '/_app/add'
     | '/_app/friends'
     | '/_app/schedule'
@@ -500,6 +512,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRouteWithChildren
   OnboardingRoute: typeof OnboardingRoute
   SsoCallbackRoute: typeof SsoCallbackRoute
+  WelcomeRoute: typeof WelcomeRoute
   InviteUserIdRoute: typeof InviteUserIdRoute
 }
 
@@ -531,6 +544,13 @@ declare module '@tanstack/react-router' {
       path: '/sso-callback'
       fullPath: '/sso-callback'
       preLoaderRoute: typeof SsoCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -908,6 +928,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRouteWithChildren,
   OnboardingRoute: OnboardingRoute,
   SsoCallbackRoute: SsoCallbackRoute,
+  WelcomeRoute: WelcomeRoute,
   InviteUserIdRoute: InviteUserIdRoute,
 }
 export const routeTree = rootRouteImport

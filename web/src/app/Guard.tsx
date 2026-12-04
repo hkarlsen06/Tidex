@@ -7,6 +7,7 @@ import { AcceptTerms } from "./screens/AcceptTerms";
 import { Maintenance } from "./screens/Maintenance";
 import { SessionUnavailable } from "./screens/SessionUnavailable";
 import { Splash } from "./screens/Splash";
+import { preAuth } from "@/features/onboarding/storage";
 import { destination } from "./storage";
 import { startupPath } from "./tabs";
 
@@ -17,6 +18,8 @@ function zoneOf(matches: AnyRouteMatch[]): Zone {
   if (ids.some((id) => id.startsWith("/_app"))) return "app";
   if (ids.some((id) => id.startsWith("/_auth"))) return "auth";
   if (ids.includes("/onboarding")) return "onboarding";
+  // Welcome and the demo are signed-out screens: a signed-in visitor is moved on like from Log in.
+  if (ids.includes("/welcome")) return "auth";
   return "public";
 }
 
@@ -32,7 +35,7 @@ function useRoute(): { zone: Zone; href: string } {
 }
 
 /** Sends the visitor elsewhere, remembering where they were going when `from` is set (ROUTE-10). */
-function Redirect({ to, from }: { to: "/sign-in" | "/onboarding"; from?: string }) {
+function Redirect({ to, from }: { to: "/sign-in" | "/welcome" | "/onboarding"; from?: string }) {
   const navigate = useNavigate();
   useEffect(() => {
     if (from) destination.save(from);
@@ -94,7 +97,9 @@ export function Guard() {
     case "terms":
       return <AcceptTerms isUpdate={gate.isUpdate} />;
     case "unauthenticated":
-      return zone === "auth" ? <Outlet /> : <Redirect to="/sign-in" from={zone === "app" ? href : undefined} />;
+      if (zone === "auth") return <Outlet />;
+      // A first visit to the app's own address lands on Welcome; once it is passed, and for deep links, Log in.
+      return <Redirect to={href === "/" && !preAuth.isDone() ? "/welcome" : "/sign-in"} from={zone === "app" ? href : undefined} />;
     case "onboarding":
       return zone === "onboarding" ? <Outlet /> : <Redirect to="/onboarding" from={zone === "app" ? href : undefined} />;
     case "app":

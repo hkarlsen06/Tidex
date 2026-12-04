@@ -20,6 +20,7 @@ import {
   RevealEmailButton,
   TermsAgreement,
 } from "./components";
+import { carriedShift } from "@/features/onboarding/storage";
 import { authDraft } from "./draft";
 import { PasswordToggle } from "./PasswordToggle";
 import { useCooldown } from "./useCooldown";
@@ -30,6 +31,7 @@ type FieldErrors = Partial<Record<"firstName" | "lastName" | "email" | "password
 export function SignUp() {
   const { signUp } = useSignUp();
   const initial = authDraft.forSignUp();
+  const [demoShift] = useState(() => carriedShift.read());
   const [step, setStep] = useState<"form" | "verify">("form");
   const [showEmailForm, setShowEmailForm] = useState(initial.email !== "");
   const [firstName, setFirstName] = useState("");
@@ -194,7 +196,7 @@ export function SignUp() {
   return (
     <div className="flex flex-col gap-6">
       <LoadingOverlay loading={loading} />
-      <AuthHero title="signup.title" subtitle={t("signup.subtitle")} />
+      <AuthHero title="signup.title" subtitle={demoShift ? t(demoShift.dates.length > 1 ? "signup.demoShift.many" : "signup.demoShift.one") : t("signup.subtitle")} />
       {messages}
       <div className="flex flex-col gap-4">
         <OAuthButtons onSelect={oauth} disabled={loading} />
