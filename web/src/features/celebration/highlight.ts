@@ -21,13 +21,13 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-/** Highlights the dates (YYYY-MM-DD) of shifts just added, for three seconds. */
-export function celebrateDates(dates: Iterable<string>) {
+/** Highlights the dates (YYYY-MM-DD) of shifts just added, for three seconds or `ms`. */
+export function celebrateDates(dates: Iterable<string>, ms = HIGHLIGHT_MS) {
   const next = new Set(dates);
   if (next.size === 0) return;
   window.clearTimeout(clearTimer);
   set({ newlyAddedDates: next });
-  clearTimer = window.setTimeout(() => set({ newlyAddedDates: new Set() }), HIGHLIGHT_MS);
+  clearTimer = window.setTimeout(() => set({ newlyAddedDates: new Set() }), ms);
 }
 
 /** Plays the confetti for a user's first shift. It waits until the shell is there to play it. */

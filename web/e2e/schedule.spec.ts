@@ -247,6 +247,35 @@ test("an empty day opens Add with that date", async ({ page, accounts }) => {
   await expect(page).toHaveURL(/\/add$/);
 });
 
+test.describe("links from a push", () => {
+  // Two months ahead, so the screen never opens on it by itself.
+  const target = addDays(monthEnd, 40);
+
+  test("a shift reminder opens the shift's month with the day lit, once", async ({ page, accounts }) => {
+    const user = await accounts.create();
+    const { job, base } = await seedShifts(accounts, user, []);
+    const shift = shiftRow(job, target, "06:00", "14:00");
+    await accounts.seed(user, (convex) => convex.mutation(api.userShifts.insert, { ...base, row: shift }));
+    await accounts.signIn(page, user);
+    await page.goto(`/schedule?dates=${target}&shiftIds=${shift.id}&action=highlight`);
+    await showCalendar(page);
+
+    await expect(cell(page, target)).toHaveAttribute("aria-label", /1 shift, 6:00 AM to 2:00 PM/);
+    await expect(cell(page, target)).toHaveAttribute("data-new", "true");
+    // The link is spent, so a reload shows the month it was left on.
+    await expect(page).toHaveURL(/\/schedule$/);
+    await shot(page, "schedule", "push-link");
+  });
+
+  test("a link without highlight opens the shift", async ({ page, accounts }) => {
+    const user = await accounts.create();
+    await seedShifts(accounts, user, [[target, "06:00", "14:00"]]);
+    await accounts.signIn(page, user);
+    await page.goto(`/schedule?dates=${target}`);
+    await expect(page.getByRole("dialog", { name: "Shift Details" })).toBeVisible();
+  });
+});
+
 type DetailRow = {
   id: string;
   shift_date: string;

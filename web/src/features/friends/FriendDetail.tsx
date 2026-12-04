@@ -1,9 +1,10 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowDownToLine, ArrowUpToLine, ChevronLeft, CornerUpLeft, Eye, EyeOff, Hand, MessageCircle, UserMinus } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { currentLanguage, t } from "@/i18n";
 import { errorMessage } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
+import { closeNotifications } from "@/features/push";
 import { Avatar } from "@/ui/Avatar";
 import { Button } from "@/ui/Button";
 import { confirm } from "@/ui/Confirm";
@@ -33,13 +34,17 @@ import { addDays, localToday, selectPreview, shiftsInRange } from "./schedule";
  * One friend: who they are, their shared schedule, and every setting for the friendship
  * (FriendProfileView plus SharedShiftsListView, side by side in one screen on the web).
  */
-export function FriendDetail({ friend, bootstrap, date }: { friend: Friend; bootstrap: Bootstrap; date?: string }) {
+export function FriendDetail({ friend, bootstrap, date, dates }: { friend: Friend; bootstrap: Bootstrap; date?: string; dates?: string[] }) {
   const connection = connectionOf(friend);
   const sharer = bootstrap.sharers.find((s) => s.id === friend.id) ?? null;
   const preview = bootstrap.previewPayloads.find((p) => p.sharer_id === friend.id);
   const today = localToday();
   const previewShift = preview ? selectPreview(shiftsInRange(preview, addDays(today, -30), addDays(today, 30)), preview.owner_time_zone, Date.now()) : null;
-  const start = initialMonth(date ?? previewShift?.shift.shiftDate ?? null, sharer?.latestSharedShiftDate ?? null, sharer?.hasRecurringSharedShifts ?? false);
+  // Opening the calendar clears the friend's delivered shared-shift notifications, as iOS does.
+  useEffect(() => {
+    void closeNotifications((url) => url.split("?")[0] === `/friends/${friend.id}`);
+  }, [friend.id]);
+  const start = initialMonth(dates?.[0] ?? date ?? previewShift?.shift.shiftDate ?? null, sharer?.latestSharedShiftDate ?? null, sharer?.hasRecurringSharedShifts ?? false);
 
   return (
     <div className="mx-auto w-full max-w-[640px] px-4 pb-10 md:px-8">
@@ -51,7 +56,7 @@ export function FriendDetail({ friend, bootstrap, date }: { friend: Friend; boot
         {t("tabs.sharing")}
       </Link>
       <Header friend={friend} />
-      {connection !== "outgoing" && <FriendSchedule key={friend.id} friend={friend} start={start} />}
+      {connection !== "outgoing" && <FriendSchedule key={friend.id} friend={friend} start={start} highlight={dates} />}
       <div className="mt-8">
         <FriendSettings friend={friend} connection={connection} />
       </div>

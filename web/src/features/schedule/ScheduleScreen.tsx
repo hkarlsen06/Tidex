@@ -19,6 +19,8 @@ import { CELL_MODE_KEY, CELL_MODES, type CellMode, useStoredChoice, VIEW_MODE_KE
 import { MonthHeader } from "./MonthHeader";
 import { NextShiftCard } from "./NextShiftCard";
 import { nextOf, timedShifts } from "./nextShift";
+import { useScheduleLink } from "./link";
+import type { ScheduleLink } from "./linkSearch";
 import { ScheduleList } from "./ScheduleList";
 import { SelectionBar } from "./SelectionBar";
 import { useScheduleActions } from "./useScheduleActions";
@@ -30,11 +32,11 @@ import { ShiftDetailsSheet } from "./details/ShiftDetailsSheet";
 const scrollBehavior = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
 /** The Schedule tab (ShiftsView): the month as a calendar and a list, with day, selection, copy and move actions. */
-export function ScheduleScreen() {
+export function ScheduleScreen({ link }: { link: ScheduleLink }) {
   const [attempt, setAttempt] = useState(0);
   return (
     <ScheduleErrorBoundary key={attempt} onRetry={() => setAttempt((n) => n + 1)}>
-      <ScheduleContent />
+      <ScheduleContent link={link} />
     </ScheduleErrorBoundary>
   );
 }
@@ -69,7 +71,7 @@ class ScheduleErrorBoundary extends Component<{ children: ReactNode; onRetry: ()
   }
 }
 
-function ScheduleContent() {
+function ScheduleContent({ link }: { link: ScheduleLink }) {
   const { year, month, isCurrent } = useSharedMonth();
   const needsWorkSetup = useNeedsWorkSetup();
   const settings = useUserSettings();
@@ -81,6 +83,7 @@ function ScheduleContent() {
   const [cellMode, setCellMode] = useStoredChoice<CellMode>(CELL_MODE_KEY, CELL_MODES, "hours");
   const [jobFilter, setJobFilter] = useState<string | null>(null);
   const { interaction } = a;
+  useScheduleLink(link, data, year, month, { shift: (id) => a.setShiftId(id), day: (date) => a.setDaySheet({ date, operation: null }) });
 
   // Picking dates needs the grid, so a narrow screen shows it until the copy or move ends (iOS does the same).
   const picking = interaction.kind === "copying" || interaction.kind === "moving";
@@ -280,6 +283,7 @@ function ScheduleContent() {
                 nextShiftId={nextShiftId}
                 monthKey={`${year}-${month}`}
                 onAdd={() => a.addOn(isCurrent ? data.clock.today : monthRange.start)}
+                highlighted={newlyAdded}
                 actions={{
                   onOpenShift: (shift) => a.setShiftId(shift.shift.id),
                   onEditShift: (shift) => a.setShiftId(shift.shift.id, true),

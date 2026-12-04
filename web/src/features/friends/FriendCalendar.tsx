@@ -33,6 +33,8 @@ type Props = {
   /** "Your time" or "Their time", or the unknown-zone note. Shown while nothing is selected or superimposed. */
   timeControl: ReactNode;
   onOpenShift: (shift: FriendShift) => void;
+  /** Dates a push named, which pulse for a moment. */
+  highlighted?: ReadonlySet<string>;
 };
 
 /** A friend's month as Schedule's grid: hours or pay per day, multi-day totals, and the viewer's own shifts laid over it (SharedShiftsCalendarView). */
@@ -51,6 +53,7 @@ export function FriendCalendar({
   canMarkOverlap,
   timeControl,
   onOpenShift,
+  highlighted,
 }: Props) {
   const [selected, setSelected] = useState<readonly string[]>([]);
   const own = useScheduleData(year, month);
@@ -148,6 +151,7 @@ export function FriendCalendar({
         onSweep={onSweep}
         markers={markers}
         labelOf={label}
+        highlighted={highlighted}
       />
       {dates.length > 0 ? (
         <div className="flex items-center gap-2 rounded-2xl bg-surface p-2" role="region" aria-label={t("common.accessibility.selectedCount", dates.length)} data-testid="friend-selection-bar">

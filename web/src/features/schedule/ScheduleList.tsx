@@ -144,6 +144,7 @@ export function ScheduleList({
   nextShiftId,
   monthKey,
   onAdd,
+  highlighted,
 }: {
   groups: WeekGroup[];
   data: ScheduleData;
@@ -156,6 +157,8 @@ export function ScheduleList({
   /** Changes with the displayed month, which restarts the arrival scroll. */
   monthKey: string;
   onAdd: () => void;
+  /** Dates whose shifts pulse for a few seconds, as the calendar does. */
+  highlighted?: ReadonlySet<string>;
 }) {
   const hasRows = groups.some((group) => group.items.some((item) => item.kind !== "today"));
   const empty = !hasRows && (!data.hasAnyShift || !isCurrentMonth);
@@ -167,6 +170,11 @@ export function ScheduleList({
     const target = list.current?.querySelector("[data-conflict]") ?? (isCurrentMonth ? list.current?.querySelector("[data-today]") : null);
     target?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [empty, monthKey, isCurrentMonth]);
+
+  const lit = highlighted !== undefined && highlighted.size > 0;
+  useEffect(() => {
+    if (lit) list.current?.querySelector("[data-new]")?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [lit]);
 
   // An empty current month keeps its list, with today's placeholder, unless the user has never added a shift.
   if (empty) {
@@ -191,7 +199,8 @@ export function ScheduleList({
             {group.items.map((item) => (
               <li
                 key={`${item.kind}-${item.id}-${item.date}`}
-                className="scroll-mt-20"
+                className={cn("scroll-mt-20", item.kind === "shift" && highlighted?.has(item.date) && "rounded-card ring-2 ring-brand motion-safe:animate-pulse")}
+                data-new={(item.kind === "shift" && highlighted?.has(item.date)) || undefined}
                 data-conflict={item.kind === "shift" && data.conflicting.has(item.id) ? "" : undefined}
                 data-today={item.date === data.clock.today ? "" : undefined}
               >

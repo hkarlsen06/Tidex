@@ -274,3 +274,14 @@ test("settings: change a pattern's times and make it indefinite, then delete ano
   await expect.poll(async () => (await list(accounts, user, "recurringShifts")).map((p) => p.id)).toEqual([kept]);
   await expect(page.getByRole("button", { name: /12:00 PM–4:00 PM/ })).toHaveCount(0);
 });
+
+test("a smart-prompt push opens Add with its date picked, in that date's month", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await seedJob(accounts, user);
+  await accounts.signIn(page, user);
+  // The last day of next month, which the screen would not open on by itself.
+  const target = addDays(`${MONTH}-28`, 35).slice(0, 8) + "20";
+  await page.goto(`/add?date=${target}`);
+  await expect(cell(page, target)).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/\/add$/);
+});

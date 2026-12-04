@@ -1,7 +1,7 @@
 import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
 import { CalendarDays, CalendarMinus, ChevronLeft, ChevronRight, Clock, List } from "lucide-react";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CELL_MODE_KEY, CELL_MODES, type CellMode, useStoredChoice, VIEW_MODE_KEY, VIEW_MODES, type ViewMode } from "@/features/schedule/prefs";
 import { currentLanguage, t, tx } from "@/i18n";
 import { useUserSettings } from "@/data/settings";
@@ -35,6 +35,8 @@ import {
 } from "./schedule";
 
 type YearMonth = { year: number; month: number };
+
+const HIGHLIGHT_MS = 3000;
 
 const DISPLAY_KEY = "sharedScheduleTimeDisplay";
 const displayListeners = new Set<() => void>();
@@ -84,8 +86,15 @@ function useMonthPayloads(ownerId: string, ym: YearMonth) {
 }
 
 /** A friend's shared month as a calendar or a list of ISO weeks (SharedShiftsListView). */
-export function FriendSchedule({ friend, start }: { friend: Friend; start: YearMonth }) {
+export function FriendSchedule({ friend, start, highlight }: { friend: Friend; start: YearMonth; highlight?: readonly string[] }) {
   const [ym, setYm] = useState(start);
+  // The dates a shared_shift push named stay lit for a moment (FriendsView.highlightDuration).
+  const [lit, setLit] = useState<ReadonlySet<string>>(() => new Set(highlight));
+  useEffect(() => {
+    if (lit.size === 0) return;
+    const timer = window.setTimeout(() => setLit(new Set()), HIGHLIGHT_MS);
+    return () => window.clearTimeout(timer);
+  }, [lit]);
   const [display, setDisplay] = useTimeDisplay();
   const [viewMode, setViewMode] = useStoredChoice<ViewMode>(VIEW_MODE_KEY, VIEW_MODES, "calendar");
   const [cellMode, setCellMode] = useStoredChoice<CellMode>(CELL_MODE_KEY, CELL_MODES, "hours");
@@ -161,6 +170,7 @@ export function FriendSchedule({ friend, start }: { friend: Friend; start: YearM
         canMarkOverlap={control === "none" || (control === "choice" && effectiveDisplay === "viewer")}
         timeControl={timeNode}
         onOpenShift={(shift) => setOpenId(shift.id)}
+        highlighted={lit}
       />
     );
   } else if (shown.length === 0) {
@@ -192,7 +202,7 @@ export function FriendSchedule({ friend, start }: { friend: Friend; start: YearM
               </h3>
               <ul className="flex flex-col gap-2">
                 {shifts.map((shift) => (
-                  <ShiftRow key={shift.id} shift={shift} showEarnings={showEarnings} currency={currencyOf(shift)} job={jobOf(shift)} onOpen={() => setOpenId(shift.id)} />
+                  <ShiftRow key={shift.id} shift={shift} showEarnings={showEarnings} currency={currencyOf(shift)} job={jobOf(shift)} lit={lit.has(shift.shiftDate)} onOpen={() => setOpenId(shift.id)} />
                 ))}
               </ul>
             </section>
@@ -286,13 +296,17 @@ export function ShiftRow({
   showEarnings,
   currency,
   job,
+  lit,
   onOpen,
 }: {
   shift: FriendShift;
   showEarnings: boolean;
   currency: string;
   job: { name: string; color?: string | null } | null;
-  onOpen: () => void;
+  /** A push named this day, so the row pulses for a moment. */
+  lit?: boolean;
+  /** Without it the row is plain content, as in a chat snapshot card. */
+  onOpen?: () => void;
 }) {
   const language = currentLanguage();
   const date = new Date(`${shift.shiftDate}T12:00:00Z`);
@@ -302,10 +316,9 @@ export function ShiftRow({
   const amount = shift.pay ? (shift.pay.taxEnabled ? shift.pay.net : shift.pay.gross) : null;
   return (
     <li>
-      <button
-        type="button"
-        onClick={onOpen}
-        className={cn("flex min-h-11 w-full items-start gap-3 rounded-card bg-surface px-4 py-3 text-start hover:bg-surface-2", today && "ring-2 ring-brand")}
+      <Row
+        onOpen={onOpen}
+        className={cn("flex min-h-11 w-full items-start gap-3 rounded-card bg-surface px-4 py-3 text-start", onOpen && "hover:bg-surface-2", (today || lit) && "ring-2 ring-brand", lit && "motion-safe:animate-pulse")}
       >
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-1.5 text-body font-semibold text-text">
@@ -335,7 +348,17 @@ export function ShiftRow({
             </span>
           ) : null}
         </div>
-      </button>
+      </Row>
     </li>
+  );
+}
+
+/** A button when the row opens something, plain content otherwise. */
+function Row({ onOpen, className, children }: { onOpen?: () => void; className: string; children: ReactNode }) {
+  if (!onOpen) return <div className={className}>{children}</div>;
+  return (
+    <button type="button" onClick={onOpen} className={className}>
+      {children}
+    </button>
   );
 }
