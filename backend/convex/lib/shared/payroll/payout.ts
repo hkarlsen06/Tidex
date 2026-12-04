@@ -246,7 +246,9 @@ export function payoutCardVariants(
   const fallbackPayrollDay = settings.payroll_day ?? 1;
   const defaultJobId = jobs.find((job) => job.is_default)?.id ?? null;
   const snapshots = input.snapshots.filter((row) => row.deleted_at == null).map(toWageSnapshot);
-  const adjustments = input.adjustments.filter((adjustment) => adjustment.deleted_at == null);
+  const adjustments = input.adjustments
+    .filter((adjustment) => adjustment.deleted_at == null)
+    .sort((a, b) => (a.payout_date < b.payout_date ? -1 : a.payout_date > b.payout_date ? 1 : 0));
   const sortedJobs = sortedPayrollSelectionJobs(jobs, displayYM, fallbackPayrollDay);
   const today = zonedISODate(now, timeZone);
   const current = today.slice(0, 7) === formatYMD(displayYM.year, displayYM.month, 1).slice(0, 7);
