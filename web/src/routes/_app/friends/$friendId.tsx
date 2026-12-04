@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { t } from "@/i18n";
-import { Placeholder } from "@/app/Placeholder";
+import { FriendRoute } from "@/features/friends/FriendsLayout";
 
-export const Route = createFileRoute("/_app/friends/$friendId")({
-  component: () => <Placeholder title={t("tabs.sharing")} />,
-});
+export const Route = createFileRoute("/_app/friends/$friendId")({ component: Friend });
+
+function Friend() {
+  const { friendId } = Route.useParams();
+  return <FriendRoute friendId={friendId} />;
+}

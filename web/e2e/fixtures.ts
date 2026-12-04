@@ -67,7 +67,7 @@ type Accounts = {
   /** A fresh address for a sign-up the test drives itself; deleted after the test. */
   email(): string;
   /** A dev Clerk user with a Tidex account, terms and onboarding as the test asks. */
-  create(options?: { terms?: boolean; onboarded?: boolean }): Promise<TestUser>;
+  create(options?: { terms?: boolean; onboarded?: boolean; firstName?: string }): Promise<TestUser>;
   /** Signs the browser in with a sign-in ticket, skipping the login screen. */
   signIn(page: Page, user: TestUser): Promise<void>;
   /**
@@ -86,10 +86,9 @@ export const test = base.extend<{ accounts: Accounts }>({
         emails.push(email);
         return email;
       },
-      async create({ terms = true, onboarded = true } = {}) {
+      async create({ terms = true, onboarded = true, firstName = "Ada" } = {}) {
         const email = newEmail();
         emails.push(email);
-        const firstName = "Ada";
         const user = await clerkApi<{ id: string }>("POST", "/users", {
           email_address: [email],
           password: TEST_PASSWORD,

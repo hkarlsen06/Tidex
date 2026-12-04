@@ -577,6 +577,78 @@
         }
       }
     },
+    "web.friends.copyInviteLink": {
+      "comment": "Button that copies the user's friend invite link.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy invite link"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopier invitasjonslenken"
+          }
+        }
+      }
+    },
+    "web.friends.inviteCopied": {
+      "comment": "Toast after the invite message and link were copied to the clipboard.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invite link copied"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invitasjonslenken er kopiert"
+          }
+        }
+      }
+    },
+    "web.friends.selectFriend": {
+      "comment": "Shown in the empty detail pane next to the friends list on wide screens.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a friend to see their shifts."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velg en venn for å se vaktene deres."
+          }
+        }
+      }
+    },
+    "web.friends.unknown": {
+      "comment": "The name shown for a friend with no name, username or email.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukjent"
+          }
+        }
+      }
+    },
     "web.impersonation.expiresInHoursMinutes": {
       "comment": "Impersonation banner countdown with hours left: hours then minutes.",
       "extractionState": "manual",

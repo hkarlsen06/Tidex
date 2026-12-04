@@ -1,4 +1,5 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { FriendsLayout } from "@/features/friends/FriendsLayout";
 
-/** Layout for the friends screens, so the feature can add a two-pane layout on wide screens. */
-export const Route = createFileRoute("/_app/friends")({ component: Outlet });
+/** Friends: the list, with a friend's profile or a chat beside it on wide screens. */
+export const Route = createFileRoute("/_app/friends")({ component: FriendsLayout });

@@ -1,0 +1,285 @@
+import { api } from "@convex/_generated/api";
+import { useAction } from "convex/react";
+import { ChevronLeft, CircleCheck } from "lucide-react";
+import { type FormEvent, useEffect, useState } from "react";
+import { t } from "@/i18n";
+import { errorMessage } from "@/data/errors";
+import { useViewer } from "@/data/viewer";
+import { Avatar } from "@/ui/Avatar";
+import { Button } from "@/ui/Button";
+import { TextField } from "@/ui/Field";
+import { ListRow, ListSection, ToggleRow } from "@/ui/List";
+import { Sheet } from "@/ui/Sheet";
+import { Spinner } from "@/ui/Spinner";
+import { useFriendWrites } from "./data";
+import { useHiddenOutgoing } from "./localPrefs";
+import { avatarUrl, type Bootstrap, contactInfo, displayName, type Friend, shareFailureMessage } from "./model";
+
+const NAME_WAIT_MS = 4000;
+
+/**
+ * Adds a friend by email or username (AddFriendSheet). Adding shares the viewer's shifts at
+ * once; there is no request to accept. Hidden and blocked people sit one step further in.
+ */
+export function AddFriendSheet({
+  open,
+  onOpenChange,
+  bootstrap,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  bootstrap: Bootstrap | undefined;
+}) {
+  const [page, setPage] = useState<"add" | "hidden">("add");
+  const [addedName, setAddedName] = useState<string | null>(null);
+
+  const close = (next: boolean) => {
+    onOpenChange(next);
+    if (!next) {
+      setPage("add");
+      setAddedName(null);
+    }
+  };
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={close}
+      title={page === "hidden" ? t("sharing.hiddenAndBlocked") : t("sharing.addFriend")}
+      size="sm"
+      hideClose={addedName !== null}
+    >
+      {page === "hidden" ? (
+        <HiddenAndBlocked bootstrap={bootstrap} onBack={() => setPage("add")} />
+      ) : addedName !== null ? (
+        <SharingStarted name={addedName} onDone={() => close(false)} />
+      ) : (
+        <AddForm bootstrap={bootstrap} onAdded={setAddedName} onShowHidden={() => setPage("hidden")} />
+      )}
+    </Sheet>
+  );
+}
+
+function AddForm({
+  bootstrap,
+  onAdded,
+  onShowHidden,
+}: {
+  bootstrap: Bootstrap | undefined;
+  onAdded: (name: string) => void;
+  onShowHidden: () => void;
+}) {
+  const viewer = useViewer();
+  const createShare = useAction(api.sharing.createShare);
+  const { hiddenIds } = useHiddenOutgoing(viewer.id);
+  const [identifier, setIdentifier] = useState("");
+  const [showEarnings, setShowEarnings] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  /** Set once the server started the share, until the live list names the new friend. */
+  const [started, setStarted] = useState<{ before: Set<string>; identifier: string } | null>(null);
+
+  const trimmed = identifier.trim();
+  const hasHiddenOrBlocked =
+    !!bootstrap &&
+    (bootstrap.blockedFriends.length > 0 || bootstrap.friends.some((f) => isHiddenInList(f, hiddenIds)));
+
+  // The confirmation names the person as the server knows them, like the reconcile on iOS.
+  useEffect(() => {
+    if (!started) return;
+    const added = bootstrap?.friends.find((f) => f.iShareWith && !started.before.has(f.id));
+    if (added) return onAdded(displayName(added));
+    const timer = setTimeout(() => onAdded(started.identifier), NAME_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [started, bootstrap, onAdded]);
+
+  async function add(event?: FormEvent) {
+    event?.preventDefault();
+    if (!trimmed || adding) return;
+    setAdding(true);
+    setError(null);
+    const before = new Set(bootstrap?.friends.filter((f) => f.iShareWith).map((f) => f.id));
+    try {
+      const result = await createShare({ identifier: trimmed, show_earnings: showEarnings });
+      if (!result.success) {
+        setError(shareFailureMessage(result.code));
+        setAdding(false);
+        return;
+      }
+      setStarted({ before, identifier: trimmed });
+    } catch (e) {
+      setError(errorMessage(e, "sharing.error.addFriend"));
+      setAdding(false);
+    }
+  }
+
+  return (
+    <form onSubmit={add} className="pt-2">
+      <ListSection
+        footer={
+          <>
+            {error && (
+              <span className="mb-1 block text-danger" role="alert">
+                {error}
+              </span>
+            )}
+            {t(showEarnings ? "sharing.addFriend.sharesRightAwayWithEarnings" : "sharing.addFriend.sharesRightAway")}
+          </>
+        }
+      >
+        <div className="p-3">
+          <TextField
+            label={t("sharing.emailOrUsername")}
+            hideLabel
+            placeholder={t("sharing.emailOrUsername")}
+            value={identifier}
+            onChange={(e) => {
+              setIdentifier(e.target.value);
+              setError(null);
+            }}
+            autoCapitalize="none"
+            autoCorrect="off"
+            autoComplete="off"
+            spellCheck={false}
+            enterKeyHint="done"
+            autoFocus
+            disabled={adding}
+            aria-invalid={error ? true : undefined}
+          />
+        </div>
+        <ToggleRow title={t("sharing.showEarnings")} checked={showEarnings} onCheckedChange={setShowEarnings} disabled={adding} />
+      </ListSection>
+
+      {hasHiddenOrBlocked && (
+        <ListSection>
+          <ListRow title={t("sharing.hiddenAndBlocked")} onClick={onShowHidden} chevron />
+        </ListSection>
+      )}
+
+      <Button type="submit" block loading={adding} disabled={!trimmed}>
+        {t("sharing.add")}
+      </Button>
+    </form>
+  );
+}
+
+/** Whether the friend is kept out of the list: server-hidden incoming, or locally hidden outgoing. */
+export function isHiddenInList(friend: Friend, hiddenOutgoing: readonly string[]) {
+  return friend.sharesWithMe ? friend.sharesWithMe.hidden : hiddenOutgoing.includes(friend.id);
+}
+
+function SharingStarted({ name, onDone }: { name: string; onDone: () => void }) {
+  return (
+    <div className="flex flex-col items-center gap-2 pt-4 text-center" role="status">
+      <CircleCheck className="size-10 text-success" aria-hidden />
+      <p className="text-headline font-semibold text-text">{t("sharing.sharedWith", name)}</p>
+      <p className="text-subheadline text-text-2">{t("sharing.askedToShareBack")}</p>
+      <Button className="mt-6" block onClick={onDone}>
+        {t("common.done")}
+      </Button>
+    </div>
+  );
+}
+
+function HiddenAndBlocked({ bootstrap, onBack }: { bootstrap: Bootstrap | undefined; onBack: () => void }) {
+  const viewer = useViewer();
+  const writes = useFriendWrites();
+  const { hiddenIds, setHidden } = useHiddenOutgoing(viewer.id);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const collator = new Intl.Collator(undefined, { sensitivity: "base" });
+  const hidden = (bootstrap?.friends ?? [])
+    .filter((f) => isHiddenInList(f, hiddenIds))
+    .sort((a, b) => collator.compare(displayName(a), displayName(b)));
+  const blocked = bootstrap?.blockedFriends ?? [];
+
+  async function run(friendId: string, action: () => Promise<unknown>) {
+    setBusy(friendId);
+    setError(null);
+    try {
+      await action();
+    } catch (e) {
+      setError(errorMessage(e, "sharing.error.updateSettings"));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const show = (friend: Friend) =>
+    friend.sharesWithMe ? run(friend.id, () => writes.setHidden(friend.id, false)) : setHidden(friend.id, false);
+
+  return (
+    <div className="pt-1">
+      <button type="button" onClick={onBack} className="-ms-2 mb-2 inline-flex min-h-11 items-center gap-0.5 pe-3 text-body text-link">
+        <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
+        {t("sharing.addFriend")}
+      </button>
+      {error && (
+        <p className="mb-3 text-footnote text-danger" role="alert">
+          {error}
+        </p>
+      )}
+      {hidden.length > 0 && (
+        <ListSection header={t("sharing.hidden")} footer={t("sharing.hidden.description")}>
+          {hidden.map((friend) => (
+            <PersonRow key={friend.id} friend={friend} action={t("sharing.hidden.show")} busy={busy === friend.id} disabled={busy !== null} onAction={() => show(friend)} />
+          ))}
+        </ListSection>
+      )}
+      {blocked.length > 0 && (
+        <ListSection header={t("sharing.blockedUsers.title")} footer={t("sharing.blockedUsers.description")}>
+          {blocked.map((friend) => (
+            <PersonRow
+              key={friend.id}
+              friend={friend}
+              action={t("sharing.unblock")}
+              busy={busy === friend.id}
+              disabled={busy !== null}
+              onAction={() => run(friend.id, () => writes.unblock(friend.id))}
+            />
+          ))}
+        </ListSection>
+      )}
+    </div>
+  );
+}
+
+function PersonRow({
+  friend,
+  action,
+  busy,
+  disabled,
+  onAction,
+}: {
+  friend: Friend;
+  action: string;
+  busy: boolean;
+  disabled: boolean;
+  onAction: () => void;
+}) {
+  const name = displayName(friend);
+  const contact = contactInfo(friend);
+  return (
+    <div className="flex min-h-14 items-center gap-3 px-4 py-2">
+      <Avatar src={avatarUrl(friend)} name={friend.firstName ?? friend.username ?? friend.email} size={40} decorative />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-body font-medium text-text">{name}</p>
+        {contact && <p className="truncate text-footnote text-text-3">{contact}</p>}
+      </div>
+      {busy ? (
+        <Spinner />
+      ) : (
+        <button
+          type="button"
+          onClick={onAction}
+          disabled={disabled}
+          aria-label={`${action}, ${name}`}
+          className="min-h-11 rounded-full px-3 text-callout font-semibold text-link disabled:opacity-50"
+        >
+          {action}
+        </button>
+      )}
+    </div>
+  );
+}
