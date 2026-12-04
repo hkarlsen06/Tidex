@@ -4,7 +4,7 @@ import {
   normalizeCustomPauseWindows,
 } from "./pauseWindows";
 import { buildWagePeriods } from "./periods";
-import type { PayCalendar } from "./dates";
+import { type Instant, instantDate, type PayCalendar, toInstant } from "./dates";
 import { isNorwegianPublicHolidayDate } from "./norwegianHolidays";
 import type {
   BreakMethod,
@@ -244,26 +244,29 @@ type WeeklyOvertimeOptions = {
 };
 
 const UTC_CALENDAR: PayCalendar = {
-  dateStart: parseISODateUTC,
-  dayStart: startOfUTCDay,
-  addDays,
-  isoDate: formatISODate,
-  weekday: (date) => WEEKDAYS[date.getUTCDay()],
+  dateStart: (dateISO) => {
+    const date = parseISODateUTC(dateISO);
+    return date === null ? null : toInstant(date);
+  },
+  dayStart: (instant) => toInstant(startOfUTCDay(instantDate(instant))),
+  addDays: (instant, days) => addMinutes(instant, days * 24 * 60),
+  isoDate: (instant) => formatISODate(instantDate(instant)),
+  weekday: (instant) => WEEKDAYS[instantDate(instant).getUTCDay()],
   isoWeekStart,
 };
 
 type OvertimeSegment = {
   shift: ShiftWithComputations;
   period: WagePeriod;
-  absoluteStart: Date;
-  absoluteEnd: Date;
-  shiftDayStart: Date;
+  absoluteStart: Instant;
+  absoluteEnd: Instant;
+  shiftDayStart: Instant;
   config: OvertimeConfig | null;
 };
 
 type OvertimePiece = {
   shiftId: string;
-  start: Date;
+  start: Instant;
   period: WagePeriod;
   overtimeMinutes: number;
 };
@@ -327,7 +330,7 @@ export function applyWeeklyOvertime(
   for (const segments of grouped.values()) {
     let cumulativeMinutes = 0;
     const sorted = [...segments].sort((a, b) => {
-      const dateDiff = a.absoluteStart.getTime() - b.absoluteStart.getTime();
+      const dateDiff = a.absoluteStart - b.absoluteStart;
       if (dateDiff !== 0) return dateDiff;
       return compareShiftIds(a.shift.id, b.shift.id);
     });
@@ -346,7 +349,7 @@ export function applyWeeklyOvertime(
     if (!shiftPieces.length) return shift;
 
     const sortedPieces = [...shiftPieces].sort((a, b) => {
-      const dateDiff = a.start.getTime() - b.start.getTime();
+      const dateDiff = a.start - b.start;
       if (dateDiff !== 0) return dateDiff;
       return a.period.fromMin - b.period.fromMin;
     });
@@ -440,24 +443,24 @@ function applyOvertimeToSegment(
 }
 
 function nextOvertimeBoundary(
-  date: Date,
-  segmentEnd: Date,
+  date: Instant,
+  segmentEnd: Instant,
   config: OvertimeConfig,
   cumulativeMinutes: number,
   thresholdMinutes: number,
   calendar: PayCalendar,
-): Date {
+): Instant {
   let boundary = segmentEnd;
   const dayStart = calendar.dayStart(date);
   const nextDay = calendar.addDays(dayStart, 1);
-  if (nextDay > date) boundary = minDate(boundary, nextDay);
+  if (nextDay > date) boundary = Math.min(boundary, nextDay);
 
   if (cumulativeMinutes < thresholdMinutes) {
     const thresholdDate = addMinutes(
       date,
       thresholdMinutes - cumulativeMinutes,
     );
-    if (thresholdDate > date) boundary = minDate(boundary, thresholdDate);
+    if (thresholdDate > date) boundary = Math.min(boundary, thresholdDate);
   }
 
   const minuteOfDay = minutesBetween(dayStart, date);
@@ -469,7 +472,7 @@ function nextOvertimeBoundary(
     for (const value of [from, to]) {
       if (value <= minuteOfDay) continue;
       const candidate = addMinutes(dayStart, value);
-      if (candidate > date) boundary = minDate(boundary, candidate);
+      if (candidate > date) boundary = Math.min(boundary, candidate);
     }
   }
 
@@ -486,7 +489,7 @@ function recomputeWithPeriods(
     ...payTotals(periods),
     wagePeriods: periods,
     overtimeApplied: overtimeMinutes > 0,
-    overtimeMinutes: +overtimeMinutes.toFixed(2),
+    overtimeMinutes: Math.round(overtimeMinutes * 100) / 100,
   };
 }
 
@@ -578,7 +581,7 @@ function intervalsCoverFullDay(
   return false;
 }
 
-function overtimePercent(config: OvertimeConfig, date: Date, calendar: PayCalendar): number | null {
+function overtimePercent(config: OvertimeConfig, date: Instant, calendar: PayCalendar): number | null {
   const minute = minutesBetween(calendar.dayStart(date), date);
   const matches = config.rules
     .filter((rule) => overtimeRuleCanMatch(rule, date, calendar))
@@ -591,7 +594,7 @@ function overtimePercent(config: OvertimeConfig, date: Date, calendar: PayCalend
   return matches.length ? Math.max(...matches) : null;
 }
 
-function overtimeRuleCanMatch(rule: OvertimeRule, date: Date, calendar: PayCalendar): boolean {
+function overtimeRuleCanMatch(rule: OvertimeRule, date: Instant, calendar: PayCalendar): boolean {
   if (!rule.days.includes(calendar.weekday(date))) return false;
   const iso = calendar.isoDate(date);
   if (rule.excludedDates?.includes(iso)) return false;
@@ -616,23 +619,22 @@ function timeToMinutes(value: string): number | null {
   return hours * 60 + minutes;
 }
 
-function splitByISOWeek(start: Date, end: Date, calendar: PayCalendar): Array<[Date, Date]> {
-  const result: Array<[Date, Date]> = [];
+function splitByISOWeek(start: Instant, end: Instant, calendar: PayCalendar): Array<[Instant, Instant]> {
+  const result: Array<[Instant, Instant]> = [];
   let cursor = start;
   while (cursor < end) {
     const weekEnd = calendar.addDays(calendar.isoWeekStart(cursor), 7);
-    const partEnd = minDate(end, weekEnd);
+    const partEnd = Math.min(end, weekEnd);
     result.push([cursor, partEnd]);
     cursor = partEnd;
   }
   return result;
 }
 
-function isoWeekStart(date: Date): Date {
-  const start = startOfUTCDay(date);
-  const day = start.getUTCDay();
-  const mondayOffset = (day + 6) % 7;
-  return addDays(start, -mondayOffset);
+function isoWeekStart(instant: Instant): Instant {
+  const start = startOfUTCDay(instantDate(instant));
+  const mondayOffset = (start.getUTCDay() + 6) % 7;
+  return addMinutes(toInstant(start), -mondayOffset * 24 * 60);
 }
 
 function parseISODateUTC(value: string): Date | null {
@@ -650,20 +652,12 @@ function formatISODate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-function addDays(date: Date, days: number): Date {
-  return addMinutes(date, days * 24 * 60);
+function addMinutes(instant: Instant, minutes: number): Instant {
+  return instant + minutes * 60;
 }
 
-function addMinutes(date: Date, minutes: number): Date {
-  return new Date(date.getTime() + minutes * 60_000);
-}
-
-function minutesBetween(start: Date, end: Date): number {
-  return (end.getTime() - start.getTime()) / 60_000;
-}
-
-function minDate(a: Date, b: Date): Date {
-  return a <= b ? a : b;
+function minutesBetween(start: Instant, end: Instant): number {
+  return (end - start) / 60;
 }
 
 function makePeriod(

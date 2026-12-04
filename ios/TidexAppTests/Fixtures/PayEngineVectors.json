@@ -5286,6 +5286,348 @@
         }
       ],
       "adjustmentTotals": []
+    },
+    {
+      "name": "a proportional break leaves fractional minutes",
+      "settings": {
+        "user_id": "00000000-0000-4000-8000-000000000001",
+        "theme": "system",
+        "payroll_day": 20,
+        "updated_at": "2026-09-01T12:00:00.000Z",
+        "revision": 1
+      },
+      "jobs": [
+        {
+          "id": "00000000-0000-4000-8000-000000000601",
+          "name": "Lager",
+          "currency": "kr",
+          "is_default": true,
+          "sort_order": 0,
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 1
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000602",
+          "name": "Kontor",
+          "currency": "kr",
+          "is_default": false,
+          "sort_order": 1,
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 2
+        }
+      ],
+      "snapshots": [
+        {
+          "id": "00000000-0000-4000-8000-000000000611",
+          "job_id": "00000000-0000-4000-8000-000000000601",
+          "hourly_wage": 150,
+          "supplements": {
+            "rules": [
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "from": "18:00",
+                "to": "22:00",
+                "rate": 30
+              },
+              {
+                "days": [
+                  6,
+                  7
+                ],
+                "from": "00:00",
+                "to": "24:00",
+                "rate": 60
+              }
+            ]
+          },
+          "overtime": {
+            "enabled": true,
+            "weeklyThresholdHours": 8,
+            "retainSupplements": false,
+            "rules": [
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "appliesOnHolidays": false,
+                "from": "00:00",
+                "to": "21:00",
+                "percent": 50
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "appliesOnHolidays": false,
+                "from": "21:00",
+                "to": "24:00",
+                "percent": 100
+              },
+              {
+                "days": [
+                  7
+                ],
+                "appliesOnHolidays": true,
+                "from": "00:00",
+                "to": "24:00",
+                "percent": 100
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "appliesOnHolidays": true,
+                "from": "00:00",
+                "to": "24:00",
+                "percent": 100
+              }
+            ],
+            "baseRate": 300
+          },
+          "tax_enabled": false,
+          "break_enabled": true,
+          "break_method": "proportional",
+          "break_threshold_hours": 4,
+          "break_deduction_minutes": 45,
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 1
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000612",
+          "job_id": "00000000-0000-4000-8000-000000000602",
+          "hourly_wage": 200.5,
+          "supplements": {
+            "rules": [
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "from": "18:00",
+                "to": "22:00",
+                "rate": 30
+              }
+            ]
+          },
+          "tax_enabled": false,
+          "break_enabled": true,
+          "break_method": "proportional",
+          "break_threshold_hours": 5.5,
+          "break_deduction_minutes": 30,
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 2
+        }
+      ],
+      "shifts": [
+        {
+          "id": "00000000-0000-4000-8000-000000000621",
+          "job_id": "00000000-0000-4000-8000-000000000602",
+          "shift_date": "2026-12-25",
+          "start_time": "09:15",
+          "end_time": "19:00",
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 1
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000622",
+          "job_id": "00000000-0000-4000-8000-000000000601",
+          "shift_date": "2027-01-04",
+          "start_time": "14:30",
+          "end_time": "21:00",
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 2
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000623",
+          "job_id": "00000000-0000-4000-8000-000000000601",
+          "shift_date": "2027-01-07",
+          "start_time": "07:15",
+          "end_time": "12:00",
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 3
+        }
+      ],
+      "recurring": [],
+      "adjustments": [],
+      "months": [
+        {
+          "year": 2026,
+          "month": 12,
+          "shifts": [
+            {
+              "id": "00000000-0000-4000-8000-000000000621",
+              "jobId": "00000000-0000-4000-8000-000000000602",
+              "shiftDate": "2026-12-25",
+              "startTime": "09:15",
+              "endTime": "19:00",
+              "recurringId": null,
+              "durationHours": 9.75,
+              "paidHours": 9.25,
+              "basePay": 1854.63,
+              "supplementPay": 28.46,
+              "gross": 1883.09,
+              "overtimeMinutes": 0,
+              "preOvertimeGross": null,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2027-01-20",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000000612",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000000612",
+              "netPay": 1883.09,
+              "taxAmount": 0
+            }
+          ],
+          "totals": {
+            "gross": 1883.09,
+            "net": 1883.09,
+            "supplement": 28.46,
+            "completedGross": 0,
+            "completedNet": 0
+          },
+          "aggregate": {
+            "primary": {
+              "key": "00000000-0000-4000-8000-000000000602|kr",
+              "jobId": "00000000-0000-4000-8000-000000000602",
+              "jobName": "Kontor",
+              "currency": "kr",
+              "grossAmount": 1883.09,
+              "netAmount": 1883.09,
+              "shiftCount": 1,
+              "completedShiftCount": 0,
+              "plannedShiftCount": 1,
+              "hasTaxEnabled": false,
+              "displayAmount": 1883.09
+            },
+            "secondaryKeys": [],
+            "hasMixedCurrency": false
+          }
+        },
+        {
+          "year": 2027,
+          "month": 1,
+          "shifts": [
+            {
+              "id": "00000000-0000-4000-8000-000000000622",
+              "jobId": "00000000-0000-4000-8000-000000000601",
+              "shiftDate": "2027-01-04",
+              "startTime": "14:30",
+              "endTime": "21:00",
+              "recurringId": null,
+              "durationHours": 6.5,
+              "paidHours": 5.75,
+              "basePay": 862.5,
+              "supplementPay": 79.62,
+              "gross": 942.12,
+              "overtimeMinutes": 0,
+              "preOvertimeGross": null,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2027-02-20",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000000611",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000000611",
+              "netPay": 942.12,
+              "taxAmount": 0
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000623",
+              "jobId": "00000000-0000-4000-8000-000000000601",
+              "shiftDate": "2027-01-07",
+              "startTime": "07:15",
+              "endTime": "12:00",
+              "recurringId": null,
+              "durationHours": 4.75,
+              "paidHours": 4,
+              "basePay": 862.5,
+              "supplementPay": 262.5,
+              "gross": 1125,
+              "overtimeMinutes": 105,
+              "preOvertimeGross": 600,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2027-02-20",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000000611",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000000611",
+              "netPay": 1125,
+              "taxAmount": 0
+            }
+          ],
+          "totals": {
+            "gross": 2067.12,
+            "net": 2067.12,
+            "supplement": 342.12,
+            "completedGross": 0,
+            "completedNet": 0
+          },
+          "aggregate": {
+            "primary": {
+              "key": "00000000-0000-4000-8000-000000000601|kr",
+              "jobId": "00000000-0000-4000-8000-000000000601",
+              "jobName": "Lager",
+              "currency": "kr",
+              "grossAmount": 2067.12,
+              "netAmount": 2067.12,
+              "shiftCount": 2,
+              "completedShiftCount": 0,
+              "plannedShiftCount": 2,
+              "hasTaxEnabled": false,
+              "displayAmount": 2067.12
+            },
+            "secondaryKeys": [],
+            "hasMixedCurrency": false
+          }
+        }
+      ],
+      "stats": [],
+      "payoutCards": [],
+      "adjustmentTotals": []
     }
   ]
 }

@@ -415,6 +415,63 @@ function otherJobSnapshotScenario(): Scenario {
   };
 }
 
+/** A proportional break moves supplement edges off whole minutes, here next to the overtime threshold. */
+function fractionalMinuteScenario(): Scenario {
+  const warehouse = uuid(601);
+  const office = uuid(602);
+  const breakRules = { break_enabled: true, break_method: "proportional" };
+  return {
+    name: "a proportional break leaves fractional minutes",
+    user_settings: { theme: "system", payroll_day: 20 },
+    jobs: stored([
+      { id: warehouse, name: "Lager", currency: "kr", is_default: true, sort_order: 0 },
+      { id: office, name: "Kontor", currency: "kr", is_default: false, sort_order: 1 },
+    ]),
+    wage_snapshots: stored([
+      {
+        id: uuid(611),
+        job_id: warehouse,
+        hourly_wage: 150,
+        supplements: {
+          rules: [
+            { days: [1, 2, 3, 4, 5], from: "18:00", to: "22:00", rate: 30 },
+            { days: [6, 7], from: "00:00", to: "24:00", rate: 60 },
+          ],
+        },
+        overtime: { ...overtimeLikeTariff, weeklyThresholdHours: 8, retainSupplements: false, baseRate: 300 },
+        tax_enabled: false,
+        ...breakRules,
+        break_threshold_hours: 4,
+        break_deduction_minutes: 45,
+      },
+      {
+        id: uuid(612),
+        job_id: office,
+        hourly_wage: 200.5,
+        supplements: { rules: [{ days: [1, 2, 3, 4, 5], from: "18:00", to: "22:00", rate: 30 }] },
+        tax_enabled: false,
+        ...breakRules,
+        break_threshold_hours: 5.5,
+        break_deduction_minutes: 30,
+      },
+    ]),
+    user_shifts: stored([
+      { id: uuid(621), job_id: office, shift_date: "2026-12-25", start_time: "09:15", end_time: "19:00" },
+      { id: uuid(622), job_id: warehouse, shift_date: "2027-01-04", start_time: "14:30", end_time: "21:00" },
+      { id: uuid(623), job_id: warehouse, shift_date: "2027-01-07", start_time: "07:15", end_time: "12:00" },
+    ]),
+    recurring_shifts: [],
+    payroll_adjustments: [],
+    months: [
+      { year: 2026, month: 12 },
+      { year: 2027, month: 1 },
+    ],
+    statsMonths: [],
+    payoutMonths: [],
+    adjustmentCases: [],
+  };
+}
+
 /** No wage snapshots at all: the built-in hourly rate and supplements, no tax. */
 function noSnapshotScenario(): Scenario {
   const job = uuid(501);
@@ -665,6 +722,7 @@ export function buildPayEngineVectors() {
       daylightSavingScenario(),
       otherJobSnapshotScenario(),
       noSnapshotScenario(),
+      fractionalMinuteScenario(),
     ].map((scenario) => scenarioVector(scenario, now)),
   };
 }

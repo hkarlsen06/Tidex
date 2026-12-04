@@ -2,7 +2,6 @@
 // SharingComputeCore does with `TimeZone.current`, here with an explicit IANA time zone.
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
 
 /** A real calendar date in YYYY-MM-DD form. */
@@ -73,23 +72,40 @@ export function monthsInRange(startDate: string, endDate: string): YearMonth[] {
   return months;
 }
 
+const REFERENCE_DATE_MS = Date.UTC(2001, 0, 1);
+
 /**
- * The calendar the weekly overtime walk runs on. Instants are `Date`s; a day starts at local
- * midnight and a shift's minute offsets count elapsed time from that midnight, as in the app.
+ * Seconds since 2001-01-01 UTC, as Foundation's `Date` keeps time. The overtime walk adds
+ * fractional minutes to instants, and a `Date` would cut them to whole milliseconds.
+ */
+export type Instant = number;
+
+export function toInstant(date: Date): Instant {
+  return (date.getTime() - REFERENCE_DATE_MS) / 1000;
+}
+
+/** The instant to the whole second. Calendar questions need no finer. */
+export function instantDate(instant: Instant): Date {
+  return new Date(REFERENCE_DATE_MS + Math.floor(instant) * 1000);
+}
+
+/**
+ * The calendar the weekly overtime walk runs on. A day starts at local midnight, and a shift's
+ * minute offsets count elapsed time from that midnight, as in the app.
  */
 export type PayCalendar = {
   /** Local midnight of a calendar date, or null for an invalid date. */
-  dateStart(dateISO: string): Date | null;
+  dateStart(dateISO: string): Instant | null;
   /** Start of the local day holding `instant`. */
-  dayStart(instant: Date): Date;
+  dayStart(instant: Instant): Instant;
   /** The local midnight `days` calendar days after the local midnight `dayStart`. */
-  addDays(dayStart: Date, days: number): Date;
+  addDays(dayStart: Instant, days: number): Instant;
   /** Local calendar date of `instant`. */
-  isoDate(instant: Date): string;
+  isoDate(instant: Instant): string;
   /** 1 = Monday ... 7 = Sunday, in local time. */
-  weekday(instant: Date): number;
+  weekday(instant: Instant): number;
   /** Local midnight starting the ISO week holding `instant`. */
-  isoWeekStart(instant: Date): Date;
+  isoWeekStart(instant: Instant): Instant;
 };
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
@@ -169,11 +185,13 @@ export function zonedISODate(instant: Date, timeZone: string): string {
 }
 
 export function zonedCalendar(timeZone: string): PayCalendar {
-  const dateStart = (dateISO: string): Date | null =>
+  const dateStart = (dateISO: string): Instant | null =>
     isValidISODate(dateISO)
-      ? zonedInstant(timeZone, Number(dateISO.slice(0, 4)), Number(dateISO.slice(5, 7)), Number(dateISO.slice(8, 10)))
+      ? toInstant(
+        zonedInstant(timeZone, Number(dateISO.slice(0, 4)), Number(dateISO.slice(5, 7)), Number(dateISO.slice(8, 10))),
+      )
       : null;
-  const isoDate = (instant: Date) => zonedISODate(instant, timeZone);
+  const isoDate = (instant: Instant) => zonedISODate(instantDate(instant), timeZone);
   return {
     dateStart,
     dayStart: (instant) => dateStart(isoDate(instant))!,
@@ -182,12 +200,4 @@ export function zonedCalendar(timeZone: string): PayCalendar {
     weekday: (instant) => isoWeekday(isoDate(instant)),
     isoWeekStart: (instant) => dateStart(isoWeekMonday(isoDate(instant)))!,
   };
-}
-
-export function addMinutesTo(instant: Date, minutes: number): Date {
-  return new Date(instant.getTime() + minutes * MINUTE_MS);
-}
-
-export function minutesBetween(start: Date, end: Date): number {
-  return (end.getTime() - start.getTime()) / MINUTE_MS;
 }
