@@ -29,10 +29,11 @@ export type WageEditorRoute = { kind: "change"; items: Set<PayChangeItem>; from:
 /**
  * Everything one save in the pay editor writes (PayChange in WageChangePlanner.swift). iOS saves
  * the half-tax month on its own first; here it goes in the same write, so the two can't disagree
- * on the job's revision.
+ * on the job's revision. The settings are worked out over the job's snapshots when the change is
+ * planned, which may be after another device changed them.
  */
 export type PayChange = {
-  snapshot: { target: WageChangeTarget; settings: SnapshotSettings } | null;
+  snapshot: { target: WageChangeTarget; settings: (rows: WageSnapshotRow[]) => SnapshotSettings } | null;
   payday: PaydayTimeline | null;
   payPeriod: NewPayPeriod | null;
   /** Absent when unchanged; null turns it off. */
@@ -120,22 +121,26 @@ export function WageSnapshotEditorSheet(props: Props) {
 
   const hasDateConflict = entry !== null && entry.from_date != null && snapshots.some((s) => s.id !== entry.id && s.from_date === date);
 
-  const settings: SnapshotSettings = (() => {
+  const settingsOver = (rows: WageSnapshotRow[]): SnapshotSettings => {
     if (entry !== null) return draftSettings(draft, entry.from_date == null ? null : date);
     const edited = draftSettings(draft, date);
-    const base = snapshotOn(date, snapshots);
+    const base = snapshotOn(date, rows);
     if (base === null) return edited;
     let result: SnapshotSettings = { ...settingsFromRow(base), fromDate: date };
     for (const section of savedSections) result = copySettings(result, section, edited);
     return result;
-  })();
+  };
+  const settings = settingsOver(snapshots);
 
   const canSave = !payoutExceedsHistoryLimit(payout) && (changesOnlyPayout ? payoutHasChanges(payout) : !hasDateConflict && canSaveDraft(draft));
 
   const change: PayChange = {
     snapshot: changesOnlyPayout
       ? null
-      : { target: entry !== null ? { kind: "correcting", snapshotId: entry.id } : { kind: "startingOn", date }, settings },
+      : {
+          target: entry !== null ? { kind: "correcting", snapshotId: entry.id } : { kind: "startingOn", date },
+          settings: settingsOver,
+        },
     payday: payoutPaydayResult(payout),
     payPeriod: payoutPeriodResult(payout),
     ...(selectedHalfTaxMonth !== halfTaxMonth ? { halfTaxMonth: selectedHalfTaxMonth } : {}),

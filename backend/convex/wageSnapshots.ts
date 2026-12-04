@@ -3,7 +3,8 @@ import { mutation } from "./_generated/server";
 import { jobUpdateArgs, jobWrites } from "./jobs";
 import { requireViewer } from "./lib/auth";
 import { byKeys, ownRowsQuery } from "./lib/ownRows";
-import { reject, requireExpectedUser, requireLiveJob, syncedTable } from "./lib/syncWrite";
+import { requirePayrollRevision } from "./lib/payrollCompatibility";
+import { publicRow, reject, requireExpectedUser, requireLiveJob, syncedTable } from "./lib/syncWrite";
 
 const snapshots = syncedTable("wage_snapshots", {
   check: async (ctx, snapshot, _prev, changed) => {
@@ -40,11 +41,18 @@ export const wageSnapshotWrites = { insert: snapshots.insertFor, update: snapsho
  * January's raise could save while February's carried-forward update failed, and a retry would
  * plan against the saved January and leave February at the old wage. Each row gets the checks of
  * insert and update. A refusal or a stale revision throws, so nothing is saved.
+ *
+ * The plan depends on every entry of the job, not only the ones it writes. A February entry
+ * another device added after planning would keep the old wage. So the client sends the id and
+ * revision of each live snapshot of the job it planned over. When the job's live snapshots
+ * differ, nothing is saved and the reply returns them as a conflict.
  */
 export const applyChange = mutation({
   args: {
     expected_user_id: v.string(),
     payroll_revision: v.optional(v.string()),
+    job_id: v.string(),
+    planned_over: v.array(v.object({ id: v.string(), revision: v.number() })),
     snapshots: v.array(
       v.union(
         v.object({ kind: v.literal("insert"), row: snapshots.insertRow }),
@@ -53,9 +61,20 @@ export const applyChange = mutation({
     ),
     job: v.optional(v.object(jobUpdateArgs)),
   },
-  handler: async (ctx, { expected_user_id, payroll_revision, snapshots: writes, job }) => {
+  handler: async (ctx, { expected_user_id, payroll_revision, job_id, planned_over, snapshots: writes, job }) => {
     const { user } = await requireViewer(ctx);
     requireExpectedUser(user.id, expected_user_id);
+    const live = (
+      await ctx.db
+        .query("wage_snapshots")
+        .withIndex("by_user_job_from_date", (q) => q.eq("user_id", user.id).eq("job_id", job_id))
+        .collect()
+    ).filter((s) => s.deleted_at === undefined);
+    const planned = new Map(planned_over.map((s) => [s.id, s.revision]));
+    if (live.length !== planned.size || live.some((s) => planned.get(s.id) !== s.revision)) {
+      requirePayrollRevision(payroll_revision, live);
+      return { status: "conflict" as const, snapshots: live.map(publicRow) };
+    }
     for (const write of writes) {
       const result =
         write.kind === "insert"
@@ -66,7 +85,7 @@ export const applyChange = mutation({
     if (job !== undefined && (await jobWrites.update(ctx, user.id, { ...job, payroll_revision })).status === "conflict") {
       reject("conflict");
     }
-    return null;
+    return { status: "ok" as const };
   },
 });
 

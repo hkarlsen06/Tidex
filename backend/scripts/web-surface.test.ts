@@ -277,7 +277,7 @@ describe("wageSnapshots.applyChange", () => {
       tax_percentage,
       ...(from_date ? { from_date } : {}),
     });
-    await a.as.mutation(api.wageSnapshots.insert, { row: snapshot(undefined, 20), expected_user_id: a.id, payroll_revision: PAYROLL });
+    const baseline = await a.as.mutation(api.wageSnapshots.insert, { row: snapshot(undefined, 20), expected_user_id: a.id, payroll_revision: PAYROLL });
     const february = await a.as.mutation(api.wageSnapshots.insert, {
       row: snapshot("2027-02-01", 30),
       expected_user_id: a.id,
@@ -286,6 +286,11 @@ describe("wageSnapshots.applyChange", () => {
     const raise = (februaryRevision: number, februaryTax = 30) => ({
       expected_user_id: a.id,
       payroll_revision: PAYROLL,
+      job_id: job,
+      planned_over: [
+        { id: baseline.row.id, revision: baseline.row.revision },
+        { id: february.row.id, revision: februaryRevision },
+      ],
       snapshots: [
         { kind: "insert" as const, row: { ...snapshot("2027-01-01", 20), hourly_wage: 250 } },
         { kind: "update" as const, id: february.row.id, expected_revision: februaryRevision, set: { hourly_wage: 250, tax_percentage: februaryTax } },
@@ -300,12 +305,12 @@ describe("wageSnapshots.applyChange", () => {
         halfTaxMonth: saved.half_tax_month ?? null,
       };
     };
-    return { t, a, february, raise, state };
+    return { t, a, snapshot, baseline, february, raise, state };
   }
 
   test("saves the new entry, the carried-forward one, the payday and the half-tax month together", async () => {
     const { a, february, raise, state } = await setup();
-    expect(await a.as.mutation(api.wageSnapshots.applyChange, raise(february.row.revision))).toBeNull();
+    expect(await a.as.mutation(api.wageSnapshots.applyChange, raise(february.row.revision))).toEqual({ status: "ok" });
     expect(await state()).toEqual({
       wages: [
         [null, 200],
@@ -328,11 +333,35 @@ describe("wageSnapshots.applyChange", () => {
       set: { break_deduction_minutes: 45 },
       payroll_revision: PAYROLL,
     });
-    expect(await errorCode(a.as.mutation(api.wageSnapshots.applyChange, raise(february.row.revision)))).toBe("conflict");
+    expect(await a.as.mutation(api.wageSnapshots.applyChange, raise(february.row.revision))).toMatchObject({ status: "conflict" });
     expect(await state()).toEqual(before);
 
     const current = (await a.as.query(api.wageSnapshots.list, { payroll_revision: PAYROLL }))!.find((s) => s.id === february.row.id)!;
     expect(await errorCode(a.as.mutation(api.wageSnapshots.applyChange, raise(current.revision, 150)))).toBe("invalid_row");
+    expect(await state()).toEqual(before);
+  });
+
+  test("refuses a plan made before another device added or removed an entry of the job, and returns the entries to plan again", async () => {
+    const { a, snapshot, baseline, february, raise, state } = await setup();
+    const before = await state();
+    // The web planned a January raise when the job had only its baseline. Since then another
+    // device added February, which still has the old wage, so the plan carries nothing to it.
+    const overBaseline = { ...raise(february.row.revision), planned_over: [{ id: baseline.row.id, revision: baseline.row.revision }] };
+    overBaseline.snapshots = overBaseline.snapshots.slice(0, 1);
+    const reply = await a.as.mutation(api.wageSnapshots.applyChange, overBaseline);
+    expect(reply.status).toBe("conflict");
+    expect(reply.status === "conflict" && reply.snapshots.map((s) => [s.id, s.revision])).toEqual([
+      [baseline.row.id, baseline.row.revision],
+      [february.row.id, february.row.revision],
+    ]);
+    expect(await state()).toEqual(before);
+
+    // Another device removed an entry the plan saw.
+    const march = await a.as.mutation(api.wageSnapshots.insert, { row: snapshot("2027-03-01", 30), expected_user_id: a.id, payroll_revision: PAYROLL });
+    await a.as.mutation(api.wageSnapshots.remove, { id: march.row.id, expected_revision: march.row.revision, expected_user_id: a.id, payroll_revision: PAYROLL });
+    const overMarch = raise(february.row.revision);
+    overMarch.planned_over.push({ id: march.row.id, revision: march.row.revision });
+    expect((await a.as.mutation(api.wageSnapshots.applyChange, overMarch)).status).toBe("conflict");
     expect(await state()).toEqual(before);
   });
 
@@ -343,10 +372,12 @@ describe("wageSnapshots.applyChange", () => {
     expect(await errorCode(a.as.mutation(api.wageSnapshots.applyChange, { ...raise(february.row.revision), expected_user_id: b.id }))).toBe(
       "wrong_user",
     );
-    const { snapshots } = raise(february.row.revision);
-    expect(await errorCode(b.as.mutation(api.wageSnapshots.applyChange, { expected_user_id: b.id, payroll_revision: PAYROLL, snapshots: [snapshots[1]!] }))).toBe(
-      "conflict",
-    );
+    const { job_id, snapshots } = raise(february.row.revision);
+    expect(
+      await errorCode(
+        b.as.mutation(api.wageSnapshots.applyChange, { expected_user_id: b.id, payroll_revision: PAYROLL, job_id, planned_over: [], snapshots: [snapshots[1]!] }),
+      ),
+    ).toBe("conflict");
     expect(await state()).toEqual(before);
   });
 });

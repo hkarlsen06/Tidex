@@ -2,42 +2,20 @@
 // Every call resolves to `null` on success or the localized message to show.
 import { api } from "@convex/_generated/api";
 import type { PayPeriods } from "@payroll";
-import type { FunctionArgs } from "convex/server";
 import { useMutation } from "convex/react";
 import { useMemo } from "react";
 import { errorCode } from "@/data/errors";
-import { newId } from "@/data/ids";
 import type { JobRow, WageSnapshotRow } from "@/data/reads";
 import { useViewer } from "@/data/viewer";
 import { type ClearableColumn, PAYROLL_REVISION, type RowChanges, useWrites, type WriteResult } from "@/data/writes";
-import type { MessageKey } from "@/i18n";
+import { type MessageKey, t } from "@/i18n";
 import { payErrorMessage } from "../errors";
-import type { WageSnapshotWrite } from "../model/planner";
+import { WageChangePlanError, type WageSnapshotWrite } from "../model/planner";
 import type { PaydayTimeline } from "../model/schedule";
-import { snapshotInsertRow, snapshotUpdate } from "../model/settings";
+import { snapshotInsertRow } from "../model/settings";
 import type { SnapshotSettings } from "../model/types";
 import { paydayColumns, payChangeJobColumns } from "./jobColumns";
-
-type SnapshotWriteArgs = FunctionArgs<typeof api.wageSnapshots.applyChange>["snapshots"][number];
-
-const withoutUndefined = <O extends object>(obj: O): O =>
-  Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as O;
-
-/** The planned writes as `wageSnapshots:applyChange` takes them, or null when a planned row is gone. */
-function snapshotWriteArgs(jobId: string, writes: WageSnapshotWrite[], rows: WageSnapshotRow[]): SnapshotWriteArgs[] | null {
-  const args: SnapshotWriteArgs[] = [];
-  for (const write of writes) {
-    if (write.kind === "create") {
-      args.push({ kind: "insert", row: withoutUndefined({ ...snapshotInsertRow(jobId, write.settings), id: newId() }) });
-      continue;
-    }
-    const row = rows.find((r) => r.id === write.id);
-    if (!row) return null;
-    const { set, clear } = snapshotUpdate(write.settings);
-    args.push({ kind: "update", id: row.id, expected_revision: row.revision as number, set: withoutUndefined(set), ...(clear.length ? { clear } : {}) });
-  }
-  return args;
-}
+import { sendPlannedChange } from "./payChange";
 
 export type ActionResult = string | null;
 
@@ -176,36 +154,41 @@ export function useJobActions() {
       },
 
       /**
-       * PaySettingsViewModel.saveChange and the editor's half-tax month: the planned snapshot writes,
-       * then the payday, pay period and half-tax month, in one transaction like the iOS store. Saved
-       * one by one, a failure part-way left a plan half done, and planning again from the saved part
-       * dropped the rest.
+       * PaySettingsViewModel.saveChange and the editor's half-tax month: the snapshot writes `plan`
+       * makes over the job's snapshots, then the payday, pay period and half-tax month, in one
+       * transaction like the iOS store. Saved one by one, a failure part-way left a plan half done,
+       * and planning again from the saved part dropped the rest. When another device changed the
+       * job's snapshots since `rows`, the change is planned again over the server's (see
+       * sendPlannedChange).
        */
       async saveChange(
         job: JobRow,
         change: {
-          writes: WageSnapshotWrite[];
+          plan: (rows: WageSnapshotRow[]) => WageSnapshotWrite[];
           rows: WageSnapshotRow[];
           payday: PaydayTimeline | null;
           periods: PayPeriods | null;
           halfTaxMonth?: number | null;
         },
       ): Promise<ActionResult> {
-        const snapshotWrites = snapshotWriteArgs(job.id, change.writes, change.rows);
-        if (snapshotWrites === null) return payErrorMessage(null, "settings.pay.error.updateFailed");
         const columns = payChangeJobColumns(change);
-        if (snapshotWrites.length === 0 && columns === null) return null;
         try {
-          await applyChange({
-            expected_user_id: viewer.id,
-            payroll_revision: PAYROLL_REVISION,
-            snapshots: snapshotWrites,
-            ...(columns
-              ? { job: { id: job.id, expected_revision: job.revision as number, set: columns.set, ...(columns.clear.length ? { clear: columns.clear } : {}) } }
-              : {}),
-          });
-          return null;
+          const saved = await sendPlannedChange(job.id, change.rows, change.plan, columns !== null, (planned) =>
+            applyChange({
+              expected_user_id: viewer.id,
+              payroll_revision: PAYROLL_REVISION,
+              job_id: job.id,
+              ...planned,
+              ...(columns
+                ? { job: { id: job.id, expected_revision: job.revision as number, set: columns.set, ...(columns.clear.length ? { clear: columns.clear } : {}) } }
+                : {}),
+            }),
+          );
+          return saved ? null : payErrorMessage("conflict");
         } catch (error) {
+          if (error instanceof WageChangePlanError) {
+            return t(error.code === "dateTaken" ? "settings.pay.error.dateConflict" : "settings.pay.error.updateFailed");
+          }
           return payErrorMessage(errorCode(error), "settings.pay.error.updateFailed");
         }
       },

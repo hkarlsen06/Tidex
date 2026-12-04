@@ -10,7 +10,7 @@ import { useJobActions } from "../data/useJobActions";
 import { jobSchedule, type PayData, todayISO, usePayData } from "../data/usePayData";
 import { type PayChange, WageSnapshotEditorSheet, type WageEditorRoute } from "../editor/WageSnapshotEditorSheet";
 import { changeItems, changing, type PayChangeItem, usesAgreement } from "../model/changeItems";
-import { planWrites, WageChangePlanError, type WageSnapshotWrite } from "../model/planner";
+import { planWrites } from "../model/planner";
 import {
   changingPayPeriod,
   exceedsPeriodHistoryLimit,
@@ -157,18 +157,9 @@ function JobPaySettings({ job, data }: { job: JobRow; data: PayData }) {
     }
     const payday = paydayToWrite(change.payday);
     if (payday === false) return false;
-    let writes: WageSnapshotWrite[] = [];
-    if (change.snapshot) {
-      try {
-        writes = planWrites(change.snapshot.target, change.snapshot.settings, snapshots);
-      } catch (e) {
-        setError(
-          e instanceof WageChangePlanError && e.code === "dateTaken" ? t("settings.pay.error.dateConflict") : t("settings.pay.error.updateFailed"),
-        );
-        return false;
-      }
-    }
-    const failed = await actions.saveChange(job, { writes, rows: snapshots, payday, periods, halfTaxMonth: change.halfTaxMonth });
+    const snapshot = change.snapshot;
+    const plan = (rows: WageSnapshotRow[]) => (snapshot ? planWrites(snapshot.target, snapshot.settings(rows), rows) : []);
+    const failed = await actions.saveChange(job, { plan, rows: snapshots, payday, periods, halfTaxMonth: change.halfTaxMonth });
     if (failed) {
       setError(failed);
       return false;
