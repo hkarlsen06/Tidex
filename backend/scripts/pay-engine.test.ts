@@ -1,0 +1,240 @@
+import { describe, expect, test } from "bun:test";
+import { payoutScheduleFor as mcpPayoutScheduleFor, payWindowForDate } from "../convex/lib/mcp/payPeriod";
+import {
+  computeShiftsForMonth,
+  type PayAdjustmentRow,
+  type PayJobRow,
+  type PayrollInput,
+  type PayShiftRow,
+  type PaySnapshotRow,
+  payrollAdjustmentTotals,
+  type PricedShift,
+  shiftEffectiveTaxPercentage,
+  shiftNetPay,
+  summarizeShiftTotals,
+} from "../convex/lib/shared/payroll";
+import type { OvertimeConfig } from "../convex/lib/shared/payroll/types";
+import { buildPayEngineVectors, PAY_ENGINE_VECTORS_PATH } from "./pay-engine-vectors";
+
+test("the committed pay engine vectors are what the engine produces", async () => {
+  // Rewrite them with: bun backend/scripts/pay-engine-vectors.ts
+  expect(await Bun.file(PAY_ENGINE_VECTORS_PATH).json()).toEqual(buildPayEngineVectors());
+});
+
+const OSLO = "Europe/Oslo";
+
+const job = (id: string, fields: Partial<PayJobRow> = {}): PayJobRow => ({
+  id,
+  name: id,
+  currency: "kr",
+  is_default: false,
+  sort_order: 0,
+  ...fields,
+});
+
+const snapshot = (id: string, jobId: string | null, fields: Partial<PaySnapshotRow> = {}): PaySnapshotRow => ({
+  id,
+  job_id: jobId,
+  hourly_wage: 200,
+  supplements: { rules: [] },
+  tax_enabled: false,
+  break_enabled: false,
+  ...fields,
+});
+
+const shift = (id: string, jobId: string | null, date: string, start: string, end: string): PayShiftRow => ({
+  id,
+  job_id: jobId,
+  shift_date: date,
+  start_time: start,
+  end_time: end,
+});
+
+const input = (fields: Partial<PayrollInput>): PayrollInput => ({
+  settings: { payroll_day: 20 },
+  jobs: [job("work", { is_default: true })],
+  snapshots: [],
+  shifts: [],
+  recurring: [],
+  ...fields,
+});
+
+function priced(payroll: PayrollInput, year: number, month: number, timeZone = OSLO): Map<string, PricedShift> {
+  return new Map(computeShiftsForMonth(payroll, year, month, timeZone).map((row) => [row.shift.id, row]));
+}
+
+describe("tax", () => {
+  test("a rate above 100% takes the whole shift and never more", () => {
+    const shifts = priced(
+      input({
+        snapshots: [snapshot("pay", "work", { tax_enabled: true, tax_percentage: 150 })],
+        shifts: [shift("a", "work", "2026-11-10", "08:00", "16:00")],
+      }),
+      2026,
+      11,
+    );
+    const a = shifts.get("a")!;
+    expect(a.computed.gross).toBe(1600);
+    expect(shiftNetPay(a)).toBe(0);
+  });
+
+  test("the rate comes from the pay saved for the payday, and a raise counts from its date", () => {
+    const shifts = priced(
+      input({
+        snapshots: [
+          snapshot("old", "work", { tax_enabled: true, tax_percentage: 30 }),
+          snapshot("raise", "work", { from_date: "2026-12-10", hourly_wage: 250, tax_enabled: true, tax_percentage: 40 }),
+        ],
+        shifts: [
+          shift("before", "work", "2026-12-09", "08:00", "16:00"),
+          shift("after", "work", "2026-12-10", "08:00", "16:00"),
+        ],
+      }),
+      2026,
+      12,
+    );
+    expect(shifts.get("before")!.computed.gross).toBe(1600);
+    expect(shifts.get("after")!.computed.gross).toBe(2000);
+    expect(shiftNetPay(shifts.get("before")!)).toBeCloseTo(960, 6);
+    expect(shiftNetPay(shifts.get("after")!)).toBeCloseTo(1200, 6);
+  });
+
+  test("half tax follows the job's half-tax month, not the shift's month", () => {
+    const payroll = input({
+      jobs: [job("work", { is_default: true, half_tax_month: 12 })],
+      snapshots: [snapshot("pay", "work", { tax_enabled: true, tax_percentage: 30 })],
+      shifts: [
+        shift("paid-in-december", "work", "2026-11-10", "08:00", "16:00"),
+        shift("paid-in-january", "work", "2026-12-10", "08:00", "16:00"),
+      ],
+    });
+    expect(shiftEffectiveTaxPercentage(priced(payroll, 2026, 11).get("paid-in-december")!)).toBe(15);
+    expect(shiftEffectiveTaxPercentage(priced(payroll, 2026, 12).get("paid-in-january")!)).toBe(30);
+  });
+});
+
+describe("pay without a saved rate", () => {
+  test("a user who never saved pay gets the built-in rate and evening supplement", () => {
+    const shifts = priced(input({ shifts: [shift("evening", "work", "2026-11-10", "17:00", "21:00")] }), 2026, 11);
+    expect(shifts.get("evening")!.computed.gross).toBeCloseTo(4 * 184.54 + 3 * 22, 6);
+  });
+
+  test("a job without its own pay is paid like the default job", () => {
+    const shifts = priced(
+      input({
+        jobs: [job("main", { is_default: true }), job("side", { sort_order: 1 })],
+        snapshots: [snapshot("main-pay", "main", { hourly_wage: 300 })],
+        shifts: [shift("a", "side", "2026-11-10", "08:00", "16:00")],
+      }),
+      2026,
+      11,
+    );
+    expect(shifts.get("a")!.computed.gross).toBe(2400);
+  });
+});
+
+describe("clock and calendar", () => {
+  const overtime: OvertimeConfig = {
+    enabled: true,
+    weeklyThresholdHours: 9,
+    rules: [
+      { days: [1, 2, 3, 4, 5, 6, 7], appliesOnHolidays: false, from: "00:00", to: "24:00", percent: 50 },
+      { days: [1, 2, 3, 4, 5, 6, 7], appliesOnHolidays: true, from: "00:00", to: "24:00", percent: 50 },
+    ],
+  };
+
+  test("the overtime week starts again at local midnight on Monday", () => {
+    const shifts = priced(
+      input({
+        snapshots: [snapshot("pay", "work", { hourly_wage: 100, overtime })],
+        shifts: [
+          shift("saturday", "work", "2027-01-09", "12:00", "20:00"),
+          shift("sunday-night", "work", "2027-01-10", "22:00", "02:00"),
+          shift("monday", "work", "2027-01-11", "08:00", "16:00"),
+        ],
+      }),
+      2027,
+      1,
+    );
+    expect(shifts.get("sunday-night")!.computed.overtimeMinutes).toBe(60);
+    expect(shifts.get("monday")!.computed.overtimeMinutes).toBe(60);
+  });
+
+  test("a night shift over the spring-forward change is paid for its clock hours, as in the app", () => {
+    const shifts = priced(
+      input({ shifts: [shift("night", "work", "2026-03-29", "00:00", "06:00")], snapshots: [snapshot("pay", "work")] }),
+      2026,
+      3,
+    );
+    expect(shifts.get("night")!.computed.paidHours).toBe(6);
+  });
+
+  test("a shift is earned once it has ended in the user's zone", () => {
+    const payroll = input({
+      snapshots: [snapshot("pay", "work")],
+      shifts: [shift("today", "work", "2026-12-15", "08:00", "16:00")],
+    });
+    const now = new Date("2026-12-15T15:30:00Z");
+    const totals = (timeZone: string) =>
+      summarizeShiftTotals([...priced(payroll, 2026, 12, timeZone).values()], {
+        halfTaxMonth: null,
+        earningsMonth: 12,
+        now,
+        timeZone,
+      });
+    expect(totals(OSLO).completedGross).toBe(1600);
+    expect(totals("America/New_York").completedGross).toBe(0);
+  });
+});
+
+test("of two overlapping shifts only the cheaper one counts", () => {
+  const payroll = input({
+    jobs: [job("work", { is_default: true }), job("other", { sort_order: 1 })],
+    snapshots: [snapshot("pay", "work"), snapshot("other-pay", "other", { hourly_wage: 150 })],
+    shifts: [shift("long", "work", "2026-11-10", "08:00", "16:00"), shift("cheap", "other", "2026-11-10", "12:00", "20:00")],
+  });
+  const totals = summarizeShiftTotals([...priced(payroll, 2026, 11).values()], {
+    halfTaxMonth: null,
+    earningsMonth: 11,
+    now: new Date("2026-12-15T11:00:00Z"),
+    timeZone: OSLO,
+  });
+  expect(totals.gross).toBe(1200);
+});
+
+test("only gross taxable adjustments are taxed, and deleted ones count for nothing", () => {
+  const adjustment = (id: string, amount: number, fields: Partial<PayAdjustmentRow>): PayAdjustmentRow => ({
+    id,
+    job_id: "work",
+    amount,
+    currency: "kr",
+    category: "bonus",
+    tax_treatment: "gross_taxable",
+    payout_date: "2026-11-20",
+    ...fields,
+  });
+  const totals = payrollAdjustmentTotals(
+    [
+      adjustment("bonus", 1000, {}),
+      adjustment("travel", 500, { tax_treatment: "net_manual" }),
+      adjustment("expenses", 300, { tax_treatment: "excluded_from_tax_estimate" }),
+      adjustment("removed", 400, { deleted_at: "2026-11-01T00:00:00Z" }),
+    ],
+    () => ({ enabled: true, percentage: 30 }),
+    null,
+    11,
+    [job("work", { is_default: true })],
+  );
+  expect(totals.gross).toBe(1800);
+  expect(totals.net).toBeCloseTo(1500, 6);
+});
+
+test("without a payday on the account the app pays on the 1st, while MCP tools keep the 15th", () => {
+  const shifts = priced(
+    input({ settings: {}, snapshots: [snapshot("pay", "work")], shifts: [shift("a", "work", "2026-11-10", "08:00", "16:00")] }),
+    2026,
+    11,
+  );
+  expect(shifts.get("a")!.calculationContext?.scheduledPayoutDate).toBe("2026-12-01");
+  expect(payWindowForDate(mcpPayoutScheduleFor({}), "2026-11-10")?.payoutDate).toBe("2026-12-15");
+});

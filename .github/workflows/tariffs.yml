@@ -6,6 +6,8 @@ on:
       - "backend/**"
       - "ios/TidexApp/Storage/Testing/TariffCatalogueFixture.json"
       - "ios/TidexAppTests/Fixtures/MCPContractFixture.json"
+      - "ios/TidexAppTests/Fixtures/PayEngineVectors.json"
+      - "ios/TidexAppTests/Fixtures/PaydayChangeVectors.json"
       - ".github/workflows/tariffs.yml"
   workflow_dispatch:
   schedule:
