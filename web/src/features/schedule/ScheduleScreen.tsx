@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { MonthPager } from "@/features/month/MonthPager";
 import { monthBounds, useSharedMonth } from "@/features/month/store";
 import { currentLocale, t } from "@/i18n";
-import { Button, cn, Page, PageHeader, SegmentedControl, SkeletonRows, useMediaQuery } from "@/ui";
+import { Button, cn, Page, PageHeader, SegmentedControl, SkeletonRows, useIsSplit } from "@/ui";
 import { CalendarGrid } from "./CalendarGrid";
 import { NO_PREVIEW, useCopyPreview } from "./copyPreview";
 import { DaySheet } from "./DaySheet";
@@ -17,13 +17,11 @@ import { useScheduleData } from "./useScheduleData";
 import { EventDetailsSheet } from "./details/EventDetailsSheet";
 import { ShiftDetailsSheet } from "./details/ShiftDetailsSheet";
 
-const SPLIT = "(min-width: 64rem)";
-
 export function ScheduleScreen() {
   const { year, month, isCurrent } = useSharedMonth();
   const data = useScheduleData(year, month);
   const a = useScheduleActions(data);
-  const split = useMediaQuery(SPLIT);
+  const split = useIsSplit();
   const [viewMode, setViewMode] = useStoredChoice<ViewMode>(VIEW_MODE_KEY, VIEW_MODES, "calendar");
   const [cellMode, setCellMode] = useStoredChoice<CellMode>(CELL_MODE_KEY, CELL_MODES, "hours");
   const [jobFilter, setJobFilter] = useState<string | null>(null);
