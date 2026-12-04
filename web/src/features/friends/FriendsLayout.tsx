@@ -48,9 +48,9 @@ function Panes() {
 
   if (!wide) return atList ? list : <Outlet />;
   return (
-    <div className="grid min-h-dvh grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)]">
-      <div className="h-dvh overflow-y-auto border-e border-separator">{list}</div>
-      <div className="h-dvh min-w-0 overflow-y-auto">
+    <div className="grid grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)]">
+      <div className="h-[calc(100dvh-var(--banner-h,0px))] overflow-y-auto border-e border-separator">{list}</div>
+      <div className="h-[calc(100dvh-var(--banner-h,0px))] min-w-0 overflow-y-auto">
         <Outlet />
       </div>
     </div>
