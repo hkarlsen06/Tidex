@@ -61,6 +61,11 @@ export function enqueue<R>(id: string, task: () => Promise<R>): Promise<R> {
   return result;
 }
 
+/** Resolves once every write queued so far has finished, whatever its outcome. */
+export const pendingWrites = async () => {
+  await Promise.all([...rowQueues.values()]);
+};
+
 /** The newer of the caller's revision and the one this tab's last write to the row returned. */
 const expectedRevision = (current: RowVersion) => Math.max(current.revision, settledRevisions.get(current.id) ?? -Infinity);
 
