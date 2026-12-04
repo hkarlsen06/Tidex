@@ -2,6 +2,7 @@ import { ClerkProvider, useAuth } from "@clerk/react";
 import { ConvexProviderWithAuth, ConvexReactClient } from "convex/react";
 import { MotionConfig } from "motion/react";
 import { type ReactNode, useCallback, useMemo } from "react";
+import { useAuthAttempt } from "./authRetry";
 import { GateProvider } from "./gate";
 
 const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL);
@@ -12,6 +13,7 @@ const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL);
  */
 function useConvexAuthFromClerk() {
   const { isLoaded, isSignedIn, getToken, sessionId } = useAuth();
+  const attempt = useAuthAttempt();
   const fetchAccessToken = useCallback(
     async ({ forceRefreshToken }: { forceRefreshToken: boolean }) => {
       try {
@@ -20,9 +22,9 @@ function useConvexAuthFromClerk() {
         return null;
       }
     },
-    // A new function per session makes Convex fetch a token for the new session.
+    // A new function per session, or per Retry, makes Convex fetch a fresh token.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sessionId],
+    [sessionId, attempt],
   );
   return useMemo(
     () => ({ isLoading: !isLoaded, isAuthenticated: isSignedIn === true, fetchAccessToken }),

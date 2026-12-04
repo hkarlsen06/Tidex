@@ -85,7 +85,8 @@ export const subscribe = mutation({
 export const unsubscribe = mutation({
   args: { endpoint: v.string() },
   handler: async (ctx, { endpoint }) => {
-    const { user } = await requireViewer(ctx);
+    const { user, impersonationSessionId } = await requireViewer(ctx);
+    if (impersonationSessionId !== null) reject("not_authorized");
     for (const s of await ctx.db
       .query("web_push_subscriptions")
       .withIndex("by_endpoint", (q) => q.eq("endpoint", endpoint))

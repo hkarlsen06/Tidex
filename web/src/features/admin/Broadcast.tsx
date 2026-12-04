@@ -87,10 +87,12 @@ export function Broadcast() {
   const blocker = problem(draft);
   const required = draft.target === "specific" ? new Set(draft.recipients.map(langOf)) : new Set<Lang>(["en", "no"]);
   const footer = TARGETS.find((t) => t.value === draft.target)!.footer;
+  // Wait for the count, so the confirm never asks to send to a number that isn't known yet.
+  const sendable = blocker === null && recipientCount !== null && recipientCount > 0;
 
-  const submit = async () => {
+  const submit = async (count: number) => {
     const ok = await confirm({
-      title: `Send to ${recipientCount ?? 0} users?`,
+      title: `Send to ${count} users?`,
       message: "Push notifications can't be recalled once they go out.",
       confirmLabel: "Send now",
     });
@@ -122,7 +124,7 @@ export function Broadcast() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!blocker && !sending && recipientCount !== 0) void submit();
+          if (sendable && !sending) void submit(recipientCount);
         }}
       >
         <section className="mb-6">
@@ -175,7 +177,7 @@ export function Broadcast() {
           </section>
         ))}
 
-        <Button type="submit" block loading={sending} disabled={blocker !== null || recipientCount === 0}>
+        <Button type="submit" block loading={sending} disabled={!sendable}>
           <Send className="size-5" aria-hidden /> Send broadcast
         </Button>
         <p className="mt-2 px-4 text-footnote text-text-3" aria-live="polite">

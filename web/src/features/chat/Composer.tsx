@@ -152,17 +152,26 @@ export function Composer(props: ComposerProps) {
 
   const addFiles = async (files: FileList | null) => {
     if (!files?.length) return;
+    // The input clears its FileList right after this call starts, so copy it before any await.
+    const picked = [...files];
     setProcessing(true);
     try {
-      const room = MAX_IMAGES_PER_MESSAGE - images.length;
+      const room = Math.max(0, MAX_IMAGES_PER_MESSAGE - images.length);
       const added: PendingImage[] = [];
-      for (const file of [...files].slice(0, Math.max(0, room))) {
+      let failed = false;
+      for (const file of picked.slice(0, room)) {
         const encoded = await encodeImage(file);
-        if (!encoded) continue;
+        if (!encoded) {
+          failed = true;
+          continue;
+        }
         added.push({ preview: URL.createObjectURL(encoded.blob), width: encoded.width, height: encoded.height, blob: encoded.blob });
       }
       setImages((prev) => [...prev, ...added].slice(0, MAX_IMAGES_PER_MESSAGE));
       setDrawer(false);
+      // iOS's picker stops at the limit and its loader drops what it can't decode; a file input does neither, so say what was left out.
+      if (failed) props.onError(t("friends.chat.send_to_chat.prepare_image_failed"));
+      else if (picked.length > room) props.onError(t("web.chat.tooManyPhotos", MAX_IMAGES_PER_MESSAGE));
     } finally {
       setProcessing(false);
     }

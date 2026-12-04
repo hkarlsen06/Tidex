@@ -20,7 +20,7 @@ const TABS = [
  */
 export function AdminLayout() {
   const viewer = useViewer();
-  if (viewer.role !== "admin") return <NotFound />;
+  if (viewer.role !== "admin" || viewer.is_impersonating) return <NotFound />;
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 pb-10 md:px-8">
       <PageHeader title="Admin" back={{ to: "/settings" }} backOnNarrowOnly />

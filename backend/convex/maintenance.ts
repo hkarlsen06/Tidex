@@ -1,3 +1,4 @@
+import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, type MutationCtx } from "./_generated/server";
@@ -12,6 +13,8 @@ import { INTENT_RETENTION_MS, isReferenced } from "./lib/uploadIntents";
 // deleted_at index when a scan gets slow.
 
 const BATCH = 500;
+// isReferenced reads four indexes per file, so a file batch stays well under the read limit.
+const FILE_BATCH = 200;
 const DAY_MS = 86_400_000;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 
@@ -153,15 +156,20 @@ export const purgeStaleMessagingRows = internalMutation({
  * flight, are never touched.
  */
 export const purgeOrphanFiles = internalMutation({
-  args: {},
-  handler: async (ctx) => {
+  // The next run of a sweep starts after the last file it checked and keeps the first run's window.
+  args: { after: v.optional(v.number()), before: v.optional(v.number()) },
+  handler: async (ctx, args) => {
     const now = Date.now();
+    const before = args.before ?? now - DAY_MS;
     const files = await ctx.db.system
       .query("_storage")
-      .withIndex("by_creation_time", (q) => q.gt("_creationTime", now - 3 * DAY_MS).lt("_creationTime", now - DAY_MS))
-      .collect();
+      .withIndex("by_creation_time", (q) => q.gt("_creationTime", args.after ?? now - 3 * DAY_MS).lt("_creationTime", before))
+      .take(FILE_BATCH);
     for (const file of files) {
       if (!(await isReferenced(ctx, file._id))) await ctx.storage.delete(file._id);
+    }
+    if (files.length >= FILE_BATCH) {
+      await ctx.scheduler.runAfter(0, internal.maintenance.purgeOrphanFiles, { after: files[files.length - 1]._creationTime, before });
     }
   },
 });

@@ -12,4 +12,8 @@ export const authDraft = {
     return looksLikeEmail(draft.email) ? draft : { email: "", password: "" };
   },
   forSignIn: () => draft,
+  /** Called once a session exists, so a later sign-out never shows the last user's password. */
+  clear() {
+    draft = { email: "", password: "" };
+  },
 };

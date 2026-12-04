@@ -1,9 +1,7 @@
 import { t } from "@/i18n";
+import { escapeCell } from "./cell";
 import { fixed, formatDay } from "./format";
 import { totalsOf, type ShiftReport } from "./report";
-
-/** A value with `;`, a quote or a line break is quoted, with `"` doubled. */
-const escapeCell = (value: string) => (/[;"\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value);
 
 /** The PDF's sum label without its colon. */
 const csvSumLabel = () => t("data.export.pdf.sumLabel").replaceAll(":", "");

@@ -4,8 +4,10 @@ import { useAction, useConvex, useConvexAuth, useMutation, useQuery } from "conv
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { currentLanguage } from "@/i18n";
 import { errorCode } from "@/data/errors";
+import { authDraft } from "@/features/auth/draft";
 import { type UserSettings, useUserSettings } from "@/data/settings";
 import { toViewer, type Viewer, ViewerContext } from "@/data/viewer";
+import { authRetry, useAuthAttempt } from "./authRetry";
 import { sentLocale, signupTerms } from "./storage";
 import { FALLBACK_REFERENCE, fetchMaintenance, fetchTermsReference, needsAcceptance } from "./terms";
 
@@ -87,6 +89,11 @@ function useGateState(): GateValue {
   const [stalled, setStalled] = useState(false);
   const maintenance = useMaintenance();
 
+  // The Log in / Create account prefill only matters before a session exists.
+  useEffect(() => {
+    if (signedIn) authDraft.clear();
+  }, [signedIn]);
+
   // users:current, users:ensureCurrent if null, users:current again; once per Clerk session.
   useEffect(() => {
     if (!authenticated || current !== null || !sessionId || lookup?.sessionId === sessionId) return;
@@ -161,6 +168,7 @@ function useGateState(): GateValue {
 
   // ROUTE-02: a signed-in launch that stays loading this long shows the retry screen.
   const waiting = gate.kind === "loading" && signedIn;
+  const attempt = useAuthAttempt();
   useEffect(() => {
     if (!waiting) {
       setStalled(false);
@@ -168,12 +176,13 @@ function useGateState(): GateValue {
     }
     const timer = setTimeout(() => setStalled(true), LOADING_CAP_MS);
     return () => clearTimeout(timer);
-  }, [waiting]);
+  }, [waiting, attempt]);
   if (waiting && stalled) gate = { kind: "sessionUnavailable", reason: "timeout" };
 
   const retry = useCallback(() => {
     setStalled(false);
     setLookup(null);
+    authRetry.bump();
   }, []);
 
   return { gate, retry };

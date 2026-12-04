@@ -469,6 +469,24 @@
         }
       }
     },
+    "web.chat.tooManyPhotos": {
+      "comment": "Shown in the chat composer when more photos were picked than one message holds. %lld is the most photos a message can hold.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A message holds up to %lld photos. The rest were left out."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En melding kan ha opptil %lld bilder. Resten ble utelatt."
+          }
+        }
+      }
+    },
     "web.chat.unavailable": {
       "comment": "Shown in a chat that can no longer be opened or written to, for example after a block.",
       "extractionState": "manual",
@@ -883,56 +901,20 @@
         }
       }
     },
-    "web.update.message": {
-      "comment": "Explains that reloading the page loads the new version.",
+    "web.stats.loading": {
+      "comment": "Screen reader label while Stats loads.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reload the page to keep using Tidex."
+            "value": "Loading your stats"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Last inn siden på nytt for å fortsette å bruke Tidex."
-          }
-        }
-      }
-    },
-    "web.update.reload": {
-      "comment": "Button that reloads the page.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reload"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last inn på nytt"
-          }
-        }
-      }
-    },
-    "web.update.title": {
-      "comment": "Shown when the server has pay rules this version of the web app doesn't know.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A new version of Tidex is ready"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En ny versjon av Tidex er klar"
+            "value": "Laster statistikken din"
           }
         }
       }
@@ -991,20 +973,56 @@
         }
       }
     },
-    "web.stats.loading": {
-      "comment": "Screen reader label while Stats loads.",
+    "web.update.message": {
+      "comment": "Explains that reloading the page loads the new version.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loading your stats"
+            "value": "Reload the page to keep using Tidex."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laster statistikken din"
+            "value": "Last inn siden på nytt for å fortsette å bruke Tidex."
+          }
+        }
+      }
+    },
+    "web.update.reload": {
+      "comment": "Button that reloads the page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last inn på nytt"
+          }
+        }
+      }
+    },
+    "web.update.title": {
+      "comment": "Shown when the server has pay rules this version of the web app doesn't know.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new version of Tidex is ready"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En ny versjon av Tidex er klar"
           }
         }
       }
