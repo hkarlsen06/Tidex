@@ -1052,13 +1052,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reminders here are for this browser; an iPhone keeps its own reminder times. Friend shift alerts follow this setting on every device."
+            "value": "Reminders here go to your browsers. An iPhone that already has its own settings keeps them. Friend shift alerts follow the switch above on every device until you change notification settings on an iPhone."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Påminnelser her gjelder denne nettleseren; en iPhone beholder sine egne påminnelsestider. Varsler om venners vakter følger denne innstillingen på alle enheter."
+            "value": "Påminnelser her går til nettleserne dine. En iPhone som allerede har egne innstillinger, beholder dem. Varsler om venners vakter følger bryteren ovenfor på alle enheter til du endrer varselinnstillingene på en iPhone."
           }
         }
       }

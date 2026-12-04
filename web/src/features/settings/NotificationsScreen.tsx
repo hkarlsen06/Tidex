@@ -21,7 +21,10 @@ type Picker = { editing: number | null; fromEmptyToggle: boolean };
 export function NotificationsScreen() {
   const { prefs, save } = useReminderPrefs();
   const push = usePushSubscription();
-  // The shared-shift switch decides which pushes the server sends to every device, the iPhone included, so a browser that blocks notifications leaves it editable. The reminder times only drive this browser's reminders: an iPhone keeps the preferences it already has (NotificationPreferencesRepository.saveFromServer).
+  // The server sends shared-shift pushes to every device by the shared-shift switch, so a browser that
+  // blocks notifications leaves the preferences editable. An iPhone keeps its own preferences once it
+  // has them (NotificationPreferencesRepository.saveFromServer) and sends them all back on its next
+  // edit there (SyncCoordinator+NotificationPreferences). Reminders here go to every browser with push on.
   const [picker, setPicker] = useState<Picker | null>(null);
   const [error, setError] = useState<string | null>(null);
 
