@@ -1,10 +1,11 @@
-import { CalendarDays, List, ListFilter, Share, SquareCheckBig, TriangleAlert } from "lucide-react";
+import { CalendarDays, CircleAlert, List, ListFilter, Share, SquareCheckBig, TriangleAlert } from "lucide-react";
 import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useUserSettings } from "@/data/settings";
 import { useNeedsWorkSetup } from "@/features/home/useHomeData";
 import { FirstShiftPrompt } from "@/features/home/FeaturedCards";
 import { WorkSetupPlaceholder } from "@/features/home/WorkSetupPlaceholder";
 import { useTabReselect } from "@/app/tabReselect";
+import { useMonthSwipe } from "@/features/month/useMonthSwipe";
 import { MonthPager } from "@/features/month/MonthPager";
 import { monthBounds, sharedMonth, useSharedMonth } from "@/features/month/store";
 import { currentLocale, t } from "@/i18n";
@@ -19,10 +20,13 @@ import { CELL_MODE_KEY, CELL_MODES, type CellMode, useStoredChoice, VIEW_MODE_KE
 import { MonthHeader } from "./MonthHeader";
 import { NextShiftCard } from "./NextShiftCard";
 import { nextOf, timedShifts } from "./nextShift";
+import { useScheduleLink } from "./link";
+import type { ScheduleLink } from "./linkSearch";
 import { ScheduleList } from "./ScheduleList";
 import { ShareMonth } from "./ShareMonth";
 import type { MonthCardInput } from "./shareMonthCard";
 import { SelectionBar } from "./SelectionBar";
+import { SelectionTip } from "./SelectionTip";
 import { useScheduleActions } from "./useScheduleActions";
 import { useScheduleData } from "./useScheduleData";
 import { useNewlyAddedDates } from "@/features/celebration";
@@ -32,11 +36,11 @@ import { ShiftDetailsSheet } from "./details/ShiftDetailsSheet";
 const scrollBehavior = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
 /** The Schedule tab (ShiftsView): the month as a calendar and a list, with day, selection, copy and move actions. */
-export function ScheduleScreen() {
+export function ScheduleScreen({ link }: { link: ScheduleLink }) {
   const [attempt, setAttempt] = useState(0);
   return (
     <ScheduleErrorBoundary key={attempt} onRetry={() => setAttempt((n) => n + 1)}>
-      <ScheduleContent />
+      <ScheduleContent link={link} />
     </ScheduleErrorBoundary>
   );
 }
@@ -71,7 +75,7 @@ class ScheduleErrorBoundary extends Component<{ children: ReactNode; onRetry: ()
   }
 }
 
-function ScheduleContent() {
+function ScheduleContent({ link }: { link: ScheduleLink }) {
   const { year, month, isCurrent } = useSharedMonth();
   const needsWorkSetup = useNeedsWorkSetup();
   const settings = useUserSettings();
@@ -79,16 +83,51 @@ function ScheduleContent() {
   const a = useScheduleActions(data);
   const newlyAdded = useNewlyAddedDates();
   const split = useIsSplit();
+  const swipe = useMonthSwipe();
   const [viewMode, setViewMode] = useStoredChoice<ViewMode>(VIEW_MODE_KEY, VIEW_MODES, "calendar");
   const [cellMode, setCellMode] = useStoredChoice<CellMode>(CELL_MODE_KEY, CELL_MODES, "hours");
   const [jobFilter, setJobFilter] = useState<string | null>(null);
+  const [selectionTip, setSelectionTip] = useStoredChoice("shiftSelectionTip", ["new", "dismissed"] as const, "new");
   const [sharingMonth, setSharingMonth] = useState(false);
   const [sharedCard, setSharedCard] = useState<MonthCardInput | null>(null);
   const { interaction } = a;
+  useScheduleLink(link, data, year, month, { shift: (id) => a.setShiftId(id), day: (date) => a.setDaySheet({ date, operation: null }) });
+
+  // The first selection teaches what the tip says (selectionTip.invalidate(.actionPerformed)).
+  const selectedCount = interaction.kind === "selecting" ? interaction.dates.length : 0;
+  useEffect(() => {
+    if (selectedCount > 0) setSelectionTip("dismissed");
+  }, [selectedCount, setSelectionTip]);
+
+  // A tap on bare page clears the selection, as the background layer does on iOS. It waits for the
+  // click, which a touch scroll never sends, and skips a press that closes a dialog or popover.
+  const cancel = a.cancel;
+  useEffect(() => {
+    if (selectedCount === 0) return;
+    const bare = (target: EventTarget | null) =>
+      target instanceof Element &&
+      target.isConnected &&
+      !target.closest('button, a, input, select, textarea, label, [role="menu"], [role="listbox"], [data-testid="calendar"], [data-testid="selection-bar"]');
+    let pressedBare = false;
+    const press = (event: PointerEvent) => {
+      pressedBare = bare(event.target) && !document.querySelector('[role="dialog"], [role="alertdialog"]');
+    };
+    const click = (event: MouseEvent) => {
+      if (pressedBare && bare(event.target)) cancel();
+      pressedBare = false;
+    };
+    document.addEventListener("pointerdown", press);
+    document.addEventListener("click", click);
+    return () => {
+      document.removeEventListener("pointerdown", press);
+      document.removeEventListener("click", click);
+    };
+  }, [selectedCount, cancel]);
 
   // Picking dates needs the grid, so a narrow screen shows it until the copy or move ends (iOS does the same).
   const picking = interaction.kind === "copying" || interaction.kind === "moving";
   const view: ViewMode = picking ? "calendar" : viewMode;
+  const monthHasConflict = data?.days.some((day) => day.inMonth && data.summaries.get(day.date)?.hasConflict) ?? false;
   const showCalendar = split || view === "calendar";
   const showList = split || view === "list";
 
@@ -202,11 +241,14 @@ function ScheduleContent() {
             {!split && (
               <Button
                 variant="icon"
-                aria-label={view === "calendar" ? t("shifts.viewMode.showList") : t("shifts.viewMode.showCalendar")}
+                aria-label={[view === "calendar" ? t("shifts.viewMode.showList") : t("shifts.viewMode.showCalendar"), monthHasConflict && t("shifts.accessibility.conflict")].filter(Boolean).join(", ")}
+                data-conflict={monthHasConflict || undefined}
                 disabled={picking}
+                className={cn("relative", monthHasConflict && "text-warning")}
                 onClick={() => setViewMode(viewMode === "calendar" ? "list" : "calendar")}
               >
                 {view === "calendar" ? <List className="size-6" aria-hidden /> : <CalendarDays className="size-6" aria-hidden />}
+                {monthHasConflict && <CircleAlert className="absolute end-1 top-1 size-3 fill-warning text-surface" aria-hidden />}
               </Button>
             )}
             {showCalendar && (
@@ -247,19 +289,22 @@ function ScheduleContent() {
                 />
               </div>
               {totals && <MonthHeader totals={totals} />}
-              <CalendarGrid
-                days={data.days}
-                summaries={data.summaries}
-                today={data.clock.today}
-                mode={cellMode}
-                jobColors={colors}
-                interaction={interaction}
-                preview={interaction.kind === "copying" ? preview : NO_PREVIEW}
-                selectable={a.selectable}
-                onDay={a.onDay}
-                onSweep={a.sweep}
-                highlighted={newlyAdded}
-              />
+              <div {...swipe}>
+                <CalendarGrid
+                  days={data.days}
+                  summaries={data.summaries}
+                  today={data.clock.today}
+                  mode={cellMode}
+                  jobColors={colors}
+                  interaction={interaction}
+                  preview={interaction.kind === "copying" ? preview : NO_PREVIEW}
+                  selectable={a.selectable}
+                  onDay={a.onDay}
+                  onSweep={a.sweep}
+                  highlighted={newlyAdded}
+                />
+              </div>
+              {selectionTip === "new" && interaction.kind === "idle" && monthShifts.length > 0 && <SelectionTip onDismiss={() => setSelectionTip("dismissed")} />}
               {isCurrent && <NextShiftCard shifts={monthAll} onOpen={(shift) => a.setShiftId(shift.shift.id)} />}
               {!data.hasAnyShift && !split && (
                 <div className="mt-6">
@@ -308,6 +353,7 @@ function ScheduleContent() {
                 nextShiftId={nextShiftId}
                 monthKey={`${year}-${month}`}
                 onAdd={() => a.addOn(isCurrent ? data.clock.today : monthRange.start)}
+                highlighted={newlyAdded}
                 actions={{
                   onOpenShift: (shift) => a.setShiftId(shift.shift.id),
                   onEditShift: (shift) => a.setShiftId(shift.shift.id, true),

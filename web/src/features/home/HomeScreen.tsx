@@ -1,6 +1,6 @@
 import { type PricedShift, payoutTotalsByCurrency } from "@payroll";
 import { TriangleAlert } from "lucide-react";
-import { Component, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { type JobRow, useEvents } from "@/data/reads";
 import { useUserSettings } from "@/data/settings";
 import { useViewer } from "@/data/viewer";
@@ -12,8 +12,9 @@ import { celebratePaydayIfNeeded, useCelebrationIdle, useNewlyAddedDates } from 
 import { MonthPager } from "@/features/month/MonthPager";
 import { EventDetailsSheet } from "@/features/schedule/details/EventDetailsSheet";
 import { ShiftDetailsSheet } from "@/features/schedule/details/ShiftDetailsSheet";
-import { sharedMonth, useSharedMonth } from "@/features/month/store";
-import { t, textDirection } from "@/i18n";
+import { useMonthSwipe } from "@/features/month/useMonthSwipe";
+import { useSharedMonth } from "@/features/month/store";
+import { t } from "@/i18n";
 import { Logo, toast, useIsWide } from "@/ui";
 import { FEATURED_SLOT } from "./CardParts";
 import { ClockButtons, ClockOutReviewSheet, clockErrorText, JobChooserSheet } from "./clock/ClockSheets";
@@ -443,38 +444,6 @@ function useClockTitle(startedAt: number | null, now: number) {
     const s = String(total % 60).padStart(2, "0");
     document.title = `${h}:${m}:${s} · ${t("dashboard.accessibility.clockedIn")} · Tidex`;
   }, [startedAt, now]);
-}
-
-/**
- * A horizontal swipe of 30 px or more over the cards steps the month (DragGesture minimumDistance
- * 30), reversed in right-to-left languages. The click that ends a swipe is swallowed.
- */
-function useMonthSwipe() {
-  const start = useRef<{ x: number; y: number } | null>(null);
-  const swallowClick = useRef(false);
-  const onPointerDown = useCallback((e: React.PointerEvent) => {
-    start.current = { x: e.clientX, y: e.clientY };
-    swallowClick.current = false;
-  }, []);
-  const onPointerUp = useCallback((e: React.PointerEvent) => {
-    const from = start.current;
-    start.current = null;
-    if (!from) return;
-    const dx = e.clientX - from.x;
-    const dy = e.clientY - from.y;
-    if (Math.abs(dx) < 30 || Math.abs(dx) <= Math.abs(dy)) return;
-    swallowClick.current = true;
-    const forward = textDirection() === "rtl" ? dx > 0 : dx < 0;
-    if (forward) sharedMonth.goToNext();
-    else sharedMonth.goToPrevious();
-  }, []);
-  const onClickCapture = useCallback((e: React.MouseEvent) => {
-    if (!swallowClick.current) return;
-    swallowClick.current = false;
-    e.preventDefault();
-    e.stopPropagation();
-  }, []);
-  return { onPointerDown, onPointerUp, onClickCapture, style: { touchAction: "pan-y" } as const };
 }
 
 /** The error view (DashboardView errorView): shown only when nothing has loaded. */

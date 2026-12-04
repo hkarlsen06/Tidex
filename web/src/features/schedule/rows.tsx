@@ -9,6 +9,9 @@ import { shiftTaxAmount } from "@payroll";
 import { cn, formatAmount, formatMoney, JobBadge } from "@/ui";
 
 const card = "flex w-full items-stretch rounded-card bg-surface text-start";
+// Two columns: date and time on the left, amount and the line under it on the right. The left column
+// never shrinks below the time, so a long right-hand label wraps instead of covering it.
+const shiftButton = "grid min-h-[4.25rem] min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-card px-4 py-2.5 text-start focus-visible:outline-2 focus-visible:outline-offset-2";
 const mainButton = "flex min-h-[4.25rem] min-w-0 flex-1 items-center justify-between gap-3 rounded-card px-4 py-2.5 text-start focus-visible:outline-2 focus-visible:outline-offset-2";
 
 export type ShiftRowFlags = {
@@ -54,6 +57,7 @@ export function ShiftRow({ shift, flags, onOpen, actions, className }: { shift: 
   const { shift: row, taxEnabled } = shift;
   const net = shiftNetPay(shift);
   const showBreakdown = taxEnabled && shiftTaxAmount(shift) > 0;
+  const bottom = flags.excluded || (flags.showJob && flags.job) || showBreakdown;
   return (
     <div
       data-testid="shift-row"
@@ -68,28 +72,24 @@ export function ShiftRow({ shift, flags, onOpen, actions, className }: { shift: 
         className,
       )}
     >
-      <button type="button" className={mainButton} aria-label={rowLabel(shift, flags)} onClick={onOpen}>
-        <span className="flex min-w-0 flex-col gap-1">
-          <DateLine date={row.shift_date} today={flags.today} />
-          <span className="flex items-center gap-1.5 text-subheadline text-text" dir="auto">
-            {flags.conflict ? <AlertTriangle className="size-3.5 shrink-0 text-warning" aria-hidden /> : <Clock className="size-3.5 shrink-0 text-text-3" aria-hidden />}
-            <span className="whitespace-nowrap tabular-nums" dir="ltr">{formatTimeRange(row.start_time, row.end_time)}</span>
-            {row.recurring_id && <Repeat className="size-3.5 shrink-0 text-text-3" aria-hidden />}
-          </span>
-          {flags.note && <span className="truncate text-footnote text-text-2">{flags.note}</span>}
+      <button type="button" className={shiftButton} aria-label={rowLabel(shift, flags)} onClick={onOpen}>
+        <DateLine date={row.shift_date} today={flags.today} />
+        <span className={cn("justify-self-end text-title3 font-semibold tabular-nums text-text", !bottom && "row-span-2 self-center", flags.excluded && "text-text-3 line-through")} data-testid="shift-pay">
+          {formatMoney(net, flags.currency)}
         </span>
-        <span className="flex shrink-0 flex-col items-end gap-1 text-end">
-          <span className={cn("text-title3 font-semibold tabular-nums text-text", flags.excluded && "text-text-3 line-through")} data-testid="shift-pay">
-            {formatMoney(net, flags.currency)}
-          </span>
-          {flags.excluded ? (
-            <span className="text-caption2 text-warning">{t("shifts.excludedFromTotal")}</span>
-          ) : flags.showJob && flags.job ? (
-            <JobBadge color={flags.job.color} className="max-w-24 truncate px-2 py-0.5 text-caption">{flags.job.name}</JobBadge>
-          ) : showBreakdown ? (
-            <span className="text-footnote text-text-3 tabular-nums">{formatAmount(shiftGrossPay(shift))} − {formatAmount(shiftTaxAmount(shift))}</span>
-          ) : null}
+        <span className="flex items-center gap-1.5 text-subheadline text-text" dir="auto">
+          {flags.conflict ? <AlertTriangle className="size-3.5 shrink-0 text-warning" aria-hidden /> : <Clock className="size-3.5 shrink-0 text-text-3" aria-hidden />}
+          <span className="whitespace-nowrap tabular-nums" dir="ltr">{formatTimeRange(row.start_time, row.end_time)}</span>
+          {row.recurring_id && <Repeat className="size-3.5 shrink-0 text-text-3" aria-hidden />}
         </span>
+        {flags.excluded ? (
+          <span className="justify-self-end text-end text-caption2 text-warning">{t("shifts.excludedFromTotal")}</span>
+        ) : flags.showJob && flags.job ? (
+          <JobBadge color={flags.job.color} className="max-w-24 justify-self-end truncate px-2 py-0.5 text-caption">{flags.job.name}</JobBadge>
+        ) : showBreakdown ? (
+          <span className="justify-self-end text-footnote text-text-3 tabular-nums">{formatAmount(shiftGrossPay(shift))} − {formatAmount(shiftTaxAmount(shift))}</span>
+        ) : null}
+        {flags.note && <span className="col-span-2 truncate text-footnote text-text-2">{flags.note}</span>}
       </button>
       {actions}
     </div>

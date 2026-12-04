@@ -260,6 +260,10 @@ test("an overlapping pair is marked and only one counts in the week total", asyn
   await seedShifts(accounts, user, [[monday, "09:00", "17:00"], [monday, "12:00", "16:00"]]);
   await accounts.signIn(page, user);
   await page.goto("/schedule");
+  await showCalendar(page);
+  // Below the split breakpoint the toggle itself warns, as the iOS toolbar button does.
+  const toggle = page.getByRole("button", { name: "Show list" });
+  if (await toggle.isVisible()) await expect(toggle).toHaveAccessibleName(/Conflict/);
   await showList(page);
 
   const rows = page.getByTestId("schedule-list").getByTestId("shift-row");
@@ -270,9 +274,31 @@ test("an overlapping pair is marked and only one counts in the week total", asyn
   // The lower-paid shift (4 h) counts, the 8 h one is left out.
   await expect(page.getByTestId("shift-pay").nth(0)).toHaveText("1,600 kr");
   await expect(rows.nth(0)).toContainText("Not included in total");
+  const time = await rows.nth(0).locator("span.tabular-nums[dir=ltr]").boundingBox();
+  const label = await rows.nth(0).getByText("Not included in total").boundingBox();
+  expect(time!.x + time!.width <= label!.x || time!.y + time!.height <= label!.y).toBe(true);
   await expect(rows.nth(1)).not.toContainText("Not included in total");
   await expect(weekTotal(page)).toHaveText("800 kr");
   await shot(page, "schedule", "conflict");
+});
+
+test("a horizontal drag over the calendar steps the month", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await seedShifts(accounts, user, [[monday, "09:00", "17:00"]]);
+  await accounts.signIn(page, user);
+  await page.goto("/schedule");
+  await showCalendar(page);
+
+  const nextFirst = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 1)).toISOString().slice(0, 10);
+  const inMonth = (date: string) => page.locator(`[data-date="${date}"]:not([aria-hidden])`);
+  await expect(inMonth(nextFirst)).toHaveCount(0);
+  const box = (await page.getByTestId("calendar").boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width - 20, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 20, y, { steps: 6 });
+  await page.mouse.up();
+  await expect(inMonth(nextFirst)).toHaveCount(1);
 });
 
 test("an empty day opens Add with that date", async ({ page, accounts }) => {

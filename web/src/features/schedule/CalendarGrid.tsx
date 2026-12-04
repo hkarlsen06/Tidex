@@ -118,11 +118,12 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
     }
   }
 
-  function endPress() {
+  function endPress(event: React.PointerEvent) {
     const state = press.current;
     if (!state) return;
     window.clearTimeout(state.timer);
     if (state.sweeping) {
+      event.stopPropagation(); // a sweep's drag is not a month swipe
       suppressClick.current = true;
       window.setTimeout(() => (suppressClick.current = false), 0);
     }
