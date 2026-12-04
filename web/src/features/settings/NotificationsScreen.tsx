@@ -2,6 +2,7 @@ import { Clock, Plus } from "lucide-react";
 import { useState } from "react";
 import { t } from "@/i18n";
 import { ErrorBanner } from "@/ui/Banner";
+import { PushSettingsSection } from "@/features/push/PushSettingsSection";
 import { ListRow, ListSection, ToggleRow } from "@/ui/List";
 import { reminderLabel } from "./reminderFormat";
 import { ReminderSheet } from "./ReminderSheet";
@@ -64,6 +65,8 @@ export function NotificationsScreen() {
           {error}
         </ErrorBanner>
       )}
+
+      <PushSettingsSection />
 
       <ListSection header={t("notifications.reminders.sectionTitle")} footer={t("notifications.reminders.description")}>
         <ToggleRow
