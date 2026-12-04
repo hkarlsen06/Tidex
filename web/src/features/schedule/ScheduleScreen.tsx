@@ -93,18 +93,29 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
     if (selectedCount > 0) setSelectionTip("dismissed");
   }, [selectedCount, setSelectionTip]);
 
-  // A tap on bare page clears the selection, as the background layer does on iOS.
+  // A tap on bare page clears the selection, as the background layer does on iOS. It waits for the
+  // click, which a touch scroll never sends, and skips a press that closes a dialog or popover.
   const cancel = a.cancel;
   useEffect(() => {
     if (selectedCount === 0) return;
-    const clear = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Element) || !target.isConnected) return;
-      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
-      if (!target.closest('button, a, input, select, textarea, label, [role="menu"], [role="listbox"], [data-testid="calendar"], [data-testid="selection-bar"]')) cancel();
+    const bare = (target: EventTarget | null) =>
+      target instanceof Element &&
+      target.isConnected &&
+      !target.closest('button, a, input, select, textarea, label, [role="menu"], [role="listbox"], [data-testid="calendar"], [data-testid="selection-bar"]');
+    let pressedBare = false;
+    const press = (event: PointerEvent) => {
+      pressedBare = bare(event.target) && !document.querySelector('[role="dialog"], [role="alertdialog"]');
     };
-    document.addEventListener("pointerdown", clear);
-    return () => document.removeEventListener("pointerdown", clear);
+    const click = (event: MouseEvent) => {
+      if (pressedBare && bare(event.target)) cancel();
+      pressedBare = false;
+    };
+    document.addEventListener("pointerdown", press);
+    document.addEventListener("click", click);
+    return () => {
+      document.removeEventListener("pointerdown", press);
+      document.removeEventListener("click", click);
+    };
   }, [selectedCount, cancel]);
 
   // Picking dates needs the grid, so a narrow screen shows it until the copy or move ends (iOS does the same).

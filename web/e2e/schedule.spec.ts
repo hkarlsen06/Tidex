@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { ConvexHttpClient } from "convex/browser";
-import { api, shot, type TestUser, test } from "./fixtures";
+import { api, isoWeek, shot, type TestUser, test } from "./fixtures";
 
 const PAYROLL = "2026-11";
 const WAGE = 200;
@@ -14,11 +14,6 @@ type Row = { id: string; shift_date: string; start_time: string; end_time: strin
 // Dates come from the current month in Oslo, so the tests never depend on a calendar month.
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo" }).format(new Date());
 const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
-/** ISO 8601 week number: the week holding the year's first Thursday is week 1. */
-const isoWeek = (date: string) => {
-  const thursday = Date.parse(`${addDays(date, 3 - ((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7))}T00:00:00Z`);
-  return Math.floor((thursday - Date.UTC(new Date(thursday).getUTCFullYear(), 0, 1)) / (7 * 86_400_000)) + 1;
-};
 /** The first Monday of the month: days 1-7, so +14 and +28 stay in most months and +0..+4 always do. */
 const monday = (() => {
   let date = `${today.slice(0, 7)}-01`;
@@ -137,7 +132,8 @@ test("an every-second-week pattern shows its occurrences on the right dates", as
   await expect(page.getByTestId("schedule-list").getByTestId("shift-row").first().getByRole("button").first()).toHaveAttribute("aria-label", /Recurring Shift/);
 });
 
-test("a tip explains selecting until the first selection, and a tap on bare page clears it", async ({ page, accounts }) => {
+test("a tip explains selecting until the first selection, and a tap on bare page clears it", async ({ page, accounts }, testInfo) => {
+  const touch = testInfo.project.use.hasTouch;
   const user = await accounts.create();
   await seedShifts(accounts, user, [[monday, "09:00", "17:00"], [addDays(monday, 1), "09:00", "17:00"]]);
   await accounts.signIn(page, user);
@@ -154,7 +150,15 @@ test("a tip explains selecting until the first selection, and a tap on bare page
   // Taps on the grid and the bar keep the selection; a tap on bare page drops it.
   await page.getByTestId("selection-bar").click({ position: { x: 4, y: 4 } });
   await expect(page.getByTestId("selection-bar")).toBeVisible();
-  await page.getByRole("heading", { level: 1, name: "Schedule" }).click();
+  if (touch) {
+    // A finger that scrolls from bare page is no tap.
+    const header = (await page.getByTestId("month-header").boundingBox())!;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.synthesizeScrollGesture", { x: header.x + 8, y: header.y + header.height / 2, yDistance: -200, gestureSourceType: "touch" });
+    await expect(page.getByTestId("selection-bar")).toBeVisible();
+  }
+  const heading = page.getByRole("heading", { level: 1, name: "Schedule" });
+  await (touch ? heading.tap() : heading.click());
   await expect(page.getByTestId("selection-bar")).toBeHidden();
 
   // Learned once: the tip stays away after a reload.
