@@ -1,0 +1,132 @@
+import { describe, expect, test } from "bun:test";
+import {
+  computeShiftsForMonth,
+  type OvertimeConfig,
+  type PayJobRow,
+  type PayrollInput,
+  type PayShiftRow,
+  type PaySnapshotRow,
+  type PricedShift,
+  payoutShiftBreakdown,
+  supplementSegmentTimeRange,
+} from "../convex/lib/shared/payroll";
+
+const OSLO = "Europe/Oslo";
+const ALL_DAYS = [1, 2, 3, 4, 5, 6, 7];
+
+const job: PayJobRow = { id: "work", name: "work", currency: "kr", is_default: true, sort_order: 0 };
+
+const snapshot = (fields: Partial<PaySnapshotRow> = {}): PaySnapshotRow => ({
+  id: "pay",
+  job_id: "work",
+  hourly_wage: 200,
+  supplements: { rules: [] },
+  tax_enabled: false,
+  break_enabled: false,
+  ...fields,
+});
+
+const shift = (id: string, date: string, start: string, end: string): PayShiftRow => ({
+  id,
+  job_id: "work",
+  shift_date: date,
+  start_time: start,
+  end_time: end,
+});
+
+function price(pay: Partial<PaySnapshotRow>, shifts: PayShiftRow[], year = 2026, month = 11): PricedShift[] {
+  const input: PayrollInput = {
+    settings: { payroll_day: 20 },
+    jobs: [job],
+    snapshots: [snapshot(pay)],
+    shifts,
+    recurring: [],
+  };
+  return computeShiftsForMonth(input, year, month, OSLO);
+}
+
+const evening = { rules: [{ days: ALL_DAYS, from: "18:00", to: "22:00", rate: 30 }] };
+const withBreak = { break_enabled: true, break_method: "proportional" as const, break_threshold_hours: 5, break_deduction_minutes: 30 };
+
+describe("payout shift breakdown", () => {
+  test("a shift without a break shows the computed pay and one supplement line", () => {
+    const shifts = price({ supplements: evening }, [shift("a", "2026-11-10", "16:00", "22:00")]);
+    const breakdown = payoutShiftBreakdown(shifts);
+    const computed = shifts[0].computed;
+    expect(breakdown.basePay).toBe(computed.basePay);
+    expect(breakdown.supplementPay).toBe(computed.supplementPay);
+    expect(breakdown.postDeductions).toBe(0);
+    expect(breakdown.postDeductionParts).toEqual([]);
+    expect(breakdown.supplementLines).toEqual([
+      { id: "1080.0-1320.0-30.0-false", fromMin: 1080, toMin: 1320, rate: 30, hours: 4, isOvertime: false, amount: 120 },
+    ]);
+  });
+
+  test("a proportional break shows pay before the deduction, with parts that add up to it", () => {
+    const shifts = price({ supplements: evening, ...withBreak }, [shift("a", "2026-11-10", "14:00", "22:00")]);
+    const computed = shifts[0].computed;
+    expect(computed.breakAudit.deductedHours).toBeGreaterThan(0);
+
+    const breakdown = payoutShiftBreakdown(shifts);
+    const partsTotal = breakdown.postDeductionParts.reduce((total, part) => total + part.amount, 0);
+    expect(breakdown.postDeductions).toBeGreaterThan(0);
+    expect(partsTotal).toBeCloseTo(breakdown.postDeductions, 6);
+    expect(breakdown.postDeductionParts[0].kind).toBe("base");
+    expect(breakdown.postDeductionParts.some((part) => part.kind === "supplement")).toBe(true);
+    expect(breakdown.basePay + breakdown.supplementPay - breakdown.postDeductions).toBeCloseTo(computed.gross, 2);
+    expect(breakdown.supplementLines).toHaveLength(1);
+    expect(breakdown.supplementLines[0].hours).toBe(4);
+  });
+
+  test("weekly overtime is flagged as its own supplement line", () => {
+    const overtime: OvertimeConfig = {
+      enabled: true,
+      weeklyThresholdHours: 8,
+      rules: [false, true].map((appliesOnHolidays) => ({
+        days: ALL_DAYS,
+        appliesOnHolidays,
+        from: "00:00",
+        to: "24:00",
+        percent: 50,
+      })),
+    };
+    const shifts = price({ overtime }, [
+      shift("mon", "2026-11-09", "08:00", "16:00"),
+      shift("tue", "2026-11-10", "08:00", "12:00"),
+    ]);
+    const breakdown = payoutShiftBreakdown(shifts);
+    const overtimeLines = breakdown.supplementLines.filter((line) => line.isOvertime);
+    expect(overtimeLines).toHaveLength(1);
+    expect(overtimeLines[0].hours).toBe(4);
+    expect(overtimeLines[0].fromMin).toBe(480);
+    expect(overtimeLines[0].toMin).toBe(720);
+    expect(breakdown.supplementPay).toBeCloseTo(overtimeLines[0].amount, 6);
+  });
+
+  test("the same supplement window on two shifts is one line with summed hours", () => {
+    const shifts = price({ supplements: evening }, [
+      shift("a", "2026-11-10", "16:00", "22:00"),
+      shift("b", "2026-11-11", "16:00", "22:00"),
+    ]);
+    const { supplementLines, supplementPay } = payoutShiftBreakdown(shifts);
+    expect(supplementLines).toHaveLength(1);
+    expect(supplementLines[0].hours).toBe(8);
+    expect(supplementLines[0].amount).toBe(240);
+    expect(supplementPay).toBe(240);
+  });
+});
+
+describe("supplementSegmentTimeRange", () => {
+  test("marks the day after midnight", () => {
+    expect(supplementSegmentTimeRange({ fromMin: 1320, toMin: 1500 })).toBe("22:00 – 01:00 (+1)");
+    expect(supplementSegmentTimeRange({ fromMin: 1080, toMin: 1320 })).toBe("18:00 – 22:00");
+  });
+
+  test("a night supplement on a cross-midnight shift ends on the next day", () => {
+    const night = { rules: [{ days: ALL_DAYS, from: "22:00", to: "06:00", rate: 40 }] };
+    const shifts = price({ supplements: night }, [shift("a", "2026-11-10", "20:00", "02:00")]);
+    const lines = payoutShiftBreakdown(shifts).supplementLines;
+    expect(lines.length).toBeGreaterThan(0);
+    expect(supplementSegmentTimeRange(lines[lines.length - 1])).toContain("(+1)");
+  });
+});

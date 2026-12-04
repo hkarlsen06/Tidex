@@ -1,5 +1,6 @@
 export * from "./types";
 export * from "./adjustments";
+export * from "./breakdown";
 export * from "./calc";
 export * from "./conflicts";
 export * from "./currencyAggregate";

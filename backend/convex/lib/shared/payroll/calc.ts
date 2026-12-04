@@ -494,7 +494,7 @@ function recomputeWithPeriods(
 }
 
 // Round once per pay component, never round hours or intermediate period amounts.
-function payTotals(periods: WagePeriod[]) {
+export function payTotals(periods: WagePeriod[]) {
   let basePay = 0;
   let supplementPay = 0;
   for (const period of periods) {
