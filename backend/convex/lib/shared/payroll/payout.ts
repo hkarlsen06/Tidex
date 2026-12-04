@@ -216,6 +216,17 @@ export type PayoutCardVariant = {
   breakdowns: PayoutCardBreakdown[];
 };
 
+/** A workplace's part of a payout, with its totals per currency. */
+export type PayoutCardCurrencyBreakdown = PayoutCardBreakdown & {
+  /**
+   * The job's currency first, with its shift pay and the adjustments in it, then each other
+   * currency an adjustment was entered in. Amounts are never converted.
+   */
+  totalsByCurrency: PayoutCurrencyTotal[];
+};
+
+export type PayoutCardCurrencyVariant = Omit<PayoutCardVariant, "breakdowns"> & { breakdowns: PayoutCardCurrencyBreakdown[] };
+
 export type PayoutCardInput = {
   /**
    * Priced shifts of the displayed month, the two months before it and the month after, each
@@ -241,6 +252,20 @@ export function payoutCardVariants(
   input: PayoutCardInput,
   mode: "primary" | "previousPassed" = "primary",
 ): PayoutCardVariant[] {
+  return payoutCardVariantsByCurrency(input, mode).map((variant) => ({
+    ...variant,
+    breakdowns: variant.breakdowns.map(({ totalsByCurrency: _, ...breakdown }) => breakdown),
+  }));
+}
+
+/**
+ * payoutCardVariants with each workplace's totals per currency. Its own gross, net and tax add
+ * an adjustment in another currency to the job's pay, as the Swift card does.
+ */
+export function payoutCardVariantsByCurrency(
+  input: PayoutCardInput,
+  mode: "primary" | "previousPassed" = "primary",
+): PayoutCardCurrencyVariant[] {
   const { settings, jobs, displayYM, now, timeZone } = input;
   if (settings === null || jobs.length === 0) return [];
   const fallbackPayrollDay = settings.payroll_day ?? 1;
@@ -267,7 +292,7 @@ export function payoutCardVariants(
     const belongsTo = (jobId: string | null | undefined, job: PayJobRow) =>
       jobId == null ? job.id === defaultJobId : jobId === job.id;
 
-    return sortedJobs.flatMap((job): PayoutCardVariant[] => {
+    return sortedJobs.flatMap((job): PayoutCardCurrencyVariant[] => {
       const window = selection.windowsByJobId[job.id];
       if (window === undefined || !selection.jobIds.includes(job.id)) return [];
       const schedule = payoutScheduleFor(job, fallbackPayrollDay);
@@ -287,17 +312,35 @@ export function payoutCardVariants(
           adjustmentMatchesPayout(adjustment, selection.payoutDate, jobPaydays) && belongsTo(adjustment.job_id, job),
       );
       const fallbackTax = payrollTaxSettingsFromShifts(jobShifts, window.payoutDate, snapshots, jobs, job.id);
-      const adjustmentTotals = payrollAdjustmentTotals(
-        jobAdjustments,
-        (adjustment) => payrollTaxSettingsForAdjustment(adjustment, fallbackTax, snapshots, jobs, job.id, defaultJobId),
-        settings.half_tax_month ?? null,
-        selection.payoutMonth,
-        jobs,
-      );
-      const taxEnabled = jobShifts.some((shift) => shift.taxEnabled) || adjustmentTotals.taxEnabled;
+      const totalsOf = (adjustments: PayAdjustmentRow[]) =>
+        payrollAdjustmentTotals(
+          adjustments,
+          (adjustment) => payrollTaxSettingsForAdjustment(adjustment, fallbackTax, snapshots, jobs, job.id, defaultJobId),
+          settings.half_tax_month ?? null,
+          selection.payoutMonth,
+          jobs,
+        );
+      const adjustmentTotals = totalsOf(jobAdjustments);
+      const shiftsTaxEnabled = jobShifts.some((shift) => shift.taxEnabled);
+      const taxEnabled = shiftsTaxEnabled || adjustmentTotals.taxEnabled;
       const gross = shiftTotals.gross + adjustmentTotals.gross;
       const net = shiftTotals.net + adjustmentTotals.net;
-      const breakdown: PayoutCardBreakdown = {
+      const currencies = [...new Set([job.currency, ...jobAdjustments.map((adjustment) => adjustment.currency)])];
+      const totalsByCurrency = currencies.map((currency): PayoutCurrencyTotal => {
+        const own = totalsOf(jobAdjustments.filter((adjustment) => adjustment.currency === currency));
+        const shifts = currency === job.currency ? shiftTotals : { gross: 0, net: 0 };
+        const enabled = (currency === job.currency && shiftsTaxEnabled) || own.taxEnabled;
+        const currencyGross = shifts.gross + own.gross;
+        const currencyNet = shifts.net + own.net;
+        return {
+          currency,
+          gross: currencyGross,
+          net: enabled ? currencyNet : null,
+          tax: enabled ? currencyGross - currencyNet : null,
+          taxEnabled: enabled,
+        };
+      });
+      const breakdown: PayoutCardCurrencyBreakdown = {
         jobId: job.id,
         jobName: job.name,
         colorHex: job.color ?? null,
@@ -313,6 +356,7 @@ export function payoutCardVariants(
         earningsPeriodStart: window.start,
         earningsPeriodEnd: window.end,
         payoutTaxSettings: adjustPayoutTax(fallbackTax, selection.payoutMonth, job.half_tax_month ?? null),
+        totalsByCurrency,
       };
       return [
         {
@@ -374,10 +418,15 @@ export type PayoutCurrencyTotal = {
 /**
  * A payout's totals per currency, in the order of its workplaces. A combined variant's own
  * totals add every workplace together, as the Swift card does, so they are wrong when the
- * currencies differ; show these instead. Amounts are never converted.
+ * currencies differ; show these instead. Amounts are never converted. An adjustment counts in
+ * its own currency only in a variant from payoutCardVariantsByCurrency.
  */
-export function payoutTotalsByCurrency(variant: PayoutCardVariant): PayoutCurrencyTotal[] {
-  const parts = variant.breakdowns.length > 0 ? variant.breakdowns : [variant];
+export function payoutTotalsByCurrency(variant: PayoutCardVariant | PayoutCardCurrencyVariant): PayoutCurrencyTotal[] {
+  const breakdowns: (PayoutCardBreakdown | PayoutCardCurrencyBreakdown)[] = variant.breakdowns;
+  const parts: PayoutCurrencyTotal[] =
+    breakdowns.length > 0
+      ? breakdowns.flatMap((breakdown) => ("totalsByCurrency" in breakdown ? breakdown.totalsByCurrency : [breakdown]))
+      : [variant];
   const totals = new Map<string, { gross: number; net: number; tax: number; taxEnabled: boolean }>();
   for (const part of parts) {
     const total = totals.get(part.currency) ?? { gross: 0, net: 0, tax: 0, taxEnabled: false };

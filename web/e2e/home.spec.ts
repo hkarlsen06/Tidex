@@ -261,6 +261,45 @@ test("editing an adjustment keeps its job and payment day", async ({ page, accou
   expect(saved.payout_date).toBe(paidOn);
 });
 
+test("an adjustment in another currency stays apart from the job's pay", async ({ page, accounts }) => {
+  const now = osloNow();
+  const payMonth = now.day <= 24 ? monthsBack(now.year, now.month, 1) : { year: now.year, month: now.month };
+  const payoutMonth = monthsBack(payMonth.year, payMonth.month, -1);
+  const user = await accounts.create();
+  const { userId } = await seed(accounts, user, {
+    payrollDay: 28,
+    shifts: [
+      { date: ymd(payMonth.year, payMonth.month, 2), start: "08:00", end: "13:00" },
+      { date: ymd(payMonth.year, payMonth.month, 3), start: "08:00", end: "13:00" },
+    ],
+  });
+  // No specific job: it follows the default job, which pays in kroner.
+  await accounts.seed(user, (convex) =>
+    convex.mutation(api.payrollAdjustments.insert, {
+      expected_user_id: userId,
+      payroll_revision: PAYROLL_REVISION,
+      row: { id: randomUUID(), amount: 50, currency: "$", category: "bonus", tax_treatment: "net_manual", description: "Tips", payout_date: ymd(payoutMonth.year, payoutMonth.month, 10) },
+    }),
+  );
+  await accounts.signIn(page, user);
+  await page.goto("/");
+
+  const card = page.getByTestId("home-payroll-card").locator("..");
+  await expect(card).toContainText(amount(2 * 5 * WAGE));
+  await expect(card).toContainText(/\+ \$50/);
+  await expect(card).not.toContainText(amount(2 * 5 * WAGE + 50));
+
+  await page.getByTestId("home-payroll-card").click();
+  const details = dialog(page, "Payout details");
+  await settled(details);
+  await expect(details.getByTestId("payout-details-section")).toHaveCount(2);
+  const totals = details.getByTestId("payout-total");
+  await expect(totals).toHaveCount(2);
+  await expect(totals.nth(0)).toContainText(amount(2 * 5 * WAGE));
+  await expect(totals.nth(1)).toContainText(/\$50/);
+  await shot(page, "home", "payout-details-other-currency");
+});
+
 test("a just-finished shift is celebrated once", async ({ page, accounts }) => {
   const now = osloNow();
   test.skip(now.minutes < 70, "too close to midnight in Oslo");

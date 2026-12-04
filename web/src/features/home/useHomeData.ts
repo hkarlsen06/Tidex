@@ -3,8 +3,8 @@ import {
   type JobCurrencyAggregate,
   monthlyEarningsChange,
   nextYearMonth,
-  payoutCardVariants,
-  type PayoutCardVariant,
+  payoutCardVariantsByCurrency,
+  type PayoutCardCurrencyVariant,
   previousYearMonth,
   type PricedShift,
   type YearMonth,
@@ -46,7 +46,7 @@ export type HomeData = {
   hasAnyShifts: boolean;
 };
 
-const withTitle = (variant: PayoutCardVariant): HomePayout => ({
+const withTitle = (variant: PayoutCardCurrencyVariant): HomePayout => ({
   ...variant,
   usesDefaultTitle: variant.jobName === null,
 });
@@ -132,11 +132,11 @@ export function useHomeData(
     const payoutShifts = [...earlierMonth, ...previousMonth, ...month, ...nextMonth];
     // A web account may have no settings row yet; it pays on the defaults, like a new iOS install.
     const payoutInput = { shifts: payoutShifts, adjustments, snapshots, settings: settings ?? {}, jobs, displayYM, now: at, timeZone };
-    const primaryPayout = payoutCardVariants(payoutInput)[0];
+    const primaryPayout = payoutCardVariantsByCurrency(payoutInput)[0];
     const payout = primaryPayout
       ? withTitle(primaryPayout)
       : fallbackPayout({ displayYM, previousMonthShifts: previousMonth, adjustments, snapshots, settings, jobs, now: at, timeZone });
-    const previous = payoutCardVariants(payoutInput, "previousPassed")[0];
+    const previous = payoutCardVariantsByCurrency(payoutInput, "previousPassed")[0];
 
     const { start, end } = monthBounds(displayYM.year, displayYM.month);
     const monthEvents = events.filter((e) => overlaps(e, start, end));

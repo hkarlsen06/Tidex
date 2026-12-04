@@ -7,6 +7,7 @@ import {
   hasShiftEnded,
   type PayAdjustmentRow,
   type PayJobRow,
+  type PayoutCardCurrencyVariant,
   type PayoutCardVariant,
   type PayoutSelection,
   payoutSelections,
@@ -210,7 +211,7 @@ export function shiftStatus(shift: { shift_date: string; start_time: string; end
 
 // MARK: Payout card
 
-export type HomePayout = PayoutCardVariant & {
+export type HomePayout = PayoutCardCurrencyVariant & {
   /** The card shows the default title ("Next payout", ...) instead of workplace badges. */
   usesDefaultTitle: boolean;
 };

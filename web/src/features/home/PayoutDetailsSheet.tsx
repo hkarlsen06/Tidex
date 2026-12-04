@@ -27,11 +27,17 @@ const negative = (amount: number, currency: string) => `${MINUS}${money(amount, 
 const signed = (amount: number, currency: string) =>
   `${amount < 0 ? MINUS : "+"}${money(Math.abs(amount), currency)}`;
 
-/** One workplace's part of the payout. A payout without breakdowns gets one with only its totals. */
+/**
+ * One workplace's part of the payout in one currency. A payout without breakdowns gets one with
+ * only its totals. Adjustments entered in another currency than the job's get a section of their
+ * own, so no figure adds two currencies.
+ */
 type Section = {
   key: string;
   /** Null for the totals-only fallback, which cannot take adjustments. */
   jobId: string | null;
+  /** Holds the workplace's shifts and takes new adjustments; false for another currency's adjustments. */
+  isJobCurrency: boolean;
   name: string;
   color: string | null;
   currency: string;
@@ -57,6 +63,7 @@ function sectionsOf(
       {
         key: payout.id,
         jobId: null,
+        isJobCurrency: true,
         name: payout.jobName ?? t("dashboard.payroll"),
         color: payout.colorHex,
         currency: payout.currency,
@@ -74,22 +81,29 @@ function sectionsOf(
   }
   const defaultJobId = jobs.find((job) => job.is_default)?.id ?? null;
   const byId = new Map(adjustments.map((a) => [a.id, a]));
-  return payout.breakdowns.map((b) => ({
-    key: b.jobId,
-    jobId: b.jobId,
-    name: b.jobName,
-    color: b.colorHex,
-    currency: b.currency,
-    payoutDate: b.payoutDate,
-    gross: b.gross,
-    net: b.net,
-    tax: b.tax,
-    taxEnabled: b.taxEnabled,
-    adjustments: b.adjustments.flatMap((a) => byId.get(a.id) ?? []),
-    periodStart: b.earningsPeriodStart,
-    periodEnd: b.earningsPeriodEnd,
-    shifts: breakdownShifts(shifts, b, defaultJobId),
-  }));
+  return payout.breakdowns.flatMap((b) =>
+    b.totalsByCurrency.map((total) => {
+      const isJobCurrency = total.currency === b.currency;
+      return {
+        key: isJobCurrency ? b.jobId : `${b.jobId}-${total.currency}`,
+        jobId: b.jobId,
+        isJobCurrency,
+        name: isJobCurrency ? b.jobName : `${b.jobName} · ${total.currency}`,
+        color: b.colorHex,
+        currency: total.currency,
+        payoutDate: b.payoutDate,
+        gross: total.gross,
+        net: total.net,
+        tax: total.tax,
+        // The workplace's tax setting, so its adjustments sort into before and after tax alike.
+        taxEnabled: b.taxEnabled,
+        adjustments: b.adjustments.flatMap((a) => (a.currency === total.currency ? (byId.get(a.id) ?? []) : [])),
+        periodStart: isJobCurrency ? b.earningsPeriodStart : null,
+        periodEnd: isJobCurrency ? b.earningsPeriodEnd : null,
+        shifts: isJobCurrency ? breakdownShifts(shifts, b, defaultJobId) : [],
+      };
+    }),
+  );
 }
 
 const displayAmount = (s: Pick<Section, "taxEnabled" | "net" | "gross">) => payoutAmount(s);
@@ -130,7 +144,7 @@ export function PayoutDetailsSheet({
       return next;
     });
 
-  const jobOptions = sections.flatMap((s) => (s.jobId ? [{ id: s.jobId, name: s.name, color: s.color }] : []));
+  const jobOptions = sections.flatMap((s) => (s.jobId && s.isJobCurrency ? [{ id: s.jobId, name: s.name, color: s.color }] : []));
   const openForm = (section: Section, adjustment?: PayrollAdjustmentRow) => {
     if (!section.jobId) return;
     setForm({
@@ -314,9 +328,10 @@ function SectionView({
   onClose: () => void;
 }) {
   const { currency, taxEnabled } = section;
-  const canCreate = section.jobId !== null;
-  const shiftParts: PayoutShiftBreakdown =
-    section.jobId === null
+  const canCreate = section.jobId !== null && section.isJobCurrency;
+  const shiftParts: PayoutShiftBreakdown | null = !section.isJobCurrency
+    ? null
+    : section.jobId === null
       ? { basePay: section.gross, supplementPay: 0, postDeductions: 0, supplementLines: [], postDeductionParts: [] }
       : payoutShiftBreakdown(section.shifts);
 
@@ -326,7 +341,7 @@ function SectionView({
   const showDirect = taxEnabled ? direct.length > 0 : direct.length > 0 || canCreate;
   const directTotal = direct.reduce((sum, a) => sum + a.amount, 0);
   const hasTax = taxEnabled && section.tax !== null && section.tax > 0;
-  const hasOvertime = shiftParts.supplementLines.some((line) => line.isOvertime);
+  const hasOvertime = shiftParts?.supplementLines.some((line) => line.isOvertime) ?? false;
   const supplementKey = `${section.key}-supplements`;
   const breakKey = `${section.key}-break`;
 
@@ -340,9 +355,9 @@ function SectionView({
       </div>
       {section.periodStart && <p className="text-footnote text-text-2">{earningsPeriodText(section.periodStart, section.periodEnd)}</p>}
 
-      <Row strong label={t("shifts.basePay")} value={money(shiftParts.basePay, currency)} />
+      {shiftParts && <Row strong label={t("shifts.basePay")} value={money(shiftParts.basePay, currency)} />}
 
-      {shiftParts.supplementPay > 0 && (
+      {shiftParts && shiftParts.supplementPay > 0 && (
         <ExpandRow
           label={hasOvertime ? t("shifts.supplementsAndOvertime") : t("shifts.totalSupplement")}
           value={signed(shiftParts.supplementPay, currency)}
@@ -361,7 +376,7 @@ function SectionView({
         </ExpandRow>
       )}
 
-      {shiftParts.postDeductions > 0 && (
+      {shiftParts && shiftParts.postDeductions > 0 && (
         <ExpandRow
           label={t("shifts.breakDeduction")}
           value={negative(shiftParts.postDeductions, currency)}
@@ -409,7 +424,7 @@ function SectionView({
       <hr className="border-separator" />
       <Highlight label={t(taxEnabled ? "dashboard.payrollDetails.net" : "dashboard.payrollDetails.beforeTax")} amount={displayAmount(section)} currency={currency} />
 
-      {!taxEnabled && <p className="text-footnote text-text-2">{t("settings.pay.review.taxOff")}</p>}
+      {!taxEnabled && section.isJobCurrency && <p className="text-footnote text-text-2">{t("settings.pay.review.taxOff")}</p>}
 
       {section.jobId && section.periodStart && (
         <Link

@@ -41,8 +41,9 @@ export function PayoutCard({
   timeZone: string;
 }) {
   if (!payout || !context) return <PayoutCardSkeleton />;
-  // Workplaces paid in other currencies are never added in; the card names them after the amount.
-  const [primary, ...others] = payoutTotalsByCurrency(payout);
+  // Amounts in other currencies are never added in; the card names them after the amount.
+  const totals = payoutTotalsByCurrency(payout);
+  const [primary, ...others] = totals;
   const amount = payoutAmount(primary);
   const otherCurrencies =
     others.length === 0
@@ -50,7 +51,7 @@ export function PayoutCard({
       : others.length === 1
         ? t("stats.hero.otherCurrency", formatMoney(payoutAmount(others[0]), others[0].currency))
         : t("stats.hero.otherCurrencies", others.length);
-  const showPayout = payout.gross > 0;
+  const showPayout = totals.some((total) => total.gross > 0);
   const badges =
     payout.jobName !== null
       ? [{ id: payout.id, name: payout.jobName, color: payout.colorHex }]
