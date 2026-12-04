@@ -94,10 +94,14 @@ export function useScheduleActions(data: ScheduleData | null) {
         return;
       }
       if (modifier && hasShifts) return setInteraction({ kind: "selecting", dates: [date] });
-      if ((data?.byDate.get(date) ?? []).length === 0) return addOn(date);
+      const items = data?.byDate.get(date) ?? [];
+      if (items.length === 0) return addOn(date);
+      // One item opens straight away; the day sheet is for choosing among several (presentDayItems).
+      const [only] = items;
+      if (items.length === 1 && only) return only.kind === "shift" ? setShiftId(only.shift.shift.id) : setEventId(only.event.id);
       setDaySheet({ date, operation: null });
     },
-    [interaction, selectable, data, writes, settle, addOn],
+    [interaction, selectable, data, writes, settle, addOn, setShiftId],
   );
 
   const sweep = useCallback(

@@ -1,13 +1,14 @@
-import { ArrowRightLeft, CalendarMinus, Copy, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowRightLeft, CalendarClock, CalendarPlus, Copy, Ellipsis, History, Pencil, Plus, Trash2 } from "lucide-react";
 import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuTrigger } from "@ui-sdk/react/menu";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import type { EventRow as EventData } from "@/data/reads";
 import { canMove } from "./interaction";
-import { t } from "@/i18n";
+import { currentLocale, t } from "@/i18n";
 import { formatDate } from "@/features/shifts/dates";
 import type { PricedShift } from "@/features/shifts/pricing";
 import { Button, cn, EmptyState, formatMoney } from "@/ui";
 import type { ListItem, WeekGroup } from "./model";
+import { NextShiftCountdown } from "./NextShiftCard";
 import { EventRow, ShiftRow } from "./rows";
 import { type ScheduleData, shiftFlags } from "./useScheduleData";
 
@@ -98,7 +99,7 @@ function TodayPlaceholder({ date, onAdd }: { date: string; onAdd: () => void }) 
   );
 }
 
-function Row({ item, data, actions }: { item: ListItem; data: ScheduleData; actions: RowActions }) {
+function Row({ item, data, actions, nextShiftId }: { item: ListItem; data: ScheduleData; actions: RowActions; nextShiftId: string | null }) {
   if (item.kind === "today") return <TodayPlaceholder date={item.date} onAdd={() => actions.onAddOn(item.date)} />;
   if (item.kind === "event") {
     const name = item.event.note;
@@ -108,17 +109,38 @@ function Row({ item, data, actions }: { item: ListItem; data: ScheduleData; acti
   }
   const name = formatDate(item.shift.shift.shift_date, { weekday: "long", day: "numeric", month: "long" });
   return (
-    <ShiftRow shift={item.shift} flags={shiftFlags(data, item.shift)} onOpen={() => actions.onOpenShift(item.shift)} actions={<RowActionsMenu name={name} entries={shiftEntries(item.shift, actions)} />} />
+    <>
+      <ShiftRow shift={item.shift} flags={shiftFlags(data, item.shift)} onOpen={() => actions.onOpenShift(item.shift)} actions={<RowActionsMenu name={name} entries={shiftEntries(item.shift, actions)} />} />
+      {item.shift.shift.id === nextShiftId && <NextShiftCountdown shift={item.shift} />}
+    </>
   );
 }
 
-/** The month as ISO-week groups, or the empty state when it has none. */
+/** A past or future month with no shifts (monthEmptyState): the copy and icon follow which side of today it is. */
+function EmptyMonth({ monthName, future, onAdd }: { monthName: string; future: boolean; onAdd: () => void }) {
+  return (
+    <EmptyState
+      icon={future ? CalendarClock : History}
+      title={future ? t("shifts.empty.noShiftsInMonth", monthName) : t("shifts.empty.noShifts")}
+      message={future ? t("shifts.empty.planAhead") : t("shifts.empty.noPastRecords", monthName.toLocaleLowerCase(currentLocale()))}
+      action={<Button onClick={onAdd}><Plus className="size-5" aria-hidden />{t("shifts.empty.addShift")}</Button>}
+    />
+  );
+}
+
+/**
+ * The month as ISO-week groups, or the empty state when it has none. On arrival the list
+ * scrolls to its first conflict, else to today (scrollToTodayItem).
+ */
 export function ScheduleList({
   groups,
   data,
   actions,
   emptyMonthName,
   isCurrentMonth,
+  isFutureMonth,
+  nextShiftId,
+  monthKey,
   onAdd,
 }: {
   groups: WeekGroup[];
@@ -126,30 +148,52 @@ export function ScheduleList({
   actions: RowActions;
   emptyMonthName: string;
   isCurrentMonth: boolean;
+  isFutureMonth: boolean;
+  /** The shift whose row carries the countdown. */
+  nextShiftId: string | null;
+  /** Changes with the displayed month, which restarts the arrival scroll. */
+  monthKey: string;
   onAdd: () => void;
 }) {
   const hasRows = groups.some((group) => group.items.some((item) => item.kind !== "today"));
+  const empty = !hasRows && (!data.hasAnyShift || !isCurrentMonth);
+  const list = useRef<HTMLDivElement>(null);
+  const scrolled = useRef<string | null>(null);
+  useEffect(() => {
+    if (empty || scrolled.current === monthKey) return;
+    scrolled.current = monthKey;
+    const target = list.current?.querySelector("[data-conflict]") ?? (isCurrentMonth ? list.current?.querySelector("[data-today]") : null);
+    target?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [empty, monthKey, isCurrentMonth]);
+
   // An empty current month keeps its list, with today's placeholder, unless the user has never added a shift.
-  if (!hasRows && (!data.hasAnyShift || !isCurrentMonth)) {
-    const first = !data.hasAnyShift;
-    return (
-      <EmptyState
-        icon={CalendarMinus}
-        title={first ? t("firstShift.prompt.title") : t("shifts.empty.noShiftsInMonth", emptyMonthName)}
-        message={first ? t("firstShift.prompt.message") : t("shifts.empty.planAhead")}
-        action={<Button onClick={onAdd}><Plus className="size-5" aria-hidden />{t("shifts.empty.addShift")}</Button>}
-      />
-    );
+  if (empty) {
+    if (!data.hasAnyShift) {
+      return (
+        <EmptyState
+          icon={CalendarPlus}
+          title={t("firstShift.prompt.title")}
+          message={t("firstShift.prompt.message")}
+          action={<Button onClick={onAdd}><Plus className="size-5" aria-hidden />{t("shifts.empty.addShift")}</Button>}
+        />
+      );
+    }
+    return <EmptyMonth monthName={emptyMonthName} future={isFutureMonth} onAdd={onAdd} />;
   }
   return (
-    <div data-testid="schedule-list">
+    <div data-testid="schedule-list" ref={list}>
       {groups.map((group) => (
         <section key={group.key} data-week={group.key}>
           <WeekHeader group={group} fallbackCurrency={data.currencyOf(null)} />
           <ul className="flex flex-col gap-2">
             {group.items.map((item) => (
-              <li key={`${item.kind}-${item.id}-${item.date}`}>
-                <Row item={item} data={data} actions={actions} />
+              <li
+                key={`${item.kind}-${item.id}-${item.date}`}
+                className="scroll-mt-20"
+                data-conflict={item.kind === "shift" && data.conflicting.has(item.id) ? "" : undefined}
+                data-today={item.date === data.clock.today ? "" : undefined}
+              >
+                <Row item={item} data={data} actions={actions} nextShiftId={nextShiftId} />
               </li>
             ))}
           </ul>

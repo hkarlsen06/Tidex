@@ -2,7 +2,7 @@ import { ArrowRightLeft, Copy, Info, Pencil, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import type { PricedShift } from "@/features/shifts/pricing";
 import { t } from "@/i18n";
-import { Button, cn } from "@/ui";
+import { Button, cn, Spinner } from "@/ui";
 import type { CopyPreview } from "./copyPreview";
 import { deletionSummary, type Interaction } from "./interaction";
 
@@ -32,10 +32,10 @@ export function SelectionBar({ interaction, selectedShifts, day, preview, busy, 
     return (
       <div className={bar} data-testid="selection-bar" role="region" aria-label={t("shifts.move")}>
         <p className="flex items-center gap-2 text-subheadline text-text-2" aria-live="polite">
-          <Info className="size-4 shrink-0" aria-hidden />
-          {t("shifts.selectMoveTarget")}
+          {busy ? <Spinner className="size-4 shrink-0" /> : <Info className="size-4 shrink-0" aria-hidden />}
+          {busy ? t("shifts.moving") : t("shifts.selectMoveTarget")}
         </p>
-        <Button variant="secondary" className="min-h-11" onClick={onCancel}>{t("common.cancel")}</Button>
+        <Button variant="secondary" className="min-h-11" onClick={onCancel} disabled={busy}>{t("common.cancel")}</Button>
       </div>
     );
   }

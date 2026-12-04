@@ -1,15 +1,23 @@
-import { CalendarDays, List, SquareCheckBig } from "lucide-react";
-import { useMemo, useState } from "react";
+import { CalendarDays, List, ListFilter, SquareCheckBig, TriangleAlert } from "lucide-react";
+import { Component, type ReactNode, useMemo, useState } from "react";
+import { useUserSettings } from "@/data/settings";
+import { useNeedsWorkSetup } from "@/features/home/useHomeData";
+import { FirstShiftPrompt } from "@/features/home/FeaturedCards";
+import { WorkSetupPlaceholder } from "@/features/home/WorkSetupPlaceholder";
 import { MonthPager } from "@/features/month/MonthPager";
 import { monthBounds, useSharedMonth } from "@/features/month/store";
 import { currentLocale, t } from "@/i18n";
-import { Button, cn, Page, PageHeader, SegmentedControl, SkeletonRows, useIsSplit } from "@/ui";
-import { CalendarGrid } from "./CalendarGrid";
+import { Button, cn, contrastText, Page, PageHeader, parseJobColor, SegmentedControl, SkeletonRows, useIsSplit } from "@/ui";
+import { CalendarGrid, workplaceColors } from "./CalendarGrid";
 import { NO_PREVIEW, useCopyPreview } from "./copyPreview";
 import { DaySheet } from "./DaySheet";
+import { headerTotals } from "./headerTotals";
 import { canMove } from "./interaction";
 import { groupWeeks, listItemsForMonth } from "./model";
 import { CELL_MODE_KEY, CELL_MODES, type CellMode, useStoredChoice, VIEW_MODE_KEY, VIEW_MODES, type ViewMode } from "./prefs";
+import { MonthHeader } from "./MonthHeader";
+import { NextShiftCard } from "./NextShiftCard";
+import { nextOf, timedShifts } from "./nextShift";
 import { ScheduleList } from "./ScheduleList";
 import { SelectionBar } from "./SelectionBar";
 import { useScheduleActions } from "./useScheduleActions";
@@ -17,8 +25,50 @@ import { useScheduleData } from "./useScheduleData";
 import { EventDetailsSheet } from "./details/EventDetailsSheet";
 import { ShiftDetailsSheet } from "./details/ShiftDetailsSheet";
 
+/** The Schedule tab (ShiftsView): the month as a calendar and a list, with day, selection, copy and move actions. */
 export function ScheduleScreen() {
+  const [attempt, setAttempt] = useState(0);
+  return (
+    <ScheduleErrorBoundary key={attempt} onRetry={() => setAttempt((n) => n + 1)}>
+      <ScheduleContent />
+    </ScheduleErrorBoundary>
+  );
+}
+
+/** The error view (ShiftsView errorView): a month that failed to load, with a way to try again. */
+function ScheduleError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <Page>
+      <PageHeader title={t("tabs.shifts")} />
+      <div role="alert" className="mx-auto flex max-w-sm flex-col items-center gap-3 px-6 py-12 text-center">
+        <TriangleAlert className="size-12 text-warning" aria-hidden />
+        <p className="text-body font-medium text-text">{t("shifts.loadError")}</p>
+        <p className="text-subheadline text-text-2">{t("common.error.loadFailed")}</p>
+        <button type="button" onClick={onRetry} className="min-h-11 rounded-lg bg-brand/10 px-5 text-subheadline font-medium text-link">
+          {t("common.retry")}
+        </button>
+      </div>
+    </Page>
+  );
+}
+
+class ScheduleErrorBoundary extends Component<{ children: ReactNode; onRetry: () => void }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    console.error(error);
+  }
+  render() {
+    return this.state.failed ? <ScheduleError onRetry={this.props.onRetry} /> : this.props.children;
+  }
+}
+
+function ScheduleContent() {
   const { year, month, isCurrent } = useSharedMonth();
+  const needsWorkSetup = useNeedsWorkSetup();
+  const settings = useUserSettings();
   const data = useScheduleData(year, month);
   const a = useScheduleActions(data);
   const split = useIsSplit();
@@ -49,6 +99,29 @@ export function ScheduleScreen() {
 
   const monthName = new Intl.DateTimeFormat(currentLocale(), { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, 1)));
 
+  const isFutureMonth = monthRange.start > (data?.clock.today ?? "");
+  const colors = useMemo(() => workplaceColors(data?.activeJobs ?? [], settings?.calendar_content_color_style), [data?.activeJobs, settings?.calendar_content_color_style]);
+  const monthAll = useMemo(() => data?.priced.shifts.filter((s) => s.shift.shift_date >= monthRange.start && s.shift.shift_date <= monthRange.end) ?? [], [data, monthRange.start, monthRange.end]);
+  const monthShifts = useMemo(() => monthAll.filter((s) => !data?.excluded.has(s.shift.id)), [monthAll, data]);
+  const nextShiftId = useMemo(() => (isCurrent ? (nextOf(timedShifts(monthAll), data?.clock.now.getTime() ?? 0)?.shift.shift.id ?? null) : null), [isCurrent, monthAll, data?.clock.now]);
+  const totals = useMemo(() => {
+    if (!data) return null;
+    const selected = a.selectedShifts.filter((shift) => !data.excluded.has(shift.shift.id));
+    const copying = interaction.kind === "copying";
+    const inMonth = copying ? new Map([...preview.byDate].filter(([date]) => date >= monthRange.start && date <= monthRange.end)) : null;
+    return headerTotals({
+      monthShifts,
+      selectedShifts: selected,
+      selectedCount: interaction.kind === "selecting" ? interaction.dates.length : 0,
+      copyPreview: inMonth,
+      copyTaxEnabled: copying ? interaction.source.taxEnabled : false,
+      jobs: [...data.jobsById.values()],
+      fallbackCurrency: data.currencyOf(null),
+      now: data.clock.now,
+      timeZone: data.clock.timeZone,
+    });
+  }, [data, monthShifts, a.selectedShifts, interaction, preview, monthRange.start, monthRange.end]);
+
   const detailShift = a.shiftId ? (data?.priced.shifts.find((s) => s.shift.id === a.shiftId) ?? null) : null;
   const detailEvent = a.eventId ? (data?.events.find((e) => e.id === a.eventId) ?? null) : null;
 
@@ -62,6 +135,15 @@ export function ScheduleScreen() {
   const operationLabel = { edit: t("shifts.editButton"), details: t("shifts.details"), copy: t("common.copy"), move: t("shifts.move") };
 
   const singleDate = interaction.kind === "selecting" && interaction.dates.length === 1 ? interaction.dates[0]! : null;
+
+  if (needsWorkSetup) {
+    return (
+      <Page>
+        <PageHeader title={t("tabs.shifts")} />
+        <WorkSetupPlaceholder />
+      </Page>
+    );
+  }
 
   return (
     <Page className="pb-36 md:pb-24">
@@ -111,34 +193,56 @@ export function ScheduleScreen() {
                   ]}
                 />
               </div>
+              {totals && <MonthHeader totals={totals} />}
               <CalendarGrid
                 days={data.days}
                 summaries={data.summaries}
                 today={data.clock.today}
                 mode={cellMode}
+                jobColors={colors}
                 interaction={interaction}
                 preview={interaction.kind === "copying" ? preview : NO_PREVIEW}
                 selectable={a.selectable}
                 onDay={a.onDay}
                 onSweep={a.sweep}
               />
+              {isCurrent && <NextShiftCard shifts={monthAll} onOpen={(shift) => a.setShiftId(shift.shift.id)} />}
+              {!data.hasAnyShift && !split && (
+                <div className="mt-6">
+                  <FirstShiftPrompt />
+                </div>
+              )}
             </section>
           )}
           {showList && (
             <section aria-label={t("shifts.viewMode.showList")}>
               {data.activeJobs.length > 1 && (
-                <div className="flex flex-wrap gap-2 pb-1" role="group" aria-label={t("jobs.filterTitle")}>
-                  {[{ id: null, name: t("jobs.filterAll") }, ...data.activeJobs].map((job) => (
-                    <button
-                      key={job.id ?? "all"}
-                      type="button"
-                      aria-pressed={activeFilter === job.id}
-                      onClick={() => setJobFilter(job.id)}
-                      className={cn("min-h-11 max-w-48 truncate rounded-full px-4 text-subheadline font-medium", activeFilter === job.id ? "bg-brand text-on-brand" : "bg-surface-2 text-text")}
-                    >
-                      {job.name}
-                    </button>
-                  ))}
+                <div className="flex flex-col gap-1.5 pb-1" role="group" aria-label={t("jobs.filterTitle")}>
+                  <span className="flex items-center gap-1 text-footnote font-medium text-text-2">
+                    <ListFilter className="size-3.5 text-text-3" aria-hidden />
+                    {t("jobs.filterTitle")}
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {[{ id: null, name: t("jobs.filterAll"), color: null }, ...data.activeJobs].map((job) => {
+                      const selected = activeFilter === job.id;
+                      const hex = parseJobColor(job.color);
+                      return (
+                        <button
+                          key={job.id ?? "all"}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => setJobFilter(job.id)}
+                          style={hex ? { background: hex, color: contrastText(hex) } : undefined}
+                          className={cn(
+                            "min-h-11 max-w-48 truncate rounded-full px-4 text-subheadline font-semibold",
+                            hex ? (selected ? "ring-2 ring-text" : "") : selected ? "bg-brand text-on-brand" : "bg-surface-2 text-text",
+                          )}
+                        >
+                          {job.name}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
               <ScheduleList
@@ -146,6 +250,9 @@ export function ScheduleScreen() {
                 data={data}
                 emptyMonthName={monthName}
                 isCurrentMonth={isCurrent}
+                isFutureMonth={isFutureMonth}
+                nextShiftId={nextShiftId}
+                monthKey={`${year}-${month}`}
                 onAdd={() => a.addOn(isCurrent ? data.clock.today : monthRange.start)}
                 actions={{
                   onOpenShift: (shift) => a.setShiftId(shift.shift.id),

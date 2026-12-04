@@ -23,13 +23,13 @@ const monday = (() => {
 const monthEnd = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).toISOString().slice(0, 10);
 
 /** `breaks` keeps the wage snapshot's default break deduction, which takes 30 minutes off an 8-hour shift. */
-async function seedJob(convex: ConvexHttpClient, userId: string, { breaks = false } = {}) {
+async function seedJob(convex: ConvexHttpClient, userId: string, { breaks = false, tax = false } = {}) {
   const base = { expected_user_id: userId, payroll_revision: PAYROLL };
   const job = randomUUID();
   await convex.mutation(api.jobs.insert, { ...base, row: { id: job, name: "Harbor Cafe", color: "#3B82F6", is_default: true, sort_order: 0, currency: "kr" } });
   await convex.mutation(api.wageSnapshots.insert, {
     ...base,
-    row: { id: randomUUID(), job_id: job, hourly_wage: WAGE, supplements: { rules: [] }, overtime: { enabled: false, weeklyThresholdHours: 40, rules: [] }, tax_enabled: false, ...(breaks ? {} : { break_enabled: false }) },
+    row: { id: randomUUID(), job_id: job, hourly_wage: WAGE, supplements: { rules: [] }, overtime: { enabled: false, weeklyThresholdHours: 40, rules: [] }, tax_enabled: tax, ...(tax ? { tax_percentage: 30 } : {}), ...(breaks ? {} : { break_enabled: false }) },
   });
   return { job, base };
 }
@@ -85,12 +85,12 @@ test("shifts on three dates show in the calendar and the list with the engine's 
   await expect(cell(page, d2)).toContainText("800");
   await shot(page, "schedule", "calendar-money");
 
+  // A day with one item opens it directly (presentDayItems).
   await cell(page, d1).click();
-  const sheet = page.getByRole("dialog");
-  await expect(sheet.getByTestId("shift-row")).toHaveCount(1);
+  const sheet = page.getByRole("dialog", { name: "Shift Details" });
   await settled(sheet);
-  await expect(sheet.getByTestId("shift-pay")).toHaveText("1,600 kr");
-  await shot(page, "schedule", "day-sheet");
+  await expect(sheet.getByTestId("shift-details-header")).toContainText("1,600 kr");
+  await shot(page, "schedule", "day-opens-details");
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
 
@@ -421,4 +421,174 @@ test("add a reminder and edit the note from an event's details", async ({ page, 
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
   await expect.poll(async () => (await rows<EventRow>(accounts, user, "events")).map((e) => e.note)).toEqual(["Dentist, bring forms"]);
+});
+
+
+const longMonth = (date: string) => new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+
+test("a job without a wage shows the work-setup placeholder on Schedule and Add", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await accounts.seed(user, async (convex, userId) => {
+    await convex.mutation(api.jobs.insert, { expected_user_id: userId, payroll_revision: PAYROLL, row: { id: randomUUID(), name: "Harbor Cafe", color: "#3B82F6", is_default: true, sort_order: 0, currency: "kr" } });
+  });
+  await accounts.signIn(page, user);
+  await page.goto("/schedule");
+  await expect(page.getByRole("heading", { name: "Add a job to see your pay" })).toBeVisible();
+  await expect(page.getByTestId("calendar")).toHaveCount(0);
+  await shot(page, "schedule", "work-setup-placeholder");
+  await page.goto("/add");
+  await expect(page.getByRole("heading", { name: "Add a job to see your pay" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add a job" })).toBeVisible();
+  await shot(page, "add", "work-setup-placeholder");
+});
+
+test("the calendar header totals the month, a selection and a copy", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  const [d1, d2, d3] = [monday, addDays(monday, 1), addDays(monday, 2)];
+  await accounts.seed(user, async (convex, userId) => {
+    const { job, base } = await seedJob(convex, userId, { tax: true });
+    for (const date of [d1, d2, d3]) await convex.mutation(api.userShifts.insert, { ...base, row: shiftRow(job, date, "09:00", "17:00") });
+  });
+  await accounts.signIn(page, user);
+  await page.goto("/schedule");
+  await showCalendar(page);
+
+  const header = page.getByTestId("month-header");
+  const amount = (value: string) => header.locator(`[aria-label="${value}"]`);
+  await expect(amount("3,360 kr")).toBeVisible();
+  await expect(header.getByTestId("month-header-secondary")).toContainText("before tax");
+  await expect(header.getByTestId("month-header-secondary").locator('[aria-label="4,800 kr"]')).toBeVisible();
+  await shot(page, "schedule", "month-header");
+
+  await page.getByRole("button", { name: "Select or deselect" }).click();
+  await cell(page, d1).click();
+  await cell(page, d2).click();
+  await expect(header.getByTestId("month-header-secondary")).toContainText("(2)");
+  await expect(header.getByTestId("month-header-secondary").locator('[aria-label="2,240 kr"]')).toBeVisible();
+  await expect(amount("3,360 kr")).toBeVisible();
+  await shot(page, "schedule", "month-header-selection");
+
+  // Copy one shift to a day in the same month: the header adds the copy's pay.
+  const target = addDays(monday, 7) <= monthEnd ? addDays(monday, 7) : addDays(monday, 3);
+  await cell(page, d2).click();
+  await page.getByTestId("selection-bar").getByRole("button", { name: "Copy" }).click();
+  await cell(page, target).click();
+  await expect(header.getByTestId("month-header-secondary")).toContainText("after tax");
+  await expect(header.getByTestId("month-header-secondary").locator('[aria-label="1,120 kr"]')).toBeVisible();
+  await expect(amount("4,480 kr")).toBeVisible();
+  await shot(page, "schedule", "month-header-copy");
+  await page.getByRole("button", { name: "Cancel" }).click();
+
+  await page.getByRole("radio", { name: "Earnings" }).click();
+  await expect(cell(page, d1)).toContainText("1,120");
+  await expect(cell(page, d1)).toContainText("1,600");
+});
+
+test("workplace colours, event bars and the next-shift card show on the calendar", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  const [d1, d2] = [monday, addDays(monday, 1)];
+  await accounts.seed(user, async (convex, userId) => {
+    const { job, base } = await seedJob(convex, userId);
+    const night = randomUUID();
+    await convex.mutation(api.jobs.insert, { ...base, row: { id: night, name: "Night Library", color: "#EF4444", is_default: false, sort_order: 1, currency: "kr" } });
+    await convex.mutation(api.wageSnapshots.insert, { ...base, row: { id: randomUUID(), job_id: night, hourly_wage: 300, supplements: { rules: [] }, overtime: { enabled: false, weeklyThresholdHours: 40, rules: [] }, tax_enabled: false, break_enabled: false } });
+    await convex.mutation(api.userShifts.insert, { ...base, row: shiftRow(night, d1, "09:00", "17:00") });
+    await convex.mutation(api.userShifts.insert, { ...base, row: shiftRow(job, d2, "09:00", "17:00") });
+    // Today is active the whole day, so the card shows the same state at any hour.
+    await convex.mutation(api.userShifts.insert, { ...base, row: shiftRow(job, today, "00:00", "23:59") });
+    for (const note of ["Dentist", "Gym"]) {
+      await convex.mutation(api.events.insert, { ...base, row: { id: randomUUID(), note, is_all_day: true, start_date: d1, end_date: d1 } });
+    }
+  });
+  await accounts.signIn(page, user);
+  await page.goto("/schedule");
+  await showCalendar(page);
+
+  await expect(cell(page, d1).locator("span[style*='rgb(239, 68, 68)']").first()).toBeVisible();
+  await expect(cell(page, d2).locator("span[style*='rgb(59, 130, 246)']").first()).toBeVisible();
+  await expect(cell(page, d1).getByTestId("event-bar").locator("span")).toHaveCount(2);
+
+  const card = page.getByTestId("next-shift-card");
+  await expect(card).toContainText("Active now");
+  await expect(card).toContainText("00:00–23:59");
+  await shot(page, "schedule", "next-shift-card");
+  await card.click();
+  await expect(page.getByRole("dialog", { name: "Shift Details" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await showList(page);
+  await expect(page.getByTestId("next-shift-countdown")).toHaveText("In progress");
+  // Filter chips carry the job's colour.
+  await expect(page.getByRole("button", { name: "Night Library", exact: true })).toHaveCSS("background-color", "rgb(239, 68, 68)");
+});
+
+test("a day with a shift and an event opens the day sheet", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await accounts.seed(user, async (convex, userId) => {
+    const { job, base } = await seedJob(convex, userId);
+    await convex.mutation(api.userShifts.insert, { ...base, row: shiftRow(job, monday, "09:00", "17:00") });
+    await convex.mutation(api.events.insert, { ...base, row: { id: randomUUID(), note: "Dentist", is_all_day: true, start_date: monday, end_date: monday } });
+  });
+  await accounts.signIn(page, user);
+  await page.goto("/schedule");
+  await showCalendar(page);
+  await cell(page, monday).click();
+  const sheet = page.getByRole("dialog");
+  await settled(sheet);
+  await expect(sheet.getByTestId("shift-row")).toHaveCount(1);
+  await expect(sheet.getByTestId("event-row")).toHaveCount(1);
+});
+
+test("an empty past month and an empty future month each say so", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await seedShifts(accounts, user, [[monday, "09:00", "17:00"]]);
+  await accounts.signIn(page, user);
+  await page.goto("/schedule");
+  await showList(page);
+
+  await page.getByRole("button", { name: "Previous month" }).last().click();
+  const past = addDays(`${today.slice(0, 7)}-01`, -1);
+  await expect(page.getByRole("heading", { name: "No shifts" })).toBeVisible();
+  await expect(page.getByText(`You had no recorded shifts in ${longMonth(past).toLowerCase()}.`)).toBeVisible();
+  await shot(page, "schedule", "empty-past-month");
+
+  await page.getByRole("button", { name: "Next month" }).last().click();
+  await page.getByRole("button", { name: "Next month" }).last().click();
+  const future = addDays(monthEnd, 1);
+  await expect(page.getByRole("heading", { name: `No shifts in ${longMonth(future)}` })).toBeVisible();
+  await expect(page.getByText("You can plan shifts ahead, or set up recurring shifts.")).toBeVisible();
+  await shot(page, "schedule", "empty-future-month");
+});
+
+test("a user with no shifts sees the first-shift prompt under the calendar", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await accounts.seed(user, async (convex, userId) => {
+    await seedJob(convex, userId);
+  });
+  await accounts.signIn(page, user);
+  await page.goto("/schedule");
+  await showCalendar(page);
+  await expect(page.getByRole("heading", { name: "Add your first shift" })).toBeVisible();
+  await expect(page.getByTestId("next-shift-card")).toHaveCount(0);
+  await shot(page, "schedule", "first-shift-prompt");
+});
+
+test("the list opens on the first conflict, else today", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  const first = `${today.slice(0, 7)}-01`;
+  const days = Array.from({ length: 12 }, (_, i) => addDays(first, i));
+  await accounts.seed(user, async (convex, userId) => {
+    const { job, base } = await seedJob(convex, userId);
+    for (const date of days) await convex.mutation(api.userShifts.insert, { ...base, row: shiftRow(job, date, "09:00", "13:00") });
+    for (const [start, end] of [["10:00", "14:00"], ["12:00", "16:00"]] as const) {
+      await convex.mutation(api.userShifts.insert, { ...base, row: shiftRow(job, monthEnd, start, end) });
+    }
+  });
+  await accounts.signIn(page, user);
+  await page.goto("/schedule");
+  await showList(page);
+  const conflict = page.getByTestId("schedule-list").locator("[data-conflict]").first();
+  await expect(conflict).toBeInViewport();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await shot(page, "schedule", "list-scrolled-to-conflict");
 });

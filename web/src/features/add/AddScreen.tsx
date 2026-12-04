@@ -1,6 +1,8 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useViewer } from "@/data/viewer";
+import { useNeedsWorkSetup } from "@/features/home/useHomeData";
+import { WorkSetupPlaceholder } from "@/features/home/WorkSetupPlaceholder";
 import { MonthPager } from "@/features/month/MonthPager";
 import { monthBounds, sharedMonth, useSharedMonth } from "@/features/month/store";
 import { useClock } from "@/features/shifts/pricing";
@@ -32,6 +34,7 @@ export function AddScreen() {
   const { today } = useClock();
   const { year, month } = useSharedMonth();
   const data = useAddData();
+  const needsWorkSetup = useNeedsWorkSetup();
   const writes = useShiftWrites();
 
   const [state, dispatch] = useReducer(formReducer, undefined, () => initialState(loadDraft(viewer.id, today) ?? emptyDraft(today)));
@@ -184,6 +187,15 @@ export function AddScreen() {
     if (!data?.configured.has(id)) return sendToSetup(id);
     dispatch({ type: "job", jobId: id });
   };
+
+  if (needsWorkSetup) {
+    return (
+      <Page width="wide">
+        <PageHeader title={t("tabs.add")} />
+        <WorkSetupPlaceholder />
+      </Page>
+    );
+  }
 
   const modeProps = { draft, dispatch, year, month, today };
   return (

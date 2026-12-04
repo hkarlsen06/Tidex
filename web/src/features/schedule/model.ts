@@ -72,6 +72,13 @@ export type DaySummary = {
   closesNextDay: boolean;
   /** After-tax pay of the shifts that count, per currency. */
   net: Amount[];
+  /** Before-tax pay of the shifts that count, per currency. */
+  gross: Amount[];
+  /** Any shift that counts has tax on. */
+  taxEnabled: boolean;
+  /** The job of the shift that opens the day and of the one that closes it (the cell's workplace colours). */
+  openJobId: string | null;
+  closeJobId: string | null;
   hasConflict: boolean;
   /** Every shift on the day is an occurrence of a recurring shift. */
   recurringOnly: boolean;
@@ -83,18 +90,24 @@ export function summarizeDay(
   rules: { excluded: ReadonlySet<string>; conflicting: ReadonlySet<string>; currencyOf: (jobId: string | null) => string },
 ): DaySummary {
   const shifts = shiftsOf(items);
-  let opens: { start: string; minutes: number } | null = null;
-  let closes: { end: string; minutes: number } | null = null;
+  let opens: { start: string; minutes: number; jobId: string | null } | null = null;
+  let closes: { end: string; minutes: number; jobId: string | null } | null = null;
   const net: Amount[] = [];
+  const gross: Amount[] = [];
+  let taxEnabled = false;
   for (const shift of shifts) {
     const start = clock(shift.shift.start_time);
     const end = clock(shift.shift.end_time);
     const startMinutes = clockMinutes(start);
     const endMinutes = clockMinutes(end);
     const spanEnd = endMinutes <= startMinutes ? endMinutes + 1440 : endMinutes;
-    if (!opens || startMinutes < opens.minutes) opens = { start, minutes: startMinutes };
-    if (!closes || spanEnd > closes.minutes) closes = { end, minutes: spanEnd };
-    if (!rules.excluded.has(shift.shift.id)) addAmount(net, rules.currencyOf(shift.jobId), shiftNetPay(shift));
+    if (!opens || startMinutes < opens.minutes) opens = { start, minutes: startMinutes, jobId: shift.jobId };
+    if (!closes || spanEnd > closes.minutes) closes = { end, minutes: spanEnd, jobId: shift.jobId };
+    if (!rules.excluded.has(shift.shift.id)) {
+      addAmount(net, rules.currencyOf(shift.jobId), shiftNetPay(shift));
+      addAmount(gross, rules.currencyOf(shift.jobId), shiftGrossPay(shift));
+      taxEnabled ||= shift.taxEnabled;
+    }
   }
   return {
     shiftCount: shifts.length,
@@ -103,6 +116,10 @@ export function summarizeDay(
     closes: closes ? (closes.minutes === 1440 ? "24:00" : closes.end) : null,
     closesNextDay: (closes?.minutes ?? 0) > 1440,
     net,
+    gross,
+    taxEnabled,
+    openJobId: opens?.jobId ?? null,
+    closeJobId: closes?.jobId ?? null,
     hasConflict: shifts.some((shift) => rules.conflicting.has(shift.shift.id)),
     recurringOnly: shifts.length > 0 && shifts.every((shift) => shift.shift.recurring_id),
   };

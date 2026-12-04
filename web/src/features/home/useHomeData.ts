@@ -11,7 +11,7 @@ import {
   zonedISODate,
 } from "@payroll";
 import { useMemo } from "react";
-import type { EventRow, JobRow, WageSnapshotRow } from "@/data/reads";
+import { type EventRow, type JobRow, useJobs, useWageSnapshots, type WageSnapshotRow } from "@/data/reads";
 import { monthBounds } from "@/features/month/store";
 import { type PayrollRows, useEvents, usePricedMonth } from "./data";
 import { fallbackPayout, type FeaturedItem, type HomePayout, selectFeatured } from "./model";
@@ -66,6 +66,13 @@ export function needsWorkSetup(jobs: readonly JobRow[], snapshots: readonly Wage
   const active = activeJobs(jobs);
   const job = active.find((j) => j.is_default) ?? active[0];
   return !job || !hasBaselineWage(job.id, snapshots);
+}
+
+/** Whether the Schedule and Add screens show the work-setup placeholder; false until the rows load. */
+export function useNeedsWorkSetup(): boolean {
+  const jobs = useJobs();
+  const snapshots = useWageSnapshots();
+  return !!jobs && !!snapshots && needsWorkSetup(jobs, snapshots);
 }
 
 function overlaps(event: EventRow, start: string, end: string) {

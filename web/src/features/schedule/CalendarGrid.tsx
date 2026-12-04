@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { currentLocale, t } from "@/i18n";
 import { formatDate, type GridDay } from "@/features/shifts/dates";
 import { formatClock } from "@/features/shifts/format";
-import { cn, formatAmount, formatMoney } from "@/ui";
+import { cn, formatAmount, formatMoney, parseJobColor } from "@/ui";
 import type { CopyPreview, PreviewDay } from "./copyPreview";
 import type { Interaction } from "./interaction";
 import type { DaySummary } from "./model";
@@ -40,6 +40,8 @@ type Props = {
   summaries: ReadonlyMap<string, DaySummary>;
   today: string;
   mode: CellMode;
+  /** Job colours for the cell text when the workplace setting is on and there are several jobs; else null. */
+  jobColors?: ReadonlyMap<string, string> | null;
   interaction: Interaction;
   preview: CopyPreview;
   /** Whether a date can join a selection (it has a shift). */
@@ -54,7 +56,7 @@ type Props = {
 };
 
 /** The Monday-first month grid. Cells show the day's hours or pay; touch drag-selects. */
-export function CalendarGrid({ days, summaries, today, mode, interaction, preview, selectable, onDay, onSweep, markers, labelOf }: Props) {
+export function CalendarGrid({ days, summaries, today, mode, jobColors, interaction, preview, selectable, onDay, onSweep, markers, labelOf }: Props) {
   const grid = useRef<HTMLDivElement>(null);
   const press = useRef<{ x: number; y: number; timer: number; sweeping: boolean; swept: string[] } | null>(null);
   const suppressClick = useRef(false);
@@ -170,10 +172,20 @@ export function CalendarGrid({ days, summaries, today, mode, interaction, previe
               <span className={cn("grid size-6 place-items-center rounded-full text-callout tabular-nums text-text", isToday && "bg-brand font-semibold text-on-brand")}>
                 {Number(date.slice(8))}
               </span>
-              {marker === "friend" ? <HiddenMetrics /> : <CellContent summary={summary} mode={mode} target={isTarget ? previewed : undefined} conflict={conflict} />}
+              {marker === "friend" ? (
+                <HiddenMetrics />
+              ) : (
+                <CellContent summary={summary} mode={mode} target={isTarget ? previewed : undefined} conflict={conflict} colors={inMonth && !isSelected && !isTarget ? (jobColors ?? null) : null} />
+              )}
               {marker && <Marker kind={marker} />}
               {conflict && !isTarget && <AlertTriangle className="absolute end-0.5 top-0.5 size-3 text-warning" aria-hidden />}
-              {summary && summary.eventCount > 0 && <span aria-hidden className="absolute bottom-0.5 size-1 rounded-full bg-text-3" />}
+              {summary && summary.eventCount > 0 && (
+                <span aria-hidden className="absolute inset-x-2 bottom-0.5 flex h-0.5 gap-[3px]" data-testid="event-bar">
+                  {Array.from({ length: Math.min(summary.eventCount, 3) }, (_, i) => (
+                    <span key={i} className="flex-1 rounded-full bg-brand" />
+                  ))}
+                </span>
+              )}
             </button>
           );
         })}
@@ -199,23 +211,59 @@ function HiddenMetrics() {
   );
 }
 
-function CellContent({ summary, mode, target, conflict }: { summary: DaySummary | undefined; mode: CellMode; target: PreviewDay | undefined; conflict: boolean }) {
+const sum = (amounts: readonly { amount: number }[]) => amounts.reduce((total, a) => total + a.amount, 0);
+
+function CellContent({
+  summary,
+  mode,
+  target,
+  conflict,
+  colors,
+}: {
+  summary: DaySummary | undefined;
+  mode: CellMode;
+  target: PreviewDay | undefined;
+  conflict: boolean;
+  colors: ReadonlyMap<string, string> | null;
+}) {
   const line = "max-w-full truncate text-[10px] leading-[1.15] tabular-nums";
   if (target) {
     return <span className={cn(line, "font-semibold", conflict ? "text-warning" : "text-link")}>{formatAmount(target.net)}</span>;
   }
   if (!summary || summary.shiftCount === 0) return null;
+  const colorOf = (jobId: string | null) => (colors && jobId ? colors.get(jobId) : undefined);
+  const start = colorOf(summary.openJobId);
+  const end = colorOf(summary.closeJobId) ?? start;
   if (mode === "money") {
-    const first = summary.net[0];
-    return first ? <span className={cn(line, "font-semibold text-text")}>{formatAmount(first.amount)}</span> : <span className={cn(line, "text-text-3")}>–</span>;
+    if (summary.net.length === 0) return <span className={cn(line, "text-text-3")}>–</span>;
+    // The cell adds every currency together, as iOS does; the header and list keep them apart.
+    const net = sum(summary.net);
+    const gross = sum(summary.gross);
+    return (
+      <span className="flex flex-col items-center" style={start ? { color: start } : undefined}>
+        <span className={cn(line, "font-semibold", !start && "text-text")}>{formatAmount(net)}</span>
+        {summary.taxEnabled && gross !== net && <span className={cn(line, "text-[8px] font-normal", !start && "text-text-3")}>{formatAmount(gross)}</span>}
+      </span>
+    );
   }
   return (
     <span className="flex flex-col items-center">
-      <span className={cn(line, "text-text")}>{formatClock(summary.opens!)}</span>
-      <span className={cn(line, "text-text-2")}>
+      <span className={cn(line, !start && "text-text")} style={start ? { color: start } : undefined}>
+        {formatClock(summary.opens!)}
+      </span>
+      <span className={cn(line, !end && "text-text-2")} style={end ? { color: end } : undefined}>
         {formatClock(summary.closes!)}
         {summary.closesNextDay && <sup aria-hidden>+1</sup>}
       </span>
     </span>
   );
+}
+
+/** The workplace colour of each active job, or null when the calendar text stays monochrome. */
+export function workplaceColors(jobs: readonly { id: string; color?: string | null }[], style: string | null | undefined): ReadonlyMap<string, string> | null {
+  if (style === "monochrome" || jobs.length < 2) return null;
+  return new Map(jobs.flatMap((job) => {
+    const hex = parseJobColor(job.color);
+    return hex ? [[job.id, hex] as const] : [];
+  }));
 }
