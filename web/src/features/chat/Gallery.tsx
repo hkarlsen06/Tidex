@@ -6,13 +6,15 @@ import { t } from "@/i18n";
 import { toast } from "@/ui/Toast";
 import { AttachmentImage, useAttachmentUrl } from "./AttachmentImage";
 import type { ChatAttachment } from "./useChatThread";
-import { clampZoom, DOUBLE_TAP_SCALE, NO_ZOOM, zoomAt, type Zoom } from "./zoom";
+import { clampZoom, containedSize, DOUBLE_TAP_SCALE, NO_ZOOM, SNAP_BACK_SCALE, zoomAt, type Zoom } from "./zoom";
 
 export type GalleryItem = { messageKey: string; attachment: ChatAttachment };
 
 const DISMISS_DRAG_PX = 120;
 const TAP_SLOP_PX = 10;
 const DOUBLE_TAP_MS = 300;
+
+type ZoomState = Zoom & { key: string; smooth: boolean };
 
 async function download(url: string, name: string) {
   const response = await fetch(url);
@@ -57,9 +59,9 @@ function SaveButton({ item }: { item: GalleryItem }) {
 
 /**
  * FriendsChatImageGalleryOverlay: every image in the thread on black, paged with arrows,
- * keys or a swipe; a swipe down or Escape closes it; save downloads the original. Pinch,
- * ctrl+wheel or a double tap zooms up to 4x and a drag pans; paging and the swipe-down close
- * only work at 1x.
+ * keys or a swipe; a swipe down or Escape closes it; save downloads the original. A pinch
+ * (touch or trackpad), ctrl+wheel or a double tap zooms up to 4x and a drag pans; paging and
+ * the swipe-down close only work at 1x.
  */
 export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start: number; onClose: () => void }) {
   const [index, setIndex] = useState(start);
@@ -67,30 +69,45 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
   const origin = useRef<{ x: number; y: number } | null>(null);
   const close = useRef<HTMLButtonElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const zoomBox = useRef<HTMLDivElement | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const tap = useRef<{ x: number; y: number; at: number; moved: boolean } | null>(null);
   const lastTap = useRef<{ x: number; y: number; at: number } | null>(null);
   const item = items[index];
   const itemKey = item ? (item.attachment.id ?? item.attachment.localSrc ?? "") : "";
-  const [zoomState, setZoomState] = useState<Zoom & { key: string; smooth: boolean }>({ ...NO_ZOOM, key: "", smooth: false });
+  const [zoomState, setZoomState] = useState<ZoomState>({ ...NO_ZOOM, key: itemKey, smooth: false });
+  // Like updateUIView's resetZoom: a photo paged away from is back at 1x when it returns.
+  if (zoomState.key !== itemKey) setZoomState({ ...NO_ZOOM, key: itemKey, smooth: false });
   const zoom = zoomState.key === itemKey ? zoomState : { ...NO_ZOOM, key: itemKey, smooth: false };
-  const zoomed = zoom.scale > 1;
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
 
-  const box = () => {
-    const rect = stage.current?.getBoundingClientRect();
-    return { rect, width: rect?.width ?? 0, height: rect?.height ?? 0 };
+  // Writes the ref too, so the second finger's move in the same frame builds on the first's.
+  const apply = (next: Zoom, smooth = false) => {
+    zoomRef.current = { ...next, key: zoomRef.current.key, smooth };
+    setZoomState(zoomRef.current);
   };
-  const apply = (next: Zoom, smooth = false) => setZoomState({ ...next, key: itemKey, smooth });
-  const centred = (clientX: number, clientY: number) => {
-    const { rect, width, height } = box();
-    return { px: clientX - (rect?.left ?? 0) - width / 2, py: clientY - (rect?.top ?? 0) - height / 2, width, height };
+  /** The stage's centre and size, and the photo's drawn size at 1x inside the padded zoom box. */
+  const measure = () => {
+    const rect = stage.current?.getBoundingClientRect() ?? new DOMRect();
+    const box = zoomBox.current;
+    const img = box?.querySelector("img");
+    const image = containedSize(
+      { width: img?.naturalWidth ?? 0, height: img?.naturalHeight ?? 0 },
+      { width: box?.offsetWidth ?? rect.width, height: box?.offsetHeight ?? rect.height },
+    );
+    const centre = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    return { centre, view: { width: rect.width, height: rect.height }, image };
   };
+  const zoomBy = (factor: number, clientX: number, clientY: number) => {
+    const { centre, view, image } = measure();
+    apply(clampZoom(zoomAt(zoomRef.current, factor, clientX - centre.x, clientY - centre.y), view, image));
+  };
+  // handleDoubleTap: zoom to 2x with the tapped point moved to the centre, or back to 1x.
   const toggleZoom = (clientX: number, clientY: number) => {
-    const { px, py, width, height } = centred(clientX, clientY);
-    const current = zoomRef.current;
-    apply(current.scale > 1 ? NO_ZOOM : zoomAt(NO_ZOOM, DOUBLE_TAP_SCALE, px, py, width, height), true);
+    const { centre, view, image } = measure();
+    const zoomIn = { scale: DOUBLE_TAP_SCALE, x: DOUBLE_TAP_SCALE * (centre.x - clientX), y: DOUBLE_TAP_SCALE * (centre.y - clientY) };
+    apply(zoomRef.current.scale > 1 ? NO_ZOOM : clampZoom(zoomIn, view, image), true);
   };
 
   useEffect(() => {
@@ -109,7 +126,7 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
     };
   }, [items.length, onClose]);
 
-  // Native listeners: React's wheel handler is passive, and ctrl+wheel must not zoom the page.
+  // Native listeners: React's wheel handler is passive, and a pinch must not zoom the page.
   useEffect(() => {
     const node = stage.current;
     if (!node) return;
@@ -117,27 +134,40 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
       const current = zoomRef.current;
       if (!event.ctrlKey && current.scale === 1) return;
       event.preventDefault();
-      const rect = node.getBoundingClientRect();
-      const next = event.ctrlKey
-        ? zoomAt(
-            current,
-            Math.exp(-event.deltaY * 0.01),
-            event.clientX - rect.left - rect.width / 2,
-            event.clientY - rect.top - rect.height / 2,
-            rect.width,
-            rect.height,
-          )
-        : clampZoom({ ...current, x: current.x - event.deltaX, y: current.y - event.deltaY }, rect.width, rect.height);
-      setZoomState({ ...next, key: current.key, smooth: false });
+      if (event.ctrlKey) {
+        zoomBy(Math.exp(-event.deltaY * 0.01), event.clientX, event.clientY);
+      } else {
+        const { view, image } = measure();
+        apply(clampZoom({ ...current, x: current.x - event.deltaX, y: current.y - event.deltaY }, view, image));
+      }
     };
-    const stop = (event: Event) => event.preventDefault();
+    // Safari sends a trackpad pinch as gesture events whose scale runs from 1 since gesturestart. iOS
+    // Safari also sends them during a touch pinch, which the pointer handlers already follow.
+    let gestureScale = 1;
+    const onGestureStart = (event: Event) => {
+      event.preventDefault();
+      gestureScale = 1;
+    };
+    const onGestureChange = (event: Event) => {
+      event.preventDefault();
+      const { scale, clientX, clientY } = event as Event & { scale: number; clientX: number; clientY: number };
+      const factor = scale / gestureScale;
+      gestureScale = scale;
+      if (pointers.current.size === 0) zoomBy(factor, clientX, clientY);
+    };
+    const onGestureEnd = (event: Event) => {
+      event.preventDefault();
+      if (pointers.current.size === 0 && zoomRef.current.scale <= SNAP_BACK_SCALE) apply(NO_ZOOM, true);
+    };
     node.addEventListener("wheel", onWheel, { passive: false });
-    node.addEventListener("gesturestart", stop);
-    node.addEventListener("gesturechange", stop);
+    node.addEventListener("gesturestart", onGestureStart);
+    node.addEventListener("gesturechange", onGestureChange);
+    node.addEventListener("gestureend", onGestureEnd);
     return () => {
       node.removeEventListener("wheel", onWheel);
-      node.removeEventListener("gesturestart", stop);
-      node.removeEventListener("gesturechange", stop);
+      node.removeEventListener("gesturestart", onGestureStart);
+      node.removeEventListener("gesturechange", onGestureChange);
+      node.removeEventListener("gestureend", onGestureEnd);
     };
   }, [item]);
 
@@ -149,6 +179,8 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
   const fade = Math.max(0.4, 1 - Math.abs(drag.y) / 400);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    // Capturing on the stage would send a chevron's or retry button's click to the stage instead.
+    if ((event.target as Element).closest("button")) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.current.size > 1) {
@@ -156,7 +188,7 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
       tap.current = null;
       setDrag({ x: 0, y: 0 });
     } else {
-      origin.current = zoomed ? null : { x: event.clientX, y: event.clientY };
+      origin.current = zoomRef.current.scale > 1 ? null : { x: event.clientX, y: event.clientY };
       tap.current = { x: event.clientX, y: event.clientY, at: event.timeStamp, moved: false };
     }
   };
@@ -166,22 +198,21 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
     if (!previous) return;
     const gesture = tap.current;
     if (gesture && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > TAP_SLOP_PX) gesture.moved = true;
-    const others = [...pointers.current.entries()].filter(([id]) => id !== event.pointerId).map(([, point]) => point);
+    const other = [...pointers.current.entries()].find(([id]) => id !== event.pointerId)?.[1];
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    const { width, height } = box();
-    if (others[0]) {
-      const other = others[0];
+    const current = zoomRef.current;
+    if (other) {
+      // Scale about the old midpoint, then move with it, so the photo stays under both fingers.
       const before = Math.hypot(previous.x - other.x, previous.y - other.y);
-      const after = Math.hypot(event.clientX - other.x, event.clientY - other.y);
       if (before === 0) return;
-      const mid = centred((event.clientX + other.x) / 2, (event.clientY + other.y) / 2);
-      const shiftX = (event.clientX - previous.x) / 2;
-      const shiftY = (event.clientY - previous.y) / 2;
-      const scaled = zoomAt(zoomRef.current, after / before, mid.px, mid.py, width, height);
-      apply(clampZoom({ ...scaled, x: scaled.x + shiftX, y: scaled.y + shiftY }, width, height));
-    } else if (zoomRef.current.scale > 1) {
-      const current = zoomRef.current;
-      apply(clampZoom({ ...current, x: current.x + event.clientX - previous.x, y: current.y + event.clientY - previous.y }, width, height));
+      const after = Math.hypot(event.clientX - other.x, event.clientY - other.y);
+      const { centre, view, image } = measure();
+      const scaled = zoomAt(current, after / before, (previous.x + other.x) / 2 - centre.x, (previous.y + other.y) / 2 - centre.y);
+      const shift = { x: (event.clientX - previous.x) / 2, y: (event.clientY - previous.y) / 2 };
+      apply(clampZoom({ ...scaled, x: scaled.x + shift.x, y: scaled.y + shift.y }, view, image));
+    } else if (current.scale > 1) {
+      const { view, image } = measure();
+      apply(clampZoom({ ...current, x: current.x + event.clientX - previous.x, y: current.y + event.clientY - previous.y }, view, image));
     } else if (origin.current) {
       const dx = event.clientX - origin.current.x;
       const dy = event.clientY - origin.current.y;
@@ -193,6 +224,8 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
     if (!pointers.current.delete(event.pointerId)) return;
     const gesture = tap.current;
     tap.current = null;
+    // scrollViewDidEndZooming: a pinch that ends just above 1x goes back to 1x.
+    if (pointers.current.size === 1 && zoomRef.current.scale <= SNAP_BACK_SCALE) apply(NO_ZOOM, true);
     if (pointers.current.size > 0) return;
     if (gesture && !gesture.moved) {
       const earlier = lastTap.current;
@@ -202,7 +235,7 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
       } else {
         lastTap.current = { x: gesture.x, y: gesture.y, at: gesture.at };
       }
-    } else if (!zoomed) {
+    } else if (zoomRef.current.scale === 1) {
       if (drag.y > DISMISS_DRAG_PX) onClose();
       else if (drag.x < -60) setIndex((i) => Math.min(items.length - 1, i + 1));
       else if (drag.x > 60) setIndex((i) => Math.max(0, i - 1));
@@ -254,6 +287,10 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
             exit={{ opacity: 0 }}
           >
             <div
+              ref={(node) => {
+                // The page leaving under AnimatePresence detaches later and must not clear the new one.
+                if (node) zoomBox.current = node;
+              }}
               data-zoom={zoom.scale}
               className={`size-full ${zoom.smooth ? "transition-transform duration-200 motion-reduce:transition-none" : ""}`}
               style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})` }}

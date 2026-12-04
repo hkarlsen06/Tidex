@@ -76,6 +76,31 @@ async function menuAction(page: Page, name: string) {
   await page.getByRole(role, { name, exact: true }).click();
 }
 
+/** Screen pixels, on the worse axis, left black although the zoomed photo is big enough to cover them. */
+const blackGap = (gallery: Locator) =>
+  gallery.locator("[data-zoom] img").evaluate((img: HTMLImageElement) => {
+    const box = img.getBoundingClientRect();
+    const fit = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight);
+    const gap = (boxStart: number, boxSize: number, natural: number, screen: number) => {
+      const size = natural * fit;
+      const start = boxStart + (boxSize - size) / 2;
+      return Math.min(size, screen) - (Math.min(screen, start + size) - Math.max(0, start));
+    };
+    return Math.max(gap(box.left, box.width, img.naturalWidth, innerWidth), gap(box.top, box.height, img.naturalHeight, innerHeight));
+  });
+
+type Point = { x: number; y: number };
+
+/** One touch gesture: finger i slides from from[i] to to[i] in ten steps, then all lift. */
+async function touchGesture(page: Page, from: Point[], to: Point[]) {
+  const cdp = await page.context().newCDPSession(page);
+  const at = (t: number) => from.map((p, i) => ({ x: p.x + (to[i].x - p.x) * t, y: p.y + (to[i].y - p.y) * t, id: i + 1 }));
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(0) });
+  for (let step = 1; step <= 10; step++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(step / 10) });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await cdp.detach();
+}
+
 type Pair = { a: TestUser; b: TestUser; aId: string; bId: string; threadId: string };
 
 async function friendsWithThread(accounts: {
@@ -205,17 +230,38 @@ test("an image sent from one browser renders in the other, and opens full screen
     const gallery = pageB.getByRole("dialog", { name: "Photo" });
     await expect(gallery).toBeVisible();
     await expect(gallery.getByText("1 / 2")).toBeVisible();
+    await expect(gallery.locator("img")).toHaveCSS("opacity", "1");
+
+    // A double click zooms to 2x; a long drag stops where the photo's edge meets the screen's.
+    const zoomBox = gallery.locator("[data-zoom]");
+    const box = (await zoomBox.boundingBox())!;
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    const viewport = pageB.viewportSize()!;
+    await pageB.mouse.dblclick(cx, cy);
+    await expect(zoomBox).toHaveAttribute("data-zoom", "2");
+    await pageB.mouse.move(cx, cy);
+    await pageB.mouse.down();
+    await pageB.mouse.move(cx + viewport.width * 0.45, cy + viewport.height * 0.45, { steps: 5 });
+    await pageB.mouse.up();
+    await expect.poll(() => blackGap(gallery)).toBeLessThan(1);
+
+    // The chevrons page with a mouse click, and a photo paged away from is back at 1x when it returns.
+    const next = gallery.getByRole("button", { name: "Next" });
+    if (await next.isVisible()) await next.click();
+    else await pageB.keyboard.press("ArrowRight");
+    await expect(gallery.getByText("2 / 2")).toBeVisible();
+    await pageB.keyboard.press("ArrowLeft");
+    await expect(gallery.getByText("1 / 2")).toBeVisible();
+    await expect(gallery.locator("img")).toHaveCount(1);
+    await expect(zoomBox).toHaveAttribute("data-zoom", "1");
     await pageB.keyboard.press("ArrowRight");
     await expect(gallery.getByText("2 / 2")).toBeVisible();
     await expect(gallery.locator("img")).toHaveCount(1);
     await expect(gallery.locator("img")).toHaveCSS("opacity", "1");
     await shot(pageB, "chat", "gallery");
 
-    // Double click zooms to 2x, a drag pans, a second double click resets; the swipe-down close waits for 1x.
-    const zoomBox = gallery.locator("[data-zoom]");
-    const box = (await zoomBox.boundingBox())!;
-    const cx = box.x + box.width / 2;
-    const cy = box.y + box.height / 2;
+    // A drag pans the zoomed photo instead of closing the gallery; ctrl+wheel and a second double click reset it.
     await pageB.mouse.dblclick(cx, cy);
     await expect(zoomBox).toHaveAttribute("data-zoom", "2");
     await pageB.mouse.move(cx, cy);
@@ -232,7 +278,20 @@ test("an image sent from one browser renders in the other, and opens full screen
     await expect(zoomBox).toHaveAttribute("data-zoom", "2");
     await pageB.mouse.dblclick(cx, cy);
     await expect(zoomBox).toHaveAttribute("data-zoom", "1");
-    await pageB.keyboard.press("Escape");
+
+    if (await isCoarse(pageB)) {
+      // Two fingers spreading from 100 to 200 px apart zoom 2x, so the photo stays under them.
+      const finger = (dx: number) => ({ x: cx + dx, y: cy });
+      await touchGesture(pageB, [finger(-50), finger(50)], [finger(-100), finger(100)]);
+      await expect.poll(async () => Number(await zoomBox.getAttribute("data-zoom"))).toBeCloseTo(2, 2);
+      await touchGesture(pageB, [finger(-100), finger(100)], [finger(-50), finger(50)]);
+      await expect(zoomBox).toHaveAttribute("data-zoom", "1");
+      // A pinch that ends just above 1x snaps back, so a swipe down still closes the gallery.
+      await touchGesture(pageB, [finger(-100), finger(100)], [finger(-104), finger(104)]);
+      await touchGesture(pageB, [{ x: cx, y: cy - 100 }], [{ x: cx, y: cy + 140 }]);
+    } else {
+      await pageB.keyboard.press("Escape");
+    }
     await expect(gallery).toBeHidden();
 
     await pageB.goto("/friends/chat");
