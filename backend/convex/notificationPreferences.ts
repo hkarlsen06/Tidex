@@ -1,6 +1,6 @@
 import { v } from "convex/values";
-import { mutation } from "./_generated/server";
-import { requireViewer } from "./lib/auth";
+import { mutation, query } from "./_generated/server";
+import { getViewer, requireViewer } from "./lib/auth";
 import { checkColumns } from "./lib/columns";
 import { nextRevision } from "./lib/revision";
 import { publicRow, reject, requireExpectedUser } from "./lib/syncWrite";
@@ -43,5 +43,22 @@ export const upsert = mutation({
       ...fields,
     });
     return publicRow((await ctx.db.get(id))!);
+  },
+});
+
+/**
+ * The viewer's row as `sync.pull` returns it. Null before the viewer or the row exists;
+ * the app then shows the defaults `upsert` would write.
+ */
+export const mine = query({
+  args: {},
+  handler: async (ctx) => {
+    const viewer = await getViewer(ctx);
+    if (viewer === null) return null;
+    const prefs = await ctx.db
+      .query("notification_preferences")
+      .withIndex("by_user_revision", (q) => q.eq("user_id", viewer.user.id))
+      .unique();
+    return prefs === null ? null : publicRow(prefs);
   },
 });

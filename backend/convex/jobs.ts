@@ -5,6 +5,7 @@ import { requireViewer } from "./lib/auth";
 import { canonicalPayPeriodHistoryFix, isPayPeriodHistory, isPaydayHistory } from "./lib/mcp/payPeriod";
 import { cancelShiftAdded } from "./lib/notify";
 import { nextRevision } from "./lib/revision";
+import { byKeys, ownRowsQuery } from "./lib/ownRows";
 import { chars, reject, syncedTable } from "./lib/syncWrite";
 
 const PAY_START_DAY = /^([1-9]|1[0-9]|2[0-8])$/;
@@ -152,6 +153,25 @@ const jobs = syncedTable(
 export const { insert, update, remove } = jobs;
 /** The same writes for a known user, for the MCP server. */
 export const jobWrites = { insert: jobs.insertFor, update: jobs.updateFor, remove: jobs.removeFor };
+
+/**
+ * Live jobs, archived ones included, in the app's order: sort_order, then name. The app
+ * compares names with localizedStandardCompare, which counts digits as numbers and
+ * follows the device language, so this uses the user's app language.
+ */
+export const list = ownRowsQuery("jobs", (user) => {
+  const names = nameCollator(user.locale);
+  const byId = byKeys<{ id: string }>((job) => job.id);
+  return (a, b) => a.sort_order - b.sort_order || names.compare(a.name, b.name) || byId(a, b);
+});
+
+function nameCollator(locale: string | undefined) {
+  try {
+    return new Intl.Collator(locale ?? "nb", { numeric: true });
+  } catch {
+    return new Intl.Collator("nb", { numeric: true });
+  }
+}
 
 const historyTables = ["user_shifts", "recurring_shifts", "payroll_adjustments", "wage_snapshots"] as const;
 

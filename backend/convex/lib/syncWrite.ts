@@ -230,7 +230,7 @@ export function syncedTable<T extends IdTable>(
     },
   });
 
-  return { insert, update, remove, insertFor, updateFor, removeFor };
+  return { insert, update, remove, insertFor, updateFor, removeFor, insertRow };
 }
 
 /** The job a shift, recurring shift, wage snapshot or payroll adjustment points to. */

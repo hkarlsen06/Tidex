@@ -1,3 +1,4 @@
+import { byKeys, ownRowsQuery } from "./lib/ownRows";
 import { reject, syncedTable } from "./lib/syncWrite";
 
 const TIME = /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
@@ -33,3 +34,8 @@ const events = syncedTable("events", {
 export const { insert, update, remove } = events;
 /** The same writes for a known user, for the MCP server. */
 export const eventWrites = { insert: events.insertFor, update: events.updateFor, remove: events.removeFor };
+
+/** Live events by start, all-day events first on their day. */
+export const list = ownRowsQuery("events", () =>
+  byKeys((e) => e.start_date, (e) => e.start_time, (e) => e.id),
+);

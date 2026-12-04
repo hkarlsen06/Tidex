@@ -1,3 +1,4 @@
+import { byKeys, ownRowsQuery } from "./lib/ownRows";
 import { chars, reject, requireLiveJob, syncedTable } from "./lib/syncWrite";
 
 const within = (value: string | undefined, max: number) => value === undefined || chars(value) <= max;
@@ -33,3 +34,6 @@ const adjustments = syncedTable("payroll_adjustments", {
 export const { insert, update, remove } = adjustments;
 /** The same writes for a known user, for the MCP server. */
 export const adjustmentWrites = { insert: adjustments.insertFor, update: adjustments.updateFor, remove: adjustments.removeFor };
+
+/** Live payroll adjustments by payout date, then by when they were made. */
+export const list = ownRowsQuery("payroll_adjustments", () => byKeys((a) => a.payout_date, (a) => a.created_at, (a) => a.id));

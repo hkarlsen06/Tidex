@@ -1,3 +1,4 @@
+import { byKeys, ownRowsQuery } from "./lib/ownRows";
 import { reject, requireLiveJob, syncedTable } from "./lib/syncWrite";
 
 const snapshots = syncedTable("wage_snapshots", {
@@ -28,3 +29,6 @@ const snapshots = syncedTable("wage_snapshots", {
 export const { insert, update, remove } = snapshots;
 /** The same writes for a known user, for the MCP server. */
 export const wageSnapshotWrites = { insert: snapshots.insertFor, update: snapshots.updateFor, remove: snapshots.removeFor };
+
+/** Live wage snapshots per job, the baseline (no from_date) first, then by from_date. */
+export const list = ownRowsQuery("wage_snapshots", () => byKeys((s) => s.job_id, (s) => s.from_date, (s) => s.id));

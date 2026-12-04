@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { internalMutation, type MutationCtx, mutation, type QueryCtx } from "./_generated/server";
-import { requireViewer } from "./lib/auth";
+import { internalMutation, type MutationCtx, mutation, type QueryCtx, query } from "./_generated/server";
+import { getViewer, requireViewer } from "./lib/auth";
 import { nextRevision } from "./lib/revision";
 import { checkColumns } from "./lib/columns";
 import { publicRow, reject, requireExpectedUser } from "./lib/syncWrite";
@@ -52,6 +52,16 @@ async function ownSettings(ctx: QueryCtx, userId: string) {
     .withIndex("by_user_revision", (q) => q.eq("user_id", userId))
     .unique();
 }
+
+/** The viewer's settings row as `sync.pull` returns it. Null before the viewer or the row exists. */
+export const mine = query({
+  args: {},
+  handler: async (ctx) => {
+    const viewer = await getViewer(ctx);
+    const settings = viewer === null ? null : await ownSettings(ctx, viewer.user.id);
+    return settings === null ? null : await settingsRow(ctx, settings);
+  },
+});
 
 function check(settings: Doc<"user_settings">) {
   const day = settings.payroll_day;
