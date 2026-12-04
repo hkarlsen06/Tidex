@@ -6,21 +6,20 @@ import { onWorkerMessage } from "@/features/push";
 import { t } from "@/i18n";
 import { toast } from "@/ui/Toast";
 import { useFriendsBootstrap } from "./data";
-import { displayName } from "./model";
+import { displayName, type PreviewPayload } from "./model";
+import { createShiftNotices, pushDates } from "./shiftNotices";
 
-type Seen = { sharedAt: string; shiftIds: Set<string> };
-type News = "started" | "shifts";
+type Shift = PreviewPayload["shifts"][number];
 
-/** The same news about a friend within this long is one notice, whether a push or the live list brings it first. */
-const SAME_NEWS_MS = 3 * 60_000;
+/** A friend who starts sharing again within this long is the same news, whether a push or the live list brings it first. */
+const SAME_START_MS = 3 * 60_000;
 const ownerOfUrl = (url: string) => /^\/friends\/([^/?#]+)/.exec(url)?.[1] ?? null;
 
-/** Records the news in `noticed` and says whether it is new. */
-function firstNotice(noticed: Map<string, number>, news: News, friendId: string) {
-  const key = `${news}:${friendId}`;
+/** Records that the friend started sharing and says whether it is news. */
+function firstStart(startedAt: Map<string, number>, friendId: string) {
   const now = Date.now();
-  if (now - (noticed.get(key) ?? 0) < SAME_NEWS_MS) return false;
-  noticed.set(key, now);
+  if (now - (startedAt.get(friendId) ?? 0) < SAME_START_MS) return false;
+  startedAt.set(friendId, now);
   return true;
 }
 
@@ -38,8 +37,9 @@ export function ShareNotices() {
   const prefs = useNotificationPreferences();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const seen = useRef<Map<string, Seen> | null>(null);
-  const noticedAt = useRef(new Map<string, number>());
+  const seen = useRef<Map<string, Map<string, Shift>> | null>(null);
+  const startedAt = useRef(new Map<string, number>());
+  const shiftNotices = useRef(createShiftNotices());
   const enabled = prefs?.shared_shifts_enabled ?? true;
   const live = useRef({ enabled, pathname });
   live.current = { enabled, pathname };
@@ -52,7 +52,8 @@ export function ShareNotices() {
       const owner = ownerOfUrl(url);
       if (owner === null || !(type === "share_started" || type.startsWith("shared_shift_"))) return;
       if (!live.current.enabled || live.current.pathname.startsWith(`/friends/${owner}`)) return;
-      if (!firstNotice(noticedAt.current, type === "share_started" ? "started" : "shifts", owner)) return;
+      const news = type === "share_started" ? firstStart(startedAt.current, owner) : shiftNotices.current.push(owner, pushDates(url));
+      if (!news) return;
       toast.info(title, { description: body, action: { label: t("tabs.shifts"), onAction: () => void navigate({ href: url }) } });
     });
   }, [navigate, viewer.is_impersonating]);
@@ -60,13 +61,10 @@ export function ShareNotices() {
   useEffect(() => {
     if (!bootstrap || viewer.is_impersonating) return;
     const payloads = new Map(bootstrap.previewPayloads.map((p) => [p.sharer_id, p]));
-    const current = new Map<string, Seen>();
+    const current = new Map<string, Map<string, Shift>>();
     for (const friend of bootstrap.friends) {
       if (!friend.sharesWithMe) continue;
-      current.set(friend.id, {
-        sharedAt: friend.sharesWithMe.sharedAt,
-        shiftIds: new Set(payloads.get(friend.id)?.shifts.map((s) => s.id)),
-      });
+      current.set(friend.id, new Map(payloads.get(friend.id)?.shifts.map((s) => [s.id, s])));
     }
     const before = seen.current;
     seen.current = current;
@@ -75,17 +73,18 @@ export function ShareNotices() {
     for (const friend of bootstrap.friends) {
       const now = current.get(friend.id);
       if (!now || friend.sharesWithMe?.hidden || friend.sharesWithMe?.notificationFrequency === "muted" || friend.sharesWithMe?.ownerMuted) continue;
-      if (live.current.pathname.startsWith(`/friends/${friend.id}`)) continue;
+      const onPage = live.current.pathname.startsWith(`/friends/${friend.id}`);
       const open = () => void navigate({ to: "/friends/$friendId", params: { friendId: friend.id } });
       const earlier = before.get(friend.id);
       if (!earlier) {
-        if (firstNotice(noticedAt.current, "started", friend.id)) {
+        if (!onPage && firstStart(startedAt.current, friend.id)) {
           toast.info(t("web.friends.notice.shareStarted", displayName(friend)), { action: { label: t("tabs.shifts"), onAction: open } });
         }
         continue;
       }
-      const added = [...now.shiftIds].filter((id) => !earlier.shiftIds.has(id)).length;
-      if (added > 0 && firstNotice(noticedAt.current, "shifts", friend.id)) {
+      // Recorded on the friend's page too, where the person sees the new shifts, so the push stays quiet.
+      const added = shiftNotices.current.live(friend.id, [...now.values()].filter((s) => !earlier.has(s.id))).length;
+      if (added > 0 && !onPage) {
         toast.info(displayName(friend), {
           description: added === 1 ? t("web.friends.notice.shiftAdded") : t("web.friends.notice.shiftsAdded", added),
           action: { label: t("tabs.shifts"), onAction: open },

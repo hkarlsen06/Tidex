@@ -270,6 +270,58 @@ test("a share push that reaches the open app first is the only notice of the new
   await expect(toasts.getByText("Added a shift", { exact: true })).toBeVisible();
 });
 
+test("each new shift of a friend is news, and a push about the same shifts is not", async ({ page, accounts }) => {
+  const [a, b] = await Promise.all([accounts.create({ firstName: "Ada" }), accounts.create({ firstName: "Bea" })]);
+  const aId = await accounts.seed(a, async (_c, id) => id);
+  await accounts.signIn(page, a);
+  await page.goto("/schedule");
+  await expect(page.getByRole("heading", { level: 1, name: "Schedule" })).toBeVisible();
+  const bId = await accounts.seed(b, async (convex, id) => {
+    await convex.mutation(api.sharing.shareBack, { recipient_id: aId, show_earnings: false });
+    return id;
+  });
+  const toasts = page.getByRole("region", { name: "Notifications" });
+  const dismissAll = async () => {
+    for (const close of await toasts.getByRole("button", { name: "Dismiss" }).all()) await close.click();
+    await expect(toasts.getByRole("button", { name: "Dismiss" })).toHaveCount(0);
+  };
+  await expect(toasts.getByText("Bea Testesen is sharing shifts with you")).toBeVisible();
+  await dismissAll();
+
+  const added = toasts.getByText("Added a shift", { exact: true });
+  const { job, base } = await seedShift(accounts, b);
+  await expect(added).toBeVisible();
+  await dismissAll();
+  // A minute later she adds one on another day.
+  const plusDays = (days: number) => {
+    const date = new Date(`${today}T12:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+  };
+  await accounts.seed(b, (convex) =>
+    convex.mutation(api.userShifts.insert, { ...base, row: { id: randomUUID(), job_id: job, shift_date: plusDays(1), start_time: "09:00", end_time: "17:00" } }),
+  );
+  await expect(added).toBeVisible();
+  await dismissAll();
+
+  // public/sw.js hands the batched push to the focused app.
+  const push = (dates: string[], body: string) =>
+    page.evaluate(
+      ({ url, body }) =>
+        navigator.serviceWorker.dispatchEvent(
+          new MessageEvent("message", { data: { type: "tidex:push", message: { type: "shared_shift_added", title: "Bea", body, url, messageId: null } } }),
+        ),
+      { url: `/friends/${bId}?dates=${dates.join(",")}`, body },
+    );
+  await push([today, plusDays(1)], "Added 2 shifts");
+  // A retrying check would wait for the toast to time out.
+  await page.waitForTimeout(1000);
+  expect(await toasts.getByText("Added 2 shifts").count()).toBe(0);
+  // A shift beyond the two months the live list holds reaches the app only by push.
+  await push([today, plusDays(1), plusDays(60)], "Added 3 shifts");
+  await expect(toasts.getByText("Added 3 shifts")).toBeVisible();
+});
+
 test("friend settings wait for the network and say so", async ({ page, context, accounts }) => {
   const p = await pair(accounts);
   await accounts.signIn(page, p.a);
