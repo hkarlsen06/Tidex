@@ -63,7 +63,7 @@ type Scenario = {
   /** Months whose Home payout card the vectors hold. The two before and one after must be in `months`. */
   payoutMonths: YearMonth[];
   /** Direct adjustment totals with one tax rate for every adjustment. */
-  adjustmentCases: { tax: { enabled: boolean; percentage: number }; half_tax_month: number | null; payout_month: number }[];
+  adjustmentCases: { tax: { enabled: boolean; percentage: number }; halfTaxMonth: number | null; payoutMonth: number }[];
 };
 
 function stored<T extends object>(rows: T[]): (T & { user_id: string; created_at: string; updated_at: string; revision: number })[] {
@@ -283,9 +283,9 @@ function shopScenario(): Scenario {
       { year: 2027, month: 1 },
     ],
     adjustmentCases: [
-      { tax: { enabled: true, percentage: 20 }, half_tax_month: 11, payout_month: 12 },
-      { tax: { enabled: true, percentage: 140 }, half_tax_month: 12, payout_month: 12 },
-      { tax: { enabled: false, percentage: 20 }, half_tax_month: 12, payout_month: 12 },
+      { tax: { enabled: true, percentage: 20 }, halfTaxMonth: 11, payoutMonth: 12 },
+      { tax: { enabled: true, percentage: 140 }, halfTaxMonth: 12, payoutMonth: 12 },
+      { tax: { enabled: false, percentage: 20 }, halfTaxMonth: 12, payoutMonth: 12 },
     ],
   };
 }
@@ -327,7 +327,7 @@ function archivedDefaultScenario(): Scenario {
     ],
     statsMonths: [{ year: 2026, month: 12 }],
     payoutMonths: [{ year: 2026, month: 12 }],
-    adjustmentCases: [{ tax: { enabled: true, percentage: 25 }, half_tax_month: 1, payout_month: 1 }],
+    adjustmentCases: [{ tax: { enabled: true, percentage: 25 }, halfTaxMonth: 1, payoutMonth: 1 }],
   };
 }
 
@@ -461,41 +461,41 @@ const sameMonth = (a: YearMonth, b: YearMonth) => a.year === b.year && a.month =
 function shiftVector(shift: PricedShift, excluded: Set<string>) {
   return {
     id: shift.shift.id,
-    job_id: shift.shift.job_id ?? null,
-    shift_date: shift.shift.shift_date,
-    start_time: shift.shift.start_time,
-    end_time: shift.shift.end_time,
-    recurring_id: shift.shift.recurring_id ?? null,
-    duration_hours: shift.computed.durationHours,
-    paid_hours: shift.computed.paidHours,
-    base_pay: shift.computed.basePay,
-    supplement_pay: shift.computed.supplementPay,
+    jobId: shift.shift.job_id ?? null,
+    shiftDate: shift.shift.shift_date,
+    startTime: shift.shift.start_time,
+    endTime: shift.shift.end_time,
+    recurringId: shift.shift.recurring_id ?? null,
+    durationHours: shift.computed.durationHours,
+    paidHours: shift.computed.paidHours,
+    basePay: shift.computed.basePay,
+    supplementPay: shift.computed.supplementPay,
     gross: shift.computed.gross,
-    overtime_minutes: shift.computed.overtimeMinutes,
-    pre_overtime_gross: shift.computed.preOvertimeGross ?? null,
+    overtimeMinutes: shift.computed.overtimeMinutes,
+    preOvertimeGross: shift.computed.preOvertimeGross ?? null,
     excluded: excluded.has(shift.shift.id),
-    tax_enabled: shift.taxEnabled,
-    tax_percentage: shift.taxPercentage,
-    effective_tax_percentage: shiftEffectiveTaxPercentage(shift),
-    half_tax_applied: shift.calculationContext?.halfTaxApplied ?? false,
-    scheduled_payout_date: shift.calculationContext?.scheduledPayoutDate ?? null,
-    wage_snapshot_id: shift.calculationContext?.wageSnapshotId ?? null,
-    tax_snapshot_id: shift.calculationContext?.taxSnapshotId ?? null,
-    net_pay: shiftNetPay(shift),
-    tax_amount: shiftTaxAmount(shift),
+    taxEnabled: shift.taxEnabled,
+    taxPercentage: shift.taxPercentage,
+    effectiveTaxPercentage: shiftEffectiveTaxPercentage(shift),
+    halfTaxApplied: shift.calculationContext?.halfTaxApplied ?? false,
+    scheduledPayoutDate: shift.calculationContext?.scheduledPayoutDate ?? null,
+    wageSnapshotId: shift.calculationContext?.wageSnapshotId ?? null,
+    taxSnapshotId: shift.calculationContext?.taxSnapshotId ?? null,
+    netPay: shiftNetPay(shift),
+    taxAmount: shiftTaxAmount(shift),
   };
 }
 
 function selectionVector(selection: PayoutSelection) {
   return {
-    payout_year: selection.payoutYear,
-    payout_month: selection.payoutMonth,
-    payout_date: selection.payoutDate,
-    job_ids: selection.jobIds,
+    payoutYear: selection.payoutYear,
+    payoutMonth: selection.payoutMonth,
+    payoutDate: selection.payoutDate,
+    jobIds: selection.jobIds,
     windows: Object.fromEntries(
       Object.entries(selection.windowsByJobId).map(([jobId, window]) => [
         jobId,
-        { start: window.start, end: window.end, payout_date: window.payoutDate },
+        { start: window.start, end: window.end, payoutDate: window.payoutDate },
       ]),
     ),
   };
@@ -504,31 +504,27 @@ function selectionVector(selection: PayoutSelection) {
 function variantVector(variant: PayoutCardVariant) {
   return {
     id: variant.id,
-    job_name: variant.jobName,
-    job_ids: variant.jobIds,
+    jobName: variant.jobName,
+    jobIds: variant.jobIds,
     currency: variant.currency,
-    payout_date: variant.payoutDate,
+    payoutDate: variant.payoutDate,
     gross: variant.gross,
     net: variant.net,
     tax: variant.tax,
-    tax_enabled: variant.taxEnabled,
-    has_payroll_adjustments: variant.hasPayrollAdjustments,
+    taxEnabled: variant.taxEnabled,
+    hasPayrollAdjustments: variant.hasPayrollAdjustments,
     breakdowns: variant.breakdowns.map((breakdown) => ({
-      job_id: breakdown.jobId,
+      jobId: breakdown.jobId,
       gross: breakdown.gross,
       net: breakdown.net,
       tax: breakdown.tax,
-      tax_enabled: breakdown.taxEnabled,
-      shift_gross: breakdown.shiftTotals.gross,
-      shift_net: breakdown.shiftTotals.net,
-      adjustment_gross: breakdown.adjustmentTotals.gross,
-      adjustment_net: breakdown.adjustmentTotals.net,
-      adjustment_tax_enabled: breakdown.adjustmentTotals.taxEnabled,
-      adjustment_ids: breakdown.adjustments.map((adjustment) => adjustment.id),
-      earnings_period_start: breakdown.earningsPeriodStart,
-      earnings_period_end: breakdown.earningsPeriodEnd,
-      payout_tax_enabled: breakdown.payoutTaxSettings.enabled,
-      payout_tax_percentage: breakdown.payoutTaxSettings.percentage,
+      taxEnabled: breakdown.taxEnabled,
+      shiftTotals: breakdown.shiftTotals,
+      adjustmentTotals: breakdown.adjustmentTotals,
+      adjustmentIds: breakdown.adjustments.map((adjustment) => adjustment.id),
+      earningsPeriodStart: breakdown.earningsPeriodStart,
+      earningsPeriodEnd: breakdown.earningsPeriodEnd,
+      payoutTax: breakdown.payoutTaxSettings,
     })),
   };
 }
@@ -554,12 +550,13 @@ function scenarioVector(scenario: Scenario, now: Date) {
 
   return {
     name: scenario.name,
-    user_settings: { user_id: USER_ID, ...settings, updated_at: STORED_AT, revision: 1 },
+    // Rows in the shape the app pulls them from sync.
+    settings: { user_id: USER_ID, ...settings, updated_at: STORED_AT, revision: 1 },
     jobs: scenario.jobs,
-    wage_snapshots: scenario.wage_snapshots,
-    user_shifts: scenario.user_shifts,
-    recurring_shifts: scenario.recurring_shifts,
-    payroll_adjustments: scenario.payroll_adjustments,
+    snapshots: scenario.wage_snapshots,
+    shifts: scenario.user_shifts,
+    recurring: scenario.recurring_shifts,
+    adjustments: scenario.payroll_adjustments,
     months: priced.map(({ ym, shifts }) => {
       const excluded = analyzeShiftConflicts(shifts).excludedIds;
       const aggregate = resolveJobCurrencyAggregate(shifts, liveJobs, fallbackCurrency, now, TIME_ZONE);
@@ -570,8 +567,8 @@ function scenarioVector(scenario: Scenario, now: Date) {
         totals: summarizeShiftTotals(shifts, { halfTaxMonth, earningsMonth: ym.month, now, timeZone: TIME_ZONE }),
         aggregate: {
           primary: aggregate.primary,
-          secondary_keys: aggregate.secondary.map((entry) => entry.key),
-          has_mixed_currency: aggregate.hasMixedCurrency,
+          secondaryKeys: aggregate.secondary.map((entry) => entry.key),
+          hasMixedCurrency: aggregate.hasMixedCurrency,
         },
       };
     }),
@@ -596,20 +593,19 @@ function scenarioVector(scenario: Scenario, now: Date) {
       return {
         year: ym.year,
         month: ym.month,
-        primary_currency: stats.aggregate.primary.currency,
-        primary_job_id: stats.aggregate.primary.jobId,
-        planned_shift_count: stats.aggregate.primary.plannedShiftCount,
+        primaryCurrency: stats.aggregate.primary.currency,
+        primaryJobId: stats.aggregate.primary.jobId,
+        plannedShiftCount: stats.aggregate.primary.plannedShiftCount,
         totals: stats.totals,
-        total_hours: stats.totalHours,
-        shift_count: stats.shiftCount,
-        tax_enabled: stats.tax.enabled,
-        tax_percentage: stats.tax.percentage,
-        earned_so_far: stats.earnedSoFar,
-        percentage_change: stats.percentageChange,
-        home_percentage_change: monthlyEarningsChange(shiftsIn(ym), shiftsIn(previous), liveJobs, fallbackCurrency, options),
+        totalHours: stats.totalHours,
+        shiftCount: stats.shiftCount,
+        tax: stats.tax,
+        earnedSoFar: stats.earnedSoFar,
+        percentageChange: stats.percentageChange,
+        homePercentageChange: monthlyEarningsChange(shiftsIn(ym), shiftsIn(previous), liveJobs, fallbackCurrency, options),
       };
     }),
-    payout_cards: scenario.payoutMonths.map((displayYM) => {
+    payoutCards: scenario.payoutMonths.map((displayYM) => {
       const pool = [
         previousYearMonth(previousYearMonth(displayYM)),
         previousYearMonth(displayYM),
@@ -632,26 +628,26 @@ function scenarioVector(scenario: Scenario, now: Date) {
         timeZone: TIME_ZONE,
       };
       return {
-        display_year: displayYM.year,
-        display_month: displayYM.month,
-        sorted_job_ids: sortedJobs.map((job) => job.id),
+        displayYear: displayYM.year,
+        displayMonth: displayYM.month,
+        sortedJobIds: sortedJobs.map((job) => job.id),
         selections: selections.map(selectionVector),
-        previous_passed_selections: previousPassedSelections({ displayYM, jobs: sortedJobs, fallbackPayrollDay, today }).map(
+        previousPassedSelections: previousPassedSelections({ displayYM, jobs: sortedJobs, fallbackPayrollDay, today }).map(
           selectionVector,
         ),
-        previous_payout_start_date:
+        previousPayoutStartDate:
           selections[0] === undefined ? null : previousPayoutStartDate(selections[0], sortedJobs, fallbackPayrollDay),
         variants: payoutCardVariants(cardInput).map(variantVector),
-        previous_variants: payoutCardVariants(cardInput, "previousPassed").map(variantVector),
+        previousVariants: payoutCardVariants(cardInput, "previousPassed").map(variantVector),
       };
     }),
-    adjustment_totals: scenario.adjustmentCases.map((adjustmentCase) => ({
+    adjustmentTotals: scenario.adjustmentCases.map((adjustmentCase) => ({
       ...adjustmentCase,
-      ...payrollAdjustmentTotals(
+      totals: payrollAdjustmentTotals(
         scenario.payroll_adjustments,
         () => adjustmentCase.tax,
-        adjustmentCase.half_tax_month,
-        adjustmentCase.payout_month,
+        adjustmentCase.halfTaxMonth,
+        adjustmentCase.payoutMonth,
         liveJobs,
       ),
     })),
@@ -661,7 +657,7 @@ function scenarioVector(scenario: Scenario, now: Date) {
 export function buildPayEngineVectors() {
   const now = new Date(NOW);
   return {
-    time_zone: TIME_ZONE,
+    timeZone: TIME_ZONE,
     now: NOW,
     scenarios: [
       shopScenario(),
@@ -669,9 +665,7 @@ export function buildPayEngineVectors() {
       daylightSavingScenario(),
       otherJobSnapshotScenario(),
       noSnapshotScenario(),
-    ].map((scenario) =>
-      scenarioVector(scenario, now),
-    ),
+    ].map((scenario) => scenarioVector(scenario, now)),
   };
 }
 
