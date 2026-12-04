@@ -1,0 +1,7 @@
+#!/bin/sh
+# Builds with .env.production and uploads to the Cloudflare Pages project tidex-app.
+# Production deploy: run only when asked to.
+set -eu
+cd "$(dirname "$0")/.."
+bun run build
+bunx wrangler pages deploy dist --project-name tidex-app "$@"
