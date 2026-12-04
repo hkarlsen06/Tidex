@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import type { Browser, Locator, Page } from "@playwright/test";
 import { api, expect, shot, type TestUser, test } from "./fixtures";
 
@@ -6,7 +7,9 @@ const ZONE = "Europe/Oslo";
 const PAYROLL = "2026-11";
 test.use({ timezoneId: ZONE });
 
-const settled = (locator: Locator) => locator.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+// Scroll-driven animations of a sheet whose content scrolls never finish; only time-driven ones count.
+const settled = (locator: Locator) =>
+  locator.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).filter((a) => a.timeline === document.timeline).map((a) => a.finished)));
 const card = (page: Page, name: string) => page.getByRole("list", { name: "Friends" }).getByRole("listitem").filter({ hasText: new RegExp(name) });
 const composer = (page: Page) => page.getByRole("textbox", { name: "Message" });
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).format(new Date());
@@ -232,4 +235,87 @@ test("friend settings wait for the network and say so", async ({ page, context, 
   await shot(page, "friends-chat", "offline");
   await context.setOffline(false);
   await expect(toggle).toBeEnabled();
+});
+
+test("a friend's shift goes to chat without their pay, and a month goes as an image", async ({ page, accounts }) => {
+  const p = await pair(accounts, { aShowsEarnings: true });
+  await seedShift(accounts, p.a);
+  await accounts.seed(p.b, async (convex, bId) => {
+    const base = { expected_user_id: bId, payroll_revision: PAYROLL };
+    const job = randomUUID();
+    await convex.mutation(api.jobs.insert, { ...base, row: { id: job, name: "Library", is_default: true, sort_order: 0, currency: "kr" } });
+    await convex.mutation(api.wageSnapshots.insert, {
+      ...base,
+      row: { id: randomUUID(), job_id: job, hourly_wage: 150, supplements: { rules: [] }, overtime: { enabled: false, weeklyThresholdHours: 40, rules: [] }, tax_enabled: false, break_enabled: false },
+    });
+    await convex.mutation(api.userShifts.insert, { ...base, row: { id: randomUUID(), job_id: job, shift_date: today, start_time: "10:00", end_time: "14:00" } });
+  });
+  await accounts.signIn(page, p.b);
+
+  // Bea opens Ada's shift, which shows Ada's pay, and sends it on: the card keeps the hours and drops the pay.
+  await page.goto(`/friends/${p.aId}?date=${today}`);
+  await page.getByRole("button", { name: "Show list" }).click();
+  await page.getByRole("button", { name: /09:00–17:00/ }).click();
+  const details = page.getByRole("dialog", { name: "Shift Details" });
+  await settled(details);
+  await expect(details).toContainText("1,600");
+  await details.getByRole("button", { name: "Share Shift" }).click();
+  const destination = page.getByRole("dialog", { name: "Share Shift" }).filter({ hasText: "Send to chat" });
+  await settled(destination);
+  await expect(destination.getByRole("button", { name: "Share as image" })).toBeVisible();
+  await destination.getByRole("button", { name: "Send to chat" }).click();
+  const picker = page.getByRole("dialog", { name: "Send to chat" });
+  await expect(picker).toBeInViewport({ ratio: 0.98 });
+  await picker.getByRole("button", { name: /Ada/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/friends/chat/${p.threadId}$`));
+  const staged = page.getByTestId("staged-snapshot");
+  await expect(staged).toContainText("09:00–17:00");
+  await expect(staged).not.toContainText("1,600");
+  await page.getByRole("button", { name: "Remove attachment" }).click();
+
+  // The month goes into a chat as a picture waiting in the composer.
+  await page.goto("/schedule");
+  // The list view has no share button, as on iOS; the friend's schedule left this view stored.
+  const calendar = page.getByRole("button", { name: "Show calendar" });
+  await expect(calendar.or(page.getByRole("button", { name: "Share Month" })).first()).toBeVisible();
+  if (await calendar.isVisible()) await calendar.click();
+  await page.getByRole("button", { name: "Share Month" }).click();
+  const month = page.getByRole("dialog", { name: "Share Month" }).filter({ hasText: "Send to chat" });
+  await settled(month);
+  // As an image it downloads where the browser has no share sheet for files.
+  await month.getByRole("button", { name: "Share as image" }).click();
+  const options = page.getByTestId("share-month");
+  await expect(options.getByRole("button", { name: "Show earnings" })).toBeEnabled();
+  const download = page.waitForEvent("download");
+  await options.getByRole("button", { name: "Hide earnings" }).click();
+  const png = await readFile(await (await download).path());
+  expect([...png.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
+  await mkdir("e2e/screenshots/share", { recursive: true });
+  await writeFile(`e2e/screenshots/share/month-${test.info().project.name}.png`, png);
+  await page.getByRole("button", { name: "Share Month" }).click();
+  await settled(month);
+  await month.getByRole("button", { name: "Send to chat" }).click();
+  const monthPicker = page.getByRole("dialog", { name: "Send to chat" });
+  await expect(monthPicker).toBeInViewport({ ratio: 0.98 });
+  await monthPicker.getByRole("button", { name: /Ada/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/friends/chat/${p.threadId}$`));
+  await expect(page.getByRole("list", { name: "Photo" }).locator("img")).toBeVisible();
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.getByRole("list", { name: "Photo" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Your photo" })).toHaveCount(1);
+});
+
+test("the chat menu has no mute and still reports a user after blocking", async ({ page, accounts }) => {
+  const p = await pair(accounts);
+  await accounts.signIn(page, p.a);
+  await page.goto(`/friends/chat/${p.threadId}`);
+  await page.getByRole("button", { name: "More actions" }).click();
+  await expect(page.getByRole("menuitem", { name: "Report user" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /mute/i })).toHaveCount(0);
+  await page.getByRole("menuitem", { name: "Block user" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Block user" }).click();
+  await expect(composer(page)).toBeHidden();
+  await page.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Report user" }).click();
+  await expect(page.getByRole("dialog", { name: "Report user" })).toBeVisible();
 });

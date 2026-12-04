@@ -7,15 +7,20 @@ import { errorCode, errorMessage } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
 import { useFriendsBootstrap } from "@/features/friends/data";
 import { contactInfo, displayName, avatarUrl, type Friend } from "@/features/friends/model";
-import { t } from "@/i18n";
+import { type MessageKey, t } from "@/i18n";
 import { Avatar } from "@/ui/Avatar";
 import { cn } from "@/ui/cn";
 import { ListSection } from "@/ui/List";
 import { Sheet } from "@/ui/Sheet";
 import { Spinner } from "@/ui/Spinner";
 import { useInbox } from "./inbox";
-import type { ShiftSnapshot } from "./snapshot";
-import { stagedSnapshots } from "./staged";
+
+/** A `stage` failure with its own message, such as an image that could not be made. */
+export class StagingFailed extends Error {
+  constructor(readonly key: MessageKey) {
+    super(key);
+  }
+}
 
 /** A friend the shift can go to, and whether they may see the sender's earnings (ShareRecipient). */
 export type Recipient = { id: string; canSeeOwnerEarnings: boolean };
@@ -45,18 +50,19 @@ function useRecipients() {
 }
 
 /**
- * SendShiftToChatSheet: pick a friend, and the shift waits in that chat's composer for the
- * person to send (iOS stages it the same way). `build` makes the snapshot for the recipient.
+ * SendShiftToChatSheet and SendAttachmentToChatSheet: pick a friend, and the attachment waits in
+ * that chat's composer for the person to send (iOS stages it the same way). `stage` puts it there
+ * once the thread exists; a rejection shows as the sheet's error.
  */
 export function SendToChatSheet({
   open,
   onOpenChange,
-  build,
+  stage,
   onStaged,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  build: (recipient: Recipient) => Promise<ShiftSnapshot>;
+  stage: (recipient: Recipient, threadId: string) => Promise<void>;
   onStaged?: () => void;
 }) {
   const viewer = useViewer();
@@ -73,14 +79,13 @@ export function SendToChatSheet({
     try {
       const thread = await getOrCreate({ other_user_id: friend.id });
       if (!thread) throw new Error("direct_thread_not_allowed");
-      const snapshot = await build({ id: friend.id, canSeeOwnerEarnings: friend.iShareWith?.showEarningsToThem === true });
-      stagedSnapshots.set(viewer.id, thread.thread_id, snapshot);
+      await stage({ id: friend.id, canSeeOwnerEarnings: friend.iShareWith?.showEarningsToThem === true }, thread.thread_id);
       onOpenChange(false);
       onStaged?.();
       await navigate({ to: "/friends/chat/$threadId", params: { threadId: thread.thread_id } });
     } catch (cause) {
       const blocked = errorCode(cause) === "direct_thread_not_allowed" || (cause instanceof Error && cause.message === "direct_thread_not_allowed");
-      setError(blocked ? t("friends.chat.openFailed") : errorMessage(cause, "friends.chat.openFailed"));
+      setError(cause instanceof StagingFailed ? t(cause.key) : blocked ? t("friends.chat.openFailed") : errorMessage(cause, "friends.chat.openFailed"));
     } finally {
       setBusyId(null);
     }

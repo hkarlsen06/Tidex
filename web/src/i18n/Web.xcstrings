@@ -433,42 +433,6 @@
         }
       }
     },
-    "web.chat.mute": {
-      "comment": "Chat header menu item that stops notifications for this conversation.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mute notifications"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Demp varsler"
-          }
-        }
-      }
-    },
-    "web.chat.muted": {
-      "comment": "Accessible name of the bell icon shown in the chat header when the conversation is muted.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notifications muted"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Varsler dempet"
-          }
-        }
-      }
-    },
     "web.chat.tooManyPhotos": {
       "comment": "Shown in the chat composer when more photos were picked than one message holds. %lld is the most photos a message can hold.",
       "extractionState": "manual",
@@ -501,24 +465,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Denne samtalen er ikke lenger tilgjengelig."
-          }
-        }
-      }
-    },
-    "web.chat.unmute": {
-      "comment": "Chat header menu item that turns notifications for this conversation back on.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unmute notifications"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slå på varsler"
           }
         }
       }

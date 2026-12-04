@@ -10,7 +10,7 @@ import type { PendingImage } from "./outbox";
 import { bodyLength, containsBlockedText, MAX_BODY } from "./safety";
 import type { ShiftSnapshot } from "./snapshot";
 import { SnapshotCard } from "./SnapshotCard";
-import { stagedSnapshots, useStagedSnapshot } from "./staged";
+import { stagedImages, stagedSnapshots, useHasStagedImages, useStagedSnapshot } from "./staged";
 import type { ChatMessage } from "./useChatThread";
 
 // FriendsComposerDraftStore: the unsent text per viewer and thread, kept for seven days.
@@ -86,6 +86,14 @@ export function Composer(props: ComposerProps) {
   const coarse = useMediaQuery("(pointer: coarse)");
   const staged = useStagedSnapshot(viewerId, threadId);
   const snapshot = editing ? null : staged;
+  const hasStagedImages = useHasStagedImages(viewerId, threadId);
+
+  // Pictures staged by "Send to chat" (the month image) join the composer's own.
+  useEffect(() => {
+    if (!hasStagedImages || editing) return;
+    const arrived = stagedImages.take(viewerId, threadId);
+    setImages((prev) => [...prev, ...arrived].slice(0, MAX_IMAGES_PER_MESSAGE));
+  }, [hasStagedImages, editing, viewerId, threadId]);
 
   // Entering edit keeps the draft aside and loads the message; leaving puts the draft back.
   useEffect(() => {

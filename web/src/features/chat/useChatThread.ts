@@ -120,7 +120,6 @@ export function useChatThread(threadId: string) {
   const removeMutation = useMutation(api.messages.remove);
   const reactMutation = useMutation(api.messages.toggleReaction);
   const markReadMutation = useMutation(api.threads.markRead);
-  const setMutedMutation = useMutation(api.threads.setMuted);
   const blockMutation = useMutation(api.sharing.blockUser);
   const reportMutation = useMutation(api.threads.reportAbuse);
   const upload = useUploadImage();
@@ -355,8 +354,6 @@ export function useChatThread(threadId: string) {
     [data.messages, markReadMutation, readOnly, threadId, viewerState],
   );
 
-  const setMuted = useCallback((muted: boolean) => setMutedMutation({ thread_id: threadId, muted }), [setMutedMutation, threadId]);
-
   const block = useCallback(async () => {
     if (!counterpart) return;
     await blockMutation({ other_user_id: counterpart.user_id });
@@ -419,7 +416,6 @@ export function useChatThread(threadId: string) {
     error: data.error,
     snapshot,
     counterpart,
-    muted: viewerState?.muted ?? false,
     readOnly,
     blockedHere,
     messages,
@@ -438,7 +434,6 @@ export function useChatThread(threadId: string) {
     remove,
     toggleReaction,
     markRead,
-    setMuted,
     block,
     report,
   };

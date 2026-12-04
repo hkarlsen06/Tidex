@@ -1,6 +1,6 @@
 import { type CustomPauseWindows, type CustomSupplementsData, normalizeCustomPauseWindows, type PricedShift } from "@payroll";
 import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuTrigger } from "@ui-sdk/react/menu";
-import { CalendarMinus, CircleMinus, Copy, Ellipsis, ImageUp, MessageCircle, Move, NotebookText, Pause, Pencil, Repeat, Settings, SlidersHorizontal, Trash2 } from "lucide-react";
+import { CalendarMinus, CircleMinus, Copy, Ellipsis, ImageUp, MessageCircle, Move, NotebookText, Pause, Pencil, Repeat, Settings, Share, SlidersHorizontal, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useRecurringShifts, useShifts } from "@/data/reads";
 import { useSendShiftToChat } from "@/features/chat/useSendShiftToChat";
@@ -15,6 +15,7 @@ import { useShiftWrites } from "@/features/shifts/useShiftWrites";
 import { shiftBreakdown } from "./breakdown";
 import { CalendarSubscriptionRow, useCalendarSubscriptionOffer } from "./CalendarSubscriptionRow";
 import { PauseWindowsEditorSheet } from "./PauseWindowsEditorSheet";
+import { ShareDestinationSheet } from "./ShareDestinationSheet";
 import { ShareShiftSheet } from "./ShareShiftSheet";
 import { ShiftEarnings } from "./ShiftEarnings";
 import { type EditDraft, draftChanged, draftChanges, draftFrom, draftSchedule } from "./editDraft";
@@ -22,7 +23,7 @@ import { ShiftEditForm } from "./ShiftEditForm";
 import { ShiftTimestamps } from "./ShiftTimestamps";
 import { SupplementsEditorSheet } from "./SupplementsEditorSheet";
 
-type Panel = null | "supplements" | "pauses" | "recurring" | "share";
+type Panel = null | "supplements" | "pauses" | "recurring" | "share" | "destination";
 
 const menuItem = "flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-body text-text outline-none data-highlighted:bg-surface-2";
 
@@ -42,7 +43,7 @@ export function ShiftDetailsSheet({
   shift: PricedShift | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Copy and Move run on the schedule grid; a screen without one (Home) leaves them out. */
+  /** Copy and Move run on the schedule grid; a screen without one (Home) leaves them out and gets a plain share button (ShiftDetailsSheet without onStartShiftOperation). */
   onCopy?: (shift: PricedShift) => void;
   onMove?: (shift: PricedShift) => void;
   /** Opens on the edit form, as the day bar's and the list's Edit do. */
@@ -188,6 +189,11 @@ export function ShiftDetailsSheet({
       <Button variant="icon" aria-label={t("shifts.editButton")} onClick={() => setDraft(draftFrom(row, note))}>
         <Pencil className="size-5" aria-hidden />
       </Button>
+      {!(onCopy || onMove) && (
+        <Button variant="icon" aria-label={t("shifts.shareTitle")} onClick={() => setPanel("destination")}>
+          <Share className="size-5" aria-hidden />
+        </Button>
+      )}
       {(onCopy || onMove) && (
       <Menu>
         <MenuTrigger aria-label={t("shifts.details.more")} className="grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface-2 data-open:bg-surface-2">
@@ -343,6 +349,16 @@ export function ShiftDetailsSheet({
         shift={{ start: row.start_time, end: row.end_time }}
         current={row.custom_pause_windows}
         onSave={savePauses}
+      />
+      <ShareDestinationSheet
+        open={open && panel === "destination"}
+        onOpenChange={(next) => !next && setPanel(null)}
+        title={t("shifts.shareTitle")}
+        onShareAsImage={() => setPanel("share")}
+        onSendToChat={() => {
+          setPanel(null);
+          sendToChat.open(shown);
+        }}
       />
       <ShareShiftSheet shift={shown} currency={currency} open={open && panel === "share"} onOpenChange={(next) => !next && setPanel(null)} />
       <RecurringEditorSheet pattern={pattern} open={open && panel === "recurring"} onOpenChange={(next) => !next && setPanel(null)} />

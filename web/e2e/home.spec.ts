@@ -391,6 +391,15 @@ test("the featured event and shift cards open their details", async ({ page, acc
   await settled(details);
   await expect(details).toContainText(amount(5 * WAGE));
   await shot(page, "home", "shift-details");
+
+  // Home has no copy or move, so the sheet gets a plain share button that asks where the shift goes.
+  await details.getByRole("button", { name: "Share Shift" }).click();
+  const destination = page.getByRole("dialog", { name: "Share Shift" }).filter({ hasText: "Send to chat" });
+  await settled(destination);
+  await expect(destination.getByRole("button", { name: "Send to chat" })).toBeVisible();
+  await destination.getByRole("button", { name: "Share as image" }).click();
+  const image = page.getByTestId("share-shift");
+  await expect(image.getByRole("button", { name: "Show earnings" })).toBeEnabled();
 });
 
 test("a running shift with the clock buttons hidden offers Details or Shift is over", async ({ page, accounts }) => {

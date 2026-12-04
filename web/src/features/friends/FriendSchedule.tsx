@@ -18,7 +18,7 @@ import { formatTimeRange } from "@/features/shifts/format";
 import { earningsOf } from "./calendar";
 import { FriendCalendar, MoneySum } from "./FriendCalendar";
 import { FriendShiftSheet, type TimeDisplay } from "./FriendShiftSheet";
-import { firstNameOnly, type Friend } from "./model";
+import { avatarUrl, displayName, firstNameOnly, type Friend } from "./model";
 import { priceFriendShifts } from "./pay";
 import {
   addDays,
@@ -261,6 +261,7 @@ export function FriendSchedule({ friend, start, highlight }: { friend: Friend; s
         showEarnings={showEarnings}
         currency={opened ? currencyOf(opened) : currency}
         job={opened ? jobOf(opened) : null}
+        owner={{ id: friend.id, displayName: displayName(friend), avatarUrl: avatarUrl(friend) }}
       />
     </section>
   );

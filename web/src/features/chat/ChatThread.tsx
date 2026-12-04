@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk/react/menu";
-import { BellOff, ChevronLeft, MessageCircleOff, MoreHorizontal } from "lucide-react";
+import { ChevronLeft, MessageCircleOff, MoreHorizontal } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { errorCode } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
@@ -23,6 +23,7 @@ import { Gallery } from "./Gallery";
 import { MessageList } from "./MessageList";
 import { SendToChatSheet } from "./SendToChatSheet";
 import { forwardedSnapshot, type ShiftSnapshot } from "./snapshot";
+import { stagedSnapshots } from "./staged";
 import { type MessageAction, MessageMenuProvider, type MenuTarget } from "./MessageMenu";
 import { useThreadPresence } from "./presence";
 import { useCounterpartTyping, useTypingSender } from "./typing";
@@ -212,14 +213,6 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
     }
   };
 
-  const toggleMute = async () => {
-    try {
-      await model.setMuted(!model.muted);
-    } catch {
-      toast.error(t("common.error.generic"));
-    }
-  };
-
   const readOnlyMessage = model.blockedHere ? t("friends.chat.blockedReadOnly") : t("web.chat.unavailable");
   const galleryItems = useMemo(() => model.gallery.map(({ messageKey, attachment }) => ({ messageKey, attachment })), [model.gallery]);
 
@@ -242,7 +235,6 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
           name={name}
           avatar={avatar}
           counterpartId={counterpartId}
-          muted={model.muted}
           loading={!model.snapshot}
           menu={
             model.snapshot && (
@@ -262,16 +254,9 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
                       {t("profile.title")}
                     </MenuItem>
                   )}
-                  {!model.readOnly && (
-                    <MenuItem onSelect={toggleMute} className="flex min-h-11 items-center rounded-lg px-3 text-body text-text outline-none data-highlighted:bg-surface-2">
-                      {model.muted ? t("web.chat.unmute") : t("web.chat.mute")}
-                    </MenuItem>
-                  )}
-                  {!model.readOnly && (
-                    <MenuItem onSelect={() => setReport({ messageId: null })} className="flex min-h-11 items-center rounded-lg px-3 text-body text-text outline-none data-highlighted:bg-surface-2">
-                      {t("friends.chat.reportUser")}
-                    </MenuItem>
-                  )}
+                  <MenuItem onSelect={() => setReport({ messageId: null })} className="flex min-h-11 items-center rounded-lg px-3 text-body text-text outline-none data-highlighted:bg-surface-2">
+                    {t("friends.chat.reportUser")}
+                  </MenuItem>
                   <MenuItem onSelect={() => setSafety(true)} className="flex min-h-11 items-center rounded-lg px-3 text-body text-text outline-none data-highlighted:bg-surface-2">
                     {t("friends.chat.safetySupport")}
                   </MenuItem>
@@ -356,7 +341,7 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
       <SendToChatSheet
         open={forwarding !== null}
         onOpenChange={(open) => !open && setForwarding(null)}
-        build={async (recipient) => forwardedSnapshot(forwarding!, viewer.id, recipient.canSeeOwnerEarnings)}
+        stage={async (recipient, threadId) => stagedSnapshots.set(viewer.id, threadId, forwardedSnapshot(forwarding!, viewer.id, recipient.canSeeOwnerEarnings))}
       />
 
       {gallery !== null && <Gallery items={galleryItems} start={gallery} onClose={() => setGallery(null)} />}
@@ -404,7 +389,6 @@ function ThreadHeader({
   name,
   avatar,
   counterpartId,
-  muted,
   loading,
   menu,
 }: {
@@ -412,7 +396,6 @@ function ThreadHeader({
   name: string;
   avatar: string | null;
   counterpartId?: string | null;
-  muted?: boolean;
   loading?: boolean;
   menu?: React.ReactNode;
 }) {
@@ -445,7 +428,6 @@ function ThreadHeader({
       ) : (
         name && <div className="flex min-w-0 items-center gap-2.5">{person}</div>
       )}
-      {muted && <BellOff className="size-4 shrink-0 text-text-3" aria-label={t("web.chat.muted")} />}
       <div className="ms-auto flex items-center">{menu}</div>
     </header>
   );

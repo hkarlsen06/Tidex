@@ -17,9 +17,9 @@ const CARD_PAD = 16;
 const RADIUS = 20;
 const INNER = WIDTH - PAD * 2;
 
-type Palette = Record<"background" | "surface" | "text" | "text2" | "text3" | "link" | "danger" | "separator", string>;
+export type Palette = Record<"background" | "surface" | "text" | "text2" | "text3" | "link" | "danger" | "separator" | "brand" | "onBrand", string>;
 
-function palette(): Palette {
+export function palette(): Palette {
   const style = getComputedStyle(document.documentElement);
   const token = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
   return {
@@ -31,6 +31,8 @@ function palette(): Palette {
     link: token("--tx-link", "#1d4ed8"),
     danger: token("--tx-danger", "#b42d2e"),
     separator: token("--tx-separator", "rgba(34,38,45,0.1)"),
+    brand: token("--tx-brand", "#2563eb"),
+    onBrand: token("--tx-on-brand", "#ffffff"),
   };
 }
 
