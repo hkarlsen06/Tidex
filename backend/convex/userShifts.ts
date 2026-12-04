@@ -49,6 +49,10 @@ export const insertMany = mutation({
   },
 });
 
+const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+/** Whether pay reads the end on the next day: at or before the start, 24:00 excepted. */
+const crossesMidnight = (start: string, end: string) => minutesOf(end) <= minutesOf(start);
+
 /** Whether `pattern` still puts a shift on `date`, as the app's schedule projects it. */
 function hasOccurrence(pattern: Doc<"recurring_shifts">, date: string): boolean {
   if (pattern.deleted_at != null) return false;
@@ -72,7 +76,8 @@ function hasOccurrence(pattern: Doc<"recurring_shifts">, date: string): boolean 
  * "occurrence_gone" and writes nothing. With `note_from_pattern` the shift takes the date's
  * note as the pattern holds it now instead of `row.note`, so a note edited elsewhere survives.
  * `from_pattern` names the columns the edit left alone; the shift takes those from the pattern
- * as it is now, so a time changed on another device meanwhile survives too.
+ * as it is now, so a time changed on another device meanwhile survives too. A merged range that
+ * crosses midnight where the sent one doesn't, or the other way round, throws "conflict".
  */
 export const replaceOccurrence = mutation({
   args: {
@@ -113,14 +118,20 @@ export const replaceOccurrence = mutation({
       shift = note ? { ...rest, note } : rest;
     }
     if (from_pattern.length > 0) {
-      const start = from_pattern.includes("start_time") ? cleanTime(pattern.start_time) : (shift.start_time as string);
-      const end = from_pattern.includes("end_time") ? cleanTime(pattern.end_time) : (shift.end_time as string);
+      const start = from_pattern.includes("start_time") ? cleanTime(pattern.start_time) : cleanTime(shift.start_time as string);
+      const pick = from_pattern.includes("end_time") ? cleanTime(pattern.end_time) : cleanTime(shift.end_time as string);
+      // ShiftSchedule.storedEndTime: a midnight end after a later start stays on the shift's day.
+      const end = pick === "00:00" && start !== "00:00" ? "24:00" : pick;
+      // One time from the edit and the other from a pattern moved meanwhile can wrap past
+      // midnight where the sent shift didn't, or stop wrapping: a shift nobody entered.
+      if (crossesMidnight(start, end) !== crossesMidnight(cleanTime(sent.start_time as string), cleanTime(sent.end_time as string))) {
+        reject("conflict", "The pattern's times changed and no longer fit the edit");
+      }
       shift = {
         ...shift,
         ...(from_pattern.includes("job_id") ? { job_id: pattern.job_id } : {}),
         start_time: start,
-        // ShiftSchedule.storedEndTime: a midnight end after a later start stays on the shift's day.
-        end_time: end === "00:00" && start !== "00:00" ? "24:00" : end,
+        end_time: end,
       };
     }
     const saved = await shifts.insertFor(ctx, user.id, { row: shift, payroll_revision });

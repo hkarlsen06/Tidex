@@ -247,4 +247,22 @@ describe("replacing a recurring occurrence with a stored shift", () => {
       "2026-12-28 19:00-24:00",
     ]);
   });
+
+  test("a time from the pattern that would wrap the edited shift past midnight is refused", async () => {
+    const t = convexTest(schema, modules);
+    const user = await addUser(t);
+    const pattern = await patternOf(user);
+    // This tab moves only the end to 15:00 while another device moves the pattern's start to 16:00.
+    await user.as.mutation(api.recurringShifts.update, {
+      id: user.pattern,
+      expected_revision: pattern.revision,
+      expected_user_id: user.id,
+      set: { start_time: "16:00" },
+      payroll_revision: PAYROLL,
+    });
+    const sent = { id: uuid(), start_time: "08:00", end_time: "15:00" };
+    expect(await refusal(replace(user, "2026-12-21", sent, { from_pattern: ["job_id", "start_time"] }))).toBe("conflict");
+    expect(await shiftsOf(user)).toEqual([]);
+    expect((await patternOf(user)).exclusions).toEqual(["2026-12-14"]);
+  });
 });
