@@ -1,0 +1,128 @@
+import { ChevronDown } from "lucide-react";
+import { useState } from "react";
+import { currentLocale, t } from "@/i18n";
+import { cn } from "@/ui/cn";
+import { Toggle } from "@/ui/List";
+import type { BreakMethod } from "../model/types";
+import { Stepper } from "./controls";
+
+export type BreakDeductionValue = { enabled: boolean; method: BreakMethod; thresholdHours: number; deductionMinutes: number };
+
+export type BreakDeductionSectionProps = BreakDeductionValue & {
+  onChange: (patch: Partial<BreakDeductionValue>) => void;
+};
+
+/** `none` is stored but never offered, like the iOS picker. */
+const METHODS = [
+  { value: "proportional", title: "settings.pay.break.method.proportional", description: "settings.pay.break.methodDesc.proportional" },
+  { value: "base_only", title: "settings.pay.break.method.baseOnly", description: "settings.pay.break.methodDesc.baseOnly" },
+  { value: "end_of_shift", title: "settings.pay.break.method.endOfShift", description: "settings.pay.break.methodDesc.endOfShift" },
+] as const;
+
+const methodTitle = (method: BreakMethod) =>
+  t(method === "none" ? "settings.pay.break.method.none" : (METHODS.find((m) => m.value === method) ?? METHODS[0]).title);
+
+function formatThreshold(hours: number): string {
+  if (Number.isInteger(hours)) return t("settings.pay.break.hours", hours);
+  return t("settings.pay.break.hoursDecimal", new Intl.NumberFormat(currentLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(hours));
+}
+const formatDeduction = (minutes: number) => t("settings.pay.break.minutes", minutes);
+
+/** Port of BreakDeductionSection.swift. */
+export function BreakDeductionSection({ enabled, method, thresholdHours, deductionMinutes, onChange }: BreakDeductionSectionProps) {
+  const [advanced, setAdvanced] = useState(false);
+  // A break method of `none` with deduction on means proportional.
+  const shownMethod: BreakMethod = method === "none" ? "proportional" : method;
+  const setEnabled = (next: boolean) => onChange(next && method === "none" ? { enabled: next, method: "proportional" } : { enabled: next });
+
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-headline text-text">{t("settings.pay.editor.breakTitle")}</h2>
+        <Toggle checked={enabled} onCheckedChange={setEnabled} aria-label={t("settings.pay.editor.breakTitle")} />
+      </div>
+      <p className="-mt-2 text-footnote text-text-2">{t("settings.pay.editor.breakDescription")}</p>
+
+      {enabled && (
+        <>
+          <p className="text-footnote text-text-2">{t("settings.pay.review.breakSummary", formatDeduction(deductionMinutes), formatThreshold(thresholdHours))}</p>
+          <div className="flex flex-col">
+            <button
+              type="button"
+              aria-expanded={advanced}
+              onClick={() => setAdvanced((a) => !a)}
+              className="flex min-h-12 items-center gap-2 rounded-lg bg-surface-2 px-3 py-2 text-start"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-subheadline font-medium text-text">{t("settings.pay.editor.breakAdvanced")}</span>
+                <span className="block text-caption text-text-2">{methodTitle(shownMethod)}</span>
+              </span>
+              <ChevronDown className={cn("size-4 shrink-0 text-text-3 transition-transform", advanced && "rotate-180")} aria-hidden />
+            </button>
+            {advanced && (
+              <div className="flex flex-col gap-3 pt-3">
+                <StepperField
+                  label={t("settings.pay.editor.breakThreshold")}
+                  text={formatThreshold(thresholdHours)}
+                  value={thresholdHours}
+                  min={1}
+                  max={12}
+                  step={0.5}
+                  onChange={(next) => onChange({ thresholdHours: next })}
+                />
+                <StepperField
+                  label={t("settings.pay.editor.breakDeduction")}
+                  text={formatDeduction(deductionMinutes)}
+                  value={deductionMinutes}
+                  min={5}
+                  max={120}
+                  step={5}
+                  onChange={(next) => onChange({ deductionMinutes: next })}
+                />
+                <div role="radiogroup" aria-label={t("settings.pay.editor.breakMethod")} className="flex flex-col gap-1">
+                  <span className="text-subheadline font-medium text-text-2">{t("settings.pay.editor.breakMethod")}</span>
+                  {METHODS.map((option) => {
+                    const selected = shownMethod === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => onChange({ method: option.value })}
+                        className={cn("flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-start", selected && "bg-brand/10")}
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className={cn("block text-subheadline text-text", selected && "font-semibold")}>{t(option.title)}</span>
+                          <span className="block text-caption text-text-2">{t(option.description)}</span>
+                        </span>
+                        <span aria-hidden className={cn("grid size-5 shrink-0 place-items-center rounded-full border", selected ? "border-link" : "border-border")}>
+                          {selected && <span className="size-2.5 rounded-full bg-link" />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-footnote text-text-2">{t("settings.pay.editor.breakMethodGuidance")}</p>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function StepperField({ label, text, value, min, max, step, onChange }: { label: string; text: string; value: number; min: number; max: number; step: number; onChange: (next: number) => void }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-subheadline font-medium text-text-2">{label}</span>
+      <div role="group" aria-label={label} className="flex items-center justify-between gap-3 rounded-lg bg-surface-2 p-1.5 ps-3">
+        <span className="text-body font-medium text-text tabular" aria-live="polite">
+          {text}
+        </span>
+        <Stepper value={value} min={min} max={max} step={step} onChange={onChange} decrementLabel={`${label}: −`} incrementLabel={`${label}: +`} />
+      </div>
+    </div>
+  );
+}
