@@ -289,3 +289,14 @@ test("a smart-prompt push opens Add with its date picked, in that date's month",
   await expect(cell(page, target)).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/\/add$/);
 });
+
+test("a link with a mode and a date opens that mode on the day", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await seedJob(accounts, user);
+  await accounts.signIn(page, user);
+  const target = addDays(`${MONTH}-28`, 35).slice(0, 8) + "20";
+  await page.goto(`/add?mode=event&date=${target}`);
+  await expect(page.getByRole("radio", { name: "Events", exact: true })).toBeChecked();
+  await expect(cell(page, target)).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/\/add$/);
+});

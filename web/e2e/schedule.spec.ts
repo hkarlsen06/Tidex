@@ -368,6 +368,29 @@ test.describe("links from a push", () => {
     await page.evaluate((url) => navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: "tidex:navigate", url } })), `/schedule?dates=${target}`);
     await expect(details).toBeVisible();
   });
+
+  test("a link naming only a shift opens it in its month, and lights only that shift", async ({ page, accounts }) => {
+    const user = await accounts.create();
+    const { job, base } = await seedShifts(accounts, user, []);
+    const shift = shiftRow(job, target, "06:00", "14:00");
+    const other = shiftRow(job, target, "18:00", "22:00");
+    await accounts.seed(user, async (convex) => {
+      for (const row of [shift, other]) await convex.mutation(api.userShifts.insert, { ...base, row });
+    });
+    await accounts.signIn(page, user);
+    await page.goto(`/schedule?shiftIds=${shift.id}`);
+    const details = page.getByRole("dialog", { name: "Shift Details" });
+    await expect(details).toContainText("06:00");
+    await page.keyboard.press("Escape");
+    await expect(details).toBeHidden();
+    await expect(page).toHaveURL(/\/schedule$/);
+
+    await page.goto(`/schedule?shiftIds=${shift.id}&action=highlight`);
+    await showList(page);
+    const lit = page.locator("li[data-new]");
+    await expect(lit).toHaveCount(1);
+    await expect(lit).toContainText("06:00");
+  });
 });
 
 type DetailRow = {
@@ -590,6 +613,44 @@ test("a reminder set just before another event opens saves to its own event", as
     (await rows<EventRow>(accounts, user, "events")).map((e) => [e.note, e.notification_minutes_array ?? null]).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
   await expect.poll(saved).toEqual([["Dentist", [60]], ["Gym", null]]);
   await expect(dialog).toContainText("Gym");
+});
+
+test("a reminder put back in Edit before its autosave runs stays off", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  const date = addDays(today, 1) <= monthEnd ? addDays(today, 1) : today;
+  await accounts.seed(user, async (convex, userId) => {
+    const { base } = await seedJob(convex, userId, { breaks: true });
+    await convex.mutation(api.events.insert, {
+      ...base,
+      row: { id: randomUUID(), note: "Dentist", is_all_day: false, start_date: date, end_date: date, start_time: "22:00", end_time: "23:00" },
+    });
+  });
+  await page.clock.install();
+  await accounts.signIn(page, user);
+  await page.goto("/schedule");
+  await showList(page);
+  await page.getByTestId("event-row").getByRole("button").first().click();
+  const dialog = page.getByRole("dialog", { name: "Event" });
+  await settled(dialog);
+  await dialog.getByRole("button", { name: "Add reminder" }).click();
+  const picker = page.getByRole("dialog", { name: "Add Time" });
+  await settled(picker);
+  // Stopping the page's clock holds the reminder's autosave while the person enters Edit.
+  await page.clock.pauseAt(Date.now() + 1_000);
+  await picker.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByTestId("reminder-row")).toHaveText("1 hour before");
+  await dialog.getByRole("button", { name: "Edit", exact: true }).click();
+  await dialog.getByTestId("reminder-row").click();
+  const edit = page.getByRole("dialog", { name: "Edit Time" });
+  await settled(edit);
+  await edit.getByRole("button", { name: "Delete" }).click();
+  await expect(dialog.getByTestId("reminder-row")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toBeHidden();
+  await page.clock.resume();
+  // A held save would land within a second of the clock running again.
+  await page.waitForTimeout(2_000);
+  expect((await rows<EventRow>(accounts, user, "events"))[0]?.notification_minutes_array ?? null).toBeNull();
 });
 
 
