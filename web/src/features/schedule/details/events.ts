@@ -66,13 +66,16 @@ export function eventRowFromDraft(draft: EventDraft) {
 }
 
 export type EventRowValues = NonNullable<ReturnType<typeof eventRowFromDraft>>;
-type Column = keyof EventRowValues;
+export type EventColumn = keyof EventRowValues;
 
-/** The update for `next` against the saved row: changed columns set, emptied optional ones cleared. */
-export function eventChanges(saved: Record<string, unknown>, next: EventRowValues) {
-  const set: Partial<Record<Column, unknown>> = {};
-  const clear: Column[] = [];
-  for (const column of Object.keys(next) as Column[]) {
+/** The columns a reminder change outside the edit form saves. */
+export const REMINDER_COLUMNS = ["notification_minutes_array", "notification_anchor_time"] as const satisfies readonly EventColumn[];
+
+/** The update for `next` against the saved row: changed columns set, emptied optional ones cleared. Only `columns` are compared. */
+export function eventChanges(saved: Record<string, unknown>, next: EventRowValues, columns: readonly EventColumn[] = Object.keys(next) as EventColumn[]) {
+  const set: Partial<Record<EventColumn, unknown>> = {};
+  const clear: EventColumn[] = [];
+  for (const column of columns) {
     const value = next[column];
     const before = saved[column] ?? null;
     if (JSON.stringify(value) === JSON.stringify(before)) continue;

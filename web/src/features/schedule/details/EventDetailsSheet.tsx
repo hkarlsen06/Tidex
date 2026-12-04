@@ -10,7 +10,7 @@ import { useClock } from "@/features/shifts/pricing";
 import { normalizeReminderMinutes } from "@/features/shifts/reminders";
 import { useShiftWrites } from "@/features/shifts/useShiftWrites";
 import { CalendarSubscriptionRow, useCalendarSubscriptionOffer } from "./CalendarSubscriptionRow";
-import { type EventDraft, eventChanges, eventRowFromDraft, hasEventPassed } from "./events";
+import { type EventColumn, type EventDraft, eventChanges, eventRowFromDraft, hasEventPassed, REMINDER_COLUMNS } from "./events";
 
 const longDate = (date: string) => formatDate(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
@@ -67,28 +67,30 @@ export function EventDetailsSheet({
   const writes = useShiftWrites();
   const calendarOffer = useCalendarSubscriptionOffer();
   const { now } = useClock();
-  const autosave = useRef<number | null>(null);
-  useEffect(() => () => void (autosave.current !== null && window.clearTimeout(autosave.current)), []);
+  // A pending reminder save per event.
+  const autosaves = useRef(new Map<string, number>());
+  useEffect(() => () => autosaves.current.forEach((timer) => window.clearTimeout(timer)), []);
 
   if (!shown || !draft) return writes.sheets;
   const current = shown;
   const passed = hasEventPassed(current, now);
   const close = () => onOpenChange(false);
 
-  async function save(next: EventDraft, dismiss: boolean) {
+  /** Saves `next` to the event `from` holds, comparing only `columns` when given. */
+  async function save(next: EventDraft, dismiss: boolean, from: EventRow = base.current ?? current, columns?: readonly EventColumn[]) {
     const row = eventRowFromDraft(next);
     if (!row) {
       setError(t("events.validation.message"));
       return false;
     }
-    const from = base.current ?? current;
-    const { set, clear } = eventChanges(from as unknown as Record<string, unknown>, row);
+    const { set, clear } = eventChanges(from as unknown as Record<string, unknown>, row, columns);
     if (Object.keys(set).length === 0 && clear.length === 0) {
       if (dismiss) close();
       return true;
     }
     const sent = { ...from, ...set, ...Object.fromEntries(clear.map((column) => [column, null])) } as EventRow;
-    base.current = sent;
+    // The sheet may show another event by now; its base stays as it is.
+    if (base.current?.id === from.id) base.current = sent;
     setSaving(true);
     setError(null);
     const ok = await writes.updateEvent(from, set as never, clear as never);
@@ -99,13 +101,22 @@ export function EventDetailsSheet({
     return ok;
   }
 
-  // Outside edit mode a reminder change saves on its own after a short pause, as on iOS.
+  // Outside edit mode a reminder change saves on its own after a short pause, as on iOS. The
+  // save keeps the event it was made on and sends only the reminders, so closing the sheet or
+  // opening another event before it runs can't write this draft to that event.
   function changeReminders(minutes: number[], anchorTime: string | null) {
     const next = { ...draft!, reminders: normalizeReminderMinutes(minutes), anchorTime };
     setDraft(next);
     if (editing) return;
-    if (autosave.current !== null) window.clearTimeout(autosave.current);
-    autosave.current = window.setTimeout(() => void save(next, false), 300);
+    const target = base.current ?? current;
+    window.clearTimeout(autosaves.current.get(target.id));
+    autosaves.current.set(
+      target.id,
+      window.setTimeout(() => {
+        autosaves.current.delete(target.id);
+        void save(next, false, base.current?.id === target.id ? base.current : target, REMINDER_COLUMNS);
+      }, 300),
+    );
   }
 
   async function remove() {

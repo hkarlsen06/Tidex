@@ -434,6 +434,42 @@ test("add a reminder and edit the note from an event's details", async ({ page, 
 });
 
 
+test("a reminder set just before another event opens saves to its own event", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  const date = addDays(today, 1) <= monthEnd ? addDays(today, 1) : today;
+  await accounts.seed(user, async (convex, userId) => {
+    const { base } = await seedJob(convex, userId, { breaks: true });
+    const event = (note: string, start: string, end: string) => ({ id: randomUUID(), note, is_all_day: false, start_date: date, end_date: date, start_time: start, end_time: end });
+    await convex.mutation(api.events.insert, { ...base, row: event("Dentist", "22:00", "22:30") });
+    await convex.mutation(api.events.insert, { ...base, row: event("Gym", "23:00", "23:30") });
+  });
+  await page.clock.install();
+  await accounts.signIn(page, user);
+  await page.goto("/schedule");
+  await showList(page);
+  const dialog = page.getByRole("dialog", { name: "Event" });
+  await page.getByTestId("event-row").filter({ hasText: "Dentist" }).getByRole("button").first().click();
+  await settled(dialog);
+  await dialog.getByRole("button", { name: "Add reminder" }).click();
+  const picker = page.getByRole("dialog", { name: "Add Time" });
+  await settled(picker);
+  // A reminder saves a moment after it changes. Stopping the page's clock holds that save until
+  // the sheet has closed and opened the next event.
+  await page.clock.pauseAt(Date.now() + 1_000);
+  await picker.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByTestId("reminder-row")).toHaveText("1 hour before");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await page.getByTestId("event-row").filter({ hasText: "Gym" }).getByRole("button").first().click();
+  await expect(dialog).toContainText("Gym");
+  await page.clock.resume();
+  const saved = async () =>
+    (await rows<EventRow>(accounts, user, "events")).map((e) => [e.note, e.notification_minutes_array ?? null]).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+  await expect.poll(saved).toEqual([["Dentist", [60]], ["Gym", null]]);
+  await expect(dialog).toContainText("Gym");
+});
+
+
 const longMonth = (date: string) => new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 
 test("a job without a wage shows the work-setup placeholder on Schedule and Add", async ({ page, accounts }) => {
