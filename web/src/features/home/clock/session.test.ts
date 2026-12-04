@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { shiftEndInstant } from "@payroll";
 import {
   type ClockSession,
   clockOutShift,
@@ -152,25 +153,38 @@ describe("clock session", () => {
     expect(endNowTime(night, secondPass("02:15"), OSLO)).toEqual({ endTime: "02:15" });
   });
 
-  test("a hand-over keeps the session when an overnight shift can't take its start", () => {
+  test("a hand-over saves the time before an overnight shift that can't take its start", () => {
     // Clocked in at 00:30 and never out; the 23:00-01:00 shift that day would become 00:30-01:00.
-    const overnight = { shift_date: "2026-03-10", start_time: "23:00", end_time: "01:00" };
-    expect(handOver(session(at("2026-03-10", "00:30")), overnight, OSLO)).toEqual({ kind: "keep" });
+    const overnight = { shift_date: "2026-03-10", start_time: "23:00", end_time: "01:00", job_id: "j2" };
+    expect(handOver(session(at("2026-03-10", "00:30")), overnight, OSLO)).toEqual({
+      kind: "split",
+      shift: { id: "s1", job_id: "j1", shift_date: "2026-03-10", start_time: "00:30", end_time: "23:00" },
+    });
     expect(handOver(session(at("2026-03-10", "22:40")), overnight, OSLO)).toEqual({ kind: "backfill", start: "22:40" });
     expect(handOver(session(at("2026-03-10", "08:40")), { ...overnight, start_time: "09:00", end_time: "17:00" }, OSLO)).toEqual({ kind: "backfill", start: "08:40" });
   });
 
   test("a clock-in before a shift ending at midnight moves the shift's start back", () => {
-    const evening = { shift_date: "2026-03-10", start_time: "18:00", end_time: "24:00" };
+    const evening = { shift_date: "2026-03-10", start_time: "18:00", end_time: "24:00", job_id: "j1" };
     expect(handOver(session(at("2026-03-10", "17:30")), evening, OSLO)).toEqual({ kind: "backfill", start: "17:30" });
   });
 
-  test("a clock-in the shift already covers needs no hand-over, and one from the day before stays", () => {
-    const night = { shift_date: "2026-03-10", start_time: "22:00", end_time: "06:00" };
-    expect(handOver(session(at("2026-03-11", "01:00")), night, OSLO)).toEqual({ kind: "covered" });
-    expect(handOver(session(at("2026-03-10", "22:15")), night, OSLO)).toEqual({ kind: "covered" });
-    // Clocked in at 23:30 before a shift from 00:00: moving the start would change the shift's date.
-    const early = { shift_date: "2026-03-11", start_time: "00:00", end_time: "08:00" };
-    expect(handOver(session(at("2026-03-10", "23:30")), early, OSLO)).toEqual({ kind: "keep" });
+  test("a clock-in the shift already covers needs no hand-over", () => {
+    const night = { shift_date: "2026-03-10", start_time: "22:00", end_time: "06:00", job_id: "j1" };
+    expect(handOver(session(at("2026-03-11", "01:00")), night, OSLO)).toEqual({ kind: "clear" });
+    expect(handOver(session(at("2026-03-10", "22:15")), night, OSLO)).toEqual({ kind: "clear" });
+  });
+
+  test("a clock-in the day before a shift saves only the time up to the shift's start", () => {
+    // Clocked in at 23:30 before a stored 00:00-08:00 shift: 8.5 hours worked, not 16.5 paid.
+    const early = { shift_date: "2026-03-11", start_time: "00:00", end_time: "08:00", job_id: "j2" };
+    const next = handOver({ ...session(at("2026-03-10", "23:30")), jobId: null }, early, OSLO);
+    expect(next).toEqual({
+      kind: "split",
+      shift: { id: "s1", job_id: "j2", shift_date: "2026-03-10", start_time: "23:30", end_time: "00:00" },
+    });
+    if (next.kind !== "split") return;
+    const savedEnd = shiftEndInstant(next.shift.shift_date, next.shift.start_time, next.shift.end_time, OSLO);
+    expect(savedEnd?.getTime()).toBe(at("2026-03-11", "00:00"));
   });
 });

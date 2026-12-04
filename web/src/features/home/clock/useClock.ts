@@ -98,10 +98,9 @@ export function useClock({
   }, [session, shifts, displayedMonthShifts, timeZone, minute]);
 
   // ClockSessionReconciler: a session past 24 hours is dropped, and one overtaken by a stored
-  // shift running now hands over to it, moving the shift's start back to the clock-in. A session
-  // the shift can't take keeps running.
+  // shift running now hands over to it and ends (handOver).
   const reconciling = useRef(false);
-  // A hand-over refused here or by the server is not retried every tick; a new session or revision retries.
+  // A hand-over the server refused is not resent every tick; a new session or revision retries.
   const refused = useRef<string | null>(null);
   useEffect(() => {
     if (!session || reconciling.current || busy || !shifts) return;
@@ -118,16 +117,15 @@ export function useClock({
     void (async () => {
       try {
         const next = handOver(session, ongoing, timeZone);
-        if (next.kind === "keep") {
+        const result =
+          next.kind === "backfill"
+            ? await shiftWrites.update({ id: ongoing.id, revision: ongoing.revision as number }, { start_time: next.start })
+            : next.kind === "split"
+              ? await shiftWrites.insert(next.shift)
+              : null;
+        if (result && result.status !== "ok" && result.status !== "exists") {
           refused.current = attempt;
           return;
-        }
-        if (next.kind === "backfill") {
-          const result = await shiftWrites.update({ id: ongoing.id, revision: ongoing.revision as number }, { start_time: next.start });
-          if (result.status !== "ok") {
-            refused.current = attempt;
-            return;
-          }
         }
         clockSessionStore.clear(viewer.id);
       } finally {

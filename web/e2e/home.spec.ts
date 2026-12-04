@@ -197,6 +197,48 @@ test("clock in survives a reload, and clock out saves the reviewed shift", async
   await expect(page).not.toHaveTitle(/Clocked in/);
 });
 
+test("a clock-in from the day before saves its time up to a stored shift that takes over", async ({ page, accounts }) => {
+  const now = osloNow();
+  test.skip(now.minutes < 30 || now.minutes > 1380, "too close to midnight in Oslo");
+  const user = await accounts.create();
+  const today = ymd(now.year, now.month, now.day);
+  const yesterday = ymd(now.year, now.month, now.day - 1);
+  const running = { id: randomUUID(), start_time: "00:00", end_time: hhmm(now.minutes + 40) };
+  const { userId, jobId } = await seed(accounts, user);
+  await accounts.seed(user, (convex) =>
+    convex.mutation(api.userShifts.insert, {
+      expected_user_id: userId,
+      payroll_revision: PAYROLL_REVISION,
+      row: { ...running, job_id: jobId, shift_date: today },
+    }),
+  );
+  await accounts.signIn(page, user);
+  await page.goto("/");
+  await expect(page.getByText("In progress")).toBeVisible();
+
+  // Clocked in at 23:30 yesterday and never out, in this browser.
+  const sessionId = randomUUID();
+  const key = `dashboard.clock.temporary-session.${userId}`;
+  await page.evaluate(
+    ([key, id, userId, jobId, year, month, day]) => {
+      const startedAt = new Date(year, month - 1, day, 0, -30).getTime();
+      localStorage.setItem(key, JSON.stringify({ id, userId, jobId, startedAt, createdAt: startedAt }));
+    },
+    [key, sessionId, userId, jobId, now.year, now.month, now.day] as const,
+  );
+  await page.reload();
+
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), key)).toBeNull();
+  await expect(page.getByText("In progress")).toBeVisible();
+  type Row = { id: string; shift_date: string; start_time: string; end_time: string };
+  const shifts = (await accounts.seed(user, (convex) => convex.query(api.userShifts.list, { payroll_revision: PAYROLL_REVISION }))) as Row[];
+  // The half hour before the stored shift is its own shift; nothing overlaps it.
+  expect(shifts.map((s) => [s.id, `${s.shift_date} ${s.start_time}-${s.end_time}`])).toEqual([
+    [sessionId, `${yesterday} 23:30-00:00`],
+    [running.id, `${today} 00:00-${running.end_time}`],
+  ]);
+});
+
 test("the payout card opens its details, and an adjustment changes the payout", async ({ page, accounts }) => {
   const now = osloNow();
   // Payday on the 28th: before it, the next payout pays last month; after it, this month.

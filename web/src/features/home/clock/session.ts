@@ -189,26 +189,35 @@ export function endNowTime(shift: WallRow, now: number, timeZone: string): { end
   return { endTime };
 }
 
+type ClockedShift = { id: string; job_id: string | null; shift_date: string; start_time: string; end_time: string };
+
 export type HandOver =
-  /** The shift began first, so it already holds the session's time. */
-  | { kind: "covered" }
+  /** Nothing to save: the shift began first and already holds the session's time. */
+  | { kind: "clear" }
   /** The shift's start moves back to the session's. */
   | { kind: "backfill"; start: string }
-  /** The shift can't take the session's start, so the session keeps running. */
-  | { kind: "keep" };
+  /** The session's time before the shift saves as its own shift, which ends where the shift starts. */
+  | { kind: "split"; shift: ClockedShift & { job_id: string } };
 
 /**
- * What a session does once a stored shift runs (ClockSessionReconciler). A shift that began later
- * the same day takes the session's start. A session from the day before stays, and so does one
- * whose start would put an overnight shift's end on the start's day, so no clocked time is lost.
+ * What a session does once a stored shift runs (ClockSessionReconciler), and the session then
+ * ends. A shift that began later the same day takes the session's start. When it can't, as for a
+ * session from the day before or one that would put an overnight shift's end on the start's day,
+ * the time before the shift is saved apart, so no clocked time is lost or paid twice.
  */
-export function handOver(session: ClockSession, ongoing: WallRow, timeZone: string): HandOver {
+export function handOver(session: ClockSession, ongoing: WallRow & { job_id: string }, timeZone: string): HandOver {
   const ongoingStart = ongoing.start_time.slice(0, 5);
-  if (session.startedAt >= instantAt(ongoing.shift_date, ongoingStart, timeZone)) return { kind: "covered" };
-  if (isoDate(session.startedAt, timeZone) !== ongoing.shift_date) return { kind: "keep" };
+  const shiftStart = instantAt(ongoing.shift_date, ongoingStart, timeZone);
+  if (session.startedAt >= shiftStart) return { kind: "clear" };
   const start = timeString(session.startedAt, timeZone);
-  const end = shiftEndInstant(ongoing.shift_date, ongoingStart, ongoing.end_time.slice(0, 5), timeZone);
-  return end !== null && paysEndOnItsDate({ ...ongoing, start_time: start }, end.getTime(), timeZone) ? { kind: "backfill", start } : { kind: "keep" };
+  if (isoDate(session.startedAt, timeZone) === ongoing.shift_date) {
+    const end = shiftEndInstant(ongoing.shift_date, ongoingStart, ongoing.end_time.slice(0, 5), timeZone);
+    if (end !== null && paysEndOnItsDate({ ...ongoing, start_time: start }, end.getTime(), timeZone)) return { kind: "backfill", start };
+  }
+  const jobId = session.jobId ?? ongoing.job_id;
+  const split = clockOutShift(session, session.startedAt, shiftStart, jobId, timeZone);
+  // Only a session of 24 hours or more fails to split, and the reconciler drops those first.
+  return "shift" in split ? { kind: "split", shift: { ...split.shift, job_id: jobId } } : { kind: "clear" };
 }
 
 /** commitTemporaryClockOut's checks, then the shift to insert. */
@@ -218,7 +227,7 @@ export function clockOutShift(
   end: number,
   jobId: string | null,
   timeZone: string,
-): { error: ClockOutError } | { shift: { id: string; job_id: string | null; shift_date: string; start_time: string; end_time: string } } {
+): { error: ClockOutError } | { shift: ClockedShift } {
   if (session === null) return { error: "noActiveSession" };
   if (end <= start) return { error: "invalidRange" };
   if (exceedsMaxDuration(session.startedAt, end) || exceedsMaxDuration(start, end)) return { error: "maxDurationExceeded" };
