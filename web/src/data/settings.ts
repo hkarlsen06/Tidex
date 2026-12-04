@@ -8,12 +8,9 @@ export type UserSettings = Awaited<ReturnType<typeof settingsRow>> & { profile_p
 
 /**
  * The viewer's settings row, null when they have none yet, undefined while loading.
- * Reads through sync:pull until the backend has a dedicated settings query.
  */
 export function useUserSettings(options: { enabled?: boolean } = {}): UserSettings | null | undefined {
   const viewer = useOptionalViewer();
   const enabled = options.enabled ?? viewer !== null;
-  const page = useQuery(api.sync.pull, enabled ? { table: "user_settings", after: 0, limit: 1 } : "skip");
-  if (page === undefined) return undefined;
-  return (page.rows[0] as UserSettings | undefined) ?? null;
+  return useQuery(api.userSettings.mine, enabled ? {} : "skip") as UserSettings | null | undefined;
 }

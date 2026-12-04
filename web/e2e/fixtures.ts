@@ -61,6 +61,11 @@ type Accounts = {
   create(options?: { terms?: boolean; onboarded?: boolean }): Promise<TestUser>;
   /** Signs the browser in with a sign-in ticket, skipping the login screen. */
   signIn(page: Page, user: TestUser): Promise<void>;
+  /**
+   * Runs `seed` with a Convex client signed in as the user and their Tidex user id, to set up
+   * rows through the real mutations (call functions by name through `api`).
+   */
+  seed<T>(user: TestUser, seed: (convex: ConvexHttpClient, tidexUserId: string) => Promise<T>): Promise<T>;
 };
 
 export const test = base.extend<{ accounts: Accounts }>({
@@ -91,6 +96,13 @@ export const test = base.extend<{ accounts: Accounts }>({
         });
         return { id: user.id, email, password: TEST_PASSWORD, firstName };
       },
+      async seed(user, seed) {
+        return await asUser(user.id, async (convex) => {
+          const current = (await convex.query(api.users.current, {})) as { id: string } | null;
+          if (!current) throw new Error(`no Tidex account for ${user.email}`);
+          return await seed(convex, current.id);
+        });
+      },
       async signIn(page, user) {
         await setupClerkTestingToken({ page });
         await page.goto("/sign-in");
@@ -105,7 +117,7 @@ export const test = base.extend<{ accounts: Accounts }>({
   },
 });
 
-export { expect };
+export { api, expect };
 
 const SCREENSHOTS = fileURLToPath(new URL("./screenshots", import.meta.url));
 
