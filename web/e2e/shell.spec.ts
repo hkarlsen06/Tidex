@@ -94,7 +94,8 @@ test("tapping the open tab again goes to this month, and Shifts scrolls up first
   await schedule.click();
   if ((await pager(page, 0).count()) === 0) await schedule.click();
   await expect(pager(page, 0)).toBeAttached();
-  await expect(page.locator("[data-today]").first()).toBeVisible();
+  // Only the list marks today; narrower screens show the grid until the person switches.
+  if ((page.viewportSize()?.width ?? 0) >= 1024) await expect(page.locator("[data-today]").first()).toBeVisible();
 });
 
 test("each screen names the tab and announces itself", async ({ page, accounts }) => {
@@ -159,9 +160,8 @@ test("a wide dialog dims the page, and a date field draws one box", async ({ pag
   await page.getByRole("radio", { name: "Custom period" }).click();
   const from = page.getByRole("group", { name: "From" });
   await from.getByRole("spinbutton").first().click();
-  const part = from.locator("[data-slot=date-input]");
-  await expect(part).toHaveCSS("border-top-width", "0px");
-  await expect(part).toHaveCSS("outline-style", "none");
+  await expect(from).toHaveCSS("border-top-width", "0px");
+  await expect(from).toHaveCSS("outline-style", "none");
   await shot(page, "shell", "date-field");
 
   await page.goto("/settings/security");

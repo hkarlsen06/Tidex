@@ -2,6 +2,12 @@ import { deflateSync } from "node:zlib";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { api, shot, test } from "./fixtures";
 
+// Headless Chromium answers "denied" for notifications, which greys the reminder rows as a blocked browser does.
+// These journeys are about a browser nobody has asked yet.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(Notification, "permission", { get: () => "default", configurable: true }));
+});
+
 const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
 
 /** Waits until a sheet has stopped sliding in; a click on its buttons mid-animation can miss. */
