@@ -11,6 +11,7 @@
 import type * as account from "../account.js";
 import type * as admin from "../admin.js";
 import type * as appActivity from "../appActivity.js";
+import type * as attachments from "../attachments.js";
 import type * as calendarFeed from "../calendarFeed.js";
 import type * as calendarSubscriptions from "../calendarSubscriptions.js";
 import type * as crons from "../crons.js";
@@ -47,6 +48,7 @@ import type * as lib_mcp_token from "../lib/mcp/token.js";
 import type * as lib_messaging from "../lib/messaging.js";
 import type * as lib_notificationPresentation from "../lib/notificationPresentation.js";
 import type * as lib_notify from "../lib/notify.js";
+import type * as lib_ownRows from "../lib/ownRows.js";
 import type * as lib_payrollCompatibility from "../lib/payrollCompatibility.js";
 import type * as lib_revision from "../lib/revision.js";
 import type * as lib_scheduleTimeZone from "../lib/scheduleTimeZone.js";
@@ -75,6 +77,7 @@ import type * as lib_tariffCatalogue_presentation from "../lib/tariffCatalogue/p
 import type * as lib_tariffCatalogue_publicSector from "../lib/tariffCatalogue/publicSector.js";
 import type * as lib_tariffCatalogue_retail from "../lib/tariffCatalogue/retail.js";
 import type * as lib_tariffCatalogue_statutory from "../lib/tariffCatalogue/statutory.js";
+import type * as lib_uploadIntents from "../lib/uploadIntents.js";
 import type * as lib_validators from "../lib/validators.js";
 import type * as liveActivities from "../liveActivities.js";
 import type * as maintenance from "../maintenance.js";
@@ -113,6 +116,7 @@ declare const fullApi: ApiFromModules<{
   account: typeof account;
   admin: typeof admin;
   appActivity: typeof appActivity;
+  attachments: typeof attachments;
   calendarFeed: typeof calendarFeed;
   calendarSubscriptions: typeof calendarSubscriptions;
   crons: typeof crons;
@@ -149,6 +153,7 @@ declare const fullApi: ApiFromModules<{
   "lib/messaging": typeof lib_messaging;
   "lib/notificationPresentation": typeof lib_notificationPresentation;
   "lib/notify": typeof lib_notify;
+  "lib/ownRows": typeof lib_ownRows;
   "lib/payrollCompatibility": typeof lib_payrollCompatibility;
   "lib/revision": typeof lib_revision;
   "lib/scheduleTimeZone": typeof lib_scheduleTimeZone;
@@ -177,6 +182,7 @@ declare const fullApi: ApiFromModules<{
   "lib/tariffCatalogue/publicSector": typeof lib_tariffCatalogue_publicSector;
   "lib/tariffCatalogue/retail": typeof lib_tariffCatalogue_retail;
   "lib/tariffCatalogue/statutory": typeof lib_tariffCatalogue_statutory;
+  "lib/uploadIntents": typeof lib_uploadIntents;
   "lib/validators": typeof lib_validators;
   liveActivities: typeof liveActivities;
   maintenance: typeof maintenance;

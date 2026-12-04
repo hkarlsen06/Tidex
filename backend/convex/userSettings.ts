@@ -5,6 +5,7 @@ import { getViewer, requireViewer } from "./lib/auth";
 import { nextRevision } from "./lib/revision";
 import { checkColumns } from "./lib/columns";
 import { publicRow, reject, requireExpectedUser } from "./lib/syncWrite";
+import { claimUpload, discardUpload, MAX_UPLOAD_BYTES, markUsed, openUploadIntent } from "./lib/uploadIntents";
 import schema from "./schema";
 
 // One row per user, keyed by user_id. Same contract as lib/syncWrite.ts without remove:
@@ -211,5 +212,45 @@ export const clearProfilePicture = mutation({
   handler: async (ctx) => {
     await swapProfilePicture(ctx, undefined);
     return null;
+  },
+});
+
+async function requireSettings(ctx: QueryCtx, userId: string) {
+  if ((await ownSettings(ctx, userId)) === null) reject("not_found", "No settings row yet");
+}
+
+/**
+ * An upload URL for a new profile picture, and the intent `setProfilePicture` takes. For
+ * the web app, which can't call POST /profile-picture across origins.
+ */
+export const generateProfilePictureUploadUrl = mutation({
+  args: { expected_user_id: v.string() },
+  handler: async (ctx, { expected_user_id }) => {
+    const { user } = await requireViewer(ctx);
+    requireExpectedUser(user.id, expected_user_id);
+    await requireSettings(ctx, user.id);
+    return await openUploadIntent(ctx, user.id, "profile_picture");
+  },
+});
+
+/**
+ * Makes the uploaded image the profile picture, with the checks of POST /profile-picture,
+ * and returns `{ url }`. A file that is too large or not an image is deleted and comes
+ * back as `{ error }`. lib/uploadIntents.ts has the other rules.
+ */
+export const setProfilePicture = mutation({
+  args: { expected_user_id: v.string(), intent_id: v.id("upload_intents"), storage_id: v.id("_storage") },
+  handler: async (ctx, { expected_user_id, intent_id, storage_id }) => {
+    const { user } = await requireViewer(ctx);
+    requireExpectedUser(user.id, expected_user_id);
+    const claim = await claimUpload(ctx, user.id, "profile_picture", intent_id, storage_id);
+    if (claim.retry) return { url: await ctx.storage.getUrl(storage_id) };
+    await requireSettings(ctx, user.id);
+    const { file } = claim;
+    if (file.size === 0 || file.size > MAX_UPLOAD_BYTES) return await discardUpload(ctx, storage_id, "file_too_large");
+    if (!file.contentType?.startsWith("image/")) return await discardUpload(ctx, storage_id, "unsupported_file_type");
+    const url = await swapProfilePicture(ctx, storage_id);
+    await markUsed(ctx, claim.intent, storage_id);
+    return { url };
   },
 });

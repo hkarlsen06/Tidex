@@ -28,7 +28,7 @@ import { ensureState, requireAccess, threadById } from "./threads";
 const MAX_BODY = 5000;
 const MAX_ATTACHMENTS = 4;
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
-const ATTACHMENT_TYPES = new Set(["image/webp", "image/heic", "image/heif", "image/jpeg", "image/png"]);
+export const ATTACHMENT_TYPES = new Set(["image/webp", "image/heic", "image/heif", "image/jpeg", "image/png"]);
 
 async function messageById(ctx: QueryCtx, id: string) {
   return await ctx.db
@@ -203,10 +203,17 @@ export const uploaderFor = internalQuery({
   },
 });
 
+const uploadArgs = { storage_id: v.id("_storage"), user_id: v.string(), thread_id: v.string() };
+
+/** Lets `send` use the file. POST /attachments and attachments.record both record through here. */
+export async function recordUploadFor(ctx: MutationCtx, args: ObjectType<typeof uploadArgs>) {
+  await ctx.db.insert("attachment_uploads", { ...args, created_at: new Date().toISOString() });
+}
+
 export const recordUpload = internalMutation({
-  args: { storage_id: v.id("_storage"), user_id: v.string(), thread_id: v.string() },
+  args: uploadArgs,
   handler: async (ctx, args) => {
-    await ctx.db.insert("attachment_uploads", { ...args, created_at: new Date().toISOString() });
+    await recordUploadFor(ctx, args);
   },
 });
 
@@ -517,26 +524,41 @@ export const toggleReaction = mutation({
 });
 
 
-/** The storage id of an attachment the caller may read, for the download route in http.ts. */
+/** The storage id of an attachment the caller may read, or null. */
+async function readableStorageId(ctx: QueryCtx, attachmentId: string) {
+  const viewer = await getViewer(ctx);
+  if (viewer === null) return null;
+  const attachment = await ctx.db
+    .query("message_attachments")
+    .withIndex("by_uuid", (q) => q.eq("id", attachmentId))
+    .unique();
+  const message = attachment === null ? null : await messageById(ctx, attachment.message_id);
+  if (message === null) return null;
+  if (await canAccessThread(ctx, message.thread_id, viewer.user.id)) return attachment!.storage_id;
+  // can_read_message_attachment_object let admins see images in reported threads.
+  const reported =
+    viewer.actor.role === "admin" &&
+    (await ctx.db
+      .query("abuse_reports")
+      .withIndex("by_thread", (q) => q.eq("thread_id", message.thread_id))
+      .first()) !== null;
+  return reported ? attachment!.storage_id : null;
+}
+
+/** For the download route in http.ts. */
 export const readableAttachment = internalQuery({
   args: { attachment_id: v.string() },
+  handler: async (ctx, { attachment_id }) => await readableStorageId(ctx, attachment_id),
+});
+
+/**
+ * A file URL for an attachment, for the web app, which can't send the Bearer header the
+ * download route needs from an <img>. Same access rule as that route.
+ */
+export const attachmentUrl = query({
+  args: { attachment_id: v.string() },
   handler: async (ctx, { attachment_id }) => {
-    const viewer = await getViewer(ctx);
-    if (viewer === null) return null;
-    const attachment = await ctx.db
-      .query("message_attachments")
-      .withIndex("by_uuid", (q) => q.eq("id", attachment_id))
-      .unique();
-    const message = attachment === null ? null : await messageById(ctx, attachment.message_id);
-    if (message === null) return null;
-    if (await canAccessThread(ctx, message.thread_id, viewer.user.id)) return attachment!.storage_id;
-    // can_read_message_attachment_object let admins see images in reported threads.
-    const reported =
-      viewer.actor.role === "admin" &&
-      (await ctx.db
-        .query("abuse_reports")
-        .withIndex("by_thread", (q) => q.eq("thread_id", message.thread_id))
-        .first()) !== null;
-    return reported ? attachment!.storage_id : null;
+    const storageId = await readableStorageId(ctx, attachment_id);
+    return storageId === null ? null : await ctx.storage.getUrl(storageId);
   },
 });

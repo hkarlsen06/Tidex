@@ -1,6 +1,7 @@
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, type MutationCtx } from "./_generated/server";
+import { INTENT_RETENTION_MS } from "./lib/uploadIntents";
 
 // Ports of the pg_cron purge jobs, plus the two Convex adds. crons.ts runs them at
 // the same UTC times. Each run deletes a batch and schedules itself again while there
@@ -101,7 +102,10 @@ export const purgeActivityHours = internalMutation({
   },
 });
 
-/** New in Convex: typing rows the app stopped refreshing, and images uploaded but never sent. */
+/**
+ * New in Convex: typing rows the app stopped refreshing, images uploaded but never sent,
+ * and web upload intents, which are used or expired after an hour.
+ */
 export const purgeStaleMessagingRows = internalMutation({
   args: {},
   handler: async (ctx) => {
@@ -118,7 +122,12 @@ export const purgeStaleMessagingRows = internalMutation({
       await ctx.storage.delete(u.storage_id);
       await ctx.db.delete(u._id);
     }
-    if (typing.length >= BATCH || uploads.length >= BATCH) {
+    const intents = await ctx.db
+      .query("upload_intents")
+      .withIndex("by_created_at", (q) => q.lt("created_at", ago(INTENT_RETENTION_MS)))
+      .take(BATCH);
+    await deleteAll(ctx, intents.map((i) => i._id));
+    if (typing.length >= BATCH || uploads.length >= BATCH || intents.length >= BATCH) {
       await ctx.scheduler.runAfter(0, internal.maintenance.purgeStaleMessagingRows, {});
     }
   },

@@ -274,7 +274,9 @@ export default defineSchema({
     created_at: optTs,
     updated_at: ts,
     revision: v.number(),
-  }).index("by_user_revision", ["user_id", "revision"]),
+  })
+    .index("by_user_revision", ["user_id", "revision"])
+    .index("by_profile_picture_storage_id", ["profile_picture_storage_id"]),
 
   // One row per user. Postgres has no revision column here. The app pulls it by updated_at.
   notification_preferences: defineTable({
@@ -325,7 +327,9 @@ export default defineSchema({
     last_message_at: ts,
     created_at: ts,
     revision: v.number(),
-  }).index("by_uuid", ["id"]),
+  })
+    .index("by_uuid", ["id"])
+    .index("by_avatar_storage_id", ["avatar_storage_id"]),
 
   // Finds the direct thread for a pair of users. user_low_id < user_high_id.
   direct_threads: defineTable({
@@ -401,7 +405,8 @@ export default defineSchema({
     created_at: ts,
   })
     .index("by_uuid", ["id"])
-    .index("by_message", ["message_id", "attachment_index"]),
+    .index("by_message", ["message_id", "attachment_index"])
+    .index("by_storage_id", ["storage_id"]),
 
   // Reactions reach the app inside their message's payload. A toggle gives the message a
   // new revision, so removing a reaction can delete the row and still sync.
@@ -430,6 +435,20 @@ export default defineSchema({
     created_at: ts,
   })
     .index("by_storage_id", ["storage_id"])
+    .index("by_created_at", ["created_at"]),
+
+  // An upload URL the web app asked for, from ctx.storage.generateUploadUrl. Such a URL
+  // binds no user, so the record step accepts a file only with the uploader's own unused,
+  // recent intent. The hourly purge deletes rows older than an hour.
+  upload_intents: defineTable({
+    user_id: uuid,
+    purpose: literals("attachment", "profile_picture"),
+    thread_id: optUuid,
+    created_at: ts,
+    used_at: optTs,
+    storage_id: v.optional(v.id("_storage")),
+  })
+    .index("by_user_created_at", ["user_id", "created_at"])
     .index("by_created_at", ["created_at"]),
 
   // Who is typing in which thread. Replaces the Realtime typing broadcasts. Rows older

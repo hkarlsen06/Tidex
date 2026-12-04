@@ -232,6 +232,15 @@ const steps: Step[] = [
     ),
   byUser("user_app_activity"),
   byUser("app_activity_hours"),
+  async (ctx, user, budget) =>
+    remove(
+      ctx,
+      await ctx.db
+        .query("upload_intents")
+        .withIndex("by_user_created_at", (q) => q.eq("user_id", user.id))
+        .take(budget),
+      budget,
+    ),
   byUser("legacy_identities"),
   byUser("clerk_user_aliases"),
   async (ctx, user, budget) => {
