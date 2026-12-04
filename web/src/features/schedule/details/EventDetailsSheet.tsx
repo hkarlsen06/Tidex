@@ -46,8 +46,10 @@ export function EventDetailsSheet({
   if (event && event !== shown) setShown(event);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<EventDraft | null>(event ? draftOf(event) : null);
-  // The event as the draft started from it. A save sends what differs from it, so it keeps what another device changed meanwhile.
-  const [opened, setOpened] = useState(event);
+  // The event as the draft started from it, with every save sent since. A save sends what differs
+  // from it, so it keeps what another device changed meanwhile and still sends a reminder put back
+  // the way it was. A ref, so an autosave timer reads the latest.
+  const base = useRef(event);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [wasOpen, setWasOpen] = useState(open);
@@ -57,7 +59,7 @@ export function EventDetailsSheet({
     setLastId(event?.id);
     if (open && event) {
       setDraft(draftOf(event));
-      setOpened(event);
+      base.current = event;
       setEditing(startInEditMode);
       setError(null);
     }
@@ -79,15 +81,20 @@ export function EventDetailsSheet({
       setError(t("events.validation.message"));
       return false;
     }
-    const { set, clear } = eventChanges((opened ?? current) as unknown as Record<string, unknown>, row);
+    const from = base.current ?? current;
+    const { set, clear } = eventChanges(from as unknown as Record<string, unknown>, row);
     if (Object.keys(set).length === 0 && clear.length === 0) {
       if (dismiss) close();
       return true;
     }
+    const sent = { ...from, ...set, ...Object.fromEntries(clear.map((column) => [column, null])) } as EventRow;
+    base.current = sent;
     setSaving(true);
     setError(null);
-    const ok = await writes.updateEvent(current, set as never, clear as never);
+    const ok = await writes.updateEvent(from, set as never, clear as never);
     setSaving(false);
+    // Nothing was written, so the next save sends this change again.
+    if (!ok && base.current === sent) base.current = from;
     if (ok && dismiss) close();
     return ok;
   }
@@ -146,7 +153,7 @@ export function EventDetailsSheet({
                 disabled={saving}
                 onClick={() => {
                   setDraft(draftOf(current));
-                  setOpened(current);
+                  base.current = current;
                   setEditing(false);
                   setError(null);
                 }}

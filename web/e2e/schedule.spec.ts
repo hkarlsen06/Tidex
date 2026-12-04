@@ -416,6 +416,13 @@ test("add a reminder and edit the note from an event's details", async ({ page, 
   await expect(dialog.getByTestId("reminder-row")).toHaveText("1 hour before");
   await expect.poll(async () => (await rows<EventRow>(accounts, user, "events"))[0]?.notification_minutes_array).toEqual([60]);
   await shot(page, "schedule", "event-details");
+  // Taking the reminder off again in the same sheet saves too.
+  await dialog.getByTestId("reminder-row").click();
+  const edit = page.getByRole("dialog", { name: "Edit Time" });
+  await settled(edit);
+  await edit.getByRole("button", { name: "Delete" }).click();
+  await expect(dialog.getByTestId("reminder-row")).toHaveCount(0);
+  await expect.poll(async () => (await rows<EventRow>(accounts, user, "events"))[0]?.notification_minutes_array ?? null).toBeNull();
   await dialog.getByRole("button", { name: "Edit", exact: true }).click();
   await dialog.getByRole("textbox").first().fill("Dentist, bring forms");
   await dialog.getByRole("button", { name: "Save" }).click();
