@@ -113,6 +113,7 @@ test("a shift sent to chat arrives as a card with pay, opens the sender's calend
     await page.goto("/schedule");
     await expect(page.getByRole("heading", { level: 1, name: "Schedule" })).toBeVisible();
     const list = page.getByRole("button", { name: "Show list" });
+    await expect(list.or(page.getByTestId("schedule-list")).first()).toBeVisible();
     if (await list.isVisible()) await list.click();
     await expect(page.getByTestId("schedule-list")).toBeVisible();
     await page.getByTestId("shift-row").getByRole("button").first().click();

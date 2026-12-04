@@ -53,12 +53,15 @@ const cell = (page: Page, date: string) => page.locator(`[data-date="${date}"]`)
 async function showList(page: Page) {
   await expect(page.getByRole("heading", { level: 1, name: "Schedule" })).toBeVisible();
   const toggle = page.getByRole("button", { name: "Show list" });
+  // The heading shows while the jobs load; the toggle or the list comes after.
+  await expect(toggle.or(page.getByTestId("schedule-list")).first()).toBeVisible();
   if (await toggle.isVisible()) await toggle.click();
   await expect(page.getByTestId("schedule-list")).toBeVisible();
 }
 async function showCalendar(page: Page) {
   await expect(page.getByRole("heading", { level: 1, name: "Schedule" })).toBeVisible();
   const toggle = page.getByRole("button", { name: "Show calendar" });
+  await expect(toggle.or(page.getByTestId("calendar")).first()).toBeVisible();
   if (await toggle.isVisible()) await toggle.click();
   await expect(page.getByTestId("calendar")).toBeVisible();
 }
