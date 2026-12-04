@@ -1,5 +1,6 @@
 import { type CustomPauseWindows, normalizeCustomPauseWindows, normalizeDateSpecificPauseWindows } from "@payroll";
 import { useMemo, useRef } from "react";
+import { insertRow } from "@/data/changes";
 import { useConflictSheet } from "@/data/ConflictSheet";
 import { type RecurringShiftRow, type ShiftRow, useRecurringShifts, useShifts } from "@/data/reads";
 import { newId } from "@/data/ids";
@@ -101,7 +102,7 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
 
     async function insert<T extends Table>(table: T, row: NewRow<T>) {
       const writes = writersFor[table].writes as unknown as ReturnType<typeof useWrites<T>>;
-      const result = await writes.insert(row);
+      const result = await insertRow(row, writes.insert);
       if (result.status === "error") (reportInsertError.current ?? toast.error)(result.message);
       return result.status === "ok" || result.status === "exists";
     }

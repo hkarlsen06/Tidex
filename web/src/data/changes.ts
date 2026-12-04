@@ -1,4 +1,5 @@
-import type { IdTable, Rebase, RowVersion, WriteResult } from "./writes";
+import { newId } from "./ids";
+import type { IdTable, NewRow, Rebase, RowVersion, WriteResult } from "./writes";
 
 /**
  * The columns of an edit that differ from the row the person edited, so a retry on the
@@ -41,4 +42,15 @@ export async function updateRow<T extends IdTable>(
   // The server row already holds the change, from another device.
   if (Object.keys(changes.set).length === 0 && changes.clear.length === 0) return { status: "ok", row: server };
   return await send(server.revision as number, changes);
+}
+
+/**
+ * One insert that may resend the id an earlier try gave the row, as Add does after a reload or
+ * a failure, so a row that saved is not saved twice. The server answers "exists" for a deleted
+ * row too; then the person is adding it again, so it goes in under a new id.
+ */
+export async function insertRow<T extends IdTable>(row: NewRow<T>, send: (row: NewRow<T>) => Promise<WriteResult<T>>): Promise<WriteResult<T>> {
+  const first = await send(row);
+  if (first.status !== "exists" || first.row.deleted_at == null) return first;
+  return await send({ ...row, id: newId() });
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { onlyChanges, updateRow } from "./changes";
+import { insertRow, onlyChanges, updateRow } from "./changes";
 
 const shift = { id: "s1", revision: 4, note: "Opening", start_time: "08:00", end_time: "16:00", custom_pause_windows: [{ a: 1 }] };
 
@@ -69,5 +69,37 @@ describe("an update that meets another device's write", () => {
     await updateRow(opened, undefined, { start_time: "09:00" }, undefined, undefined, remote.send);
     expect(remote.sent.map((s) => s.revision)).toEqual([5, 6]);
     expect(remote.row()).toMatchObject({ start_time: "09:00", exclusions: ["2026-12-07"] });
+  });
+});
+
+describe("an insert that resends an earlier try's id", () => {
+  type Stored = { id: string; shift_date: string; deleted_at: string | null };
+  /** A server whose insert answers "exists" for any id it holds, deleted or not. */
+  function server() {
+    const rows = new Map<string, Stored>();
+    const send = async (row: { id?: string; shift_date: string }) => {
+      const existing = rows.get(row.id!);
+      if (existing) return { status: "exists" as const, row: existing as never };
+      rows.set(row.id!, { id: row.id!, shift_date: row.shift_date, deleted_at: null });
+      return { status: "ok" as const, row: rows.get(row.id!) as never };
+    };
+    const live = () => [...rows.values()].filter((row) => row.deleted_at === null).map((row) => row.shift_date);
+    return { send, rows, live };
+  }
+  const monday = { id: "x", shift_date: "2026-12-07" };
+
+  test("a row that already saved is not saved twice", async () => {
+    const remote = server();
+    await insertRow(monday as never, remote.send as never);
+    expect((await insertRow(monday as never, remote.send as never)).status).toBe("exists");
+    expect(remote.live()).toEqual(["2026-12-07"]);
+  });
+
+  test("a row deleted since it saved is added again", async () => {
+    const remote = server();
+    await insertRow(monday as never, remote.send as never);
+    remote.rows.get("x")!.deleted_at = "2026-12-04T08:00:00Z";
+    expect((await insertRow(monday as never, remote.send as never)).status).toBe("ok");
+    expect(remote.live()).toEqual(["2026-12-07"]);
   });
 });

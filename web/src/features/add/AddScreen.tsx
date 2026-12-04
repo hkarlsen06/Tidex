@@ -124,7 +124,7 @@ export function AddScreen() {
     const { ids, rowIds } = idsForRows(draft, rows);
     saveDraft(viewer.id, { ...draft, rowIds }, today);
     dispatch({ type: "rowIds", rowIds });
-    return ids;
+    return { ids, rowIds };
   };
 
   const submitSingle = async () => {
@@ -132,16 +132,18 @@ export function AddScreen() {
     const end = storedEndTime(draft.end!, start);
     const first = isFirstShiftSave(storedShifts, storedPatterns);
     const rows = draft.dates.map((date) => ({ job_id: jobId!, shift_date: date, start_time: start, end_time: end }));
-    const ids = keepRowIds(rows);
+    const { ids, rowIds } = keepRowIds(rows);
     const saved: string[] = [];
     for (const [i, row] of rows.entries()) {
       if (!(await writes.insertShift({ ...row, id: ids[i] }))) break;
       saved.push(row.shift_date);
     }
-    const remaining = draft.dates.filter((date) => !saved.includes(date));
+    const remaining = rows.filter((row) => !saved.includes(row.shift_date));
     if (remaining.length === 0) return finish(draft.dates[0]!, { dates: saved, first });
-    // Only the dates that did not save stay chosen, so a retry finishes the job.
-    dispatch({ type: "dates", dates: remaining });
+    // Only the dates that did not save stay chosen, with their ids, so a retry finishes the job
+    // and a saved date chosen again makes a new shift.
+    dispatch({ type: "dates", dates: remaining.map((row) => row.shift_date) });
+    dispatch({ type: "rowIds", rowIds: idsForRows({ ...draft, rowIds }, remaining).rowIds });
     fail(saved.length > 0);
   };
 
@@ -162,7 +164,7 @@ export function AddScreen() {
       ...(event.reminders.length > 0 ? { notification_minutes_array: event.reminders } : {}),
       ...(event.allDay && event.reminders.length > 0 && event.anchorTime ? { notification_anchor_time: event.anchorTime } : {}),
     };
-    const ok = await writes.insertEvent({ ...row, id: keepRowIds([row])[0] });
+    const ok = await writes.insertEvent({ ...row, id: keepRowIds([row]).ids[0] });
     if (ok) finish(first);
     else fail(false);
   };
@@ -180,7 +182,7 @@ export function AddScreen() {
       ...(draft.endCondition ? { end_condition: draft.endCondition } : {}),
     };
     // The exclusions stay out of the key: once the pattern is saved, the preview counts its own days as clashes.
-    const ok = await writes.insertRecurring({ ...row, id: keepRowIds([row])[0], exclusions: preview.conflicts });
+    const ok = await writes.insertRecurring({ ...row, id: keepRowIds([row]).ids[0], exclusions: preview.conflicts });
     if (ok) {
       setPreviewing(false);
       const skipped = new Set(preview.conflicts);
