@@ -4,7 +4,9 @@ import type { WageSnapshotRow } from "@/data/reads";
 import { currentLocale, t } from "@/i18n";
 import { Button, DateField, ErrorBanner, Sheet } from "@/ui";
 import { itemTitleKey, type PayChangeItem, sectionsOfAll } from "../model/changeItems";
-import { canSaveDraft, createDraft, draftSettings, offersAgreements, rebaseDraft, type WageDraft } from "../model/draft";
+import { halfTaxMonthEdit } from "../data/jobColumns";
+import { canSaveDraft, createDraft, offersAgreements, rebaseDraft, type WageDraft } from "../model/draft";
+import { savedSettings, type WageEdit } from "../model/editorSettings";
 import {
   createPayoutDraft,
   payoutExceedsHistoryLimit,
@@ -17,7 +19,7 @@ import {
 } from "../model/payout";
 import { laterTaxOverride, type TaxOverride, type WageChangeTarget } from "../model/planner";
 import { adjustedPayout, firstWindowPaidOnOrAfter, taxChangeStart, type PaydayTimeline, type PayoutSchedule } from "../model/schedule";
-import { copySettings, settingsFromRow, snapshotOn } from "../model/settings";
+import { snapshotOn } from "../model/settings";
 import { endDateOf, entryTitle } from "../model/timeline";
 import { SNAPSHOT_SECTIONS, type SnapshotSection, type SnapshotSettings } from "../model/types";
 import { PayoutChangeSection } from "../payout";
@@ -86,6 +88,7 @@ export function WageSnapshotEditorSheet(props: Props) {
   const [payout, setPayout] = useState<PayoutChangeDraft>(() =>
     createPayoutDraft(schedule, today, { payday: initial.items.has("payday"), payPeriod: initial.items.has("payPeriod") }),
   );
+  const [openingHalfTaxMonth] = useState(halfTaxMonth);
   const [selectedHalfTaxMonth, setSelectedHalfTaxMonth] = useState<number | null>(halfTaxMonth);
   const [saving, setSaving] = useState(false);
   const updateDraft = useCallback((update: (d: WageDraft) => WageDraft) => setDraft(update), []);
@@ -121,16 +124,8 @@ export function WageSnapshotEditorSheet(props: Props) {
 
   const hasDateConflict = entry !== null && entry.from_date != null && snapshots.some((s) => s.id !== entry.id && s.from_date === date);
 
-  const settingsOver = (rows: WageSnapshotRow[]): SnapshotSettings => {
-    if (entry !== null) return draftSettings(draft, entry.from_date == null ? null : date);
-    const edited = draftSettings(draft, date);
-    const base = snapshotOn(date, rows);
-    if (base === null) return edited;
-    let result: SnapshotSettings = { ...settingsFromRow(base), fromDate: date };
-    for (const section of savedSections) result = copySettings(result, section, edited);
-    return result;
-  };
-  const settings = settingsOver(snapshots);
+  const edit: WageEdit = { draft, date, openingDate: initial.date, entry, sections: savedSections };
+  const settings = savedSettings(edit, snapshots);
 
   const canSave = !payoutExceedsHistoryLimit(payout) && (changesOnlyPayout ? payoutHasChanges(payout) : !hasDateConflict && canSaveDraft(draft));
 
@@ -139,11 +134,11 @@ export function WageSnapshotEditorSheet(props: Props) {
       ? null
       : {
           target: entry !== null ? { kind: "correcting", snapshotId: entry.id } : { kind: "startingOn", date },
-          settings: settingsOver,
+          settings: (rows) => savedSettings(edit, rows),
         },
     payday: payoutPaydayResult(payout),
     payPeriod: payoutPeriodResult(payout),
-    ...(selectedHalfTaxMonth !== halfTaxMonth ? { halfTaxMonth: selectedHalfTaxMonth } : {}),
+    ...halfTaxMonthEdit(openingHalfTaxMonth, selectedHalfTaxMonth),
   };
 
   const taxOverride: TaxOverride | null = changedSections?.has("tax") ? laterTaxOverride(settings, date, schedule, snapshots) : null;

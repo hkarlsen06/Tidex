@@ -1,5 +1,5 @@
 // Port of Features/Settings/Pay/Models/WageEditorDraft.swift.
-import type { OvertimeDraft, SnapshotSettings, SupplementRule, SupplementRuleDraft, TariffVersion } from "./types";
+import type { OvertimeDraft, SnapshotSection, SnapshotSettings, SupplementRule, SupplementRuleDraft, TariffVersion } from "./types";
 import { PRESET_OVERTIME_CONFIG } from "@payroll";
 import type { WageSnapshotRow } from "@/data/reads";
 import { currentLanguage } from "@/i18n";
@@ -164,6 +164,29 @@ export function draftSettings(draft: WageDraft, fromDate: string | null): Snapsh
     breakDeductionMinutes: draft.breakDeductionMinutes,
     tariffTypeId: usesTariff ? (draft.usesSavedTariffRates ? (draft.source?.tariff_type_id ?? null) : draft.tariffTypeId) : null,
   };
+}
+
+/**
+ * The sections the person changed since the draft loaded `draft.source`, or every section when it
+ * started empty. A section set back to how it opened counts as unchanged.
+ */
+export function editedSections(draft: WageDraft): Set<SnapshotSection> {
+  if (draft.source === null) return new Set(SNAPSHOT_SECTIONS);
+  const current = draftSettings(draft, null);
+  const opening = draftSettings(createDraft(draft.source, draft.canUseTariff), null);
+  return new Set(SNAPSHOT_SECTIONS.filter((section) => !hasSameSettings(current, opening, section)));
+}
+
+/**
+ * `row`'s settings now, with each of `sections` the person changed taken from the draft. The rest
+ * keep what another device saved after the editor opened, instead of the values it showed.
+ */
+export function draftOver(draft: WageDraft, row: SnapshotRow, fromDate: string | null, sections: Iterable<SnapshotSection>): SnapshotSettings {
+  const edited = draftSettings(draft, fromDate);
+  const changed = editedSections(draft);
+  let result: SnapshotSettings = { ...settingsFromRow(row), fromDate };
+  for (const section of sections) if (changed.has(section)) result = copySettings(result, section, edited);
+  return result;
 }
 
 /**

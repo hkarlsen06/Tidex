@@ -189,7 +189,7 @@ function AddJobFlow({ open, onOpenChange, onDone, initialCurrency, activeJobs }:
         setJob(created.job);
       } else if (trimmed !== job.name || color !== job.color || payrollDay !== job.payroll_day) {
         // The user came back to the details after the job was made; keep its row in step.
-        const failed = await actions.updateMetadata(job, trimmed, color, payrollDay);
+        const failed = await actions.updateMetadata(job, { name: trimmed, color, payrollDay });
         if (failed) {
           setError(failed);
           return;
@@ -293,6 +293,8 @@ function PaySetupFlow({ job, hasBaseline, initialCurrency, open, onOpenChange, o
   const [step, setStep] = useState<Step>("schedule");
   const [payrollDay, setPayrollDay] = useState(job.payroll_day ?? 15);
   const [halfTaxMonth, setHalfTaxMonth] = useState<number | null>(job.half_tax_month ?? null);
+  // Saving sends only the payday and half-tax month that differ from the job as the setup opened.
+  const [opening] = useState(job);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   // The server keeps a job's first currency, so the setup shows it without offering a change.
@@ -315,7 +317,7 @@ function PaySetupFlow({ job, hasBaseline, initialCurrency, open, onOpenChange, o
       return;
     }
     setSaving(true);
-    const failed = await actions.completePaySetup(job, { payrollDay, halfTaxMonth, baseline: baselineInput(draft) }, hasBaseline);
+    const failed = await actions.completePaySetup(opening, { payrollDay, halfTaxMonth, baseline: baselineInput(draft) }, hasBaseline);
     setSaving(false);
     if (failed) {
       setError(failed);

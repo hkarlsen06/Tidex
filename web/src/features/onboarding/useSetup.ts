@@ -65,7 +65,7 @@ export function useOnboardingSetup() {
       let job = setupJob.current ?? data.activeJobs.find((j) => j.is_default) ?? data.activeJobs[0] ?? null;
       if (job) {
         if (job.name !== input.jobName || job.color !== input.jobColor) {
-          const failed = await actions.updateMetadata(job, input.jobName, input.jobColor);
+          const failed = await actions.updateMetadata(job, { name: input.jobName, color: input.jobColor });
           if (failed) return { error: failed };
           job = { ...job, name: input.jobName, color: input.jobColor };
         }

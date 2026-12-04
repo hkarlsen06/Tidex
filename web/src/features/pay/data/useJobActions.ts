@@ -7,7 +7,7 @@ import { useMemo } from "react";
 import { errorCode } from "@/data/errors";
 import type { JobRow, WageSnapshotRow } from "@/data/reads";
 import { useViewer } from "@/data/viewer";
-import { type ClearableColumn, PAYROLL_REVISION, type RowChanges, useWrites, type WriteResult } from "@/data/writes";
+import { type ClearableColumn, PAYROLL_REVISION, type RowChanges, type RowVersion, useWrites, type WriteResult } from "@/data/writes";
 import { type MessageKey, t } from "@/i18n";
 import { payErrorMessage } from "../errors";
 import { WageChangePlanError, type WageSnapshotWrite } from "../model/planner";
@@ -63,8 +63,13 @@ export function useJobActions() {
   const setDefaultJob = useMutation(api.jobs.setDefault);
 
   return useMemo(() => {
-    const updateJob = async (job: JobRow, set: RowChanges<"jobs">, clear?: ClearableColumn<"jobs">[], fallback?: MessageKey) =>
-      messageFor(await jobs.update({ id: job.id, revision: job.revision as number }, set, clear), fallback);
+    /**
+     * Sends `set` and `clear` against `current`. Pass the whole row as a sheet opened with it to send
+     * only the columns that differ from it, so a value another device saved since stays.
+     */
+    const updateJob = async (current: RowVersion | JobRow, set: RowChanges<"jobs">, clear?: ClearableColumn<"jobs">[], fallback?: MessageKey) =>
+      messageFor(await jobs.update(current as RowVersion, set, clear), fallback);
+    const version = (job: JobRow): RowVersion => ({ id: job.id, revision: job.revision as number });
 
     /** JobsRepository.createJob: next sort order; the first live job becomes the default. */
     const createJob = async (input: NewJobInput, activeJobs: JobRow[]): Promise<{ job: JobRow } | { error: string }> => {
@@ -92,18 +97,23 @@ export function useJobActions() {
       /**
        * JobsRepository.completePaySetup: the payday and half-tax month, then the baseline. The
        * server keeps a job's currency, so a job made with the wrong one keeps it (see the report).
+       * `opening` is the job as the setup opened with it.
        */
-      async completePaySetup(job: JobRow, input: { payrollDay: number; halfTaxMonth: number | null; baseline: BaselineInput }, hasBaseline: boolean) {
+      async completePaySetup(opening: JobRow, input: { payrollDay: number; halfTaxMonth: number | null; baseline: BaselineInput }, hasBaseline: boolean) {
         const set: RowChanges<"jobs"> = { payroll_day: input.payrollDay };
         if (input.halfTaxMonth !== null) set.half_tax_month = input.halfTaxMonth;
-        const scheduleError = await updateJob(job, set, input.halfTaxMonth === null ? ["half_tax_month"] : undefined);
+        const scheduleError = await updateJob(opening, set, input.halfTaxMonth === null ? ["half_tax_month"] : undefined);
         if (scheduleError || hasBaseline) return scheduleError;
-        return await insertBaseline(job.id, input.baseline);
+        return await insertBaseline(opening.id, input.baseline);
       },
 
-      /** Name and colour, and the payday when the Add job flow changes it after creating the job. */
-      updateMetadata: (job: JobRow, name: string, color: string, payrollDay?: number) =>
-        updateJob(job, { name: name.trim(), color, ...(payrollDay !== undefined ? { payroll_day: payrollDay } : {}) }),
+      /** Name and colour, and the payday when the Add job flow changes it after creating the job. Absent fields stay as they are. */
+      updateMetadata: (job: JobRow, changes: { name?: string; color?: string; payrollDay?: number }) =>
+        updateJob(version(job), {
+          ...(changes.name !== undefined ? { name: changes.name.trim() } : {}),
+          ...(changes.color !== undefined ? { color: changes.color } : {}),
+          ...(changes.payrollDay !== undefined ? { payroll_day: changes.payrollDay } : {}),
+        }),
 
       /** JobsRepository.setDefaultJob: the server swaps the default in one transaction, as the iOS store does. */
       async setDefault(target: JobRow): Promise<ActionResult> {
@@ -116,16 +126,16 @@ export function useJobActions() {
       },
 
       /** LocalStoreActor.archiveJob: an archived job is never the default. */
-      archive: (job: JobRow) => updateJob(job, { archived_at: new Date().toISOString(), is_default: false }),
+      archive: (job: JobRow) => updateJob(version(job), { archived_at: new Date().toISOString(), is_default: false }),
 
       restore: (job: JobRow, activeJobs: JobRow[]) =>
-        updateJob(job, { sort_order: Math.max(-1, ...activeJobs.map((j) => j.sort_order)) + 1 }, ["archived_at"]),
+        updateJob(version(job), { sort_order: Math.max(-1, ...activeJobs.map((j) => j.sort_order)) + 1 }, ["archived_at"]),
 
       /** LocalStoreActor.reorderJobs: each job's index becomes its sort order. */
       async reorder(ordered: JobRow[]): Promise<ActionResult> {
         for (const [index, job] of ordered.entries()) {
           if (job.sort_order === index) continue;
-          const error = await updateJob(job, { sort_order: index });
+          const error = await updateJob(version(job), { sort_order: index });
           if (error) return error;
         }
         return null;
@@ -150,7 +160,7 @@ export function useJobActions() {
 
       updatePayday: (job: JobRow, timeline: PaydayTimeline) => {
         const { set, clear } = paydayColumns(timeline);
-        return updateJob(job, set, clear);
+        return updateJob(version(job), set, clear);
       },
 
       /**

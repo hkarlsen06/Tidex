@@ -19,11 +19,13 @@ export function EditJobSheet({
   job: JobRow;
   open: boolean;
   usesTariff: boolean;
-  onSave(name: string, color: string): Promise<string | null>;
+  /** Only the fields the person changed here, so a value another device saved meanwhile stays. */
+  onSave(changes: { name?: string; color?: string }): Promise<string | null>;
   onClose(): void;
 }) {
-  const [name, setName] = useState(job.name);
-  const [color, setColor] = useState(job.color ?? "#3B82F6");
+  const [opening] = useState(() => ({ name: job.name, color: job.color ?? "#3B82F6" }));
+  const [name, setName] = useState(opening.name);
+  const [color, setColor] = useState(opening.color);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -32,8 +34,9 @@ export function EditJobSheet({
       setError(t("settings.pay.add_job.error_name"));
       return;
     }
+    const changes = { ...(name.trim() !== opening.name ? { name } : {}), ...(color !== opening.color ? { color } : {}) };
     setSaving(true);
-    const failed = await onSave(name, color);
+    const failed = Object.keys(changes).length > 0 ? await onSave(changes) : null;
     setSaving(false);
     if (failed) setError(failed);
     else onClose();

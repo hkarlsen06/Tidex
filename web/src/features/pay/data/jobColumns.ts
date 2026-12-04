@@ -22,6 +22,13 @@ function payPeriodColumns(periods: PayPeriods): JobColumns {
 }
 
 /**
+ * The half-tax month a save of the pay editor writes. It writes one only when the person picked
+ * another month than the editor opened with, so a month another device chose meanwhile stays.
+ */
+export const halfTaxMonthEdit = (opening: number | null, selected: number | null): { halfTaxMonth?: number | null } =>
+  selected === opening ? {} : { halfTaxMonth: selected };
+
+/**
  * The job update one save in the pay editor makes, or null when it leaves the job alone. The
  * half-tax month rides in the same update: saved on its own first, it raised the job's revision
  * under the payday's write, which then failed as a conflict.

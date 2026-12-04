@@ -363,6 +363,26 @@ test("change the pay period and the payday, then correct the payday", async ({ p
   expect(job?.payroll_day).toBe(25);
 });
 
+test("renaming a job keeps the colour another device picked while the sheet was open", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  const jobId = await seedJob(accounts, user);
+  await accounts.signIn(page, user);
+
+  await openJob(page, "Harbor Cafe");
+  await page.getByRole("button", { name: "Edit job" }).click();
+  const dialog = await sheet(page, "Edit job");
+  const opened = (await jobOf(accounts, user, jobId))!;
+  await accounts.seed(user, (convex, userId) =>
+    convex.mutation(api.jobs.update, { id: jobId, expected_revision: opened.revision, expected_user_id: userId, set: { color: "#FF9500" }, payroll_revision: PAYROLL }),
+  );
+  await dialog.getByLabel("Job name").fill("Harbor Bistro");
+  await tap(dialog, dialog.getByRole("button", { name: "Save" }));
+  await expect(dialog).toBeHidden();
+
+  const job = (await jobOf(accounts, user, jobId))!;
+  expect([job.name, job.color]).toEqual(["Harbor Bistro", "#FF9500"]);
+});
+
 test("archive a job, then delete it with its history", async ({ page, accounts }) => {
   const user = await accounts.create();
   await seedJob(accounts, user);

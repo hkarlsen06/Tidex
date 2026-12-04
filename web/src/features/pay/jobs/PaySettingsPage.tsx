@@ -360,7 +360,7 @@ function JobPaySettings({ job, data }: { job: JobRow; data: PayData }) {
           job={job}
           open
           usesTariff={snapshots.some((s) => s.wage_level != null)}
-          onSave={(name, color) => actions.updateMetadata(job, name, color)}
+          onSave={(changes) => actions.updateMetadata(job, changes)}
           onClose={() => setEditingJob(false)}
         />
       )}
