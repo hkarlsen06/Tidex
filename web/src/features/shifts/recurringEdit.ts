@@ -62,18 +62,14 @@ export function patternChanges(row: PatternRow, form: PatternForm): PatternChang
     else set.end_condition = form.endCondition;
   }
   if (JSON.stringify(sortedUnique(form.exclusions)) !== JSON.stringify(saved.exclusions)) set.exclusions = sortedUnique(form.exclusions);
-  // A start change alone must keep the end as saved, so both times go together.
-  if (set.start_time !== undefined || set.end_time !== undefined) {
-    set.start_time = form.start;
-    set.end_time = end;
-  }
   return Object.keys(set).length === 0 && clear.length === 0 ? null : { set, clear };
 }
 
 /**
- * The editor's change for `saved`, the pattern as the server has it now. The edited fields are
- * whole values; the exclusions keep dates another device added and lose only the ones the
- * person restored since `opened`.
+ * The editor's change for `saved`, the pattern as the server has it now. It holds only the
+ * fields the person edited, as whole values, so a start time changed here keeps an end time
+ * changed on another device. The exclusions keep dates another device added and lose only the
+ * ones the person restored since `opened`.
  */
 export function rebasePatternChanges(changes: PatternChanges, opened: PatternRow, saved: PatternRow): PatternChanges {
   const kept = changes.set.exclusions;
