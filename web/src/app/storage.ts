@@ -100,6 +100,9 @@ export function clearSignedOutState() {
     for (const key of Object.keys(localStorage)) {
       if (!keep.has(key) && !/^_*clerk/i.test(key)) localStorage.removeItem(key);
     }
-    sessionStorage.clear();
+    // The place a session ended at is saved by the redirect that can run before or after this.
+    for (const key of Object.keys(sessionStorage)) {
+      if (key !== DESTINATION && key !== DESTINATION_OWNER) sessionStorage.removeItem(key);
+    }
   } catch {}
 }

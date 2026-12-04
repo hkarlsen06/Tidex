@@ -261,6 +261,21 @@ export function usePushSubscription() {
 }
 
 /**
+ * Drops this browser's push subscription locally. The push service then answers 410 to the
+ * next send, and recordWebPushResults deletes the server row. Needs no session, so it also
+ * covers a session that ended elsewhere. Never throws.
+ */
+export async function unsubscribeBrowser() {
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration();
+    const subscription = await registration?.pushManager?.getSubscription();
+    if (!subscription) return;
+    await subscription.unsubscribe();
+    sharedState.set({ subscription: null });
+  } catch {}
+}
+
+/**
  * For sign-out: removes this browser's subscription from the server and the browser, so the
  * next person here gets none of this account's notifications. Never throws.
  */
@@ -271,11 +286,9 @@ export function useForgetBrowserPush() {
       const registration = await navigator.serviceWorker?.getRegistration();
       const subscription = await registration?.pushManager?.getSubscription();
       if (!subscription) return;
-      // Sign-out must not wait on a server it can't reach. The browser side alone makes the
-      // push service answer 410, which deletes the row on the next send.
+      // Sign-out must not wait on a server it can't reach. The browser side alone is enough.
       await Promise.race([forget({ endpoint: subscription.endpoint }).catch(() => {}), new Promise((done) => setTimeout(done, 3000))]);
-      await subscription.unsubscribe();
-      sharedState.set({ subscription: null });
     } catch {}
+    await unsubscribeBrowser();
   }, [forget]);
 }

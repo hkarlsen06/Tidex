@@ -8,6 +8,7 @@ import { authDraft } from "@/features/auth/draft";
 import { type UserSettings, useUserSettings } from "@/data/settings";
 import { toViewer, type Viewer, ViewerContext } from "@/data/viewer";
 import { authRetry, useAuthAttempt } from "./authRetry";
+import { useSessionEndCleanup } from "./session";
 import { sentLocale, signupTerms } from "./storage";
 import { FALLBACK_REFERENCE, fetchMaintenance, fetchTermsReference, needsAcceptance } from "./terms";
 
@@ -217,6 +218,7 @@ function useGateState(): GateValue {
 
 export function GateProvider({ children }: { children: ReactNode }) {
   const value = useGateState();
+  useSessionEndCleanup();
   const viewer = "viewer" in value.gate ? value.gate.viewer : null;
   return (
     <GateContext.Provider value={value}>

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { api, expect, shot, test } from "./fixtures";
+import { api, clerkApi, expect, shot, test } from "./fixtures";
 
 // Needs PushSettingsSection mounted on the Notifications screen.
 //
@@ -14,7 +14,11 @@ test.use({ channel: "chromium", permissions: ["notifications"], timezoneId: "Eur
 
 async function fakePushService(page: Page) {
   await page.addInitScript(() => {
+    // A cookie, because the browser's own subscription survives the app clearing localStorage.
     const KEY = "e2e.pushSubscription";
+    const read = () => document.cookie.split("; ").find((c) => c.startsWith(`${KEY}=`))?.slice(KEY.length + 1) ?? null;
+    const write = (value: string | null) =>
+      (document.cookie = value === null ? `${KEY}=; path=/; max-age=0` : `${KEY}=${value}; path=/; max-age=86400`);
     type State = { endpoint: string; p256dh: string; auth: string; appKey: number[] };
     const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     const make = (s: State) =>
@@ -25,13 +29,14 @@ async function fakePushService(page: Page) {
         unsubscribe: async () => {
           // A real unsubscribe waits on the push service.
           await new Promise((done) => setTimeout(done, 500));
-          localStorage.removeItem(KEY);
+          write(null);
+          (window as { e2eUnsubscribed?: number }).e2eUnsubscribed = ((window as { e2eUnsubscribed?: number }).e2eUnsubscribed ?? 0) + 1;
           return true;
         },
       }) as unknown as PushSubscription;
     PushManager.prototype.getSubscription = async function () {
-      const raw = localStorage.getItem(KEY);
-      return raw === null ? null : make(JSON.parse(raw) as State);
+      const raw = read();
+      return raw === null ? null : make(JSON.parse(decodeURIComponent(raw)) as State);
     };
     PushManager.prototype.subscribe = async function (options?: PushSubscriptionOptionsInit) {
       const pair = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"])) as CryptoKeyPair;
@@ -41,7 +46,7 @@ async function fakePushService(page: Page) {
         auth: b64url(crypto.getRandomValues(new Uint8Array(16))),
         appKey: [...new Uint8Array(options!.applicationServerKey as ArrayBuffer)],
       };
-      localStorage.setItem(KEY, JSON.stringify(s));
+      write(encodeURIComponent(JSON.stringify(s)));
       return make(s);
     };
   });
@@ -79,6 +84,34 @@ test("turn on push in this browser, keep it after a reload, then turn it off", a
   await page.reload();
   await expect(toggle(page)).not.toBeChecked();
   expect(await accounts.seed(user, (convex) => convex.query(api.webPush.mine, {}))).toEqual([]);
+});
+
+test("a session ended from elsewhere drops this browser's push and the next account starts clean", async ({ page, accounts }) => {
+  const first = await accounts.create();
+  const second = await accounts.create({ firstName: "Bea" });
+  await fakePushService(page);
+  await accounts.signIn(page, first);
+  await page.goto("/settings/notifications");
+  await row(page).click();
+  await expect(toggle(page)).toBeChecked();
+  await page.evaluate(() => localStorage.setItem("tidex.theme", "dark"));
+
+  // "Log out everywhere" on another device; the tab learns it on its next token refresh.
+  type ClerkWindow = { Clerk: { session: { id: string; getToken(options: { skipCache: boolean }): Promise<string | null> } } };
+  const sessionId = await page.evaluate(() => (window as unknown as ClerkWindow).Clerk.session.id);
+  await clerkApi("POST", `/sessions/${sessionId}/revoke`);
+  await page.evaluate(() => (window as unknown as ClerkWindow).Clerk.session.getToken({ skipCache: true }).catch(() => null));
+  await expect(page.getByRole("heading", { level: 1, name: "Log in" })).toBeVisible();
+
+  // The server can't be asked without a session; the push service's 410 removes its row on the next send.
+  await expect.poll(() => page.evaluate(() => (window as { e2eUnsubscribed?: number }).e2eUnsubscribed)).toBe(1);
+  expect(await page.evaluate(() => document.cookie.includes("e2e.pushSubscription="))).toBe(false);
+  expect(await page.evaluate(() => localStorage.getItem("tidex.theme"))).toBeNull();
+
+  await accounts.signIn(page, second);
+  await page.goto("/settings/notifications");
+  await expect(toggle(page)).not.toBeChecked();
+  expect(await accounts.seed(second, (convex) => convex.query(api.webPush.mine, {}))).toEqual([]);
 });
 
 test("blocked notifications explain where to allow them", async ({ page, accounts }, info) => {
