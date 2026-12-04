@@ -392,14 +392,18 @@ function prefetch(n: Outbox): { payload: Payload; headers: Record<string, string
   return { payload, headers: { "apns-push-type": "background", "apns-priority": "5", "apns-collapse-id": `friend-prefetch:${thread}` } };
 }
 
-/** The browser notification: no badge, and a click opens the route iOS would open. */
-function webMessage(n: Outbox): WebPushMessage {
+/** The browser notification: a click opens the route iOS would open, and the badge is the unread count. */
+function webMessage(n: Outbox, badge: number): WebPushMessage {
   const visible = Object.fromEntries(Object.entries(data(n)).filter(([k]) => !k.startsWith("_internal_")));
+  const messageId = str(visible.message_id);
   return {
     title: n.title,
     body: n.body,
     tag: collapseId(n) ?? `${n.notification_type}:${n.id}`,
     url: webRouteForPush(n.notification_type, visible),
+    type: n.notification_type,
+    badge: Math.max(0, badge),
+    ...(messageId === null ? {} : { message_id: messageId }),
   };
 }
 
@@ -607,7 +611,7 @@ export const run = internalAction({
             updates.push({ ids, status: "skipped" });
             continue;
           }
-          const web = browsers.length === 0 ? null : { message: webMessage(n), options: await webOptions(n) };
+          const web = browsers.length === 0 ? null : { message: webMessage(n, now.badge), options: await webOptions(n) };
           const results = await Promise.all([
             ...devices.map(async (device): Promise<SendResult> => {
               if (device.apns_token === null) return { success: false };

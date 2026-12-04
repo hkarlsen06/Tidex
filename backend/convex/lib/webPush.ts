@@ -9,8 +9,10 @@ export type WebPushSubscription = { endpoint: string; p256dh: string; auth: stri
 /**
  * What the service worker shows. `url` is the web route a click opens. A message with an `id`
  * is shown once per browser, so a reminder sent again after a lost send doesn't come back.
+ * `type` is the iOS notification type, which lets a page that is open handle chat and share
+ * pushes itself. `badge` is the recipient's unread message count for the app icon.
  */
-export type WebPushMessage = { title: string; body: string; tag: string; url: string; id?: string };
+export type WebPushMessage = { title: string; body: string; tag: string; url: string; id?: string; type?: string; message_id?: string; badge?: number };
 export type WebPushOptions = { ttl: number; urgency: "very-low" | "low" | "normal" | "high"; topic?: string };
 export type WebPushOutcome = "sent" | "gone" | "retryable" | "failed";
 export type Vapid = { subject: string; publicKey: string; privateKey: string };

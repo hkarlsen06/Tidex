@@ -150,3 +150,13 @@ test("a month that starts on a Monday carries the Sunday before it, whose night 
   const response = await sharedMonth._handler(ctx, { owner_id: "legacy", year: 2026, month: 6 });
   expect(response.shifts.map((s) => s.id)).toEqual(["sunday-night"]);
 });
+
+test("a friend who stopped notifying the viewer says so, so the web app stays quiet about their shifts", async () => {
+  const ctx = context();
+  ctx.tables.shift_shares[0].owner_muted = true;
+  ctx.tables.shift_shares[1].owner_muted = false;
+  const response = await friendsBootstrap._handler(ctx, {});
+  const byId = (id) => response.friends.find((f) => f.id === id);
+  expect(byId("reviewed").sharesWithMe.ownerMuted).toBe(true);
+  expect(byId("legacy").sharesWithMe.ownerMuted).toBe(false);
+});

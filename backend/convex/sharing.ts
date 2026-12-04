@@ -282,6 +282,7 @@ export const friendsBootstrap = query({
                     showEarningsToMe: i.show_earnings,
                     sharedAt: i.created_at,
                     notificationFrequency: i.muted ? "muted" : "instant",
+                    ownerMuted: i.owner_muted,
                   },
             iShareWith:
               o === undefined

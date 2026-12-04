@@ -217,9 +217,36 @@ describe("outbox to browsers", () => {
       body: "Thanks!",
       tag: `feedback_responded:${id}`,
       url: "/settings/feedback",
+      type: "feedback_responded",
+      badge: 0,
     });
     expect((await outbox(t, id))!.status).toBe("sent");
     expect((await subscriptionRows(t))[0]!.last_success_at).toBeDefined();
+  });
+
+  test("a chat push tells the open app its type and message, and the icon its unread count", async () => {
+    const t = convexTest(schema, modules);
+    const a = await addUser(t);
+    const friend = await addUser(t);
+    const b = browser();
+    await a.as.mutation(api.webPush.subscribe, { ...b.keys, expected_user_id: a.id });
+    const thread = crypto.randomUUID();
+    const messageId = crypto.randomUUID();
+    await t.run(async (ctx) => {
+      const at = now();
+      await ctx.db.insert("threads", { id: thread, kind: "direct", metadata: {}, last_message_at: at, created_at: at, revision: 1 });
+      await ctx.db.insert("direct_threads", { thread_id: thread, user_low_id: a.id, user_high_id: friend.id, created_at: at });
+      await ctx.db.insert("thread_memberships", { thread_id: thread, user_id: a.id, role: "member", status: "active", joined_at: at, revision: 1 });
+      await ctx.db.insert("thread_user_state", { thread_id: thread, user_id: a.id, muted: false, unread_count: 3, updated_at: at, revision: 1 });
+    });
+    await queuePush(t, a.id, {
+      notification_type: "thread_message",
+      title: "Bea",
+      body: "Hi",
+      data_payload: { type: "thread_message", thread_id: thread, message_id: messageId },
+    });
+    await t.action(internal.push.run, {});
+    expect(b.read(sent[0]!.body)).toMatchObject({ type: "thread_message", message_id: messageId, badge: 3, url: `/friends/chat/${thread}` });
   });
 
   test("a gone subscription is deleted and the push fails like a dead device", async () => {
