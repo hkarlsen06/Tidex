@@ -1,6 +1,8 @@
-import { currentLocale, textDirection } from "@/i18n";
+import { t, textDirection } from "@/i18n";
+import { monthName } from "@/features/month/MonthPager";
 import type { GridDay } from "@/features/shifts/dates";
 import { formatClock } from "@/features/shifts/format";
+import { WEEKDAY_KEYS } from "@/features/shifts/MultiDateCalendar";
 import { formatMoney } from "@/ui";
 import { palette } from "./details/shareCard";
 import type { HeaderTotals } from "./headerTotals";
@@ -65,10 +67,10 @@ export async function renderMonthCard(input: MonthCardInput, includeEarnings: bo
   ctx.fillRect(0, 0, WIDTH, height);
 
   let y = PAD;
-  const monthName = new Intl.DateTimeFormat(currentLocale(), { month: "long", timeZone: "UTC" }).format(Date.UTC(input.year, input.month - 1, 1));
+  const name = monthName(input.year, input.month, "long");
   ctx.font = font(22, 600);
-  const nameWidth = ctx.measureText(monthName).width;
-  text(monthName, edgeStart, y + HEADER / 2, 22, 600, colors.text, start);
+  const nameWidth = ctx.measureText(name).width;
+  text(name, edgeStart, y + HEADER / 2, 22, 600, colors.text, start);
   text(String(input.year), edgeStart + (rtl ? -(nameWidth + 4) : nameWidth + 4), y + HEADER / 2 + 2, 17, 400, colors.text3, start);
 
   const { totals } = input;
@@ -93,8 +95,7 @@ export async function renderMonthCard(input: MonthCardInput, includeEarnings: bo
 
   const cellWidth = inner / 7;
   const column = (index: number) => (rtl ? WIDTH - PAD - (index + 1) * cellWidth : PAD + index * cellWidth);
-  const names = new Intl.DateTimeFormat(currentLocale(), { weekday: "short", timeZone: "UTC" });
-  for (let i = 0; i < 7; i += 1) text(names.format(Date.UTC(2024, 0, 1 + i)), column(i) + cellWidth / 2, y + WEEKDAYS / 2, 12, 500, colors.text3, "center");
+  WEEKDAY_KEYS.forEach((key, i) => text(t(key), column(i) + cellWidth / 2, y + WEEKDAYS / 2, 12, 500, colors.text3, "center"));
   y += WEEKDAYS + GAP;
 
   input.days.forEach(({ date, inMonth }, index) => {

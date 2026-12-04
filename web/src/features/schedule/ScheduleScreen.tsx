@@ -21,6 +21,7 @@ import { NextShiftCard } from "./NextShiftCard";
 import { nextOf, timedShifts } from "./nextShift";
 import { ScheduleList } from "./ScheduleList";
 import { ShareMonth } from "./ShareMonth";
+import type { MonthCardInput } from "./shareMonthCard";
 import { SelectionBar } from "./SelectionBar";
 import { useScheduleActions } from "./useScheduleActions";
 import { useScheduleData } from "./useScheduleData";
@@ -82,6 +83,7 @@ function ScheduleContent() {
   const [cellMode, setCellMode] = useStoredChoice<CellMode>(CELL_MODE_KEY, CELL_MODES, "hours");
   const [jobFilter, setJobFilter] = useState<string | null>(null);
   const [sharingMonth, setSharingMonth] = useState(false);
+  const [sharedCard, setSharedCard] = useState<MonthCardInput | null>(null);
   const { interaction } = a;
 
   // Picking dates needs the grid, so a narrow screen shows it until the copy or move ends (iOS does the same).
@@ -148,9 +150,10 @@ function ScheduleContent() {
     });
   }, [data, monthShifts, a.selectedShifts, interaction, preview, monthRange.start, monthRange.end]);
 
-  // The shared image shows the month as it stands, whatever is selected or being copied.
-  const monthCard = useMemo(() => {
-    if (!data) return null;
+  // The image shows the month as it stands when Share opens, whatever is selected or being copied,
+  // and stays fixed while the sheet is open so a sync or a clock tick doesn't redraw it.
+  const shareMonth = () => {
+    if (!data) return;
     const { currency, primary, secondary } = headerTotals({
       monthShifts,
       selectedShifts: [],
@@ -162,8 +165,9 @@ function ScheduleContent() {
       now: data.clock.now,
       timeZone: data.clock.timeZone,
     });
-    return { year, month, days: data.days, summaries: data.summaries, today: data.clock.today, totals: { currency, primary, secondary } };
-  }, [data, monthShifts, year, month]);
+    setSharedCard({ year, month, days: data.days, summaries: data.summaries, today: data.clock.today, totals: { currency, primary, secondary } });
+    setSharingMonth(true);
+  };
 
   const detailShift = a.shiftId ? (data?.priced.shifts.find((s) => s.shift.id === a.shiftId) ?? null) : null;
   const detailEvent = a.eventId ? (data?.events.find((e) => e.id === a.eventId) ?? null) : null;
@@ -206,7 +210,7 @@ function ScheduleContent() {
               </Button>
             )}
             {showCalendar && (
-              <Button variant="icon" aria-label={t("shifts.shareMonthTitle")} disabled={picking || !monthCard} onClick={() => setSharingMonth(true)}>
+              <Button variant="icon" aria-label={t("shifts.shareMonthTitle")} disabled={picking || !data} onClick={shareMonth}>
                 <Share className="size-6" aria-hidden />
               </Button>
             )}
@@ -358,7 +362,7 @@ function ScheduleContent() {
         startInEditMode={a.editOnOpen}
       />
       <EventDetailsSheet event={detailEvent} open={detailEvent !== null} onOpenChange={(open) => !open && a.setEventId(null)} startInEditMode={a.eventEditOnOpen} />
-      {monthCard && <ShareMonth open={sharingMonth} onOpenChange={setSharingMonth} card={monthCard} />}
+      {sharedCard && <ShareMonth open={sharingMonth} onOpenChange={setSharingMonth} card={sharedCard} />}
       {a.writes.sheets}
     </Page>
   );

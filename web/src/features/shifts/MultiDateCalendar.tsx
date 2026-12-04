@@ -6,7 +6,8 @@ import { formatDate, isoWeekNumber, monthGridDays, weekdayIndex } from "./dates"
 import { type Drag, dragSelection, startDrag } from "./dragSelection";
 import { formatClock } from "./format";
 
-const WEEKDAYS = [
+/** CalendarWeekdayHeader's two-letter names, Monday first. */
+export const WEEKDAY_KEYS = [
   "calendar.weekday.monday",
   "calendar.weekday.tuesday",
   "calendar.weekday.wednesday",
@@ -162,7 +163,7 @@ export function MultiDateCalendar({
   return (
     <div className={cn("w-full select-none", className)}>
       <div className="mb-1 grid grid-cols-7 gap-1 text-center text-caption font-semibold text-text-3" aria-hidden>
-        {WEEKDAYS.map((key) => (
+        {WEEKDAY_KEYS.map((key) => (
           <span key={key}>{t(key)}</span>
         ))}
       </div>
