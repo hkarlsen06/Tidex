@@ -37,7 +37,7 @@ function HomeFriendsShifts() {
       <h2 className="text-headline font-semibold text-text">{t("sharing.home.nextShifts")}</h2>
       <ul className="flex flex-col gap-3">
         {next.map((entry) => (
-          <FriendCard key={entry.friend.id} entry={entry} now={now} selected={false} />
+          <FriendCard key={entry.friend.id} entry={entry} now={now} selected={false} calendarOnly />
         ))}
       </ul>
     </section>
@@ -51,10 +51,10 @@ const BENEFITS = [
 ] as const;
 
 /**
- * Home before the default job has a wage (WorkSetupRequiredPlaceholder): friends' next shifts,
- * what a job unlocks, and a way to add one.
+ * The page before the default job has a wage (WorkSetupRequiredPlaceholder): what a job
+ * unlocks and a way to add one. Home adds friends' next shifts above it.
  */
-export function WorkSetupPlaceholder() {
+export function WorkSetupPlaceholder({ friends = false }: { friends?: boolean }) {
   const jobs = useJobs();
   const snapshots = useWageSnapshots();
   const [open, setOpen] = useState(false);
@@ -64,7 +64,7 @@ export function WorkSetupPlaceholder() {
   const setupJobId = candidate && snapshots && !hasBaselineWage(candidate.id, snapshots) ? candidate.id : null;
   return (
     <div className="mx-auto flex w-full max-w-[500px] flex-col gap-6 px-6 pt-[clamp(2rem,12vh,5.5rem)] pb-24">
-      <HomeFriendsShifts />
+      {friends && <HomeFriendsShifts />}
       <ul className="flex flex-col gap-2 rounded-card bg-surface p-5">
         {BENEFITS.map(({ Icon, key }) => (
           <li key={key} className="flex items-center gap-3 py-1">

@@ -61,7 +61,7 @@ export function HomeScreen() {
 function HomeContent() {
   const rows = usePayrollRows();
   const timeZone = useMemo(browserTimeZone, []);
-  if (rows && needsWorkSetup(rows.jobs, rows.snapshots)) return <WorkSetupPlaceholder />;
+  if (rows && needsWorkSetup(rows.jobs, rows.snapshots)) return <WorkSetupPlaceholder friends />;
   return <Dashboard rows={rows} timeZone={timeZone} />;
 }
 

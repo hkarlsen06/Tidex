@@ -184,9 +184,11 @@ const LONG_PRESS_MS = 500;
 
 /**
  * One friend in the list (FriendCard). Tapping the card opens the chat; the avatar, a long
- * press or a right click opens the profile; the shift tile opens their calendar.
+ * press or a right click opens the profile; the shift tile opens their calendar. With
+ * `calendarOnly` (Home's next shifts) the card shows no message, typing or unread count, and a tap opens the calendar.
  */
-export function FriendCard({ entry, now, selected }: { entry: FriendEntry; now: number; selected: boolean }) {
+export function FriendCard({ entry: listed, now, selected, calendarOnly = false }: { entry: FriendEntry; now: number; selected: boolean; calendarOnly?: boolean }) {
+  const entry = calendarOnly ? { ...listed, message: null, typing: false, unread: 0 } : listed;
   const { friend } = entry;
   const name = displayName(friend);
   const navigate = useNavigate();
@@ -238,7 +240,8 @@ export function FriendCard({ entry, now, selected }: { entry: FriendEntry; now: 
                   pressed.current = false;
                   return;
                 }
-                void open(friend.id, entry.threadId);
+                if (calendarOnly) profile();
+                else void open(friend.id, entry.threadId);
               }}
               className="flex min-w-0 items-center gap-1 text-start after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand"
             >
