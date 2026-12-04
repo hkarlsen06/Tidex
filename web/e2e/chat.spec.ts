@@ -210,6 +210,28 @@ test("an image sent from one browser renders in the other, and opens full screen
     await expect(gallery.locator("img")).toHaveCount(1);
     await expect(gallery.locator("img")).toHaveCSS("opacity", "1");
     await shot(pageB, "chat", "gallery");
+
+    // Double click zooms to 2x, a drag pans, a second double click resets; the swipe-down close waits for 1x.
+    const zoomBox = gallery.locator("[data-zoom]");
+    const box = (await zoomBox.boundingBox())!;
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    await pageB.mouse.dblclick(cx, cy);
+    await expect(zoomBox).toHaveAttribute("data-zoom", "2");
+    await pageB.mouse.move(cx, cy);
+    await pageB.mouse.down();
+    await pageB.mouse.move(cx, cy + 200, { steps: 5 });
+    await pageB.mouse.up();
+    await expect(gallery).toBeVisible();
+    await expect(zoomBox).toHaveCSS("transform", /matrix\(2, 0, 0, 2, 0, \d+/);
+    await pageB.keyboard.down("Control");
+    await pageB.mouse.wheel(0, 300);
+    await pageB.keyboard.up("Control");
+    await expect(zoomBox).toHaveAttribute("data-zoom", "1");
+    await pageB.mouse.dblclick(cx, cy);
+    await expect(zoomBox).toHaveAttribute("data-zoom", "2");
+    await pageB.mouse.dblclick(cx, cy);
+    await expect(zoomBox).toHaveAttribute("data-zoom", "1");
     await pageB.keyboard.press("Escape");
     await expect(gallery).toBeHidden();
 
