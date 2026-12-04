@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { ConvexHttpClient } from "convex/browser";
-import { api, shot, type TestUser, test } from "./fixtures";
+import { api, isoWeek, shot, type TestUser, test } from "./fixtures";
 
 const PAYROLL = "2026-11";
 
@@ -66,6 +66,10 @@ test("single mode: three days, one time range, one shift per day, with the total
   await accounts.signIn(page, user);
   await page.goto("/add");
   await expect(cell(page, day(10))).toBeVisible();
+  // Mondays carry their ISO week number, a Monday of the month before included.
+  await expect(cell(page, FIRST_MONDAY).getByTestId("week-number")).toHaveText(String(isoWeek(FIRST_MONDAY)));
+  await expect(cell(page, addDays(FIRST_MONDAY, 1)).getByTestId("week-number")).toHaveCount(0);
+  await expect(page.getByTestId("week-number").first()).toHaveText(String(isoWeek(day(1))));
 
   for (const d of [10, 11, 12]) await cell(page, day(d)).click();
   await typeTimes(page, "0800", "1600");

@@ -2,7 +2,7 @@ import { type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef } fr
 import { formatAmount } from "@/ui/format";
 import { t } from "@/i18n";
 import { cn } from "@/ui";
-import { formatDate, monthGridDays } from "./dates";
+import { formatDate, isoWeekNumber, monthGridDays, weekdayIndex } from "./dates";
 import { type Drag, dragSelection, startDrag } from "./dragSelection";
 import { formatClock } from "./format";
 
@@ -47,6 +47,20 @@ export type MultiDateCalendarProps = {
 };
 
 const dayOf = (date: string) => Number(date.slice(8, 10));
+
+/** The day number, with the ISO week number ahead of it on Mondays (CalendarDayCell). */
+function DayNumber({ date, className }: { date: string; className?: string }) {
+  return (
+    <span className="grid w-full grid-cols-[1fr_auto_1fr] items-start">
+      {weekdayIndex(date) === 1 && (
+        <span className="text-[9px] leading-3 tabular-nums text-text-3" data-testid="week-number">
+          {isoWeekNumber(date)}
+        </span>
+      )}
+      <span className={cn("col-start-2", className)}>{dayOf(date)}</span>
+    </span>
+  );
+}
 
 /** The calendar behind Add: a Monday-first month where several days can be chosen by tapping or dragging. */
 export function MultiDateCalendar({
@@ -167,8 +181,8 @@ export function MultiDateCalendar({
         {days.map(({ date, inMonth: isInMonth }) => {
           if (!isInMonth) {
             return (
-              <span key={date} aria-hidden className="grid min-h-14 place-items-start rounded-md p-1 text-footnote text-text-3/50">
-                {dayOf(date)}
+              <span key={date} aria-hidden className="flex min-h-14 flex-col items-center px-1 pt-1.5 text-footnote text-text-3 opacity-50">
+                <DayNumber date={date} />
               </span>
             );
           }
@@ -215,7 +229,7 @@ export function MultiDateCalendar({
                       : "border-transparent bg-surface text-text hover:bg-surface-2",
               )}
             >
-              <span className={cn("font-medium tabular", date === today && "text-link")}>{dayOf(date)}</span>
+              <DayNumber date={date} className={cn("font-medium tabular", date === today && "text-link")} />
               {amount !== undefined ? (
                 <span className={cn("mt-auto text-[0.625rem] leading-tight font-semibold tabular", conflict ? "text-warning" : "text-link")}>
                   {formatAmount(amount)}

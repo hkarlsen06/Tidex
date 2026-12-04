@@ -135,6 +135,13 @@ export const test = base.extend<{ accounts: Accounts }>({
 
 export { api, expect };
 
+/** The ISO 8601 week number of a YYYY-MM-DD date: week 1 holds the year's first Thursday. */
+export function isoWeek(date: string): number {
+  const thursday = new Date(`${date}T00:00:00Z`);
+  thursday.setUTCDate(thursday.getUTCDate() + 3 - ((thursday.getUTCDay() + 6) % 7));
+  return Math.floor((thursday.getTime() - Date.UTC(thursday.getUTCFullYear(), 0, 1)) / (7 * 86_400_000)) + 1;
+}
+
 const SCREENSHOTS = fileURLToPath(new URL("./screenshots", import.meta.url));
 
 /** Saves e2e/screenshots/<feature>/<name>-<project>.png (gitignored) for review. */

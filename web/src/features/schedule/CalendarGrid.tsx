@@ -61,7 +61,7 @@ type Props = {
   markers?: ReadonlyMap<string, CellMarker>;
   /** Replaces the cell's spoken label. */
   labelOf?: (date: string, today: boolean) => string;
-  /** Dates of shifts just added, which pulse for a few seconds (ScheduleCalendarView.isNewlyAdded). */
+  /** Dates of shifts just added, drawn in the success green for a few seconds (ScheduleCalendarView.isNewlyAdded). */
   highlighted?: ReadonlySet<string>;
 };
 
@@ -185,15 +185,17 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
                 isNew && "border-success bg-success/20",
               )}
             >
-              <span className={cn("grid size-6 place-items-center rounded-full text-callout tabular-nums text-text", isToday && "bg-brand font-semibold text-on-brand")}>
-                {Number(date.slice(8))}
+              <span className="grid w-full grid-cols-[1fr_auto_1fr] items-start">
+                <Leading week={weekdayIndex(date) === 1 ? isoWeekNumber(date) : null} marker={marker} />
+                <span className={cn("col-start-2 grid h-6 place-items-center rounded-full text-callout tabular-nums text-text", isToday && "w-6 bg-brand font-semibold text-on-brand")}>
+                  {Number(date.slice(8))}
+                </span>
               </span>
               {marker === "friend" ? (
                 <HiddenMetrics />
               ) : (
                 <CellContent summary={summary} mode={mode} target={isTarget ? previewed : undefined} conflict={conflict} colors={inMonth && !isSelected && !isTarget ? (jobColors ?? null) : null} />
               )}
-              <Leading week={weekdayIndex(date) === 1 ? isoWeekNumber(date) : null} marker={marker} />
               {isNew && <CirclePlus className="absolute end-0.5 top-0.5 hidden size-3 text-success contrast-more:block" aria-hidden />}
               {conflict && !isTarget && <AlertTriangle className="absolute end-0.5 top-0.5 size-3 text-warning" aria-hidden />}
               {summary && summary.eventCount > 0 && (
@@ -211,12 +213,20 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
   );
 }
 
-/** The ISO week number on each Monday's cell, beside the marker so neither hides the other. */
+/**
+ * The ISO week number on Mondays and the superimposing marker, ahead of the day number so a
+ * crowded cell moves the number aside. A Monday's marker goes under its week number, as a
+ * narrow cell has no room for both in a row and CSS can't shrink the number to fit as iOS does.
+ */
 function Leading({ week, marker }: { week: number | null; marker: CellMarker | undefined }) {
   if (week === null && !marker) return null;
   return (
-    <span className="pointer-events-none absolute start-0.5 top-0.5 flex items-center gap-px" data-testid={week === null ? undefined : "week-number"}>
-      {week !== null && <span className="text-[9px] leading-3 tabular-nums text-text-3" aria-hidden>{week}</span>}
+    <span className="flex flex-col items-center">
+      {week !== null && (
+        <span className="text-[9px] leading-3 tabular-nums text-text-3" data-testid="week-number">
+          {week}
+        </span>
+      )}
       {marker && <Marker kind={marker} />}
     </span>
   );
