@@ -67,8 +67,14 @@ Convex publishes its images under `ghcr.io/convex/`. The old
 
 The HTTP routes are in `backend/convex/http.ts`: `/health`, message images
 (`/attachments`), profile pictures (`/profile-picture`), the calendar feed
-(`/calendar-feed/<token>.ics`) and the MCP server for AI agents (`/mcp`, see
-[docs/mcp-server.md](../mcp-server.md)). The push and Live Activity
+(`/calendar-feed/<token>.ics`), Clerk's webhook (`/clerk-webhook`) and the MCP
+server for AI agents (`/mcp`, see [docs/mcp-server.md](../mcp-server.md)). The
+webhook drops the browser push subscriptions of a Clerk session that ended. Each
+Clerk instance needs an endpoint on its deployment's HTTP actions host
+(`https://actions.tidex.no/clerk-webhook` in production) for `session.ended`,
+`session.removed` and `session.revoked`, and its signing secret (`whsec_...`) in
+the deployment's `CLERK_WEBHOOK_SECRET`. Without the secret the route answers
+503. The push and Live Activity
 senders in `push.ts` and `liveActivities.ts` must stay in Convex's default
 runtime, because APNs needs HTTP/2 and fetch in the Node runtime (`"use node"`)
 can't speak it. Each deployment's environment holds `CLERK_JWT_ISSUER_DOMAIN`,

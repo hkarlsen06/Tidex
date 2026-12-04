@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
-import { createECDH } from "node:crypto";
+import { createECDH, createHmac } from "node:crypto";
 import { convexTest } from "convex-test";
 import { ConvexError } from "convex/values";
 import ece from "http_ece";
@@ -187,6 +187,37 @@ describe("subscriptions", () => {
     while (!(await t.mutation(internal.account.step, { user_id: a.id, first: false })));
     expect(await subscriptionRows(t)).toEqual([]);
     expect(await t.run((ctx) => ctx.db.query("web_reminder_deliveries").collect())).toEqual([]);
+  });
+
+  test("a Clerk session that ended takes the browsers it subscribed, and only a signed, fresh webhook counts", async () => {
+    const secret = `whsec_${Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString("base64")}`;
+    process.env.CLERK_WEBHOOK_SECRET = secret;
+    const clerkEvent = (type: string, sessionId: string, { key = secret, at = Date.now() } = {}) => {
+      const body = JSON.stringify({ object: "event", type, data: { object: "session", id: sessionId } });
+      const id = `msg_${crypto.randomUUID()}`;
+      const timestamp = String(Math.floor(at / 1000));
+      const signature = createHmac("sha256", Buffer.from(key.slice("whsec_".length), "base64")).update(`${id}.${timestamp}.${body}`).digest("base64");
+      return { method: "POST", headers: { "svix-id": id, "svix-timestamp": timestamp, "svix-signature": `v1,${signature}` }, body };
+    };
+    const t = convexTest(schema, modules);
+    const a = await addUser(t);
+    const library = browser().keys;
+    const home = browser().keys;
+    await a.as.mutation(api.webPush.subscribe, { ...library, expected_user_id: a.id });
+    const homeSession = t.withIdentity({ subject: `user_${a.id}`, sid: "sess_home_old" });
+    await homeSession.mutation(api.webPush.subscribe, { ...home, expected_user_id: a.id });
+    // Signed in again at home: the browser's subscription now belongs to the new session.
+    await t.withIdentity({ subject: `user_${a.id}`, sid: "sess_home" }).mutation(api.webPush.subscribe, { ...home, expected_user_id: a.id });
+
+    const forged = `whsec_${Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString("base64")}`;
+    expect((await t.fetch("/clerk-webhook", clerkEvent("session.revoked", `sess_${a.id}`, { key: forged }))).status).toBe(401);
+    expect((await t.fetch("/clerk-webhook", clerkEvent("session.revoked", `sess_${a.id}`, { at: Date.now() - 10 * 60_000 }))).status).toBe(401);
+    expect((await t.fetch("/clerk-webhook", clerkEvent("session.revoked", "sess_home_old"))).status).toBe(204);
+    expect((await subscriptionRows(t)).length).toBe(2);
+
+    // Log out everywhere on the phone revokes the library computer's session.
+    expect((await t.fetch("/clerk-webhook", clerkEvent("session.revoked", `sess_${a.id}`))).status).toBe(204);
+    expect((await a.as.query(api.webPush.mine, {})).map((s) => s.endpoint)).toEqual([home.endpoint]);
   });
 
   test("admin broadcasts count users who only have a browser subscription", async () => {

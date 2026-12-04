@@ -710,9 +710,13 @@ export default defineSchema({
     last_success_at: optTs,
     // Failed sends in a row. A success resets it.
     failure_count: v.number(),
+    // The Clerk session (the token's `sid`) that saved it. Clerk's webhook for that session
+    // ending deletes the row. Rows saved before 2026-12-04 have none.
+    clerk_session_id: optString,
   })
     .index("by_user", ["user_id"])
-    .index("by_endpoint", ["endpoint"]),
+    .index("by_endpoint", ["endpoint"])
+    .index("by_clerk_session_id", ["clerk_session_id"]),
 
   // Shift and event reminders sent by Web Push, one row per reminder, so each goes once.
   // iOS schedules the same reminders as local notifications and never sees these.

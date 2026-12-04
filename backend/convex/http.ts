@@ -6,6 +6,7 @@ import { createFeedWindow } from "./lib/calendarFeed/date";
 import { buildICalendarFeed } from "./lib/calendarFeed/ics";
 import { normalizeCalendarFeedLocale } from "./lib/calendarFeed/locale";
 import { projectRecurringShifts } from "./lib/calendarFeed/project";
+import { isSignedByClerk } from "./lib/clerkWebhook";
 import {
   endpoint as mcpEndpoint,
   methodNotAllowed as mcpMethodNotAllowed,
@@ -165,6 +166,30 @@ const calendarFeed = httpAction(async (ctx, request) => {
   }
 });
 http.route({ pathPrefix: "/calendar-feed/", method: "GET", handler: calendarFeed });
+
+/** Clerk's session events that mean the session can no longer be used. */
+const SESSION_ENDED = new Set(["session.ended", "session.removed", "session.revoked"]);
+
+/**
+ * POST /clerk-webhook, Clerk's webhook, signed with CLERK_WEBHOOK_SECRET. A session that ended
+ * anywhere, such as by Log out everywhere on another device, takes the browser push
+ * subscriptions saved under it.
+ */
+http.route({
+  path: "/clerk-webhook",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const secret = process.env.CLERK_WEBHOOK_SECRET;
+    if (!secret) return new Response("Not configured", { status: 503 });
+    const body = await request.text();
+    if (!(await isSignedByClerk(secret, request.headers, body))) return new Response("Bad signature", { status: 401 });
+    const event = JSON.parse(body) as { type?: string; data?: { id?: unknown } };
+    if (SESSION_ENDED.has(event.type ?? "") && typeof event.data?.id === "string") {
+      await ctx.runMutation(internal.webPush.forgetSession, { clerk_session_id: event.data.id });
+    }
+    return new Response(null, { status: 204 });
+  }),
+});
 
 // The MCP server for AI agents. See docs/mcp-server.md.
 http.route({ path: "/mcp", method: "POST", handler: mcpEndpoint });

@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
-import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { getViewer, requireViewer } from "./lib/auth";
+import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { clerkSessionId, getViewer, requireViewer } from "./lib/auth";
 import { reject, requireExpectedUser } from "./lib/syncWrite";
 import { literals } from "./lib/validators";
 import { isAllowedPushEndpoint, validSubscriptionKeys, vapidFromEnv, type WebPushOutcome } from "./lib/webPush";
@@ -40,6 +40,8 @@ export const subscribe = mutation({
     const auth = args.auth.replace(/=+$/, "");
     if (!validSubscriptionKeys(p256dh, auth)) reject("invalid_keys");
     const userAgent = args.user_agent?.trim().slice(0, 512) || undefined;
+    const identity = await ctx.auth.getUserIdentity();
+    const sessionId = identity === null ? undefined : clerkSessionId(identity);
     const now = new Date().toISOString();
 
     const [existing, ...duplicates] = await ctx.db
@@ -56,6 +58,7 @@ export const subscribe = mutation({
         user_agent: userAgent,
         created_at: now,
         failure_count: 0,
+        clerk_session_id: sessionId,
       });
     } else {
       const sameOwner = existing.user_id === user.id;
@@ -70,6 +73,7 @@ export const subscribe = mutation({
         created_at: sameOwner ? existing.created_at : now,
         last_success_at: sameOwner && sameKeys ? existing.last_success_at : undefined,
         failure_count: sameOwner && sameKeys ? existing.failure_count : 0,
+        clerk_session_id: sessionId,
       });
     }
 
@@ -96,6 +100,23 @@ export const unsubscribe = mutation({
       .withIndex("by_endpoint", (q) => q.eq("endpoint", endpoint))
       .collect()) {
       if (s.user_id === user.id) await ctx.db.delete(s._id);
+    }
+    return null;
+  },
+});
+
+/**
+ * Drops the subscriptions saved under a Clerk session that ended, wherever it ended, so a
+ * browser nobody opens again stops showing that account's notifications.
+ */
+export const forgetSession = internalMutation({
+  args: { clerk_session_id: v.string() },
+  handler: async (ctx, { clerk_session_id }) => {
+    for (const s of await ctx.db
+      .query("web_push_subscriptions")
+      .withIndex("by_clerk_session_id", (q) => q.eq("clerk_session_id", clerk_session_id))
+      .collect()) {
+      await ctx.db.delete(s._id);
     }
     return null;
   },
