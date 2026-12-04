@@ -70,18 +70,21 @@ export function AddScreen() {
   }, []);
 
   // The form is kept for an hour: stored shortly after each change, and again when the screen closes.
+  // An admin viewing someone's account keeps no draft: the one slot holds the admin's own.
   const latest = useRef({ draft, today });
   latest.current = { draft, today };
   const discard = useRef(false);
+  const keepsDraft = !viewer.is_impersonating;
   useEffect(() => {
+    if (!keepsDraft) return;
     const id = window.setTimeout(() => saveDraft(viewer.id, draft, today), DRAFT_SAVE_DELAY_MS);
     return () => window.clearTimeout(id);
-  }, [draft, today, viewer.id]);
+  }, [draft, today, viewer.id, keepsDraft]);
   useEffect(
     () => () => {
-      if (!discard.current) saveDraft(viewer.id, latest.current.draft, latest.current.today);
+      if (keepsDraft && !discard.current) saveDraft(viewer.id, latest.current.draft, latest.current.today);
     },
-    [viewer.id],
+    [viewer.id, keepsDraft],
   );
 
   const jobs = data?.jobs ?? [];

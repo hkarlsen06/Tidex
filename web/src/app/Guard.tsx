@@ -45,22 +45,26 @@ function Redirect({ to, from }: { to: "/sign-in" | "/welcome" | "/onboarding"; f
 }
 
 // The Clerk session the app was last entered with, and where that entry goes.
-let entry: { sessionId: string; target: string | null } | null = null;
+let entry: { sessionId: string; viewerId: string; target: string | null } | null = null;
 
 /**
  * The first app screen of a session: the saved destination, else the startup tab when the
  * person arrives at Home or comes from sign-in or onboarding. Later visits to "/" stay on Home.
  */
-function EnterApp({ zone, href, settings }: { zone: Zone; href: string; settings: UserSettings | null }) {
+function EnterApp({ zone, href, settings, viewerId }: { zone: Zone; href: string; settings: UserSettings | null; viewerId: string }) {
   const { sessionId } = useAuth();
   const navigate = useNavigate();
-  const [ready, setReady] = useState(() => entry?.sessionId === sessionId && zone === "app");
+  const [ready, setReady] = useState(() => entry?.sessionId === sessionId && entry?.viewerId === viewerId && zone === "app");
 
   useEffect(() => {
     if (!sessionId) return;
     if (entry?.sessionId !== sessionId) {
       const saved = destination.take();
-      entry = { sessionId, target: saved ?? (zone !== "app" || href === "/" ? startupPath(settings) : null) };
+      entry = { sessionId, viewerId, target: saved ?? (zone !== "app" || href === "/" ? startupPath(settings) : null) };
+    } else if (entry.viewerId !== viewerId) {
+      // Impersonation started or ended, here or elsewhere: the other account's URL means nothing in this one.
+      entry.viewerId = viewerId;
+      entry.target = "/";
     }
     if (zone !== "app") {
       const target = entry.target && entry.target !== href ? entry.target : startupPath(settings);
@@ -104,6 +108,6 @@ export function Guard() {
       return zone === "onboarding" ? <Outlet /> : <Redirect to="/onboarding" from={zone === "app" ? href : undefined} />;
     case "app":
       // Keyed by user, so starting or stopping impersonation drops every screen's state.
-      return <EnterApp key={gate.viewer.id} zone={zone} href={href} settings={gate.settings} />;
+      return <EnterApp key={gate.viewer.id} zone={zone} href={href} settings={gate.settings} viewerId={gate.viewer.id} />;
   }
 }

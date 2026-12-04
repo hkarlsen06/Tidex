@@ -114,6 +114,29 @@ test("an admin opens stats and users, impersonates a user who has not accepted t
   await expect(heading(page, "Admin")).toBeVisible();
 });
 
+test("an impersonation that ends elsewhere sends the admin Home, not back to the target's screen", async ({ page, accounts }) => {
+  const admin = await accounts.create();
+  await makeAdmin(accounts, admin);
+  const { tidexId } = await seedTarget(accounts, "Bakeri");
+  await accounts.signIn(page, admin);
+  await expect(heading(page, "Home")).toBeVisible();
+
+  // Another tab or the scheduled expiry ends the session: the same Clerk session's token does it here.
+  const token = await page.evaluate(() => (window as unknown as { Clerk: { session: { getToken(): Promise<string> } } }).Clerk.session.getToken());
+  const elsewhere = new ConvexHttpClient(CONVEX_URL);
+  elsewhere.setAuth(token);
+  const { session } = (await elsewhere.mutation(api.impersonation.start, { target_user_id: tidexId, reason: "Support case: calendar feed" })) as { session: { id: string } };
+  const banner = page.getByRole("region", { name: "Impersonating: Bjørn Impersonert" });
+  await expect(banner).toBeVisible();
+
+  await nav(page).getByRole("link", { name: "Schedule", exact: true }).click();
+  await expect(page).toHaveURL(/\/schedule/);
+  await elsewhere.mutation(api.impersonation.stop, { session_id: session.id });
+  await expect(banner).toBeHidden();
+  await expect(heading(page, "Home")).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+});
+
 test("an admin answers feedback and previews a broadcast audience", async ({ page, accounts }) => {
   const admin = await accounts.create();
   await makeAdmin(accounts, admin);
