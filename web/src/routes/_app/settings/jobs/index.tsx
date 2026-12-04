@@ -1,7 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { t } from "@/i18n";
-import { Placeholder } from "@/app/Placeholder";
+import { ManageJobs } from "@/features/pay";
 
-export const Route = createFileRoute("/_app/settings/jobs/")({
-  component: () => <Placeholder title={t("settings.pay.title")} />,
-});
+export const Route = createFileRoute("/_app/settings/jobs/")({ component: ManageJobs });

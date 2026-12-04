@@ -1,0 +1,367 @@
+// Ports of Components/AddJobSheet.swift and Components/JobPaySetupSheet.swift. Both walk the same
+// pay steps the iOS onboarding screens do: wage, supplements (custom wage only), deductions.
+import { Building2, ChevronLeft } from "lucide-react";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
+import type { JobRow } from "@/data/reads";
+import { t } from "@/i18n";
+import { Button, DEFAULT_JOB_COLOR, ErrorBanner, JOB_COLORS, ListRow, ListSection, Sheet, Spinner, TextField, ToggleRow } from "@/ui";
+import { type BaselineInput, useJobActions } from "../data/useJobActions";
+import { todayISO as todayISOForFlow, usePayData } from "../data/usePayData";
+import { canSaveDraft, createDraft, draftSettings, offersAgreements, type WageDraft } from "../model/draft";
+import { DISABLED_OVERTIME } from "../model/overtime";
+import { AddJobPayDetailsCard, DayOfMonthGrid } from "../payout";
+import { HalfTaxMonthPicker, SupplementsEditorSection, TaxDeductionSection } from "../sections";
+import { WageEditorWageSection } from "../editor/WageEditorWageSection";
+
+type Step = "details" | "schedule" | "wage" | "supplements" | "deductions";
+
+/** OnboardingData's pay answers: a wage draft plus the two deduction switches. */
+function newPayDraft(currency: string): WageDraft {
+  // OnboardingData starts tax at 22 % for when the user turns it on.
+  return { ...createDraft(null, offersAgreements(currency, null)), taxPercentage: 22 };
+}
+
+/** `OnboardingData.baselineSnapshotInput`. */
+export function baselineInput(draft: WageDraft): BaselineInput {
+  const settings = draftSettings(draft, null);
+  const onAgreement = draft.canUseTariff && draft.usePreset;
+  return {
+    ...settings,
+    overtime: onAgreement ? settings.overtime : DISABLED_OVERTIME,
+    breakMethod: "proportional",
+    breakThresholdHours: 5.5,
+    breakDeductionMinutes: 30,
+  };
+}
+
+/** A tariff job is paid in kroner whatever the user picked (JobsRepository.usesTariffRates). */
+const resolvedCurrency = (draft: WageDraft, currency: string) => (draft.canUseTariff && draft.usePreset ? "kr" : currency);
+
+export function ColorGrid({ value, onChange }: { value: string; onChange(hex: string): void }) {
+  return (
+    <div role="radiogroup" aria-label={t("settings.pay.add_job.color_label")} className="grid grid-cols-8 gap-2">
+      {JOB_COLORS.map((color) => (
+        <button
+          key={color.hex}
+          type="button"
+          role="radio"
+          aria-checked={value.toUpperCase() === color.hex}
+          aria-label={t(color.name)}
+          onClick={() => onChange(color.hex)}
+          className="grid size-11 place-items-center rounded-full"
+        >
+          <span
+            className="size-8 rounded-full ring-offset-2 ring-offset-surface aria-checked:ring-2"
+            style={{ background: color.hex, boxShadow: value.toUpperCase() === color.hex ? `0 0 0 2px var(--color-surface), 0 0 0 4px ${color.hex}` : undefined }}
+          />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Card({ title, children }: { title?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2 rounded-lg bg-surface p-4">
+      {title && <h3 className="text-subheadline font-medium text-text-2">{title}</h3>}
+      {children}
+    </div>
+  );
+}
+
+/** The wage, supplements and deductions steps both flows share. */
+function PaySteps({ step, draft, setDraft, currency, today }: { step: Step; draft: WageDraft; setDraft(update: (d: WageDraft) => WageDraft): void; currency: string; today: string }) {
+  if (step === "wage") {
+    return <WageEditorWageSection draft={draft} onChange={setDraft} date={today} currency={currency} />;
+  }
+  if (step === "supplements") {
+    return (
+      <SupplementsEditorSection
+        usePreset={false}
+        presetRules={[]}
+        supplements={draft.supplements}
+        onChange={(supplements) => setDraft((d) => ({ ...d, supplements }))}
+        currency={currency}
+      />
+    );
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <ListSection footer={draft.breakEnabled ? t("onboarding.settings.break.default") : t("onboarding.settings.break.hint")} className="mb-0">
+        <ToggleRow title={t("onboarding.settings.break.enable")} checked={draft.breakEnabled} onCheckedChange={(breakEnabled) => setDraft((d) => ({ ...d, breakEnabled }))} />
+      </ListSection>
+      <TaxDeductionSection
+        enabled={draft.taxEnabled}
+        percentage={draft.taxPercentage}
+        onChange={(patch) => setDraft((d) => ({ ...d, taxEnabled: patch.enabled ?? d.taxEnabled, taxPercentage: patch.percentage ?? d.taxPercentage }))}
+      />
+    </div>
+  );
+}
+
+const stepTitle = (step: Step): string => {
+  switch (step) {
+    case "details":
+      return t("settings.pay.add_job.title");
+    case "schedule":
+      return t("settings.pay.setup.scheduleTitle");
+    case "wage":
+      return t("onboarding.wage.title");
+    case "supplements":
+      return t("onboarding.supplements.title");
+    case "deductions":
+      return t("onboarding.settings.title");
+  }
+};
+
+function useFlow(initialCurrency: string) {
+  const [draft, setDraftState] = useState<WageDraft>(() => newPayDraft(initialCurrency));
+  const setDraft = useCallback((update: (d: WageDraft) => WageDraft) => setDraftState(update), []);
+  return { draft, setDraft, setDraftState };
+}
+
+const nextPayStep = (step: Step, draft: WageDraft): Step | null => {
+  if (step === "wage") return draft.canUseTariff && draft.usePreset ? "deductions" : "supplements";
+  if (step === "supplements") return "deductions";
+  return null;
+};
+const previousPayStep = (step: Step, draft: WageDraft, first: Step): Step => {
+  if (step === "deductions") return draft.canUseTariff && draft.usePreset ? "wage" : "supplements";
+  if (step === "supplements") return "wage";
+  return first;
+};
+
+function FlowFooter({ step, first, canContinue, saving, last, onBack, onContinue }: { step: Step; first: Step; canContinue: boolean; saving: boolean; last: boolean; onBack(): void; onContinue(): void }) {
+  return (
+    <div className="flex gap-2">
+      {step !== first && (
+        <Button variant="secondary" disabled={saving} onClick={onBack}>
+          <ChevronLeft className="size-4 rtl:-scale-x-100" aria-hidden />
+          {t("common.back")}
+        </Button>
+      )}
+      <Button className="flex-1" disabled={!canContinue || saving} onClick={onContinue}>
+        {saving ? <Spinner /> : last ? t("common.save") : t("common.continue")}
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * Add job (AddJobSheet). The job's basics are saved when the user leaves the first step, so the
+ * job exists even if the pay setup is abandoned; it then shows as "Setup required".
+ */
+export function AddJobSheet({ open, onOpenChange, onDone }: { open: boolean; onOpenChange(open: boolean): void; onDone?(jobId: string): void }) {
+  const data = usePayData();
+  if (!open || !data) return null;
+  return <AddJobFlow open={open} onOpenChange={onOpenChange} onDone={onDone} initialCurrency={data.defaultCurrency} activeJobs={data.activeJobs} />;
+}
+
+function AddJobFlow({ open, onOpenChange, onDone, initialCurrency, activeJobs }: { open: boolean; onOpenChange(open: boolean): void; onDone?(jobId: string): void; initialCurrency: string; activeJobs: JobRow[] }) {
+  const actions = useJobActions();
+  const today = useMemo(() => todayISOForFlow(), []);
+  const [step, setStep] = useState<Step>("details");
+  const [name, setName] = useState("");
+  const [color, setColor] = useState(DEFAULT_JOB_COLOR);
+  const [payrollDay, setPayrollDay] = useState(15);
+  const [currency] = useState(initialCurrency);
+  const [job, setJob] = useState<JobRow | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const { draft, setDraft } = useFlow(currency);
+
+  async function next() {
+    setError(null);
+    if (step === "details") {
+      const trimmed = name.trim();
+      if (!trimmed) {
+        setError(t("settings.pay.add_job.error_name"));
+        return;
+      }
+      if (job === null) {
+        setSaving(true);
+        const created = await actions.createJob({ name: trimmed, color, currency: resolvedCurrency(draft, currency), payrollDay, halfTaxMonth: null }, activeJobs);
+        setSaving(false);
+        if ("error" in created) {
+          setError(created.error);
+          return;
+        }
+        setJob(created.job);
+      } else if (trimmed !== job.name || color !== job.color) {
+        const failed = await actions.updateMetadata(job, trimmed, color);
+        if (failed) {
+          setError(failed);
+          return;
+        }
+      }
+      setStep("wage");
+      return;
+    }
+    const following = nextPayStep(step, draft);
+    if (following) {
+      setStep(following);
+      return;
+    }
+    if (!job) return;
+    setSaving(true);
+    const failed = await actions.insertBaseline(job.id, baselineInput(draft));
+    setSaving(false);
+    if (failed) {
+      setError(failed);
+      return;
+    }
+    onOpenChange(false);
+    onDone?.(job.id);
+  }
+
+  const canContinue = step === "details" ? name.trim().length > 0 : step === "wage" ? canSaveDraft(draft) : true;
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(o) => !saving && onOpenChange(o)}
+      dismissible={!saving}
+      title={stepTitle(step)}
+      size="lg"
+      footer={
+        <FlowFooter
+          step={step}
+          first="details"
+          canContinue={canContinue}
+          saving={saving}
+          last={step === "deductions"}
+          onBack={() => setStep(previousPayStep(step, draft, "details"))}
+          onContinue={() => void next()}
+        />
+      }
+    >
+      <div className="flex flex-col gap-4 pt-2">
+        {step === "details" ? (
+          <>
+            <div className="grid size-14 place-items-center self-center rounded-full" style={{ background: `${color}22`, color }}>
+              <Building2 className="size-7" aria-hidden />
+            </div>
+            <Card>
+              <TextField
+                label={t("settings.pay.add_job.name")}
+                placeholder={t("onboarding.jobBasics.namePlaceholder")}
+                value={name}
+                maxLength={100}
+                autoCapitalize="words"
+                onChange={(e) => setName(e.target.value)}
+              />
+            </Card>
+            <Card title={t("settings.pay.add_job.color_label")}>
+              <ColorGrid value={color} onChange={setColor} />
+            </Card>
+            <AddJobPayDetailsCard payrollDay={payrollDay} onChange={setPayrollDay} />
+          </>
+        ) : (
+          <PaySteps step={step} draft={draft} setDraft={setDraft} currency={resolvedCurrency(draft, currency)} today={today} />
+        )}
+        {error && <ErrorBanner>{error}</ErrorBanner>}
+      </div>
+    </Sheet>
+  );
+}
+
+/**
+ * The sheet a job without a baseline wage opens (JobPaySetupSheet on iOS): payday, half-tax
+ * month and currency, then the wage steps. Home, Add and Onboarding open it too.
+ */
+export function JobPaySetupSheet({ jobId, open, onOpenChange, onDone }: { jobId: string; open: boolean; onOpenChange(open: boolean): void; onDone?(): void }) {
+  const data = usePayData();
+  const job = data?.jobs.find((j) => j.id === jobId);
+  if (!open || !data || !job) return null;
+  return (
+    <PaySetupFlow
+      job={job}
+      hasBaseline={data.isConfigured(job.id)}
+      initialCurrency={job.currency || data.defaultCurrency}
+      open={open}
+      onOpenChange={onOpenChange}
+      onDone={onDone}
+    />
+  );
+}
+
+function PaySetupFlow({ job, hasBaseline, initialCurrency, open, onOpenChange, onDone }: { job: JobRow; hasBaseline: boolean; initialCurrency: string; open: boolean; onOpenChange(open: boolean): void; onDone?(): void }) {
+  const actions = useJobActions();
+  const today = useMemo(() => todayISOForFlow(), []);
+  const [step, setStep] = useState<Step>("schedule");
+  const [payrollDay, setPayrollDay] = useState(job.payroll_day ?? 15);
+  const [halfTaxMonth, setHalfTaxMonth] = useState<number | null>(job.half_tax_month ?? null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  // The server keeps a job's first currency, so the setup shows it without offering a change.
+  const currency = initialCurrency;
+  const { draft, setDraft } = useFlow(currency);
+
+  async function next() {
+    setError(null);
+    if (step === "schedule") {
+      setStep("wage");
+      return;
+    }
+    const following = nextPayStep(step, draft);
+    if (following) {
+      setStep(following);
+      return;
+    }
+    if (!canSaveDraft(draft)) {
+      setError(t("tariff.unavailable"));
+      return;
+    }
+    setSaving(true);
+    const failed = await actions.completePaySetup(job, { payrollDay, halfTaxMonth, baseline: baselineInput(draft) }, hasBaseline);
+    setSaving(false);
+    if (failed) {
+      setError(failed);
+      return;
+    }
+    onOpenChange(false);
+    onDone?.();
+  }
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(o) => !saving && onOpenChange(o)}
+      dismissible={!saving}
+      title={stepTitle(step)}
+      description={step === "schedule" ? job.name : undefined}
+      size="lg"
+      footer={
+        <FlowFooter
+          step={step}
+          first="schedule"
+          canContinue={step === "wage" ? canSaveDraft(draft) : true}
+          saving={saving}
+          last={step === "deductions"}
+          onBack={() => setStep(previousPayStep(step, draft, "schedule"))}
+          onContinue={() => void next()}
+        />
+      }
+    >
+      <div className="flex flex-col gap-4 pt-2">
+        {step === "schedule" ? (
+          <>
+            <Card title={t("settings.pay.add_job.payroll_day")}>
+              <DayOfMonthGrid value={payrollDay} onChange={setPayrollDay} />
+            </Card>
+            <Card>
+              <HalfTaxMonthPicker value={halfTaxMonth} onChange={setHalfTaxMonth} />
+            </Card>
+            <ListSection className="mb-0">
+              <ListRow title={t("settings.pay.global.currency")} value={currency} />
+            </ListSection>
+          </>
+        ) : (
+          <PaySteps step={step} draft={draft} setDraft={setDraft} currency={resolvedCurrency(draft, currency)} today={today} />
+        )}
+        {error && <ErrorBanner>{error}</ErrorBanner>}
+      </div>
+    </Sheet>
+  );
+}
+

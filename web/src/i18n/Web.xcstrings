@@ -703,6 +703,96 @@
         }
       }
     },
+    "web.jobs.actions": {
+      "comment": "Accessible name of the … button on a job row. %@ is the job name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions for %@"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handlinger for %@"
+          }
+        }
+      }
+    },
+    "web.jobs.footer": {
+      "comment": "Footer under the job list on Manage jobs. The web has no swipe, so it points at the … menu.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a job to see its pay history. Use … for more options."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Åpne en jobb for å se lønnshistorikken. Bruk … for flere valg."
+          }
+        }
+      }
+    },
+    "web.jobs.moveDown": {
+      "comment": "Accessible name of the button that moves a job down the list. %@ is the job name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move %@ down"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flytt %@ ned"
+          }
+        }
+      }
+    },
+    "web.jobs.moveUp": {
+      "comment": "Accessible name of the button that moves a job up the list. %@ is the job name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move %@ up"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flytt %@ opp"
+          }
+        }
+      }
+    },
+    "web.jobs.reorder": {
+      "comment": "Button on Manage jobs that shows the move buttons for ordering jobs.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reorder"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endre rekkefølge"
+          }
+        }
+      }
+    },
     "web.notFound.title": {
       "comment": "Title of the page shown for an address the web app does not have.",
       "extractionState": "manual",

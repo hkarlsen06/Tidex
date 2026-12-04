@@ -1,0 +1,116 @@
+// Port of Features/Settings/Pay/Components/WageEditorWageSection.swift.
+import { useEffect, useRef } from "react";
+import { t } from "@/i18n";
+import { Button, Spinner } from "@/ui";
+import { applyTariffOvertimeDefault, overtimeConfig, type WageDraft } from "../model/draft";
+import {
+  canPreserveCategory,
+  rateForLevel,
+  TariffCalculationCoverage,
+  TariffSetupSelector,
+  TariffSourceDetails,
+  useTariffTypes,
+  useTariffVersionForDate,
+  WageSourceSelector,
+} from "../tariff";
+
+export type DraftUpdate = (update: (draft: WageDraft) => WageDraft) => void;
+
+export function WageEditorWageSection({ draft, onChange, date, currency }: { draft: WageDraft; onChange: DraftUpdate; date: string; currency: string }) {
+  const { types } = useTariffTypes(draft.canUseTariff);
+  const lookup = useTariffVersionForDate(draft.canUseTariff ? draft.tariffTypeId : null, date);
+  // A newly picked agreement brings its own overtime rules once its rates load.
+  const applyOvertime = useRef(false);
+
+  useEffect(() => {
+    onChange((d) => {
+      if (!d.canUseTariff || d.tariffTypeId === null) return d;
+      let next: WageDraft = { ...d, isLoadingTariff: lookup.loading, tariffVersion: lookup.version };
+      if (lookup.version !== null) {
+        if (!next.usesSavedTariffRates && rateForLevel(lookup.version, next.wageLevel) === undefined) next = { ...next, wageLevel: 0 };
+        next = applyTariffOvertimeDefault(next, applyOvertime.current);
+        applyOvertime.current = false;
+      }
+      return next;
+    });
+  }, [lookup.version, lookup.loading, onChange]);
+
+  const onAgreementRates = draft.canUseTariff && draft.usePreset;
+
+  return (
+    <WageSourceSelector
+      usePreset={draft.usePreset}
+      onUsePresetChange={(usePreset) =>
+        onChange((d) => (d.usePreset === usePreset ? d : { ...d, usePreset, usesSavedTariffRates: false }))
+      }
+      wageLevel={draft.wageLevel}
+      onWageLevelChange={(wageLevel) =>
+        onChange((d) => (d.wageLevel === wageLevel ? d : { ...d, wageLevel, usesSavedTariffRates: false }))
+      }
+      customWage={draft.customWage}
+      onCustomWageChange={(customWage) => onChange((d) => ({ ...d, customWage }))}
+      currency={currency}
+      showTariffOption={draft.canUseTariff}
+      tariffVersion={draft.tariffVersion}
+      savedTariffRate={draft.usesSavedTariffRates ? draft.customWage : null}
+      footer={
+        onAgreementRates ? (
+          <div className="flex flex-col gap-2">
+            {types && types.length > 0 && (
+              <TariffSetupSelector
+                types={types}
+                selectedTypeId={draft.tariffTypeId}
+                onSelect={(id, previousId) => {
+                  const previous = types.find((type) => type.id === previousId);
+                  const next = types.find((type) => type.id === id);
+                  applyOvertime.current = true;
+                  onChange((d) => ({
+                    ...d,
+                    tariffTypeId: id,
+                    tariffVersion: null,
+                    isLoadingTariff: false,
+                    wageLevel: id !== null && !canPreserveCategory(previous, next) ? 0 : d.wageLevel,
+                    usesSavedTariffRates: false,
+                  }));
+                }}
+              />
+            )}
+            {draft.isLoadingTariff && <Spinner />}
+            {draft.usesSavedTariffRates ? (
+              <>
+                <p className="text-footnote text-text-2">{t("settings.pay.editor.savedTariff")}</p>
+                <Button
+                  variant="secondary"
+                  disabled={draft.isLoadingTariff || !draft.tariffVersion || rateForLevel(draft.tariffVersion, draft.wageLevel) === undefined}
+                  onClick={() => onChange((d) => applyTariffOvertimeDefault({ ...d, usesSavedTariffRates: false }, true))}
+                >
+                  {t("settings.pay.editor.refreshTariff")}
+                </Button>
+              </>
+            ) : (
+              !draft.isLoadingTariff &&
+              draft.tariffTypeId !== null &&
+              draft.tariffVersion === null &&
+              lookup.unavailable && (
+                <>
+                  <p className="text-footnote text-warning">{t("settings.pay.editor.tariffUnavailable")}</p>
+                  <Button variant="secondary" onClick={lookup.retry}>
+                    {t("common.retry")}
+                  </Button>
+                </>
+              )
+            )}
+          </div>
+        ) : undefined
+      }
+      details={
+        onAgreementRates ? (
+          <div className="flex flex-col gap-2">
+            <TariffCalculationCoverage overtime={overtimeConfig(draft)} />
+            {draft.tariffVersion && <TariffSourceDetails version={draft.tariffVersion} />}
+          </div>
+        ) : undefined
+      }
+    />
+  );
+}

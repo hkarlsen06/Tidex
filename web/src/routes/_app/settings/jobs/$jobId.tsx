@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { t } from "@/i18n";
-import { Placeholder } from "@/app/Placeholder";
+import { PaySettingsPage } from "@/features/pay";
 
 export const Route = createFileRoute("/_app/settings/jobs/$jobId")({
-  component: () => <Placeholder title={t("settings.pay.title")} />,
+  component: function JobPaySettingsRoute() {
+    const { jobId } = Route.useParams();
+    return <PaySettingsPage jobId={jobId} />;
+  },
 });
