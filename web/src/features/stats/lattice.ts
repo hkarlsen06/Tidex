@@ -1,4 +1,4 @@
-import type { JobCurrencyAggregate, JobCurrencyAggregateEntry } from "@payroll";
+import { payPerPaidHour, type JobCurrencyAggregate, type JobCurrencyAggregateEntry } from "@payroll";
 import type { DayStats, EmploymentData, EmploymentMonthly, FocusMonth, StatsData, Today } from "./types";
 
 // The Stats screen for one month, padded to slots that never change in number: 31 days, 6 week
@@ -270,7 +270,7 @@ function makeMetrics(stats: StatsData, days: DayStats[]): Metrics {
   return {
     hours: stats.currentMonth.totalHours,
     shifts: stats.currentMonth.shiftCount,
-    perHour: pay > 0 && paidHours > 0 ? pay / paidHours : null,
+    perHour: payPerPaidHour(pay, paidHours),
   };
 }
 

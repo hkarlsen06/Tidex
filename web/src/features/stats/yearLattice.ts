@@ -1,3 +1,4 @@
+import { payPerPaidHour } from "@payroll";
 import {
   bestIndex,
   type Change,
@@ -92,7 +93,7 @@ function padded(months: YearMonthStats[]): YearMonthStats[] {
 function perHour(months: YearMonthStats[], afterTax: boolean): number | null {
   const pay = months.reduce((sum, m) => sum + payOf(m, afterTax), 0);
   const paidHours = months.reduce((sum, m) => sum + m.earningsHours, 0);
-  return pay > 0 && paidHours > 0 ? pay / paidHours : null;
+  return payPerPaidHour(pay, paidHours);
 }
 
 function makeHero(stats: YearStatsData, months: YearMonthStats[], previousMonths: YearMonthStats[], today: Today): Hero {

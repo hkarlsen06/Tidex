@@ -168,3 +168,8 @@ export function monthStats(input: MonthStatsInput): MonthStats {
     }),
   };
 }
+
+/** Pay per paid hour on the Stats screens (StatsLattice+Building, StatsYearLattice.perHour). Null without pay or hours. */
+export function payPerPaidHour(pay: number, paidHours: number): number | null {
+  return pay > 0 && paidHours > 0 ? pay / paidHours : null;
+}

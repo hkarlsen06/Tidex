@@ -7,6 +7,7 @@ export * from "./currencyAggregate";
 export * from "./dates";
 export * from "./engine";
 export * from "./norwegianHolidays";
+export * from "./overtimeRates";
 export * from "./pauseWindows";
 export * from "./payout";
 export * from "./payPeriod";

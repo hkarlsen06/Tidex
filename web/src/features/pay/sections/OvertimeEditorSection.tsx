@@ -1,5 +1,6 @@
 import { ChevronDown, Plus, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
+import { overtimeHourlyPay, overtimePremiumBase } from "@payroll";
 import { currentLocale, t } from "@/i18n";
 import { cn } from "@/ui/cn";
 import { NumberField } from "@/ui/Field";
@@ -13,8 +14,6 @@ import {
   ONE_RATE_RULES,
   DEFAULT_WEEKLY_THRESHOLD_HOURS,
   isValidRule,
-  overtimeHourlyPay,
-  overtimePremiumBase,
   overtimeRows,
   overtimeRuleDraftFromRule,
   overtimeRuleFromDraft,
