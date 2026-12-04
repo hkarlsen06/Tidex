@@ -13,7 +13,7 @@ import { Money } from "@/ui/Money";
 import { SegmentedControl } from "@/ui/SegmentedControl";
 import { Spinner } from "@/ui/Spinner";
 import { firstNameOnly, type Friend } from "./model";
-import { priceShifts } from "./pay";
+import { priceFriendShifts } from "./pay";
 import {
   addDays,
   BOUNDARY_DAYS,
@@ -23,7 +23,6 @@ import {
   localToday,
   type MonthPayload,
   monthsBetween,
-  shiftsInRange,
   timeControl,
   viewerDated,
   viewerZone,
@@ -90,13 +89,9 @@ export function FriendSchedule({ friend, start }: { friend: Friend; start: YearM
   const now = Date.now();
 
   const all = useMemo(() => {
-    const byId = new Map<string, FriendShift>();
     const from = addDays(grid.start, -BOUNDARY_DAYS);
     const to = addDays(grid.end, BOUNDARY_DAYS);
-    for (const payload of payloads) {
-      for (const shift of priceShifts(payload, shiftsInRange(payload, from, to), from, to)) byId.set(shift.id, shift);
-    }
-    return [...byId.values()].sort(byDateStartId);
+    return priceFriendShifts(payloads, from, to).sort(byDateStartId);
   }, [payloads, grid.start, grid.end]);
 
   const ownerZone = current?.owner_time_zone ?? null;

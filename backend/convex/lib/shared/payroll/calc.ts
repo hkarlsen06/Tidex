@@ -286,7 +286,7 @@ export function applyWeeklyOvertime(
     const snapshot = options.snapshotForShift(shift);
     const config = runtimeOvertimeConfig(snapshot?.overtime ?? null);
     const shiftDayStart = calendar.dateStart(shift.shift_date);
-    if (!shiftDayStart) continue;
+    if (shiftDayStart === null) continue;
 
     for (const period of shift.computed.wagePeriods) {
       const absoluteStart = addMinutes(shiftDayStart, period.fromMin);

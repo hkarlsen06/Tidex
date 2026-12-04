@@ -31,6 +31,8 @@ const isoDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const isoWeekday = (date: string) => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7; // Monday is 0
 /** The Monday on or before `date`. */
 const weekStart = (date: string) => isoDate(Date.parse(`${date}T00:00:00Z`) - isoWeekday(date) * dayMs);
+/** The Sunday before the week of `date`: its night shift carries hours into Monday's overtime. */
+const carryInStart = (date: string) => isoDate(Date.parse(`${weekStart(date)}T00:00:00Z`) - dayMs);
 /** The Sunday on or after `date`. */
 const weekEnd = (date: string) => isoDate(Date.parse(`${date}T00:00:00Z`) + (6 - isoWeekday(date)) * dayMs);
 
@@ -343,7 +345,7 @@ export const friendsBootstrap = query({
   },
 });
 
-/** One month of a friend's schedule, padded to whole ISO weeks. Null without a share. */
+/** One month of a friend's schedule, padded to whole ISO weeks and the Sunday before. Null without a share. */
 export const sharedMonth = query({
   args: { owner_id: v.string(), year: v.number(), month: v.number(), payroll_revision: v.optional(v.string()) },
   handler: async (ctx, { owner_id, year, month, payroll_revision }) => {
@@ -361,7 +363,7 @@ export const sharedMonth = query({
         ctx,
         owner_id,
         share.show_earnings,
-        { from: weekStart(first), to: weekEnd(last) },
+        { from: carryInStart(first), to: weekEnd(last) },
         first.slice(0, 7),
         payroll_revision,
       )),

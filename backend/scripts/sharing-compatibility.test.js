@@ -140,3 +140,13 @@ test("an override outside the preview range still hides earnings in the friend's
   expect(reviewed.show_earnings).toBe(false);
   expect(reviewed.shifts.map((s) => s.id)).toEqual(["reviewed-shift"]);
 });
+
+test("a month that starts on a Monday carries the Sunday before it, whose night shift counts into Monday's week", async () => {
+  const ctx = context();
+  ctx.tables.user_shifts.push(
+    { id: "sunday-night", user_id: "legacy", job_id: "legacy-job", shift_date: "2026-05-31", start_time: "22:00", end_time: "02:00" },
+    { id: "saturday", user_id: "legacy", job_id: "legacy-job", shift_date: "2026-05-30", start_time: "08:00", end_time: "16:00" },
+  );
+  const response = await sharedMonth._handler(ctx, { owner_id: "legacy", year: 2026, month: 6 });
+  expect(response.shifts.map((s) => s.id)).toEqual(["sunday-night"]);
+});

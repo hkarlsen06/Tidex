@@ -1,5 +1,5 @@
 import { computeShiftsInRange, shiftGrossPay, shiftNetPay, shiftTaxAmount } from "@payroll";
-import type { FriendShift, SchedulePayload } from "./schedule";
+import { type FriendShift, type SchedulePayload, shiftsInRange } from "./schedule";
 
 /**
  * Prices a friend's shifts with the shared pay engine when the owner shares earnings.
@@ -28,4 +28,15 @@ export function priceShifts(payload: SchedulePayload, shifts: FriendShift[], fro
       pay: { gross: shiftGrossPay(match), net: shiftNetPay(match), taxEnabled: match.taxEnabled, tax: shiftTaxAmount(match) },
     };
   });
+}
+
+/**
+ * Prices the shifts in [from, to] from every loaded month payload at once. Overtime sums a whole
+ * week, so a week split across two payloads would be priced short if each were priced alone.
+ */
+export function priceFriendShifts(payloads: SchedulePayload[], from: string, to: string): FriendShift[] {
+  if (payloads.length === 0) return [];
+  const rows = new Map(payloads.flatMap((payload) => payload.shifts).map((shift) => [shift.id, shift]));
+  const merged = { ...payloads[payloads.length - 1], shifts: [...rows.values()] };
+  return priceShifts(merged, shiftsInRange(merged, from, to), from, to);
 }

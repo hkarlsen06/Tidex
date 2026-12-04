@@ -160,6 +160,20 @@ describe("clock and calendar", () => {
     expect(shifts.get("monday")!.computed.overtimeMinutes).toBe(60);
   });
 
+  test("overtime is paid on the day the engine's time scale starts, 2001-01-01 UTC", () => {
+    const shifts = priced(
+      input({
+        snapshots: [snapshot("pay", "work", { hourly_wage: 100, overtime })],
+        shifts: [shift("epoch", "work", "2001-01-01", "08:00", "18:00")],
+      }),
+      2001,
+      1,
+      "UTC",
+    );
+    expect(shifts.get("epoch")!.computed.overtimeMinutes).toBe(60);
+    expect(shifts.get("epoch")!.computed.gross).toBe(1050);
+  });
+
   test("a night shift over the spring-forward change is paid for its clock hours, as in the app", () => {
     const shifts = priced(
       input({ shifts: [shift("night", "work", "2026-03-29", "00:00", "06:00")], snapshots: [snapshot("pay", "work")] }),
