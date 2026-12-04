@@ -47,7 +47,7 @@ export const preferredCurrency = {
 export const startingCurrency = () => preferredCurrency.read() ?? detectDefaultCurrency();
 
 /** The shift built in the demo. Dates are sorted `yyyy-MM-dd`, times `HH:mm`. */
-export type CarriedShift = { dates: string[]; startTime: string; endTime: string };
+export type CarriedShift = { dates: string[]; startTime: string; endTime: string; /** Shift ids chosen at save, so a retry after a reload inserts the same rows. */ ids?: Record<string, string> };
 
 const SHIFT = "preAuthSimulatorShift";
 export const carriedShift = {
@@ -59,7 +59,8 @@ export const carriedShift = {
     try {
       const value = JSON.parse(raw) as Partial<CarriedShift>;
       if (Array.isArray(value.dates) && value.dates.length > 0 && value.startTime && value.endTime) {
-        return { dates: [...value.dates].sort(), startTime: value.startTime, endTime: value.endTime };
+        const ids = value.ids && typeof value.ids === "object" ? value.ids : undefined;
+        return { dates: [...value.dates].sort(), startTime: value.startTime, endTime: value.endTime, ...(ids ? { ids } : {}) };
       }
     } catch {}
     return null;

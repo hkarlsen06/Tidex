@@ -11,6 +11,7 @@ import { PasswordToggle } from "./PasswordToggle";
 import { clerkCode, clerkMessage, finalizeNavigate, isWrongCode, looksLikeEmail } from "./clerkErrors";
 import {
   AuthHero,
+  PreAuthBackButton,
   CodeInput,
   CredentialGroup,
   CredentialInput,
@@ -222,6 +223,7 @@ export function SignIn() {
   return (
     <div className="flex flex-col gap-6">
       <LoadingOverlay loading={loading} />
+      <PreAuthBackButton />
       <AuthHero title="login.title" />
       {messages}
       <div className="flex flex-col gap-4">

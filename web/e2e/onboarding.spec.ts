@@ -136,6 +136,12 @@ test("skipping the demo carries nothing into sign-up, and Log in is reachable fr
   // The pass through Welcome is remembered, so the app's own address now opens Log in.
   await page.goto("/");
   await expect(page).toHaveURL(/\/sign-in$/);
+
+  // Log in's back chevron starts the pre-auth pages over, and they show at the app's address again.
+  await page.getByTestId("auth.back").click();
+  await expect(heading(page, "Know what your shift is worth")).toBeVisible();
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/welcome$/);
 });
 
 test("Log in on Welcome opens Log in, and the sign-in and sign-up links still work directly", async ({ page }) => {

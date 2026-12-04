@@ -116,10 +116,13 @@ export function useOnboardingSetup() {
     async (shift: CarriedShift, jobId: string): Promise<string | null> => {
       const failure = t("onboarding.success.shiftSaveFailed");
       const first = isFirstShiftSave(latest.current.shifts, latest.current.recurring);
+      // The ids go to storage before the writes, so a reload part-way through retries with them and the server answers "exists".
+      const stored = carriedShift.read()?.ids ?? {};
+      for (const date of shift.dates) shiftIds.current.set(date, shiftIds.current.get(date) ?? shift.ids?.[date] ?? stored[date] ?? newId());
+      carriedShift.write({ ...shift, ids: Object.fromEntries(shiftIds.current) });
       for (const date of shift.dates) {
         if (savedDates.current.has(date)) continue;
-        const id = shiftIds.current.get(date) ?? newId();
-        shiftIds.current.set(date, id);
+        const id = shiftIds.current.get(date)!;
         const result = await shiftWrites.insert({ id, job_id: jobId, shift_date: date, start_time: shift.startTime, end_time: shift.endTime });
         if (result.status === "error" || result.status === "conflict") return failure;
         savedDates.current.add(date);

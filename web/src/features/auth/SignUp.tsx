@@ -9,6 +9,7 @@ import { LoadingOverlay } from "@/ui/LoadingOverlay";
 import { clerkCode, clerkMessage, finalizeNavigate, isWrongCode, looksLikeEmail } from "./clerkErrors";
 import {
   AuthHero,
+  PreAuthBackButton,
   CodeInput,
   CredentialGroup,
   CredentialInput,
@@ -196,6 +197,7 @@ export function SignUp() {
   return (
     <div className="flex flex-col gap-6">
       <LoadingOverlay loading={loading} />
+      <PreAuthBackButton />
       <AuthHero title="signup.title" subtitle={demoShift ? t(demoShift.dates.length > 1 ? "signup.demoShift.many" : "signup.demoShift.one") : t("signup.subtitle")} />
       {messages}
       <div className="flex flex-col gap-4">

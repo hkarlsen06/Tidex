@@ -1,12 +1,29 @@
 import { OTPInput, OTPInputGroup, OTPInputSlot } from "@ui-sdk/react/otp-input";
-import { Mail } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ChevronLeft, Mail } from "lucide-react";
 import { type InputHTMLAttributes, type ReactNode, useId } from "react";
 import { currentLanguage, type MessageKey, t } from "@/i18n";
 import { legalUrl } from "@/app/terms";
+import { preAuth } from "@/features/onboarding/storage";
 import { cn } from "@/ui/cn";
 import { defaultHourlyWage, detectDefaultCurrency } from "@/ui/currency";
 import { Logo } from "@/ui/Logo";
 import { formatMoney } from "@/ui/format";
+
+/** PreAuthBackButton: back to Welcome, which shows again from then on (restartPreAuthOnboarding). */
+export function PreAuthBackButton() {
+  return (
+    <Link
+      to="/welcome"
+      onClick={() => preAuth.restart()}
+      aria-label={t("common.back")}
+      data-testid="auth.back"
+      className="-ms-2 -mb-4 grid size-11 place-items-center self-start rounded-full text-text hover:bg-surface-2"
+    >
+      <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
+    </Link>
+  );
+}
 
 /** AuthHeroVisual: logo, a ghosted paycheck with a typical month's pay, title, subtitle. */
 export function AuthHero({ title, subtitle }: { title: MessageKey; subtitle?: ReactNode }) {
