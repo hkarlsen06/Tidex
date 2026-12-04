@@ -83,9 +83,51 @@ describe("shift snapshot earnings on send", () => {
     expect(sent(await send(a, snapshot(a.id)))).toMatchObject(stripped);
   });
 
-  test("someone else's shift never carries earnings", async () => {
+  test("a friend's shift sent back to its owner carries no earnings", async () => {
     const { a, b, send, sent } = await setup(true);
     expect(sent(await send(b, snapshot(a.id)))).toMatchObject(stripped);
+  });
+
+  describe("a friend's shift sent to a third user", () => {
+    // iOS puts the owner's pay on a friend's shift whenever the sender may see it.
+    async function thirdParty(earnings: { toSender: boolean; toRecipient: boolean }) {
+      const t = convexTest(schema, modules);
+      const [owner, sender, recipient] = [await addUser(t), await addUser(t), await addUser(t)];
+      await t.mutation(internal.sharing.startShare, { owner_id: owner.id, target_id: sender.id, show_earnings: earnings.toSender });
+      await t.mutation(internal.sharing.startShare, { owner_id: owner.id, target_id: recipient.id, show_earnings: earnings.toRecipient });
+      await t.mutation(internal.sharing.startShare, { owner_id: sender.id, target_id: recipient.id, show_earnings: false });
+      const { thread_id } = (await sender.as.mutation(api.threads.getOrCreateDirect, { other_user_id: recipient.id }))!;
+      const send = async () => {
+        const message = await sender.as.mutation(api.messages.send, {
+          thread_id,
+          client_id: uuid(),
+          metadata: { content: { kind: "shift_snapshot", shift_snapshot: snapshot(owner.id) } },
+        });
+        return (message.metadata as { content: { shift_snapshot: ReturnType<typeof snapshot> } }).content.shift_snapshot;
+      };
+      return { owner, recipient, send };
+    }
+
+    test("keeps the pay when the owner shares earnings with both", async () => {
+      const { send } = await thirdParty({ toSender: true, toRecipient: true });
+      expect(await send()).toMatchObject({ includes_earnings: true, gross_pay: 1600, net_pay: 1200, tax_enabled: true });
+    });
+
+    test("drops the pay when the recipient may not see it", async () => {
+      const { send } = await thirdParty({ toSender: true, toRecipient: false });
+      expect(await send()).toMatchObject(stripped);
+    });
+
+    test("drops the pay when the sender may not see it", async () => {
+      const { send } = await thirdParty({ toSender: false, toRecipient: true });
+      expect(await send()).toMatchObject(stripped);
+    });
+
+    test("drops the pay when the recipient blocked the owner", async () => {
+      const { owner, recipient, send } = await thirdParty({ toSender: true, toRecipient: true });
+      await recipient.as.mutation(api.sharing.blockUser, { other_user_id: owner.id });
+      expect(await send()).toMatchObject(stripped);
+    });
   });
 
   test("the recipient reads the stripped snapshot", async () => {

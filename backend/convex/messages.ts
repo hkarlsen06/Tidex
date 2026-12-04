@@ -255,35 +255,41 @@ const sendArgs = {
   metadata: v.optional(v.any()),
 };
 
-/** Whether every other active member may see the owner's earnings now, by the rule sharing.sharedMonth uses. */
-async function membersSeeEarnings(ctx: QueryCtx, threadId: string, ownerId: string) {
+/** Whether the owner shares earnings with `viewerId` now, by the rule sharing.sharedMonth uses. */
+async function sharesEarnings(ctx: QueryCtx, ownerId: string, viewerId: string) {
+  const share = await ctx.db
+    .query("shift_shares")
+    .withIndex("by_owner_viewer", (q) => q.eq("owner_id", ownerId).eq("viewer_id", viewerId))
+    .unique();
+  return share !== null && share.blocked_by_user_id === undefined && share.show_earnings;
+}
+
+/** Whether the owner shares earnings with the sender and with every other active member now. */
+async function membersSeeEarnings(ctx: QueryCtx, threadId: string, ownerId: string, senderId: string) {
+  if (senderId !== ownerId && !(await sharesEarnings(ctx, ownerId, senderId))) return false;
   const members = await ctx.db
     .query("thread_memberships")
     .withIndex("by_thread_user", (q) => q.eq("thread_id", threadId))
     .collect();
   for (const m of members) {
-    if (m.status !== "active" || m.user_id === ownerId) continue;
-    const share = await ctx.db
-      .query("shift_shares")
-      .withIndex("by_owner_viewer", (q) => q.eq("owner_id", ownerId).eq("viewer_id", m.user_id))
-      .unique();
-    if (share === null || share.blocked_by_user_id !== undefined || !share.show_earnings) return false;
+    if (m.status !== "active" || m.user_id === senderId) continue;
+    if (!(await sharesEarnings(ctx, ownerId, m.user_id))) return false;
   }
   return true;
 }
 
 /**
- * A shift snapshot keeps its pay only when the sender owns the shift and the other members
- * may see the sender's earnings now. The app sets includes_earnings when the person picks a
- * friend, and the share can change before a queued message goes out.
+ * A shift snapshot keeps its pay only when its owner shares earnings with the sender and the
+ * other members now. The app sets includes_earnings when the person picks a friend, and the
+ * share can change before a queued message goes out. iOS also puts a friend's pay on that
+ * friend's shift whenever the sender may see it, whoever receives it.
  */
 async function withVisibleEarnings(ctx: QueryCtx, threadId: string, senderId: string, metadata: unknown) {
   if (richContentKind(metadata) === null) return metadata;
   const content = (metadata as { content: Record<string, unknown> }).content;
   const snapshot = content.shift_snapshot as { owner_user_id: string; includes_earnings: boolean };
   if (!snapshot.includes_earnings) return metadata;
-  const ownShift = snapshot.owner_user_id.toLowerCase() === senderId.toLowerCase();
-  if (ownShift && (await membersSeeEarnings(ctx, threadId, senderId))) return metadata;
+  if (await membersSeeEarnings(ctx, threadId, snapshot.owner_user_id.toLowerCase(), senderId)) return metadata;
   const hidden = { includes_earnings: false, gross_pay: null, net_pay: null, tax_enabled: false };
   return { ...(metadata as object), content: { ...content, shift_snapshot: { ...snapshot, ...hidden } } };
 }
