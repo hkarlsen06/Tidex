@@ -9,10 +9,20 @@ import { useFriendsBootstrap } from "./data";
 import { displayName } from "./model";
 
 type Seen = { sharedAt: string; shiftIds: Set<string> };
+type News = "started" | "shifts";
 
-/** The push that opens after the live list has toasted the same news for a friend is the same news. */
+/** The same news about a friend within this long is one notice, whether a push or the live list brings it first. */
 const SAME_NEWS_MS = 3 * 60_000;
 const ownerOfUrl = (url: string) => /^\/friends\/([^/?#]+)/.exec(url)?.[1] ?? null;
+
+/** Records the news in `noticed` and says whether it is new. */
+function firstNotice(noticed: Map<string, number>, news: News, friendId: string) {
+  const key = `${news}:${friendId}`;
+  const now = Date.now();
+  if (now - (noticed.get(key) ?? 0) < SAME_NEWS_MS) return false;
+  noticed.set(key, now);
+  return true;
+}
 
 /**
  * The in-app side of the share_started and shared_shift_added pushes, which a browser tab
@@ -42,7 +52,7 @@ export function ShareNotices() {
       const owner = ownerOfUrl(url);
       if (owner === null || !(type === "share_started" || type.startsWith("shared_shift_"))) return;
       if (!live.current.enabled || live.current.pathname.startsWith(`/friends/${owner}`)) return;
-      if (Date.now() - (noticedAt.current.get(owner) ?? 0) < SAME_NEWS_MS) return;
+      if (!firstNotice(noticedAt.current, type === "share_started" ? "started" : "shifts", owner)) return;
       toast.info(title, { description: body, action: { label: t("tabs.shifts"), onAction: () => void navigate({ href: url }) } });
     });
   }, [navigate, viewer.is_impersonating]);
@@ -69,13 +79,13 @@ export function ShareNotices() {
       const open = () => void navigate({ to: "/friends/$friendId", params: { friendId: friend.id } });
       const earlier = before.get(friend.id);
       if (!earlier) {
-        noticedAt.current.set(friend.id, Date.now());
-        toast.info(t("web.friends.notice.shareStarted", displayName(friend)), { action: { label: t("tabs.shifts"), onAction: open } });
+        if (firstNotice(noticedAt.current, "started", friend.id)) {
+          toast.info(t("web.friends.notice.shareStarted", displayName(friend)), { action: { label: t("tabs.shifts"), onAction: open } });
+        }
         continue;
       }
       const added = [...now.shiftIds].filter((id) => !earlier.shiftIds.has(id)).length;
-      if (added > 0) {
-        noticedAt.current.set(friend.id, Date.now());
+      if (added > 0 && firstNotice(noticedAt.current, "shifts", friend.id)) {
         toast.info(displayName(friend), {
           description: added === 1 ? t("web.friends.notice.shiftAdded") : t("web.friends.notice.shiftsAdded", added),
           action: { label: t("tabs.shifts"), onAction: open },

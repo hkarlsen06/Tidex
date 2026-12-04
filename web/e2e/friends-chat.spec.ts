@@ -189,6 +189,37 @@ test("a new sharer and a new shift raise a notice on any tab", async ({ page, ac
   await shot(page, "friends-chat", "notice");
 });
 
+test("a share push that reaches the open app first is the only notice of the new sharer", async ({ page, accounts }) => {
+  const [a, b] = await Promise.all([accounts.create({ firstName: "Ada" }), accounts.create({ firstName: "Bea" })]);
+  const aId = await accounts.seed(a, async (_c, id) => id);
+  const bId = await accounts.seed(b, async (_c, id) => id);
+  await accounts.signIn(page, a);
+  await page.goto("/friends");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+  // public/sw.js hands a share push to the focused app instead of showing it.
+  await page.evaluate(
+    (url) =>
+      navigator.serviceWorker.dispatchEvent(
+        new MessageEvent("message", {
+          data: { type: "tidex:push", message: { type: "share_started", title: "Bea is sharing shifts with you", body: "Tap to see Bea's shifts", url, messageId: null } },
+        }),
+      ),
+    `/friends/${bId}`,
+  );
+  const toasts = page.getByRole("region", { name: "Notifications" });
+  await expect(toasts.getByText("Tap to see Bea's shifts")).toBeVisible();
+
+  await accounts.seed(b, (convex) => convex.mutation(api.sharing.shareBack, { recipient_id: aId, show_earnings: false }));
+  await expect(card(page, "Bea")).toBeVisible();
+  // The live list's own notice would come with the card. A retrying check would wait for the toast to time out.
+  await page.waitForTimeout(1000);
+  expect(await toasts.getByText("Bea Testesen is sharing shifts with you").count()).toBe(0);
+  // Her first shift is news of its own.
+  await seedShift(accounts, b);
+  await expect(toasts.getByText("Added a shift", { exact: true })).toBeVisible();
+});
+
 test("friend settings wait for the network and say so", async ({ page, context, accounts }) => {
   const p = await pair(accounts);
   await accounts.signIn(page, p.a);
