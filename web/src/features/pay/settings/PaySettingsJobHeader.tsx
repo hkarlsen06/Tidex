@@ -1,6 +1,6 @@
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { t } from "@/i18n";
-import { JobBadge } from "@/ui/JobColor";
+import { DEFAULT_JOB_COLOR, JobBadge } from "@/ui/JobColor";
 
 /** The job's name on its color, with a status line for the default or unfinished job (PaySettingsJobHeader.swift). */
 export function PaySettingsJobHeader({
@@ -17,7 +17,7 @@ export function PaySettingsJobHeader({
   if (!name) return null;
   return (
     <div className="flex w-full flex-col items-start gap-2">
-      <JobBadge color={color} className="text-title2">
+      <JobBadge color={color ?? DEFAULT_JOB_COLOR} className="text-title2">
         {name}
       </JobBadge>
       {isDefault ? (

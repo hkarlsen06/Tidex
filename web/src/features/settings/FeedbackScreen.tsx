@@ -33,7 +33,7 @@ export function FeedbackScreen() {
     setSending(true);
     setError(null);
     try {
-      await submit({ message: text });
+      await submit({ message: text.trim() });
       setText("");
       setSent(true);
     } catch {

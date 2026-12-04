@@ -5,7 +5,7 @@ import { Archive, ArchiveRestore, ArrowDown, ArrowUp, CheckCircle2, ChevronDown,
 import { useState } from "react";
 import type { JobRow } from "@/data/reads";
 import { currentLocale, t } from "@/i18n";
-import { Button, confirm, ErrorBanner, JobColorDot, Spinner } from "@/ui";
+import { Button, confirm, DEFAULT_JOB_COLOR, ErrorBanner, JobBadge, Spinner } from "@/ui";
 import { SkeletonRows } from "@/ui/Skeleton";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { type DeletionPreview, useJobActions } from "../data/useJobActions";
@@ -30,10 +30,9 @@ export function JobStatusBadges({ isDefault, requiresPaySetup }: { isDefault: bo
 
 function JobName({ job }: { job: JobRow }) {
   return (
-    <span className="flex min-w-0 items-center gap-2">
-      <JobColorDot color={job.color} className="size-3" />
-      <span className="line-clamp-2 text-body font-medium text-text">{job.name}</span>
-    </span>
+    <JobBadge color={job.color ?? DEFAULT_JOB_COLOR} className="line-clamp-2 min-w-0 text-body">
+      {job.name}
+    </JobBadge>
   );
 }
 
