@@ -23,6 +23,7 @@ import {
 } from "./components";
 import { carriedShift } from "@/features/onboarding/storage";
 import { authDraft } from "./draft";
+import { useFunnel } from "@/features/onboarding/useFunnel";
 import { PasswordToggle } from "./PasswordToggle";
 import { useCooldown } from "./useCooldown";
 
@@ -48,6 +49,8 @@ export function SignUp() {
   const [loading, setLoading] = useState(false);
   const cooldown = useCooldown();
 
+  const funnel = useFunnel();
+  useEffect(() => funnel.recordPreAuth("signup_screen"), [funnel]);
   useEffect(() => authDraft.set(email, password), [email, password]);
 
   const clearMessages = () => {
@@ -127,9 +130,15 @@ export function SignUp() {
     setLoading(true);
     const { error: sendError } = await signUp.verifications.sendEmailCode();
     setLoading(false);
-    cooldown.start();
-    if (!sendError) return setSuccess(t("signup.verify.resendSent"));
-    setError(clerkCode(sendError) === "too_many_requests" ? t("signup.verify.errors.tooManyRequests") : clerkMessage(sendError));
+    if (!sendError) {
+      cooldown.start();
+      return setSuccess(t("signup.verify.resendSent"));
+    }
+    if (clerkCode(sendError) === "too_many_requests") {
+      cooldown.start();
+      return setError(t("signup.verify.errors.tooManyRequests"));
+    }
+    setError(clerkMessage(sendError));
   };
 
   const oauth = async (strategy: "oauth_apple" | "oauth_google") => {

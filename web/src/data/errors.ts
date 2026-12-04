@@ -25,6 +25,10 @@ const SERVER_CODES: Record<string, MessageKey> = {
   occurrence_gone: "web.shifts.occurrenceGone",
 };
 
+/** No connection, or a fetch that failed before reaching the server. */
+export const isOffline = (error: unknown) =>
+  !navigator.onLine || (error instanceof TypeError && /fetch|network/i.test(error.message));
+
 /**
  * Copy for a failed call, like UserFacingError on iOS. Server text never reaches the
  * screen (some of it is Norwegian only); unknown codes get `fallback`.
@@ -32,8 +36,5 @@ const SERVER_CODES: Record<string, MessageKey> = {
 export function errorMessage(error: unknown, fallback: MessageKey = "common.error.generic"): string {
   const code = errorCode(error);
   if (code !== null) return t(SERVER_CODES[code] ?? "common.error.generic");
-  if (!navigator.onLine || (error instanceof TypeError && /fetch|network/i.test(error.message))) {
-    return t("data.export.error.network");
-  }
-  return t(fallback);
+  return t(isOffline(error) ? "data.export.error.network" : fallback);
 }

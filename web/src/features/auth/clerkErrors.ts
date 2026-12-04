@@ -1,4 +1,5 @@
 import { isClerkAPIResponseError } from "@clerk/react/errors";
+import { isOffline } from "@/data/errors";
 import { type MessageKey, t } from "@/i18n";
 
 /** AuthService.message(for:) on iOS: Clerk error code to catalog copy. */
@@ -32,7 +33,9 @@ export const isWrongCode = (code: string | null) =>
 
 export function clerkMessage(error: unknown, fallback: MessageKey = "common.error.generic"): string {
   const code = clerkCode(error);
-  return t((code && MESSAGES[code]) || fallback);
+  const known = code && MESSAGES[code];
+  if (known) return t(known);
+  return t(isOffline(error) ? "data.export.error.network" : fallback);
 }
 
 /** AuthIdentityInput.isEmail: trimmed and contains "@" and ".". */

@@ -7,6 +7,7 @@ import { signupTerms } from "@/app/storage";
 import { ErrorBanner, SuccessBanner } from "@/ui/Banner";
 import { Button } from "@/ui/Button";
 import { LoadingOverlay } from "@/ui/LoadingOverlay";
+import { useFunnel } from "@/features/onboarding/useFunnel";
 import { PasswordToggle } from "./PasswordToggle";
 import { clerkCode, clerkMessage, finalizeNavigate, isWrongCode, looksLikeEmail } from "./clerkErrors";
 import {
@@ -45,6 +46,8 @@ export function SignIn() {
   const [prompt, setPrompt] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const funnel = useFunnel();
+  useEffect(() => funnel.recordPreAuth("login_screen"), [funnel]);
   useEffect(() => signupTerms.clear(), []);
   useEffect(() => authDraft.set(email, password), [email, password]);
 
@@ -56,6 +59,7 @@ export function SignIn() {
     (async () => {
       const { error: sendError } = await signIn.mfa.sendEmailCode();
       if (sendError) return setError(clerkMessage(sendError));
+      setError(null);
       setEmail(signIn.identifier ?? "");
       setStep("code");
     })();
