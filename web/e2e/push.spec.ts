@@ -50,16 +50,20 @@ test("a push shows a notification, and clicking one opens its route in the open 
   await expect(page).toHaveURL(/\/settings\/notifications$/);
 
   // The server sends a reminder again when it lost track of a send the push service took.
-  // A reminder the user dismissed stays dismissed.
+  // The copy replaces the first without sound: every push must show a notification, or the
+  // browser drops the subscription or shows its own notice.
   const reminder = { title: "10 minutes until next shift", body: "Today at 12:14-20:00", tag: "shift-reminder:s1:10", url: "/schedule" };
+  const id = "shift:s1:2026-12-10:10:1796382240000";
+  const silent = () =>
+    page.evaluate(
+      async (tag) => (await (await navigator.serviceWorker.ready).getNotifications({ tag })).map((n) => n.silent === true),
+      reminder.tag,
+    );
   await page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).forEach((n) => n.close()));
-  await deliver({ ...reminder, id: "shift:s1:2026-12-10:10:1796382240000" });
+  await deliver({ ...reminder, id });
   await expect.poll(shown).toEqual([reminder]);
-  await page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).forEach((n) => n.close()));
-  await deliver({ ...reminder, id: "shift:s1:2026-12-10:10:1796382240000" });
-  // Another reminder after the repeat, so the repeat has been handled once this one shows.
-  const next = { title: "Dentist", body: "Today at 13:00", tag: "event-reminder:e1:30", url: "/schedule" };
-  await deliver({ ...next, id: "event:e1:2026-12-10:30:1796383800000" });
-  await expect.poll(shown).toContainEqual(next);
-  expect(await shown()).toEqual([next]);
+  expect(await silent()).toEqual([false]);
+  await deliver({ ...reminder, id });
+  await expect.poll(silent).toEqual([true]);
+  expect(await shown()).toEqual([reminder]);
 });

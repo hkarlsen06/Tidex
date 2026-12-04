@@ -6,8 +6,9 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
 // Ids of the reminders this browser has shown. The server sends a reminder again when it lost
-// track of a send the push service had taken, and one the user dismissed must not come back.
-// A reminder lives 15 minutes, so a day is plenty.
+// track of a send the push service had taken. Every push must show a notification, or Safari
+// drops the subscription and Chrome shows its own notice, so a copy replaces the first under
+// the same tag without sound or vibration. A reminder lives 15 minutes, so a day is plenty.
 const SHOWN_CACHE = "tidex-shown-reminders";
 const SHOWN_FOR_MS = 24 * 60 * 60 * 1000;
 let shownQueue = Promise.resolve(true);
@@ -55,7 +56,10 @@ self.addEventListener("push", (event) => {
   const id = typeof message.id === "string" && message.id !== "" ? message.id : null;
   event.waitUntil(
     (async () => {
-      if (id !== null && !(await firstShowing(id))) return;
+      if (id !== null && !(await firstShowing(id))) {
+        options.silent = true;
+        options.renotify = false;
+      }
       await self.registration.showNotification(title, options);
     })(),
   );
