@@ -6,7 +6,7 @@ import { currentLocale, t, textDirection } from "@/i18n";
 import { Button, confirm, Sheet } from "@/ui";
 import { formatDate } from "./dates";
 import { AnchorCalendar, EndConditionPicker, RepeatIntervalPicker, WeekdayChipBar } from "./RecurringPatternControls";
-import { type PatternForm, formFromPattern, patternChanges } from "./recurringEdit";
+import { type PatternForm, formFromPattern, patternChanges, rebasePatternChanges } from "./recurringEdit";
 import { toggleAnchor } from "./projection";
 import { TimeRangeInput } from "./TimeRangeInput";
 import { useClock } from "./pricing";
@@ -65,6 +65,9 @@ export function RecurringEditorSheet({
   const writes = useShiftWrites();
   const { today } = useClock();
   const [form, setForm] = useState<PatternForm | null>(null);
+  // The pattern as it was when the editor opened. Changes are taken against it, so a save keeps
+  // what another device changed meanwhile.
+  const [opened, setOpened] = useState<RecurringShiftRow | null>(null);
   const [view, setView] = useState({ year: 0, month: 0 });
   const [saving, setSaving] = useState(false);
   const patternId = pattern?.id;
@@ -73,25 +76,26 @@ export function RecurringEditorSheet({
   useEffect(() => {
     if (!open || !pattern) return;
     const next = formFromPattern(pattern);
+    setOpened(pattern);
     setForm(next);
     setView(monthOf(Object.values(next.days).sort()[0], today));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, patternId]);
 
-  const changes = useMemo(() => (pattern && form ? patternChanges(pattern, form) : null), [pattern, form]);
-  if (!pattern || !form) return <>{writes.sheets}</>;
+  const changes = useMemo(() => (opened && form ? patternChanges(opened, form) : null), [opened, form]);
+  if (!pattern || !opened || !form) return <>{writes.sheets}</>;
 
   const update = (patch: Partial<PatternForm>) => setForm({ ...form, ...patch });
   const stepMonth = (by: -1 | 1) => {
     const index = view.year * 12 + view.month - 1 + by;
     setView({ year: Math.floor(index / 12), month: (index % 12) + 1 });
   };
-  const savedExclusions = formFromPattern(pattern).exclusions;
+  const savedExclusions = formFromPattern(opened).exclusions;
 
   const save = async () => {
     if (!changes || saving) return;
     setSaving(true);
-    const ok = await writes.updateRecurring(pattern, changes.set, changes.clear.length > 0 ? changes.clear : undefined);
+    const ok = await writes.updateRecurring(opened, changes.set, changes.clear, (saved) => rebasePatternChanges(changes, opened, saved));
     setSaving(false);
     if (ok) onOpenChange(false);
   };

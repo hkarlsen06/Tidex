@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { copyRows, planDeletion, planOccurrenceEdit } from "./occurrences";
+import { copyRows, planDeletion, planOccurrenceEdit, withNote } from "./occurrences";
 
 const pattern = {
   id: "p1",
@@ -13,27 +13,37 @@ const unchanged = { date: "2026-12-08", start: "08:00", end: "16:00", note: "Inv
 describe("editing one recurring occurrence", () => {
   test("a note-only change stays on the pattern for that date", () => {
     const plan = planOccurrenceEdit(pattern, original, { ...unchanged, note: "Stocktake", noteEdited: true });
-    expect(plan).toEqual({
-      kind: "note",
-      recurring: { date_specific_notes: { "2026-12-08": "Stocktake", "2026-12-15": "Keep" } },
-    });
+    expect(plan).toEqual({ kind: "note", note: "Stocktake" });
+    expect(withNote(pattern, original.date, "Stocktake")).toEqual({ "2026-12-08": "Stocktake", "2026-12-15": "Keep" });
   });
 
   test("clearing the note removes only that date's note", () => {
     const plan = planOccurrenceEdit(pattern, original, { ...unchanged, note: "  ", noteEdited: true });
-    expect(plan).toEqual({ kind: "note", recurring: { date_specific_notes: { "2026-12-15": "Keep" } } });
+    expect(plan).toEqual({ kind: "note", note: null });
+    expect(withNote(pattern, original.date, null)).toEqual({ "2026-12-15": "Keep" });
   });
 
-  test("a time change excludes the date and stores a shift with the pattern's job and note", () => {
+  test("a note set on another device for another date survives a note edit", () => {
+    const saved = { ...pattern, date_specific_notes: { ...pattern.date_specific_notes, "2026-12-22": "Delivery" } };
+    expect(withNote(saved, original.date, "Stocktake")).toEqual({ "2026-12-08": "Stocktake", "2026-12-15": "Keep", "2026-12-22": "Delivery" });
+  });
+
+  test("a note edit on a legacy occurrence ending at 00:00 stays a note", () => {
+    const night = { date: "2026-12-08", start: "22:00", end: "00:00" };
+    // The editor stores a midnight end as 24:00.
+    const plan = planOccurrenceEdit(pattern, night, { ...night, end: "24:00", note: "Close", noteEdited: true });
+    expect(plan).toEqual({ kind: "note", note: "Close" });
+  });
+
+  test("a time change stores a shift with the pattern's job and note", () => {
     const plan = planOccurrenceEdit(pattern, original, { ...unchanged, start: "09:00", end: "00:00" });
     expect(plan).toEqual({
       kind: "convert",
       insert: { job_id: "job", shift_date: "2026-12-08", start_time: "09:00", end_time: "24:00", note: "Inventory" },
-      recurring: { exclusions: ["2026-12-01", "2026-12-08"], date_specific_notes: { "2026-12-15": "Keep" } },
     });
   });
 
-  test("a moved occurrence keeps the pattern's other notes untouched when it had none", () => {
+  test("a moved occurrence without a note stores a shift without one", () => {
     const plan = planOccurrenceEdit(
       pattern,
       { date: "2026-12-22", start: "08:00", end: "16:00" },
@@ -42,7 +52,6 @@ describe("editing one recurring occurrence", () => {
     expect(plan).toEqual({
       kind: "convert",
       insert: { job_id: "job", shift_date: "2026-12-23", start_time: "08:00", end_time: "16:00" },
-      recurring: { exclusions: ["2026-12-01", "2026-12-22"] },
     });
   });
 

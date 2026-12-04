@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { formFromPattern, patternChanges } from "./recurringEdit";
+import { formFromPattern, patternChanges, rebasePatternChanges } from "./recurringEdit";
 
 const row = {
   start_time: "08:00:00+00",
@@ -32,4 +32,11 @@ test("restoring an excluded date sends the remaining exclusions", () => {
 test("a form without a weekday or a time cannot be saved", () => {
   expect(patternChanges(row, { ...formFromPattern(row), days: {} })).toBeNull();
   expect(patternChanges(row, { ...formFromPattern(row), start: null })).toBeNull();
+});
+
+test("restoring a date keeps the dates another device excluded meanwhile", () => {
+  const opened = { ...row, exclusions: ["2026-12-21", "2026-12-28"] };
+  const changes = patternChanges(opened, { ...formFromPattern(opened), exclusions: ["2026-12-28"] })!;
+  const saved = { ...opened, exclusions: ["2026-12-21", "2026-12-28", "2027-01-04"] };
+  expect(rebasePatternChanges(changes, opened, saved).set.exclusions).toEqual(["2026-12-28", "2027-01-04"]);
 });

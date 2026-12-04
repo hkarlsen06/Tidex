@@ -69,3 +69,15 @@ export function patternChanges(row: PatternRow, form: PatternForm): PatternChang
   }
   return Object.keys(set).length === 0 && clear.length === 0 ? null : { set, clear };
 }
+
+/**
+ * The editor's change for `saved`, the pattern as the server has it now. The edited fields are
+ * whole values; the exclusions keep dates another device added and lose only the ones the
+ * person restored since `opened`.
+ */
+export function rebasePatternChanges(changes: PatternChanges, opened: PatternRow, saved: PatternRow): PatternChanges {
+  const kept = changes.set.exclusions;
+  if (kept === undefined) return changes;
+  const restored = new Set(exclusionsOf(opened).filter((date) => !kept.includes(date)));
+  return { ...changes, set: { ...changes.set, exclusions: exclusionsOf(saved).filter((date) => !restored.has(date)) } };
+}

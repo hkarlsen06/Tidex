@@ -1,10 +1,10 @@
 import { api } from "@convex/_generated/api";
 import type { FunctionArgs, FunctionReference, FunctionReturnType } from "convex/server";
 import { useMutation } from "convex/react";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { PAYROLL_REVISION } from "@payroll/revision";
 import { errorCode, errorMessage } from "./errors";
-import { onlyChanges } from "./changes";
+import { updateRow } from "./changes";
 import { newId } from "./ids";
 import { useViewer } from "./viewer";
 
@@ -41,6 +41,14 @@ export type WriteResult<T extends IdTable> =
 
 /** The id and revision the client last saw; update and remove compare-and-set on it. */
 export type RowVersion = { id: string; revision: number };
+
+export type Change<T extends IdTable> = { set: RowChanges<T>; clear?: ClearableColumn<T>[] };
+/**
+ * Builds a change from a row. Edits to one date in a list or map column (exclusions, date
+ * notes, date pause windows) pass one, so a conflict rebuilds the change from the server's
+ * row instead of resending a list that would undo another device's dates.
+ */
+export type Rebase<T extends IdTable> = (row: Row<T>) => Change<T>;
 
 const withoutUndefined = <O extends object>(obj: O): O =>
   Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as O;
@@ -102,10 +110,11 @@ function settle<T extends IdTable>(result: WriteResult<T>): WriteResult<T> {
  * viewer as expected_user_id and the payroll revision, and returns a result instead of
  * throwing, so callers handle conflicts and refusals in one place. A conflict is retried
  * once on the server's revision with the same change, as the iOS sync does, before the
- * caller sees it. Pass the row you edited as `current` and only the columns that differ
- * from it are sent, so the retry never overwrites a field the person didn't touch. When
- * the person did change a field another device changed too, their value wins and a delete
- * of a changed row goes through, as on iOS.
+ * caller sees it. Only the columns of `set` that differ from `current` are sent. Take `set`
+ * against the row as it was when the person started editing, so neither the first write nor
+ * the retry overwrites a field they didn't touch. When the person did change a field another
+ * device changed too, their value wins and a delete of a changed row goes through, as on iOS.
+ * An edit of single dates in a list or map column passes `rebase` (see Rebase).
  */
 export function useWrites<T extends IdTable>(table: T) {
   const viewer = useViewer();
@@ -123,39 +132,38 @@ export function useWrites<T extends IdTable>(table: T) {
         return { status: "error", code: errorCode(error), message: errorMessage(error) };
       }
     };
-    /** Runs `attempt` against the expected revision, and once more against the server's after a conflict. */
-    const withRebase = (current: RowVersion, attempt: (revision: number) => Promise<WriteResult<T>>) =>
+    const update = (current: RowVersion, set: RowChanges<T>, clear?: ClearableColumn<T>[], rebase?: Rebase<T>) =>
+      enqueue(current.id, async () =>
+        settle(
+          await updateRow(current, settledRevisions.get(current.id), set as object, clear, rebase, (revision, changes) =>
+            run(() =>
+              updateMutation({
+                id: current.id,
+                expected_revision: revision,
+                expected_user_id: viewer.id,
+                set: changes.set,
+                ...(changes.clear.length ? { clear: changes.clear as ClearableColumn<T>[] } : {}),
+                payroll_revision: PAYROLL_REVISION,
+              }),
+            ),
+          ),
+        ),
+      );
+    const remove = (current: RowVersion) =>
       enqueue(current.id, async () => {
+        const attempt = (revision: number) =>
+          run(() =>
+            removeMutation({
+              id: current.id,
+              expected_revision: revision,
+              expected_user_id: viewer.id,
+              payroll_revision: PAYROLL_REVISION,
+            }),
+          );
         const first = await attempt(expectedRevision(current));
         if (first.status !== "conflict" || first.row === null || first.row.deleted_at != null) return first;
         return await attempt(first.row.revision as number);
       });
-    const update = (current: RowVersion, set: RowChanges<T>, clear?: ClearableColumn<T>[]) => {
-      const changes = onlyChanges(current, set as object, clear);
-      return withRebase(current, (revision) =>
-        run(() =>
-          updateMutation({
-            id: current.id,
-            expected_revision: revision,
-            expected_user_id: viewer.id,
-            set: changes.set,
-            ...(changes.clear.length ? { clear: changes.clear as ClearableColumn<T>[] } : {}),
-            payroll_revision: PAYROLL_REVISION,
-          }),
-        ),
-      );
-    };
-    const remove = (current: RowVersion) =>
-      withRebase(current, (revision) =>
-        run(() =>
-          removeMutation({
-            id: current.id,
-            expected_revision: revision,
-            expected_user_id: viewer.id,
-            payroll_revision: PAYROLL_REVISION,
-          }),
-        ),
-      );
     const insert = (row: NewRow<T>) => {
       const id = row.id ?? newId();
       return enqueue(id, () =>
@@ -170,4 +178,33 @@ export function useWrites<T extends IdTable>(table: T) {
     };
     return { insert, update, remove };
   }, [table, viewer.id, insertMutation, updateMutation, removeMutation]);
+}
+
+/**
+ * Saves an edited recurring occurrence as a stored shift and excludes its date from the
+ * pattern in one server transaction. Send the same row id on a retry: the server then
+ * answers "exists" and changes nothing.
+ */
+export function useReplaceOccurrence() {
+  const viewer = useViewer();
+  const mutation = useMutation(api.userShifts.replaceOccurrence);
+  return useCallback(
+    (recurringId: string, date: string, row: NewRow<"user_shifts"> & { id: string }) =>
+      enqueue(recurringId, async (): Promise<WriteResult<"user_shifts">> => {
+        try {
+          const result = await mutation({
+            expected_user_id: viewer.id,
+            payroll_revision: PAYROLL_REVISION,
+            recurring_id: recurringId,
+            date,
+            row: withoutUndefined(row),
+          });
+          return settle(result as WriteResult<"user_shifts">);
+        } catch (error) {
+          if (import.meta.env.DEV) console.error("replace occurrence failed", error);
+          return { status: "error", code: errorCode(error), message: errorMessage(error) };
+        }
+      }),
+    [viewer.id, mutation],
+  );
 }

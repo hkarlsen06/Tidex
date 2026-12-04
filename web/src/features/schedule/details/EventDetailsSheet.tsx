@@ -46,6 +46,8 @@ export function EventDetailsSheet({
   if (event && event !== shown) setShown(event);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<EventDraft | null>(event ? draftOf(event) : null);
+  // The event as the draft started from it. A save sends what differs from it, so it keeps what another device changed meanwhile.
+  const [opened, setOpened] = useState(event);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [wasOpen, setWasOpen] = useState(open);
@@ -55,6 +57,7 @@ export function EventDetailsSheet({
     setLastId(event?.id);
     if (open && event) {
       setDraft(draftOf(event));
+      setOpened(event);
       setEditing(startInEditMode);
       setError(null);
     }
@@ -76,7 +79,7 @@ export function EventDetailsSheet({
       setError(t("events.validation.message"));
       return false;
     }
-    const { set, clear } = eventChanges(current as unknown as Record<string, unknown>, row);
+    const { set, clear } = eventChanges((opened ?? current) as unknown as Record<string, unknown>, row);
     if (Object.keys(set).length === 0 && clear.length === 0) {
       if (dismiss) close();
       return true;
@@ -143,6 +146,7 @@ export function EventDetailsSheet({
                 disabled={saving}
                 onClick={() => {
                   setDraft(draftOf(current));
+                  setOpened(current);
                   setEditing(false);
                   setError(null);
                 }}

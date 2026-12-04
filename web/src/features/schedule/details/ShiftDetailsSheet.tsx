@@ -17,7 +17,8 @@ import { CalendarSubscriptionRow, useCalendarSubscriptionOffer } from "./Calenda
 import { PauseWindowsEditorSheet } from "./PauseWindowsEditorSheet";
 import { ShareShiftSheet } from "./ShareShiftSheet";
 import { ShiftEarnings } from "./ShiftEarnings";
-import { type EditDraft, ShiftEditForm, draftChanged, draftFrom, draftSchedule } from "./ShiftEditForm";
+import { type EditDraft, draftChanged, draftChanges, draftFrom, draftSchedule } from "./editDraft";
+import { ShiftEditForm } from "./ShiftEditForm";
 import { ShiftTimestamps } from "./ShiftTimestamps";
 import { SupplementsEditorSheet } from "./SupplementsEditorSheet";
 
@@ -97,19 +98,12 @@ export function ShiftDetailsSheet({
     }
     const trimmed = next.note.trim() || null;
     const supplements = next.supplements.kind === "changed" ? next.supplements.value : undefined;
-    const noteOnly =
-      !draftChanged({ ...next, noteEdited: false, supplements: { kind: "unchanged" } }, row) && next.supplements.kind === "unchanged";
-    const set: Record<string, unknown> = {};
-    const clear: ("note" | "custom_supplements")[] = [];
-    if (schedule.date !== row.shift_date) set.shift_date = schedule.date;
-    if (schedule.start !== row.start_time.slice(0, 5)) set.start_time = schedule.start;
-    if (schedule.end !== row.end_time.slice(0, 5)) set.end_time = schedule.end;
-    if (next.noteEdited) trimmed ? (set.note = trimmed) : clear.push("note");
-    if (supplements !== undefined) supplements ? (set.custom_supplements = supplements) : clear.push("custom_supplements");
+    const noteOnly = !draftChanged({ ...next, noteEdited: false, supplements: { kind: "unchanged" } }) && next.supplements.kind === "unchanged";
 
     setSaving(true);
     const ok = await writes.editShift(
       row,
+      next.base,
       {
         ...schedule,
         note: trimmed,
@@ -117,7 +111,7 @@ export function ShiftDetailsSheet({
         // iOS treats "reset to standard" on an occurrence as no change.
         supplements: supplements ?? undefined,
       },
-      { set, clear },
+      draftChanges(next),
     );
     setSaving(false);
     if (!ok) return;
@@ -298,7 +292,7 @@ export function ShiftDetailsSheet({
     </div>
   );
 
-  const canSave = draft !== null && draftChanged(draft, row) && !saving;
+  const canSave = draft !== null && draftChanged(draft) && !saving;
 
   return (
     <>
@@ -306,7 +300,7 @@ export function ShiftDetailsSheet({
         open={open}
         onOpenChange={onOpenChange}
         title={editing ? t("shifts.editTitle") : t("shifts.detailsTitle")}
-        dismissible={!(draft && draftChanged(draft, row))}
+        dismissible={!(draft && draftChanged(draft))}
         size="md"
         footer={
           editing ? (

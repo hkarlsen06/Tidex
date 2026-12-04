@@ -11,8 +11,8 @@ export type ConflictRequest<T extends IdTable> = {
   saved: Row<T> | null;
   /** What to compare, as label + both values. Shows the generic text when empty. */
   fields?: (saved: Row<T>) => ConflictField[];
-  /** Saves the person's change again against the server's revision. */
-  retry: (revision: number) => Promise<WriteResult<T>>;
+  /** Saves the person's change again against the server's revision; `saved` is the server's row. */
+  retry: (revision: number, saved: Row<T>) => Promise<WriteResult<T>>;
 };
 
 export type ConflictOutcome<T extends IdTable> =
@@ -57,7 +57,7 @@ export function useConflictSheet<T extends IdTable>() {
   const keepYours = async () => {
     if (!pending?.saved) return;
     setBusy(true);
-    const result = await pending.retry(pending.saved.revision);
+    const result = await pending.retry(pending.saved.revision, pending.saved);
     setBusy(false);
     if (result.status === "conflict") {
       setPending({ ...pending, saved: result.row });

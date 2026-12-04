@@ -1,5 +1,5 @@
-import { expect, test } from "bun:test";
-import { onlyChanges } from "./changes";
+import { describe, expect, test } from "bun:test";
+import { onlyChanges, updateRow } from "./changes";
 
 const shift = { id: "s1", revision: 4, note: "Opening", start_time: "08:00", end_time: "16:00", custom_pause_windows: [{ a: 1 }] };
 
@@ -20,4 +20,54 @@ test("a bare id and revision keeps the whole change, clears included", () => {
   expect(onlyChanges({ id: "s1", revision: 4 }, { note: "x", end_time: undefined })).toEqual({ set: { note: "x" }, clear: [] });
   // Restoring an archived job sends only its version and clears archived_at; that clear must reach the server.
   expect(onlyChanges({ id: "j1", revision: 2 }, {}, ["archived_at", "half_tax_month"]).clear).toEqual(["archived_at", "half_tax_month"]);
+});
+
+describe("an update that meets another device's write", () => {
+  type Pattern = { id: string; revision: number; exclusions: string[]; start_time: string };
+  /** A server holding one pattern row, with update's compare-and-set. */
+  function server(row: Pattern) {
+    const sent: { revision: number; set: Record<string, unknown> }[] = [];
+    const send = async (revision: number, changes: { set: Record<string, unknown> }) => {
+      sent.push({ revision, set: changes.set });
+      if (revision !== row.revision) return { status: "conflict" as const, row: { ...row } as never };
+      row = { ...row, ...changes.set, revision: row.revision + 1 };
+      return { status: "ok" as const, row: { ...row } as never };
+    };
+    return { send, sent, row: () => row };
+  }
+  const exclude = (date: string) => (row: { exclusions?: unknown }) => ({
+    set: { exclusions: [...new Set([...((row.exclusions as string[]) ?? []), date])].sort() },
+  });
+  const opened: Pattern = { id: "p", revision: 5, exclusions: [], start_time: "08:00" };
+
+  test("two devices excluding different dates both keep their date", async () => {
+    const remote = server({ ...opened, revision: 6, exclusions: ["2026-12-07"] });
+    const change = exclude("2026-12-14");
+    const result = await updateRow(opened, undefined, change(opened).set, undefined, change as never, remote.send);
+    expect(result.status).toBe("ok");
+    expect(remote.row().exclusions).toEqual(["2026-12-07", "2026-12-14"]);
+  });
+
+  test("a second exclusion built from a row this tab already changed keeps the first", async () => {
+    // This tab's first write took the row to revision 6; the live query still shows revision 5.
+    const remote = server({ ...opened, revision: 6, exclusions: ["2026-12-07"] });
+    const change = exclude("2026-12-14");
+    await updateRow(opened, 6, change(opened).set, undefined, change as never, remote.send);
+    expect(remote.row().exclusions).toEqual(["2026-12-07", "2026-12-14"]);
+  });
+
+  test("a date another device already excluded is not written again", async () => {
+    const remote = server({ ...opened, revision: 6, exclusions: ["2026-12-14"] });
+    const change = exclude("2026-12-14");
+    const result = await updateRow(opened, undefined, change(opened).set, undefined, change as never, remote.send);
+    expect(result.status).toBe("ok");
+    expect(remote.sent.length).toBe(1);
+  });
+
+  test("a plain change is resent as it was, on the server's revision", async () => {
+    const remote = server({ ...opened, revision: 6, exclusions: ["2026-12-07"] });
+    await updateRow(opened, undefined, { start_time: "09:00" }, undefined, undefined, remote.send);
+    expect(remote.sent.map((s) => s.revision)).toEqual([5, 6]);
+    expect(remote.row()).toMatchObject({ start_time: "09:00", exclusions: ["2026-12-07"] });
+  });
 });

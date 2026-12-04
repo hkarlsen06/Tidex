@@ -1,52 +1,7 @@
-import type { CustomSupplementsData } from "@payroll";
 import { Info, Moon, NotebookPen, PencilLine, PlusCircle, SlidersHorizontal } from "lucide-react";
 import { t } from "@/i18n";
 import { cn, DateField, inputBox, TimeField } from "@/ui";
-import { clock, storedEndTime } from "@/features/shifts/time";
-
-export type SupplementsEdit = { kind: "unchanged" } | { kind: "changed"; value: CustomSupplementsData | null };
-
-/** What the edit form holds. Times are as picked; the end is stored as 24:00 when it is midnight. */
-export type EditDraft = {
-  date: string;
-  start: string | null;
-  end: string | null;
-  note: string;
-  noteEdited: boolean;
-  supplements: SupplementsEdit;
-};
-
-export function draftFrom(shift: { shift_date: string; start_time: string; end_time: string }, note: string | null): EditDraft {
-  const end = clock(shift.end_time);
-  return {
-    date: shift.shift_date,
-    start: clock(shift.start_time),
-    end: end === "24:00" ? "00:00" : end,
-    note: note ?? "",
-    noteEdited: false,
-    supplements: { kind: "unchanged" },
-  };
-}
-
-/** The draft's schedule as it would be stored, or null while a time is missing. */
-export function draftSchedule(draft: EditDraft) {
-  if (!draft.start || !draft.end) return null;
-  return { date: draft.date, start: draft.start, end: storedEndTime(draft.end, draft.start) };
-}
-
-/** ShiftDetailsSheet.hasChanges. */
-export function draftChanged(draft: EditDraft, shift: { shift_date: string; start_time: string; end_time: string }): boolean {
-  const next = draftSchedule(draft);
-  if (!next) return false;
-  const savedStart = clock(shift.start_time);
-  return (
-    next.date !== shift.shift_date ||
-    next.start !== savedStart ||
-    next.end !== storedEndTime(clock(shift.end_time), savedStart) ||
-    draft.supplements.kind === "changed" ||
-    draft.noteEdited
-  );
-}
+import type { EditDraft } from "./editDraft";
 
 export function ShiftEditForm({
   draft,

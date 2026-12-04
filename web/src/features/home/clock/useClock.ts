@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import type { JobRow, RecurringShiftRow, ShiftRow } from "@/data/reads";
 import { newId } from "@/data/ids";
 import { useViewer } from "@/data/viewer";
-import { useWrites, type WriteResult } from "@/data/writes";
+import { useReplaceOccurrence, useWrites, type WriteResult } from "@/data/writes";
 import {
   type ClockSession,
   clockOutShift,
@@ -73,9 +73,9 @@ export function useClock({
   const raw = useSession(viewer.id);
   const session = useMemo(() => (raw ? clockSessionStore.get(viewer.id) : null), [raw, viewer.id]);
   const shiftWrites = useWrites("user_shifts");
-  const recurringWrites = useWrites("recurring_shifts");
+  const replaceOccurrence = useReplaceOccurrence();
   const [busy, setBusy] = useState(false);
-  // One replacement id per recurring occurrence, so retrying "end now" finds the shift it made.
+  // One replacement id per recurring occurrence until it saves, so retrying "end now" finds the shift it made.
   const replacementIds = useRef(new Map<string, string>());
   const replacementId = (ruleId: string, date: string) => {
     const key = `${ruleId}:${date}`;
@@ -190,12 +190,9 @@ export function useClock({
         const occurrence = active.shift.shift;
         const rule = recurring?.find((r) => r.id === occurrence.recurring_id);
         if (!rule) return { status: "error", error: "noActiveSession" };
-        const notes = (rule.date_specific_notes ?? {}) as Record<string, string>;
-        const note = notes[occurrence.shift_date];
-        const { [occurrence.shift_date]: _removed, ...remainingNotes } = notes;
-        // The replacement goes in first, under a fixed id so a retry finds it, and the occurrence
-        // is excluded after: a failure in between can leave a double, never a lost shift.
-        const inserted = await shiftWrites.insert({
+        const note = ((rule.date_specific_notes ?? {}) as Record<string, string>)[occurrence.shift_date];
+        // The server saves the shift and excludes the date together, so neither can land alone.
+        const replaced = await replaceOccurrence(rule.id, occurrence.shift_date, {
           id: replacementId(rule.id, occurrence.shift_date),
           job_id: occurrence.job_id ?? rule.job_id,
           shift_date: occurrence.shift_date,
@@ -203,21 +200,15 @@ export function useClock({
           end_time: end,
           ...(note ? { note } : {}),
         });
-        if (inserted.status === "error") return { status: "failed", message: inserted.message };
-        const exclusions = [...new Set([...((rule.exclusions ?? []) as string[]), occurrence.shift_date])];
-        const excluded = await recurringWrites.update(
-          { id: rule.id, revision: rule.revision as number },
-          { exclusions, ...(note !== undefined ? { date_specific_notes: remainingNotes } : {}) },
-        );
-        if (excluded.status === "error") return { status: "failed", message: excluded.message };
-        if (excluded.status === "conflict") return { status: "failed", message: "" };
+        if (replaced.status === "error") return { status: "failed", message: replaced.message };
+        replacementIds.current.delete(`${rule.id}:${occurrence.shift_date}`);
         return { status: "ok" };
       }
       return { status: "error", error: "noActiveSession" };
     } finally {
       setBusy(false);
     }
-  }, [active, recurring, timeZone, shiftWrites, recurringWrites]);
+  }, [active, recurring, timeZone, shiftWrites, replaceOccurrence]);
 
   return {
     active,

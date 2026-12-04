@@ -2,12 +2,17 @@ import { type CustomPauseWindows, normalizeCustomPauseWindows, normalizeDateSpec
 import { useMemo, useRef } from "react";
 import { useConflictSheet } from "@/data/ConflictSheet";
 import { type RecurringShiftRow, type ShiftRow, useRecurringShifts, useShifts } from "@/data/reads";
+import { newId } from "@/data/ids";
 import {
+  type Change,
   type ClearableColumn,
   type IdTable,
   type NewRow,
+  type Rebase,
+  type Row,
   type RowChanges,
   type RowVersion,
+  useReplaceOccurrence,
   useWrites,
   type WriteResult,
 } from "@/data/writes";
@@ -21,6 +26,7 @@ import {
   type ShiftEdit,
   stopAfterCondition,
   withExclusions,
+  withNote,
 } from "./occurrences";
 
 type Shown = { id: string; recurring_id?: string | null; shift_date: string; start_time: string; end_time: string };
@@ -41,8 +47,11 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
   const shiftConflicts = useConflictSheet<"user_shifts">();
   const recurringConflicts = useConflictSheet<"recurring_shifts">();
   const eventConflicts = useConflictSheet<"events">();
+  const replaceOccurrence = useReplaceOccurrence();
   const shifts = useShifts();
   const patterns = useRecurringShifts();
+  // One stored-shift id per occurrence until its conversion saves, so a retry finds the shift it made.
+  const replacementIds = useRef(new Map<string, string>());
 
   const actions = useMemo(() => {
     const writersFor = {
@@ -55,7 +64,7 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
     async function settle<T extends Table>(
       table: T,
       result: WriteResult<T>,
-      retry: (revision: number) => Promise<WriteResult<T>>,
+      retry: (revision: number, saved: Row<T>) => Promise<WriteResult<T>>,
     ): Promise<boolean> {
       if (result.status === "ok" || result.status === "exists") return true;
       if (result.status === "error") {
@@ -68,10 +77,20 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
       return settle(table, outcome.result, retry);
     }
 
-    async function update<T extends Table>(table: T, current: RowVersion, set: RowChanges<T>, clear?: ClearableColumn<T>[]) {
+    async function update<T extends Table>(table: T, current: RowVersion, set: RowChanges<T>, clear?: ClearableColumn<T>[], rebase?: Rebase<T>) {
       const writes = writersFor[table].writes as unknown as ReturnType<typeof useWrites<T>>;
-      const result = await writes.update(current, set, clear);
-      return settle(table, result, (revision) => writes.update({ id: current.id, revision }, set, clear));
+      const result = await writes.update(current, set, clear, rebase);
+      return settle(table, result, (revision, saved) => {
+        if (!rebase) return writes.update({ id: current.id, revision }, set, clear);
+        const change = rebase(saved);
+        return writes.update(saved, change.set, change.clear, rebase);
+      });
+    }
+
+    /** A change to single dates of a pattern, rebuilt from the server's row if another device saved first. */
+    function updateDates(row: Row<"recurring_shifts">, change: Rebase<"recurring_shifts">) {
+      const first = change(row);
+      return update("recurring_shifts", row, first.set, first.clear, change);
     }
 
     async function remove<T extends Table>(table: T, current: RowVersion) {
@@ -112,16 +131,20 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
     async function excludeDates(recurringId: string, dates: readonly string[]) {
       const row = pattern(recurringId);
       if (!row) return missing();
-      return update("recurring_shifts", row, { exclusions: withExclusions(row, dates) });
+      return updateDates(row, (saved) => ({ set: { exclusions: withExclusions(saved, dates) } }));
     }
 
     return {
-      insertShift: (row: NewShiftRow) => insert("user_shifts", row as NewRow<"user_shifts">),
+      insertShift: (row: NewShiftRow & { id?: string }) => insert("user_shifts", row as NewRow<"user_shifts">),
       insertShifts,
       updateShift: (row: RowVersion, set: RowChanges<"user_shifts">, clear?: ClearableColumn<"user_shifts">[]) =>
         update("user_shifts", row, set, clear),
-      updateRecurring: (row: RowVersion, set: RowChanges<"recurring_shifts">, clear?: ClearableColumn<"recurring_shifts">[]) =>
-        update("recurring_shifts", row, set, clear),
+      updateRecurring: (
+        row: RowVersion,
+        set: RowChanges<"recurring_shifts">,
+        clear?: ClearableColumn<"recurring_shifts">[],
+        rebase?: Rebase<"recurring_shifts">,
+      ) => update("recurring_shifts", row, set, clear, rebase),
       insertRecurring: (row: NewRow<"recurring_shifts">) => insert("recurring_shifts", row),
       deletePattern: (row: RecurringShiftRow) => remove("recurring_shifts", row),
       insertEvent: (row: NewRow<"events">) => insert("events", row),
@@ -171,20 +194,26 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
         }
         const row = pattern(shown.recurring_id);
         if (!row) return missing();
-        const byDate = { ...((row.date_specific_pause_windows as Record<string, CustomPauseWindows> | null | undefined) ?? {}) };
-        if (normalized) byDate[shown.shift_date] = normalized;
-        else delete byDate[shown.shift_date];
-        const all = normalizeDateSpecificPauseWindows(byDate);
-        return all
-          ? update("recurring_shifts", row, { date_specific_pause_windows: all })
-          : update("recurring_shifts", row, {}, ["date_specific_pause_windows"]);
+        return updateDates(row, (saved): Change<"recurring_shifts"> => {
+          const byDate = { ...((saved.date_specific_pause_windows as Record<string, CustomPauseWindows> | null | undefined) ?? {}) };
+          if (normalized) byDate[shown.shift_date] = normalized;
+          else delete byDate[shown.shift_date];
+          const all = normalizeDateSpecificPauseWindows(byDate);
+          return all ? { set: { date_specific_pause_windows: all } } : { set: {}, clear: ["date_specific_pause_windows"] };
+        });
       },
 
       /**
-       * Saves the details editor. A stored shift gets the changed fields; an occurrence becomes a
-       * stored shift unless only its note changed (see planOccurrenceEdit).
+       * Saves the details editor. `original` is the shift as shown when editing began. A stored
+       * shift gets `changes`, the fields edited since; an occurrence becomes a stored shift
+       * unless only its note changed (see planOccurrenceEdit).
        */
-      async editShift(shown: Shown, edit: ShiftEdit, changes?: { set: RowChanges<"user_shifts">; clear?: ClearableColumn<"user_shifts">[] }) {
+      async editShift(
+        shown: Shown,
+        original: { date: string; start: string; end: string },
+        edit: ShiftEdit,
+        changes?: Change<"user_shifts">,
+      ) {
         if (!shown.recurring_id) {
           const row = storedShift(shown.id);
           if (!row) return missing("shifts.save.error.unavailable");
@@ -192,18 +221,23 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
         }
         const row = pattern(shown.recurring_id);
         if (!row) return missing("shifts.save.error.missingRecurringInfo");
-        const plan = planOccurrenceEdit(
-          row,
-          { date: shown.shift_date, start: shown.start_time.slice(0, 5), end: shown.end_time.slice(0, 5) },
-          edit,
-        );
-        if (plan.kind === "note") return update("recurring_shifts", row, plan.recurring);
-        // The stored shift goes in first, so a failed exclusion leaves a duplicate to delete, never a lost shift.
-        if (!(await insert("user_shifts", plan.insert as NewRow<"user_shifts">))) return false;
-        return update("recurring_shifts", row, plan.recurring);
+        const plan = planOccurrenceEdit(row, original, edit);
+        if (plan.kind === "note") {
+          return updateDates(row, (saved) => ({ set: { date_specific_notes: withNote(saved, original.date, plan.note) } }));
+        }
+        const key = `${row.id}:${original.date}`;
+        const id = replacementIds.current.get(key) ?? newId();
+        replacementIds.current.set(key, id);
+        const result = await replaceOccurrence(row.id, original.date, { ...(plan.insert as NewRow<"user_shifts">), id });
+        if (result.status === "error") {
+          toast.error(result.message);
+          return false;
+        }
+        replacementIds.current.delete(key);
+        return true;
       },
     };
-  }, [shiftWrites, recurringWrites, eventWrites, shiftConflicts, recurringConflicts, eventConflicts, shifts, patterns]);
+  }, [shiftWrites, recurringWrites, eventWrites, shiftConflicts, recurringConflicts, eventConflicts, replaceOccurrence, shifts, patterns]);
 
   const sheets = (
     <>

@@ -68,32 +68,36 @@ export type NewShiftRow = {
 
 export type OccurrenceEditPlan =
   /** Only the note changed: it is kept on the pattern for that date. */
-  | { kind: "note"; recurring: { date_specific_notes: Record<string, string> } }
+  | { kind: "note"; note: string | null }
   /** Anything else turns the occurrence into a stored shift and excludes the date from the pattern. */
-  | { kind: "convert"; insert: NewShiftRow; recurring: { exclusions: string[]; date_specific_notes?: Record<string, string> } };
+  | { kind: "convert"; insert: NewShiftRow };
+
+/** The pattern's date notes with `date` set to `note`, or without it when `note` is null. */
+export function withNote(row: PatternRow, date: string, note: string | null): Record<string, string> {
+  const notes = notesOf(row);
+  if (note) notes[date] = note;
+  else delete notes[date];
+  return notes;
+}
 
 /**
- * ShiftsViewModel.convertVirtualShift. `original` is the occurrence as shown; its note is the
- * pattern's note for that date. A conversion drops that note from the pattern and carries it,
- * or the edited note, to the new shift. Pause windows set for the date are not carried over.
+ * ShiftsViewModel.convertVirtualShift. `original` is the occurrence as shown when editing
+ * began; its note is the pattern's note for that date. A conversion carries that note, or the
+ * edited one, to the new shift, and the server drops it from the pattern. Pause windows set for
+ * the date are not carried over.
  */
 export function planOccurrenceEdit(
   row: PatternRow,
   original: { date: string; start: string; end: string },
   edit: ShiftEdit,
 ): OccurrenceEditPlan {
-  const notes = notesOf(row);
-  const note = (edit.noteEdited ? edit.note : (notes[original.date] ?? null))?.trim() || null;
-  const timesOrDateChanged = edit.date !== original.date || edit.start !== original.start || edit.end !== original.end;
+  const note = (edit.noteEdited ? edit.note : (notesOf(row)[original.date] ?? null))?.trim() || null;
+  // A legacy pattern stores a midnight end as 00:00 and the editor as 24:00; both are the same shift.
+  const timesOrDateChanged =
+    edit.date !== original.date || edit.start !== original.start || storedEndTime(edit.end, edit.start) !== storedEndTime(original.end, original.start);
 
-  if (!timesOrDateChanged && edit.supplements === undefined && edit.noteEdited) {
-    if (note) notes[original.date] = note;
-    else delete notes[original.date];
-    return { kind: "note", recurring: { date_specific_notes: notes } };
-  }
+  if (!timesOrDateChanged && edit.supplements === undefined && edit.noteEdited) return { kind: "note", note };
 
-  const hadNote = original.date in notes;
-  delete notes[original.date];
   return {
     kind: "convert",
     insert: {
@@ -104,7 +108,6 @@ export function planOccurrenceEdit(
       ...(note ? { note } : {}),
       ...(edit.supplements !== undefined ? { custom_supplements: edit.supplements } : {}),
     },
-    recurring: { exclusions: withExclusions(row, [original.date]), ...(hadNote ? { date_specific_notes: notes } : {}) },
   };
 }
 
