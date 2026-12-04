@@ -4,7 +4,7 @@ import { ImageOff, LoaderCircle, RotateCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { cn } from "@/ui/cn";
-import { acquire, release } from "./attachmentCache";
+import { acquire } from "./attachmentCache";
 
 /**
  * A chat image's blob URL: undefined while loading, null when this user may not read it.
@@ -24,13 +24,14 @@ export function useAttachmentUrl(attachmentId: string | null) {
   useEffect(() => {
     if (!attachmentId) return;
     let live = true;
-    acquire(attachmentId, () => fetchRef.current({ attachment_id: attachmentId })).then(
+    const hold = acquire(attachmentId, () => fetchRef.current({ attachment_id: attachmentId }));
+    hold.url.then(
       (url) => live && setResult({ id: attachmentId, url, failed: false }),
       () => live && setResult({ id: attachmentId, url: undefined, failed: true }),
     );
     return () => {
       live = false;
-      release(attachmentId);
+      hold.release();
     };
   }, [attachmentId, attempt]);
 
