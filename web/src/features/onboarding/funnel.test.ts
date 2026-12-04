@@ -7,11 +7,13 @@ const memory = () => {
 };
 
 function setup(fail = false) {
-  const state = { fail, sent: [] as string[][], preauth: [] as string[] };
+  const state = { fail, sent: [] as string[][], sentAs: [] as string[], preauth: [] as string[], hold: null as Promise<void> | null };
   const transport: FunnelTransport = {
-    send: async (steps) => {
+    send: async (steps, userId) => {
+      if (state.hold) await state.hold;
       if (state.fail) throw new Error("offline");
       state.sent.push(steps.map((s) => s.step));
+      state.sentAs.push(userId);
     },
     sendPreAuth: async (_id, step) => {
       if (state.fail) throw new Error("offline");
@@ -73,5 +75,30 @@ describe("onboarding funnel", () => {
     state.fail = false;
     await funnel.recordShiftCreated("manual", "u1");
     expect(state.sent).toEqual([["onboarding_completed"], ["first_shift_added", "first_shift_via_calendar_import"]]);
+  });
+
+  test("a step another account left unsent never goes out as the next account's", async () => {
+    const { state, funnel } = setup(true);
+    funnel.recordPreAuth("welcome");
+    await funnel.record("purpose_pay", "a");
+    state.fail = false;
+    await funnel.record("purpose_friends", "b");
+    expect(state.sent).toEqual([["preauth_welcome", "purpose_friends"]]);
+    await funnel.record("postauth_result", "a");
+    expect(state.sent.at(-1)).toEqual(["purpose_pay", "postauth_result"]);
+    expect(state.sentAs).toEqual(["b", "a"]);
+  });
+
+  test("a step that waited behind another account's send goes out as its own account", async () => {
+    const { state, funnel } = setup();
+    let release = () => {};
+    state.hold = new Promise((done) => (release = done));
+    const first = funnel.record("purpose_pay", "a");
+    await funnel.record("purpose_friends", "b");
+    state.hold = null;
+    release();
+    await first;
+    expect(state.sent).toEqual([["purpose_pay"], ["purpose_friends"]]);
+    expect(state.sentAs).toEqual(["a", "b"]);
   });
 });

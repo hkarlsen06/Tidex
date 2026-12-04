@@ -1,20 +1,25 @@
 import { v } from "convex/values";
 import { mutation } from "./_generated/server";
 import { requireViewer } from "./lib/auth";
-import { reject } from "./lib/syncWrite";
+import { reject, requireExpectedUser } from "./lib/syncWrite";
 
 const STEP = /^[a-z][A-Za-z0-9_]{0,63}$/;
 const PREAUTH_STEP = /^[a-z][a-z0-9_]{0,63}$/;
 const PREAUTH_LIMIT_PER_HOUR = 1000;
 
-/** The upsert into onboarding_funnel_steps. A step already recorded keeps its first time. */
+/**
+ * The upsert into onboarding_funnel_steps. A step already recorded keeps its first time.
+ * expected_user_id, which iOS leaves out, is the account the web queued the steps for.
+ */
 export const recordSteps = mutation({
   args: {
     steps: v.array(v.object({ step: v.string(), reached_at: v.optional(v.string()) })),
     platform: v.optional(v.literal("web")),
+    expected_user_id: v.optional(v.string()),
   },
-  handler: async (ctx, { steps, platform }) => {
+  handler: async (ctx, { steps, platform, expected_user_id }) => {
     const { user, impersonationSessionId } = await requireViewer(ctx);
+    if (expected_user_id !== undefined) requireExpectedUser(user.id, expected_user_id);
     if (impersonationSessionId !== null) return null;
     const now = new Date().toISOString();
     for (const { step, reached_at } of steps) {

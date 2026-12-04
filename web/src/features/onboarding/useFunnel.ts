@@ -7,7 +7,7 @@ let mutations: Mutations;
 
 // One recorder for the app, so its send queue spans screens. Admin Stats tells web rows from iOS ones by `platform`.
 const funnel = createFunnel(localStorage, {
-  send: (steps) => mutations.recordSteps({ steps, platform: "web" }),
+  send: (steps, userId) => mutations.recordSteps({ steps, platform: "web", expected_user_id: userId }),
   sendPreAuth: (install_id, step, reached_at) => mutations.recordPreauthStep({ install_id, step, reached_at, platform: "web" }),
 });
 
