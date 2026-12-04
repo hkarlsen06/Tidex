@@ -1,0 +1,44 @@
+{
+  "name": "tidex-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "i18n": "bun scripts/i18n.ts",
+    "predev": "bun run i18n",
+    "dev": "vite",
+    "prebuild": "bun run i18n",
+    "build": "vite build",
+    "pretypecheck": "bun run i18n",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p functions",
+    "preview": "vite preview",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@clerk/react": "6.20.1",
+    "@tanstack/react-router": "1.170.46",
+    "@ui-sdk/core": "0.1.0-beta.24",
+    "@ui-sdk/react": "0.1.0-beta.24",
+    "convex": "1.51.1",
+    "lucide-react": "1.87.0",
+    "motion": "14.14.0",
+    "motion-plus": "npm:@motionplus/core@5.1.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@clerk/testing": "2.3.13",
+    "@cloudflare/workers-types": "5.20261202.1",
+    "@playwright/test": "1.65.2",
+    "@tailwindcss/vite": "4.3.5",
+    "@tanstack/router-plugin": "1.170.0",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "jose": "6.2.19",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
+  }
+}

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Installs web/ dependencies. Motion+ comes from a private registry whose token
+# lives outside the repo; .npmrc reads it from MOTION_TOKEN.
+set -eu
+cd "$(dirname "$0")/.."
+secrets="$HOME/Documents/Privat/Utviklernøkler/Secrets/Tidex/motion-plus.env"
+if [ -z "${MOTION_TOKEN:-}" ]; then
+  [ -f "$secrets" ] || { echo "Missing $secrets (MOTION_PLUS_TOKEN=...)" >&2; exit 1; }
+  MOTION_TOKEN=$(sed -n 's/^MOTION_PLUS_TOKEN=//p' "$secrets")
+fi
+export MOTION_TOKEN
+bun install "$@"
