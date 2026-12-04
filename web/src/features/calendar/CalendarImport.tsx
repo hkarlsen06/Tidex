@@ -96,7 +96,7 @@ export function CalendarImport() {
           return { id: ids.current.get(key)!, job_id: job.id, shift_date: shift.date, start_time: shift.startTime, end_time: shift.endTime };
         });
         const results = await insertMany({ expected_user_id: viewer.id, payroll_revision: PAYROLL_REVISION, rows });
-        created += results.length;
+        created += results.filter((r) => r.status === "ok").length;
       }
       setAdded(created);
       setFile(null);
