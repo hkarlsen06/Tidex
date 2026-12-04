@@ -1,0 +1,403 @@
+import { Link } from "@tanstack/react-router";
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk/react/menu";
+import { BellOff, ChevronLeft, MessageCircleOff, MoreHorizontal } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { errorCode } from "@/data/errors";
+import { useViewer } from "@/data/viewer";
+import { currentLanguage, type MessageKey, t } from "@/i18n";
+import { Avatar } from "@/ui/Avatar";
+import { cn } from "@/ui/cn";
+import { confirm } from "@/ui/Confirm";
+import { EmptyState } from "@/ui/EmptyState";
+import { ListRow, ListSection } from "@/ui/List";
+import { Sheet } from "@/ui/Sheet";
+import { Spinner } from "@/ui/Spinner";
+import { toast } from "@/ui/Toast";
+import { Composer } from "./Composer";
+import { chatInitials, firstName } from "./format";
+import { Gallery } from "./Gallery";
+import { MessageList } from "./MessageList";
+import { type MessageAction, MessageMenuProvider, type MenuTarget } from "./MessageMenu";
+import { useThreadPresence } from "./presence";
+import { useCounterpartTyping, useTypingSender } from "./typing";
+import { type ChatAttachment, type ChatMessage, useChatThread } from "./useChatThread";
+
+type ReportReason =
+  | "harassment_or_bullying"
+  | "sexual_content"
+  | "hate_or_discriminatory_content"
+  | "violence_or_threats"
+  | "spam"
+  | "inappropriate_profile_or_conduct"
+  | "other";
+
+const USER_REASONS: [ReportReason, MessageKey][] = [
+  ["harassment_or_bullying", "friends.chat.reason.harassment"],
+  ["spam", "friends.chat.reason.spam"],
+  ["inappropriate_profile_or_conduct", "friends.chat.reason.inappropriateProfile"],
+  ["other", "friends.chat.reason.other"],
+];
+const MESSAGE_REASONS: [ReportReason, MessageKey][] = [
+  ["harassment_or_bullying", "friends.chat.reason.harassment"],
+  ["sexual_content", "friends.chat.reason.sexual"],
+  ["hate_or_discriminatory_content", "friends.chat.reason.hate"],
+  ["violence_or_threats", "friends.chat.reason.violence"],
+  ["spam", "friends.chat.reason.spam"],
+  ["other", "friends.chat.reason.other"],
+];
+
+/** Localized.urlLanguageCode: Norwegian variants use "no", others their language code. */
+function siteLanguage(): string {
+  const base = currentLanguage().split("-")[0].toLowerCase();
+  return ["nb", "nn", "no"].includes(base) ? "no" : base || "en";
+}
+
+const HIGHLIGHT_MS = 1200;
+
+export type ChatThreadProps = {
+  threadId: string;
+  /** "page" fills the screen with a back link on phones; "pane" sits beside a list on wide screens. */
+  variant?: "page" | "pane";
+};
+
+/**
+ * A direct chat, like FriendsThreadView: header with the other person and a menu, the live
+ * message list, and the composer. Works as a full page or as the right pane of a two-pane layout.
+ */
+export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
+  const viewer = useViewer();
+  const model = useChatThread(threadId);
+  const typingOut = useTypingSender(threadId);
+  const counterpartId = model.counterpart?.user_id ?? null;
+  const latestIncomingId = model.messages.findLast((m) => m.sender_user_id === counterpartId)?.id ?? null;
+  const typingIn = useCounterpartTyping(threadId, counterpartId, latestIncomingId);
+  useThreadPresence(threadId);
+
+  const name = model.counterpart?.display_name ?? t("friends.chat.typing.toast.senderFallback");
+  const avatar = model.counterpart?.profile_picture_url ?? model.counterpart?.oauth_avatar_url ?? null;
+
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [editing, setEditing] = useState<ChatMessage | null>(null);
+  const [focusToken, setFocusToken] = useState(0);
+  const [readToken, setReadToken] = useState(0);
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const [gallery, setGallery] = useState<number | null>(null);
+  const [report, setReport] = useState<{ messageId: string | null } | null>(null);
+  const [safety, setSafety] = useState(false);
+
+  const resolveTarget = useCallback((target: MenuTarget) => model.messages.find((m) => m.key === target.key) ?? null, [model.messages]);
+
+  const onAction = useCallback(
+    async (action: MessageAction, message: ChatMessage) => {
+      switch (action) {
+        case "reply":
+          setEditing(null);
+          setReplyTo(message);
+          setFocusToken((n) => n + 1);
+          break;
+        case "copy":
+          void navigator.clipboard?.writeText(message.body ?? "");
+          break;
+        case "edit":
+          typingOut.stop();
+          setReplyTo(null);
+          setEditing(message);
+          setFocusToken((n) => n + 1);
+          break;
+        case "delete": {
+          const ok = await confirm({
+            title: t("friends.chat.deleteConfirm.title"),
+            message: t("friends.chat.deleteConfirm.message", firstName(name)),
+            confirmLabel: t("friends.chat.action.delete"),
+            destructive: true,
+          });
+          if (!ok) return;
+          if (replyTo?.key === message.key) setReplyTo(null);
+          if (editing?.key === message.key) setEditing(null);
+          await model.remove(message);
+          break;
+        }
+        case "report":
+          if (message.id) setReport({ messageId: message.id });
+          break;
+      }
+    },
+    [editing?.key, model, name, replyTo?.key, typingOut],
+  );
+
+  // Like scrollToReplyTarget: load older pages until the message is on the page, then flash it.
+  const jumpTo = useCallback(
+    async (messageId: string) => {
+      const selector = `[data-message-id="${CSS.escape(messageId)}"]`;
+      for (let page = 0; !document.querySelector(selector) && page < 20; page++) {
+        if (!(await model.loadOlder())) break;
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      }
+      const row = document.querySelector<HTMLElement>(selector);
+      if (!row) return;
+      row.scrollIntoView({ block: "center", behavior: "smooth" });
+      const target = row.dataset.messageKey ?? null;
+      setHighlight(target);
+      setTimeout(() => setHighlight((current) => (current === target ? null : current)), HIGHLIGHT_MS);
+    },
+    [model],
+  );
+
+  const openImage = useCallback(
+    (attachment: ChatAttachment, messageKey: string) => {
+      const index = model.gallery.findIndex(
+        (item) => item.messageKey === messageKey && (item.attachment.id ?? item.attachment.localSrc) === (attachment.id ?? attachment.localSrc),
+      );
+      if (index >= 0) setGallery(index);
+    },
+    [model.gallery],
+  );
+
+  const submitReport = async (reason: ReportReason) => {
+    const target = report;
+    setReport(null);
+    if (!target) return;
+    try {
+      await model.report(reason, target.messageId ?? undefined);
+      toast.success(t("friends.chat.reportSubmitted"));
+    } catch {
+      toast.error(t("friends.chat.reportFailed"));
+    }
+  };
+
+  const block = async () => {
+    const ok = await confirm({
+      title: t("friends.chat.blockConfirmTitle").replace("{name}", name),
+      message: t("friends.chat.blockConfirmMessage"),
+      confirmLabel: t("friends.chat.blockUser"),
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await model.block();
+      setReplyTo(null);
+      setEditing(null);
+    } catch {
+      toast.error(t("friends.chat.blockUser"), { description: t("common.error.generic") });
+    }
+  };
+
+  const toggleMute = async () => {
+    try {
+      await model.setMuted(!model.muted);
+    } catch {
+      toast.error(t("common.error.generic"));
+    }
+  };
+
+  const readOnlyMessage = model.blockedHere ? t("friends.chat.blockedReadOnly") : t("web.chat.unavailable");
+  const galleryItems = useMemo(() => model.gallery.map(({ messageKey, attachment }) => ({ messageKey, attachment })), [model.gallery]);
+
+  // A thread that never loaded (no access, or no such thread) has nothing to show.
+  if (model.status === "error" && !model.snapshot) {
+    const denied = errorCode(model.error) === "thread_access_denied";
+    return (
+      <div className="flex h-full flex-col">
+        <ThreadHeader variant={variant} name="" avatar={null} />
+        <EmptyState icon={MessageCircleOff} title={t("friends.chat.openFailed")} message={denied ? t("web.chat.unavailable") : undefined} className="my-auto" />
+      </div>
+    );
+  }
+
+  return (
+    <MessageMenuProvider resolve={resolveTarget} viewerId={viewer.id} readOnly={model.readOnly} onAction={onAction} onReact={model.toggleReaction}>
+      <div className="flex h-full min-h-0 flex-col bg-background">
+        <ThreadHeader
+          variant={variant}
+          name={name}
+          avatar={avatar}
+          counterpartId={counterpartId}
+          muted={model.muted}
+          loading={!model.snapshot}
+          menu={
+            model.snapshot && (
+              <Menu>
+                <MenuTrigger
+                  aria-label={t("web.chat.moreActions")}
+                  className="grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface-2 data-[open]:bg-surface-2"
+                >
+                  <MoreHorizontal className="size-5" aria-hidden />
+                </MenuTrigger>
+                <MenuContent align="end" className="z-50 min-w-56 rounded-xl bg-surface p-1.5 shadow-floating outline-none">
+                  {counterpartId && (
+                    <MenuItem
+                      render={<Link to="/friends/$friendId" params={{ friendId: counterpartId }} />}
+                      className="flex min-h-11 items-center rounded-lg px-3 text-body text-text outline-none data-highlighted:bg-surface-2"
+                    >
+                      {t("profile.title")}
+                    </MenuItem>
+                  )}
+                  {!model.readOnly && (
+                    <MenuItem onSelect={toggleMute} className="flex min-h-11 items-center rounded-lg px-3 text-body text-text outline-none data-highlighted:bg-surface-2">
+                      {model.muted ? t("web.chat.unmute") : t("web.chat.mute")}
+                    </MenuItem>
+                  )}
+                  {!model.readOnly && (
+                    <MenuItem onSelect={() => setReport({ messageId: null })} className="flex min-h-11 items-center rounded-lg px-3 text-body text-text outline-none data-highlighted:bg-surface-2">
+                      {t("friends.chat.reportUser")}
+                    </MenuItem>
+                  )}
+                  <MenuItem onSelect={() => setSafety(true)} className="flex min-h-11 items-center rounded-lg px-3 text-body text-text outline-none data-highlighted:bg-surface-2">
+                    {t("friends.chat.safetySupport")}
+                  </MenuItem>
+                  {!model.readOnly && (
+                    <>
+                      <MenuSeparator className="my-1 h-px bg-separator" />
+                      <MenuItem onSelect={block} className="flex min-h-11 items-center rounded-lg px-3 text-body text-danger outline-none data-highlighted:bg-surface-2">
+                        {t("friends.chat.blockUser")}
+                      </MenuItem>
+                    </>
+                  )}
+                </MenuContent>
+              </Menu>
+            )
+          }
+        />
+
+        <MessageList
+          messages={model.messages}
+          status={model.status}
+          viewerId={viewer.id}
+          viewerName={viewer.displayName}
+          counterpartName={name}
+          counterpartAvatar={avatar}
+          typing={typingIn && !model.readOnly}
+          readOnly={model.readOnly}
+          hasMore={model.hasMore}
+          loadingOlder={model.loadingOlder}
+          highlightKey={highlight}
+          statusOf={model.statusOf}
+          resolve={model.findServerMessage}
+          loadOlder={() => void model.loadOlder()}
+          onRetry={model.retry}
+          onOpenImage={openImage}
+          onJump={(id) => void jumpTo(id)}
+          onReadThrough={model.markRead}
+          readToken={readToken}
+        />
+
+        <Composer
+          key={threadId}
+          threadId={threadId}
+          viewerId={viewer.id}
+          viewerName={viewer.displayName}
+          counterpartName={name}
+          readOnly={model.readOnly}
+          readOnlyMessage={readOnlyMessage}
+          replyTo={replyTo}
+          editing={editing}
+          error={model.actionError}
+          focusToken={focusToken}
+          onCancelReply={() => setReplyTo(null)}
+          onCancelEdit={() => {
+            setEditing(null);
+            setFocusToken((n) => n + 1);
+          }}
+          onSend={(input) => {
+            model.send(input);
+            typingOut.sent();
+          }}
+          onSaveEdit={model.edit}
+          onDraftChange={typingOut.draftChanged}
+          onFocus={() => setReadToken((n) => n + 1)}
+          onClearError={model.clearActionError}
+          onError={model.setActionError}
+        />
+      </div>
+
+      {gallery !== null && <Gallery items={galleryItems} start={gallery} onClose={() => setGallery(null)} />}
+
+      <Sheet
+        open={report !== null}
+        onOpenChange={(open) => !open && setReport(null)}
+        title={report?.messageId ? t("friends.chat.reportMessage") : t("friends.chat.reportUser")}
+        size="sm"
+      >
+        <ListSection className="mb-0">
+          {(report?.messageId ? MESSAGE_REASONS : USER_REASONS).map(([reason, key]) => (
+            <ListRow key={reason} title={t(key)} onClick={() => void submitReport(reason)} />
+          ))}
+        </ListSection>
+      </Sheet>
+
+      <Sheet open={safety} onOpenChange={setSafety} title={t("friends.chat.safetySupport")} size="sm">
+        <ListSection className="mb-0">
+          <ExternalRow href="https://tidex.no/support" label={t("friends.chat.supportOpenPage")} />
+          <ExternalRow href="mailto:contact@tidex.no" label={t("friends.chat.supportEmail")} />
+          <ExternalRow href={`https://tidex.no/${siteLanguage()}/privacy`} label={t("acceptTerms.viewPrivacy")} />
+          <ExternalRow href={`https://tidex.no/${siteLanguage()}/terms`} label={t("acceptTerms.viewTerms")} />
+        </ListSection>
+      </Sheet>
+    </MessageMenuProvider>
+  );
+}
+
+function ExternalRow({ href, label }: { href: string; label: string }) {
+  return (
+    <a
+      href={href}
+      target={href.startsWith("mailto:") ? undefined : "_blank"}
+      rel="noopener noreferrer"
+      className="flex min-h-12 w-full items-center px-4 py-2.5 text-body text-link transition-colors hover:bg-surface-2/60"
+    >
+      {label}
+    </a>
+  );
+}
+
+function ThreadHeader({
+  variant,
+  name,
+  avatar,
+  counterpartId,
+  muted,
+  loading,
+  menu,
+}: {
+  variant: "page" | "pane";
+  name: string;
+  avatar: string | null;
+  counterpartId?: string | null;
+  muted?: boolean;
+  loading?: boolean;
+  menu?: React.ReactNode;
+}) {
+  const person = (
+    <>
+      <Avatar src={avatar} name={chatInitials(name)} size={36} decorative />
+      <span className="min-w-0 truncate text-headline text-text">{firstName(name)}</span>
+    </>
+  );
+  return (
+    <header className="glass sticky top-0 z-10 flex min-h-14 items-center gap-1 border-b border-separator px-2 pt-[env(safe-area-inset-top)] md:px-4">
+      <Link
+        to="/friends"
+        aria-label={t("common.back")}
+        className={cn("grid size-11 shrink-0 place-items-center rounded-full text-link", variant === "pane" && "md:hidden")}
+      >
+        <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
+      </Link>
+      {loading ? (
+        <Spinner className="ms-2 size-5" />
+      ) : counterpartId ? (
+        <Link
+          to="/friends/$friendId"
+          params={{ friendId: counterpartId }}
+          aria-label={t("friends.accessibility.viewProfile")}
+          className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-full pe-3"
+        >
+          {person}
+        </Link>
+      ) : (
+        name && <div className="flex min-w-0 items-center gap-2.5">{person}</div>
+      )}
+      {muted && <BellOff className="size-4 shrink-0 text-text-3" aria-label={t("web.chat.muted")} />}
+      <div className="ms-auto flex items-center">{menu}</div>
+    </header>
+  );
+}

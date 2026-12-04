@@ -397,6 +397,114 @@
         }
       }
     },
+    "web.chat.messages": {
+      "comment": "Title of the list of chat conversations, and its accessible name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messages"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meldinger"
+          }
+        }
+      }
+    },
+    "web.chat.moreActions": {
+      "comment": "Accessible name of the … button on a chat message and in the chat header.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More actions"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flere handlinger"
+          }
+        }
+      }
+    },
+    "web.chat.mute": {
+      "comment": "Chat header menu item that stops notifications for this conversation.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mute notifications"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demp varsler"
+          }
+        }
+      }
+    },
+    "web.chat.muted": {
+      "comment": "Accessible name of the bell icon shown in the chat header when the conversation is muted.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications muted"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varsler dempet"
+          }
+        }
+      }
+    },
+    "web.chat.unavailable": {
+      "comment": "Shown in a chat that can no longer be opened or written to, for example after a block.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This conversation isn't available anymore."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denne samtalen er ikke lenger tilgjengelig."
+          }
+        }
+      }
+    },
+    "web.chat.unmute": {
+      "comment": "Chat header menu item that turns notifications for this conversation back on.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unmute notifications"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slå på varsler"
+          }
+        }
+      }
+    },
     "web.conflict.deleted": {
       "comment": "Shown in the save-conflict sheet when the item no longer exists on the server.",
       "extractionState": "manual",

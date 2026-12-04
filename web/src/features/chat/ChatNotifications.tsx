@@ -1,0 +1,124 @@
+import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+import { useViewer } from "@/data/viewer";
+import { t } from "@/i18n";
+import { Avatar } from "@/ui/Avatar";
+import { chatInitials, type PreviewKind, previewText } from "./format";
+import { type ThreadSummary, useInbox } from "./inbox";
+import { isThreadOpen } from "./presence";
+import { useTypingChanges } from "./typing";
+
+const SHOW_MS = 6000;
+const TYPING_COOLDOWN_MS = 12_000;
+
+type ChatToast = { id: number; threadId: string; name: string; avatar: string | null; preview: string };
+
+const nameOf = (thread: ThreadSummary) =>
+  thread.counterpart_display_name?.trim() || thread.title?.trim() || t("friends.chat.typing.toast.senderFallback");
+const avatarOf = (thread: ThreadSummary) =>
+  thread.counterpart_profile_picture_url ?? thread.counterpart_oauth_avatar_url ?? thread.avatar_url;
+
+/**
+ * InAppChatToast for the web: one toast at a time, for six seconds, when a message lands in
+ * a thread that isn't on screen (and isn't muted), or when someone starts typing there. The
+ * app has no push here, so it watches threads:inbox and threads:typing. Tapping opens the chat.
+ */
+export function ChatNotifications() {
+  const viewer = useViewer();
+  const inbox = useInbox();
+  const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [toast, setToast] = useState<ChatToast | null>(null);
+  const lastMessages = useRef<Map<string, string | null> | null>(null);
+  const typingShownAt = useRef(new Map<string, number>());
+  const counter = useRef(0);
+
+  const show = (next: Omit<ChatToast, "id">) => setToast({ ...next, id: ++counter.current });
+
+  useEffect(() => {
+    if (!inbox) return;
+    const previous = lastMessages.current;
+    const current = new Map(inbox.threads.map((thread) => [thread.thread_id, thread.last_message_id]));
+    lastMessages.current = current;
+    if (previous === null) return;
+    for (const thread of inbox.threads) {
+      if (thread.kind !== "direct" || thread.last_message_id === null) continue;
+      if (previous.get(thread.thread_id) === thread.last_message_id) continue;
+      if (thread.last_message_sender_id === viewer.id || thread.muted || thread.unread_count === 0) continue;
+      if (isThreadOpen(thread.thread_id) || document.visibilityState !== "visible") continue;
+      show({
+        threadId: thread.thread_id,
+        name: nameOf(thread),
+        avatar: avatarOf(thread),
+        preview: previewText(thread.last_message_body, thread.last_message_preview_kind as PreviewKind),
+      });
+    }
+  }, [inbox, viewer.id]);
+
+  useTypingChanges((threadId, userId, typing) => {
+    if (!typing || userId === viewer.id || pathname === "/friends" || isThreadOpen(threadId)) return;
+    const thread = inbox?.threads.find((x) => x.thread_id === threadId);
+    if (!thread || thread.kind !== "direct" || thread.counterpart_user_id !== userId) return;
+    const now = Date.now();
+    if (now - (typingShownAt.current.get(threadId) ?? 0) < TYPING_COOLDOWN_MS) return;
+    typingShownAt.current.set(threadId, now);
+    show({ threadId, name: nameOf(thread), avatar: avatarOf(thread), preview: t("friends.chat.typing.toast.body") });
+  });
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast((current) => (current?.id === toast.id ? null : current)), SHOW_MS);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  // A toast for the thread the person just opened has nothing left to say.
+  useEffect(() => {
+    if (toast && isThreadOpen(toast.threadId)) setToast(null);
+  }, [pathname, toast]);
+
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-[60] flex justify-center px-4 md:ps-[calc(15rem+1rem)] lg:ps-[calc(16.5rem+1rem)]">
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            key="chat-toast"
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: -16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -16 }}
+            transition={{ type: "spring", duration: 0.35, bounce: 0.15 }}
+            className="pointer-events-auto flex w-full max-w-[500px] items-center gap-3 rounded-card border border-separator bg-surface/98 py-2 ps-3 pe-1 shadow-floating"
+            data-testid="chat-toast"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                const threadId = toast.threadId;
+                setToast(null);
+                void navigate({ to: "/friends/chat/$threadId", params: { threadId } });
+              }}
+              className="flex min-w-0 flex-1 items-center gap-3 py-1 text-start"
+            >
+              <Avatar src={toast.avatar} name={chatInitials(toast.name)} size={44} decorative />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-body font-medium text-text">{toast.name}</span>
+                <span className="line-clamp-2 text-subheadline text-text-2">{toast.preview}</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              aria-label={t("common.dismiss")}
+              className="grid size-11 shrink-0 place-items-center rounded-full text-text-3 hover:bg-surface-2"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

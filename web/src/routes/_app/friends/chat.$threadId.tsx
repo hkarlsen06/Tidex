@@ -1,7 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { t } from "@/i18n";
-import { Placeholder } from "@/app/Placeholder";
+import { ChatThread } from "@/features/chat";
 
+/** A direct chat as a full page: the screen under the tab bar on phones, the content area beside the sidebar. */
 export const Route = createFileRoute("/_app/friends/chat/$threadId")({
-  component: () => <Placeholder title={t("tabs.sharing")} />,
+  component: function ChatPage() {
+    const { threadId } = Route.useParams();
+    return (
+      <div className="h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] md:h-dvh">
+        <ChatThread key={threadId} threadId={threadId} />
+      </div>
+    );
+  },
 });

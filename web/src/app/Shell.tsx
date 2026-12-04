@@ -2,6 +2,7 @@ import { Link, Outlet } from "@tanstack/react-router";
 import { t } from "@/i18n";
 import { useUserSettings } from "@/data/settings";
 import { useViewer } from "@/data/viewer";
+import { ChatNotifications, useUnreadThreadCount } from "@/features/chat/shell";
 import { Avatar } from "@/ui/Avatar";
 import { cn } from "@/ui/cn";
 import { ImpersonationBanner } from "@/features/admin/ImpersonationBanner";
@@ -10,7 +11,7 @@ import { TABS, type TabId } from "./tabs";
 
 /** Unread or pending counts per tab. Features add theirs here (Friends: unread direct threads). */
 export function useTabBadges(): Partial<Record<TabId, number>> {
-  return {};
+  return { sharing: useUnreadThreadCount() };
 }
 
 function TabIcon({ id, size }: { id: TabId; size: number }) {
@@ -69,6 +70,7 @@ export function Shell() {
         ))}
       </nav>
 
+      <ChatNotifications />
       <main id="main" className="min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
         <Outlet />
       </main>

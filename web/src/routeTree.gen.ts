@@ -36,6 +36,7 @@ import { Route as AppSettingsNotificationsRouteImport } from './routes/_app/sett
 import { Route as AppSettingsProfileRouteImport } from './routes/_app/settings/profile'
 import { Route as AppSettingsRecurringRouteImport } from './routes/_app/settings/recurring'
 import { Route as AppSettingsSecurityRouteImport } from './routes/_app/settings/security'
+import { Route as AppFriendsChatIndexRouteImport } from './routes/_app/friends/chat.index'
 import { Route as AppFriendsChatThreadIdRouteImport } from './routes/_app/friends/chat.$threadId'
 import { Route as AppSettingsAdminIndexRouteImport } from './routes/_app/settings/admin/index'
 import { Route as AppSettingsAdminAuditRouteImport } from './routes/_app/settings/admin/audit'
@@ -183,6 +184,11 @@ const AppSettingsSecurityRoute = AppSettingsSecurityRouteImport.update({
   path: '/security',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppFriendsChatIndexRoute = AppFriendsChatIndexRouteImport.update({
+  id: '/chat/',
+  path: '/chat/',
+  getParentRoute: () => AppFriendsRoute,
+} as any)
 const AppFriendsChatThreadIdRoute = AppFriendsChatThreadIdRouteImport.update({
   id: '/chat/$threadId',
   path: '/chat/$threadId',
@@ -276,6 +282,7 @@ export interface FileRoutesByFullPath {
   '/settings/admin/stats': typeof AppSettingsAdminStatsRoute
   '/settings/admin/users': typeof AppSettingsAdminUsersRoute
   '/settings/jobs/$jobId': typeof AppSettingsJobsJobIdRoute
+  '/friends/chat/': typeof AppFriendsChatIndexRoute
   '/settings/admin/': typeof AppSettingsAdminIndexRoute
   '/settings/jobs/': typeof AppSettingsJobsIndexRoute
 }
@@ -311,6 +318,7 @@ export interface FileRoutesByTo {
   '/settings/admin/stats': typeof AppSettingsAdminStatsRoute
   '/settings/admin/users': typeof AppSettingsAdminUsersRoute
   '/settings/jobs/$jobId': typeof AppSettingsJobsJobIdRoute
+  '/friends/chat': typeof AppFriendsChatIndexRoute
   '/settings/admin': typeof AppSettingsAdminIndexRoute
   '/settings/jobs': typeof AppSettingsJobsIndexRoute
 }
@@ -352,6 +360,7 @@ export interface FileRoutesById {
   '/_app/settings/admin/stats': typeof AppSettingsAdminStatsRoute
   '/_app/settings/admin/users': typeof AppSettingsAdminUsersRoute
   '/_app/settings/jobs/$jobId': typeof AppSettingsJobsJobIdRoute
+  '/_app/friends/chat/': typeof AppFriendsChatIndexRoute
   '/_app/settings/admin/': typeof AppSettingsAdminIndexRoute
   '/_app/settings/jobs/': typeof AppSettingsJobsIndexRoute
 }
@@ -392,6 +401,7 @@ export interface FileRouteTypes {
     | '/settings/admin/stats'
     | '/settings/admin/users'
     | '/settings/jobs/$jobId'
+    | '/friends/chat/'
     | '/settings/admin/'
     | '/settings/jobs/'
   fileRoutesByTo: FileRoutesByTo
@@ -427,6 +437,7 @@ export interface FileRouteTypes {
     | '/settings/admin/stats'
     | '/settings/admin/users'
     | '/settings/jobs/$jobId'
+    | '/friends/chat'
     | '/settings/admin'
     | '/settings/jobs'
   id:
@@ -467,6 +478,7 @@ export interface FileRouteTypes {
     | '/_app/settings/admin/stats'
     | '/_app/settings/admin/users'
     | '/_app/settings/jobs/$jobId'
+    | '/_app/friends/chat/'
     | '/_app/settings/admin/'
     | '/_app/settings/jobs/'
   fileRoutesById: FileRoutesById
@@ -670,6 +682,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsSecurityRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/friends/chat/': {
+      id: '/_app/friends/chat/'
+      path: '/chat'
+      fullPath: '/friends/chat/'
+      preLoaderRoute: typeof AppFriendsChatIndexRouteImport
+      parentRoute: typeof AppFriendsRoute
+    }
     '/_app/friends/chat/$threadId': {
       id: '/_app/friends/chat/$threadId'
       path: '/chat/$threadId'
@@ -754,12 +773,14 @@ interface AppFriendsRouteChildren {
   AppFriendsFriendIdRoute: typeof AppFriendsFriendIdRoute
   AppFriendsIndexRoute: typeof AppFriendsIndexRoute
   AppFriendsChatThreadIdRoute: typeof AppFriendsChatThreadIdRoute
+  AppFriendsChatIndexRoute: typeof AppFriendsChatIndexRoute
 }
 
 const AppFriendsRouteChildren: AppFriendsRouteChildren = {
   AppFriendsFriendIdRoute: AppFriendsFriendIdRoute,
   AppFriendsIndexRoute: AppFriendsIndexRoute,
   AppFriendsChatThreadIdRoute: AppFriendsChatThreadIdRoute,
+  AppFriendsChatIndexRoute: AppFriendsChatIndexRoute,
 }
 
 const AppFriendsRouteWithChildren = AppFriendsRoute._addFileChildren(
