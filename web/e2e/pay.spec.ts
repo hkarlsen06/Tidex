@@ -7,10 +7,7 @@ import { api, shot, type TestUser, test } from "./fixtures";
 
 const PAYROLL = "2026-11";
 const ZONE = "Europe/Oslo";
-// Touch emulation makes @ui-sdk pick its scroll-snap sheet driver, which can dismiss a sheet on its
-// own while the sheet resizes after a tap (an upstream race, see the report). Phones keep their
-// 360 px bottom sheets, which follow the width, and use the pointer driver instead.
-test.use({ timezoneId: ZONE, hasTouch: false });
+test.use({ timezoneId: ZONE });
 
 // A render error in a sheet unmounts it silently, so surface page errors in the output.
 test.beforeEach(({ page }) => {
