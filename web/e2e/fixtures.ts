@@ -1,0 +1,118 @@
+import { randomUUID } from "node:crypto";
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { clerk, setupClerkTestingToken } from "@clerk/testing/playwright";
+import { test as base, expect, type Page } from "@playwright/test";
+import { ConvexHttpClient } from "convex/browser";
+import { anyApi as api } from "convex/server";
+import { CONVEX_URL, clerkSecretKey } from "./env";
+
+// Calls go by name: Node cannot load backend/convex/_generated, which has no node_modules beside it.
+
+/** Clerk test addresses: no mail is sent and the code is always 424242. */
+export const TEST_CODE = "424242";
+export const TEST_PASSWORD = "tidex-e2e-Passord-42";
+
+export type TestUser = { id: string; email: string; password: string; firstName: string };
+
+async function clerkApi<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const response = await fetch(`https://api.clerk.com/v1${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${clerkSecretKey()}`, "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`Clerk ${method} ${path}: ${response.status} ${await response.text()}`);
+  return (await response.json()) as T;
+}
+
+/** A Convex client signed in as the Clerk user, through a short Backend API session. */
+async function asUser<T>(userId: string, run: (convex: ConvexHttpClient) => Promise<T>): Promise<T> {
+  const session = await clerkApi<{ id: string }>("POST", "/sessions", { user_id: userId });
+  try {
+    const { jwt } = await clerkApi<{ jwt: string }>("POST", `/sessions/${session.id}/tokens`);
+    const convex = new ConvexHttpClient(CONVEX_URL);
+    convex.setAuth(jwt);
+    return await run(convex);
+  } finally {
+    await clerkApi("POST", `/sessions/${session.id}/revoke`).catch(() => {});
+  }
+}
+
+export function newEmail(): string {
+  return `tidex-e2e-${randomUUID().slice(0, 8)}+clerk_test@example.com`;
+}
+
+/** Deletes the Tidex account the way the app does, then the Clerk user if anything is left. */
+async function deleteByEmail(email: string) {
+  const users = await clerkApi<{ id: string }[]>("GET", `/users?email_address=${encodeURIComponent(email)}`);
+  for (const { id } of users) {
+    await asUser(id, async (convex) => {
+      if (await convex.query(api.users.current, {})) await convex.action(api.account.deleteAccount, {});
+    }).catch(() => {});
+    await clerkApi("DELETE", `/users/${id}`).catch(() => {});
+  }
+}
+
+type Accounts = {
+  /** A fresh address for a sign-up the test drives itself; deleted after the test. */
+  email(): string;
+  /** A dev Clerk user with a Tidex account, terms and onboarding as the test asks. */
+  create(options?: { terms?: boolean; onboarded?: boolean }): Promise<TestUser>;
+  /** Signs the browser in with a sign-in ticket, skipping the login screen. */
+  signIn(page: Page, user: TestUser): Promise<void>;
+};
+
+export const test = base.extend<{ accounts: Accounts }>({
+  accounts: async ({}, use) => {
+    const emails: string[] = [];
+    await use({
+      email() {
+        const email = newEmail();
+        emails.push(email);
+        return email;
+      },
+      async create({ terms = true, onboarded = true } = {}) {
+        const email = newEmail();
+        emails.push(email);
+        const firstName = "Ada";
+        const user = await clerkApi<{ id: string }>("POST", "/users", {
+          email_address: [email],
+          password: TEST_PASSWORD,
+          first_name: firstName,
+          last_name: "Testesen",
+          skip_password_checks: true,
+          legal_accepted_at: new Date().toISOString(),
+        });
+        await asUser(user.id, async (convex) => {
+          await convex.action(api.users.ensureCurrent, {});
+          if (terms) await convex.mutation(api.users.acceptTerms, {});
+          if (onboarded) await convex.mutation(api.users.finishOnboarding, {});
+        });
+        return { id: user.id, email, password: TEST_PASSWORD, firstName };
+      },
+      async signIn(page, user) {
+        await setupClerkTestingToken({ page });
+        await page.goto("/sign-in");
+        await clerk.signIn({ page, emailAddress: user.email });
+      },
+    });
+    await Promise.all(emails.map((email) => deleteByEmail(email).catch(() => {})));
+  },
+  page: async ({ page }, use) => {
+    await setupClerkTestingToken({ page });
+    await use(page);
+  },
+});
+
+export { expect };
+
+const SCREENSHOTS = fileURLToPath(new URL("./screenshots", import.meta.url));
+
+/** Saves e2e/screenshots/<feature>/<name>-<project>.png (gitignored) for review. */
+export async function shot(page: Page, feature: string, name: string) {
+  const file = `${SCREENSHOTS}/${feature}/${name}-${test.info().project.name}.png`;
+  mkdirSync(dirname(file), { recursive: true });
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: file, fullPage: true, animations: "disabled", caret: "hide" });
+}

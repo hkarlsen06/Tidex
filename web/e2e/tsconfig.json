@@ -1,0 +1,7 @@
+{
+  // Playwright reads the nearest tsconfig. The app's `convex/*` path mapping points at the
+  // package folders, which Node then loads without the package exports, so drop it here.
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "paths": {} },
+  "include": ["."]
+}
