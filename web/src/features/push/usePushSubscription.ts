@@ -115,9 +115,10 @@ export function usePushSubscription() {
     [save, viewer.id],
   );
 
-  // Brings the server row and this browser's subscription back in step after a load.
+  // Brings the server row and this browser's subscription back in step after a load. While an
+  // admin impersonates, `mine` is the target's, and the browser's subscription is the admin's.
   useEffect(() => {
-    if (support !== "supported" || busy || syncing.current || typeof publicKey !== "string") return;
+    if (viewer.is_impersonating || support !== "supported" || busy || syncing.current || typeof publicKey !== "string") return;
     if (browserSubscription == null || mine === undefined) return;
     const subscription = browserSubscription;
     const saved = mine.some((s) => s.endpoint === subscription.endpoint);
@@ -156,7 +157,7 @@ export function usePushSubscription() {
         syncing.current = false;
       }
     })();
-  }, [support, busy, browserSubscription, mine, publicKey, viewer.id, persist, forget]);
+  }, [support, busy, browserSubscription, mine, publicKey, viewer.id, viewer.is_impersonating, persist, forget]);
 
   const on = browserSubscription != null && mine !== undefined && mine.some((s) => s.endpoint === browserSubscription.endpoint);
 

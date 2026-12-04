@@ -6,6 +6,7 @@ import ece from "http_ece";
 import { api, internal } from "../convex/_generated/api";
 import { b64url } from "../convex/lib/webPush";
 import schema from "../convex/schema";
+import { recordWebPushResults as recordResults } from "../convex/webPush";
 
 // Web Push end to end inside convex-test: subscriptions, the outbox sender and the
 // reminder cron, with the push service replaced by a fetch that records each request and
@@ -47,15 +48,17 @@ function browser(endpoint = `https://fcm.googleapis.com/fcm/send/${crypto.random
 type Sent = { url: string; headers: Record<string, string>; body: Uint8Array };
 let sent: Sent[] = [];
 let status = 201;
+let statusByUrl: Record<string, number> = {};
 const realFetch = globalThis.fetch;
 const savedEnv = { ...process.env };
 
 beforeEach(async () => {
   sent = [];
   status = 201;
+  statusByUrl = {};
   globalThis.fetch = (async (url: string, init: RequestInit) => {
     sent.push({ url, headers: init.headers as Record<string, string>, body: new Uint8Array(init.body as Uint8Array) });
-    return new Response(null, { status });
+    return new Response(null, { status: statusByUrl[url] ?? status });
   }) as typeof fetch;
   const pair = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"])) as CryptoKeyPair;
   process.env.VAPID_PUBLIC_KEY = b64url(new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey)));
@@ -138,6 +141,30 @@ describe("subscriptions", () => {
     await a.as.mutation(api.webPush.unsubscribe, { endpoint: keys.endpoint });
     expect((await b.as.query(api.webPush.mine, {})).length).toBe(1);
     await b.as.mutation(api.webPush.unsubscribe, { endpoint: keys.endpoint });
+    expect(await subscriptionRows(t)).toEqual([]);
+  });
+
+  test("an endpoint moves to another user only with its stored keys, and a late result for old keys is dropped", async () => {
+    const t = convexTest(schema, modules);
+    const a = await addUser(t);
+    const b = await addUser(t);
+    const keys = browser().keys;
+    await a.as.mutation(api.webPush.subscribe, { ...keys, expected_user_id: a.id });
+
+    const stolen = { ...browser().keys, endpoint: keys.endpoint };
+    expect(await code(b.as.mutation(api.webPush.subscribe, { ...stolen, expected_user_id: b.id }))).toBe("endpoint_in_use");
+    expect(await code(b.as.mutation(api.webPush.subscribe, { ...keys, auth: stolen.auth, expected_user_id: b.id }))).toBe("endpoint_in_use");
+    expect((await a.as.query(api.webPush.mine, {})).length).toBe(1);
+    expect(await b.as.query(api.webPush.mine, {})).toEqual([]);
+
+    // The owner can renew the same endpoint with new keys; a send to the old keys that fails late must not touch it.
+    const [row] = await subscriptionRows(t);
+    await a.as.mutation(api.webPush.subscribe, { ...stolen, expected_user_id: a.id });
+    await t.run((ctx) =>
+      recordResults(ctx, [{ id: row!._id, outcome: "gone", auth: keys.auth }]),
+    );
+    expect((await subscriptionRows(t)).length).toBe(1);
+    await t.run((ctx) => recordResults(ctx, [{ id: row!._id, outcome: "gone", auth: stolen.auth }]));
     expect(await subscriptionRows(t)).toEqual([]);
   });
 
@@ -325,5 +352,73 @@ describe("reminders to browsers", () => {
     expect(
       await holdingScheduled(t, () => t.mutation(internal.webReminders.claim, { user_id: a.id, from: 0, to: Date.now() + 86_400_000 })),
     ).toBe(0);
+  });
+
+  async function dueReminder(t: T, a: Awaited<ReturnType<typeof addUser>>) {
+    await a.as.mutation(api.notificationPreferences.upsert, { expected_user_id: a.id, shift_reminder_minutes_array: [10] });
+    const job = crypto.randomUUID();
+    await a.as.mutation(api.jobs.insert, { row: { id: job, name: "Café" }, expected_user_id: a.id, payroll_revision: "2026-11" });
+    const wall = osloWallClock(Math.ceil((Date.now() + 13 * 60_000) / 60_000) * 60_000);
+    await a.as.mutation(api.userShifts.insert, {
+      row: { id: crypto.randomUUID(), job_id: job, shift_date: wall.date, start_time: wall.time, end_time: "23:59" },
+      expected_user_id: a.id,
+      payroll_revision: "2026-11",
+    });
+    await holdingScheduled(t, () =>
+      t.mutation(internal.webReminders.claim, { user_id: a.id, from: Date.now() - 5 * 60_000, to: Date.now() + 5 * 60_000 }),
+    );
+    const [send] = (await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).filter(
+      (s) => s.name.includes("webReminders") && s.name.includes("send"),
+    );
+    return send!.args[0] as never;
+  }
+  const deliveryRow = (t: T) => t.run((ctx) => ctx.db.query("web_reminder_deliveries").first());
+
+  test("a send that crashed after claiming the reminder is retried once its claim expires", async () => {
+    const t = convexTest(schema, modules);
+    const a = await addUser(t, { timeZone: "Europe/Oslo" });
+    const b = browser();
+    await a.as.mutation(api.webPush.subscribe, { ...b.keys, expected_user_id: a.id });
+    const args = await dueReminder(t, a);
+
+    // `begin` ran and the action died before any request.
+    const { attempt: _attempt, ...key } = args as unknown as { attempt: number };
+    expect(await t.mutation(internal.webReminders.begin, key as never)).not.toBeNull();
+    expect(await t.action(internal.webReminders.send, args)).toEqual({ skipped: true });
+    expect(sent).toEqual([]);
+
+    await t.run(async (ctx) => {
+      const row = (await ctx.db.query("web_reminder_deliveries").first())!;
+      await ctx.db.patch(row._id, { claimed_at: new Date(Date.now() - 2 * 60_000).toISOString() });
+    });
+    expect(await t.action(internal.webReminders.send, args)).toEqual({ sent: 1 });
+    expect(sent.length).toBe(1);
+    expect(await deliveryRow(t)).toMatchObject({ delivered_endpoints: [b.keys.endpoint] });
+    expect((await deliveryRow(t))!.sent_at).toBeDefined();
+  });
+
+  test("a browser that failed is retried alone, and one that accepted is not sent again", async () => {
+    const t = convexTest(schema, modules);
+    const a = await addUser(t, { timeZone: "Europe/Oslo" });
+    const good = browser();
+    const flaky = browser();
+    await a.as.mutation(api.webPush.subscribe, { ...good.keys, expected_user_id: a.id });
+    await a.as.mutation(api.webPush.subscribe, { ...flaky.keys, expected_user_id: a.id });
+    const args = { ...(await dueReminder(t, a)) as object, attempt: 1 };
+
+    statusByUrl[flaky.keys.endpoint] = 503;
+    expect(await holdingScheduled(t, () => t.action(internal.webReminders.send, args as never))).toEqual({ sent: 1 });
+    expect(sent.map((s) => s.url).sort()).toEqual([good.keys.endpoint, flaky.keys.endpoint].sort());
+    expect((await deliveryRow(t))!.sent_at).toBeUndefined();
+    const retries = (await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).filter(
+      (s) => s.name.includes("webReminders") && s.name.includes("send") && (s.args[0] as { attempt: number }).attempt === 2,
+    );
+    expect(retries.length).toBe(1);
+
+    sent = [];
+    statusByUrl = {};
+    expect(await t.action(internal.webReminders.send, { ...args, attempt: 2 } as never)).toEqual({ sent: 1 });
+    expect(sent.map((s) => s.url)).toEqual([flaky.keys.endpoint]);
+    expect((await deliveryRow(t))!.sent_at).toBeDefined();
   });
 });

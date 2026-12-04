@@ -38,7 +38,7 @@ export function webRouteForPush(type: string, data: Payload): string {
   if (type.startsWith("shared_shift_")) return friend(str(data.owner_id), sharedShiftDates(data));
   if (type === "share_started") return friend(str(data.owner_id));
   if (type === "feedback_responded") return "/settings/feedback";
-  if (type === "feedback_submitted") return "/settings/admin?tab=feedback";
+  if (type === "feedback_submitted") return "/settings/admin/feedback";
   if (["thread_message", "thread_screenshot", "thread_typing", "thread_reaction"].includes(type) && str(data.thread_id)) {
     return `/friends/chat/${seg(str(data.thread_id)!)}`;
   }
@@ -114,8 +114,8 @@ export function webRouteForDeepLink(link: string): string | null {
     }
     case "admin":
       return param(url, "tab")?.toLowerCase() === "reports"
-        ? withQuery("/settings/admin", { tab: "reports", reportId: param(url, "reportId") })
-        : "/settings/admin?tab=feedback";
+        ? withQuery("/settings/admin/reports", { reportId: param(url, "reportId") })
+        : "/settings/admin/feedback";
     case "invite":
       return segments.length === 1 && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(segments[0]!)
         ? `/invite/${segments[0]!.toLowerCase()}`

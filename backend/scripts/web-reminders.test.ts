@@ -239,9 +239,9 @@ describe("web routes for pushes", () => {
       "/friends/o1?dates=2026-12-01%2C2026-12-04",
     );
     expect(webRouteForPush("feedback_responded", {})).toBe("/settings/feedback");
-    expect(webRouteForPush("feedback_submitted", {})).toBe("/settings/admin?tab=feedback");
+    expect(webRouteForPush("feedback_submitted", {})).toBe("/settings/admin/feedback");
     expect(webRouteForPush("abuse_report_submitted", { deeplink: "tidex://admin?tab=reports&reportId=r9" })).toBe(
-      "/settings/admin?tab=reports&reportId=r9",
+      "/settings/admin/reports?reportId=r9",
     );
     expect(webRouteForPush("admin_broadcast", { deeplink: "https://evil.example/x" })).toBe("/");
     expect(webRouteForPush("admin_new_signup", { new_user_id: "x" })).toBe("/");

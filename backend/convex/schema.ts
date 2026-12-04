@@ -722,7 +722,12 @@ export default defineSchema({
     date: date,
     offset_minutes: v.number(),
     fire_at: ts,
+    // Set when no browser is left to try: all accepted it, or the rest are gone or out of retries.
     sent_at: optTs,
+    // A send in flight holds the reminder until this plus the claim lifetime, so a crashed send frees it.
+    claimed_at: optTs,
+    // Endpoints that accepted the reminder, so a retry skips them.
+    delivered_endpoints: v.optional(v.array(v.string())),
     created_at: ts,
   })
     .index("by_user_item", ["user_id", "kind", "item_id", "date", "offset_minutes"])

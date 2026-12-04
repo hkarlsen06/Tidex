@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { internalAction, internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
 import { userByUuid } from "./lib/auth";
 import { scheduleTimeZone } from "./lib/scheduleTimeZone";
 import { literals } from "./lib/validators";
@@ -22,7 +22,9 @@ import { recordWebPushResults, sendableSubscriptions, webPushResult } from "./we
 // schedules these as local notifications, so they never go through notifications_outbox
 // or APNs. Every 5 minutes, `tick` claims the reminders due from 5 minutes ago to 5 minutes
 // ahead and schedules each for its time. The overlap catches items added since the last
-// tick, and web_reminder_deliveries makes sure each goes once.
+// tick, and web_reminder_deliveries makes sure each browser gets it once: `begin` claims the
+// reminder for a send, `finish` records which browsers accepted it, and a claim that was never
+// finished expires so a later tick can send again.
 
 const TICK_MS = 5 * 60_000;
 const CONCURRENCY = 8;
@@ -31,6 +33,8 @@ const MAX_ATTEMPTS = 3;
 const STALE_AFTER_MS = 15 * 60_000;
 /** An unsent reminder this far past its time had a send that never ran. */
 const OVERDUE_MS = 2 * 60_000;
+/** A send that holds a reminder this long without finishing is taken to have crashed. */
+const CLAIM_MS = 90_000;
 
 const reminderKey = {
   user_id: v.string(),
@@ -157,7 +161,7 @@ export const claim = internalMutation({
       const fireAt = new Date(r.fire_at).toISOString();
       const existing = await delivery(ctx, user_id, r);
       // Sent once is enough, even if the shift has moved since. A pending one moves with it, and
-      // one whose send never started is scheduled again; `begin` lets only one send through.
+      // one whose send never finished is scheduled again; `begin` lets only one send through.
       const overdue = existing !== null && Date.parse(existing.fire_at) < now - OVERDUE_MS;
       if (existing !== null && (existing.sent_at !== undefined || (existing.fire_at === fireAt && !overdue))) continue;
       if (existing === null) {
@@ -190,28 +194,34 @@ export const claim = internalMutation({
 
 /**
  * At send time: the reminder still fires at this time (nothing moved, was deleted or turned
- * off), and nothing sent it yet. Marks it sent and returns the message and subscriptions.
+ * off), no live send holds it, and some browser hasn't accepted it yet. Claims it and returns
+ * the message and those browsers.
  */
 export const begin = internalMutation({
   args: reminderKey,
   handler: async (ctx, args) => {
     const row = await delivery(ctx, args.user_id, args);
+    const now = Date.now();
     if (row === null || row.fire_at !== args.fire_at || row.sent_at !== undefined) return null;
+    if (row.claimed_at !== undefined && Date.parse(row.claimed_at) + CLAIM_MS > now) return null;
     const fireAt = Date.parse(args.fire_at);
     const input = await plannerInput(ctx, args.user_id, fireAt - 1, fireAt);
     const reminder =
-      input === null ? undefined : remindersInWindow(input, { from: fireAt - 1, to: fireAt, now: Date.now() }).find((r) => sameReminder(r, args));
+      input === null ? undefined : remindersInWindow(input, { from: fireAt - 1, to: fireAt, now }).find((r) => sameReminder(r, args));
     if (input === null || reminder === undefined) {
       // A later tick may find it at its new time.
       await ctx.db.delete(row._id);
       return null;
     }
-    await ctx.db.patch(row._id, { sent_at: new Date().toISOString() });
+    const delivered = new Set(row.delivered_endpoints);
+    const subscriptions = (await sendableSubscriptions(ctx, args.user_id)).filter((s) => !delivered.has(s.endpoint));
+    if (subscriptions.length === 0 || now > fireAt + STALE_AFTER_MS) {
+      await ctx.db.patch(row._id, { sent_at: new Date(now).toISOString(), claimed_at: undefined });
+      return null;
+    }
+    await ctx.db.patch(row._id, { claimed_at: new Date(now).toISOString() });
     const user = await userByUuid(ctx, args.user_id);
-    return {
-      message: reminderMessage(reminder, user?.locale, input.timeZone),
-      subscriptions: await sendableSubscriptions(ctx, args.user_id),
-    };
+    return { message: reminderMessage(reminder, user?.locale, input.timeZone), subscriptions };
   },
 });
 
@@ -225,12 +235,12 @@ export const send = internalAction({
     if (job === null) return { skipped: true };
     const ttl = Math.min(STALE_AFTER_MS, Math.max(60_000, Date.parse(key.fire_at) + STALE_AFTER_MS - Date.now())) / 1000;
     const results = await Promise.all(
-      job.subscriptions.map(async (s): Promise<{ id: Id<"web_push_subscriptions">; outcome: WebPushOutcome }> => {
+      job.subscriptions.map(async (s): Promise<{ id: Id<"web_push_subscriptions">; outcome: WebPushOutcome; auth: string }> => {
         try {
-          return { id: s.id, outcome: await sendWebPush(s, job.message, { ttl, urgency: "high" }, vapid) };
+          return { id: s.id, outcome: await sendWebPush(s, job.message, { ttl, urgency: "high" }, vapid), auth: s.auth };
         } catch (error) {
           console.error(`[WebReminders] Sending to subscription ${s.id} failed:`, error);
-          return { id: s.id, outcome: "retryable" };
+          return { id: s.id, outcome: "retryable", auth: s.auth };
         }
       }),
     );
@@ -239,20 +249,23 @@ export const send = internalAction({
   },
 });
 
-/** Records the sends and, if every browser failed for a reason that may pass, tries again soon. */
+/** Records which browsers accepted the reminder and, for any that failed for a reason that may pass, tries again soon. */
 export const finish = internalMutation({
   args: { ...reminderKey, attempt: v.number(), results: v.array(webPushResult) },
   handler: async (ctx, { attempt, results, ...key }) => {
-    await recordWebPushResults(ctx, results);
-    const retry = !results.some((r) => r.outcome === "sent") && results.some((r) => r.outcome === "retryable");
+    const accepted = await recordWebPushResults(ctx, results);
+    const row = await delivery(ctx, key.user_id, key);
+    if (row === null || row.fire_at !== key.fire_at) return;
     const delayMs = 30_000 * attempt;
-    if (!retry || attempt >= MAX_ATTEMPTS || Date.now() + delayMs > Date.parse(key.fire_at) + STALE_AFTER_MS) return;
-    await reopen(ctx, key);
-    await ctx.scheduler.runAfter(delayMs, internal.webReminders.send, { ...key, attempt: attempt + 1 });
+    const retry =
+      results.some((r) => r.outcome === "retryable") &&
+      attempt < MAX_ATTEMPTS &&
+      Date.now() + delayMs <= Date.parse(key.fire_at) + STALE_AFTER_MS;
+    await ctx.db.patch(row._id, {
+      delivered_endpoints: [...new Set([...(row.delivered_endpoints ?? []), ...accepted])],
+      claimed_at: undefined,
+      sent_at: retry ? undefined : new Date().toISOString(),
+    });
+    if (retry) await ctx.scheduler.runAfter(delayMs, internal.webReminders.send, { ...key, attempt: attempt + 1 });
   },
 });
-
-async function reopen(ctx: MutationCtx, key: ReminderKey & { user_id: string; fire_at: string }) {
-  const row = await delivery(ctx, key.user_id, key);
-  if (row !== null && row.fire_at === key.fire_at) await ctx.db.patch(row._id, { sent_at: undefined });
-}

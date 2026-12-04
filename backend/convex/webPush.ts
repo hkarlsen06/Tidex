@@ -19,7 +19,10 @@ export const publicKey = query({
   handler: async () => vapidFromEnv()?.publicKey ?? null,
 });
 
-/** Saves this browser's subscription for the viewer. An endpoint moves to whoever saves it last. */
+/**
+ * Saves this browser's subscription for the viewer. An endpoint moves to another user only
+ * with the stored keys, which only the browser that made the subscription knows.
+ */
 export const subscribe = mutation({
   args: {
     expected_user_id: v.string(),
@@ -57,6 +60,7 @@ export const subscribe = mutation({
     } else {
       const sameOwner = existing.user_id === user.id;
       const sameKeys = existing.p256dh === p256dh && existing.auth === auth;
+      if (!sameOwner && !sameKeys) reject("endpoint_in_use");
       await ctx.db.replace(existing._id, {
         user_id: user.id,
         endpoint: args.endpoint,
@@ -129,18 +133,25 @@ export async function sendableSubscriptions(ctx: QueryCtx, userId: string) {
 export const webPushResult = v.object({
   id: v.id("web_push_subscriptions"),
   outcome: literals("sent", "gone", "retryable", "failed"),
+  /** The auth secret the send used. A result for a subscription saved with other keys since is dropped. */
+  auth: v.optional(v.string()),
 });
 
-/** Records sends: drops gone subscriptions and ones that keep failing. */
+/**
+ * Records sends: drops gone subscriptions and ones that keep failing. Returns the endpoints
+ * that accepted a send.
+ */
 export async function recordWebPushResults(
   ctx: MutationCtx,
-  results: { id: Id<"web_push_subscriptions">; outcome: WebPushOutcome }[],
+  results: { id: Id<"web_push_subscriptions">; outcome: WebPushOutcome; auth?: string }[],
 ) {
   const now = new Date().toISOString();
-  for (const { id, outcome } of results) {
+  const accepted: string[] = [];
+  for (const { id, outcome, auth } of results) {
     const s = await ctx.db.get(id);
-    if (s === null) continue;
+    if (s === null || (auth !== undefined && s.auth !== auth)) continue;
     if (outcome === "sent") {
+      accepted.push(s.endpoint);
       await ctx.db.patch(id, { last_success_at: now, failure_count: 0 });
     } else if (outcome === "gone" || s.failure_count + 1 >= MAX_FAILURES) {
       await ctx.db.delete(id);
@@ -148,4 +159,5 @@ export async function recordWebPushResults(
       await ctx.db.patch(id, { failure_count: s.failure_count + 1 });
     }
   }
+  return accepted;
 }

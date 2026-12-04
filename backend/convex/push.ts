@@ -566,7 +566,7 @@ export const run = internalAction({
     const updates: { ids: string[]; status: "sent" | "failed" | "skipped" | "pending"; attempts?: number; error_message?: string }[] = [];
     const deadTokens: string[] = [];
     const environments: { device_id: string; environment: ApnsEnvironment }[] = [];
-    const webResults: { id: Id<"web_push_subscriptions">; outcome: WebPushOutcome }[] = [];
+    const webResults: { id: Id<"web_push_subscriptions">; outcome: WebPushOutcome; auth: string }[] = [];
     const retryOrFail = (rows: Outbox[], error: string) => {
       const attempts = Math.max(0, ...rows.map((r) => r.attempts)) + 1;
       return attempts >= MAX_ATTEMPTS
@@ -641,7 +641,7 @@ export const run = internalAction({
                 console.error(`[Push] Web push failed for ${n.id} on subscription ${browser.id}:`, error);
                 outcome = "retryable";
               }
-              webResults.push({ id: browser.id, outcome });
+              webResults.push({ id: browser.id, outcome, auth: browser.auth });
               return { success: outcome === "sent", retryable: outcome === "retryable" };
             }),
           ]);
