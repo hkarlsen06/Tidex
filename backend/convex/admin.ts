@@ -1261,7 +1261,7 @@ export const broadcastDetail = query({
 
 const broadcastTarget = literals("all", "active", "new", "specific");
 
-/** The users a broadcast reaches: people with a push device, as the SQL counted them. */
+/** The users a broadcast reaches: people with a push device, as the SQL counted them, or a browser subscription. */
 async function broadcastAudience(
   ctx: QueryCtx,
   admin: Doc<"users">,
@@ -1270,7 +1270,12 @@ async function broadcastAudience(
   includeSelf: boolean,
 ) {
   if (target === "specific") return [...new Set(specific ?? [])];
-  const withDevice = [...new Set((await ctx.db.query("push_devices").collect()).map((d) => d.user_id))];
+  const withDevice = [
+    ...new Set([
+      ...(await ctx.db.query("push_devices").collect()).map((d) => d.user_id),
+      ...(await ctx.db.query("web_push_subscriptions").collect()).map((s) => s.user_id),
+    ]),
+  ];
   if (target === "all") return withDevice.filter((id) => includeSelf || id !== admin.id);
   if (target === "active") {
     const lastActive = await lastActiveByUser(ctx);

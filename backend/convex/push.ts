@@ -1,15 +1,19 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type ActionCtx, type QueryCtx } from "./_generated/server";
 import { userByUuid } from "./lib/auth";
 import { canAccessThread, counterpartOf, pairBlocked } from "./lib/messaging";
 import { notificationPresentation } from "./lib/notificationPresentation";
+import { sendWebPush, topicFor, vapidFromEnv, type WebPushMessage, type WebPushOptions, type WebPushOutcome } from "./lib/webPush";
+import { webRouteForPush } from "./lib/webRoutes";
+import { recordWebPushResults, sendableSubscriptions, webPushResult } from "./webPush";
 
-// Port of the send-push-notifications edge function, APNs only. Every active device
-// has an APNs token. The 13 FCM-only rows were last seen in January 2026, from app
-// versions that used Firebase. This must run in the default Convex runtime: APNs
-// needs HTTP/2, and fetch in the Node runtime can't speak it.
+// Port of the send-push-notifications edge function, for APNs, plus Web Push to the
+// recipient's browsers (web_push_subscriptions). Every active device has an APNs token.
+// The 13 FCM-only rows were last seen in January 2026, from app versions that used
+// Firebase. This must run in the default Convex runtime: APNs needs HTTP/2, and fetch in
+// the Node runtime can't speak it.
 
 const BATCH_SIZE = 50;
 const MAX_ATTEMPTS = 10;
@@ -124,8 +128,8 @@ async function stillEligible(ctx: QueryCtx, n: Outbox) {
  * because a token can move to another account while earlier pushes are in flight.
  */
 export const deliverable = internalQuery({
-  args: { ids: v.array(v.string()), recipient_id: v.string() },
-  handler: async (ctx, { ids, recipient_id }) => {
+  args: { ids: v.array(v.string()), recipient_id: v.string(), web: v.optional(v.boolean()) },
+  handler: async (ctx, { ids, recipient_id, web }) => {
     const rows = (
       await Promise.all(
         ids.map((id) =>
@@ -143,7 +147,8 @@ export const deliverable = internalQuery({
         .withIndex("by_user", (q) => q.eq("user_id", recipient_id))
         .collect()
     ).map((d) => ({ id: d.id, apns_token: d.apns_token ?? null, apns_environment: d.apns_environment ?? null }));
-    return { rows, eligible, devices, badge: eligible ? await unreadDirectCount(ctx, recipient_id) : 0 };
+    const webSubscriptions = web === true ? await sendableSubscriptions(ctx, recipient_id) : [];
+    return { rows, eligible, devices, web_subscriptions: webSubscriptions, badge: eligible ? await unreadDirectCount(ctx, recipient_id) : 0 };
   },
 });
 
@@ -183,6 +188,7 @@ export const record = internalMutation({
     updates: v.array(statusUpdate),
     dead_token_device_ids: v.array(v.string()),
     environments: v.array(v.object({ device_id: v.string(), environment: v.union(v.literal("production"), v.literal("sandbox")) })),
+    web_results: v.optional(v.array(webPushResult)),
   },
   handler: async (ctx, args) => {
     const now = new Date().toISOString();
@@ -218,6 +224,7 @@ export const record = internalMutation({
       const d = await device(device_id);
       if (d !== null && d.apns_environment !== environment) await ctx.db.patch(d._id, { apns_environment: environment });
     }
+    await recordWebPushResults(ctx, args.web_results ?? []);
     for (const broadcastId of broadcasts) {
       const rows = await ctx.db
         .query("notifications_outbox")
@@ -385,6 +392,28 @@ function prefetch(n: Outbox): { payload: Payload; headers: Record<string, string
   return { payload, headers: { "apns-push-type": "background", "apns-priority": "5", "apns-collapse-id": `friend-prefetch:${thread}` } };
 }
 
+/** The browser notification: no badge, and a click opens the route iOS would open. */
+function webMessage(n: Outbox): WebPushMessage {
+  const visible = Object.fromEntries(Object.entries(data(n)).filter(([k]) => !k.startsWith("_internal_")));
+  const body = [...n.body];
+  return {
+    title: n.title,
+    body: body.length > 1000 ? `${body.slice(0, 999).join("")}…` : n.body,
+    tag: collapseId(n) ?? `${n.notification_type}:${n.id}`,
+    url: webRouteForPush(n.notification_type, visible),
+  };
+}
+
+/** TTL and Topic follow apns-expiration and apns-collapse-id. */
+async function webOptions(n: Outbox): Promise<WebPushOptions> {
+  const id = collapseId(n);
+  return {
+    ttl: n.notification_type === "thread_typing" ? 60 : n.notification_type === "shared_shift_added" ? 86_400 : 28 * 86_400,
+    urgency: ["thread_message", "thread_reaction", "thread_screenshot"].includes(n.notification_type) ? "high" : "normal",
+    topic: id === null ? undefined : await topicFor(id),
+  };
+}
+
 /**
  * Only 410 and the token-specific 400 reasons prove a token is dead. A token from the
  * other APNs environment also reads as BadDeviceToken, so that only counts on the last
@@ -526,7 +555,9 @@ export async function sendToApns(
 export const run = internalAction({
   args: {},
   handler: async (ctx) => {
-    if (!apnsConfigured()) return { skipped: "APNs is not configured" };
+    const apns = apnsConfigured();
+    const vapid = vapidFromEnv();
+    if (!apns && vapid === null) return { skipped: "APNs is not configured" };
     const allowed = allowedRecipients();
     if (allowed !== "all" && allowed.size === 0) return { skipped: "APNS_RECIPIENTS is not set" };
     const claimed: Outbox[] = await ctx.runMutation(internal.push.claim, {});
@@ -536,6 +567,7 @@ export const run = internalAction({
     const updates: { ids: string[]; status: "sent" | "failed" | "skipped" | "pending"; attempts?: number; error_message?: string }[] = [];
     const deadTokens: string[] = [];
     const environments: { device_id: string; environment: ApnsEnvironment }[] = [];
+    const webResults: { id: Id<"web_push_subscriptions">; outcome: WebPushOutcome }[] = [];
     const retryOrFail = (rows: Outbox[], error: string) => {
       const attempts = Math.max(0, ...rows.map((r) => r.attempts)) + 1;
       return attempts >= MAX_ATTEMPTS
@@ -551,6 +583,7 @@ export const run = internalAction({
           const now = await ctx.runQuery(internal.push.deliverable, {
             ids: job.rows.map((r) => r.id),
             recipient_id: job.notification.recipient_id,
+            ...(vapid === null ? {} : { web: true }),
           });
           const current = coalesce(now.rows)[0];
           if (current === undefined) continue;
@@ -569,13 +602,15 @@ export const run = internalAction({
             updates.push({ ids, status: "skipped", error_message: "No shared shift additions remained before delivery" });
             continue;
           }
-          const devices = now.devices;
-          if (devices.length === 0) {
+          const devices = apns ? now.devices : [];
+          const browsers = vapid === null ? [] : now.web_subscriptions;
+          if (devices.length === 0 && browsers.length === 0) {
             updates.push({ ids, status: "skipped" });
             continue;
           }
-          const results = await Promise.all(
-            devices.map(async (device): Promise<SendResult> => {
+          const web = browsers.length === 0 ? null : { message: webMessage(n), options: await webOptions(n) };
+          const results = await Promise.all([
+            ...devices.map(async (device): Promise<SendResult> => {
               if (device.apns_token === null) return { success: false };
               // A transport error on one device must not undo another device's delivery.
               let result: SendResult;
@@ -599,7 +634,18 @@ export const run = internalAction({
               }
               return result;
             }),
-          );
+            ...browsers.map(async (browser): Promise<SendResult> => {
+              let outcome: WebPushOutcome;
+              try {
+                outcome = await sendWebPush(browser, web!.message, web!.options, vapid!);
+              } catch (error) {
+                console.error(`[Push] Web push failed for ${n.id} on subscription ${browser.id}:`, error);
+                outcome = "retryable";
+              }
+              webResults.push({ id: browser.id, outcome });
+              return { success: outcome === "sent", retryable: outcome === "retryable" };
+            }),
+          ]);
           if (results.some((r) => r.success)) updates.push({ ids, status: "sent" });
           else if (results.some((r) => r.retryable)) updates.push(retryOrFail(current.rows, "All devices failed, retrying"));
           else updates.push({ ids, status: "failed", error_message: "All devices failed" });
@@ -611,7 +657,12 @@ export const run = internalAction({
     };
     await Promise.all(Array.from({ length: Math.min(MAX_CONCURRENCY, jobs.length) }, worker));
 
-    await ctx.runMutation(internal.push.record, { updates, dead_token_device_ids: deadTokens, environments });
+    await ctx.runMutation(internal.push.record, {
+      updates,
+      dead_token_device_ids: deadTokens,
+      environments,
+      ...(webResults.length === 0 ? {} : { web_results: webResults }),
+    });
     if (claimed.length === BATCH_SIZE && (await ctx.runQuery(internal.push.hasDue, {}))) {
       await ctx.scheduler.runAfter(0, internal.push.run, {});
     }

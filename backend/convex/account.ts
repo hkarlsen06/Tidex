@@ -164,6 +164,16 @@ const steps: Step[] = [
     }
     return devices.length;
   },
+  byUser("web_push_subscriptions"),
+  async (ctx, user, budget) =>
+    remove(
+      ctx,
+      await ctx.db
+        .query("web_reminder_deliveries")
+        .withIndex("by_user_item", (q) => q.eq("user_id", user.id))
+        .take(budget),
+      budget,
+    ),
   async (ctx, user, budget) =>
     remove(
       ctx,

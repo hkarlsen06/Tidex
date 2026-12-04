@@ -74,6 +74,20 @@ export const cleanupOutbox = internalMutation({
   },
 });
 
+/** New in Convex: web reminder records a week past their time, after which none can repeat. */
+export const purgeWebReminders = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const old = await ctx.db
+      .query("web_reminder_deliveries")
+      .withIndex("by_fire_at", (q) => q.lt("fire_at", ago(7 * DAY_MS)))
+      .take(BATCH);
+    if ((await deleteAll(ctx, old.map((r) => r._id))) >= BATCH) {
+      await ctx.scheduler.runAfter(0, internal.maintenance.purgeWebReminders, {});
+    }
+  },
+});
+
 /** purge-auth-diagnostic-events: older than 90 days. */
 export const purgeDiagnostics = internalMutation({
   args: {},

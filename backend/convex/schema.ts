@@ -690,6 +690,39 @@ export default defineSchema({
     .index("by_apns_token", ["apns_token"])
     .index("by_live_activity_push_to_start_token", ["live_activity_push_to_start_token"]),
 
+  // Browsers that get Web Push. Kept apart from push_devices, whose rows the APNs sender
+  // reads. An endpoint belongs to whoever subscribed it last.
+  web_push_subscriptions: defineTable({
+    user_id: uuid,
+    endpoint: v.string(),
+    // base64url: the browser's P-256 public key and the 16-byte auth secret.
+    p256dh: v.string(),
+    auth: v.string(),
+    user_agent: optString,
+    created_at: ts,
+    last_success_at: optTs,
+    // Failed sends in a row. A success resets it.
+    failure_count: v.number(),
+  })
+    .index("by_user", ["user_id"])
+    .index("by_endpoint", ["endpoint"]),
+
+  // Shift and event reminders sent by Web Push, one row per reminder, so each goes once.
+  // iOS schedules the same reminders as local notifications and never sees these.
+  web_reminder_deliveries: defineTable({
+    user_id: uuid,
+    kind: literals("shift", "event"),
+    // A shift id, `virtual-<recurring id>-<date>` for a recurring occurrence, or an event id.
+    item_id: v.string(),
+    date: date,
+    offset_minutes: v.number(),
+    fire_at: ts,
+    sent_at: optTs,
+    created_at: ts,
+  })
+    .index("by_user_item", ["user_id", "kind", "item_id", "date", "offset_minutes"])
+    .index("by_fire_at", ["fire_at"]),
+
   live_activity_deliveries: defineTable({
     id: uuid,
     push_device_id: uuid,

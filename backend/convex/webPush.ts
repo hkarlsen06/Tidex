@@ -1,0 +1,150 @@
+import { v } from "convex/values";
+import type { Id } from "./_generated/dataModel";
+import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { getViewer, requireViewer } from "./lib/auth";
+import { reject, requireExpectedUser } from "./lib/syncWrite";
+import { literals } from "./lib/validators";
+import { isAllowedPushEndpoint, validSubscriptionKeys, vapidFromEnv, type WebPushOutcome } from "./lib/webPush";
+
+// Browser subscriptions for Web Push. push.ts sends the outbox to them and
+// webReminders.ts sends shift and event reminders. iOS never calls these.
+
+const MAX_SUBSCRIPTIONS_PER_USER = 10;
+/** Failed sends in a row before a subscription is dropped. 404 and 410 drop it at once. */
+const MAX_FAILURES = 50;
+
+/** The VAPID public key browsers subscribe with, or null when this deployment can't send. */
+export const publicKey = query({
+  args: {},
+  handler: async () => vapidFromEnv()?.publicKey ?? null,
+});
+
+/** Saves this browser's subscription for the viewer. An endpoint moves to whoever saves it last. */
+export const subscribe = mutation({
+  args: {
+    expected_user_id: v.string(),
+    endpoint: v.string(),
+    p256dh: v.string(),
+    auth: v.string(),
+    user_agent: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const { user, impersonationSessionId } = await requireViewer(ctx);
+    requireExpectedUser(user.id, args.expected_user_id);
+    if (impersonationSessionId !== null) reject("not_authorized");
+    if (!isAllowedPushEndpoint(args.endpoint)) reject("invalid_endpoint");
+    const p256dh = args.p256dh.replace(/=+$/, "");
+    const auth = args.auth.replace(/=+$/, "");
+    if (!validSubscriptionKeys(p256dh, auth)) reject("invalid_keys");
+    const userAgent = args.user_agent?.trim().slice(0, 512) || undefined;
+    const now = new Date().toISOString();
+
+    const [existing, ...duplicates] = await ctx.db
+      .query("web_push_subscriptions")
+      .withIndex("by_endpoint", (q) => q.eq("endpoint", args.endpoint))
+      .collect();
+    for (const d of duplicates) await ctx.db.delete(d._id);
+    if (existing === undefined) {
+      await ctx.db.insert("web_push_subscriptions", {
+        user_id: user.id,
+        endpoint: args.endpoint,
+        p256dh,
+        auth,
+        user_agent: userAgent,
+        created_at: now,
+        failure_count: 0,
+      });
+    } else {
+      const sameOwner = existing.user_id === user.id;
+      const sameKeys = existing.p256dh === p256dh && existing.auth === auth;
+      await ctx.db.replace(existing._id, {
+        user_id: user.id,
+        endpoint: args.endpoint,
+        p256dh,
+        auth,
+        user_agent: userAgent ?? (sameOwner ? existing.user_agent : undefined),
+        created_at: sameOwner ? existing.created_at : now,
+        last_success_at: sameOwner && sameKeys ? existing.last_success_at : undefined,
+        failure_count: sameOwner && sameKeys ? existing.failure_count : 0,
+      });
+    }
+
+    const mine = await ctx.db
+      .query("web_push_subscriptions")
+      .withIndex("by_user", (q) => q.eq("user_id", user.id))
+      .collect();
+    const oldestFirst = mine.sort((a, b) => a.created_at.localeCompare(b.created_at));
+    for (const old of oldestFirst.slice(0, Math.max(0, mine.length - MAX_SUBSCRIPTIONS_PER_USER))) {
+      if (old.endpoint !== args.endpoint) await ctx.db.delete(old._id);
+    }
+    return null;
+  },
+});
+
+/** Removes the viewer's subscription for this endpoint. Other users' rows are left alone. */
+export const unsubscribe = mutation({
+  args: { endpoint: v.string() },
+  handler: async (ctx, { endpoint }) => {
+    const { user } = await requireViewer(ctx);
+    for (const s of await ctx.db
+      .query("web_push_subscriptions")
+      .withIndex("by_endpoint", (q) => q.eq("endpoint", endpoint))
+      .collect()) {
+      if (s.user_id === user.id) await ctx.db.delete(s._id);
+    }
+    return null;
+  },
+});
+
+/** The viewer's browser subscriptions, newest first. */
+export const mine = query({
+  args: {},
+  handler: async (ctx) => {
+    const viewer = await getViewer(ctx);
+    if (viewer === null) return [];
+    return (await subscriptionsOf(ctx, viewer.user.id))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map((s) => ({
+        endpoint: s.endpoint,
+        user_agent: s.user_agent ?? null,
+        created_at: s.created_at,
+        last_success_at: s.last_success_at ?? null,
+      }));
+  },
+});
+
+export async function subscriptionsOf(ctx: QueryCtx, userId: string) {
+  return await ctx.db
+    .query("web_push_subscriptions")
+    .withIndex("by_user", (q) => q.eq("user_id", userId))
+    .collect();
+}
+
+/** What a sender needs to reach each of a user's browsers. */
+export async function sendableSubscriptions(ctx: QueryCtx, userId: string) {
+  return (await subscriptionsOf(ctx, userId)).map((s) => ({ id: s._id, endpoint: s.endpoint, p256dh: s.p256dh, auth: s.auth }));
+}
+
+export const webPushResult = v.object({
+  id: v.id("web_push_subscriptions"),
+  outcome: literals("sent", "gone", "retryable", "failed"),
+});
+
+/** Records sends: drops gone subscriptions and ones that keep failing. */
+export async function recordWebPushResults(
+  ctx: MutationCtx,
+  results: { id: Id<"web_push_subscriptions">; outcome: WebPushOutcome }[],
+) {
+  const now = new Date().toISOString();
+  for (const { id, outcome } of results) {
+    const s = await ctx.db.get(id);
+    if (s === null) continue;
+    if (outcome === "sent") {
+      await ctx.db.patch(id, { last_success_at: now, failure_count: 0 });
+    } else if (outcome === "gone" || s.failure_count + 1 >= MAX_FAILURES) {
+      await ctx.db.delete(id);
+    } else {
+      await ctx.db.patch(id, { failure_count: s.failure_count + 1 });
+    }
+  }
+}

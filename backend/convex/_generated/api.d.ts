@@ -92,6 +92,9 @@ import type * as lib_tariffCatalogue_retail from "../lib/tariffCatalogue/retail.
 import type * as lib_tariffCatalogue_statutory from "../lib/tariffCatalogue/statutory.js";
 import type * as lib_uploadIntents from "../lib/uploadIntents.js";
 import type * as lib_validators from "../lib/validators.js";
+import type * as lib_webPush from "../lib/webPush.js";
+import type * as lib_webReminders from "../lib/webReminders.js";
+import type * as lib_webRoutes from "../lib/webRoutes.js";
 import type * as liveActivities from "../liveActivities.js";
 import type * as maintenance from "../maintenance.js";
 import type * as mcp from "../mcp.js";
@@ -118,6 +121,8 @@ import type * as userSettings from "../userSettings.js";
 import type * as userShifts from "../userShifts.js";
 import type * as users from "../users.js";
 import type * as wageSnapshots from "../wageSnapshots.js";
+import type * as webPush from "../webPush.js";
+import type * as webReminders from "../webReminders.js";
 
 import type {
   ApiFromModules,
@@ -210,6 +215,9 @@ declare const fullApi: ApiFromModules<{
   "lib/tariffCatalogue/statutory": typeof lib_tariffCatalogue_statutory;
   "lib/uploadIntents": typeof lib_uploadIntents;
   "lib/validators": typeof lib_validators;
+  "lib/webPush": typeof lib_webPush;
+  "lib/webReminders": typeof lib_webReminders;
+  "lib/webRoutes": typeof lib_webRoutes;
   liveActivities: typeof liveActivities;
   maintenance: typeof maintenance;
   mcp: typeof mcp;
@@ -236,6 +244,8 @@ declare const fullApi: ApiFromModules<{
   userShifts: typeof userShifts;
   users: typeof users;
   wageSnapshots: typeof wageSnapshots;
+  webPush: typeof webPush;
+  webReminders: typeof webReminders;
 }>;
 
 /**

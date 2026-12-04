@@ -1,0 +1,329 @@
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { createECDH } from "node:crypto";
+import { convexTest } from "convex-test";
+import { ConvexError } from "convex/values";
+import ece from "http_ece";
+import { api, internal } from "../convex/_generated/api";
+import { b64url } from "../convex/lib/webPush";
+import schema from "../convex/schema";
+
+// Web Push end to end inside convex-test: subscriptions, the outbox sender and the
+// reminder cron, with the push service replaced by a fetch that records each request and
+// a browser key pair that decrypts what it got.
+
+const root = new URL("../convex/", import.meta.url).pathname;
+const modules = Object.fromEntries(
+  [...new Bun.Glob("**/*.{ts,js}").scanSync(root)]
+    .filter((path) => !path.endsWith(".d.ts"))
+    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
+);
+
+type T = ReturnType<typeof convexTest>;
+const now = () => new Date().toISOString();
+
+async function addUser(t: T, opts: { role?: "admin"; locale?: string; timeZone?: string } = {}) {
+  const id = crypto.randomUUID();
+  const clerk = `user_${id}`;
+  await t.run(async (ctx) => {
+    await ctx.db.insert("users", { id, clerk_user_id: clerk, created_at: now(), revision: 1, role: opts.role, locale: opts.locale });
+    if (opts.timeZone !== undefined) {
+      await ctx.db.insert("profiles", { id, schedule_time_zone: opts.timeZone, created_at: now(), updated_at: now(), revision: 1 });
+    }
+  });
+  return { id, as: t.withIdentity({ subject: clerk, sid: `sess_${id}` }) };
+}
+
+function browser(endpoint = `https://fcm.googleapis.com/fcm/send/${crypto.randomUUID()}`) {
+  const ecdh = createECDH("prime256v1");
+  ecdh.generateKeys();
+  const auth = b64url(crypto.getRandomValues(new Uint8Array(16)));
+  return {
+    keys: { endpoint, p256dh: b64url(ecdh.getPublicKey()), auth },
+    read: (body: Uint8Array) =>
+      JSON.parse(new TextDecoder().decode(ece.decrypt(Buffer.from(body), { version: "aes128gcm", privateKey: ecdh, authSecret: auth }))),
+  };
+}
+
+type Sent = { url: string; headers: Record<string, string>; body: Uint8Array };
+let sent: Sent[] = [];
+let status = 201;
+const realFetch = globalThis.fetch;
+const savedEnv = { ...process.env };
+
+beforeEach(async () => {
+  sent = [];
+  status = 201;
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    sent.push({ url, headers: init.headers as Record<string, string>, body: new Uint8Array(init.body as Uint8Array) });
+    return new Response(null, { status });
+  }) as typeof fetch;
+  const pair = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"])) as CryptoKeyPair;
+  process.env.VAPID_PUBLIC_KEY = b64url(new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey)));
+  process.env.VAPID_PRIVATE_KEY = (await crypto.subtle.exportKey("jwk", pair.privateKey)).d!;
+  process.env.VAPID_SUBJECT = "https://tidex.no";
+  delete process.env.APNS_KEY_ID;
+  delete process.env.APNS_TEAM_ID;
+  delete process.env.APNS_PRIVATE_KEY;
+  process.env.APNS_RECIPIENTS = "all";
+});
+
+afterEach(() => {
+  globalThis.fetch = realFetch;
+  process.env = { ...savedEnv };
+});
+
+async function code(promise: Promise<unknown>) {
+  try {
+    await promise;
+  } catch (error) {
+    if (error instanceof ConvexError) return (error.data as { code: string }).code;
+    throw error;
+  }
+  return "ok";
+}
+
+/** Runs `fn` with scheduled functions recorded instead of started, and returns them. */
+async function holdingScheduled<R>(t: T, fn: () => Promise<R>) {
+  const real = globalThis.setTimeout;
+  globalThis.setTimeout = ((() => 0) as unknown) as typeof setTimeout;
+  try {
+    return await fn();
+  } finally {
+    globalThis.setTimeout = real;
+  }
+}
+
+async function queuePush(t: T, recipient: string, row: { notification_type: string; data_payload: object; title?: string; body?: string }) {
+  const id = crypto.randomUUID();
+  await t.run(async (ctx) => {
+    await ctx.db.insert("notifications_outbox", {
+      id,
+      recipient_id: recipient,
+      title: row.title ?? "Tidex replied to your feedback",
+      body: row.body ?? "Thanks!",
+      notification_type: row.notification_type,
+      data_payload: row.data_payload,
+      idempotency_key: id,
+      status: "pending",
+      due_at: now(),
+      attempts: 0,
+      created_at: now(),
+      updated_at: now(),
+    });
+  });
+  return id;
+}
+
+const outbox = (t: T, id: string) => t.run((ctx) => ctx.db.query("notifications_outbox").withIndex("by_uuid", (q) => q.eq("id", id)).unique());
+const subscriptionRows = (t: T) => t.run((ctx) => ctx.db.query("web_push_subscriptions").collect());
+
+describe("subscriptions", () => {
+  test("only push service endpoints and real keys are saved, and an endpoint follows its last user", async () => {
+    const t = convexTest(schema, modules);
+    const a = await addUser(t);
+    const b = await addUser(t);
+    const keys = browser().keys;
+    expect(await code(a.as.mutation(api.webPush.subscribe, { ...keys, endpoint: "https://evil.example/x", expected_user_id: a.id }))).toBe("invalid_endpoint");
+    expect(await code(a.as.mutation(api.webPush.subscribe, { ...keys, auth: "AAAA", expected_user_id: a.id }))).toBe("invalid_keys");
+    expect(await code(a.as.mutation(api.webPush.subscribe, { ...keys, expected_user_id: b.id }))).toBe("wrong_user");
+
+    await a.as.mutation(api.webPush.subscribe, { ...keys, user_agent: "Chrome", expected_user_id: a.id });
+    await a.as.mutation(api.webPush.subscribe, { ...keys, expected_user_id: a.id });
+    expect((await a.as.query(api.webPush.mine, {})).map((s) => [s.endpoint, s.user_agent])).toEqual([[keys.endpoint, "Chrome"]]);
+
+    await b.as.mutation(api.webPush.subscribe, { ...keys, expected_user_id: b.id });
+    expect(await a.as.query(api.webPush.mine, {})).toEqual([]);
+    expect((await b.as.query(api.webPush.mine, {})).length).toBe(1);
+
+    await a.as.mutation(api.webPush.unsubscribe, { endpoint: keys.endpoint });
+    expect((await b.as.query(api.webPush.mine, {})).length).toBe(1);
+    await b.as.mutation(api.webPush.unsubscribe, { endpoint: keys.endpoint });
+    expect(await subscriptionRows(t)).toEqual([]);
+  });
+
+  test("the public key is null until all three VAPID variables are set", async () => {
+    const t = convexTest(schema, modules);
+    expect(await t.query(api.webPush.publicKey, {})).toBe(process.env.VAPID_PUBLIC_KEY!);
+    delete process.env.VAPID_SUBJECT;
+    expect(await t.query(api.webPush.publicKey, {})).toBeNull();
+  });
+
+  test("account deletion removes the user's subscriptions and reminder records", async () => {
+    const t = convexTest(schema, modules);
+    const a = await addUser(t);
+    await a.as.mutation(api.webPush.subscribe, { ...browser().keys, expected_user_id: a.id });
+    await t.run(async (ctx) => {
+      await ctx.db.insert("web_reminder_deliveries", {
+        user_id: a.id, kind: "shift", item_id: "s", date: "2026-12-10", offset_minutes: 60, fire_at: now(), created_at: now(),
+      });
+    });
+    while (!(await t.mutation(internal.account.step, { user_id: a.id, first: false })));
+    expect(await subscriptionRows(t)).toEqual([]);
+    expect(await t.run((ctx) => ctx.db.query("web_reminder_deliveries").collect())).toEqual([]);
+  });
+
+  test("admin broadcasts count users who only have a browser subscription", async () => {
+    const t = convexTest(schema, modules);
+    const admin = await addUser(t, { role: "admin" });
+    const webOnly = await addUser(t);
+    expect(await admin.as.query(api.admin.previewTarget, { target: "all" })).toEqual({ count: 0 });
+    await webOnly.as.mutation(api.webPush.subscribe, { ...browser().keys, expected_user_id: webOnly.id });
+    expect(await admin.as.query(api.admin.previewTarget, { target: "all" })).toEqual({ count: 1 });
+  });
+});
+
+describe("outbox to browsers", () => {
+  test("a queued push reaches the browser encrypted, with the route iOS would open", async () => {
+    const t = convexTest(schema, modules);
+    const a = await addUser(t);
+    const b = browser();
+    await a.as.mutation(api.webPush.subscribe, { ...b.keys, expected_user_id: a.id });
+    const id = await queuePush(t, a.id, { notification_type: "feedback_responded", data_payload: { type: "feedback_responded", feedback_id: "f1" } });
+
+    expect(await t.action(internal.push.run, {})).toEqual({ claimed: 1, jobs: 1 });
+    expect(sent.length).toBe(1);
+    expect(sent[0]!.url).toBe(b.keys.endpoint);
+    expect(sent[0]!.headers).toMatchObject({ "Content-Encoding": "aes128gcm", TTL: String(28 * 86_400), Urgency: "normal" });
+    expect(sent[0]!.headers.Authorization).toMatch(/^vapid t=[\w-]+\.[\w-]+\.[\w-]+, k=[\w-]+$/);
+    expect(b.read(sent[0]!.body)).toEqual({
+      title: "Tidex replied to your feedback",
+      body: "Thanks!",
+      tag: `feedback_responded:${id}`,
+      url: "/settings/feedback",
+    });
+    expect((await outbox(t, id))!.status).toBe("sent");
+    expect((await subscriptionRows(t))[0]!.last_success_at).toBeDefined();
+  });
+
+  test("a gone subscription is deleted and the push fails like a dead device", async () => {
+    const t = convexTest(schema, modules);
+    const a = await addUser(t);
+    await a.as.mutation(api.webPush.subscribe, { ...browser().keys, expected_user_id: a.id });
+    const id = await queuePush(t, a.id, { notification_type: "feedback_responded", data_payload: { type: "feedback_responded" } });
+    status = 410;
+    await t.action(internal.push.run, {});
+    expect(await outbox(t, id)).toMatchObject({ status: "failed", error_message: "All devices failed" });
+    expect(await subscriptionRows(t)).toEqual([]);
+  });
+
+  test("a push service outage leaves the push pending for a retry", async () => {
+    const t = convexTest(schema, modules);
+    const a = await addUser(t);
+    await a.as.mutation(api.webPush.subscribe, { ...browser().keys, expected_user_id: a.id });
+    const id = await queuePush(t, a.id, { notification_type: "feedback_responded", data_payload: { type: "feedback_responded" } });
+    status = 503;
+    await t.action(internal.push.run, {});
+    expect(await outbox(t, id)).toMatchObject({ status: "pending", attempts: 1 });
+    expect((await subscriptionRows(t))[0]!.failure_count).toBe(1);
+  });
+
+  test("without VAPID or APNs keys nothing is claimed, and APNS_RECIPIENTS gates browsers too", async () => {
+    const t = convexTest(schema, modules);
+    const a = await addUser(t);
+    await a.as.mutation(api.webPush.subscribe, { ...browser().keys, expected_user_id: a.id });
+    const id = await queuePush(t, a.id, { notification_type: "share_started", data_payload: {} });
+
+    delete process.env.APNS_RECIPIENTS;
+    expect(await t.action(internal.push.run, {})).toEqual({ skipped: "APNS_RECIPIENTS is not set" });
+    process.env.APNS_RECIPIENTS = crypto.randomUUID();
+    await t.action(internal.push.run, {});
+    expect(await outbox(t, id)).toMatchObject({ status: "skipped", error_message: "Recipient is not in APNS_RECIPIENTS" });
+
+    const other = await queuePush(t, a.id, { notification_type: "share_started", data_payload: {} });
+    process.env.APNS_RECIPIENTS = "all";
+    delete process.env.VAPID_PRIVATE_KEY;
+    expect(await t.action(internal.push.run, {})).toEqual({ skipped: "APNs is not configured" });
+    expect((await outbox(t, other))!.status).toBe("pending");
+    expect(sent).toEqual([]);
+  });
+});
+
+/** The local date and time in Oslo, as stored in user_shifts. */
+function osloWallClock(at: number) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Oslo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(new Date(at)).map((p) => [p.type, p.value]),
+  );
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
+}
+
+describe("reminders to browsers", () => {
+  test("a shift reminder is claimed once, sent at its time, and never touches the outbox", async () => {
+    const t = convexTest(schema, modules);
+    const a = await addUser(t, { locale: "nb-NO", timeZone: "Europe/Oslo" });
+    const b = browser();
+    await a.as.mutation(api.webPush.subscribe, { ...b.keys, expected_user_id: a.id });
+    await a.as.mutation(api.notificationPreferences.upsert, { expected_user_id: a.id, shift_reminder_minutes_array: [10] });
+    const job = crypto.randomUUID();
+    await a.as.mutation(api.jobs.insert, { row: { id: job, name: "Café" }, expected_user_id: a.id, payroll_revision: "2026-11" });
+    // Starts 13 to 14 minutes from now, so the 10-minute reminder is due in 3 to 4 minutes.
+    const start = Math.ceil((Date.now() + 13 * 60_000) / 60_000) * 60_000;
+    const wall = osloWallClock(start);
+    const shiftId = crypto.randomUUID();
+    await a.as.mutation(api.userShifts.insert, {
+      row: { id: shiftId, job_id: job, shift_date: wall.date, start_time: wall.time, end_time: "23:59" },
+      expected_user_id: a.id,
+      payroll_revision: "2026-11",
+    });
+
+    const window = { user_id: a.id, from: Date.now() - 5 * 60_000, to: Date.now() + 5 * 60_000 };
+    expect(await holdingScheduled(t, () => t.mutation(internal.webReminders.claim, window))).toBe(1);
+    expect(await holdingScheduled(t, () => t.mutation(internal.webReminders.claim, window))).toBe(0);
+    const scheduled = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
+    const sends = scheduled.filter((s) => s.name.includes("webReminders") && s.name.includes("send"));
+    expect(sends.length).toBe(1);
+    expect(sends[0]!.scheduledTime).toBe(start - 10 * 60_000);
+    const args = sends[0]!.args[0] as Record<string, unknown>;
+    expect(args).toMatchObject({ user_id: a.id, kind: "shift", item_id: shiftId, offset_minutes: 10, attempt: 1 });
+
+    expect(await t.action(internal.webReminders.send, args as never)).toEqual({ sent: 1 });
+    expect(sent.length).toBe(1);
+    expect(sent[0]!.headers).toMatchObject({ Urgency: "high" });
+    expect(Number(sent[0]!.headers.TTL)).toBeLessThanOrEqual(15 * 60);
+    expect(b.read(sent[0]!.body)).toEqual({
+      title: "10 minutter til neste vakt",
+      body: `${osloWallClock(start - 10 * 60_000).date === wall.date ? "I dag" : "I morgen"} kl. ${wall.time}-23:59`,
+      tag: `shift-reminder:${shiftId}:10`,
+      url: `/schedule?dates=${wall.date}&shiftIds=${shiftId}&action=highlight`,
+    });
+    // A second send of the same reminder does nothing.
+    expect(await t.action(internal.webReminders.send, args as never)).toEqual({ skipped: true });
+    expect(sent.length).toBe(1);
+    expect(await t.run((ctx) => ctx.db.query("notifications_outbox").collect())).toEqual([]);
+  });
+
+  test("a reminder for a shift deleted before its time is dropped at send time", async () => {
+    const t = convexTest(schema, modules);
+    const a = await addUser(t, { timeZone: "Europe/Oslo" });
+    await a.as.mutation(api.webPush.subscribe, { ...browser().keys, expected_user_id: a.id });
+    await a.as.mutation(api.notificationPreferences.upsert, { expected_user_id: a.id, shift_reminder_minutes_array: [10] });
+    const job = crypto.randomUUID();
+    await a.as.mutation(api.jobs.insert, { row: { id: job, name: "Café" }, expected_user_id: a.id, payroll_revision: "2026-11" });
+    const wall = osloWallClock(Math.ceil((Date.now() + 13 * 60_000) / 60_000) * 60_000);
+    const shiftId = crypto.randomUUID();
+    const inserted = await a.as.mutation(api.userShifts.insert, {
+      row: { id: shiftId, job_id: job, shift_date: wall.date, start_time: wall.time, end_time: "23:59" },
+      expected_user_id: a.id,
+      payroll_revision: "2026-11",
+    });
+    await holdingScheduled(t, () =>
+      t.mutation(internal.webReminders.claim, { user_id: a.id, from: Date.now() - 5 * 60_000, to: Date.now() + 5 * 60_000 }),
+    );
+    const [send] = (await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).filter((s) => s.name.includes("webReminders"));
+    await holdingScheduled(t, () =>
+      a.as.mutation(api.userShifts.remove, { id: shiftId, expected_revision: inserted.row.revision, expected_user_id: a.id, payroll_revision: "2026-11" }),
+    );
+    expect(await t.action(internal.webReminders.send, send!.args[0] as never)).toEqual({ skipped: true });
+    expect(sent).toEqual([]);
+  });
+
+  test("users without a schedule time zone get no web reminders", async () => {
+    const t = convexTest(schema, modules);
+    const a = await addUser(t);
+    await a.as.mutation(api.webPush.subscribe, { ...browser().keys, expected_user_id: a.id });
+    expect(
+      await holdingScheduled(t, () => t.mutation(internal.webReminders.claim, { user_id: a.id, from: 0, to: Date.now() + 86_400_000 })),
+    ).toBe(0);
+  });
+});
