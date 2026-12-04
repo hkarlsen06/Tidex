@@ -1008,24 +1008,6 @@
           }
         }
       }
-    },
-    "web.stats.month": {
-      "comment": "Column heading of the Stats month tables.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Month"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Måned"
-          }
-        }
-      }
     }
   },
   "version": "1.0"

@@ -123,18 +123,18 @@ function MetricStrip({ metrics, currency, isEmpty }: { metrics: Metrics; currenc
   return (
     <dl className="mt-10 grid grid-cols-3 gap-4 text-center" data-testid="stats-metrics">
       <div className="flex flex-col-reverse">
-        <dd className={valueClass}>{hours(metrics.hours)}</dd>
         <dt className="text-footnote text-text-3">{t("stats.hours")}</dt>
+        <dd className={valueClass}>{hours(metrics.hours)}</dd>
       </div>
       <div className="flex flex-col-reverse">
-        <dd className={valueClass}>{count(metrics.shifts)}</dd>
         <dt className="text-footnote text-text-3">{t("stats.shifts")}</dt>
+        <dd className={valueClass}>{count(metrics.shifts)}</dd>
       </div>
       <div className="flex flex-col-reverse">
+        <dt className="text-footnote text-text-3">{sentenceCase(t("common.perHour"))}</dt>
         <dd className={valueClass}>
           {metrics.perHour === null ? "–" : <Money amount={metrics.perHour} currency={currency} />}
         </dd>
-        <dt className="text-footnote text-text-3">{sentenceCase(t("common.perHour"))}</dt>
       </div>
     </dl>
   );
