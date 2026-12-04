@@ -16,14 +16,23 @@ export const TEST_PASSWORD = "tidex-e2e-Passord-42";
 
 export type TestUser = { id: string; email: string; password: string; firstName: string };
 
+/** Several agents run e2e against the one dev Clerk instance, so a 429 waits and retries. */
 export async function clerkApi<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`https://api.clerk.com/v1${path}`, {
-    method,
-    headers: { Authorization: `Bearer ${clerkSecretKey()}`, "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  if (!response.ok) throw new Error(`Clerk ${method} ${path}: ${response.status} ${await response.text()}`);
-  return (await response.json()) as T;
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(`https://api.clerk.com/v1${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${clerkSecretKey()}`, "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (response.status === 429 && attempt < 8) {
+      const retryAfter = Number(response.headers.get("retry-after"));
+      const waitMs = retryAfter > 0 ? retryAfter * 1000 : Math.min(1000 * 2 ** attempt, 15_000);
+      await new Promise((resolve) => setTimeout(resolve, waitMs + Math.random() * 500));
+      continue;
+    }
+    if (!response.ok) throw new Error(`Clerk ${method} ${path}: ${response.status} ${await response.text()}`);
+    return (await response.json()) as T;
+  }
 }
 
 /** A Convex client signed in as the Clerk user, through a short Backend API session. */
