@@ -37,6 +37,46 @@ async function secondPage(browser: Browser) {
   return { context, page: await context.newPage() };
 }
 
+/** Stages one of the viewer's shifts from the open chat's attachment drawer (the composer's shift calendar). */
+async function attachShift(page: Page) {
+  await page.getByRole("button", { name: "Open attachments" }).click();
+  await shot(page, "friends-chat", "drawer");
+  await page.getByRole("button", { name: "Shift calendar" }).click();
+  const picker = page.getByRole("dialog", { name: "Select shift" });
+  await expect(picker.getByTestId("shift-row")).toBeVisible();
+  await settled(picker);
+  await shot(page, "friends-chat", "shift-picker");
+  await picker.getByTestId("shift-row").getByRole("button").first().click();
+  await expect(picker).toBeHidden();
+}
+
+/** Mean per-channel difference between the picture at `src` and each PNG, drawn at the picture's size. */
+function differences(page: Page, src: string, pngs: Buffer[]) {
+  return page.evaluate(
+    async ({ src, pngs }) => {
+      const pixels = async (blob: Blob, width?: number, height?: number) => {
+        const bitmap = await createImageBitmap(blob);
+        const canvas = new OffscreenCanvas(width ?? bitmap.width, height ?? bitmap.height);
+        const context = canvas.getContext("2d")!;
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        return context.getImageData(0, 0, canvas.width, canvas.height).data;
+      };
+      const picture = await (await fetch(src)).blob();
+      const { width, height } = await createImageBitmap(picture);
+      const staged = await pixels(picture);
+      return Promise.all(
+        pngs.map(async (base64) => {
+          const other = await pixels(new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))]), width, height);
+          let sum = 0;
+          for (let i = 0; i < staged.length; i += 1) sum += Math.abs(staged[i] - other[i]);
+          return sum / staged.length;
+        }),
+      );
+    },
+    { src, pngs: pngs.map((png) => png.toString("base64")) },
+  );
+}
+
 /** One 09:00-17:00 shift today at 200 kr an hour, and the owner's zone set. */
 async function seedShift(accounts: Accounts, user: TestUser) {
   return accounts.seed(user, async (convex, userId) => {
@@ -135,6 +175,13 @@ test("a shift sent to chat arrives as a card with pay, opens the sender's calend
     await expect(staged).toContainText("1,600 kr");
     await page.getByRole("button", { name: "Send message" }).click();
     await expect(page.getByTestId("staged-snapshot")).toBeHidden();
+
+    // The composer's shift calendar stages the same shift with Ada's pay, which Bea may see.
+    await attachShift(page);
+    await expect(staged).toContainText("09:00–17:00");
+    await expect(staged).toContainText("1,600 kr");
+    await page.getByRole("button", { name: "Remove attachment" }).click();
+    await expect(staged).toBeHidden();
 
     // B sees the card with Ada's pay, and the chat header previews Ada's shift.
     await pageB.goto(`/friends/chat/${p.threadId}`);
@@ -273,6 +320,12 @@ test("a friend's shift goes to chat without their pay, and a month goes as an im
   await expect(staged).not.toContainText("1,600");
   await page.getByRole("button", { name: "Remove attachment" }).click();
 
+  // Bea's own shift from the composer's shift calendar leaves her pay out: she doesn't show Ada her earnings.
+  await attachShift(page);
+  await expect(staged).toContainText("10:00–14:00");
+  await expect(staged).not.toContainText("600");
+  await page.getByRole("button", { name: "Remove attachment" }).click();
+
   // The month goes into a chat as a picture waiting in the composer.
   await page.goto("/schedule");
   // The list view has no share button, as on iOS; the friend's schedule left this view stored.
@@ -292,6 +345,16 @@ test("a friend's shift goes to chat without their pay, and a month goes as an im
   expect([...png.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
   await mkdir("e2e/screenshots/share", { recursive: true });
   await writeFile(`e2e/screenshots/share/month-${test.info().project.name}.png`, png);
+  await expect(options).toBeHidden();
+  await page.getByRole("button", { name: "Share Month" }).click();
+  await settled(month);
+  await month.getByRole("button", { name: "Share as image" }).click();
+  await expect(options.getByRole("button", { name: "Show earnings" })).toBeEnabled();
+  await expect(options).toBeInViewport({ ratio: 1 });
+  const withPay = page.waitForEvent("download");
+  await options.getByRole("button", { name: "Show earnings" }).click();
+  const pngWithPay = await readFile(await (await withPay).path());
+  await expect(options).toBeHidden();
   await page.getByRole("button", { name: "Share Month" }).click();
   await settled(month);
   await month.getByRole("button", { name: "Send to chat" }).click();
@@ -299,7 +362,18 @@ test("a friend's shift goes to chat without their pay, and a month goes as an im
   await expect(monthPicker).toBeInViewport({ ratio: 0.98 });
   await monthPicker.getByRole("button", { name: /Ada/ }).click();
   await expect(page).toHaveURL(new RegExp(`/friends/chat/${p.threadId}$`));
-  await expect(page.getByRole("list", { name: "Photo" }).locator("img")).toBeVisible();
+  const picture = page.getByRole("list", { name: "Photo" }).locator("img");
+  await expect(picture).toBeVisible();
+
+  // The picture waits in the composer when Bea leaves the chat and comes back.
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "Share Month" })).toBeVisible();
+  await page.goForward();
+  await expect(picture).toBeVisible();
+
+  // It is the image without Bea's pay, since Ada doesn't see her earnings.
+  const [toHidden, toShown] = await differences(page, (await picture.getAttribute("src"))!, [png, pngWithPay]);
+  expect(toHidden).toBeLessThan(toShown);
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByRole("list", { name: "Photo" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Your photo" })).toHaveCount(1);

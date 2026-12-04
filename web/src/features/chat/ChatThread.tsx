@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 import { errorCode } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
 import { useFriendsBootstrap } from "@/features/friends/data";
+import { seesMyEarnings } from "@/features/friends/model";
 import { CompactShiftPreview, useCounterpartPreview } from "@/features/friends/preview";
 import { useNow } from "@/features/friends/useNow";
 import { sharedMonth } from "@/features/month/store";
@@ -28,6 +29,7 @@ import { type MessageAction, MessageMenuProvider, type MenuTarget } from "./Mess
 import { useThreadPresence } from "./presence";
 import { useCounterpartTyping, useTypingSender } from "./typing";
 import { type ChatAttachment, type ChatMessage, useChatThread } from "./useChatThread";
+import { useOwnShiftSnapshot } from "./useSendShiftToChat";
 
 type ReportReason =
   | "harassment_or_bullying"
@@ -96,6 +98,8 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
   const bootstrap = useFriendsBootstrap();
   const now = useNow();
   const preview = useCounterpartPreview(counterpartId, now);
+  const ownSnapshot = useOwnShiftSnapshot();
+  const counterpartSeesEarnings = bootstrap ? seesMyEarnings(bootstrap.friends.find((f) => f.id === counterpartId)) : null;
 
   const resolveTarget = useCallback((target: MenuTarget) => model.messages.find((m) => m.key === target.key) ?? null, [model.messages]);
 
@@ -335,6 +339,7 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
           onFocus={() => setReadToken((n) => n + 1)}
           onClearError={model.clearActionError}
           onError={model.setActionError}
+          prepareShift={counterpartSeesEarnings === null ? undefined : (shift) => ownSnapshot(shift, counterpartSeesEarnings)}
         />
       </div>
 

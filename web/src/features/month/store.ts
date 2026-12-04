@@ -9,8 +9,6 @@ export type SharedMonth = {
   direction: "previous" | "next" | null;
 };
 
-const listeners = new Set<() => void>();
-let state: SharedMonth = { ...currentYearMonth(), direction: null };
 let preselectedDate: string | null = null;
 
 /** The month the browser's clock is in now (iOS uses the device zone the same way). */
@@ -20,33 +18,45 @@ export function currentYearMonth(now = new Date()) {
 
 const index = (year: number, month: number) => year * 12 + (month - 1);
 
-function set(year: number, month: number) {
-  const from = index(state.year, state.month);
-  const to = index(year, month);
-  if (from === to) return;
-  state = { year, month, direction: to > from ? "next" : "previous" };
-  for (const listener of listeners) listener();
+/** A month that starts at this month and steps on its own, like a new `SharedMonthContext`. */
+export function createMonthStore() {
+  const listeners = new Set<() => void>();
+  let state: SharedMonth = { ...currentYearMonth(), direction: null };
+
+  function set(year: number, month: number) {
+    const from = index(state.year, state.month);
+    const to = index(year, month);
+    if (from === to) return;
+    state = { year, month, direction: to > from ? "next" : "previous" };
+    for (const listener of listeners) listener();
+  }
+
+  return {
+    get: () => state,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    goTo(year: number, month: number) {
+      if (month >= 1 && month <= 12) set(year, month);
+    },
+    goToPrevious() {
+      set(state.month === 1 ? state.year - 1 : state.year, state.month === 1 ? 12 : state.month - 1);
+    },
+    goToNext() {
+      set(state.month === 12 ? state.year + 1 : state.year, state.month === 12 ? 1 : state.month + 1);
+    },
+    goToCurrent() {
+      const { year, month } = currentYearMonth();
+      set(year, month);
+    },
+  };
 }
 
+export type MonthStore = ReturnType<typeof createMonthStore>;
+
 export const sharedMonth = {
-  get: () => state,
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  },
-  goTo(year: number, month: number) {
-    if (month >= 1 && month <= 12) set(year, month);
-  },
-  goToPrevious() {
-    set(state.month === 1 ? state.year - 1 : state.year, state.month === 1 ? 12 : state.month - 1);
-  },
-  goToNext() {
-    set(state.month === 12 ? state.year + 1 : state.year, state.month === 12 ? 1 : state.month + 1);
-  },
-  goToCurrent() {
-    const { year, month } = currentYearMonth();
-    set(year, month);
-  },
+  ...createMonthStore(),
   /** An empty Schedule day hands its date (YYYY-MM-DD) to Add, which takes it once. */
   setPreselectedDate(date: string | null) {
     preselectedDate = date;
@@ -58,8 +68,9 @@ export const sharedMonth = {
   },
 };
 
-export function useSharedMonth(): SharedMonth & { isCurrent: boolean } {
-  const month = useSyncExternalStore(sharedMonth.subscribe, sharedMonth.get);
+/** The shared month, or `store`'s for a calendar that keeps its own. */
+export function useSharedMonth(store: MonthStore = sharedMonth): SharedMonth & { isCurrent: boolean } {
+  const month = useSyncExternalStore(store.subscribe, store.get);
   const current = currentYearMonth();
   return { ...month, isCurrent: month.year === current.year && month.month === current.month };
 }

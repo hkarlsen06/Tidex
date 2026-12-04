@@ -50,7 +50,7 @@ export function ShareMonth({ open, onOpenChange, card }: { open: boolean; onOpen
         stage={async (recipient, threadId) => {
           const encoded = await encodeImage(await renderMonthCard(card, recipient.canSeeOwnerEarnings));
           if (!encoded) throw new StagingFailed("friends.chat.send_to_chat.prepare_image_failed");
-          stagedImages.add(viewer.id, threadId, { preview: URL.createObjectURL(encoded.blob), width: encoded.width, height: encoded.height, blob: encoded.blob });
+          stagedImages.set(viewer.id, threadId, [{ preview: URL.createObjectURL(encoded.blob), width: encoded.width, height: encoded.height, blob: encoded.blob }]);
         }}
       />
     </>

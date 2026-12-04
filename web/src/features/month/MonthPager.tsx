@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
 import { currentLocale, t, textDirection } from "@/i18n";
 import { Button, cn, Sheet } from "@/ui";
-import { currentYearMonth, sharedMonth, useSharedMonth } from "./store";
+import { currentYearMonth, type MonthStore, sharedMonth, useSharedMonth } from "./store";
 
 const LONG_PRESS_MS = 350;
 const SWIPE_PX = 40;
@@ -12,7 +12,8 @@ function sentenceCase(text: string, locale: string) {
   return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 }
 
-function monthName(year: number, month: number, style: "long" | "short") {
+/** The month's name in the Gregorian calendar whatever the locale's own, sentence-cased (CalendarGridHelper.monthName). */
+export function monthName(year: number, month: number, style: "long" | "short") {
   const locale = currentLocale();
   const name = new Intl.DateTimeFormat(locale, { month: style, timeZone: "UTC", calendar: "gregory" }).format(
     new Date(Date.UTC(year, month - 1, 1)),
@@ -23,10 +24,10 @@ function monthName(year: number, month: number, style: "long" | "short") {
 /**
  * The month pill from iOS `SharedMonthPicker`: chevrons step a month, the label opens a
  * month and year picker, a long press jumps back to this month, and a horizontal swipe
- * steps like the chevrons.
+ * steps like the chevrons. `store` gives a calendar its own month instead of the shared one.
  */
-export function MonthPager({ className }: { className?: string }) {
-  const { year, month, direction } = useSharedMonth();
+export function MonthPager({ className, store = sharedMonth }: { className?: string; store?: MonthStore }) {
+  const { year, month, direction } = useSharedMonth(store);
   const [pickerOpen, setPickerOpen] = useState(false);
   const press = useRef<{ x: number; timer: number; handled: boolean } | null>(null);
   const rtl = textDirection() === "rtl";
@@ -38,7 +39,7 @@ export function MonthPager({ className }: { className?: string }) {
   function onPointerDown(event: React.PointerEvent) {
     const timer = window.setTimeout(() => {
       if (press.current) press.current.handled = true;
-      sharedMonth.goToCurrent();
+      store.goToCurrent();
     }, LONG_PRESS_MS);
     press.current = { x: event.clientX, timer, handled: false };
   }
@@ -50,8 +51,8 @@ export function MonthPager({ className }: { className?: string }) {
     const dx = event.clientX - start.x;
     if (!start.handled && Math.abs(dx) >= SWIPE_PX) {
       start.handled = true;
-      if (rtl ? dx > 0 : dx < 0) sharedMonth.goToNext();
-      else sharedMonth.goToPrevious();
+      if (rtl ? dx > 0 : dx < 0) store.goToNext();
+      else store.goToPrevious();
     }
   }
 
@@ -72,7 +73,7 @@ export function MonthPager({ className }: { className?: string }) {
         className,
       )}
     >
-      <Button variant="icon" aria-label={t("common.previousMonth")} onClick={() => sharedMonth.goToPrevious()}>
+      <Button variant="icon" aria-label={t("common.previousMonth")} onClick={() => store.goToPrevious()}>
         <Back className="size-5 text-link" aria-hidden />
       </Button>
       <button
@@ -108,10 +109,10 @@ export function MonthPager({ className }: { className?: string }) {
           </motion.span>
         </AnimatePresence>
       </button>
-      <Button variant="icon" aria-label={t("common.nextMonth")} onClick={() => sharedMonth.goToNext()}>
+      <Button variant="icon" aria-label={t("common.nextMonth")} onClick={() => store.goToNext()}>
         <Forward className="size-5 text-link" aria-hidden />
       </Button>
-      <MonthYearPicker open={pickerOpen} onOpenChange={setPickerOpen} year={year} month={month} />
+      <MonthYearPicker open={pickerOpen} onOpenChange={setPickerOpen} year={year} month={month} onChoose={store.goTo} />
     </div>
   );
 }

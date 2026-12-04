@@ -25,6 +25,9 @@ export function connectionOf(friend: Friend): Connection {
   return friend.iShareWith ? "outgoing" : "incoming";
 }
 
+/** Whether the viewer lets this friend see their pay (ShareRecipient.canSeeOwnerEarnings). Someone who isn't a friend doesn't. */
+export const seesMyEarnings = (friend: Friend | undefined) => friend?.iShareWith?.showEarningsToThem === true;
+
 /** `@name`, or null for a blank username. */
 export function formattedUsername(person: Person): string | null {
   const username = person.username?.trim();

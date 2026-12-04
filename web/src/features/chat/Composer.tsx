@@ -1,4 +1,5 @@
-import { ArrowUp, Camera, Hand, Images, Pencil, Plus, X } from "lucide-react";
+import type { PricedShift } from "@payroll";
+import { ArrowUp, Calendar, Camera, Hand, Images, Pencil, Plus, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { cn } from "@/ui/cn";
@@ -10,7 +11,8 @@ import type { PendingImage } from "./outbox";
 import { bodyLength, containsBlockedText, MAX_BODY } from "./safety";
 import type { ShiftSnapshot } from "./snapshot";
 import { SnapshotCard } from "./SnapshotCard";
-import { stagedImages, stagedSnapshots, useHasStagedImages, useStagedSnapshot } from "./staged";
+import { ShiftPickerSheet } from "./ShiftPickerSheet";
+import { clearSent, stagedImages, stagedSnapshots, useStagedImages, useStagedSnapshot } from "./staged";
 import type { ChatMessage } from "./useChatThread";
 
 // FriendsComposerDraftStore: the unsent text per viewer and thread, kept for seven days.
@@ -35,6 +37,8 @@ function writeDraft(key: string, text: string) {
     localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
   } catch {}
 }
+
+const tile = "flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg bg-surface px-2 py-2 text-center text-footnote font-medium text-text disabled:opacity-40";
 
 function Banner({ icon, children, closeLabel, onClose }: { icon: ReactNode; children: ReactNode; closeLabel: string; onClose: () => void }) {
   return (
@@ -68,43 +72,38 @@ export type ComposerProps = {
   onError: (message: string | null) => void;
   /** Bumped to move focus into the field, e.g. after choosing Reply or Edit. */
   focusToken: number;
+  /** The viewer's shift as this chat's counterpart may see it; without it the drawer has no shift calendar. */
+  prepareShift?: (shift: PricedShift) => Promise<ShiftSnapshot>;
 };
 
 /** FriendsThreadComposerView: banners, staged images, the field, and the attachment drawer. */
 export function Composer(props: ComposerProps) {
-  const { threadId, viewerId, readOnly, replyTo, editing, error } = props;
+  const { threadId, viewerId, readOnly, replyTo, editing, error, prepareShift } = props;
   const draftKey = `${viewerId}:${threadId}`;
   const [draft, setDraft] = useState(() => readDrafts()[draftKey]?.text ?? "");
-  const [images, setImages] = useState<PendingImage[]>([]);
   const [processing, setProcessing] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const [pickingShift, setPickingShift] = useState(false);
   const [saving, setSaving] = useState(false);
-  const suspended = useRef<{ draft: string; images: PendingImage[] } | null>(null);
+  const suspended = useRef<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const library = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   const coarse = useMediaQuery("(pointer: coarse)");
-  const staged = useStagedSnapshot(viewerId, threadId);
-  const snapshot = editing ? null : staged;
-  const hasStagedImages = useHasStagedImages(viewerId, threadId);
-
-  // Pictures staged by "Send to chat" (the month image) join the composer's own.
-  useEffect(() => {
-    if (!hasStagedImages || editing) return;
-    const arrived = stagedImages.take(viewerId, threadId);
-    setImages((prev) => [...prev, ...arrived].slice(0, MAX_IMAGES_PER_MESSAGE));
-  }, [hasStagedImages, editing, viewerId, threadId]);
+  // Attachments wait in the staged store, so they outlive this screen; an edit hides them until it ends.
+  const stagedSnapshot = useStagedSnapshot(viewerId, threadId);
+  const stagedPictures = useStagedImages(viewerId, threadId);
+  const snapshot = editing ? null : stagedSnapshot;
+  const images = editing ? [] : stagedPictures;
 
   // Entering edit keeps the draft aside and loads the message; leaving puts the draft back.
   useEffect(() => {
     if (editing) {
-      if (!suspended.current) suspended.current = { draft, images };
+      if (suspended.current === null) suspended.current = draft;
       setDraft(editing.body?.trim() ?? "");
-      setImages([]);
       setDrawer(false);
-    } else if (suspended.current) {
-      setDraft(suspended.current.draft);
-      setImages(suspended.current.images);
+    } else if (suspended.current !== null) {
+      setDraft(suspended.current);
       suspended.current = null;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -155,9 +154,8 @@ export function Composer(props: ComposerProps) {
       return;
     }
     props.onSend({ body: draft, images, replyTo: replyTo?.id ?? null, ...(snapshot ? { snapshot } : {}) });
-    stagedSnapshots.clear(viewerId, threadId);
+    clearSent(viewerId, threadId);
     setDraft("");
-    setImages([]);
     setDrawer(false);
     writeDraft(draftKey, "");
     props.onDraftChange("");
@@ -181,7 +179,7 @@ export function Composer(props: ComposerProps) {
         }
         added.push({ preview: URL.createObjectURL(encoded.blob), width: encoded.width, height: encoded.height, blob: encoded.blob });
       }
-      setImages((prev) => [...prev, ...added].slice(0, MAX_IMAGES_PER_MESSAGE));
+      stagedImages.set(viewerId, threadId, [...stagedImages.get(viewerId, threadId), ...added]);
       setDrawer(false);
       // iOS's picker stops at the limit and its loader drops what it can't decode; a file input does neither, so say what was left out.
       if (failed) props.onError(t("friends.chat.send_to_chat.prepare_image_failed"));
@@ -245,10 +243,7 @@ export function Composer(props: ComposerProps) {
                     <button
                       type="button"
                       aria-label={t("friends.chat.composer.removeAttachment")}
-                      onClick={() => {
-                        URL.revokeObjectURL(img.preview);
-                        setImages((prev) => prev.filter((_, j) => j !== i));
-                      }}
+                      onClick={() => stagedImages.set(viewerId, threadId, images.filter((_, j) => j !== i))}
                       className="absolute end-1 top-1 grid size-6 place-items-center rounded-full bg-black/60 text-white"
                     >
                       <X className="size-3.5" aria-hidden />
@@ -317,25 +312,34 @@ export function Composer(props: ComposerProps) {
             </div>
             {drawer && (
               <div className="mt-2 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => library.current?.click()}
-                  className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-surface px-3 text-subheadline font-medium text-text"
-                >
+                <button type="button" onClick={() => library.current?.click()} className={tile}>
                   <Images className="size-5 text-link" aria-hidden />
                   {t("friends.chat.composer.photo_library")}
                 </button>
                 {coarse && (
-                  <button
-                    type="button"
-                    onClick={() => camera.current?.click()}
-                    className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-surface px-3 text-subheadline font-medium text-text"
-                  >
+                  <button type="button" onClick={() => camera.current?.click()} className={tile}>
                     <Camera className="size-5 text-link" aria-hidden />
                     {t("friends.chat.composer.camera")}
                   </button>
                 )}
+                {prepareShift && (
+                  // A shift goes alone, as on iOS, so it waits until the pictures are removed.
+                  <button type="button" disabled={images.length > 0} onClick={() => setPickingShift(true)} className={tile}>
+                    <Calendar className="size-5 text-link" aria-hidden />
+                    {t("friends.chat.composer.shift_calendar")}
+                  </button>
+                )}
               </div>
+            )}
+            {prepareShift && (
+              <ShiftPickerSheet
+                open={pickingShift}
+                onOpenChange={setPickingShift}
+                onSelect={async (shift) => {
+                  stagedSnapshots.set(viewerId, threadId, await prepareShift(shift));
+                  setDrawer(false);
+                }}
+              />
             )}
             <input
               ref={library}

@@ -6,7 +6,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { errorCode, errorMessage } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
 import { useFriendsBootstrap } from "@/features/friends/data";
-import { contactInfo, displayName, avatarUrl, type Friend } from "@/features/friends/model";
+import { contactInfo, displayName, avatarUrl, type Friend, seesMyEarnings } from "@/features/friends/model";
 import { type MessageKey, t } from "@/i18n";
 import { Avatar } from "@/ui/Avatar";
 import { cn } from "@/ui/cn";
@@ -79,7 +79,7 @@ export function SendToChatSheet({
     try {
       const thread = await getOrCreate({ other_user_id: friend.id });
       if (!thread) throw new Error("direct_thread_not_allowed");
-      await stage({ id: friend.id, canSeeOwnerEarnings: friend.iShareWith?.showEarningsToThem === true }, thread.thread_id);
+      await stage({ id: friend.id, canSeeOwnerEarnings: seesMyEarnings(friend) }, thread.thread_id);
       onOpenChange(false);
       onStaged?.();
       await navigate({ to: "/friends/chat/$threadId", params: { threadId: thread.thread_id } });
