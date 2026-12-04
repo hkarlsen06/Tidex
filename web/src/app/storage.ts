@@ -88,6 +88,13 @@ export const themeCache = {
   set: (value: string | null) => local.set(THEME_KEY, value),
 };
 
+const SIGNED_IN_USER = "tidex.signedInUser";
+/** The Clerk user whose state this browser holds. clearSignedOutState removes it with that state. */
+export const signedInUser = {
+  get: () => local.get(SIGNED_IN_USER),
+  set: (userId: string) => local.set(SIGNED_IN_USER, userId),
+};
+
 export const sentLocale = {
   get: (userId: string) => local.get(`tidex.sentLocale.${userId}`),
   set: (userId: string, value: string) => local.set(`tidex.sentLocale.${userId}`, value),

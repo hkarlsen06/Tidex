@@ -1,7 +1,7 @@
 import { useAuth, useClerk } from "@clerk/react";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useLayoutEffect } from "react";
 import { unsubscribeBrowser, useForgetBrowserPush } from "@/features/push";
-import { clearSignedOutState } from "./storage";
+import { clearSignedOutState, signedInUser } from "./storage";
 import { setThemePreference } from "./theme";
 
 /**
@@ -28,26 +28,25 @@ export function useSignOut() {
 }
 
 /**
- * Whenever Clerk goes from signed in to signed out, however it happens (Log out, Log out
- * everywhere from another device, expiry, a deleted account), clears the device state except
- * the pre-auth onboarding flags, like AppCoordinator.clearAllCachedData. The server can no
- * longer be asked to drop this browser's push subscription, so the browser drops it. Any
- * subscription found while signed out is dropped too: a tab that was closed when its session
- * ended never saw the change.
+ * Clears the device state except the pre-auth onboarding flags, like
+ * AppCoordinator.clearAllCachedData, once Clerk no longer has the user this browser's state
+ * belongs to. That covers every way a session ends (Log out, Log out everywhere from another
+ * device, expiry, a deleted account), including one that ended while no tab was open. A
+ * layout effect, so it runs before the screens of the same render save their own state, such
+ * as a pending invite. Without a session the app can't ask the server to drop this browser's
+ * push subscription, so the browser drops any it has while signed out.
  */
 export function useSessionEndCleanup() {
-  const { isLoaded, isSignedIn } = useAuth();
-  const wasSignedIn = useRef(false);
-  useEffect(() => {
+  const { isLoaded, isSignedIn, userId } = useAuth();
+  useLayoutEffect(() => {
     if (!isLoaded) return;
-    if (isSignedIn) {
-      wasSignedIn.current = true;
-      return;
+    const current = isSignedIn ? userId : null;
+    const owner = signedInUser.get();
+    if (owner !== null && owner !== current) {
+      clearSignedOutState();
+      setThemePreference("system");
     }
-    void unsubscribeBrowser();
-    if (!wasSignedIn.current) return;
-    wasSignedIn.current = false;
-    clearSignedOutState();
-    setThemePreference("system");
-  }, [isLoaded, isSignedIn]);
+    if (current === null) void unsubscribeBrowser();
+    else signedInUser.set(current);
+  }, [isLoaded, isSignedIn, userId]);
 }

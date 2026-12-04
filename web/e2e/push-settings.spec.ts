@@ -1,3 +1,4 @@
+import { setupClerkTestingToken } from "@clerk/testing/playwright";
 import type { Page } from "@playwright/test";
 import { api, clerkApi, expect, shot, test } from "./fixtures";
 
@@ -55,6 +56,11 @@ async function fakePushService(page: Page) {
 const toggle = (page: Page) => page.getByRole("switch", { name: /This browser/ });
 /** The whole row toggles the switch. */
 const row = (page: Page) => page.locator("label", { hasText: "This browser" });
+const unsubscribed = (page: Page) => page.evaluate(() => (window as { e2eUnsubscribed?: number }).e2eUnsubscribed ?? 0);
+const hasSubscription = (page: Page) => page.evaluate(() => document.cookie.includes("e2e.pushSubscription="));
+
+type ClerkWindow = { Clerk: { session: { id: string; getToken(options: { skipCache: boolean }): Promise<string | null> } } };
+const sessionIdOf = (page: Page) => page.evaluate(() => (window as unknown as ClerkWindow).Clerk.session.id);
 
 test("turn on push in this browser, keep it after a reload, then turn it off", async ({ page, accounts }) => {
   const user = await accounts.create();
@@ -97,21 +103,58 @@ test("a session ended from elsewhere drops this browser's push and the next acco
   await page.evaluate(() => localStorage.setItem("tidex.theme", "dark"));
 
   // "Log out everywhere" on another device; the tab learns it on its next token refresh.
-  type ClerkWindow = { Clerk: { session: { id: string; getToken(options: { skipCache: boolean }): Promise<string | null> } } };
-  const sessionId = await page.evaluate(() => (window as unknown as ClerkWindow).Clerk.session.id);
-  await clerkApi("POST", `/sessions/${sessionId}/revoke`);
+  await clerkApi("POST", `/sessions/${await sessionIdOf(page)}/revoke`);
   await page.evaluate(() => (window as unknown as ClerkWindow).Clerk.session.getToken({ skipCache: true }).catch(() => null));
   await expect(page.getByRole("heading", { level: 1, name: "Log in" })).toBeVisible();
 
-  // The server can't be asked without a session; the push service's 410 removes its row on the next send.
-  await expect.poll(() => page.evaluate(() => (window as { e2eUnsubscribed?: number }).e2eUnsubscribed)).toBe(1);
-  expect(await page.evaluate(() => document.cookie.includes("e2e.pushSubscription="))).toBe(false);
+  // The app can't ask the server without a session. Clerk's webhook removes the row, or the push service's 410 on the next send.
+  await expect.poll(() => unsubscribed(page)).toBe(1);
+  expect(await hasSubscription(page)).toBe(false);
   expect(await page.evaluate(() => localStorage.getItem("tidex.theme"))).toBeNull();
 
   await accounts.signIn(page, second);
   await page.goto("/settings/notifications");
   await expect(toggle(page)).not.toBeChecked();
   expect(await accounts.seed(second, (convex) => convex.query(api.webPush.mine, {}))).toEqual([]);
+});
+
+test("a session that ended while no tab was open is cleaned up on the next load", async ({ context, page, accounts }, info) => {
+  test.skip(info.project.name !== "desktop", "The cleanup doesn't depend on width, and each run creates two Clerk users.");
+  const first = await accounts.create({ onboarded: false });
+  const second = await accounts.create({ firstName: "Bea", onboarded: false });
+  await fakePushService(page);
+  await accounts.signIn(page, first);
+
+  // A starts setting up on a shared computer that has notifications on, and closes the tab.
+  await page.goto("/");
+  await page.getByRole("button", { name: "Calculate my pay" }).click();
+  await page.getByRole("textbox", { name: "Job name" }).fill("Rema 1000 Grünerløkka");
+  await page.getByTestId("onboarding.jobBasics.continue").click();
+  await expect(page.getByTestId("onboarding.wage.continue")).toBeVisible();
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: new Uint8Array(65) });
+    localStorage.setItem("tidex.theme", "dark");
+  });
+  const sessionId = await sessionIdOf(page);
+  await page.close();
+
+  // "Log out everywhere" on A's phone.
+  await clerkApi("POST", `/sessions/${sessionId}/revoke`);
+
+  const next = await context.newPage();
+  await setupClerkTestingToken({ page: next });
+  await fakePushService(next);
+  await next.goto("/sign-in");
+  await expect(next.getByRole("heading", { level: 1, name: "Log in" })).toBeVisible();
+  await expect.poll(() => unsubscribed(next)).toBe(1);
+  expect(await hasSubscription(next)).toBe(false);
+  expect(await next.evaluate(() => localStorage.getItem("tidex.theme"))).toBeNull();
+
+  // B starts their own setup on that computer, not A's.
+  await accounts.signIn(next, second);
+  await next.goto("/");
+  await expect(next.getByRole("heading", { level: 1, name: "What do you want first?" })).toBeVisible();
 });
 
 test("blocked notifications explain where to allow them", async ({ page, accounts }, info) => {
