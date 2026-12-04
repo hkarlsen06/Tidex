@@ -1,4 +1,4 @@
-import { AlertTriangle, CircleUserRound, User, Users } from "lucide-react";
+import { AlertTriangle, CirclePlus, CircleUserRound, User, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { currentLocale, t } from "@/i18n";
 import { formatDate, type GridDay, isoWeekNumber, weekdayIndex } from "@/features/shifts/dates";
@@ -156,6 +156,7 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
           const conflict = isTarget ? (previewed?.conflict ?? false) : (summary?.hasConflict ?? false);
           const isSource = date === sourceDate;
           const marker = markers?.get(date);
+          const isNew = !!summary && summary.shiftCount > 0 && !!highlighted?.has(date);
           return (
             <button
               key={date}
@@ -163,7 +164,7 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
               data-date={date}
               data-selected={isSelected || isTarget || undefined}
               data-conflict={conflict || undefined}
-              data-new={(summary && summary.shiftCount > 0 && highlighted?.has(date)) || undefined}
+              data-new={isNew || undefined}
               aria-pressed={interaction.kind === "selecting" || interaction.kind === "copying" ? isSelected || isTarget : undefined}
               aria-label={labelOf ? labelOf(date, isToday) : cellLabel(date, summary, isToday)}
               // Days of the neighbouring months are left to the pointer, as VoiceOver on iOS skips them.
@@ -181,7 +182,7 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
                 isToday && !conflict && "bg-brand/10",
                 (isSelected || isTarget) && (conflict ? "border-warning bg-surface" : "border-brand bg-surface"),
                 isSource && "border-dashed border-brand/60",
-                summary && summary.shiftCount > 0 && highlighted?.has(date) && "border-brand bg-brand/15 motion-safe:animate-pulse",
+                isNew && "border-success bg-success/20",
               )}
             >
               <span className={cn("grid size-6 place-items-center rounded-full text-callout tabular-nums text-text", isToday && "bg-brand font-semibold text-on-brand")}>
@@ -193,6 +194,7 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
                 <CellContent summary={summary} mode={mode} target={isTarget ? previewed : undefined} conflict={conflict} colors={inMonth && !isSelected && !isTarget ? (jobColors ?? null) : null} />
               )}
               <Leading week={weekdayIndex(date) === 1 ? isoWeekNumber(date) : null} marker={marker} />
+              {isNew && <CirclePlus className="absolute end-0.5 top-0.5 hidden size-3 text-success contrast-more:block" aria-hidden />}
               {conflict && !isTarget && <AlertTriangle className="absolute end-0.5 top-0.5 size-3 text-warning" aria-hidden />}
               {summary && summary.eventCount > 0 && (
                 <span aria-hidden className="absolute inset-x-2 bottom-0.5 flex h-0.5 gap-[3px]" data-testid="event-bar">

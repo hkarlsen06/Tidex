@@ -1009,6 +1009,42 @@
         }
       }
     },
+    "web.schedule.selectionTip.message": {
+      "comment": "Schedule tip message for mouse users.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or use the select button at the top to pick several days."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eller bruk velg-knappen øverst for å velge flere dager."
+          }
+        }
+      }
+    },
+    "web.schedule.selectionTip.title": {
+      "comment": "Schedule tip for mouse users on how to select several days (the iOS tip says to touch and hold).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click with Ctrl, Cmd or Shift to select"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klikk med Ctrl, Cmd eller Shift for å velge"
+          }
+        }
+      }
+    },
     "web.settings.avatar.zoom": {
       "comment": "Label of the zoom slider in the profile picture crop sheet.",
       "extractionState": "manual",

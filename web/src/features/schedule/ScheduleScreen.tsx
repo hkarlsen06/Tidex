@@ -23,6 +23,7 @@ import { useScheduleLink } from "./link";
 import type { ScheduleLink } from "./linkSearch";
 import { ScheduleList } from "./ScheduleList";
 import { SelectionBar } from "./SelectionBar";
+import { SelectionTip } from "./SelectionTip";
 import { useScheduleActions } from "./useScheduleActions";
 import { useScheduleData } from "./useScheduleData";
 import { useNewlyAddedDates } from "@/features/celebration";
@@ -82,8 +83,29 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
   const [viewMode, setViewMode] = useStoredChoice<ViewMode>(VIEW_MODE_KEY, VIEW_MODES, "calendar");
   const [cellMode, setCellMode] = useStoredChoice<CellMode>(CELL_MODE_KEY, CELL_MODES, "hours");
   const [jobFilter, setJobFilter] = useState<string | null>(null);
+  const [selectionTip, setSelectionTip] = useStoredChoice("shiftSelectionTip", ["new", "dismissed"] as const, "new");
   const { interaction } = a;
   useScheduleLink(link, data, year, month, { shift: (id) => a.setShiftId(id), day: (date) => a.setDaySheet({ date, operation: null }) });
+
+  // The first selection teaches what the tip says (selectionTip.invalidate(.actionPerformed)).
+  const selectedCount = interaction.kind === "selecting" ? interaction.dates.length : 0;
+  useEffect(() => {
+    if (selectedCount > 0) setSelectionTip("dismissed");
+  }, [selectedCount, setSelectionTip]);
+
+  // A tap on bare page clears the selection, as the background layer does on iOS.
+  const cancel = a.cancel;
+  useEffect(() => {
+    if (selectedCount === 0) return;
+    const clear = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element) || !target.isConnected) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      if (!target.closest('button, a, input, select, textarea, label, [role="menu"], [role="listbox"], [data-testid="calendar"], [data-testid="selection-bar"]')) cancel();
+    };
+    document.addEventListener("pointerdown", clear);
+    return () => document.removeEventListener("pointerdown", clear);
+  }, [selectedCount, cancel]);
 
   // Picking dates needs the grid, so a narrow screen shows it until the copy or move ends (iOS does the same).
   const picking = interaction.kind === "copying" || interaction.kind === "moving";
@@ -235,6 +257,7 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
                 onSweep={a.sweep}
                 highlighted={newlyAdded}
               />
+              {selectionTip === "new" && interaction.kind === "idle" && monthShifts.length > 0 && <SelectionTip onDismiss={() => setSelectionTip("dismissed")} />}
               {isCurrent && <NextShiftCard shifts={monthAll} onOpen={(shift) => a.setShiftId(shift.shift.id)} />}
               {!data.hasAnyShift && !split && (
                 <div className="mt-6">

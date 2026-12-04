@@ -137,6 +137,33 @@ test("an every-second-week pattern shows its occurrences on the right dates", as
   await expect(page.getByTestId("schedule-list").getByTestId("shift-row").first().getByRole("button").first()).toHaveAttribute("aria-label", /Recurring Shift/);
 });
 
+test("a tip explains selecting until the first selection, and a tap on bare page clears it", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await seedShifts(accounts, user, [[monday, "09:00", "17:00"], [addDays(monday, 1), "09:00", "17:00"]]);
+  await accounts.signIn(page, user);
+  await page.goto("/schedule");
+  await showCalendar(page);
+
+  await expect(page.getByTestId("selection-tip")).toBeVisible();
+  await page.getByRole("button", { name: "Select or deselect" }).click();
+  await expect(page.getByTestId("selection-tip")).toBeHidden();
+  await cell(page, monday).click();
+  await cell(page, addDays(monday, 1)).click();
+  await expect(page.getByTestId("selection-bar")).toBeVisible();
+
+  // Taps on the grid and the bar keep the selection; a tap on bare page drops it.
+  await page.getByTestId("selection-bar").click({ position: { x: 4, y: 4 } });
+  await expect(page.getByTestId("selection-bar")).toBeVisible();
+  await page.getByRole("heading", { level: 1, name: "Schedule" }).click();
+  await expect(page.getByTestId("selection-bar")).toBeHidden();
+
+  // Learned once: the tip stays away after a reload.
+  await page.reload();
+  await showCalendar(page);
+  await expect(cell(page, monday)).toBeVisible();
+  await expect(page.getByTestId("selection-tip")).toHaveCount(0);
+});
+
 test("copy a shift to two dates", async ({ page, accounts }) => {
   const user = await accounts.create();
   await seedShifts(accounts, user, [[monday, "09:00", "17:00"]]);
