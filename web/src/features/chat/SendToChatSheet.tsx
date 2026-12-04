@@ -26,7 +26,7 @@ export class StagingFailed extends Error {
 export type Recipient = { id: string; canSeeOwnerEarnings: boolean };
 
 /** Friends with a share in either direction, the last conversation first (SendAttachmentRecipientOrdering). */
-export function useRecipients() {
+function useRecipients() {
   const bootstrap = useFriendsBootstrap();
   const inbox = useInbox();
   return useMemo(() => {

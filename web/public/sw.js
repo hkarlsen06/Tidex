@@ -1,7 +1,6 @@
 // Shows Web Push notifications and opens the app on a click. The server sends
 // { title, body, tag, url, id?, type?, message_id?, badge?, icon? } (backend/convex/lib/webPush.ts).
-// The only request it answers is the Web Share Target POST (SHARE_PATH in manifest.webmanifest), so it never
-// touches page loads.
+// There is no fetch handler, so the worker never touches page loads.
 //
 // Every push must end in a notification, with one exception. Safari (WebKit) revokes the
 // subscription of a site whose pushes show nothing, even while one of its windows is focused.
@@ -10,32 +9,6 @@
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
-
-const SHARE_PATH = "/share-target";
-// The shared image waits here for the app; features/share/sharedImage.ts reads it and uses the same names.
-const SHARED_CACHE = "tidex-shared-image";
-const SHARED_KEY = "/shared-image";
-
-// Keeps the one image another app shared, then sends the browser on to the app's /share screen, which
-// needs a signed-in user and so goes through sign-in first when there is none.
-async function keepSharedImage(request) {
-  try {
-    await caches.delete(SHARED_CACHE);
-    const file = (await request.formData()).get("image");
-    if (file instanceof File && file.type.startsWith("image/")) {
-      await (await caches.open(SHARED_CACHE)).put(SHARED_KEY, new Response(file, { headers: { "Content-Type": file.type } }));
-    }
-  } catch {
-    // The screen says there is no image.
-  }
-  return Response.redirect(new URL("/share", self.location.origin).href, 303);
-}
-
-self.addEventListener("fetch", (event) => {
-  const { request } = event;
-  // No respondWith for anything else, so the browser handles every other request itself.
-  if (request.method === "POST" && new URL(request.url).pathname === SHARE_PATH) event.respondWith(keepSharedImage(request));
-});
 
 // Ids of the reminders this browser has shown. The server sends a reminder again when it lost
 // track of a send the push service had taken. Every push must show a notification, or Safari

@@ -1,10 +1,21 @@
+import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { api, expect, test } from "./fixtures";
 
+const PAYROLL_REVISION = "2026-11";
+const ZONE = "Europe/Oslo";
+
+/** The app registers public/share-sw.js at startup; the share's POST needs it running. */
+async function shareWorkerReady(page: Page) {
+  await expect
+    .poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).find((r) => r.scope.endsWith("/share-target"))?.active?.state))
+    .toBe("activated");
+}
+
 /** What another app does when the person picks Tidex in its share sheet: a multipart POST of one image. */
 async function shareImageFromAnotherApp(page: Page) {
+  await shareWorkerReady(page);
   await page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
     const canvas = document.createElement("canvas");
     canvas.width = 64;
     canvas.height = 48;
@@ -27,7 +38,7 @@ async function shareImageFromAnotherApp(page: Page) {
 
 test("a photo shared from another app goes to the chosen friend, also from a signed-out browser", async ({ page, accounts }, info) => {
   test.skip(info.project.name !== "desktop", "The worker and the screen don't depend on the viewport, and each run creates Clerk users.");
-  const [ada, bea] = await Promise.all([accounts.create({ firstName: "Ada" }), accounts.create({ firstName: "Bea" })]);
+  const [ada, bea, cy] = await Promise.all([accounts.create({ firstName: "Ada" }), accounts.create({ firstName: "Bea" }), accounts.create({ firstName: "Cy" })]);
   const { aId } = await accounts.seed(ada, (convexA, aId) =>
     accounts.seed(bea, async (convexB, bId) => {
       await convexB.mutation(api.sharing.shareBack, { recipient_id: aId, show_earnings: false });
@@ -35,14 +46,39 @@ test("a photo shared from another app goes to the chosen friend, also from a sig
       return { aId };
     }),
   );
+  // Cy works tomorrow and shares that with Ada; Bea has no shifts.
+  await accounts.seed(cy, async (convex, id) => {
+    const base = { expected_user_id: id, payroll_revision: PAYROLL_REVISION };
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: ZONE });
+    const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+    const jobId = randomUUID();
+    await convex.mutation(api.scheduleTimeZone.setMine, { time_zone: ZONE, expected_user_id: id });
+    await convex.mutation(api.jobs.insert, { ...base, row: { id: jobId, name: "Harbor Café", is_default: true, sort_order: 0, currency: "kr" } });
+    await convex.mutation(api.userShifts.insert, { ...base, row: { id: randomUUID(), job_id: jobId, shift_date: tomorrow, start_time: "09:00", end_time: "17:00" } });
+    await convex.mutation(api.sharing.shareBack, { recipient_id: aId, show_earnings: false });
+  });
+
+  // The share has its own worker, so page loads under public/sw.js don't wait for a worker to start.
+  await page.goto("/sign-in");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await shareWorkerReady(page);
+  await page.reload();
+  const load = await page.evaluate(() => ({
+    controlled: navigator.serviceWorker.controller !== null,
+    throughWorker: [...performance.getEntriesByType("navigation"), ...performance.getEntriesByType("resource")].filter((e) => (e as PerformanceResourceTiming).workerStart > 0).length,
+  }));
+  expect(load).toEqual({ controlled: true, throughWorker: 0 });
 
   // Signed out: the worker keeps the image and the browser lands on Log in.
-  await page.goto("/sign-in");
   await shareImageFromAnotherApp(page);
   await expect(page).toHaveURL(/\/sign-in$/);
   await accounts.signIn(page, ada);
   await expect(page).toHaveURL(/\/share$/);
   await expect(page.getByRole("img", { name: "Image to send" })).toBeVisible();
+
+  // No chats yet, so the friend with a shift comes first (ShareRecipientFeedOrdering).
+  const friends = page.getByRole("list", { name: "Send with Tidex" }).getByRole("button");
+  await expect(friends).toHaveText([/Cy/, /Bea/]);
 
   const send = page.getByRole("button", { name: "Send", exact: true });
   await expect(send).toBeDisabled();
@@ -60,6 +96,19 @@ test("a photo shared from another app goes to the chosen friend, also from a sig
   expect(received).toEqual([{ body: "Look at this", images: 1 }]);
 
   // The image is gone once sent, so opening the screen again has nothing to send.
+  await page.goto("/share");
+  await expect(page.getByText("Only image sharing is supported right now.")).toBeVisible();
+
+  // Signed in: the next share opens the screen at once, and the friend Ada now talks to comes first.
+  await shareImageFromAnotherApp(page);
+  await expect(page).toHaveURL(/\/share$/);
+  await expect(friends).toHaveText([/Bea/, /Cy/]);
+
+  // Logging out without sending drops the image, so the next account on this browser never sees it.
+  await page.goto("/settings/profile");
+  await page.getByRole("button", { name: "Log out", exact: true }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await accounts.signIn(page, bea);
   await page.goto("/share");
   await expect(page.getByText("Only image sharing is supported right now.")).toBeVisible();
 });

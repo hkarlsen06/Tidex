@@ -6,7 +6,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { newId } from "@/data/ids";
 import { errorMessage } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
-import { encodeImage, useRecipients, useUploadImage } from "@/features/chat";
+import { encodeImage, useUploadImage } from "@/features/chat";
 import { askForNotifications } from "@/features/push";
 import { avatarUrl, contactInfo, displayName } from "@/features/friends/model";
 import { t } from "@/i18n";
@@ -16,6 +16,7 @@ import { cn } from "@/ui/cn";
 import { Page } from "@/ui/Page";
 import { PageHeader } from "@/ui/PageHeader";
 import { Spinner } from "@/ui/Spinner";
+import { useShareRecipients } from "./recipients";
 import { discardSharedImage, readSharedImage } from "./sharedImage";
 
 /**
@@ -25,7 +26,7 @@ import { discardSharedImage, readSharedImage } from "./sharedImage";
 export function ShareImage() {
   const viewer = useViewer();
   const navigate = useNavigate();
-  const recipients = useRecipients();
+  const recipients = useShareRecipients();
   const getOrCreate = useMutation(api.threads.getOrCreateDirect);
   const sendMessage = useMutation(api.messages.send);
   const upload = useUploadImage();

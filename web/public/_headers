@@ -18,3 +18,6 @@
 # Browsers check for a new service worker on every load.
 /sw.js
   Cache-Control: no-cache
+
+/share-sw.js
+  Cache-Control: no-cache
