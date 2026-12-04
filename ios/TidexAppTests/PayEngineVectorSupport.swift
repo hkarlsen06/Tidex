@@ -117,6 +117,15 @@ struct PayEngineStatsFigures {
   }
 }
 
+struct PayEngineZoneMismatch: Error, CustomStringConvertible {
+  let vectors: String
+  let system: String
+
+  var description: String {
+    "The vectors are priced in \(vectors) and the simulator runs in \(system). Run on a simulator in \(vectors)."
+  }
+}
+
 // MARK: - Vectors
 
 struct PayEngineVectors: Decodable {

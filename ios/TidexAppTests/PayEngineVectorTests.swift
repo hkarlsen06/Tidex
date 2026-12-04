@@ -14,7 +14,7 @@ final class PayEngineVectorTests: XCTestCase {
   override func setUp() {
     super.setUp()
     savedTimeZone = NSTimeZone.default
-    // The app prices in the device's zone and the vectors are priced in Oslo.
+    // Calendar.current follows the default zone. The checks in loadVectors cover the rest.
     NSTimeZone.default = TimeZone(identifier: "Europe/Oslo") ?? .current
   }
 
@@ -332,11 +332,15 @@ extension PayEngineVectorTests {
     let url = try XCTUnwrap(
       Bundle(for: Self.self).url(forResource: "PayEngineVectors", withExtension: "json"),
       "PayEngineVectors.json is missing from the test bundle")
-    return try JSONDecoder().decode(PayEngineVectors.self, from: Data(contentsOf: url))
+    let vectors = try JSONDecoder().decode(PayEngineVectors.self, from: Data(contentsOf: url))
+    // Date.localTimeZone and SharingComputeCore read the system zone, which a test cannot move.
+    guard vectors.timeZone == TimeZone.current.identifier else {
+      throw PayEngineZoneMismatch(vectors: vectors.timeZone, system: TimeZone.current.identifier)
+    }
+    return vectors
   }
 
   fileprivate func referenceDate(_ vectors: PayEngineVectors) throws -> Date {
-    XCTAssertEqual(vectors.timeZone, NSTimeZone.default.identifier)
     let formatter = ISO8601DateFormatter()
     formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
     return try XCTUnwrap(formatter.date(from: vectors.now))
