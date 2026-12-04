@@ -34,13 +34,13 @@ describe("clock session", () => {
   });
 
   test("the review puts an end typed before the start on the next day", () => {
-    const range = resolveReviewRange("2026-03-10", "22:00", "06:00", OSLO, { start: at("2026-03-10", "22:00"), end: at("2026-03-10", "23:00") });
+    const range = resolveReviewRange("22:00", "06:00", { start: at("2026-03-10", "22:00"), end: at("2026-03-10", "23:00") }, OSLO);
     expect(range.crossesMidnight).toBe(true);
     expect(durationParts(range.start, range.end)).toEqual({ hours: 8, minutes: 0 });
   });
 
   test("a night across the spring DST change is one hour shorter", () => {
-    const range = resolveReviewRange("2026-03-28", "22:00", "06:00", OSLO, { start: at("2026-03-28", "22:00"), end: at("2026-03-29", "06:00") });
+    const range = resolveReviewRange("22:00", "06:00", { start: at("2026-03-28", "22:00"), end: at("2026-03-29", "06:00") }, OSLO);
     expect(durationParts(range.start, range.end)).toEqual({ hours: 7, minutes: 0 });
   });
 
@@ -81,27 +81,60 @@ describe("clock session", () => {
     expect(runningShift(stored, [recurring], at("2026-03-11", "16:30"), OSLO, recurring.shift.id)).toBeNull();
   });
 
-  test("a session across the autumn clock change saves its 30 minutes, not 24.5 hours", () => {
-    // Oslo repeats 02:00-03:00 on 2026-10-25: from the first 02:45 to the second 02:15.
-    const start = at("2026-10-25", "02:45");
-    const end = at("2026-10-25", "02:15") + 60 * 60_000;
-    const range = resolveReviewRange("2026-10-25", "02:45", "02:15", OSLO, { start, end });
-    expect(durationParts(range.start, range.end)).toEqual({ hours: 0, minutes: 30 });
-    expect(range.crossesMidnight).toBe(false);
-    // Stored like iOS stores it: the start's date and both wall clocks.
-    expect(clockOutShift(session(start), range.start, range.end, "j1", OSLO)).toEqual({
-      shift: { id: "s1", job_id: "j1", shift_date: "2026-10-25", start_time: "02:45", end_time: "02:15" },
+  test("an edited start goes before the end it was not moved past", () => {
+    // Clocked in at 23:55, reviewed at 08:00 the next morning.
+    const original = { start: at("2026-03-10", "23:55"), end: at("2026-03-11", "08:00") };
+    const s = session(original.start);
+    const midnight = resolveReviewRange("00:00", "08:00", original, OSLO);
+    expect(durationParts(midnight.start, midnight.end)).toEqual({ hours: 8, minutes: 0 });
+    expect(midnight.crossesMidnight).toBe(false);
+    expect(clockOutShift(s, midnight.start, midnight.end, "j1", OSLO)).toEqual({
+      shift: { id: "s1", job_id: "j1", shift_date: "2026-03-11", start_time: "00:00", end_time: "08:00" },
+    });
+    const earlier = resolveReviewRange("23:00", "08:00", original, OSLO);
+    expect(clockOutShift(s, earlier.start, earlier.end, "j1", OSLO)).toEqual({
+      shift: { id: "s1", job_id: "j1", shift_date: "2026-03-10", start_time: "23:00", end_time: "08:00" },
     });
   });
 
-  test("a time edited in the repeated hour is the first such time after the start", () => {
+  test("a night across the autumn clock change saves as its wall clocks show", () => {
+    const start = at("2026-10-24", "22:00");
+    const end = at("2026-10-25", "06:00");
+    const range = resolveReviewRange("22:00", "06:00", { start, end }, OSLO);
+    expect(durationParts(range.start, range.end)).toEqual({ hours: 9, minutes: 0 });
+    expect(clockOutShift(session(start), range.start, range.end, "j1", OSLO)).toEqual({
+      shift: { id: "s1", job_id: "j1", shift_date: "2026-10-24", start_time: "22:00", end_time: "06:00" },
+    });
+  });
+
+  test("a session the clock change would save almost a day long is refused", () => {
+    // Oslo repeats 02:00-03:00 on 2026-10-25: from the first 02:45 to the second 02:15 is 30
+    // minutes, but a shift stored as 02:45-02:15 would be paid as 23.5 hours.
+    const start = at("2026-10-25", "02:45");
+    const end = at("2026-10-25", "02:15") + 60 * 60_000;
+    const range = resolveReviewRange("02:45", "02:15", { start, end }, OSLO);
+    expect(durationParts(range.start, range.end)).toEqual({ hours: 0, minutes: 30 });
+    expect(range.crossesMidnight).toBe(false);
+    expect(clockOutShift(session(start), range.start, range.end, "j1", OSLO)).toEqual({ error: "clockChanged" });
+    // 23 hours 15 minutes across the spring change, stored as 03:30-03:45, would be paid as 15 minutes.
+    const spring = at("2026-03-28", "03:30");
+    expect(clockOutShift(session(spring), spring, at("2026-03-29", "03:45"), "j1", OSLO)).toEqual({ error: "clockChanged" });
+  });
+
+  test("a time edited in the repeated hour is the nearest such time on the session's side", () => {
     const start = at("2026-10-25", "02:45");
     const secondPass = (time: string) => at("2026-10-25", time) + 60 * 60_000;
     // The end typed as 02:15 is the second 02:15, the first one after the first 02:45.
-    const edited = resolveReviewRange("2026-10-25", "02:45", "02:15", OSLO, { start, end: secondPass("02:40") });
+    const edited = resolveReviewRange("02:45", "02:15", { start, end: secondPass("02:40") }, OSLO);
     expect(durationParts(edited.start, edited.end)).toEqual({ hours: 0, minutes: 30 });
     // A clock-in in the second pass keeps its instant; an end typed later that hour follows it.
-    const late = resolveReviewRange("2026-10-25", "02:10", "02:50", OSLO, { start: secondPass("02:10"), end: secondPass("02:30") });
+    const late = resolveReviewRange("02:10", "02:50", { start: secondPass("02:10"), end: secondPass("02:30") }, OSLO);
     expect(durationParts(late.start, late.end)).toEqual({ hours: 0, minutes: 40 });
+    // A start typed as 02:10 before an end at the second 02:15 is the second 02:10, and saves.
+    const short = resolveReviewRange("02:10", "02:15", { start, end: secondPass("02:15") }, OSLO);
+    expect(durationParts(short.start, short.end)).toEqual({ hours: 0, minutes: 5 });
+    expect(clockOutShift(session(start), short.start, short.end, "j1", OSLO)).toEqual({
+      shift: { id: "s1", job_id: "j1", shift_date: "2026-10-25", start_time: "02:10", end_time: "02:15" },
+    });
   });
 });

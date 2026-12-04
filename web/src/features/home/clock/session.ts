@@ -124,30 +124,48 @@ export function runningShift<S extends ScheduledShift, O extends { shift: Schedu
 
 const HOUR_MS = 60 * 60_000;
 
-/**
- * The review sheet's range (ClockOutReviewSheet.resolvedEnd). A time still showing its original
- * instant keeps that instant, as iOS keeps its Dates, so a session across the autumn clock change
- * keeps its real length. An edited start is that time on the session's date, the first pass when
- * the hour repeats. The end is the first time after the start that the clock shows it: later that
- * day, in the repeated hour's second pass, or the next day.
- */
-export function resolveReviewRange(
-  startDate: string,
-  startTime: string,
-  endTime: string,
-  timeZone: string,
-  original: { start: number; end: number },
-): { start: number; end: number; crossesMidnight: boolean } {
-  const start = timeString(original.start, timeZone) === startTime ? original.start : instantAt(startDate, startTime, timeZone);
-  let end = timeString(original.end, timeZone) === endTime && original.end > start ? original.end : instantAt(startDate, endTime, timeZone);
-  if (end <= start) {
-    const repeated = end + HOUR_MS;
-    end = repeated > start && timeString(repeated, timeZone) === endTime ? repeated : instantAt(addDays(startDate, 1), endTime, timeZone);
-  }
-  return { start, end, crossesMidnight: isoDate(end, timeZone) !== startDate };
+/** The first instant after `after` that the clock shows `time`: later that day, in the repeated hour's second pass, or the next day. */
+function firstAfter(after: number, time: string, timeZone: string): number {
+  const date = isoDate(after, timeZone);
+  const first = instantAt(date, time, timeZone);
+  if (first > after) return first;
+  const repeated = first + HOUR_MS;
+  return repeated > after && timeString(repeated, timeZone) === time ? repeated : instantAt(addDays(date, 1), time, timeZone);
 }
 
-export type ClockOutError = "invalidRange" | "maxDurationExceeded" | "noActiveSession";
+/** The last instant before `before` that the clock shows `time`: earlier that day, in the repeated hour's second pass, or the day before. */
+function lastBefore(before: number, time: string, timeZone: string): number {
+  const date = isoDate(before, timeZone);
+  const day = instantAt(date, time, timeZone) < before ? date : addDays(date, -1);
+  const first = instantAt(day, time, timeZone);
+  const repeated = first + HOUR_MS;
+  return repeated < before && timeString(repeated, timeZone) === time ? repeated : first;
+}
+
+/**
+ * The review sheet's range (ClockOutReviewSheet.resolvedEnd). A time still showing its original
+ * instant keeps it, as iOS keeps its Dates. An edited start is the last time before the untouched
+ * end that the clock shows it, or that time on the session's date when the end was edited too. An
+ * edited end is the first time after the start that the clock shows it.
+ */
+export function resolveReviewRange(
+  startTime: string,
+  endTime: string,
+  original: { start: number; end: number },
+  timeZone: string,
+): { start: number; end: number; crossesMidnight: boolean } {
+  const endKept = timeString(original.end, timeZone) === endTime;
+  const start =
+    timeString(original.start, timeZone) === startTime
+      ? original.start
+      : endKept
+        ? lastBefore(original.end, startTime, timeZone)
+        : instantAt(isoDate(original.start, timeZone), startTime, timeZone);
+  const end = endKept ? original.end : firstAfter(start, endTime, timeZone);
+  return { start, end, crossesMidnight: isoDate(end, timeZone) !== isoDate(start, timeZone) };
+}
+
+export type ClockOutError = "clockChanged" | "invalidRange" | "maxDurationExceeded" | "noActiveSession";
 
 /** commitTemporaryClockOut's checks, then the shift to insert. */
 export function clockOutShift(
@@ -160,15 +178,18 @@ export function clockOutShift(
   if (session === null) return { error: "noActiveSession" };
   if (end <= start) return { error: "invalidRange" };
   if (exceedsMaxDuration(session.startedAt, end) || exceedsMaxDuration(start, end)) return { error: "maxDurationExceeded" };
-  return {
-    shift: {
-      id: session.id,
-      job_id: jobId,
-      shift_date: isoDate(start, timeZone),
-      start_time: timeString(start, timeZone),
-      end_time: timeString(end, timeZone),
-    },
+  const shift = {
+    id: session.id,
+    job_id: jobId,
+    shift_date: isoDate(start, timeZone),
+    start_time: timeString(start, timeZone),
+    end_time: timeString(end, timeZone),
   };
+  // Pay reads an end not after the start as the next day. Across a clock change that can put the
+  // stored end on another day than the real one, paying 30 minutes as 23.5 hours, so refuse it.
+  const storedEndDate = shift.end_time <= shift.start_time ? addDays(shift.shift_date, 1) : shift.shift_date;
+  if (storedEndDate !== isoDate(end, timeZone)) return { error: "clockChanged" };
+  return { shift };
 }
 
 /** Whole minutes as "Xh Ym" for the review header, "--" when the range is not positive. */

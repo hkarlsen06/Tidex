@@ -523,6 +523,24 @@
         }
       }
     },
+    "web.clock.error.clockChanged": {
+      "comment": "Shown when saving a clocked shift that ran across a daylight saving clock change and whose start and end times would be stored with the wrong length.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The clocks changed during this shift, so these times would save it with the wrong length. Change the start or end time."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klokken ble stilt om under denne vakten, så disse tidene ville lagret den med feil lengde. Endre start- eller sluttiden."
+          }
+        }
+      }
+    },
     "web.conflict.deleted": {
       "comment": "Shown in the save-conflict sheet when the item no longer exists on the server.",
       "extractionState": "manual",

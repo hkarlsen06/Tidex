@@ -97,6 +97,7 @@ export function JobChooserSheet({
 }
 
 const ERRORS: Record<ClockOutError, Parameters<typeof t>[0]> = {
+  clockChanged: "web.clock.error.clockChanged",
   invalidRange: "dashboard.clock.error.invalidRange",
   maxDurationExceeded: "dashboard.clock.error.maxDurationExceeded",
   noActiveSession: "dashboard.clock.error.noActiveSession",
@@ -135,7 +136,6 @@ export function ClockOutReviewSheet({
     const original = { start: session.startedAt, end: minuteAligned(Math.max(Date.now(), session.startedAt + 60_000)) };
     return {
       original,
-      date: isoDate(original.start, timeZone),
       start: timeString(original.start, timeZone),
       end: timeString(original.end, timeZone),
     };
@@ -148,7 +148,7 @@ export function ClockOutReviewSheet({
   const [error, setError] = useState<string | null>(null);
 
   const range = useMemo(
-    () => (start && end ? resolveReviewRange(initial.date, start, end, timeZone, initial.original) : null),
+    () => (start && end ? resolveReviewRange(start, end, initial.original, timeZone) : null),
     [start, end, initial, timeZone],
   );
   const duration = range ? durationParts(range.start, range.end) : null;
