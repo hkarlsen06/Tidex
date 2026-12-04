@@ -56,12 +56,13 @@ A test earns its place by checking an outcome a user would notice. Assertions on
 
 ## Project Overview
 
-A monorepo for the Tidex iOS app and its supporting infrastructure.
+A monorepo for the Tidex iOS app, the Tidex web app and their supporting infrastructure.
 
-Tidex is now an iOS-only product, and it has been free since 2026-09-28. The paywall and the Apple subscriptions are gone, so don't add purchase, entitlement or StoreKit code. The repository still includes supporting public/legal web surfaces and the shared backend. The `app.tidex.no` compatibility host was retired on 2026-11-08.
+Tidex is the native iOS app plus a web app at `app.tidex.no` for Android users and desktop browsers, both on one Convex backend. It has been free since 2026-09-28. The paywall and the Apple subscriptions are gone, so don't add purchase, entitlement or StoreKit code. The repository also holds the public and legal pages on `tidex.no`. The old `app.tidex.no` compatibility host was retired on 2026-11-08; the web app reuses the name.
 
 - **marketing/** - Next.js 16 public website for `tidex.no`
 - **ios/** - Native iOS application
+- **web/** - Web app for `app.tidex.no` (see [web/AGENTS.md](web/AGENTS.md))
 
 The iOS app uses Convex in `backend/` and Clerk authentication. The production cutover and manual release of 3.1.0 took place on 2026-10-29. Before migration or retirement work, read the [live cutover checkpoint](docs/convex-cutover-checklist.md#current-checkpoint-2026-10-29).
 
@@ -73,6 +74,7 @@ Supabase retains only Postgres, GoTrue and Envoy on `one-s` for source data and 
 tidex/
 ├── marketing/      # Marketing static site (tidex.no)
 ├── ios/            # Native iOS application (see ios/AGENTS.md)
+├── web/            # Web app for app.tidex.no (see web/AGENTS.md)
 ├── backend/        # Production Convex backend
 ├── supabase/       # Retained source data and legacy GoTrue refresh
 └── docs/           # Shared documentation
@@ -115,7 +117,7 @@ For native work, follow [ios/AGENTS.md](ios/AGENTS.md). Read [localization](ios/
 - Tools are BSD: `sed -i ''`, no `cat -A`. `fd`, PIL and ImageMagick are not installed.
 - On `one-s`, add `</dev/null` or `-T` when `docker compose exec` should not read your stdin, and don't `pkill -f` a pattern that also matches your own ssh command.
 
-**Commits.** Commit on your own branch in your own worktree off `main`. Deploys wait until Hjalmar asks for them. A push to `main` is a deploy: the Cloudflare Pages project `tidex` builds `tidex.no` from committed `main` (root dir `marketing`) and overwrites any direct upload made with `bun run pages:deploy:marketing`. Keep the root `prepare` script as `husky || true`, because Pages runs its own `npm install` at the repo root and fails without husky.
+**Commits.** Commit on your own branch in your own worktree off `main`. Deploys wait until Hjalmar asks for them. A push to `main` is a deploy: the Cloudflare Pages project `tidex` builds `tidex.no` from committed `main` (root dir `marketing`) and overwrites any direct upload made with `bun run pages:deploy:marketing`. Keep the root `prepare` script as `husky || true`, because Pages runs its own `npm install` at the repo root and fails without husky. The web app is a separate Pages project that only a manual upload deploys (see [web/AGENTS.md](web/AGENTS.md#deploy)).
 
 **Old app builds.** Endpoints that regular users call must keep working for older iOS builds still in use. Admin functions and admin screens need no such compatibility, because the admins always run the latest build, so change or drop admin fields freely.
 
