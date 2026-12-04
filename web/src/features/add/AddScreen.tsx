@@ -1,0 +1,254 @@
+import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useViewer } from "@/data/viewer";
+import { MonthPager } from "@/features/month/MonthPager";
+import { monthBounds, sharedMonth, useSharedMonth } from "@/features/month/store";
+import { useClock } from "@/features/shifts/pricing";
+import { previewRecurring } from "@/features/shifts/projection";
+import { useShiftWrites } from "@/features/shifts/useShiftWrites";
+import { storedEndTime } from "@/features/shifts/time";
+import { t } from "@/i18n";
+import { Banner, Button, confirm, DEFAULT_CURRENCY, Page, PageHeader, SegmentedControl, Sheet, SkeletonRows, toast, useIsWide } from "@/ui";
+import { AddBar } from "./AddBar";
+import { clearDraft, DRAFT_SAVE_DELAY_MS, loadDraft, saveDraft } from "./draftStorage";
+import { JobPickerSheet } from "./JobPickerSheet";
+import { type AddMode, eventDays, effectiveJobId, emptyDraft, formReducer, hasContent, initialState, MODES, submitBlockers } from "./model";
+import { EventsMode } from "./EventsMode";
+import { RecurringMode } from "./RecurringMode";
+import { RecurringPreviewSheet } from "./RecurringPreviewSheet";
+import { SingleMode } from "./SingleMode";
+import { useAddData, useAddPricing } from "./useAddData";
+
+const MODE_LABELS = {
+  single: () => t("addShift.modeSingle"),
+  events: () => t("addShift.mode.events"),
+  recurring: () => t("addShift.modeRecurring"),
+} as const satisfies Record<AddMode, () => string>;
+
+export function AddScreen() {
+  const viewer = useViewer();
+  const navigate = useNavigate();
+  const wide = useIsWide();
+  const { today } = useClock();
+  const { year, month } = useSharedMonth();
+  const data = useAddData();
+  const writes = useShiftWrites();
+
+  const [state, dispatch] = useReducer(formReducer, undefined, () => initialState(loadDraft(viewer.id, today) ?? emptyDraft(today)));
+  const { draft } = state;
+  const [busy, setBusy] = useState(false);
+  const [partial, setPartial] = useState(false);
+  const [requirements, setRequirements] = useState(false);
+  const [pickingJob, setPickingJob] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
+
+  // An empty Schedule day hands its date over once, and wins over a restored draft.
+  useEffect(() => {
+    const date = sharedMonth.takePreselectedDate();
+    if (!date) return;
+    dispatch({ type: "preselect", date });
+    sharedMonth.goTo(Number(date.slice(0, 4)), Number(date.slice(5, 7)));
+  }, []);
+
+  // The form is kept for an hour: stored shortly after each change, and again when the screen closes.
+  const latest = useRef({ draft, today });
+  latest.current = { draft, today };
+  const discard = useRef(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => saveDraft(viewer.id, draft, today), DRAFT_SAVE_DELAY_MS);
+    return () => window.clearTimeout(id);
+  }, [draft, today, viewer.id]);
+  useEffect(
+    () => () => {
+      if (!discard.current) saveDraft(viewer.id, latest.current.draft, latest.current.today);
+    },
+    [viewer.id],
+  );
+
+  const jobs = data?.jobs ?? [];
+  const jobId = effectiveJobId(jobs, draft.jobId);
+  const job = jobs.find((j) => j.id === jobId) ?? null;
+  const jobConfigured = jobId !== null && (data?.configured.has(jobId) ?? false);
+  const currency = job?.currency ?? DEFAULT_CURRENCY.value;
+  const pricing = useAddPricing(draft, jobId, jobConfigured, year, month);
+  const blockers = submitBlockers(draft, { activeJobCount: jobs.length, jobId });
+  const content = hasContent(draft, today);
+
+  const preview = useMemo(() => {
+    if (!previewing || !data || !draft.start || !draft.end) return null;
+    return previewRecurring({ selectedDays: draft.days, interval: draft.interval, endCondition: draft.endCondition }, draft.start, storedEndTime(draft.end, draft.start), data.shifts, data.patterns);
+  }, [previewing, data, draft.days, draft.interval, draft.endCondition, draft.start, draft.end]);
+
+  const sendToSetup = (id: string) => {
+    toast(t("addShift.error.paySetupRequired"));
+    void navigate({ to: "/settings/jobs/$jobId", params: { jobId: id } });
+  };
+
+  const finish = (firstDay: string) => {
+    discard.current = true;
+    clearDraft();
+    dispatch({ type: "clear", today });
+    toast.success(t("shifts.accessibility.saved"));
+    sharedMonth.goTo(Number(firstDay.slice(0, 4)), Number(firstDay.slice(5, 7)));
+    void navigate({ to: "/schedule" });
+  };
+
+  const submitSingle = async () => {
+    const start = draft.start!;
+    const end = storedEndTime(draft.end!, start);
+    const saved: string[] = [];
+    for (const date of draft.dates) {
+      if (!(await writes.insertShift({ job_id: jobId!, shift_date: date, start_time: start, end_time: end }))) break;
+      saved.push(date);
+    }
+    const remaining = draft.dates.filter((date) => !saved.includes(date));
+    if (remaining.length === 0) return finish(draft.dates[0]!);
+    // Only the dates that did not save stay chosen, so a retry finishes the job.
+    dispatch({ type: "dates", dates: remaining });
+    setPartial(saved.length > 0);
+  };
+
+  const submitEvent = async () => {
+    const { event } = draft;
+    const days = eventDays(event);
+    const first = days[0]!;
+    const last = days[days.length - 1]!;
+    const ok = await writes.insertEvent({
+      start_date: event.allDay ? first : event.date,
+      end_date: event.allDay ? last : event.date,
+      is_all_day: event.allDay,
+      ...(event.allDay ? {} : { start_time: draft.start!, end_time: storedEndTime(draft.end!, draft.start!) }),
+      note: event.note.trim(),
+      ...(event.reminders.length > 0 ? { notification_minutes_array: event.reminders } : {}),
+      ...(event.allDay && event.reminders.length > 0 && event.anchorTime ? { notification_anchor_time: event.anchorTime } : {}),
+    });
+    if (ok) finish(first);
+  };
+
+  const submitRecurring = async () => {
+    if (!preview) return;
+    const start = draft.start!;
+    const ok = await writes.insertRecurring({
+      job_id: jobId!,
+      start_time: start,
+      end_time: storedEndTime(draft.end!, start),
+      repeat_interval_weeks: draft.interval,
+      selected_days: draft.days,
+      ...(draft.endCondition ? { end_condition: draft.endCondition } : {}),
+      exclusions: preview.conflicts,
+    });
+    if (ok) {
+      setPreviewing(false);
+      finish(Object.values(draft.days).sort()[0]!);
+    }
+  };
+
+  const add = async () => {
+    if (busy) return;
+    if (blockers.length > 0) return setRequirements(true);
+    if (draft.mode !== "events" && !jobConfigured) return sendToSetup(jobId!);
+    if (draft.mode === "recurring") return setPreviewing(true);
+    setBusy(true);
+    setPartial(false);
+    try {
+      await (draft.mode === "single" ? submitSingle() : submitEvent());
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirmRecurring = async () => {
+    setBusy(true);
+    try {
+      await submitRecurring();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const clear = async () => {
+    const sure = await confirm({
+      title: t("addShift.startFreshConfirmTitle"),
+      message: t("addShift.startFreshConfirmMessage"),
+      confirmLabel: t("addShift.startFreshConfirmAction"),
+      destructive: true,
+    });
+    if (!sure) return;
+    clearDraft();
+    setPartial(false);
+    dispatch({ type: "clear", today });
+  };
+
+  const pick = (id: string) => {
+    setPickingJob(false);
+    if (!data?.configured.has(id)) return sendToSetup(id);
+    dispatch({ type: "job", jobId: id });
+  };
+
+  const modeProps = { draft, dispatch, year, month, today };
+  return (
+    <Page width="wide">
+      <PageHeader title={t("tabs.add")} actions={wide ? <MonthPager className="w-72" /> : undefined} />
+      <div className="mx-auto mb-4 max-w-[520px]">
+        <SegmentedControl
+          aria-label={t("tabs.add")}
+          value={draft.mode}
+          onValueChange={(mode) => dispatch({ type: "mode", mode })}
+          options={MODES.map((mode) => ({ value: mode, label: MODE_LABELS[mode]() }))}
+        />
+      </div>
+      {partial && (
+        <Banner tone="error" onDismiss={() => setPartial(false)} className="mx-auto mb-4 max-w-[520px]">
+          {t("addShift.single.partialSave")}
+        </Banner>
+      )}
+      {!data ? (
+        <SkeletonRows rows={4} />
+      ) : (
+        <>
+          {draft.mode === "single" && <SingleMode {...modeProps} data={data} pricing={pricing} currency={currency} />}
+          {draft.mode === "recurring" && <RecurringMode {...modeProps} data={data} pricing={pricing} currency={currency} />}
+          {draft.mode === "events" && <EventsMode {...modeProps} />}
+          <AddBar
+            jobs={draft.mode === "events" ? [] : jobs}
+            job={job}
+            onPickJob={() => setPickingJob(true)}
+            onAdd={() => void add()}
+            addDisabled={blockers.length > 0}
+            busy={busy && !previewing}
+            hasContent={content}
+            onClear={() => void clear()}
+            withMonth={!wide}
+          />
+          <JobPickerSheet open={pickingJob} onOpenChange={setPickingJob} jobs={jobs} configured={data.configured} selectedId={jobId} onSelect={(j) => pick(j.id)} />
+          {preview && draft.start && draft.end && (
+            <RecurringPreviewSheet
+              open={previewing}
+              onOpenChange={setPreviewing}
+              preview={preview}
+              start={draft.start}
+              end={storedEndTime(draft.end, draft.start)}
+              indefinite={draft.endCondition === null}
+              saving={busy}
+              onConfirm={() => void confirmRecurring()}
+            />
+          )}
+        </>
+      )}
+      <Sheet
+        open={requirements}
+        onOpenChange={setRequirements}
+        size="sm"
+        title={t("addShift.submitRequirements.title")}
+        footer={<Button onClick={() => setRequirements(false)}>{t("common.ok")}</Button>}
+      >
+        <ul className="list-disc ps-5 text-body text-text" data-testid="submit-requirements">
+          {(blockers.length > 0 ? blockers : (["addShift.submitRequirements.generic"] as const)).map((key) => (
+            <li key={key}>{t(key)}</li>
+          ))}
+        </ul>
+      </Sheet>
+      {writes.sheets}
+    </Page>
+  );
+}

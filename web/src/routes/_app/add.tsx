@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { t } from "@/i18n";
-import { Placeholder } from "@/app/Placeholder";
+import { AddScreen } from "@/features/add/AddScreen";
 
 export const Route = createFileRoute("/_app/add")({
-  component: () => <Placeholder title={t("tabs.add")} />,
+  component: AddScreen,
 });
