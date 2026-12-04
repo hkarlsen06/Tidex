@@ -175,14 +175,18 @@ export function AddScreen() {
     }
   };
 
+  // Like iOS, a save that will have reminders asks for notification permission. A browser asks from the save click.
+  const askForReminders = () => {
+    const shiftReminders = prefs !== undefined && (prefs?.shift_reminders_enabled ?? true) && (prefs?.shift_reminder_minutes_array?.length ?? 1) > 0;
+    if (draft.mode === "events" ? draft.event.reminders.length > 0 : shiftReminders) push.askForReminders();
+  };
+
   const add = async () => {
     if (busy) return;
     if (blockers.length > 0) return setRequirements(true);
     if (draft.mode !== "events" && !jobConfigured) return sendToSetup(jobId!);
     if (draft.mode === "recurring") return setPreviewing(true);
-    // Like iOS, a save that will have reminders asks for notification permission. A browser asks from this click.
-    const shiftReminders = prefs !== undefined && (prefs?.shift_reminders_enabled ?? true) && (prefs?.shift_reminder_minutes_array?.length ?? 1) > 0;
-    if (draft.mode === "events" ? draft.event.reminders.length > 0 : shiftReminders) push.askForReminders();
+    askForReminders();
     setBusy(true);
     setFailure(null);
     lastError.current = null;
@@ -194,6 +198,7 @@ export function AddScreen() {
   };
 
   const confirmRecurring = async () => {
+    askForReminders();
     setBusy(true);
     setFailure(null);
     lastError.current = null;

@@ -81,9 +81,9 @@ test("blocked notifications explain where to allow them", async ({ page, account
   await page.goto("/settings/notifications");
   await expect(toggle(page)).toBeDisabled();
   await expect(page.getByText("allow them for this site in the browser's settings")).toBeVisible();
-  // The reminder and shared-shift sections wait until notifications are allowed, as on iOS.
-  await expect(page.getByRole("switch", { name: "Shift Reminders" })).toBeDisabled();
-  await expect(page.getByRole("switch", { name: "Shared Shifts" })).toBeDisabled();
+  // The reminder preferences are account-wide and drive the phone too, so a blocked browser leaves them editable.
+  await expect(page.getByRole("switch", { name: "Shift Reminders" })).toBeEnabled();
+  await expect(page.getByRole("switch", { name: "Shared Shifts" })).toBeEnabled();
   await shot(page, "push", "blocked");
 });
 

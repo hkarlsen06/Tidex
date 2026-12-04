@@ -2,7 +2,7 @@ import { deflateSync } from "node:zlib";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { api, shot, test } from "./fixtures";
 
-// Headless Chromium answers "denied" for notifications, which greys the reminder rows as a blocked browser does.
+// Headless Chromium answers "denied" for notifications.
 // These journeys are about a browser nobody has asked yet.
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(Notification, "permission", { get: () => "default", configurable: true }));

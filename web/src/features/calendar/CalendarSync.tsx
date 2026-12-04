@@ -159,13 +159,19 @@ export function CalendarSync() {
   };
 
   // The status arrives over the live connection, which reports no error; a long wait stands for one.
-  const loadFailed = useAfter(status === undefined, LOAD_FAILED_MS);
+  const [attempt, setAttempt] = useState(0);
+  const loadFailed = useAfter(status === undefined, LOAD_FAILED_MS, attempt);
+  // Try again nudges the socket and shows the spinner for another wait.
+  const retryLoad = () => {
+    retryConnection();
+    setAttempt((n) => n + 1);
+  };
 
   let body: ReactNode;
   if (status === undefined && loadFailed) {
     body = (
       <ListSection footer={t("common.error.loadFailed")}>
-        <ListRow icon={RefreshCw} title={t("common.retry")} onClick={retryConnection} />
+        <ListRow icon={RefreshCw} title={t("common.retry")} onClick={retryLoad} />
       </ListSection>
     );
   } else if (status === undefined) {

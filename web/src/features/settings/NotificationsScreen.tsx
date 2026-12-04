@@ -21,8 +21,7 @@ type Picker = { editing: number | null; fromEmptyToggle: boolean };
 export function NotificationsScreen() {
   const { prefs, save } = useReminderPrefs();
   const push = usePushSubscription();
-  // iOS greys the reminder and shared-shift sections while the system blocks notifications.
-  const blocked = push.status === "denied";
+  // These preferences are account-wide and also drive the phone's reminders, so a browser that blocks notifications leaves them editable. Only the push row shows the block.
   const [picker, setPicker] = useState<Picker | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -76,15 +75,15 @@ export function NotificationsScreen() {
         <ToggleRow
           title={t("notifications.reminders.sectionTitle")}
           checked={remindersOn}
-          disabled={!prefs || blocked}
+          disabled={!prefs}
           onCheckedChange={toggleReminders}
         />
         {remindersOn &&
           minutes.map((m) => (
-            <ListRow key={m} icon={Clock} title={reminderLabel(m)} chevron disabled={blocked} onClick={() => setPicker({ editing: m, fromEmptyToggle: false })} />
+            <ListRow key={m} icon={Clock} title={reminderLabel(m)} chevron onClick={() => setPicker({ editing: m, fromEmptyToggle: false })} />
           ))}
         {remindersOn && minutes.length < MAX_REMINDERS && (
-          <ListRow icon={Plus} title={t("notifications.reminders.addTime")} disabled={blocked} onClick={() => setPicker({ editing: null, fromEmptyToggle: false })} />
+          <ListRow icon={Plus} title={t("notifications.reminders.addTime")} onClick={() => setPicker({ editing: null, fromEmptyToggle: false })} />
         )}
       </ListSection>
 
@@ -92,7 +91,7 @@ export function NotificationsScreen() {
         <ToggleRow
           title={t("notifications.shared.sectionTitle")}
           checked={prefs?.shared ?? false}
-          disabled={!prefs || blocked}
+          disabled={!prefs}
           onCheckedChange={(shared) => void persist({ shared })}
         />
       </ListSection>

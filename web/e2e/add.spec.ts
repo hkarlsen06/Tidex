@@ -113,6 +113,15 @@ test("recurring mode: every second week, with the day that is already taken save
       payroll_revision: PAYROLL,
     });
   });
+  // Nobody has answered the notification prompt; confirming the preview asks, as iOS does when the shift is saved.
+  await page.addInitScript(() => {
+    Object.defineProperty(Notification, "permission", { get: () => "default", configurable: true });
+    (window as unknown as { asked: number }).asked = 0;
+    PushManager.prototype.subscribe = async () => {
+      (window as unknown as { asked: number }).asked++;
+      throw new Error("dismissed");
+    };
+  });
   await accounts.signIn(page, user);
   await page.goto("/add");
   await mode(page, "Fixed");
@@ -131,7 +140,9 @@ test("recurring mode: every second week, with the day that is already taken save
   await expect(dialog.getByTestId("preview-conflict")).toContainText("8:00 AM–4:00 PM");
   await shot(page, "add", "recurring-preview");
 
+  expect(await page.evaluate(() => (window as unknown as { asked: number }).asked)).toBe(0);
   await dialog.getByRole("button", { name: "Confirm" }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { asked: number }).asked)).toBe(1);
   await expect.poll(async () => (await list(accounts, user, "recurringShifts")).length).toBe(1);
   const [pattern] = await list(accounts, user, "recurringShifts");
   expect(pattern).toMatchObject({

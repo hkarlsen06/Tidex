@@ -29,8 +29,8 @@ export type SyncState = "synced" | "syncing" | "reconnecting" | "offline";
 const SYNCING_AFTER_MS = 600;
 const RECONNECTING_AFTER_MS = 2500;
 
-/** True once `active` has held for `ms`, so brief states never flash. */
-export function useAfter(active: boolean, ms: number): boolean {
+/** True once `active` has held for `ms`, so brief states never flash. Changing `restartKey` starts the wait again. */
+export function useAfter(active: boolean, ms: number, restartKey?: number): boolean {
   const [shown, setShown] = useState(false);
   useEffect(() => {
     if (!active) {
@@ -39,7 +39,7 @@ export function useAfter(active: boolean, ms: number): boolean {
     }
     const timer = setTimeout(() => setShown(true), ms);
     return () => clearTimeout(timer);
-  }, [active, ms]);
+  }, [active, ms, restartKey]);
   return active && shown;
 }
 
