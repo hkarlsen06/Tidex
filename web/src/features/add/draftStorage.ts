@@ -4,7 +4,8 @@ import { type AddDraft, emptyDraft, hasContent } from "./model";
 /** How long an unsaved form is kept (ShiftDraft.expiryDuration). */
 export const DRAFT_TTL_MS = 60 * 60 * 1000;
 export const DRAFT_SAVE_DELAY_MS = 500;
-const KEY = "tidex.addShiftDraft";
+// One slot per user, so an admin's own draft survives what they do in an impersonated account.
+const key = (userId: string) => `tidex.addShiftDraft.${userId}`;
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const time = z.string().regex(/^\d{2}:\d{2}$/);
@@ -16,7 +17,6 @@ const endCondition = z.union([
 ]);
 
 const schema = z.object({
-  userId: z.string(),
   savedAt: z.number(),
   draft: z.object({
     mode: z.enum(["single", "events", "recurring"]),
@@ -51,29 +51,29 @@ const storage = () => {
 /** The unsent form this person left, if it is under an hour old and still holds something. */
 export function loadDraft(userId: string, today: string, now = Date.now()): AddDraft | null {
   try {
-    const raw = storage()?.getItem(KEY);
+    const raw = storage()?.getItem(key(userId));
     if (!raw) return null;
     const parsed = schema.safeParse(JSON.parse(raw));
     if (!parsed.success) return null;
-    const { savedAt, draft, userId: owner } = parsed.data;
-    if (owner !== userId || now - savedAt > DRAFT_TTL_MS || !hasContent(draft as AddDraft, today)) return null;
+    const { savedAt, draft } = parsed.data;
+    if (now - savedAt > DRAFT_TTL_MS || !hasContent(draft as AddDraft, today)) return null;
     return draft as AddDraft;
   } catch {
     return null;
   }
 }
 
-export const clearDraft = () => {
+export const clearDraft = (userId: string) => {
   try {
-    storage()?.removeItem(KEY);
+    storage()?.removeItem(key(userId));
   } catch {}
 };
 
 /** Stores the form, or removes the stored one when it holds nothing. */
 export function saveDraft(userId: string, draft: AddDraft, today: string, now = Date.now()) {
-  if (!hasContent(draft, today)) return clearDraft();
+  if (!hasContent(draft, today)) return clearDraft(userId);
   try {
-    storage()?.setItem(KEY, JSON.stringify({ userId, savedAt: now, draft }));
+    storage()?.setItem(key(userId), JSON.stringify({ savedAt: now, draft }));
   } catch {}
 }
 

@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, expect, test } from "bun:test";
-import { loadDraft, saveDraft } from "./draftStorage";
+import { clearDraft, loadDraft, saveDraft } from "./draftStorage";
 import { type AddDraft, emptyDraft, idsForRows } from "./model";
 
 const TODAY = "2026-12-04";
@@ -30,4 +30,12 @@ test("a row changed after the reload gets a new id", () => {
   const again = idsForRows(edited, rowsOf(edited)).ids;
   expect(again[0]).not.toBe(first.ids[0]);
   expect(new Set([...again, ...first.ids]).size).toBe(4);
+});
+
+test("saving and clearing another account's draft, as an admin impersonating does, keeps the admin's own", () => {
+  saveDraft("admin", draft, TODAY);
+  saveDraft("target", { ...draft, start: "10:00" }, TODAY);
+  clearDraft("target");
+  expect(loadDraft("admin", TODAY)).toEqual(draft);
+  expect(loadDraft("target", TODAY)).toBeNull();
 });

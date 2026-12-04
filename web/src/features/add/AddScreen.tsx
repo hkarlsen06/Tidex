@@ -70,21 +70,18 @@ export function AddScreen() {
   }, []);
 
   // The form is kept for an hour: stored shortly after each change, and again when the screen closes.
-  // An admin viewing someone's account keeps no draft: the one slot holds the admin's own.
   const latest = useRef({ draft, today });
   latest.current = { draft, today };
   const discard = useRef(false);
-  const keepsDraft = !viewer.is_impersonating;
   useEffect(() => {
-    if (!keepsDraft) return;
     const id = window.setTimeout(() => saveDraft(viewer.id, draft, today), DRAFT_SAVE_DELAY_MS);
     return () => window.clearTimeout(id);
-  }, [draft, today, viewer.id, keepsDraft]);
+  }, [draft, today, viewer.id]);
   useEffect(
     () => () => {
-      if (keepsDraft && !discard.current) saveDraft(viewer.id, latest.current.draft, latest.current.today);
+      if (!discard.current) saveDraft(viewer.id, latest.current.draft, latest.current.today);
     },
-    [viewer.id, keepsDraft],
+    [viewer.id],
   );
 
   const jobs = data?.jobs ?? [];
@@ -110,7 +107,7 @@ export function AddScreen() {
 
   const finish = (firstDay: string, celebrate?: { dates: Iterable<string>; first: boolean }) => {
     discard.current = true;
-    clearDraft();
+    clearDraft(viewer.id);
     dispatch({ type: "clear", today });
     toast.success(t("shifts.accessibility.saved"));
     if (celebrate) {
@@ -250,7 +247,7 @@ export function AddScreen() {
       destructive: true,
     });
     if (!sure) return;
-    clearDraft();
+    clearDraft(viewer.id);
     setFailure(null);
     dispatch({ type: "clear", today });
   };
