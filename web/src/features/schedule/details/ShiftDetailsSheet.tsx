@@ -41,8 +41,9 @@ export function ShiftDetailsSheet({
   shift: PricedShift | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCopy: (shift: PricedShift) => void;
-  onMove: (shift: PricedShift) => void;
+  /** Copy and Move run on the schedule grid; a screen without one (Home) leaves them out. */
+  onCopy?: (shift: PricedShift) => void;
+  onMove?: (shift: PricedShift) => void;
   /** Opens on the edit form, as the day bar's and the list's Edit do. */
   startInEditMode?: boolean;
 }) {
@@ -193,6 +194,7 @@ export function ShiftDetailsSheet({
       <Button variant="icon" aria-label={t("shifts.editButton")} onClick={() => setDraft(draftFrom(row, note))}>
         <Pencil className="size-5" aria-hidden />
       </Button>
+      {(onCopy || onMove) && (
       <Menu>
         <MenuTrigger aria-label={t("shifts.details.more")} className="grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface-2 data-open:bg-surface-2">
           <Ellipsis className="size-5" aria-hidden />
@@ -204,19 +206,21 @@ export function ShiftDetailsSheet({
             </MenuItemIcon>
             {t("shifts.share_as_image")}
           </MenuItem>
-          <MenuItem className={menuItem} onSelect={() => onCopy(shown)}>
-            <MenuItemIcon>
-              <Copy className="size-5 text-text-2" aria-hidden />
-            </MenuItemIcon>
-            {t("common.copy")}
-          </MenuItem>
+          {onCopy && (
+            <MenuItem className={menuItem} onSelect={() => onCopy(shown)}>
+              <MenuItemIcon>
+                <Copy className="size-5 text-text-2" aria-hidden />
+              </MenuItemIcon>
+              {t("common.copy")}
+            </MenuItem>
+          )}
           <MenuItem className={menuItem} onSelect={() => sendToChat.open(shown)}>
             <MenuItemIcon>
               <MessageCircle className="size-5 text-text-2" aria-hidden />
             </MenuItemIcon>
             {t("friends.chat.send_to_chat")}
           </MenuItem>
-          {!isOccurrence && (
+          {onMove && !isOccurrence && (
             <MenuItem className={menuItem} onSelect={() => onMove(shown)}>
               <MenuItemIcon>
                 <Move className="size-5 text-text-2" aria-hidden />
@@ -226,6 +230,7 @@ export function ShiftDetailsSheet({
           )}
         </MenuContent>
       </Menu>
+      )}
       <Button variant="icon" className="text-danger" aria-label={isOccurrence ? t("shifts.excludeButton") : t("shifts.deleteButton")} onClick={remove}>
         {isOccurrence ? <CircleMinus className="size-5" aria-hidden /> : <Trash2 className="size-5" aria-hidden />}
       </Button>

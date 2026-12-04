@@ -33,7 +33,7 @@ export function Money({
         format={{ minimumFractionDigits: digits, maximumFractionDigits: digits, roundingMode: "halfEven" }}
         prefix={display === "prefix" ? value : undefined}
         suffix={display === "suffix" ? ` ${value}` : undefined}
-        transition={{ y: { type: "spring", visualDuration: 0.4, bounce: 0.15 } }}
+        transition={{ y: { type: "spring", visualDuration: 0.8, bounce: 0, delay: 0.05 } }}
       >
         {amount}
       </AnimateNumber>

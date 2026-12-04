@@ -1063,24 +1063,6 @@
         }
       }
     },
-    "web.stats.otherCurrencies": {
-      "comment": "Title of the sheet that lists Stats pay in currencies other than the main one.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Other currencies"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Andre valutaer"
-          }
-        }
-      }
-    },
     "web.stats.pace.hint": {
       "comment": "Keyboard hint on the Stats pace chart.",
       "extractionState": "manual",

@@ -256,3 +256,79 @@ test("a just-finished shift is celebrated once", async ({ page, accounts }) => {
   await page.waitForTimeout(1500);
   await expect(sheet).toBeHidden();
 });
+
+test("the featured event and shift cards open their details", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  const now = osloNow();
+  const last = monthsBack(now.year, now.month, 1);
+  const today = ymd(now.year, now.month, now.day);
+  const { userId } = await seed(accounts, user, { shifts: [{ date: ymd(last.year, last.month, 10), start: "08:00", end: "13:00" }] });
+  await accounts.seed(user, async (convex) => {
+    await convex.mutation(api.events.insert, {
+      expected_user_id: userId,
+      payroll_revision: PAYROLL_REVISION,
+      row: { id: randomUUID(), note: "Staff party", is_all_day: true, start_date: today, end_date: today },
+    });
+  });
+  await accounts.signIn(page, user);
+  await page.goto("/");
+
+  // This month has only the event, so it is the featured card.
+  await page.getByRole("button", { name: /Staff party/ }).click();
+  const event = dialog(page, "Event");
+  await settled(event);
+  await expect(event).toContainText("Staff party");
+  await shot(page, "home", "event-details");
+  await page.keyboard.press("Escape");
+  await expect(event).toBeHidden();
+
+  // Last month shows its best shift.
+  await page.getByRole("button", { name: "Previous month" }).click();
+  await page.getByRole("button", { name: /Best shift/ }).click();
+  const details = dialog(page, "Shift Details");
+  await settled(details);
+  await expect(details).toContainText(amount(5 * WAGE));
+  await shot(page, "home", "shift-details");
+});
+
+test("a running shift with the clock buttons hidden offers Details or Shift is over", async ({ page, accounts }) => {
+  const now = osloNow();
+  test.skip(now.minutes < 30 || now.minutes > 1380, "too close to midnight in Oslo");
+  const user = await accounts.create();
+  const today = ymd(now.year, now.month, now.day);
+  const { userId, jobId } = await seed(accounts, user);
+  await accounts.seed(user, async (convex) => {
+    await convex.mutation(api.userShifts.insert, {
+      expected_user_id: userId,
+      payroll_revision: PAYROLL_REVISION,
+      row: { id: randomUUID(), job_id: jobId, shift_date: today, start_time: hhmm(now.minutes - 20), end_time: hhmm(now.minutes + 40) },
+    });
+    // A new account has no settings row until something writes one.
+    const saved = await convex.mutation(api.userSettings.insert, {
+      expected_user_id: userId,
+      row: { monthly_goal: 20000, payroll_day: 15, currency: "kr", default_shifts_view: "calendar", last_active: new Date().toISOString(), show_dashboard_clock_buttons: false },
+    });
+    expect(saved.status).toBe("ok");
+  });
+  await accounts.signIn(page, user);
+  await page.goto("/");
+
+  await expect(page.getByRole("button", { name: "Clock in" })).toBeHidden();
+  const card = page.getByRole("button", { name: /In progress/ });
+  await card.click();
+  const actions = dialog(page, "In progress");
+  await settled(actions);
+  await shot(page, "home", "running-shift-actions");
+  await actions.getByRole("button", { name: "Details" }).click();
+  const details = dialog(page, "Shift Details");
+  await settled(details);
+  await page.keyboard.press("Escape");
+  await expect(details).toBeHidden();
+
+  await card.click();
+  await settled(actions);
+  await actions.getByRole("button", { name: "Shift is over" }).click();
+  await expect(actions).toBeHidden();
+  await expect(page.getByText("In progress")).toBeHidden();
+  await dismissCelebration(page);
+});

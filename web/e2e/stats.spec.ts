@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
 import type { ConvexHttpClient } from "convex/browser";
 import { api, shot, type TestUser, test } from "./fixtures";
@@ -62,6 +63,16 @@ async function seedTwoMonths(accounts: { seed: Seeder }, user: TestUser) {
   return now;
 }
 
+/** Taps the PDF row and returns the file the browser downloads. */
+async function exportPdf(page: Page) {
+  const pending = page.waitForEvent("download");
+  await page.getByTestId("stats-export").click();
+  const download = await pending;
+  const bytes = readFileSync(await download.path());
+  expect(bytes.subarray(0, 5).toString("latin1")).toBe("%PDF-");
+  return { name: download.suggestedFilename(), bytes };
+}
+
 const hero = (page: Page) => page.getByTestId("stats-hero-summary");
 const metrics = (page: Page) => page.getByTestId("stats-metrics");
 const period = (page: Page, name: "Month" | "Year") => page.getByRole("radio", { name });
@@ -95,7 +106,8 @@ test("the month page shows the engine's totals, the change on last month and wha
   // 700 against 3 000 the month before.
   await expect(page.getByTestId("stats-change")).toContainText(new RegExp(`${gain.source}77% vs ${monthName(now.previous.year, now.previous.month)}`));
   await expect(page.getByTestId("stats-pace")).toContainText(`${monthName(now.year, now.month)} against ${monthName(now.previous.year, now.previous.month)}`);
-  await expect(page.getByTestId("stats-export")).toHaveAttribute("href", new RegExp(`/settings/data\\?from=${date(now.year, now.month, 1)}&to=${date(now.year, now.month, now.last)}`));
+  const monthPdf = await exportPdf(page);
+  expect(monthPdf.name).toContain(`-${now.year}.pdf`);
   await shot(page, "stats", "month");
 
   // The month's pace chart reads out a day for the keyboard.
@@ -127,7 +139,7 @@ test("the year page lists the months, and a month row opens that month", async (
     await expect(page.getByTestId("stats-months")).toContainText(`Best month was ${monthName(now.year, now.previous.month)}, 3,000 kr`);
   }
   await expect(page.getByTestId("stats-employment")).toBeVisible();
-  await expect(page.getByTestId("stats-export")).toHaveAttribute("href", new RegExp(`/settings/data\\?from=${now.year}-01-01&to=${now.year}-12-31`));
+  expect((await exportPdf(page)).name).toContain(`${now.year}`);
   await shot(page, "stats", "year");
 
   await row(now.month).click();
@@ -216,16 +228,19 @@ test("pay in another currency is told apart and listed", async ({ page, accounts
   const chip = page.getByTestId("stats-currency-chip");
   await expect(chip).toContainText("+ $20");
   await chip.click();
-  const dialog = page.getByRole("dialog", { name: "Other currencies" });
-  await expect(dialog.getByTestId("currency-breakdown")).toContainText("Night Library");
-  await expect(dialog.getByTestId("currency-breakdown")).toContainText("$20");
+  // An anchored popover, the same one Home opens from its total.
+  const breakdown = page.getByTestId("currency-breakdown");
+  await expect(breakdown).toContainText("Night Library");
+  await expect(breakdown).toContainText("$20");
+  await shot(page, "stats", "currency-popover");
 });
 
 test("a new user is asked to add a job, then to add a first shift", async ({ page, accounts }) => {
   const user = await accounts.create();
   await openStats(page, accounts, user);
   await expect(page.getByRole("heading", { name: "Add a job to see your pay" })).toBeVisible();
-  await expect(page.getByTestId("stats-add-job")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add a job" })).toHaveAttribute("href", "/settings/jobs");
+  await expect(page.getByText("Expected pay for each pay period")).toBeVisible();
   await expect(page.getByTestId("stats-period")).toBeHidden();
   await shot(page, "stats", "empty");
 

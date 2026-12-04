@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { CalendarPlus, CircleAlert } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { WorkSetupPlaceholder } from "@/features/home/WorkSetupPlaceholder";
 import { MonthPager } from "@/features/month/MonthPager";
 import { sharedMonth, useSharedMonth } from "@/features/month/store";
 import { t, textDirection } from "@/i18n";
@@ -158,27 +159,6 @@ function JobFilter({ jobs, jobId }: { jobs: { id: string; name: string }[]; jobI
       value={jobId ?? ALL_JOBS}
       onValueChange={(next) => statsPrefs.setJob(next === ALL_JOBS ? null : next)}
       options={[{ value: ALL_JOBS, label: t("jobs.filterAll") }, ...jobs.map((job) => ({ value: job.id, label: job.name }))]}
-    />
-  );
-}
-
-/** For a user with no job yet: an invitation to add one, since Friends works without it. */
-function WorkSetupPlaceholder() {
-  return (
-    <EmptyState
-      icon={CalendarPlus}
-      title={t("settings.pay.setup.invite.title")}
-      message={
-        <>
-          {t("settings.pay.setup.invite.body")}
-          <span className="mt-3 block text-footnote text-text-3">{t("settings.pay.setup.invite.friendsNote")}</span>
-        </>
-      }
-      action={
-        <Link to="/settings/jobs" className={buttonClass("primary")} data-testid="stats-add-job">
-          {t("settings.pay.setup.invite.cta")}
-        </Link>
-      }
     />
   );
 }

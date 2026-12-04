@@ -1,16 +1,14 @@
 import { ArrowDownRight, ArrowUpRight, Info, Minus } from "lucide-react";
 import { AnimateNumber } from "motion-plus/react";
-import { useState } from "react";
 import { currentLanguage, t, tx } from "@/i18n";
 import { cn, currencyOption, Money } from "@/ui";
-import { CurrencyBreakdown } from "./CurrencyBreakdown";
+import { MixedCurrencyPopover } from "@/features/home/MixedCurrencyPopover";
 import { count, hours, money, monthName, percentText, roundHalfAway, sentenceCase } from "./format";
 import type { Hero as HeroData, Metrics } from "./lattice";
 import { previousMonthOf } from "./lattice";
 
 /** The period's pay with its caption, qualifier and change, and the metric strip under it. */
 export function Hero({ hero, metrics, currency }: { hero: HeroData; metrics: Metrics; currency: string }) {
-  const [breakdownOpen, setBreakdownOpen] = useState(false);
   const isEmpty = hero.qualifier.kind === "noShifts";
   const periodName = hero.period.kind === "month" ? monthName(hero.period.month, hero.period.showsYear) : String(hero.period.year);
   const previousName = hero.period.kind === "month" ? monthName(previousMonthOf(hero.period.month)) : String(hero.period.year - 1);
@@ -72,17 +70,15 @@ export function Hero({ hero, metrics, currency }: { hero: HeroData; metrics: Met
           <span>{qualifier}</span>
         </p>
         {hasOther && (
-          <button
-            type="button"
-            onClick={() => setBreakdownOpen(true)}
+          <MixedCurrencyPopover
+            entries={hero.breakdown}
             aria-label={`${t("stats.currencyBreakdown.show")}: ${chipText}`}
-            aria-haspopup="dialog"
             className="-mb-2 mt-1 inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-subheadline font-medium text-link tabular-nums"
             data-testid="stats-currency-chip"
           >
             {chipText}
             <Info className="size-4" aria-hidden />
-          </button>
+          </MixedCurrencyPopover>
         )}
         <p
           aria-hidden={!hasChange}
@@ -94,7 +90,6 @@ export function Hero({ hero, metrics, currency }: { hero: HeroData; metrics: Met
         </p>
       </div>
       <MetricStrip metrics={metrics} currency={currency} isEmpty={isEmpty} />
-      <CurrencyBreakdown entries={hero.breakdown} open={breakdownOpen} onOpenChange={setBreakdownOpen} />
     </section>
   );
 }
@@ -109,7 +104,7 @@ function HeroAmount({ amount, currency, muted }: { amount: number; currency: str
       <AnimateNumber
         locales={currentLanguage()}
         format={{ maximumFractionDigits: 0, roundingMode: "halfEven" }}
-        transition={{ y: { type: "spring", visualDuration: 0.4, bounce: 0.15 } }}
+        transition={{ y: { type: "spring", visualDuration: 0.8, bounce: 0, delay: 0.05 } }}
       >
         {amount}
       </AnimateNumber>

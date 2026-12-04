@@ -2,11 +2,13 @@ import type { PricedShift } from "@payroll";
 import { useNavigate } from "@tanstack/react-router";
 import { TriangleAlert } from "lucide-react";
 import { Component, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { JobRow } from "@/data/reads";
+import { type JobRow, useEvents } from "@/data/reads";
 import { useUserSettings } from "@/data/settings";
 import { useViewer } from "@/data/viewer";
 import { celebratePaydayIfNeeded, useCelebrationIdle, useNewlyAddedDates } from "@/features/celebration";
 import { MonthPager } from "@/features/month/MonthPager";
+import { EventDetailsSheet } from "@/features/schedule/details/EventDetailsSheet";
+import { ShiftDetailsSheet } from "@/features/schedule/details/ShiftDetailsSheet";
 import { sharedMonth, useSharedMonth } from "@/features/month/store";
 import { t, textDirection } from "@/i18n";
 import { Logo, toast, useIsWide } from "@/ui";
@@ -16,6 +18,7 @@ import type { ClockSession } from "./clock/session";
 import { sessionSoFar, shiftSoFar } from "./clock/soFar";
 import { clockJobs, useClock } from "./clock/useClock";
 import { browserTimeZone, type PayrollRows, todayIn, useNow, usePayrollRows } from "./data";
+import { FeaturedShiftActionsSheet } from "./FeaturedShiftActionsSheet";
 import { EmptyShiftCard, FeaturedEventCard, FeaturedShiftCard, FirstShiftPrompt, type ShiftFooter } from "./FeaturedCards";
 import { relativeText } from "./format";
 import { eventCountdown, payoutAmount, payoutContext, receivedKey, shiftCountdown } from "./model";
@@ -108,6 +111,14 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
   const [chooserOpen, setChooserOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [shiftId, setShiftId] = useState<string | null>(null);
+  const [eventId, setEventId] = useState<string | null>(null);
+  const [actionsShiftId, setActionsShiftId] = useState<string | null>(null);
+  const events = useEvents();
+  // Looked up on each render, so an edit that moves the shift out of the month closes its sheet.
+  const detailShift = shiftId ? (data.monthShifts.find((s) => s.shift.id === shiftId) ?? null) : null;
+  const detailEvent = eventId ? (events?.find((e) => e.id === eventId) ?? null) : null;
+  const actionsShift = actionsShiftId ? (data.monthShifts.find((s) => s.shift.id === actionsShiftId) ?? null) : null;
   const [announcement, setAnnouncement] = useState("");
   const swipe = useMonthSwipe();
 
@@ -212,7 +223,13 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
             now={now}
             timeZone={timeZone}
           />
-          <FeaturedSlot rows={rows} data={data} clockSession={clock.active.kind === "temporary" ? clock.active.session : null} now={now} timeZone={timeZone} onOpenReview={() => setReviewOpen(true)} />
+          <FeaturedSlot rows={rows} data={data} clockSession={clock.active.kind === "temporary" ? clock.active.session : null} now={now} timeZone={timeZone} 
+            onOpenReview={() => setReviewOpen(true)}
+            onOpenShift={setShiftId}
+            onOpenShiftActions={setActionsShiftId}
+            onOpenEvent={setEventId}
+            showClock={showClock}
+          />
         </div>
       </Column>
       <p className="sr-only" aria-live="polite">
@@ -240,6 +257,20 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
           }}
         />
       )}
+      <ShiftDetailsSheet shift={detailShift} open={detailShift !== null} onOpenChange={(open) => !open && setShiftId(null)} />
+      <EventDetailsSheet event={detailEvent} open={detailEvent !== null} onOpenChange={(open) => !open && setEventId(null)} />
+      <FeaturedShiftActionsSheet
+        open={actionsShift !== null}
+        onOpenChange={(open) => !open && setActionsShiftId(null)}
+        onDetails={() => {
+          setShiftId(actionsShiftId);
+          setActionsShiftId(null);
+        }}
+        onEndNow={() => {
+          setActionsShiftId(null);
+          void onClockOut();
+        }}
+      />
       <PayoutDetailsSheet
         open={detailsOpen}
         onOpenChange={setDetailsOpen}
@@ -264,6 +295,10 @@ function FeaturedSlot({
   now,
   timeZone,
   onOpenReview,
+  onOpenShift,
+  onOpenShiftActions,
+  onOpenEvent,
+  showClock,
 }: {
   rows: PayrollRows;
   data: HomeData;
@@ -271,6 +306,10 @@ function FeaturedSlot({
   now: number;
   timeZone: string;
   onOpenReview: () => void;
+  onOpenShift: (id: string) => void;
+  onOpenShiftActions: (id: string) => void;
+  onOpenEvent: (id: string) => void;
+  showClock: boolean;
 }) {
   const highlighted = useNewlyAddedDates();
   const fallbackCurrency = data.total.currency;
@@ -308,6 +347,8 @@ function FeaturedSlot({
         footer={footer}
         progress={active ? countdown.progress : null}
         highlight={highlighted.has(shift.shift.shift_date)}
+        // A running shift with the clock buttons hidden asks what to do first, like iOS's action dialog.
+        onClick={() => (active && !showClock ? onOpenShiftActions(featured.shift.shift.id) : onOpenShift(featured.shift.shift.id))}
       />
     );
   } else if (data.featured?.kind === "event") {
@@ -321,7 +362,7 @@ function FeaturedSlot({
           text: timed.countdown.status === "active" ? t("common.inProgress") : relativeText(timed.countdown.relative),
           finalSeconds: timed.countdown.status === "active" ? timed.countdown.finalSeconds : null,
         };
-    content = <FeaturedEventCard event={event} coveredDate={coveredDate} footer={footer} />;
+    content = <FeaturedEventCard event={event} coveredDate={coveredDate} footer={footer} onClick={() => onOpenEvent(event.id)} />;
   } else if (!data.hasAnyShifts) {
     content = <FirstShiftPrompt />;
   } else {

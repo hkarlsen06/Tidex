@@ -1,10 +1,10 @@
 import { earnedSoFar, type JobCurrencyAggregateEntry } from "@payroll";
-import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { ChartLine, Info, TrendingDown, TrendingUp } from "lucide-react";
-import { useId, useState } from "react";
+import { useId } from "react";
 import { t } from "@/i18n";
-import { cn, formatMoney, Money } from "@/ui";
+import { cn, Money } from "@/ui";
 import { PlaceholderBar } from "./CardParts";
+import { MixedCurrencyPopover } from "./MixedCurrencyPopover";
 import { monthName, percentText } from "./format";
 import { wholePercent } from "./model";
 import type { TotalFigures } from "./useHomeData";
@@ -14,7 +14,6 @@ import type { TotalFigures } from "./useHomeData";
  * one subtitle and the change from last month. Mixed currencies open a breakdown.
  */
 export function TotalCard({ total, year, month }: { total: TotalFigures | null; year: number; month: number }) {
-  const [open, setOpen] = useState(false);
   const hintId = useId();
   const loading = total === null;
   const main = total ? (total.taxEnabled ? (total.net ?? total.gross) : total.gross) : 0;
@@ -56,35 +55,12 @@ export function TotalCard({ total, year, month }: { total: TotalFigures | null; 
   const className = "flex w-full flex-col items-center gap-1 pt-5 pb-4 text-center";
   if (!mixed || !total) return <section aria-label={t("tabs.home")} data-testid="home-total" className={className}>{body}</section>;
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger aria-describedby={hintId} data-testid="home-total" className={cn(className, "rounded-card")}>
-        {body}
-        <span id={hintId} className="sr-only">
-          {t("dashboard.total.mixedCurrencyHint")}
-        </span>
-      </PopoverTrigger>
-      <PopoverContent
-        side="bottom"
-        sideOffset={4}
-        className="z-50 max-h-[260px] w-[min(280px,calc(100vw-2rem))] min-w-[220px] overflow-y-auto rounded-lg bg-surface p-4 shadow-floating"
-      >
-        <MixedCurrencyBreakdown entries={total.aggregate.secondary} />
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-/** The totals in the month's other currencies, never converted (MixedCurrencyBreakdownPopover). */
-export function MixedCurrencyBreakdown({ entries }: { entries: readonly JobCurrencyAggregateEntry[] }) {
-  return (
-    <ul className="flex flex-col gap-2">
-      {entries.map((entry, i) => (
-        <li key={entry.key} className={cn("flex items-start gap-3 text-subheadline", i > 0 && "border-t border-separator pt-2")}>
-          <span className="min-w-0 flex-1 text-text">{entry.jobName}</span>
-          <span className="text-end text-text-2 tabular-nums">{formatMoney(entry.displayAmount, entry.currency)}</span>
-        </li>
-      ))}
-    </ul>
+    <MixedCurrencyPopover entries={total.aggregate.secondary} aria-describedby={hintId} data-testid="home-total" className={cn(className, "rounded-card")}>
+      {body}
+      <span id={hintId} className="sr-only">
+        {t("dashboard.total.mixedCurrencyHint")}
+      </span>
+    </MixedCurrencyPopover>
   );
 }
 

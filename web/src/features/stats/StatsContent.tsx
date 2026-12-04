@@ -1,9 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { Plus, Share } from "lucide-react";
+import { useEffect } from "react";
+import { useShiftExport } from "@/features/data/useShiftExport";
 import { sharedMonth } from "@/features/month/store";
 import { monthBounds } from "@/features/month/store";
 import { t } from "@/i18n";
-import { cn } from "@/ui";
+import { cn, Spinner, toast } from "@/ui";
 import { Hero } from "./Hero";
 import { monthName } from "./format";
 import { MonthsLedger } from "./MonthsLedger";
@@ -47,13 +49,23 @@ export function StatsContent({
       testId="stats-add-shift"
     />
   );
+  // The PDF of the shown period, exported at once as iOS does (StatsContent.exportShifts).
+  const exporter = useShiftExport({ from: range.from, to: range.to });
+  const exportError = exporter.error;
+  useEffect(() => {
+    if (exportError) {
+      toast.error(exportError);
+      exporter.clearError();
+    }
+  }, [exportError, exporter.clearError]);
+  const exporting = exporter.busy === "pdf";
   const exportRow = (
     <ActionRow
-      to="/settings/data"
-      search={{ from: range.from, to: range.to }}
       title={t("data.export.pdf.button")}
       detail={range.label}
-      icon={<Share className="size-5" aria-hidden />}
+      icon={exporting ? <Spinner className="text-link" label={t("data.export.pdf.button")} /> : <Share className="size-5" aria-hidden />}
+      onClick={() => void exporter.run("pdf")}
+      disabled={!exporter.canExport}
       testId="stats-export"
     />
   );
@@ -95,32 +107,39 @@ export function StatsContent({
 /** A full-width text action under a hairline, with what it acts on at the trailing edge. */
 function ActionRow({
   to,
-  search,
   title,
   detail,
   icon,
   onClick,
+  disabled,
   testId,
 }: {
-  to: "/add" | "/settings/data";
-  search?: { from: string; to: string };
+  to?: "/add";
   title: string;
   detail?: string;
   icon: React.ReactNode;
   onClick?: () => void;
+  disabled?: boolean;
   testId: string;
 }) {
-  return (
-    <Link
-      to={to}
-      search={search as never}
-      onClick={onClick}
-      className="flex min-h-14 items-center gap-3 border-t border-separator py-4 text-body font-medium text-link"
-      data-testid={testId}
-    >
+  const className = "flex min-h-14 w-full items-center gap-3 border-t border-separator py-4 text-start text-body font-medium text-link disabled:opacity-60";
+  const content = (
+    <>
       <span className="flex-1">{title}</span>
       {detail && <span className="truncate text-subheadline font-normal text-text-2">{detail}</span>}
       {icon}
+    </>
+  );
+  if (!to) {
+    return (
+      <button type="button" onClick={onClick} disabled={disabled} className={className} data-testid={testId}>
+        {content}
+      </button>
+    );
+  }
+  return (
+    <Link to={to} onClick={onClick} className={className} data-testid={testId}>
+      {content}
     </Link>
   );
 }
