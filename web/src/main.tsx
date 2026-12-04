@@ -11,8 +11,17 @@ import "./styles/app.css";
 await initI18n();
 
 // A deploy replaces the hashed chunks, so a tab opened before it can't load a lazy route
-// any more. Loading the page again picks up the new build.
-window.addEventListener("vite:preloadError", () => window.location.reload());
+// any more. Loading the page again picks up the new build. Offline, a reload would swap the
+// working app for the browser's error page, and a chunk that never loads would reload forever,
+// so each build reloads once (the entry script's hashed URL names the build).
+window.addEventListener("vite:preloadError", () => {
+  if (!navigator.onLine) return;
+  try {
+    if (sessionStorage.getItem("tidex.preloadReload") === import.meta.url) return;
+    sessionStorage.setItem("tidex.preloadReload", import.meta.url);
+  } catch {}
+  window.location.reload();
+});
 
 const router = createRouter({
   routeTree,
