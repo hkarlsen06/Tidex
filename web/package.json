@@ -9,7 +9,7 @@
     "prebuild": "bun run i18n",
     "build": "vite build",
     "pretypecheck": "bun run i18n",
-    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p functions",
+    "typecheck": "tsc --noEmit -p .",
     "preview": "vite preview",
     "e2e": "playwright test"
   },
@@ -28,7 +28,6 @@
   },
   "devDependencies": {
     "@clerk/testing": "2.3.13",
-    "@cloudflare/workers-types": "5.20261202.1",
     "@playwright/test": "1.65.2",
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/router-plugin": "1.170.0",

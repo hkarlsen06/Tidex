@@ -19,7 +19,6 @@
       },
       "devDependencies": {
         "@clerk/testing": "2.3.13",
-        "@cloudflare/workers-types": "5.20261202.1",
         "@playwright/test": "1.65.2",
         "@tailwindcss/vite": "4.3.5",
         "@tanstack/router-plugin": "1.170.0",
@@ -74,8 +73,6 @@
     "@clerk/shared": ["@clerk/shared@4.53.0", "", { "dependencies": { "@tanstack/query-core": "^5.101.4", "dequal": "2.0.3", "glob-to-regexp": "0.4.1", "js-cookie": "3.0.8" }, "peerDependencies": { "react": "^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0", "react-dom": "^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0" }, "optionalPeers": ["react", "react-dom"] }, "sha512-fbpVahNF7PS3qx6j0YNnQMFrplhty1w0xjcRxI9OVJ4pwPyYT1DwXTYxtxKveHouYrtCC19eOc/zcJy52eCG3w=="],
 
     "@clerk/testing": ["@clerk/testing@2.3.13", "", { "dependencies": { "@clerk/backend": "^3.36.0", "@clerk/shared": "^4.53.0", "dotenv": "17.2.2" }, "peerDependencies": { "@playwright/test": "^1", "cypress": "^13 || ^14 || ^15" }, "optionalPeers": ["@playwright/test", "cypress"] }, "sha512-2T+H28bsLdvoS2AVlz4kIKCuvqJ+j8pcMdia7vUjpOJzpPX+fSyaHLsOzHDvTo9eA+ryBSlqp31H0lufOIwvyg=="],
-
-    "@cloudflare/workers-types": ["@cloudflare/workers-types@5.20261202.1", "", {}, "sha512-bFux97sAXO2i2mECH8YoFmL2b4TH3+wDXL/4NWUNzLIKZr7SAVmcGUUHeuzPuZ1h9GiBxpQgguXuvFCJ2HvI6w=="],
 
     "@esbuild/aix-ppc64": ["@esbuild/aix-ppc64@0.27.0", "", { "os": "aix", "cpu": "ppc64" }, "sha512-KuZrd2hRjz01y5JK9mEBSD3Vj3mbCvemhT466rSuJYeE/hjuBrHfjjcjMdTm/sz7au+++sdbJZJmuBwQLuw68A=="],
 

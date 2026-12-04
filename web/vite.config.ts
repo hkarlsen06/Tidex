@@ -43,11 +43,9 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       fs: { allow: [path("..")] },
-      proxy: { "/legal": { target: "https://tidex.no", changeOrigin: true } },
     },
     preview: {
       headers: { "Content-Security-Policy": previewCsp(env) },
-      proxy: { "/legal": { target: "https://tidex.no", changeOrigin: true } },
     },
     build: { target: "es2022", sourcemap: true },
   };
