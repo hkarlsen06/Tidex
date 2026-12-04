@@ -1,0 +1,33 @@
+import { afterAll, beforeEach, expect, test } from "bun:test";
+import { loadDraft, saveDraft } from "./draftStorage";
+import { type AddDraft, emptyDraft, idsForRows } from "./model";
+
+const TODAY = "2026-12-04";
+const memory = new Map<string, string>();
+(globalThis as { window?: unknown }).window = {
+  localStorage: {
+    getItem: (key: string) => memory.get(key) ?? null,
+    setItem: (key: string, value: string) => void memory.set(key, value),
+    removeItem: (key: string) => void memory.delete(key),
+  },
+};
+beforeEach(() => memory.clear());
+afterAll(() => delete (globalThis as { window?: unknown }).window);
+
+const draft: AddDraft = { ...emptyDraft(TODAY), dates: ["2026-12-07", "2026-12-08"], start: "08:00", end: "16:00", jobId: "job" };
+const rowsOf = (d: AddDraft) => d.dates.map((date) => ({ job_id: "job", shift_date: date, start_time: d.start, end_time: d.end }));
+
+test("a submit cut short by a reload sends the same ids again, so saved days are not doubled", () => {
+  const first = idsForRows(draft, rowsOf(draft));
+  saveDraft("u1", { ...draft, rowIds: first.rowIds }, TODAY);
+  const restored = loadDraft("u1", TODAY)!;
+  expect(idsForRows(restored, rowsOf(restored)).ids).toEqual(first.ids);
+});
+
+test("a row changed after the reload gets a new id", () => {
+  const first = idsForRows(draft, rowsOf(draft));
+  const edited = { ...draft, rowIds: first.rowIds, end: "17:00" };
+  const again = idsForRows(edited, rowsOf(edited)).ids;
+  expect(again[0]).not.toBe(first.ids[0]);
+  expect(new Set([...again, ...first.ids]).size).toBe(4);
+});

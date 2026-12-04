@@ -1,5 +1,6 @@
 import type { MessageKey } from "@/i18n";
 import { addDays } from "@payroll";
+import { newId } from "@/data/ids";
 import { type EndCondition, type SelectedDays, toggleAnchor } from "@/features/shifts/projection";
 import { storedEndTime } from "@/features/shifts/time";
 import { DEFAULT_REMINDER_ANCHOR, normalizeReminderMinutes } from "@/features/shifts/reminders";
@@ -37,6 +38,12 @@ export type AddDraft = {
   interval: number;
   endCondition: EndCondition;
   event: EventForm;
+  /**
+   * The ids a submit gave its rows, keyed by what each row holds. They are stored before the
+   * first write, so a resubmit after a reload or a failure sends the same ids and the server
+   * answers "exists" for the rows that already saved.
+   */
+  rowIds?: Record<string, string>;
 };
 
 export const DEFAULT_INTERVAL = 1;
@@ -93,6 +100,7 @@ export type FormAction =
   | { type: "eventDay"; date: string }
   | { type: "reminders"; minutes: number[]; anchorTime: string | null }
   | { type: "preselect"; date: string }
+  | { type: "rowIds"; rowIds: Record<string, string> }
   | { type: "clear"; today: string };
 
 const sortedDates = (dates: Iterable<string>) => [...new Set(dates)].sort();
@@ -211,9 +219,24 @@ export function formReducer(state: FormState, action: FormAction): FormState {
     }
     case "preselect":
       return { ...state, draft: { ...draft, mode: "single", dates: [action.date] } };
+    case "rowIds":
+      return patch({ rowIds: action.rowIds });
     case "clear":
       return { ...state, draft: { ...emptyDraft(action.today), mode: draft.mode, jobId: draft.jobId }, rangeAnchor: action.today, eventCalendarEdited: false };
   }
+}
+
+/**
+ * An id for each row a submit sends: the one an earlier try of this draft gave a row with the
+ * same content, else a new one. `rowIds` holds just these rows' ids, to store before writing.
+ */
+export function idsForRows(draft: AddDraft, rows: readonly object[]): { ids: string[]; rowIds: Record<string, string> } {
+  const rowIds: Record<string, string> = {};
+  const ids = rows.map((row) => {
+    const key = JSON.stringify(row);
+    return (rowIds[key] = rowIds[key] ?? draft.rowIds?.[key] ?? newId());
+  });
+  return { ids, rowIds };
 }
 
 /** Whether the form holds anything the "Clear inputs" button would throw away. */

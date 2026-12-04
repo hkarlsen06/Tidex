@@ -36,6 +36,7 @@ const schema = z.object({
       reminders: z.array(z.number().int().min(0)),
       anchorTime: time.nullable(),
     }),
+    rowIds: z.record(z.string(), z.string()).optional(),
   }),
 });
 

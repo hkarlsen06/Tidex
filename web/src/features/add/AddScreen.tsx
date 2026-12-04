@@ -20,7 +20,7 @@ import { Banner, Button, confirm, DEFAULT_CURRENCY, Page, PageHeader, SegmentedC
 import { AddBar } from "./AddBar";
 import { clearDraft, DRAFT_SAVE_DELAY_MS, loadDraft, saveDraft } from "./draftStorage";
 import { JobPickerSheet } from "./JobPickerSheet";
-import { type AddMode, eventDays, effectiveJobId, emptyDraft, formReducer, hasContent, initialState, MODES, submitBlockers } from "./model";
+import { type AddMode, eventDays, effectiveJobId, emptyDraft, formReducer, hasContent, idsForRows, initialState, MODES, submitBlockers } from "./model";
 import { EventsMode } from "./EventsMode";
 import { RecurringMode } from "./RecurringMode";
 import { RecurringPreviewSheet } from "./RecurringPreviewSheet";
@@ -119,14 +119,24 @@ export function AddScreen() {
     void navigate({ to: "/schedule" });
   };
 
+  /** Ids for the rows about to be sent, stored with the draft before the first write. */
+  const keepRowIds = (rows: readonly object[]) => {
+    const { ids, rowIds } = idsForRows(draft, rows);
+    saveDraft(viewer.id, { ...draft, rowIds }, today);
+    dispatch({ type: "rowIds", rowIds });
+    return ids;
+  };
+
   const submitSingle = async () => {
     const start = draft.start!;
     const end = storedEndTime(draft.end!, start);
     const first = isFirstShiftSave(storedShifts, storedPatterns);
+    const rows = draft.dates.map((date) => ({ job_id: jobId!, shift_date: date, start_time: start, end_time: end }));
+    const ids = keepRowIds(rows);
     const saved: string[] = [];
-    for (const date of draft.dates) {
-      if (!(await writes.insertShift({ job_id: jobId!, shift_date: date, start_time: start, end_time: end }))) break;
-      saved.push(date);
+    for (const [i, row] of rows.entries()) {
+      if (!(await writes.insertShift({ ...row, id: ids[i] }))) break;
+      saved.push(row.shift_date);
     }
     const remaining = draft.dates.filter((date) => !saved.includes(date));
     if (remaining.length === 0) return finish(draft.dates[0]!, { dates: saved, first });
@@ -143,7 +153,7 @@ export function AddScreen() {
     const days = eventDays(event);
     const first = days[0]!;
     const last = days[days.length - 1]!;
-    const ok = await writes.insertEvent({
+    const row = {
       start_date: event.allDay ? first : event.date,
       end_date: event.allDay ? last : event.date,
       is_all_day: event.allDay,
@@ -151,7 +161,8 @@ export function AddScreen() {
       note: event.note.trim(),
       ...(event.reminders.length > 0 ? { notification_minutes_array: event.reminders } : {}),
       ...(event.allDay && event.reminders.length > 0 && event.anchorTime ? { notification_anchor_time: event.anchorTime } : {}),
-    });
+    };
+    const ok = await writes.insertEvent({ ...row, id: keepRowIds([row])[0] });
     if (ok) finish(first);
     else fail(false);
   };
@@ -160,15 +171,16 @@ export function AddScreen() {
     if (!preview) return;
     const start = draft.start!;
     const first = isFirstShiftSave(storedShifts, storedPatterns);
-    const ok = await writes.insertRecurring({
+    const row = {
       job_id: jobId!,
       start_time: start,
       end_time: storedEndTime(draft.end!, start),
       repeat_interval_weeks: draft.interval,
       selected_days: draft.days,
       ...(draft.endCondition ? { end_condition: draft.endCondition } : {}),
-      exclusions: preview.conflicts,
-    });
+    };
+    // The exclusions stay out of the key: once the pattern is saved, the preview counts its own days as clashes.
+    const ok = await writes.insertRecurring({ ...row, id: keepRowIds([row])[0], exclusions: preview.conflicts });
     if (ok) {
       setPreviewing(false);
       const skipped = new Set(preview.conflicts);
