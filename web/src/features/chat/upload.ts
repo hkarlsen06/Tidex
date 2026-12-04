@@ -47,8 +47,8 @@ export function useUploadImage() {
       return {
         attachment_id: newId(),
         storage_id: recorded.storageId,
-        mime_type: image.mimeType,
-        byte_size: image.blob.size,
+        mime_type: recorded.mime_type,
+        byte_size: recorded.byte_size,
         width: image.width,
         height: image.height,
       };
