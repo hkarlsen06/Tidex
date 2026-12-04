@@ -23,6 +23,21 @@ export function absorb(into: Map<string, Message>, messages: readonly Message[])
   }
 }
 
+/**
+ * Every message seen, oldest first, from the oldest message in the head and older pages on.
+ * The changes feed also carries reactions and edits to messages no page has loaded. Showing
+ * one would leave a gap above the loaded history and make "load older" start before it, so
+ * it waits until its page loads.
+ */
+export function mergeMessages(pages: readonly Message[], updates: readonly Message[]): Message[] {
+  const map = new Map<string, Message>();
+  absorb(map, pages);
+  const oldest = [...map.values()].reduce<Message | undefined>((min, m) => (min && byTime(min, m) <= 0 ? min : m), undefined);
+  absorb(map, updates);
+  const merged = [...map.values()].sort(byTime);
+  return oldest ? merged.filter((m) => byTime(m, oldest) >= 0) : merged;
+}
+
 export type SeenHead = { threadId: string; messages: Map<string, Message> };
 
 /** The head messages seen so far in this thread, plus the snapshot's; a new thread starts empty. */
@@ -74,14 +89,10 @@ export function useThreadMessages(threadId: string) {
   const [older, setOlder] = useState<{ messages: Message[]; hasMore: boolean | null }>({ messages: [], hasMore: null });
   const [loadingOlder, setLoadingOlder] = useState(false);
 
-  const merged = useMemo(() => {
-    const map = new Map<string, Message>();
-    absorb(map, older.messages);
-    if (base) absorb(map, base.messages);
-    if (changes) absorb(map, changes.messages);
-    absorb(map, [...seenHead.current.messages.values()]);
-    return [...map.values()].sort(byTime);
-  }, [older.messages, base, changes, snapshot]);
+  const merged = useMemo(
+    () => mergeMessages([...older.messages, ...seenHead.current.messages.values()], [...(base?.messages ?? []), ...(changes?.messages ?? [])]),
+    [older.messages, base, changes, snapshot],
+  );
 
   const hasMore = older.hasMore ?? (snapshot ?? lastSnapshot.current)?.has_more ?? false;
 
