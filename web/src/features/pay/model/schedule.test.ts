@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { CALENDAR_MONTH_PERIOD, firstUnpaidWindow, payWindowForDate, type StoredPayPeriod } from "@payroll";
 import vectors from "../../../../../ios/TidexAppTests/Fixtures/PaydayChangeVectors.json";
-import { createPaydayDraft, fixedStretch, paydayHasChanges, paydayPayoutGaps, paydayResult, replacedChanges } from "./payout";
+import { createPaydayDraft, fixedStretch, paydayEdit, paydayHasChanges, paydayPayoutGaps, paydayResult, replacedChanges } from "./payout";
 import {
   changingPayday,
   changingPayPeriod,
@@ -201,6 +201,39 @@ describe("payday change draft", () => {
     expect(paydayResult({ ...draft, newDay: 12 })).toEqual(
       timeline(20, [
         { until: "2026-03-31", payroll_day: 5 },
+        { until: "2026-08-31", payroll_day: 12 },
+      ]),
+    );
+  });
+});
+
+describe("a payday sheet left open", () => {
+  // Another device corrects the payday of January to March from the 5th to the 7th.
+  const corrected = onCalendar(
+    timeline(20, [
+      { until: "2026-03-31", payroll_day: 7 },
+      { until: "2026-08-31", payroll_day: 10 },
+    ]),
+  );
+
+  test("a new payday saved afterwards keeps the correction", () => {
+    const draft = { ...createPaydayDraft(calendarTimeline, always(CALENDAR_MONTH_PERIOD), "2026-11-10"), newDay: 25 };
+    expect(draft.windowStart).toBe("2026-10-01");
+    expect(paydayEdit(draft)(corrected)).toEqual(
+      timeline(25, [
+        { until: "2026-03-31", payroll_day: 7 },
+        { until: "2026-08-31", payroll_day: 10 },
+        { until: "2026-09-30", payroll_day: 20 },
+      ]),
+    );
+  });
+
+  test("a correction of the April to August payday saved afterwards keeps it", () => {
+    const change = paydayChanges(onCalendar(calendarTimeline))[0]!;
+    const draft = { ...createPaydayDraft(calendarTimeline, always(CALENDAR_MONTH_PERIOD), "2026-12-01", change), newDay: 12 };
+    expect(paydayEdit(draft)(corrected)).toEqual(
+      timeline(20, [
+        { until: "2026-03-31", payroll_day: 7 },
         { until: "2026-08-31", payroll_day: 12 },
       ]),
     );

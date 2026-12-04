@@ -88,6 +88,18 @@ export function paydayResult(d: PaydayChangeDraft): PaydayTimeline {
     : correctingPayday(d.current, d.newDay, chosen.end);
 }
 
+/**
+ * A payday edit made over the job's schedule as it is when the edit is saved. A sheet keeps the
+ * schedule it opened with, and another device may have changed the job's paydays since.
+ */
+export type PaydayEdit = (schedule: PayoutSchedule) => PaydayTimeline;
+
+/** The draft's change or correction, made again over a newer schedule so its other paydays stay. */
+export const paydayEdit =
+  (d: PaydayChangeDraft): PaydayEdit =>
+  (schedule) =>
+    paydayResult({ ...d, current: timeline(schedule.payrollDay, schedule.paydayHistory), periods: schedule });
+
 export const paydayResultSchedule = (d: PaydayChangeDraft) => scheduleOf(d.periods, paydayResult(d));
 
 export function paydayHasChanges(d: PaydayChangeDraft): boolean {

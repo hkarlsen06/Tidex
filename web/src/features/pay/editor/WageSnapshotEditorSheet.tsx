@@ -14,11 +14,13 @@ import {
   payoutIsEmpty,
   payoutPaydayResult,
   payoutPeriodResult,
+  paydayEdit,
+  type PaydayEdit,
   type NewPayPeriod,
   type PayoutChangeDraft,
 } from "../model/payout";
 import { laterTaxOverride, type TaxOverride, type WageChangeTarget } from "../model/planner";
-import { adjustedPayout, firstWindowPaidOnOrAfter, taxChangeStart, type PaydayTimeline, type PayoutSchedule } from "../model/schedule";
+import { adjustedPayout, firstWindowPaidOnOrAfter, taxChangeStart, type PayoutSchedule } from "../model/schedule";
 import { snapshotOn } from "../model/settings";
 import { endDateOf, entryTitle } from "../model/timeline";
 import { SNAPSHOT_SECTIONS, type SnapshotSection, type SnapshotSettings } from "../model/types";
@@ -31,12 +33,12 @@ export type WageEditorRoute = { kind: "change"; items: Set<PayChangeItem>; from:
 /**
  * Everything one save in the pay editor writes (PayChange in WageChangePlanner.swift). iOS saves
  * the half-tax month on its own first; here it goes in the same write, so the two can't disagree
- * on the job's revision. The settings are worked out over the job's snapshots when the change is
- * planned, which may be after another device changed them.
+ * on the job's revision. The settings and the payday are worked out over the job's snapshots and
+ * schedule when the change is saved, which may be after another device changed them.
  */
 export type PayChange = {
   snapshot: { target: WageChangeTarget; settings: (rows: WageSnapshotRow[]) => SnapshotSettings } | null;
-  payday: PaydayTimeline | null;
+  payday: PaydayEdit | null;
   payPeriod: NewPayPeriod | null;
   /** Absent when unchanged; null turns it off. */
   halfTaxMonth?: number | null;
@@ -136,7 +138,7 @@ export function WageSnapshotEditorSheet(props: Props) {
           target: entry !== null ? { kind: "correcting", snapshotId: entry.id } : { kind: "startingOn", date },
           settings: (rows) => savedSettings(edit, rows),
         },
-    payday: payoutPaydayResult(payout),
+    payday: payoutPaydayResult(payout) === null ? null : paydayEdit(payout.payday),
     payPeriod: payoutPeriodResult(payout),
     ...halfTaxMonthEdit(openingHalfTaxMonth, selectedHalfTaxMonth),
   };

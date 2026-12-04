@@ -363,6 +363,40 @@ test("change the pay period and the payday, then correct the payday", async ({ p
   expect(job?.payroll_day).toBe(25);
 });
 
+test("a new payday keeps an earlier payday another device corrected while the editor was open", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  const jobId = await seedJob(accounts, user);
+  const [year, month] = today().split("-").map(Number);
+  // Pay for work until the end of the month six months ago came on the 10th.
+  const until = new Date(Date.UTC(year!, month! - 6, 0)).toISOString().slice(0, 10);
+  const setHistory = async (payrollDay: number) => {
+    const { revision } = (await jobOf(accounts, user, jobId))!;
+    await accounts.seed(user, (convex, userId) =>
+      convex.mutation(api.jobs.update, {
+        id: jobId,
+        expected_revision: revision,
+        expected_user_id: userId,
+        set: { payday_history: [{ until, payroll_day: payrollDay }] },
+        payroll_revision: PAYROLL,
+      }),
+    );
+  };
+  await setHistory(10);
+  await accounts.signIn(page, user);
+
+  await openJob(page, "Harbor Cafe");
+  const editor = await startChange(page, ["Payday"]);
+  await setHistory(12);
+  await expect(page.locator(`[data-testid="pay-history.period.payday-${until}"]`)).toContainText("12th → 15th");
+  await tap(editor, editor.getByRole("group", { name: "New payday" }).getByRole("button").nth(19));
+  await tap(editor, editor.getByRole("button", { name: "Save" }));
+  await expect(editor).toBeHidden();
+
+  const job = (await jobOf(accounts, user, jobId))!;
+  expect(job.payroll_day).toBe(20);
+  expect(job.payday_history).toContainEqual({ until, payroll_day: 12 });
+});
+
 test("renaming a job keeps the colour another device picked while the sheet was open", async ({ page, accounts }) => {
   const user = await accounts.create();
   const jobId = await seedJob(accounts, user);

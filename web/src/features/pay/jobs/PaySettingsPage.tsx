@@ -10,6 +10,7 @@ import { useJobActions } from "../data/useJobActions";
 import { jobSchedule, type PayData, todayISO, usePayData } from "../data/usePayData";
 import { type PayChange, WageSnapshotEditorSheet, type WageEditorRoute } from "../editor/WageSnapshotEditorSheet";
 import { changeItems, changing, type PayChangeItem, usesAgreement } from "../model/changeItems";
+import type { PaydayEdit } from "../model/payout";
 import { planWrites } from "../model/planner";
 import {
   changingPayPeriod,
@@ -18,6 +19,7 @@ import {
   paydayChanges,
   type PaydayTimeline,
   type PaydayTimelineChange,
+  type PayoutSchedule,
   removingPaydayChange,
   sameTimeline,
   timeline as paydayTimeline,
@@ -164,7 +166,7 @@ function JobPaySettings({ job, data, workDate }: { job: JobRow; data: PayData; w
       setError(t("settings.pay.period.limit", PAY_PERIOD_HISTORY_LIMIT));
       return false;
     }
-    const payday = paydayToWrite(change.payday);
+    const payday = paydayToWrite(change.payday?.(schedule) ?? null);
     if (payday === false) return false;
     const snapshot = change.snapshot;
     const plan = (rows: WageSnapshotRow[]) => (snapshot ? planWrites(snapshot.target, snapshot.settings(rows), rows) : []);
@@ -177,11 +179,11 @@ function JobPaySettings({ job, data, workDate }: { job: JobRow; data: PayData; w
     return true;
   }
 
-  async function savePayday(timeline: PaydayTimeline): Promise<boolean> {
+  async function savePayday(edit: PaydayEdit): Promise<boolean> {
     setError(null);
-    const payday = paydayToWrite(timeline);
+    const payday = paydayToWrite(edit(schedule));
     if (payday === false) return false;
-    const failed = payday && (await actions.updatePayday(job, payday));
+    const failed = payday && (await actions.updatePayday(job, payday, (row) => edit(jobSchedule(row, data.fallbackPayrollDay))));
     if (failed) {
       setError(failed);
       return false;
@@ -345,7 +347,9 @@ function JobPaySettings({ job, data, workDate }: { job: JobRow; data: PayData; w
           through={paydayChangeLastDay(schedule, presented.change)}
           onEdit={() => sheet.present({ kind: "correctPayday", change: presented.change })}
           onRemove={async () => {
-            if (!(await savePayday(removingPaydayChange(currentTimeline, presented.change.lastWindowEnd)))) sheet.close();
+            const { lastWindowEnd } = presented.change;
+            const remove = (s: PayoutSchedule) => removingPaydayChange(paydayTimeline(s.payrollDay, s.paydayHistory), lastWindowEnd);
+            if (!(await savePayday(remove))) sheet.close();
           }}
           onClose={sheet.close}
         />

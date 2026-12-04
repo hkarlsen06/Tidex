@@ -5,8 +5,9 @@ import {
   createPaydayDraft,
   fixedStretch,
   paydayHasChanges,
+  paydayEdit,
+  type PaydayEdit,
   paydayPayoutGaps,
-  paydayResult,
 } from "../model/payout";
 import type { PaydayTimeline, PaydayTimelineChange, PayPeriods } from "../model/schedule";
 import { useOpenGeneration } from "../sections/controls";
@@ -22,7 +23,7 @@ export type PaydayCorrectionSheetProps = {
   today: string;
   saveError: string | null;
   /** Resolves true when the save went through; the caller then closes the sheet. */
-  onSave: (timeline: PaydayTimeline) => Promise<boolean>;
+  onSave: (edit: PaydayEdit) => Promise<boolean>;
   onCancel: () => void;
 };
 
@@ -41,7 +42,7 @@ function Correction({ open, timeline, periods, correcting, today, saveError, onS
   const save = async () => {
     if (!changed || saving) return;
     setSaving(true);
-    if (!(await onSave(paydayResult(draft)))) setSaving(false);
+    if (!(await onSave(paydayEdit(draft)))) setSaving(false);
   };
 
   return (

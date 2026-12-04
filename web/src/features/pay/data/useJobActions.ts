@@ -158,9 +158,13 @@ export function useJobActions() {
         }
       },
 
-      updatePayday: (job: JobRow, timeline: PaydayTimeline) => {
+      /**
+       * Writes `timeline`, made by `edit` over `job`. When another device changed the job first,
+       * `edit` is made again over the server's row, so the paydays that device saved stay.
+       */
+      updatePayday: async (job: JobRow, timeline: PaydayTimeline, edit: (job: JobRow) => PaydayTimeline) => {
         const { set, clear } = paydayColumns(timeline);
-        return updateJob(version(job), set, clear);
+        return messageFor(await jobs.update(version(job), set, clear, (row) => paydayColumns(edit(row))));
       },
 
       /**
