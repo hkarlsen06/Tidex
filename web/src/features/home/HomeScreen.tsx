@@ -4,6 +4,9 @@ import { Component, type ReactNode, useCallback, useEffect, useMemo, useRef, use
 import { type JobRow, useEvents } from "@/data/reads";
 import { useUserSettings } from "@/data/settings";
 import { useViewer } from "@/data/viewer";
+import { saveCarriedShiftAsDraft } from "@/features/add/draftStorage";
+import { carriedShift } from "@/features/onboarding/storage";
+import { useFunnel } from "@/features/onboarding/useFunnel";
 import { JobPaySetupSheet } from "@/features/pay";
 import { celebratePaydayIfNeeded, useCelebrationIdle, useNewlyAddedDates } from "@/features/celebration";
 import { MonthPager } from "@/features/month/MonthPager";
@@ -350,6 +353,9 @@ function FeaturedSlot({
   showClock: boolean;
 }) {
   const highlighted = useNewlyAddedDates();
+  const viewer = useViewer();
+  const funnel = useFunnel();
+  const carried = useMemo(() => carriedShift.read(), []);
   const fallbackCurrency = data.total.currency;
   let content: ReactNode;
 
@@ -402,7 +408,16 @@ function FeaturedSlot({
         };
     content = <FeaturedEventCard event={event} coveredDate={coveredDate} footer={footer} onClick={() => onOpenEvent(event.id)} />;
   } else if (!data.hasAnyShifts) {
-    content = <FirstShiftPrompt />;
+    content = (
+      <FirstShiftPrompt
+        carried={carried}
+        onAdd={() => {
+          if (!carried) return;
+          if (saveCarriedShiftAsDraft(viewer.id, carried, todayIn(timeZone, now).today)) void funnel.record("demo_shift_prefilled", viewer.id);
+          carriedShift.clear();
+        }}
+      />
+    );
   } else {
     content = <EmptyShiftCard />;
   }

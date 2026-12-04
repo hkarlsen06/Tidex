@@ -4,9 +4,11 @@ import { Calendar, Clock, Plus, Star } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import type { EventRow } from "@/data/reads";
-import { t } from "@/i18n";
+import { currentLocale, t } from "@/i18n";
 import { buttonClass, cn, Money } from "@/ui";
 import { CountdownBadge, DateLine, FEATURED_SLOT, PlaceholderBar, ProgressBar, ShiftCardLayout } from "./CardParts";
+import { formatDate } from "@/features/shifts/dates";
+import type { CarriedShift } from "@/features/onboarding/storage";
 import { dayMonth, timeRange } from "./format";
 
 export type ShiftFooter =
@@ -223,16 +225,25 @@ export function EmptyShiftCard({ loading = false }: { loading?: boolean }) {
   );
 }
 
-/** For someone with no shifts at all (FirstShiftPrompt). */
-export function FirstShiftPrompt() {
+/** "Wed 12 Nov 16:00–21:00", one date per carried shift. */
+function describeCarried(shift: CarriedShift): string {
+  const dates = shift.dates.map((date) => formatDate(date, { weekday: "short", day: "numeric", month: "short" }));
+  return `${new Intl.ListFormat(currentLocale(), { type: "conjunction" }).format(dates)} ${timeRange(shift.startTime, shift.endTime)}`;
+}
+
+/**
+ * For someone with no shifts at all (FirstShiftPrompt). Home passes the shift built before
+ * sign-in while it is still unsaved, and the button then carries it into Add.
+ */
+export function FirstShiftPrompt({ carried = null, onAdd }: { carried?: CarriedShift | null; onAdd?: () => void }) {
   return (
     <div className={cn(FEATURED_SLOT, "flex flex-col items-start gap-3 py-2")}>
       <div>
         <h2 className="text-headline font-semibold text-text">{t("firstShift.prompt.title")}</h2>
-        <p className="mt-1 text-subheadline text-text-2">{t("firstShift.prompt.message")}</p>
+        <p className="mt-1 text-subheadline text-text-2">{carried ? t("dashboard.firstShift.carriedMessage", describeCarried(carried)) : t("firstShift.prompt.message")}</p>
       </div>
-      <Link to="/add" className={buttonClass("primary", { block: true })}>
-        {t("shifts.empty.addShift")}
+      <Link to="/add" onClick={onAdd} className={buttonClass("primary", { block: true })}>
+        {carried ? t("dashboard.firstShift.carriedButton") : t("shifts.empty.addShift")}
       </Link>
     </div>
   );

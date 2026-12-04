@@ -128,6 +128,29 @@ test("a job without shifts asks for the first one", async ({ page, accounts }) =
   await shot(page, "home", "empty");
 });
 
+test("a demo shift built before sign-in is offered on Home and pre-fills Add", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await seed(accounts, user);
+  const now = osloNow();
+  const date = ymd(now.year, now.month, 28);
+  // Once per tab, so the shift moved into the Add draft does not come back on the next load.
+  await page.addInitScript((shift) => {
+    if (sessionStorage.getItem("test.carried")) return;
+    sessionStorage.setItem("test.carried", "1");
+    localStorage.setItem("preAuthSimulatorShift", JSON.stringify(shift));
+  }, { dates: [date], startTime: "16:00", endTime: "21:00" });
+  await accounts.signIn(page, user);
+  await page.goto("/");
+  await expect(page.getByText(/The shift you tried before signing up, .*16:00–21:00, isn't saved yet\./)).toBeVisible();
+  await page.getByRole("link", { name: "Add the shift" }).click();
+  await expect(page).toHaveURL(/\/add$/);
+  await expect(page.getByRole("textbox", { name: "Start" })).toHaveValue("16:00");
+  await expect(page.getByRole("textbox", { name: "End" })).toHaveValue("21:00");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Add your first shift" })).toBeVisible();
+  await expect(page.getByText(/isn't saved yet/)).toHaveCount(0);
+});
+
 test("clock in survives a reload, and clock out saves the reviewed shift", async ({ page, accounts }) => {
   const now = osloNow();
   // The clocked shift must start today, so the test needs some of the day behind it.

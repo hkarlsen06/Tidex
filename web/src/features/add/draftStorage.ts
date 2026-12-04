@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type AddDraft, hasContent } from "./model";
+import { type AddDraft, emptyDraft, hasContent } from "./model";
 
 /** How long an unsaved form is kept (ShiftDraft.expiryDuration). */
 export const DRAFT_TTL_MS = 60 * 60 * 1000;
@@ -75,4 +75,11 @@ export function saveDraft(userId: string, draft: AddDraft, today: string, now = 
   try {
     storage()?.setItem(KEY, JSON.stringify({ userId, savedAt: now, draft }));
   } catch {}
+}
+
+/** OnboardingFirstShiftCarryoverStore.moveToAddShiftDraft: the demo shift as the Add form's draft. False when it holds nothing. */
+export function saveCarriedShiftAsDraft(userId: string, shift: { dates: string[]; startTime: string; endTime: string }, today: string) {
+  const draft = { ...emptyDraft(today), dates: shift.dates, start: shift.startTime, end: shift.endTime };
+  saveDraft(userId, draft, today);
+  return hasContent(draft, today);
 }
