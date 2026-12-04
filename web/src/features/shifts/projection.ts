@@ -192,6 +192,7 @@ export function previewRecurring(
 ): RecurringPreview {
   const projected = projectDates(pattern);
   if (projected.length === 0) return { projected, conflicts: [] };
-  const existing = existingSlots(shifts, patterns, projected[0]!, projected[projected.length - 1]!);
+  // A night shift on the last date runs into the day after, so that day's shifts can clash too.
+  const existing = existingSlots(shifts, patterns, projected[0]!, addDays(projected[projected.length - 1]!, 1));
   return { projected, conflicts: [...conflictingDates(projected, start, end, existing)].sort() };
 }

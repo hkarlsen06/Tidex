@@ -84,6 +84,14 @@ describe("the recurring preview", () => {
     const preview = previewRecurring({ ...everySecondMonday, endCondition: { type: "months", value: 1 } }, "08:00", "16:00", shifts, patterns);
     expect(preview.conflicts).toEqual(["2027-01-04"]);
   });
+
+  test("a night shift on the last date clashes with a saved shift early the next morning", () => {
+    const lastMonday = { selectedDays: { "1": "2026-12-07" }, interval: 0, endCondition: { type: "end_date", date: "2026-12-14" } } as const;
+    const shifts = [{ shift_date: "2026-12-15", start_time: "02:00", end_time: "06:00" }];
+    const preview = previewRecurring(lastMonday, "22:00", "04:00", shifts, []);
+    expect(preview.projected).toEqual(["2026-12-07", "2026-12-14"]);
+    expect(preview.conflicts).toEqual(["2026-12-14"]);
+  });
 });
 
 describe("anchors", () => {
