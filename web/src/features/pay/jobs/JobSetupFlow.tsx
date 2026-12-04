@@ -3,6 +3,7 @@
 import { Building2, ChevronLeft } from "lucide-react";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import type { JobRow } from "@/data/reads";
+import { CurrencyField } from "@/features/onboarding/parts";
 import { t } from "@/i18n";
 import { Button, DEFAULT_JOB_COLOR, ErrorBanner, JOB_COLORS, ListRow, ListSection, Sheet, Spinner, TextField, ToggleRow } from "@/ui";
 import { type BaselineInput, useJobActions } from "../data/useJobActions";
@@ -154,21 +155,27 @@ function FlowFooter({ step, first, canContinue, saving, last, onBack, onContinue
 export function AddJobSheet({ open, onOpenChange, onDone }: { open: boolean; onOpenChange(open: boolean): void; onDone?(jobId: string): void }) {
   const data = usePayData();
   if (!open || !data) return null;
-  return <AddJobFlow open={open} onOpenChange={onOpenChange} onDone={onDone} initialCurrency={data.defaultCurrency} activeJobs={data.activeJobs} />;
+  return <AddJobFlow open={open} onOpenChange={onOpenChange} onDone={onDone} initial={data.newJob} activeJobs={data.activeJobs} />;
 }
 
-function AddJobFlow({ open, onOpenChange, onDone, initialCurrency, activeJobs }: { open: boolean; onOpenChange(open: boolean): void; onDone?(jobId: string): void; initialCurrency: string; activeJobs: JobRow[] }) {
+function AddJobFlow({ open, onOpenChange, onDone, initial, activeJobs }: { open: boolean; onOpenChange(open: boolean): void; onDone?(jobId: string): void; initial: { currency: string; payrollDay: number }; activeJobs: JobRow[] }) {
   const actions = useJobActions();
   const today = useMemo(() => todayISOForFlow(), []);
   const [step, setStep] = useState<Step>("details");
   const [name, setName] = useState("");
   const [color, setColor] = useState(DEFAULT_JOB_COLOR);
-  const [payrollDay, setPayrollDay] = useState(15);
-  const [currency] = useState(initialCurrency);
+  const [payrollDay, setPayrollDay] = useState(initial.payrollDay);
+  const [currency, setCurrency] = useState(initial.currency);
   const [job, setJob] = useState<JobRow | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const { draft, setDraft } = useFlow(currency);
+  const { draft, setDraft, setDraftState } = useFlow(currency);
+
+  // Agreements exist only for kroner, so the draft restarts with the currency; the job takes it for good when it is created.
+  const chooseCurrency = (next: string) => {
+    setCurrency(next);
+    setDraftState(newPayDraft(next));
+  };
 
   async function next() {
     setError(null);
@@ -257,6 +264,11 @@ function AddJobFlow({ open, onOpenChange, onDone, initialCurrency, activeJobs }:
               <ColorGrid value={color} onChange={setColor} />
             </Card>
             <AddJobPayDetailsCard payrollDay={payrollDay} onChange={setPayrollDay} />
+            {job === null && (
+              <Card>
+                <CurrencyField value={currency} onChange={chooseCurrency} />
+              </Card>
+            )}
           </>
         ) : (
           <PaySteps step={step} draft={draft} setDraft={setDraft} currency={resolvedCurrency(draft, currency)} today={today} />

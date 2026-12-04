@@ -23,6 +23,8 @@ export type PayData = {
   fallbackPayrollDay: number;
   /** user_settings.currency, else kr. */
   defaultCurrency: string;
+  /** What Add job preselects: the default job's currency and payday, then the account's (SettingsView.refreshPayChooserDefaults). */
+  newJob: { currency: string; payrollDay: number };
 };
 
 /** Everything the pay screens read, or undefined while loading. */
@@ -38,6 +40,7 @@ export function usePayData(): PayData | undefined {
       if (snapshot.deleted_at != null || snapshot.job_id == null) continue;
       byJob.set(snapshot.job_id, [...(byJob.get(snapshot.job_id) ?? []), snapshot]);
     }
+    const defaultJob = live.find((job) => job.is_default && job.archived_at == null);
     return {
       jobs: live,
       activeJobs: live.filter((job) => job.archived_at == null),
@@ -48,6 +51,10 @@ export function usePayData(): PayData | undefined {
       settings,
       fallbackPayrollDay: settings?.payroll_day ?? 15,
       defaultCurrency: settings?.currency || "kr",
+      newJob: {
+        currency: defaultJob?.currency || settings?.currency || "kr",
+        payrollDay: defaultJob?.payroll_day ?? settings?.payroll_day ?? 15,
+      },
     };
   }, [jobs, snapshots, settings]);
 }
