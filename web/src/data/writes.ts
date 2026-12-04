@@ -50,7 +50,7 @@ type AnyMutation = FunctionReference<"mutation">;
 const rowQueues = new Map<string, Promise<unknown>>();
 const settledRevisions = new Map<string, number>();
 
-function enqueue<R>(id: string, task: () => Promise<R>): Promise<R> {
+export function enqueue<R>(id: string, task: () => Promise<R>): Promise<R> {
   const result = (rowQueues.get(id) ?? Promise.resolve()).then(task, task);
   const tail = result.catch(() => {});
   rowQueues.set(id, tail);
