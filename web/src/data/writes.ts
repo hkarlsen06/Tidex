@@ -2,12 +2,13 @@ import { api } from "@convex/_generated/api";
 import type { FunctionArgs, FunctionReference, FunctionReturnType } from "convex/server";
 import { useMutation } from "convex/react";
 import { useMemo } from "react";
+import { PAYROLL_REVISION } from "@payroll/revision";
 import { errorCode, errorMessage } from "./errors";
 import { newId } from "./ids";
 import { useViewer } from "./viewer";
 
-/** The pay-rule version this bundle understands. Rows with newer rules are rejected with payroll_update_required. */
-export const PAYROLL_REVISION = "2026-11";
+/** The pay-rule version this bundle understands; the shared engine and the backend change it together. */
+export { PAYROLL_REVISION };
 
 const MODULES = {
   jobs: api.jobs,
