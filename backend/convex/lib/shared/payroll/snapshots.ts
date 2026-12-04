@@ -32,7 +32,7 @@ export type PayrollContext = {
   /** Payday for jobs without their own: the account's, else the 1st. */
   fallbackPayrollDay: number;
   fallbackHalfTaxMonth: number | null;
-  /** Every passed job, archived and deleted ones included. */
+  /** Every passed job, archived ones included. The engine passes no deleted jobs, as the app prices a month. */
   jobsById: Map<string, PayJobRow>;
   defaultJobId: string | null;
   snapshotsByJobId: Map<string | null, WageSnapshot[]>;
