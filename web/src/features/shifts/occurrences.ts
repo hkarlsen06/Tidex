@@ -66,14 +66,18 @@ export type NewShiftRow = {
   custom_supplements?: CustomSupplementsData;
 };
 
+/** Columns a converted occurrence can take from its pattern as the server has it. */
+export type PatternColumn = "job_id" | "start_time" | "end_time";
+
 export type OccurrenceEditPlan =
   /** Only the note changed: it is kept on the pattern for that date. */
   | { kind: "note"; note: string | null }
   /**
    * Anything else turns the occurrence into a stored shift and excludes the date from the
-   * pattern. With `noteFromPattern` the server gives the shift the date's note as it is then.
+   * pattern. With `noteFromPattern` the server gives the shift the date's note as it is then,
+   * and the columns in `fromPattern` the pattern's values as they are then.
    */
-  | { kind: "convert"; insert: NewShiftRow; noteFromPattern: boolean };
+  | { kind: "convert"; insert: NewShiftRow; noteFromPattern: boolean; fromPattern: PatternColumn[] };
 
 /** The pattern's date notes with `date` set to `note`, or without it when `note` is null. */
 export function withNote(row: PatternRow, date: string, note: string | null): Record<string, string> {
@@ -87,7 +91,9 @@ export function withNote(row: PatternRow, date: string, note: string | null): Re
  * ShiftsViewModel.convertVirtualShift. `original` is the occurrence as shown when editing
  * began. A conversion carries the edited note to the new shift, or when the note was left
  * alone, the pattern's note for that date as the server has it when the shift saves. The
- * server drops it from the pattern. Pause windows set for the date are not carried over.
+ * server drops it from the pattern. The job and any time left alone also come from the
+ * pattern as the server has it, so an edit made on another device meanwhile is kept. Pause
+ * windows set for the date are not carried over.
  */
 export function planOccurrenceEdit(
   row: PatternRow,
@@ -95,9 +101,10 @@ export function planOccurrenceEdit(
   edit: ShiftEdit,
 ): OccurrenceEditPlan {
   const note = edit.noteEdited ? edit.note?.trim() || null : null;
+  const startChanged = edit.start !== original.start;
   // A legacy pattern stores a midnight end as 00:00 and the editor as 24:00; both are the same shift.
-  const timesOrDateChanged =
-    edit.date !== original.date || edit.start !== original.start || storedEndTime(edit.end, edit.start) !== storedEndTime(original.end, original.start);
+  const endChanged = storedEndTime(edit.end, edit.start) !== storedEndTime(original.end, original.start);
+  const timesOrDateChanged = edit.date !== original.date || startChanged || endChanged;
 
   if (!timesOrDateChanged && edit.supplements === undefined && edit.noteEdited) return { kind: "note", note };
 
@@ -112,6 +119,7 @@ export function planOccurrenceEdit(
       ...(edit.supplements !== undefined ? { custom_supplements: edit.supplements } : {}),
     },
     noteFromPattern: !edit.noteEdited,
+    fromPattern: ["job_id", ...(startChanged ? [] : ["start_time" as const]), ...(endChanged ? [] : ["end_time" as const])],
   };
 }
 

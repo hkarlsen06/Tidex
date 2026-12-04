@@ -243,7 +243,10 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
         const key = `${row.id}:${original.date}`;
         const id = replacementIds.current.get(key) ?? newId();
         replacementIds.current.set(key, id);
-        const result = await replaceOccurrence(row.id, original.date, { ...(plan.insert as NewRow<"user_shifts">), id }, { noteFromPattern: plan.noteFromPattern });
+        const result = await replaceOccurrence(row.id, original.date, { ...(plan.insert as NewRow<"user_shifts">), id }, {
+          noteFromPattern: plan.noteFromPattern,
+          fromPattern: plan.fromPattern,
+        });
         if (result.status === "error") {
           toast.error(result.message);
           return false;

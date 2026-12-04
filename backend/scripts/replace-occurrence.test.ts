@@ -48,7 +48,7 @@ const replace = (
   user: Awaited<ReturnType<typeof addUser>>,
   date: string,
   row: Record<string, unknown>,
-  extra: { note_from_pattern?: boolean } = {},
+  extra: { note_from_pattern?: boolean; from_pattern?: ("job_id" | "start_time" | "end_time")[] } = {},
 ) =>
   user.as.mutation(api.userShifts.replaceOccurrence, {
     expected_user_id: user.id,
@@ -211,5 +211,40 @@ describe("replacing a recurring occurrence with a stored shift", () => {
     const user = await addUser(t);
     await replace(user, "2026-12-07", { id: uuid(), note: "Stale" }, { note_from_pattern: true });
     expect((await shiftsOf(user)).map((s) => s.note ?? null)).toEqual([null]);
+  });
+
+  test("times the edit left alone are the pattern's as the server has them", async () => {
+    const t = convexTest(schema, modules);
+    const user = await addUser(t);
+    const pattern = await patternOf(user);
+    // Another device moves the pattern's end while this tab edits only the start.
+    await user.as.mutation(api.recurringShifts.update, {
+      id: user.pattern,
+      expected_revision: pattern.revision,
+      expected_user_id: user.id,
+      set: { end_time: "18:00" },
+      payroll_revision: PAYROLL,
+    });
+    await replace(user, "2026-12-21", { id: uuid(), start_time: "10:00", end_time: "16:00" }, { from_pattern: ["job_id", "end_time"] });
+    expect((await shiftsOf(user)).map((s) => `${s.start_time}-${s.end_time}`)).toEqual(["10:00-18:00"]);
+  });
+
+  test("a start taken from a pattern ending at midnight keeps the shift on its own day", async () => {
+    const t = convexTest(schema, modules);
+    const user = await addUser(t);
+    const pattern = await patternOf(user);
+    await user.as.mutation(api.recurringShifts.update, {
+      id: user.pattern,
+      expected_revision: pattern.revision,
+      expected_user_id: user.id,
+      set: { start_time: "18:00:00+00", end_time: "00:00:00+00" },
+      payroll_revision: PAYROLL,
+    });
+    await replace(user, "2026-12-21", { id: uuid(), start_time: "08:00", end_time: "20:00" }, { from_pattern: ["job_id", "start_time"] });
+    await replace(user, "2026-12-28", { id: uuid(), start_time: "19:00", end_time: "24:00" }, { from_pattern: ["job_id", "end_time"] });
+    expect((await shiftsOf(user)).map((s) => `${s.shift_date} ${s.start_time}-${s.end_time}`)).toEqual([
+      "2026-12-21 18:00-20:00",
+      "2026-12-28 19:00-24:00",
+    ]);
   });
 });

@@ -41,7 +41,18 @@ describe("editing one recurring occurrence", () => {
       kind: "convert",
       insert: { job_id: "job", shift_date: "2026-12-08", start_time: "09:00", end_time: "24:00" },
       noteFromPattern: true,
+      fromPattern: ["job_id"],
     });
+  });
+
+  test("a time left alone is the one the pattern has when the shift saves", () => {
+    // Only the start changed, so an end moved on another device meanwhile is kept.
+    expect(planOccurrenceEdit(pattern, original, { ...unchanged, start: "10:00" })).toMatchObject({ fromPattern: ["job_id", "end_time"] });
+    expect(planOccurrenceEdit(pattern, original, { ...unchanged, end: "17:00" })).toMatchObject({ fromPattern: ["job_id", "start_time"] });
+    expect(planOccurrenceEdit(pattern, original, { ...unchanged, date: "2026-12-09" })).toMatchObject({ fromPattern: ["job_id", "start_time", "end_time"] });
+    // A later start with the midnight end left as it was leaves the end to the pattern too.
+    const evening = { date: "2026-12-08", start: "18:00", end: "24:00" };
+    expect(planOccurrenceEdit(pattern, evening, { ...unchanged, start: "19:00", end: "00:00" })).toMatchObject({ fromPattern: ["job_id", "end_time"] });
   });
 
   test("a time change with an edited note stores that note", () => {
@@ -55,6 +66,7 @@ describe("editing one recurring occurrence", () => {
       kind: "convert",
       insert: { job_id: "job", shift_date: "2026-12-08", start_time: "09:00", end_time: "16:00" },
       noteFromPattern: false,
+      fromPattern: ["job_id", "end_time"],
     });
   });
 

@@ -185,13 +185,19 @@ export function useWrites<T extends IdTable>(table: T) {
  * pattern in one server transaction. Send the same row id on a retry: the server then
  * answers "exists" and changes nothing. An occurrence another device changed or deleted first
  * comes back as an error with code "occurrence_gone". `noteFromPattern` gives the shift the
- * date's note as the server has it, for an edit that left the note alone.
+ * date's note as the server has it, for an edit that left the note alone, and `fromPattern`
+ * does the same for the job and times it names.
  */
 export function useReplaceOccurrence() {
   const viewer = useViewer();
   const mutation = useMutation(api.userShifts.replaceOccurrence);
   return useCallback(
-    (recurringId: string, date: string, row: NewRow<"user_shifts"> & { id: string }, options: { noteFromPattern?: boolean } = {}) =>
+    (
+      recurringId: string,
+      date: string,
+      row: NewRow<"user_shifts"> & { id: string },
+      options: { noteFromPattern?: boolean; fromPattern?: ("job_id" | "start_time" | "end_time")[] } = {},
+    ) =>
       enqueue(recurringId, async (): Promise<WriteResult<"user_shifts">> => {
         try {
           const result = await mutation({
@@ -201,6 +207,7 @@ export function useReplaceOccurrence() {
             date,
             row: withoutUndefined(row),
             ...(options.noteFromPattern ? { note_from_pattern: true } : {}),
+            ...(options.fromPattern?.length ? { from_pattern: options.fromPattern } : {}),
           });
           return settle(result as WriteResult<"user_shifts">);
         } catch (error) {

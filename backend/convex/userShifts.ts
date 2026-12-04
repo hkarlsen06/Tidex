@@ -7,6 +7,7 @@ import { byKeys, ownRowsQuery } from "./lib/ownRows";
 import { isValidISODate } from "./lib/shared/payroll/dates";
 import type { EndCondition, RecurringDraft, SelectedDays } from "./lib/shared/recurring/types";
 import { generateVirtualShiftsForMonth } from "./lib/shared/recurring/utils";
+import { cleanTime } from "./lib/shared/timeUtils";
 import { reject, requireExpectedUser, requireLiveJob, syncedTable } from "./lib/syncWrite";
 import { recurringWrites } from "./recurringShifts";
 
@@ -70,6 +71,8 @@ function hasOccurrence(pattern: Doc<"recurring_shifts">, date: string): boolean 
  * converted on another device, its pattern deleted, or not the viewer's) throws
  * "occurrence_gone" and writes nothing. With `note_from_pattern` the shift takes the date's
  * note as the pattern holds it now instead of `row.note`, so a note edited elsewhere survives.
+ * `from_pattern` names the columns the edit left alone; the shift takes those from the pattern
+ * as it is now, so a time changed on another device meanwhile survives too.
  */
 export const replaceOccurrence = mutation({
   args: {
@@ -79,8 +82,9 @@ export const replaceOccurrence = mutation({
     date: v.string(),
     row: shifts.insertRow,
     note_from_pattern: v.optional(v.boolean()),
+    from_pattern: v.optional(v.array(v.union(v.literal("job_id"), v.literal("start_time"), v.literal("end_time")))),
   },
-  handler: async (ctx, { expected_user_id, payroll_revision, recurring_id, date, row, note_from_pattern }) => {
+  handler: async (ctx, { expected_user_id, payroll_revision, recurring_id, date, row, note_from_pattern, from_pattern = [] }) => {
     const { user } = await requireViewer(ctx);
     requireExpectedUser(user.id, expected_user_id);
     if (!isValidISODate(date)) reject("invalid", "date must be YYYY-MM-DD");
@@ -107,6 +111,17 @@ export const replaceOccurrence = mutation({
       const current = notesByDate[date];
       const note = typeof current === "string" ? current.trim() : "";
       shift = note ? { ...rest, note } : rest;
+    }
+    if (from_pattern.length > 0) {
+      const start = from_pattern.includes("start_time") ? cleanTime(pattern.start_time) : (shift.start_time as string);
+      const end = from_pattern.includes("end_time") ? cleanTime(pattern.end_time) : (shift.end_time as string);
+      shift = {
+        ...shift,
+        ...(from_pattern.includes("job_id") ? { job_id: pattern.job_id } : {}),
+        start_time: start,
+        // ShiftSchedule.storedEndTime: a midnight end after a later start stays on the shift's day.
+        end_time: end === "00:00" && start !== "00:00" ? "24:00" : end,
+      };
     }
     const saved = await shifts.insertFor(ctx, user.id, { row: shift, payroll_revision });
 
