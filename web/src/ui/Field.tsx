@@ -1,0 +1,170 @@
+import { Eye, EyeOff } from "lucide-react";
+import { type InputHTMLAttributes, type ReactNode, type Ref, useEffect, useId, useState } from "react";
+import { currentLanguage, t } from "@/i18n";
+import { cn } from "./cn";
+import { currencyOption } from "./currency";
+
+export type FieldProps = {
+  label?: ReactNode;
+  /** Keeps the label for screen readers only, like the iOS placeholder-only fields. */
+  hideLabel?: boolean;
+  hint?: ReactNode;
+  /** Shown under the field in red; also marks the input invalid. */
+  error?: ReactNode | null;
+  className?: string;
+};
+
+type FieldShellProps = FieldProps & { id: string; children: (aria: AriaProps) => ReactNode };
+type AriaProps = { id: string; "aria-invalid"?: true; "aria-describedby"?: string };
+/** The label's id, for controls a `for` attribute cannot name (date and time segments). */
+export const labelIdFor = (id: string) => `${id}-label`;
+
+/** Label, hint and error wiring shared by every field. */
+export function FieldShell({ id, label, hideLabel, hint, error, className, children }: FieldShellProps) {
+  const hintId = hint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  const describedBy = [errorId, hintId].filter(Boolean).join(" ") || undefined;
+  return (
+    <div className={cn("flex flex-col gap-1.5", className)}>
+      {label && (
+        <label id={labelIdFor(id)} htmlFor={id} className={cn("text-subheadline font-medium text-text-2", hideLabel && "sr-only")}>
+          {label}
+        </label>
+      )}
+      {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": describedBy })}
+      {error && (
+        <p id={errorId} className="text-footnote text-danger" aria-live="polite">
+          {error}
+        </p>
+      )}
+      {hint && (
+        <p id={hintId} className="text-footnote text-text-3">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The iOS input box: secondary surface, 12 px radius, 1 px border, blue when focused, red when invalid. */
+export const inputBox =
+  "flex min-h-12 w-full items-center gap-2 rounded-lg border border-border bg-surface-2 px-4 text-body text-text transition-colors focus-within:border-brand has-[[aria-invalid=true]]:border-danger has-disabled:opacity-60";
+const inputReset =
+  "min-w-0 flex-1 bg-transparent py-3 outline-none placeholder:text-text-3 disabled:cursor-not-allowed";
+
+type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & { ref?: Ref<HTMLInputElement> };
+
+export function TextField({
+  label,
+  hideLabel,
+  hint,
+  error,
+  className,
+  leading,
+  trailing,
+  id: idProp,
+  ...input
+}: FieldProps & InputProps & { leading?: ReactNode; trailing?: ReactNode }) {
+  const generated = useId();
+  return (
+    <FieldShell id={idProp ?? generated} label={label} hideLabel={hideLabel} hint={hint} error={error} className={className}>
+      {(aria) => (
+        <div className={inputBox}>
+          {leading}
+          <input {...input} {...aria} className={inputReset} />
+          {trailing}
+        </div>
+      )}
+    </FieldShell>
+  );
+}
+
+export function PasswordField(props: FieldProps & Omit<InputProps, "type">) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <TextField
+      {...props}
+      type={visible ? "text" : "password"}
+      autoCapitalize="none"
+      spellCheck={false}
+      trailing={
+        <button
+          type="button"
+          onClick={() => setVisible((v) => !v)}
+          aria-label={t(visible ? "auth.password.hide" : "auth.password.show")}
+          aria-pressed={visible}
+          className="-me-2 grid size-10 shrink-0 place-items-center rounded-full text-text-2 hover:bg-surface"
+        >
+          {visible ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+        </button>
+      }
+    />
+  );
+}
+
+/** Reads a typed decimal in either "1 234,5" or "1,234.5" style. The last separator is the decimal one. */
+export function parseDecimal(text: string): number | null {
+  const compact = text.replace(/[\s  ']/g, "").replace(/−/g, "-");
+  if (compact === "" || compact === "-") return null;
+  const lastSep = Math.max(compact.lastIndexOf(","), compact.lastIndexOf("."));
+  const normalized =
+    lastSep === -1
+      ? compact
+      : `${compact.slice(0, lastSep).replace(/[.,]/g, "")}.${compact.slice(lastSep + 1)}`;
+  const value = Number(normalized);
+  return Number.isFinite(value) ? value : null;
+}
+
+function formatForEditing(value: number | null, maxDecimals: number) {
+  if (value === null) return "";
+  return new Intl.NumberFormat(currentLanguage(), { maximumFractionDigits: maxDecimals, useGrouping: false }).format(value);
+}
+
+export type NumberFieldProps = FieldProps &
+  Omit<InputProps, "value" | "defaultValue" | "onChange" | "type"> & {
+    value: number | null;
+    onValueChange: (value: number | null) => void;
+    /** Digits kept after the decimal separator. 0 makes it a whole-number field. */
+    maxDecimals?: number;
+    leading?: ReactNode;
+    trailing?: ReactNode;
+  };
+
+/** A locale-aware number input. Keeps what the person typed until it parses to another number. */
+export function NumberField({ value, onValueChange, maxDecimals = 2, ...props }: NumberFieldProps) {
+  const [text, setText] = useState(() => formatForEditing(value, maxDecimals));
+  useEffect(() => {
+    if (parseDecimal(text) !== value) setText(formatForEditing(value, maxDecimals));
+    // Only an outside change of `value` should rewrite the text.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+  return (
+    <TextField
+      {...props}
+      type="text"
+      inputMode={maxDecimals > 0 ? "decimal" : "numeric"}
+      autoComplete="off"
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        const parsed = parseDecimal(e.target.value);
+        const factor = 10 ** maxDecimals;
+        onValueChange(parsed === null ? null : Math.round(parsed * factor) / factor);
+      }}
+    />
+  );
+}
+
+/** A NumberField with the job's currency symbol on the side iOS puts it. */
+export function MoneyField({ currency, ...props }: NumberFieldProps & { currency: string }) {
+  const { value, display } = currencyOption(currency);
+  const symbol = <span className="shrink-0 text-text-2" aria-hidden>{value}</span>;
+  return (
+    <NumberField
+      {...props}
+      leading={display === "prefix" ? symbol : props.leading}
+      trailing={display === "suffix" ? symbol : props.trailing}
+      className={cn("tabular", props.className)}
+    />
+  );
+}

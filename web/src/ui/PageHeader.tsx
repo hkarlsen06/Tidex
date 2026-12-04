@@ -1,0 +1,49 @@
+import { Link, type LinkProps } from "@tanstack/react-router";
+import { ChevronLeft } from "lucide-react";
+import type { ReactNode } from "react";
+import { t } from "@/i18n";
+import { cn } from "./cn";
+
+/**
+ * The large title at the top of a screen, like an iOS navigation bar with a large title.
+ * `back` renders a back link for pushed screens (hidden on wide layouts if `backOnNarrowOnly`).
+ */
+export function PageHeader({
+  title,
+  subtitle,
+  back,
+  backOnNarrowOnly,
+  actions,
+  className,
+}: {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  back?: LinkProps;
+  backOnNarrowOnly?: boolean;
+  actions?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <header className={cn("pt-4 pb-3", className)}>
+      {back && (
+        <Link
+          {...back}
+          className={cn(
+            "-ms-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link",
+            backOnNarrowOnly && "md:hidden",
+          )}
+        >
+          <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
+          {t("common.back")}
+        </Link>
+      )}
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-large-title font-bold tracking-tight text-text text-balance">{title}</h1>
+          {subtitle && <p className="mt-1 text-subheadline text-text-2">{subtitle}</p>}
+        </div>
+        {actions && <div className="flex shrink-0 items-center gap-1 pb-1">{actions}</div>}
+      </div>
+    </header>
+  );
+}

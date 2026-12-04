@@ -1,0 +1,262 @@
+@import "@ui-sdk/core/layer.css";
+@import "tailwindcss";
+@import "@ui-sdk/core/web.css" layer(components);
+
+/* Values come from the iOS asset catalog (ios/TidexApp/Resources/Assets.xcassets/Colors)
+   and Color+Tidex.swift. data-theme on <html> is set by public/theme-init.js and
+   src/app/theme.tsx from the user's System / Light / Dark setting. */
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  --tx-background: #f5f5f3;
+  --tx-surface: #ffffff;
+  --tx-surface-2: #e9ebed;
+  --tx-text: #22262d;
+  --tx-text-2: #515861;
+  --tx-text-3: #626973;
+  --tx-text-reversed: #f3f4f6;
+  --tx-brand: #2563eb;
+  --tx-link: #1d4ed8;
+  --tx-on-brand: #ffffff;
+  --tx-border: #7f858e;
+  --tx-separator: rgb(34 38 45 / 0.1);
+  --tx-success: #0f703c;
+  --tx-on-success: #f2f7fc;
+  --tx-warning: #8e5500;
+  --tx-on-warning: #ffffff;
+  --tx-danger: #b42d2e;
+  --tx-on-danger: #ffffff;
+  --tx-purple: #6239bf;
+  --tx-employment: #5b3fa0;
+  --tx-scrim: rgb(7 11 18 / 0.4);
+  --tx-shadow-subtle: 0 1px 4px rgb(16 24 40 / 0.06);
+  --tx-shadow-card: 0 2px 8px rgb(16 24 40 / 0.1);
+  --tx-shadow-elevated: 0 4px 16px rgb(16 24 40 / 0.15);
+  --tx-shadow-floating: 0 8px 24px rgb(16 24 40 / 0.2);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --tx-background: #070b12;
+  --tx-surface: #151d2a;
+  --tx-surface-2: #202b3c;
+  --tx-text: #f3f4f6;
+  --tx-text-2: #bdc3cb;
+  --tx-text-3: #9aa3af;
+  --tx-text-reversed: #22262d;
+  --tx-link: #7aa0f3;
+  --tx-border: #767e89;
+  --tx-separator: rgb(243 244 246 / 0.1);
+  --tx-success: #22c55e;
+  --tx-on-success: #0f192b;
+  --tx-warning: #fbbf24;
+  --tx-on-warning: #000000;
+  --tx-danger: #f56b6b;
+  --tx-on-danger: #020817;
+  --tx-purple: #a58cdd;
+  --tx-employment: #b9a6ec;
+  --tx-scrim: rgb(0 0 0 / 0.6);
+  --tx-shadow-subtle: 0 1px 3px rgb(0 0 0 / 0.15);
+  --tx-shadow-card: 0 2px 6px rgb(0 0 0 / 0.3);
+  --tx-shadow-elevated: 0 3px 10px rgb(0 0 0 / 0.4);
+  --tx-shadow-floating: 0 5px 14px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+
+/* iOS Increased Contrast variants. */
+@media (prefers-contrast: more) {
+  :root {
+    --tx-text-2: #3a3f48;
+    --tx-text-3: #454b55;
+    --tx-link: #1a3fa8;
+    --tx-border: #5a6069;
+  }
+  :root[data-theme="dark"] {
+    --tx-text-2: #d9dce2;
+    --tx-text-3: #c4c9d3;
+    --tx-link: #a9c1f8;
+    --tx-border: #9aa1ad;
+  }
+}
+
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Apple text styles at the default (Large) Dynamic Type size, in rem so browser zoom scales them. */
+  --text-*: initial;
+  --text-large-title: 2.125rem;
+  --text-large-title--line-height: 1.2;
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.2;
+  --text-title2: 1.375rem;
+  --text-title2--line-height: 1.25;
+  --text-title3: 1.25rem;
+  --text-title3--line-height: 1.25;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.35;
+  --text-headline: 1.0625rem;
+  --text-headline--line-height: 1.35;
+  --text-headline--font-weight: 600;
+  --text-callout: 1rem;
+  --text-callout--line-height: 1.35;
+  --text-subheadline: 0.9375rem;
+  --text-subheadline--line-height: 1.35;
+  --text-footnote: 0.8125rem;
+  --text-footnote--line-height: 1.35;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.3;
+  --text-caption2: 0.6875rem;
+  --text-caption2--line-height: 1.3;
+  /* Amount and stat sizes (Typography.swift). */
+  --text-amount: 2rem;
+  --text-amount--line-height: 1.1;
+  --text-amount-display: 3rem;
+  --text-amount-display--line-height: 1;
+  --text-stat: 3.5rem;
+  --text-stat--line-height: 1;
+  --text-hero: 4.5rem;
+  --text-hero--line-height: 1;
+
+  /* CornerRadius.swift. */
+  --radius-*: initial;
+  --radius-xxs: 4px;
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+  --radius-bubble: 18px;
+  --radius-card: 20px;
+  --radius-panel: 32px;
+  --radius-full: 9999px;
+
+  --shadow-*: initial;
+  --shadow-subtle: var(--tx-shadow-subtle);
+  --shadow-card: var(--tx-shadow-card);
+  --shadow-elevated: var(--tx-shadow-elevated);
+  --shadow-floating: var(--tx-shadow-floating);
+
+  /* MotionTokens.swift. */
+  --ease-spring: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --ease-emphasis: cubic-bezier(0.2, 0.9, 0.3, 1.1);
+  --default-transition-duration: 200ms;
+
+  --breakpoint-*: initial;
+  --breakpoint-sm: 30rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+}
+
+@theme inline {
+  --color-background: var(--tx-background);
+  --color-surface: var(--tx-surface);
+  --color-surface-2: var(--tx-surface-2);
+  --color-text: var(--tx-text);
+  --color-text-2: var(--tx-text-2);
+  --color-text-3: var(--tx-text-3);
+  --color-text-reversed: var(--tx-text-reversed);
+  --color-brand: var(--tx-brand);
+  --color-link: var(--tx-link);
+  --color-on-brand: var(--tx-on-brand);
+  --color-border: var(--tx-border);
+  --color-separator: var(--tx-separator);
+  --color-success: var(--tx-success);
+  --color-on-success: var(--tx-on-success);
+  --color-warning: var(--tx-warning);
+  --color-on-warning: var(--tx-on-warning);
+  --color-danger: var(--tx-danger);
+  --color-on-danger: var(--tx-on-danger);
+  --color-purple: var(--tx-purple);
+  --color-employment: var(--tx-employment);
+  --color-scrim: var(--tx-scrim);
+}
+
+/* Theme for @ui-sdk parts, declared after web.css in the same layer so these win. */
+@layer components {
+  :root {
+    --ui-background: var(--tx-surface);
+    --ui-foreground: var(--tx-text);
+    --ui-muted: var(--tx-surface-2);
+    --ui-muted-foreground: var(--tx-text-2);
+    --ui-border: var(--tx-separator);
+    --ui-input: var(--tx-border);
+    --ui-primary: var(--tx-brand);
+    --ui-primary-foreground: var(--tx-on-brand);
+    --ui-destructive: var(--tx-danger);
+    --ui-ring: color-mix(in srgb, var(--tx-brand) 35%, transparent);
+    --ui-ring-border: var(--tx-brand);
+    --ui-overlay: var(--tx-scrim);
+    --ui-shadow: var(--tx-shadow-floating);
+    --ui-radius: 8px;
+    --ui-font-size: 1rem;
+    --ui-line-height: 1.35;
+    --ui-font-sans: var(--font-sans);
+    --ui-font-mono: var(--font-mono);
+    --sheet-backdrop: var(--tx-scrim);
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+@layer base {
+  html {
+    background: var(--tx-background);
+    color: var(--tx-text);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  :focus-visible {
+    outline: 2px solid var(--tx-brand);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--tx-brand) 30%, transparent);
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Floating controls only (tab bar, sidebar on scroll), like tidexGlass on iOS. */
+@utility glass {
+  background: color-mix(in srgb, var(--tx-surface) 94%, transparent);
+  @supports (backdrop-filter: blur(1px)) {
+    backdrop-filter: saturate(1.4) blur(20px);
+  }
+}
+
+@utility safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

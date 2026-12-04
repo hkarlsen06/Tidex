@@ -1,0 +1,146 @@
+import { Link, type LinkProps } from "@tanstack/react-router";
+import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
+import { ChevronRight, type LucideIcon } from "lucide-react";
+import { type ReactNode, useId } from "react";
+import { cn } from "./cn";
+
+/** An inset grouped list section, like an iOS Form/List section. */
+export function ListSection({
+  header,
+  footer,
+  children,
+  className,
+}: {
+  header?: ReactNode;
+  footer?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={cn("mb-6", className)}>
+      {header && <h2 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">{header}</h2>}
+      <div className="overflow-hidden rounded-lg bg-surface [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-separator">
+        {children}
+      </div>
+      {footer && <p className="mt-1.5 px-4 text-footnote text-text-3">{footer}</p>}
+    </section>
+  );
+}
+
+type RowContentProps = {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  icon?: LucideIcon;
+  /** Tint for the leading icon tile; defaults to the blue text color. */
+  iconClassName?: string;
+  /** Trailing text, such as the current value of a setting. */
+  value?: ReactNode;
+  trailing?: ReactNode;
+  destructive?: boolean;
+  chevron?: boolean;
+};
+
+const rowBase = "flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-start";
+const rowInteractive = "transition-colors hover:bg-surface-2/60 active:bg-surface-2 focus-visible:-outline-offset-2";
+
+function RowContent({ title, subtitle, icon: Icon, iconClassName, value, trailing, destructive, chevron }: RowContentProps) {
+  return (
+    <>
+      {Icon && <Icon className={cn("size-5 shrink-0", destructive ? "text-danger" : (iconClassName ?? "text-link"))} aria-hidden />}
+      <span className="min-w-0 flex-1">
+        <span className={cn("block text-body", destructive ? "text-danger" : "text-text")}>{title}</span>
+        {subtitle && <span className="mt-0.5 block text-footnote text-text-2">{subtitle}</span>}
+      </span>
+      {value !== undefined && <span className="max-w-[50%] truncate text-body text-text-2">{value}</span>}
+      {trailing}
+      {chevron && <ChevronRight className="size-4 shrink-0 text-text-3 rtl:-scale-x-100" aria-hidden />}
+    </>
+  );
+}
+
+/** A tappable row. Give it `to` to navigate (with a chevron) or `onClick` for an action. */
+export function ListRow({
+  to,
+  params,
+  search,
+  onClick,
+  disabled,
+  chevron,
+  ...content
+}: RowContentProps & {
+  to?: LinkProps["to"];
+  params?: LinkProps["params"];
+  search?: LinkProps["search"];
+  onClick?: () => void;
+  disabled?: boolean;
+}) {
+  if (to) {
+    return (
+      <Link to={to} params={params} search={search} className={cn(rowBase, rowInteractive)} disabled={disabled}>
+        <RowContent {...content} chevron={chevron ?? true} />
+      </Link>
+    );
+  }
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} disabled={disabled} className={cn(rowBase, rowInteractive, "disabled:opacity-50")}>
+        <RowContent {...content} chevron={chevron} />
+      </button>
+    );
+  }
+  return (
+    <div className={rowBase}>
+      <RowContent {...content} chevron={chevron} />
+    </div>
+  );
+}
+
+/** A row with a switch. The whole row toggles it. */
+export function ToggleRow({
+  title,
+  subtitle,
+  icon,
+  checked,
+  onCheckedChange,
+  disabled,
+}: Pick<RowContentProps, "title" | "subtitle" | "icon"> & {
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  disabled?: boolean;
+}) {
+  const id = useId();
+  return (
+    <label htmlFor={id} className={cn(rowBase, !disabled && "cursor-pointer")}>
+      <RowContent title={title} subtitle={subtitle} icon={icon} />
+      <Toggle id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
+    </label>
+  );
+}
+
+/** The iOS switch: 51 x 31, green when on. */
+export function Toggle({
+  checked,
+  onCheckedChange,
+  disabled,
+  id,
+  "aria-label": ariaLabel,
+}: {
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  disabled?: boolean;
+  id?: string;
+  "aria-label"?: string;
+}) {
+  return (
+    <Switch
+      id={id}
+      checked={checked}
+      onCheckedChange={(next) => onCheckedChange(next)}
+      disabled={disabled}
+      aria-label={ariaLabel}
+      className="relative inline-flex h-[31px] w-[51px] shrink-0 items-center rounded-full border-0 bg-surface-2 p-0.5 transition-colors duration-200 data-checked:bg-success disabled:opacity-50"
+    >
+      <SwitchThumb className="block size-[27px] rounded-full bg-white shadow-[0_2px_4px_rgb(0_0_0/0.2)] transition-transform duration-200 ease-spring in-data-checked:translate-x-5 rtl:in-data-checked:-translate-x-5" />
+    </Switch>
+  );
+}
