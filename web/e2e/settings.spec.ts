@@ -258,6 +258,8 @@ test("reminder times can be added, changed and removed", async ({ page, accounts
   await expect(page.getByRole("switch", { name: "Shift Reminders" })).not.toBeChecked();
 
   await toggle(page, "Shared Shifts").click();
+  // The switch shows the server's row, so it turns off once the write has landed.
+  await expect(page.getByRole("switch", { name: "Shared Shifts" })).not.toBeChecked();
   await page.reload();
   await expect(page.getByRole("switch", { name: "Shared Shifts" })).not.toBeChecked();
   await expect(page.getByRole("switch", { name: "Shift Reminders" })).not.toBeChecked();

@@ -328,7 +328,7 @@ test("A's calendar of B: day totals, multi-day selection, details, and A's own s
 
   await accounts.signIn(page, ada);
   await page.goto("/friends");
-  await friendCard(page, "Bea Testesen").click();
+  await openProfile(page, "Bea Testesen");
   await expect(heading(page, "Bea Testesen")).toBeVisible();
 
   const calendar = page.getByTestId("friend-calendar");
@@ -402,7 +402,7 @@ test("A taps B's shift without earnings: details show times and no pay", async (
 
   await accounts.signIn(page, ada);
   await page.goto("/friends");
-  await friendCard(page, "Bea Testesen").click();
+  await openProfile(page, "Bea Testesen");
   await expect(cell(page, dates.day)).toContainText("9:00 AM");
   // Nothing to add up without earnings: no total, no selection bar, the tap opens the shift.
   await expect(page.getByTestId("friend-calendar-total")).toHaveCount(0);

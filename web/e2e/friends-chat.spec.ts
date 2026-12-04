@@ -180,10 +180,11 @@ test("a new sharer and a new shift raise a notice on any tab", async ({ page, ac
   await expect(page.getByRole("heading", { level: 1, name: "Schedule" })).toBeVisible();
 
   await accounts.seed(b, (convex) => convex.mutation(api.sharing.shareBack, { recipient_id: aId, show_earnings: false }));
-  await expect(page.getByText("Bea Testesen is sharing shifts with you")).toBeVisible();
+  const toasts = page.getByRole("region", { name: "Notifications" });
+  await expect(toasts.getByText("Bea Testesen is sharing shifts with you")).toBeVisible();
 
   await seedShift(accounts, b);
-  await expect(page.getByText("Added a shift", { exact: true })).toBeVisible();
+  await expect(toasts.getByText("Added a shift", { exact: true })).toBeVisible();
   await shot(page, "friends-chat", "notice");
 });
 

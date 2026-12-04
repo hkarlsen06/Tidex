@@ -438,8 +438,10 @@ test("a job without a wage shows the work-setup placeholder on Schedule and Add"
   await shot(page, "schedule", "work-setup-placeholder");
   await page.goto("/add");
   await expect(page.getByRole("heading", { name: "Add a job to see your pay" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Add a job" })).toBeVisible();
   await shot(page, "add", "work-setup-placeholder");
+  // The job is there but has no wage, so the button sets up its pay rather than adding another.
+  await page.getByRole("button", { name: "Add a job" }).click();
+  await expect(page.getByRole("dialog", { name: "Set up your job" })).toContainText("Harbor Cafe");
 });
 
 test("the calendar header totals the month, a selection and a copy", async ({ page, accounts }) => {

@@ -156,7 +156,7 @@ test("a failed save stays as a banner with Retry, then the added day pulses in t
   await shot(page, "add-details", "added-day");
 });
 
-test("events offer the shift times as chips, and the job chooser leads on to the jobs", async ({ page, accounts }) => {
+test("events offer the shift times as chips, and the job chooser adds a job in place", async ({ page, accounts }) => {
   const user = await accounts.create();
   await seedJob(accounts, user, { shifts: [[day(3), "08:00", "16:00"]] });
   await accounts.seed(user, async (convex, userId) => {
@@ -176,7 +176,8 @@ test("events offer the shift times as chips, and the job chooser leads on to the
   await shot(page, "add-details", "job-chooser");
   await expect(chooser.getByRole("button", { name: "Add another job" })).toBeVisible();
   await chooser.getByRole("button", { name: "Add another job" }).click();
-  await expect(page).toHaveURL(/\/settings\/jobs/);
+  await expect(page.getByRole("dialog", { name: "Add another job" })).toBeVisible();
+  await expect(page).toHaveURL(/\/add$/);
 });
 
 test("shift details: the calendar prompt leads to calendar settings, the menu shares an image", async ({ page, accounts }) => {

@@ -8,6 +8,8 @@ import { api, expect, shot, test } from "./fixtures";
 // subscription with real keys. Everything after that is real: the hook, the dev
 // deployment's webPush functions and the schedule time zone.
 
+const PAYROLL_REVISION = "2026-11";
+
 test.use({ channel: "chromium", permissions: ["notifications"], timezoneId: "Europe/Oslo" });
 
 async function fakePushService(page: Page) {
@@ -103,6 +105,16 @@ test.describe("saving an event with a reminder", () => {
         permission = "granted";
         return subscribe.call(this, options);
       };
+    });
+    // Add shows the form only to someone with a paid job, as iOS does.
+    await accounts.seed(user, async (convex, userId) => {
+      const base = { expected_user_id: userId, payroll_revision: PAYROLL_REVISION };
+      const job = crypto.randomUUID();
+      await convex.mutation(api.jobs.insert, { ...base, row: { id: job, name: "Harbor Cafe", is_default: true } });
+      await convex.mutation(api.wageSnapshots.insert, {
+        ...base,
+        row: { id: crypto.randomUUID(), job_id: job, hourly_wage: 200, supplements: { rules: [] }, overtime: {}, tax_enabled: false, break_enabled: false },
+      });
     });
     await accounts.signIn(page, user);
     await page.goto("/add");
