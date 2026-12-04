@@ -1,0 +1,132 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "web.a11y.mainNavigation": {
+      "comment": "Accessible name of the app's main navigation (tab bar or sidebar).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Main"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hovedmeny"
+          }
+        }
+      }
+    },
+    "web.a11y.skipToContent": {
+      "comment": "Keyboard link at the top of every page that jumps past the navigation.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip to content"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hopp til innholdet"
+          }
+        }
+      }
+    },
+    "web.conflict.deleted": {
+      "comment": "Shown in the save-conflict sheet when the item no longer exists on the server.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It was deleted on another device."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den ble slettet på en annen enhet."
+          }
+        }
+      }
+    },
+    "web.conflict.saved": {
+      "comment": "Heading above the values already saved on the server, in the save-conflict sheet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved version"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lagret versjon"
+          }
+        }
+      }
+    },
+    "web.conflict.title": {
+      "comment": "Title of the sheet shown when a save fails because the item changed elsewhere first.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changed on another device"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endret på en annen enhet"
+          }
+        }
+      }
+    },
+    "web.conflict.yours": {
+      "comment": "Heading above the values the person tried to save, in the save-conflict sheet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your version"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din versjon"
+          }
+        }
+      }
+    },
+    "web.notFound.title": {
+      "comment": "Title of the page shown for an address the web app does not have.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This page does not exist"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denne siden finnes ikke"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
