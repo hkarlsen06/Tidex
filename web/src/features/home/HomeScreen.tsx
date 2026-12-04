@@ -1,4 +1,4 @@
-import type { PricedShift } from "@payroll";
+import { type PricedShift, payoutTotalsByCurrency } from "@payroll";
 import { TriangleAlert } from "lucide-react";
 import { Component, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type JobRow, useEvents } from "@/data/reads";
@@ -142,14 +142,15 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
   );
 
   // A payday shows its celebration once (ShiftCompletionCelebrationManager.celebratePaydayIfNeeded).
-  const paydayAmount = payoutAmount(data.payout);
+  const payday = payoutTotalsByCurrency(data.payout)[0];
+  const paydayAmount = payoutAmount(payday);
   const today = todayIn(timeZone, now).today;
   // It waits for any other celebration to close first, like iOS's paydayCelebrationID.
   const celebrationIdle = useCelebrationIdle();
   useEffect(() => {
     if (!celebrationIdle || !context.showsReceivedToggle || paydayAmount <= 0) return;
-    celebratePaydayIfNeeded({ userId: viewer.id, payoutDate: data.payout.payoutDate, today, amount: paydayAmount, currency: data.payout.currency });
-  }, [celebrationIdle, context.showsReceivedToggle, paydayAmount, data.payout.payoutDate, data.payout.currency, today, viewer.id]);
+    celebratePaydayIfNeeded({ userId: viewer.id, payoutDate: data.payout.payoutDate, today, amount: paydayAmount, currency: payday.currency });
+  }, [celebrationIdle, context.showsReceivedToggle, paydayAmount, data.payout.payoutDate, payday.currency, today, viewer.id]);
 
   // A session cleared elsewhere (another tab, the 24-hour limit, a hand-over) closes its review.
   useEffect(() => {

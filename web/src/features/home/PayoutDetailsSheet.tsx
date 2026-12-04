@@ -4,6 +4,7 @@ import {
   type PricedShift,
   type PostDeductionPart,
   payoutShiftBreakdown,
+  payoutTotalsByCurrency,
   supplementSegmentTimeRange,
 } from "@payroll";
 import { ChevronDown, ChevronRight, Plus, SlidersHorizontal } from "lucide-react";
@@ -143,14 +144,17 @@ export function PayoutDetailsSheet({
     });
   };
 
-  const taxBases = new Set(sections.map((s) => s.taxEnabled));
-  const mixedBasis = taxBases.size > 1;
-  const totalTax = sections.reduce((sum, s) => sum + (s.tax ?? 0), 0);
-  const totalLabel = mixedBasis
-    ? t("dashboard.payrollDetails.totalEstimate")
-    : sections[0]?.taxEnabled
-      ? t("dashboard.payrollDetails.totalNet.afterTax")
-      : t("dashboard.payrollDetails.totalBeforeTax");
+  // One total per currency: workplaces paid in different currencies are never added together.
+  const totals = payoutTotalsByCurrency(shown).map((total) => {
+    const taxBases = new Set(sections.filter((s) => s.currency === total.currency).map((s) => s.taxEnabled));
+    const mixedBasis = taxBases.size > 1;
+    const label = mixedBasis
+      ? t("dashboard.payrollDetails.totalEstimate")
+      : total.taxEnabled
+        ? t("dashboard.payrollDetails.totalNet.afterTax")
+        : t("dashboard.payrollDetails.totalBeforeTax");
+    return { ...total, label, mixedBasis };
+  });
 
   return (
     <>
@@ -170,14 +174,18 @@ export function PayoutDetailsSheet({
           {sections.length > 1 && (
             <>
               <hr className="my-2 h-0.5 rounded-full border-0 bg-border" />
-              {totalTax > 0 && (
-                <>
-                  <Row label={t("dashboard.payrollDetails.totalGross")} value={money(sections.reduce((sum, s) => sum + s.gross, 0), shown.currency)} />
-                  <Row label={t("dashboard.payrollDetails.totalTax")} value={negative(totalTax, shown.currency)} />
-                </>
-              )}
-              <Highlight label={totalLabel} amount={sections.reduce((sum, s) => sum + displayAmount(s), 0)} currency={shown.currency} />
-              {mixedBasis && <p className="text-footnote text-text-2">{t("dashboard.payrollDetails.mixedBasisNote")}</p>}
+              {totals.map((total) => (
+                <div key={total.currency} className="flex flex-col gap-3" data-testid="payout-total">
+                  {(total.tax ?? 0) > 0 && (
+                    <>
+                      <Row label={t("dashboard.payrollDetails.totalGross")} value={money(total.gross, total.currency)} />
+                      <Row label={t("dashboard.payrollDetails.totalTax")} value={negative(total.tax ?? 0, total.currency)} />
+                    </>
+                  )}
+                  <Highlight label={total.label} amount={payoutAmount(total)} currency={total.currency} />
+                </div>
+              ))}
+              {totals.some((total) => total.mixedBasis) && <p className="text-footnote text-text-2">{t("dashboard.payrollDetails.mixedBasisNote")}</p>}
             </>
           )}
           <p className="mt-3 text-footnote text-text-2">{t("dashboard.payrollDetails.estimateHelp")}</p>

@@ -1,4 +1,4 @@
-import { zonedISODate } from "@payroll";
+import { payoutTotalsByCurrency, zonedISODate } from "@payroll";
 import { Menu, MenuContent, MenuContextTrigger, MenuItem, MenuItemIcon } from "@ui-sdk/react/menu";
 import { Banknote, Circle, CircleCheck, Diff, PartyPopper } from "lucide-react";
 import type { ReactNode } from "react";
@@ -41,7 +41,15 @@ export function PayoutCard({
   timeZone: string;
 }) {
   if (!payout || !context) return <PayoutCardSkeleton />;
-  const amount = payoutAmount(payout);
+  // Workplaces paid in other currencies are never added in; the card names them after the amount.
+  const [primary, ...others] = payoutTotalsByCurrency(payout);
+  const amount = payoutAmount(primary);
+  const otherCurrencies =
+    others.length === 0
+      ? null
+      : others.length === 1
+        ? t("stats.hero.otherCurrency", formatMoney(payoutAmount(others[0]), others[0].currency))
+        : t("stats.hero.otherCurrencies", others.length);
   const showPayout = payout.gross > 0;
   const badges =
     payout.jobName !== null
@@ -81,7 +89,8 @@ export function PayoutCard({
 
   const amountNode = showPayout ? (
     <span className="flex items-baseline gap-1.5">
-      <Money amount={amount} currency={payout.currency} className="text-title3 font-semibold text-text" />
+      <Money amount={amount} currency={primary.currency} className="text-title3 font-semibold text-text" />
+      {otherCurrencies && <span className="text-footnote font-medium text-text-2 tabular-nums">{otherCurrencies}</span>}
       {payout.hasPayrollAdjustments && (
         <Diff className="size-3.5 self-center text-text-2" role="img" aria-label={t("dashboard.payrollCard.includesAdjustments")} />
       )}
@@ -129,7 +138,8 @@ export function PayoutCard({
           {[
             badges.length ? badges.map((b) => b.name).join(", ") : t(LABELS[context.label]),
             isToday ? t("dashboard.today") : `${weekday} ${dayMonth}`,
-            showPayout ? formatMoney(amount, payout.currency) : undefined,
+            showPayout ? formatMoney(amount, primary.currency) : undefined,
+            showPayout ? otherCurrencies : undefined,
           ]
             .filter(Boolean)
             .join(", ")}

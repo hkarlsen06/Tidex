@@ -361,3 +361,37 @@ export function payoutCardVariants(
     },
   ];
 }
+
+export type PayoutCurrencyTotal = {
+  currency: string;
+  gross: number;
+  /** Null when no workplace in this currency has tax. */
+  net: number | null;
+  tax: number | null;
+  taxEnabled: boolean;
+};
+
+/**
+ * A payout's totals per currency, in the order of its workplaces. A combined variant's own
+ * totals add every workplace together, as the Swift card does, so they are wrong when the
+ * currencies differ; show these instead. Amounts are never converted.
+ */
+export function payoutTotalsByCurrency(variant: PayoutCardVariant): PayoutCurrencyTotal[] {
+  const parts = variant.breakdowns.length > 0 ? variant.breakdowns : [variant];
+  const totals = new Map<string, { gross: number; net: number; tax: number; taxEnabled: boolean }>();
+  for (const part of parts) {
+    const total = totals.get(part.currency) ?? { gross: 0, net: 0, tax: 0, taxEnabled: false };
+    total.gross += part.gross;
+    total.net += part.net ?? part.gross;
+    total.tax += part.tax ?? 0;
+    total.taxEnabled ||= part.taxEnabled;
+    totals.set(part.currency, total);
+  }
+  return [...totals].map(([currency, total]) => ({
+    currency,
+    gross: total.gross,
+    net: total.taxEnabled ? total.net : null,
+    tax: total.taxEnabled ? total.tax : null,
+    taxEnabled: total.taxEnabled,
+  }));
+}
