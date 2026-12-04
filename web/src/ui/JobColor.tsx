@@ -32,6 +32,9 @@ export const JOB_COLORS: readonly { hex: string; name: MessageKey }[] = [
 
 export const DEFAULT_JOB_COLOR = "#3B82F6";
 
+/** TidexBlue, the badge of a job without a color (fallbackBadgeColor on iOS). */
+export const JOB_BADGE_FALLBACK = "#2563EB";
+
 /** `#RRGGBB` in upper case, or null when the stored value is not a 6-digit hex color. */
 export function parseJobColor(value: string | null | undefined): string | null {
   const hex = (value ?? "").trim().replace(/^#/, "");
