@@ -29,7 +29,7 @@ import { SelectionBar } from "./SelectionBar";
 import { SelectionTip } from "./SelectionTip";
 import { useScheduleActions } from "./useScheduleActions";
 import { useScheduleData } from "./useScheduleData";
-import { useNewlyAddedDates } from "@/features/celebration";
+import { useHighlightedShiftIds, useNewlyAddedDates } from "@/features/celebration";
 import { EventDetailsSheet } from "./details/EventDetailsSheet";
 import { ShiftDetailsSheet } from "./details/ShiftDetailsSheet";
 
@@ -82,6 +82,7 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
   const data = useScheduleData(year, month);
   const a = useScheduleActions(data);
   const newlyAdded = useNewlyAddedDates();
+  const highlightedShiftIds = useHighlightedShiftIds();
   const split = useIsSplit();
   const swipe = useMonthSwipe();
   const [viewMode, setViewMode] = useStoredChoice<ViewMode>(VIEW_MODE_KEY, VIEW_MODES, "calendar");
@@ -355,6 +356,7 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
                 monthKey={`${year}-${month}`}
                 onAdd={() => a.addOn(isCurrent ? data.clock.today : monthRange.start)}
                 highlighted={newlyAdded}
+                highlightedShiftIds={highlightedShiftIds}
                 actions={{
                   onOpenShift: (shift) => a.setShiftId(shift.shift.id),
                   onEditShift: (shift) => a.setShiftId(shift.shift.id, true),

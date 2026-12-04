@@ -15,6 +15,7 @@ import { previewRecurring } from "@/features/shifts/projection";
 import { useShiftWrites } from "@/features/shifts/useShiftWrites";
 import { storedEndTime } from "@/features/shifts/time";
 import { MAX_TIME_CHIPS } from "@/features/shifts/timeInput";
+import type { AddLink } from "@/features/schedule/linkSearch";
 import { t } from "@/i18n";
 import { Banner, Button, confirm, DEFAULT_CURRENCY, Page, PageHeader, SegmentedControl, Sheet, SkeletonRows, toast, useIsWide } from "@/ui";
 import { AddBar } from "./AddBar";
@@ -36,7 +37,7 @@ const MODE_LABELS = {
 
 type PendingSetup = { jobId: string; then: "pick" | "add" };
 
-export function AddScreen({ linkDate }: { linkDate?: string }) {
+export function AddScreen({ link = {} }: { link?: AddLink }) {
   const viewer = useViewer();
   const navigate = useNavigate();
   const wide = useIsWide();
@@ -61,13 +62,16 @@ export function AddScreen({ linkDate }: { linkDate?: string }) {
   const [previewing, setPreviewing] = useState(false);
 
   // An empty Schedule day or a push link hands its date over once, and wins over a restored draft.
+  // A link's mode comes after its date, as on iOS, so Events takes the day as the event's.
   useEffect(() => {
-    const date = linkDate ?? sharedMonth.takePreselectedDate();
-    if (!date) return;
-    dispatch({ type: "preselect", date });
-    sharedMonth.goTo(Number(date.slice(0, 4)), Number(date.slice(5, 7)));
-    if (linkDate) void navigate({ to: ".", search: {}, replace: true });
-  }, [linkDate, navigate]);
+    const date = link.date ?? sharedMonth.takePreselectedDate();
+    if (date) {
+      dispatch({ type: "preselect", date });
+      sharedMonth.goTo(Number(date.slice(0, 4)), Number(date.slice(5, 7)));
+    }
+    if (link.mode) dispatch({ type: "mode", mode: link.mode });
+    if (link.date || link.mode) void navigate({ to: ".", search: {}, replace: true });
+  }, [link.date, link.mode, navigate]);
 
   // The form is kept for an hour: stored shortly after each change, and again when the screen closes.
   const latest = useRef({ draft, today });
