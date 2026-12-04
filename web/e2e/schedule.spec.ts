@@ -299,7 +299,7 @@ test.describe("links from a push", () => {
     await page.goto(`/schedule?dates=${target}&shiftIds=${shift.id}&action=highlight`);
     await showCalendar(page);
 
-    await expect(cell(page, target)).toHaveAttribute("aria-label", /1 shift, 6:00 AM to 2:00 PM/);
+    await expect(cell(page, target)).toHaveAttribute("aria-label", /1 shift, 06:00 to 14:00/);
     await expect(cell(page, target)).toHaveAttribute("data-new", "true");
     // The link is spent, so a reload shows the month it was left on.
     await expect(page).toHaveURL(/\/schedule$/);

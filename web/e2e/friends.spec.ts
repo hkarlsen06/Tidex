@@ -453,7 +453,7 @@ test("a shared-shift push opens the friend's calendar on the new shift's month, 
   });
   await page.goto(`/friends/${beaId}?dates=${date}`);
   const cell = page.locator(`[data-date="${date}"]`);
-  await expect(cell).toHaveAccessibleName(/9:00 AM to 5:00 PM/);
+  await expect(cell).toHaveAccessibleName(/09:00 to 17:00/);
   await expect(cell).toHaveAttribute("data-new", "true");
   // Only for a moment, as on iOS.
   await expect(cell).not.toHaveAttribute("data-new", "true", { timeout: 8000 });
