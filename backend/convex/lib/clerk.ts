@@ -16,14 +16,28 @@ export type ClerkUser = {
   has_image: boolean;
 };
 
+const RATE_LIMIT_ATTEMPTS = 3;
+
+/** Clerk's Retry-After in ms, capped so a sign-in waits seconds, not minutes. */
+function retryDelay(retryAfter: string | null, attempt: number) {
+  const seconds = Number(retryAfter);
+  return Math.min(Number.isFinite(seconds) && retryAfter !== null ? seconds * 1000 : 500 * 2 ** attempt, 5000);
+}
+
 async function clerkGet(path: string): Promise<unknown> {
   const key = process.env.CLERK_SECRET_KEY;
   if (!key) throw new Error("CLERK_SECRET_KEY is not set");
-  const response = await fetch(`https://api.clerk.com/v1${path}`, {
-    headers: { Authorization: `Bearer ${key}` },
-  });
-  if (!response.ok) throw new Error(`Clerk GET ${path} failed with ${response.status}`);
-  return await response.json();
+  for (let attempt = 1; ; attempt++) {
+    const response = await fetch(`https://api.clerk.com/v1${path}`, {
+      headers: { Authorization: `Bearer ${key}` },
+    });
+    if (response.ok) return await response.json();
+    // Clerk rate-limits per instance, so a burst of sign-ins waits its turn instead of failing.
+    if (response.status !== 429 || attempt === RATE_LIMIT_ATTEMPTS) {
+      throw new Error(`Clerk GET ${path} failed with ${response.status}`);
+    }
+    await new Promise((done) => setTimeout(done, retryDelay(response.headers.get("retry-after"), attempt)));
+  }
 }
 
 export async function getClerkUser(id: string): Promise<ClerkUser> {
