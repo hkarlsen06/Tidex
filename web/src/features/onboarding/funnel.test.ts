@@ -49,4 +49,29 @@ describe("onboarding funnel", () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(state.preauth.sort()).toEqual(["add_shift_simulator", "welcome"]);
   });
+
+  test("the first shift after tracked onboarding is sent once, with how it was made", async () => {
+    const { state, funnel } = setup();
+    await funnel.record("onboarding_completed", "u1");
+    await funnel.recordShiftCreated("recurring", "u1");
+    await funnel.recordShiftCreated("manual", "u1");
+    expect(state.sent).toEqual([["onboarding_completed"], ["first_shift_added", "first_shift_via_recurring"]]);
+  });
+
+  test("an account whose onboarding this browser never saw gets no first shift", async () => {
+    const { state, funnel } = setup();
+    funnel.recordPreAuth("welcome");
+    await funnel.recordShiftCreated("clock", "u1");
+    expect(state.sent).toEqual([]);
+  });
+
+  test("a first shift that failed to send keeps its method when a later shift retries it", async () => {
+    const { state, funnel } = setup();
+    await funnel.record("onboarding_completed", "u1");
+    state.fail = true;
+    await funnel.recordShiftCreated("calendar_import", "u1");
+    state.fail = false;
+    await funnel.recordShiftCreated("manual", "u1");
+    expect(state.sent).toEqual([["onboarding_completed"], ["first_shift_added", "first_shift_via_calendar_import"]]);
+  });
 });

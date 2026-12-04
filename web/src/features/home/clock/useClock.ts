@@ -4,6 +4,7 @@ import type { JobRow, RecurringShiftRow, ShiftRow } from "@/data/reads";
 import { newId } from "@/data/ids";
 import { useViewer } from "@/data/viewer";
 import { useReplaceOccurrence, useWrites, type WriteResult } from "@/data/writes";
+import { useFunnel } from "@/features/onboarding/useFunnel";
 import {
   type ClockSession,
   clockOutShift,
@@ -74,6 +75,7 @@ export function useClock({
   const session = useMemo(() => (raw ? clockSessionStore.get(viewer.id) : null), [raw, viewer.id]);
   const shiftWrites = useWrites("user_shifts");
   const replaceOccurrence = useReplaceOccurrence();
+  const funnel = useFunnel();
   const [busy, setBusy] = useState(false);
   // One replacement id per recurring occurrence until it saves, so retrying "end now" finds the shift it made.
   const replacementIds = useRef(new Map<string, string>());
@@ -153,12 +155,13 @@ export function useClock({
         const result = await shiftWrites.insert({ ...planned.shift, job_id: planned.shift.job_id });
         if (result.status === "error") return { status: "failed", message: result.message };
         clockSessionStore.clear(viewer.id);
+        void funnel.recordShiftCreated("clock", viewer.id);
         return { status: "ok" };
       } finally {
         setBusy(false);
       }
     },
-    [viewer.id, timeZone, shiftWrites],
+    [viewer.id, timeZone, shiftWrites, funnel],
   );
 
   /**
@@ -199,11 +202,13 @@ export function useClock({
       );
       if (replaced.status === "error") return { status: "failed", message: replaced.message };
       replacementIds.current.delete(`${rule.id}:${occurrence.shift_date}`);
+      // iOS counts an ended occurrence as a manual create, not a clock-out.
+      void funnel.recordShiftCreated("manual", viewer.id);
       return { status: "ok" };
     } finally {
       setBusy(false);
     }
-  }, [shifts, displayedMonthShifts, recurring, timeZone, shiftWrites, replaceOccurrence]);
+  }, [shifts, displayedMonthShifts, recurring, timeZone, shiftWrites, replaceOccurrence, funnel, viewer.id]);
 
   return {
     active,

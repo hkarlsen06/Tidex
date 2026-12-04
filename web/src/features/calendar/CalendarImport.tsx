@@ -8,6 +8,7 @@ import { errorCode, errorMessage } from "@/data/errors";
 import { useJobs, useShifts, useWageSnapshots } from "@/data/reads";
 import { useViewer } from "@/data/viewer";
 import { PAYROLL_REVISION } from "@/data/writes";
+import { useFunnel } from "@/features/onboarding/useFunnel";
 import { currentLocale, t } from "@/i18n";
 import { Button, buttonClass, EmptyState, ErrorBanner, ListRow, ListSection, Page, PageHeader, Select, SkeletonRows, WarningBanner } from "@/ui";
 import { type CalendarImportShift, decodeICS, shiftsFromICS } from "./ics";
@@ -36,6 +37,7 @@ export function CalendarImport() {
   const snapshots = useWageSnapshots();
   const shifts = useShifts();
   const insertMany = useMutation(api.userShifts.insertMany);
+  const funnel = useFunnel();
 
   const [file, setFile] = useState<ChosenFile | null>(null);
   const [pickedJobId, setPickedJobId] = useState<string | null>(null);
@@ -105,6 +107,7 @@ export function CalendarImport() {
       setPartial(created > 0);
     } finally {
       setImporting(false);
+      if (created > 0) void funnel.recordShiftCreated("calendar_import", viewer.id);
     }
   };
 

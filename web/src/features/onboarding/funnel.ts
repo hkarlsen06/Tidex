@@ -7,6 +7,7 @@ const SENT = "onboardingFunnel.sentSteps.";
 const INSTALL_ID = "onboardingFunnel.installId";
 const ANONYMOUS_SENT = "onboardingFunnel.anonymousSentSteps";
 const PRE_AUTH = "preauth_";
+const FIRST_SHIFT = "first_shift_added";
 
 export type FunnelTransport = {
   send(steps: { step: string; reached_at: string }[]): Promise<unknown>;
@@ -14,6 +15,9 @@ export type FunnelTransport = {
 };
 
 type Store = Pick<Storage, "getItem" | "setItem">;
+
+/** How a shift was made, as iOS names it in first_shift_via_<method>. */
+export type ShiftCreation = "manual" | "recurring" | "clock" | "calendar_import";
 
 export function createFunnel(store: Store, transport: FunnelTransport) {
   const read = <T>(key: string, fallback: T): T => {
@@ -98,6 +102,18 @@ export function createFunnel(store: Store, transport: FunnelTransport) {
     record(step: string, userId: string) {
       addPending(step, userId);
       return sendPending(userId);
+    },
+    /** Any new shift. Only the first after onboarding tracked on this browser counts, so accounts set up elsewhere get no late first shift. */
+    async recordShiftCreated(method: ShiftCreation, userId: string) {
+      const sent = sentSteps(userId);
+      if (sent.has(FIRST_SHIFT)) return;
+      if (!pending()[FIRST_SHIFT]) {
+        const tracked = [...sent, ...Object.keys(pending())].some((step) => !step.startsWith(PRE_AUTH));
+        if (!tracked) return;
+        addPending(FIRST_SHIFT, userId);
+        addPending(`first_shift_via_${method}`, userId);
+      }
+      await sendPending(userId);
     },
   };
 }

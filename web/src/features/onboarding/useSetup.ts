@@ -7,6 +7,7 @@ import { errorMessage } from "@/data/errors";
 import { newId } from "@/data/ids";
 import { type JobRow, useRecurringShifts, useShifts } from "@/data/reads";
 import { useSettingsWrites, useUserSettings } from "@/data/settings";
+import { useViewer } from "@/data/viewer";
 import { useWrites } from "@/data/writes";
 import { celebrateDates, celebrateFirstShift, isFirstShiftSave } from "@/features/celebration";
 import { type BaselineInput, useJobActions } from "@/features/pay/data/useJobActions";
@@ -16,6 +17,7 @@ import { snapshotInsertRow, snapshotUpdate } from "@/features/pay/model/settings
 import { t } from "@/i18n";
 import { DEMO_PAYROLL_DAY } from "./demoPay";
 import { type CarriedShift, carriedShift, onboardingDraft, preferredCurrency } from "./storage";
+import { useFunnel } from "./useFunnel";
 
 export type SaveStatus = { kind: "idle" } | { kind: "saving" } | { kind: "success" } | { kind: "error"; message: string };
 
@@ -48,6 +50,8 @@ export function useOnboardingSetup() {
   const shifts = useShifts();
   const recurring = useRecurringShifts();
   const finishMutation = useMutation(api.users.finishOnboarding);
+  const viewer = useViewer();
+  const funnel = useFunnel();
 
   const latest = useRef({ pay, settings, shifts, recurring });
   latest.current = { pay, settings, shifts, recurring };
@@ -126,6 +130,7 @@ export function useOnboardingSetup() {
         const result = await shiftWrites.insert({ id, job_id: jobId, shift_date: date, start_time: shift.startTime, end_time: shift.endTime });
         if (result.status === "error" || result.status === "conflict") return failure;
         savedDates.current.add(date);
+        void funnel.recordShiftCreated("manual", viewer.id);
       }
       celebrateDates(shift.dates);
       if (first) celebrateFirstShift();
@@ -138,7 +143,7 @@ export function useOnboardingSetup() {
       if (!landsOnHome) destination.save("/schedule");
       return null;
     },
-    [shiftWrites],
+    [shiftWrites, funnel, viewer.id],
   );
 
   /** Marks onboarding finished on the server and drops what setup kept. The gate then opens the app, at `then` when given. */

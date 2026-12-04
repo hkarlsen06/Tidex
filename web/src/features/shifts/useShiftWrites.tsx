@@ -4,6 +4,7 @@ import { insertRow } from "@/data/changes";
 import { useConflictSheet } from "@/data/ConflictSheet";
 import { type RecurringShiftRow, type ShiftRow, useRecurringShifts, useShifts } from "@/data/reads";
 import { newId } from "@/data/ids";
+import { useViewer } from "@/data/viewer";
 import {
   type Change,
   type ClearableColumn,
@@ -17,6 +18,8 @@ import {
   useWrites,
   type WriteResult,
 } from "@/data/writes";
+import { useFunnel } from "@/features/onboarding/useFunnel";
+import type { ShiftCreation } from "@/features/onboarding/funnel";
 import { type MessageKey, t } from "@/i18n";
 import { toast } from "@/ui";
 import {
@@ -49,6 +52,8 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
   const recurringConflicts = useConflictSheet<"recurring_shifts">();
   const eventConflicts = useConflictSheet<"events">();
   const replaceOccurrence = useReplaceOccurrence();
+  const viewer = useViewer();
+  const funnel = useFunnel();
   const shifts = useShifts();
   const patterns = useRecurringShifts();
   // One stored-shift id per occurrence until its conversion saves, so a retry finds the shift it made.
@@ -119,6 +124,11 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
       if (ok) toast.success(t(message));
       return ok;
     };
+    /** A new shift counts toward the onboarding funnel's first shift, as every iOS shift create does. */
+    const created = (ok: boolean, method: ShiftCreation = "manual") => {
+      if (ok) void funnel.recordShiftCreated(method, viewer.id);
+      return ok;
+    };
 
     /** Inserts one shift per row in order; returns the rows that failed, empty when all saved. */
     async function insertShifts(rows: readonly NewShiftRow[]): Promise<NewShiftRow[]> {
@@ -127,6 +137,7 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
         const result = await shiftWrites.insert(row as NewRow<"user_shifts">);
         if (result.status !== "ok" && result.status !== "exists") failed.push(row);
       }
+      created(failed.length < rows.length);
       return failed;
     }
 
@@ -137,7 +148,8 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
     }
 
     return {
-      insertShift: (row: NewShiftRow & { id?: string }, keepId?: (id: string) => void) => insert("user_shifts", row as NewRow<"user_shifts">, keepId),
+      insertShift: async (row: NewShiftRow & { id?: string }, keepId?: (id: string) => void) =>
+        created(await insert("user_shifts", row as NewRow<"user_shifts">, keepId)),
       insertShifts,
       updateShift: (row: RowVersion, set: RowChanges<"user_shifts">, clear?: ClearableColumn<"user_shifts">[]) =>
         update("user_shifts", row, set, clear),
@@ -147,7 +159,8 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
         clear?: ClearableColumn<"recurring_shifts">[],
         rebase?: Rebase<"recurring_shifts">,
       ) => update("recurring_shifts", row, set, clear, rebase),
-      insertRecurring: (row: NewRow<"recurring_shifts">, keepId?: (id: string) => void) => insert("recurring_shifts", row, keepId),
+      insertRecurring: async (row: NewRow<"recurring_shifts">, keepId?: (id: string) => void) =>
+        created(await insert("recurring_shifts", row, keepId), "recurring"),
       deletePattern: (row: RecurringShiftRow) => remove("recurring_shifts", row),
       insertEvent: (row: NewRow<"events">, keepId?: (id: string) => void) => insert("events", row, keepId),
       updateEvent: (row: RowVersion, set: RowChanges<"events">, clear?: ClearableColumn<"events">[]) => update("events", row, set, clear),
@@ -236,10 +249,10 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
           return false;
         }
         replacementIds.current.delete(key);
-        return true;
+        return created(true);
       },
     };
-  }, [shiftWrites, recurringWrites, eventWrites, shiftConflicts, recurringConflicts, eventConflicts, replaceOccurrence, shifts, patterns]);
+  }, [shiftWrites, recurringWrites, eventWrites, shiftConflicts, recurringConflicts, eventConflicts, replaceOccurrence, shifts, patterns, funnel, viewer.id]);
 
   const sheets = (
     <>
