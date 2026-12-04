@@ -179,6 +179,14 @@ test("A views B's shared month, with earnings hidden until B shares them", async
   await accounts.seed(bea, (convex) => convex.mutation(api.sharing.updateMyShare, { viewer_id: adaId, show_earnings: true }));
   await expect(schedule.getByText("--- kr")).toHaveCount(0);
   await expect(schedule.getByText("09:00–17:00")).toBeVisible();
+  // Priced by the shared engine at Bea's 200 kr an hour: two 8 h shifts less the default
+  // 30 min break (1,500 kr each) and the 3 h 45 min occurrence (750 kr).
+  await expect
+    .poll(async () => {
+      const names = await schedule.getByRole("region", { name: /^Week \d+, total / }).evaluateAll((regions) => regions.map((r) => r.getAttribute("aria-label") ?? ""));
+      return names.reduce((sum, name) => sum + Number(name.replace(/^.*total /, "").replace(/[^\d.]/g, "")), 0);
+    })
+    .toBe(3750);
   await shot(page, "friends", "schedule-earnings");
 
   await page.getByRole("button", { name: "Next month" }).click();
@@ -224,7 +232,8 @@ test("mute, hide, remove, block and unblock a friend", async ({ page, accounts }
 
   await page.getByRole("button", { name: "Hide Bea from the friends list" }).click();
   await expect(page.getByRole("button", { name: "Show Bea in the friends list" })).toBeVisible();
-  await page.goto("/friends");
+  // In-app navigation, as a user would: a page load right away could abort the hide in flight.
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Friends" }).locator("visible=true").click();
   await expect(page.getByRole("heading", { name: "See when your friends work" })).toBeVisible();
   await openHiddenAndBlocked();
   await page.getByRole("dialog").getByRole("button", { name: "Show, Bea Testesen" }).click();
