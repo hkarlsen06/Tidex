@@ -24,7 +24,7 @@ export function ShiftTimestamps({ createdAt, updatedAt }: { createdAt: string | 
   const edited = updatedAt && (!createdAt || Math.abs(Date.parse(updatedAt) - Date.parse(createdAt)) >= 1000);
   if (!createdAt && !updatedAt) return null;
   return (
-    <div className="flex flex-col items-center gap-0.5 pt-1 text-caption1 text-text-3" data-testid="shift-timestamps">
+    <div className="flex flex-col items-center gap-0.5 pt-1 text-caption text-text-3" data-testid="shift-timestamps">
       {createdAt && <p>{`${t("shifts.added")} ${stamp(createdAt, now)}`}</p>}
       {edited && <p>{`${t("shifts.lastEdited")} ${stamp(updatedAt, now)}`}</p>}
     </div>

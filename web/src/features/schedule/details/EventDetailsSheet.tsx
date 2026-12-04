@@ -194,7 +194,7 @@ export function EventDetailsSheet({ event, open, onOpenChange }: { event: EventR
                     <TimeField label={t("common.start")} value={draft.start} onValueChange={(start) => setDraft({ ...draft, start })} />
                     <TimeField label={t("common.end")} value={draft.end} onValueChange={(end) => setDraft({ ...draft, end })} />
                   </div>
-                  {timedInvalid && <p className="text-caption1 text-danger">{t("addShift.submitRequirements.eventSameDay")}</p>}
+                  {timedInvalid && <p className="text-caption text-danger">{t("addShift.submitRequirements.eventSameDay")}</p>}
                 </div>
               )}
               {reminders}

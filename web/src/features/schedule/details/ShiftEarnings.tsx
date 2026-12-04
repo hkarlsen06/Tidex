@@ -139,7 +139,7 @@ export function ShiftEarnings({ priced, currency, customized }: { priced: Priced
                         />
                       ),
                     )}
-                    <p className="text-caption1 text-text-3">{t(explanation[priced.computed.breakAudit.source])}</p>
+                    <p className="text-caption text-text-3">{t(explanation[priced.computed.breakAudit.source])}</p>
                   </Expandable>
                 ) : (
                   <Row label={t("shifts.breakDeduction")} value={`−${money(breakdown.breakDeduction.amount)}`} tone="danger" />

@@ -9,7 +9,9 @@ export function formatClock(time: string): string {
   const locale = currentLocale();
   let formatter = clockFormatters.get(locale);
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+    // A 24-hour locale shows 09:05 like iOS's short time style; a 12-hour one shows 9:05 AM.
+    const twelveHour = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hour12;
+    formatter = new Intl.DateTimeFormat(locale, { hour: twelveHour ? "numeric" : "2-digit", minute: "2-digit", timeZone: "UTC" });
     clockFormatters.set(locale, formatter);
   }
   const minutes = clockMinutes(time) % MINUTES_PER_DAY;

@@ -150,7 +150,7 @@ export function ShiftDetailsSheet({
         </p>
         {job && <JobBadge color={job.color ?? null}>{job.name}</JobBadge>}
       </div>
-      <p className="text-title1 font-semibold text-text tabular" dir="ltr">
+      <p className="text-title font-semibold text-text tabular" dir="ltr">
         {formatTimeRange(row.start_time, row.end_time)}
       </p>
       <p className="flex items-center gap-3 text-footnote text-text-2">

@@ -15,7 +15,8 @@ import {
   withAddsOnTop,
 } from "./supplements";
 
-type State = { visible: EditorRule[]; hidden: EditorRule[]; hadCustom: boolean; modified: boolean };
+/** `reset` marks a shift that had its own supplements and was set back to the job's, which must stay savable. */
+type State = { visible: EditorRule[]; hidden: EditorRule[]; hadCustom: boolean; modified: boolean; reset: boolean };
 
 const DEFAULT_FIXED = { high: 45, medium: 5, low: 50, veryLow: 500, ultraLow: 5000 } as const;
 
@@ -58,9 +59,9 @@ export function SupplementsEditorSheet({
   const initial = (): State => {
     if (current) {
       const { visible, hidden } = splitSavedRules(current, shift, newId);
-      return { visible, hidden, hadCustom: true, modified: false };
+      return { visible, hidden, hadCustom: true, modified: false, reset: false };
     }
-    return { visible: tariffApplicable(), hidden: [], hadCustom: false, modified: false };
+    return { visible: tariffApplicable(), hidden: [], hadCustom: false, modified: false, reset: false };
   };
   const [state, setState] = useState<State>(initial);
   const [editing, setEditing] = useState<{ rule: EditorRule | null } | null>(null);
@@ -70,7 +71,7 @@ export function SupplementsEditorSheet({
     if (open) setState(initial());
   }
 
-  const canSave = state.hadCustom || state.modified || state.visible.length > 0;
+  const canSave = state.hadCustom || state.modified || state.reset || state.visible.length > 0;
 
   function saveRule(rule: EditorRule) {
     setState((s) => ({
@@ -160,7 +161,7 @@ export function SupplementsEditorSheet({
             <button
               type="button"
               className="mx-auto flex min-h-11 items-center gap-2 text-subheadline font-semibold text-text-2"
-              onClick={() => setState({ visible: tariffApplicable(), hidden: [], hadCustom: false, modified: false })}
+              onClick={() => setState({ visible: tariffApplicable(), hidden: [], hadCustom: false, modified: false, reset: true })}
             >
               <RotateCcw className="size-4" aria-hidden />
               {t("supplements.resetToStandard")}
@@ -198,8 +199,8 @@ function RuleEditorSheet({
 }) {
   const fixedDefault = DEFAULT_FIXED[currencyOption(currency).tier];
   const seed = () => ({
-    from: rule ? (rule.from.startsWith("24:00") ? "00:00" : rule.from.slice(0, 5)) : "18:00",
-    to: rule ? (rule.to.startsWith("24:00") ? "00:00" : rule.to.slice(0, 5)) : "00:00",
+    from: rule ? (rule.from.startsWith("24:00") ? "00:00" : rule.from.slice(0, 5)) : "21:00",
+    to: rule ? (rule.to.startsWith("24:00") ? "00:00" : rule.to.slice(0, 5)) : "06:00",
     type: (rule?.percent !== undefined ? "percent" : "fixed") as "fixed" | "percent",
     value: (rule ? (rule.percent ?? rule.rate) : fixedDefault) ?? fixedDefault,
     addsOnTop: rule ? combinationOf(rule) === "addsOnTop" : false,
