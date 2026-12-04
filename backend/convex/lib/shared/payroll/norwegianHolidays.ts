@@ -16,9 +16,13 @@ const easterDates: Record<number, { month: number; day: number }> = {
 const cache = new Map<number, NorwegianHoliday[]>();
 
 export function isNorwegianPublicHoliday(date: Date): boolean {
-  const iso = formatDateISO(date);
-  return getNorwegianHolidays(date.getUTCFullYear()).some((holiday) =>
-    holiday.date === iso
+  return isNorwegianPublicHolidayDate(formatDateISO(date));
+}
+
+/** Whether a calendar date (YYYY-MM-DD) is a Norwegian public holiday. */
+export function isNorwegianPublicHolidayDate(dateISO: string): boolean {
+  return getNorwegianHolidays(Number(dateISO.slice(0, 4))).some((holiday) =>
+    holiday.date === dateISO
   );
 }
 

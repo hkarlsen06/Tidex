@@ -4,7 +4,8 @@ import {
   normalizeCustomPauseWindows,
 } from "./pauseWindows";
 import { buildWagePeriods } from "./periods";
-import { isNorwegianPublicHoliday } from "./norwegianHolidays";
+import type { PayCalendar } from "./dates";
+import { isNorwegianPublicHolidayDate } from "./norwegianHolidays";
 import type {
   BreakMethod,
   CustomSupplementsData,
@@ -236,6 +237,19 @@ export function computeShift(
 type WeeklyOvertimeOptions = {
   snapshotForShift: (shift: ShiftWithComputations) => WageSnapshot | null;
   effectiveJobIdForShift: (shift: ShiftWithComputations) => string | null;
+  /** Days, weeks and holidays. UTC unless given. */
+  calendar?: PayCalendar;
+  /** Orders segments that start at the same moment. localeCompare unless given. */
+  compareShiftIds?: (a: string, b: string) => number;
+};
+
+const UTC_CALENDAR: PayCalendar = {
+  dateStart: parseISODateUTC,
+  dayStart: startOfUTCDay,
+  addDays,
+  isoDate: formatISODate,
+  weekday: (date) => WEEKDAYS[date.getUTCDay()],
+  isoWeekStart,
 };
 
 type OvertimeSegment = {
@@ -259,6 +273,8 @@ export function applyWeeklyOvertime(
   options: WeeklyOvertimeOptions,
 ): ShiftWithComputations[] {
   if (!shifts.length) return shifts;
+  const calendar = options.calendar ?? UTC_CALENDAR;
+  const compareShiftIds = options.compareShiftIds ?? ((a: string, b: string) => a.localeCompare(b));
 
   const grouped = new Map<string, OvertimeSegment[]>();
   const fallbackPieces = new Map<string, OvertimePiece[]>();
@@ -266,7 +282,7 @@ export function applyWeeklyOvertime(
   for (const shift of shifts) {
     const snapshot = options.snapshotForShift(shift);
     const config = runtimeOvertimeConfig(snapshot?.overtime ?? null);
-    const shiftDayStart = parseISODateUTC(shift.shift_date);
+    const shiftDayStart = calendar.dateStart(shift.shift_date);
     if (!shiftDayStart) continue;
 
     for (const period of shift.computed.wagePeriods) {
@@ -275,7 +291,7 @@ export function applyWeeklyOvertime(
       if (absoluteEnd <= absoluteStart) continue;
 
       for (
-        const [partStart, partEnd] of splitByISOWeek(absoluteStart, absoluteEnd)
+        const [partStart, partEnd] of splitByISOWeek(absoluteStart, absoluteEnd, calendar)
       ) {
         const partPeriod = makePeriod(
           minutesBetween(shiftDayStart, partStart),
@@ -285,7 +301,7 @@ export function applyWeeklyOvertime(
         );
         const groupKey = [
           options.effectiveJobIdForShift(shift) ?? "__nil__",
-          formatISODate(isoWeekStart(partStart)),
+          calendar.isoDate(calendar.isoWeekStart(partStart)),
         ].join("|");
         const segment: OvertimeSegment = {
           shift,
@@ -313,11 +329,11 @@ export function applyWeeklyOvertime(
     const sorted = [...segments].sort((a, b) => {
       const dateDiff = a.absoluteStart.getTime() - b.absoluteStart.getTime();
       if (dateDiff !== 0) return dateDiff;
-      return a.shift.id.localeCompare(b.shift.id);
+      return compareShiftIds(a.shift.id, b.shift.id);
     });
 
     for (const segment of sorted) {
-      for (const piece of applyOvertimeToSegment(segment, cumulativeMinutes)) {
+      for (const piece of applyOvertimeToSegment(segment, cumulativeMinutes, calendar)) {
         pushPiece(pieces, piece);
       }
       cumulativeMinutes += segment.period.toMin - segment.period.fromMin;
@@ -352,6 +368,7 @@ export function applyWeeklyOvertime(
 function applyOvertimeToSegment(
   segment: OvertimeSegment,
   cumulativeMinutes: number,
+  calendar: PayCalendar,
 ): OvertimePiece[] {
   if (!segment.config) {
     return [{
@@ -365,7 +382,7 @@ function applyOvertimeToSegment(
   const thresholdMinutes = segment.config.weeklyThresholdHours * 60;
   const pieces: OvertimePiece[] = [];
   const retainedPeriods = buildWagePeriods(
-    segment.shift.start_time, segment.shift.end_time, WEEKDAYS[segment.shiftDayStart.getUTCDay()],
+    segment.shift.start_time, segment.shift.end_time, calendar.weekday(segment.shiftDayStart),
     segment.config.baseRate ?? segment.period.baseRate,
     segment.shift.custom_supplements?.rules.length === 0 ? [] : segment.config.retainedSupplements ?? [],
     segment.shift.shift_date,
@@ -380,6 +397,7 @@ function applyOvertimeToSegment(
       segment.config,
       cursorCumulative,
       thresholdMinutes,
+      calendar,
     );
     for (const period of retainedPeriods) {
       for (const minute of [period.fromMin, period.toMin]) {
@@ -391,7 +409,7 @@ function applyOvertimeToSegment(
     if (durationMinutes <= 0) break;
 
     const isOvertime = cursorCumulative >= thresholdMinutes;
-    const percent = isOvertime ? overtimePercent(segment.config, cursor) : null;
+    const percent = isOvertime ? overtimePercent(segment.config, cursor, calendar) : null;
     const minute = minutesBetween(segment.shiftDayStart, cursor);
     const retained = segment.config.retainedSupplements != null
       ? retainedPeriods.find((period) => period.fromMin <= minute && minute < period.toMin)?.supplementRate ?? 0
@@ -427,10 +445,11 @@ function nextOvertimeBoundary(
   config: OvertimeConfig,
   cumulativeMinutes: number,
   thresholdMinutes: number,
+  calendar: PayCalendar,
 ): Date {
   let boundary = segmentEnd;
-  const dayStart = startOfUTCDay(date);
-  const nextDay = addDays(dayStart, 1);
+  const dayStart = calendar.dayStart(date);
+  const nextDay = calendar.addDays(dayStart, 1);
   if (nextDay > date) boundary = minDate(boundary, nextDay);
 
   if (cumulativeMinutes < thresholdMinutes) {
@@ -443,7 +462,7 @@ function nextOvertimeBoundary(
 
   const minuteOfDay = minutesBetween(dayStart, date);
   for (const rule of config.rules) {
-    if (!overtimeRuleCanMatch(rule, date)) continue;
+    if (!overtimeRuleCanMatch(rule, date, calendar)) continue;
     const from = timeToMinutes(rule.from);
     const to = timeToMinutes(rule.to);
     if (from == null || to == null) continue;
@@ -559,10 +578,10 @@ function intervalsCoverFullDay(
   return false;
 }
 
-function overtimePercent(config: OvertimeConfig, date: Date): number | null {
-  const minute = minutesBetween(startOfUTCDay(date), date);
+function overtimePercent(config: OvertimeConfig, date: Date, calendar: PayCalendar): number | null {
+  const minute = minutesBetween(calendar.dayStart(date), date);
   const matches = config.rules
-    .filter((rule) => overtimeRuleCanMatch(rule, date))
+    .filter((rule) => overtimeRuleCanMatch(rule, date, calendar))
     .filter((rule) => {
       const from = timeToMinutes(rule.from);
       const to = timeToMinutes(rule.to);
@@ -572,13 +591,12 @@ function overtimePercent(config: OvertimeConfig, date: Date): number | null {
   return matches.length ? Math.max(...matches) : null;
 }
 
-function overtimeRuleCanMatch(rule: OvertimeRule, date: Date): boolean {
-  const weekday = WEEKDAYS[date.getUTCDay()];
-  if (!rule.days.includes(weekday)) return false;
-  const iso = date.toISOString().slice(0, 10);
+function overtimeRuleCanMatch(rule: OvertimeRule, date: Date, calendar: PayCalendar): boolean {
+  if (!rule.days.includes(calendar.weekday(date))) return false;
+  const iso = calendar.isoDate(date);
   if (rule.excludedDates?.includes(iso)) return false;
   if (rule.dates != null) return rule.dates.includes(iso);
-  if (isNorwegianPublicHoliday(date)) return rule.appliesOnHolidays;
+  if (isNorwegianPublicHolidayDate(iso)) return rule.appliesOnHolidays;
   return !isHolidayOnlyRule(rule);
 }
 
@@ -598,11 +616,11 @@ function timeToMinutes(value: string): number | null {
   return hours * 60 + minutes;
 }
 
-function splitByISOWeek(start: Date, end: Date): Array<[Date, Date]> {
+function splitByISOWeek(start: Date, end: Date, calendar: PayCalendar): Array<[Date, Date]> {
   const result: Array<[Date, Date]> = [];
   let cursor = start;
   while (cursor < end) {
-    const weekEnd = addDays(isoWeekStart(cursor), 7);
+    const weekEnd = calendar.addDays(calendar.isoWeekStart(cursor), 7);
     const partEnd = minDate(end, weekEnd);
     result.push([cursor, partEnd]);
     cursor = partEnd;
