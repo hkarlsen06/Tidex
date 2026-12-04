@@ -440,6 +440,17 @@ test("a shared-shift push opens the friend's calendar on the new shift's month, 
   });
 
   await accounts.signIn(page, ada);
+  // A slow connection: the friend's months arrive four seconds after the calendar asks, later than the highlight lasts.
+  let slow = false;
+  await page.routeWebSocket(/\/api\/.*sync/, (ws) => {
+    const server = ws.connectToServer();
+    ws.onMessage((message) => {
+      if (String(message).includes("sharing:sharedMonth")) slow = true;
+      server.send(message);
+    });
+    // Once slow, every message waits the same time, so none overtakes another.
+    server.onMessage((message) => (slow ? setTimeout(() => ws.send(message), 4000) : ws.send(message)));
+  });
   await page.goto(`/friends/${beaId}?dates=${date}`);
   const cell = page.locator(`[data-date="${date}"]`);
   await expect(cell).toHaveAccessibleName(/9:00 AM to 5:00 PM/);

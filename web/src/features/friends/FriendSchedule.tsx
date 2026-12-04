@@ -88,13 +88,7 @@ function useMonthPayloads(ownerId: string, ym: YearMonth) {
 /** A friend's shared month as a calendar or a list of ISO weeks (SharedShiftsListView). */
 export function FriendSchedule({ friend, start, highlight }: { friend: Friend; start: YearMonth; highlight?: readonly string[] }) {
   const [ym, setYm] = useState(start);
-  // The dates a shared_shift push named stay lit for a moment (FriendsView.highlightDuration).
   const [lit, setLit] = useState<ReadonlySet<string>>(() => new Set(highlight));
-  useEffect(() => {
-    if (lit.size === 0) return;
-    const timer = window.setTimeout(() => setLit(new Set()), HIGHLIGHT_MS);
-    return () => window.clearTimeout(timer);
-  }, [lit]);
   const [display, setDisplay] = useTimeDisplay();
   const [viewMode, setViewMode] = useStoredChoice<ViewMode>(VIEW_MODE_KEY, VIEW_MODES, "calendar");
   const [cellMode, setCellMode] = useStoredChoice<CellMode>(CELL_MODE_KEY, CELL_MODES, "hours");
@@ -102,6 +96,13 @@ export function FriendSchedule({ friend, start, highlight }: { friend: Friend; s
   const [openId, setOpenId] = useState<string | null>(null);
   const settings = useUserSettings();
   const { grid, current, loading, payloads } = useMonthPayloads(friend.id, ym);
+  // The dates a shared_shift push named stay lit for a moment once their shifts are shown, as
+  // FriendsView waits for loadShiftsForSelectedSharer before scheduleHighlightAutoClear.
+  useEffect(() => {
+    if (lit.size === 0 || loading) return;
+    const timer = window.setTimeout(() => setLit(new Set()), HIGHLIGHT_MS);
+    return () => window.clearTimeout(timer);
+  }, [lit, loading]);
   const zone = viewerZone();
   const now = Date.now();
   const calendar = viewMode === "calendar";
