@@ -936,6 +936,96 @@
           }
         }
       }
+    },
+    "web.stats.otherCurrencies": {
+      "comment": "Title of the sheet that lists Stats pay in currencies other than the main one.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other currencies"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andre valutaer"
+          }
+        }
+      }
+    },
+    "web.stats.pace.hint": {
+      "comment": "Keyboard hint on the Stats pace chart.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the left and right arrow keys to read another day."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bruk venstre- og høyrepilene for å lese en annen dag."
+          }
+        }
+      }
+    },
+    "web.stats.yearPicker.hint": {
+      "comment": "Keyboard hint on the Stats year picker.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the up and down arrow keys to change year. Home goes to this year."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bruk opp- og nedpilene for å bytte år. Home går til inneværende år."
+          }
+        }
+      }
+    },
+    "web.stats.loading": {
+      "comment": "Screen reader label while Stats loads.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading your stats"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laster statistikken din"
+          }
+        }
+      }
+    },
+    "web.stats.month": {
+      "comment": "Column heading of the Stats month tables.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Month"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Måned"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

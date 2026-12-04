@@ -134,6 +134,9 @@ export type EmploymentYear = {
   fullTimeHoursPerWeek: number;
 };
 
+/** False for a year with no shifts, which draws only its baseline. */
+export const employmentHasShifts = (employment: EmploymentYear) => employment.months.some((m) => m.kind !== "noShifts");
+
 export type Standing =
   | { kind: "noPayInYear" }
   | { kind: "noPayInMonth" }

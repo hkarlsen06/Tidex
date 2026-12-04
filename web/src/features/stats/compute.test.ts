@@ -120,7 +120,7 @@ const snapshot = (jobId: string, tax = false): PaySnapshotRow => ({
   job_id: jobId,
   hourly_wage: 200,
   supplements: { rules: [] },
-  overtime: {},
+  overtime: { enabled: false, weeklyThresholdHours: 37.5, rules: [] },
   tax_enabled: tax,
   tax_percentage: tax ? 30 : 0,
 });
