@@ -23,15 +23,15 @@ import { recordWebPushResults, sendableSubscriptions, webPushResult } from "./we
 // or APNs. Every 5 minutes, `tick` claims the reminders due from 5 minutes ago to 5 minutes
 // ahead and schedules each for its time. The overlap catches items added since the last
 // tick, and web_reminder_deliveries makes sure each browser gets it once: `begin` claims the
-// reminder for a send, `finish` records which browsers accepted it, and a claim that was never
-// finished expires so a later tick can send again.
+// reminder for a send, `finish` records which browsers accepted it, and `recover` sends again
+// any reminder whose send was lost, for as long as the reminder lives.
 
 const TICK_MS = 5 * 60_000;
 const CONCURRENCY = 8;
 const MAX_ATTEMPTS = 3;
 /** A reminder that couldn't be delivered by then is stale. Also its TTL at the push service. */
 const STALE_AFTER_MS = 15 * 60_000;
-/** An unsent reminder this far past its time had a send that never ran. */
+/** An unsent, unclaimed reminder this far past its time lost its send. Retries are done by then. */
 const OVERDUE_MS = 2 * 60_000;
 /** A send that holds a reminder this long without finishing is taken to have crashed. */
 const CLAIM_MS = 90_000;
@@ -125,11 +125,17 @@ async function delivery(ctx: QueryCtx, userId: string, key: ReminderKey) {
 /** One pass: every subscribed user's reminders around now. crons.ts runs it every 5 minutes. */
 export const tick = internalAction({
   args: {},
-  handler: async (ctx): Promise<{ skipped: string } | { users: number; scheduled: number }> => {
+  handler: async (ctx): Promise<{ skipped: string } | { users: number; scheduled: number; recovered: number }> => {
     if (!webPushConfigured()) return { skipped: "Web Push is not configured" };
     const allowed = allowedRecipients();
     if (allowed !== "all" && allowed.size === 0) return { skipped: "APNS_RECIPIENTS is not set" };
     const now = Date.now();
+    let recovered = 0;
+    try {
+      recovered = await ctx.runMutation(internal.webReminders.recover, {});
+    } catch (error) {
+      console.error("[WebReminders] Recovering lost sends failed:", error);
+    }
     const subscribed: string[] = await ctx.runQuery(internal.webReminders.subscribers, {});
     const users = subscribed.filter((id) => mayPush(allowed, id));
     let scheduled = 0;
@@ -145,7 +151,41 @@ export const tick = internalAction({
       }
     };
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, users.length) }, worker));
-    return { users: users.length, scheduled };
+    return { users: users.length, scheduled, recovered };
+  },
+});
+
+/**
+ * Sends again every reminder still inside its lifetime whose send was lost: it crashed after
+ * claiming the reminder, or never ran. `begin` lets only one send through if the first is just late.
+ */
+export const recover = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const now = Date.now();
+    const allowed = allowedRecipients();
+    const rows = await ctx.db
+      .query("web_reminder_deliveries")
+      .withIndex("by_fire_at", (q) =>
+        q.gte("fire_at", new Date(now - STALE_AFTER_MS).toISOString()).lt("fire_at", new Date(now - OVERDUE_MS).toISOString()),
+      )
+      .collect();
+    let scheduled = 0;
+    for (const row of rows) {
+      if (row.sent_at !== undefined || !mayPush(allowed, row.user_id)) continue;
+      if (row.claimed_at !== undefined && Date.parse(row.claimed_at) + CLAIM_MS > now) continue;
+      await ctx.scheduler.runAfter(0, internal.webReminders.send, {
+        user_id: row.user_id,
+        kind: row.kind,
+        item_id: row.item_id,
+        date: row.date,
+        offset_minutes: row.offset_minutes,
+        fire_at: row.fire_at,
+        attempt: 1,
+      });
+      scheduled += 1;
+    }
+    return scheduled;
   },
 });
 
@@ -161,9 +201,8 @@ export const claim = internalMutation({
       const fireAt = new Date(r.fire_at).toISOString();
       const existing = await delivery(ctx, user_id, r);
       // Sent once is enough, even if the shift has moved since. A pending one moves with it, and
-      // one whose send never finished is scheduled again; `begin` lets only one send through.
-      const overdue = existing !== null && Date.parse(existing.fire_at) < now - OVERDUE_MS;
-      if (existing !== null && (existing.sent_at !== undefined || (existing.fire_at === fireAt && !overdue))) continue;
+      // `recover` resends one whose send was lost.
+      if (existing !== null && (existing.sent_at !== undefined || existing.fire_at === fireAt)) continue;
       if (existing === null) {
         await ctx.db.insert("web_reminder_deliveries", {
           user_id,
@@ -233,7 +272,7 @@ export const send = internalAction({
     const job: { message: WebPushMessage; subscriptions: (WebPushSubscription & { id: Id<"web_push_subscriptions"> })[] } | null =
       await ctx.runMutation(internal.webReminders.begin, key);
     if (job === null) return { skipped: true };
-    const ttl = Math.min(STALE_AFTER_MS, Math.max(60_000, Date.parse(key.fire_at) + STALE_AFTER_MS - Date.now())) / 1000;
+    const ttl = Math.min(STALE_AFTER_MS, Date.parse(key.fire_at) + STALE_AFTER_MS - Date.now()) / 1000;
     const results = await Promise.all(
       job.subscriptions.map(async (s): Promise<{ id: Id<"web_push_subscriptions">; outcome: WebPushOutcome; auth: string }> => {
         try {

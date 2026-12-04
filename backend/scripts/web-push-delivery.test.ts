@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { createECDH } from "node:crypto";
 import { convexTest } from "convex-test";
 import { ConvexError } from "convex/values";
@@ -395,6 +395,69 @@ describe("reminders to browsers", () => {
     expect(sent.length).toBe(1);
     expect(await deliveryRow(t)).toMatchObject({ delivered_endpoints: [b.keys.endpoint] });
     expect((await deliveryRow(t))!.sent_at).toBeDefined();
+  });
+
+  test("a crashed send is retried by later ticks for as long as the reminder lives, and never after", async () => {
+    const at = (time: string) => setSystemTime(new Date(`2026-12-10T${time}Z`));
+    try {
+      // 12:00 in Oslo. The shift starts at 12:14, so its 10-minute reminder fires at 12:04.
+      at("11:00:00");
+      const t = convexTest(schema, modules);
+      const a = await addUser(t, { timeZone: "Europe/Oslo" });
+      const b = browser();
+      await a.as.mutation(api.webPush.subscribe, { ...b.keys, expected_user_id: a.id });
+      await a.as.mutation(api.notificationPreferences.upsert, { expected_user_id: a.id, shift_reminder_minutes_array: [10] });
+      const job = crypto.randomUUID();
+      await a.as.mutation(api.jobs.insert, { row: { id: job, name: "Café" }, expected_user_id: a.id, payroll_revision: "2026-11" });
+      await a.as.mutation(api.userShifts.insert, {
+        row: { id: crypto.randomUUID(), job_id: job, shift_date: "2026-12-10", start_time: "12:14", end_time: "20:00" },
+        expected_user_id: a.id,
+        payroll_revision: "2026-11",
+      });
+      const sends = async () =>
+        (await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).filter(
+          (s) => s.name.includes("webReminders") && s.name.includes("send"),
+        );
+      /** Runs the cron at `time` and returns the sends it scheduled. */
+      const tick = async (time: string) => {
+        at(time);
+        const before = (await sends()).length;
+        await holdingScheduled(t, () => t.action(internal.webReminders.tick, {}));
+        return (await sends()).slice(before).map((s) => s.args[0] as { attempt: number });
+      };
+      const crash = async (args: { attempt: number }) => {
+        const { attempt: _attempt, ...key } = args;
+        expect(await t.mutation(internal.webReminders.begin, key as never)).not.toBeNull();
+      };
+
+      const [planned] = await tick("11:00:00");
+      expect(planned).toMatchObject({ fire_at: "2026-12-10T11:04:00.000Z" });
+      at("11:04:00");
+      await crash(planned!);
+      // The claim is still live and the reminder is only a minute late.
+      expect(await tick("11:05:00")).toEqual([]);
+      // The reminder has left the planning window, but its claim has expired. Dev sends only to APNS_RECIPIENTS.
+      process.env.APNS_RECIPIENTS = crypto.randomUUID();
+      expect(await tick("11:10:00")).toEqual([]);
+      process.env.APNS_RECIPIENTS = "all";
+      const [recovered] = await tick("11:10:00");
+      expect(recovered).toMatchObject({ fire_at: "2026-12-10T11:04:00.000Z" });
+      await crash(recovered!);
+
+      // The last tick inside the reminder's 15 minutes still sends it, with a TTL that ends with it.
+      const [last] = await tick("11:18:20");
+      status = 503;
+      expect(await holdingScheduled(t, () => t.action(internal.webReminders.send, last as never))).toEqual({ sent: 0 });
+      expect(sent.length).toBe(1);
+      expect(Number(sent[0]!.headers.TTL)).toBeLessThanOrEqual(40);
+      // After its 15 minutes, no tick picks it up and the pending retry finds it stale.
+      expect(await tick("11:20:00")).toEqual([]);
+      const retry = (await sends()).find((s) => (s.args[0] as { attempt: number }).attempt === 2);
+      expect(await t.action(internal.webReminders.send, retry!.args[0] as never)).toEqual({ skipped: true });
+      expect(sent.length).toBe(1);
+    } finally {
+      setSystemTime();
+    }
   });
 
   test("a browser that failed is retried alone, and one that accepted is not sent again", async () => {
