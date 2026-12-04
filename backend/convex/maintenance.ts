@@ -1,7 +1,7 @@
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, type MutationCtx } from "./_generated/server";
-import { INTENT_RETENTION_MS } from "./lib/uploadIntents";
+import { INTENT_RETENTION_MS, isReferenced } from "./lib/uploadIntents";
 
 // Ports of the pg_cron purge jobs, plus the two Convex adds. crons.ts runs them at
 // the same UTC times. Each run deletes a batch and schedules itself again while there
@@ -129,6 +129,25 @@ export const purgeStaleMessagingRows = internalMutation({
     await deleteAll(ctx, intents.map((i) => i._id));
     if (typing.length >= BATCH || uploads.length >= BATCH || intents.length >= BATCH) {
       await ctx.scheduler.runAfter(0, internal.maintenance.purgeStaleMessagingRows, {});
+    }
+  },
+});
+
+/**
+ * Files uploaded through a web upload URL that never reached a record step. Only files one
+ * to three days old are checked, so files from before web uploads, and uploads still in
+ * flight, are never touched.
+ */
+export const purgeOrphanFiles = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const now = Date.now();
+    const files = await ctx.db.system
+      .query("_storage")
+      .withIndex("by_creation_time", (q) => q.gt("_creationTime", now - 3 * DAY_MS).lt("_creationTime", now - DAY_MS))
+      .collect();
+    for (const file of files) {
+      if (!(await isReferenced(ctx, file._id))) await ctx.storage.delete(file._id);
     }
   },
 });

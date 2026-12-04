@@ -9,8 +9,8 @@ import { reject } from "./syncWrite";
 // the file yet. Failed checks throw, which deletes nothing. Size and type checks run last,
 // on a file that passed all of that, and delete it.
 //
-// A file uploaded and never recorded stays in storage. The open-intent limit per hour
-// bounds how many such files a user can leave.
+// A file uploaded and never recorded is deleted by maintenance.purgeOrphanFiles. The
+// open-intent limit per hour bounds how many such files a user can leave until then.
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const INTENT_TTL_MS = 15 * 60_000;
@@ -81,7 +81,8 @@ export async function markUsed(ctx: MutationCtx, intent: Doc<"upload_intents">, 
   await ctx.db.patch(intent._id, { used_at: new Date().toISOString(), storage_id: storageId });
 }
 
-async function isReferenced(ctx: QueryCtx, storageId: Id<"_storage">) {
+/** Whether a profile picture, thread avatar, message or pending upload uses the file. */
+export async function isReferenced(ctx: QueryCtx, storageId: Id<"_storage">) {
   const refs = await Promise.all([
     ctx.db.query("attachment_uploads").withIndex("by_storage_id", (q) => q.eq("storage_id", storageId)).first(),
     ctx.db.query("message_attachments").withIndex("by_storage_id", (q) => q.eq("storage_id", storageId)).first(),
