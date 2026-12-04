@@ -1,0 +1,203 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useRef, useState } from "react";
+import { currentLocale, t, textDirection } from "@/i18n";
+import { Button, cn, Sheet } from "@/ui";
+import { currentYearMonth, sharedMonth, useSharedMonth } from "./store";
+
+const LONG_PRESS_MS = 350;
+const SWIPE_PX = 40;
+
+function sentenceCase(text: string, locale: string) {
+  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+}
+
+function monthName(year: number, month: number, style: "long" | "short") {
+  const locale = currentLocale();
+  const name = new Intl.DateTimeFormat(locale, { month: style, timeZone: "UTC", calendar: "gregory" }).format(
+    new Date(Date.UTC(year, month - 1, 1)),
+  );
+  return sentenceCase(name, locale);
+}
+
+/**
+ * The month pill from iOS `SharedMonthPicker`: chevrons step a month, the label opens a
+ * month and year picker, a long press jumps back to this month, and a horizontal swipe
+ * steps like the chevrons.
+ */
+export function MonthPager({ className }: { className?: string }) {
+  const { year, month, direction } = useSharedMonth();
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const press = useRef<{ x: number; timer: number; handled: boolean } | null>(null);
+  const rtl = textDirection() === "rtl";
+  const [Back, Forward] = rtl ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
+  const offset = (direction === "previous" ? -1 : 1) * (rtl ? -1 : 1) * 24;
+
+  // The picker opens on click, not pointerup: on touch the click that follows a pointerup
+  // would land on the freshly opened sheet's backdrop and close it.
+  function onPointerDown(event: React.PointerEvent) {
+    const timer = window.setTimeout(() => {
+      if (press.current) press.current.handled = true;
+      sharedMonth.goToCurrent();
+    }, LONG_PRESS_MS);
+    press.current = { x: event.clientX, timer, handled: false };
+  }
+
+  function onPointerUp(event: React.PointerEvent) {
+    const start = press.current;
+    if (!start) return;
+    window.clearTimeout(start.timer);
+    const dx = event.clientX - start.x;
+    if (!start.handled && Math.abs(dx) >= SWIPE_PX) {
+      start.handled = true;
+      if (rtl ? dx > 0 : dx < 0) sharedMonth.goToNext();
+      else sharedMonth.goToPrevious();
+    }
+  }
+
+  function onPointerCancel() {
+    if (press.current) window.clearTimeout(press.current.timer);
+  }
+
+  function onClick() {
+    const handled = press.current?.handled ?? false;
+    press.current = null;
+    if (!handled) setPickerOpen(true);
+  }
+
+  return (
+    <div
+      className={cn(
+        "flex h-[50px] w-full max-w-sm items-center rounded-full border border-border bg-surface/90 px-1 shadow-sm backdrop-blur",
+        className,
+      )}
+    >
+      <Button variant="icon" aria-label={t("common.previousMonth")} onClick={() => sharedMonth.goToPrevious()}>
+        <Back className="size-5 text-link" aria-hidden />
+      </Button>
+      <button
+        type="button"
+        className="relative flex h-full min-w-0 flex-1 touch-pan-y select-none items-center justify-center overflow-hidden"
+        aria-haspopup="dialog"
+        aria-description={t("common.accessibility.monthPickerHint")}
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
+        onPointerLeave={onPointerCancel}
+        onClick={onClick}
+      >
+        <AnimatePresence initial={false} mode="popLayout" custom={offset}>
+          <motion.span
+            key={`${year}-${month}`}
+            className="flex items-baseline gap-1 truncate"
+            initial={{ opacity: 0, x: offset }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -offset }}
+            transition={{ type: "spring", duration: 0.35, bounce: 0.15 }}
+          >
+            <span className="truncate font-medium text-body text-text">
+              <span className="max-[359px]:hidden">{monthName(year, month, "long")}</span>
+              <span className="min-[360px]:hidden">{monthName(year, month, "short")}</span>
+            </span>
+            <span className="text-subheadline tabular-nums text-text-2">{year}</span>
+          </motion.span>
+        </AnimatePresence>
+      </button>
+      <Button variant="icon" aria-label={t("common.nextMonth")} onClick={() => sharedMonth.goToNext()}>
+        <Forward className="size-5 text-link" aria-hidden />
+      </Button>
+      <MonthYearPicker open={pickerOpen} onOpenChange={setPickerOpen} year={year} month={month} />
+    </div>
+  );
+}
+
+function MonthYearPicker({
+  open,
+  onOpenChange,
+  year,
+  month,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  year: number;
+  month: number;
+}) {
+  const [shownYear, setShownYear] = useState(year);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setShownYear(year);
+  }
+  const today = currentYearMonth();
+  const minYear = Math.min(year, today.year - 5);
+  const maxYear = Math.max(year, today.year + 5);
+  const rtl = textDirection() === "rtl";
+  const [Back, Forward] = rtl ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
+  const choose = (y: number, m: number) => {
+    sharedMonth.goTo(y, m);
+    onOpenChange(false);
+  };
+  const fullName = (m: number) =>
+    new Intl.DateTimeFormat(currentLocale(), { month: "long", year: "numeric", timeZone: "UTC" }).format(
+      new Date(Date.UTC(shownYear, m - 1, 1)),
+    );
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange} title={t("common.month")} size="sm">
+      <div className="flex flex-col gap-6 pb-2">
+        <div className="flex items-center gap-2">
+          <Button
+            variant="icon"
+            className="bg-brand/10"
+            aria-label={t("common.previousYear")}
+            disabled={shownYear <= minYear}
+            onClick={() => setShownYear((y) => y - 1)}
+          >
+            <Back className="size-5 text-link" aria-hidden />
+          </Button>
+          <p className="flex-1 text-center text-title2 font-semibold tabular-nums text-text" aria-live="polite">
+            {shownYear}
+          </p>
+          <Button
+            variant="icon"
+            className="bg-brand/10"
+            aria-label={t("common.nextYear")}
+            disabled={shownYear >= maxYear}
+            onClick={() => setShownYear((y) => y + 1)}
+          >
+            <Forward className="size-5 text-link" aria-hidden />
+          </Button>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => {
+            const selected = shownYear === year && m === month;
+            const isToday = shownYear === today.year && m === today.month;
+            return (
+              <button
+                key={m}
+                type="button"
+                aria-label={fullName(m)}
+                aria-pressed={selected}
+                onClick={() => choose(shownYear, m)}
+                className={cn(
+                  "min-h-12 rounded-xl text-callout font-medium transition-colors",
+                  selected ? "bg-brand text-on-brand" : "bg-surface-2 text-text hover:bg-brand/10",
+                  isToday && !selected && "ring-2 ring-inset ring-brand",
+                )}
+              >
+                {monthName(shownYear, m, "short")}
+              </button>
+            );
+          })}
+        </div>
+        <Button
+          variant="secondary"
+          disabled={year === today.year && month === today.month}
+          onClick={() => choose(today.year, today.month)}
+        >
+          {t("common.thisMonth")}
+        </Button>
+      </div>
+    </Sheet>
+  );
+}

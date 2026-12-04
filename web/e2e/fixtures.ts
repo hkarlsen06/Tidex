@@ -115,7 +115,15 @@ export const test = base.extend<{ accounts: Accounts }>({
       async signIn(page, user) {
         await setupClerkTestingToken({ page });
         await page.goto("/sign-in");
-        await clerk.signIn({ page, emailAddress: user.email });
+        for (let attempt = 0; ; attempt++) {
+          try {
+            await clerk.signIn({ page, emailAddress: user.email });
+            return;
+          } catch (error) {
+            if (attempt >= 5 || !String(error).includes("Too Many Requests")) throw error;
+            await page.waitForTimeout(Math.min(2000 * 2 ** attempt, 15_000) + Math.random() * 500);
+          }
+        }
       },
     });
     await Promise.all(emails.map((email) => deleteByEmail(email).catch(() => {})));
