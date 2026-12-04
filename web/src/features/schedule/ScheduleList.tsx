@@ -72,11 +72,11 @@ function eventEntries(event: EventData, actions: RowActions): Entry[] {
   ];
 }
 
-function WeekHeader({ group }: { group: WeekGroup }) {
+function WeekHeader({ group, fallbackCurrency }: { group: WeekGroup; fallbackCurrency: string }) {
   const label = `${t("shifts.weekLabel")} ${group.weekNumber}`;
-  const total = group.gross.map((g) => formatMoney(g.amount, g.currency)).join(" + ");
+  const total = (group.gross.length > 0 ? group.gross : [{ amount: 0, currency: fallbackCurrency }]).map((g) => formatMoney(g.amount, g.currency)).join(" + ");
   return (
-    <h3 className="flex items-center justify-between px-1 pt-4 pb-1 text-subheadline font-semibold" aria-label={total ? t("shifts.accessibility.weekTotal", label, total) : label}>
+    <h3 className="flex items-center justify-between px-1 pt-4 pb-1 text-subheadline font-semibold" aria-label={t("shifts.accessibility.weekTotal", label, total)}>
       <span><span className="font-medium text-text-2">{t("shifts.weekLabel")}</span> <span className="text-text">{group.weekNumber}</span></span>
       <span className="tabular-nums text-text" data-testid="week-total">{total}</span>
     </h3>
@@ -144,7 +144,7 @@ export function ScheduleList({
     <div data-testid="schedule-list">
       {groups.map((group) => (
         <section key={group.key} data-week={group.key}>
-          <WeekHeader group={group} />
+          <WeekHeader group={group} fallbackCurrency={data.currencyOf(null)} />
           <ul className="flex flex-col gap-2">
             {group.items.map((item) => (
               <li key={`${item.kind}-${item.id}-${item.date}`}>
