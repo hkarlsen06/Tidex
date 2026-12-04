@@ -4,7 +4,7 @@ import { t } from "@/i18n";
 import { pendingInvite } from "@/app/storage";
 import { useViewer } from "@/data/viewer";
 import { Spinner } from "@/ui/Spinner";
-import { useIsWide } from "@/ui/useMediaQuery";
+import { useIsSplit } from "@/ui/useMediaQuery";
 import { useFriendsBootstrap } from "./data";
 import { FriendDetail } from "./FriendDetail";
 import { FriendsList } from "./FriendsList";
@@ -38,10 +38,10 @@ function BootstrapProvider({ retry, children }: { retry: () => void; children: R
 
 const selectedFriendId = (pathname: string) => /^\/friends\/(?!chat\/)([^/]+)/.exec(pathname)?.[1] ?? null;
 
-/** The friends screens: list and detail side by side from 768 px, one at a time below. */
+/** The friends screens: list and detail side by side from 1024 px, one at a time below. */
 function Panes() {
   const { bootstrap, failed, retry } = useFriendsState();
-  const wide = useIsWide();
+  const wide = useIsSplit();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const atList = pathname.replace(/\/$/, "") === "/friends";
   const list = <FriendsList bootstrap={bootstrap} failed={failed} onRetry={retry} selectedId={selectedFriendId(pathname)} />;
@@ -102,7 +102,7 @@ export function FriendsLayout() {
 
 /** /friends: the list on phones; on wide screens the list is beside this, so ask for a pick. */
 export function FriendsIndex() {
-  const wide = useIsWide();
+  const wide = useIsSplit();
   if (!wide) return null;
   return (
     <div className="grid h-full place-items-center px-8 text-center">

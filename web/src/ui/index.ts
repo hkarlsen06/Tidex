@@ -20,4 +20,4 @@ export { Sheet, type SheetProps } from "./Sheet";
 export { Skeleton, SkeletonRows } from "./Skeleton";
 export { Spinner } from "./Spinner";
 export { toast, ToastHost } from "./Toast";
-export { useIsWide, useMediaQuery } from "./useMediaQuery";
+export { useIsSplit, useIsWide, useMediaQuery } from "./useMediaQuery";
