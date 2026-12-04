@@ -12,7 +12,7 @@ import {
   endNowTime,
   exceedsMaxDuration,
   findOngoingShift,
-  handOverStart,
+  handOver,
   minuteAligned,
   runningShift,
   type ClockOutError,
@@ -98,9 +98,10 @@ export function useClock({
   }, [session, shifts, displayedMonthShifts, timeZone, minute]);
 
   // ClockSessionReconciler: a session past 24 hours is dropped, and one overtaken by a stored
-  // shift running now hands over to it, moving the shift's start back to the clock-in.
+  // shift running now hands over to it, moving the shift's start back to the clock-in. A session
+  // the shift can't take keeps running.
   const reconciling = useRef(false);
-  // A hand-over the server refused is not resent every tick; a new session or revision retries.
+  // A hand-over refused here or by the server is not retried every tick; a new session or revision retries.
   const refused = useRef<string | null>(null);
   useEffect(() => {
     if (!session || reconciling.current || busy || !shifts) return;
@@ -116,9 +117,13 @@ export function useClock({
     reconciling.current = true;
     void (async () => {
       try {
-        const start = handOverStart(session, ongoing, timeZone);
-        if (start !== null) {
-          const result = await shiftWrites.update({ id: ongoing.id, revision: ongoing.revision as number }, { start_time: start });
+        const next = handOver(session, ongoing, timeZone);
+        if (next.kind === "keep") {
+          refused.current = attempt;
+          return;
+        }
+        if (next.kind === "backfill") {
+          const result = await shiftWrites.update({ id: ongoing.id, revision: ongoing.revision as number }, { start_time: next.start });
           if (result.status !== "ok") {
             refused.current = attempt;
             return;

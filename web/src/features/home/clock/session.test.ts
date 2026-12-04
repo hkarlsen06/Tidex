@@ -5,7 +5,7 @@ import {
   durationParts,
   endNowTime,
   findOngoingShift,
-  handOverStart,
+  handOver,
   instantAt,
   minuteAligned,
   resolveReviewRange,
@@ -152,11 +152,25 @@ describe("clock session", () => {
     expect(endNowTime(night, secondPass("02:15"), OSLO)).toEqual({ endTime: "02:15" });
   });
 
-  test("a hand-over leaves an overnight shift's start when the session began earlier that day", () => {
+  test("a hand-over keeps the session when an overnight shift can't take its start", () => {
     // Clocked in at 00:30 and never out; the 23:00-01:00 shift that day would become 00:30-01:00.
     const overnight = { shift_date: "2026-03-10", start_time: "23:00", end_time: "01:00" };
-    expect(handOverStart(session(at("2026-03-10", "00:30")), overnight, OSLO)).toBeNull();
-    expect(handOverStart(session(at("2026-03-10", "22:40")), overnight, OSLO)).toBe("22:40");
-    expect(handOverStart(session(at("2026-03-10", "08:40")), { ...overnight, start_time: "09:00", end_time: "17:00" }, OSLO)).toBe("08:40");
+    expect(handOver(session(at("2026-03-10", "00:30")), overnight, OSLO)).toEqual({ kind: "keep" });
+    expect(handOver(session(at("2026-03-10", "22:40")), overnight, OSLO)).toEqual({ kind: "backfill", start: "22:40" });
+    expect(handOver(session(at("2026-03-10", "08:40")), { ...overnight, start_time: "09:00", end_time: "17:00" }, OSLO)).toEqual({ kind: "backfill", start: "08:40" });
+  });
+
+  test("a clock-in before a shift ending at midnight moves the shift's start back", () => {
+    const evening = { shift_date: "2026-03-10", start_time: "18:00", end_time: "24:00" };
+    expect(handOver(session(at("2026-03-10", "17:30")), evening, OSLO)).toEqual({ kind: "backfill", start: "17:30" });
+  });
+
+  test("a clock-in the shift already covers needs no hand-over, and one from the day before stays", () => {
+    const night = { shift_date: "2026-03-10", start_time: "22:00", end_time: "06:00" };
+    expect(handOver(session(at("2026-03-11", "01:00")), night, OSLO)).toEqual({ kind: "covered" });
+    expect(handOver(session(at("2026-03-10", "22:15")), night, OSLO)).toEqual({ kind: "covered" });
+    // Clocked in at 23:30 before a shift from 00:00: moving the start would change the shift's date.
+    const early = { shift_date: "2026-03-11", start_time: "00:00", end_time: "08:00" };
+    expect(handOver(session(at("2026-03-10", "23:30")), early, OSLO)).toEqual({ kind: "keep" });
   });
 });

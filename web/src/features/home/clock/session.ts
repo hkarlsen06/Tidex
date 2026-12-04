@@ -169,20 +169,15 @@ export function resolveReviewRange(
 
 export type ClockOutError = "clockChanged" | "clockChangedEndNow" | "invalidRange" | "maxDurationExceeded" | "noActiveSession";
 
-const minutesOf = (time: string) => {
-  const [hours, minutes] = time.split(":").map(Number);
-  return hours * 60 + minutes;
-};
-
 /**
  * Whether pay reads the row's end on the date `end` falls on. A row holds its start's date and two
- * wall times, and pay reads an end not after the start as the next day (buildWagePeriods). Across
- * a clock change the wall times can name another day than the real one: from the first 02:45 to
- * the second 02:15 is 30 minutes, but a row 02:45-02:15 pays 23.5 hours.
+ * wall times, and pay reads an end not after the start, or 24:00, as the next day. Across a clock
+ * change the wall times can name another day than the real one: from the first 02:45 to the
+ * second 02:15 is 30 minutes, but a row 02:45-02:15 pays 23.5 hours.
  */
 export function paysEndOnItsDate(row: WallRow, end: number, timeZone: string): boolean {
-  const endDate = minutesOf(row.end_time) <= minutesOf(row.start_time) ? addDays(row.shift_date, 1) : row.shift_date;
-  return endDate === isoDate(end, timeZone);
+  const paid = shiftEndInstant(row.shift_date, row.start_time.slice(0, 5), row.end_time.slice(0, 5), timeZone);
+  return paid !== null && isoDate(paid.getTime(), timeZone) === isoDate(end, timeZone);
 }
 
 /** The end time "end now" writes on a running shift (endShiftNow), or why it can't. */
@@ -194,16 +189,26 @@ export function endNowTime(shift: WallRow, now: number, timeZone: string): { end
   return { endTime };
 }
 
+export type HandOver =
+  /** The shift began first, so it already holds the session's time. */
+  | { kind: "covered" }
+  /** The shift's start moves back to the session's. */
+  | { kind: "backfill"; start: string }
+  /** The shift can't take the session's start, so the session keeps running. */
+  | { kind: "keep" };
+
 /**
- * The start a running stored shift takes from a session clocked in before it on the same day
- * (ClockSessionReconciler), or null to leave the shift as it is. An overnight shift keeps its
- * start when the earlier one would put its end on the start's day.
+ * What a session does once a stored shift runs (ClockSessionReconciler). A shift that began later
+ * the same day takes the session's start. A session from the day before stays, and so does one
+ * whose start would put an overnight shift's end on the start's day, so no clocked time is lost.
  */
-export function handOverStart(session: ClockSession, ongoing: WallRow, timeZone: string): string | null {
+export function handOver(session: ClockSession, ongoing: WallRow, timeZone: string): HandOver {
+  const ongoingStart = ongoing.start_time.slice(0, 5);
+  if (session.startedAt >= instantAt(ongoing.shift_date, ongoingStart, timeZone)) return { kind: "covered" };
+  if (isoDate(session.startedAt, timeZone) !== ongoing.shift_date) return { kind: "keep" };
   const start = timeString(session.startedAt, timeZone);
-  if (isoDate(session.startedAt, timeZone) !== ongoing.shift_date || start >= ongoing.start_time.slice(0, 5)) return null;
-  const end = shiftEndInstant(ongoing.shift_date, ongoing.start_time.slice(0, 5), ongoing.end_time.slice(0, 5), timeZone);
-  return end !== null && paysEndOnItsDate({ ...ongoing, start_time: start }, end.getTime(), timeZone) ? start : null;
+  const end = shiftEndInstant(ongoing.shift_date, ongoingStart, ongoing.end_time.slice(0, 5), timeZone);
+  return end !== null && paysEndOnItsDate({ ...ongoing, start_time: start }, end.getTime(), timeZone) ? { kind: "backfill", start } : { kind: "keep" };
 }
 
 /** commitTemporaryClockOut's checks, then the shift to insert. */
