@@ -13,13 +13,24 @@ function inviterIdFromPath(): string | null {
 // link typed or pasted into Safari, nor from a link on tidex.no itself. This custom-scheme link
 // opens the invite for people who already have the app. The id only exists in the URL, because
 // every invite path serves this one static page.
-export function OpenInAppLink({ label }: { label: string }) {
+// The web app link is for people without an iPhone; app.tidex.no keeps the invite through sign-in.
+export function OpenInAppLink({ label, target = 'app' }: { label: string; target?: 'app' | 'web' }) {
   const inviterId = useSyncExternalStore(
     () => () => {},
     inviterIdFromPath,
     () => null,
   );
   if (!inviterId) return null;
+  if (target === 'web') {
+    return (
+      <a
+        href={`https://app.tidex.no/invite/${inviterId}`}
+        className="text-sm font-medium text-text-secondary underline underline-offset-4 transition-colors hover:text-text-primary"
+      >
+        {label}
+      </a>
+    );
+  }
   return (
     <a
       href={`tidex://invite/${inviterId}`}

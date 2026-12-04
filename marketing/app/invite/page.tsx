@@ -20,12 +20,14 @@ const copy = {
     body: 'En venn vil koble seg til deg på Tidex, så dere kan se vaktene til hverandre. Ingenting deles før du bekrefter det i appen.',
     next: 'Har du Tidex allerede, trykker du Åpne i Tidex. Har du nettopp installert appen, kommer du tilbake hit og gjør det samme.',
     open: 'Åpne i Tidex',
+    web: 'Uten iPhone? Åpne invitasjonen på nettet',
   },
   en: {
     title: 'You are invited to Tidex',
     body: 'A friend wants to connect with you on Tidex, so you can see each other\'s shifts. Nothing is shared until you confirm it in the app.',
     next: 'If you already have Tidex, tap Open in Tidex. If you just installed it, come back here and do the same.',
     open: 'Open in Tidex',
+    web: 'No iPhone? Open the invite on the web',
   },
 } as const;
 
@@ -45,6 +47,7 @@ export default function InvitePage() {
             <div className="flex flex-col items-center gap-3">
               <AppStoreButton label={getMarketingDictionary(locale).marketing.hero.appStoreCta} />
               <OpenInAppLink label={copy[locale].open} />
+              <OpenInAppLink label={copy[locale].web} target="web" />
             </div>
             <p className="text-pretty text-sm leading-6 text-text-muted">{copy[locale].next}</p>
           </section>
