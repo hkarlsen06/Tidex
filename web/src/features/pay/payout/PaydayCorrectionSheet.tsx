@@ -1,0 +1,81 @@
+import { useState } from "react";
+import { t } from "@/i18n";
+import { Button, ErrorBanner, ListRow, ListSection, Sheet } from "@/ui";
+import {
+  createPaydayDraft,
+  fixedStretch,
+  paydayHasChanges,
+  paydayPayoutGaps,
+  paydayResult,
+} from "../model/payout";
+import type { PaydayTimeline, PaydayTimelineChange, PayPeriods } from "../model/schedule";
+import { useOpenGeneration } from "../sections/controls";
+import { DayOfMonthGrid } from "./DayOfMonthGrid";
+import { formatRange } from "./format";
+import { PayoutGapPreview } from "./PayoutGapPreview";
+
+export type PaydayCorrectionSheetProps = {
+  open: boolean;
+  timeline: PaydayTimeline;
+  periods: PayPeriods;
+  correcting: PaydayTimelineChange;
+  today: string;
+  saveError: string | null;
+  /** Resolves true when the save went through; the caller then closes the sheet. */
+  onSave: (timeline: PaydayTimeline) => Promise<boolean>;
+  onCancel: () => void;
+};
+
+/** Corrects the payday of a saved payday change for every pay period it covers (PaydayCorrectionSheet.swift). */
+export function PaydayCorrectionSheet(props: PaydayCorrectionSheetProps) {
+  const generation = useOpenGeneration(props.open);
+  return <Correction key={generation} {...props} />;
+}
+
+function Correction({ open, timeline, periods, correcting, today, saveError, onSave, onCancel }: PaydayCorrectionSheetProps) {
+  const [draft, setDraft] = useState(() => createPaydayDraft(timeline, periods, today, correcting));
+  const [saving, setSaving] = useState(false);
+  const stretch = fixedStretch(draft);
+  const changed = paydayHasChanges(draft);
+
+  const save = async () => {
+    if (!changed || saving) return;
+    setSaving(true);
+    if (!(await onSave(paydayResult(draft)))) setSaving(false);
+  };
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(next) => !next && !saving && onCancel()}
+      title={t("settings.pay.payday.detailTitle")}
+      dismissible={!saving}
+      hideClose
+      footer={
+        <>
+          <Button block onClick={save} disabled={!changed} loading={saving}>
+            {t("common.save")}
+          </Button>
+          <Button variant="secondary" block onClick={onCancel} disabled={saving}>
+            {t("common.cancel")}
+          </Button>
+        </>
+      }
+    >
+      <ListSection>
+        <ListRow title={t("settings.pay.entry.period")} value={formatRange(stretch.from, stretch.through)} />
+      </ListSection>
+      <ListSection header={t("settings.pay.payday.correctDay")} footer={t("settings.pay.payday.fixHelp")}>
+        <DayOfMonthGrid
+          value={draft.newDay}
+          onChange={(newDay) => setDraft({ ...draft, newDay })}
+          aria-label={t("settings.pay.payday.correctDay")}
+        />
+      </ListSection>
+      {paydayPayoutGaps(draft).map((gap) => (
+        <PayoutGapPreview key={gap.month} gap={gap} today={today} />
+      ))}
+      {saveError && <ErrorBanner>{saveError}</ErrorBanner>}
+    </Sheet>
+  );
+}
