@@ -112,7 +112,7 @@ function formatter(timeZone: string): Intl.DateTimeFormat {
   return cached;
 }
 
-type WallClock = { year: number; month: number; day: number; hour: number; minute: number; second: number };
+export type WallClock = { year: number; month: number; day: number; hour: number; minute: number; second: number };
 
 function wallClock(instantMs: number, timeZone: string): WallClock {
   const parts: Record<string, number> = {};
@@ -155,6 +155,11 @@ export function zonedInstant(
   const after = offsetMs(wall + DAY_MS, timeZone);
   const valid = [wall - before, wall - after].filter((instant) => offsetMs(instant, timeZone) === wall - instant);
   return new Date(valid.length > 0 ? Math.min(...valid) : wall - before);
+}
+
+/** Local date and time of an instant in an IANA time zone. */
+export function zonedWallClock(instant: Date, timeZone: string): WallClock {
+  return wallClock(instant.getTime(), timeZone);
 }
 
 /** Local calendar date of an instant in an IANA time zone. */
