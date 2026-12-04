@@ -31,6 +31,8 @@ export function useScheduleLink(
   }, [date, dateKey]);
 
   useEffect(() => {
+    // Once the link is gone from the URL, the same link can come again, as a second reminder for the shift brings it.
+    if (!date) spent.current = undefined;
     if (!date || !link.dates || !data) return;
     // Wait for the linked month; the effect above is moving there.
     if (!date.startsWith(`${year}-${String(month).padStart(2, "0")}`) || spent.current === dateKey) return;

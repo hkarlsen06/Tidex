@@ -272,7 +272,15 @@ test.describe("links from a push", () => {
     await seedShifts(accounts, user, [[target, "06:00", "14:00"]]);
     await accounts.signIn(page, user);
     await page.goto(`/schedule?dates=${target}`);
-    await expect(page.getByRole("dialog", { name: "Shift Details" })).toBeVisible();
+    const details = page.getByRole("dialog", { name: "Shift Details" });
+    await expect(details).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(details).toBeHidden();
+    await expect(page).toHaveURL(/\/schedule$/);
+
+    // A second reminder for the same shift carries the same link. public/sw.js posts it to the open tab.
+    await page.evaluate((url) => navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: "tidex:navigate", url } })), `/schedule?dates=${target}`);
+    await expect(details).toBeVisible();
   });
 });
 
