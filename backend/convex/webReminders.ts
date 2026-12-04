@@ -23,8 +23,10 @@ import { recordWebPushResults, sendableSubscriptions, webPushResult } from "./we
 // or APNs. Every 5 minutes, `tick` claims the reminders due from 5 minutes ago to 5 minutes
 // ahead and schedules each for its time. The overlap catches items added since the last
 // tick, and web_reminder_deliveries makes sure each browser gets it once: `begin` claims the
-// reminder for a send, `finish` records which browsers accepted it, and `recover` sends again
-// any reminder whose send was lost, for as long as the reminder lives.
+// reminder for a send, `record` saves each browser that accepted it as soon as it answers,
+// `finish` releases the claim, and `recover` sends again any reminder whose send was lost, for
+// as long as the reminder lives. A browser that accepted a send but wasn't recorded gets the
+// reminder again, and the service worker drops the repeat by the message's `id`.
 
 const TICK_MS = 5 * 60_000;
 const CONCURRENCY = 8;
@@ -274,13 +276,17 @@ export const send = internalAction({
     if (job === null) return { skipped: true };
     const ttl = Math.min(STALE_AFTER_MS, Date.parse(key.fire_at) + STALE_AFTER_MS - Date.now()) / 1000;
     const results = await Promise.all(
-      job.subscriptions.map(async (s): Promise<{ id: Id<"web_push_subscriptions">; outcome: WebPushOutcome; auth: string }> => {
+      job.subscriptions.map(async (s) => {
+        let outcome: WebPushOutcome;
         try {
-          return { id: s.id, outcome: await sendWebPush(s, job.message, { ttl, urgency: "high" }, vapid), auth: s.auth };
+          outcome = await sendWebPush(s, job.message, { ttl, urgency: "high" }, vapid);
         } catch (error) {
           console.error(`[WebReminders] Sending to subscription ${s.id} failed:`, error);
-          return { id: s.id, outcome: "retryable", auth: s.auth };
+          outcome = "retryable";
         }
+        const result = { id: s.id, outcome, auth: s.auth };
+        await ctx.runMutation(internal.webReminders.record, { ...key, result });
+        return result;
       }),
     );
     await ctx.runMutation(internal.webReminders.finish, { ...key, attempt, results });
@@ -288,11 +294,22 @@ export const send = internalAction({
   },
 });
 
-/** Records which browsers accepted the reminder and, for any that failed for a reason that may pass, tries again soon. */
+/** Records one browser's answer, and the browser if it accepted the reminder, so no later send repeats it. */
+export const record = internalMutation({
+  args: { ...reminderKey, result: webPushResult },
+  handler: async (ctx, { result, ...key }) => {
+    const [accepted] = await recordWebPushResults(ctx, [result]);
+    if (accepted === undefined) return;
+    const row = await delivery(ctx, key.user_id, key);
+    if (row === null || row.fire_at !== key.fire_at) return;
+    await ctx.db.patch(row._id, { delivered_endpoints: [...new Set([...(row.delivered_endpoints ?? []), accepted])] });
+  },
+});
+
+/** Releases the send's claim and, for browsers that failed for a reason that may pass, tries again soon. */
 export const finish = internalMutation({
   args: { ...reminderKey, attempt: v.number(), results: v.array(webPushResult) },
   handler: async (ctx, { attempt, results, ...key }) => {
-    const accepted = await recordWebPushResults(ctx, results);
     const row = await delivery(ctx, key.user_id, key);
     if (row === null || row.fire_at !== key.fire_at) return;
     const delayMs = 30_000 * attempt;
@@ -301,7 +318,6 @@ export const finish = internalMutation({
       attempt < MAX_ATTEMPTS &&
       Date.now() + delayMs <= Date.parse(key.fire_at) + STALE_AFTER_MS;
     await ctx.db.patch(row._id, {
-      delivered_endpoints: [...new Set([...(row.delivered_endpoints ?? []), ...accepted])],
       claimed_at: undefined,
       sent_at: retry ? undefined : new Date().toISOString(),
     });

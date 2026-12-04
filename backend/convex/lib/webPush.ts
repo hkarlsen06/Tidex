@@ -6,8 +6,11 @@ const enc = new TextEncoder();
 type Bytes = Uint8Array<ArrayBuffer>;
 
 export type WebPushSubscription = { endpoint: string; p256dh: string; auth: string };
-/** What the service worker shows. `url` is the web route a click opens. */
-export type WebPushMessage = { title: string; body: string; tag: string; url: string };
+/**
+ * What the service worker shows. `url` is the web route a click opens. A message with an `id`
+ * is shown once per browser, so a reminder sent again after a lost send doesn't come back.
+ */
+export type WebPushMessage = { title: string; body: string; tag: string; url: string; id?: string };
 export type WebPushOptions = { ttl: number; urgency: "very-low" | "low" | "normal" | "high"; topic?: string };
 export type WebPushOutcome = "sent" | "gone" | "retryable" | "failed";
 export type Vapid = { subject: string; publicKey: string; privateKey: string };

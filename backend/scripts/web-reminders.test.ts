@@ -96,6 +96,7 @@ describe("shift reminders", () => {
       body: "Today at 22:00-06:00",
       tag: "shift-reminder:shift-2026-12-10:60",
       url: "/schedule?dates=2026-12-10&shiftIds=shift-2026-12-10&action=highlight",
+      id: `shift:shift-2026-12-10:2026-12-10:60:${ms("2026-12-10T20:00:00Z")}`,
     });
     expect(reminderMessage(occurrence!, "nb", OSLO).body).toBe("I dag kl. 23:30-07:00");
   });
@@ -189,7 +190,13 @@ describe("event reminders", () => {
       ["e1", 1440, "2026-12-14T07:00:00.000Z"],
       ["e1", 0, "2026-12-15T07:00:00.000Z"],
     ]);
-    expect(reminderMessage(all[0]!, "en", OSLO)).toEqual({ title: "Dentist", body: "Tomorrow • 08:00", tag: "event-reminder:e1:1440", url: "/" });
+    expect(reminderMessage(all[0]!, "en", OSLO)).toEqual({
+      title: "Dentist",
+      body: "Tomorrow • 08:00",
+      tag: "event-reminder:e1:1440",
+      url: "/",
+      id: `event:e1:2026-12-15:1440:${ms("2026-12-14T07:00:00Z")}`,
+    });
     expect(reminderMessage(all[1]!, "nb", OSLO).body).toBe("I dag • 08:00");
   });
 

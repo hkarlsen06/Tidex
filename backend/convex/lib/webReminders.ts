@@ -270,12 +270,14 @@ function dayText(date: string, fireAt: number, timeZone: string, l: Language) {
 export function reminderMessage(r: Reminder, locale: string | undefined, timeZone: string): WebPushMessage {
   const l: Language = isNorwegian(locale) ? "nb" : "en";
   const day = dayText(r.date, r.fire_at, timeZone, l);
+  const id = `${r.kind}:${r.item_id}:${r.date}:${r.offset_minutes}:${r.fire_at}`;
   if (r.kind === "shift") {
     return {
       title: `${timeRemaining(r.offset_minutes, l)} ${copy[l].untilNextShift}`,
       body: `${day} ${copy[l].at} ${r.start_time}-${r.end_time}`,
       tag: `shift-reminder:${r.item_id}:${r.offset_minutes}`,
       url: webRouteForPush("shift_reminder", { shift_id: r.item_id, shift_date: r.date }),
+      id,
     };
   }
   return {
@@ -283,5 +285,6 @@ export function reminderMessage(r: Reminder, locale: string | undefined, timeZon
     body: r.base_time === null ? day : `${day} • ${r.base_time}`,
     tag: `event-reminder:${r.item_id}:${r.offset_minutes}`,
     url: webRouteForPush("event_reminder", { event_id: r.item_id, event_start_date: r.date }),
+    id,
   };
 }

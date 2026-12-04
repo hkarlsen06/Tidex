@@ -48,4 +48,18 @@ test("a push shows a notification, and clicking one opens its route in the open 
     navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: "tidex:navigate", url: "//example.com/x" } })),
   );
   await expect(page).toHaveURL(/\/settings\/notifications$/);
+
+  // The server sends a reminder again when it lost track of a send the push service took.
+  // A reminder the user dismissed stays dismissed.
+  const reminder = { title: "10 minutes until next shift", body: "Today at 12:14-20:00", tag: "shift-reminder:s1:10", url: "/schedule" };
+  await page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).forEach((n) => n.close()));
+  await deliver({ ...reminder, id: "shift:s1:2026-12-10:10:1796382240000" });
+  await expect.poll(shown).toEqual([reminder]);
+  await page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).forEach((n) => n.close()));
+  await deliver({ ...reminder, id: "shift:s1:2026-12-10:10:1796382240000" });
+  // Another reminder after the repeat, so the repeat has been handled once this one shows.
+  const next = { title: "Dentist", body: "Today at 13:00", tag: "event-reminder:e1:30", url: "/schedule" };
+  await deliver({ ...next, id: "event:e1:2026-12-10:30:1796383800000" });
+  await expect.poll(shown).toContainEqual(next);
+  expect(await shown()).toEqual([next]);
 });

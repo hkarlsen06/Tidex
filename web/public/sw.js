@@ -1,9 +1,35 @@
 // Shows Web Push notifications and opens the app on a click. The server sends
-// { title, body, tag, url } (backend/convex/lib/webPush.ts). There is no fetch handler,
+// { title, body, tag, url, id? } (backend/convex/lib/webPush.ts). There is no fetch handler,
 // so the worker never touches page loads.
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+
+// Ids of the reminders this browser has shown. The server sends a reminder again when it lost
+// track of a send the push service had taken, and one the user dismissed must not come back.
+// A reminder lives 15 minutes, so a day is plenty.
+const SHOWN_CACHE = "tidex-shown-reminders";
+const SHOWN_FOR_MS = 24 * 60 * 60 * 1000;
+let shownQueue = Promise.resolve(true);
+
+/** Records the id and says whether it is new. One at a time, so two copies can't both pass. */
+function firstShowing(id) {
+  const check = shownQueue.then(async () => {
+    const cache = await caches.open(SHOWN_CACHE);
+    const now = Date.now();
+    for (const request of await cache.keys()) {
+      const shownAt = Number(await (await cache.match(request))?.text());
+      if (Number.isNaN(shownAt) || now - shownAt >= SHOWN_FOR_MS) await cache.delete(request);
+    }
+    const key = `/shown-reminders/${encodeURIComponent(id)}`;
+    if ((await cache.match(key)) !== undefined) return false;
+    await cache.put(key, new Response(String(now)));
+    return true;
+  });
+  // Without storage, every copy shows.
+  shownQueue = check.catch(() => true);
+  return shownQueue;
+}
 
 /** Only paths in this app; anything else opens the home screen. */
 function appPath(value) {
@@ -26,7 +52,13 @@ self.addEventListener("push", (event) => {
     data: { url: appPath(message.url) },
   };
   if (typeof message.tag === "string" && message.tag !== "") options.tag = message.tag;
-  event.waitUntil(self.registration.showNotification(title, options));
+  const id = typeof message.id === "string" && message.id !== "" ? message.id : null;
+  event.waitUntil(
+    (async () => {
+      if (id !== null && !(await firstShowing(id))) return;
+      await self.registration.showNotification(title, options);
+    })(),
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {

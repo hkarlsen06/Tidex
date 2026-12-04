@@ -313,6 +313,7 @@ describe("reminders to browsers", () => {
       body: `${osloWallClock(start - 10 * 60_000).date === wall.date ? "I dag" : "I morgen"} kl. ${wall.time}-23:59`,
       tag: `shift-reminder:${shiftId}:10`,
       url: `/schedule?dates=${wall.date}&shiftIds=${shiftId}&action=highlight`,
+      id: `shift:${shiftId}:${wall.date}:10:${start - 10 * 60_000}`,
     });
     // A second send of the same reminder does nothing.
     expect(await t.action(internal.webReminders.send, args as never)).toEqual({ skipped: true });
@@ -458,6 +459,41 @@ describe("reminders to browsers", () => {
     } finally {
       setSystemTime();
     }
+  });
+
+  test("a browser that accepted the reminder before its send died is not sent it again", async () => {
+    const t = convexTest(schema, modules);
+    const a = await addUser(t, { timeZone: "Europe/Oslo" });
+    const done = browser();
+    const stuck = browser();
+    await a.as.mutation(api.webPush.subscribe, { ...done.keys, expected_user_id: a.id });
+    await a.as.mutation(api.webPush.subscribe, { ...stuck.keys, expected_user_id: a.id });
+    const args = await dueReminder(t, a);
+
+    // The push service takes the reminder for one browser. The request to the other never
+    // returns, so the action dies there, before `finish`.
+    const respond = globalThis.fetch;
+    let hang = true;
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      if (url === stuck.keys.endpoint && hang) return await new Promise<Response>(() => {});
+      return await respond(url, init);
+    }) as typeof fetch;
+    void t.action(internal.webReminders.send, args);
+    for (let i = 0; i < 100 && (await deliveryRow(t))?.delivered_endpoints === undefined; i++) await Bun.sleep(10);
+
+    // Its claim expires and `recover` sends it again.
+    const first = sent.find((s) => s.url === done.keys.endpoint)!;
+    hang = false;
+    sent = [];
+    await t.run(async (ctx) => {
+      const row = (await ctx.db.query("web_reminder_deliveries").first())!;
+      await ctx.db.patch(row._id, { claimed_at: new Date(Date.now() - 2 * 60_000).toISOString() });
+    });
+    expect(await t.action(internal.webReminders.send, args)).toEqual({ sent: 1 });
+    expect(sent.map((s) => s.url)).toEqual([stuck.keys.endpoint]);
+    expect((await deliveryRow(t))!.sent_at).toBeDefined();
+    // Both sends carry one id, which the service worker shows once.
+    expect(stuck.read(sent[0]!.body).id).toBe(done.read(first.body).id);
   });
 
   test("a browser that failed is retried alone, and one that accepted is not sent again", async () => {
