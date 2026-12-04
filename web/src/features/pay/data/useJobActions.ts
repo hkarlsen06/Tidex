@@ -1,7 +1,7 @@
 // The writes the iOS JobsRepository and SnapshotsRepository make, sent straight to Convex.
 // Every call resolves to `null` on success or the localized message to show.
 import { api } from "@convex/_generated/api";
-import type { PayPeriods, StoredPayPeriod } from "@payroll";
+import type { PayPeriods } from "@payroll";
 import type { FunctionArgs } from "convex/server";
 import { useMutation } from "convex/react";
 import { useMemo } from "react";
@@ -13,28 +13,12 @@ import { type ClearableColumn, PAYROLL_REVISION, type RowChanges, useWrites, typ
 import type { MessageKey } from "@/i18n";
 import { payErrorMessage } from "../errors";
 import type { WageSnapshotWrite } from "../model/planner";
-import { isCalendarMonth, type PaydayTimeline } from "../model/schedule";
+import type { PaydayTimeline } from "../model/schedule";
 import { snapshotInsertRow, snapshotUpdate } from "../model/settings";
 import type { SnapshotSettings } from "../model/types";
+import { paydayColumns, payChangeJobColumns } from "./jobColumns";
 
-type JobColumns = { set: RowChanges<"jobs">; clear: ClearableColumn<"jobs">[] };
 type SnapshotWriteArgs = FunctionArgs<typeof api.wageSnapshots.applyChange>["snapshots"][number];
-
-/** LocalStoreActor.updateJobPayday: payday and history sync as one value. */
-const paydayColumns = (timeline: PaydayTimeline): JobColumns =>
-  timeline.paydayHistory.length > 0
-    ? { set: { payroll_day: timeline.payrollDay, payday_history: timeline.paydayHistory }, clear: [] }
-    : { set: { payroll_day: timeline.payrollDay }, clear: ["payday_history"] };
-
-/** LocalStoreActor.changeJobPayPeriod with the periods already worked out. The calendar month is stored as no value. */
-function payPeriodColumns(periods: PayPeriods): JobColumns {
-  const columns: JobColumns = { set: {}, clear: [] };
-  if (isCalendarMonth(periods.period)) columns.clear.push("pay_period");
-  else columns.set.pay_period = periods.period as StoredPayPeriod;
-  if (periods.periodHistory.length > 0) columns.set.pay_period_history = periods.periodHistory;
-  else columns.clear.push("pay_period_history");
-  return columns;
-}
 
 const withoutUndefined = <O extends object>(obj: O): O =>
   Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as O;
@@ -186,35 +170,39 @@ export function useJobActions() {
         }
       },
 
-      updateHalfTaxMonth: (job: JobRow, month: number | null) =>
-        month === null ? updateJob(job, {}, ["half_tax_month"]) : updateJob(job, { half_tax_month: month }),
-
       updatePayday: (job: JobRow, timeline: PaydayTimeline) => {
         const { set, clear } = paydayColumns(timeline);
         return updateJob(job, set, clear);
       },
 
       /**
-       * PaySettingsViewModel.saveChange: the planned snapshot writes, then the payday, then the pay
-       * period, in one transaction like the iOS store. Saved one by one, a failure part-way left a
-       * plan half done, and planning again from the saved part dropped the rest.
+       * PaySettingsViewModel.saveChange and the editor's half-tax month: the planned snapshot writes,
+       * then the payday, pay period and half-tax month, in one transaction like the iOS store. Saved
+       * one by one, a failure part-way left a plan half done, and planning again from the saved part
+       * dropped the rest.
        */
       async saveChange(
         job: JobRow,
-        change: { writes: WageSnapshotWrite[]; rows: WageSnapshotRow[]; payday: PaydayTimeline | null; periods: PayPeriods | null },
+        change: {
+          writes: WageSnapshotWrite[];
+          rows: WageSnapshotRow[];
+          payday: PaydayTimeline | null;
+          periods: PayPeriods | null;
+          halfTaxMonth?: number | null;
+        },
       ): Promise<ActionResult> {
         const snapshotWrites = snapshotWriteArgs(job.id, change.writes, change.rows);
         if (snapshotWrites === null) return payErrorMessage(null, "settings.pay.error.updateFailed");
-        const parts = [change.payday && paydayColumns(change.payday), change.periods && payPeriodColumns(change.periods)].filter((p) => p !== null);
-        if (snapshotWrites.length === 0 && parts.length === 0) return null;
-        const set = Object.assign({}, ...parts.map((p) => p.set)) as RowChanges<"jobs">;
-        const clear = parts.flatMap((p) => p.clear);
+        const columns = payChangeJobColumns(change);
+        if (snapshotWrites.length === 0 && columns === null) return null;
         try {
           await applyChange({
             expected_user_id: viewer.id,
             payroll_revision: PAYROLL_REVISION,
             snapshots: snapshotWrites,
-            ...(parts.length > 0 ? { job: { id: job.id, expected_revision: job.revision as number, set, ...(clear.length ? { clear } : {}) } } : {}),
+            ...(columns
+              ? { job: { id: job.id, expected_revision: job.revision as number, set: columns.set, ...(columns.clear.length ? { clear: columns.clear } : {}) } }
+              : {}),
           });
           return null;
         } catch (error) {

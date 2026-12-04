@@ -290,16 +290,20 @@ describe("wageSnapshots.applyChange", () => {
         { kind: "insert" as const, row: { ...snapshot("2027-01-01", 20), hourly_wage: 250 } },
         { kind: "update" as const, id: february.row.id, expected_revision: februaryRevision, set: { hourly_wage: 250, tax_percentage: februaryTax } },
       ],
-      job: { id: job, expected_revision: jobRow.row.revision, set: { payroll_day: 20 } },
+      job: { id: job, expected_revision: jobRow.row.revision, set: { payroll_day: 20, half_tax_month: 11 } },
     });
-    const state = async () => ({
-      wages: (await a.as.query(api.wageSnapshots.list, { payroll_revision: PAYROLL }))!.map((s) => [s.from_date ?? null, s.hourly_wage]),
-      payday: (await a.as.query(api.jobs.list, { payroll_revision: PAYROLL }))![0]!.payroll_day,
-    });
+    const state = async () => {
+      const saved = (await a.as.query(api.jobs.list, { payroll_revision: PAYROLL }))![0]!;
+      return {
+        wages: (await a.as.query(api.wageSnapshots.list, { payroll_revision: PAYROLL }))!.map((s) => [s.from_date ?? null, s.hourly_wage]),
+        payday: saved.payroll_day,
+        halfTaxMonth: saved.half_tax_month ?? null,
+      };
+    };
     return { t, a, february, raise, state };
   }
 
-  test("saves the new entry, the carried-forward one and the payday together", async () => {
+  test("saves the new entry, the carried-forward one, the payday and the half-tax month together", async () => {
     const { a, february, raise, state } = await setup();
     expect(await a.as.mutation(api.wageSnapshots.applyChange, raise(february.row.revision))).toBeNull();
     expect(await state()).toEqual({
@@ -309,6 +313,7 @@ describe("wageSnapshots.applyChange", () => {
         ["2027-02-01", 250],
       ],
       payday: 20,
+      halfTaxMonth: 11,
     });
   });
 

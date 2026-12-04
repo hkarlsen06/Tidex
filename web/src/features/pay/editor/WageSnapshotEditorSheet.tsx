@@ -26,14 +26,18 @@ import { WageEditorWageSection } from "./WageEditorWageSection";
 
 export type WageEditorRoute = { kind: "change"; items: Set<PayChangeItem>; from: string } | { kind: "correct"; snapshot: WageSnapshotRow };
 
-/** Everything one save in the pay editor writes (PayChange in WageChangePlanner.swift). */
+/**
+ * Everything one save in the pay editor writes (PayChange in WageChangePlanner.swift). iOS saves
+ * the half-tax month on its own first; here it goes in the same write, so the two can't disagree
+ * on the job's revision.
+ */
 export type PayChange = {
   snapshot: { target: WageChangeTarget; settings: SnapshotSettings } | null;
   payday: PaydayTimeline | null;
   payPeriod: NewPayPeriod | null;
+  /** Absent when unchanged; null turns it off. */
+  halfTaxMonth?: number | null;
 };
-
-export type HalfTaxMonthSetting = { month: number | null; save(month: number | null): Promise<boolean> };
 
 /** A date with the full month name, like `date.formatted(.dateTime.day().month(.wide).year())`. */
 export function longDate(iso: string): string {
@@ -49,7 +53,7 @@ type Props = {
   schedule: PayoutSchedule;
   currency: string;
   saveError: string | null;
-  halfTaxMonth?: HalfTaxMonthSetting;
+  halfTaxMonth: number | null;
   shiftCount(snapshot: WageSnapshotRow): number;
   today: string;
   onSave(change: PayChange): Promise<boolean>;
@@ -81,7 +85,7 @@ export function WageSnapshotEditorSheet(props: Props) {
   const [payout, setPayout] = useState<PayoutChangeDraft>(() =>
     createPayoutDraft(schedule, today, { payday: initial.items.has("payday"), payPeriod: initial.items.has("payPeriod") }),
   );
-  const [selectedHalfTaxMonth, setSelectedHalfTaxMonth] = useState<number | null>(halfTaxMonth?.month ?? null);
+  const [selectedHalfTaxMonth, setSelectedHalfTaxMonth] = useState<number | null>(halfTaxMonth);
   const [saving, setSaving] = useState(false);
   const updateDraft = useCallback((update: (d: WageDraft) => WageDraft) => setDraft(update), []);
 
@@ -134,6 +138,7 @@ export function WageSnapshotEditorSheet(props: Props) {
       : { target: entry !== null ? { kind: "correcting", snapshotId: entry.id } : { kind: "startingOn", date }, settings },
     payday: payoutPaydayResult(payout),
     payPeriod: payoutPeriodResult(payout),
+    ...(selectedHalfTaxMonth !== halfTaxMonth ? { halfTaxMonth: selectedHalfTaxMonth } : {}),
   };
 
   const taxOverride: TaxOverride | null = changedSections?.has("tax") ? laterTaxOverride(settings, date, schedule, snapshots) : null;
@@ -149,10 +154,6 @@ export function WageSnapshotEditorSheet(props: Props) {
   async function save() {
     if (!canSave || saving) return;
     setSaving(true);
-    if (halfTaxMonth && selectedHalfTaxMonth !== halfTaxMonth.month && !(await halfTaxMonth.save(selectedHalfTaxMonth))) {
-      setSaving(false);
-      return;
-    }
     if (!(await onSave(change))) setSaving(false);
   }
 
@@ -243,7 +244,7 @@ export function WageSnapshotEditorSheet(props: Props) {
                       setDraft((d) => ({ ...d, taxEnabled: patch.enabled ?? d.taxEnabled, taxPercentage: patch.percentage ?? d.taxPercentage }))
                     }
                   />
-                  {halfTaxMonth && draft.taxEnabled && (
+                  {draft.taxEnabled && (
                     <div className="mt-4">
                       <HalfTaxMonthPicker value={selectedHalfTaxMonth} onChange={setSelectedHalfTaxMonth} />
                       <p className="mt-1.5 px-1 text-footnote text-text-3">{t("settings.pay.editor.halfTaxYearly")}</p>

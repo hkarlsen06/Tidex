@@ -291,23 +291,25 @@ test("set overtime", async ({ page, accounts }) => {
   expect(saved.overtime).toMatchObject({ enabled: true, weeklyThresholdHours: 37.5 });
 });
 
-test("set a tax percentage and the half-tax month", async ({ page, accounts }) => {
+// One tap saves the tax entry, the half-tax month and the new payday, all on the same job.
+test("set a tax percentage, the half-tax month and a new payday", async ({ page, accounts }) => {
   const user = await accounts.create();
   const jobId = await seedJob(accounts, user);
   await accounts.signIn(page, user);
 
   await openJob(page, "Harbor Cafe");
-  const editor = await startChange(page, ["Tax deduction"]);
+  const editor = await startChange(page, ["Tax deduction", "Payday"]);
   await tap(editor, editor.getByRole("switch", { name: "Tax deduction" }));
   await editor.getByRole("textbox", { name: "Tax percentage" }).fill("30");
   await tap(editor, editor.getByText("November", { exact: true }));
   await shot(page, "pay", "tax");
+  await tap(editor, editor.getByRole("group", { name: "New payday" }).getByRole("button").nth(19));
   await tap(editor, editor.getByRole("button", { name: "Save" }));
   await expect(editor).toBeHidden();
 
   const saved = (await snapshotsOf(accounts, user, jobId)).at(-1)!;
   expect(saved).toMatchObject({ tax_enabled: true, tax_percentage: 30 });
-  expect((await jobOf(accounts, user, jobId))?.half_tax_month).toBe(11);
+  expect(await jobOf(accounts, user, jobId)).toMatchObject({ half_tax_month: 11, payroll_day: 20 });
 });
 
 test("set break deduction", async ({ page, accounts }) => {

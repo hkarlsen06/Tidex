@@ -147,7 +147,7 @@ function JobPaySettings({ job, data }: { job: JobRow; data: PayData }) {
     return timeline;
   }
 
-  /** PaySettingsViewModel.saveChange: the wage entry, the payday and the pay period, saved together. */
+  /** PaySettingsViewModel.saveChange: the wage entry, the payday, the pay period and the half-tax month, saved together. */
   async function saveChange(change: PayChange): Promise<boolean> {
     setError(null);
     const periods = change.payPeriod ? changingPayPeriod(schedule, change.payPeriod.period, change.payPeriod.afterWindowEnding) : null;
@@ -168,7 +168,7 @@ function JobPaySettings({ job, data }: { job: JobRow; data: PayData }) {
         return false;
       }
     }
-    const failed = await actions.saveChange(job, { writes, rows: snapshots, payday, periods });
+    const failed = await actions.saveChange(job, { writes, rows: snapshots, payday, periods, halfTaxMonth: change.halfTaxMonth });
     if (failed) {
       setError(failed);
       return false;
@@ -317,14 +317,7 @@ function JobPaySettings({ job, data }: { job: JobRow; data: PayData }) {
           schedule={schedule}
           currency={currency}
           saveError={sheetError}
-          halfTaxMonth={{
-            month: halfTaxMonth,
-            save: async (month) => {
-              const failed = await actions.updateHalfTaxMonth(job, month);
-              if (failed) setError(failed);
-              return !failed;
-            },
-          }}
+          halfTaxMonth={halfTaxMonth}
           shiftCount={shiftCount}
           today={today}
           onSave={saveChange}
