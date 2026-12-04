@@ -82,6 +82,3 @@ export function eventChanges(saved: Record<string, unknown>, next: EventRowValue
   return { set, clear };
 }
 
-/** LocalEvent.normalizedReminderMinutes: no duplicates or negatives, latest-first. */
-export const normalizeReminderMinutes = (minutes: readonly number[]) =>
-  [...new Set(minutes.filter((m) => Number.isFinite(m) && m >= 0))].sort((a, b) => b - a);

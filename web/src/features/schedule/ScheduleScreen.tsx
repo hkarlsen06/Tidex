@@ -151,6 +151,7 @@ export function ScheduleScreen() {
                 onAdd={() => a.addOn(isCurrent ? data.clock.today : monthRange.start)}
                 actions={{
                   onOpenShift: (shift) => a.setShiftId(shift.shift.id),
+                  onEditShift: (shift) => a.setShiftId(shift.shift.id, true),
                   onCopy: a.startCopy,
                   onMove: a.startMove,
                   onDeleteShift: a.deleteShift,
@@ -198,6 +199,7 @@ export function ScheduleScreen() {
         onOpenChange={(open) => !open && a.setShiftId(null)}
         onCopy={a.startCopy}
         onMove={a.startMove}
+        startInEditMode={a.editOnOpen}
       />
       <EventDetailsSheet event={detailEvent} open={detailEvent !== null} onOpenChange={(open) => !open && a.setEventId(null)} />
       {a.writes.sheets}

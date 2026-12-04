@@ -33,12 +33,15 @@ export function ShiftDetailsSheet({
   onOpenChange,
   onCopy,
   onMove,
+  startInEditMode = false,
 }: {
   shift: PricedShift | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCopy: (shift: PricedShift) => void;
   onMove: (shift: PricedShift) => void;
+  /** Opens on the edit form, as the day bar's and the list's Edit do. */
+  startInEditMode?: boolean;
 }) {
   // Keeps the last shift on screen while the sheet animates closed.
   const [shown, setShown] = useState(shift);
@@ -47,25 +50,28 @@ export function ShiftDetailsSheet({
   const [panel, setPanel] = useState<Panel>(null);
   const [saving, setSaving] = useState(false);
   const [wasOpen, setWasOpen] = useState(open);
-  if (open !== wasOpen) {
-    setWasOpen(open);
-    if (!open) {
-      setDraft(null);
-      setPanel(null);
-    }
-  }
-
   const stored = useShifts();
   const patterns = useRecurringShifts();
   const jobs = useJobLookup();
   const writes = useShiftWrites();
+  const noteOf = (priced: PricedShift) => {
+    const row = priced.shift;
+    if (!row.recurring_id) return stored?.find((s) => s.id === row.id)?.note ?? null;
+    const pattern = patterns?.find((p) => p.id === row.recurring_id);
+    return (pattern ? notesOf(pattern)[row.shift_date] : null) ?? null;
+  };
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    setPanel(null);
+    setDraft(open && startInEditMode && shift ? draftFrom(shift.shift, noteOf(shift)) : null);
+  }
   if (!shown) return writes.sheets;
 
   const row = shown.shift;
   const isOccurrence = Boolean(row.recurring_id);
   const storedRow = isOccurrence ? null : (stored?.find((s) => s.id === row.id) ?? null);
   const pattern = isOccurrence ? (patterns?.find((p) => p.id === row.recurring_id) ?? null) : null;
-  const note = (storedRow ? storedRow.note : pattern ? notesOf(pattern)[row.shift_date] : null) ?? null;
+  const note = noteOf(shown);
   const currency = jobs.currency(shown.jobId);
   const job = jobs.showsJobBadge ? jobs.job(shown.jobId) : null;
   const pauseWindows = normalizeCustomPauseWindows(row.custom_pause_windows);

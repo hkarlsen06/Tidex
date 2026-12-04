@@ -13,6 +13,7 @@ import { type ScheduleData, shiftFlags } from "./useScheduleData";
 
 export type RowActions = {
   onOpenShift: (shift: PricedShift) => void;
+  onEditShift: (shift: PricedShift) => void;
   onCopy: (shift: PricedShift) => void;
   onMove: (shift: PricedShift) => void;
   onDeleteShift: (shift: PricedShift) => void;
@@ -58,7 +59,7 @@ const icon = "size-4";
 
 function shiftEntries(shift: PricedShift, actions: RowActions): Entry[] {
   return [
-    { label: t("shifts.editButton"), icon: <Pencil className={icon} aria-hidden />, run: () => actions.onOpenShift(shift) },
+    { label: t("shifts.editButton"), icon: <Pencil className={icon} aria-hidden />, run: () => actions.onEditShift(shift) },
     { label: t("common.copy"), icon: <Copy className={icon} aria-hidden />, run: () => actions.onCopy(shift) },
     ...(canMove(shift) ? [{ label: t("shifts.move"), icon: <ArrowRightLeft className={icon} aria-hidden />, run: () => actions.onMove(shift) }] : []),
     { label: t("shifts.actions.delete"), icon: <Trash2 className={icon} aria-hidden />, run: () => actions.onDeleteShift(shift), destructive: true },

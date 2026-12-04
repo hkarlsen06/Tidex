@@ -19,7 +19,12 @@ export function useScheduleActions(data: ScheduleData | null) {
   const [interaction, setInteraction] = useState<Interaction>(IDLE);
   const [busy, setBusy] = useState(false);
   const [daySheet, setDaySheet] = useState<{ date: string; operation: DayOperation | null } | null>(null);
-  const [shiftId, setShiftId] = useState<string | null>(null);
+  const [shiftId, setShiftIdState] = useState<string | null>(null);
+  const [editOnOpen, setEditOnOpen] = useState(false);
+  const setShiftId = useCallback((id: string | null, edit = false) => {
+    setShiftIdState(id);
+    setEditOnOpen(edit);
+  }, []);
   const [eventId, setEventId] = useState<string | null>(null);
 
   const selectable = useCallback((date: string) => (data?.summaries.get(date)?.shiftCount ?? 0) > 0, [data]);
@@ -50,9 +55,9 @@ export function useScheduleActions(data: ScheduleData | null) {
       setDaySheet(null);
       if (operation === "copy") startCopy(shift);
       else if (operation === "move") startMove(shift);
-      else setShiftId(shift.shift.id);
+      else setShiftId(shift.shift.id, operation === "edit");
     },
-    [startCopy, startMove],
+    [startCopy, startMove, setShiftId],
   );
 
   /** A day action on a single selected day: acts at once with one candidate, else opens the day to pick. */
@@ -150,6 +155,7 @@ export function useScheduleActions(data: ScheduleData | null) {
     daySheet,
     setDaySheet,
     shiftId,
+    editOnOpen,
     setShiftId,
     eventId,
     setEventId,

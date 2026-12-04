@@ -7,8 +7,9 @@ import { formatDate } from "@/features/shifts/dates";
 import { EventReminderEditor } from "@/features/shifts/EventReminderEditor";
 import { formatTimeRange } from "@/features/shifts/format";
 import { useClock } from "@/features/shifts/pricing";
+import { normalizeReminderMinutes } from "@/features/shifts/reminders";
 import { useShiftWrites } from "@/features/shifts/useShiftWrites";
-import { type EventDraft, eventChanges, eventRowFromDraft, hasEventPassed, normalizeReminderMinutes } from "./events";
+import { type EventDraft, eventChanges, eventRowFromDraft, hasEventPassed } from "./events";
 
 const longDate = (date: string) => formatDate(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
