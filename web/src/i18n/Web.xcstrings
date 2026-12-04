@@ -37,6 +37,366 @@
         }
       }
     },
+    "web.calendarImport.chooseAnother": {
+      "comment": "Button that picks a different file after one was read.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose another file"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velg en annen fil"
+          }
+        }
+      }
+    },
+    "web.calendarImport.chooseFile": {
+      "comment": "Button that opens the file picker for an .ics file.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose .ics file"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velg .ics-fil"
+          }
+        }
+      }
+    },
+    "web.calendarImport.done.count": {
+      "comment": "Result line after an import. %lld is the number of shifts added.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shifts added: %lld"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vakter lagt til: %lld"
+          }
+        }
+      }
+    },
+    "web.calendarImport.done.title": {
+      "comment": "Title of the result after an import.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shifts imported"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vakter importert"
+          }
+        }
+      }
+    },
+    "web.calendarImport.done.viewSchedule": {
+      "comment": "Link from the import result to the schedule.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View schedule"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se vaktplan"
+          }
+        }
+      }
+    },
+    "web.calendarImport.error.unreadable": {
+      "comment": "Shown when the chosen file can't be read as text.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't read that file. Choose a calendar file ending in .ics."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunne ikke lese filen. Velg en kalenderfil som slutter på .ics."
+          }
+        }
+      }
+    },
+    "web.calendarImport.intro": {
+      "comment": "Intro above the file picker. Replaces calendarImport.intro, which talks about pasting a link.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the calendar file (.ics) you downloaded from your work schedule app. Tidex reads your shifts once and adds them to your job."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velg kalenderfilen (.ics) du lastet ned fra vaktplanappen på jobben. Tidex leser vaktene dine én gang og legger dem til jobben din."
+          }
+        }
+      }
+    },
+    "web.calendarImport.partial": {
+      "comment": "Shown with an error when some shifts were already saved before it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some shifts were saved before the error. Try again to add the rest."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noen vakter ble lagret før feilen. Prøv igjen for å legge til resten."
+          }
+        }
+      }
+    },
+    "web.calendarSync.addApple": {
+      "comment": "Opens the webcal:// link in Apple Calendar.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to Apple Calendar"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legg til i Apple Kalender"
+          }
+        }
+      }
+    },
+    "web.calendarSync.addGoogle": {
+      "comment": "Opens Google Calendar's subscribe page for the new link.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to Google Calendar"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legg til i Google Kalender"
+          }
+        }
+      }
+    },
+    "web.calendarSync.addOutlook": {
+      "comment": "Opens Outlook.com's subscribe page for the new link.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to Outlook"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legg til i Outlook"
+          }
+        }
+      }
+    },
+    "web.calendarSync.addOutlookWork": {
+      "comment": "Opens Outlook on the web (Microsoft 365) subscribe page for the new link.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to Outlook for work or school"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legg til i Outlook for jobb eller skole"
+          }
+        }
+      }
+    },
+    "web.calendarSync.created.footer": {
+      "comment": "Footer under the new calendar link: it can't be shown again.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy it now. For your security, Tidex can't show this link again."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopier den nå. Av sikkerhetshensyn kan ikke Tidex vise denne lenken igjen."
+          }
+        }
+      }
+    },
+    "web.calendarSync.created.header": {
+      "comment": "Header above the calendar link shown once after it is created.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your calendar link"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalenderlenken din"
+          }
+        }
+      }
+    },
+    "web.calendarSync.currentLink.hidden": {
+      "comment": "Footer explaining why the existing link isn't shown.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For your security, the full link is only shown when it's created. Create a new calendar link if you need it again."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Av sikkerhetshensyn vises hele lenken bare når den opprettes. Lag en ny kalenderlenke hvis du trenger den igjen."
+          }
+        }
+      }
+    },
+    "web.calendarSync.currentLink.lastUsed": {
+      "comment": "Row showing when a calendar app last fetched the feed. %@ is a date and time.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last used %@"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sist brukt %@"
+          }
+        }
+      }
+    },
+    "web.calendarSync.currentLink.neverUsed": {
+      "comment": "Row shown when no calendar app has fetched the feed yet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not used yet"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ikke brukt ennå"
+          }
+        }
+      }
+    },
+    "web.calendarSync.currentLink.suffix": {
+      "comment": "Row showing the end of the existing calendar link. %@ is the last 8 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link ending in %@"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lenke som slutter på %@"
+          }
+        }
+      }
+    },
+    "web.calendarSync.rotate.message": {
+      "comment": "Warning that rotating the calendar link breaks every calendar that uses the old one.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current link stops working everywhere it has been added, on all your devices, including your iPhone. You'll need to add the new link to each calendar again."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den nåværende lenken slutter å virke overalt den er lagt til, på alle enhetene dine, også iPhone. Du må legge til den nye lenken i hver kalender på nytt."
+          }
+        }
+      }
+    },
+    "web.calendarSync.rotate.title": {
+      "comment": "Title of the confirmation before a new calendar link replaces the old one.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a new calendar link?"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lage en ny kalenderlenke?"
+          }
+        }
+      }
+    },
     "web.conflict.deleted": {
       "comment": "Shown in the save-conflict sheet when the item no longer exists on the server.",
       "extractionState": "manual",
