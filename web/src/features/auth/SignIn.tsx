@@ -1,7 +1,7 @@
 import { useSignIn } from "@clerk/react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, TriangleAlert, X } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { signupTerms } from "@/app/storage";
 import { ErrorBanner, SuccessBanner } from "@/ui/Banner";
@@ -21,6 +21,7 @@ import {
   RevealEmailButton,
 } from "./components";
 import { authDraft } from "./draft";
+import { needsEmailCode } from "./secondFactor";
 
 type FieldErrors = { email?: string; password?: string };
 
@@ -44,6 +45,19 @@ export function SignIn() {
 
   useEffect(() => signupTerms.clear(), []);
   useEffect(() => authDraft.set(email, password), [email, password]);
+
+  // An Apple or Google attempt that needs another factor lands here with its sign-in pending.
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (resumed.current || !needsEmailCode(signIn.status, signIn.supportedSecondFactors)) return;
+    resumed.current = true;
+    (async () => {
+      const { error: sendError } = await signIn.mfa.sendEmailCode();
+      if (sendError) return setError(clerkMessage(sendError));
+      setEmail(signIn.identifier ?? "");
+      setStep("code");
+    })();
+  }, [signIn]);
 
   const clearMessages = () => {
     setError(null);
@@ -84,7 +98,7 @@ export function SignIn() {
     }
     if (signIn.status === "complete") return finish();
     if (signIn.status === "needs_second_factor" || signIn.status === "needs_client_trust") {
-      const hasEmailCode = signIn.supportedSecondFactors.some((f) => f.strategy === "email_code");
+      const hasEmailCode = needsEmailCode(signIn.status, signIn.supportedSecondFactors);
       const { error: sendError } = hasEmailCode ? await signIn.mfa.sendEmailCode() : { error: null };
       setLoading(false);
       if (!hasEmailCode) return setError(t("auth.error.sessionMissing"));
