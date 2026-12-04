@@ -66,6 +66,7 @@ import type * as lib_shared_payroll_dates from "../lib/shared/payroll/dates.js";
 import type * as lib_shared_payroll_engine from "../lib/shared/payroll/engine.js";
 import type * as lib_shared_payroll_index from "../lib/shared/payroll/index.js";
 import type * as lib_shared_payroll_norwegianHolidays from "../lib/shared/payroll/norwegianHolidays.js";
+import type * as lib_shared_payroll_overtimeRates from "../lib/shared/payroll/overtimeRates.js";
 import type * as lib_shared_payroll_pauseWindows from "../lib/shared/payroll/pauseWindows.js";
 import type * as lib_shared_payroll_payPeriod from "../lib/shared/payroll/payPeriod.js";
 import type * as lib_shared_payroll_payout from "../lib/shared/payroll/payout.js";
@@ -73,6 +74,7 @@ import type * as lib_shared_payroll_periods from "../lib/shared/payroll/periods.
 import type * as lib_shared_payroll_presets from "../lib/shared/payroll/presets.js";
 import type * as lib_shared_payroll_revision from "../lib/shared/payroll/revision.js";
 import type * as lib_shared_payroll_rows from "../lib/shared/payroll/rows.js";
+import type * as lib_shared_payroll_samplePay from "../lib/shared/payroll/samplePay.js";
 import type * as lib_shared_payroll_snapshot from "../lib/shared/payroll/snapshot.js";
 import type * as lib_shared_payroll_snapshots from "../lib/shared/payroll/snapshots.js";
 import type * as lib_shared_payroll_stats from "../lib/shared/payroll/stats.js";
@@ -190,6 +192,7 @@ declare const fullApi: ApiFromModules<{
   "lib/shared/payroll/engine": typeof lib_shared_payroll_engine;
   "lib/shared/payroll/index": typeof lib_shared_payroll_index;
   "lib/shared/payroll/norwegianHolidays": typeof lib_shared_payroll_norwegianHolidays;
+  "lib/shared/payroll/overtimeRates": typeof lib_shared_payroll_overtimeRates;
   "lib/shared/payroll/pauseWindows": typeof lib_shared_payroll_pauseWindows;
   "lib/shared/payroll/payPeriod": typeof lib_shared_payroll_payPeriod;
   "lib/shared/payroll/payout": typeof lib_shared_payroll_payout;
@@ -197,6 +200,7 @@ declare const fullApi: ApiFromModules<{
   "lib/shared/payroll/presets": typeof lib_shared_payroll_presets;
   "lib/shared/payroll/revision": typeof lib_shared_payroll_revision;
   "lib/shared/payroll/rows": typeof lib_shared_payroll_rows;
+  "lib/shared/payroll/samplePay": typeof lib_shared_payroll_samplePay;
   "lib/shared/payroll/snapshot": typeof lib_shared_payroll_snapshot;
   "lib/shared/payroll/snapshots": typeof lib_shared_payroll_snapshots;
   "lib/shared/payroll/stats": typeof lib_shared_payroll_stats;
