@@ -1,4 +1,4 @@
-import { SupplementRule, WagePeriod } from "./types";
+import type { SupplementRule, WagePeriod } from "./types";
 
 function toMin(hhmm: string): number | null {
   if (!/^\d{1,2}:\d{2}$/.test(hhmm)) return null;

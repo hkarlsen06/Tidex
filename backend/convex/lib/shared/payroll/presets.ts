@@ -1,4 +1,4 @@
-import { OvertimeConfig, SupplementRule } from "./types";
+import type { OvertimeConfig, SupplementRule } from "./types";
 
 /**
  * Tariff-based supplement rules applied when users rely on preset wages.

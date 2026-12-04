@@ -1,4 +1,4 @@
-import { BreakAudit, BreakMethod, WagePeriod } from "./types";
+import type { BreakAudit, BreakMethod, WagePeriod } from "./types";
 
 export function applyBreakDeduction(
   periods: WagePeriod[],

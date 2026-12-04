@@ -5,7 +5,7 @@ import {
 } from "./pauseWindows";
 import { buildWagePeriods } from "./periods";
 import { isNorwegianPublicHoliday } from "./norwegianHolidays";
-import {
+import type {
   BreakMethod,
   CustomSupplementsData,
   Job,

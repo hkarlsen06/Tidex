@@ -1,6 +1,6 @@
 import { PRESET_WAGE_RATES } from "./calc";
 import { PRESET_SUPPLEMENT_RULES } from "./presets";
-import { SupplementRule } from "./types";
+import type { SupplementRule } from "./types";
 
 /**
  * Prepare shift snapshots for database insert

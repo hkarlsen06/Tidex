@@ -1,7 +1,9 @@
 import { ConvexError } from "convex/values";
 import type { MutationCtx } from "../_generated/server";
+import { PAYROLL_REVISION } from "./shared/payroll/revision";
 
-export const PAYROLL_REVISION = "2026-11";
+export { PAYROLL_REVISION };
+
 const ruleFields = new Set([
   "stackingGroup",
   "dates",
