@@ -184,7 +184,8 @@ export function usePushSubscription() {
       await persist(subscription);
       setBrowserSubscription(subscription);
     } catch {
-      if (Notification.permission !== "denied") setFailed(true);
+      // Blocking or dismissing the prompt is the user's answer, not a failure.
+      if (Notification.permission === "granted") setFailed(true);
     } finally {
       setPermission(Notification.permission);
       setBusy(false);

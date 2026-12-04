@@ -55,6 +55,21 @@ const HEADER_SIZE = 86;
 /** Push services take at most 4096 bytes of body: header, payload, delimiter and tag. */
 export const MAX_PAYLOAD_BYTES = RECORD_SIZE - HEADER_SIZE - 1 - 16;
 
+/** Shortens the body, by whole characters, until the message fits in one push. */
+export function fitMessage(message: WebPushMessage): WebPushMessage {
+  const size = (m: WebPushMessage) => enc.encode(JSON.stringify(m)).length;
+  if (size(message) <= MAX_PAYLOAD_BYTES) return message;
+  const chars = [...message.body];
+  let low = 0;
+  let high = chars.length;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (size({ ...message, body: `${chars.slice(0, mid).join("")}…` }) <= MAX_PAYLOAD_BYTES) low = mid;
+    else high = mid - 1;
+  }
+  return { ...message, body: `${chars.slice(0, low).join("")}…` };
+}
+
 /**
  * The aes128gcm body for one subscription. `sender` and `salt` are for the RFC test vector;
  * every real message gets a fresh key pair and salt.
@@ -144,7 +159,7 @@ export async function webPushRequest(subscription: WebPushSubscription, message:
     Urgency: options.urgency,
   };
   if (options.topic !== undefined) headers.Topic = options.topic;
-  return { url: subscription.endpoint, headers, body: await encrypt(subscription, enc.encode(JSON.stringify(message))) };
+  return { url: subscription.endpoint, headers, body: await encrypt(subscription, enc.encode(JSON.stringify(fitMessage(message)))) };
 }
 
 const FETCH_TIMEOUT_MS = 15_000;

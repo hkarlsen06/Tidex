@@ -6,6 +6,7 @@ import {
   b64url,
   classifyWebPushStatus,
   encrypt,
+  fitMessage,
   isAllowedPushEndpoint,
   topicFor,
   unb64url,
@@ -70,6 +71,23 @@ describe("RFC 8291 encryption", () => {
     const second = await encrypt(b.subscription, text(message));
     expect(b.decrypt(first)).toBe(message);
     expect(b64url(first)).not.toBe(b64url(second));
+  });
+
+  test("a long message is shortened to fit one push, by whole characters", async () => {
+    const b = browser();
+    const pair = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"])) as CryptoKeyPair;
+    const vapid = {
+      publicKey: b64url(new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey))),
+      privateKey: (await crypto.subtle.exportKey("jwk", pair.privateKey)).d!,
+      subject: "https://tidex.no",
+    };
+    const body = "😀".repeat(1000) + "漢".repeat(1000);
+    const request = await webPushRequest(b.subscription, { title: "Ada", body, tag: "t", url: "/" }, { ttl: 60, urgency: "high" }, vapid);
+    expect(request.body.length).toBeLessThanOrEqual(4096);
+    const read = JSON.parse(b.decrypt(request.body));
+    expect(read.body.endsWith("…")).toBe(true);
+    expect(body.startsWith(read.body.slice(0, -1))).toBe(true);
+    expect(fitMessage({ title: "t", body: "short", tag: "x", url: "/" }).body).toBe("short");
   });
 
   test("payloads that wouldn't fit in one 4096-byte record are refused", async () => {

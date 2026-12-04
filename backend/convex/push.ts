@@ -395,10 +395,9 @@ function prefetch(n: Outbox): { payload: Payload; headers: Record<string, string
 /** The browser notification: no badge, and a click opens the route iOS would open. */
 function webMessage(n: Outbox): WebPushMessage {
   const visible = Object.fromEntries(Object.entries(data(n)).filter(([k]) => !k.startsWith("_internal_")));
-  const body = [...n.body];
   return {
     title: n.title,
-    body: body.length > 1000 ? `${body.slice(0, 999).join("")}…` : n.body,
+    body: n.body,
     tag: collapseId(n) ?? `${n.notification_type}:${n.id}`,
     url: webRouteForPush(n.notification_type, visible),
   };

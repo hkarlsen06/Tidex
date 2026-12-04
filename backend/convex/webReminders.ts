@@ -29,6 +29,8 @@ const CONCURRENCY = 8;
 const MAX_ATTEMPTS = 3;
 /** A reminder that couldn't be delivered by then is stale. Also its TTL at the push service. */
 const STALE_AFTER_MS = 15 * 60_000;
+/** An unsent reminder this far past its time had a send that never ran. */
+const OVERDUE_MS = 2 * 60_000;
 
 const reminderKey = {
   user_id: v.string(),
@@ -154,8 +156,10 @@ export const claim = internalMutation({
     for (const r of remindersInWindow(input, { from, to, now })) {
       const fireAt = new Date(r.fire_at).toISOString();
       const existing = await delivery(ctx, user_id, r);
-      // Sent once is enough, even if the shift has moved since. A pending one moves with it.
-      if (existing !== null && (existing.sent_at !== undefined || existing.fire_at === fireAt)) continue;
+      // Sent once is enough, even if the shift has moved since. A pending one moves with it, and
+      // one whose send never started is scheduled again; `begin` lets only one send through.
+      const overdue = existing !== null && Date.parse(existing.fire_at) < now - OVERDUE_MS;
+      if (existing !== null && (existing.sent_at !== undefined || (existing.fire_at === fireAt && !overdue))) continue;
       if (existing === null) {
         await ctx.db.insert("web_reminder_deliveries", {
           user_id,

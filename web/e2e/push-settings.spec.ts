@@ -60,7 +60,7 @@ test("turn on push in this browser, keep it after a reload, then turn it off", a
   await row(page).click();
   await expect(toggle(page)).toBeChecked();
   const saved = await accounts.seed(user, (convex) => convex.query(api.webPush.mine, {}));
-  expect(saved.map((s) => new URL(s.endpoint).host)).toEqual(["fcm.googleapis.com"]);
+  expect(saved.map((s: { endpoint: string }) => new URL(s.endpoint).host)).toEqual(["fcm.googleapis.com"]);
   // Reminders are timed in the schedule zone, which the browser filled in.
   expect(await accounts.seed(user, (convex) => convex.query(api.scheduleTimeZone.mine, {}))).toBe("Europe/Oslo");
   await shot(page, "push", "on");
