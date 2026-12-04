@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { errorCode } from "@/data/errors";
 import { newId } from "@/data/ids";
 import { useViewer } from "@/data/viewer";
+import { useFriendsBootstrap } from "@/features/friends/data";
+import { seesMyEarnings } from "@/features/friends/model";
 import { type MessageKey, t } from "@/i18n";
 import { askForNotifications } from "@/features/push";
 import { outbox, type PendingImage, type PendingMessage, usePendingMessages } from "./outbox";
@@ -123,6 +125,7 @@ export function useChatThread(threadId: string) {
   const blockMutation = useMutation(api.sharing.blockUser);
   const reportMutation = useMutation(api.threads.reportAbuse);
   const upload = useUploadImage();
+  const bootstrap = useFriendsBootstrap();
 
   const [error, setError] = useState<string | null>(null);
   const [blockedHere, setBlockedHere] = useState(false);
@@ -136,6 +139,9 @@ export function useChatThread(threadId: string) {
   const counterpartState = states?.find((s) => s.user_id === counterpart?.user_id) ?? null;
   const viewerState = states?.find((s) => s.user_id === viewer.id) ?? snapshot?.viewer_state ?? null;
   const readOnly = blockedHere || data.status === "error";
+  // Whether the friend may see the viewer's pay now, for pictures drawn with it; null until known.
+  const seesEarnings = useRef<boolean | null>(null);
+  seesEarnings.current = bootstrap && counterpart ? seesMyEarnings(bootstrap.friends.find((f) => f.id === counterpart.user_id)) : null;
 
   const messages = useMemo(() => {
     const confirmed = new Set<string>();
@@ -171,9 +177,16 @@ export function useChatThread(threadId: string) {
 
   const deliver = useCallback(
     async (clientId: string) => {
-      const message = outbox.get(clientId);
-      if (!message || message.user_id !== viewer.id) return;
+      const queued = outbox.get(clientId);
+      if (!queued || queued.user_id !== viewer.id) return;
       try {
+        // The share can change while the message waits, so this runs before every upload. The
+        // server checks again on send, in case this tab hasn't heard of the change yet.
+        if (seesEarnings.current === false && queued.images.some((i) => i.withoutEarnings) && !(await outbox.dropEarnings(clientId))) {
+          throw new UploadRejected("redraw_failed");
+        }
+        const message = outbox.get(clientId);
+        if (!message) return;
         const attachments = [];
         for (const [index, image] of message.images.entries()) {
           let uploaded = outbox.get(clientId)?.images[index]?.uploaded;
@@ -191,12 +204,17 @@ export function useChatThread(threadId: string) {
           ...(message.reply_to_message_id ? { reply_to_message_id: message.reply_to_message_id } : {}),
           ...(attachments.length ? { attachments } : {}),
           ...(message.snapshot ? { metadata: snapshotMetadata(message.snapshot) } : {}),
+          ...(message.images.some((i) => i.withoutEarnings) ? { attachments_include_earnings: true } : {}),
         });
         if (outbox.get(clientId)?.discarded) await removeMutation({ message_id: sent.id }).catch(() => {});
         outbox.remove(clientId);
       } catch (cause) {
         const current = outbox.get(clientId);
         if (!current) return;
+        if (errorCode(cause) === "earnings_not_shared" && (await outbox.dropEarnings(clientId))) {
+          void deliver(clientId);
+          return;
+        }
         const definitive = cause instanceof UploadRejected || errorCode(cause) !== null;
         if (!definitive && !navigator.onLine) {
           // Waiting for network: try again once the browser is back online.

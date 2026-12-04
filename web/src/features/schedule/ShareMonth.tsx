@@ -13,7 +13,7 @@ type Panel = "destination" | "image" | "chat";
 /**
  * The calendar's share flow (ScheduleView's share destination, CalendarShareOptionsSheet and
  * SendAttachmentToChatSheet): the month as an image, saved or shared, or staged in a friend's chat.
- * The chat copy shows earnings only to a friend the viewer shares them with.
+ * The chat copy shows earnings only to a friend the viewer shares them with, when it is staged and again when it is sent.
  */
 export function ShareMonth({ open, onOpenChange, card }: { open: boolean; onOpenChange: (open: boolean) => void; card: MonthCardInput }) {
   const viewer = useViewer();
@@ -48,9 +48,19 @@ export function ShareMonth({ open, onOpenChange, card }: { open: boolean; onOpen
         onOpenChange={(next) => !next && close()}
         onStaged={close}
         stage={async (recipient, threadId) => {
-          const encoded = await encodeImage(await renderMonthCard(card, recipient.canSeeOwnerEarnings));
+          const draw = async (includeEarnings: boolean) => encodeImage(await renderMonthCard(card, includeEarnings));
+          const encoded = await draw(recipient.canSeeOwnerEarnings);
           if (!encoded) throw new StagingFailed("friends.chat.send_to_chat.prepare_image_failed");
-          stagedImages.set(viewer.id, threadId, [{ preview: URL.createObjectURL(encoded.blob), width: encoded.width, height: encoded.height, blob: encoded.blob }]);
+          stagedImages.set(viewer.id, threadId, [
+            {
+              preview: URL.createObjectURL(encoded.blob),
+              width: encoded.width,
+              height: encoded.height,
+              blob: encoded.blob,
+              // The friend can lose sight of the pay before this is sent; the chat then sends it redrawn.
+              ...(recipient.canSeeOwnerEarnings ? { withoutEarnings: () => draw(false).catch(() => null) } : {}),
+            },
+          ]);
         }}
       />
     </>

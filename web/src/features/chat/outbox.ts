@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
+import type { EncodedImage } from "./images";
 import type { ShiftSnapshot } from "./snapshot";
 import type { SendAttachment } from "./upload";
 
@@ -13,6 +14,8 @@ export type PendingImage = {
   blob: Blob;
   /** Set once uploaded, so a retry sends the same file instead of uploading it again. */
   uploaded?: SendAttachment;
+  /** Set on a picture the app drew with the sender's pay, such as a month card: draws it again without. */
+  withoutEarnings?: () => Promise<EncodedImage | null>;
 };
 
 export type PendingMessage = {
@@ -52,6 +55,30 @@ export const outbox = {
       m.client_id === clientId ? { ...m, images: m.images.map((img, i) => (i === index ? { ...img, uploaded } : img)) } : m,
     );
     emit();
+  },
+  /**
+   * Redraws the message's pictures that show the sender's pay without it, and forgets their
+   * uploads, so the next attempt sends what the friend may see. False when one can't be drawn.
+   */
+  async dropEarnings(clientId: string): Promise<boolean> {
+    const images = pending.find((m) => m.client_id === clientId)?.images ?? [];
+    const redrawn = await Promise.all(images.map((image) => image.withoutEarnings?.() ?? undefined));
+    if (redrawn.includes(null) || !pending.some((m) => m.client_id === clientId)) return false;
+    pending = pending.map((m) =>
+      m.client_id !== clientId
+        ? m
+        : {
+            ...m,
+            images: m.images.map((image, i) => {
+              const plain = redrawn[i];
+              if (!plain) return image;
+              URL.revokeObjectURL(image.preview);
+              return { preview: URL.createObjectURL(plain.blob), width: plain.width, height: plain.height, blob: plain.blob };
+            }),
+          },
+    );
+    emit();
+    return true;
   },
   remove(clientId: string) {
     const gone = pending.find((m) => m.client_id === clientId);

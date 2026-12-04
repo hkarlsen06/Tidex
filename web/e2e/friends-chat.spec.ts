@@ -431,6 +431,65 @@ test("a friend's shift goes to chat without their pay, and a month goes as an im
   await expect(page.getByRole("button", { name: "Your photo" })).toHaveCount(1);
 });
 
+test("a month waiting in the chat with pay goes out without it once the friend may no longer see the pay", async ({ page, browser, accounts }, info) => {
+  test.skip(info.project.name !== "desktop", "The friend list sits beside the chat only on wide screens, and each run creates two Clerk users.");
+  const p = await pair(accounts, { aShowsEarnings: true });
+  await seedShift(accounts, p.a);
+  await accounts.signIn(page, p.a);
+  await page.goto("/schedule");
+  const calendar = page.getByRole("button", { name: "Show calendar" });
+  await expect(calendar.or(page.getByRole("button", { name: "Share Month" })).first()).toBeVisible();
+  if (await calendar.isVisible()) await calendar.click();
+
+  // Both pictures as Share as image draws them, to tell which one Bea gets.
+  const month = page.getByRole("dialog", { name: "Share Month" }).filter({ hasText: "Send to chat" });
+  const options = page.getByTestId("share-month");
+  const download = async (choice: "Hide earnings" | "Show earnings") => {
+    await page.getByRole("button", { name: "Share Month" }).click();
+    await settled(month);
+    await month.getByRole("button", { name: "Share as image" }).click();
+    await expect(options.getByRole("button", { name: "Show earnings" })).toBeEnabled();
+    const file = page.waitForEvent("download");
+    await options.getByRole("button", { name: choice }).click();
+    const png = await readFile(await (await file).path());
+    await expect(options).toBeHidden();
+    return png;
+  };
+  const withoutPay = await download("Hide earnings");
+  const withPay = await download("Show earnings");
+
+  await page.getByRole("button", { name: "Share Month" }).click();
+  await settled(month);
+  await month.getByRole("button", { name: "Send to chat" }).click();
+  await page.getByRole("dialog", { name: "Send to chat" }).getByRole("button", { name: /Bea/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/friends/chat/${p.threadId}$`));
+  const staged = page.getByRole("list", { name: "Photo" }).locator("img");
+  await expect(staged).toBeVisible();
+  const [stagedToHidden, stagedToShown] = await differences(page, (await staged.getAttribute("src"))!, [withoutPay, withPay]);
+  expect(stagedToShown).toBeLessThan(stagedToHidden);
+
+  // Ada stops showing Bea her earnings on another device while the picture waits.
+  await accounts.seed(p.a, (convex) => convex.mutation(api.sharing.updateMyShare, { viewer_id: p.bId, show_earnings: false }));
+  await card(page, "Bea").getByRole("link", { name: "View profile" }).click();
+  await expect(page.getByRole("switch", { name: "Show Bea my earnings" })).not.toBeChecked();
+  await card(page, "Bea").getByRole("button", { name: /Bea/ }).click();
+  await expect(staged).toBeVisible();
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.getByRole("button", { name: "Your photo" })).toHaveCount(1);
+
+  const other = await secondPage(browser);
+  try {
+    await accounts.signIn(other.page, p.b);
+    await other.page.goto(`/friends/chat/${p.threadId}`);
+    const received = other.page.getByRole("button", { name: /Photo from Ada/ }).locator("img");
+    await expect(received).toHaveAttribute("src", /^blob:/);
+    const [toHidden, toShown] = await differences(other.page, (await received.getAttribute("src"))!, [withoutPay, withPay]);
+    expect(toHidden).toBeLessThan(toShown);
+  } finally {
+    await other.context.close();
+  }
+});
+
 test("the chat menu has no mute and still reports a user after blocking", async ({ page, accounts }) => {
   const p = await pair(accounts);
   await accounts.signIn(page, p.a);

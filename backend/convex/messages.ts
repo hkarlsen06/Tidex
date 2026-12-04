@@ -253,6 +253,8 @@ const sendArgs = {
     ),
   ),
   metadata: v.optional(v.any()),
+  /** Set by the web on pictures it drew with the sender's pay, such as a month card. */
+  attachments_include_earnings: v.optional(v.boolean()),
 };
 
 /** Whether the owner shares earnings with `viewerId` now, by the rule sharing.sharedMonth uses. */
@@ -319,6 +321,10 @@ export async function sendFor(ctx: MutationCtx, userId: string, args: ObjectType
     )
     .unique();
   if (existing !== null) return await messagePayload(ctx, existing, userId);
+  // A picture's pixels can't be stripped like a snapshot's fields, so the app redraws it without pay and sends again.
+  if (args.attachments_include_earnings === true && !(await membersSeeEarnings(ctx, args.thread_id, userId, userId))) {
+    reject("earnings_not_shared", "The sender no longer shares earnings with every member");
+  }
 
   const body = normalizeBody(args.body);
   if (body !== undefined && [...body].length > MAX_BODY) {
