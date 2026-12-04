@@ -2,6 +2,7 @@ import { Repeat } from "lucide-react";
 import { useMemo, useState } from "react";
 import { type RecurringShiftRow, useRecurringShifts } from "@/data/reads";
 import { formatDate } from "@/features/shifts/dates";
+import { formatTimeRange } from "@/features/shifts/format";
 import { RecurringEditorSheet } from "@/features/shifts/RecurringEditorSheet";
 import { exclusionsOf } from "@/features/shifts/recurringEdit";
 import { clock } from "@/features/shifts/time";
@@ -46,7 +47,7 @@ export function RecurringSettings() {
           {patterns.map((row) => (
             <ListRow
               key={row.id}
-              title={<span className="font-medium tabular">{`${clock(row.start_time)} - ${clock(row.end_time)}`}</span>}
+              title={<span className="font-medium tabular">{formatTimeRange(row.start_time, row.end_time)}</span>}
               subtitle={details(row)}
               chevron
               onClick={() => setEditingId(row.id)}

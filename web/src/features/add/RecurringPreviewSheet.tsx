@@ -1,5 +1,6 @@
 import { CircleCheck, CircleX, Infinity as InfinityIcon, TriangleAlert } from "lucide-react";
 import { formatDate } from "@/features/shifts/dates";
+import { formatTimeRange } from "@/features/shifts/format";
 import type { RecurringPreview } from "@/features/shifts/projection";
 import { t } from "@/i18n";
 import { Button, cn, Sheet } from "@/ui";
@@ -28,7 +29,7 @@ export function RecurringPreviewSheet({
   onConfirm: () => void;
 }) {
   const conflicts = new Set(preview.conflicts);
-  const times = `${start} - ${end}`;
+  const times = formatTimeRange(start, end);
   return (
     <Sheet
       open={open}
