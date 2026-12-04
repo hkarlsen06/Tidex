@@ -1,6 +1,9 @@
-import { Link } from "@tanstack/react-router";
-import { Calendar, Globe } from "lucide-react";
-import { useState } from "react";
+import { api } from "@convex/_generated/api";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "convex/react";
+import { Calendar, Globe, MessageCircle, Send, X } from "lucide-react";
+import { type PointerEvent, useEffect, useId, useRef, useState } from "react";
+import { relativeTime } from "@/features/chat/format";
 import { t } from "@/i18n";
 import { errorMessage } from "@/data/errors";
 import { Avatar } from "@/ui/Avatar";
@@ -9,7 +12,8 @@ import { Spinner } from "@/ui/Spinner";
 import { toast } from "@/ui/Toast";
 import { compactCountdown } from "./countdown";
 import { useFriendWrites } from "./data";
-import type { FriendEntry } from "./list";
+import type { CardMessage, FriendEntry } from "./list";
+import { useOpenChat } from "./openChat";
 import { avatarUrl, displayName, firstNameOnly, shareFailureMessage } from "./model";
 import { clockIn, differs, endClock, endsNextDay, statusAt, viewerZone } from "./schedule";
 
@@ -96,10 +100,114 @@ function ShiftTile({ entry, now }: { entry: FriendEntry; now: number }) {
   );
 }
 
-/** One friend in the list (FriendCard): opens their profile and schedule. */
+const BUBBLE = "rounded-bubble";
+
+/** FriendCardMessageBubble's typing state: three dots in an incoming bubble. */
+function TypingBubble({ name }: { name: string }) {
+  return (
+    <span
+      role="status"
+      aria-label={t("friends.accessibility.typing", name)}
+      data-testid="card-typing"
+      className={cn("inline-flex items-center gap-1 bg-surface-2 px-3 py-2.5", BUBBLE, "rounded-ss-xxs")}
+    >
+      {[0, 1, 2].map((i) => (
+        <span key={i} className="size-1.5 animate-pulse rounded-full bg-text-3 motion-reduce:animate-none" style={{ animationDelay: `${i * 150}ms` }} />
+      ))}
+    </span>
+  );
+}
+
+/** The last message as a chat bubble: gray from the friend, blue from the viewer (FriendCardMessageBubble). */
+function MessageBubble({ message, opened, id }: { message: CardMessage; opened: boolean; id: string }) {
+  const outgoing = message.state.startsWith("outgoing");
+  const failed = message.state === "outgoingFailed";
+  return (
+    <span className={cn("flex min-w-0 flex-1", outgoing ? "justify-end" : "justify-start")}>
+      <span
+        id={id}
+        data-testid="card-bubble"
+        data-state={message.state === "outgoingSent" && opened ? "outgoingOpened" : message.state}
+        className={cn(
+          "line-clamp-2 min-w-0 px-3 py-1 text-subheadline break-words",
+          BUBBLE,
+          outgoing ? "rounded-se-xxs" : "rounded-ss-xxs",
+          failed ? "bg-danger/14 text-danger" : outgoing ? "bg-brand text-on-brand" : "bg-surface-2 text-text",
+          message.state === "incomingUnread" && "font-semibold",
+        )}
+      >
+        {message.text}
+      </span>
+    </span>
+  );
+}
+
+/** The paper plane or bubble and the time above the bubble (messageMeta). Filled means not opened yet. */
+function MessageMeta({ message, opened, now }: { message: CardMessage; opened: boolean; now: number }) {
+  const state = message.state === "outgoingSent" && opened ? "outgoingOpened" : message.state;
+  const label = {
+    outgoingSending: t("friends.chat.status.sending"),
+    outgoingSent: t("friends.chat.preview_label.sent"),
+    outgoingOpened: t("friends.chat.preview_label.opened"),
+    outgoingFailed: t("friends.chat.status.failed"),
+    incomingUnread: t("friends.chat.previewLabel.new"),
+    incomingOpened: t("friends.chat.preview_label.received"),
+  }[state];
+  const Icon = state === "outgoingFailed" ? X : state.startsWith("outgoing") ? Send : MessageCircle;
+  const filled = state === "outgoingSending" || state === "outgoingSent" || state === "incomingUnread";
+  return (
+    <span
+      className={cn(
+        "flex shrink-0 items-center gap-0.5 text-caption",
+        state === "incomingUnread" ? "text-link" : state === "outgoingFailed" ? "text-danger" : "text-text-3",
+      )}
+    >
+      <Icon className={cn("size-3", filled && "fill-current")} aria-label={label} role="img" />
+      <span className="tabular">{relativeTime(new Date(message.at), new Date(now))}</span>
+    </span>
+  );
+}
+
+/** Whether the friend has read the viewer's last message: their read marker is on it or past it. */
+function useOpened(entry: FriendEntry): boolean {
+  const message = entry.message;
+  const wanted = message?.state === "outgoingSent" && entry.threadId !== null;
+  const states = useQuery(api.threads.states, wanted ? { thread_id: entry.threadId! } : "skip");
+  if (!wanted || !message) return false;
+  const theirs = states?.find((s) => s.user_id === entry.friend.id);
+  if (!theirs) return false;
+  if (message.id && theirs.last_read_message_id === message.id) return true;
+  return theirs.last_read_at !== null && theirs.last_read_at >= message.at;
+}
+
+const LONG_PRESS_MS = 500;
+
+/**
+ * One friend in the list (FriendCard). Tapping the card opens the chat; the avatar, a long
+ * press or a right click opens the profile; the shift tile opens their calendar.
+ */
 export function FriendCard({ entry, now, selected }: { entry: FriendEntry; now: number; selected: boolean }) {
   const { friend } = entry;
   const name = displayName(friend);
+  const navigate = useNavigate();
+  const { open, opening } = useOpenChat();
+  const opened = useOpened(entry);
+  const bubbleId = useId();
+  const press = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const pressed = useRef(false);
+  useEffect(() => () => clearTimeout(press.current), []);
+
+  const profile = () => void navigate({ to: "/friends/$friendId", params: { friendId: friend.id } });
+  const cancelPress = () => clearTimeout(press.current);
+  const startPress = (event: PointerEvent) => {
+    if (event.pointerType !== "touch") return;
+    pressed.current = false;
+    press.current = setTimeout(() => {
+      pressed.current = true;
+      profile();
+    }, LONG_PRESS_MS);
+  };
+
   return (
     <li
       className={cn(
@@ -107,30 +215,80 @@ export function FriendCard({ entry, now, selected }: { entry: FriendEntry; now: 
         selected ? "border-brand bg-brand/10" : "border-transparent",
       )}
     >
-      <Link
-        to="/friends/$friendId"
-        params={{ friendId: friend.id }}
-        aria-current={selected ? "page" : undefined}
-        className="flex min-h-20 items-center gap-3 px-4 py-3 hover:bg-surface-2/50 focus-visible:-outline-offset-2"
+      <div
+        className="relative flex items-end gap-3 p-3 select-none [-webkit-touch-callout:none]"
+        onContextMenu={(event) => {
+          event.preventDefault();
+          profile();
+        }}
+        onPointerDown={startPress}
+        onPointerUp={cancelPress}
+        onPointerCancel={cancelPress}
+        onPointerLeave={cancelPress}
+        onPointerMove={cancelPress}
       >
-        <RingAvatar entry={entry} now={now} size={52} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-headline text-text">{name}</span>
-          {entry.unread > 0 && (
-            <span
-              className="mt-1 inline-block min-w-5 rounded-full bg-danger px-1.5 text-center text-caption2 leading-5 font-semibold text-on-danger"
-              aria-label={t("friends.accessibility.unreadCount", entry.unread)}
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <div className="flex min-w-0 items-center gap-1">
+            <button
+              type="button"
+              disabled={opening === friend.id}
+              aria-describedby={entry.message ? bubbleId : undefined}
+              onClick={() => {
+                if (pressed.current) {
+                  pressed.current = false;
+                  return;
+                }
+                void open(friend.id, entry.threadId);
+              }}
+              className="flex min-w-0 items-center gap-1 text-start after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand"
             >
-              {entry.unread > 9 ? "9+" : entry.unread}
-            </span>
-          )}
-        </span>
-        <span className="flex shrink-0 self-stretch border-s border-separator ps-3" aria-label={t("friends.accessibility.shiftsFor", firstNameOnly(friend))}>
-          <span className="flex flex-1 items-center">
+              <span className="truncate text-headline text-text">{name}</span>
+              {entry.unread > 0 && (
+                <span
+                  className="min-w-5 shrink-0 rounded-full bg-brand px-1.5 text-center text-caption leading-5 font-semibold text-on-brand tabular"
+                  aria-label={t("friends.accessibility.unreadCount", entry.unread)}
+                >
+                  {entry.unread > 9 ? "9+" : entry.unread}
+                </span>
+              )}
+            </button>
+            <span className="min-w-1 flex-1" />
+            {entry.message && !entry.typing && <MessageMeta message={entry.message} opened={opened} now={now} />}
+          </div>
+          <div className="flex min-h-[52px] items-center gap-2">
+            <Link
+              to="/friends/$friendId"
+              params={{ friendId: friend.id }}
+              aria-label={t("friends.accessibility.viewProfile")}
+              aria-current={selected ? "page" : undefined}
+              className="relative z-10 shrink-0 rounded-full"
+            >
+              <RingAvatar entry={entry} now={now} size={52} />
+            </Link>
+            {entry.typing ? (
+              <span className="flex flex-1 justify-start">
+                <TypingBubble name={firstNameOnly(friend)} />
+              </span>
+            ) : (
+              entry.message && <MessageBubble message={entry.message} opened={opened} id={bubbleId} />
+            )}
+          </div>
+        </div>
+        {entry.calendarAvailable ? (
+          <Link
+            to="/friends/$friendId"
+            params={{ friendId: friend.id }}
+            aria-label={t("friends.accessibility.shiftsFor", firstNameOnly(friend))}
+            className="relative z-10 flex shrink-0 self-stretch border-s border-separator ps-3"
+          >
+            <ShiftTile entry={entry} now={now} />
+          </Link>
+        ) : (
+          <span role="group" aria-label={t("friends.accessibility.shiftsFor", firstNameOnly(friend))} className="flex shrink-0 self-stretch border-s border-separator ps-3">
             <ShiftTile entry={entry} now={now} />
           </span>
-        </span>
-      </Link>
+        )}
+      </div>
       {entry.connection === "theyShareOnly" && <ShareBackRow entry={entry} />}
     </li>
   );

@@ -1,6 +1,7 @@
+import { useRouterState } from "@tanstack/react-router";
 import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuTrigger } from "@ui-sdk/react/menu";
 import { AtSign, Copy, Link2, UserPlus, Users, WifiOff } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { t } from "@/i18n";
 import { useViewer } from "@/data/viewer";
 import { Button } from "@/ui/Button";
@@ -12,16 +13,7 @@ import { FriendCard } from "./FriendCard";
 import { copyInvite, shareInvite } from "./invite";
 import { useFriendEntries, visibleEntries } from "./list";
 import type { Bootstrap } from "./model";
-
-/** The current time, ticking every `ms`. */
-export function useNow(ms = 1000) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), ms);
-    return () => clearInterval(timer);
-  }, [ms]);
-  return now;
-}
+import { useNow } from "./useNow";
 
 const menuItem =
   "flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-body text-text outline-none data-highlighted:bg-surface-2";
@@ -61,14 +53,6 @@ function AddMenu({ onAddByIdentifier }: { onAddByIdentifier: () => void }) {
   );
 }
 
-/**
- * Where the chat inbox goes once `@/features/chat` exports `ChatInboxList`. The friends
- * list renders it above the cards; until then it renders nothing.
- */
-function ChatInboxSlot() {
-  return null;
-}
-
 /** The friends list (FriendsListView): one card per friend, newest activity first. */
 export function FriendsList({
   bootstrap,
@@ -87,7 +71,6 @@ export function FriendsList({
   return (
     <div className={cn("px-4 pb-8 md:px-6", className)}>
       <PageHeader title={t("tabs.sharing")} actions={<AddMenu onAddByIdentifier={() => setAdding(true)} />} />
-      <ChatInboxSlot />
       <Cards bootstrap={bootstrap} failed={failed} onRetry={onRetry} selectedId={selectedId} onAdd={() => setAdding(true)} />
       <AddFriendSheet open={adding} onOpenChange={setAdding} bootstrap={bootstrap} />
     </div>
@@ -112,6 +95,7 @@ function Cards({
   const now = useNow();
   const entries = useFriendEntries(bootstrap, now);
   const visible = entries ? visibleEntries(entries, now) : undefined;
+  const chatThreadId = useRouterState({ select: (s) => /^\/friends\/chat\/([^/]+)/.exec(s.location.pathname)?.[1] ?? null });
   const nobody = !entries || entries.length === 0;
 
   if (nobody && failed) {
@@ -153,7 +137,7 @@ function Cards({
   return (
     <ul className="flex flex-col gap-3" aria-label={t("tabs.sharing")}>
       {visible.map((entry) => (
-        <FriendCard key={entry.friend.id} entry={entry} now={now} selected={entry.friend.id === selectedId} />
+        <FriendCard key={entry.friend.id} entry={entry} now={now} selected={entry.friend.id === selectedId || (chatThreadId !== null && entry.threadId === chatThreadId)} />
       ))}
     </ul>
   );

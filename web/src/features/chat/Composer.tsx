@@ -8,6 +8,9 @@ import { firstName, type PreviewKind, previewText } from "./format";
 import { encodeImage, MAX_IMAGES_PER_MESSAGE } from "./images";
 import type { PendingImage } from "./outbox";
 import { bodyLength, containsBlockedText, MAX_BODY } from "./safety";
+import type { ShiftSnapshot } from "./snapshot";
+import { SnapshotCard } from "./SnapshotCard";
+import { stagedSnapshots, useStagedSnapshot } from "./staged";
 import type { ChatMessage } from "./useChatThread";
 
 // FriendsComposerDraftStore: the unsent text per viewer and thread, kept for seven days.
@@ -57,7 +60,7 @@ export type ComposerProps = {
   error: string | null;
   onCancelReply: () => void;
   onCancelEdit: () => void;
-  onSend: (input: { body: string; images: PendingImage[]; replyTo: string | null }) => void;
+  onSend: (input: { body: string; images: PendingImage[]; replyTo: string | null; snapshot?: ShiftSnapshot }) => void;
   onSaveEdit: (message: ChatMessage, body: string) => Promise<boolean>;
   onDraftChange: (draft: string) => void;
   onFocus: () => void;
@@ -81,6 +84,8 @@ export function Composer(props: ComposerProps) {
   const library = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   const coarse = useMediaQuery("(pointer: coarse)");
+  const staged = useStagedSnapshot(viewerId, threadId);
+  const snapshot = editing ? null : staged;
 
   // Entering edit keeps the draft aside and loads the message; leaving puts the draft back.
   useEffect(() => {
@@ -117,7 +122,7 @@ export function Composer(props: ComposerProps) {
       ? t("friends.chat.composer.safetyFilter")
       : null;
   const showCounter = length > 0 && (tooLong || length >= MAX_BODY * 0.8);
-  const canSend = (draft.trim() !== "" || images.length > 0) && !readOnly && !tooLong && !processing && !saving;
+  const canSend = (draft.trim() !== "" || images.length > 0 || snapshot !== null) && !readOnly && !tooLong && !processing && !saving;
 
   const changeDraft = (value: string) => {
     setDraft(value);
@@ -141,7 +146,8 @@ export function Composer(props: ComposerProps) {
       if (ok) props.onCancelEdit();
       return;
     }
-    props.onSend({ body: draft, images, replyTo: replyTo?.id ?? null });
+    props.onSend({ body: draft, images, replyTo: replyTo?.id ?? null, ...(snapshot ? { snapshot } : {}) });
+    stagedSnapshots.clear(viewerId, threadId);
     setDraft("");
     setImages([]);
     setDrawer(false);
@@ -210,6 +216,19 @@ export function Composer(props: ComposerProps) {
                 <span className="block truncate text-footnote text-text-2">{previewText(replyTo.body, replyKind ?? "unknown")}</span>
               </Banner>
             )}
+            {snapshot && (
+              <div className="mb-2 flex items-start gap-2" data-testid="staged-snapshot">
+                <SnapshotCard snapshot={snapshot} mine showsOwner={false} className="items-start" />
+                <button
+                  type="button"
+                  aria-label={t("friends.chat.composer.removeAttachment")}
+                  onClick={() => stagedSnapshots.clear(viewerId, threadId)}
+                  className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-text-2"
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
+              </div>
+            )}
             {images.length > 0 && (
               <ul className="mb-2 flex gap-2" aria-label={t("friends.chat.preview.image")}>
                 {images.map((img, i) => (
@@ -245,7 +264,7 @@ export function Composer(props: ComposerProps) {
             <div className="flex items-end gap-2">
               <button
                 type="button"
-                disabled={processing || editing !== null || images.length >= MAX_IMAGES_PER_MESSAGE}
+                disabled={processing || editing !== null || snapshot !== null || images.length >= MAX_IMAGES_PER_MESSAGE}
                 onClick={() => setDrawer((open) => !open)}
                 aria-label={drawer ? t("friends.chat.composer.close_attachments") : t("friends.chat.composer.open_attachments")}
                 aria-expanded={drawer}

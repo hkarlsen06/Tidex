@@ -6,6 +6,7 @@ import { Spinner } from "@/ui/Spinner";
 import { dayKey, dayLabel } from "./format";
 import { type GroupPosition, groupPosition, joinsNext, shouldGroup } from "./grouping";
 import { MessageRow, type RowStatus, TypingRow } from "./MessageRow";
+import type { ShiftSnapshot } from "./snapshot";
 import type { ChatAttachment, ChatMessage } from "./useChatThread";
 import type { Message } from "./useThreadMessages";
 
@@ -43,6 +44,7 @@ export type MessageListProps = {
   onRetry: (clientId: string) => void;
   onOpenImage: (attachment: ChatAttachment, messageKey: string) => void;
   onJump: (messageId: string) => void;
+  onOpenSnapshot: (snapshot: ShiftSnapshot) => void;
   /** The newest message on screen, debounced, while the page is visible. */
   onReadThrough: (messageId: string) => void;
   /** Bumped by the composer's focus, which also marks the newest visible message read. */
@@ -262,6 +264,7 @@ export function MessageList(props: MessageListProps) {
                 onRetry={props.onRetry}
                 onOpenImage={props.onOpenImage}
                 onJump={props.onJump}
+                onOpenSnapshot={props.onOpenSnapshot}
               />
             </Fragment>
           ))}

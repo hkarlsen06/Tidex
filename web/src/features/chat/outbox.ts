@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
+import type { ShiftSnapshot } from "./snapshot";
 import type { SendAttachment } from "./upload";
 
 // Messages sent from this tab that the server hasn't confirmed, like FriendsMessageOutbox on
@@ -22,6 +23,8 @@ export type PendingMessage = {
   body: string | null;
   reply_to_message_id: string | null;
   images: PendingImage[];
+  /** A shift staged in the composer, sent as the message's rich content. */
+  snapshot?: ShiftSnapshot;
   created_at: string;
   status: "sending" | "failed";
   /** Unclassified failures so far; the third one fails the message (maxUnclassifiedAttempts). */
@@ -89,4 +92,18 @@ export const visiblePending = (all: readonly PendingMessage[], threadId: string,
 export function usePendingMessages(threadId: string, userId: string): PendingMessage[] {
   const all = useSyncExternalStore(subscribe, snapshot);
   return useMemo(() => visiblePending(all, threadId, userId), [all, threadId, userId]);
+}
+
+/** The newest unsent message of the signed-in user in each thread, for the friend cards. */
+export function useLatestPendingByThread(userId: string): Map<string, PendingMessage> {
+  const all = useSyncExternalStore(subscribe, snapshot);
+  return useMemo(() => {
+    const latest = new Map<string, PendingMessage>();
+    for (const m of all) {
+      if (m.user_id !== userId || m.discarded) continue;
+      const current = latest.get(m.thread_id);
+      if (!current || current.created_at <= m.created_at) latest.set(m.thread_id, m);
+    }
+    return latest;
+  }, [all, userId]);
 }

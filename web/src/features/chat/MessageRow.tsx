@@ -11,6 +11,8 @@ import { AttachmentImage } from "./AttachmentImage";
 import { chatInitials, firstName, menuTime, type PreviewKind, previewText } from "./format";
 import { type GroupPosition, groupPosition, joinsNext, joinsPrevious } from "./grouping";
 import { Linkified } from "./Linkified";
+import type { ShiftSnapshot } from "./snapshot";
+import { SnapshotCard } from "./SnapshotCard";
 import { MenuArea, type MenuTarget, MoreButton, useOpenMenu } from "./MessageMenu";
 import type { ChatAttachment, ChatMessage } from "./useChatThread";
 import type { Message, Reaction } from "./useThreadMessages";
@@ -181,6 +183,7 @@ export type MessageRowProps = {
   onRetry: (clientId: string) => void;
   onOpenImage: (attachment: ChatAttachment, messageKey: string) => void;
   onJump: (messageId: string) => void;
+  onOpenSnapshot: (snapshot: ShiftSnapshot) => void;
 };
 
 /**
@@ -203,16 +206,18 @@ export const MessageRow = memo(function MessageRow({
   onRetry,
   onOpenImage,
   onJump,
+  onOpenSnapshot,
 }: MessageRowProps) {
   const openMenu = useOpenMenu();
   const text = (message.body ?? "").trim();
   const images = message.attachments;
-  const fallback = !text && images.length === 0 ? previewText(null, message.isShiftSnapshot ? "shift_snapshot" : "unknown") : null;
+  const snapshot = message.snapshot;
+  const fallback = !text && images.length === 0 && !snapshot ? previewText(null, message.isShiftSnapshot ? "shift_snapshot" : "unknown") : null;
   const hasBubble = Boolean(text || fallback);
   const hasReply = message.reply_to_message_id !== null;
   const canReact = !readOnly && message.message_type === "user" && message.sendState === "sent";
-  const usesPayloadGroups = hasReply || images.length > 0;
-  const count = (hasReply ? 1 : 0) + images.length + (hasBubble ? 1 : 0);
+  const usesPayloadGroups = hasReply || images.length > 0 || snapshot !== null;
+  const count = (hasReply ? 1 : 0) + images.length + (snapshot ? 1 : 0) + (hasBubble ? 1 : 0);
   const payloadPosition = (i: number): GroupPosition =>
     usesPayloadGroups ? groupPosition(joinsPrevious(position) || i > 0, i < count - 1 || joinsNext(position)) : position;
   const showsAvatar = !mine && !joinsPrevious(position);
@@ -221,7 +226,7 @@ export const MessageRow = memo(function MessageRow({
 
   // Image-only messages put reactions on each image: its own, else the message's on the last image.
   const imageReactions = (a: ChatAttachment, index: number): { reactions: Reaction[]; target: string | null } => {
-    if (hasBubble || message.isShiftSnapshot) return { reactions: [], target: null };
+    if (hasBubble || snapshot) return { reactions: [], target: null };
     if (a.reactions.length) return { reactions: a.reactions, target: a.id };
     if (index === images.length - 1) return { reactions: message.reactions, target: null };
     return { reactions: [], target: null };
@@ -286,6 +291,23 @@ export const MessageRow = memo(function MessageRow({
                 </div>
               );
             })}
+            {snapshot && (
+              <div className="relative">
+                <SnapshotCard
+                  snapshot={snapshot}
+                  mine={mine}
+                  showsOwner={snapshot.owner_user_id !== message.sender_user_id}
+                  onOpen={() => onOpenSnapshot(snapshot)}
+                />
+                {!hasBubble && (
+                  <ReactionStrip
+                    reactions={message.reactions}
+                    mine={mine}
+                    onOpen={canReact ? (anchor) => openMenu(messageTarget, anchor) : undefined}
+                  />
+                )}
+              </div>
+            )}
             {hasBubble && (
               <div
                 title={time}

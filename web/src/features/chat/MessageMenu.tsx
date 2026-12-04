@@ -1,6 +1,6 @@
 import { createMenuController, Menu, MenuContent, MenuContextTrigger, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk/react/menu";
 import type { LucideIcon } from "lucide-react";
-import { Copy, Flag, MoreHorizontal, Pencil, Reply, SmilePlus, Trash2 } from "lucide-react";
+import { Copy, Flag, Forward, MoreHorizontal, Pencil, Reply, SmilePlus, Trash2 } from "lucide-react";
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { type MessageKey, t } from "@/i18n";
 import { cn } from "@/ui/cn";
@@ -12,12 +12,13 @@ import type { ChatMessage } from "./useChatThread";
 import type { Reaction } from "./useThreadMessages";
 
 export type MenuTarget = { key: string; attachmentId: string | null };
-export type MessageAction = "reply" | "copy" | "edit" | "delete" | "report";
+export type MessageAction = "reply" | "copy" | "edit" | "forward" | "delete" | "report";
 
 const ACTIONS: Record<MessageAction, { label: MessageKey; icon: LucideIcon; destructive?: boolean }> = {
   reply: { label: "friends.chat.action.reply", icon: Reply },
   copy: { label: "common.copy", icon: Copy },
   edit: { label: "friends.chat.action.edit", icon: Pencil },
+  forward: { label: "friends.chat.action.forward", icon: Forward },
   delete: { label: "friends.chat.action.delete", icon: Trash2, destructive: true },
   report: { label: "friends.chat.reportMessage", icon: Flag },
 };
@@ -32,8 +33,10 @@ export function menuActions(m: ChatMessage, viewerId: string, readOnly: boolean)
   if (hasText(m)) items.push("copy");
   if (m.sender_user_id === viewerId) {
     if (hasText(m) && sent && !readOnly) items.push("edit");
+    if (m.snapshot) items.push("forward");
     items.push("delete");
   } else {
+    if (m.snapshot) items.push("forward");
     items.push("report");
   }
   return items;

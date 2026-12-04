@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from "react";
 import { useOptionalViewer } from "@/data/viewer";
 import { clearAttachmentCache } from "./attachmentCache";
 import { outbox } from "./outbox";
+import { stagedSnapshots } from "./staged";
 
 // What the app shell needs from chat, kept light: the thread screens load with their routes.
 
@@ -16,6 +17,7 @@ export function ChatNotifications() {
   useEffect(
     () => () => {
       outbox.clear();
+      stagedSnapshots.reset();
       clearAttachmentCache();
     },
     [userId],

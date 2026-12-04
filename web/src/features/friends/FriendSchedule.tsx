@@ -281,7 +281,8 @@ function TimeControlView({
   );
 }
 
-function ShiftRow({
+/** One shared shift: day, time range and, when the owner shares earnings, the pay (SharedShiftRow). */
+export function ShiftRow({
   shift,
   showEarnings,
   currency,

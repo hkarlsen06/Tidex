@@ -13,7 +13,9 @@ test.use({ timezoneId: ZONE });
 const heading = (page: Page, name: string | RegExp) => page.getByRole("heading", { level: 1, name });
 /** A switch's row. On touch screens the row's label is the tap target that covers the switch. */
 const toggleRow = (scope: Page | Locator, name: string) => scope.locator("label").filter({ hasText: name });
-const friendCard = (page: Page, name: string) => page.getByRole("list", { name: "Friends" }).getByRole("link", { name: new RegExp(name) });
+const friendCard = (page: Page, name: string) => page.getByRole("list", { name: "Friends" }).getByRole("listitem").filter({ hasText: new RegExp(name) });
+/** The avatar opens the profile; tapping the rest of the card opens the chat. */
+const openProfile = (page: Page, name: string) => friendCard(page, name).getByRole("link", { name: "View profile" }).click();
 
 const localDate = (offsetDays: number) => {
   const d = new Date(new Date().toLocaleString("en-US", { timeZone: ZONE }));
@@ -115,7 +117,8 @@ test("A opens B's invite link signed out, signs in and shares back", async ({ pa
   await page.goto(`/invite/${beaId}`);
   await expect(page).toHaveURL(/\/sign-in$/);
   await accounts.signIn(page, ada);
-  await page.goto("/friends");
+  // The invitation comes up on whichever tab is open, not only on Friends.
+  await page.goto("/schedule");
 
   const invite = page.getByRole("dialog", { name: "Invitation" });
   await expect(invite.getByRole("heading", { name: "Share your shifts with Bea Testesen?" })).toBeVisible();
@@ -130,6 +133,7 @@ test("A opens B's invite link signed out, signs in and shares back", async ({ pa
   await shot(page, "friends", "invite-shared");
   await invite.getByRole("button", { name: "Done" }).click();
   await expect(invite).toBeHidden();
+  await page.goto("/friends");
 
   await expect(friendCard(page, "Bea Testesen")).toContainText("Not sharing shifts yet");
   const share = await accounts.seed(ada, async (convex) => {
@@ -165,7 +169,7 @@ test("A views B's shared month, with earnings hidden until B shares them", async
   await expect(card).toContainText("09:00");
   await expect(card).toContainText("17:00");
   await shot(page, "friends", "list");
-  await card.click();
+  await openProfile(page, "Bea Testesen");
 
   await expect(heading(page, "Bea Testesen")).toBeVisible();
   const schedule = page.getByRole("region", { name: new RegExp(new Date(`${dates.day}T12:00:00Z`).toLocaleString("en-US", { month: "long", timeZone: "UTC" })) });
@@ -242,7 +246,7 @@ test("mute, hide, remove, block and unblock a friend", async ({ page, accounts }
   await page.keyboard.press("Escape");
   await expect(friendCard(page, "Bea Testesen")).toBeVisible();
 
-  await friendCard(page, "Bea Testesen").click();
+  await openProfile(page, "Bea Testesen");
   await page.getByRole("button", { name: "Stop sharing my shifts" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Stop sharing my shifts" }).click();
   // Bea still shares with Ada, so Ada is offered to share back.
@@ -262,7 +266,7 @@ test("mute, hide, remove, block and unblock a friend", async ({ page, accounts }
   await page.keyboard.press("Escape");
   await expect(friendCard(page, "Bea Testesen")).toBeVisible();
 
-  await friendCard(page, "Bea Testesen").click();
+  await openProfile(page, "Bea Testesen");
   await page.getByRole("button", { name: "Stop seeing their shifts" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Stop seeing their shifts" }).click();
   await expect(page).toHaveURL(/\/friends$/);

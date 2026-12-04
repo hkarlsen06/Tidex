@@ -7,6 +7,7 @@ import { useViewer } from "@/data/viewer";
 import { type MessageKey, t } from "@/i18n";
 import { outbox, type PendingImage, type PendingMessage, usePendingMessages } from "./outbox";
 import { toggled } from "./reactions";
+import { type ShiftSnapshot, snapshotMetadata, snapshotOf } from "./snapshot";
 import { UploadRejected, useUploadImage } from "./upload";
 import { byTime, type Message, type Reaction, useThreadMessages } from "./useThreadMessages";
 
@@ -41,6 +42,8 @@ export type ChatMessage = {
   attachments: ChatAttachment[];
   reactions: Reaction[];
   isShiftSnapshot: boolean;
+  /** The shift a snapshot message carries, when this build can draw it. */
+  snapshot: ShiftSnapshot | null;
   sendState: SendState;
   server: Message | null;
 };
@@ -64,6 +67,7 @@ function fromServer(m: Message, viewerId: string): ChatMessage {
       .map((a) => ({ id: a.id, index: a.attachment_index, width: a.width, height: a.height, reactions: a.reactions })),
     reactions: m.reactions,
     isShiftSnapshot: isShiftSnapshot(m),
+    snapshot: snapshotOf(m.metadata),
     sendState: "sent",
     server: m,
   };
@@ -89,7 +93,8 @@ function fromPending(p: PendingMessage, viewerId: string): ChatMessage {
       reactions: [],
     })),
     reactions: [],
-    isShiftSnapshot: false,
+    isShiftSnapshot: p.snapshot !== undefined,
+    snapshot: p.snapshot ?? null,
     sendState: p.status,
     server: null,
   };
@@ -185,6 +190,7 @@ export function useChatThread(threadId: string) {
           ...(message.body ? { body: message.body } : {}),
           ...(message.reply_to_message_id ? { reply_to_message_id: message.reply_to_message_id } : {}),
           ...(attachments.length ? { attachments } : {}),
+          ...(message.snapshot ? { metadata: snapshotMetadata(message.snapshot) } : {}),
         });
         if (outbox.get(clientId)?.discarded) await removeMutation({ message_id: sent.id }).catch(() => {});
         outbox.remove(clientId);
@@ -211,7 +217,7 @@ export function useChatThread(threadId: string) {
   );
 
   const send = useCallback(
-    (input: { body: string; images: PendingImage[]; replyTo: string | null }) => {
+    (input: { body: string; images: PendingImage[]; replyTo: string | null; snapshot?: ShiftSnapshot }) => {
       const clientId = newId();
       outbox.add({
         client_id: clientId,
@@ -220,6 +226,7 @@ export function useChatThread(threadId: string) {
         body: input.body.trim() || null,
         reply_to_message_id: input.replyTo,
         images: input.images,
+        ...(input.snapshot ? { snapshot: input.snapshot } : {}),
         created_at: new Date().toISOString(),
         status: "sending",
         attempts: 0,

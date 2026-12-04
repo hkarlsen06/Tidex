@@ -1,0 +1,202 @@
+import { randomUUID } from "node:crypto";
+import type { Browser, Locator, Page } from "@playwright/test";
+import { api, expect, shot, type TestUser, test } from "./fixtures";
+
+const ZONE = "Europe/Oslo";
+const PAYROLL = "2026-11";
+test.use({ timezoneId: ZONE });
+
+const settled = (locator: Locator) => locator.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+const card = (page: Page, name: string) => page.getByRole("list", { name: "Friends" }).getByRole("listitem").filter({ hasText: new RegExp(name) });
+const composer = (page: Page) => page.getByRole("textbox", { name: "Message" });
+const today = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).format(new Date());
+
+type Accounts = Parameters<Parameters<typeof test>[2]>[0]["accounts"];
+
+/** Two friends who share with each other and have a direct thread; `aShowsEarnings` is what A lets B see. */
+async function pair(accounts: Accounts, { aShowsEarnings = false } = {}) {
+  const [a, b] = await Promise.all([accounts.create({ firstName: "Ada" }), accounts.create({ firstName: "Bea" })]);
+  const ids = await accounts.seed(a, (convexA, aId) =>
+    accounts.seed(b, async (convexB, bId) => {
+      await convexB.mutation(api.sharing.shareBack, { recipient_id: aId, show_earnings: false });
+      await convexA.mutation(api.sharing.shareBack, { recipient_id: bId, show_earnings: aShowsEarnings });
+      const thread = (await convexA.mutation(api.threads.getOrCreateDirect, { other_user_id: bId })) as { thread_id: string };
+      return { aId, bId, threadId: thread.thread_id };
+    }),
+  );
+  return { a, b, ...ids };
+}
+
+/** A second browser with the same viewport, touch and locale as the test's project. */
+async function secondPage(browser: Browser) {
+  const { viewport, hasTouch, isMobile, deviceScaleFactor, userAgent, locale, colorScheme, baseURL } = test.info().project.use;
+  const context = await browser.newContext({ viewport, hasTouch, isMobile, deviceScaleFactor, userAgent, locale, colorScheme, baseURL, timezoneId: ZONE });
+  return { context, page: await context.newPage() };
+}
+
+/** One 09:00-17:00 shift today at 200 kr an hour, and the owner's zone set. */
+async function seedShift(accounts: Accounts, user: TestUser) {
+  return accounts.seed(user, async (convex, userId) => {
+    const base = { expected_user_id: userId, payroll_revision: PAYROLL };
+    await convex.mutation(api.scheduleTimeZone.setMine, { time_zone: ZONE, expected_user_id: userId });
+    const job = randomUUID();
+    await convex.mutation(api.jobs.insert, { ...base, row: { id: job, name: "Harbor Café", color: "#3B82F6", is_default: true, sort_order: 0, currency: "kr" } });
+    await convex.mutation(api.wageSnapshots.insert, {
+      ...base,
+      row: { id: randomUUID(), job_id: job, hourly_wage: 200, supplements: { rules: [] }, overtime: { enabled: false, weeklyThresholdHours: 40, rules: [] }, tax_enabled: false, break_enabled: false },
+    });
+    await convex.mutation(api.userShifts.insert, { ...base, row: { id: randomUUID(), job_id: job, shift_date: today, start_time: "09:00", end_time: "17:00" } });
+    return { job, base };
+  });
+}
+
+test("the friend card shows the last message and typing, and a tap opens the chat", async ({ page, browser, accounts }) => {
+  const p = await pair(accounts);
+  const other = await secondPage(browser);
+  const pageB = other.page;
+  try {
+    await accounts.signIn(page, p.a);
+    await accounts.signIn(pageB, p.b);
+    await pageB.goto("/friends");
+    await expect(card(pageB, "Ada")).toBeVisible();
+
+    // A writes in the chat; B's card shows the message as a new, unread bubble.
+    await page.goto(`/friends/chat/${p.threadId}`);
+    await composer(page).fill("Hei fra A");
+    await page.getByRole("button", { name: "Send message" }).click();
+    const bubbleB = card(pageB, "Ada").getByTestId("card-bubble");
+    await expect(bubbleB).toHaveText("Hei fra A");
+    await expect(bubbleB).toHaveAttribute("data-state", "incomingUnread");
+    await expect(card(pageB, "Ada").getByLabel("1 unread")).toBeVisible();
+    await shot(pageB, "friends-chat", "card-unread");
+
+    // A's own card for B says sent until B opens the chat.
+    await page.goto("/friends");
+    await expect(card(page, "Bea").getByTestId("card-bubble")).toHaveAttribute("data-state", "outgoingSent");
+
+    // Tapping the card, not the avatar, opens the chat and reads the message.
+    await card(pageB, "Ada").getByRole("button", { name: /Ada/ }).click();
+    await expect(pageB).toHaveURL(new RegExp(`/friends/chat/${p.threadId}$`));
+    await expect(card(page, "Bea").getByTestId("card-bubble")).toHaveAttribute("data-state", "outgoingOpened");
+
+    // B typing shows three dots on A's card instead of the bubble.
+    await composer(pageB).fill("Skriver");
+    await expect(card(page, "Bea").getByTestId("card-typing")).toBeVisible();
+    await shot(page, "friends-chat", "card-typing");
+    await composer(pageB).fill("");
+    await expect(card(page, "Bea").getByTestId("card-typing")).toBeHidden({ timeout: 10_000 });
+
+    // The avatar and a long press (a context menu) open the profile; the card itself opens the chat.
+    await card(page, "Bea").getByRole("link", { name: "View profile" }).click();
+    await expect(page).toHaveURL(new RegExp(`/friends/${p.bId}$`));
+    await page.goto("/friends");
+    await card(page, "Bea").getByRole("button", { name: /Bea/ }).dispatchEvent("contextmenu");
+    await expect(page).toHaveURL(new RegExp(`/friends/${p.bId}$`));
+    await page.goto("/friends");
+    await card(page, "Bea").getByRole("button", { name: /Bea/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/friends/chat/${p.threadId}$`));
+  } finally {
+    await other.context.close();
+  }
+});
+
+test("a shift sent to chat arrives as a card with pay, opens the sender's calendar and can be forwarded", async ({ page, browser, accounts }) => {
+  const p = await pair(accounts, { aShowsEarnings: true });
+  await seedShift(accounts, p.a);
+  const other = await secondPage(browser);
+  const pageB = other.page;
+  try {
+    await accounts.signIn(page, p.a);
+    await accounts.signIn(pageB, p.b);
+
+    // A picks the shift's "Send to chat" and chooses Bea: it waits in the composer.
+    await page.goto("/schedule");
+    await expect(page.getByRole("heading", { level: 1, name: "Schedule" })).toBeVisible();
+    const list = page.getByRole("button", { name: "Show list" });
+    if (await list.isVisible()) await list.click();
+    await expect(page.getByTestId("schedule-list")).toBeVisible();
+    await page.getByTestId("shift-row").getByRole("button").first().click();
+    const details = page.getByRole("dialog", { name: "Shift Details" });
+    await settled(details);
+    await details.getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "Send to chat" }).click();
+    const picker = page.getByRole("dialog", { name: "Send to chat" });
+    await expect(picker.getByRole("button", { name: /Bea/ })).toBeVisible();
+    await expect(picker).toBeInViewport({ ratio: 0.98 });
+    await shot(page, "friends-chat", "send-to-chat");
+    await picker.getByRole("button", { name: /Bea/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/friends/chat/${p.threadId}$`));
+    const staged = page.getByTestId("staged-snapshot");
+    await expect(staged).toContainText("09:00–17:00");
+    await expect(staged).toContainText("1,600 kr");
+    await page.getByRole("button", { name: "Send message" }).click();
+    await expect(page.getByTestId("staged-snapshot")).toBeHidden();
+
+    // B sees the card with Ada's pay, and the chat header previews Ada's shift.
+    await pageB.goto(`/friends/chat/${p.threadId}`);
+    const snapshot = pageB.getByTestId("shift-snapshot");
+    await expect(snapshot).toContainText("09:00–17:00");
+    await expect(snapshot).toContainText("1,600 kr");
+    await expect(snapshot).toContainText("Harbor Café");
+    await expect(pageB.getByTestId("chat-shift-preview")).toContainText("09:00 – 17:00");
+    await shot(pageB, "friends-chat", "thread-snapshot");
+
+    // Tapping the card opens Ada's calendar on that shift.
+    await snapshot.getByRole("button").click();
+    await expect(pageB).toHaveURL(new RegExp(`/friends/${p.aId}`));
+    await expect(pageB.getByRole("heading", { level: 1, name: /Ada/ })).toBeVisible();
+
+    // Forwarding it back keeps Ada's earnings out: B does not own the shift.
+    await pageB.goBack();
+    const bubble = pageB.getByTestId("shift-snapshot");
+    await expect(bubble).toBeVisible();
+    if (await pageB.evaluate(() => matchMedia("(pointer: coarse)").matches)) {
+      await bubble.dispatchEvent("contextmenu");
+      await settled(pageB.getByRole("dialog"));
+      await pageB.getByRole("button", { name: "Forward", exact: true }).click();
+    } else {
+      await bubble.click({ button: "right" });
+      await pageB.getByRole("menuitem", { name: "Forward", exact: true }).click();
+    }
+    const forward = pageB.getByRole("dialog", { name: "Send to chat" });
+    await expect(forward.getByRole("button", { name: /Ada/ })).toBeVisible();
+    await expect(forward).toBeInViewport({ ratio: 0.98 });
+    await forward.getByRole("button", { name: /Ada/ }).click();
+    await expect(pageB.getByTestId("staged-snapshot")).toContainText("09:00–17:00");
+    await expect(pageB.getByTestId("staged-snapshot")).not.toContainText("1,600");
+    await pageB.getByRole("button", { name: "Send message" }).click();
+    await expect(page.getByTestId("shift-snapshot")).toHaveCount(2);
+    await expect(page.getByTestId("shift-snapshot").last()).not.toContainText("1,600");
+  } finally {
+    await other.context.close();
+  }
+});
+
+test("a new sharer and a new shift raise a notice on any tab", async ({ page, accounts }) => {
+  const [a, b] = await Promise.all([accounts.create({ firstName: "Ada" }), accounts.create({ firstName: "Bea" })]);
+  const aId = await accounts.seed(a, async (_c, id) => id);
+  await accounts.signIn(page, a);
+  await page.goto("/schedule");
+  await expect(page.getByRole("heading", { level: 1, name: "Schedule" })).toBeVisible();
+
+  await accounts.seed(b, (convex) => convex.mutation(api.sharing.shareBack, { recipient_id: aId, show_earnings: false }));
+  await expect(page.getByText("Bea Testesen is sharing shifts with you")).toBeVisible();
+
+  await seedShift(accounts, b);
+  await expect(page.getByText("Added a shift", { exact: true })).toBeVisible();
+  await shot(page, "friends-chat", "notice");
+});
+
+test("friend settings wait for the network and say so", async ({ page, context, accounts }) => {
+  const p = await pair(accounts);
+  await accounts.signIn(page, p.a);
+  await page.goto(`/friends/${p.bId}`);
+  const toggle = page.getByRole("switch", { name: "Notify me of Bea's shifts" });
+  await expect(toggle).toBeEnabled();
+  await context.setOffline(true);
+  await expect(page.getByText("Connect to the internet to manage sharing.")).toBeVisible();
+  await expect(toggle).toBeDisabled();
+  await shot(page, "friends-chat", "offline");
+  await context.setOffline(false);
+  await expect(toggle).toBeEnabled();
+});

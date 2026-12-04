@@ -1,7 +1,7 @@
 import { api } from "@convex/_generated/api";
 import { useAction } from "convex/react";
 import { ChevronLeft, CircleCheck } from "lucide-react";
-import { type FormEvent, useEffect, useState, useSyncExternalStore } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { t } from "@/i18n";
 import { errorMessage } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
@@ -14,6 +14,7 @@ import { Spinner } from "@/ui/Spinner";
 import { useFriendWrites } from "./data";
 import { useHiddenOutgoing } from "./localPrefs";
 import { avatarUrl, type Bootstrap, contactInfo, displayName, type Friend, shareFailureMessage } from "./model";
+import { useOffline } from "./useOffline";
 
 const NAME_WAIT_MS = 4000;
 
@@ -163,21 +164,6 @@ function AddForm({
         {t("sharing.add")}
       </Button>
     </form>
-  );
-}
-
-/** Adding a friend needs the server, so the form waits while the browser is offline. */
-function useOffline() {
-  return useSyncExternalStore(
-    (onChange) => {
-      window.addEventListener("online", onChange);
-      window.addEventListener("offline", onChange);
-      return () => {
-        window.removeEventListener("online", onChange);
-        window.removeEventListener("offline", onChange);
-      };
-    },
-    () => !navigator.onLine,
   );
 }
 

@@ -1,14 +1,11 @@
 import { Outlet, useRouterState } from "@tanstack/react-router";
 import { Component, createContext, type ReactNode, useContext, useState } from "react";
 import { t } from "@/i18n";
-import { pendingInvite } from "@/app/storage";
-import { useViewer } from "@/data/viewer";
 import { Spinner } from "@/ui/Spinner";
 import { useIsSplit } from "@/ui/useMediaQuery";
 import { useFriendsBootstrap } from "./data";
 import { FriendDetail } from "./FriendDetail";
 import { FriendsList } from "./FriendsList";
-import { InviteSheet } from "./InviteSheet";
 import type { Bootstrap } from "./model";
 
 type FriendsState = { bootstrap: Bootstrap | undefined; failed: boolean; retry: () => void };
@@ -57,46 +54,23 @@ function Panes() {
   );
 }
 
-/** Shows the invite a link left behind, once per invite (MainTabView.presentPendingInvite). */
-function PendingInvite() {
-  const viewer = useViewer();
-  const [inviterId, setInviterId] = useState(() => (viewer.is_impersonating ? null : (pendingInvite.for(viewer.id)?.inviterId ?? null)));
-  if (!inviterId) return null;
-  return (
-    <InviteSheet
-      key={inviterId}
-      inviterId={inviterId}
-      viewerId={viewer.id}
-      onShared={() => {}}
-      onClose={() => {
-        // A newer link opened while this one was up stays for next time.
-        if (pendingInvite.for(viewer.id)?.inviterId === inviterId) pendingInvite.clear();
-        setInviterId(pendingInvite.for(viewer.id)?.inviterId ?? null);
-      }}
-    />
-  );
-}
-
 export function FriendsLayout() {
   const [attempt, setAttempt] = useState(0);
   const retry = () => setAttempt((n) => n + 1);
   const failedState: FriendsState = { bootstrap: undefined, failed: true, retry };
   return (
-    <>
-      <LoadBoundary
-        key={attempt}
-        fallback={
-          <FriendsContext.Provider value={failedState}>
-            <Panes />
-          </FriendsContext.Provider>
-        }
-      >
-        <BootstrapProvider retry={retry}>
+    <LoadBoundary
+      key={attempt}
+      fallback={
+        <FriendsContext.Provider value={failedState}>
           <Panes />
-        </BootstrapProvider>
-      </LoadBoundary>
-      <PendingInvite />
-    </>
+        </FriendsContext.Provider>
+      }
+    >
+      <BootstrapProvider retry={retry}>
+        <Panes />
+      </BootstrapProvider>
+    </LoadBoundary>
   );
 }
 
@@ -112,7 +86,7 @@ export function FriendsIndex() {
 }
 
 /** /friends/$friendId: the friend's profile and schedule. */
-export function FriendRoute({ friendId }: { friendId: string }) {
+export function FriendRoute({ friendId, date }: { friendId: string; date?: string }) {
   const { bootstrap } = useFriendsState();
   if (!bootstrap) {
     return (
@@ -129,5 +103,5 @@ export function FriendRoute({ friendId }: { friendId: string }) {
       </div>
     );
   }
-  return <FriendDetail key={friend.id} friend={friend} bootstrap={bootstrap} />;
+  return <FriendDetail key={`${friend.id}:${date ?? ""}`} friend={friend} bootstrap={bootstrap} date={date} />;
 }

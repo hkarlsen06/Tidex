@@ -2,12 +2,27 @@ import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
 import { useMemo } from "react";
 import { useViewer } from "@/data/viewer";
+import { type PreviewKind, previewText } from "@/features/chat/format";
+import { type PendingMessage, useLatestPendingByThread } from "@/features/chat/outbox";
+import { useTypingThreadIds } from "@/features/chat/typing";
 import { isBottomed, usePlacements, useHiddenOutgoing } from "./localPrefs";
 import { type Bootstrap, displayName, type Friend, type Sharer } from "./model";
 import { addDays, type FriendShift, type Interval, localToday, selectPreview, shiftsInRange, statusAt } from "./schedule";
 
 /** How shifts flow, as the card shows it (FriendCard.Connection). */
 export type CardConnection = "mutual" | "theyShareOnly" | "userSharesOnly";
+
+/** The last message as the card's bubble shows it (FriendCardMessageState). */
+export type CardMessageState = "outgoingSending" | "outgoingSent" | "outgoingFailed" | "incomingUnread" | "incomingOpened";
+
+export type CardMessage = {
+  text: string;
+  /** ISO time of the message. */
+  at: string;
+  /** The server's id for it; null while it is still being sent. */
+  id: string | null;
+  state: CardMessageState;
+};
 
 export type FriendEntry = {
   friend: Friend;
@@ -19,25 +34,59 @@ export type FriendEntry = {
   /** They share something to look at: false for chat-only friends and empty schedules. */
   calendarAvailable: boolean;
   lastMessageAt: string | null;
+  threadId: string | null;
+  message: CardMessage | null;
+  /** They are typing to the viewer now. */
+  typing: boolean;
   unread: number;
   bottomed: boolean;
 };
 
-/** The direct thread with each friend, for message order and unread counts. */
+type DirectThread = {
+  threadId: string;
+  lastMessageId: string | null;
+  lastMessageAt: string | null;
+  unread: number;
+  lastSenderId: string | null;
+  lastText: string | null;
+};
+
+/** The direct thread with each friend, for message order, unread counts and the card's bubble. */
 export function useDirectThreads() {
   const inbox = useQuery(api.threads.inbox, { limit: 100 });
   return useMemo(() => {
-    const byFriend = new Map<string, { threadId: string; lastMessageAt: string | null; unread: number }>();
+    const byFriend = new Map<string, DirectThread>();
     for (const thread of inbox?.threads ?? []) {
       if (thread.kind !== "direct" || !thread.counterpart_user_id) continue;
+      const hasMessage = Boolean(thread.last_message_id);
       byFriend.set(thread.counterpart_user_id, {
         threadId: thread.thread_id,
-        lastMessageAt: thread.last_message_id ? (thread.last_message_at ?? null) : null,
+        lastMessageId: thread.last_message_id ?? null,
+        lastMessageAt: hasMessage ? (thread.last_message_at ?? null) : null,
         unread: thread.unread_count,
+        lastSenderId: hasMessage ? (thread.last_message_sender_id ?? null) : null,
+        lastText: hasMessage ? previewText(thread.last_message_body, thread.last_message_preview_kind as PreviewKind) : null,
       });
     }
     return byFriend;
   }, [inbox]);
+}
+
+/** What a message still in the outbox says on the card. */
+function pendingText(message: PendingMessage): string {
+  if (message.body) return message.body.replace(/\s*\n\s*/g, " ");
+  return previewText(null, message.snapshot ? "shift_snapshot" : message.images.length > 0 ? "image" : "unknown");
+}
+
+/** makeChatPreview: the newest message, unsent ones first, as the bubble's text, time and state. */
+function cardMessage(thread: DirectThread | undefined, pending: PendingMessage | undefined, viewerId: string): CardMessage | null {
+  if (pending && (!thread?.lastMessageAt || pending.created_at >= thread.lastMessageAt)) {
+    return { text: pendingText(pending), at: pending.created_at, id: null, state: pending.status === "failed" ? "outgoingFailed" : "outgoingSending" };
+  }
+  if (!thread?.lastMessageAt || !thread.lastText) return null;
+  const state: CardMessageState =
+    thread.lastSenderId === viewerId ? "outgoingSent" : thread.unread > 0 ? "incomingUnread" : "incomingOpened";
+  return { text: thread.lastText, at: thread.lastMessageAt, id: thread.lastMessageId, state };
 }
 
 /** Every friend the list can show, hidden ones flagged, from friendsBootstrap (FriendsViewModel). */
@@ -46,6 +95,8 @@ export function useFriendEntries(bootstrap: Bootstrap | undefined, now: number):
   const { hiddenIds } = useHiddenOutgoing(viewer.id);
   const { placements } = usePlacements(viewer.id);
   const threads = useDirectThreads();
+  const pendingByThread = useLatestPendingByThread(viewer.id);
+  const typingThreads = useTypingThreadIds();
   const day = localToday(now);
   // Previews only move between statuses as time passes; recompute them each minute.
   const minute = Math.floor(now / 60_000);
@@ -60,6 +111,7 @@ export function useFriendEntries(bootstrap: Bootstrap | undefined, now: number):
       const connection: CardConnection = !friend.sharesWithMe ? "userSharesOnly" : friend.iShareWith ? "mutual" : "theyShareOnly";
       const preview = payload ? selectPreview(shiftsInRange(payload, addDays(day, -30), addDays(day, 30)), payload.owner_time_zone, minute * 60_000) : null;
       const thread = threads.get(friend.id);
+      const message = cardMessage(thread, thread ? pendingByThread.get(thread.threadId) : undefined, viewer.id);
       return {
         friend,
         sharer,
@@ -71,36 +123,63 @@ export function useFriendEntries(bootstrap: Bootstrap | undefined, now: number):
           connection !== "userSharesOnly" &&
           (!!sharer?.hasSharedCalendarContent || (!!payload && (payload.shifts.length > 0 || payload.recurring_shifts.length > 0))),
         lastMessageAt: thread?.lastMessageAt ?? null,
+        threadId: thread?.threadId ?? null,
+        message,
+        typing: thread ? typingThreads.has(thread.threadId) : false,
         unread: thread?.unread ?? 0,
         bottomed: isBottomed(placements[friend.id], thread?.lastMessageAt ?? null),
       };
     });
-  }, [bootstrap, hiddenIds, placements, threads, day, minute]);
+  }, [bootstrap, hiddenIds, placements, threads, pendingByThread, typingThreads, viewer.id, day, minute]);
 }
 
 const statusRank = { active: 0, upcoming: 1, past: 2 } as const;
 
+/** FriendsListOrdering.messagePriority: typing, unread, failed, sending, then everything sent or read. */
+function messagePriority(e: FriendEntry): number {
+  if (e.typing) return 0;
+  if (e.unread > 0) return 1;
+  switch (e.message?.state) {
+    case "outgoingFailed":
+      return 2;
+    case "outgoingSending":
+      return 3;
+    case "incomingUnread":
+      return 1;
+    case undefined:
+      return 5;
+    default:
+      return 4;
+  }
+}
+
 /**
- * FriendsListOrdering.sortedSharers: moved-to-bottom friends last, then friends with messages
- * (newest first, unread before read), then by shift (active, next soonest, latest past), then name.
+ * FriendsListOrdering.sortedSharers: moved-to-bottom friends last (unless they are typing), then
+ * friends with message activity (typing first, newest message, then priority), then by shift
+ * (active, next soonest, latest past), then name.
  */
 export function sortEntries(entries: FriendEntry[], now: number): FriendEntry[] {
   const collator = new Intl.Collator(undefined, { sensitivity: "base" });
   const name = (a: FriendEntry, b: FriendEntry) => collator.compare(displayName(a.friend), displayName(b.friend));
   const hasPreviews = entries.some((e) => e.preview);
   return [...entries].sort((a, b) => {
-    if (a.bottomed !== b.bottomed) return a.bottomed ? 1 : -1;
-    const aMessages = a.unread > 0 || a.lastMessageAt !== null;
-    const bMessages = b.unread > 0 || b.lastMessageAt !== null;
+    const aBottomed = a.bottomed && !a.typing;
+    const bBottomed = b.bottomed && !b.typing;
+    if (aBottomed !== bBottomed) return aBottomed ? 1 : -1;
+    const aMessages = a.typing || a.unread > 0 || a.message !== null;
+    const bMessages = b.typing || b.unread > 0 || b.message !== null;
     if (aMessages !== bMessages) return aMessages ? -1 : 1;
     if (aMessages) {
-      if (a.lastMessageAt !== b.lastMessageAt) {
-        if (!a.lastMessageAt) return 1;
-        if (!b.lastMessageAt) return -1;
-        return a.lastMessageAt > b.lastMessageAt ? -1 : 1;
+      if (a.typing !== b.typing) return a.typing ? -1 : 1;
+      const aAt = a.message?.at ?? null;
+      const bAt = b.message?.at ?? null;
+      if (aAt !== bAt) {
+        if (!aAt) return 1;
+        if (!bAt) return -1;
+        return aAt > bAt ? -1 : 1;
       }
-      const aPriority = a.unread > 0 ? 1 : 4;
-      const bPriority = b.unread > 0 ? 1 : 4;
+      const aPriority = messagePriority(a);
+      const bPriority = messagePriority(b);
       if (aPriority !== bPriority) return aPriority - bPriority;
     }
     if (!hasPreviews) return name(a, b);

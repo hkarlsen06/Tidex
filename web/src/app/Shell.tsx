@@ -4,6 +4,7 @@ import { useUserSettings } from "@/data/settings";
 import { useViewer } from "@/data/viewer";
 import { CelebrationOverlay } from "@/features/celebration";
 import { ChatNotifications, useUnreadThreadCount } from "@/features/chat/shell";
+import { FriendsShell } from "@/features/friends/shell";
 import { Avatar } from "@/ui/Avatar";
 import { cn } from "@/ui/cn";
 import { ImpersonationBanner } from "@/features/admin/ImpersonationBanner";
@@ -72,6 +73,7 @@ export function Shell() {
       </nav>
 
       <ChatNotifications />
+      <FriendsShell />
       <CelebrationOverlay />
       <main id="main" className="min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
         <Outlet />

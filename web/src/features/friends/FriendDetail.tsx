@@ -10,6 +10,8 @@ import { confirm } from "@/ui/Confirm";
 import { ListRow, ListSection, ToggleRow } from "@/ui/List";
 import { toast } from "@/ui/Toast";
 import { useFriendWrites } from "./data";
+import { useOpenChat } from "./openChat";
+import { useOffline } from "./useOffline";
 import { FriendSchedule, initialMonth } from "./FriendSchedule";
 import { useDirectThreads } from "./list";
 import { isBottomed, useHiddenOutgoing, usePlacements } from "./localPrefs";
@@ -31,13 +33,13 @@ import { addDays, localToday, selectPreview, shiftsInRange } from "./schedule";
  * One friend: who they are, their shared schedule, and every setting for the friendship
  * (FriendProfileView plus SharedShiftsListView, side by side in one screen on the web).
  */
-export function FriendDetail({ friend, bootstrap }: { friend: Friend; bootstrap: Bootstrap }) {
+export function FriendDetail({ friend, bootstrap, date }: { friend: Friend; bootstrap: Bootstrap; date?: string }) {
   const connection = connectionOf(friend);
   const sharer = bootstrap.sharers.find((s) => s.id === friend.id) ?? null;
   const preview = bootstrap.previewPayloads.find((p) => p.sharer_id === friend.id);
   const today = localToday();
   const previewShift = preview ? selectPreview(shiftsInRange(preview, addDays(today, -30), addDays(today, 30)), preview.owner_time_zone, Date.now()) : null;
-  const start = initialMonth(previewShift?.shift.shiftDate ?? null, sharer?.latestSharedShiftDate ?? null, sharer?.hasRecurringSharedShifts ?? false);
+  const start = initialMonth(date ?? previewShift?.shift.shiftDate ?? null, sharer?.latestSharedShiftDate ?? null, sharer?.hasRecurringSharedShifts ?? false);
 
   return (
     <div className="mx-auto w-full max-w-[640px] px-4 pb-10 md:px-8">
@@ -58,22 +60,9 @@ export function FriendDetail({ friend, bootstrap }: { friend: Friend; bootstrap:
 }
 
 function Header({ friend }: { friend: Friend }) {
-  const writes = useFriendWrites();
-  const navigate = useNavigate();
-  const [opening, setOpening] = useState(false);
+  const { open, opening } = useOpenChat();
+  const offline = useOffline();
   const contact = contactInfo(friend);
-
-  async function message() {
-    setOpening(true);
-    try {
-      const threadId = await writes.openDirectThread(friend.id);
-      await navigate({ to: "/friends/chat/$threadId", params: { threadId } });
-    } catch {
-      toast.error(t("friends.chat.openFailed"));
-    } finally {
-      setOpening(false);
-    }
-  }
 
   return (
     <header className="flex flex-wrap items-center gap-4 pt-4 pb-6">
@@ -82,7 +71,7 @@ function Header({ friend }: { friend: Friend }) {
         <h1 className="truncate text-title font-bold text-text">{displayName(friend)}</h1>
         {contact && <p className="truncate text-subheadline text-text-3">{contact}</p>}
       </div>
-      <Button variant="secondary" loading={opening} onClick={() => void message()} className="min-h-11 px-5">
+      <Button variant="secondary" loading={opening === friend.id} disabled={offline} onClick={() => void open(friend.id)} className="min-h-11 px-5">
         <MessageCircle className="size-5" aria-hidden />
         {t("friends.chat.messageAction")}
       </Button>
@@ -99,6 +88,8 @@ function FriendSettings({ friend, connection }: { friend: Friend; connection: Co
   const { placements, moveToBottom, restore } = usePlacements(viewer.id);
   const thread = useDirectThreads().get(friend.id);
   const [busy, setBusy] = useState(false);
+  const offline = useOffline();
+  const locked = busy || offline;
   const first = firstNameOnly(friend);
   const name = displayName(friend);
   const bottomed = isBottomed(placements[friend.id], thread?.lastMessageAt ?? null);
@@ -111,7 +102,7 @@ function FriendSettings({ friend, connection }: { friend: Friend; connection: Co
       await action();
       return true;
     } catch (error) {
-      toast.error(errorMessage(error, fallback));
+      toast.error(!navigator.onLine ? t("sharing.offline.actionFailed") : errorMessage(error, fallback));
       return false;
     }
   }
@@ -173,11 +164,17 @@ function FriendSettings({ friend, connection }: { friend: Friend; connection: Co
 
   return (
     <>
+      {offline && (
+        <p className="mb-4 px-4 text-footnote text-text-2" role="status">
+          {t("sharing.offline.actionsUnavailable")}
+        </p>
+      )}
       <ListSection header={t("sharing.notifications.title")}>
         {connection !== "outgoing" && (
           <ToggleRow
             title={t("sharing.menu.notifyMeOfTheirShifts", first)}
             checked={friend.sharesWithMe?.notificationFrequency !== "muted"}
+            disabled={offline}
             onCheckedChange={(on) => void write(() => writes.setMuted(friend.id, !on), "sharing.error.updateNotifications")}
           />
         )}
@@ -185,6 +182,7 @@ function FriendSettings({ friend, connection }: { friend: Friend; connection: Co
           <ToggleRow
             title={t("sharing.menu.notifyThemOfMyShifts", first)}
             checked={!friend.iShareWith?.ownerMuted}
+            disabled={offline}
             onCheckedChange={(on) => void write(() => writes.setOwnerMuted(friend.id, !on), "sharing.error.updateNotifications")}
           />
         )}
@@ -192,11 +190,12 @@ function FriendSettings({ friend, connection }: { friend: Friend; connection: Co
 
       <ListSection>
         {connection === "incoming" ? (
-          <ListRow icon={CornerUpLeft} title={t("sharing.shareBack")} onClick={() => void shareBack()} disabled={busy} />
+          <ListRow icon={CornerUpLeft} title={t("sharing.shareBack")} onClick={() => void shareBack()} disabled={locked} />
         ) : (
           <ToggleRow
             title={t("sharing.menu.showThemMyEarnings", first)}
             checked={friend.iShareWith?.showEarningsToThem ?? false}
+            disabled={offline}
             onCheckedChange={(on) => void write(() => writes.setShowEarnings(friend.id, on), "sharing.error.updateSettings")}
           />
         )}
@@ -212,18 +211,18 @@ function FriendSettings({ friend, connection }: { friend: Friend; connection: Co
           icon={hidden ? Eye : EyeOff}
           title={hidden ? t("sharing.profile.showInList", first) : t("sharing.profile.hideFromList", first)}
           onClick={toggleHidden}
-          disabled={busy}
+          disabled={busy || (offline && friend.sharesWithMe !== null)}
         />
       </ListSection>
 
       <ListSection>
         {connection !== "incoming" && (
-          <ListRow icon={UserMinus} title={t("sharing.action.stopSharingMyShifts")} destructive onClick={() => void remove("mine")} disabled={busy} />
+          <ListRow icon={UserMinus} title={t("sharing.action.stopSharingMyShifts")} destructive onClick={() => void remove("mine")} disabled={locked} />
         )}
         {connection !== "outgoing" && (
-          <ListRow icon={EyeOff} title={t("sharing.action.stopSeeingTheirShifts")} destructive onClick={() => void remove("theirs")} disabled={busy} />
+          <ListRow icon={EyeOff} title={t("sharing.action.stopSeeingTheirShifts")} destructive onClick={() => void remove("theirs")} disabled={locked} />
         )}
-        <ListRow icon={Hand} title={t("friends.chat.blockUser")} destructive onClick={() => void block()} disabled={busy} />
+        <ListRow icon={Hand} title={t("friends.chat.blockUser")} destructive onClick={() => void block()} disabled={locked} />
       </ListSection>
 
       {since && (

@@ -1,9 +1,13 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk/react/menu";
 import { BellOff, ChevronLeft, MessageCircleOff, MoreHorizontal } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { errorCode } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
+import { useFriendsBootstrap } from "@/features/friends/data";
+import { CompactShiftPreview, useCounterpartPreview } from "@/features/friends/preview";
+import { useNow } from "@/features/friends/useNow";
+import { sharedMonth } from "@/features/month/store";
 import { currentLanguage, type MessageKey, t } from "@/i18n";
 import { Avatar } from "@/ui/Avatar";
 import { cn } from "@/ui/cn";
@@ -17,6 +21,8 @@ import { Composer } from "./Composer";
 import { chatInitials, firstName } from "./format";
 import { Gallery } from "./Gallery";
 import { MessageList } from "./MessageList";
+import { SendToChatSheet } from "./SendToChatSheet";
+import { forwardedSnapshot, type ShiftSnapshot } from "./snapshot";
 import { type MessageAction, MessageMenuProvider, type MenuTarget } from "./MessageMenu";
 import { useThreadPresence } from "./presence";
 import { useCounterpartTyping, useTypingSender } from "./typing";
@@ -84,6 +90,11 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
   const [gallery, setGallery] = useState<number | null>(null);
   const [report, setReport] = useState<{ messageId: string | null } | null>(null);
   const [safety, setSafety] = useState(false);
+  const [forwarding, setForwarding] = useState<ShiftSnapshot | null>(null);
+  const navigate = useNavigate();
+  const bootstrap = useFriendsBootstrap();
+  const now = useNow();
+  const preview = useCounterpartPreview(counterpartId, now);
 
   const resolveTarget = useCallback((target: MenuTarget) => model.messages.find((m) => m.key === target.key) ?? null, [model.messages]);
 
@@ -117,6 +128,9 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
           await model.remove(message);
           break;
         }
+        case "forward":
+          if (message.snapshot) setForwarding(message.snapshot);
+          break;
         case "report":
           if (message.id) setReport({ messageId: message.id });
           break;
@@ -151,6 +165,22 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
       if (index >= 0) setGallery(index);
     },
     [model.gallery],
+  );
+
+  // FriendsThreadShiftSnapshotNavigationResolver: your own shift opens your schedule, a friend's
+  // opens their calendar when they share with you. Anyone else's shift has nowhere to go.
+  const openSnapshot = useCallback(
+    (snapshot: ShiftSnapshot) => {
+      if (snapshot.owner_user_id === viewer.id) {
+        const [year, month] = snapshot.shift_date.split("-").map(Number);
+        sharedMonth.goTo(year, month);
+        void navigate({ to: "/schedule" });
+        return;
+      }
+      const friend = bootstrap?.friends.find((f) => f.id === snapshot.owner_user_id);
+      if (friend?.sharesWithMe) void navigate({ to: "/friends/$friendId", params: { friendId: friend.id }, search: { date: snapshot.shift_date } });
+    },
+    [bootstrap, navigate, viewer.id],
   );
 
   const submitReport = async (reason: ReportReason) => {
@@ -259,6 +289,18 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
           }
         />
 
+        {preview && counterpartId && (
+          <Link
+            to="/friends/$friendId"
+            params={{ friendId: counterpartId }}
+            search={{ date: preview.shift.shiftDate }}
+            data-testid="chat-shift-preview"
+            className="mx-3 mt-2 mb-1 block rounded-card focus-visible:outline-offset-2 md:mx-4"
+          >
+            <CompactShiftPreview preview={preview} now={now} />
+          </Link>
+        )}
+
         <MessageList
           messages={model.messages}
           status={model.status}
@@ -277,6 +319,7 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
           onRetry={model.retry}
           onOpenImage={openImage}
           onJump={(id) => void jumpTo(id)}
+          onOpenSnapshot={openSnapshot}
           onReadThrough={model.markRead}
           readToken={readToken}
         />
@@ -309,6 +352,12 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
           onError={model.setActionError}
         />
       </div>
+
+      <SendToChatSheet
+        open={forwarding !== null}
+        onOpenChange={(open) => !open && setForwarding(null)}
+        build={async (recipient) => forwardedSnapshot(forwarding!, viewer.id, recipient.canSeeOwnerEarnings)}
+      />
 
       {gallery !== null && <Gallery items={galleryItems} start={gallery} onClose={() => setGallery(null)} />}
 

@@ -631,6 +631,60 @@
         }
       }
     },
+    "web.friends.notice.shareStarted": {
+      "comment": "Toast when a friend starts sharing their shifts with you while the app is open. %@ is their name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is sharing shifts with you"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ deler vakter med deg"
+          }
+        }
+      }
+    },
+    "web.friends.notice.shiftAdded": {
+      "comment": "Toast text when one shared shift was added to a friend's calendar.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added a shift"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La til en vakt"
+          }
+        }
+      }
+    },
+    "web.friends.notice.shiftsAdded": {
+      "comment": "Toast text when several shared shifts were added to a friend's calendar. %lld is how many.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added %lld shifts"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La til %lld vakter"
+          }
+        }
+      }
+    },
     "web.friends.selectFriend": {
       "comment": "Shown in the empty detail pane next to the friends list on wide screens.",
       "extractionState": "manual",

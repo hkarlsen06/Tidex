@@ -136,12 +136,12 @@ test("two friends chat: send, unread badge, typing, react, edit, delete", async 
     await expect(page.getByTestId("typing-indicator")).toBeHidden({ timeout: 10_000 });
 
     // B reacts to A's message; A sees the heart on it.
-    await openMenu(pageB, pageB.getByText("Hei fra A", { exact: true }));
+    await openMenu(pageB, pageB.getByTestId("chat-scroller").getByText("Hei fra A", { exact: true }));
     await pageB.getByLabel("React with ❤️").click();
     await expect(row(page, "Hei fra A").getByTestId("reaction")).toHaveText("❤️");
 
     // A edits it; B sees the new text marked Edited.
-    await openMenu(page, page.getByText("Hei fra A", { exact: true }));
+    await openMenu(page, page.getByTestId("chat-scroller").getByText("Hei fra A", { exact: true }));
     await menuAction(page, "Edit");
     await expect(page.getByText("Editing message")).toBeVisible();
     await composer(page).fill("Hei fra A, endret");
@@ -151,7 +151,7 @@ test("two friends chat: send, unread badge, typing, react, edit, delete", async 
     // B answers; then A deletes the edited message for both.
     await send(pageB, "Svar fra B");
     await expect(row(page, "Svar fra B")).toBeVisible();
-    await openMenu(page, page.getByText("Hei fra A, endret", { exact: true }));
+    await openMenu(page, page.getByTestId("chat-scroller").getByText("Hei fra A, endret", { exact: true }));
     await menuAction(page, "Delete for everyone");
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete for everyone" }).click();
     await expect(row(page, "Hei fra A, endret")).toHaveCount(0);

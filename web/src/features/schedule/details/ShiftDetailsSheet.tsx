@@ -1,8 +1,9 @@
 import { type CustomPauseWindows, type CustomSupplementsData, normalizeCustomPauseWindows, type PricedShift } from "@payroll";
 import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuTrigger } from "@ui-sdk/react/menu";
-import { CalendarMinus, CircleMinus, Copy, Ellipsis, Move, NotebookText, Pause, Pencil, Repeat, Settings, SlidersHorizontal, Trash2 } from "lucide-react";
+import { CalendarMinus, CircleMinus, Copy, Ellipsis, MessageCircle, Move, NotebookText, Pause, Pencil, Repeat, Settings, SlidersHorizontal, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useRecurringShifts, useShifts } from "@/data/reads";
+import { useSendShiftToChat } from "@/features/chat/useSendShiftToChat";
 import { t } from "@/i18n";
 import { Button, confirm, JobBadge, ListRow, ListSection, Money, Sheet } from "@/ui";
 import { formatDate } from "@/features/shifts/dates";
@@ -54,6 +55,7 @@ export function ShiftDetailsSheet({
   const patterns = useRecurringShifts();
   const jobs = useJobLookup();
   const writes = useShiftWrites();
+  const sendToChat = useSendShiftToChat(() => onOpenChange(false));
   const noteOf = (priced: PricedShift) => {
     const row = priced.shift;
     if (!row.recurring_id) return stored?.find((s) => s.id === row.id)?.note ?? null;
@@ -194,6 +196,12 @@ export function ShiftDetailsSheet({
             </MenuItemIcon>
             {t("common.copy")}
           </MenuItem>
+          <MenuItem className={menuItem} onSelect={() => sendToChat.open(shown)}>
+            <MenuItemIcon>
+              <MessageCircle className="size-5 text-text-2" aria-hidden />
+            </MenuItemIcon>
+            {t("friends.chat.send_to_chat")}
+          </MenuItem>
           {!isOccurrence && (
             <MenuItem className={menuItem} onSelect={() => onMove(shown)}>
               <MenuItemIcon>
@@ -323,6 +331,7 @@ export function ShiftDetailsSheet({
         onSave={savePauses}
       />
       <RecurringEditorSheet pattern={pattern} open={open && panel === "recurring"} onOpenChange={(next) => !next && setPanel(null)} />
+      {sendToChat.sheet}
       {writes.sheets}
     </>
   );
