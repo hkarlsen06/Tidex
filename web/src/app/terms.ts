@@ -58,18 +58,18 @@ export const legalUrl = (doc: "terms" | "privacy", language: string) =>
   `https://tidex.no/${legalLanguage(language)}/${doc}`;
 
 /**
- * Whether tidex.no/app-config.json says Tidex is down for maintenance (AppGate on iOS).
- * False when it can't be read, so an outage of tidex.no never locks people out.
+ * Whether tidex.no/app-config.json says Tidex is down for maintenance (AppGate on iOS), or
+ * null when it can't be read.
  */
-export async function fetchMaintenance(): Promise<boolean> {
+export async function fetchMaintenance(): Promise<boolean | null> {
   try {
     const response = await fetch("https://tidex.no/app-config.json", {
       cache: "no-store",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (response.status !== 200) return false;
+    if (response.status !== 200) return null;
     return ((await response.json()) as { maintenance?: unknown }).maintenance === true;
   } catch {
-    return false;
+    return null;
   }
 }

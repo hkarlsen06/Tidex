@@ -1,7 +1,7 @@
 # Cloudflare Pages response headers for app.tidex.no.
 # vite.config.ts serves this CSP from `vite preview` too, with the dev Clerk and Convex hosts added.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://clerk.tidex.no https://cdn.protect.clerk.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://img.clerk.com https://lh3.googleusercontent.com https://convex.tidex.no https://actions.tidex.no; font-src 'self'; connect-src 'self' https://tidex.no https://clerk.tidex.no https://*.protect.clerk.com:* https://convex.tidex.no wss://convex.tidex.no https://actions.tidex.no; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://clerk.tidex.no https://cdn.protect.clerk.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://img.clerk.com https://lh3.googleusercontent.com https://convex.tidex.no https://actions.tidex.no; font-src 'self'; connect-src 'self' blob: https://tidex.no https://clerk.tidex.no https://*.protect.clerk.com:* https://convex.tidex.no wss://convex.tidex.no https://actions.tidex.no; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY

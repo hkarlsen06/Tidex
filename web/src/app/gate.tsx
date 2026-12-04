@@ -61,14 +61,16 @@ const MAINTENANCE_POLL_MS = 60_000;
 
 /**
  * tidex.no/app-config.json's maintenance flag, checked at launch, on focus and every minute,
- * so a tab left open gets out of the maintenance screen (RootView polls the same way).
+ * so a tab left open gets out of the maintenance screen (RootView polls the same way). A check
+ * that fails keeps the last answer: an outage of tidex.no never locks anyone out, and one
+ * failed poll during maintenance doesn't open an app whose backend is down.
  */
 function useMaintenance(): { maintenance: boolean; refresh: () => Promise<void> } {
   const [maintenance, setMaintenance] = useState(false);
   const alive = useRef(true);
   const refresh = useCallback(async () => {
     const value = await fetchMaintenance();
-    if (alive.current) setMaintenance(value);
+    if (alive.current && value !== null) setMaintenance(value);
   }, []);
   useEffect(() => {
     alive.current = true;
