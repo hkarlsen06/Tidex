@@ -10,8 +10,8 @@ import {
   clockSessionStore,
   exceedsMaxDuration,
   findOngoingShift,
-  isShiftOngoing,
   minuteAligned,
+  runningShift,
   timeString,
   isoDate,
   type ClockOutError,
@@ -91,13 +91,7 @@ export function useClock({
   const active = useMemo<ActiveClock>(() => {
     const at = minute * 60_000 + (now % 60_000);
     if (session && !exceedsMaxDuration(session.startedAt, at)) return { kind: "temporary", session };
-    const persisted = shifts ? findOngoingShift(shifts, at, timeZone) : null;
-    if (persisted) return { kind: "persisted", shift: persisted };
-    const computed = displayedMonthShifts
-      ?.filter((s) => s.shift.recurring_id != null)
-      .find((s) => isShiftOngoing(s.shift, at, timeZone));
-    if (computed) return { kind: "computed", shift: computed };
-    return { kind: "none" };
+    return runningShift(shifts ?? [], displayedMonthShifts ?? [], at, timeZone) ?? { kind: "none" };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, shifts, displayedMonthShifts, timeZone, minute]);
 
@@ -167,48 +161,46 @@ export function useClock({
     [viewer.id, timeZone, shiftWrites],
   );
 
-  /** Ends a running stored shift now, or swaps a running recurring occurrence for a shift ending now. */
-  const endShiftNow = useCallback(async (): Promise<ClockOutcome> => {
-    const end = timeString(Date.now(), timeZone);
+  /**
+   * Ends a running stored shift now, or swaps a running recurring occurrence for a shift ending
+   * now: the shift with `shiftId`, else the one Clock out ends. A shift no longer running is left alone.
+   */
+  const endShiftNow = useCallback(async (shiftId?: string): Promise<ClockOutcome> => {
+    const at = Date.now();
+    const target = runningShift(shifts ?? [], displayedMonthShifts ?? [], at, timeZone, shiftId);
+    if (!target) return { status: "error", error: "noActiveSession" };
+    const end = timeString(at, timeZone);
     // An end equal to the start reads as a 24-hour shift, so a shift can't end in its first minute.
-    const startOf = (time: string) => time.slice(0, 5);
-    if (
-      (active.kind === "persisted" && startOf(active.shift.start_time) === end) ||
-      (active.kind === "computed" && startOf(active.shift.shift.start_time) === end)
-    ) {
-      return { status: "error", error: "invalidRange" };
-    }
+    const start = (target.kind === "persisted" ? target.shift : target.shift.shift).start_time.slice(0, 5);
+    if (start === end) return { status: "error", error: "invalidRange" };
     setBusy(true);
     try {
-      if (active.kind === "persisted") {
-        const result = await shiftWrites.update({ id: active.shift.id, revision: active.shift.revision as number }, { end_time: end });
+      if (target.kind === "persisted") {
+        const result = await shiftWrites.update({ id: target.shift.id, revision: target.shift.revision as number }, { end_time: end });
         if (result.status === "error") return { status: "failed", message: result.message };
         if (result.status === "conflict") return { status: "conflict", result };
         return { status: "ok" };
       }
-      if (active.kind === "computed") {
-        const occurrence = active.shift.shift;
-        const rule = recurring?.find((r) => r.id === occurrence.recurring_id);
-        if (!rule) return { status: "error", error: "noActiveSession" };
-        const note = ((rule.date_specific_notes ?? {}) as Record<string, string>)[occurrence.shift_date];
-        // The server saves the shift and excludes the date together, so neither can land alone.
-        const replaced = await replaceOccurrence(rule.id, occurrence.shift_date, {
-          id: replacementId(rule.id, occurrence.shift_date),
-          job_id: occurrence.job_id ?? rule.job_id,
-          shift_date: occurrence.shift_date,
-          start_time: occurrence.start_time.slice(0, 5),
-          end_time: end,
-          ...(note ? { note } : {}),
-        });
-        if (replaced.status === "error") return { status: "failed", message: replaced.message };
-        replacementIds.current.delete(`${rule.id}:${occurrence.shift_date}`);
-        return { status: "ok" };
-      }
-      return { status: "error", error: "noActiveSession" };
+      const occurrence = target.shift.shift;
+      const rule = recurring?.find((r) => r.id === occurrence.recurring_id);
+      if (!rule) return { status: "error", error: "noActiveSession" };
+      const note = ((rule.date_specific_notes ?? {}) as Record<string, string>)[occurrence.shift_date];
+      // The server saves the shift and excludes the date together, so neither can land alone.
+      const replaced = await replaceOccurrence(rule.id, occurrence.shift_date, {
+        id: replacementId(rule.id, occurrence.shift_date),
+        job_id: occurrence.job_id ?? rule.job_id,
+        shift_date: occurrence.shift_date,
+        start_time: occurrence.start_time.slice(0, 5),
+        end_time: end,
+        ...(note ? { note } : {}),
+      });
+      if (replaced.status === "error") return { status: "failed", message: replaced.message };
+      replacementIds.current.delete(`${rule.id}:${occurrence.shift_date}`);
+      return { status: "ok" };
     } finally {
       setBusy(false);
     }
-  }, [active, recurring, timeZone, shiftWrites, replaceOccurrence]);
+  }, [shifts, displayedMonthShifts, recurring, timeZone, shiftWrites, replaceOccurrence]);
 
   return {
     active,

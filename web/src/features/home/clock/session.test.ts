@@ -7,6 +7,7 @@ import {
   instantAt,
   minuteAligned,
   resolveReviewRange,
+  runningShift,
   sessionShiftSoFar,
 } from "./session";
 
@@ -66,5 +67,17 @@ describe("clock session", () => {
     expect(findOngoingShift(shifts, at("2026-03-11", "03:00"), OSLO)?.id).toBe("a");
     expect(findOngoingShift(shifts, at("2026-03-11", "07:00"), OSLO)).toBeNull();
     expect(findOngoingShift(shifts, at("2026-03-11", "15:59"), OSLO)?.id).toBe("b");
+  });
+
+  test("ending a running recurring shift leaves an overlapping stored shift alone", () => {
+    // A recurring 08:00-16:00 and a stored 09:00-17:00 both run at 10:00; Home features the 08:00 one.
+    const stored = [{ id: "stored", shift_date: "2026-03-11", start_time: "09:00:00", end_time: "17:00:00" }];
+    const recurring = { shift: { id: "virtual-r1-2026-03-11", recurring_id: "r1", shift_date: "2026-03-11", start_time: "08:00", end_time: "16:00" } };
+    const now = at("2026-03-11", "10:00");
+    expect(runningShift(stored, [recurring], now, OSLO)).toEqual({ kind: "persisted", shift: stored[0] });
+    expect(runningShift(stored, [recurring], now, OSLO, recurring.shift.id)).toEqual({ kind: "computed", shift: recurring });
+    expect(runningShift(stored, [recurring], now, OSLO, "stored")).toEqual({ kind: "persisted", shift: stored[0] });
+    // Once the chosen shift has ended there is nothing to end, even while another one runs.
+    expect(runningShift(stored, [recurring], at("2026-03-11", "16:30"), OSLO, recurring.shift.id)).toBeNull();
   });
 });

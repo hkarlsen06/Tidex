@@ -183,13 +183,15 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
     else setChooserOpen(true);
   };
 
-  const onClockOut = async () => {
+  const onClockOut = () => {
     if (!clock.canClockOut) return;
-    if (clock.active.kind === "temporary") {
-      setReviewOpen(true);
-      return;
-    }
-    const outcome = await clock.endShiftNow();
+    if (clock.active.kind === "temporary") setReviewOpen(true);
+    else void endNow();
+  };
+
+  /** Ends the shift with `shiftId` now, or without one the shift Clock out ends. */
+  const endNow = async (shiftId?: string) => {
+    const outcome = await clock.endShiftNow(shiftId);
     if (outcome.status === "ok") announce(t("dashboard.accessibility.clockedOut"));
     else if (outcome.status === "error") toast.error(clockErrorText(outcome.error));
     else if (outcome.status === "conflict") toast.error(t("common.error.conflict"));
@@ -235,7 +237,7 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
           <TotalCard total={data.total} year={data.displayYM.year} month={data.displayYM.month} />
         </div>
         {showClock && (
-          <ClockButtons canClockIn={clock.canClockIn} canClockOut={clock.canClockOut} onClockIn={onClockIn} onClockOut={() => void onClockOut()} />
+          <ClockButtons canClockIn={clock.canClockIn} canClockOut={clock.canClockOut} onClockIn={onClockIn} onClockOut={onClockOut} />
         )}
         <div className="flex flex-col gap-3" {...swipe}>
           <PayoutCard
@@ -292,7 +294,7 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
         }}
         onEndNow={() => {
           setActionsShiftId(null);
-          void onClockOut();
+          if (actionsShiftId && !clock.busy) void endNow(actionsShiftId);
         }}
       />
       {paySetup && (

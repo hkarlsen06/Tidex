@@ -97,6 +97,31 @@ export function findOngoingShift<S extends { shift_date: string; start_time: str
   );
 }
 
+type ScheduledShift = { id: string; shift_date: string; start_time: string; end_time: string };
+
+/**
+ * The scheduled shift "end now" acts on: the one with `id` while it still runs, else the earliest
+ * running stored shift, then a running recurring occurrence (refreshClockActiveState).
+ */
+export function runningShift<S extends ScheduledShift, O extends { shift: ScheduledShift & { recurring_id?: string | null } }>(
+  shifts: readonly S[],
+  occurrences: readonly O[],
+  now: number,
+  timeZone: string,
+  id?: string,
+): { kind: "persisted"; shift: S } | { kind: "computed"; shift: O } | null {
+  if (id !== undefined) {
+    const stored = shifts.find((s) => s.id === id);
+    if (stored) return isShiftOngoing(stored, now, timeZone) ? { kind: "persisted", shift: stored } : null;
+    const occurrence = occurrences.find((o) => o.shift.id === id && o.shift.recurring_id != null);
+    return occurrence && isShiftOngoing(occurrence.shift, now, timeZone) ? { kind: "computed", shift: occurrence } : null;
+  }
+  const persisted = findOngoingShift(shifts, now, timeZone);
+  if (persisted) return { kind: "persisted", shift: persisted };
+  const computed = occurrences.find((o) => o.shift.recurring_id != null && isShiftOngoing(o.shift, now, timeZone));
+  return computed ? { kind: "computed", shift: computed } : null;
+}
+
 /**
  * The review sheet's range: the end on the start's day, or the next day when it is not after the
  * start (ClockOutReviewSheet.resolvedEnd).
