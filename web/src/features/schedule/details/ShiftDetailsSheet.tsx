@@ -1,18 +1,323 @@
-import type { PricedShift } from "@/features/shifts/pricing";
+import { type CustomPauseWindows, type CustomSupplementsData, normalizeCustomPauseWindows, type PricedShift } from "@payroll";
+import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuTrigger } from "@ui-sdk/react/menu";
+import { CalendarMinus, CircleMinus, Copy, Ellipsis, Move, NotebookText, Pause, Pencil, Repeat, Settings, SlidersHorizontal, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { useRecurringShifts, useShifts } from "@/data/reads";
+import { t } from "@/i18n";
+import { Button, confirm, JobBadge, ListRow, ListSection, Money, Sheet } from "@/ui";
+import { formatDate } from "@/features/shifts/dates";
+import { formatTimeRange } from "@/features/shifts/format";
+import { useJobLookup } from "@/features/shifts/jobs";
+import { notesOf } from "@/features/shifts/occurrences";
+import { RecurringEditorSheet } from "@/features/shifts/RecurringEditorSheet";
+import { useShiftWrites } from "@/features/shifts/useShiftWrites";
+import { shiftBreakdown } from "./breakdown";
+import { PauseWindowsEditorSheet } from "./PauseWindowsEditorSheet";
+import { ShiftEarnings } from "./ShiftEarnings";
+import { type EditDraft, ShiftEditForm, draftChanged, draftFrom, draftSchedule } from "./ShiftEditForm";
+import { ShiftTimestamps } from "./ShiftTimestamps";
+import { SupplementsEditorSheet } from "./SupplementsEditorSheet";
 
-// Interface stub: replaced by the ShiftDetailsSheet port.
+type Panel = null | "supplements" | "pauses" | "recurring";
+
+const menuItem = "flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-body text-text outline-none data-highlighted:bg-surface-2";
 
 /**
  * Details, edit, supplements and pause windows for one stored shift or recurring occurrence.
  * The parent looks `shift` up by id on each render and closes the sheet when it disappears.
  * Copy and Move run on the schedule grid, so the sheet hands them back.
  */
-export function ShiftDetailsSheet(_props: {
+export function ShiftDetailsSheet({
+  shift,
+  open,
+  onOpenChange,
+  onCopy,
+  onMove,
+}: {
   shift: PricedShift | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCopy: (shift: PricedShift) => void;
   onMove: (shift: PricedShift) => void;
 }) {
-  return null;
+  // Keeps the last shift on screen while the sheet animates closed.
+  const [shown, setShown] = useState(shift);
+  if (shift && shift !== shown) setShown(shift);
+  const [draft, setDraft] = useState<EditDraft | null>(null);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [saving, setSaving] = useState(false);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (!open) {
+      setDraft(null);
+      setPanel(null);
+    }
+  }
+
+  const stored = useShifts();
+  const patterns = useRecurringShifts();
+  const jobs = useJobLookup();
+  const writes = useShiftWrites();
+  if (!shown) return writes.sheets;
+
+  const row = shown.shift;
+  const isOccurrence = Boolean(row.recurring_id);
+  const storedRow = isOccurrence ? null : (stored?.find((s) => s.id === row.id) ?? null);
+  const pattern = isOccurrence ? (patterns?.find((p) => p.id === row.recurring_id) ?? null) : null;
+  const note = (storedRow ? storedRow.note : pattern ? notesOf(pattern)[row.shift_date] : null) ?? null;
+  const currency = jobs.currency(shown.jobId);
+  const job = jobs.showsJobBadge ? jobs.job(shown.jobId) : null;
+  const pauseWindows = normalizeCustomPauseWindows(row.custom_pause_windows);
+  const breakdown = shiftBreakdown(shown);
+  const close = () => onOpenChange(false);
+  const editing = draft !== null;
+
+  const currentSupplements = draft?.supplements.kind === "changed" ? draft.supplements.value : (row.custom_supplements ?? null);
+
+  async function save(next: EditDraft) {
+    const schedule = draftSchedule(next);
+    if (!schedule || !shown) return;
+    const trimmed = next.note.trim() || null;
+    const supplements = next.supplements.kind === "changed" ? next.supplements.value : undefined;
+    const noteOnly =
+      !draftChanged({ ...next, noteEdited: false, supplements: { kind: "unchanged" } }, row) && next.supplements.kind === "unchanged";
+    const set: Record<string, unknown> = {};
+    const clear: ("note" | "custom_supplements")[] = [];
+    if (schedule.date !== row.shift_date) set.shift_date = schedule.date;
+    if (schedule.start !== row.start_time.slice(0, 5)) set.start_time = schedule.start;
+    if (schedule.end !== row.end_time.slice(0, 5)) set.end_time = schedule.end;
+    if (next.noteEdited) trimmed ? (set.note = trimmed) : clear.push("note");
+    if (supplements !== undefined) supplements ? (set.custom_supplements = supplements) : clear.push("custom_supplements");
+
+    setSaving(true);
+    const ok = await writes.editShift(
+      row,
+      {
+        ...schedule,
+        note: trimmed,
+        noteEdited: next.noteEdited,
+        // iOS treats "reset to standard" on an occurrence as no change.
+        supplements: supplements ?? undefined,
+      },
+      { set, clear },
+    );
+    setSaving(false);
+    if (!ok) return;
+    if (noteOnly && next.noteEdited) setDraft(null);
+    else close();
+  }
+
+  async function saveSupplements(value: CustomSupplementsData | null) {
+    setPanel(null);
+    if (draft) {
+      setDraft({ ...draft, supplements: { kind: "changed", value } });
+      return;
+    }
+    await save({ ...draftFrom(row, note), supplements: { kind: "changed", value } });
+  }
+
+  async function savePauses(windows: CustomPauseWindows | null) {
+    setPanel(null);
+    if (await writes.setPauseWindows(row, windows)) close();
+  }
+
+  async function remove() {
+    const ok = await confirm(
+      isOccurrence
+        ? { title: t("shifts.excludeConfirmTitle"), message: t("shifts.excludeConfirmMessage"), confirmLabel: t("shifts.excludeButton"), destructive: true }
+        : { title: t("shifts.deleteConfirmTitle"), message: t("shifts.deleteConfirmMessage"), confirmLabel: t("common.delete"), destructive: true },
+    );
+    if (ok && (await writes.deleteShifts([row]))) close();
+  }
+
+  async function stopAfter() {
+    const date = formatDate(row.shift_date, { dateStyle: "long" });
+    const ok = await confirm({
+      title: t("shifts.recurring.stopAfterDateConfirmTitle"),
+      message: t("shifts.recurring.stopAfterDateConfirmMessage", date),
+      confirmLabel: t("shifts.recurring.stopAfterDateButton"),
+      destructive: true,
+    });
+    if (ok && row.recurring_id && (await writes.stopAfter(row.recurring_id, row.shift_date))) close();
+  }
+
+  const header = (
+    <div className="flex flex-col gap-3 rounded-card bg-surface p-4" data-testid="shift-details-header">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-subheadline text-text-2">
+          {formatDate(row.shift_date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+        </p>
+        {job && <JobBadge color={job.color ?? null}>{job.name}</JobBadge>}
+      </div>
+      <p className="text-title1 font-semibold text-text tabular" dir="ltr">
+        {formatTimeRange(row.start_time, row.end_time)}
+      </p>
+      <p className="flex items-center gap-3 text-footnote text-text-2">
+        <span>
+          {new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(shown.computed.paidHours)}{" "}
+          {t("common.hours")}
+        </span>
+        {isOccurrence && (
+          <span className="flex items-center gap-1">
+            <Repeat className="size-3.5" aria-hidden />
+            {t("shifts.recurringShift")}
+          </span>
+        )}
+      </p>
+      <div className="flex items-baseline justify-between border-t border-border pt-3">
+        <span className="text-subheadline text-text-2">{breakdown.headline.net ? t("shifts.netPay") : t("shifts.grossPay")}</span>
+        <Money amount={breakdown.headline.amount} currency={currency} className="text-large-title font-bold text-text" />
+      </div>
+    </div>
+  );
+
+  const toolbar = (
+    <div className="flex items-center gap-1">
+      <Button variant="icon" aria-label={t("shifts.editButton")} onClick={() => setDraft(draftFrom(row, note))}>
+        <Pencil className="size-5" aria-hidden />
+      </Button>
+      <Menu>
+        <MenuTrigger aria-label={t("shifts.details.more")} className="grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface-2 data-open:bg-surface-2">
+          <Ellipsis className="size-5" aria-hidden />
+        </MenuTrigger>
+        <MenuContent align="start" className="z-50 min-w-56 rounded-lg bg-surface p-1.5 shadow-floating">
+          <MenuItem className={menuItem} onSelect={() => onCopy(shown)}>
+            <MenuItemIcon>
+              <Copy className="size-5 text-text-2" aria-hidden />
+            </MenuItemIcon>
+            {t("common.copy")}
+          </MenuItem>
+          {!isOccurrence && (
+            <MenuItem className={menuItem} onSelect={() => onMove(shown)}>
+              <MenuItemIcon>
+                <Move className="size-5 text-text-2" aria-hidden />
+              </MenuItemIcon>
+              {t("shifts.move")}
+            </MenuItem>
+          )}
+        </MenuContent>
+      </Menu>
+      <Button variant="icon" className="text-danger" aria-label={isOccurrence ? t("shifts.excludeButton") : t("shifts.deleteButton")} onClick={remove}>
+        {isOccurrence ? <CircleMinus className="size-5" aria-hidden /> : <Trash2 className="size-5" aria-hidden />}
+      </Button>
+    </div>
+  );
+
+  const deductedMinutes = Math.round(shown.computed.breakAudit.deductedHours * 60);
+  const appliedWindows =
+    shown.computed.breakAudit.source === "custom_pause_windows" && shown.computed.breakAudit.appliedPauseWindows?.length
+      ? shown.computed.breakAudit.appliedPauseWindows
+      : (pauseWindows?.windows ?? []);
+
+  const view = (
+    <div className="flex flex-col gap-4">
+      {toolbar}
+      {header}
+      <ListSection>
+        <ListRow
+          icon={NotebookText}
+          iconClassName="text-text-2"
+          title={note ?? <span className="text-text-2">{t("shifts.details.note.placeholder")}</span>}
+          onClick={() => setDraft(draftFrom(row, note))}
+          chevron
+        />
+      </ListSection>
+      <ShiftEarnings priced={shown} currency={currency} customized={row.custom_supplements != null} />
+      <ListSection>
+        <ListRow
+          icon={Pause}
+          iconClassName="text-text-2"
+          title={t("shifts.details.breakRow")}
+          subtitle={
+            appliedWindows.length > 0
+              ? new Intl.ListFormat(undefined, { type: "conjunction", style: "narrow" }).format(appliedWindows.map((w) => `${w.start} – ${w.end}`))
+              : pauseWindows
+                ? t("shifts.pause.section.editWindows")
+                : t("shifts.pause.section.addExactWindows")
+          }
+          value={deductedMinutes > 0 ? `${deductedMinutes} ${t("common.min.short")}` : undefined}
+          onClick={() => setPanel("pauses")}
+          chevron
+        />
+        <ListRow
+          icon={SlidersHorizontal}
+          iconClassName="text-text-2"
+          title={t("settings.pay.editor.supplementsTitle")}
+          onClick={() => setPanel("supplements")}
+          chevron
+        />
+        {shown.jobId && (
+          <ListRow icon={Settings} iconClassName="text-text-2" title={t("settings.pay.review.open")} to="/settings/jobs/$jobId" params={{ jobId: shown.jobId }} />
+        )}
+        {pattern && (
+          <ListRow icon={Repeat} iconClassName="text-text-2" title={t("shifts.recurring.manageButton")} onClick={() => setPanel("recurring")} chevron />
+        )}
+      </ListSection>
+      {pattern && (
+        <Button variant="secondary" block onClick={stopAfter}>
+          <CalendarMinus className="size-5" aria-hidden />
+          {t("shifts.recurring.stopAfterDateButton")}
+        </Button>
+      )}
+      {storedRow && <ShiftTimestamps createdAt={storedRow.created_at ?? null} updatedAt={storedRow.updated_at} />}
+    </div>
+  );
+
+  const canSave = draft !== null && draftChanged(draft, row) && !saving;
+
+  return (
+    <>
+      <Sheet
+        open={open}
+        onOpenChange={onOpenChange}
+        title={editing ? t("shifts.editTitle") : t("shifts.detailsTitle")}
+        dismissible={!(draft && draftChanged(draft, row))}
+        size="md"
+        footer={
+          editing ? (
+            <>
+              <Button block disabled={!canSave} loading={saving} onClick={() => draft && save(draft)}>
+                {t("common.save")}
+              </Button>
+              <Button block variant="secondary" disabled={saving} onClick={() => setDraft(null)}>
+                {t("common.cancel")}
+              </Button>
+            </>
+          ) : undefined
+        }
+      >
+        {draft ? (
+          <ShiftEditForm
+            draft={draft}
+            onChange={setDraft}
+            isOccurrence={isOccurrence}
+            hasPauseWindows={pauseWindows !== null}
+            onEditSupplements={() => setPanel("supplements")}
+            onEditPauses={() => setPanel("pauses")}
+          />
+        ) : (
+          view
+        )}
+      </Sheet>
+      <SupplementsEditorSheet
+        open={open && panel === "supplements"}
+        onOpenChange={(next) => !next && setPanel(null)}
+        priced={shown}
+        schedule={draft ? draftSchedule(draft) : null}
+        currency={currency}
+        current={currentSupplements}
+        onSave={saveSupplements}
+      />
+      <PauseWindowsEditorSheet
+        open={open && panel === "pauses"}
+        onOpenChange={(next) => !next && setPanel(null)}
+        shift={{ start: row.start_time, end: row.end_time }}
+        current={row.custom_pause_windows}
+        onSave={savePauses}
+      />
+      <RecurringEditorSheet pattern={pattern} open={open && panel === "recurring"} onOpenChange={(next) => !next && setPanel(null)} />
+      {writes.sheets}
+    </>
+  );
 }

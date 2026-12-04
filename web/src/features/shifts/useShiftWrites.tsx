@@ -1,3 +1,4 @@
+import { type CustomPauseWindows, normalizeCustomPauseWindows, normalizeDateSpecificPauseWindows } from "@payroll";
 import { useMemo } from "react";
 import { useConflictSheet } from "@/data/ConflictSheet";
 import { type RecurringShiftRow, type ShiftRow, useRecurringShifts, useShifts } from "@/data/reads";
@@ -146,6 +147,27 @@ export function useShiftWrites() {
       moveShift(shiftId: string, date: string) {
         const row = storedShift(shiftId);
         return row ? update("user_shifts", row, { shift_date: date }) : missing();
+      },
+
+      /** Exact pause windows for a stored shift, or for one occurrence on its pattern. Null removes them. */
+      async setPauseWindows(shown: Shown, windows: CustomPauseWindows | null) {
+        const normalized = normalizeCustomPauseWindows(windows);
+        if (!shown.recurring_id) {
+          const row = storedShift(shown.id);
+          if (!row) return missing();
+          return normalized
+            ? update("user_shifts", row, { custom_pause_windows: normalized })
+            : update("user_shifts", row, {}, ["custom_pause_windows"]);
+        }
+        const row = pattern(shown.recurring_id);
+        if (!row) return missing();
+        const byDate = { ...((row.date_specific_pause_windows as Record<string, CustomPauseWindows> | null | undefined) ?? {}) };
+        if (normalized) byDate[shown.shift_date] = normalized;
+        else delete byDate[shown.shift_date];
+        const all = normalizeDateSpecificPauseWindows(byDate);
+        return all
+          ? update("recurring_shifts", row, { date_specific_pause_windows: all })
+          : update("recurring_shifts", row, {}, ["date_specific_pause_windows"]);
       },
 
       /**

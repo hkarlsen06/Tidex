@@ -1,0 +1,165 @@
+import type { PricedShift } from "@payroll";
+import { ChevronDown } from "lucide-react";
+import { type ReactNode, useState } from "react";
+import { currentLocale, t } from "@/i18n";
+import { cn, formatMoney } from "@/ui";
+import { formatDate } from "@/features/shifts/dates";
+import { type SupplementSegment, segmentClock, shiftBreakdown } from "./breakdown";
+
+const hoursText = (hours: number) =>
+  `${new Intl.NumberFormat(currentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(hours)} ${t("common.hours.short")}`;
+
+function Row({ label, value, tone, children }: { label: ReactNode; value: string; tone?: "danger"; children?: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 py-2.5">
+      <span className="flex items-center gap-2 text-subheadline text-text-2">{label}</span>
+      <span className={cn("text-subheadline font-medium tabular", tone === "danger" ? "text-danger" : "text-text")}>{value}</span>
+      {children}
+    </div>
+  );
+}
+
+function Expandable({ label, value, tone, badge, children }: { label: string; value: string; tone?: "danger"; badge?: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        className="flex min-h-11 w-full items-center justify-between gap-3 text-start"
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className="flex items-center gap-2 text-subheadline text-text-2">
+          {label}
+          <ChevronDown className={cn("size-4 text-text-3 transition-transform motion-reduce:transition-none", open && "rotate-180")} aria-hidden />
+          {badge}
+        </span>
+        <span className={cn("text-subheadline font-medium tabular", tone === "danger" ? "text-danger" : "text-text")}>{value}</span>
+      </button>
+      {open && <div className="flex flex-col gap-2 pb-2">{children}</div>}
+    </div>
+  );
+}
+
+function DetailCard({ title, detail, value, amount }: { title?: string; detail: string; value: string; amount: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-2 px-3 py-2">
+      <div className="min-w-0">
+        {title && <p className="text-footnote text-text-3">{title}</p>}
+        <p className="text-footnote text-text-2" dir="ltr">
+          {detail}
+        </p>
+        <p className="text-footnote text-text-3 tabular">{value}</p>
+      </div>
+      <span className="text-footnote font-medium text-text tabular">{amount}</span>
+    </div>
+  );
+}
+
+const segmentRange = (segment: SupplementSegment) => `${segmentClock(segment.fromMin)} – ${segmentClock(segment.toMin)}`;
+
+/** The rows that add up to the headline pay, then the tax date note. ShiftDetailsSheet.earningsSection. */
+export function ShiftEarnings({ priced, currency, customized }: { priced: PricedShift; currency: string; customized: boolean }) {
+  const breakdown = shiftBreakdown(priced);
+  const money = (amount: number) => formatMoney(amount, currency);
+  const explanation = {
+    custom_pause_windows: "shifts.breakDeduction.explanation.exactPause",
+    automatic_break:
+      priced.computed.breakAudit.method === "proportional"
+        ? "shifts.breakDeduction.explanation.proportional"
+        : priced.computed.breakAudit.method === "base_only"
+          ? "shifts.breakDeduction.explanation.baseOnly"
+          : priced.computed.breakAudit.method === "end_of_shift"
+            ? "shifts.breakDeduction.explanation.endOfShift"
+            : "shifts.breakDeduction.explanation.generic",
+    none: "shifts.breakDeduction.explanation.generic",
+  } as const;
+  const context = priced.calculationContext;
+  const showsCard = breakdown.hasComponents || breakdown.tax !== null;
+
+  return (
+    <div className="flex flex-col gap-2" data-testid="shift-earnings">
+      {showsCard && (
+        <div className="divide-y divide-border rounded-card bg-surface px-4">
+          {breakdown.hasComponents && (
+            <>
+              <Row label={t("shifts.basePay")} value={money(breakdown.base)} />
+              {breakdown.supplement.segments.length > 0 && (
+                <Expandable
+                  label={t("shifts.totalSupplement")}
+                  value={money(breakdown.supplement.amount)}
+                  badge={
+                    customized && (
+                      <span className="rounded-full bg-brand/15 px-2 py-0.5 text-caption2 font-semibold text-link">{t("shifts.customized")}</span>
+                    )
+                  }
+                >
+                  {breakdown.supplement.segments.map((segment) => (
+                    <DetailCard
+                      key={`${segment.fromMin}-${segment.rate}`}
+                      detail={segmentRange(segment)}
+                      value={`${hoursText(segment.hours)} × ${money(segment.rate)}`}
+                      amount={money(segment.hours * segment.rate)}
+                    />
+                  ))}
+                </Expandable>
+              )}
+              {breakdown.overtime.segments.length > 0 && (
+                <Expandable label={t("shifts.overtimeLabel")} value={money(breakdown.overtime.amount)}>
+                  {breakdown.overtime.segments.map((segment) => (
+                    <DetailCard
+                      key={`${segment.fromMin}-${segment.rate}`}
+                      title={t("shifts.overtimeLabel")}
+                      detail={segmentRange(segment)}
+                      value={`${hoursText(segment.hours)} × ${money(segment.rate)}`}
+                      amount={money(segment.hours * segment.rate)}
+                    />
+                  ))}
+                </Expandable>
+              )}
+              {breakdown.breakDeduction &&
+                (breakdown.breakDeduction.parts.length > 1 ? (
+                  <Expandable label={t("shifts.breakDeduction")} value={`−${money(breakdown.breakDeduction.amount)}`} tone="danger">
+                    {breakdown.breakDeduction.parts.map((part) =>
+                      part.kind === "base" ? (
+                        <DetailCard
+                          key="base"
+                          title={t("shifts.breakDeduction.part.basePay")}
+                          detail={t("shifts.breakDeduction")}
+                          value={part.rate === null ? hoursText(part.hours) : `${hoursText(part.hours)} × ${money(part.rate)}`}
+                          amount={`−${money(part.amount)}`}
+                        />
+                      ) : (
+                        <DetailCard
+                          key={`${part.segment.fromMin}-${part.rate}`}
+                          title={t("shifts.breakDeduction.part.supplement")}
+                          detail={segmentRange(part.segment)}
+                          value={`${hoursText(part.hours)} × ${money(part.rate)}`}
+                          amount={`−${money(part.amount)}`}
+                        />
+                      ),
+                    )}
+                    <p className="text-caption1 text-text-3">{t(explanation[priced.computed.breakAudit.source])}</p>
+                  </Expandable>
+                ) : (
+                  <Row label={t("shifts.breakDeduction")} value={`−${money(breakdown.breakDeduction.amount)}`} tone="danger" />
+                ))}
+            </>
+          )}
+          {breakdown.tax && (
+            <>
+              <Row label={t("shifts.grossPay")} value={money(breakdown.tax.gross)} />
+              <Row label={t("shifts.taxDeduction")} value={`−${money(breakdown.tax.amount)}`} tone="danger" />
+            </>
+          )}
+        </div>
+      )}
+      {context && (
+        <div className="px-1 text-footnote text-text-2">
+          <p>{t("settings.pay.review.taxDate", formatDate(context.scheduledPayoutDate, { day: "numeric", month: "long", year: "numeric" }))}</p>
+          {context.halfTaxApplied && <p>{t("settings.pay.review.halfTax")}</p>}
+        </div>
+      )}
+    </div>
+  );
+}

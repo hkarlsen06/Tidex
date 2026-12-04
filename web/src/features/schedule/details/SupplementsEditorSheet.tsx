@@ -1,0 +1,284 @@
+import { type CustomSupplementsData, type PricedShift, toWageSnapshot } from "@payroll";
+import { CircleDashed, Info, Pencil, PlusCircle, RotateCcw, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { newId } from "@/data/ids";
+import { useWageSnapshots } from "@/data/reads";
+import { currentLocale, t } from "@/i18n";
+import { Button, confirm, currencyOption, MoneyField, NumberField, SegmentedControl, Sheet, TimeField, Toggle } from "@/ui";
+import { clock } from "@/features/shifts/time";
+import {
+  applicableTariffRules,
+  combinationOf,
+  type EditorRule,
+  splitSavedRules,
+  supplementsToSave,
+  withAddsOnTop,
+} from "./supplements";
+
+type State = { visible: EditorRule[]; hidden: EditorRule[]; hadCustom: boolean; modified: boolean };
+
+const DEFAULT_FIXED = { high: 45, medium: 5, low: 50, veryLow: 500, ultraLow: 5000 } as const;
+
+function ruleValue(rule: EditorRule, currency: string) {
+  if (rule.percent !== undefined) return `${Math.trunc(rule.percent)}%`;
+  if (rule.rate !== undefined) {
+    const amount = new Intl.NumberFormat(currentLocale(), { maximumFractionDigits: Number.isInteger(rule.rate) ? 0 : 1 }).format(rule.rate);
+    return `${amount} ${currencyOption(currency).value}${t("common.perHour.short")}`;
+  }
+  return "-";
+}
+
+/** CustomSupplementsEditorSheet: the supplements that apply to one shift. */
+export function SupplementsEditorSheet({
+  open,
+  onOpenChange,
+  priced,
+  schedule,
+  currency,
+  current,
+  onSave,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  priced: PricedShift;
+  /** The edit form's pending date and times, when the details sheet is in edit mode. */
+  schedule: { date: string; start: string; end: string } | null;
+  currency: string;
+  current: CustomSupplementsData | null;
+  onSave: (value: CustomSupplementsData | null) => void;
+}) {
+  const snapshots = useWageSnapshots();
+  const snapshotRow = snapshots?.find((row) => row.id === priced.calculationContext?.wageSnapshotId);
+  const snapshot = snapshotRow ? toWageSnapshot(snapshotRow as Parameters<typeof toWageSnapshot>[0]) : null;
+  const tariff = snapshot?.supplements?.rules ?? [];
+  const isAgreement = snapshot?.tariff_type_id != null;
+  const shift = schedule ?? { date: priced.shift.shift_date, start: clock(priced.shift.start_time), end: clock(priced.shift.end_time) };
+
+  const tariffApplicable = () => applicableTariffRules(shift, tariff, newId);
+  const initial = (): State => {
+    if (current) {
+      const { visible, hidden } = splitSavedRules(current, shift, newId);
+      return { visible, hidden, hadCustom: true, modified: false };
+    }
+    return { visible: tariffApplicable(), hidden: [], hadCustom: false, modified: false };
+  };
+  const [state, setState] = useState<State>(initial);
+  const [editing, setEditing] = useState<{ rule: EditorRule | null } | null>(null);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setState(initial());
+  }
+
+  const canSave = state.hadCustom || state.modified || state.visible.length > 0;
+
+  function saveRule(rule: EditorRule) {
+    setState((s) => ({
+      ...s,
+      modified: true,
+      visible: s.visible.some((r) => r.key === rule.key) ? s.visible.map((r) => (r.key === rule.key ? rule : r)) : [...s.visible, rule],
+    }));
+    setEditing(null);
+  }
+
+  async function deleteRule(rule: EditorRule) {
+    const ok = await confirm({
+      title: t("supplements.deleteRuleTitle"),
+      message: t("supplements.deleteRuleMessage"),
+      confirmLabel: t("supplements.deleteRule"),
+      destructive: true,
+    });
+    if (ok) setState((s) => ({ ...s, modified: true, visible: s.visible.filter((r) => r.key !== rule.key) }));
+  }
+
+  return (
+    <>
+      <Sheet
+        open={open && editing === null}
+        onOpenChange={(next) => !next && editing === null && onOpenChange(false)}
+        title={t("supplements.editTitle")}
+        footer={
+          <>
+            <Button block disabled={!canSave} onClick={() => onSave(supplementsToSave({ ...state, tariffApplicable: tariffApplicable() }))}>
+              {t("common.save")}
+            </Button>
+            <Button block variant="secondary" onClick={() => onOpenChange(false)}>
+              {t("common.cancel")}
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-4" data-testid="supplements-editor">
+          <p className="flex items-start gap-2 rounded-lg bg-brand/8 p-3 text-subheadline text-text-2">
+            <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {t("supplements.editorHint")}
+          </p>
+          {state.visible.length === 0 ? (
+            <div className="flex flex-col items-center gap-1.5 py-8 text-center">
+              <CircleDashed className="size-10 text-text-3" aria-hidden />
+              <p className="text-callout font-medium text-text-2">{t("supplements.noRules")}</p>
+              <p className="text-footnote text-text-3">{t("supplements.noRulesHint")}</p>
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {state.visible.map((rule) => {
+                const range = t("calendar.accessibility.timeRange", rule.from, rule.to);
+                return (
+                  <li key={rule.key} className="flex items-center gap-2 rounded-card bg-surface py-2 ps-4 pe-1" data-testid="supplement-rule">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-body font-medium text-text tabular" dir="ltr">
+                        {rule.from} – {rule.to}
+                      </p>
+                      <p className="text-footnote text-text-2">
+                        {[
+                          ruleValue(rule, currency),
+                          rule.isCustom ? t("supplements.custom") : t("supplements.tariff"),
+                          ...(combinationOf(rule) === "addsOnTop" ? [t("supplements.addOnTop.tag")] : []),
+                        ].join(" · ")}
+                      </p>
+                    </div>
+                    <Button variant="icon" aria-label={t("supplements.editRuleAccessibility", range)} onClick={() => setEditing({ rule })}>
+                      <Pencil className="size-5" aria-hidden />
+                    </Button>
+                    <Button variant="icon" className="text-danger" aria-label={t("supplements.deleteRuleAccessibility", range)} onClick={() => deleteRule(rule)}>
+                      <Trash2 className="size-5" aria-hidden />
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <button
+            type="button"
+            className="flex min-h-12 items-center justify-center gap-2 rounded-lg border-[1.5px] border-dashed border-brand text-callout font-semibold text-link"
+            onClick={() => setEditing({ rule: null })}
+          >
+            <PlusCircle className="size-5 text-text" aria-hidden />
+            {t("supplements.addRule")}
+          </button>
+          {state.hadCustom && (
+            <button
+              type="button"
+              className="mx-auto flex min-h-11 items-center gap-2 text-subheadline font-semibold text-text-2"
+              onClick={() => setState({ visible: tariffApplicable(), hidden: [], hadCustom: false, modified: false })}
+            >
+              <RotateCcw className="size-4" aria-hidden />
+              {t("supplements.resetToStandard")}
+            </button>
+          )}
+        </div>
+      </Sheet>
+      <RuleEditorSheet
+        open={open && editing !== null}
+        rule={editing?.rule ?? null}
+        forcesAddOn={isAgreement}
+        currency={currency}
+        onCancel={() => setEditing(null)}
+        onSave={saveRule}
+      />
+    </>
+  );
+}
+
+/** SupplementRuleEditorSheet: time window, fixed amount or percent, and whether it adds on top. */
+function RuleEditorSheet({
+  open,
+  rule,
+  forcesAddOn,
+  currency,
+  onCancel,
+  onSave,
+}: {
+  open: boolean;
+  rule: EditorRule | null;
+  forcesAddOn: boolean;
+  currency: string;
+  onCancel: () => void;
+  onSave: (rule: EditorRule) => void;
+}) {
+  const fixedDefault = DEFAULT_FIXED[currencyOption(currency).tier];
+  const seed = () => ({
+    from: rule ? (rule.from.startsWith("24:00") ? "00:00" : rule.from.slice(0, 5)) : "18:00",
+    to: rule ? (rule.to.startsWith("24:00") ? "00:00" : rule.to.slice(0, 5)) : "00:00",
+    type: (rule?.percent !== undefined ? "percent" : "fixed") as "fixed" | "percent",
+    value: (rule ? (rule.percent ?? rule.rate) : fixedDefault) ?? fixedDefault,
+    addsOnTop: rule ? combinationOf(rule) === "addsOnTop" : false,
+  });
+  const [form, setForm] = useState(seed);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setForm(seed());
+  }
+  const showsAddOn = !forcesAddOn && !(rule && combinationOf(rule) === "agreement");
+
+  function save() {
+    if (!form.from || !form.to || !(form.value > 0)) return;
+    const to = form.to === "00:00" && rule?.to.startsWith("24:00") ? "24:00" : form.to;
+    const rate = form.type === "fixed" ? form.value : undefined;
+    const percent = form.type === "percent" ? form.value : undefined;
+    // A changed amount drops the source's percentage floor and basis, as SupplementRuleCard.editedSourceRule.
+    const unchanged = rule && rule.rate === rate && rule.percent === percent;
+    const source = rule?.source
+      ? unchanged
+        ? rule.source
+        : (({ minimumRate: _m, percentageBaseRate: _b, ...kept }) => kept)(rule.source)
+      : undefined;
+    const next: EditorRule = { key: rule?.key ?? newId(), from: form.from, to, rate, percent, isCustom: true, ...(source ? { source } : {}) };
+    onSave(withAddsOnTop(next, form.addsOnTop || (forcesAddOn && rule === null), newId));
+  }
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(next) => !next && onCancel()}
+      title={rule ? t("onboarding.supplements.editRule") : t("onboarding.supplements.addRule")}
+      size="sm"
+      footer={
+        <>
+          <Button block disabled={!(form.value > 0)} onClick={save}>
+            {t("common.save")}
+          </Button>
+          <Button block variant="secondary" onClick={onCancel}>
+            {t("common.cancel")}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4" data-testid="supplement-rule-editor">
+        <div className="grid grid-cols-2 gap-3">
+          <TimeField label={t("onboarding.supplements.from")} value={form.from} onValueChange={(from) => from && setForm({ ...form, from })} />
+          <TimeField label={t("onboarding.supplements.to")} value={form.to} onValueChange={(to) => to && setForm({ ...form, to })} />
+        </div>
+        <SegmentedControl
+          aria-label={t("onboarding.supplements.typeLabel")}
+          value={form.type}
+          onValueChange={(type) => setForm({ ...form, type, value: type === "percent" ? 50 : fixedDefault })}
+          options={[
+            { value: "fixed", label: t("onboarding.supplements.fixedRate") },
+            { value: "percent", label: t("onboarding.supplements.percentRate") },
+          ]}
+        />
+        {form.type === "fixed" ? (
+          <MoneyField label={t("onboarding.supplements.valueLabel")} currency={currency} value={form.value} onValueChange={(value) => setForm({ ...form, value: value ?? 0 })} />
+        ) : (
+          <NumberField
+            label={t("onboarding.supplements.valueLabel")}
+            value={form.value}
+            onValueChange={(value) => setForm({ ...form, value: value ?? 0 })}
+            trailing={<span className="text-text-2">%</span>}
+          />
+        )}
+        {showsAddOn && (
+          <div className="flex flex-col gap-1">
+            <label className="flex min-h-11 items-center justify-between gap-3 rounded-card bg-surface px-4">
+              <span className="text-body text-text">{t("supplements.addOnTop.label")}</span>
+              <Toggle checked={form.addsOnTop} onCheckedChange={(addsOnTop) => setForm({ ...form, addsOnTop })} aria-label={t("supplements.addOnTop.label")} />
+            </label>
+            <p className="px-4 text-footnote text-text-3">{t("supplements.addOnTop.footnote")}</p>
+          </div>
+        )}
+      </div>
+    </Sheet>
+  );
+}
