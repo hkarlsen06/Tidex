@@ -5,7 +5,7 @@ import { internalAction, internalMutation, internalQuery, type ActionCtx, type Q
 import { userByUuid } from "./lib/auth";
 import { canAccessThread, counterpartOf, pairBlocked } from "./lib/messaging";
 import { notificationPresentation } from "./lib/notificationPresentation";
-import { sendWebPush, topicFor, vapidFromEnv, type WebPushMessage, type WebPushOptions, type WebPushOutcome } from "./lib/webPush";
+import { senderIconUrl, sendWebPush, topicFor, vapidFromEnv, type WebPushMessage, type WebPushOptions, type WebPushOutcome } from "./lib/webPush";
 import { webRouteForPush } from "./lib/webRoutes";
 import { recordWebPushResults, sendableSubscriptions, webPushResult } from "./webPush";
 
@@ -396,6 +396,7 @@ function prefetch(n: Outbox): { payload: Payload; headers: Record<string, string
 function webMessage(n: Outbox, badge: number): WebPushMessage {
   const visible = Object.fromEntries(Object.entries(data(n)).filter(([k]) => !k.startsWith("_internal_")));
   const messageId = str(visible.message_id);
+  const icon = n.notification_type === "thread_message" ? senderIconUrl(visible.sender_avatar_url) : null;
   return {
     title: n.title,
     body: n.body,
@@ -404,6 +405,7 @@ function webMessage(n: Outbox, badge: number): WebPushMessage {
     type: n.notification_type,
     badge: Math.max(0, badge),
     ...(messageId === null ? {} : { message_id: messageId }),
+    ...(icon === null ? {} : { icon }),
   };
 }
 

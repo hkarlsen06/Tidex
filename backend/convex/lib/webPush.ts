@@ -10,9 +10,20 @@ export type WebPushSubscription = { endpoint: string; p256dh: string; auth: stri
  * What the service worker shows. `url` is the web route a click opens. A message with an `id`
  * is shown once per browser, so a reminder sent again after a lost send doesn't come back.
  * `type` is the iOS notification type, which lets a page that is open handle chat and share
- * pushes itself. `badge` is the recipient's unread message count for the app icon.
+ * pushes itself. `badge` is the recipient's unread message count for the app icon. `icon` is the
+ * sender's photo on chat messages; see `senderIconUrl`.
  */
-export type WebPushMessage = { title: string; body: string; tag: string; url: string; id?: string; type?: string; message_id?: string; badge?: number };
+export type WebPushMessage = {
+  title: string;
+  body: string;
+  tag: string;
+  url: string;
+  id?: string;
+  type?: string;
+  message_id?: string;
+  badge?: number;
+  icon?: string;
+};
 export type WebPushOptions = { ttl: number; urgency: "very-low" | "low" | "normal" | "high"; topic?: string };
 export type WebPushOutcome = "sent" | "gone" | "retryable" | "failed";
 export type Vapid = { subject: string; publicKey: string; privateKey: string };
@@ -59,6 +70,22 @@ const RECORD_SIZE = 4096;
 const HEADER_SIZE = 86;
 /** Push services take at most 4096 bytes of body: header, payload, delimiter and tag. */
 export const MAX_PAYLOAD_BYTES = RECORD_SIZE - HEADER_SIZE - 1 - 16;
+
+// The hosts the web app's img-src allows: Clerk and Google profile photos, and Convex file storage.
+const ICON_HOSTS = ["img.clerk.com", "lh3.googleusercontent.com", "convex.tidex.no", "actions.tidex.no"];
+
+/** A sender's photo the notification may show: https, a trusted host, short enough to leave room for the body. */
+export function senderIconUrl(value: unknown): string | null {
+  if (typeof value !== "string" || value.length > 512) return null;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  const trusted = url.protocol === "https:" && url.port === "" && url.username === "" && url.password === "" && ICON_HOSTS.includes(url.hostname);
+  return trusted ? url.href : null;
+}
 
 /** Shortens the body, by whole characters, until the message fits in one push. */
 export function fitMessage(message: WebPushMessage): WebPushMessage {

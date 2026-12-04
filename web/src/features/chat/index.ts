@@ -4,3 +4,6 @@ export { type Inbox, type ThreadSummary, useInbox, useOpenDirectThread, useUnrea
 export { ChatNotifications } from "./shell";
 export { useTypingThreadIds } from "./typing";
 export { useSendShiftToChat } from "./useSendShiftToChat";
+export { useRecipients } from "./SendToChatSheet";
+export { useUploadImage } from "./upload";
+export { encodeImage } from "./images";

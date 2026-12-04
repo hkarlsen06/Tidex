@@ -19,6 +19,7 @@ import { Route as AppAddRouteImport } from './routes/_app/add'
 import { Route as AppFriendsRouteImport } from './routes/_app/friends'
 import { Route as AppScheduleRouteImport } from './routes/_app/schedule'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppShareRouteImport } from './routes/_app/share'
 import { Route as AppStatsRouteImport } from './routes/_app/stats'
 import { Route as AuthResetPasswordRouteImport } from './routes/_auth/reset-password'
 import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
@@ -97,6 +98,11 @@ const AppScheduleRoute = AppScheduleRouteImport.update({
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppShareRoute = AppShareRouteImport.update({
+  id: '/share',
+  path: '/share',
   getParentRoute: () => AppRoute,
 } as any)
 const AppStatsRoute = AppStatsRouteImport.update({
@@ -268,6 +274,7 @@ export interface FileRoutesByFullPath {
   '/friends': typeof AppFriendsRouteWithChildren
   '/schedule': typeof AppScheduleRoute
   '/settings': typeof AppSettingsRouteWithChildren
+  '/share': typeof AppShareRoute
   '/stats': typeof AppStatsRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/sign-in': typeof AuthSignInRoute
@@ -307,6 +314,7 @@ export interface FileRoutesByTo {
   '/welcome': typeof WelcomeRoute
   '/add': typeof AppAddRoute
   '/schedule': typeof AppScheduleRoute
+  '/share': typeof AppShareRoute
   '/stats': typeof AppStatsRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/sign-in': typeof AuthSignInRoute
@@ -349,6 +357,7 @@ export interface FileRoutesById {
   '/_app/friends': typeof AppFriendsRouteWithChildren
   '/_app/schedule': typeof AppScheduleRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
+  '/_app/share': typeof AppShareRoute
   '/_app/stats': typeof AppStatsRoute
   '/_auth/reset-password': typeof AuthResetPasswordRoute
   '/_auth/sign-in': typeof AuthSignInRoute
@@ -393,6 +402,7 @@ export interface FileRouteTypes {
     | '/friends'
     | '/schedule'
     | '/settings'
+    | '/share'
     | '/stats'
     | '/reset-password'
     | '/sign-in'
@@ -432,6 +442,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/add'
     | '/schedule'
+    | '/share'
     | '/stats'
     | '/reset-password'
     | '/sign-in'
@@ -473,6 +484,7 @@ export interface FileRouteTypes {
     | '/_app/friends'
     | '/_app/schedule'
     | '/_app/settings'
+    | '/_app/share'
     | '/_app/stats'
     | '/_auth/reset-password'
     | '/_auth/sign-in'
@@ -586,6 +598,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/share': {
+      id: '/_app/share'
+      path: '/share'
+      fullPath: '/share'
+      preLoaderRoute: typeof AppShareRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/stats': {
@@ -894,6 +913,7 @@ interface AppRouteChildren {
   AppFriendsRoute: typeof AppFriendsRouteWithChildren
   AppScheduleRoute: typeof AppScheduleRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
+  AppShareRoute: typeof AppShareRoute
   AppStatsRoute: typeof AppStatsRoute
   AppIndexRoute: typeof AppIndexRoute
 }
@@ -903,6 +923,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppFriendsRoute: AppFriendsRouteWithChildren,
   AppScheduleRoute: AppScheduleRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
+  AppShareRoute: AppShareRoute,
   AppStatsRoute: AppStatsRoute,
   AppIndexRoute: AppIndexRoute,
 }

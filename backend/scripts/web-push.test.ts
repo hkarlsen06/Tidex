@@ -8,6 +8,7 @@ import {
   encrypt,
   fitMessage,
   isAllowedPushEndpoint,
+  senderIconUrl,
   topicFor,
   unb64url,
   validSubscriptionKeys,
@@ -190,5 +191,19 @@ describe("subscriptions", () => {
     expect(validSubscriptionKeys(b.p256dh.slice(2), b.auth)).toBe(false);
     expect(validSubscriptionKeys(b.p256dh, b64url(new Uint8Array(15)))).toBe(false);
     expect(validSubscriptionKeys("not base64!", b.auth)).toBe(false);
+  });
+});
+
+describe("sender photo", () => {
+  test("only https photos from hosts the app already trusts reach the notification", () => {
+    expect(senderIconUrl("https://img.clerk.com/abc")).toBe("https://img.clerk.com/abc");
+    expect(senderIconUrl("https://lh3.googleusercontent.com/a/x=s96")).not.toBeNull();
+    expect(senderIconUrl("https://convex.tidex.no/api/storage/1")).not.toBeNull();
+    expect(senderIconUrl("http://img.clerk.com/abc")).toBeNull();
+    expect(senderIconUrl("https://evil.example/a.png")).toBeNull();
+    expect(senderIconUrl("https://img.clerk.com.evil.example/a.png")).toBeNull();
+    expect(senderIconUrl("https://img.clerk.com@evil.example/a.png")).toBeNull();
+    expect(senderIconUrl(`https://img.clerk.com/${"a".repeat(600)}`)).toBeNull();
+    expect(senderIconUrl(null)).toBeNull();
   });
 });

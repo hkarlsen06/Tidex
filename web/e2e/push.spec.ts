@@ -36,6 +36,18 @@ test("a push shows a notification, and clicking one opens its route in the open 
     { title: "Ada", body: "Hi!", tag: "thread-message:t1", url: "/friends/chat/t1" },
   ]);
 
+  // A chat message carries the sender's photo as the notification icon; anything but https falls back to the app icon.
+  await deliver({ title: "Bea", body: "Hi", tag: "photo", url: "/", icon: "https://img.clerk.com/bea" });
+  await deliver({ title: "Cy", body: "Hi", tag: "plain", url: "/", icon: "http://example.com/cy" });
+  const icons = () =>
+    page.evaluate(async () =>
+      Object.fromEntries((await (await navigator.serviceWorker.ready).getNotifications()).map((n) => [n.tag, new URL(n.icon, location.href).pathname])),
+    );
+  await expect.poll(async () => (await icons())["plain"]).toBe("/icons/icon-192.png");
+  expect((await icons())["photo"]).toBe("/bea");
+  await page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications({ tag: "photo" })).forEach((n) => n.close()));
+  await page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications({ tag: "plain" })).forEach((n) => n.close()));
+
   // sw.js focuses this tab and posts the route; the app navigates without a reload.
   await page.evaluate(() => {
     (window as { e2eMarker?: boolean }).e2eMarker = true;
