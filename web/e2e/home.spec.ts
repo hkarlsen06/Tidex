@@ -332,3 +332,47 @@ test("a running shift with the clock buttons hidden offers Details or Shift is o
   await expect(page.getByText("In progress")).toBeHidden();
   await dismissCelebration(page);
 });
+
+test("clocking in on a job without a wage sets up its pay first, then clocks in", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  const { userId } = await seed(accounts, user);
+  const libraryId = randomUUID();
+  await accounts.seed(user, async (convex, id) => {
+    await convex.mutation(api.jobs.insert, {
+      expected_user_id: id,
+      payroll_revision: PAYROLL_REVISION,
+      row: { id: libraryId, name: "Night Library", color: "#A855F7", is_default: false, sort_order: 1, currency: "kr" },
+    });
+  });
+  await accounts.signIn(page, user);
+  await page.goto("/");
+
+  await page.getByRole("button", { name: "Clock in" }).click();
+  const chooser = dialog(page, "Choose a job");
+  await settled(chooser);
+  await chooser.getByRole("button", { name: /Night Library/ }).click();
+
+  let setup = dialog(page, "Set up your job");
+  await settled(setup);
+  await expect(setup).toContainText("Night Library");
+  await setup.getByRole("button", { name: "Continue" }).click();
+  setup = dialog(page, "Choose your wage type");
+  await settled(setup);
+  await setup.getByTestId("wage.type-rate").click();
+  const wage = setup.getByRole("textbox", { name: "Hourly wage" });
+  await wage.fill("250");
+  await wage.press("Enter");
+  await setup.getByRole("button", { name: "Continue" }).click();
+  setup = dialog(page, "Supplements");
+  await settled(setup);
+  await setup.getByRole("button", { name: "Continue" }).click();
+  setup = dialog(page, "Almost done");
+  await settled(setup);
+  await setup.getByRole("button", { name: "Save" }).click();
+  await expect(setup).toBeHidden();
+
+  await expect(page.getByText("In progress")).toBeVisible();
+  const session = await page.evaluate((key) => localStorage.getItem(key), `dashboard.clock.temporary-session.${userId}`);
+  expect(session).toContain(libraryId);
+  await expect(page.getByRole("button", { name: "Clock in" })).toBeDisabled();
+});

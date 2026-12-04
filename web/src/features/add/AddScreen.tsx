@@ -5,6 +5,7 @@ import { useViewer } from "@/data/viewer";
 import { useNeedsWorkSetup } from "@/features/home/useHomeData";
 import { WorkSetupPlaceholder } from "@/features/home/WorkSetupPlaceholder";
 import { celebrateDates, celebrateFirstShift, isFirstShiftSave } from "@/features/celebration";
+import { AddJobSheet, JobPaySetupSheet } from "@/features/pay";
 import { PayrollAdjustmentFormSheet, type PayrollAdjustmentFormContext } from "@/features/payroll";
 import { usePushSubscription } from "@/features/push";
 import { MonthPager } from "@/features/month/MonthPager";
@@ -32,6 +33,8 @@ const MODE_LABELS = {
   events: () => t("addShift.mode.events"),
   recurring: () => t("addShift.modeRecurring"),
 } as const satisfies Record<AddMode, () => string>;
+
+type PendingSetup = { jobId: string; then: "pick" | "add" };
 
 export function AddScreen() {
   const viewer = useViewer();
@@ -96,10 +99,11 @@ export function AddScreen() {
     return previewRecurring({ selectedDays: draft.days, interval: draft.interval, endCondition: draft.endCondition }, draft.start, storedEndTime(draft.end, draft.start), data.shifts, data.patterns);
   }, [previewing, data, draft.days, draft.interval, draft.endCondition, draft.start, draft.end]);
 
-  const sendToSetup = (id: string) => {
-    toast(t("addShift.error.paySetupRequired"));
-    void navigate({ to: "/settings/jobs/$jobId", params: { jobId: id } });
-  };
+  // A job without a wage gets its pay set up in a sheet, then Add goes on with what was asked (requestPaySetup).
+  const [paySetup, setPaySetup] = useState<PendingSetup | null>(null);
+  const [resume, setResume] = useState<PendingSetup | null>(null);
+  const [addingJob, setAddingJob] = useState(false);
+  const sendToSetup = (id: string, then: PendingSetup["then"]) => setPaySetup({ jobId: id, then });
 
   const finish = (firstDay: string, celebrate?: { dates: Iterable<string>; first: boolean }) => {
     discard.current = true;
@@ -184,7 +188,7 @@ export function AddScreen() {
   const add = async () => {
     if (busy) return;
     if (blockers.length > 0) return setRequirements(true);
-    if (draft.mode !== "events" && !jobConfigured) return sendToSetup(jobId!);
+    if (draft.mode !== "events" && !jobConfigured) return sendToSetup(jobId!, "add");
     if (draft.mode === "recurring") return setPreviewing(true);
     askForReminders();
     setBusy(true);
@@ -238,9 +242,18 @@ export function AddScreen() {
 
   const pick = (id: string) => {
     setPickingJob(false);
-    if (!data?.configured.has(id)) return sendToSetup(id);
+    if (!data?.configured.has(id)) return sendToSetup(id, "pick");
     dispatch({ type: "job", jobId: id });
   };
+
+  // Runs the held step once the live rows show the job's wage, so it doesn't loop back into setup.
+  useEffect(() => {
+    if (!resume || !data?.configured.has(resume.jobId)) return;
+    setResume(null);
+    dispatch({ type: "job", jobId: resume.jobId });
+    if (resume.then === "add") void add();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resume, data]);
 
   if (needsWorkSetup) {
     return (
@@ -297,7 +310,30 @@ export function AddScreen() {
             onClear={() => void clear()}
             withMonth={!wide}
           />
-          <JobPickerSheet open={pickingJob} onOpenChange={setPickingJob} jobs={jobs} configured={data.configured} selectedId={jobId} onSelect={(j) => pick(j.id)} />
+          <JobPickerSheet
+            open={pickingJob}
+            onOpenChange={setPickingJob}
+            jobs={jobs}
+            configured={data.configured}
+            selectedId={jobId}
+            onSelect={(j) => pick(j.id)}
+            onAddJob={() => {
+              setPickingJob(false);
+              setAddingJob(true);
+            }}
+          />
+          <AddJobSheet open={addingJob} onOpenChange={setAddingJob} onDone={(id) => setResume({ jobId: id, then: "pick" })} />
+          {paySetup && (
+            <JobPaySetupSheet
+              jobId={paySetup.jobId}
+              open
+              onOpenChange={(open) => !open && setPaySetup(null)}
+              onDone={() => {
+                setResume(paySetup);
+                setPaySetup(null);
+              }}
+            />
+          )}
           {preview && draft.start && draft.end && (
             <RecurringPreviewSheet
               open={previewing}

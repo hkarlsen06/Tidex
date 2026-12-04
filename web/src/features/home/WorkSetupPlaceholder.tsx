@@ -1,13 +1,15 @@
-import { Link } from "@tanstack/react-router";
 import { ArrowRight, Banknote, Calendar, ChartColumn, Users } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { useJobs, useWageSnapshots } from "@/data/reads";
 import { useFriendsBootstrap } from "@/features/friends/data";
 import { FriendCard } from "@/features/friends/FriendCard";
 import { useFriendEntries } from "@/features/friends/list";
 import { statusAt } from "@/features/friends/schedule";
+import { AddJobSheet, JobPaySetupSheet } from "@/features/pay";
 import { t } from "@/i18n";
 import { buttonClass, cn } from "@/ui";
 import { useNow } from "./data";
+import { activeJobs, hasBaselineWage } from "./useHomeData";
 
 /**
  * Up to three friends whose shared shift is running or next (HomeFriendsShifts), soonest first.
@@ -53,6 +55,13 @@ const BENEFITS = [
  * what a job unlocks, and a way to add one.
  */
 export function WorkSetupPlaceholder() {
+  const jobs = useJobs();
+  const snapshots = useWageSnapshots();
+  const [open, setOpen] = useState(false);
+  // WorkSetupStatusService.activeSetupJobId: the default active job (else the first) when it has no wage yet.
+  const active = activeJobs(jobs ?? []);
+  const candidate = active.find((j) => j.is_default) ?? active[0];
+  const setupJobId = candidate && snapshots && !hasBaselineWage(candidate.id, snapshots) ? candidate.id : null;
   return (
     <div className="mx-auto flex w-full max-w-[500px] flex-col gap-6 px-6 pt-[clamp(2rem,12vh,5.5rem)] pb-24">
       <HomeFriendsShifts />
@@ -70,10 +79,15 @@ export function WorkSetupPlaceholder() {
         <h2 className="text-title3 font-semibold text-text">{t("settings.pay.setup.invite.title")}</h2>
         <p className="text-subheadline leading-relaxed text-text-2">{t("settings.pay.setup.invite.body")}</p>
       </div>
-      <Link to="/settings/jobs" className={cn(buttonClass("primary", { block: true }), "min-h-12 rounded-full")}>
+      <button type="button" onClick={() => setOpen(true)} className={cn(buttonClass("primary", { block: true }), "min-h-12 rounded-full")}>
         {t("settings.pay.setup.invite.cta")}
         <ArrowRight className="size-4 rtl:-scale-x-100" strokeWidth={2.5} aria-hidden />
-      </Link>
+      </button>
+      {setupJobId ? (
+        <JobPaySetupSheet jobId={setupJobId} open={open} onOpenChange={setOpen} onDone={() => setOpen(false)} />
+      ) : (
+        <AddJobSheet open={open} onOpenChange={setOpen} onDone={() => setOpen(false)} />
+      )}
       <p className="flex items-center justify-center gap-1.5 text-footnote text-text-2">
         <Users className="size-4 shrink-0" aria-hidden />
         {t("settings.pay.setup.invite.friendsNote")}

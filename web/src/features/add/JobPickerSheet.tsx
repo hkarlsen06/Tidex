@@ -12,6 +12,7 @@ export function JobPickerSheet({
   configured,
   selectedId,
   onSelect,
+  onAddJob,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -19,6 +20,7 @@ export function JobPickerSheet({
   configured: ReadonlySet<string>;
   selectedId: string | null;
   onSelect: (job: JobRow) => void;
+  onAddJob: () => void;
 }) {
   const navigate = useNavigate();
   const toJobs = () => {
@@ -45,7 +47,7 @@ export function JobPickerSheet({
           </li>
         ))}
         <li>
-          <button type="button" onClick={toJobs} className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start hover:bg-surface-2/60">
+          <button type="button" onClick={onAddJob} className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start hover:bg-surface-2/60">
             <PlusCircle className="size-5 shrink-0 text-link" aria-hidden />
             <span className="min-w-0 flex-1 truncate text-body text-link">{t("settings.pay.add_job.cta")}</span>
           </button>

@@ -239,7 +239,9 @@ test("a new user is asked to add a job, then to add a first shift", async ({ pag
   const user = await accounts.create();
   await openStats(page, accounts, user);
   await expect(page.getByRole("heading", { name: "Add a job to see your pay" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Add a job" })).toHaveAttribute("href", "/settings/jobs");
+  await page.getByRole("button", { name: "Add a job" }).click();
+  await expect(page.getByRole("dialog", { name: "Add another job" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(page.getByText("Expected pay for each pay period")).toBeVisible();
   await expect(page.getByTestId("stats-period")).toBeHidden();
   await shot(page, "stats", "empty");

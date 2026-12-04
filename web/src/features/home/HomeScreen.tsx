@@ -1,10 +1,10 @@
 import type { PricedShift } from "@payroll";
-import { useNavigate } from "@tanstack/react-router";
 import { TriangleAlert } from "lucide-react";
 import { Component, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type JobRow, useEvents } from "@/data/reads";
 import { useUserSettings } from "@/data/settings";
 import { useViewer } from "@/data/viewer";
+import { JobPaySetupSheet } from "@/features/pay";
 import { celebratePaydayIfNeeded, useCelebrationIdle, useNewlyAddedDates } from "@/features/celebration";
 import { MonthPager } from "@/features/month/MonthPager";
 import { EventDetailsSheet } from "@/features/schedule/details/EventDetailsSheet";
@@ -102,9 +102,12 @@ function Dashboard({ rows, timeZone }: { rows: PayrollRows | undefined; timeZone
   return <LoadedDashboard rows={rows} data={data} timeZone={timeZone} showClock={showClock} />;
 }
 
+type PendingClockAction =
+  | { kind: "clockIn"; jobId: string }
+  | { kind: "commit"; jobId: string; start: number; end: number; chosenJobId: string | null };
+
 function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRows; data: HomeData; timeZone: string; showClock: boolean }) {
   const viewer = useViewer();
-  const navigate = useNavigate();
   const now = useNow(1000);
   const clock = useClock({ shifts: rows.shifts, recurring: rows.recurring, displayedMonthShifts: data.monthShifts, timeZone, now });
   const jobs = useMemo(() => clockJobs(rows.jobs), [rows.jobs]);
@@ -160,10 +163,14 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
     window.setTimeout(() => setAnnouncement(message), 50);
   };
 
-  /** Clock in on a job, sending a job without a wage to its pay settings first. */
+  // A job without a wage gets its pay set up first, then the clock action goes on, as on iOS.
+  const [paySetup, setPaySetup] = useState<PendingClockAction | null>(null);
+  const [resume, setResume] = useState<PendingClockAction | null>(null);
+
+  /** Clock in on a job, setting up a job without a wage first. */
   const clockInOn = (jobId: string) => {
     if (!hasBaselineWage(jobId, rows.snapshots)) {
-      void navigate({ to: "/settings/jobs/$jobId", params: { jobId } });
+      setPaySetup({ kind: "clockIn", jobId });
       return;
     }
     if (clock.clockIn(jobId)) announce(t("dashboard.accessibility.clockedIn"));
@@ -192,9 +199,13 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
     const target = jobId ?? clock.session?.jobId ?? jobs[0]?.id ?? null;
     if (target && !hasBaselineWage(target, rows.snapshots)) {
       setReviewOpen(false);
-      void navigate({ to: "/settings/jobs/$jobId", params: { jobId: target } });
+      setPaySetup({ kind: "commit", jobId: target, start, end, chosenJobId: jobId });
       return;
     }
+    return commitReview(start, end, jobId);
+  };
+
+  const commitReview = async (start: number, end: number, jobId: string | null) => {
     const outcome = await clock.commit(start, end, jobId);
     if (outcome.status === "ok") {
       announce(t("dashboard.accessibility.clockedOut"));
@@ -203,6 +214,18 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
     if (outcome.status === "error") return { error: clockErrorText(outcome.error) };
     return { error: t("common.error.generic") };
   };
+
+  // Runs the held action once the live rows show the new wage, so it doesn't loop back into setup.
+  useEffect(() => {
+    if (!resume || !hasBaselineWage(resume.jobId, rows.snapshots)) return;
+    setResume(null);
+    if (resume.kind === "clockIn") {
+      if (clock.clockIn(resume.jobId)) announce(t("dashboard.accessibility.clockedIn"));
+      return;
+    }
+    void commitReview(resume.start, resume.end, resume.chosenJobId).then((failure) => failure && toast.error(failure.error));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resume, rows.snapshots]);
 
   return (
     <>
@@ -271,6 +294,17 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
           void onClockOut();
         }}
       />
+      {paySetup && (
+        <JobPaySetupSheet
+          jobId={paySetup.jobId}
+          open
+          onOpenChange={(open) => !open && setPaySetup(null)}
+          onDone={() => {
+            setResume(paySetup);
+            setPaySetup(null);
+          }}
+        />
+      )}
       <PayoutDetailsSheet
         open={detailsOpen}
         onOpenChange={setDetailsOpen}
