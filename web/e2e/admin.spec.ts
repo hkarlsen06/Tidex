@@ -93,7 +93,7 @@ test("an admin opens stats and users, impersonates a user who has not accepted t
   await expect(banner).toBeVisible();
   await expect(banner.getByText(/Expires in/)).toBeVisible();
   await expect(heading(page, "Home")).toBeVisible();
-  await expect(nav(page).getByRole("link", { name: "Bjørn", exact: true })).toBeVisible();
+  await expect(nav(page).getByRole("link", { name: "Bjørn, Profile", exact: true })).toBeVisible();
   await shot(page, "admin", "banner");
   expect(await sessionView(page)).toEqual({ email: target.email, impersonating: true, jobs: [jobName] });
 
@@ -108,7 +108,7 @@ test("an admin opens stats and users, impersonates a user who has not accepted t
   await banner.getByRole("button", { name: "Stop impersonating" }).click();
   await expect(banner).toBeHidden();
   await expect(heading(page, "Home")).toBeVisible();
-  await expect(nav(page).getByRole("link", { name: admin.firstName, exact: true })).toBeVisible();
+  await expect(nav(page).getByRole("link", { name: `${admin.firstName}, Profile`, exact: true })).toBeVisible();
   expect(await sessionView(page)).toEqual({ email: admin.email, impersonating: false, jobs: [] });
   await page.goto("/settings/admin");
   await expect(heading(page, "Admin")).toBeVisible();
