@@ -279,8 +279,8 @@ test("feedback is sent and listed", async ({ page, accounts }) => {
   await expect(send).toBeDisabled();
 
   const message = `The week view could show hours per day. ${Date.now()}`;
-  await box.fill(message);
-  await expect(page.getByText(`${[...message].length} / 2000`)).toBeVisible();
+  await box.fill(`${message}\n\n  `);
+  await expect(page.getByText(`${[...message].length + 4} / 2000`)).toBeVisible();
   await send.click();
   await expect(page.getByText("Thank you for your feedback!")).toBeVisible();
 
@@ -289,6 +289,8 @@ test("feedback is sent and listed", async ({ page, accounts }) => {
   await page.getByRole("button", { name: /Submitted/ }).click();
   await expect(page.getByText(message)).toBeVisible();
   await shot(page, "settings", "feedback-sent");
+  const [stored] = await accounts.seed(user, (convex) => convex.query(api.feedback.mine, {}) as Promise<{ message: string }[]>);
+  expect(stored.message).toBe(message);
 
   await page.getByRole("button", { name: "Send more feedback" }).click();
   await expect(send).toBeDisabled();

@@ -103,7 +103,7 @@ async function seedJob(accounts: Accounts, user: TestUser, name = "Harbor Cafe",
   return await accounts.seed(user, async (convex, userId) => {
     const job = randomUUID();
     await convex.mutation(api.jobs.insert, {
-      row: { id: job, name, is_default: extra.is_default ?? true, sort_order: extra.sort_order ?? 0, currency: "kr", payroll_day: 15 },
+      row: { id: job, name, is_default: extra.is_default ?? true, sort_order: extra.sort_order ?? 0, currency: "kr", payroll_day: extra.payroll_day ?? 15 },
       expected_user_id: userId,
       payroll_revision: PAYROLL,
     });
@@ -406,4 +406,74 @@ test("archive a job, then delete it with its history", async ({ page, accounts }
   await confirm.getByRole("button", { name: "Delete job and history" }).click();
   await expect(page.getByText("Night Library")).toHaveCount(0);
   expect(await jobOf(accounts, user, second)).toBeUndefined();
+});
+
+test("a new job offers a currency and starts on the default job's payday", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await seedJob(accounts, user, "Harbor Cafe", { payroll_day: 20 });
+  await accounts.signIn(page, user);
+
+  await page.goto("/settings/jobs");
+  await page.getByRole("button", { name: "Add another job" }).click();
+  const dialog = await sheet(page, "Add another job");
+  await dialog.getByLabel("Job name").fill("Dock Cafe");
+  await expect(dialog.locator('button[aria-pressed="true"]')).toHaveAccessibleName(/20/);
+  await tap(dialog, dialog.getByRole("button", { name: "Currency" }));
+  const picker = await sheet(page, "Change currency");
+  await tap(picker, picker.getByRole("radio", { name: "Euro (€)" }));
+  await tap(dialog, dialog.getByRole("button", { name: "Continue" }));
+  await sheet(page, "Choose your wage type");
+
+  await expect.poll(async () => (await rows(accounts, user)).jobs.find((j) => j.name === "Dock Cafe")?.currency).toBe("€");
+  expect((await rows(accounts, user)).jobs.find((j) => j.name === "Dock Cafe")?.payroll_day).toBe(20);
+});
+
+test("pay settings opened with a work date show the rates that applied then", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  const jobId = await seedJob(accounts, user, "Harbor Cafe", { snapshot: { hourly_wage: 180 } });
+  await accounts.seed(user, async (convex, userId) => {
+    await convex.mutation(api.wageSnapshots.insert, {
+      row: {
+        id: randomUUID(),
+        job_id: jobId,
+        from_date: addDays(today(), -10),
+        hourly_wage: 200,
+        supplements: { rules: [] },
+        overtime: {},
+        break_enabled: false,
+        break_method: "none",
+        tax_enabled: false,
+        tax_percentage: 0,
+      },
+      expected_user_id: userId,
+      payroll_revision: PAYROLL,
+    });
+  });
+  await accounts.signIn(page, user);
+
+  await page.goto(`/settings/jobs/${jobId}?date=${addDays(today(), -30)}`);
+  await expect(page.getByTestId("pay-settings.current.wage")).toContainText("180");
+  await expect(page.getByRole("button", { name: "Today" })).toBeVisible();
+
+  await page.goto(`/settings/jobs/${jobId}`);
+  await expect(page.getByTestId("pay-settings.current.wage")).toContainText("200");
+});
+
+test("a two-weekly job's history leaves out its old paydays", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await seedJob(accounts, user);
+  await accounts.signIn(page, user);
+
+  await openJob(page, "Harbor Cafe");
+  let editor = await startChange(page, ["Payday"]);
+  await tap(editor, editor.getByRole("group", { name: "New payday" }).getByRole("button").nth(19));
+  await tap(editor, editor.getByRole("button", { name: "Save" }));
+  await expect(editor).toBeHidden();
+  await expect(page.locator('[data-testid^="pay-history.period.payday-"]')).toHaveCount(1);
+
+  editor = await startChange(page, ["Pay period"]);
+  await tap(editor, editor.getByRole("radio", { name: "Every two weeks" }));
+  await tap(editor, editor.getByRole("button", { name: "Save" }));
+  await expect(editor).toBeHidden();
+  await expect(page.locator('[data-testid^="pay-history.period.payday-"]')).toHaveCount(0);
 });
