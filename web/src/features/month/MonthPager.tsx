@@ -77,8 +77,9 @@ export function MonthPager({ className }: { className?: string }) {
       </Button>
       <button
         type="button"
-        className="relative flex h-full min-w-0 flex-1 touch-pan-y select-none items-center justify-center overflow-hidden"
+        className="@container relative flex h-full min-w-0 flex-1 touch-pan-y select-none items-center justify-center overflow-hidden"
         aria-haspopup="dialog"
+        aria-label={`${monthName(year, month, "long")} ${year}`}
         aria-description={t("common.accessibility.monthPickerHint")}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
@@ -95,11 +96,15 @@ export function MonthPager({ className }: { className?: string }) {
             exit={{ opacity: 0, x: -offset }}
             transition={{ type: "spring", duration: 0.35, bounce: 0.15 }}
           >
+            {/* Like iOS ViewThatFits: the full month, then the short month, then a two-digit year. */}
             <span className="truncate font-medium text-body text-text">
-              <span className="max-[359px]:hidden">{monthName(year, month, "long")}</span>
-              <span className="min-[360px]:hidden">{monthName(year, month, "short")}</span>
+              <span className="hidden @min-[8.5rem]:inline">{monthName(year, month, "long")}</span>
+              <span className="@min-[8.5rem]:hidden">{monthName(year, month, "short")}</span>
             </span>
-            <span className="text-subheadline tabular-nums text-text-2">{year}</span>
+            <span className="text-subheadline tabular-nums text-text-2">
+              <span className="hidden @min-[5rem]:inline">{year}</span>
+              <span className="@min-[5rem]:hidden">{String(year % 100).padStart(2, "0")}</span>
+            </span>
           </motion.span>
         </AnimatePresence>
       </button>
