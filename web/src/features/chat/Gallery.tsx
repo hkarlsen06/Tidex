@@ -25,7 +25,7 @@ async function download(url: string, name: string) {
 
 function SaveButton({ item }: { item: GalleryItem }) {
   const remote = useAttachmentUrl(item.attachment.localSrc ? null : item.attachment.id);
-  const url = item.attachment.localSrc ?? remote;
+  const url = item.attachment.localSrc ?? remote.url;
   const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
   useEffect(() => setState("idle"), [item.attachment.id]);
   if (!url) return <span className="size-11" />;

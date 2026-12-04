@@ -16,6 +16,8 @@ export type PendingImage = {
 
 export type PendingMessage = {
   client_id: string;
+  /** Who composed it. Every retry sends as this user and only this user sees it. */
+  user_id: string;
   thread_id: string;
   body: string | null;
   reply_to_message_id: string | null;
@@ -29,6 +31,7 @@ export type PendingMessage = {
 };
 
 let pending: PendingMessage[] = [];
+const removals = new Map<string, ReturnType<typeof setTimeout>>();
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
@@ -51,11 +54,26 @@ export const outbox = {
     const gone = pending.find((m) => m.client_id === clientId);
     if (!gone) return;
     // The server copy draws from its own URL; let the bubble swap before the blob goes.
-    setTimeout(() => gone.images.forEach((img) => URL.revokeObjectURL(img.preview)), 30_000);
+    removals.set(
+      clientId,
+      setTimeout(() => {
+        removals.delete(clientId);
+        gone.images.forEach((img) => URL.revokeObjectURL(img.preview));
+      }, 30_000),
+    );
     pending = pending.filter((m) => m.client_id !== clientId);
     emit();
   },
   get: (clientId: string) => pending.find((m) => m.client_id === clientId),
+  /** Ends the session: nothing unsent outlives the account that wrote it. */
+  clear() {
+    const gone = pending;
+    pending = [];
+    for (const m of gone) for (const img of m.images) URL.revokeObjectURL(img.preview);
+    for (const timer of removals.values()) clearTimeout(timer);
+    removals.clear();
+    if (gone.length) emit();
+  },
 };
 
 const subscribe = (listener: () => void) => {
@@ -64,8 +82,11 @@ const subscribe = (listener: () => void) => {
 };
 const snapshot = () => pending;
 
-/** This tab's unconfirmed messages for the thread, oldest first. */
-export function usePendingMessages(threadId: string): PendingMessage[] {
+/** The signed-in user's unconfirmed messages for the thread, oldest first. */
+export const visiblePending = (all: readonly PendingMessage[], threadId: string, userId: string) =>
+  all.filter((m) => m.thread_id === threadId && m.user_id === userId && !m.discarded);
+
+export function usePendingMessages(threadId: string, userId: string): PendingMessage[] {
   const all = useSyncExternalStore(subscribe, snapshot);
-  return useMemo(() => all.filter((m) => m.thread_id === threadId && !m.discarded), [all, threadId]);
+  return useMemo(() => visiblePending(all, threadId, userId), [all, threadId, userId]);
 }

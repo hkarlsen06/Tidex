@@ -408,7 +408,7 @@ describe("attachment uploads", () => {
     expect(await t.run(async (ctx) => [await ctx.db.get(old), await ctx.db.get(recent)].map((i) => i !== null))).toEqual([false, true]);
   });
 
-  test("attachment URLs follow the download route's access rule", async () => {
+  test("attachment bytes follow the download route's access rule on every call", async () => {
     const { t, a, b, thread } = await setup();
     const { intent_id } = await a.as.mutation(api.attachments.generateUploadUrl, { expected_user_id: a.id, thread_id: thread });
     const file = await store(t, 1000, "image/webp");
@@ -419,11 +419,13 @@ describe("attachment uploads", () => {
       attachments: [{ attachment_id: uuid(), storage_id: file, mime_type: "image/webp", byte_size: 1000 }],
     });
     const attachment_id = message.attachments[0].id;
-    expect(await b.as.query(api.messages.attachmentUrl, { attachment_id })).toStartWith("https://");
+    const read = (who: { as: T }) => who.as.action(api.messages.attachmentBytes, { attachment_id });
+    const got = await read(b);
+    expect([got?.bytes.byteLength, got?.type]).toEqual([1000, "image/webp"]);
 
     const admin = await addUser(t, { role: "admin" });
-    expect(await admin.as.query(api.messages.attachmentUrl, { attachment_id })).toBeNull();
-    expect(await t.query(api.messages.attachmentUrl, { attachment_id })).toBeNull();
+    expect(await read(admin)).toBeNull();
+    expect(await t.action(api.messages.attachmentBytes, { attachment_id })).toBeNull();
     await t.run(async (ctx) => {
       await ctx.db.insert("abuse_reports", {
         id: uuid(),
@@ -435,7 +437,17 @@ describe("attachment uploads", () => {
         created_at: now(),
       });
     });
-    expect(await admin.as.query(api.messages.attachmentUrl, { attachment_id })).toStartWith("https://");
+    expect((await read(admin))?.bytes.byteLength).toBe(1000);
+
+    // Losing access ends reads at once, with no URL left to keep using.
+    await t.run(async (ctx) => {
+      const member = await ctx.db
+        .query("thread_memberships")
+        .filter((q) => q.and(q.eq(q.field("thread_id"), thread), q.eq(q.field("user_id"), b.id)))
+        .unique();
+      await ctx.db.patch(member!._id, { status: "left" });
+    });
+    expect(await read(b)).toBeNull();
   });
 });
 

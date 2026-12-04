@@ -1,6 +1,8 @@
 import { type ObjectType, v } from "convex/values";
+import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import {
+  action,
   internalMutation,
   internalQuery,
   type MutationCtx,
@@ -552,13 +554,16 @@ export const readableAttachment = internalQuery({
 });
 
 /**
- * A file URL for an attachment, for the web app, which can't send the Bearer header the
- * download route needs from an <img>. Same access rule as that route.
+ * An attachment's bytes, for the web app, which can't send the Bearer header the download
+ * route needs from an <img> and mustn't hold a permanent storage URL. Each call checks the
+ * same access rule as that route. Images stay under the 5 MB upload cap, inside an action's
+ * return limit.
  */
-export const attachmentUrl = query({
+export const attachmentBytes = action({
   args: { attachment_id: v.string() },
-  handler: async (ctx, { attachment_id }) => {
-    const storageId = await readableStorageId(ctx, attachment_id);
-    return storageId === null ? null : await ctx.storage.getUrl(storageId);
+  handler: async (ctx, { attachment_id }): Promise<{ bytes: ArrayBuffer; type: string } | null> => {
+    const storageId = await ctx.runQuery(internal.messages.readableAttachment, { attachment_id });
+    const blob = storageId === null ? null : await ctx.storage.get(storageId);
+    return blob === null ? null : { bytes: await blob.arrayBuffer(), type: blob.type };
   },
 });

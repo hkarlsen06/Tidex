@@ -1,4 +1,7 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
+import { useOptionalViewer } from "@/data/viewer";
+import { clearAttachmentCache } from "./attachmentCache";
+import { outbox } from "./outbox";
 
 // What the app shell needs from chat, kept light: the thread screens load with their routes.
 
@@ -8,6 +11,15 @@ const Notifications = lazy(() => import("./ChatNotifications").then((m) => ({ de
 
 /** New-message and typing toasts for chats that aren't on screen. */
 export function ChatNotifications() {
+  const userId = useOptionalViewer()?.id ?? null;
+  // Unsent messages and fetched images belong to the account that made them.
+  useEffect(
+    () => () => {
+      outbox.clear();
+      clearAttachmentCache();
+    },
+    [userId],
+  );
   return (
     <Suspense fallback={null}>
       <Notifications />

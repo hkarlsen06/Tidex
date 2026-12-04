@@ -1,13 +1,45 @@
 import { api } from "@convex/_generated/api";
-import { useQuery } from "convex/react";
+import { useAction } from "convex/react";
 import { ImageOff, LoaderCircle, RotateCw } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { cn } from "@/ui/cn";
+import { acquire, release } from "./attachmentCache";
 
-/** A chat image's storage URL, through messages:attachmentUrl (same access rule as GET /attachments). */
+/**
+ * A chat image's blob URL: undefined while loading, null when this user may not read it.
+ * `retry` asks again after a failed fetch.
+ */
 export function useAttachmentUrl(attachmentId: string | null) {
-  return useQuery(api.messages.attachmentUrl, attachmentId ? { attachment_id: attachmentId } : "skip");
+  const fetchBytes = useAction(api.messages.attachmentBytes);
+  const fetchRef = useRef(fetchBytes);
+  fetchRef.current = fetchBytes;
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ id: string | null; url: string | null | undefined; failed: boolean }>({
+    id: null,
+    url: undefined,
+    failed: false,
+  });
+
+  useEffect(() => {
+    if (!attachmentId) return;
+    let live = true;
+    acquire(attachmentId, () => fetchRef.current({ attachment_id: attachmentId })).then(
+      (url) => live && setResult({ id: attachmentId, url, failed: false }),
+      () => live && setResult({ id: attachmentId, url: undefined, failed: true }),
+    );
+    return () => {
+      live = false;
+      release(attachmentId);
+    };
+  }, [attachmentId, attempt]);
+
+  const current = result.id === attachmentId && attachmentId !== null;
+  return {
+    url: current ? result.url : undefined,
+    failed: current && result.failed,
+    retry: () => setAttempt((n) => n + 1),
+  };
 }
 
 /**
@@ -26,10 +58,11 @@ export function AttachmentImage({
   fit?: "cover" | "contain";
 }) {
   const remote = useAttachmentUrl(localSrc ? null : attachmentId);
-  const src = localSrc ?? remote ?? undefined;
+  const src = localSrc ?? remote.url ?? undefined;
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
-  const missing = !localSrc && remote === null;
+  const missing = !localSrc && remote.url === null;
+  const failedFetch = !localSrc && remote.failed;
 
   return (
     <div className={cn("relative overflow-hidden", fit === "cover" && "bg-surface-2", className)}>
@@ -48,7 +81,7 @@ export function AttachmentImage({
           )}
         />
       )}
-      {state === "loading" && !missing &&
+      {state === "loading" && !missing && !failedFetch &&
         (fit === "cover" ? (
           <div className="absolute inset-0 animate-pulse bg-surface-2 motion-reduce:animate-none" aria-hidden />
         ) : (
@@ -57,7 +90,7 @@ export function AttachmentImage({
             <LoaderCircle className="size-6 animate-spin text-white/60 motion-reduce:animate-none" />
           </div>
         ))}
-      {(state === "failed" || missing) && (
+      {(state === "failed" || missing || failedFetch) && (
         <div className="absolute inset-0 grid place-items-center text-text-3">
           {missing ? (
             <ImageOff className="size-6" aria-hidden />
@@ -69,6 +102,7 @@ export function AttachmentImage({
                 event.stopPropagation();
                 setState("loading");
                 setAttempt((n) => n + 1);
+                if (failedFetch) remote.retry();
               }}
               className="grid size-11 place-items-center rounded-full bg-surface/80 text-text-2"
             >

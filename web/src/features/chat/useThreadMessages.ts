@@ -16,11 +16,20 @@ const CHANGES_LIMIT = 200;
 export const byTime = (a: Message, b: Message) =>
   a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 
-function absorb(into: Map<string, Message>, messages: readonly Message[]) {
+export function absorb(into: Map<string, Message>, messages: readonly Message[]) {
   for (const m of messages) {
     const known = into.get(m.id);
     if (!known || m.revision >= known.revision) into.set(m.id, m);
   }
+}
+
+export type SeenHead = { threadId: string; messages: Map<string, Message> };
+
+/** The head messages seen so far in this thread, plus the snapshot's; a new thread starts empty. */
+export function retainHead(seen: SeenHead, threadId: string, snapshot: readonly Message[]): SeenHead {
+  const next = seen.threadId === threadId ? seen : { threadId, messages: new Map<string, Message>() };
+  absorb(next.messages, snapshot);
+  return next;
 }
 
 /**
@@ -56,6 +65,12 @@ export function useThreadMessages(threadId: string) {
     }
   }, [changes]);
 
+  // The head page is a window: the 51st message pushes the oldest out of every later snapshot,
+  // and nothing else lists it (older pages start before it, changes only carry new revisions).
+  // Keep what the head has shown until the thread closes.
+  const seenHead = useRef<SeenHead>({ threadId, messages: new Map() });
+  seenHead.current = retainHead(seenHead.current, threadId, snapshot?.messages ?? []);
+
   const [older, setOlder] = useState<{ messages: Message[]; hasMore: boolean | null }>({ messages: [], hasMore: null });
   const [loadingOlder, setLoadingOlder] = useState(false);
 
@@ -64,8 +79,7 @@ export function useThreadMessages(threadId: string) {
     absorb(map, older.messages);
     if (base) absorb(map, base.messages);
     if (changes) absorb(map, changes.messages);
-    const current = snapshot ?? lastSnapshot.current;
-    if (current) absorb(map, current.messages);
+    absorb(map, [...seenHead.current.messages.values()]);
     return [...map.values()].sort(byTime);
   }, [older.messages, base, changes, snapshot]);
 

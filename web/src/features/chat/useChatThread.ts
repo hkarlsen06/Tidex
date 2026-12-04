@@ -106,7 +106,7 @@ const before = (a: { at: string; id: string }, b: { at: string; id: string }) =>
 export function useChatThread(threadId: string) {
   const viewer = useViewer();
   const data = useThreadMessages(threadId);
-  const pending = usePendingMessages(threadId);
+  const pending = usePendingMessages(threadId, viewer.id);
   const states = useQuery(api.threads.states, { thread_id: threadId });
 
   const sendMutation = useMutation(api.messages.send);
@@ -167,7 +167,7 @@ export function useChatThread(threadId: string) {
   const deliver = useCallback(
     async (clientId: string) => {
       const message = outbox.get(clientId);
-      if (!message) return;
+      if (!message || message.user_id !== viewer.id) return;
       try {
         const attachments = [];
         for (const [index, image] of message.images.entries()) {
@@ -179,7 +179,7 @@ export function useChatThread(threadId: string) {
           attachments.push(uploaded);
         }
         const sent = await sendMutation({
-          expected_user_id: viewer.id,
+          expected_user_id: message.user_id,
           thread_id: threadId,
           client_id: clientId,
           ...(message.body ? { body: message.body } : {}),
@@ -215,6 +215,7 @@ export function useChatThread(threadId: string) {
       const clientId = newId();
       outbox.add({
         client_id: clientId,
+        user_id: viewer.id,
         thread_id: threadId,
         body: input.body.trim() || null,
         reply_to_message_id: input.replyTo,
@@ -226,7 +227,7 @@ export function useChatThread(threadId: string) {
       setError(null);
       void deliver(clientId);
     },
-    [deliver, threadId],
+    [deliver, threadId, viewer.id],
   );
 
   const retry = useCallback(
