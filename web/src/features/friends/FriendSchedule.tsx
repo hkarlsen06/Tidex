@@ -1,10 +1,12 @@
 import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
-import { CalendarMinus, ChevronLeft, ChevronRight, Clock } from "lucide-react";
+import { CalendarDays, CalendarMinus, ChevronLeft, ChevronRight, Clock, List } from "lucide-react";
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { currentLanguage, t } from "@/i18n";
+import { CELL_MODE_KEY, CELL_MODES, type CellMode, useStoredChoice, VIEW_MODE_KEY, VIEW_MODES, type ViewMode } from "@/features/schedule/prefs";
+import { currentLanguage, t, tx } from "@/i18n";
 import { useUserSettings } from "@/data/settings";
 import { PAYROLL_REVISION } from "@/data/writes";
+import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
 import { DEFAULT_CURRENCY } from "@/ui/currency";
 import { formatAmount, formatEmptyMoney, formatMoney } from "@/ui/format";
@@ -12,6 +14,8 @@ import { JobBadge } from "@/ui/JobColor";
 import { Money } from "@/ui/Money";
 import { SegmentedControl } from "@/ui/SegmentedControl";
 import { Spinner } from "@/ui/Spinner";
+import { FriendCalendar } from "./FriendCalendar";
+import { FriendShiftSheet, type TimeDisplay } from "./FriendShiftSheet";
 import { firstNameOnly, type Friend } from "./model";
 import { priceFriendShifts } from "./pay";
 import {
@@ -32,7 +36,6 @@ import {
 type YearMonth = { year: number; month: number };
 
 const DISPLAY_KEY = "sharedScheduleTimeDisplay";
-type TimeDisplay = "viewer" | "schedule";
 const displayListeners = new Set<() => void>();
 
 /** "Your time" or the friend's, one choice for every friend (SharedScheduleTimeDisplay). */
@@ -79,14 +82,19 @@ function useMonthPayloads(ownerId: string, ym: YearMonth) {
   return { grid, current, loading: loaded.some((r) => r === undefined), payloads: loaded.filter((r): r is MonthPayload => !!r) };
 }
 
-/** A friend's shared month as a list of ISO weeks (SharedShiftsListView in list mode). */
+/** A friend's shared month as a calendar or a list of ISO weeks (SharedShiftsListView). */
 export function FriendSchedule({ friend, start }: { friend: Friend; start: YearMonth }) {
   const [ym, setYm] = useState(start);
   const [display, setDisplay] = useTimeDisplay();
+  const [viewMode, setViewMode] = useStoredChoice<ViewMode>(VIEW_MODE_KEY, VIEW_MODES, "calendar");
+  const [cellMode, setCellMode] = useStoredChoice<CellMode>(CELL_MODE_KEY, CELL_MODES, "hours");
+  const [superimposing, setSuperimposing] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
   const settings = useUserSettings();
   const { grid, current, loading, payloads } = useMonthPayloads(friend.id, ym);
   const zone = viewerZone();
   const now = Date.now();
+  const calendar = viewMode === "calendar";
 
   const all = useMemo(() => {
     const from = addDays(grid.start, -BOUNDARY_DAYS);
@@ -96,14 +104,22 @@ export function FriendSchedule({ friend, start }: { friend: Friend; start: YearM
 
   const ownerZone = current?.owner_time_zone ?? null;
   const control = current ? timeControl(all, ownerZone, zone, now) : "none";
+  // Laying the friend's shifts over your own needs one clock, so the calendar uses yours.
+  const effectiveDisplay: TimeDisplay = superimposing && calendar ? "viewer" : display;
   const shown =
-    control === "choice" && display === "viewer"
+    control === "choice" && effectiveDisplay === "viewer"
       ? viewerDated(all, ownerZone, zone, grid.start, grid.end)
       : all.filter((s) => s.shiftDate >= grid.start && s.shiftDate <= grid.end);
   const showEarnings = current?.show_earnings ?? friend.sharesWithMe?.showEarningsToMe ?? false;
   const jobs = new Map((current?.jobs ?? []).filter((j) => !j.deleted_at).map((j) => [j.id, j]));
   const currency = current?.settings.currency ?? settings?.currency ?? DEFAULT_CURRENCY.value;
+  const currencyOf = (shift: FriendShift) => (shift.jobId && jobs.get(shift.jobId)?.currency) || currency;
+  const jobOf = (shift: FriendShift) => (jobs.size > 1 && shift.jobId ? (jobs.get(shift.jobId) ?? null) : null);
   const monthLabel = new Intl.DateTimeFormat(currentLanguage(), { month: "long", year: "numeric", timeZone: "UTC" }).format(Date.UTC(ym.year, ym.month - 1, 1));
+  const name = firstNameOnly(friend).trim();
+  const timeNode = control !== "none" ? <TimeControlView control={control} display={display} onDisplay={setDisplay} friend={friend} /> : null;
+  // The details sheet takes the shift as the friend recorded it, and shows the other clock beside it.
+  const opened = openId ? (all.find((s) => s.id === openId) ?? shown.find((s) => s.id === openId) ?? null) : null;
 
   const weeks = useMemo(() => {
     const groups = new Map<string, { week: number; shifts: FriendShift[] }>();
@@ -126,6 +142,27 @@ export function FriendSchedule({ friend, start }: { friend: Friend; start: YearM
         {t("sharing.loadingShifts")}
       </div>
     );
+  } else if (calendar) {
+    body = (
+      <FriendCalendar
+        key={`${ym.year}-${ym.month}`}
+        year={ym.year}
+        month={ym.month}
+        shown={shown}
+        recorded={all}
+        friendName={name}
+        showEarnings={showEarnings}
+        currency={currency}
+        currencyOf={currencyOf}
+        jobNameOf={(shift) => jobOf(shift)?.name ?? null}
+        cellMode={cellMode}
+        onCellMode={setCellMode}
+        superimposing={superimposing}
+        canMarkOverlap={control === "none" || (control === "choice" && effectiveDisplay === "viewer")}
+        timeControl={timeNode}
+        onOpenShift={(shift) => setOpenId(shift.id)}
+      />
+    );
   } else if (shown.length === 0) {
     body = (
       <div className="flex flex-col items-center gap-3 py-12 text-center">
@@ -136,7 +173,7 @@ export function FriendSchedule({ friend, start }: { friend: Friend; start: YearM
   } else {
     body = (
       <div className="flex flex-col gap-5">
-        {control !== "none" && <TimeControlView control={control} display={display} onDisplay={setDisplay} friend={friend} />}
+        {timeNode}
         {weeks.map(({ key, week, shifts }) => {
           const total = shifts.reduce((sum, s) => sum + (s.pay ? (s.pay.taxEnabled ? s.pay.net : s.pay.gross) : 0), 0);
           const priced = shifts.some((s) => s.pay);
@@ -156,13 +193,7 @@ export function FriendSchedule({ friend, start }: { friend: Friend; start: YearM
               </h3>
               <ul className="flex flex-col gap-2">
                 {shifts.map((shift) => (
-                  <ShiftRow
-                    key={shift.id}
-                    shift={shift}
-                    showEarnings={showEarnings}
-                    currency={(shift.jobId && jobs.get(shift.jobId)?.currency) || currency}
-                    job={jobs.size > 1 && shift.jobId ? (jobs.get(shift.jobId) ?? null) : null}
-                  />
+                  <ShiftRow key={shift.id} shift={shift} showEarnings={showEarnings} currency={currencyOf(shift)} job={jobOf(shift)} onOpen={() => setOpenId(shift.id)} />
                 ))}
               </ul>
             </section>
@@ -172,6 +203,7 @@ export function FriendSchedule({ friend, start }: { friend: Friend; start: YearM
     );
   }
 
+  const arrow = "grid size-11 place-items-center rounded-full text-link hover:bg-surface-2";
   return (
     <section aria-labelledby="friend-schedule-title" className="mt-2">
       <div className="mb-4 flex items-center justify-between gap-2">
@@ -179,15 +211,46 @@ export function FriendSchedule({ friend, start }: { friend: Friend; start: YearM
           {monthLabel}
         </h2>
         <div className="flex items-center">
-          <button type="button" className="grid size-11 place-items-center rounded-full text-link hover:bg-surface-2" aria-label={t("common.previousMonth")} onClick={() => setYm((v) => shiftMonth(v, -1))}>
+          <Button
+            variant="icon"
+            aria-label={calendar ? t("shifts.viewMode.showList") : t("shifts.viewMode.showCalendar")}
+            onClick={() => setViewMode(calendar ? "list" : "calendar")}
+          >
+            {calendar ? <List className="size-6" aria-hidden /> : <CalendarDays className="size-6" aria-hidden />}
+          </Button>
+          <button type="button" className={arrow} aria-label={t("common.previousMonth")} onClick={() => setYm((v) => shiftMonth(v, -1))}>
             <ChevronLeft className="size-5 rtl:-scale-x-100" aria-hidden />
           </button>
-          <button type="button" className="grid size-11 place-items-center rounded-full text-link hover:bg-surface-2" aria-label={t("common.nextMonth")} onClick={() => setYm((v) => shiftMonth(v, 1))}>
+          <button type="button" className={arrow} aria-label={t("common.nextMonth")} onClick={() => setYm((v) => shiftMonth(v, 1))}>
             <ChevronRight className="size-5 rtl:-scale-x-100" aria-hidden />
           </button>
         </div>
       </div>
+      {calendar && current && (
+        <button
+          type="button"
+          aria-pressed={superimposing}
+          onClick={() => setSuperimposing((on) => !on)}
+          className={cn(
+            "mb-4 inline-flex min-h-11 items-center rounded-full px-4 text-footnote font-medium",
+            superimposing ? "bg-brand/12 text-link" : "bg-surface-2 text-text-2",
+          )}
+        >
+          <span>{tx(superimposing ? "sharing.superimpose.hideMyShifts" : "sharing.superimpose.showMyShifts")}</span>
+        </button>
+      )}
       {body}
+      <FriendShiftSheet
+        shift={opened}
+        open={opened !== null}
+        onOpenChange={(open) => !open && setOpenId(null)}
+        ownerZone={ownerZone}
+        display={effectiveDisplay}
+        friendName={name}
+        showEarnings={showEarnings}
+        currency={opened ? currencyOf(opened) : currency}
+        job={opened ? jobOf(opened) : null}
+      />
     </section>
   );
 }
@@ -223,11 +286,13 @@ function ShiftRow({
   showEarnings,
   currency,
   job,
+  onOpen,
 }: {
   shift: FriendShift;
   showEarnings: boolean;
   currency: string;
   job: { name: string; color?: string | null } | null;
+  onOpen: () => void;
 }) {
   const language = currentLanguage();
   const date = new Date(`${shift.shiftDate}T12:00:00Z`);
@@ -236,35 +301,41 @@ function ShiftRow({
   const today = shift.shiftDate === localToday();
   const amount = shift.pay ? (shift.pay.taxEnabled ? shift.pay.net : shift.pay.gross) : null;
   return (
-    <li className={cn("flex items-start gap-3 rounded-card bg-surface px-4 py-3", today && "ring-2 ring-brand")}>
-      <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-x-1.5 text-body font-semibold text-text">
-          <span className="first-letter:uppercase">{weekday}</span>
-          <span className="font-normal text-text-3">·</span>
-          <span className="font-normal text-text-3">{dayMonth}</span>
-          {today && <span className="rounded-full bg-brand px-2 py-0.5 text-caption2 font-semibold text-on-brand">{t("common.today")}</span>}
-        </p>
-        <p className="tabular mt-1 flex items-center gap-1.5 text-subheadline text-text-2">
-          <Clock className="size-4" aria-hidden />
-          {`${shift.startTime}–${shift.endTime}`}
-        </p>
-      </div>
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        {!showEarnings ? (
-          <span className="tabular text-title3 font-semibold text-text-3">{formatEmptyMoney(currency)}</span>
-        ) : amount !== null ? (
-          <Money amount={amount} currency={currency} className="text-title3 font-semibold text-text" />
-        ) : null}
-        {job?.name ? (
-          <JobBadge color={job.color} className="max-w-24 truncate text-caption">
-            {job.name}
-          </JobBadge>
-        ) : showEarnings && shift.pay?.taxEnabled && shift.pay.tax > 0 ? (
-          <span className="tabular text-footnote text-text-3">
-            {formatAmount(shift.pay.gross)} − {formatAmount(shift.pay.tax)}
-          </span>
-        ) : null}
-      </div>
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        className={cn("flex min-h-11 w-full items-start gap-3 rounded-card bg-surface px-4 py-3 text-start hover:bg-surface-2", today && "ring-2 ring-brand")}
+      >
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-x-1.5 text-body font-semibold text-text">
+            <span className="first-letter:uppercase">{weekday}</span>
+            <span className="font-normal text-text-3">·</span>
+            <span className="font-normal text-text-3">{dayMonth}</span>
+            {today && <span className="rounded-full bg-brand px-2 py-0.5 text-caption2 font-semibold text-on-brand">{t("common.today")}</span>}
+          </p>
+          <p className="tabular mt-1 flex items-center gap-1.5 text-subheadline text-text-2">
+            <Clock className="size-4" aria-hidden />
+            {`${shift.startTime}–${shift.endTime}`}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          {!showEarnings ? (
+            <span className="tabular text-title3 font-semibold text-text-3">{formatEmptyMoney(currency)}</span>
+          ) : amount !== null ? (
+            <Money amount={amount} currency={currency} className="text-title3 font-semibold text-text" />
+          ) : null}
+          {job?.name ? (
+            <JobBadge color={job.color} className="max-w-24 truncate text-caption">
+              {job.name}
+            </JobBadge>
+          ) : showEarnings && shift.pay?.taxEnabled && shift.pay.tax > 0 ? (
+            <span className="tabular text-footnote text-text-3">
+              {formatAmount(shift.pay.gross)} − {formatAmount(shift.pay.tax)}
+            </span>
+          ) : null}
+        </div>
+      </button>
     </li>
   );
 }

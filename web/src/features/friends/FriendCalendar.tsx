@@ -1,0 +1,195 @@
+import { CheckCircle2, CircleUserRound, Info, User, Users, X } from "lucide-react";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
+import { t } from "@/i18n";
+import { CalendarGrid } from "@/features/schedule/CalendarGrid";
+import { NO_PREVIEW } from "@/features/schedule/copyPreview";
+import { IDLE, toggled, withDragged } from "@/features/schedule/interaction";
+import { CELL_MODES, type CellMode } from "@/features/schedule/prefs";
+import { useScheduleData } from "@/features/schedule/useScheduleData";
+import { formatDate, monthGridDays } from "@/features/shifts/dates";
+import { formatClock } from "@/features/shifts/format";
+import { clock } from "@/features/shifts/time";
+import { Button, formatMoney, Money, SegmentedControl } from "@/ui";
+import { dayMarkers, friendDaySummary, groupByDate, headerAmounts, monthEarnings, selectionEarnings, shownAmount } from "./calendar";
+import { type FriendShift, localToday } from "./schedule";
+
+type Props = {
+  year: number;
+  month: number;
+  /** The shifts as the grid dates them: the viewer's clock or the friend's. */
+  shown: readonly FriendShift[];
+  /** The shifts as the friend recorded them, which the month's total counts. */
+  recorded: readonly FriendShift[];
+  friendName: string;
+  showEarnings: boolean;
+  currency: string;
+  currencyOf: (shift: FriendShift) => string;
+  jobNameOf: (shift: FriendShift) => string | null;
+  cellMode: CellMode;
+  onCellMode: (mode: CellMode) => void;
+  superimposing: boolean;
+  /** Both calendars are on one clock, so their times compare. */
+  canMarkOverlap: boolean;
+  /** "Your time" or "Their time", or the unknown-zone note. Shown while nothing is selected or superimposed. */
+  timeControl: ReactNode;
+  onOpenShift: (shift: FriendShift) => void;
+};
+
+/** A friend's month as Schedule's grid: hours or pay per day, multi-day totals, and the viewer's own shifts laid over it (SharedShiftsCalendarView). */
+export function FriendCalendar({
+  year,
+  month,
+  shown,
+  recorded,
+  friendName,
+  showEarnings,
+  currency,
+  currencyOf,
+  jobNameOf,
+  cellMode,
+  onCellMode,
+  superimposing,
+  canMarkOverlap,
+  timeControl,
+  onOpenShift,
+}: Props) {
+  const [selected, setSelected] = useState<readonly string[]>([]);
+  const own = useScheduleData(year, month);
+  const days = useMemo(() => monthGridDays(year, month), [year, month]);
+  const friendByDate = useMemo(() => groupByDate(shown), [shown]);
+  const selecting = showEarnings && !superimposing;
+  const dates = selecting ? selected.filter((date) => friendByDate.has(date)) : [];
+  const mode: CellMode = showEarnings ? cellMode : "hours";
+
+  const ownByDate = useMemo(() => {
+    const byDate = new Map<string, { startTime: string; endTime: string }[]>();
+    for (const { shift } of own?.priced.shifts ?? []) {
+      byDate.set(shift.shift_date, [...(byDate.get(shift.shift_date) ?? []), { startTime: clock(shift.start_time), endTime: clock(shift.end_time) }]);
+    }
+    return byDate;
+  }, [own]);
+  const markers = useMemo(() => (superimposing ? dayMarkers(friendByDate, ownByDate, canMarkOverlap) : undefined), [superimposing, friendByDate, ownByDate, canMarkOverlap]);
+
+  // While superimposing the cells show the viewer's own day; the friend's stay behind a placeholder.
+  const summaries = useMemo(() => {
+    if (superimposing) return new Map([...(own?.summaries ?? [])].map(([date, summary]) => [date, { ...summary, hasConflict: false }]));
+    return new Map([...friendByDate].map(([date, list]) => [date, friendDaySummary(list, currencyOf)]));
+  }, [superimposing, own, friendByDate, currencyOf]);
+
+  const selectable = useCallback((date: string) => friendByDate.has(date), [friendByDate]);
+  const openFirst = (date: string) => {
+    const first = friendByDate.get(date)?.[0];
+    if (first) onOpenShift(first);
+  };
+  const onDay = (date: string) => {
+    if (!selectable(date)) return;
+    if (selecting) setSelected(toggled(dates, date));
+    else openFirst(date);
+  };
+  // iOS opens the first shift on a long press where days can't be selected.
+  const onSweep = (visited: string[]) => {
+    if (selecting) setSelected(withDragged(dates, visited, selectable));
+    else if (visited.length === 1) openFirst(visited[0]!);
+  };
+
+  const monthTotal = monthEarnings(recorded, year, month);
+  const totals = headerAmounts(dates.length > 0 ? selectionEarnings(friendByDate, dates) : monthTotal);
+
+  function label(date: string, today: boolean) {
+    const parts = [formatDate(date, { weekday: "long", day: "numeric", month: "long" })];
+    if (today) parts.push(t("common.today"));
+    const friend = friendByDate.get(date) ?? [];
+    const mine = ownByDate.get(date) ?? [];
+    const range = (s: { startTime: string; endTime: string }) => t("calendar.accessibility.timeRange", formatClock(s.startTime), formatClock(s.endTime));
+    if (superimposing && mine.length > 0) {
+      parts.push(t("calendar.accessibility.yourShift"), ...mine.map(range));
+      const net = own?.summaries.get(date)?.net ?? [];
+      if (mode === "money" && net.length > 0) parts.push(net.map((n) => formatMoney(n.amount, n.currency)).join(", "));
+    }
+    if (friend.length > 0) {
+      parts.push(t("calendar.accessibility.friendShift", friendName));
+      const names = [...new Set(friend.map(jobNameOf).filter((name): name is string => !!name))];
+      parts.push(...names);
+      if (!superimposing) {
+        parts.push(...friend.map(range));
+        if (mode === "money" && showEarnings) parts.push(formatMoney(friend.reduce((sum, s) => sum + shownAmount(s), 0), currency));
+      }
+    }
+    if (markers?.get(date) === "both") parts.push(t("sharing.superimpose.legendBoth"));
+    return parts.join(", ");
+  }
+
+  return (
+    <div className="flex flex-col gap-3" data-testid="friend-calendar">
+      {superimposing && <Legend friendName={friendName} />}
+      {showEarnings && (
+        <div className="flex items-baseline justify-between gap-3 px-1" data-testid="friend-calendar-total">
+          {totals.primary !== null ? <Money amount={totals.primary} currency={currency} className="text-headline font-semibold text-text" /> : <span className="text-headline font-semibold text-text">—</span>}
+          {totals.secondary !== null && <span className="tabular text-footnote text-text-2">{formatMoney(totals.secondary, currency)}</span>}
+        </div>
+      )}
+      {showEarnings && (
+        <div className="w-full max-w-xs">
+          <SegmentedControl
+            value={cellMode}
+            onValueChange={onCellMode}
+            aria-label={t("shifts.calendar.toggle.hours")}
+            options={CELL_MODES.map((value) => ({ value, label: value === "hours" ? t("shifts.calendar.toggle.hours") : t("shifts.calendar.toggle.earnings") }))}
+          />
+        </div>
+      )}
+      <CalendarGrid
+        days={days}
+        summaries={summaries}
+        today={localToday()}
+        mode={mode}
+        interaction={selecting ? { kind: "selecting", dates } : IDLE}
+        preview={NO_PREVIEW}
+        selectable={selectable}
+        onDay={onDay}
+        onSweep={onSweep}
+        markers={markers}
+        labelOf={label}
+      />
+      {dates.length > 0 ? (
+        <div className="flex items-center gap-2 rounded-2xl bg-surface p-2" role="region" aria-label={t("common.accessibility.selectedCount", dates.length)} data-testid="friend-selection-bar">
+          {dates.length === 1 ? (
+            <Button variant="secondary" className="min-h-11 flex-1" onClick={() => openFirst(dates[0]!)}>
+              <Info className="size-5" aria-hidden />
+              {t("shifts.details")}
+            </Button>
+          ) : (
+            <p className="flex min-h-11 flex-1 items-center justify-center gap-2 text-callout font-semibold text-text" aria-live="polite">
+              <CheckCircle2 className="size-5" aria-hidden />
+              <span aria-label={t("common.accessibility.selectedCount", dates.length)}>{dates.length}</span>
+            </p>
+          )}
+          <Button variant="secondary" className="min-h-11 flex-1" onClick={() => setSelected([])}>
+            <X className="size-5" aria-hidden />
+            {t("common.cancel")}
+          </Button>
+        </div>
+      ) : (
+        !superimposing && timeControl
+      )}
+    </div>
+  );
+}
+
+function Legend({ friendName }: { friendName: string }) {
+  const rows = [
+    { icon: <Users className="size-4 text-link" aria-hidden />, text: t("sharing.superimpose.legendBoth") },
+    { icon: <User className="size-4 text-text" aria-hidden />, text: t("sharing.superimpose.legendOnlyYou") },
+    { icon: <CircleUserRound className="size-4 text-purple" aria-hidden />, text: t("sharing.superimpose.legendOnlyFriend", friendName) },
+  ];
+  return (
+    <ul className="flex flex-col gap-1.5 px-1" data-testid="superimpose-legend">
+      {rows.map(({ icon, text }) => (
+        <li key={text} className="flex items-center gap-2 text-footnote text-text-2">
+          {icon}
+          {text}
+        </li>
+      ))}
+    </ul>
+  );
+}

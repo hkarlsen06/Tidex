@@ -1,6 +1,7 @@
 import type { api } from "@convex/_generated/api";
 import { generateVirtualShiftsForMonth } from "@convex/lib/shared/recurring/utils";
 import type { EndCondition, SelectedDays } from "@convex/lib/shared/recurring/types";
+import type { PricedShift } from "@payroll";
 import type { FunctionReturnType } from "convex/server";
 
 // A friend's shared schedule, as SharingComputeCore, SharedShiftInterval and
@@ -21,6 +22,8 @@ export type FriendShift = {
   recurringId: string | null;
   /** Pay figures, only when the owner shares earnings and the pay engine priced the shift. */
   pay: { gross: number; net: number; taxEnabled: boolean; tax: number } | null;
+  /** The engine's pricing, for the paid hours and the details sheet's breakdown. Its amounts are blank unless `pay` is set. */
+  priced?: PricedShift;
 };
 
 const DAY_MS = 86_400_000;

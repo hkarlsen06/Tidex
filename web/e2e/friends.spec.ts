@@ -169,6 +169,8 @@ test("A views B's shared month, with earnings hidden until B shares them", async
 
   await expect(heading(page, "Bea Testesen")).toBeVisible();
   const schedule = page.getByRole("region", { name: new RegExp(new Date(`${dates.day}T12:00:00Z`).toLocaleString("en-US", { month: "long", timeZone: "UTC" })) });
+  // The calendar is the default, as on iOS; the list is one tap away.
+  await schedule.getByRole("button", { name: "Show list" }).click();
   await expect(schedule.getByText("09:00–17:00")).toBeVisible();
   await expect(schedule.getByText("22:00–06:00")).toBeVisible();
   await expect(schedule.getByText("06:30–10:15")).toBeVisible();
@@ -267,4 +269,152 @@ test("mute, hide, remove, block and unblock a friend", async ({ page, accounts }
   await expect(page.getByRole("heading", { name: "See when your friends work" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "See when your friends work" })).toBeVisible();
+});
+
+
+/**
+ * Waits for a sheet's slide-in to finish, so a click inside it can't land on the backdrop. The
+ * phone drawer keeps scrubbed `--drawer-*` animations running while it is open; those never end.
+ */
+const settled = (dialog: Locator) =>
+  dialog.evaluate((el) =>
+    Promise.allSettled(
+      el
+        .getAnimations({ subtree: true })
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity && !(a.effect as KeyframeEffect).getKeyframes().some((k) => Object.keys(k).some((key) => key.startsWith("--drawer"))))
+        .map((a) => a.finished),
+    ),
+  );
+
+const cell = (page: Page, date: string) => page.locator(`[data-date="${date}"]`);
+const money = (amount: number) => new RegExp(`${String(amount).replace(/(\d)(?=(\d{3})$)/, "$1[,\\s\u00a0\u202f]?")}`);
+
+/** A date in the same month as `like`, away from every date in `taken`. */
+function freeDate(like: string, taken: string[]) {
+  for (const offset of [3, 4, 5, 6, -3, -4, -5, -6, 9, -9]) {
+    const date = addDays(like, offset);
+    if (date.slice(0, 7) === like.slice(0, 7) && !taken.includes(date)) return date;
+  }
+  throw new Error("no free date");
+}
+
+test("A's calendar of B: day totals, multi-day selection, details, and A's own shifts laid over", async ({ page, accounts }) => {
+  const ada = await accounts.create({ firstName: "Ada" });
+  const bea = await accounts.create({ firstName: "Bea" });
+  const adaId = await tidexId(accounts, ada);
+  const dates = await accounts.seed(bea, async (convex, id) => {
+    const seeded = await seedSchedule(convex, id);
+    await convex.mutation(api.sharing.shareBack, { recipient_id: adaId, show_earnings: true });
+    return seeded;
+  });
+  // Ada works part of Bea's day, and a day of her own; Bea's other days are only hers.
+  const own = freeDate(dates.day, [dates.day, dates.overnight, dates.recurring]);
+  await accounts.seed(ada, async (convex, id) => {
+    const base = { expected_user_id: id, payroll_revision: PAYROLL_REVISION };
+    const jobId = randomUUID();
+    await convex.mutation(api.jobs.insert, { ...base, row: { id: jobId, name: "Library", color: "#10B981", is_default: true, sort_order: 0, currency: "kr" } });
+    await convex.mutation(api.wageSnapshots.insert, {
+      ...base,
+      row: { id: randomUUID(), job_id: jobId, hourly_wage: 150, supplements: { rules: [] }, overtime: { enabled: false, weeklyThresholdHours: 40, rules: [] }, tax_enabled: false },
+    });
+    for (const date of [dates.day, own]) {
+      await convex.mutation(api.userShifts.insert, { ...base, row: { id: randomUUID(), job_id: jobId, shift_date: date, start_time: "10:00", end_time: "14:00" } });
+    }
+  });
+
+  await accounts.signIn(page, ada);
+  await page.goto("/friends");
+  await friendCard(page, "Bea Testesen").click();
+  await expect(heading(page, "Bea Testesen")).toBeVisible();
+
+  const calendar = page.getByTestId("friend-calendar");
+  await expect(cell(page, dates.day)).toContainText("9:00 AM");
+  await expect(cell(page, dates.day)).toContainText("5:00 PM");
+  await expect(cell(page, dates.recurring)).toContainText("6:30 AM");
+  const total = page.getByTestId("friend-calendar-total");
+  await expect(total).toContainText(money(3750));
+  await page.getByRole("radio", { name: "Earnings" }).click();
+  await expect(cell(page, dates.day)).toContainText("1,500");
+  await shot(page, "friends-schedule", "calendar-earnings");
+
+  // Select two days: the header adds them up, a single one offers Details.
+  await cell(page, dates.day).click();
+  await expect(total).toContainText(money(1500));
+  await expect(page.getByTestId("friend-selection-bar").getByRole("button", { name: "Details" })).toBeVisible();
+  await cell(page, dates.overnight).click();
+  await expect(total).toContainText(money(3000));
+  await expect(page.getByTestId("friend-selection-bar")).toContainText("2");
+  await shot(page, "friends-schedule", "calendar-selection");
+  await page.getByTestId("friend-selection-bar").getByRole("button", { name: "Cancel" }).click();
+  await expect(total).toContainText(money(3750));
+
+  // Details opens the shift read-only, with pay.
+  await cell(page, dates.day).click();
+  await page.getByTestId("friend-selection-bar").getByRole("button", { name: "Details" }).click();
+  const sheet = page.getByRole("dialog", { name: "Shift Details" });
+  await settled(sheet);
+  await expect(sheet.getByText("9:00 AM–5:00 PM")).toBeVisible();
+  await expect(sheet.getByText("Net Pay").or(sheet.getByText("Gross Pay"))).toBeVisible();
+  await expect(sheet.getByText(money(1500)).first()).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Edit" })).toHaveCount(0);
+  await shot(page, "friends-schedule", "shift-details");
+  await sheet.getByRole("button", { name: "Done" }).click();
+  await expect(sheet).toBeHidden();
+
+  // Superimposing: the legend explains the marks, and a tap opens the shift instead of selecting.
+  await page.getByRole("button", { name: "Show my shifts" }).click();
+  await expect(page.getByTestId("superimpose-legend")).toContainText("Both working");
+  await expect(page.getByTestId("superimpose-legend")).toContainText("Only Bea");
+  await expect(cell(page, dates.day).locator('[data-marker="both"]')).toBeVisible();
+  await expect(cell(page, dates.recurring).locator('[data-marker="friend"]')).toBeVisible();
+  await expect(cell(page, dates.overnight).locator('[data-marker="friend"]')).toBeVisible();
+  await expect(cell(page, own).locator('[data-marker="you"]')).toBeVisible();
+  // Ada's own pay (4 h at 150 kr) fills her cells, also where Bea works.
+  await expect(cell(page, own)).toContainText("600");
+  await expect(cell(page, dates.day)).toContainText("600");
+  // Bea's times stay hidden on the days only she works.
+  await expect(cell(page, dates.recurring)).not.toContainText("750");
+  await shot(page, "friends-schedule", "superimpose");
+  await cell(page, dates.recurring).click();
+  const second = page.getByRole("dialog", { name: "Shift Details" });
+  await settled(second);
+  await expect(second.getByText("6:30 AM–10:15 AM")).toBeVisible();
+  await second.getByRole("button", { name: "Done" }).click();
+  await expect(second).toBeHidden();
+  await page.getByRole("button", { name: "Hide my shifts" }).click();
+  await expect(page.getByTestId("superimpose-legend")).toHaveCount(0);
+  await expect(calendar).toBeVisible();
+});
+
+test("A taps B's shift without earnings: details show times and no pay", async ({ page, accounts }) => {
+  const ada = await accounts.create({ firstName: "Ada" });
+  const bea = await accounts.create({ firstName: "Bea" });
+  const adaId = await tidexId(accounts, ada);
+  const dates = await accounts.seed(bea, async (convex, id) => {
+    const seeded = await seedSchedule(convex, id);
+    await convex.mutation(api.sharing.shareBack, { recipient_id: adaId, show_earnings: false });
+    return seeded;
+  });
+
+  await accounts.signIn(page, ada);
+  await page.goto("/friends");
+  await friendCard(page, "Bea Testesen").click();
+  await expect(cell(page, dates.day)).toContainText("9:00 AM");
+  // Nothing to add up without earnings: no total, no selection bar, the tap opens the shift.
+  await expect(page.getByTestId("friend-calendar-total")).toHaveCount(0);
+  await shot(page, "friends-schedule", "calendar-no-earnings");
+  await cell(page, dates.day).click();
+  await expect(page.getByTestId("friend-selection-bar")).toHaveCount(0);
+  const sheet = page.getByRole("dialog", { name: "Shift Details" });
+  await settled(sheet);
+  await expect(sheet.getByText("9:00 AM–5:00 PM")).toBeVisible();
+  await expect(sheet.getByText(/Net Pay|Gross Pay/)).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Done" }).click();
+
+  // The list rows open it too.
+  await page.getByRole("button", { name: "Show list" }).click();
+  await page.getByRole("button", { name: /09:00–17:00/ }).click();
+  const fromList = page.getByRole("dialog", { name: "Shift Details" });
+  await settled(fromList);
+  await expect(fromList.getByText("9:00 AM–5:00 PM")).toBeVisible();
 });

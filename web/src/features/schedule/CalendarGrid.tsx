@@ -1,4 +1,4 @@
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, CircleUserRound, User, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { currentLocale, t } from "@/i18n";
 import { formatDate, type GridDay } from "@/features/shifts/dates";
@@ -32,6 +32,9 @@ function cellLabel(date: string, summary: DaySummary | undefined, today: boolean
   return parts.filter(Boolean).join(", ");
 }
 
+/** Superimposing on a friend's calendar: both work at once, only you, or only the friend (whose cell content stays hidden). */
+export type CellMarker = "both" | "you" | "friend";
+
 type Props = {
   days: GridDay[];
   summaries: ReadonlyMap<string, DaySummary>;
@@ -44,10 +47,14 @@ type Props = {
   onDay: (date: string, modifier: boolean) => void;
   /** A press-and-drag on touch began or moved: the dates swept so far, in order. */
   onSweep: (dates: string[]) => void;
+  /** Who works on each date while superimposing. */
+  markers?: ReadonlyMap<string, CellMarker>;
+  /** Replaces the cell's spoken label. */
+  labelOf?: (date: string, today: boolean) => string;
 };
 
 /** The Monday-first month grid. Cells show the day's hours or pay; touch drag-selects. */
-export function CalendarGrid({ days, summaries, today, mode, interaction, preview, selectable, onDay, onSweep }: Props) {
+export function CalendarGrid({ days, summaries, today, mode, interaction, preview, selectable, onDay, onSweep, markers, labelOf }: Props) {
   const grid = useRef<HTMLDivElement>(null);
   const press = useRef<{ x: number; y: number; timer: number; sweeping: boolean; swept: string[] } | null>(null);
   const suppressClick = useRef(false);
@@ -136,6 +143,7 @@ export function CalendarGrid({ days, summaries, today, mode, interaction, previe
           const previewed = preview.byDate.get(date);
           const conflict = isTarget ? (previewed?.conflict ?? false) : (summary?.hasConflict ?? false);
           const isSource = date === sourceDate;
+          const marker = markers?.get(date);
           return (
             <button
               key={date}
@@ -144,7 +152,7 @@ export function CalendarGrid({ days, summaries, today, mode, interaction, previe
               data-selected={isSelected || isTarget || undefined}
               data-conflict={conflict || undefined}
               aria-pressed={interaction.kind === "selecting" || interaction.kind === "copying" ? isSelected || isTarget : undefined}
-              aria-label={cellLabel(date, summary, isToday)}
+              aria-label={labelOf ? labelOf(date, isToday) : cellLabel(date, summary, isToday)}
               onClick={(event) => {
                 if (suppressClick.current) return;
                 onDay(date, event.metaKey || event.ctrlKey || event.shiftKey);
@@ -162,7 +170,8 @@ export function CalendarGrid({ days, summaries, today, mode, interaction, previe
               <span className={cn("grid size-6 place-items-center rounded-full text-callout tabular-nums text-text", isToday && "bg-brand font-semibold text-on-brand")}>
                 {Number(date.slice(8))}
               </span>
-              <CellContent summary={summary} mode={mode} target={isTarget ? previewed : undefined} conflict={conflict} />
+              {marker === "friend" ? <HiddenMetrics /> : <CellContent summary={summary} mode={mode} target={isTarget ? previewed : undefined} conflict={conflict} />}
+              {marker && <Marker kind={marker} />}
               {conflict && !isTarget && <AlertTriangle className="absolute end-0.5 top-0.5 size-3 text-warning" aria-hidden />}
               {summary && summary.eventCount > 0 && <span aria-hidden className="absolute bottom-0.5 size-1 rounded-full bg-text-3" />}
             </button>
@@ -170,6 +179,23 @@ export function CalendarGrid({ days, summaries, today, mode, interaction, previe
         })}
       </div>
     </div>
+  );
+}
+
+function Marker({ kind }: { kind: CellMarker }) {
+  const className = "absolute start-0.5 top-0.5 size-3";
+  if (kind === "both") return <Users className={cn(className, "text-link")} aria-hidden data-marker="both" />;
+  if (kind === "you") return <User className={cn(className, "text-text")} aria-hidden data-marker="you" />;
+  return <CircleUserRound className={cn(className, "text-purple")} aria-hidden data-marker="friend" />;
+}
+
+/** The friend's times and pay, replaced by bars while their shifts are laid over yours. */
+function HiddenMetrics() {
+  return (
+    <span className="mt-0.5 flex w-3/5 flex-col items-center gap-1" aria-hidden>
+      <span className="h-1 w-full rounded-full bg-text-3/40" />
+      <span className="h-1 w-3/4 rounded-full bg-text-3/30" />
+    </span>
   );
 }
 
