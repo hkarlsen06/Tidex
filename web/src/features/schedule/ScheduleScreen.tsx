@@ -274,7 +274,8 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
       {!data ? (
         <SkeletonRows rows={5} />
       ) : (
-        <div className={cn(split && "grid grid-cols-[minmax(0,26rem)_minmax(0,1fr)] items-start gap-8")}>
+        // Near 1024 px the calendar gives up width first: a list row with its actions needs about 20rem.
+        <div className={cn(split && "grid grid-cols-[minmax(0,26rem)_minmax(20rem,1fr)] items-start gap-8")}>
           {showCalendar && (
             <section aria-label={t("shifts.viewMode.showCalendar")} className={cn(split && "sticky top-4")}>
               <div className="mb-3 w-full max-w-xs">

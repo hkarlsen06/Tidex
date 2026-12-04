@@ -9,9 +9,10 @@ import { shiftTaxAmount } from "@payroll";
 import { cn, formatAmount, formatMoney, JobBadge } from "@/ui";
 
 const card = "flex w-full items-stretch rounded-card bg-surface text-start";
-// Two columns: date and time on the left, amount and the line under it on the right. The left column
-// never shrinks below the time, so a long right-hand label wraps instead of covering it.
-const shiftButton = "grid min-h-[4.25rem] min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-card px-4 py-2.5 text-start focus-visible:outline-2 focus-visible:outline-offset-2";
+// Two columns: date and time on the left, amount and the line under it on the right. Neither column
+// shrinks below its unbreakable content (the time, the one-line amount), so the Today chip and the
+// right-hand label wrap instead of covering anything.
+const shiftButton = "grid min-h-[4.25rem] min-w-0 flex-1 grid-cols-[auto_minmax(auto,1fr)] items-center gap-x-3 gap-y-1 rounded-card px-4 py-2.5 text-start focus-visible:outline-2 focus-visible:outline-offset-2";
 const mainButton = "flex min-h-[4.25rem] min-w-0 flex-1 items-center justify-between gap-3 rounded-card px-4 py-2.5 text-start focus-visible:outline-2 focus-visible:outline-offset-2";
 
 export type ShiftRowFlags = {
@@ -74,7 +75,7 @@ export function ShiftRow({ shift, flags, onOpen, actions, className }: { shift: 
     >
       <button type="button" className={shiftButton} aria-label={rowLabel(shift, flags)} onClick={onOpen}>
         <DateLine date={row.shift_date} today={flags.today} />
-        <span className={cn("justify-self-end text-title3 font-semibold tabular-nums text-text", !bottom && "row-span-2 self-center", flags.excluded && "text-text-3 line-through")} data-testid="shift-pay">
+        <span className={cn("justify-self-end text-title3 font-semibold whitespace-nowrap tabular-nums text-text", !bottom && "row-span-2 self-center", flags.excluded && "text-text-3 line-through")} data-testid="shift-pay">
           {formatMoney(net, flags.currency)}
         </span>
         <span className="flex items-center gap-1.5 text-subheadline text-text" dir="auto">

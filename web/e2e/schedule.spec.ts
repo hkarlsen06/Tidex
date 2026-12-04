@@ -67,6 +67,22 @@ async function showCalendar(page: Page) {
 }
 /** The total of the week holding the seeded shifts, not the empty week the today placeholder opens. */
 const weekTotal = (page: Page) => page.locator("[data-week]", { has: page.getByTestId("shift-row") }).getByTestId("week-total");
+type Box = { x: number; y: number; width: number; height: number };
+/** Like ShiftCardContentLayout, the amount stays whole on one line and clear of the date, the time and the row's menu. */
+async function expectRowFits(row: Locator) {
+  const box = async (locator: Locator) => (await locator.boundingBox())!;
+  const apart = (a: Box, b: Box) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+  const pay = row.getByTestId("shift-pay");
+  const lines = await pay.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+  });
+  expect(lines).toBe(1);
+  const [amount, time] = [await box(pay), await box(row.locator("span.tabular-nums[dir=ltr]"))];
+  for (const other of [time, await box(row.getByText("Today", { exact: true })), await box(row.getByTestId("row-actions"))]) expect(apart(amount, other)).toBe(true);
+  expect(apart(time, await box(row.getByText("Not included in total")))).toBe(true);
+}
 const settled = (locator: ReturnType<Page["locator"]>) => locator.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
 
 test("shifts on three dates show in the calendar and the list with the engine's pay", async ({ page, accounts }) => {
@@ -257,7 +273,8 @@ test("delete two days: the stored shift is removed and the occurrence's date is 
 
 test("an overlapping pair is marked and only one counts in the week total", async ({ page, accounts }) => {
   const user = await accounts.create();
-  await seedShifts(accounts, user, [[monday, "09:00", "17:00"], [monday, "12:00", "16:00"]]);
+  // Today's date gives the widest row: the Today chip, the struck amount and the label under it.
+  await seedShifts(accounts, user, [[today, "09:00", "17:00"], [today, "12:00", "16:00"]]);
   await accounts.signIn(page, user);
   await page.goto("/schedule");
   await showCalendar(page);
@@ -274,12 +291,16 @@ test("an overlapping pair is marked and only one counts in the week total", asyn
   // The lower-paid shift (4 h) counts, the 8 h one is left out.
   await expect(page.getByTestId("shift-pay").nth(0)).toHaveText("1,600 kr");
   await expect(rows.nth(0)).toContainText("Not included in total");
-  const time = await rows.nth(0).locator("span.tabular-nums[dir=ltr]").boundingBox();
-  const label = await rows.nth(0).getByText("Not included in total").boundingBox();
-  expect(time!.x + time!.width <= label!.x || time!.y + time!.height <= label!.y).toBe(true);
+  await expectRowFits(rows.nth(0));
   await expect(rows.nth(1)).not.toContainText("Not included in total");
   await expect(weekTotal(page)).toHaveText("800 kr");
   await shot(page, "schedule", "conflict");
+
+  // The narrowest two-pane width, where the list shares the page with the calendar.
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await expect(page.getByTestId("calendar")).toBeVisible();
+  await expectRowFits(rows.nth(0));
+  await shot(page, "schedule", "conflict-split");
 });
 
 test("a horizontal drag over the calendar steps the month", async ({ page, accounts }) => {

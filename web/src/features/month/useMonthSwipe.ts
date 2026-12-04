@@ -4,7 +4,8 @@ import { sharedMonth } from "./store";
 
 /**
  * A horizontal swipe of 30 px or more over the cards or the calendar steps the month (DragGesture minimumDistance
- * 30), reversed in right-to-left languages. The click that ends a swipe is swallowed.
+ * 30), reversed in right-to-left languages. The click that ends a swipe is swallowed. `pinch-zoom` keeps page zoom,
+ * which descendants cannot turn back on once this wrapper leaves it out.
  */
 export function useMonthSwipe() {
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -31,5 +32,5 @@ export function useMonthSwipe() {
     e.preventDefault();
     e.stopPropagation();
   }, []);
-  return { onPointerDown, onPointerUp, onClickCapture, style: { touchAction: "pan-y" } as const };
+  return { onPointerDown, onPointerUp, onClickCapture, style: { touchAction: "pan-y pinch-zoom" } as const };
 }
