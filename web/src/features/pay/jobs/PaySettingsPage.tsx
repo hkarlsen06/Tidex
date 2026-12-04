@@ -10,7 +10,7 @@ import { useJobActions } from "../data/useJobActions";
 import { jobSchedule, type PayData, todayISO, usePayData } from "../data/usePayData";
 import { type PayChange, WageSnapshotEditorSheet, type WageEditorRoute } from "../editor/WageSnapshotEditorSheet";
 import { changeItems, changing, type PayChangeItem, usesAgreement } from "../model/changeItems";
-import { planWrites, WageChangePlanError } from "../model/planner";
+import { planWrites, WageChangePlanError, type WageSnapshotWrite } from "../model/planner";
 import {
   changingPayPeriod,
   exceedsPeriodHistoryLimit,
@@ -137,18 +137,17 @@ function JobPaySettings({ job, data }: { job: JobRow; data: PayData }) {
     sheet.present({ kind: "editor", route: { kind: "change", items, from: todayISO() } });
   };
 
-  async function writePayday(timeline: PaydayTimeline): Promise<boolean> {
-    if (sameTimeline(timeline, currentTimeline)) return true;
+  /** The payday to write, null when it is unchanged, or false after showing why it can't be saved. */
+  function paydayToWrite(timeline: PaydayTimeline | null): PaydayTimeline | null | false {
+    if (timeline === null || sameTimeline(timeline, currentTimeline)) return null;
     if (timeline.paydayHistory.length > PAYDAY_HISTORY_LIMIT) {
       setError(t("settings.pay.payday.limit", PAYDAY_HISTORY_LIMIT));
       return false;
     }
-    const failed = await actions.updatePayday(job, timeline);
-    if (failed) setError(failed);
-    return !failed;
+    return timeline;
   }
 
-  /** PaySettingsViewModel.saveChange: the wage entry, then the payday, then the pay period. */
+  /** PaySettingsViewModel.saveChange: the wage entry, the payday and the pay period, saved together. */
   async function saveChange(change: PayChange): Promise<boolean> {
     setError(null);
     const periods = change.payPeriod ? changingPayPeriod(schedule, change.payPeriod.period, change.payPeriod.afterWindowEnding) : null;
@@ -156,14 +155,10 @@ function JobPaySettings({ job, data }: { job: JobRow; data: PayData }) {
       setError(t("settings.pay.period.limit", PAY_PERIOD_HISTORY_LIMIT));
       return false;
     }
-
-    let savedAny = false;
-    const partial = () => {
-      if (savedAny) sheet.close();
-      return false;
-    };
+    const payday = paydayToWrite(change.payday);
+    if (payday === false) return false;
+    let writes: WageSnapshotWrite[] = [];
     if (change.snapshot) {
-      let writes;
       try {
         writes = planWrites(change.snapshot.target, change.snapshot.settings, snapshots);
       } catch (e) {
@@ -172,25 +167,11 @@ function JobPaySettings({ job, data }: { job: JobRow; data: PayData }) {
         );
         return false;
       }
-      if (writes.length > 0) {
-        const failed = await actions.applySnapshotWrites(job.id, writes, snapshots);
-        if (failed) {
-          setError(failed);
-          return false;
-        }
-        savedAny = true;
-      }
     }
-    if (change.payday) {
-      if (!(await writePayday(change.payday))) return partial();
-      savedAny = true;
-    }
-    if (periods) {
-      const failed = await actions.changePayPeriods(job, periods);
-      if (failed) {
-        setError(failed);
-        return partial();
-      }
+    const failed = await actions.saveChange(job, { writes, rows: snapshots, payday, periods });
+    if (failed) {
+      setError(failed);
+      return false;
     }
     sheet.close();
     return true;
@@ -198,7 +179,13 @@ function JobPaySettings({ job, data }: { job: JobRow; data: PayData }) {
 
   async function savePayday(timeline: PaydayTimeline): Promise<boolean> {
     setError(null);
-    if (!(await writePayday(timeline))) return false;
+    const payday = paydayToWrite(timeline);
+    if (payday === false) return false;
+    const failed = payday && (await actions.updatePayday(job, payday));
+    if (failed) {
+      setError(failed);
+      return false;
+    }
     sheet.close();
     return true;
   }

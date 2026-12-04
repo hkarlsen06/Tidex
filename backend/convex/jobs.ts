@@ -153,6 +153,8 @@ const jobs = syncedTable(
 export const { insert, update, remove } = jobs;
 /** The same writes for a known user, for the MCP server. */
 export const jobWrites = { insert: jobs.insertFor, update: jobs.updateFor, remove: jobs.removeFor };
+/** `jobs:update`'s row arguments, for mutations that update a job together with other rows. */
+export const jobUpdateArgs = jobs.updateArgs;
 
 /**
  * Live jobs, archived ones included, in the app's order: sort_order, then name. The app

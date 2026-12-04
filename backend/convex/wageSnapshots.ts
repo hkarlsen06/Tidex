@@ -1,5 +1,9 @@
+import { v } from "convex/values";
+import { mutation } from "./_generated/server";
+import { jobUpdateArgs, jobWrites } from "./jobs";
+import { requireViewer } from "./lib/auth";
 import { byKeys, ownRowsQuery } from "./lib/ownRows";
-import { reject, requireLiveJob, syncedTable } from "./lib/syncWrite";
+import { reject, requireExpectedUser, requireLiveJob, syncedTable } from "./lib/syncWrite";
 
 const snapshots = syncedTable("wage_snapshots", {
   check: async (ctx, snapshot, _prev, changed) => {
@@ -29,6 +33,42 @@ const snapshots = syncedTable("wage_snapshots", {
 export const { insert, update, remove } = snapshots;
 /** The same writes for a known user, for the MCP server. */
 export const wageSnapshotWrites = { insert: snapshots.insertFor, update: snapshots.updateFor, remove: snapshots.removeFor };
+
+/**
+ * One save from the web's pay editor: the wage change's snapshot writes in plan order, then the
+ * job's payday and pay period. iOS commits these to its local store at once. As separate calls,
+ * January's raise could save while February's carried-forward update failed, and a retry would
+ * plan against the saved January and leave February at the old wage. Each row gets the checks of
+ * insert and update. A refusal or a stale revision throws, so nothing is saved.
+ */
+export const applyChange = mutation({
+  args: {
+    expected_user_id: v.string(),
+    payroll_revision: v.optional(v.string()),
+    snapshots: v.array(
+      v.union(
+        v.object({ kind: v.literal("insert"), row: snapshots.insertRow }),
+        v.object({ kind: v.literal("update"), ...snapshots.updateArgs }),
+      ),
+    ),
+    job: v.optional(v.object(jobUpdateArgs)),
+  },
+  handler: async (ctx, { expected_user_id, payroll_revision, snapshots: writes, job }) => {
+    const { user } = await requireViewer(ctx);
+    requireExpectedUser(user.id, expected_user_id);
+    for (const write of writes) {
+      const result =
+        write.kind === "insert"
+          ? await snapshots.insertFor(ctx, user.id, { row: write.row as Record<string, unknown> & { id: string }, payroll_revision })
+          : await snapshots.updateFor(ctx, user.id, { id: write.id, expected_revision: write.expected_revision, set: write.set, clear: write.clear, payroll_revision });
+      if (result.status === "conflict") reject("conflict");
+    }
+    if (job !== undefined && (await jobWrites.update(ctx, user.id, { ...job, payroll_revision })).status === "conflict") {
+      reject("conflict");
+    }
+    return null;
+  },
+});
 
 /** Live wage snapshots per job, the baseline (no from_date) first, then by from_date. */
 export const list = ownRowsQuery("wage_snapshots", () => byKeys((s) => s.job_id, (s) => s.from_date, (s) => s.id));

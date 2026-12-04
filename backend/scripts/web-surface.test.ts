@@ -256,6 +256,96 @@ describe("userShifts.insertMany", () => {
   });
 });
 
+describe("wageSnapshots.applyChange", () => {
+  // A raise from January, with a February entry that still has the old wage and its own tax.
+  async function setup() {
+    const t = convexTest(schema, modules);
+    const a = await addUser(t);
+    const job = uuid();
+    const jobRow = await a.as.mutation(api.jobs.insert, {
+      row: { id: job, name: "Shop", payroll_day: 15 },
+      expected_user_id: a.id,
+      payroll_revision: PAYROLL,
+    });
+    const snapshot = (from_date: string | undefined, tax_percentage: number) => ({
+      id: uuid(),
+      job_id: job,
+      hourly_wage: 200,
+      supplements: { rules: [] },
+      overtime: {},
+      tax_enabled: true,
+      tax_percentage,
+      ...(from_date ? { from_date } : {}),
+    });
+    await a.as.mutation(api.wageSnapshots.insert, { row: snapshot(undefined, 20), expected_user_id: a.id, payroll_revision: PAYROLL });
+    const february = await a.as.mutation(api.wageSnapshots.insert, {
+      row: snapshot("2027-02-01", 30),
+      expected_user_id: a.id,
+      payroll_revision: PAYROLL,
+    });
+    const raise = (februaryRevision: number, februaryTax = 30) => ({
+      expected_user_id: a.id,
+      payroll_revision: PAYROLL,
+      snapshots: [
+        { kind: "insert" as const, row: { ...snapshot("2027-01-01", 20), hourly_wage: 250 } },
+        { kind: "update" as const, id: february.row.id, expected_revision: februaryRevision, set: { hourly_wage: 250, tax_percentage: februaryTax } },
+      ],
+      job: { id: job, expected_revision: jobRow.row.revision, set: { payroll_day: 20 } },
+    });
+    const state = async () => ({
+      wages: (await a.as.query(api.wageSnapshots.list, { payroll_revision: PAYROLL }))!.map((s) => [s.from_date ?? null, s.hourly_wage]),
+      payday: (await a.as.query(api.jobs.list, { payroll_revision: PAYROLL }))![0]!.payroll_day,
+    });
+    return { t, a, february, raise, state };
+  }
+
+  test("saves the new entry, the carried-forward one and the payday together", async () => {
+    const { a, february, raise, state } = await setup();
+    expect(await a.as.mutation(api.wageSnapshots.applyChange, raise(february.row.revision))).toBeNull();
+    expect(await state()).toEqual({
+      wages: [
+        [null, 200],
+        ["2027-01-01", 250],
+        ["2027-02-01", 250],
+      ],
+      payday: 20,
+    });
+  });
+
+  test("saves nothing when a later write is stale or breaks a rule, so a retry plans the whole change", async () => {
+    const { a, february, raise, state } = await setup();
+    const before = await state();
+    // Another device edits February after the plan was made.
+    await a.as.mutation(api.wageSnapshots.update, {
+      id: february.row.id,
+      expected_revision: february.row.revision,
+      expected_user_id: a.id,
+      set: { break_deduction_minutes: 45 },
+      payroll_revision: PAYROLL,
+    });
+    expect(await errorCode(a.as.mutation(api.wageSnapshots.applyChange, raise(february.row.revision)))).toBe("conflict");
+    expect(await state()).toEqual(before);
+
+    const current = (await a.as.query(api.wageSnapshots.list, { payroll_revision: PAYROLL }))!.find((s) => s.id === february.row.id)!;
+    expect(await errorCode(a.as.mutation(api.wageSnapshots.applyChange, raise(current.revision, 150)))).toBe("invalid_row");
+    expect(await state()).toEqual(before);
+  });
+
+  test("refuses the wrong user and another user's rows", async () => {
+    const { t, a, february, raise, state } = await setup();
+    const b = await addUser(t);
+    const before = await state();
+    expect(await errorCode(a.as.mutation(api.wageSnapshots.applyChange, { ...raise(february.row.revision), expected_user_id: b.id }))).toBe(
+      "wrong_user",
+    );
+    const { snapshots } = raise(february.row.revision);
+    expect(await errorCode(b.as.mutation(api.wageSnapshots.applyChange, { expected_user_id: b.id, payroll_revision: PAYROLL, snapshots: [snapshots[1]!] }))).toBe(
+      "conflict",
+    );
+    expect(await state()).toEqual(before);
+  });
+});
+
 async function addDirectThread(t: T, a: string, b: string) {
   const threadId = uuid();
   await t.run(async (ctx) => {

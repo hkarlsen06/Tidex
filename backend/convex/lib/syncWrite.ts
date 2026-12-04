@@ -98,6 +98,12 @@ export function syncedTable<T extends IdTable>(
   );
   // JSON can't carry undefined, so updates list the fields to clear.
   const clearable = v.array(v.union(...optionalFields.map((k) => v.literal(k))));
+  const updateArgs = {
+    id: v.string(),
+    expected_revision: v.number(),
+    set: all.omit("id").partial(),
+    clear: v.optional(clearable),
+  };
 
   // The fixed table name keeps each query tied to T; Convex resolves shared indexes on the union.
   const byUuid = async (ctx: MutationCtx, id: string) =>
@@ -206,14 +212,7 @@ export function syncedTable<T extends IdTable>(
   });
 
   const update = mutation({
-    args: {
-      id: v.string(),
-      expected_revision: v.number(),
-      expected_user_id: v.string(),
-      set: all.omit("id").partial(),
-      clear: v.optional(clearable),
-      payroll_revision: v.optional(v.string()),
-    },
+    args: { ...updateArgs, expected_user_id: v.string(), payroll_revision: v.optional(v.string()) },
     handler: async (ctx, { expected_user_id, ...args }) => {
       const { user } = await requireViewer(ctx);
       requireExpectedUser(user.id, expected_user_id);
@@ -230,7 +229,7 @@ export function syncedTable<T extends IdTable>(
     },
   });
 
-  return { insert, update, remove, insertFor, updateFor, removeFor, insertRow };
+  return { insert, update, remove, insertFor, updateFor, removeFor, insertRow, updateArgs };
 }
 
 /** The job a shift, recurring shift, wage snapshot or payroll adjustment points to. */
