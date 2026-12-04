@@ -9,8 +9,11 @@ const PREAUTH_LIMIT_PER_HOUR = 1000;
 
 /** The upsert into onboarding_funnel_steps. A step already recorded keeps its first time. */
 export const recordSteps = mutation({
-  args: { steps: v.array(v.object({ step: v.string(), reached_at: v.optional(v.string()) })) },
-  handler: async (ctx, { steps }) => {
+  args: {
+    steps: v.array(v.object({ step: v.string(), reached_at: v.optional(v.string()) })),
+    platform: v.optional(v.literal("web")),
+  },
+  handler: async (ctx, { steps, platform }) => {
     const { user, impersonationSessionId } = await requireViewer(ctx);
     if (impersonationSessionId !== null) return null;
     const now = new Date().toISOString();
@@ -27,6 +30,7 @@ export const recordSteps = mutation({
         step,
         reached_at: Number.isNaN(reached) ? now : new Date(reached).toISOString(),
         recorded_at: now,
+        ...(platform === undefined ? {} : { platform }),
       });
     }
     return null;
@@ -39,8 +43,13 @@ export const recordSteps = mutation({
  * step and retries it with the next page.
  */
 export const recordPreauthStep = mutation({
-  args: { install_id: v.string(), step: v.string(), reached_at: v.optional(v.string()) },
-  handler: async (ctx, { install_id, step, reached_at }) => {
+  args: {
+    install_id: v.string(),
+    step: v.string(),
+    reached_at: v.optional(v.string()),
+    platform: v.optional(v.literal("web")),
+  },
+  handler: async (ctx, { install_id, step, reached_at, platform }) => {
     if (!/^[0-9a-f-]{36}$/i.test(install_id) || !PREAUTH_STEP.test(step)) {
       reject("invalid", "Invalid onboarding step");
     }
@@ -63,6 +72,7 @@ export const recordPreauthStep = mutation({
       step,
       reached_at: new Date(Number.isNaN(reached) ? now.getTime() : Math.min(reached, now.getTime())).toISOString(),
       recorded_at: now.toISOString(),
+      ...(platform === undefined ? {} : { platform }),
     });
     return null;
   },

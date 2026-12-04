@@ -515,6 +515,8 @@ export default defineSchema({
     step: v.string(),
     reached_at: ts,
     recorded_at: ts,
+    // Absent on rows from iOS builds.
+    platform: v.optional(v.string()),
   }).index("by_user_step", ["user_id", "step"]),
 
   // ---- Server-only tables (internal schema in Postgres) ----
@@ -790,6 +792,7 @@ export default defineSchema({
     step: v.string(),
     reached_at: ts,
     recorded_at: ts,
+    platform: v.optional(v.string()),
   })
     .index("by_install_step", ["install_id", "step"])
     .index("by_recorded_at", ["recorded_at"]),

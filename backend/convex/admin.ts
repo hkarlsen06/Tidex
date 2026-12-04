@@ -581,6 +581,10 @@ export const stats = query({
             { label: "Went to log in", value: String(preauthCount("login_screen")) },
           ],
         },
+        breakdown(
+          "Installs by platform",
+          preauth.filter((p) => p.step === "welcome" && cohort.has(p.install_id)).map((p) => (p.platform === "web" ? "Web" : "iOS")),
+        ),
       ],
     };
 
@@ -606,6 +610,10 @@ export const stats = query({
             ["first_shift_added", "Added a first shift"],
           ].map(([step, label]) => ({ label, value: stepCount(step!) })),
         },
+        breakdown(
+          "Finished setup on",
+          funnel.filter((f) => f.step === "onboarding_completed").map((f) => (f.platform === "web" ? "Web" : "iOS")),
+        ),
         breakdown(
           "First shift added with",
           funnel

@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { cn, defaultHourlyWage, formatMoney, Logo } from "@/ui";
 import { DemoScreen } from "./DemoScreen";
+import { useFunnel } from "./useFunnel";
 import { CurrencyCapsule, OnboardingButton } from "./parts";
 import { type CarriedShift, carriedShift, preAuth, preferredCurrency, startingCurrency } from "./storage";
 
@@ -17,6 +18,11 @@ export function PreAuthOnboarding({ step }: { step: "welcome" | "demo" }) {
   const [currency, setCurrency] = useState(startingCurrency);
   const [leaving, setLeaving] = useState(false);
   const timer = useRef<number>(undefined);
+  const funnel = useFunnel();
+
+  useEffect(() => {
+    funnel.recordPreAuth(step === "welcome" ? "welcome" : "add_shift_simulator");
+  }, [funnel, step]);
 
   useEffect(() => {
     preferredCurrency.write(currency);
@@ -45,10 +51,12 @@ export function PreAuthOnboarding({ step }: { step: "welcome" | "demo" }) {
           onCurrency={setCurrency}
           onBack={() => void navigate({ to: "/welcome", search: { step: undefined } })}
           onSkip={() => {
+            funnel.recordPreAuth("demo_skipped");
             carriedShift.clear();
             leave("/sign-up");
           }}
           onSave={(shift: CarriedShift) => {
+            funnel.recordPreAuth("demo_shift_added");
             carriedShift.write(shift);
             leave("/sign-up");
           }}

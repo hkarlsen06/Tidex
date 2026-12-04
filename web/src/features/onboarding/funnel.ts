@@ -1,0 +1,103 @@
+// OnboardingFunnelRecorder on iOS, with the same localStorage keys and rules: the first time
+// a step is reached wins, pre-auth pages go out at once under a random install id and again
+// with the user's first post-auth step, and a failed send stays pending for the next one.
+
+const PENDING = "onboardingFunnel.pendingSteps";
+const SENT = "onboardingFunnel.sentSteps.";
+const INSTALL_ID = "onboardingFunnel.installId";
+const ANONYMOUS_SENT = "onboardingFunnel.anonymousSentSteps";
+const PRE_AUTH = "preauth_";
+
+export type FunnelTransport = {
+  send(steps: { step: string; reached_at: string }[]): Promise<unknown>;
+  sendPreAuth(installId: string, step: string, reachedAt: string): Promise<unknown>;
+};
+
+type Store = Pick<Storage, "getItem" | "setItem">;
+
+export function createFunnel(store: Store, transport: FunnelTransport) {
+  const read = <T>(key: string, fallback: T): T => {
+    try {
+      const raw = store.getItem(key);
+      return raw === null ? fallback : (JSON.parse(raw) as T);
+    } catch {
+      return fallback;
+    }
+  };
+  const write = (key: string, value: unknown) => {
+    try {
+      store.setItem(key, JSON.stringify(value));
+    } catch {}
+  };
+  const pending = () => read<Record<string, string>>(PENDING, {});
+  const sentSteps = (userId: string) => new Set(read<string[]>(SENT + userId, []));
+
+  const installId = () => {
+    const existing = read<string | null>(INSTALL_ID, null);
+    if (existing) return existing;
+    const created = crypto.randomUUID();
+    write(INSTALL_ID, created);
+    return created;
+  };
+
+  const addPending = (step: string, userId: string | null) => {
+    const steps = pending();
+    if (steps[step] || (userId && sentSteps(userId).has(step))) return;
+    write(PENDING, { ...steps, [step]: new Date().toISOString() });
+  };
+
+  let sending = false;
+  let queued = false;
+  const sendPending = async (userId: string): Promise<void> => {
+    if (sending) {
+      queued = true;
+      return;
+    }
+    const snapshot = pending();
+    const sent = sentSteps(userId);
+    const rows = Object.entries(snapshot)
+      .filter(([step]) => !sent.has(step))
+      .map(([step, reached_at]) => ({ step, reached_at }));
+    const clear = () => {
+      const steps = pending();
+      for (const step of Object.keys(snapshot)) delete steps[step];
+      write(PENDING, steps);
+    };
+    if (rows.length === 0) return clear();
+
+    sending = true;
+    try {
+      await transport.send(rows);
+      write(SENT + userId, [...sent, ...rows.map((r) => r.step)]);
+      clear();
+    } catch {
+      // Stays pending; the next recorded step retries it.
+    }
+    sending = false;
+    if (queued) {
+      queued = false;
+      await sendPending(userId);
+    }
+  };
+
+  return {
+    /** A page reached before sign-in. Pages whose anonymous send failed go out again with the next one. */
+    recordPreAuth(page: string) {
+      addPending(PRE_AUTH + page, null);
+      const anonymous = new Set(read<string[]>(ANONYMOUS_SENT, []));
+      const id = installId();
+      for (const [step, reachedAt] of Object.entries(pending())) {
+        if (!step.startsWith(PRE_AUTH) || anonymous.has(step)) continue;
+        void transport.sendPreAuth(id, step.slice(PRE_AUTH.length), reachedAt).then(
+          () => write(ANONYMOUS_SENT, [...new Set([...read<string[]>(ANONYMOUS_SENT, []), step])]),
+          () => {},
+        );
+      }
+    },
+    /** A post-auth step, sent with everything still pending. */
+    record(step: string, userId: string) {
+      addPending(step, userId);
+      return sendPending(userId);
+    },
+  };
+}

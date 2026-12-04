@@ -13,6 +13,7 @@ import { payAssumptions } from "./payAssumptions";
 import { PurposeScreen } from "./Purpose";
 import { ResultScreen } from "./Result";
 import { type CarriedShift, carriedShift, type OnboardingScreen, onboardingDraft, preferredCurrency, startingCurrency } from "./storage";
+import { useFunnel } from "./useFunnel";
 import { type SaveStatus, useOnboardingSetup } from "./useSetup";
 import { WageScreen } from "./Wage";
 import type { WageSnapshot } from "@payroll";
@@ -78,6 +79,7 @@ export function PostAuthOnboarding() {
   const viewer = useViewer();
   const reduced = useReducedMotion();
   const setup = useOnboardingSetup();
+  const funnel = useFunnel();
   const initial = useMemo(() => initialState(viewer.id), [viewer.id]);
   const today = useMemo(() => zonedISODate(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone), []);
 
@@ -120,6 +122,10 @@ export function PostAuthOnboarding() {
     });
   }, [screen, jobName, jobColor, currency, draft.usePreset, draft.wageLevel, draft.customWage, draft.tariffTypeId, wageInitialized]);
 
+  useEffect(() => {
+    if (screen !== "loading") void funnel.record(`postauth_${screen === "result" ? "success" : screen}`, viewer.id);
+  }, [funnel, screen, viewer.id]);
+
   // The new screen's heading takes focus, so a screen reader reads where it landed.
   useEffect(() => {
     if (firstStage.current) {
@@ -133,19 +139,21 @@ export function PostAuthOnboarding() {
   const selectFriends = useCallback(async () => {
     setFriends({ saving: true, error: null });
     const failed = (await setup.saveFriendsOnly(currency)) ?? (await setup.finish());
+    if (!failed) void funnel.record("onboarding_completed", viewer.id);
     if (failed) {
       setFriends({ saving: false, error: failed });
       if (screenRef.current === "loading") go("purpose");
     }
-  }, [setup, currency, go]);
+  }, [setup, currency, go, funnel, viewer.id]);
 
   // Someone who opened a friend's invite came to see that friend, so setup skips the question.
   const startedInvite = useRef(false);
   useEffect(() => {
     if (!initial.invited || startedInvite.current || !setup.ready) return;
     startedInvite.current = true;
+    void funnel.record("purpose_invited", viewer.id);
     void selectFriends();
-  }, [initial.invited, setup.ready, selectFriends]);
+  }, [initial.invited, setup.ready, selectFriends, funnel, viewer.id]);
 
   const setCurrency = (next: string) => {
     if (next === currency) return;
@@ -189,6 +197,8 @@ export function PostAuthOnboarding() {
       return;
     }
     preferredCurrency.clear();
+    void funnel.record("onboarding_completed", viewer.id);
+    void funnel.record(onAgreement ? "wage_tariff" : "wage_hourly", viewer.id);
     const carried = carriedShift.read();
     setOutcome({
       jobId: result.saved.job.id,
@@ -225,6 +235,7 @@ export function PostAuthOnboarding() {
       return;
     }
     setCarriedStatus({ kind: "success" });
+    void funnel.record("demo_shift_saved", viewer.id);
     await finish();
   };
 
@@ -233,7 +244,7 @@ export function PostAuthOnboarding() {
       case "loading":
         return <div className="min-h-[50dvh]" />;
       case "purpose":
-        return <PurposeScreen currency={currency} friendsSaving={friends.saving} friendsError={friends.error} onPay={() => go("jobBasics")} onFriends={() => void selectFriends()} />;
+        return <PurposeScreen currency={currency} friendsSaving={friends.saving} friendsError={friends.error} onPay={() => { void funnel.record("purpose_pay", viewer.id); go("jobBasics"); }} onFriends={() => { void funnel.record("purpose_friends", viewer.id); void selectFriends(); }} />;
       case "jobBasics":
         return <JobBasicsScreen name={jobName} color={jobColor} onName={setJobName} onColor={setJobColor} onContinue={toWage} onBack={() => go("purpose")} />;
       case "wage":
@@ -249,7 +260,10 @@ export function PostAuthOnboarding() {
             onRetry={() => void save()}
             onBack={() => go("wage")}
             onSaveCarried={() => outcome?.pay && void keepShift(outcome.pay.shift)}
-            onDeclineCarried={() => void finish()}
+            onDeclineCarried={() => {
+              void funnel.record("demo_shift_dismissed", viewer.id);
+              void finish();
+            }}
             onAddFirstShift={() => void finish("/add")}
             onImport={() => void finish("/settings/calendar-import")}
             onFinish={() => void finish()}
