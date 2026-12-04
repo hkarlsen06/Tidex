@@ -509,7 +509,7 @@ extension DashboardViewModel {
     )
   }
 
-  nonisolated private static func sortedPayrollSelectionJobs(  // swiftlint:disable:this type_contents_order
+  nonisolated static func sortedPayrollSelectionJobs(  // swiftlint:disable:this type_contents_order
     _ jobs: [Job],
     displayYM: (year: Int, month: Int),
     fallbackPayrollDay: Int

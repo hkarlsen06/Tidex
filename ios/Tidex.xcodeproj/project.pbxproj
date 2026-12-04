@@ -117,6 +117,9 @@
 		4D3C9A03310A000000A1B2C3 /* MCPContractFixture.json in Resources */ = {isa = PBXBuildFile; fileRef = 4D3C9A04310A000000A1B2C3 /* MCPContractFixture.json */; };
 		5E7A1B01310B000000C4D5E6 /* PaydayChangeVectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E7A1B02310B000000C4D5E6 /* PaydayChangeVectorTests.swift */; };
 		5E7A1B03310B000000C4D5E6 /* PaydayChangeVectors.json in Resources */ = {isa = PBXBuildFile; fileRef = 5E7A1B04310B000000C4D5E6 /* PaydayChangeVectors.json */; };
+		6F8B2C01310C000000D5E6F7 /* PayEngineVectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F8B2C02310C000000D5E6F7 /* PayEngineVectorTests.swift */; };
+		6F8B2C05310C000000D5E6F7 /* PayEngineVectorSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F8B2C06310C000000D5E6F7 /* PayEngineVectorSupport.swift */; };
+		6F8B2C03310C000000D5E6F7 /* PayEngineVectors.json in Resources */ = {isa = PBXBuildFile; fileRef = 6F8B2C04310C000000D5E6F7 /* PayEngineVectors.json */; };
 		DF37C9E7F95FB8B021B0AD99 /* PayrollCalculatorBehaviorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F59CB55051D16F41537F400E /* PayrollCalculatorBehaviorTests.swift */; };
 		E06EDBE278ABEC07DEBF9FDA /* MonthlyEarningsChangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56E691E0BB69F35FADF53F22 /* MonthlyEarningsChangeTests.swift */; };
 		E29A3657DB37A9E7B0BA9A38 /* FriendsChatMessageGroupingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45FACC6CA659ACE3AE2483B9 /* FriendsChatMessageGroupingTests.swift */; };
@@ -297,6 +300,9 @@
 		4D3C9A04310A000000A1B2C3 /* MCPContractFixture.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = MCPContractFixture.json; sourceTree = "<group>"; };
 		5E7A1B02310B000000C4D5E6 /* PaydayChangeVectorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PaydayChangeVectorTests.swift; sourceTree = "<group>"; };
 		5E7A1B04310B000000C4D5E6 /* PaydayChangeVectors.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = PaydayChangeVectors.json; sourceTree = "<group>"; };
+		6F8B2C02310C000000D5E6F7 /* PayEngineVectorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PayEngineVectorTests.swift; sourceTree = "<group>"; };
+		6F8B2C06310C000000D5E6F7 /* PayEngineVectorSupport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PayEngineVectorSupport.swift; sourceTree = "<group>"; };
+		6F8B2C04310C000000D5E6F7 /* PayEngineVectors.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = PayEngineVectors.json; sourceTree = "<group>"; };
 		D4B0A0023050111100A1B2C4 /* ShiftReminderPlannerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShiftReminderPlannerTests.swift; sourceTree = "<group>"; };
 		DA9E5FE56F8BBF2BFEFE9D51 /* ISO8601TimestampTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ISO8601TimestampTests.swift; sourceTree = "<group>"; };
 		DFFDB9FCC210711C89BECC5E /* PayrollAdjustmentCalculatorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PayrollAdjustmentCalculatorTests.swift; sourceTree = "<group>"; };
@@ -500,6 +506,7 @@
 			children = (
 				4D3C9A04310A000000A1B2C3 /* MCPContractFixture.json */,
 				5E7A1B04310B000000C4D5E6 /* PaydayChangeVectors.json */,
+				6F8B2C04310C000000D5E6F7 /* PayEngineVectors.json */,
 			);
 			path = Fixtures;
 			sourceTree = "<group>";
@@ -594,6 +601,8 @@
 				D446AA96D91655E1CD3FCFA3 /* TariffVersionServiceTests.swift */,
 				4D3C9A02310A000000A1B2C3 /* MCPContractFixtureTests.swift */,
 				5E7A1B02310B000000C4D5E6 /* PaydayChangeVectorTests.swift */,
+				6F8B2C02310C000000D5E6F7 /* PayEngineVectorTests.swift */,
+				6F8B2C06310C000000D5E6F7 /* PayEngineVectorSupport.swift */,
 				4D3C9A05310A000000A1B2C3 /* Fixtures */,
 				A151C832D17B5E5717FEA481 /* SyncOfflineBehaviorTests.swift */,
 				40A686E966CF3183347FBB87 /* CelebrationUserIsolationTests.swift */,
@@ -944,6 +953,7 @@
 			files = (
 				4D3C9A03310A000000A1B2C3 /* MCPContractFixture.json in Resources */,
 				5E7A1B03310B000000C4D5E6 /* PaydayChangeVectors.json in Resources */,
+				6F8B2C03310C000000D5E6F7 /* PayEngineVectors.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1127,6 +1137,8 @@
 				DA35ADCB2BA4CC654F5D621E /* TariffVersionServiceTests.swift in Sources */,
 				4D3C9A01310A000000A1B2C3 /* MCPContractFixtureTests.swift in Sources */,
 				5E7A1B01310B000000C4D5E6 /* PaydayChangeVectorTests.swift in Sources */,
+				6F8B2C01310C000000D5E6F7 /* PayEngineVectorTests.swift in Sources */,
+				6F8B2C05310C000000D5E6F7 /* PayEngineVectorSupport.swift in Sources */,
 				149DACE8A8268840CC394A68 /* SyncOfflineBehaviorTests.swift in Sources */,
 				A18B965D6B31279583AC466E /* CelebrationUserIsolationTests.swift in Sources */,
 				1847EF026673EA7136F772C1 /* SyncConflictRowTests.swift in Sources */,
