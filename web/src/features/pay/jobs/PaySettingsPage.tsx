@@ -280,7 +280,7 @@ function JobPaySettings({ job, data }: { job: JobRow; data: PayData }) {
           <JobActionRow
             icon={<CheckCircle2 className="size-5" aria-hidden />}
             disabled={!canSetDefault || busy}
-            onClick={() => void runJobAction(() => actions.setDefault(job, activeJobs))}
+            onClick={() => void runJobAction(() => actions.setDefault(job))}
           >
             {t("settings.pay.jobActions.setDefault")}
           </JobActionRow>

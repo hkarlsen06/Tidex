@@ -346,6 +346,30 @@ describe("wageSnapshots.applyChange", () => {
   });
 });
 
+describe("jobs.setDefault", () => {
+  test("moves the default in one call and refuses a job that isn't live", async () => {
+    const t = convexTest(schema, modules);
+    const a = await addUser(t);
+    await addSettings(t, a.id);
+    const add = (name: string, extra: Record<string, unknown> = {}) =>
+      a.as.mutation(api.jobs.insert, { row: { id: uuid(), name, payroll_day: 10, ...extra }, expected_user_id: a.id, payroll_revision: PAYROLL });
+    await add("Cafe", { is_default: true, payroll_day: 20 });
+    const shop = await add("Shop");
+    const archived = await add("Old", { archived_at: now() });
+    const defaults = async () =>
+      (await a.as.query(api.jobs.list, { payroll_revision: PAYROLL }))!.filter((job) => job.is_default).map((job) => job.name);
+    const setDefault = (id: string) => a.as.mutation(api.jobs.setDefault, { expected_user_id: a.id, id, payroll_revision: PAYROLL });
+
+    await setDefault(shop.row.id);
+    expect(await defaults()).toEqual(["Shop"]);
+    expect((await a.as.query(api.userSettings.mine, {}))!.payroll_day).toBe(10);
+
+    expect(await errorCode(setDefault(archived.row.id))).toBe("job_not_available");
+    expect(await errorCode(setDefault(uuid()))).toBe("job_not_available");
+    expect(await defaults()).toEqual(["Shop"]);
+  });
+});
+
 async function addDirectThread(t: T, a: string, b: string) {
   const threadId = uuid();
   await t.run(async (ctx) => {

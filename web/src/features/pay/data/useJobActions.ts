@@ -98,6 +98,7 @@ export function useJobActions() {
   const snapshots = useWrites("wage_snapshots");
   const deleteArchived = useMutation(api.jobs.deleteArchived);
   const applyChange = useMutation(api.wageSnapshots.applyChange);
+  const setDefaultJob = useMutation(api.jobs.setDefault);
 
   return useMemo(() => {
     const updateJob = async (job: JobRow, set: RowChanges<"jobs">, clear?: ClearableColumn<"jobs">[], fallback?: MessageKey) =>
@@ -142,21 +143,14 @@ export function useJobActions() {
       updateMetadata: (job: JobRow, name: string, color: string, payrollDay?: number) =>
         updateJob(job, { name: name.trim(), color, ...(payrollDay !== undefined ? { payroll_day: payrollDay } : {}) }),
 
-      /**
-       * One live default: the old default goes first, or the server refuses the new one. iOS swaps
-       * both in one local transaction, so when the target fails the old default is put back rather
-       * than leaving the account without one.
-       */
-      async setDefault(target: JobRow, all: JobRow[]): Promise<ActionResult> {
-        const demoted: JobRow[] = [];
-        for (const other of all.filter((j) => j.id !== target.id && j.is_default)) {
-          const error = await updateJob(other, { is_default: false });
-          if (error) return error;
-          demoted.push(other);
+      /** JobsRepository.setDefaultJob: the server swaps the default in one transaction, as the iOS store does. */
+      async setDefault(target: JobRow): Promise<ActionResult> {
+        try {
+          await setDefaultJob({ expected_user_id: viewer.id, id: target.id, payroll_revision: PAYROLL_REVISION });
+          return null;
+        } catch (error) {
+          return payErrorMessage(errorCode(error));
         }
-        const error = await updateJob(target, { is_default: true });
-        if (error) for (const job of demoted) await updateJob(job, { is_default: true });
-        return error;
       },
 
       /** LocalStoreActor.archiveJob: an archived job is never the default. */
@@ -234,5 +228,5 @@ export function useJobActions() {
       /** Removes a job made in the Add job flow that the user abandoned (discardIncompleteJob). */
       discardJob: async (job: JobRow) => messageFor(await jobs.remove({ id: job.id, revision: job.revision as number })),
     };
-  }, [viewer.id, jobs, snapshots, deleteArchived, applyChange]);
+  }, [viewer.id, jobs, snapshots, deleteArchived, applyChange, setDefaultJob]);
 }

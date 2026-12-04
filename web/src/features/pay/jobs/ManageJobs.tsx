@@ -79,7 +79,7 @@ export function ManageJobs() {
       setSetup({ jobId: job.id, then: "default" });
       return;
     }
-    void run(job.id, () => actions.setDefault(job, activeJobs));
+    void run(job.id, () => actions.setDefault(job));
   };
 
   const move = (index: number, by: -1 | 1) => {
@@ -267,7 +267,7 @@ export function ManageJobs() {
               return;
             }
             const job = activeJobs.find((j) => j.id === jobId);
-            if (job) void run(job.id, () => actions.setDefault(job, activeJobs));
+            if (job) void run(job.id, () => actions.setDefault(job));
           }}
         />
       )}

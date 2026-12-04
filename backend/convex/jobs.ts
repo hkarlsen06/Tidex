@@ -6,7 +6,7 @@ import { canonicalPayPeriodHistoryFix, isPayPeriodHistory, isPaydayHistory } fro
 import { cancelShiftAdded } from "./lib/notify";
 import { nextRevision } from "./lib/revision";
 import { byKeys, ownRowsQuery } from "./lib/ownRows";
-import { chars, reject, syncedTable } from "./lib/syncWrite";
+import { chars, reject, requireExpectedUser, syncedTable } from "./lib/syncWrite";
 
 const PAY_START_DAY = /^([1-9]|1[0-9]|2[0-8])$/;
 const PAYOUT_MONTH_OFFSET = /^[01]$/;
@@ -155,6 +155,28 @@ export const { insert, update, remove } = jobs;
 export const jobWrites = { insert: jobs.insertFor, update: jobs.updateFor, remove: jobs.removeFor };
 /** `jobs:update`'s row arguments, for mutations that update a job together with other rows. */
 export const jobUpdateArgs = jobs.updateArgs;
+
+/**
+ * Makes a live job the one default, for the web. iOS swaps the flag in one store transaction
+ * (LocalStoreActor.setJobDefault). As two calls, a failure or a closed tab between them left the
+ * account without a default job, and shifts without a job dropped out of the payout cards.
+ */
+export const setDefault = mutation({
+  args: { expected_user_id: v.string(), id: v.string(), payroll_revision: v.optional(v.string()) },
+  handler: async (ctx, { expected_user_id, id, payroll_revision }) => {
+    const { user } = await requireViewer(ctx);
+    requireExpectedUser(user.id, expected_user_id);
+    const live = (await userJobs(ctx, user.id)).filter(isLive);
+    const target = live.find((job) => job.id === id);
+    if (target === undefined) reject("job_not_available");
+    // The old default goes first, or the check refuses a second live default.
+    const changes = [...live.filter((job) => job.id !== id && job.is_default), ...(target.is_default ? [] : [target])];
+    for (const job of changes) {
+      await jobs.updateFor(ctx, user.id, { id: job.id, expected_revision: job.revision, set: { is_default: job.id === id }, payroll_revision });
+    }
+    return null;
+  },
+});
 
 /**
  * Live jobs, archived ones included, in the app's order: sort_order, then name. The app
