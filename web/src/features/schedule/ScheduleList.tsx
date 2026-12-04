@@ -30,7 +30,7 @@ type Entry = { label: string; icon: ReactNode; run: () => void; destructive?: bo
 function RowActionsMenu({ entries, name }: { entries: Entry[]; name: string }) {
   return (
     <div className="flex items-center gap-0.5 pe-1" data-testid="row-actions">
-      <div className="hidden items-center group-focus-within:flex group-hover:flex">
+      <div className="hidden items-center @md:group-focus-within:flex @md:group-hover:flex">
         {entries.map((entry) => (
           <button key={entry.label} type="button" className={cn(iconButton, entry.destructive && "hover:text-danger")} aria-label={`${entry.label}: ${name}`} title={entry.label} onClick={entry.run}>
             {entry.icon}

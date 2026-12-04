@@ -99,7 +99,7 @@ export function ScheduleScreen() {
       {!data ? (
         <SkeletonRows rows={5} />
       ) : (
-        <div className={cn(split && "grid grid-cols-[minmax(0,28rem)_minmax(0,1fr)] items-start gap-8")}>
+        <div className={cn(split && "grid grid-cols-[minmax(0,26rem)_minmax(0,1fr)] items-start gap-8")}>
           {showCalendar && (
             <section aria-label={t("shifts.viewMode.showCalendar")} className={cn(split && "sticky top-4")}>
               <div className="mb-3 w-full max-w-xs">
