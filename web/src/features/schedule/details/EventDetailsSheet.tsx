@@ -1,8 +1,228 @@
+import { CalendarDays, Clock, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import type { EventRow } from "@/data/reads";
+import { t } from "@/i18n";
+import { Button, cn, confirm, DateField, inputBox, Sheet, TimeField, Toggle } from "@/ui";
+import { formatDate } from "@/features/shifts/dates";
+import { EventReminderEditor } from "@/features/shifts/EventReminderEditor";
+import { formatTimeRange } from "@/features/shifts/format";
+import { useClock } from "@/features/shifts/pricing";
+import { useShiftWrites } from "@/features/shifts/useShiftWrites";
+import { type EventDraft, eventChanges, eventRowFromDraft, hasEventPassed, normalizeReminderMinutes } from "./events";
 
-// Interface stub: replaced by the EventDetailsSheet port.
+const longDate = (date: string) => formatDate(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+function draftOf(event: EventRow): EventDraft {
+  const time = (value: string | null | undefined) => (value ? (value.startsWith("24:00") ? "00:00" : value.slice(0, 5)) : null);
+  return {
+    note: event.note,
+    allDay: event.is_all_day,
+    date: event.start_date,
+    startDate: event.start_date,
+    endDate: event.end_date,
+    start: time(event.start_time),
+    end: time(event.end_time),
+    reminders: normalizeReminderMinutes(event.notification_minutes_array ?? []),
+    anchorTime: time(event.notification_anchor_time),
+  };
+}
 
 /** Details, edit, reminders and delete for one event. */
-export function EventDetailsSheet(_props: { event: EventRow | null; open: boolean; onOpenChange: (open: boolean) => void }) {
-  return null;
+export function EventDetailsSheet({ event, open, onOpenChange }: { event: EventRow | null; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [shown, setShown] = useState(event);
+  if (event && event !== shown) setShown(event);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<EventDraft | null>(event ? draftOf(event) : null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [wasOpen, setWasOpen] = useState(open);
+  const [lastId, setLastId] = useState(event?.id);
+  if (open !== wasOpen || event?.id !== lastId) {
+    setWasOpen(open);
+    setLastId(event?.id);
+    if (open && event) {
+      setDraft(draftOf(event));
+      setEditing(false);
+      setError(null);
+    }
+  }
+  const writes = useShiftWrites();
+  const { now } = useClock();
+  const autosave = useRef<number | null>(null);
+  useEffect(() => () => void (autosave.current !== null && window.clearTimeout(autosave.current)), []);
+
+  if (!shown || !draft) return writes.sheets;
+  const current = shown;
+  const passed = hasEventPassed(current, now);
+  const close = () => onOpenChange(false);
+
+  async function save(next: EventDraft, dismiss: boolean) {
+    const row = eventRowFromDraft(next);
+    if (!row) {
+      setError(t("events.validation.message"));
+      return false;
+    }
+    const { set, clear } = eventChanges(current as unknown as Record<string, unknown>, row);
+    if (Object.keys(set).length === 0 && clear.length === 0) {
+      if (dismiss) close();
+      return true;
+    }
+    setSaving(true);
+    setError(null);
+    const ok = await writes.updateEvent(current, set as never, clear as never);
+    setSaving(false);
+    if (ok && dismiss) close();
+    return ok;
+  }
+
+  // Outside edit mode a reminder change saves on its own after a short pause, as on iOS.
+  function changeReminders(minutes: number[], anchorTime: string | null) {
+    const next = { ...draft!, reminders: normalizeReminderMinutes(minutes), anchorTime };
+    setDraft(next);
+    if (editing) return;
+    if (autosave.current !== null) window.clearTimeout(autosave.current);
+    autosave.current = window.setTimeout(() => void save(next, false), 300);
+  }
+
+  async function remove() {
+    const ok = await confirm({
+      title: t("events.delete.confirm.title"),
+      message: t("events.delete.confirm.message"),
+      confirmLabel: t("common.delete"),
+      destructive: true,
+    });
+    if (ok && (await writes.removeEvent(current))) close();
+  }
+
+  const timedInvalid = !draft.allDay && draft.start && draft.end && !eventRowFromDraft({ ...draft, note: draft.note || "x" });
+  const canSave = eventRowFromDraft(draft) !== null && !saving;
+  const dateText = current.start_date === current.end_date ? longDate(current.start_date) : `${longDate(current.start_date)} – ${longDate(current.end_date)}`;
+  const timeText = !current.is_all_day && current.start_time && current.end_time ? formatTimeRange(current.start_time, current.end_time) : t("addShift.event.allDay");
+
+  const reminders = (
+    <div className="rounded-card bg-surface p-4">
+      <EventReminderEditor
+        allDay={draft.allDay}
+        value={{ minutes: draft.reminders, anchorTime: draft.anchorTime }}
+        onChange={(value) => changeReminders(value.minutes, value.anchorTime)}
+        disabled={passed}
+      />
+      {passed && <p className="mt-2 text-footnote text-text-3">{t("events.notifications.past_event_hint")}</p>}
+    </div>
+  );
+
+  return (
+    <>
+      <Sheet
+        open={open}
+        onOpenChange={onOpenChange}
+        title={t("addShift.event.note.title")}
+        footer={
+          editing ? (
+            <>
+              <Button block disabled={!canSave} loading={saving} onClick={() => void save(draft, true)}>
+                {t("common.save")}
+              </Button>
+              <Button
+                block
+                variant="secondary"
+                disabled={saving}
+                onClick={() => {
+                  setDraft(draftOf(current));
+                  setEditing(false);
+                  setError(null);
+                }}
+              >
+                {t("common.cancel")}
+              </Button>
+            </>
+          ) : undefined
+        }
+      >
+        <div className="flex flex-col gap-4" data-testid="event-details">
+          {!editing && (
+            <div className="flex items-center gap-1">
+              <Button variant="plain" onClick={() => setEditing(true)}>
+                {t("shifts.actions.edit")}
+              </Button>
+              <span className="flex-1" />
+              <Button variant="icon" className="text-danger" aria-label={t("events.delete.button")} onClick={remove}>
+                <Trash2 className="size-5" aria-hidden />
+              </Button>
+            </div>
+          )}
+          {editing ? (
+            <>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-footnote font-semibold text-text-3">{t("addShift.event.note.title")}</span>
+                <textarea
+                  value={draft.note}
+                  rows={3}
+                  placeholder={t("addShift.submitRequirements.eventNote")}
+                  onChange={(e) => setDraft({ ...draft, note: e.target.value })}
+                  className={cn(inputBox, "min-h-28 resize-y py-3 text-callout")}
+                />
+              </label>
+              <label className="flex min-h-11 items-center justify-between gap-3 border-y border-border px-1">
+                <span className="text-body font-medium text-text">{t("addShift.event.allDay")}</span>
+                <Toggle checked={draft.allDay} onCheckedChange={(allDay) => setDraft({ ...draft, allDay })} aria-label={t("addShift.event.allDay")} />
+              </label>
+              {draft.allDay ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <DateField
+                    label={t("addShift.event.startDate")}
+                    value={draft.startDate}
+                    onValueChange={(startDate) =>
+                      startDate && setDraft({ ...draft, startDate, endDate: draft.endDate < startDate ? startDate : draft.endDate })
+                    }
+                  />
+                  <DateField
+                    label={t("addShift.event.endDate")}
+                    value={draft.endDate}
+                    min={draft.startDate}
+                    onValueChange={(endDate) => endDate && setDraft({ ...draft, endDate })}
+                  />
+                </div>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  <DateField
+                    label={t("addShift.event.date")}
+                    value={draft.date}
+                    onValueChange={(date) => date && setDraft({ ...draft, date, startDate: date, endDate: date })}
+                  />
+                  <div className="grid grid-cols-2 gap-3">
+                    <TimeField label={t("common.start")} value={draft.start} onValueChange={(start) => setDraft({ ...draft, start })} />
+                    <TimeField label={t("common.end")} value={draft.end} onValueChange={(end) => setDraft({ ...draft, end })} />
+                  </div>
+                  {timedInvalid && <p className="text-caption1 text-danger">{t("addShift.submitRequirements.eventSameDay")}</p>}
+                </div>
+              )}
+              {reminders}
+            </>
+          ) : (
+            <>
+              <button type="button" className="flex flex-col gap-3 rounded-card bg-surface p-5 text-start" onClick={() => setEditing(true)}>
+                <span className="text-title2 font-semibold whitespace-pre-wrap text-text">{current.note}</span>
+                <span className="flex items-center gap-3 text-body font-medium text-text">
+                  <CalendarDays className="size-5 shrink-0 text-text-2" aria-hidden />
+                  {dateText}
+                </span>
+                <span className="flex items-center gap-3 text-body font-medium text-text">
+                  <Clock className="size-5 shrink-0 text-text-2" aria-hidden />
+                  {timeText}
+                </span>
+              </button>
+              {reminders}
+            </>
+          )}
+          {error && (
+            <p className="rounded-card bg-danger/8 p-3 text-subheadline text-danger" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+      </Sheet>
+      {writes.sheets}
+    </>
+  );
 }

@@ -1,0 +1,87 @@
+// Event rules shared by the details sheet: EventDetailsSheet.swift and EventReminderPlanner.
+
+export type EventShape = {
+  start_date: string;
+  end_date: string;
+  is_all_day: boolean;
+  start_time?: string | null;
+  end_time?: string | null;
+};
+
+/** EventReminderPlanner.hasEventPassed, on the browser's clock and zone like the iOS device's. */
+export function hasEventPassed(event: EventShape, now: Date): boolean {
+  const [y, m, d] = event.end_date.split("-").map(Number) as [number, number, number];
+  if (event.is_all_day) return new Date(y, m - 1, d + 1).getTime() <= now.getTime();
+  if (!event.end_time) return false;
+  const [h, min] = event.end_time.split(":").map(Number) as [number, number];
+  return new Date(y, m - 1, d, h, min).getTime() <= now.getTime();
+}
+
+/** What the editor holds. */
+export type EventDraft = {
+  note: string;
+  allDay: boolean;
+  date: string;
+  startDate: string;
+  endDate: string;
+  start: string | null;
+  end: string | null;
+  reminders: number[];
+  anchorTime: string | null;
+};
+
+const stored = (end: string | null, start: string | null) => (end === "00:00" && start && start !== "00:00" ? "24:00" : end);
+
+/** The row the draft would save, or null when the editor's save rules refuse it. */
+export function eventRowFromDraft(draft: EventDraft) {
+  const note = draft.note.trim();
+  if (!note) return null;
+  const reminders = draft.reminders.length > 0 ? draft.reminders : null;
+  if (draft.allDay) {
+    if (draft.endDate < draft.startDate) return null;
+    if (reminders && !draft.anchorTime) return null;
+    return {
+      note,
+      is_all_day: true,
+      start_date: draft.startDate,
+      end_date: draft.endDate,
+      start_time: null,
+      end_time: null,
+      notification_minutes_array: reminders,
+      notification_anchor_time: reminders ? draft.anchorTime : null,
+    };
+  }
+  const end = stored(draft.end, draft.start);
+  if (!draft.start || !end || !(end > draft.start)) return null;
+  return {
+    note,
+    is_all_day: false,
+    start_date: draft.date,
+    end_date: draft.date,
+    start_time: draft.start,
+    end_time: end,
+    notification_minutes_array: reminders,
+    notification_anchor_time: null,
+  };
+}
+
+export type EventRowValues = NonNullable<ReturnType<typeof eventRowFromDraft>>;
+type Column = keyof EventRowValues;
+
+/** The update for `next` against the saved row: changed columns set, emptied optional ones cleared. */
+export function eventChanges(saved: Record<string, unknown>, next: EventRowValues) {
+  const set: Partial<Record<Column, unknown>> = {};
+  const clear: Column[] = [];
+  for (const column of Object.keys(next) as Column[]) {
+    const value = next[column];
+    const before = saved[column] ?? null;
+    if (JSON.stringify(value) === JSON.stringify(before)) continue;
+    if (value === null) clear.push(column);
+    else set[column] = value;
+  }
+  return { set, clear };
+}
+
+/** LocalEvent.normalizedReminderMinutes: no duplicates or negatives, latest-first. */
+export const normalizeReminderMinutes = (minutes: readonly number[]) =>
+  [...new Set(minutes.filter((m) => Number.isFinite(m) && m >= 0))].sort((a, b) => b - a);
