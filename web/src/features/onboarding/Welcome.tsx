@@ -1,3 +1,4 @@
+import { sampleMonthlyNet } from "@payroll";
 import { useNavigate } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -67,7 +68,7 @@ function Reveal({ delay, children, className }: { delay: number; children: React
 
 /** A paycheck outline with a typical month's pay, faded out towards the bottom. */
 function GhostPaycheck({ currency }: { currency: string }) {
-  const amount = formatMoney(defaultHourlyWage(currency) * 162 * 0.8, currency);
+  const amount = formatMoney(sampleMonthlyNet(defaultHourlyWage(currency)), currency);
   const bar = "rounded-[3px] bg-text-2/70";
   return (
     <div aria-hidden className="relative w-[280px] shrink-0 opacity-90 blur-[0.5px]">

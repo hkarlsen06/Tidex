@@ -1,11 +1,11 @@
-import { zonedISODate } from "@payroll";
+import { type DemoLine, zonedISODate } from "@payroll";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MultiDateCalendar } from "@/features/shifts/MultiDateCalendar";
 import { TimeRangeInput } from "@/features/shifts/TimeRangeInput";
 import { currentLocale, t } from "@/i18n";
 import { defaultHourlyWage, formatMoney, Money } from "@/ui";
-import { type DemoLine, DEMO_PRESETS, demoPay, demoShift, suggestedDate } from "./demoPay";
+import { DEMO_PRESETS, demoPay, demoShift, suggestedDate } from "./demoPay";
 import { BackButton, CurrencyCapsule, OnboardingButton } from "./parts";
 import type { CarriedShift } from "./storage";
 

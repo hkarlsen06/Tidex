@@ -1,3 +1,4 @@
+import { sampleMonthlyNet } from "@payroll/samplePay";
 import { OTPInput, OTPInputGroup, OTPInputSlot } from "@ui-sdk/react/otp-input";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, Mail } from "lucide-react";
@@ -28,7 +29,7 @@ export function PreAuthBackButton() {
 /** AuthHeroVisual: logo, a ghosted paycheck with a typical month's pay, title, subtitle. */
 export function AuthHero({ title, subtitle }: { title: MessageKey; subtitle?: ReactNode }) {
   const currency = localStorageCurrency() ?? detectDefaultCurrency();
-  const amount = formatMoney(defaultHourlyWage(currency) * 162 * 0.8, currency);
+  const amount = formatMoney(sampleMonthlyNet(defaultHourlyWage(currency)), currency);
   const bar = "rounded-[3px] bg-text-3/20";
   return (
     <div className="flex flex-col items-center gap-6 text-center">

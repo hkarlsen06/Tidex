@@ -1,3 +1,4 @@
+import { sampleShiftPay } from "@payroll";
 import type { ReactNode } from "react";
 import { formatTimeRange } from "@/features/shifts/format";
 import { currentLocale, t } from "@/i18n";
@@ -6,8 +7,7 @@ import { OnboardingButton, ScreenHeader } from "./parts";
 
 /** The sample shift of the pay preview: 8 hours tomorrow, with supplements at 14 % of the base. */
 function PayPreview({ currency }: { currency: string }) {
-  const base = 8 * defaultHourlyWage(currency);
-  const supplement = Math.round(base * 0.14);
+  const pay = sampleShiftPay(defaultHourlyWage(currency));
   const tomorrow = new Date(Date.now() + 86_400_000);
   const day = new Intl.DateTimeFormat(currentLocale(), { weekday: "long", day: "numeric", month: "long" }).format(tomorrow);
   return (
@@ -17,8 +17,8 @@ function PayPreview({ currency }: { currency: string }) {
         <p className="text-footnote text-text-2 tabular">{formatTimeRange("08:00", "16:00")}</p>
       </div>
       <div className="text-end">
-        <p className="text-title3 font-semibold text-text tabular">{formatMoney(base + supplement, currency)}</p>
-        <p className="text-footnote text-text-3 tabular">+{formatMoney(supplement, currency)}</p>
+        <p className="text-title3 font-semibold text-text tabular">{formatMoney(pay.gross, currency)}</p>
+        <p className="text-footnote text-text-3 tabular">+{formatMoney(pay.supplementPay, currency)}</p>
       </div>
     </div>
   );

@@ -14,6 +14,7 @@ export * from "./payPeriod";
 export * from "./presets";
 export * from "./revision";
 export * from "./rows";
+export * from "./samplePay";
 export * from "./snapshot";
 export * from "./snapshots";
 export * from "./stats";
