@@ -1,0 +1,94 @@
+import type { BreakMethod, OvertimeConfig, SupplementRule } from "@payroll";
+
+export type { BreakMethod, OvertimeConfig, OvertimeRule, SupplementRule } from "@payroll";
+
+/** One snapshot's settings, as the editor writes them (WageSnapshotEditorInput.swift). Dates are yyyy-MM-dd. */
+export type SnapshotSettings = {
+  /** null for the job's baseline. */
+  fromDate: string | null;
+  hourlyWage: number;
+  /** null for a custom wage. */
+  wageLevel: number | null;
+  supplements: { rules: SupplementRule[] };
+  overtime: OvertimeConfig;
+  taxEnabled: boolean;
+  taxPercentage: number;
+  breakEnabled: boolean;
+  breakMethod: BreakMethod;
+  breakThresholdHours: number;
+  breakDeductionMinutes: number;
+  tariffTypeId: string | null;
+};
+
+export type SnapshotSection = "wage" | "supplements" | "overtime" | "tax" | "breaks";
+export const SNAPSHOT_SECTIONS: readonly SnapshotSection[] = ["wage", "supplements", "overtime", "tax", "breaks"];
+
+/** A custom supplement row in the editor (OnboardingSupplementRule.swift). */
+export type SupplementRuleDraft = {
+  id: string;
+  /** 1 (Monday) to 7 (Sunday). */
+  days: number[];
+  fromTime: string;
+  toTime: string;
+  type: "fixed" | "percent";
+  value: number;
+  /** The saved rule this row came from; carries stackingGroup and agreement-only fields. */
+  sourceRule?: SupplementRule;
+};
+
+/** An overtime rule in the editor (OvertimeRuleDraft in OvertimeRates.swift). */
+export type OvertimeRuleDraft = {
+  id: string;
+  days: number[];
+  appliesOnHolidays: boolean;
+  from: string;
+  to: string;
+  percent: number;
+  dates?: string[];
+  excludedDates?: string[];
+};
+
+/** The overtime part of the editor draft. */
+export type OvertimeDraft = {
+  enabled: boolean;
+  thresholdHours: number;
+  rules: OvertimeRuleDraft[];
+  retainSupplements: boolean;
+  premiumBaseMultiplier?: number;
+  baseRate?: number;
+  retainedSupplements?: SupplementRule[];
+};
+
+/** A tariff catalogue category (TariffCategory in Models/TariffVersion.swift). */
+export type TariffCategory = { level: number; label_en: string; label_nb: string };
+
+/** A row of `tariffs:types` (TariffType). */
+export type TariffType = {
+  id: string;
+  display_name: string;
+  description?: string | null;
+  country: string;
+  is_default: boolean;
+  display_name_en?: string | null;
+  display_name_nb?: string | null;
+  presentation?: unknown;
+};
+
+/** A row of `tariffs:versions` (TariffVersion). */
+export type TariffVersion = {
+  id: string;
+  tariff_type_id: string;
+  effective_date: string;
+  name?: string | null;
+  rates: Record<string, number>;
+  supplements: { rules: SupplementRule[] };
+  overtime?: OvertimeConfig | null;
+  categories?: TariffCategory[] | null;
+  source_url?: string | null;
+  verified_on?: string | null;
+  coverage_note?: string | null;
+  coverage_note_en?: string | null;
+  coverage_note_nb?: string | null;
+  valid_through?: string | null;
+  legal_effective_date?: string | null;
+};

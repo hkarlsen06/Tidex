@@ -1,0 +1,151 @@
+// Port of Features/Settings/Pay/WageSnapshotEditorInput.swift: one snapshot's settings, compared
+// and copied per section, so a dated change only touches the parts the user edited.
+import { PRESET_SUPPLEMENT_RULES, snapshotForDate } from "@payroll";
+import type { WageSnapshotRow } from "@/data/reads";
+import type { NewRow, RowChanges, ClearableColumn } from "@/data/writes";
+import { DISABLED_OVERTIME, normalizeOvertime } from "./overtime";
+import { SNAPSHOT_SECTIONS, type BreakMethod, type SnapshotSection, type SnapshotSettings } from "./types";
+
+const BREAK_METHODS = new Set<BreakMethod>(["proportional", "base_only", "end_of_shift", "none"]);
+
+/** The snapshot's break method, proportional when missing or unknown (BreakMethod decoding). */
+export function rowBreakMethod(row: Pick<WageSnapshotRow, "break_method">): BreakMethod {
+  const method = row.break_method as BreakMethod | null | undefined;
+  return method != null && BREAK_METHODS.has(method) ? method : "proportional";
+}
+
+/** `WageSnapshotEditorInput(from:)`. */
+export function settingsFromRow(row: WageSnapshotRow): SnapshotSettings {
+  const breakMethod = rowBreakMethod(row);
+  return {
+    fromDate: row.from_date ?? null,
+    hourlyWage: row.hourly_wage,
+    wageLevel: row.wage_level ?? null,
+    supplements: { rules: row.supplements?.rules ?? [] },
+    overtime: normalizeOvertime(row.overtime),
+    taxEnabled: row.tax_enabled ?? false,
+    taxPercentage: row.tax_percentage ?? 0,
+    breakEnabled: (row.break_enabled ?? true) && breakMethod !== "none",
+    breakMethod,
+    breakThresholdHours: row.break_threshold_hours ?? 5.5,
+    breakDeductionMinutes: row.break_deduction_minutes ?? 30,
+    tariffTypeId: row.tariff_type_id ?? null,
+  };
+}
+
+/** `WageSnapshotEditorInput(prefillFrom: nil)`: what a brand-new snapshot starts with. */
+export function defaultSettings(fromDate: string | null): SnapshotSettings {
+  return {
+    fromDate,
+    hourlyWage: 184.54,
+    wageLevel: 1,
+    supplements: { rules: PRESET_SUPPLEMENT_RULES },
+    overtime: DISABLED_OVERTIME,
+    taxEnabled: false,
+    taxPercentage: 0,
+    breakEnabled: true,
+    breakMethod: "proportional",
+    breakThresholdHours: 5.5,
+    breakDeductionMinutes: 30,
+    tariffTypeId: null,
+  };
+}
+
+/** Structural equality like Swift's synthesized `==`: a missing optional equals nil, arrays keep order. */
+export function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (a == null || b == null) return a == null && b == null;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => sameValue(v, b[i]));
+  }
+  if (typeof a === "object" && typeof b === "object") {
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    for (const key of keys) {
+      if (!sameValue((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key])) return false;
+    }
+    return true;
+  }
+  return false;
+}
+
+export function hasSameSettings(a: SnapshotSettings, b: SnapshotSettings, section: SnapshotSection): boolean {
+  switch (section) {
+    case "wage":
+      return a.hourlyWage === b.hourlyWage && a.wageLevel === b.wageLevel && a.tariffTypeId === b.tariffTypeId;
+    case "supplements":
+      return sameValue(a.supplements, b.supplements);
+    case "overtime":
+      return sameValue(normalizeOvertime(a.overtime), normalizeOvertime(b.overtime));
+    case "tax":
+      return a.taxEnabled === b.taxEnabled && (!a.taxEnabled || a.taxPercentage === b.taxPercentage);
+    case "breaks":
+      return (
+        a.breakEnabled === b.breakEnabled &&
+        a.breakMethod === b.breakMethod &&
+        a.breakThresholdHours === b.breakThresholdHours &&
+        a.breakDeductionMinutes === b.breakDeductionMinutes
+      );
+  }
+}
+
+/** `copySettings(in:from:)`: `target` with `section` taken from `source`. */
+export function copySettings(target: SnapshotSettings, section: SnapshotSection, source: SnapshotSettings): SnapshotSettings {
+  switch (section) {
+    case "wage":
+      return { ...target, hourlyWage: source.hourlyWage, wageLevel: source.wageLevel, tariffTypeId: source.tariffTypeId };
+    case "supplements":
+      return { ...target, supplements: source.supplements };
+    case "overtime":
+      return { ...target, overtime: source.overtime };
+    case "tax":
+      return { ...target, taxEnabled: source.taxEnabled, taxPercentage: source.taxPercentage };
+    case "breaks":
+      return {
+        ...target,
+        breakEnabled: source.breakEnabled,
+        breakMethod: source.breakMethod,
+        breakThresholdHours: source.breakThresholdHours,
+        breakDeductionMinutes: source.breakDeductionMinutes,
+      };
+  }
+}
+
+export function sectionsDiffering(a: SnapshotSettings, b: SnapshotSettings): SnapshotSection[] {
+  return SNAPSHOT_SECTIONS.filter((section) => !hasSameSettings(a, b, section));
+}
+
+/** The snapshot in effect on a day: the newest dated one on or before it, else the baseline. */
+export function snapshotOn<S extends { from_date?: string | null }>(dateISO: string, snapshots: S[]): S | null {
+  return snapshotForDate(dateISO, snapshots);
+}
+
+/** The snapshot row a write sends, without id and job. Nil columns are left out (insert) or cleared (update). */
+export function snapshotColumns(settings: SnapshotSettings) {
+  return {
+    from_date: settings.fromDate ?? undefined,
+    hourly_wage: settings.hourlyWage,
+    wage_level: settings.wageLevel ?? undefined,
+    tariff_type_id: settings.tariffTypeId ?? undefined,
+    supplements: settings.supplements,
+    overtime: settings.overtime,
+    tax_enabled: settings.taxEnabled,
+    tax_percentage: settings.taxPercentage,
+    break_enabled: settings.breakEnabled,
+    break_method: settings.breakMethod,
+    break_threshold_hours: settings.breakThresholdHours,
+    break_deduction_minutes: Math.round(settings.breakDeductionMinutes),
+  };
+}
+
+export function snapshotInsertRow(jobId: string, settings: SnapshotSettings): NewRow<"wage_snapshots"> {
+  return { job_id: jobId, ...snapshotColumns(settings) } as NewRow<"wage_snapshots">;
+}
+
+export function snapshotUpdate(settings: SnapshotSettings): {
+  set: RowChanges<"wage_snapshots">;
+  clear: ClearableColumn<"wage_snapshots">[];
+} {
+  const columns = snapshotColumns(settings);
+  const clear = (["from_date", "wage_level", "tariff_type_id"] as const).filter((k) => columns[k] === undefined);
+  return { set: columns as RowChanges<"wage_snapshots">, clear: clear as ClearableColumn<"wage_snapshots">[] };
+}

@@ -1,0 +1,188 @@
+// Port of Features/Settings/Pay/Models/WageEditorDraft.swift.
+import type { OvertimeDraft, SnapshotSettings, SupplementRule, SupplementRuleDraft, TariffVersion } from "./types";
+import { PRESET_OVERTIME_CONFIG } from "@payroll";
+import type { WageSnapshotRow } from "@/data/reads";
+import { currentLanguage } from "@/i18n";
+import { DISABLED_OVERTIME, isOvertimeValidForEditing, overtimeConfigFromDraft, overtimeDraftFromConfig } from "./overtime";
+import { copySettings, hasSameSettings, sameValue, settingsFromRow } from "./settings";
+import { supplementDraftFromRule, supplementDraftToRule, withUserCombinations } from "./supplements";
+import { SNAPSHOT_SECTIONS } from "./types";
+
+/** The wage editor's working state. Update it only through the functions in this file or plain spreads. */
+export type WageDraft = {
+  canUseTariff: boolean;
+  /** The snapshot the draft started from (WageSnapshotRow), null for a new job. */
+  source: WageSnapshotRow | null;
+  usePreset: boolean;
+  wageLevel: number;
+  customWage: number;
+  usesSavedTariffRates: boolean;
+  savedTariffSupplements: { rules: SupplementRule[] };
+  tariffTypeId: string | null;
+  tariffVersion: TariffVersion | null;
+  isLoadingTariff: boolean;
+  supplements: SupplementRuleDraft[];
+  overtime: OvertimeDraft;
+  breakEnabled: boolean;
+  breakMethod: SnapshotSettings["breakMethod"];
+  breakThresholdHours: number;
+  breakDeductionMinutes: number;
+  taxEnabled: boolean;
+  taxPercentage: number;
+  /** What `load` set, so untouched supplements and overtime save exactly as stored. */
+  untouched: {
+    supplements: { rows: SupplementRuleDraft[]; saved: { rules: SupplementRule[] } } | null;
+    overtime: { edited: OvertimeDraft; saved: SnapshotSettings["overtime"] } | null;
+  };
+};
+
+
+type SnapshotRow = NonNullable<WageDraft["source"]>;
+
+const rateFor = (version: TariffVersion | null, level: number): number | undefined => version?.rates[String(level)];
+
+/** Agreements are Norwegian. A job already on one keeps the option (WageEditorDraft.offersAgreements). */
+export function offersAgreements(currency: string, existingWageLevel: number | null | undefined, language = currentLanguage()): boolean {
+  const norwegian = ["nb", "nn", "no"].includes(language.toLowerCase().split("-")[0]!);
+  return currency === "kr" && (existingWageLevel != null || norwegian);
+}
+
+function load(draft: WageDraft, input: SnapshotSettings): WageDraft {
+  const supplements = withUserCombinations(input.supplements.rules).map(supplementDraftFromRule);
+  const overtime = overtimeDraftFromConfig(input.overtime);
+  return {
+    ...draft,
+    usePreset: draft.canUseTariff && input.wageLevel !== null,
+    wageLevel: input.wageLevel ?? 1,
+    customWage: input.hourlyWage,
+    tariffTypeId: input.tariffTypeId,
+    supplements,
+    savedTariffSupplements: input.supplements,
+    overtime,
+    taxEnabled: input.taxEnabled,
+    taxPercentage: input.taxPercentage,
+    breakEnabled: input.breakEnabled,
+    breakMethod: input.breakMethod,
+    breakThresholdHours: input.breakThresholdHours,
+    breakDeductionMinutes: input.breakDeductionMinutes,
+    untouched: {
+      // Switching an agreement entry to custom pay saves the rows, which carry the user's combinations.
+      supplements: input.wageLevel === null ? { rows: supplements, saved: input.supplements } : null,
+      overtime: { edited: overtime, saved: input.overtime },
+    },
+  };
+}
+
+/** `WageEditorDraft.init(source:canUseTariff:)`. */
+export function createDraft(source: SnapshotRow | null, canUseTariff: boolean): WageDraft {
+  const empty: WageDraft = {
+    canUseTariff,
+    source,
+    usePreset: canUseTariff,
+    wageLevel: 1,
+    customWage: 200,
+    usesSavedTariffRates: false,
+    savedTariffSupplements: { rules: [] },
+    tariffTypeId: null,
+    tariffVersion: null,
+    isLoadingTariff: false,
+    supplements: [],
+    overtime: overtimeDraftFromConfig(canUseTariff ? PRESET_OVERTIME_CONFIG : DISABLED_OVERTIME),
+    breakEnabled: true,
+    breakMethod: "proportional",
+    breakThresholdHours: 5.5,
+    breakDeductionMinutes: 30,
+    taxEnabled: false,
+    taxPercentage: 0,
+    untouched: { supplements: null, overtime: null },
+  };
+  if (source === null) return empty;
+  return { ...load(empty, settingsFromRow(source)), usesSavedTariffRates: source.wage_level != null };
+}
+
+export const overtimeConfig = (draft: WageDraft) => overtimeConfigFromDraft(draft.overtime);
+
+export function resolvedSupplements(draft: WageDraft): { rules: SupplementRule[] } {
+  if (!(draft.canUseTariff && draft.usePreset)) {
+    const untouched = draft.untouched.supplements;
+    if (untouched !== null && sameValue(untouched.rows, draft.supplements)) return untouched.saved;
+    return { rules: draft.supplements.map(supplementDraftToRule) };
+  }
+  if (draft.usesSavedTariffRates) return draft.savedTariffSupplements;
+  return draft.tariffVersion?.supplements ?? { rules: [] };
+}
+
+export function canSaveDraft(draft: WageDraft): boolean {
+  if (!isOvertimeValidForEditing(overtimeConfig(draft))) return false;
+  if (draft.canUseTariff && draft.usePreset) {
+    return draft.usesSavedTariffRates || (!draft.isLoadingTariff && rateFor(draft.tariffVersion, draft.wageLevel) !== undefined);
+  }
+  return Number.isFinite(draft.customWage) && draft.customWage > 0;
+}
+
+/** The hourly wage this entry saves. */
+export function draftHourlyWage(draft: WageDraft): number {
+  return draft.canUseTariff && draft.usePreset && !draft.usesSavedTariffRates
+    ? (rateFor(draft.tariffVersion, draft.wageLevel) ?? draft.customWage)
+    : draft.customWage;
+}
+
+/** `WageEditorDraft.input(fromDate:)`. */
+export function draftSettings(draft: WageDraft, fromDate: string | null): SnapshotSettings {
+  const usesTariff = draft.canUseTariff && draft.usePreset;
+  let overtime = overtimeConfig(draft);
+  const untouched = draft.untouched.overtime;
+  if (untouched !== null && sameValue(overtimeConfigFromDraft(untouched.edited), overtime)) overtime = untouched.saved;
+  return {
+    fromDate,
+    hourlyWage: draftHourlyWage(draft),
+    wageLevel: usesTariff ? draft.wageLevel : null,
+    supplements: resolvedSupplements(draft),
+    overtime,
+    taxEnabled: draft.taxEnabled,
+    taxPercentage: draft.taxPercentage,
+    breakEnabled: draft.breakEnabled,
+    breakMethod: draft.breakEnabled && draft.breakMethod === "none" ? "proportional" : draft.breakMethod,
+    breakThresholdHours: draft.breakThresholdHours,
+    breakDeductionMinutes: draft.breakDeductionMinutes,
+    tariffTypeId: usesTariff ? (draft.usesSavedTariffRates ? (draft.source?.tariff_type_id ?? null) : draft.tariffTypeId) : null,
+  };
+}
+
+/**
+ * `rebasingUneditedSettings(from:onto:)`: when a new change moves to another entry's dates, the
+ * sections the user has not touched follow that entry.
+ */
+export function rebasingUneditedSettings(current: SnapshotSettings, previous: SnapshotRow, next: SnapshotRow): SnapshotSettings {
+  const original = settingsFromRow(previous);
+  const replacement = settingsFromRow(next);
+  let result = current;
+  for (const section of SNAPSHOT_SECTIONS) {
+    const untouched =
+      hasSameSettings(current, original, section) ||
+      // A custom job's editor shows copied agreement rules with the user's combinations.
+      (section === "supplements" && sameValue(current.supplements.rules, withUserCombinations(original.supplements.rules)));
+    if (untouched) result = copySettings(result, section, replacement);
+  }
+  return result;
+}
+
+/** `WageEditorDraft.rebase(onto:)`. */
+export function rebaseDraft(draft: WageDraft, next: SnapshotRow): WageDraft {
+  const previous = draft.source;
+  if (previous === null || previous.id === next.id) return draft;
+  const current = draftSettings(draft, null);
+  const inheritsWage =
+    current.hourlyWage === previous.hourly_wage &&
+    current.wageLevel === (previous.wage_level ?? null) &&
+    current.tariffTypeId === (previous.tariff_type_id ?? null);
+  const loaded = load({ ...draft, source: next }, rebasingUneditedSettings(current, previous, next));
+  return inheritsWage ? { ...loaded, usesSavedTariffRates: loaded.usePreset } : loaded;
+}
+
+/** `WageEditorDraft.applyTariffOvertimeDefault(force:)`. */
+export function applyTariffOvertimeDefault(draft: WageDraft, force: boolean): WageDraft {
+  if (!draft.canUseTariff || !draft.usePreset || !(force || draft.source === null)) return draft;
+  const config = draft.tariffVersion?.overtime ?? PRESET_OVERTIME_CONFIG;
+  return { ...draft, overtime: overtimeDraftFromConfig(config) };
+}
