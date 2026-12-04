@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { shot, TEST_CODE, test } from "./fixtures";
+import { newEmail, shot, TEST_CODE, TEST_PASSWORD, test } from "./fixtures";
 
 const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
 
@@ -53,6 +53,16 @@ test("sign in with a password, keep the destination, then sign out", async ({ pa
   await page.getByRole("button", { name: "Log out", exact: true }).click();
   await expect(heading(page, "Log in")).toBeVisible();
   await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+test("logging in offline says the connection is down", async ({ page, context }) => {
+  await page.goto("/sign-in");
+  await page.getByRole("button", { name: "Email" }).click();
+  await page.getByRole("textbox", { name: "Email" }).fill(newEmail());
+  await page.getByRole("textbox", { name: "Enter your password" }).fill(TEST_PASSWORD);
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Couldn't reach the server" })).toBeVisible();
 });
 
 test("the terms gate comes before the app", async ({ page, accounts }) => {

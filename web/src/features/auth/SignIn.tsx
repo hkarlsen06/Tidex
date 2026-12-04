@@ -9,7 +9,7 @@ import { Button } from "@/ui/Button";
 import { LoadingOverlay } from "@/ui/LoadingOverlay";
 import { useFunnel } from "@/features/onboarding/useFunnel";
 import { PasswordToggle } from "./PasswordToggle";
-import { clerkCode, clerkMessage, finalizeNavigate, isWrongCode, looksLikeEmail } from "./clerkErrors";
+import { clerkCode, clerkMessage, finalizeNavigate, isWrongCode, looksLikeEmail, stopIfOffline } from "./clerkErrors";
 import {
   AuthHero,
   PreAuthBackButton,
@@ -56,10 +56,13 @@ export function SignIn() {
   useEffect(() => {
     if (resumed.current || !needsEmailCode(signIn.status, signIn.supportedSecondFactors)) return;
     resumed.current = true;
+    // The callback's "didn't complete" notice is not this attempt's outcome.
+    setError(null);
+    setLoading(true);
     (async () => {
       const { error: sendError } = await signIn.mfa.sendEmailCode();
+      setLoading(false);
       if (sendError) return setError(clerkMessage(sendError));
-      setError(null);
       setEmail(signIn.identifier ?? "");
       setStep("code");
     })();
@@ -88,7 +91,7 @@ export function SignIn() {
     else if (!looksLikeEmail(trimmed)) errors.email = t("signup.errors.invalidEmail");
     if (!password) errors.password = t("login.errors.passwordRequired");
     setFieldErrors(errors);
-    if (errors.email || errors.password) return;
+    if (errors.email || errors.password || stopIfOffline(setError)) return;
 
     setLoading(true);
     const { error: signInError } = await signIn.password({ emailAddress: trimmed, password });
@@ -122,6 +125,7 @@ export function SignIn() {
     setCodeError(null);
     if (value.length === 0) return setCodeError(t("otp.errors.codeRequired"));
     if (value.length !== 6) return setCodeError(t("otp.errors.codeInvalid"));
+    if (stopIfOffline(setError)) return;
     setLoading(true);
     const { error: verifyError } = await signIn.mfa.verifyEmailCode({ code: value });
     if (verifyError) {
@@ -138,6 +142,7 @@ export function SignIn() {
 
   const resend = async () => {
     clearMessages();
+    if (stopIfOffline(setError)) return;
     setLoading(true);
     const { error: sendError } = await signIn.mfa.sendEmailCode();
     setLoading(false);
@@ -147,6 +152,7 @@ export function SignIn() {
 
   const oauth = async (strategy: "oauth_apple" | "oauth_google") => {
     clearMessages();
+    if (stopIfOffline(setError)) return;
     setLoading(true);
     const { error: ssoError } = await signIn.sso({ strategy, redirectUrl: "/", redirectCallbackUrl: "/sso-callback" });
     if (ssoError) {

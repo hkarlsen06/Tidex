@@ -6,7 +6,7 @@ import { t } from "@/i18n";
 import { ErrorBanner, SuccessBanner } from "@/ui/Banner";
 import { Button } from "@/ui/Button";
 import { LoadingOverlay } from "@/ui/LoadingOverlay";
-import { clerkCode, clerkMessage, finalizeNavigate, isWrongCode, looksLikeEmail } from "./clerkErrors";
+import { clerkCode, clerkMessage, finalizeNavigate, isWrongCode, looksLikeEmail, stopIfOffline } from "./clerkErrors";
 import { CodeInput, CredentialGroup, CredentialInput, FieldError, FooterLinks, footerLink } from "./components";
 import { authDraft } from "./draft";
 import { PasswordToggle } from "./PasswordToggle";
@@ -41,6 +41,7 @@ export function ResetPassword() {
     const trimmed = email.trim();
     if (!trimmed) return setFieldError(t("signup.errors.emailRequired"));
     if (!looksLikeEmail(trimmed)) return setFieldError(t("signup.errors.invalidEmail"));
+    if (stopIfOffline(setError)) return;
     setLoading(true);
     const created = await signIn.create({ identifier: trimmed });
     const sent = created.error ? created : await signIn.resetPasswordEmailCode.sendCode();
@@ -52,6 +53,7 @@ export function ResetPassword() {
 
   const resend = async () => {
     clearMessages();
+    if (stopIfOffline(setError)) return;
     setLoading(true);
     const { error: sendError } = await signIn.resetPasswordEmailCode.sendCode();
     setLoading(false);
@@ -63,6 +65,7 @@ export function ResetPassword() {
     clearMessages();
     if (value.length === 0) return setFieldError(t("otp.errors.codeRequired"));
     if (value.length !== 6) return setFieldError(t("otp.errors.codeInvalid"));
+    if (stopIfOffline(setError)) return;
     setLoading(true);
     const { error: verifyError } = await signIn.resetPasswordEmailCode.verifyCode({ code: value });
     setLoading(false);
@@ -94,7 +97,7 @@ export function ResetPassword() {
       setConfirmError(t("resetPassword.errors.passwordMismatch"));
       invalid = true;
     }
-    if (invalid) return;
+    if (invalid || stopIfOffline(setError)) return;
     setLoading(true);
     const { error: submitError } = await signIn.resetPasswordEmailCode.submitPassword({ password });
     if (submitError) {

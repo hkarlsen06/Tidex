@@ -6,7 +6,7 @@ import { signupTerms } from "@/app/storage";
 import { ErrorBanner, SuccessBanner } from "@/ui/Banner";
 import { Button } from "@/ui/Button";
 import { LoadingOverlay } from "@/ui/LoadingOverlay";
-import { clerkCode, clerkMessage, finalizeNavigate, isWrongCode, looksLikeEmail } from "./clerkErrors";
+import { clerkCode, clerkMessage, finalizeNavigate, isWrongCode, looksLikeEmail, stopIfOffline } from "./clerkErrors";
 import {
   AuthHero,
   PreAuthBackButton,
@@ -80,7 +80,7 @@ export function SignUp() {
     if (!password) errors.password = t("signup.errors.passwordRequired");
     else if ([...password].length < 8) errors.password = t("signup.errors.passwordTooShort");
     setFieldErrors(errors);
-    if (Object.keys(errors).length) return;
+    if (Object.keys(errors).length || stopIfOffline(setError)) return;
 
     setLoading(true);
     const { error: signUpError } = await signUp.password({
@@ -109,6 +109,7 @@ export function SignUp() {
     setCodeError(null);
     if (value.length === 0) return setCodeError(t("otp.errors.codeRequired"));
     if (value.length !== 6) return setCodeError(t("otp.errors.codeInvalid"));
+    if (stopIfOffline(setError)) return;
     setLoading(true);
     const { error: verifyError } = await signUp.verifications.verifyEmailCode({ code: value });
     if (verifyError) {
@@ -127,6 +128,7 @@ export function SignUp() {
 
   const resend = async () => {
     clearMessages();
+    if (stopIfOffline(setError)) return;
     setLoading(true);
     const { error: sendError } = await signUp.verifications.sendEmailCode();
     setLoading(false);
@@ -143,6 +145,7 @@ export function SignUp() {
 
   const oauth = async (strategy: "oauth_apple" | "oauth_google") => {
     clearMessages();
+    if (stopIfOffline(setError)) return;
     setLoading(true);
     signupTerms.mark();
     const { error: ssoError } = await signUp.sso({ strategy, redirectUrl: "/", redirectCallbackUrl: "/sso-callback" });

@@ -38,6 +38,16 @@ export function clerkMessage(error: unknown, fallback: MessageKey = "common.erro
   return t(isOffline(error) ? "data.export.error.network" : fallback);
 }
 
+/**
+ * Offline, Clerk drops the failed request and answers with no error and no change, so each auth
+ * action checks first and shows the copy iOS shows for an offline auth call. True when it did.
+ */
+export function stopIfOffline(show: (message: string) => void): boolean {
+  if (navigator.onLine) return false;
+  show(t("data.export.error.network"));
+  return true;
+}
+
 /** AuthIdentityInput.isEmail: trimmed and contains "@" and ".". */
 export const looksLikeEmail = (value: string) => {
   const v = value.trim();
