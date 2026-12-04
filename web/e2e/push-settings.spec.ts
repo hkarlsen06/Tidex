@@ -23,6 +23,8 @@ async function fakePushService(page: Page) {
         options: { userVisibleOnly: true, applicationServerKey: new Uint8Array(s.appKey).buffer },
         toJSON: () => ({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }),
         unsubscribe: async () => {
+          // A real unsubscribe waits on the push service.
+          await new Promise((done) => setTimeout(done, 500));
           localStorage.removeItem(KEY);
           return true;
         },
@@ -73,6 +75,10 @@ test("turn on push in this browser, keep it after a reload, then turn it off", a
   await row(page).click();
   await expect(toggle(page)).not.toBeChecked();
   await expect.poll(() => accounts.seed(user, (convex) => convex.query(api.webPush.mine, {}))).toEqual([]);
+  // Nothing else in the open app saves the dead subscription back.
+  await page.reload();
+  await expect(toggle(page)).not.toBeChecked();
+  expect(await accounts.seed(user, (convex) => convex.query(api.webPush.mine, {}))).toEqual([]);
 });
 
 test("blocked notifications explain where to allow them", async ({ page, accounts }, info) => {

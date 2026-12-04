@@ -1,6 +1,6 @@
 import { api } from "@convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useNotificationPreferences } from "@/data/reads";
 import { useViewer } from "@/data/viewer";
 import { serviceWorkerRegistration } from "./serviceWorker";
@@ -53,8 +53,23 @@ function subscribedWith(subscription: PushSubscription, publicKey: string) {
   return a.length === b.length && a.every((byte, i) => byte === b[i]);
 }
 
-// Shared by every instance of the hook, so two of them never repair the same subscription at once.
-let syncing = false;
+// The browser has one subscription, so every mounted instance of the hook (the shell's, a
+// settings screen's, onboarding's) shares what it knows about it. `busy` is set while enable,
+// disable or a repair changes it, and the others leave it alone until it clears.
+type Shared = { subscription: PushSubscription | null | undefined; permission: NotificationPermission; busy: boolean };
+let shared: Shared = { subscription: undefined, permission: typeof Notification === "undefined" ? "default" : Notification.permission, busy: false };
+const sharedListeners = new Set<() => void>();
+const sharedState = {
+  subscribe: (listener: () => void) => {
+    sharedListeners.add(listener);
+    return () => void sharedListeners.delete(listener);
+  },
+  get: () => shared,
+  set: (next: Partial<Shared>) => {
+    shared = { ...shared, ...next };
+    for (const listener of sharedListeners) listener();
+  },
+};
 
 /** Whether a saved shift would get reminders: the iOS defaults count before a row exists, and a row with no times counts for nothing. */
 export const wantsShiftReminders = (prefs: ReturnType<typeof useNotificationPreferences>) =>
@@ -84,18 +99,14 @@ export function usePushSubscription() {
   const setZone = useMutation(api.scheduleTimeZone.setMine);
 
   const [support] = useState(platform);
-  const [browserSubscription, setBrowserSubscription] = useState<PushSubscription | null | undefined>(undefined);
-  const [permission, setPermission] = useState<NotificationPermission>(() =>
-    support === "supported" ? Notification.permission : "default",
-  );
-  const [busy, setBusy] = useState(false);
+  const { subscription: browserSubscription, permission, busy } = useSyncExternalStore(sharedState.subscribe, sharedState.get);
   const [failed, setFailed] = useState(false);
 
   // The user can change the site's permission in the browser's settings and come back.
   useEffect(() => {
     if (support !== "supported") return;
     const recheck = () => {
-      if (document.visibilityState === "visible") setPermission(Notification.permission);
+      if (document.visibilityState === "visible") sharedState.set({ permission: Notification.permission });
     };
     window.addEventListener("focus", recheck);
     document.addEventListener("visibilitychange", recheck);
@@ -107,18 +118,14 @@ export function usePushSubscription() {
 
   useEffect(() => {
     if (support !== "supported") return;
-    let cancelled = false;
+    sharedState.set({ permission: Notification.permission });
+    // A change in flight writes the subscription it leaves behind.
+    const found = (subscription: PushSubscription | null) => {
+      if (!sharedState.get().busy) sharedState.set({ subscription });
+    };
     serviceWorkerRegistration()
       ?.then((registration) => registration.pushManager.getSubscription())
-      .then((subscription) => {
-        if (!cancelled) setBrowserSubscription(subscription);
-      })
-      .catch(() => {
-        if (!cancelled) setBrowserSubscription(null);
-      });
-    return () => {
-      cancelled = true;
-    };
+      .then(found, () => found(null));
   }, [support]);
 
   const persist = useCallback(
@@ -139,7 +146,8 @@ export function usePushSubscription() {
   // Brings the server row and this browser's subscription back in step after a load. While an
   // admin impersonates, `mine` is the target's, and the browser's subscription is the admin's.
   useEffect(() => {
-    if (viewer.is_impersonating || support !== "supported" || busy || syncing || typeof publicKey !== "string") return;
+    // `busy` is read, not a dependency, so a repair that fails waits for the next change instead of retrying at once.
+    if (viewer.is_impersonating || support !== "supported" || sharedState.get().busy || typeof publicKey !== "string") return;
     if (browserSubscription == null || mine === undefined) return;
     const subscription = browserSubscription;
     const saved = mine.some((s) => s.endpoint === subscription.endpoint);
@@ -150,14 +158,14 @@ export function usePushSubscription() {
       owner.set(viewer.id);
       return;
     }
-    syncing = true;
+    sharedState.set({ busy: true });
     void (async () => {
       try {
         if (saved) await forget({ endpoint: subscription.endpoint });
         if (!ours || !granted || !sameKey) {
           // Another account's subscription, a revoked permission, or an old VAPID key.
           await subscription.unsubscribe();
-          setBrowserSubscription(null);
+          sharedState.set({ subscription: null });
           if (!ours || !granted) {
             owner.set(null);
             return;
@@ -167,7 +175,7 @@ export function usePushSubscription() {
             applicationServerKey: keyBytes(publicKey),
           });
           await persist(renewed);
-          setBrowserSubscription(renewed);
+          sharedState.set({ subscription: renewed });
         } else {
           // Ours, but the server dropped it.
           await persist(subscription);
@@ -175,10 +183,10 @@ export function usePushSubscription() {
       } catch {
         // The next load tries again.
       } finally {
-        syncing = false;
+        sharedState.set({ busy: false });
       }
     })();
-  }, [support, busy, permission, browserSubscription, mine, publicKey, viewer.id, viewer.is_impersonating, persist, forget]);
+  }, [support, permission, browserSubscription, mine, publicKey, viewer.id, viewer.is_impersonating, persist, forget]);
 
   const on = browserSubscription != null && mine !== undefined && mine.some((s) => s.endpoint === browserSubscription.endpoint);
 
@@ -191,8 +199,8 @@ export function usePushSubscription() {
   }, [on, scheduleZone, setZone, viewer.id]);
 
   const enable = useCallback(async () => {
-    if (support !== "supported" || typeof publicKey !== "string") return;
-    setBusy(true);
+    if (support !== "supported" || typeof publicKey !== "string" || sharedState.get().busy) return;
+    sharedState.set({ busy: true });
     setFailed(false);
     try {
       // subscribe() asks for permission itself, inside the click, as Safari requires.
@@ -204,34 +212,34 @@ export function usePushSubscription() {
       }
       subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
       await persist(subscription);
-      setBrowserSubscription(subscription);
+      sharedState.set({ subscription });
     } catch {
       // Blocking or dismissing the prompt is the user's answer, not a failure.
       if (Notification.permission === "granted") setFailed(true);
     } finally {
-      setPermission(Notification.permission);
-      setBusy(false);
+      sharedState.set({ permission: Notification.permission, busy: false });
     }
   }, [support, publicKey, persist]);
 
   const disable = useCallback(async () => {
-    if (support !== "supported") return;
-    setBusy(true);
+    if (support !== "supported" || sharedState.get().busy) return;
+    sharedState.set({ busy: true });
     setFailed(false);
     try {
-      const subscription = browserSubscription ?? (await (await serviceWorkerRegistration())?.pushManager.getSubscription()) ?? null;
+      // First, so another open tab that sees the row go doesn't save it back as ours.
+      owner.set(null);
+      const subscription = sharedState.get().subscription ?? (await (await serviceWorkerRegistration())?.pushManager.getSubscription()) ?? null;
       if (subscription !== null) {
         await forget({ endpoint: subscription.endpoint });
         await subscription.unsubscribe();
       }
-      owner.set(null);
-      setBrowserSubscription(null);
+      sharedState.set({ subscription: null });
     } catch {
       setFailed(true);
     } finally {
-      setBusy(false);
+      sharedState.set({ busy: false });
     }
-  }, [support, browserSubscription, forget]);
+  }, [support, forget]);
 
   let status: PushStatus;
   if (publicKey === undefined) status = "loading";
@@ -267,6 +275,7 @@ export function useForgetBrowserPush() {
       // push service answer 410, which deletes the row on the next send.
       await Promise.race([forget({ endpoint: subscription.endpoint }).catch(() => {}), new Promise((done) => setTimeout(done, 3000))]);
       await subscription.unsubscribe();
+      sharedState.set({ subscription: null });
     } catch {}
   }, [forget]);
 }
