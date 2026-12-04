@@ -15,7 +15,7 @@ const heading = (page: Page, name: string) => page.getByRole("heading", { level:
 type Shift = { job_id: string; shift_date: string; start_time: string; end_time: string; deleted_at?: string | null };
 
 /** A job with pay set up and one shift that the calendar file also lists. */
-async function seedJob(accounts: { seed: <T>(user: TestUser, run: (convex: ConvexHttpClient, id: string) => Promise<T>) => Promise<T> }, user: TestUser) {
+async function seedJob(accounts: { seed: <T>(user: TestUser, run: (convex: ConvexHttpClient, id: string) => Promise<T>) => Promise<T> }, user: TestUser, withShift = true) {
   return await accounts.seed(user, async (convex, userId) => {
     const job = randomUUID();
     await convex.mutation(api.jobs.insert, { row: { id: job, name: "Harbor Cafe", is_default: true }, expected_user_id: userId, payroll_revision: PAYROLL });
@@ -24,7 +24,7 @@ async function seedJob(accounts: { seed: <T>(user: TestUser, run: (convex: Conve
       expected_user_id: userId,
       payroll_revision: PAYROLL,
     });
-    await convex.mutation(api.userShifts.insert, {
+    if (withShift) await convex.mutation(api.userShifts.insert, {
       row: { id: randomUUID(), job_id: job, shift_date: "2026-01-17", start_time: "10:00", end_time: "18:00" },
       expected_user_id: userId,
       payroll_revision: PAYROLL,
@@ -156,4 +156,26 @@ test("calendar import: a file without shifts and a job without pay setup say so"
     buffer: Buffer.from("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20260115\r\nDTEND;VALUE=DATE:20260116\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"),
   });
   await expect(page.getByText("No shifts with a start and end time were found in this calendar.")).toBeVisible();
+});
+
+test("calendar import: a user's first shifts play the first-shift confetti", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await seedJob(accounts, user, false);
+  await accounts.signIn(page, user);
+  await page.goto("/settings/calendar-import");
+  await page.locator("input[type=file]").setInputFiles(WORK_CALENDAR);
+  await expect(page.getByTestId("import-shift").first()).toBeVisible();
+  await page.getByRole("button", { name: /^Import shifts/ }).click();
+  await expect(page.getByRole("heading", { name: "Shifts imported" })).toBeVisible();
+
+  // Some pixel of the confetti canvas is painted while it plays.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const canvas = document.querySelector<HTMLCanvasElement>("canvas[aria-hidden]");
+        const data = canvas?.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
+        return data ? data.some((value, i) => i % 4 === 3 && value > 0) : false;
+      }),
+    )
+    .toBe(true);
 });

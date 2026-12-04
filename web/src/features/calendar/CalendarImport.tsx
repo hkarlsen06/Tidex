@@ -5,10 +5,12 @@ import { CircleCheck, FileUp, RefreshCw } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { newId } from "@/data/ids";
 import { errorCode, errorMessage } from "@/data/errors";
-import { useJobs, useShifts, useWageSnapshots } from "@/data/reads";
+import { useJobs, useRecurringShifts, useShifts, useWageSnapshots } from "@/data/reads";
 import { useViewer } from "@/data/viewer";
 import { PAYROLL_REVISION } from "@/data/writes";
+import { celebrateFirstShift, isFirstShiftSave } from "@/features/celebration";
 import { useFunnel } from "@/features/onboarding/useFunnel";
+import { formatClock } from "@/features/shifts/format";
 import { currentLocale, t } from "@/i18n";
 import { Button, buttonClass, EmptyState, ErrorBanner, ListRow, ListSection, Page, PageHeader, Select, SkeletonRows, WarningBanner } from "@/ui";
 import { type CalendarImportShift, decodeICS, shiftsFromICS } from "./ics";
@@ -25,17 +27,14 @@ function importError(error: unknown): string {
 const dateLabel = (shift: CalendarImportShift) =>
   new Intl.DateTimeFormat(currentLocale(), { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(shift.start);
 
-// Not formatRange: across midnight it adds both dates, and the row's date line already has the start's.
-const timeLabel = (shift: CalendarImportShift) => {
-  const time = new Intl.DateTimeFormat(currentLocale(), { hour: "numeric", minute: "2-digit" });
-  return `${time.format(shift.start)} – ${time.format(shift.end)}`;
-};
+const timeLabel = (shift: CalendarImportShift) => `${formatClock(shift.startTime)} – ${formatClock(shift.endTime)}`;
 
 export function CalendarImport() {
   const viewer = useViewer();
   const jobs = useJobs();
   const snapshots = useWageSnapshots();
   const shifts = useShifts();
+  const patterns = useRecurringShifts();
   const insertMany = useMutation(api.userShifts.insertMany);
   const funnel = useFunnel();
 
@@ -90,6 +89,7 @@ export function CalendarImport() {
     setError(null);
     setPartial(false);
     let created = 0;
+    const first = isFirstShiftSave(shifts, patterns);
     try {
       for (let from = 0; from < newShifts.length; from += BATCH_SIZE) {
         const rows = newShifts.slice(from, from + BATCH_SIZE).map((shift) => {
@@ -100,6 +100,7 @@ export function CalendarImport() {
         const results = await insertMany({ expected_user_id: viewer.id, payroll_revision: PAYROLL_REVISION, rows });
         created += results.filter((r) => r.status === "ok").length;
       }
+      if (first && created > 0) celebrateFirstShift();
       setAdded(created);
       setFile(null);
     } catch (failure) {
