@@ -67,8 +67,9 @@ export function EventDetailsSheet({
   const writes = useShiftWrites();
   const calendarOffer = useCalendarSubscriptionOffer();
   const { now } = useClock();
-  // A pending reminder save per event.
+  // A pending reminder save per event, and the last save queued for each event.
   const autosaves = useRef(new Map<string, number>());
+  const queued = useRef(new Map<string, Promise<boolean>>());
   useEffect(() => () => autosaves.current.forEach((timer) => window.clearTimeout(timer)), []);
 
   if (!shown || !draft) return writes.sheets;
@@ -76,8 +77,26 @@ export function EventDetailsSheet({
   const passed = hasEventPassed(current, now);
   const close = () => onOpenChange(false);
 
-  /** Saves `next` to the event `from` holds, comparing only `columns` when given. */
-  async function save(next: EventDraft, dismiss: boolean, from: EventRow = base.current ?? current, columns?: readonly EventColumn[]) {
+  const cancelAutosave = (id: string) => {
+    window.clearTimeout(autosaves.current.get(id));
+    autosaves.current.delete(id);
+  };
+
+  /**
+   * Saves `next` to `target`, comparing only `columns` when given. Saves to one event run one
+   * at a time, so each compares against what the one before left in `base`, a failed one included.
+   */
+  function save(next: EventDraft, dismiss: boolean, target: EventRow = base.current ?? current, columns?: readonly EventColumn[]) {
+    const send = () => sendSave(next, dismiss, base.current?.id === target.id ? base.current : target, columns);
+    const run = (queued.current.get(target.id) ?? Promise.resolve(true)).then(send, send);
+    queued.current.set(target.id, run);
+    void run.finally(() => {
+      if (queued.current.get(target.id) === run) queued.current.delete(target.id);
+    });
+    return run;
+  }
+
+  async function sendSave(next: EventDraft, dismiss: boolean, from: EventRow, columns?: readonly EventColumn[]) {
     const row = eventRowFromDraft(next);
     if (!row) {
       setError(t("events.validation.message"));
@@ -109,14 +128,26 @@ export function EventDetailsSheet({
     setDraft(next);
     if (editing) return;
     const target = base.current ?? current;
-    window.clearTimeout(autosaves.current.get(target.id));
+    cancelAutosave(target.id);
     autosaves.current.set(
       target.id,
       window.setTimeout(() => {
         autosaves.current.delete(target.id);
-        void save(next, false, base.current?.id === target.id ? base.current : target, REMINDER_COLUMNS);
+        void save(next, false, target, REMINDER_COLUMNS);
       }, 300),
     );
+  }
+
+  // The edit form's draft holds the reminders too, so Edit drops a reminder save still waiting,
+  // as iOS does, and Save sends them with the rest.
+  function startEditing() {
+    cancelAutosave((base.current ?? current).id);
+    setEditing(true);
+  }
+
+  function saveEdits() {
+    cancelAutosave((base.current ?? current).id);
+    void save(draft!, true);
   }
 
   async function remove() {
@@ -155,7 +186,7 @@ export function EventDetailsSheet({
         footer={
           editing ? (
             <>
-              <Button block disabled={!canSave} loading={saving} onClick={() => void save(draft, true)}>
+              <Button block disabled={!canSave} loading={saving} onClick={saveEdits}>
                 {t("common.save")}
               </Button>
               <Button
@@ -178,7 +209,7 @@ export function EventDetailsSheet({
         <div className="flex flex-col gap-4" data-testid="event-details">
           {!editing && (
             <div className="flex items-center gap-1">
-              <Button variant="plain" onClick={() => setEditing(true)}>
+              <Button variant="plain" onClick={startEditing}>
                 {t("shifts.actions.edit")}
               </Button>
               <span className="flex-1" />
@@ -237,7 +268,7 @@ export function EventDetailsSheet({
             </>
           ) : (
             <>
-              <button type="button" className="flex flex-col gap-3 rounded-card bg-surface p-5 text-start" onClick={() => setEditing(true)}>
+              <button type="button" className="flex flex-col gap-3 rounded-card bg-surface p-5 text-start" onClick={startEditing}>
                 <span className="text-title2 font-semibold whitespace-pre-wrap text-text">{current.note}</span>
                 <span className="flex items-center gap-3 text-body font-medium text-text">
                   <CalendarDays className="size-5 shrink-0 text-text-2" aria-hidden />
