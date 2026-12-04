@@ -1,4 +1,4 @@
-import { type PricedShift, type PayJobRow, resolveJobCurrencyAggregate } from "@payroll";
+import { type JobCurrencyAggregateEntry, type PricedShift, type PayJobRow, resolveJobCurrencyAggregate } from "@payroll";
 import type { PreviewDay } from "./copyPreview";
 
 export type HeaderStyle = "detail" | "delta" | "selection";
@@ -16,6 +16,8 @@ export type HeaderTotals = {
   primaryIsAfterTax: boolean;
   /** The month holds more than one currency, so the amounts are the primary currency's. */
   mixedCurrency: boolean;
+  /** The other currencies' totals the header opens on tap: the selection's while days are selected, else the month's. */
+  breakdown: readonly JobCurrencyAggregateEntry[];
 };
 
 type Input = {
@@ -45,7 +47,7 @@ export function headerTotals(input: Input): HeaderTotals {
   const { jobs, fallbackCurrency, now, timeZone } = input;
   const aggregate = (shifts: readonly PricedShift[]) => resolveJobCurrencyAggregate([...shifts], [...jobs], fallbackCurrency, now, timeZone);
   const month = aggregate(input.monthShifts);
-  const base = { currency: month.primary.currency, secondaryCurrency: month.primary.currency, mixedCurrency: month.hasMixedCurrency, selectionCount: null };
+  const base = { currency: month.primary.currency, secondaryCurrency: month.primary.currency, mixedCurrency: month.hasMixedCurrency, selectionCount: null, breakdown: month.hasMixedCurrency ? month.secondary : [] };
 
   const added = input.copyPreview ? [...input.copyPreview.values()].reduce((sum, day) => (day.conflict ? sum : sum + day.net), 0) : 0;
   if (input.copyPreview && input.copyPreview.size > 0) {
@@ -63,6 +65,7 @@ export function headerTotals(input: Input): HeaderTotals {
       secondaryCurrency: selection.primary.currency,
       style: "selection",
       selectionCount: input.selectedCount >= 2 ? input.selectedCount : null,
+      breakdown: selection.hasMixedCurrency ? selection.secondary : [],
       primaryIsAfterTax: month.primary.hasTaxEnabled,
     };
   }

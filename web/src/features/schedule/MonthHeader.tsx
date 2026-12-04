@@ -1,3 +1,5 @@
+import { useId } from "react";
+import { MixedCurrencyPopover } from "@/features/home/MixedCurrencyPopover";
 import { t } from "@/i18n";
 import { cn, Money } from "@/ui";
 import type { HeaderTotals } from "./headerTotals";
@@ -9,8 +11,10 @@ import type { HeaderTotals } from "./headerTotals";
  */
 export function MonthHeader({ totals }: { totals: HeaderTotals }) {
   const { primary, secondary, style } = totals;
-  return (
-    <div className="mb-2 flex min-h-7 flex-wrap items-baseline justify-between gap-x-3 px-1" data-testid="month-header">
+  const hintId = useId();
+  const className = "mb-2 flex min-h-7 w-full flex-wrap items-baseline justify-between gap-x-3 px-1 text-start";
+  const content = (
+    <>
       {primary !== null ? (
         <Money amount={primary} currency={totals.currency} className="text-headline font-semibold text-text" />
       ) : (
@@ -40,6 +44,22 @@ export function MonthHeader({ totals }: { totals: HeaderTotals }) {
           )}
         </span>
       )}
-    </div>
+    </>
+  );
+  if (totals.breakdown.length === 0) {
+    return (
+      <div className={className} data-testid="month-header">
+        {content}
+      </div>
+    );
+  }
+  // Tapping the header lists the other currencies, which are never converted (toggleMixedCurrencyBreakdown).
+  return (
+    <MixedCurrencyPopover entries={totals.breakdown} aria-describedby={hintId} className={className} data-testid="month-header">
+      {content}
+      <span id={hintId} className="sr-only">
+        {t("shifts.accessibility.currencyBreakdownHint")}
+      </span>
+    </MixedCurrencyPopover>
   );
 }

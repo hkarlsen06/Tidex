@@ -535,6 +535,30 @@ test("a job without a wage shows the work-setup placeholder on Schedule and Add"
   await expect(page.getByRole("dialog", { name: "Set up your job" })).toContainText("Harbor Cafe");
 });
 
+test("a month in two currencies lists the other one from the header", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await accounts.seed(user, async (convex, userId) => {
+    const { job, base } = await seedJob(convex, userId);
+    const abroad = randomUUID();
+    await convex.mutation(api.jobs.insert, { ...base, row: { id: abroad, name: "Night Library", color: "#EF4444", sort_order: 1, currency: "$" } });
+    await convex.mutation(api.wageSnapshots.insert, {
+      ...base,
+      row: { id: randomUUID(), job_id: abroad, hourly_wage: 20, supplements: { rules: [] }, overtime: { enabled: false, weeklyThresholdHours: 40, rules: [] }, tax_enabled: false, break_enabled: false },
+    });
+    await convex.mutation(api.userShifts.insert, { ...base, row: shiftRow(job, monday, "09:00", "17:00") });
+    await convex.mutation(api.userShifts.insert, { ...base, row: shiftRow(abroad, addDays(monday, 1), "09:00", "17:00") });
+  });
+  await accounts.signIn(page, user);
+  await page.goto("/schedule");
+  await showCalendar(page);
+
+  await page.getByTestId("month-header").click();
+  const breakdown = page.getByTestId("currency-breakdown");
+  await expect(breakdown).toContainText("Night Library");
+  await expect(breakdown).toContainText("$160");
+  await shot(page, "schedule", "currency-breakdown");
+});
+
 test("the calendar header totals the month, a selection and a copy", async ({ page, accounts }) => {
   const user = await accounts.create();
   const [d1, d2, d3] = [monday, addDays(monday, 1), addDays(monday, 2)];

@@ -51,4 +51,19 @@ describe("calendar header totals", () => {
   test("an empty month shows no amount", () => {
     expect(headerTotals({ ...base, monthShifts: [] })).toMatchObject({ primary: null, secondary: null });
   });
+
+  test("a month with two currencies lists the other one, and a selection lists its own", () => {
+    const abroad = { ...shift("b", 20), jobId: "abroad", shift: { ...shift("b", 20).shift, job_id: "abroad" } } as PricedShift;
+    const jobs = [
+      { id: "job", name: "Cafe", currency: "NOK", is_default: true, deleted_at: null, archived_at: null },
+      { id: "abroad", name: "Bar", currency: "$", is_default: false, deleted_at: null, archived_at: null },
+    ] as never;
+    const a = shift("a", 1000);
+    const month = headerTotals({ ...base, jobs, monthShifts: [a, abroad] });
+    expect(month.mixedCurrency).toBe(true);
+    expect(month.breakdown.map((e) => [e.jobName, e.currency, e.displayAmount])).toEqual([["Bar", "$", 20]]);
+    // Only the selected day is considered: a selection in one currency has nothing to list.
+    expect(headerTotals({ ...base, jobs, monthShifts: [a, abroad], selectedShifts: [a], selectedCount: 1 }).breakdown).toEqual([]);
+    expect(headerTotals({ ...base, monthShifts: [a] }).breakdown).toEqual([]);
+  });
 });

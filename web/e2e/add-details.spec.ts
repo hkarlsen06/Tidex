@@ -182,6 +182,23 @@ test("events offer the shift times as chips, and the job chooser adds a job in p
   await expect(page).toHaveURL(/\/add$/);
 });
 
+test("with one job the job chooser is still there, to add a second job", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await seedJob(accounts, user, { shifts: [[day(3), "08:00", "16:00"]] });
+  await accounts.signIn(page, user);
+  await page.goto("/add");
+  await page.getByTestId("add-job-picker").click();
+  const chooser = page.getByRole("dialog");
+  await settled(chooser);
+  await chooser.getByRole("button", { name: "Add another job" }).click();
+  await expect(page.getByRole("dialog", { name: "Add another job" })).toBeVisible();
+
+  // Events have no job.
+  await page.keyboard.press("Escape");
+  await page.getByRole("radio", { name: "Events", exact: true }).click();
+  await expect(page.getByTestId("add-job-picker")).toHaveCount(0);
+});
+
 test("shift details: the calendar prompt leads to calendar settings, the menu shares an image", async ({ page, accounts }) => {
   const user = await accounts.create();
   await seedJob(accounts, user, { shifts: [[day(10), "09:00", "17:00"]] });
