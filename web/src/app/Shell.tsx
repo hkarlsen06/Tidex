@@ -2,6 +2,7 @@ import { Link, Outlet } from "@tanstack/react-router";
 import { t } from "@/i18n";
 import { useUserSettings } from "@/data/settings";
 import { useViewer } from "@/data/viewer";
+import { CelebrationOverlay } from "@/features/celebration";
 import { ChatNotifications, useUnreadThreadCount } from "@/features/chat/shell";
 import { Avatar } from "@/ui/Avatar";
 import { cn } from "@/ui/cn";
@@ -71,6 +72,7 @@ export function Shell() {
       </nav>
 
       <ChatNotifications />
+      <CelebrationOverlay />
       <main id="main" className="min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
         <Outlet />
       </main>

@@ -1,0 +1,202 @@
+import { addDays, shiftEndInstant, zonedInstant, zonedISODate, zonedWallClock } from "@payroll";
+
+// TemporaryClockSession and ClockSessionRules (ios/TidexApp/Features/Dashboard/TemporaryClockSession.swift).
+// A clock-in lives only in this browser until clock-out saves it as a shift.
+
+export type ClockSession = {
+  /** Becomes the shift's id at clock-out, so a retried save is idempotent. */
+  id: string;
+  userId: string;
+  jobId: string | null;
+  /** Minute-aligned, epoch ms. */
+  startedAt: number;
+  createdAt: number;
+};
+
+/** Shifts store HH:mm start and end only, so a clocked shift must end within 24 hours. */
+export const MAX_CLOCK_DURATION_MS = 24 * 60 * 60 * 1000;
+
+export const exceedsMaxDuration = (start: number, end: number) => end - start >= MAX_CLOCK_DURATION_MS;
+
+/**
+ * The instant at the start of its minute. Zone offsets are whole minutes, so this is the local
+ * minute too, and it stays right in the hour that repeats when clocks go back.
+ */
+export function minuteAligned(ms: number): number {
+  return Math.floor(ms / 60_000) * 60_000;
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** Local "HH:mm" of an instant. */
+export function timeString(ms: number, timeZone: string): string {
+  const wall = zonedWallClock(new Date(ms), timeZone);
+  return `${pad(wall.hour)}:${pad(wall.minute)}`;
+}
+
+export const isoDate = (ms: number, timeZone: string) => zonedISODate(new Date(ms), timeZone);
+
+/** The instant of a local date and "HH:mm". */
+export function instantAt(date: string, time: string, timeZone: string): number {
+  const [hour, minute] = time.split(":").map(Number);
+  return zonedInstant(timeZone, Number(date.slice(0, 4)), Number(date.slice(5, 7)), Number(date.slice(8, 10)), hour, minute).getTime();
+}
+
+/** The session's shift from its start to `now`: start date, start HH:mm, and now's HH:mm, never before the start. */
+export function sessionShiftSoFar(session: ClockSession, now: number, timeZone: string) {
+  const start = minuteAligned(session.startedAt);
+  const end = Math.max(minuteAligned(now), start);
+  return {
+    id: session.id,
+    job_id: session.jobId,
+    shift_date: isoDate(start, timeZone),
+    start_time: timeString(start, timeZone),
+    end_time: timeString(end, timeZone),
+  };
+}
+
+const CLOCK_TIME = /^(\d{1,2}):(\d{2})$/;
+
+function isValidClockTime(value: string) {
+  const match = CLOCK_TIME.exec(value);
+  if (!match) return false;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  return hours >= 0 && hours <= 24 && minutes <= 59 && !(hours === 24 && minutes !== 0);
+}
+
+/** Whether `now` falls in the shift's [start, end); an end at or before the start is the next day. */
+export function isShiftOngoing(
+  shift: { shift_date: string; start_time: string; end_time: string },
+  now: number,
+  timeZone: string,
+): boolean {
+  const startTime = shift.start_time.slice(0, 5);
+  const endTime = shift.end_time.slice(0, 5);
+  if (!isValidClockTime(startTime) || !isValidClockTime(endTime)) return false;
+  const end = shiftEndInstant(shift.shift_date, startTime, endTime, timeZone);
+  if (end === null) return false;
+  const start = instantAt(shift.shift_date, startTime, timeZone);
+  return now >= start && now < end.getTime();
+}
+
+/** The earliest stored shift from yesterday to tomorrow that is running now. */
+export function findOngoingShift<S extends { shift_date: string; start_time: string; end_time: string }>(
+  shifts: readonly S[],
+  now: number,
+  timeZone: string,
+): S | null {
+  const today = isoDate(now, timeZone);
+  const from = addDays(today, -1);
+  const to = addDays(today, 1);
+  return (
+    shifts
+      .filter((s) => s.shift_date >= from && s.shift_date <= to)
+      .sort((a, b) => (a.shift_date === b.shift_date ? a.start_time.localeCompare(b.start_time) : a.shift_date < b.shift_date ? -1 : 1))
+      .find((s) => isShiftOngoing(s, now, timeZone)) ?? null
+  );
+}
+
+/**
+ * The review sheet's range: the end on the start's day, or the next day when it is not after the
+ * start (ClockOutReviewSheet.resolvedEnd).
+ */
+export function resolveReviewRange(
+  startDate: string,
+  startTime: string,
+  endTime: string,
+  timeZone: string,
+): { start: number; end: number; crossesMidnight: boolean } {
+  const start = instantAt(startDate, startTime, timeZone);
+  let end = instantAt(startDate, endTime, timeZone);
+  if (end <= start) end = instantAt(addDays(startDate, 1), endTime, timeZone);
+  return { start, end, crossesMidnight: isoDate(end, timeZone) !== startDate };
+}
+
+export type ClockOutError = "invalidRange" | "maxDurationExceeded" | "noActiveSession";
+
+/** commitTemporaryClockOut's checks, then the shift to insert. */
+export function clockOutShift(
+  session: ClockSession | null,
+  start: number,
+  end: number,
+  jobId: string | null,
+  timeZone: string,
+): { error: ClockOutError } | { shift: { id: string; job_id: string | null; shift_date: string; start_time: string; end_time: string } } {
+  if (session === null) return { error: "noActiveSession" };
+  if (end <= start) return { error: "invalidRange" };
+  if (exceedsMaxDuration(session.startedAt, end) || exceedsMaxDuration(start, end)) return { error: "maxDurationExceeded" };
+  return {
+    shift: {
+      id: session.id,
+      job_id: jobId,
+      shift_date: isoDate(start, timeZone),
+      start_time: timeString(start, timeZone),
+      end_time: timeString(end, timeZone),
+    },
+  };
+}
+
+/** Whole minutes as "Xh Ym" for the review header, "--" when the range is not positive. */
+export function durationParts(start: number, end: number): { hours: number; minutes: number } | null {
+  const minutes = Math.floor((end - start) / 60_000);
+  if (!(minutes > 0)) return null;
+  return { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
+}
+
+const KEY_PREFIX = "dashboard.clock.temporary-session";
+const storageKey = (userId: string) => `${KEY_PREFIX}.${userId}`;
+
+function isSession(value: unknown): value is ClockSession {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v.id === "string" &&
+    typeof v.userId === "string" &&
+    (v.jobId === null || typeof v.jobId === "string") &&
+    typeof v.startedAt === "number" &&
+    typeof v.createdAt === "number"
+  );
+}
+
+/** TemporaryClockSessionStore over localStorage, keyed per user like iOS. */
+export const clockSessionStore = {
+  get(userId: string): ClockSession | null {
+    try {
+      const raw = localStorage.getItem(storageKey(userId));
+      if (!raw) return null;
+      const parsed: unknown = JSON.parse(raw);
+      return isSession(parsed) && parsed.userId === userId ? parsed : null;
+    } catch {
+      return null;
+    }
+  },
+  save(session: ClockSession) {
+    try {
+      localStorage.setItem(storageKey(session.userId), JSON.stringify(session));
+    } catch {}
+    notify();
+  },
+  clear(userId: string) {
+    try {
+      localStorage.removeItem(storageKey(userId));
+    } catch {}
+    notify();
+  },
+  subscribe(listener: () => void) {
+    listeners.add(listener);
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key.startsWith(KEY_PREFIX)) listener();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      listeners.delete(listener);
+      window.removeEventListener("storage", onStorage);
+    };
+  },
+};
+
+const listeners = new Set<() => void>();
+function notify() {
+  for (const listener of listeners) listener();
+}

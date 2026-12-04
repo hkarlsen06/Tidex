@@ -1,0 +1,258 @@
+import { randomUUID } from "node:crypto";
+import type { Locator, Page } from "@playwright/test";
+import type { ConvexHttpClient } from "convex/browser";
+import { api, expect, shot, type TestUser, test } from "./fixtures";
+
+const PAYROLL_REVISION = "2026-11";
+const ZONE = "Europe/Oslo";
+const WAGE = 200;
+
+test.use({ timezoneId: ZONE });
+
+/** Today in Oslo as numbers, and the minutes since local midnight. */
+function osloNow() {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", { timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(new Date())
+      .map((p) => [p.type, p.value]),
+  );
+  return { year: Number(parts.year), month: Number(parts.month), day: Number(parts.day), minutes: Number(parts.hour) * 60 + Number(parts.minute) };
+}
+
+const ymd = (year: number, month: number, day: number) => {
+  const d = new Date(Date.UTC(year, month - 1, day));
+  return d.toISOString().slice(0, 10);
+};
+const monthsBack = (year: number, month: number, n: number) => {
+  const d = new Date(Date.UTC(year, month - 1 - n, 1));
+  return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1 };
+};
+const hhmm = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+
+/** "3,200" in any grouping the app's locale uses. */
+const amount = (value: number) => new RegExp(String(value).replace(/\B(?=(\d{3})+(?!\d))/g, "[,.\\s\\u00a0\\u202f]?"));
+
+type Shift = { date: string; start: string; end: string };
+
+/** A job paying 200 kr an hour without tax, and its shifts. */
+async function seed(
+  accounts: { seed: <T>(user: TestUser, run: (convex: ConvexHttpClient, id: string) => Promise<T>) => Promise<T> },
+  user: TestUser,
+  { shifts = [], payrollDay }: { shifts?: Shift[]; payrollDay?: number } = {},
+) {
+  return accounts.seed(user, async (convex, userId) => {
+    const base = { expected_user_id: userId, payroll_revision: PAYROLL_REVISION };
+    const jobId = randomUUID();
+    await convex.mutation(api.jobs.insert, {
+      ...base,
+      row: { id: jobId, name: "Harbor Café", color: "#3B82F6", is_default: true, sort_order: 0, currency: "kr", ...(payrollDay ? { payroll_day: payrollDay } : {}) },
+    });
+    await convex.mutation(api.wageSnapshots.insert, {
+      ...base,
+      row: { id: randomUUID(), job_id: jobId, hourly_wage: WAGE, supplements: { rules: [] }, overtime: { enabled: false, weeklyThresholdHours: 40, rules: [] }, tax_enabled: false },
+    });
+    for (const shift of shifts) {
+      await convex.mutation(api.userShifts.insert, {
+        ...base,
+        row: { id: randomUUID(), job_id: jobId, shift_date: shift.date, start_time: shift.start, end_time: shift.end },
+      });
+    }
+    return { userId, jobId };
+  });
+}
+
+/** Waits until a sheet has stopped moving, so a click lands where it is drawn. */
+async function settled(locator: Locator) {
+  await expect(locator).toBeVisible();
+  let previous = "";
+  await expect
+    .poll(
+      async () => {
+        const box = JSON.stringify(await locator.boundingBox());
+        const still = box === previous;
+        previous = box;
+        return still;
+      },
+      { intervals: [200], timeout: 10_000 },
+    )
+    .toBe(true);
+}
+
+const dialog = (page: Page, name: string) => page.getByRole("dialog", { name });
+
+/** Closes the shift celebration if a just-finished shift brought it up. */
+async function dismissCelebration(page: Page) {
+  const sheet = page.getByTestId("celebration-sheet");
+  if (await sheet.isVisible().catch(() => false)) {
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(sheet).toBeHidden();
+  }
+}
+
+test("the total card shows the month's pay and follows the month pager", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  const now = osloNow();
+  const last = monthsBack(now.year, now.month, 1);
+  const earlier = monthsBack(now.year, now.month, 2);
+  await seed(accounts, user, {
+    shifts: [
+      // Five hours or less, so no unpaid break comes off.
+      { date: ymd(last.year, last.month, 10), start: "08:00", end: "13:00" },
+      { date: ymd(last.year, last.month, 11), start: "08:00", end: "13:00" },
+      { date: ymd(earlier.year, earlier.month, 10), start: "08:00", end: "12:00" },
+    ],
+  });
+  await accounts.signIn(page, user);
+  await page.goto("/");
+
+  const total = page.getByTestId("home-total");
+  await expect(page.getByRole("button", { name: "Clock in" })).toBeEnabled();
+  await page.getByRole("button", { name: "Previous month" }).click();
+  await expect(total).toContainText(amount(2 * 5 * WAGE));
+  await expect(total).toContainText("2 shifts");
+  await shot(page, "home", "with-data");
+
+  await page.getByRole("button", { name: "Previous month" }).click();
+  await expect(total).toContainText(amount(4 * WAGE));
+  await page.getByRole("button", { name: "Next month" }).click();
+  await expect(total).toContainText(amount(2 * 5 * WAGE));
+});
+
+test("a job without shifts asks for the first one", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await seed(accounts, user);
+  await accounts.signIn(page, user);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Add your first shift" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add shift" })).toHaveAttribute("href", "/add");
+  await shot(page, "home", "empty");
+});
+
+test("clock in survives a reload, and clock out saves the reviewed shift", async ({ page, accounts }) => {
+  const now = osloNow();
+  // The clocked shift must start today, so the test needs some of the day behind it.
+  const minutes = Math.min(120, now.minutes - 5);
+  test.skip(minutes < 30, "too close to midnight in Oslo");
+  const user = await accounts.create();
+  const { userId } = await seed(accounts, user);
+  await accounts.signIn(page, user);
+  await page.goto("/");
+
+  await page.getByRole("button", { name: "Clock in" }).click();
+  await expect(page.getByText("In progress")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Clock in" })).toBeDisabled();
+  await expect(page).toHaveTitle(/Clocked in/);
+  await shot(page, "home", "clocked-in");
+
+  // Move the clock-in back so the shift has a length worth paying.
+  const key = `dashboard.clock.temporary-session.${userId}`;
+  await page.evaluate(
+    ([key, minutes]) => {
+      const session = JSON.parse(localStorage.getItem(key as string)!);
+      session.startedAt -= (minutes as number) * 60_000;
+      localStorage.setItem(key as string, JSON.stringify(session));
+    },
+    [key, minutes] as const,
+  );
+  await page.reload();
+  await expect(page.getByText("In progress")).toBeVisible();
+
+  await page.getByRole("button", { name: "Clock out" }).click();
+  const review = dialog(page, "Review shift");
+  await settled(review);
+  const hours = Math.floor(minutes / 60);
+  await expect(review).toContainText(hours > 0 ? `${hours} hr` : `${minutes} min`);
+  await shot(page, "home", "clock-out-review");
+  await review.getByRole("button", { name: "Save" }).click();
+  await expect(review).toBeHidden();
+  await dismissCelebration(page);
+
+  await expect(page.getByRole("button", { name: "Clock in" })).toBeEnabled();
+  await expect(page.getByText("In progress")).toBeHidden();
+  expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBeNull();
+  await expect(page.getByTestId("home-total")).toContainText(amount((minutes * WAGE) / 60));
+  await expect(page).not.toHaveTitle(/Clocked in/);
+});
+
+test("the payout card opens its details, and an adjustment changes the payout", async ({ page, accounts }) => {
+  const now = osloNow();
+  // Payday on the 28th: before it, the next payout pays last month; after it, this month.
+  const paysLastMonth = now.day <= 24;
+  const payMonth = paysLastMonth ? monthsBack(now.year, now.month, 1) : { year: now.year, month: now.month };
+  const user = await accounts.create();
+  await seed(accounts, user, {
+    payrollDay: 28,
+    shifts: [
+      { date: ymd(payMonth.year, payMonth.month, 2), start: "08:00", end: "13:00" },
+      { date: ymd(payMonth.year, payMonth.month, 3), start: "08:00", end: "13:00" },
+    ],
+  });
+  await accounts.signIn(page, user);
+  await page.goto("/");
+
+  const card = page.getByTestId("home-payroll-card").locator("..");
+  // One job: the card has the plain title, not workplace badges.
+  await expect(card).toContainText("Next payout");
+  await expect(card).toContainText(amount(2 * 5 * WAGE));
+
+  await page.getByTestId("home-payroll-card").click();
+  const details = dialog(page, "Payout details");
+  await settled(details);
+  await expect(details.getByText("Base Pay")).toBeVisible();
+  await expect(details).toContainText(amount(2 * 5 * WAGE));
+  await shot(page, "home", "payout-details");
+
+  // Adjustment groups start collapsed, as on iOS.
+  await details.getByRole("button", { name: /^Adjustments/ }).click();
+  await settled(details);
+  await details.getByRole("button", { name: "Add adjustment" }).click();
+  const form = page.getByRole("dialog").filter({ has: page.getByTestId("payroll-adjustment.amount") });
+  await settled(form);
+  await form.getByTestId("payroll-adjustment.description").fill("Holiday bonus");
+  await form.getByTestId("payroll-adjustment.amount").fill("500");
+  await shot(page, "home", "adjustment-form");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form).toBeHidden();
+
+  await expect(details).toContainText("Holiday bonus");
+  await expect(details).toContainText(amount(2 * 5 * WAGE + 500));
+  await details.getByRole("button", { name: "Done" }).first().click();
+  await expect(details).toBeHidden();
+  await expect(card).toContainText(amount(2 * 5 * WAGE + 500));
+});
+
+test("a just-finished shift is celebrated once", async ({ page, accounts }) => {
+  const now = osloNow();
+  test.skip(now.minutes < 70, "too close to midnight in Oslo");
+  const user = await accounts.create();
+  const shift = { date: ymd(now.year, now.month, now.day), start: hhmm(now.minutes - 65), end: hhmm(now.minutes - 5) };
+  const { userId } = await seed(accounts, user, { shifts: [shift] });
+  // The last check saw nothing finished this month, so the shift above counts as new.
+  await page.addInitScript(
+    ([key]) => {
+      if (localStorage.getItem(key) === null) {
+        localStorage.setItem(key, JSON.stringify({ lastDisplayValue: 0, completedShiftIds: [], displayTaxEnabled: false }));
+      }
+    },
+    [`celebration_state.${userId}.${now.year}.${now.month}`],
+  );
+  await accounts.signIn(page, user);
+  await page.goto("/");
+
+  const sheet = page.getByTestId("celebration-sheet");
+  await expect(sheet).toBeVisible();
+  await expect(page.getByRole("dialog").filter({ has: sheet })).toContainText("You've earned");
+  await settled(sheet);
+  // The finished shift comes in after the count-up.
+  await expect(sheet).toContainText(`${shift.start}–${shift.end}`);
+  await expect(sheet).toContainText(amount(WAGE));
+  await page.waitForTimeout(500);
+  await shot(page, "home", "celebration");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(sheet).toBeHidden();
+
+  await page.reload();
+  await expect(page.getByTestId("home-total")).toContainText(amount(WAGE));
+  await page.waitForTimeout(1500);
+  await expect(sheet).toBeHidden();
+});
