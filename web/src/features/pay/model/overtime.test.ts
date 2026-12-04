@@ -79,6 +79,8 @@ test("an invalid rule, threshold or base rate stops payroll from using the confi
 
 test("normalizeOvertime follows the Swift decoder defaults", () => {
   expect(normalizeOvertime(null)).toEqual(DISABLED_OVERTIME);
+  // Rows written as `overtime: {}` fail Swift's decode and fall back to disabled.
+  expect(normalizeOvertime({} as OvertimeConfig)).toEqual(DISABLED_OVERTIME);
   expect(normalizeOvertime({ enabled: true, weeklyThresholdHours: 37.5, rules: [] }).retainSupplements).toBe(false);
 });
 

@@ -15,7 +15,10 @@ export const DISABLED_OVERTIME: OvertimeConfig = {
 
 /** What the Swift decoder does with a stored overtime column: null is disabled, retainSupplements defaults to false. */
 export function normalizeOvertime(config: OvertimeConfig | null | undefined): OvertimeConfig {
-  if (!config) return DISABLED_OVERTIME;
+  // WageSnapshot decodes overtime with `try?`: a value missing a required field reads as disabled.
+  if (!config || typeof config.enabled !== "boolean" || typeof config.weeklyThresholdHours !== "number" || !Array.isArray(config.rules)) {
+    return DISABLED_OVERTIME;
+  }
   return { ...config, retainSupplements: config.retainSupplements ?? false };
 }
 

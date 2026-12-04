@@ -109,7 +109,7 @@ export function CurrentPayCard({ date, onDateChange, snapshots, currency, schedu
           {t("settings.pay.current.checkDate")}
         </span>
         <div className="ms-auto flex items-center gap-2" data-testid="pay-settings.work-date">
-          <DateField label={t("settings.pay.current.checkDate")} hideLabel value={date} onValueChange={(next) => next && onDateChange(next)} className="w-40" />
+          <DateField label={t("settings.pay.current.checkDate")} hideLabel value={date} onValueChange={(next) => next && onDateChange(next)} className="w-48" />
           {!isToday && (
             <Button variant="plain" onClick={() => onDateChange(today)}>
               {t("common.today")}
