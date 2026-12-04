@@ -438,8 +438,10 @@ describe("attachment uploads", () => {
     expect(upload_url).toStartWith("https://");
     const file = await store(t, 1000, "image/jpeg");
     const args = { expected_user_id: a.id, intent_id, storage_id: file };
-    expect(await a.as.mutation(api.attachments.record, args)).toEqual({ storageId: file });
-    expect(await a.as.mutation(api.attachments.record, args)).toEqual({ storageId: file });
+    // The type and size are the stored ones, which send checks.
+    const stored = { storageId: file, mime_type: "image/jpeg", byte_size: 1000 };
+    expect(await a.as.mutation(api.attachments.record, args)).toEqual(stored);
+    expect(await a.as.mutation(api.attachments.record, args)).toEqual(stored);
     const message = await a.as.mutation(api.messages.send, {
       thread_id: thread,
       client_id: uuid(),
