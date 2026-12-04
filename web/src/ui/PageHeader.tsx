@@ -12,6 +12,7 @@ export function PageHeader({
   title,
   subtitle,
   back,
+  onBack,
   backOnNarrowOnly,
   actions,
   className,
@@ -19,6 +20,8 @@ export function PageHeader({
   title: ReactNode;
   subtitle?: ReactNode;
   back?: LinkProps;
+  /** Replaces the back link's navigation, for a page opened from somewhere other than its parent. */
+  onBack?: () => void;
   backOnNarrowOnly?: boolean;
   actions?: ReactNode;
   className?: string;
@@ -28,6 +31,7 @@ export function PageHeader({
       {back && (
         <Link
           {...back}
+          onClick={onBack && ((event) => { event.preventDefault(); onBack(); })}
           className={cn(
             "-ms-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link",
             backOnNarrowOnly && "md:hidden",

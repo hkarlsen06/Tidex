@@ -8,7 +8,7 @@ import { PAYOUT_SLOT, PlaceholderBar, ProgressBar, ShiftCardLayout, WorkplaceNam
 import { dateParts, relativeText } from "./format";
 import { type HomePayout, midnight, type PayoutContext, payoutAmount, relativeCountdown } from "./model";
 
-const LABELS = {
+export const LABELS = {
   nextPayout: "dashboard.nextPayout",
   previousPayout: "dashboard.previousPayout",
   earlierPayout: "dashboard.earlierPayout",

@@ -15,7 +15,8 @@ import { PayrollAdjustmentFormSheet, type PayrollAdjustmentFormContext } from "@
 import { Button, cn, formatMoney, Money, Sheet } from "@/ui";
 import { WorkplaceName } from "./CardParts";
 import { dayMonth, hoursText, monthYear } from "./format";
-import { breakdownShifts, type HomePayout, isCalendarMonth, payoutAmount, samePayout } from "./model";
+import { breakdownShifts, type HomePayout, isCalendarMonth, type PayoutLabel, payoutAmount, samePayout } from "./model";
+import { LABELS } from "./PayoutCard";
 
 // PayrollDetailsSheet: how a payout adds up, per workplace. Every figure comes from the engine
 // (the breakdown's totals and payoutShiftBreakdown); this file only decides which rows show.
@@ -57,6 +58,7 @@ function sectionsOf(
   shifts: readonly PricedShift[],
   jobs: readonly JobRow[],
   adjustments: readonly PayrollAdjustmentRow[],
+  fallbackTitle: string,
 ): Section[] {
   if (payout.breakdowns.length === 0) {
     return [
@@ -64,7 +66,7 @@ function sectionsOf(
         key: payout.id,
         jobId: null,
         isJobCurrency: true,
-        name: payout.jobName ?? t("dashboard.payroll"),
+        name: payout.jobName ?? fallbackTitle,
         color: payout.colorHex,
         currency: payout.currency,
         payoutDate: payout.payoutDate,
@@ -112,6 +114,7 @@ export function PayoutDetailsSheet({
   open,
   onOpenChange,
   payout,
+  label,
   previousPayout,
   payoutShifts,
   jobs,
@@ -120,6 +123,8 @@ export function PayoutDetailsSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   payout: HomePayout;
+  /** The card's title, which a payout without workplaces takes as its section name. */
+  label: PayoutLabel;
   previousPayout: HomePayout | null;
   payoutShifts: PricedShift[];
   jobs: JobRow[];
@@ -135,7 +140,7 @@ export function PayoutDetailsSheet({
 
   const canShowPrevious = previousPayout !== null && !samePayout(payout, previousPayout);
   const shown = showPrevious && canShowPrevious ? previousPayout : payout;
-  const sections = sectionsOf(shown, payoutShifts, jobs, adjustments);
+  const sections = sectionsOf(shown, payoutShifts, jobs, adjustments, t(LABELS[shown === payout ? label : "previousPayout"]));
 
   const toggle = (key: string) =>
     setExpanded((current) => {
@@ -430,6 +435,7 @@ function SectionView({
         <Link
           to="/settings/jobs/$jobId"
           params={{ jobId: section.jobId }}
+          search={{ date: section.periodStart }}
           onClick={onClose}
           className="flex min-h-11 w-full items-center gap-2 rounded-md text-callout font-medium text-link hover:underline"
         >

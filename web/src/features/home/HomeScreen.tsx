@@ -312,6 +312,7 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
         open={detailsOpen}
         onOpenChange={setDetailsOpen}
         payout={data.payout}
+        label={context.label}
         previousPayout={data.previousPayout}
         payoutShifts={data.payoutShifts}
         jobs={rows.jobs}

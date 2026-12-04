@@ -275,7 +275,7 @@ export function ShiftDetailsSheet({
           chevron
         />
         {shown.jobId && (
-          <ListRow icon={Settings} iconClassName="text-text-2" title={t("settings.pay.review.open")} to="/settings/jobs/$jobId" params={{ jobId: shown.jobId }} />
+          <ListRow icon={Settings} iconClassName="text-text-2" title={t("settings.pay.review.open")} to="/settings/jobs/$jobId" params={{ jobId: shown.jobId }} search={{ date: row.shift_date }} />
         )}
         {pattern && (
           <ListRow icon={Repeat} iconClassName="text-text-2" title={t("shifts.recurring.manageButton")} onClick={() => setPanel("recurring")} chevron />

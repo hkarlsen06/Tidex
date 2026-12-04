@@ -60,13 +60,14 @@ function usePresentation() {
   };
 }
 
-export function PaySettingsPage({ jobId }: { jobId: string }) {
+export function PaySettingsPage({ jobId, workDate }: { jobId: string; workDate?: string }) {
   const data = usePayData();
   const job = data?.jobs.find((j) => j.id === jobId);
 
   return (
     <Page width="content">
-      <PageHeader title={t("settings.pay.title")} back={{ to: "/settings/jobs" }} />
+      {/* Opened from a shift or payout, Back returns there, as closing PaySettingsSheet does. */}
+      <PageHeader title={t("settings.pay.title")} back={{ to: "/settings/jobs" }} onBack={workDate ? () => window.history.back() : undefined} />
       {!data ? (
         <SkeletonRows rows={4} />
       ) : !job || job.archived_at != null ? (
@@ -77,18 +78,18 @@ export function PaySettingsPage({ jobId }: { jobId: string }) {
           </Link>
         </div>
       ) : (
-        <JobPaySettings key={job.id} job={job} data={data} />
+        <JobPaySettings key={job.id} job={job} data={data} workDate={workDate} />
       )}
     </Page>
   );
 }
 
-function JobPaySettings({ job, data }: { job: JobRow; data: PayData }) {
+function JobPaySettings({ job, data, workDate }: { job: JobRow; data: PayData; workDate?: string }) {
   const actions = useJobActions();
   const navigate = useNavigate();
   const allShifts = useShifts();
   const today = todayISO();
-  const [reviewDate, setReviewDate] = useState(today);
+  const [reviewDate, setReviewDate] = useState(workDate ?? today);
   const [error, setError] = useState<string | null>(null);
   const [editingJob, setEditingJob] = useState(false);
   const [settingUp, setSettingUp] = useState(false);
@@ -113,11 +114,12 @@ function JobPaySettings({ job, data }: { job: JobRow; data: PayData }) {
   const canArchive = !job.is_default && activeJobs.length > 1;
   const canSetDefault = !job.is_default && isConfigured;
   const entries = useMemo(() => processSnapshots(snapshots, currency, today), [snapshots, currency, today]);
-  const history = useMemo(() => mergeHistory(entries, paydayChanges(schedule), today), [entries, schedule, today]);
+  const biweekly = isBiweekly(schedule.period);
+  // A two-weekly job's old paydays can't be edited, so its history leaves them out (PaySettingsViewModel.historyItems).
+  const history = useMemo(() => mergeHistory(entries, biweekly ? [] : paydayChanges(schedule), today), [entries, biweekly, schedule, today]);
   const shifts = useMemo(() => (allShifts ?? []).filter((s) => s.job_id === job.id && s.deleted_at == null), [allShifts, job.id]);
 
   const agreementToday = usesAgreement(paySettingsContext(today, snapshots, schedule, halfTaxMonth).wageSnapshot, currency);
-  const biweekly = isBiweekly(schedule.period);
 
   /** Shifts whose wage or tax settings come from this entry (PaySettingsViewModel.shiftCount). */
   const shiftCount = (snapshot: WageSnapshotRow) =>
