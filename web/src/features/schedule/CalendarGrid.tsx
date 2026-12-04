@@ -53,10 +53,12 @@ type Props = {
   markers?: ReadonlyMap<string, CellMarker>;
   /** Replaces the cell's spoken label. */
   labelOf?: (date: string, today: boolean) => string;
+  /** Dates of shifts just added, which pulse for a few seconds (ScheduleCalendarView.isNewlyAdded). */
+  highlighted?: ReadonlySet<string>;
 };
 
 /** The Monday-first month grid. Cells show the day's hours or pay; touch drag-selects. */
-export function CalendarGrid({ days, summaries, today, mode, jobColors, interaction, preview, selectable, onDay, onSweep, markers, labelOf }: Props) {
+export function CalendarGrid({ days, summaries, today, mode, jobColors, interaction, preview, selectable, onDay, onSweep, markers, labelOf, highlighted }: Props) {
   const grid = useRef<HTMLDivElement>(null);
   const press = useRef<{ x: number; y: number; timer: number; sweeping: boolean; swept: string[] } | null>(null);
   const suppressClick = useRef(false);
@@ -153,6 +155,7 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
               data-date={date}
               data-selected={isSelected || isTarget || undefined}
               data-conflict={conflict || undefined}
+              data-new={(summary && summary.shiftCount > 0 && highlighted?.has(date)) || undefined}
               aria-pressed={interaction.kind === "selecting" || interaction.kind === "copying" ? isSelected || isTarget : undefined}
               aria-label={labelOf ? labelOf(date, isToday) : cellLabel(date, summary, isToday)}
               onClick={(event) => {
@@ -167,6 +170,7 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
                 isToday && !conflict && "bg-brand/10",
                 (isSelected || isTarget) && (conflict ? "border-warning bg-surface" : "border-brand bg-surface"),
                 isSource && "border-dashed border-brand/60",
+                summary && summary.shiftCount > 0 && highlighted?.has(date) && "border-brand bg-brand/15 motion-safe:animate-pulse",
               )}
             >
               <span className={cn("grid size-6 place-items-center rounded-full text-callout tabular-nums text-text", isToday && "bg-brand font-semibold text-on-brand")}>

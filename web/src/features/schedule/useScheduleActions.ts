@@ -25,7 +25,12 @@ export function useScheduleActions(data: ScheduleData | null) {
     setShiftIdState(id);
     setEditOnOpen(edit);
   }, []);
-  const [eventId, setEventId] = useState<string | null>(null);
+  const [eventId, setEventIdState] = useState<string | null>(null);
+  const [eventEditOnOpen, setEventEditOnOpen] = useState(false);
+  const setEventId = useCallback((id: string | null, edit = false) => {
+    setEventIdState(id);
+    setEventEditOnOpen(edit);
+  }, []);
 
   const selectable = useCallback((date: string) => (data?.summaries.get(date)?.shiftCount ?? 0) > 0, [data]);
   const shiftsOn = useCallback((date: string) => shiftsOf(data?.byDate.get(date)), [data]);
@@ -162,6 +167,7 @@ export function useScheduleActions(data: ScheduleData | null) {
     editOnOpen,
     setShiftId,
     eventId,
+    eventEditOnOpen,
     setEventId,
     selectable,
     shiftsOn,

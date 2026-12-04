@@ -1,14 +1,18 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useRecurringShifts, useShifts } from "@/data/reads";
 import { useViewer } from "@/data/viewer";
 import { useNeedsWorkSetup } from "@/features/home/useHomeData";
 import { WorkSetupPlaceholder } from "@/features/home/WorkSetupPlaceholder";
+import { celebrateDates, celebrateFirstShift, isFirstShiftSave } from "@/features/celebration";
+import { PayrollAdjustmentFormSheet, type PayrollAdjustmentFormContext } from "@/features/payroll";
 import { MonthPager } from "@/features/month/MonthPager";
 import { monthBounds, sharedMonth, useSharedMonth } from "@/features/month/store";
 import { useClock } from "@/features/shifts/pricing";
 import { previewRecurring } from "@/features/shifts/projection";
 import { useShiftWrites } from "@/features/shifts/useShiftWrites";
 import { storedEndTime } from "@/features/shifts/time";
+import { MAX_TIME_CHIPS } from "@/features/shifts/timeInput";
 import { t } from "@/i18n";
 import { Banner, Button, confirm, DEFAULT_CURRENCY, Page, PageHeader, SegmentedControl, Sheet, SkeletonRows, toast, useIsWide } from "@/ui";
 import { AddBar } from "./AddBar";
@@ -19,6 +23,7 @@ import { EventsMode } from "./EventsMode";
 import { RecurringMode } from "./RecurringMode";
 import { RecurringPreviewSheet } from "./RecurringPreviewSheet";
 import { SingleMode } from "./SingleMode";
+import { usePaymentSuggestion } from "./paymentSuggestion";
 import { useAddData, useAddPricing } from "./useAddData";
 
 const MODE_LABELS = {
@@ -35,12 +40,17 @@ export function AddScreen() {
   const { year, month } = useSharedMonth();
   const data = useAddData();
   const needsWorkSetup = useNeedsWorkSetup();
-  const writes = useShiftWrites();
+  // A failed save stays on screen with Retry (AddShiftScreenContent.submitErrorBanner), so the write's own toast stays off.
+  const lastError = useRef<string | null>(null);
+  const writes = useShiftWrites({ reportInsertError: (message) => (lastError.current = message) });
+  const storedShifts = useShifts();
+  const storedPatterns = useRecurringShifts();
 
   const [state, dispatch] = useReducer(formReducer, undefined, () => initialState(loadDraft(viewer.id, today) ?? emptyDraft(today)));
   const { draft } = state;
   const [busy, setBusy] = useState(false);
-  const [partial, setPartial] = useState(false);
+  const [failure, setFailure] = useState<{ message: string; partial: boolean } | null>(null);
+  const [paying, setPaying] = useState<PayrollAdjustmentFormContext | null>(null);
   const [requirements, setRequirements] = useState(false);
   const [pickingJob, setPickingJob] = useState(false);
   const [previewing, setPreviewing] = useState(false);
@@ -74,6 +84,7 @@ export function AddScreen() {
   const jobConfigured = jobId !== null && (data?.configured.has(jobId) ?? false);
   const currency = job?.currency ?? DEFAULT_CURRENCY.value;
   const pricing = useAddPricing(draft, jobId, jobConfigured, year, month);
+  const payment = usePaymentSuggestion(draft, job, data, pricing);
   const blockers = submitBlockers(draft, { activeJobCount: jobs.length, jobId });
   const content = hasContent(draft, today);
 
@@ -87,11 +98,16 @@ export function AddScreen() {
     void navigate({ to: "/settings/jobs/$jobId", params: { jobId: id } });
   };
 
-  const finish = (firstDay: string) => {
+  const finish = (firstDay: string, celebrate?: { dates: Iterable<string>; first: boolean }) => {
     discard.current = true;
     clearDraft();
     dispatch({ type: "clear", today });
     toast.success(t("shifts.accessibility.saved"));
+    if (celebrate) {
+      const dates = [...celebrate.dates];
+      celebrateDates(dates);
+      if (celebrate.first && dates.length > 0) celebrateFirstShift();
+    }
     sharedMonth.goTo(Number(firstDay.slice(0, 4)), Number(firstDay.slice(5, 7)));
     void navigate({ to: "/schedule" });
   };
@@ -99,17 +115,21 @@ export function AddScreen() {
   const submitSingle = async () => {
     const start = draft.start!;
     const end = storedEndTime(draft.end!, start);
+    const first = isFirstShiftSave(storedShifts, storedPatterns);
     const saved: string[] = [];
     for (const date of draft.dates) {
       if (!(await writes.insertShift({ job_id: jobId!, shift_date: date, start_time: start, end_time: end }))) break;
       saved.push(date);
     }
     const remaining = draft.dates.filter((date) => !saved.includes(date));
-    if (remaining.length === 0) return finish(draft.dates[0]!);
+    if (remaining.length === 0) return finish(draft.dates[0]!, { dates: saved, first });
     // Only the dates that did not save stay chosen, so a retry finishes the job.
     dispatch({ type: "dates", dates: remaining });
-    setPartial(saved.length > 0);
+    fail(saved.length > 0);
   };
+
+  const fail = (partial: boolean) =>
+    setFailure({ message: lastError.current ?? t("common.error.generic"), partial });
 
   const submitEvent = async () => {
     const { event } = draft;
@@ -126,11 +146,13 @@ export function AddScreen() {
       ...(event.allDay && event.reminders.length > 0 && event.anchorTime ? { notification_anchor_time: event.anchorTime } : {}),
     });
     if (ok) finish(first);
+    else fail(false);
   };
 
   const submitRecurring = async () => {
     if (!preview) return;
     const start = draft.start!;
+    const first = isFirstShiftSave(storedShifts, storedPatterns);
     const ok = await writes.insertRecurring({
       job_id: jobId!,
       start_time: start,
@@ -142,7 +164,11 @@ export function AddScreen() {
     });
     if (ok) {
       setPreviewing(false);
-      finish(Object.values(draft.days).sort()[0]!);
+      const skipped = new Set(preview.conflicts);
+      finish(Object.values(draft.days).sort()[0]!, { dates: preview.projected.filter((date) => !skipped.has(date)), first });
+    } else {
+      setPreviewing(false);
+      fail(false);
     }
   };
 
@@ -152,7 +178,8 @@ export function AddScreen() {
     if (draft.mode !== "events" && !jobConfigured) return sendToSetup(jobId!);
     if (draft.mode === "recurring") return setPreviewing(true);
     setBusy(true);
-    setPartial(false);
+    setFailure(null);
+    lastError.current = null;
     try {
       await (draft.mode === "single" ? submitSingle() : submitEvent());
     } finally {
@@ -162,6 +189,8 @@ export function AddScreen() {
 
   const confirmRecurring = async () => {
     setBusy(true);
+    setFailure(null);
+    lastError.current = null;
     try {
       await submitRecurring();
     } finally {
@@ -178,8 +207,22 @@ export function AddScreen() {
     });
     if (!sure) return;
     clearDraft();
-    setPartial(false);
+    setFailure(null);
     dispatch({ type: "clear", today });
+  };
+
+  const proposePayment = () => {
+    if (!job || !payment || payment.gross === null) return;
+    const date = draft.dates[0]!;
+    setPaying({
+      jobId: job.id,
+      currency: job.currency,
+      taxEnabled: true,
+      payoutDate: date,
+      jobOptions: [{ id: job.id, name: job.name, color: job.color }],
+      prefill: { jobId: job.id, amount: Math.round(payment.gross * 100) / 100, category: "correction", description: job.name, payoutDate: date },
+      allowsPayoutDateEditing: true,
+    });
   };
 
   const pick = (id: string) => {
@@ -209,18 +252,29 @@ export function AddScreen() {
           options={MODES.map((mode) => ({ value: mode, label: MODE_LABELS[mode]() }))}
         />
       </div>
-      {partial && (
-        <Banner tone="error" onDismiss={() => setPartial(false)} className="mx-auto mb-4 max-w-[520px]">
-          {t("addShift.single.partialSave")}
+      {failure && (
+        <Banner
+          tone="error"
+          onDismiss={() => setFailure(null)}
+          action={
+            <Button variant="secondary" onClick={() => void add()} disabled={busy}>
+              {t("common.retry")}
+            </Button>
+          }
+          className="mx-auto mb-4 max-w-[520px]"
+        >
+          <span data-testid="submit-error" className="whitespace-pre-line">
+            {failure.partial ? `${t("addShift.single.partialSave")}\n${failure.message}` : failure.message}
+          </span>
         </Banner>
       )}
       {!data ? (
         <SkeletonRows rows={4} />
       ) : (
         <>
-          {draft.mode === "single" && <SingleMode {...modeProps} data={data} pricing={pricing} currency={currency} />}
+          {draft.mode === "single" && <SingleMode {...modeProps} data={data} pricing={pricing} currency={currency} payment={payment} onProposePayment={proposePayment} />}
           {draft.mode === "recurring" && <RecurringMode {...modeProps} data={data} pricing={pricing} currency={currency} />}
-          {draft.mode === "events" && <EventsMode {...modeProps} />}
+          {draft.mode === "events" && <EventsMode {...modeProps} chips={data.pairs.slice(0, MAX_TIME_CHIPS)} />}
           <AddBar
             jobs={draft.mode === "events" ? [] : jobs}
             job={job}
@@ -260,6 +314,14 @@ export function AddScreen() {
           ))}
         </ul>
       </Sheet>
+      {paying && (
+        <PayrollAdjustmentFormSheet
+          open
+          onOpenChange={(open) => !open && setPaying(null)}
+          context={paying}
+          onSaved={() => finish(paying.payoutDate)}
+        />
+      )}
       {writes.sheets}
     </Page>
   );

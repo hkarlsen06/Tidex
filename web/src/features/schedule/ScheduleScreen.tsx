@@ -22,6 +22,7 @@ import { ScheduleList } from "./ScheduleList";
 import { SelectionBar } from "./SelectionBar";
 import { useScheduleActions } from "./useScheduleActions";
 import { useScheduleData } from "./useScheduleData";
+import { useNewlyAddedDates } from "@/features/celebration";
 import { EventDetailsSheet } from "./details/EventDetailsSheet";
 import { ShiftDetailsSheet } from "./details/ShiftDetailsSheet";
 
@@ -71,6 +72,7 @@ function ScheduleContent() {
   const settings = useUserSettings();
   const data = useScheduleData(year, month);
   const a = useScheduleActions(data);
+  const newlyAdded = useNewlyAddedDates();
   const split = useIsSplit();
   const [viewMode, setViewMode] = useStoredChoice<ViewMode>(VIEW_MODE_KEY, VIEW_MODES, "calendar");
   const [cellMode, setCellMode] = useStoredChoice<CellMode>(CELL_MODE_KEY, CELL_MODES, "hours");
@@ -205,6 +207,7 @@ function ScheduleContent() {
                 selectable={a.selectable}
                 onDay={a.onDay}
                 onSweep={a.sweep}
+                highlighted={newlyAdded}
               />
               {isCurrent && <NextShiftCard shifts={monthAll} onOpen={(shift) => a.setShiftId(shift.shift.id)} />}
               {!data.hasAnyShift && !split && (
@@ -261,6 +264,7 @@ function ScheduleContent() {
                   onMove: a.startMove,
                   onDeleteShift: a.deleteShift,
                   onOpenEvent: (event) => a.setEventId(event.id),
+                  onEditEvent: (event) => a.setEventId(event.id, true),
                   onDeleteEvent: a.deleteEvent,
                   onAddOn: a.addOn,
                 }}
@@ -306,7 +310,7 @@ function ScheduleContent() {
         onMove={a.startMove}
         startInEditMode={a.editOnOpen}
       />
-      <EventDetailsSheet event={detailEvent} open={detailEvent !== null} onOpenChange={(open) => !open && a.setEventId(null)} />
+      <EventDetailsSheet event={detailEvent} open={detailEvent !== null} onOpenChange={(open) => !open && a.setEventId(null)} startInEditMode={a.eventEditOnOpen} />
       {a.writes.sheets}
     </Page>
   );

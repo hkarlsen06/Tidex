@@ -14,6 +14,8 @@ import {
   supplementsToSave,
   withAddsOnTop,
 } from "./supplements";
+import { HOLIDAY_PERCENT } from "./holiday";
+import { holidaySuggestion, isHolidayAccepted } from "./holidayOffer";
 
 /** `reset` marks a shift that had its own supplements and was set back to the job's, which must stay savable. */
 type State = { visible: EditorRule[]; hidden: EditorRule[]; hadCustom: boolean; modified: boolean; reset: boolean };
@@ -64,12 +66,21 @@ export function SupplementsEditorSheet({
     return { visible: tariffApplicable(), hidden: [], hadCustom: false, modified: false, reset: false };
   };
   const [state, setState] = useState<State>(initial);
-  const [editing, setEditing] = useState<{ rule: EditorRule | null } | null>(null);
+  const [editing, setEditing] = useState<{ rule: EditorRule | null; isNew?: boolean } | null>(null);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) setState(initial());
   }
+
+  // Offered until the shift has it; a collective agreement's own groups are never mixed with it.
+  const holiday = isAgreement ? null : holidaySuggestion(shift);
+  const offerHoliday = holiday && !isHolidayAccepted(holiday, state.visible, (rule) => combinationOf(rule) === "addsOnTop") ? holiday : null;
+  const addHoliday = () => {
+    if (!offerHoliday) return;
+    const rule: EditorRule = { key: newId(), from: offerHoliday.from, to: offerHoliday.to, percent: HOLIDAY_PERCENT, isCustom: true };
+    setEditing({ rule: withAddsOnTop(rule, true, newId), isNew: true });
+  };
 
   const canSave = state.hadCustom || state.modified || state.reset || state.visible.length > 0;
 
@@ -114,6 +125,14 @@ export function SupplementsEditorSheet({
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
             {t("supplements.editorHint")}
           </p>
+          {offerHoliday && (
+            <div className="flex flex-col gap-3 rounded-lg bg-surface p-4" data-testid="holiday-suggestion">
+              <p className="text-callout font-medium text-text">{t("supplements.holiday.title", offerHoliday.holidayName)}</p>
+              <Button variant="secondary" block onClick={addHoliday}>
+                {t("supplements.holiday.add")}
+              </Button>
+            </div>
+          )}
           {state.visible.length === 0 ? (
             <div className="flex flex-col items-center gap-1.5 py-8 text-center">
               <CircleDashed className="size-10 text-text-3" aria-hidden />
@@ -172,6 +191,7 @@ export function SupplementsEditorSheet({
       <RuleEditorSheet
         open={open && editing !== null}
         rule={editing?.rule ?? null}
+        isNew={editing?.isNew ?? false}
         forcesAddOn={isAgreement}
         currency={currency}
         onCancel={() => setEditing(null)}
@@ -185,6 +205,7 @@ export function SupplementsEditorSheet({
 function RuleEditorSheet({
   open,
   rule,
+  isNew,
   forcesAddOn,
   currency,
   onCancel,
@@ -192,6 +213,8 @@ function RuleEditorSheet({
 }: {
   open: boolean;
   rule: EditorRule | null;
+  /** A suggested rule that is not in the list yet: the sheet adds instead of editing. */
+  isNew: boolean;
   forcesAddOn: boolean;
   currency: string;
   onCancel: () => void;
@@ -233,7 +256,7 @@ function RuleEditorSheet({
     <Sheet
       open={open}
       onOpenChange={(next) => !next && onCancel()}
-      title={rule ? t("onboarding.supplements.editRule") : t("onboarding.supplements.addRule")}
+      title={rule && !isNew ? t("onboarding.supplements.editRule") : t("onboarding.supplements.addRule")}
       size="sm"
       footer={
         <>

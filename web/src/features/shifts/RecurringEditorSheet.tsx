@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { RecurringShiftRow } from "@/data/reads";
+import { MonthYearPicker } from "@/features/month/MonthPager";
 import { currentLocale, t, textDirection } from "@/i18n";
 import { Button, confirm, Sheet } from "@/ui";
 import { formatDate } from "./dates";
@@ -25,7 +26,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function MonthHeader({ year, month, onStep }: { year: number; month: number; onStep: (by: -1 | 1) => void }) {
+function MonthHeader({ year, month, onStep, onGoTo }: { year: number; month: number; onStep: (by: -1 | 1) => void; onGoTo: (year: number, month: number) => void }) {
+  const [picking, setPicking] = useState(false);
   const rtl = textDirection() === "rtl";
   const [Back, Forward] = rtl ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
   const title = new Intl.DateTimeFormat(currentLocale(), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, 1)));
@@ -34,9 +36,15 @@ function MonthHeader({ year, month, onStep }: { year: number; month: number; onS
       <Button variant="icon" aria-label={t("common.previousMonth")} onClick={() => onStep(-1)}>
         <Back className="size-5 text-link" aria-hidden />
       </Button>
-      <p className="text-callout font-semibold text-text capitalize" aria-live="polite">
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => setPicking(true)}
+        className="min-h-11 rounded-md px-3 text-callout font-semibold text-text capitalize hover:bg-surface-2"
+      >
         {title}
-      </p>
+      </button>
+      <MonthYearPicker open={picking} onOpenChange={setPicking} year={year} month={month} onChoose={onGoTo} />
       <Button variant="icon" aria-label={t("common.nextMonth")} onClick={() => onStep(1)}>
         <Forward className="size-5 text-link" aria-hidden />
       </Button>
@@ -131,7 +139,7 @@ export function RecurringEditorSheet({
                 if (Object.keys(form.days).length > 1) update({ days: toggleAnchor(form.days, form.days[key]!, true) });
               }}
             />
-            <MonthHeader year={view.year} month={view.month} onStep={stepMonth} />
+            <MonthHeader year={view.year} month={view.month} onStep={stepMonth} onGoTo={(year, month) => setView({ year, month })} />
             <AnchorCalendar
               year={view.year}
               month={view.month}

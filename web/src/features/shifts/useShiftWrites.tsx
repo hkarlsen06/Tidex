@@ -1,5 +1,5 @@
 import { type CustomPauseWindows, normalizeCustomPauseWindows, normalizeDateSpecificPauseWindows } from "@payroll";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { useConflictSheet } from "@/data/ConflictSheet";
 import { type RecurringShiftRow, type ShiftRow, useRecurringShifts, useShifts } from "@/data/reads";
 import {
@@ -11,7 +11,7 @@ import {
   useWrites,
   type WriteResult,
 } from "@/data/writes";
-import { t } from "@/i18n";
+import { type MessageKey, t } from "@/i18n";
 import { toast } from "@/ui";
 import {
   copyRows,
@@ -28,9 +28,13 @@ type Shown = { id: string; recurring_id?: string | null; shift_date: string; sta
 /**
  * Every shift, pattern and event write the schedule and Add make. Each call returns true when
  * the change is saved. Refusals show a toast; a conflict that survives the automatic rebase
- * opens the conflict sheet, so render `sheets` once in the screen that uses this.
+ * opens the conflict sheet, so render `sheets` once in the screen that uses this. A screen that
+ * shows its own failure banner (Add) takes the insert errors through `reportInsertError`.
  */
-export function useShiftWrites() {
+export function useShiftWrites(options: { reportInsertError?: (message: string) => void } = {}) {
+  // A ref, so a new callback each render does not rebuild the actions.
+  const reportInsertError = useRef(options.reportInsertError);
+  reportInsertError.current = options.reportInsertError;
   const shiftWrites = useWrites("user_shifts");
   const recurringWrites = useWrites("recurring_shifts");
   const eventWrites = useWrites("events");
@@ -79,15 +83,20 @@ export function useShiftWrites() {
     async function insert<T extends Table>(table: T, row: NewRow<T>) {
       const writes = writersFor[table].writes as unknown as ReturnType<typeof useWrites<T>>;
       const result = await writes.insert(row);
-      if (result.status === "error") toast.error(result.message);
+      if (result.status === "error") (reportInsertError.current ?? toast.error)(result.message);
       return result.status === "ok" || result.status === "exists";
     }
 
     const storedShift = (id: string) => shifts?.find((row) => row.id === id) ?? null;
     const pattern = (id: string) => patterns?.find((row) => row.id === id) ?? null;
-    const missing = () => {
-      toast.error(t("common.error.generic"));
+    const missing = (message: MessageKey = "common.error.generic") => {
+      toast.error(t(message));
       return false;
+    };
+    /** A write that went through says so, as iOS announces it. */
+    const saved = (ok: boolean, message: MessageKey) => {
+      if (ok) toast.success(t(message));
+      return ok;
     };
 
     /** Inserts one shift per row in order; returns the rows that failed, empty when all saved. */
@@ -134,19 +143,20 @@ export function useShiftWrites() {
           ok = (row ? await remove("user_shifts", row) : missing()) && ok;
         }
         for (const [recurringId, dates] of plan.exclude) ok = (await excludeDates(recurringId, dates)) && ok;
-        return ok;
+        return saved(ok, "shifts.accessibility.shiftsDeleted");
       },
 
       /** Copies a shown shift to `dates`; returns the dates that failed. */
       async copyShift(source: Shown & { job_id?: string | null; custom_supplements?: ShiftRow["custom_supplements"] }, dates: readonly string[]) {
         const failed = await insertShifts(copyRows(source, dates));
         if (failed.length > 0) toast.error(t("common.error.generic"));
+        else toast.success(t("shifts.accessibility.shiftsCopied"));
         return failed.map((row) => row.shift_date);
       },
 
-      moveShift(shiftId: string, date: string) {
+      async moveShift(shiftId: string, date: string) {
         const row = storedShift(shiftId);
-        return row ? update("user_shifts", row, { shift_date: date }) : missing();
+        return row ? saved(await update("user_shifts", row, { shift_date: date }), "shifts.accessibility.shiftsMoved") : missing();
       },
 
       /** Exact pause windows for a stored shift, or for one occurrence on its pattern. Null removes them. */
@@ -177,11 +187,11 @@ export function useShiftWrites() {
       async editShift(shown: Shown, edit: ShiftEdit, changes?: { set: RowChanges<"user_shifts">; clear?: ClearableColumn<"user_shifts">[] }) {
         if (!shown.recurring_id) {
           const row = storedShift(shown.id);
-          if (!row) return missing();
+          if (!row) return missing("shifts.save.error.unavailable");
           return changes ? update("user_shifts", row, changes.set, changes.clear) : true;
         }
         const row = pattern(shown.recurring_id);
-        if (!row) return missing();
+        if (!row) return missing("shifts.save.error.missingRecurringInfo");
         const plan = planOccurrenceEdit(
           row,
           { date: shown.shift_date, start: shown.start_time.slice(0, 5), end: shown.end_time.slice(0, 5) },

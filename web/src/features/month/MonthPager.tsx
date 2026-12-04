@@ -116,16 +116,19 @@ export function MonthPager({ className }: { className?: string }) {
   );
 }
 
-function MonthYearPicker({
+/** The month and year sheet. `onChoose` replaces going to the shared month, for a calendar that has its own. */
+export function MonthYearPicker({
   open,
   onOpenChange,
   year,
   month,
+  onChoose,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   year: number;
   month: number;
+  onChoose?: (year: number, month: number) => void;
 }) {
   const [shownYear, setShownYear] = useState(year);
   const [wasOpen, setWasOpen] = useState(open);
@@ -139,7 +142,8 @@ function MonthYearPicker({
   const rtl = textDirection() === "rtl";
   const [Back, Forward] = rtl ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
   const choose = (y: number, m: number) => {
-    sharedMonth.goTo(y, m);
+    if (onChoose) onChoose(y, m);
+    else sharedMonth.goTo(y, m);
     onOpenChange(false);
   };
   const fullName = (m: number) =>

@@ -47,6 +47,8 @@ export type AddPricing = {
   hours: Map<string, { start: string; end: string }>;
   /** What the drafted shifts would pay per day. */
   amounts: Map<string, number>;
+  /** The drafted shifts' gross pay per day. */
+  gross: Map<string, number>;
   /** Every saved shift and recurring occurrence on the displayed grid, for conflicts. */
   existing: Slot[];
   /** The month's total with the drafts in it, and what they add. Null while loading or when nothing is paid. */
@@ -86,6 +88,7 @@ export function useAddPricing(draft: AddDraft, jobId: string | null, jobConfigur
     }
 
     const amounts = new Map<string, number>();
+    const gross = new Map<string, number>();
     const complete = jobId !== null && jobConfigured && draft.start !== null && draft.end !== null;
     let withDraft: PayrollInput | null = null;
     if (complete) {
@@ -111,13 +114,17 @@ export function useAddPricing(draft: AddDraft, jobId: string | null, jobConfigur
 
     const base = monthSum(saved.included, year, month);
     if (!withDraft) {
-      return { hours, amounts, existing, totals: saved.included.length > 0 ? { primary: base.sum, added: null, afterTax: base.afterTax } : null };
+      return { hours, amounts, gross, existing, totals: saved.included.length > 0 ? { primary: base.sum, added: null, afterTax: base.afterTax } : null };
     }
     const priced = computeShiftsInRange(withDraft, grid.start, grid.end, browserTimeZone());
-    for (const shift of priced) if (isDraft(shift)) amounts.set(shift.shift.shift_date, primaryPay(shift));
+    for (const shift of priced) {
+      if (!isDraft(shift)) continue;
+      amounts.set(shift.shift.shift_date, primaryPay(shift));
+      gross.set(shift.shift.shift_date, shiftGrossPay(shift));
+    }
     const { includedShifts } = partitionConflicts(priced);
     const total = monthSum(includedShifts, year, month);
     const added = total.sum - base.sum;
-    return { hours, amounts, existing, totals: { primary: total.sum, added: added > 0 ? added : null, afterTax: total.afterTax } };
+    return { hours, amounts, gross, existing, totals: { primary: total.sum, added: added > 0 ? added : null, afterTax: total.afterTax } };
   }, [saved, input, draft, jobId, jobConfigured, year, month, grid]);
 }

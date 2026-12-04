@@ -1,11 +1,11 @@
 import { type CustomPauseWindows, type CustomSupplementsData, normalizeCustomPauseWindows, type PricedShift } from "@payroll";
 import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuTrigger } from "@ui-sdk/react/menu";
-import { CalendarMinus, CircleMinus, Copy, Ellipsis, MessageCircle, Move, NotebookText, Pause, Pencil, Repeat, Settings, SlidersHorizontal, Trash2 } from "lucide-react";
+import { CalendarMinus, CircleMinus, Copy, Ellipsis, ImageUp, MessageCircle, Move, NotebookText, Pause, Pencil, Repeat, Settings, SlidersHorizontal, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useRecurringShifts, useShifts } from "@/data/reads";
 import { useSendShiftToChat } from "@/features/chat/useSendShiftToChat";
 import { t } from "@/i18n";
-import { Button, confirm, JobBadge, ListRow, ListSection, Money, Sheet } from "@/ui";
+import { Button, confirm, JobBadge, ListRow, ListSection, Money, Sheet, toast } from "@/ui";
 import { formatDate } from "@/features/shifts/dates";
 import { formatTimeRange } from "@/features/shifts/format";
 import { useJobLookup } from "@/features/shifts/jobs";
@@ -13,13 +13,15 @@ import { notesOf } from "@/features/shifts/occurrences";
 import { RecurringEditorSheet } from "@/features/shifts/RecurringEditorSheet";
 import { useShiftWrites } from "@/features/shifts/useShiftWrites";
 import { shiftBreakdown } from "./breakdown";
+import { CalendarSubscriptionRow, useCalendarSubscriptionOffer } from "./CalendarSubscriptionRow";
 import { PauseWindowsEditorSheet } from "./PauseWindowsEditorSheet";
+import { ShareShiftSheet } from "./ShareShiftSheet";
 import { ShiftEarnings } from "./ShiftEarnings";
 import { type EditDraft, ShiftEditForm, draftChanged, draftFrom, draftSchedule } from "./ShiftEditForm";
 import { ShiftTimestamps } from "./ShiftTimestamps";
 import { SupplementsEditorSheet } from "./SupplementsEditorSheet";
 
-type Panel = null | "supplements" | "pauses" | "recurring";
+type Panel = null | "supplements" | "pauses" | "recurring" | "share";
 
 const menuItem = "flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-body text-text outline-none data-highlighted:bg-surface-2";
 
@@ -56,6 +58,8 @@ export function ShiftDetailsSheet({
   const jobs = useJobLookup();
   const writes = useShiftWrites();
   const sendToChat = useSendShiftToChat(() => onOpenChange(false));
+  // iOS offers it from the details sheet, not from the one a row's Edit opens.
+  const calendarOffer = useCalendarSubscriptionOffer();
   const noteOf = (priced: PricedShift) => {
     const row = priced.shift;
     if (!row.recurring_id) return stored?.find((s) => s.id === row.id)?.note ?? null;
@@ -85,7 +89,11 @@ export function ShiftDetailsSheet({
 
   async function save(next: EditDraft) {
     const schedule = draftSchedule(next);
-    if (!schedule || !shown) return;
+    if (!shown) return;
+    if (!schedule) {
+      toast.error(t("shifts.save.error.invalidDate"));
+      return;
+    }
     const trimmed = next.note.trim() || null;
     const supplements = next.supplements.kind === "changed" ? next.supplements.value : undefined;
     const noteOnly =
@@ -190,6 +198,12 @@ export function ShiftDetailsSheet({
           <Ellipsis className="size-5" aria-hidden />
         </MenuTrigger>
         <MenuContent align="start" className="z-50 min-w-56 rounded-lg bg-surface p-1.5 shadow-floating">
+          <MenuItem className={menuItem} onSelect={() => setPanel("share")}>
+            <MenuItemIcon>
+              <ImageUp className="size-5 text-text-2" aria-hidden />
+            </MenuItemIcon>
+            {t("shifts.share_as_image")}
+          </MenuItem>
           <MenuItem className={menuItem} onSelect={() => onCopy(shown)}>
             <MenuItemIcon>
               <Copy className="size-5 text-text-2" aria-hidden />
@@ -267,6 +281,7 @@ export function ShiftDetailsSheet({
         {pattern && (
           <ListRow icon={Repeat} iconClassName="text-text-2" title={t("shifts.recurring.manageButton")} onClick={() => setPanel("recurring")} chevron />
         )}
+        {calendarOffer && !startInEditMode && <CalendarSubscriptionRow offer={calendarOffer} />}
       </ListSection>
       {pattern && (
         <Button variant="secondary" block onClick={stopAfter}>
@@ -330,6 +345,7 @@ export function ShiftDetailsSheet({
         current={row.custom_pause_windows}
         onSave={savePauses}
       />
+      <ShareShiftSheet shift={shown} currency={currency} open={open && panel === "share"} onOpenChange={(next) => !next && setPanel(null)} />
       <RecurringEditorSheet pattern={pattern} open={open && panel === "recurring"} onOpenChange={(next) => !next && setPanel(null)} />
       {sendToChat.sheet}
       {writes.sheets}

@@ -5,6 +5,7 @@ import { formatDate } from "@/features/shifts/dates";
 import { MultiDateCalendar } from "@/features/shifts/MultiDateCalendar";
 import { TimeRangeInput } from "@/features/shifts/TimeRangeInput";
 import { storedEndTime } from "@/features/shifts/time";
+import type { TimePair } from "@/features/shifts/timeInput";
 import { t } from "@/i18n";
 import { inputBox, ToggleRow } from "@/ui";
 import { eventDays } from "./model";
@@ -16,7 +17,14 @@ const rangeSummary = (start: string, end: string) =>
     : `${formatDate(start, { day: "numeric", month: "short" })} - ${formatDate(end, { day: "numeric", month: "short" })}`;
 
 /** Events mode: a private note on one day with a time range, or on a run of days, with up to four reminders. */
-export function EventsMode({ draft, dispatch, year, month, today }: Pick<ModeProps, "draft" | "dispatch" | "year" | "month" | "today">) {
+export function EventsMode({
+  draft,
+  dispatch,
+  year,
+  month,
+  today,
+  chips,
+}: Pick<ModeProps, "draft" | "dispatch" | "year" | "month" | "today"> & { chips: readonly TimePair[] }) {
   const { event } = draft;
   const selected = useMemo(() => new Set(eventDays(event)), [event]);
   const crossesMidnight = !event.allDay && draft.start !== null && draft.end !== null && !(storedEndTime(draft.end, draft.start) > draft.start);
@@ -60,7 +68,7 @@ export function EventsMode({ draft, dispatch, year, month, today }: Pick<ModePro
           </p>
         ) : (
           <>
-            <TimeRangeInput start={draft.start} end={draft.end} onChange={({ start, end }) => dispatch({ type: "times", start, end })} />
+            <TimeRangeInput start={draft.start} end={draft.end} onChange={({ start, end }) => dispatch({ type: "times", start, end })} chips={chips} />
             {crossesMidnight && <p className="px-1 text-footnote text-text-3">{t("addShift.submitRequirements.eventSameDay")}</p>}
           </>
         )}

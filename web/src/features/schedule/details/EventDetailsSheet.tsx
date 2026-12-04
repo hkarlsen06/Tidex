@@ -2,13 +2,14 @@ import { CalendarDays, Clock, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { EventRow } from "@/data/reads";
 import { t } from "@/i18n";
-import { Button, cn, confirm, DateField, inputBox, Sheet, TimeField, Toggle } from "@/ui";
+import { Button, cn, confirm, DateField, inputBox, ListSection, Sheet, TimeField, Toggle } from "@/ui";
 import { formatDate } from "@/features/shifts/dates";
 import { EventReminderEditor } from "@/features/shifts/EventReminderEditor";
 import { formatTimeRange } from "@/features/shifts/format";
 import { useClock } from "@/features/shifts/pricing";
 import { normalizeReminderMinutes } from "@/features/shifts/reminders";
 import { useShiftWrites } from "@/features/shifts/useShiftWrites";
+import { CalendarSubscriptionRow, useCalendarSubscriptionOffer } from "./CalendarSubscriptionRow";
 import { type EventDraft, eventChanges, eventRowFromDraft, hasEventPassed } from "./events";
 
 const longDate = (date: string) => formatDate(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -29,7 +30,18 @@ function draftOf(event: EventRow): EventDraft {
 }
 
 /** Details, edit, reminders and delete for one event. */
-export function EventDetailsSheet({ event, open, onOpenChange }: { event: EventRow | null; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function EventDetailsSheet({
+  event,
+  open,
+  onOpenChange,
+  startInEditMode = false,
+}: {
+  event: EventRow | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Opens on the edit form, as the list's Edit does. */
+  startInEditMode?: boolean;
+}) {
   const [shown, setShown] = useState(event);
   if (event && event !== shown) setShown(event);
   const [editing, setEditing] = useState(false);
@@ -43,11 +55,12 @@ export function EventDetailsSheet({ event, open, onOpenChange }: { event: EventR
     setLastId(event?.id);
     if (open && event) {
       setDraft(draftOf(event));
-      setEditing(false);
+      setEditing(startInEditMode);
       setError(null);
     }
   }
   const writes = useShiftWrites();
+  const calendarOffer = useCalendarSubscriptionOffer();
   const { now } = useClock();
   const autosave = useRef<number | null>(null);
   useEffect(() => () => void (autosave.current !== null && window.clearTimeout(autosave.current)), []);
@@ -214,6 +227,11 @@ export function EventDetailsSheet({ event, open, onOpenChange }: { event: EventR
                 </span>
               </button>
               {reminders}
+              {calendarOffer && (
+                <ListSection>
+                  <CalendarSubscriptionRow offer={calendarOffer} />
+                </ListSection>
+              )}
             </>
           )}
           {error && (
