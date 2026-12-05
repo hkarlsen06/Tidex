@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "@convex/_generated/api";
 import { useMutation } from "convex/react";
 import { useViewer } from "@/data/viewer";
-import { onWorkerMessage } from "@/features/push";
+import { useWorkerMessages } from "@/features/push";
 import { t } from "@/i18n";
 import { Avatar } from "@/ui/Avatar";
 import { chatInitials, type PreviewKind, previewText } from "./format";
@@ -63,23 +63,25 @@ export function ChatNotifications() {
     }
   }, [inbox, viewer.id]);
 
-  // A signed-in admin who impersonates has the target's data but their own browser's pushes.
-  const impersonating = viewer.is_impersonating;
-  useEffect(() => {
-    if (impersonating) return;
-    return onWorkerMessage((message) => {
-      if (message.type === "markRead") {
-        void markRead({ thread_id: message.threadId, through_message_id: message.messageId }).catch(() => {});
-        return;
-      }
-      const { type, title, body, url } = message.push;
-      if (type !== "thread_reaction" && type !== "thread_screenshot" && type !== "shifts_screenshotted") return;
-      const threadId = type === "shifts_screenshotted" ? null : (/^\/friends\/chat\/([^/?#]+)/.exec(url)?.[1] ?? null);
-      if (type !== "shifts_screenshotted" && threadId === null) return;
-      if (threadId !== null && type === "thread_reaction" && isThreadOpen(threadId)) return;
-      show({ threadId, name: title, avatar: null, preview: body });
-    });
-  }, [impersonating, markRead]);
+  useWorkerMessages((message) => {
+    if (message.type === "markRead") {
+      void markRead({ thread_id: message.threadId, through_message_id: message.messageId }).catch(() => {});
+      return true;
+    }
+    const { type, title, body, url } = message.push;
+    // New messages and typing come live, but a message that lands before the first inbox would show nothing.
+    if (type === "thread_message") return lastMessages.current !== null;
+    if (type === "shifts_screenshotted") {
+      show({ threadId: null, name: title, avatar: null, preview: body });
+      return true;
+    }
+    if (type !== "thread_reaction" && type !== "thread_screenshot") return type.startsWith("thread_");
+    const threadId = /^\/friends\/chat\/([^/?#]+)/.exec(url)?.[1];
+    if (threadId === undefined) return false;
+    // A reaction in the chat on screen is already in view.
+    if (type === "thread_screenshot" || !isThreadOpen(threadId)) show({ threadId, name: title, avatar: null, preview: body });
+    return true;
+  });
 
   useTypingChanges((threadId, userId, typing) => {
     if (!typing || userId === viewer.id || pathname === "/friends" || isThreadOpen(threadId)) return;

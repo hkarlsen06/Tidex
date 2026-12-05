@@ -247,12 +247,12 @@ test("a share push that reaches the open app first is the only notice of the new
   await page.goto("/friends");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
-  // public/sw.js hands a share push to the focused app instead of showing it.
+  // public/sw.js offers a share push to the focused app, which takes it.
   await page.evaluate(
     (url) =>
       navigator.serviceWorker.dispatchEvent(
         new MessageEvent("message", {
-          data: { type: "tidex:push", message: { type: "share_started", title: "Bea is sharing shifts with you", body: "Tap to see Bea's shifts", url, messageId: null } },
+          data: { type: "tidex:offerPush", message: { type: "share_started", title: "Bea is sharing shifts with you", body: "Tap to see Bea's shifts", url, messageId: null } },
         }),
       ),
     `/friends/${bId}`,
@@ -304,12 +304,12 @@ test("each new shift of a friend is news, and a push about the same shifts is no
   await expect(added).toBeVisible();
   await dismissAll();
 
-  // public/sw.js hands the batched push to the focused app.
+  // public/sw.js offers the batched push to the focused app.
   const push = (dates: string[], body: string) =>
     page.evaluate(
       ({ url, body }) =>
         navigator.serviceWorker.dispatchEvent(
-          new MessageEvent("message", { data: { type: "tidex:push", message: { type: "shared_shift_added", title: "Bea", body, url, messageId: null } } }),
+          new MessageEvent("message", { data: { type: "tidex:offerPush", message: { type: "shared_shift_added", title: "Bea", body, url, messageId: null } } }),
         ),
       { url: `/friends/${bId}?dates=${dates.join(",")}`, body },
     );

@@ -2,7 +2,7 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useNotificationPreferences } from "@/data/reads";
 import { useViewer } from "@/data/viewer";
-import { onWorkerMessage } from "@/features/push";
+import { useWorkerMessages } from "@/features/push";
 import { t } from "@/i18n";
 import { toast } from "@/ui/Toast";
 import { useFriendsBootstrap } from "./data";
@@ -44,19 +44,16 @@ export function ShareNotices() {
   const live = useRef({ enabled, pathname });
   live.current = { enabled, pathname };
 
-  useEffect(() => {
-    if (viewer.is_impersonating) return;
-    return onWorkerMessage((message) => {
-      if (message.type !== "push") return;
-      const { type, title, body, url } = message.push;
-      const owner = ownerOfUrl(url);
-      if (owner === null || !(type === "share_started" || type.startsWith("shared_shift_"))) return;
-      if (!live.current.enabled || live.current.pathname.startsWith(`/friends/${owner}`)) return;
-      const news = type === "share_started" ? firstStart(startedAt.current, owner) : shiftNotices.current.push(owner, pushDates(url));
-      if (!news) return;
-      toast.info(title, { description: body, action: { label: t("tabs.shifts"), onAction: () => void navigate({ href: url }) } });
-    });
-  }, [navigate, viewer.is_impersonating]);
+  useWorkerMessages((message) => {
+    if (message.type !== "push") return false;
+    const { type, title, body, url } = message.push;
+    const owner = ownerOfUrl(url);
+    if (owner === null || !(type === "share_started" || type.startsWith("shared_shift_"))) return false;
+    if (!live.current.enabled || live.current.pathname.startsWith(`/friends/${owner}`)) return true;
+    const news = type === "share_started" ? firstStart(startedAt.current, owner) : shiftNotices.current.push(owner, pushDates(url));
+    if (news) toast.info(title, { description: body, action: { label: t("tabs.shifts"), onAction: () => void navigate({ href: url }) } });
+    return true;
+  });
 
   useEffect(() => {
     if (!bootstrap || viewer.is_impersonating) return;

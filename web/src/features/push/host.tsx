@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { useViewer } from "@/data/viewer";
+import { onWorkerMessage, type WorkerListener } from "./serviceWorker";
 import { usePushSubscription } from "./usePushSubscription";
 
 let asker: (() => void) | null = null;
@@ -29,6 +30,21 @@ export function PushHost() {
     };
   }, [askForReminders, canAsk]);
   return null;
+}
+
+/**
+ * Hands `listener` the pushes the worker offers while the app is in front, and Mark as read
+ * from a notification. What the listener takes stays with this tab; anything else the worker
+ * shows, or for Mark as read, opens the chat. The browser's pushes are its owner's, so an admin
+ * who impersonates takes none of them.
+ */
+export function useWorkerMessages(listener: WorkerListener) {
+  const impersonating = useViewer().is_impersonating;
+  const onMessage = useEffectEvent(listener);
+  useEffect(() => {
+    if (impersonating) return;
+    return onWorkerMessage((message) => onMessage(message));
+  }, [impersonating]);
 }
 
 /** Shows the unread count on the installed app's icon where the browser has the Badging API. */

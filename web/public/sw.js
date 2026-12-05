@@ -53,10 +53,35 @@ const webkit = /Safari\//.test(self.navigator.userAgent) && !/Chrome|Chromium|Cr
 // a toast or nothing, and shared-shift pushes are noticed from the live friend list.
 const handledByOpenApp = (type) => type.startsWith("thread_") || type === "shifts_screenshotted" || type === "share_started" || type.startsWith("shared_shift_");
 
-/** Windows of this app the user is looking at right now. */
-async function visibleWindows() {
+/** This app's windows. */
+async function appWindows() {
   const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-  return windows.filter((client) => client.focused && client.visibilityState === "visible" && new URL(client.url).origin === self.location.origin);
+  return windows.filter((client) => new URL(client.url).origin === self.location.origin);
+}
+
+// How long a push waits for the app in front to take it before the worker shows it.
+const PUSH_ANSWER_MS = 1000;
+// A click may open a window only for a short while after it (about a second in Firefox), so
+// Mark as read waits much less before it opens the chat instead.
+const MARK_READ_ANSWER_MS = 300;
+
+/**
+ * Posts `message` to each window and says whether one of them answered within `ms` that it took
+ * it. Only the signed-in app answers (features/push/host.tsx), so a sign-in page, a tab still
+ * loading, an impersonating admin's tab or a tab of an older build leaves the work to the worker.
+ */
+async function takenBy(windows, message, ms) {
+  if (windows.length === 0) return false;
+  const channels = windows.map(() => new MessageChannel());
+  const taken = await new Promise((resolve) => {
+    setTimeout(resolve, ms, false);
+    windows.forEach((client, i) => {
+      channels[i].port1.onmessage = () => resolve(true);
+      client.postMessage(message, [channels[i].port2]);
+    });
+  });
+  for (const channel of channels) channel.port1.close();
+  return taken;
 }
 
 async function setBadge(count) {
@@ -107,9 +132,9 @@ self.addEventListener("push", (event) => {
         options.silent = true;
         options.renotify = false;
       }
-      const watching = handledByOpenApp(type) ? await visibleWindows() : [];
-      if (watching.length > 0) {
-        for (const client of watching) client.postMessage({ type: "tidex:push", message: { type, title, body: options.body, tag: message.tag, url, messageId: options.data.messageId } });
+      const watching = handledByOpenApp(type) ? (await appWindows()).filter((client) => client.focused && client.visibilityState === "visible") : [];
+      const offer = { type: "tidex:offerPush", message: { type, title, body: options.body, tag: message.tag, url, messageId: options.data.messageId } };
+      if (await takenBy(watching, offer, PUSH_ANSWER_MS)) {
         // The app has it. Safari still needs the notification, so it appears quietly and the app closes it.
         if (!webkit) return;
         options.silent = true;
@@ -129,13 +154,13 @@ self.addEventListener("notificationclick", (event) => {
   const path = appPath(url);
   event.waitUntil(
     (async () => {
-      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
-      // Marking as read needs the signed-in app, so without a window it opens the chat, which marks it read.
-      if (event.action === "mark_read" && open !== undefined && type === "thread_message" && messageId) {
-        open.postMessage({ type: "tidex:markRead", threadId: path.split("/").pop(), messageId });
-        return;
+      const windows = await appWindows();
+      // Marking as read needs the signed-in app. When no tab takes it, the click opens the chat, which marks it read.
+      if (event.action === "mark_read" && type === "thread_message" && messageId) {
+        const markRead = { type: "tidex:markRead", threadId: path.split("/").pop(), messageId };
+        if (await takenBy(windows, markRead, MARK_READ_ANSWER_MS)) return;
       }
+      const open = windows[0];
       if (open === undefined) {
         await self.clients.openWindow(path);
         return;

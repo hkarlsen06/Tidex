@@ -2,18 +2,28 @@ import { t } from "@/i18n";
 
 // public/sw.js shows Web Push notifications. A click on one focuses an open tab and posts
 // the route here, so the tab navigates without a reload. While the user looks at the app the
-// worker posts chat and share pushes here instead of showing them.
+// worker offers chat and share pushes here, and shows them itself unless the app takes them.
 
-/** A push the worker handed to the visible app. `type` is the iOS notification type. */
+/** A push the worker offered the visible app. `type` is the iOS notification type. */
 export type ForegroundPush = { type: string; title: string; body: string; tag?: string; url: string; messageId: string | null };
 export type WorkerMessage = { type: "push"; push: ForegroundPush } | { type: "markRead"; threadId: string; messageId: string };
+/** Returns true when it took the message, which tells the worker to leave it to this tab. */
+export type WorkerListener = (message: WorkerMessage) => boolean;
 
-const listeners = new Set<(message: WorkerMessage) => void>();
+const listeners = new Set<WorkerListener>();
 
-/** Listens for what the worker posts to the app. */
-export function onWorkerMessage(listener: (message: WorkerMessage) => void) {
+/** Listens for what the worker posts to the app. The app listens through `useWorkerMessages`. */
+export function onWorkerMessage(listener: WorkerListener) {
   listeners.add(listener);
   return () => void listeners.delete(listener);
+}
+
+/** Hands the message to every listener and, when one took it, tells the worker on the port it sent. */
+function answer(event: MessageEvent, message: WorkerMessage) {
+  let taken = false;
+  for (const listener of listeners) taken = listener(message) || taken;
+  if (taken) event.ports[0]?.postMessage(true);
+  return taken;
 }
 
 /** Closes delivered notifications whose route `matches`, as iOS clears a chat's or calendar's when it opens. */
@@ -46,12 +56,12 @@ export function startServiceWorker(navigate: (href: string) => void) {
     const data = event.data as { type?: unknown; url?: unknown; message?: ForegroundPush; threadId?: unknown; messageId?: unknown } | null;
     if (data?.type === "tidex:navigate" && typeof data.url === "string") {
       if (data.url.startsWith("/") && !data.url.startsWith("//")) navigate(data.url);
-    } else if (data?.type === "tidex:push" && data.message) {
-      for (const listener of listeners) listener({ type: "push", push: data.message });
+    } else if (data?.type === "tidex:offerPush" && data.message) {
+      if (!answer(event, { type: "push", push: data.message })) return;
       const { tag } = data.message;
       if (tag) setTimeout(() => void closeNotifications((_, notification) => notification.tag === tag), CLOSE_QUIET_AFTER_MS);
     } else if (data?.type === "tidex:markRead" && typeof data.threadId === "string" && typeof data.messageId === "string") {
-      for (const listener of listeners) listener({ type: "markRead", threadId: data.threadId, messageId: data.messageId });
+      answer(event, { type: "markRead", threadId: data.threadId, messageId: data.messageId });
     }
   });
   serviceWorkerRegistration()
