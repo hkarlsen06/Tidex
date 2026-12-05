@@ -35,17 +35,41 @@ export async function clerkApi<T>(method: string, path: string, body?: unknown):
   }
 }
 
-/** A Convex client signed in as the Clerk user, through a short Backend API session. */
-export async function asUser<T>(userId: string, run: (convex: ConvexHttpClient) => Promise<T>): Promise<T> {
-  const session = await clerkApi<{ id: string }>("POST", "/sessions", { user_id: userId });
-  try {
-    const { jwt } = await clerkApi<{ jwt: string }>("POST", `/sessions/${session.id}/tokens`);
-    const convex = new ConvexHttpClient(CONVEX_URL);
-    convex.setAuth(jwt);
-    return await run(convex);
-  } finally {
-    await clerkApi("POST", `/sessions/${session.id}/revoke`).catch(() => {});
+type Backend = { sessionId: string; jwt: string; expiresAt: number };
+/** One Backend API session per user in this worker, with the latest token minted for it. */
+const backendSessions = new Map<string, Backend>();
+
+/** Seconds a cached token must still be valid for a call to reuse it. */
+const TOKEN_MARGIN_S = 15;
+
+function jwtExpiry(jwt: string): number {
+  return (JSON.parse(Buffer.from(jwt.split(".")[1], "base64url").toString()) as { exp: number }).exp;
+}
+
+async function backendToken(userId: string): Promise<string> {
+  let entry = backendSessions.get(userId);
+  if (entry && entry.expiresAt - TOKEN_MARGIN_S > Date.now() / 1000) return entry.jwt;
+  if (!entry) {
+    const session = await clerkApi<{ id: string }>("POST", "/sessions", { user_id: userId });
+    entry = { sessionId: session.id, jwt: "", expiresAt: 0 };
+    backendSessions.set(userId, entry);
   }
+  entry.jwt = (await clerkApi<{ jwt: string }>("POST", `/sessions/${entry.sessionId}/tokens`)).jwt;
+  entry.expiresAt = jwtExpiry(entry.jwt);
+  return entry.jwt;
+}
+
+async function revokeBackendSession(userId: string) {
+  const entry = backendSessions.get(userId);
+  backendSessions.delete(userId);
+  if (entry) await clerkApi("POST", `/sessions/${entry.sessionId}/revoke`).catch(() => {});
+}
+
+/** A Convex client signed in as the Clerk user, through a Backend API session reused across calls. */
+export async function asUser<T>(userId: string, run: (convex: ConvexHttpClient) => Promise<T>): Promise<T> {
+  const convex = new ConvexHttpClient(CONVEX_URL);
+  convex.setAuth(await backendToken(userId));
+  return await run(convex);
 }
 
 export function newEmail(): string {
@@ -59,6 +83,7 @@ async function deleteByEmail(email: string) {
     await asUser(id, async (convex) => {
       if (await convex.query(api.users.current, {})) await convex.action(api.account.deleteAccount, {});
     }).catch(() => {});
+    await revokeBackendSession(id);
     await clerkApi("DELETE", `/users/${id}`).catch(() => {});
   }
 }
@@ -77,7 +102,15 @@ export type Accounts = {
   seed<T>(user: TestUser, seed: (convex: ConvexHttpClient, tidexUserId: string) => Promise<T>): Promise<T>;
 };
 
-export const test = base.extend<{ accounts: Accounts }>({
+export const test = base.extend<{ accounts: Accounts }, { backendSessions: void }>({
+  // Revokes the sessions asUser left open (the superadmin's, and any user a test did not delete).
+  backendSessions: [
+    async ({}, use) => {
+      await use();
+      await Promise.all([...backendSessions.keys()].map(revokeBackendSession));
+    },
+    { scope: "worker", auto: true },
+  ],
   accounts: async ({}, use) => {
     const emails: string[] = [];
     await use({
