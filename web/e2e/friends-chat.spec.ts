@@ -272,8 +272,13 @@ test("a share push that reaches the open app first is the only notice of the new
 });
 
 test("each new shift of a friend is news, and a push about the same shifts is not", async ({ page, accounts }) => {
-  const [a, b] = await Promise.all([accounts.create({ firstName: "Ada" }), accounts.create({ firstName: "Bea" })]);
+  const [a, b, c] = await Promise.all([accounts.create({ firstName: "Ada" }), accounts.create({ firstName: "Bea" }), accounts.create({ firstName: "Cy" })]);
   const aId = await accounts.seed(a, async (_c, id) => id);
+  // Cy already shares with Ada when she opens the app. A shift Cy adds is how the test knows the live list has caught up.
+  const [cy] = await Promise.all([
+    seedShift(accounts, c),
+    accounts.seed(c, (convex) => convex.mutation(api.sharing.shareBack, { recipient_id: aId, show_earnings: false })),
+  ]);
   await accounts.signIn(page, a);
   await page.goto("/schedule");
   await expect(page.getByRole("heading", { level: 1, name: "Schedule" })).toBeVisible();
@@ -332,8 +337,20 @@ test("each new shift of a friend is news, and a push about the same shifts is no
   await push([third], [plusDays(2)], "Added 1 shift");
   await expect(toasts.getByText("Added 1 shift", { exact: true })).toBeVisible();
   await dismissAll();
-  await addShift(third, plusDays(2));
-  await expectNoToast("Added a shift");
+  // Cy's shift commits after Bea's, so the live list that brings Cy's notice already holds Bea's shift.
+  await accounts.seed(c, (convexC) =>
+    accounts.seed(b, async (convexB) => {
+      await convexB.mutation(api.userShifts.insert, { ...base, row: { id: third, job_id: job, shift_date: plusDays(2), start_time: "09:00", end_time: "17:00" } });
+      await convexC.mutation(api.userShifts.insert, {
+        ...cy.base,
+        row: { id: randomUUID(), job_id: cy.job, shift_date: plusDays(2), start_time: "09:00", end_time: "17:00" },
+      });
+    }),
+  );
+  const noticeFrom = (name: string) => toasts.getByRole("listitem").filter({ hasText: name });
+  await expect(noticeFrom("Cy Testesen")).toContainText("Added a shift");
+  expect(await noticeFrom("Bea Testesen").count()).toBe(0);
+  await dismissAll();
   // A second shift that day is news, once.
   const fourth = randomUUID();
   await addShift(fourth, plusDays(2), "18:00", "22:00");
