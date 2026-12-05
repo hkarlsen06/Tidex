@@ -88,12 +88,12 @@ test("tapping the open tab again goes to this month, and Shifts scrolls up first
   await nav(page).getByRole("link", { name: "Schedule", exact: true }).click();
   await expect(heading(page, "Schedule")).toBeVisible();
   await page.getByRole("button", { name: "Previous month" }).first().click();
-  await expect(pager(page, -1)).toBeAttached();
+  await expect(pager(page, -1)).toBeVisible();
   // A list scrolls to the top on the first tap and goes to today on the next; the grid goes straight to today.
   const schedule = nav(page).getByRole("link", { name: "Schedule", exact: true });
   await schedule.click();
   if ((await pager(page, 0).count()) === 0) await schedule.click();
-  await expect(pager(page, 0)).toBeAttached();
+  await expect(pager(page, 0)).toBeVisible();
   // Only the list marks today; narrower screens show the grid until the person switches.
   if ((page.viewportSize()?.width ?? 0) >= 1024) await expect(page.locator("[data-today]").first()).toBeVisible();
 });

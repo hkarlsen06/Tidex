@@ -267,8 +267,8 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
             >
               <SquareCheckBig className="size-6" aria-hidden />
             </Button>
-            <MonthPager className="ms-2 hidden w-72 md:flex" />
-            <AddShiftButton className="hidden md:grid" />
+            <MonthPager className="ms-2 hidden w-72 lg:flex" />
+            <AddShiftButton className="hidden lg:grid" />
           </>
         }
       />
@@ -389,7 +389,7 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
             onConfirmCopy={a.confirmCopy}
           />
         )}
-        <div className="pointer-events-auto flex w-full max-w-sm items-center gap-2 md:hidden">
+        <div className="pointer-events-auto flex w-full max-w-sm items-center gap-2 lg:hidden">
           <MonthPager className="min-w-0 flex-1" />
           <AddShiftButton />
         </div>

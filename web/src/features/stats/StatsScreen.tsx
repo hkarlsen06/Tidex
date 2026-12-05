@@ -93,7 +93,7 @@ export function StatsScreen() {
           )}
         >
           <PeriodPicker period={period} />
-          <div className="min-w-0 flex-1 md:max-w-sm [&>div]:max-w-none">{period === "year" ? <YearPicker /> : <MonthPager />}</div>
+          <div className="min-w-0 flex-1 md:max-w-sm [&>div]:max-w-none">{period === "year" ? <YearPicker /> : <MonthPager className="w-full" />}</div>
         </div>
       )}
       <div

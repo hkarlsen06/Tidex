@@ -42,8 +42,8 @@ export function HomeScreen() {
       {wide ? (
         <header className="flex items-center justify-between gap-4 px-8 pt-5">
           <h1 className="text-large-title font-bold tracking-tight text-text">{t("tabs.home")}</h1>
-          <div className="flex items-center gap-2">
-            <MonthPager className="w-80" />
+          <div className="flex w-full max-w-sm items-center gap-2">
+            <MonthPager className="min-w-0 flex-1" />
             <AddShiftButton />
           </div>
         </header>

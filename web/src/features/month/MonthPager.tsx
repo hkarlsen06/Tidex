@@ -70,7 +70,7 @@ export function MonthPager({ className, store = sharedMonth }: { className?: str
   return (
     <div
       className={cn(
-        "flex h-[50px] w-full max-w-sm items-center rounded-full border border-border bg-surface/90 px-1 shadow-sm backdrop-blur",
+        "flex h-[50px] max-w-sm items-center rounded-full border border-border bg-surface/90 px-1 shadow-sm backdrop-blur",
         className,
       )}
     >
