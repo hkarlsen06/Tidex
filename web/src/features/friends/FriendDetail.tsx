@@ -72,7 +72,7 @@ function Header({ friend }: { friend: Friend }) {
   return (
     <header className="flex flex-wrap items-center gap-4 pt-4 pb-6">
       <Avatar src={avatarUrl(friend)} name={friend.firstName ?? friend.username ?? friend.email} size={64} decorative />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-48">
         <h1 className="truncate text-title font-bold text-text">{displayName(friend)}</h1>
         {contact && <p className="truncate text-subheadline text-text-3">{contact}</p>}
       </div>

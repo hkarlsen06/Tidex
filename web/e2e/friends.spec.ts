@@ -330,6 +330,8 @@ test("A's calendar of B: day totals, multi-day selection, details, and A's own s
   await page.goto("/friends");
   await openProfile(page, "Bea Testesen");
   await expect(heading(page, "Bea Testesen")).toBeVisible();
+  // The Message button must not squeeze the name into an ellipsis.
+  await expect.poll(() => heading(page, "Bea Testesen").evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
 
   const calendar = page.getByTestId("friend-calendar");
   await expect(cell(page, dates.day)).toContainText("09:00");
