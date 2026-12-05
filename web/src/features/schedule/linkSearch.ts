@@ -1,3 +1,6 @@
+import type { RecurringDraft } from "@convex/lib/shared/recurring/types";
+import { generateVirtualShiftsForMonth } from "@convex/lib/shared/recurring/utils";
+import type { RecurringShiftRow } from "@/data/reads";
 import type { AddMode } from "@/features/add/model";
 
 // What a push or `tidex://` link puts in a route's search.
@@ -26,20 +29,46 @@ export function parseScheduleSearch(search: Record<string, unknown>): ScheduleLi
   };
 }
 
-/** A recurring occurrence's id, `virtual-<pattern id>-<date>`, ends in its date. */
-const OCCURRENCE_ID = /^virtual-.+-(\d{4}-\d{2}-\d{2})$/;
+/** A recurring occurrence's id, `virtual-<pattern id>-<date>`. */
+const OCCURRENCE_ID = /^virtual-(.+)-(\d{4}-\d{2}-\d{2})$/;
+
+export type LinkPattern = Pick<RecurringShiftRow, "id" | "repeat_interval_weeks" | "selected_days" | "end_condition" | "exclusions">;
+
+/** The occurrence's date when one of the viewer's patterns falls on it, as the pay engine projects them for Schedule. */
+function occurrenceDate(id: string, patterns: readonly LinkPattern[]): string | undefined {
+  const [, patternId, date] = OCCURRENCE_ID.exec(id) ?? [];
+  const pattern = patterns.find((p) => p.id === patternId);
+  if (!pattern || !date) return undefined;
+  const occurrences = generateVirtualShiftsForMonth(
+    { year: Number(date.slice(0, 4)), month: Number(date.slice(5, 7)) },
+    {
+      start_time: "00:00",
+      end_time: "00:00",
+      repeat_interval_weeks: pattern.repeat_interval_weeks as RecurringDraft["repeat_interval_weeks"],
+      selected_days: pattern.selected_days,
+      end_condition: pattern.end_condition ?? null,
+      exclusions: pattern.exclusions ?? [],
+    },
+  );
+  return occurrences.some((o) => o.date === date) ? date : undefined;
+}
 
 /**
  * The days a Schedule link opens on, sorted: its dates, else the dates of the shifts it names,
- * as ShiftsView.handleDeepLink finds a link's day from its shift. Undefined while the viewer's
- * stored shifts load. Empty when the link names no day the viewer has.
+ * as ShiftsView.handleDeepLink finds a link's day from its shift. A shift counts only when the
+ * viewer has it, stored or as an occurrence of one of their patterns. Undefined while those
+ * load. Empty when the link names no day the viewer has.
  */
-export function linkedDays(link: ScheduleLink, stored: readonly { id: string; shift_date: string }[] | null | undefined): string[] | undefined {
+export function linkedDays(
+  link: ScheduleLink,
+  stored: readonly { id: string; shift_date: string }[] | null | undefined,
+  patterns: readonly LinkPattern[] | null | undefined,
+): string[] | undefined {
   if (link.dates) return link.dates;
   if (!link.shiftIds) return [];
-  if (!stored) return undefined;
+  if (!stored || !patterns) return undefined;
   const dates = new Map(stored.map((shift) => [shift.id, shift.shift_date]));
-  return linkDates(link.shiftIds.map((id) => dates.get(id) ?? OCCURRENCE_ID.exec(id)?.[1]));
+  return linkDates(link.shiftIds.map((id) => dates.get(id) ?? occurrenceDate(id, patterns)));
 }
 
 export type AddLink = { mode?: AddMode; date?: string };

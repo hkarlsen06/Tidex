@@ -21,18 +21,31 @@ describe("where a link opens", () => {
     { id: "a", shift_date: "2026-03-10" },
     { id: "b", shift_date: "2026-01-05" },
   ];
+  // Mondays from 2026-01-05, but not 2026-04-13.
+  const pattern = "0f6c1a52-6d0b-4c4f-9a43-3b1d2e8f7a10";
+  const patterns = [{ id: pattern, repeat_interval_weeks: 0, selected_days: { "1": "2026-01-05" }, end_condition: null, exclusions: ["2026-04-13"] }];
 
   test("a link naming only shifts opens on the days the viewer has them", () => {
-    expect(linkedDays({ shiftIds: ["a", "b"] }, stored)).toEqual(["2026-01-05", "2026-03-10"]);
-    // A recurring occurrence's id carries its date.
-    expect(linkedDays({ shiftIds: ["virtual-0f6c1a52-6d0b-4c4f-9a43-3b1d2e8f7a10-2026-04-06"] }, stored)).toEqual(["2026-04-06"]);
+    expect(linkedDays({ shiftIds: ["a", "b"] }, stored, patterns)).toEqual(["2026-01-05", "2026-03-10"]);
+    expect(linkedDays({ shiftIds: [`virtual-${pattern}-2026-04-06`] }, stored, patterns)).toEqual(["2026-04-06"]);
   });
 
-  test("a link's own dates come first, a shift-only link waits for the shifts, and an unknown shift names no day", () => {
-    expect(linkedDays({ dates: ["2026-02-01"], shiftIds: ["a"] }, stored)).toEqual(["2026-02-01"]);
-    expect(linkedDays({ shiftIds: ["a"] }, undefined)).toBeUndefined();
-    expect(linkedDays({ shiftIds: ["gone"] }, stored)).toEqual([]);
-    expect(linkedDays({}, stored)).toEqual([]);
+  test("an occurrence the viewer's patterns don't have names no day, so it can't send a link to the wrong month", () => {
+    const unknown = "virtual-7d1e0c3b-2a4f-4b8e-9c6d-5e4f3a2b1c0d-2026-01-12";
+    expect(linkedDays({ shiftIds: [unknown, "a"] }, stored, patterns)).toEqual(["2026-03-10"]);
+    // A Tuesday, a skipped Monday, and a Monday before the pattern starts.
+    for (const date of ["2026-04-07", "2026-04-13", "2025-12-29"]) {
+      expect(linkedDays({ shiftIds: [`virtual-${pattern}-${date}`, "a"] }, stored, patterns)).toEqual(["2026-03-10"]);
+    }
+    expect(linkedDays({ shiftIds: [unknown] }, stored, patterns)).toEqual([]);
+  });
+
+  test("a link's own dates come first, a shift-only link waits for the shifts and patterns, and an unknown shift names no day", () => {
+    expect(linkedDays({ dates: ["2026-02-01"], shiftIds: ["a"] }, stored, patterns)).toEqual(["2026-02-01"]);
+    expect(linkedDays({ shiftIds: ["a"] }, undefined, patterns)).toBeUndefined();
+    expect(linkedDays({ shiftIds: ["a"] }, stored, undefined)).toBeUndefined();
+    expect(linkedDays({ shiftIds: ["gone"] }, stored, patterns)).toEqual([]);
+    expect(linkedDays({}, stored, patterns)).toEqual([]);
   });
 
   test("an Add link keeps its mode beside its date, in the spellings the app takes", () => {

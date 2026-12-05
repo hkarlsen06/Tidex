@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
-import { useShifts } from "@/data/reads";
+import { useRecurringShifts, useShifts } from "@/data/reads";
 import { celebrateDates } from "@/features/celebration";
 import { sharedMonth } from "@/features/month/store";
 import { linkedDays, type ScheduleLink } from "./linkSearch";
@@ -23,7 +23,7 @@ export function useScheduleLink(
   open: { shift: (id: string) => void; day: (date: string) => void },
 ) {
   const navigate = useNavigate();
-  const days = linkedDays(link, useShifts());
+  const days = linkedDays(link, useShifts(), useRecurringShifts());
   const date = days?.[0];
   const key = date ? `${days!.join(",")}|${link.shiftIds?.join(",") ?? ""}` : undefined;
   // Shifts the viewer doesn't have: there is no day to open, so the link is dropped.
