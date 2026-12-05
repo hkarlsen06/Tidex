@@ -6,12 +6,12 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 
 | Feature | Web | Note |
 |---|---|---|
-| Log in with Apple, Google or email, field validation, unknown-email prompt | Same as iOS | Same button order, catalog keys and Clerk error map. |
+| Log in with Apple, Google or email, field validation, unknown-email prompt | Same as iOS | Same button order, catalog keys and Clerk error map. The web shows the email and password errors together. iOS shows only the first. |
 | Emailed second-factor code after a password sign-in | Same as iOS | The web code step leaves out the logo and ghosted paycheck that iOS keeps above the form. |
 | Apple or Google sign-in on an account that needs an email code | Differs | iOS fails here. The web resumes at the code step, logged 04:55. |
 | Apple sign-in | Differs | The web uses Clerk's OAuth redirect, which reaches Apple with the web Services ID in production, logged 09:05. |
 | Auth errors while offline | Same as iOS | The web checks the connection before each Clerk call and shows the iOS offline message. |
-| Sign up with Apple, Google or email, emailed code, 60-second resend cooldown | Same as iOS | A failed resend doesn't start the cooldown on either. |
+| Sign up with Apple, Google or email, emailed code, 60-second resend cooldown | Same as iOS | A failed resend starts the cooldown only when Clerk rate-limits it, on both. |
 | Forgot password | Same as iOS | The web prefills the email from the Log in draft, logged 05:45. |
 | Log in and Sign up prefill each other, back chevron to Welcome | Same as iOS | |
 | Terms acceptance and re-acceptance | Same as iOS | Both take the later of the terms and privacy dates, cache it for an hour, and let an earlier acceptor in when the manifest can't be reached. |
@@ -28,7 +28,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Account deleted or banned elsewhere | Same as iOS | Neither has a dedicated screen. Both fall back to Log in. |
 | Session ended outside the app's sign-out | Differs | Medium gap. As on iOS, the first load that finds the session gone clears the device state. The web also drops the browser's push subscription on that load, and the server drops it through a Clerk webhook that production doesn't have yet. |
 | Loading screen while Clerk and the Tidex user resolve | Same as iOS | |
-| Sign out | Same as iOS | Sign-out clears device state, keeps the pre-auth flags and removes the push subscription. |
+| Sign out | Differs | Low gap. Sign-out clears device state, keeps the pre-auth flag and removes the push subscription on both. The web keeps the currency picked before sign-in, which iOS clears, and forgets a dismissed Connect AI card, which iOS keeps for the next account. |
 | App language for push text, app activity | Differs | The web never calls appActivity:record and sends users:setLocale once per language per device, logged 01:24 and 01:57. |
 | Storage-unavailable screen, legacy GoTrue session exchange | Out of scope | The web keeps no local store and has no GoTrue sessions. |
 | Tabs and startup tab | Same as iOS | The web shows a sidebar from 768 px and a bottom bar below. |
@@ -74,8 +74,8 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | First-shift prompt with a carried demo shift | Same as iOS | |
 | Empty shift card, loading and error | Same as iOS | |
 | Work-setup placeholder with friends' next shifts | Same as iOS | The friends list shows on Home only, and a tap opens the friend's calendar. |
-| Month pager | Same as iOS | |
-| Pull to refresh and sync indicator | Differs | The web is online-only with live queries, logged 01:24. |
+| Month pager | Differs | Medium gap. iOS puts a + button beside the month pill on Home that opens Add. The web Home has only the pager, so Add opens from Home only through the empty-shift card or the first-shift prompt. |
+| Pull to refresh and sync indicator | Differs | The web is online-only with live queries and has no pull to refresh, logged 01:24. A sync pill stands in for the iOS sync indicator and shows Syncing, Offline or Reconnecting. |
 | Siri clock-out link, Live Activities, push registration alert | Out of scope | |
 
 ## Celebrations
@@ -85,7 +85,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Shift-done celebration | Same as iOS | The web ports the evaluator and its state keys. |
 | Payday celebration | Same as iOS | |
 | Celebration amount currency | Differs | The web uses the month's primary currency, iOS the settings currency. A code comment says the amount is that currency's total. |
-| Overlay and reveal timing | Same as iOS | The web draws the amount in the text colour at large-title size, not in the blue iOS hero font. |
+| Overlay and reveal timing | Differs | The web shows the shift card and message 1.5 s after the sheet opens, where iOS waits 2 s. It skips the reveal only for reduced motion, because a page can't detect a screen reader. iOS also skips it under VoiceOver. The web draws the amount in the text colour at large-title size, not in the blue iOS hero font. |
 | First-shift celebration after a calendar import | Same as iOS | |
 | App Store review request | Out of scope | |
 
@@ -125,7 +125,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Push and deep links that open a shift in Schedule or a date in Add | Same as iOS | Schedule lights the linked shifts for 8 seconds or opens the one shift, and Add opens the linked date and mode. |
 | Multi-select copy, move and delete | Same as iOS | Touch long-press matches iOS. A mouse has no long press, so the web adds modifier-click and a select mode. |
 | Selection tip, tap outside to clear | Same as iOS | A mouse gets its own tip wording, because touch and hold doesn't apply. |
-| Copy preview totals | Differs | The web prices copies with the full engine, overtime included, and adds 0 for days that already have a shift. A code comment says this is on purpose. |
+| Copy preview totals | Differs | The web prices copies with the full engine, overtime included, and adds 0 for a date where the copy would overlap a shift. iOS keeps the lower-paying of the two there. A code comment says this is on purpose. |
 | Single-day bar Edit and Details | Differs | Details lists only shifts, and Edit asks which shift when a day has two. |
 | List view, week groups, empty months, job filter chips | Same as iOS | |
 | List row actions | Differs | Hover buttons and a menu replace the swipe actions the browser lacks. |
@@ -163,15 +163,16 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Pay setup and inline Add job | Same as iOS | |
 | Job picker for a user with one job | Same as iOS | |
 | Pay settings shortcut in the job chooser | Differs | The web leaves Add for Settings. The draft saves on unmount, so nothing is lost. |
-| Draft autosave and Start fresh | Same as iOS | Drafts are kept per account. |
+| Draft autosave and Start fresh | Same as iOS | The web keeps one draft per account, so an admin's own draft survives impersonation. iOS keeps one per device and clears it whenever the account changes. |
 | Partial save error with Retry | Same as iOS | |
 | Recurring shifts and events | Same as iOS | |
 | Reminder permission and delivery | Differs | The browser allows the prompt only on a click and has no local notifications, so the web asks on Add and the server sends Web Push. |
 | Where Add lands after saving | Differs | The web opens Schedule at the first saved day's month, not the month Add showed. |
 | Keyboard Next and Done bar, blocked swipe-back | Differs | The browser has neither. |
+| Add button beside the month picker on Home and Schedule | Missing | Medium gap. In the app, the web opens Add only from an empty calendar day, Schedule's empty states and today placeholder, Home's empty-shift card or first-shift prompt, and Stats' add row. |
 | Swipe across Add's calendar to change month | Missing | Low gap. Only the pager changes the month. |
 | Calendar import | Differs | The web takes .ics files only, with no link import or provider help, logged 05:45. |
-| .ics parsing, job choice, duplicates and batched insert | Same as iOS | |
+| .ics parsing, job choice and duplicates | Same as iOS | The web saves in userShifts:insertMany batches of 200 and resends the same ids on retry. iOS saves one shift at a time. |
 | Calendar sync settings | Same as iOS | |
 | Opening an existing sync link in a calendar app | Differs | The link shows once, and after that the only option is to rotate it, logged 02:10. |
 
@@ -184,13 +185,14 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Card taps | Differs | The avatar, long press and shift tile all open one friend page, because the web merges the profile and the shared calendar. The code says this is on purpose. |
 | Share back from a card | Same as iOS | A toast replaces the alert. |
 | Add menu with invite and add by email or username | Same as iOS | The web adds Copy invite link. |
-| Pull to refresh, re-tap pops to the list | Differs | Live queries make a manual refresh unnecessary. |
+| Re-tap pops to the list | Same as iOS | The tab link opens /friends. |
+| Pull to refresh | Differs | Live queries make a manual refresh unnecessary. |
 | Add by email or username | Same as iOS | |
 | Hidden and blocked people | Same as iOS | |
 | Invite links and pending invites | Same as iOS | The web shares tidex.no/invite links, logged 01:24. |
 | Notification permission after sharing, inviting or chatting | Same as iOS | The browser shows its prompt only during a click, so the web asks at the click. After the system share sheet, a toast offers it instead. |
 | Friend profile settings, stop sharing, block | Same as iOS | |
-| Friend calendar and list, own shifts superimposed | Same as iOS | Totals don't exclude conflicts on either platform, logged 06:40. |
+| Friend calendar and list, own shifts superimposed | Differs | Low gap. Totals don't exclude conflicts on either platform, logged 06:40. The web friend calendar keeps its own month with prev and next arrows. iOS moves the shared month and shows the month pill. The web also has no month swipe and no card for the friend's current or next shift under the calendar. |
 | Friend shift details | Same as iOS | |
 | Share a friend's shift | Differs | Send to chat never carries the friend's pay. iOS includes it when the friend shares earnings with you, and the server keeps it only for a recipient who may see it too. |
 | Opening a friend's calendar from a shared-shift push | Same as iOS | The pushed days light up for 3 seconds once their month has loaded. |
@@ -201,7 +203,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Feature | Web | Note |
 |---|---|---|
 | Open or create a thread | Same as iOS | |
-| Thread header and menu | Same as iOS | Report user stays after blocking, and neither platform has Mute. |
+| Thread header and menu | Same as iOS | Report user stays after blocking, and neither platform has Mute. The web drops Block user from the menu once the thread is read-only, where iOS keeps it. |
 | Message list, read receipts and send states | Same as iOS | |
 | Message menu, reactions, edit, delete and reply | Same as iOS | |
 | Swipe to reply, swipe to show the time | Differs | The web uses long press, right click or the More button. Reply stays in the menu. |
@@ -209,7 +211,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Composer | Same as iOS | A file input can't cap how many photos are picked, so the web says which ones it left out, logged 04:22. |
 | Attach a shift from the composer | Same as iOS | |
 | Outbox for unsent messages | Differs | The web keeps it in memory only, logged 06:40. |
-| Links in messages | Same as iOS | Low gap. A tidex:// link opens its web route, and one the web has no route for shows as text. A sharing link that names a friend to highlight opens Friends without the highlight. |
+| Links in messages | Same as iOS | Low gap. A tidex:// link opens its web route, and one the web has no route for shows as text. A `tidex://sharing/manage` link opens the Friends list, where iOS opens the named friend's profile or the Add friend sheet. |
 | Inbox page at /friends/chat | Differs | Only the web has it, and no screen links to it. |
 | Send and receive images | Same as iOS | |
 | Full-screen gallery | Same as iOS | Save downloads the file. |
@@ -222,7 +224,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 
 | Feature | Web | Note |
 |---|---|---|
-| In-app toasts for messages and typing | Same as iOS | |
+| In-app toasts for messages and typing | Differs | Typing toasts come from live data on both. The web toasts a new message from the live inbox, with or without browser push. iOS toasts it only when the message's push arrives while the app is open. |
 | In-app toasts for reactions and screenshots | Same as iOS | They need browser push on, as the iOS toasts need the push. |
 | Notices for a new share or new shared shifts | Differs | The web toasts from the pushes the worker hands an open tab and from live friend data. Without browser push, shifts more than 30 days from today go unnoticed. |
 | App icon badge | Same as iOS | Only an installed web app shows it, in Chrome, Edge or Safari from the Home Screen. |
@@ -234,8 +236,8 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Server pushes to browsers | Same as iOS | |
 | Web actions push to friends | Same as iOS | |
 | Shift and event reminders | Same as iOS | A server cron sends them to browsers, so a user with an iPhone and browser push gets each reminder on both. A reminder the server sends twice shows again quietly under the same tag, logged 08:50. |
-| Pushes while the app is open | Same as iOS | While a signed-in tab is focused and visible, the worker hands it chat and share pushes, and the app shows a toast or nothing. A push no signed-in tab acknowledges shows as a notification. Safari must show every push, so there it appears quietly and the app closes it. |
-| Notification actions, clearing read chat notifications | Differs | Chromium shows Mark as read on chat notifications. The worker hands it to a signed-in tab that acknowledges it, or else opens the chat, which marks it read. Opening a chat or a friend's calendar clears its notifications. Reply is left out, because the worker has no session to send with. |
+| Pushes while the app is open | Same as iOS | Low gap. While any tab of the site is focused and visible, the worker hands it chat and share pushes without waiting for an answer. Outside Safari it shows nothing, and Safari shows the push quietly and the page closes it. The signed-in app shows a toast or nothing. A focused tab on Log in, terms, onboarding or maintenance, or one that is impersonating, drops the push. |
+| Notification actions, clearing read chat notifications | Differs | Low gap. Chromium shows Mark as read on chat notifications. The worker posts it to the first open tab of the site without waiting for an answer, and opens the chat, which marks it read, only when no tab is open. If that tab is signed out, behind a gate or impersonating, the notification closes and the message stays unread. Opening a chat or a friend's calendar clears its notifications. Reply is left out, because the worker has no session to send with. |
 | Sender photo on chat notifications | Same as iOS | Safari shows the site icon instead. |
 
 ## Settings and account
@@ -299,9 +301,9 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Broadcast | Same as iOS | Send waits for the recipient count, logged 04:22. |
 | Reports, shares and audit log | Same as iOS | |
 | Start and stop impersonation | Same as iOS | iOS refuses while it has unsynced changes. The web has no queue, and the backend's expected_user_id check keeps in-flight writes off the other account. |
-| Impersonation banner | Same as iOS | Low gap. On a phone the banner pushes the chat composer below the fold. The backend ends the session at expiry, and the web then leaves the target's screen. |
+| Impersonation banner | Same as iOS | Low gap. At every width the banner pushes the chat composer below the fold, or below the Friends pane on wide screens. The backend ends the session at expiry, and the web then leaves the target's screen. |
 | Terms and onboarding gates while impersonating | Differs | The web skips them, because acceptTerms is a no-op during impersonation, logged 01:24. |
-| What impersonation blocks | Same as iOS | The web also hides pending invites. |
+| What impersonation blocks | Same as iOS | The web also hides pending invites and locks the schedule time zone, which the backend refuses during impersonation. iOS leaves the time zone editable, and the save fails. |
 | Hide the impersonated account when the app goes to background | Differs | A page can't hide content from the browser's own tab snapshots. |
 
 ## Differs from iOS on purpose
@@ -321,11 +323,12 @@ Browser limits:
 - Browsers fire no screenshot event, so the web sends no screenshot reports and shows no Schedule share prompt.
 - A page can't hide content from the browser's tab snapshots, so the web has no privacy blur for chats, friend calendars or an impersonated account.
 - The browser can't read Dynamic Type, so large text doesn't switch Schedule to the list. The marker for new days follows the increased-contrast setting in place of Differentiate Without Color.
+- A page can't detect a screen reader, so the celebration skips its timed reveal only for reduced motion, where iOS also skips it under VoiceOver.
 - Legal links open a new tab.
 
 Logged decisions:
 
-- The web is online-only with no offline edit queue, logged 01:24. It has no sync indicator, pull to refresh, sync conflicts screen or unsynced-changes warning, and a failed write shows an error. The chat outbox stays in memory, logged 06:40.
+- The web is online-only with no offline edit queue, logged 01:24. It has no pull to refresh, no sync conflicts screen and no unsynced-changes warning. A sync pill stands in for the iOS sync indicator and shows Syncing, Offline or Reconnecting. A refused write shows an error. A shift, series or event save that still conflicts after the automatic retry opens a sheet to keep either version. The chat outbox stays in memory, logged 06:40.
 - Terms and onboarding gates skip while impersonating, logged 01:24.
 - The web never calls appActivity:record, logged 01:24, or sharing:setLastSyncedAt, logged 08:50. It sends users:setLocale once per language per device, logged 01:57.
 - Invites share tidex.no/invite links, logged 01:24.
@@ -350,7 +353,7 @@ On purpose according to a code comment or the launch checklist:
 - Payout totals show one total per currency, and a job whose currencies cancel out stays on the payout. The engine comments call the iOS sum wrong.
 - The fallback payout hides Add adjustment, because iOS passes the job id "default".
 - Editing a payroll adjustment keeps its payout date and tax treatment. iOS rewrites both.
-- Copy preview totals use full engine pricing and add 0 for days that already have a shift.
+- Copy preview totals use full engine pricing and add 0 for a date where the copy would overlap a shift. iOS counts the lower-paid of the two there.
 - Smart notifications are left out because the phone schedules them.
 - The friend profile and shared calendar are one page.
 - The celebration amount uses the month's primary currency, because the amount is that currency's total.
@@ -374,26 +377,32 @@ No reason recorded:
 - Add lands on the first saved day's month.
 - A /friends/chat inbox page exists that nothing links to.
 - The time zone row compares zone IDs, not UTC offsets.
-- Delete account is disabled and pending invites are hidden while impersonating.
+- Delete account and the schedule time zone are disabled, and pending invites are hidden, while impersonating.
 - Calendar colours use a segmented control without previews.
 - An archived job's pay settings link to Manage jobs instead of a job picker.
 - A friend's shift sent to chat never carries their pay.
+- The celebration shows the shift card and message 1.5 s after it opens, where iOS waits 2 s.
+- Message toasts come from the live inbox, so they show without browser push.
 
 ## Known gaps
 
 ### Medium
 
 - The production Clerk instance needs a webhook to `https://actions.tidex.no/clerk-webhook` for `session.ended`, `session.removed` and `session.revoked`, and the deployment needs `CLERK_WEBHOOK_SECRET`. Without the secret the route answers 503. Until both are in place, a session revoked from another device keeps that browser's push subscription, and its chat previews, until someone loads the app in that browser.
+- Home and Schedule have no + button beside the month pager. iOS shows one on both tabs, and it opens Add at any time. The web opens Add only from empty days, empty states and the first-shift cards, so Home with a featured shift offers no way into Add.
 
 ### Low
 
 - The webhook covers ended, removed and revoked sessions. A session that expires without one of those events keeps its browser's push subscription until the app loads there or a send gets 404 or 410.
 - A clock session left running through a whole stored shift, or whose split the server refused, is saved beside that shift on clock-out. Conflict analysis groups overlaps by date, so when the two rows have different dates both are paid. iOS does the same.
 - Add's calendar has no month swipe, though iOS has one and the web Schedule does.
+- A friend's calendar keeps its own month with prev and next arrows. iOS moves the shared month, shows the month pill, changes month on a swipe and shows the friend's current or next shift under the calendar.
+- `clearSignedOutState` in `web/src/app/storage.ts` keeps `preAuthPreferredCurrency` and removes `hasDismissedConnectAICard`, the reverse of iOS. After signing out and in again, the dismissed Connect AI card shows again.
+- The service worker hands chat and share pushes, and Mark as read, to an open tab without waiting for an answer, and only the signed-in app that isn't impersonating handles them. A focused tab on Log in, terms, onboarding or maintenance, or one that is impersonating, drops the push. Mark as read sent to such a tab closes the notification and leaves the message unread.
 - The web records no friend_invite_opened, friend_invite_sent or friend_added funnel steps. Admin Stats shows none of them.
-- `tidex://sharing/manage?highlight=<id>` opens Friends without highlighting that friend. The backend sends no such link, so only one pasted into a chat reaches it.
+- `tidex://sharing/manage` opens the Friends list. iOS opens the named friend's profile, or the Add friend sheet when there is no highlight or no such friend. The backend sends no such link itself, so only one pasted into a chat or typed into an admin broadcast reaches it.
 - The month image's footer shows the word Tidex where iOS draws the logo.
-- The phone chat page ignores the impersonation banner's height, so the composer sits one banner height below the fold while impersonating.
+- The chat page ignores the impersonation banner's height at every width. While impersonating, the composer sits one banner height below the fold on phones and tablets, and below the bottom of the Friends pane on wide screens until the pane is scrolled.
 - Every writing mutation bumps one deployment-wide revision_counter document. Under e2e load on dev, writes failed on that conflict, logged 07:10 and 09:20. `backend/convex/lib/revision.ts` says to move to per-user counters if retries show up in the logs.
 - `web/scripts/deploy` runs whatever wrangler `bunx` fetches, and nothing enforces deploying the backend before the web.
 
@@ -434,7 +443,7 @@ The council's launch checklist, at this commit:
 - One convex version. Done. Web and backend both run 1.49.0.
 - Reload on vite:preloadError, backend deployed before web. The reload runs only online and once per build. The deploy order is written in `web/AGENTS.md` and not enforced.
 - payroll_update_required shows a reload screen. Done for reads. A refused write shows generic copy.
-- Uploads re-encoded to JPEG, avatar fallback. Done. The server still accepts any image type, as it does for iOS.
+- Uploads re-encoded to JPEG, avatar fallback. Done. The server still accepts any image type for a profile picture, and JPEG, PNG, WebP, HEIC or HEIF for a chat image, as it does for iOS.
 - attachments:record returns metadata for send(). Done.
 - Orphan storage sweep. Done, with a cursor instead of a fixed window, logged 04:22.
 - Open-on-the-web link on the marketing invite page. Committed as 7d0e593b0 on this branch, not on main, so tidex.no doesn't show it.
@@ -459,4 +468,4 @@ What didn't run:
 - Real push services. The Safari path that shows a handled push quietly and closes it, and the user-agent check that picks it, never ran.
 - Background push, with no tab open.
 - The Clerk webhook end to end, because Clerk can't reach the dev deployment.
-- Older iOS builds against the changed backend. Every backend change adds optional fields or arguments, but no old build ran against them.
+- Older iOS builds against the changed backend. Most backend changes add optional fields or arguments. A few change existing behaviour: chat send strips pay from a shift snapshot whose owner no longer shares earnings with every member, sharing.sharedMonth returns one more day, and the overtime fix moves Live Activity and MCP pay. No old build ran against them.
