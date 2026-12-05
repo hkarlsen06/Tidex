@@ -337,7 +337,9 @@ test("Save in Clock Out Review says so when a stored shift took the clock-in ove
   await review.getByRole("button", { name: "Save" }).click();
   handOver.send!();
   await expect(review).toBeHidden();
-  await expect(page.getByText(/This clock-in had already ended, so the times you reviewed weren't saved\./)).toBeVisible();
+  // The toast, not the screen reader's copy of it.
+  const toasts = page.getByRole("region", { name: "Notifications" });
+  await expect(toasts.getByText(/This clock-in had already ended, so the times you reviewed weren't saved\./)).toBeVisible();
   expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBeNull();
 
   type Row = { id: string; shift_date: string; start_time: string; end_time: string };
