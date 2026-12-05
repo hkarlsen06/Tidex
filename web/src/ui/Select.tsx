@@ -33,7 +33,8 @@ export function Select<T extends string>({
           disabled={disabled}
           presentation="auto"
         >
-          <SelectTrigger {...aria} className={cn(inputBox, "justify-between text-start after:hidden")}>
+          {/* min-w-0 drops ui-sdk's 12rem minimum, so the trigger keeps to the width the caller gives the field. */}
+          <SelectTrigger {...aria} className={cn(inputBox, "min-w-0 justify-between text-start after:hidden")}>
             <SelectValue className="truncate data-placeholder:text-text-3" />
             <ChevronsUpDown className="size-4 shrink-0 text-text-3" aria-hidden />
           </SelectTrigger>
