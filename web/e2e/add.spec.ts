@@ -101,7 +101,10 @@ test("single mode: a day that overlaps a saved shift is marked and left out of t
   await expect(cell(page, day(10))).toHaveAccessibleName(/Conflict/);
   await expect(cell(page, day(11))).not.toHaveAccessibleName(/Conflict/);
 
-  await page.waitForTimeout(800);
+  // The form is saved to localStorage after a short debounce; reload only once it holds both times.
+  await expect
+    .poll(() => page.evaluate(() => Object.entries(localStorage).find(([k]) => k.startsWith("tidex.addShiftDraft."))?.[1] ?? ""))
+    .toContain('"end":"16:00"');
   await page.reload();
   await expect(cell(page, day(11))).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("textbox", { name: "Start" })).toHaveValue("08:00");

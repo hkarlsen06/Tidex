@@ -231,7 +231,15 @@ test("mute, hide, remove, block and unblock a friend", async ({ page, accounts }
   await expect(notifyMe()).not.toBeChecked();
   await toggleRow(page, "Show Bea my earnings").click();
   await expect(showEarnings()).toBeChecked();
-  await page.waitForTimeout(500);
+  await expect
+    .poll(async () => {
+      const { friends } = (await accounts.seed(ada, (convex) => convex.query(api.sharing.friendsBootstrap, {}))) as {
+        friends: { id: string; sharesWithMe: { notificationFrequency: string } | null; iShareWith: { showEarningsToThem: boolean } | null }[];
+      };
+      const bea = friends.find((f) => f.id === beaId);
+      return [bea?.sharesWithMe?.notificationFrequency, bea?.iShareWith?.showEarningsToThem];
+    })
+    .toEqual(["muted", true]);
   await page.reload();
   await expect(notifyMe()).not.toBeChecked();
   await expect(showEarnings()).toBeChecked();

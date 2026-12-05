@@ -118,7 +118,12 @@ test("theme and startup tab are applied after a reload", async ({ page, accounts
   await toggle(page, "Show clock buttons").click();
   // Saved on the account, not only remembered by this browser: drop the local copy before reloading.
   await expect(page.getByRole("switch", { name: "Show clock buttons" })).not.toBeChecked();
-  await page.waitForTimeout(500);
+  await expect
+    .poll(async () => {
+      const row = (await accounts.seed(user, (convex) => convex.query(api.userSettings.mine, {}))) as Record<string, unknown> | null;
+      return [row?.theme, row?.calendar_content_color_style, row?.show_dashboard_clock_buttons];
+    })
+    .toEqual(["dark", "monochrome", false]);
   await page.evaluate(() => localStorage.removeItem("tidex.theme"));
 
   await page.reload();
