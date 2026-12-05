@@ -157,6 +157,42 @@ test("a session that ended while no tab was open is cleaned up on the next load"
   await expect(next.getByRole("heading", { level: 1, name: "What do you want first?" })).toBeVisible();
 });
 
+test("an account change ends the last account's push and closes its notifications, and so does logging out", async ({ page, accounts }, info) => {
+  test.skip(info.project.name !== "desktop", "The cleanup doesn't depend on width, and each run creates a Clerk user.");
+  const user = await accounts.create({ firstName: "Bea" });
+  await fakePushService(page);
+  const notify = (title: string) =>
+    page.evaluate(async (title) => (await navigator.serviceWorker.ready).showNotification(title, { tag: title, data: { url: "/friends" } }), title);
+  const shown = () => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => n.title));
+  await accounts.signIn(page, user);
+  await page.goto("/settings/notifications");
+  await expect(toggle(page)).not.toBeChecked();
+
+  // The browser goes from one account straight to the next, as a tab that missed the sign-out sees it:
+  // this browser still holds the last account's state, its subscription and a notification it got.
+  await page.evaluate(async () => {
+    await (await navigator.serviceWorker.ready).pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: new Uint8Array(65) });
+    localStorage.setItem("tidex.signedInUser", "user_previous");
+  });
+  await notify("Ada");
+  await expect.poll(shown).toEqual(["Ada"]);
+  await page.reload();
+  await expect.poll(shown).toEqual([]);
+  expect(await unsubscribed(page)).toBe(1);
+  expect(await hasSubscription(page)).toBe(false);
+  await row(page).click();
+  await expect(toggle(page)).toBeChecked();
+
+  // Logging out leaves nothing of this account's in the notification tray either.
+  await notify("Cy");
+  await expect.poll(shown).toEqual(["Cy"]);
+  await page.goto("/settings/profile");
+  await page.getByRole("button", { name: "Log out", exact: true }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect.poll(shown).toEqual([]);
+  expect(await hasSubscription(page)).toBe(false);
+});
+
 test("blocked notifications explain where to allow them", async ({ page, accounts }, info) => {
   test.skip(info.project.name !== "desktop", "One viewport is enough for this state, and each run creates a Clerk user.");
   const user = await accounts.create();

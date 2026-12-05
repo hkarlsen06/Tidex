@@ -71,6 +71,9 @@ const sharedState = {
   },
 };
 
+// The last endBrowserPush. A hook reads the browser's subscription after it, so it never picks up one being ended.
+let ending: Promise<void> = Promise.resolve();
+
 /** Whether a saved shift would get reminders: the iOS defaults count before a row exists, and a row with no times counts for nothing. */
 export const wantsShiftReminders = (prefs: ReturnType<typeof useNotificationPreferences>) =>
   prefs !== undefined && (prefs?.shift_reminders_enabled ?? true) && (prefs?.shift_reminder_minutes_array?.length ?? 1) > 0;
@@ -123,8 +126,9 @@ export function usePushSubscription() {
     const found = (subscription: PushSubscription | null) => {
       if (!sharedState.get().busy) sharedState.set({ subscription });
     };
-    serviceWorkerRegistration()
-      ?.then((registration) => registration.pushManager.getSubscription())
+    void ending
+      .then(() => serviceWorkerRegistration())
+      .then((registration) => registration?.pushManager.getSubscription() ?? null)
       .then(found, () => found(null));
   }, [support]);
 
@@ -261,18 +265,25 @@ export function usePushSubscription() {
 }
 
 /**
- * Drops this browser's push subscription locally. The push service then answers 410 to the
- * next send, and recordWebPushResults deletes the server row. Needs no session, so it also
- * covers a session that ended elsewhere. Never throws.
+ * Ends push for the account that used this browser last. It drops the browser's subscription and
+ * closes the notifications already shown. The push service then answers 410 to the next send, and
+ * recordWebPushResults deletes the server row. Needs no session, so it also covers a session that
+ * ended elsewhere. While it runs `busy` is set, so no hook turns push on for the next account until
+ * it is done. Never throws.
  */
-export async function unsubscribeBrowser() {
-  try {
-    const registration = await navigator.serviceWorker?.getRegistration();
-    const subscription = await registration?.pushManager?.getSubscription();
-    if (!subscription) return;
-    await subscription.unsubscribe();
-    sharedState.set({ subscription: null });
-  } catch {}
+export function endBrowserPush(): Promise<void> {
+  sharedState.set({ busy: true });
+  const run = (async () => {
+    try {
+      const registration = await navigator.serviceWorker?.getRegistration();
+      await (await registration?.pushManager?.getSubscription())?.unsubscribe();
+      for (const notification of (await registration?.getNotifications()) ?? []) notification.close();
+    } catch {}
+  })().then(() => {
+    if (ending === run) sharedState.set({ subscription: null, busy: false });
+  });
+  ending = run;
+  return run;
 }
 
 /**
@@ -289,6 +300,6 @@ export function useForgetBrowserPush() {
       // Sign-out must not wait on a server it can't reach. The browser side alone is enough.
       await Promise.race([forget({ endpoint: subscription.endpoint }).catch(() => {}), new Promise((done) => setTimeout(done, 3000))]);
     } catch {}
-    await unsubscribeBrowser();
+    await endBrowserPush();
   }, [forget]);
 }

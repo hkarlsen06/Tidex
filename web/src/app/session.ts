@@ -1,6 +1,6 @@
 import { useAuth, useClerk } from "@clerk/react";
 import { useCallback, useLayoutEffect } from "react";
-import { unsubscribeBrowser, useForgetBrowserPush } from "@/features/push";
+import { endBrowserPush, useForgetBrowserPush } from "@/features/push";
 import { settleSharedImages } from "@/features/share/sharedImage";
 import { clearSignedOutState, signedInUser } from "./storage";
 import { setThemePreference } from "./theme";
@@ -34,8 +34,9 @@ export function useSignOut() {
  * belongs to. That covers every way a session ends (Log out, Log out everywhere from another
  * device, expiry, a deleted account), including one that ended while no tab was open. A
  * layout effect, so it runs before the screens of the same render save their own state, such
- * as a pending invite. Without a session the app can't ask the server to drop this browser's
- * push subscription, so the browser drops any it has while signed out.
+ * as a pending invite. The app can't ask the server to drop the last account's push subscription
+ * without that account's session, so the browser drops it, and the notifications it showed, while
+ * signed out and before the next account can turn push on.
  */
 export function useSessionEndCleanup() {
   const { isLoaded, isSignedIn, userId } = useAuth();
@@ -43,12 +44,13 @@ export function useSessionEndCleanup() {
     if (!isLoaded) return;
     const current = isSignedIn ? userId : null;
     const owner = signedInUser.get();
-    if (owner !== null && owner !== current) {
+    const changed = owner !== null && owner !== current;
+    if (changed) {
       clearSignedOutState();
       setThemePreference("system");
     }
-    if (current === null) void unsubscribeBrowser();
-    else signedInUser.set(current);
+    if (changed || current === null) void endBrowserPush();
+    if (current !== null) signedInUser.set(current);
     void settleSharedImages(current);
   }, [isLoaded, isSignedIn, userId]);
 }
