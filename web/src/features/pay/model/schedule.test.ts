@@ -250,6 +250,29 @@ describe("a payday sheet left open", () => {
     expect(paydayEdit(draft)(onCalendar(rebased))).toEqual(rebased);
   });
 
+  test("a new payday still replaces the later payday it listed when the other device set the same day", () => {
+    const opened = timeline(10, [
+      { until: "2026-03-31", payroll_day: 5 },
+      { until: "2026-08-31", payroll_day: 10 },
+      { until: "2026-11-30", payroll_day: 20 },
+    ]);
+    const draft = { ...createPaydayDraft(opened, always(CALENDAR_MONTH_PERIOD), "2026-11-10"), newDay: 25 };
+    expect(draft.windowStart).toBe("2026-10-01");
+    expect(replacedChanges(draft).map((c) => c.newDay)).toEqual([10]);
+    // The other device corrects September to November from the 20th to the 25th and keeps December on the 10th.
+    const rebased = timeline(10, [
+      { until: "2026-03-31", payroll_day: 5 },
+      { until: "2026-08-31", payroll_day: 10 },
+      { until: "2026-11-30", payroll_day: 25 },
+    ]);
+    expect(paydayEdit(draft)(onCalendar(rebased))).toEqual(
+      timeline(25, [
+        { until: "2026-03-31", payroll_day: 5 },
+        { until: "2026-08-31", payroll_day: 10 },
+      ]),
+    );
+  });
+
   test("a correction of the April to August payday saved afterwards keeps it", () => {
     const change = paydayChanges(onCalendar(calendarTimeline))[0]!;
     const draft = { ...createPaydayDraft(calendarTimeline, always(CALENDAR_MONTH_PERIOD), "2026-12-01", change), newDay: 12 };
