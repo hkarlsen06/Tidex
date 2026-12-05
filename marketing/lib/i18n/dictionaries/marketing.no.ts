@@ -12,6 +12,7 @@ export const marketingNo = {
     description: 'Tidex viser hva du ligger an til å tjene, før lønningsdagen.',
     appStoreCta: 'Last ned gratis',
     note: 'Gratis · Uten reklame',
+    webCta: 'Ingen iPhone? Bruk Tidex i nettleseren',
     imageAlt: 'Tidex-logo',
     logoLinkLabel: 'Tidex i App Store',
     screenshotAlt: 'Tidex på en iPhone, som viser 22 400 kr etter skatt i september og neste utbetaling.',
@@ -35,7 +36,7 @@ export const marketingNo = {
       {
         question: 'Hva er Tidex?',
         answers: [
-          'Tidex er en iPhone-app for deg som får timelønn. Appen regner ut hva hver vakt gir, så du vet hva neste lønning blir før den kommer.',
+          'Tidex er en app for deg som får timelønn, på iPhone og i nettleseren. Appen regner ut hva hver vakt gir, så du vet hva neste lønning blir før den kommer.',
           'Du kan sammenligne tallet med lønnsslippen og oppdage feil tidlig.',
         ],
       },
@@ -88,14 +89,14 @@ export const marketingNo = {
       {
         question: 'Finnes Tidex for Android?',
         answers: [
-          'Nei. Tidex finnes bare for iPhone.',
+          'Ikke som app. På Android eller en datamaskin bruker du Tidex i nettleseren på app.tidex.no.',
         ],
       },
     ],
   },
   ctaPrimary: {
     heading: 'Prøv med dine egne vakter',
-    description: 'Alle funksjoner er gratis, uten reklame og abonnement. Tidex finnes bare for iPhone.',
+    description: 'Alle funksjoner er gratis, uten reklame og abonnement.',
   },
   contact: {
     emailSubject: 'Kontakt fra Tidex',

@@ -41,7 +41,7 @@ function aiCopy(locale: Locale) {
         'Connect Claude, ChatGPT or another AI assistant to your Tidex account. It can then read your schedule and pay, and add or change shifts when you ask in a chat.',
       requirementTitle: 'What you need',
       requirementBody:
-        'A Tidex account. You create one for free in the Tidex app for iPhone and iPad. The assistant signs in with that account.',
+        'A Tidex account. You create one for free in the Tidex app for iPhone and iPad, or at app.tidex.no. The assistant signs in with that account.',
       serverLabel: 'Server address',
       claudeTitle: 'Claude',
       claudeSteps: [
@@ -145,7 +145,7 @@ function aiCopy(locale: Locale) {
       'Koble Claude, ChatGPT eller en annen AI-assistent til Tidex-kontoen din. Da kan den lese vaktplanen og lønnen din, og legge til eller endre vakter når du ber om det i en chat.',
     requirementTitle: 'Dette trenger du',
     requirementBody:
-      'En Tidex-konto. Du oppretter den gratis i Tidex-appen for iPhone og iPad. Assistenten logger inn med den kontoen.',
+      'En Tidex-konto. Du oppretter den gratis i Tidex-appen for iPhone og iPad, eller på app.tidex.no. Assistenten logger inn med den kontoen.',
     serverLabel: 'Serveradresse',
     claudeTitle: 'Claude',
     claudeSteps: [

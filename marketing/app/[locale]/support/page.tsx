@@ -18,8 +18,8 @@ function supportCopy(locale: Locale) {
       emailLabel: 'Email',
       responseLabel: 'Response time',
       responseValue: 'Usually within 2 business days',
-      retiredTitle: 'Web app retired',
-      retiredBody: 'Tidex is available on iPhone and iPad. The old web app and its compatibility site have been shut down.',
+      webTitle: 'Web app',
+      webBody: 'Tidex runs on iPhone and iPad, and in the browser at app.tidex.no.',
       accountTitle: 'Account',
       accountBody: 'Include the email address or phone number tied to your Tidex account when you contact us. Questions about earlier purchases are handled manually by support.',
       legalTitle: 'Legal documents',
@@ -32,8 +32,8 @@ function supportCopy(locale: Locale) {
     emailLabel: 'E-post',
     responseLabel: 'Svartid',
     responseValue: 'Vanligvis innen 2 virkedager',
-    retiredTitle: 'Nettappen er avviklet',
-    retiredBody: 'Tidex er tilgjengelig på iPhone og iPad. Den gamle nettappen og kompatibilitetssiden er stengt.',
+    webTitle: 'Nettappen',
+    webBody: 'Tidex finnes for iPhone og iPad, og i nettleseren på app.tidex.no.',
     accountTitle: 'Konto',
     accountBody: 'Oppgi e-postadressen eller telefonnummeret som er knyttet til Tidex-kontoen din når du kontakter oss. Spørsmål om tidligere kjøp håndteres manuelt av support.',
     legalTitle: 'Juridiske dokumenter',
@@ -99,8 +99,8 @@ export default async function LocaleSupportPage({ params }: LocaleSupportPagePro
 
         <div className="grid gap-4 sm:grid-cols-3">
           <section className="rounded-xl border border-border-subtle bg-surface-primary p-6">
-            <h2 className="text-lg font-semibold">{copy.retiredTitle}</h2>
-            <p className="mt-3 text-sm leading-6 text-text-secondary">{copy.retiredBody}</p>
+            <h2 className="text-lg font-semibold">{copy.webTitle}</h2>
+            <p className="mt-3 text-sm leading-6 text-text-secondary">{copy.webBody}</p>
           </section>
           <section className="rounded-xl border border-border-subtle bg-surface-primary p-6">
             <h2 className="text-lg font-semibold">{copy.accountTitle}</h2>

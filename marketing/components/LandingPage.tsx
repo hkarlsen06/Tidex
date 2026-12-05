@@ -32,6 +32,18 @@ export function AppStoreButton({ label, className = '' }: { label: string; class
   );
 }
 
+// For Android phones and computers. Same tab, like the App Store links.
+function WebAppLink({ label, className = '' }: { label: string; className?: string }) {
+  return (
+    <a
+      href="https://app.tidex.no"
+      className={`font-medium text-text-secondary underline underline-offset-4 transition-colors hover:text-text-primary ${className}`}
+    >
+      {label}
+    </a>
+  );
+}
+
 export function LandingPage({ locale, dictionary }: LandingPageProps) {
   const marketing = dictionary.marketing;
   const { hero } = marketing;
@@ -45,7 +57,7 @@ export function LandingPage({ locale, dictionary }: LandingPageProps) {
   const [titleStart, titleEnd] = hero.title.split(hero.titleEmphasis);
 
   return (
-    <main className="relative pb-[calc(7.5rem+env(safe-area-inset-bottom))] text-text-primary lg:pb-0">
+    <main className="relative pb-[calc(8.75rem+env(safe-area-inset-bottom))] text-text-primary lg:pb-0">
       <section className="relative overflow-hidden bg-[linear-gradient(100deg,#0a0f2e_0%,#1f1d58_100%)] px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:px-8">
         <div className="pointer-events-none absolute right-[-10%] top-[35%] h-[40rem] w-[40rem] rounded-full bg-[radial-gradient(circle,#4c86ea55,transparent_65%)] lg:right-[5%] lg:top-[10%]" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-background to-transparent" />
@@ -75,6 +87,7 @@ export function LandingPage({ locale, dictionary }: LandingPageProps) {
             <div className="mt-10 hidden flex-col items-start gap-3 lg:flex">
               <AppStoreButton label={hero.appStoreCta} />
               <p className="pl-7 text-sm text-text-muted">{hero.note}</p>
+              <WebAppLink label={hero.webCta} className="mt-3 pl-7 text-sm" />
             </div>
           </div>
 
@@ -89,6 +102,9 @@ export function LandingPage({ locale, dictionary }: LandingPageProps) {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/8 bg-background/85 px-5 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3 backdrop-blur-xl lg:hidden">
         <AppStoreButton label={hero.appStoreCta} className="w-full" />
         <p className="mt-2 text-center text-xs text-text-muted">{hero.note}</p>
+        <p className="mt-1 text-center leading-none">
+          <WebAppLink label={hero.webCta} className="text-xs" />
+        </p>
       </div>
 
       <section aria-labelledby="story-heading" className="pb-14 pt-4 sm:py-20">
@@ -192,6 +208,7 @@ export function LandingPage({ locale, dictionary }: LandingPageProps) {
             {marketing.ctaPrimary.description}
           </p>
           <AppStoreButton label={hero.appStoreCta} className="mt-8" />
+          <WebAppLink label={hero.webCta} className="mt-5 text-sm" />
         </div>
       </section>
 

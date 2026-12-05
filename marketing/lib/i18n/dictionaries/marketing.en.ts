@@ -12,6 +12,7 @@ export const marketingEn = {
     description: 'Tidex shows what your work adds up to, before payday.',
     appStoreCta: 'Get Tidex free',
     note: 'Free · No ads',
+    webCta: 'No iPhone? Use Tidex in your browser',
     imageAlt: 'Tidex logo',
     logoLinkLabel: 'Tidex on the App Store',
     screenshotAlt: 'Tidex on an iPhone, showing $2,240 after tax in September and the next payout.',
@@ -35,7 +36,7 @@ export const marketingEn = {
       {
         question: 'What is Tidex?',
         answers: [
-          'Tidex is an iPhone app for people paid by the hour. It works out what each shift pays, so you know your next paycheck before it arrives.',
+          'Tidex is an app for people paid by the hour, on iPhone and in the browser. It works out what each shift pays, so you know your next paycheck before it arrives.',
           'You can compare that number with your payslip and spot mistakes early.',
         ],
       },
@@ -88,14 +89,14 @@ export const marketingEn = {
       {
         question: 'Is Tidex available on Android?',
         answers: [
-          'No. Tidex is only available for iPhone.',
+          'Not as an app. On Android or a computer, use Tidex in your browser at app.tidex.no.',
         ],
       },
     ],
   },
   ctaPrimary: {
     heading: 'Try it with your own shifts',
-    description: 'Every feature is free, with no ads and no subscription. Tidex is only for iPhone.',
+    description: 'Every feature is free, with no ads and no subscription.',
   },
   contact: {
     emailSubject: 'Contact from Tidex',
