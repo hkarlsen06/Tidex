@@ -177,7 +177,7 @@ export function TimeRangeInput({ start, end, onChange, chips = [], disabled, cla
                   onClick={() => choose(pair)}
                   dir="ltr"
                   className={cn(
-                    "min-h-11 rounded-sm px-3 font-mono text-footnote font-medium transition-colors",
+                    "min-h-11 rounded-sm px-2.5 font-mono text-footnote font-medium transition-colors",
                     active ? "bg-brand text-on-brand" : "bg-brand/10 text-link hover:bg-brand/15",
                   )}
                 >
