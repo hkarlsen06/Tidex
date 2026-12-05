@@ -6,7 +6,7 @@ import { clerk, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
 import { ConvexHttpClient } from "convex/browser";
 import { anyApi as api } from "convex/server";
-import { CONVEX_URL, clerkSecretKey } from "./env";
+import { CONVEX_URL, clerkSecretKey, SHARED_BACKEND } from "./env";
 
 // Calls go by name: Node cannot load backend/convex/_generated, which has no node_modules beside it.
 
@@ -76,13 +76,18 @@ export function newEmail(): string {
   return `tidex-e2e-${randomUUID().slice(0, 8)}+clerk_test@example.com`;
 }
 
-/** Deletes the Tidex account the way the app does, then the Clerk user if anything is left. */
+/**
+ * Deletes the Clerk user. Against the shared dev backend the Tidex account goes first, the way the
+ * app deletes it; a throwaway backend is dropped after the run, so its rows need no cleanup.
+ */
 async function deleteByEmail(email: string) {
   const users = await clerkApi<{ id: string }[]>("GET", `/users?email_address=${encodeURIComponent(email)}`);
   for (const { id } of users) {
-    await asUser(id, async (convex) => {
-      if (await convex.query(api.users.current, {})) await convex.action(api.account.deleteAccount, {});
-    }).catch(() => {});
+    if (SHARED_BACKEND) {
+      await asUser(id, async (convex) => {
+        if (await convex.query(api.users.current, {})) await convex.action(api.account.deleteAccount, {});
+      }).catch(() => {});
+    }
     await revokeBackendSession(id);
     await clerkApi("DELETE", `/users/${id}`).catch(() => {});
   }
@@ -169,10 +174,10 @@ export const test = base.extend<{ accounts: Accounts }, { backendSessions: void 
 export { api, expect };
 
 /**
- * The dev deployment's superadmin (SUPERADMIN_USER_ID in backend/convex/admin.ts) has a
- * Clerk user on the dev instance. Only that account can grant the admin role, so a test
- * borrows a short Backend API session of it for one call: setAdmin on a throwaway user.
- * Nothing else of the superadmin's is read or written; the grant leaves one audit row.
+ * Only the superadmin (SUPERADMIN_USER_ID in backend/convex/admin.ts) can grant the admin role.
+ * It has a Clerk user on the dev instance, and e2e/backend.ts seeds its Tidex account on the
+ * throwaway backend. A test borrows a short Backend API session of it for one call, setAdmin on
+ * a throwaway user, which leaves one audit row.
  */
 const SUPERADMIN_CLERK_ID = process.env.E2E_SUPERADMIN_CLERK_ID ?? "user_3KxjwECIchQJibGNM074P22RnQx";
 
