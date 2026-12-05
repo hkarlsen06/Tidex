@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
 import type { ConvexHttpClient } from "convex/browser";
-import { api, expect, shot, type TestUser, test } from "./fixtures";
+import { api, expect, settleForShot, shot, type TestUser, test } from "./fixtures";
 
 const PAYROLL_REVISION = "2026-11";
 const ZONE = "Europe/Oslo";
@@ -499,7 +499,7 @@ test("a just-finished shift is celebrated once", async ({ page, accounts }) => {
   // The finished shift comes in after the count-up.
   await expect(sheet).toContainText(`${shift.start}–${shift.end}`);
   await expect(sheet).toContainText(amount(WAGE));
-  await page.waitForTimeout(500);
+  await settleForShot(page, 500);
   await shot(page, "home", "celebration");
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(sheet).toBeHidden();

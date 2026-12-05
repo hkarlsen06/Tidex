@@ -160,8 +160,16 @@ export function isoWeek(date: string): number {
 
 const SCREENSHOTS = fileURLToPath(new URL("./screenshots", import.meta.url));
 
-/** Saves e2e/screenshots/<feature>/<name>-<project>.png (gitignored) for review. */
+const SHOTS_ON = process.env.E2E_SHOTS === "1";
+
+/** Waits for an animation to finish before a screenshot; a no-op unless E2E_SHOTS=1. */
+export async function settleForShot(page: Page, ms: number) {
+  if (SHOTS_ON) await page.waitForTimeout(ms);
+}
+
+/** Saves e2e/screenshots/<feature>/<name>-<project>.png (gitignored) for review. Runs only with E2E_SHOTS=1. */
 export async function shot(page: Page, feature: string, name: string) {
+  if (!SHOTS_ON) return;
   const file = `${SCREENSHOTS}/${feature}/${name}-${test.info().project.name}.png`;
   mkdirSync(dirname(file), { recursive: true });
   await page.evaluate(() => document.fonts.ready);

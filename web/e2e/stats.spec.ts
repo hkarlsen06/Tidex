@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
 import type { ConvexHttpClient } from "convex/browser";
-import { api, shot, type TestUser, test } from "./fixtures";
+import { api, settleForShot, shot, type TestUser, test } from "./fixtures";
 
 const PAYROLL = "2026-11";
 const ZONE = "Europe/Oslo";
@@ -166,7 +166,7 @@ test("the job filter changes the figures", async ({ page, accounts }) => {
   await expect(filter).toContainText("All jobs");
   await filter.click();
   await expect(page.getByRole("option", { name: "Night Library" })).toBeVisible();
-  await page.waitForTimeout(400);
+  await settleForShot(page, 400);
   await shot(page, "stats", "job-filter-open");
   await page.getByRole("option", { name: "Harbor Café" }).click();
   await expect(page.getByRole("listbox")).toBeHidden();

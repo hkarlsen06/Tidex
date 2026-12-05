@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
-import { type Accounts, api, shot, type TestUser, test } from "./fixtures";
+import { type Accounts, api, settleForShot, shot, type TestUser, test } from "./fixtures";
 
 const PAYROLL = "2026-11";
 const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
@@ -170,6 +170,6 @@ test("a wide dialog dims the page, and a date field draws one box", async ({ pag
   await expect(dialog).toBeVisible();
   const wide = (page.viewportSize()?.width ?? 0) >= 768;
   if (wide) await expect(page.locator("[data-slot=dialog-backdrop]")).toBeVisible();
-  await page.waitForTimeout(500);
+  await settleForShot(page, 500);
   await shot(page, "shell", "dialog");
 });
