@@ -35,22 +35,21 @@ const sameShift = (row: Row<"user_shifts">, planned: { job_id: string; shift_dat
   row.start_time.slice(0, 5) === planned.start_time &&
   row.end_time.slice(0, 5) === planned.end_time;
 
+/** What Clock Out Review asks to save, for the session it opened on. */
+export type ClockOutReview = { sessionId: string; start: number; end: number; jobId: string | null };
+
 /**
- * Saves the reviewed session as a shift with the session's id, so a retry finds it. A hand-over
- * that ended the session first wins, and a shift already saved under the id with other times
- * ends the session without reporting the review as saved.
+ * Saves the reviewed session as a shift with the session's id, so a retry finds it. It saves
+ * nothing when the session ended first, by a hand-over or in another tab, or another session took
+ * its place. A shift already saved under the id with other times ends the session without
+ * reporting the review as saved.
  */
-export function saveClockOut(
-  writes: ShiftWrites,
-  userId: string,
-  start: number,
-  end: number,
-  jobId: string | null,
-  timeZone: string,
-): Promise<ClockOutcome> {
+export function saveClockOut(writes: ShiftWrites, userId: string, review: ClockOutReview, timeZone: string): Promise<ClockOutcome> {
   return oneAtATime(userId, async () => {
     const current = clockSessionStore.get(userId);
-    const planned = clockOutShift(current, start, end, jobId ?? current?.jobId ?? null, timeZone);
+    if (current?.id !== review.sessionId) return { status: "error", error: "sessionEnded" };
+    const { start, end, jobId } = review;
+    const planned = clockOutShift(current, start, end, jobId ?? current.jobId, timeZone);
     if ("error" in planned) return { status: "error", error: planned.error };
     const { job_id } = planned.shift;
     if (job_id === null) return { status: "error", error: "noActiveSession" };

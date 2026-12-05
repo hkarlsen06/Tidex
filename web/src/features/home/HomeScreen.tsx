@@ -18,6 +18,7 @@ import { t } from "@/i18n";
 import { Logo, toast, useIsWide } from "@/ui";
 import { FEATURED_SLOT } from "./CardParts";
 import { ClockButtons, ClockOutReviewSheet, clockErrorText, JobChooserSheet } from "./clock/ClockSheets";
+import type { ClockOutReview } from "./clock/endSession";
 import type { ClockSession } from "./clock/session";
 import { sessionSoFar, shiftSoFar } from "./clock/soFar";
 import { clockJobs, useClock } from "./clock/useClock";
@@ -108,7 +109,7 @@ function Dashboard({ rows, timeZone }: { rows: PayrollRows | undefined; timeZone
 
 type PendingClockAction =
   | { kind: "clockIn"; jobId: string }
-  | { kind: "commit"; jobId: string; start: number; end: number; chosenJobId: string | null };
+  | { kind: "commit"; jobId: string; review: ClockOutReview };
 
 function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRows; data: HomeData; timeZone: string; showClock: boolean }) {
   const viewer = useViewer();
@@ -202,24 +203,24 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
     else toast.error(outcome.message);
   };
 
-  const onSaveReview = async (start: number, end: number, jobId: string | null) => {
-    const target = jobId ?? clock.session?.jobId ?? jobs[0]?.id ?? null;
+  const onSaveReview = async (review: ClockOutReview) => {
+    const target = review.jobId ?? clock.session?.jobId ?? jobs[0]?.id ?? null;
     if (target && !hasBaselineWage(target, rows.snapshots)) {
       setReviewOpen(false);
-      setPaySetup({ kind: "commit", jobId: target, start, end, chosenJobId: jobId });
+      setPaySetup({ kind: "commit", jobId: target, review });
       return;
     }
-    return commitReview(start, end, jobId);
+    return commitReview(review);
   };
 
-  const commitReview = async (start: number, end: number, jobId: string | null) => {
-    const outcome = await clock.commit(start, end, jobId);
+  const commitReview = async (review: ClockOutReview) => {
+    const outcome = await clock.commit(review);
     if (outcome.status === "ok") {
       announce(t("dashboard.accessibility.clockedOut"));
       return;
     }
-    // This outcome ends the session, and that closes the review, so the error shows as a toast.
-    if (outcome.status === "error" && outcome.error === "alreadySaved") {
+    // The session has ended, so the review has closed or is about to, and the error shows as a toast.
+    if (outcome.status === "error" && (outcome.error === "alreadySaved" || outcome.error === "sessionEnded")) {
       toast.error(clockErrorText(outcome.error));
       return;
     }
@@ -235,7 +236,7 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
       if (clock.clockIn(resume.jobId)) announce(t("dashboard.accessibility.clockedIn"));
       return;
     }
-    void commitReview(resume.start, resume.end, resume.chosenJobId).then((failure) => failure && toast.error(failure.error));
+    void commitReview(resume.review).then((failure) => failure && toast.error(failure.error));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resume, rows.snapshots]);
 

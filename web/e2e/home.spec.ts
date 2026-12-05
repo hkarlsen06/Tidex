@@ -281,6 +281,71 @@ test("a clock-in on another job saves its time on that job when a shift takes ov
   ]);
 });
 
+test("Save in Clock Out Review says so when a stored shift took the clock-in over first", async ({ page, accounts }) => {
+  const now = osloNow();
+  test.skip(now.minutes < 90 || now.minutes > 1380, "too close to midnight in Oslo");
+  const user = await accounts.create();
+  const today = ymd(now.year, now.month, now.day);
+  const { userId, jobId } = await seed(accounts, user);
+  const running = { id: randomUUID(), start_time: hhmm(now.minutes - 30), end_time: hhmm(now.minutes + 40) };
+  await accounts.seed(user, (convex) =>
+    convex.mutation(api.userShifts.insert, {
+      expected_user_id: userId,
+      payroll_revision: PAYROLL_REVISION,
+      row: { ...running, job_id: jobId, shift_date: today },
+    }),
+  );
+  await accounts.signIn(page, user);
+  // Once `hold` is set, the hand-over's write waits in the browser until the test sends it.
+  let hold = false;
+  const handOver: { send?: () => void } = {};
+  await page.routeWebSocket(/\/api\/.*sync/, (ws) => {
+    const server = ws.connectToServer();
+    ws.onMessage((message) => {
+      if (hold && String(message).includes("userShifts:update")) {
+        hold = false;
+        handOver.send = () => server.send(message);
+        return;
+      }
+      server.send(message);
+    });
+    server.onMessage((message) => ws.send(message));
+  });
+  await page.goto("/");
+  await expect(page.getByText("In progress")).toBeVisible();
+
+  // Clocked in on the same job an hour ago, before the stored shift began.
+  const sessionId = randomUUID();
+  const key = `dashboard.clock.temporary-session.${userId}`;
+  await page.evaluate(
+    ([key, id, userId, jobId, year, month, day, minutes]) => {
+      const startedAt = new Date(year, month - 1, day, 0, minutes).getTime();
+      localStorage.setItem(key, JSON.stringify({ id, userId, jobId, startedAt, createdAt: startedAt }));
+    },
+    [key, sessionId, userId, jobId, now.year, now.month, now.day, now.minutes - 60] as const,
+  );
+  hold = true;
+  await page.reload();
+  await expect.poll(() => handOver.send !== undefined).toBe(true);
+
+  // Save waits for the hand-over, which lands once Save is pressed.
+  await page.getByRole("button", { name: "Clock out" }).click();
+  const review = dialog(page, "Review shift");
+  await settled(review);
+  await review.getByRole("button", { name: "Save" }).click();
+  handOver.send!();
+  await expect(review).toBeHidden();
+  await expect(page.getByText(/This clock-in had already ended, so the times you reviewed weren't saved\./)).toBeVisible();
+  expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBeNull();
+
+  type Row = { id: string; shift_date: string; start_time: string; end_time: string };
+  const shifts = (await accounts.seed(user, (convex) => convex.query(api.userShifts.list, { payroll_revision: PAYROLL_REVISION }))) as Row[];
+  // The stored shift took the clock-in's start; the review saved nothing beside it.
+  expect(shifts.map((s) => [s.id, `${s.shift_date} ${s.start_time}-${s.end_time}`])).toEqual([
+    [running.id, `${today} ${hhmm(now.minutes - 60)}-${running.end_time}`],
+  ]);
+});
+
 test("the payout card opens its details, and an adjustment changes the payout", async ({ page, accounts }) => {
   const now = osloNow();
   // Payday on the 28th: before it, the next payout pays last month; after it, this month.
@@ -578,6 +643,87 @@ test("Shift is over ends the featured recurring shift, not an overlapping stored
   const { shifts } = await rows();
   expect(shifts.find((s) => s.id === stored.id)).toMatchObject({ start_time: stored.start_time, end_time: stored.end_time });
   expect(shifts.find((s) => s.id !== stored.id)).toMatchObject({ shift_date: today, start_time: hhmm(now.minutes - 20) });
+});
+
+test("Clock out on a recurring shift another device just moved uses the pattern's times, or refuses one that has ended", async ({ page, accounts }) => {
+  const now = osloNow();
+  test.skip(now.minutes < 60 || now.minutes > 1380, "too close to midnight in Oslo");
+  const user = await accounts.create();
+  const today = ymd(now.year, now.month, now.day);
+  const ruleId = randomUUID();
+  const { userId, jobId } = await seed(accounts, user);
+  const base = { expected_user_id: userId, payroll_revision: PAYROLL_REVISION };
+  const running = { start_time: hhmm(now.minutes - 20), end_time: hhmm(now.minutes + 40) };
+  await accounts.seed(user, (convex) =>
+    convex.mutation(api.recurringShifts.insert, {
+      ...base,
+      row: {
+        id: ruleId,
+        job_id: jobId,
+        ...running,
+        repeat_interval_weeks: 1,
+        selected_days: { [String(new Date(`${today}T12:00:00Z`).getUTCDay())]: today },
+        end_condition: { type: "end_date", date: today },
+        exclusions: [],
+      },
+    }),
+  );
+  type Row = { id: string; revision: number; job_id: string; shift_date?: string; start_time: string; end_time: string; exclusions?: string[] };
+  const rows = () =>
+    accounts.seed(user, async (convex) => ({
+      shifts: (await convex.query(api.userShifts.list, { payroll_revision: PAYROLL_REVISION })) as Row[],
+      rule: ((await convex.query(api.recurringShifts.list, { payroll_revision: PAYROLL_REVISION })) as Row[]).find((r) => r.id === ruleId)!,
+    }));
+  /** Moves the pattern's times, as another device would. */
+  const move = async (times: { start_time: string; end_time: string }) => {
+    const { rule } = await rows();
+    const result = await accounts.seed(user, (convex) =>
+      convex.mutation(api.recurringShifts.update, { ...base, id: ruleId, expected_revision: rule.revision, set: times }),
+    );
+    expect(result.status).toBe("ok");
+  };
+
+  await accounts.signIn(page, user);
+  // While `hold` is set, nothing the server sends reaches the tab, so it still shows the pattern as
+  // it was. The tab's own replaceOccurrence call goes out, and everything held then follows it.
+  let hold = false;
+  await page.routeWebSocket(/\/api\/.*sync/, (ws) => {
+    const server = ws.connectToServer();
+    const held: (string | Buffer)[] = [];
+    ws.onMessage((message) => {
+      server.send(message);
+      if (hold && String(message).includes("userShifts:replaceOccurrence")) {
+        hold = false;
+        for (const m of held.splice(0)) ws.send(m);
+      }
+    });
+    server.onMessage((message) => (hold ? held.push(message) : ws.send(message)));
+  });
+  await page.goto("/");
+  const clockOut = page.getByRole("button", { name: "Clock out" });
+  await expect(clockOut).toBeEnabled();
+
+  // The shift moved so it ended five minutes ago: nothing is saved and the date stays on the pattern.
+  hold = true;
+  await move({ start_time: hhmm(now.minutes - 50), end_time: hhmm(now.minutes - 5) });
+  await clockOut.click();
+  await expect(page.getByText(/This shift was changed or deleted on another device\./)).toBeVisible();
+  await expect(clockOut).toBeDisabled();
+  const refused = await rows();
+  expect(refused.shifts).toEqual([]);
+  expect(refused.rule.exclusions).toEqual([]);
+
+  // The shift runs again, then moves to start ten minutes later: the saved shift starts then.
+  await move(running);
+  await expect(clockOut).toBeEnabled();
+  hold = true;
+  const moved = hhmm(now.minutes - 10);
+  await move({ start_time: moved, end_time: running.end_time });
+  await clockOut.click();
+  await expect.poll(async () => (await rows()).rule.exclusions).toEqual([today]);
+  const { shifts } = await rows();
+  expect(shifts).toHaveLength(1);
+  expect(shifts[0]).toMatchObject({ job_id: jobId, shift_date: today, start_time: moved });
 });
 
 test("clocking in on a job without a wage sets up its pay first, then clocks in", async ({ page, accounts }) => {

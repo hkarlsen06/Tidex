@@ -6,6 +6,7 @@ import { currentLocale, t } from "@/i18n";
 import { Button, cn, Sheet, TimeField } from "@/ui";
 import { WorkplaceName } from "../CardParts";
 import { longDate } from "../format";
+import type { ClockOutReview } from "./endSession";
 import { type ClockOutError, type ClockSession, durationParts, isoDate, minuteAligned, resolveReviewRange, timeString } from "./session";
 
 /** Clock in and Clock out, side by side (clockButtonsSection). */
@@ -103,6 +104,7 @@ const ERRORS: Record<ClockOutError, Parameters<typeof t>[0]> = {
   invalidRange: "dashboard.clock.error.invalidRange",
   maxDurationExceeded: "dashboard.clock.error.maxDurationExceeded",
   noActiveSession: "dashboard.clock.error.noActiveSession",
+  sessionEnded: "web.clock.error.sessionEnded",
 };
 
 /** "7 hr, 30 min" in the app's language, like Duration.formatted(.units(width: .abbreviated)). */
@@ -129,14 +131,15 @@ export function ClockOutReviewSheet({
   jobs: readonly JobRow[];
   timeZone: string;
   onOpenChange: (open: boolean) => void;
-  onSave: (start: number, end: number, jobId: string | null) => Promise<{ error?: string } | void>;
+  onSave: (review: ClockOutReview) => Promise<{ error?: string } | void>;
   onDiscard: () => void;
 }) {
   const reduce = useReducedMotion();
-  // Snapshotted once: the end does not tick while the sheet is open.
+  // Snapshotted once: the end does not tick while the sheet is open, and Save is for this session.
   const [initial] = useState(() => {
     const original = { start: session.startedAt, end: minuteAligned(Math.max(Date.now(), session.startedAt + 60_000)) };
     return {
+      sessionId: session.id,
       original,
       start: timeString(original.start, timeZone),
       end: timeString(original.end, timeZone),
@@ -161,7 +164,7 @@ export function ClockOutReviewSheet({
     if (!range || saving) return;
     setSaving(true);
     setError(null);
-    const result = await onSave(range.start, range.end, selectedJob?.id ?? jobId);
+    const result = await onSave({ sessionId: initial.sessionId, start: range.start, end: range.end, jobId: selectedJob?.id ?? jobId });
     setSaving(false);
     if (result && result.error) setError(result.error);
     else onOpenChange(false);

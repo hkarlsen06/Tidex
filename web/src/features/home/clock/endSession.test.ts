@@ -58,6 +58,8 @@ function server(rows: Row[] = []) {
 }
 
 const session: ClockSession = { id: "s1", userId: "u1", jobId: "j1", startedAt: at("2026-03-10", "20:00"), createdAt: at("2026-03-10", "20:00") };
+/** Save in Clock Out Review, opened on `session`. */
+const review = (end: string) => ({ sessionId: session.id, start: session.startedAt, end: at("2026-03-10", end), jobId: "j1" });
 
 beforeEach(() => {
   memory.clear();
@@ -65,16 +67,16 @@ beforeEach(() => {
 });
 
 describe("ending a clock session", () => {
-  test("a clock-out saved while a hand-over is saving stores nothing over it and is not reported as saved", async () => {
+  test("a clock-out saved while a hand-over is saving stores nothing over it and reports the session ended", async () => {
     // A 22:00-24:00 shift on another job starts while Clock Out Review is open.
     const ongoing = { id: "b", revision: 1, job_id: "j2", shift_date: "2026-03-10", start_time: "22:00", end_time: "24:00" };
     const backend = server([{ ...ongoing }]);
     backend.hold();
     const handing = handOverSession(backend.writes, session, ongoing, OSLO);
-    const saving = saveClockOut(backend.writes, "u1", session.startedAt, at("2026-03-10", "22:30"), "j1", OSLO);
+    const saving = saveClockOut(backend.writes, "u1", review("22:30"), OSLO);
     backend.release();
     expect(await handing).toBe(true);
-    expect(await saving).toEqual({ status: "error", error: "noActiveSession" });
+    expect(await saving).toEqual({ status: "error", error: "sessionEnded" });
     expect(backend.rows()).toEqual(["b j2 2026-03-10 22:00-24:00", "s1 j1 2026-03-10 20:00-22:00"]);
     expect(clockSessionStore.get("u1")).toBeNull();
   });
@@ -83,7 +85,7 @@ describe("ending a clock session", () => {
     const ongoing = { id: "b", revision: 1, job_id: "j1", shift_date: "2026-03-10", start_time: "22:00", end_time: "24:00" };
     const backend = server([{ ...ongoing }]);
     backend.hold();
-    const saving = saveClockOut(backend.writes, "u1", session.startedAt, at("2026-03-10", "22:30"), "j1", OSLO);
+    const saving = saveClockOut(backend.writes, "u1", review("22:30"), OSLO);
     const handing = handOverSession(backend.writes, session, ongoing, OSLO);
     backend.release();
     expect(await saving).toEqual({ status: "ok" });
@@ -95,7 +97,7 @@ describe("ending a clock session", () => {
   test("a clock-out whose id already saved with other times is not reported as saved", async () => {
     // The first Save stored 20:00-22:00 but its answer was lost; the second asks for 22:30.
     const backend = server([{ id: "s1", job_id: "j1", shift_date: "2026-03-10", start_time: "20:00", end_time: "22:00", revision: 1 }]);
-    const outcome = await saveClockOut(backend.writes, "u1", session.startedAt, at("2026-03-10", "22:30"), "j1", OSLO);
+    const outcome = await saveClockOut(backend.writes, "u1", review("22:30"), OSLO);
     expect(outcome).toEqual({ status: "error", error: "alreadySaved" });
     expect(backend.rows()).toEqual(["s1 j1 2026-03-10 20:00-22:00"]);
     // The session's id names a saved shift, so a further Save could only fail the same way.
@@ -104,7 +106,17 @@ describe("ending a clock session", () => {
 
   test("a retried clock-out that already saved the same shift is saved", async () => {
     const backend = server([{ id: "s1", job_id: "j1", shift_date: "2026-03-10", start_time: "20:00", end_time: "22:00", revision: 1 }]);
-    expect(await saveClockOut(backend.writes, "u1", session.startedAt, at("2026-03-10", "22:00"), "j1", OSLO)).toEqual({ status: "ok" });
+    expect(await saveClockOut(backend.writes, "u1", review("22:00"), OSLO)).toEqual({ status: "ok" });
     expect(clockSessionStore.get("u1")).toBeNull();
+  });
+
+  test("a review of a session that another tab ended and replaced saves nothing", async () => {
+    // Another tab discarded s1 and clocked in again at 22:10 while this tab's review of s1 was open.
+    const next: ClockSession = { ...session, id: "s2", startedAt: at("2026-03-10", "22:10"), createdAt: at("2026-03-10", "22:10") };
+    clockSessionStore.save(next);
+    const backend = server();
+    expect(await saveClockOut(backend.writes, "u1", review("22:30"), OSLO)).toEqual({ status: "error", error: "sessionEnded" });
+    expect(backend.rows()).toEqual([]);
+    expect(clockSessionStore.get("u1")).toEqual(next);
   });
 });

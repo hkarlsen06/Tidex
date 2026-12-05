@@ -523,6 +523,24 @@
         }
       }
     },
+    "web.clock.error.sessionEnded": {
+      "comment": "Toast after saving a reviewed clock-out when the clock-in had already ended while the review was open, for example because a scheduled shift took it over or another browser tab ended it. The reviewed times are not saved.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This clock-in had already ended, so the times you reviewed weren't saved. Check your shifts in Schedule."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denne stemplingen var allerede avsluttet, så tidene du kontrollerte ble ikke lagret. Sjekk vaktene dine i Vaktplan."
+          }
+        }
+      }
+    },
     "web.conflict.deleted": {
       "comment": "Shown in the save-conflict sheet when the item no longer exists on the server.",
       "extractionState": "manual",

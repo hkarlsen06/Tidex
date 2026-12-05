@@ -7,6 +7,7 @@ import {
   endNowTime,
   findOngoingShift,
   handOver,
+  handOverTarget,
   instantAt,
   minuteAligned,
   resolveReviewRange,
@@ -204,6 +205,30 @@ describe("clock session", () => {
     expect(handOver({ ...session(at("2026-03-10", "20:00")), jobId: null }, evening, OSLO)).toEqual({ kind: "backfill", start: "20:00" });
   });
 
+  test("a hand-over goes to a running shift on the session's job before an earlier one on another job", () => {
+    // Clocked in on j1 at 22:15, inside a 22:00-24:00 j2 shift; a 23:00-01:00 j1 shift synced in.
+    const other = { id: "b", job_id: "j2", shift_date: "2026-03-10", start_time: "22:00", end_time: "24:00" };
+    const own = { id: "a", job_id: "j1", shift_date: "2026-03-10", start_time: "23:00", end_time: "01:00" };
+    const late = session(at("2026-03-10", "22:15"));
+    expect(handOverTarget([other, own], late, at("2026-03-10", "22:30"), OSLO)).toBe(other);
+    // Kept beside j2's shift, the session would save 22:15-23:30 over j1's own shift at clock-out.
+    const target = handOverTarget([other, own], late, at("2026-03-10", "23:05"), OSLO);
+    expect(target).toBe(own);
+    expect(handOver(late, target!, OSLO)).toEqual({ kind: "backfill", start: "22:15" });
+    // Clocked in on j1 at 20:00 and back at 22:10 with j2 21:00-23:00 and j1 22:00-02:00 both running:
+    // a split at j2's start would save 20:00-21:00 and lose j1's 21:00-22:00.
+    const early = session(at("2026-03-10", "20:00"));
+    const shifts = [
+      { ...other, start_time: "21:00", end_time: "23:00" },
+      { ...own, start_time: "22:00", end_time: "02:00" },
+    ];
+    const reopened = handOverTarget(shifts, early, at("2026-03-10", "22:10"), OSLO);
+    expect(reopened).toBe(shifts[1]);
+    expect(handOver(early, reopened!, OSLO)).toEqual({ kind: "backfill", start: "20:00" });
+    // A session without a job takes the earliest running shift.
+    expect(handOverTarget(shifts, { ...early, jobId: null }, at("2026-03-10", "22:10"), OSLO)).toBe(shifts[0]);
+  });
+
   test("a hand-over across the spring clock change saves the time before the shift a day at a time", () => {
     // From 02:30 on 2026-03-28 to 03:00 the next day is 23.5 hours, as Oslo skips 02:00-03:00 on
     // 2026-03-29. One row 02:30-03:00 would be paid as 30 minutes.
@@ -216,8 +241,10 @@ describe("clock session", () => {
       "2026-03-28 02:30-00:00 j1",
       "2026-03-29 00:00-03:00 j1",
     ]);
-    const paid = next.shifts.reduce((sum, s) => sum + shiftEndInstant(s.shift_date, s.start_time, s.end_time, OSLO)!.getTime() - instantAt(s.shift_date, s.start_time, OSLO), 0);
-    expect(paid).toBe(at("2026-03-29", "03:00") - startedAt);
+    // The rows cover the session's 23.5 hours with no gap or overlap. Pay counts wall-clock minutes
+    // for any row across the change, as for a 22:00-06:00 night, so these two pay 24.5 hours.
+    const covered = next.shifts.reduce((sum, s) => sum + shiftEndInstant(s.shift_date, s.start_time, s.end_time, OSLO)!.getTime() - instantAt(s.shift_date, s.start_time, OSLO), 0);
+    expect(covered).toBe(at("2026-03-29", "03:00") - startedAt);
     // The first piece has the session's id; the next one's id is the same on a retry.
     const [first, second] = next.shifts;
     expect(first!.id).toBe("s1");

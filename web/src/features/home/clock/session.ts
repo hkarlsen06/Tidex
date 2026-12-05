@@ -99,6 +99,20 @@ export function findOngoingShift<S extends { shift_date: string; start_time: str
 
 type WallRow = { shift_date: string; start_time: string; end_time: string };
 
+/**
+ * The stored shift running now that a session hands over to: one on the session's job first, so a
+ * shift on another job that began earlier can't hide it, else the earliest one.
+ */
+export function handOverTarget<S extends WallRow & { job_id: string }>(
+  shifts: readonly S[],
+  session: ClockSession,
+  now: number,
+  timeZone: string,
+): S | null {
+  const own = session.jobId === null ? null : findOngoingShift(shifts.filter((s) => s.job_id === session.jobId), now, timeZone);
+  return own ?? findOngoingShift(shifts, now, timeZone);
+}
+
 type ScheduledShift = WallRow & { id: string };
 
 /**
@@ -173,7 +187,8 @@ export type ClockOutError =
   | "clockChangedEndNow"
   | "invalidRange"
   | "maxDurationExceeded"
-  | "noActiveSession";
+  | "noActiveSession"
+  | "sessionEnded";
 
 /**
  * Whether pay reads the row's end on the date `end` falls on. A row holds its start's date and two

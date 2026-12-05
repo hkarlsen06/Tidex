@@ -5,8 +5,8 @@ import { newId } from "@/data/ids";
 import { useViewer } from "@/data/viewer";
 import { useReplaceOccurrence, useWrites } from "@/data/writes";
 import { useFunnel } from "@/features/onboarding/useFunnel";
-import { type ClockOutcome, handOverSession, saveClockOut } from "./endSession";
-import { type ClockSession, clockSessionStore, endNowTime, exceedsMaxDuration, findOngoingShift, minuteAligned, runningShift } from "./session";
+import { type ClockOutcome, type ClockOutReview, handOverSession, saveClockOut } from "./endSession";
+import { type ClockSession, clockSessionStore, endNowTime, exceedsMaxDuration, handOverTarget, minuteAligned, runningShift } from "./session";
 
 export type ActiveClock =
   | { kind: "none" }
@@ -92,7 +92,7 @@ export function useClock({
       clockSessionStore.clear(viewer.id);
       return;
     }
-    const ongoing = findOngoingShift(shifts, now, timeZone);
+    const ongoing = handOverTarget(shifts, session, now, timeZone);
     // The shift a clock-out just saved carries the session's id; it is not a shift to hand over to.
     if (!ongoing || ongoing.id === session.id) return;
     const attempt = `${session.id}:${ongoing.id}:${String(ongoing.revision)}`;
@@ -120,10 +120,10 @@ export function useClock({
   const discard = useCallback(() => clockSessionStore.clear(viewer.id), [viewer.id]);
 
   const commit = useCallback(
-    async (start: number, end: number, jobId: string | null): Promise<ClockOutcome> => {
+    async (review: ClockOutReview): Promise<ClockOutcome> => {
       setBusy(true);
       try {
-        const outcome = await saveClockOut(shiftWrites, viewer.id, start, end, jobId, timeZone);
+        const outcome = await saveClockOut(shiftWrites, viewer.id, review, timeZone);
         if (outcome.status === "ok") void funnel.recordShiftCreated("clock", viewer.id);
         return outcome;
       } finally {
