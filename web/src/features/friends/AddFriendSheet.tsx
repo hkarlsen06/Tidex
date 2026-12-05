@@ -16,7 +16,6 @@ import { Spinner } from "@/ui/Spinner";
 import { useFriendWrites } from "./data";
 import { useHiddenOutgoing } from "./localPrefs";
 import { avatarUrl, type Bootstrap, contactInfo, displayName, type Friend, shareFailureMessage } from "./model";
-import { useOffline } from "./useOffline";
 
 const NAME_WAIT_MS = 4000;
 

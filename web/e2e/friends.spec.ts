@@ -425,6 +425,38 @@ test("A taps B's shift without earnings: details show times and no pay", async (
   await expect(fromList.getByText("09:00–17:00")).toBeVisible();
 });
 
+test("without a job, only Home lists friends' next shifts, and a tap opens the calendar without the message", async ({ page, accounts }) => {
+  const ada = await accounts.create({ firstName: "Ada" });
+  const bea = await accounts.create({ firstName: "Bea" });
+  const adaId = await tidexId(accounts, ada);
+  await accounts.seed(bea, async (convex, id) => {
+    await seedSchedule(convex, id);
+    await convex.mutation(api.sharing.shareBack, { recipient_id: adaId, show_earnings: false });
+    const thread = (await convex.mutation(api.threads.getOrCreateDirect, { other_user_id: adaId })) as { thread_id: string };
+    await convex.mutation(api.messages.send, { thread_id: thread.thread_id, client_id: randomUUID(), body: "See you at the harbor" });
+  });
+
+  await accounts.signIn(page, ada);
+  await page.goto("/friends");
+  await expect(friendCard(page, "Bea Testesen").getByText("See you at the harbor")).toBeVisible();
+  await page.goto("/");
+  const next = page.getByRole("heading", { name: "Friends' next shifts" });
+  await expect(next).toBeVisible();
+  const card = page.getByRole("listitem").filter({ hasText: "Bea Testesen" });
+  await expect(card).toContainText("09:00");
+  await expect(card.getByText("See you at the harbor")).toHaveCount(0);
+
+  await card.getByRole("button", { name: "Bea Testesen", exact: true }).click();
+  await expect(page).toHaveURL(/\/friends\/[^/]+$/);
+  await expect(heading(page, "Bea Testesen")).toBeVisible();
+
+  for (const path of ["/stats", "/schedule", "/add"]) {
+    await page.goto(path);
+    await expect(page.getByRole("button", { name: "Add a job" }).first()).toBeVisible();
+    await expect(next).toHaveCount(0);
+  }
+});
+
 test("a shared-shift push opens the friend's calendar on the new shift's month, lit", async ({ page, accounts }) => {
   const ada = await accounts.create({ firstName: "Ada" });
   const bea = await accounts.create({ firstName: "Bea" });
