@@ -388,6 +388,7 @@ No reason recorded:
 
 ### Low
 
+- When an impersonation ends while a page is still loading, the admin stays on that page instead of going Home. Admins only.
 - The webhook covers ended, removed and revoked sessions. A session that expires without one of those events keeps its browser's push subscription until the app loads there or a send gets 404 or 410.
 - A clock session left running through a whole stored shift, or whose split the server refused, is saved beside that shift on clock-out. Conflict analysis groups overlaps by date, so when the two rows have different dates both are paid. iOS does the same.
 - Add's calendar has no month swipe, though iOS has one and the web Schedule does.
