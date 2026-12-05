@@ -74,7 +74,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | First-shift prompt with a carried demo shift | Same as iOS | |
 | Empty shift card, loading and error | Same as iOS | |
 | Work-setup placeholder with friends' next shifts | Same as iOS | The friends list shows on Home only, and a tap opens the friend's calendar. |
-| Month pager | Differs | Medium gap. iOS puts a + button beside the month pill on Home that opens Add. The web Home has only the pager, so Add opens from Home only through the empty-shift card or the first-shift prompt. |
+| Month pager and its + button | Same as iOS | |
 | Pull to refresh and sync indicator | Differs | The web is online-only with live queries and has no pull to refresh, logged 01:24. A sync pill stands in for the iOS sync indicator and shows Syncing, Offline or Reconnecting. |
 | Siri clock-out link, Live Activities, push registration alert | Out of scope | |
 
@@ -169,7 +169,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Reminder permission and delivery | Differs | The browser allows the prompt only on a click and has no local notifications, so the web asks on Add and the server sends Web Push. |
 | Where Add lands after saving | Differs | The web opens Schedule at the first saved day's month, not the month Add showed. |
 | Keyboard Next and Done bar, blocked swipe-back | Differs | The browser has neither. |
-| Add button beside the month picker on Home and Schedule | Missing | Medium gap. In the app, the web opens Add only from an empty calendar day, Schedule's empty states and today placeholder, Home's empty-shift card or first-shift prompt, and Stats' add row. |
+| Add button beside the month picker on Home and Schedule | Same as iOS | Schedule shows it once the work setup is done, as iOS does. |
 | Swipe across Add's calendar to change month | Missing | Low gap. Only the pager changes the month. |
 | Calendar import | Differs | The web takes .ics files only, with no link import or provider help, logged 05:45. |
 | .ics parsing, job choice and duplicates | Same as iOS | The web saves in userShifts:insertMany batches of 200 and resends the same ids on retry. iOS saves one shift at a time. |
@@ -236,8 +236,8 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Server pushes to browsers | Same as iOS | |
 | Web actions push to friends | Same as iOS | |
 | Shift and event reminders | Same as iOS | A server cron sends them to browsers, so a user with an iPhone and browser push gets each reminder on both. A reminder the server sends twice shows again quietly under the same tag, logged 08:50. |
-| Pushes while the app is open | Same as iOS | Low gap. While any tab of the site is focused and visible, the worker hands it chat and share pushes without waiting for an answer. Outside Safari it shows nothing, and Safari shows the push quietly and the page closes it. The signed-in app shows a toast or nothing. A focused tab on Log in, terms, onboarding or maintenance, or one that is impersonating, drops the push. |
-| Notification actions, clearing read chat notifications | Differs | Low gap. Chromium shows Mark as read on chat notifications. The worker posts it to the first open tab of the site without waiting for an answer, and opens the chat, which marks it read, only when no tab is open. If that tab is signed out, behind a gate or impersonating, the notification closes and the message stays unread. Opening a chat or a friend's calendar clears its notifications. Reply is left out, because the worker has no session to send with. |
+| Pushes while the app is open | Same as iOS | The worker offers chat and share pushes to a focused, visible tab and waits up to a second for the signed-in app to take them. Outside Safari a taken push shows nothing, and Safari shows it quietly and the page closes it. A tab on Log in, a gate, an impersonating admin's tab, or one that doesn't answer in time gets the normal notification. |
+| Notification actions, clearing read chat notifications | Differs | Chromium shows Mark as read on chat notifications. The worker offers it to open tabs and waits 300 ms for the signed-in app to take it. Otherwise it opens the chat, which marks it read. Opening a chat or a friend's calendar clears its notifications. Reply is left out, because the worker has no session to send with. |
 | Sender photo on chat notifications | Same as iOS | Safari shows the site icon instead. |
 
 ## Settings and account
@@ -389,7 +389,6 @@ No reason recorded:
 ### Medium
 
 - The production Clerk instance needs a webhook to `https://actions.tidex.no/clerk-webhook` for `session.ended`, `session.removed` and `session.revoked`, and the deployment needs `CLERK_WEBHOOK_SECRET`. Without the secret the route answers 503. Until both are in place, a session revoked from another device keeps that browser's push subscription, and its chat previews, until someone loads the app in that browser.
-- Home and Schedule have no + button beside the month pager. iOS shows one on both tabs, and it opens Add at any time. The web opens Add only from empty days, empty states and the first-shift cards, so Home with a featured shift offers no way into Add.
 
 ### Low
 
@@ -398,7 +397,6 @@ No reason recorded:
 - Add's calendar has no month swipe, though iOS has one and the web Schedule does.
 - A friend's calendar keeps its own month with prev and next arrows. iOS moves the shared month, shows the month pill, changes month on a swipe and shows the friend's current or next shift under the calendar.
 - `clearSignedOutState` in `web/src/app/storage.ts` keeps `preAuthPreferredCurrency` and removes `hasDismissedConnectAICard`, the reverse of iOS. After signing out and in again, the dismissed Connect AI card shows again.
-- The service worker hands chat and share pushes, and Mark as read, to an open tab without waiting for an answer, and only the signed-in app that isn't impersonating handles them. A focused tab on Log in, terms, onboarding or maintenance, or one that is impersonating, drops the push. Mark as read sent to such a tab closes the notification and leaves the message unread.
 - The web records no friend_invite_opened, friend_invite_sent or friend_added funnel steps. Admin Stats shows none of them.
 - `tidex://sharing/manage` opens the Friends list. iOS opens the named friend's profile, or the Add friend sheet when there is no highlight or no such friend. The backend sends no such link itself, so only one pasted into a chat or typed into an admin broadcast reaches it.
 - The month image's footer shows the word Tidex where iOS draws the logo.

@@ -209,6 +209,21 @@ test("events: a timed event with a reminder, then an all-day range with one", as
   expect(allDay!.start_time ?? null).toBeNull();
 });
 
+test("the + beside the month opens Add from Home and from Schedule", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await seedJob(accounts, user);
+  await accounts.signIn(page, user);
+  for (const path of ["/", "/schedule"]) {
+    await page.goto(path);
+    const add = page.getByTestId("month-add-shift").locator("visible=true");
+    await expect(add).toHaveAccessibleName("Add shift");
+    await expect(add).toHaveCount(1);
+    await add.click();
+    await expect(page).toHaveURL(/\/add$/);
+    await expect(page.getByTestId("add-submit")).toBeVisible();
+  }
+});
+
 test("the Add button lists what is missing", async ({ page, accounts }) => {
   const user = await accounts.create();
   await seedJob(accounts, user);

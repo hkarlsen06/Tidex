@@ -6,7 +6,7 @@ import { FirstShiftPrompt } from "@/features/home/FeaturedCards";
 import { WorkSetupPlaceholder } from "@/features/home/WorkSetupPlaceholder";
 import { useTabReselect } from "@/app/tabReselect";
 import { useMonthSwipe } from "@/features/month/useMonthSwipe";
-import { MonthPager } from "@/features/month/MonthPager";
+import { AddShiftButton, MonthPager } from "@/features/month/MonthPager";
 import { monthBounds, sharedMonth, useSharedMonth } from "@/features/month/store";
 import { currentLocale, t } from "@/i18n";
 import { Button, cn, contrastText, Page, PageHeader, parseJobColor, SegmentedControl, SkeletonRows, useIsSplit } from "@/ui";
@@ -268,6 +268,7 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
               <SquareCheckBig className="size-6" aria-hidden />
             </Button>
             <MonthPager className="ms-2 hidden w-72 md:flex" />
+            <AddShiftButton className="hidden md:grid" />
           </>
         }
       />
@@ -388,7 +389,10 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
             onConfirmCopy={a.confirmCopy}
           />
         )}
-        <MonthPager className="pointer-events-auto md:hidden" />
+        <div className="pointer-events-auto flex w-full max-w-sm items-center gap-2 md:hidden">
+          <MonthPager className="min-w-0 flex-1" />
+          <AddShiftButton />
+        </div>
       </div>
 
       {data && (

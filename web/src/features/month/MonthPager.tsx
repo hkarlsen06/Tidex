@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
 import { currentLocale, t, textDirection } from "@/i18n";
@@ -114,6 +115,23 @@ export function MonthPager({ className, store = sharedMonth }: { className?: str
       </Button>
       <MonthYearPicker open={pickerOpen} onOpenChange={setPickerOpen} year={year} month={month} onChoose={store.goTo} />
     </div>
+  );
+}
+
+/** The + beside the month pill on Home and Schedule that opens Add, as in iOS MonthPickerControls. */
+export function AddShiftButton({ className }: { className?: string }) {
+  return (
+    <Link
+      to="/add"
+      aria-label={t("shifts.empty.addShift")}
+      data-testid="month-add-shift"
+      className={cn(
+        "grid size-[50px] shrink-0 place-items-center rounded-full border border-border bg-surface/90 text-text shadow-sm backdrop-blur transition-transform duration-100 ease-out active:scale-[0.97] motion-reduce:active:scale-100",
+        className,
+      )}
+    >
+      <Plus className="size-5" strokeWidth={2.5} aria-hidden />
+    </Link>
   );
 }
 

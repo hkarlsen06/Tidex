@@ -9,7 +9,7 @@ import { carriedShift } from "@/features/onboarding/storage";
 import { useFunnel } from "@/features/onboarding/useFunnel";
 import { JobPaySetupSheet } from "@/features/pay";
 import { celebratePaydayIfNeeded, useCelebrationIdle, useNewlyAddedDates } from "@/features/celebration";
-import { MonthPager } from "@/features/month/MonthPager";
+import { AddShiftButton, MonthPager } from "@/features/month/MonthPager";
 import { EventDetailsSheet } from "@/features/schedule/details/EventDetailsSheet";
 import { ShiftDetailsSheet } from "@/features/schedule/details/ShiftDetailsSheet";
 import { useMonthSwipe } from "@/features/month/useMonthSwipe";
@@ -42,7 +42,10 @@ export function HomeScreen() {
       {wide ? (
         <header className="flex items-center justify-between gap-4 px-8 pt-5">
           <h1 className="text-large-title font-bold tracking-tight text-text">{t("tabs.home")}</h1>
-          <MonthPager className="w-80" />
+          <div className="flex items-center gap-2">
+            <MonthPager className="w-80" />
+            <AddShiftButton />
+          </div>
         </header>
       ) : (
         <header className="flex h-14 items-center px-6">
@@ -56,7 +59,10 @@ export function HomeScreen() {
       </HomeErrorBoundary>
       {!wide && (
         <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom)+0.5rem)] z-30 flex justify-center px-4">
-          <MonthPager className="pointer-events-auto" />
+          <div className="pointer-events-auto flex w-full max-w-sm items-center gap-2">
+            <MonthPager className="min-w-0 flex-1" />
+            <AddShiftButton />
+          </div>
         </div>
       )}
     </div>
