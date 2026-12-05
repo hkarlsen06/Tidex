@@ -91,6 +91,20 @@ export const purgeWebReminders = internalMutation({
   },
 });
 
+/** New in Convex: ended Clerk sessions a day after the end, long past their last token's minute. */
+export const purgeEndedSessions = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const old = await ctx.db
+      .query("ended_clerk_sessions")
+      .withIndex("by_ended_at", (q) => q.lt("ended_at", ago(DAY_MS)))
+      .take(BATCH);
+    if ((await deleteAll(ctx, old.map((r) => r._id))) >= BATCH) {
+      await ctx.scheduler.runAfter(0, internal.maintenance.purgeEndedSessions, {});
+    }
+  },
+});
+
 /** purge-auth-diagnostic-events: older than 90 days. */
 export const purgeDiagnostics = internalMutation({
   args: {},

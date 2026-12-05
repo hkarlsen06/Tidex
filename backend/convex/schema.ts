@@ -718,6 +718,15 @@ export default defineSchema({
     .index("by_endpoint", ["endpoint"])
     .index("by_clerk_session_id", ["clerk_session_id"]),
 
+  // Clerk sessions whose end Clerk's webhook reported. A token of an ended session stays
+  // valid for up to a minute, and webPush.subscribe refuses it.
+  ended_clerk_sessions: defineTable({
+    clerk_session_id: v.string(),
+    ended_at: ts,
+  })
+    .index("by_clerk_session_id", ["clerk_session_id"])
+    .index("by_ended_at", ["ended_at"]),
+
   // Shift and event reminders sent by Web Push, one row per reminder, so each goes once.
   // iOS schedules the same reminders as local notifications and never sees these.
   web_reminder_deliveries: defineTable({

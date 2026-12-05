@@ -21,6 +21,7 @@ crons.cron("purge app activity hours", "50 4 * * *", internal.maintenance.purgeA
 crons.cron("purge stale typing and uploads", "10 * * * *", internal.maintenance.purgeStaleMessagingRows, {});
 crons.cron("purge orphaned upload files", "20 5 * * *", internal.maintenance.purgeOrphanFiles, {});
 crons.cron("purge web reminder records", "40 5 * * *", internal.maintenance.purgeWebReminders, {});
+crons.cron("purge ended Clerk sessions", "45 5 * * *", internal.maintenance.purgeEndedSessions, {});
 
 // Account deletions that stopped partway, for example on a Clerk outage.
 crons.interval("resume account deletions", { minutes: 15 }, internal.account.resume, {});

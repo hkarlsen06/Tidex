@@ -42,6 +42,7 @@ export const subscribe = mutation({
     const userAgent = args.user_agent?.trim().slice(0, 512) || undefined;
     const identity = await ctx.auth.getUserIdentity();
     const sessionId = identity === null ? undefined : clerkSessionId(identity);
+    if (sessionId !== undefined && (await endedSession(ctx, sessionId)) !== null) reject("session_ended");
     const now = new Date().toISOString();
 
     const [existing, ...duplicates] = await ctx.db
@@ -107,11 +108,15 @@ export const unsubscribe = mutation({
 
 /**
  * Drops the subscriptions saved under a Clerk session that ended, wherever it ended, so a
- * browser nobody opens again stops showing that account's notifications.
+ * browser nobody opens again stops showing that account's notifications. It also records the
+ * end, so a tab still holding one of the session's tokens can't save its subscription again.
  */
 export const forgetSession = internalMutation({
   args: { clerk_session_id: v.string() },
   handler: async (ctx, { clerk_session_id }) => {
+    if ((await endedSession(ctx, clerk_session_id)) === null) {
+      await ctx.db.insert("ended_clerk_sessions", { clerk_session_id, ended_at: new Date().toISOString() });
+    }
     for (const s of await ctx.db
       .query("web_push_subscriptions")
       .withIndex("by_clerk_session_id", (q) => q.eq("clerk_session_id", clerk_session_id))
@@ -138,6 +143,13 @@ export const mine = query({
       }));
   },
 });
+
+async function endedSession(ctx: QueryCtx, clerkSessionId: string) {
+  return await ctx.db
+    .query("ended_clerk_sessions")
+    .withIndex("by_clerk_session_id", (q) => q.eq("clerk_session_id", clerkSessionId))
+    .first();
+}
 
 export async function subscriptionsOf(ctx: QueryCtx, userId: string) {
   return await ctx.db

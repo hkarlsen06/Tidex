@@ -218,6 +218,15 @@ describe("subscriptions", () => {
     // Log out everywhere on the phone revokes the library computer's session.
     expect((await t.fetch("/clerk-webhook", clerkEvent("session.revoked", `sess_${a.id}`))).status).toBe(204);
     expect((await a.as.query(api.webPush.mine, {})).map((s) => s.endpoint)).toEqual([home.endpoint]);
+
+    // The library tab's token still passes for up to a minute, and its repair saves the row it saw go.
+    expect(await code(a.as.mutation(api.webPush.subscribe, { ...library, expected_user_id: a.id }))).toBe("session_ended");
+    expect((await subscriptionRows(t)).map((s) => s.endpoint)).toEqual([home.endpoint]);
+    // A session that ended with no browser subscribed can't add one either.
+    const fresh = t.withIdentity({ subject: `user_${a.id}`, sid: "sess_unused" });
+    expect((await t.fetch("/clerk-webhook", clerkEvent("session.ended", "sess_unused"))).status).toBe(204);
+    expect(await code(fresh.mutation(api.webPush.subscribe, { ...browser().keys, expected_user_id: a.id }))).toBe("session_ended");
+    expect((await subscriptionRows(t)).length).toBe(1);
   });
 
   test("admin broadcasts count users who only have a browser subscription", async () => {
