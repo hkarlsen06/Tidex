@@ -48,7 +48,7 @@ const replace = (
   user: Awaited<ReturnType<typeof addUser>>,
   date: string,
   row: Record<string, unknown>,
-  extra: { note_from_pattern?: boolean; from_pattern?: ("job_id" | "start_time" | "end_time")[] } = {},
+  extra: { note_from_pattern?: boolean; from_pattern?: ("job_id" | "start_time" | "end_time")[]; end_now?: boolean } = {},
 ) =>
   user.as.mutation(api.userShifts.replaceOccurrence, {
     expected_user_id: user.id,
@@ -73,6 +73,22 @@ const patternOf = async (user: Awaited<ReturnType<typeof addUser>>) =>
   (await user.as.query(api.recurringShifts.list, { payroll_revision: PAYROLL }))!.find((p) => p.id === user.pattern)!;
 const shiftsOf = async (user: Awaited<ReturnType<typeof addUser>>) =>
   (await user.as.query(api.userShifts.list, { payroll_revision: PAYROLL }))!;
+
+/** Another device's edit of the pattern. */
+async function movePattern(user: Awaited<ReturnType<typeof addUser>>, set: Record<string, unknown>) {
+  const pattern = await patternOf(user);
+  await user.as.mutation(api.recurringShifts.update, {
+    id: user.pattern,
+    expected_revision: pattern.revision,
+    expected_user_id: user.id,
+    set,
+    payroll_revision: PAYROLL,
+  });
+}
+
+/** "End now" at `end` on an occurrence this tab still shows as 08:00-16:00. */
+const endNow = (user: Awaited<ReturnType<typeof addUser>>, date: string, end: string, start = "08:00") =>
+  replace(user, date, { id: uuid(), start_time: start, end_time: end }, { note_from_pattern: true, from_pattern: ["start_time", "job_id"], end_now: true });
 
 describe("replacing a recurring occurrence with a stored shift", () => {
   test("stores the shift, excludes the date and drops only that date's note", async () => {
@@ -264,5 +280,41 @@ describe("replacing a recurring occurrence with a stored shift", () => {
     expect(await refusal(replace(user, "2026-12-21", sent, { from_pattern: ["job_id", "start_time"] }))).toBe("conflict");
     expect(await shiftsOf(user)).toEqual([]);
     expect((await patternOf(user)).exclusions).toEqual(["2026-12-14"]);
+  });
+
+  test("ending an occurrence now keeps the start and job another device moved it to", async () => {
+    const t = convexTest(schema, modules);
+    const user = await addUser(t);
+    const job = uuid();
+    await user.as.mutation(api.jobs.insert, { row: { id: job, name: "Library" }, expected_user_id: user.id, payroll_revision: PAYROLL });
+    await movePattern(user, { start_time: "12:00", job_id: job });
+    expect((await endNow(user, "2026-12-21", "14:00")).status).toBe("ok");
+    expect((await shiftsOf(user)).map((s) => [`${s.start_time}-${s.end_time}`, s.job_id])).toEqual([["12:00-14:00", job]]);
+  });
+
+  test("ending an occurrence now is refused when another device moved it off that time", async () => {
+    const t = convexTest(schema, modules);
+    const user = await addUser(t);
+    // The tab ends the 08:00-16:00 occurrence at 14:00, but the pattern now ends at 13:00.
+    await movePattern(user, { end_time: "13:00" });
+    expect(await refusal(endNow(user, "2026-12-21", "14:00"))).toBe("occurrence_gone");
+    // Or it now starts at 15:00.
+    await movePattern(user, { start_time: "15:00", end_time: "20:00" });
+    expect(await refusal(endNow(user, "2026-12-21", "14:00"))).toBe("occurrence_gone");
+    expect(await shiftsOf(user)).toEqual([]);
+    expect((await patternOf(user)).exclusions).toEqual(["2026-12-14"]);
+  });
+
+  test("an overnight occurrence ended now after midnight saves, and at its end is refused", async () => {
+    const t = convexTest(schema, modules);
+    const user = await addUser(t);
+    await movePattern(user, { start_time: "22:00", end_time: "06:00" });
+    expect((await endNow(user, "2026-12-21", "00:00", "22:00")).status).toBe("ok");
+    expect((await endNow(user, "2026-12-28", "05:59", "22:00")).status).toBe("ok");
+    expect(await refusal(endNow(user, "2027-01-04", "06:00", "22:00"))).toBe("occurrence_gone");
+    expect((await shiftsOf(user)).map((s) => `${s.shift_date} ${s.start_time}-${s.end_time}`)).toEqual([
+      "2026-12-21 22:00-24:00",
+      "2026-12-28 22:00-05:59",
+    ]);
   });
 });

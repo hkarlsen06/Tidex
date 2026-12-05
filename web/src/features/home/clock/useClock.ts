@@ -189,8 +189,9 @@ export function useClock({
       const occurrence = target.shift.shift;
       const rule = recurring?.find((r) => r.id === occurrence.recurring_id);
       if (!rule) return { status: "error", error: "noActiveSession" };
-      // The server saves the shift and excludes the date together, so neither can land alone,
-      // and gives the shift the date's note as it has it.
+      // The server saves the shift and excludes the date together, so neither can land alone.
+      // It takes the note, start and job from the pattern as it has them, and refuses when
+      // another device moved the occurrence so it no longer runs now.
       const replaced = await replaceOccurrence(
         rule.id,
         occurrence.shift_date,
@@ -201,7 +202,7 @@ export function useClock({
           start_time: occurrence.start_time.slice(0, 5),
           end_time: end,
         },
-        { noteFromPattern: true },
+        { noteFromPattern: true, fromPattern: ["start_time", "job_id"], endNow: true },
       );
       if (replaced.status === "error") return { status: "failed", message: replaced.message };
       replacementIds.current.delete(`${rule.id}:${occurrence.shift_date}`);

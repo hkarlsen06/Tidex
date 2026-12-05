@@ -186,7 +186,8 @@ export function useWrites<T extends IdTable>(table: T) {
  * answers "exists" and changes nothing. An occurrence another device changed or deleted first
  * comes back as an error with code "occurrence_gone". `noteFromPattern` gives the shift the
  * date's note as the server has it, for an edit that left the note alone, and `fromPattern`
- * does the same for the job and times it names.
+ * does the same for the job and times it names. `endNow` says the row's end is now, and the
+ * server refuses with "occurrence_gone" when the pattern no longer has the occurrence running then.
  */
 export function useReplaceOccurrence() {
   const viewer = useViewer();
@@ -196,7 +197,7 @@ export function useReplaceOccurrence() {
       recurringId: string,
       date: string,
       row: NewRow<"user_shifts"> & { id: string },
-      options: { noteFromPattern?: boolean; fromPattern?: ("job_id" | "start_time" | "end_time")[] } = {},
+      options: { noteFromPattern?: boolean; fromPattern?: ("job_id" | "start_time" | "end_time")[]; endNow?: boolean } = {},
     ) =>
       enqueue(recurringId, async (): Promise<WriteResult<"user_shifts">> => {
         try {
@@ -208,6 +209,7 @@ export function useReplaceOccurrence() {
             row: withoutUndefined(row),
             ...(options.noteFromPattern ? { note_from_pattern: true } : {}),
             ...(options.fromPattern?.length ? { from_pattern: options.fromPattern } : {}),
+            ...(options.endNow ? { end_now: true } : {}),
           });
           return settle(result as WriteResult<"user_shifts">);
         } catch (error) {
