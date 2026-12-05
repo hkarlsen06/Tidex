@@ -363,6 +363,9 @@ test("change the pay period and the payday, then correct the payday", async ({ p
   await page.locator('[data-testid^="pay-history.period.payday-"]').first().click();
   const detail = await sheet(page, "Payday change");
   await shot(page, "pay", "payday-change-detail");
+  // No row value is cut off with an ellipsis.
+  const cutOff = await detail.locator(".truncate").evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent));
+  expect(cutOff).toEqual([]);
   await tap(detail, detail.getByRole("button", { name: "Edit this change" }));
   const correction = await sheet(page, "Payday change");
   await tap(correction, correction.getByRole("group", { name: "Correct payday" }).getByRole("button").nth(24));

@@ -51,7 +51,7 @@ function RowContent({ title, subtitle, icon: Icon, iconClassName, value, trailin
         <span className={cn("block text-body", destructive ? "text-danger" : "text-text")}>{title}</span>
         {subtitle && <span className="mt-0.5 block text-footnote text-text-2">{subtitle}</span>}
       </span>
-      {value !== undefined && <span className="max-w-[50%] truncate text-body text-text-2">{value}</span>}
+      {value !== undefined && <span className="max-w-[65%] truncate text-body text-text-2">{value}</span>}
       {trailing}
       {chevron && <ChevronRight className="size-4 shrink-0 text-text-3 rtl:-scale-x-100" aria-hidden />}
     </>
