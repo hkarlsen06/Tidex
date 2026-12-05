@@ -55,6 +55,8 @@ test("an admin opens stats and users, impersonates a user who has not accepted t
   // Users: search, open the account, see their detail.
   await adminTabs(page).getByRole("link", { name: "Users" }).click();
   await page.getByRole("searchbox", { name: "Search users" }).fill(target.email);
+  // The list keeps the previous results until the search answers; click only once it holds the one match.
+  await expect(page.getByText("1 user", { exact: true })).toBeVisible();
   const row = page.getByRole("button", { name: /Bjørn Impersonert/ }).first();
   await expect(row).toBeVisible();
   await shot(page, "admin", "users");
@@ -116,7 +118,8 @@ test("an impersonation that ends elsewhere sends the admin Home, not back to the
   await expect(banner).toBeVisible();
 
   await nav(page).getByRole("link", { name: "Schedule", exact: true }).click();
-  await expect(page).toHaveURL(/\/schedule/);
+  // Wait for the screen, not only the URL, because the app acts on the route it has finished loading.
+  await expect(heading(page, "Schedule")).toBeVisible();
   await elsewhere.mutation(api.impersonation.stop, { session_id: session.id });
   await expect(banner).toBeHidden();
   await expect(heading(page, "Home")).toBeVisible();

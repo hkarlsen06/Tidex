@@ -12,6 +12,17 @@ const settled = (locator: Locator) =>
   locator.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).filter((a) => a.timeline === document.timeline).map((a) => a.finished)));
 const card = (page: Page, name: string) => page.getByRole("list", { name: "Friends" }).getByRole("listitem").filter({ hasText: new RegExp(name) });
 const composer = (page: Page) => page.getByRole("textbox", { name: "Message" });
+
+/**
+ * Opens Schedule from Friends once Friends shows `loaded`. The shell's share notices take the
+ * first friend list they get as known, so only a change after that list arrives is news.
+ */
+async function scheduleAfterFriendsLoad(page: Page, loaded: Locator) {
+  await page.goto("/friends");
+  await expect(loaded).toBeVisible();
+  await page.getByRole("navigation", { name: "Main" }).locator("visible=true").getByRole("link", { name: "Schedule", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Schedule" })).toBeVisible();
+}
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).format(new Date());
 
 type Accounts = Parameters<Parameters<typeof test>[2]>[0]["accounts"];
@@ -229,8 +240,7 @@ test("a new sharer and a new shift raise a notice on any tab", async ({ page, ac
   const [a, b] = await Promise.all([accounts.create({ firstName: "Ada" }), accounts.create({ firstName: "Bea" })]);
   const aId = await accounts.seed(a, async (_c, id) => id);
   await accounts.signIn(page, a);
-  await page.goto("/schedule");
-  await expect(page.getByRole("heading", { level: 1, name: "Schedule" })).toBeVisible();
+  await scheduleAfterFriendsLoad(page, page.getByRole("heading", { level: 2, name: "See when your friends work" }));
 
   await accounts.seed(b, (convex) => convex.mutation(api.sharing.shareBack, { recipient_id: aId, show_earnings: false }));
   const toasts = page.getByRole("region", { name: "Notifications" });
@@ -249,18 +259,21 @@ test("a share push that reaches the open app first is the only notice of the new
   await page.goto("/friends");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
-  // public/sw.js offers a share push to the focused app, which takes it.
-  await page.evaluate(
-    (url) =>
-      navigator.serviceWorker.dispatchEvent(
-        new MessageEvent("message", {
-          data: { type: "tidex:offerPush", message: { type: "share_started", title: "Bea is sharing shifts with you", body: "Tap to see Bea's shifts", url, messageId: null } },
-        }),
-      ),
-    `/friends/${bId}`,
-  );
+  // public/sw.js offers a share push to the focused app, which takes it. The share notices that take it mount a
+  // moment after the shell, so the push is offered again until they have; a repeat within minutes is the same news.
   const toasts = page.getByRole("region", { name: "Notifications" });
-  await expect(toasts.getByText("Tap to see Bea's shifts")).toBeVisible();
+  await expect(async () => {
+    await page.evaluate(
+      (url) =>
+        navigator.serviceWorker.dispatchEvent(
+          new MessageEvent("message", {
+            data: { type: "tidex:offerPush", message: { type: "share_started", title: "Bea is sharing shifts with you", body: "Tap to see Bea's shifts", url, messageId: null } },
+          }),
+        ),
+      `/friends/${bId}`,
+    );
+    await expect(toasts.getByText("Tap to see Bea's shifts")).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
 
   await accounts.seed(b, (convex) => convex.mutation(api.sharing.shareBack, { recipient_id: aId, show_earnings: false }));
   await expect(card(page, "Bea")).toBeVisible();
@@ -281,13 +294,14 @@ test("each new shift of a friend is news, and a push about the same shifts is no
     accounts.seed(c, (convex) => convex.mutation(api.sharing.shareBack, { recipient_id: aId, show_earnings: false })),
   ]);
   await accounts.signIn(page, a);
-  await page.goto("/schedule");
-  await expect(page.getByRole("heading", { level: 1, name: "Schedule" })).toBeVisible();
+  await scheduleAfterFriendsLoad(page, card(page, "Cy"));
   const bId = await accounts.seed(b, async (convex, id) => {
     await convex.mutation(api.sharing.shareBack, { recipient_id: aId, show_earnings: false });
     return id;
   });
   const toasts = page.getByRole("region", { name: "Notifications" });
+  // A dismissed toast can show again, inert and fading out, when the next one arrives; only the others are notices.
+  const shown = toasts.locator("li:not([inert])");
   const dismissAll = async () => {
     // Each dismissal re-renders the list, so click the first until none is left.
     const close = toasts.getByRole("button", { name: "Dismiss" });
@@ -297,12 +311,12 @@ test("each new shift of a friend is news, and a push about the same shifts is no
   // A retrying check would wait for the toast to time out.
   const expectNoToast = async (text: string) => {
     await page.waitForTimeout(1000);
-    expect(await toasts.getByText(text, { exact: true }).count()).toBe(0);
+    expect(await shown.getByText(text, { exact: true }).count()).toBe(0);
   };
-  await expect(toasts.getByText("Bea Testesen is sharing shifts with you")).toBeVisible();
+  await expect(shown.getByText("Bea Testesen is sharing shifts with you")).toBeVisible();
   await dismissAll();
 
-  const added = toasts.getByText("Added a shift", { exact: true });
+  const added = shown.getByText("Added a shift", { exact: true });
   const { job, base, shift: first } = await seedShift(accounts, b);
   await expect(added).toBeVisible();
   await dismissAll();
@@ -332,13 +346,13 @@ test("each new shift of a friend is news, and a push about the same shifts is no
   await expectNoToast("Added 2 shifts");
   // A shift beyond the two months the live list holds reaches the app only by push.
   await push([first, second, randomUUID()], [today, plusDays(1), plusDays(60)], "Added 3 shifts");
-  await expect(toasts.getByText("Added 3 shifts")).toBeVisible();
+  await expect(shown.getByText("Added 3 shifts")).toBeVisible();
   await dismissAll();
 
   // When a push reaches the app before the live list has its shift, the live list stays quiet about that shift.
   const third = randomUUID();
   await push([third], [plusDays(2)], "Added 1 shift");
-  await expect(toasts.getByText("Added 1 shift", { exact: true })).toBeVisible();
+  await expect(shown.getByText("Added 1 shift", { exact: true })).toBeVisible();
   await dismissAll();
   // Cy's shift commits after Bea's, so the live list that brings Cy's notice already holds Bea's shift.
   await accounts.seed(c, (convexC) =>
@@ -350,7 +364,7 @@ test("each new shift of a friend is news, and a push about the same shifts is no
       });
     }),
   );
-  const noticeFrom = (name: string) => toasts.getByRole("listitem").filter({ hasText: name });
+  const noticeFrom = (name: string) => shown.filter({ hasText: name });
   await expect(noticeFrom("Cy Testesen")).toContainText("Added a shift");
   expect(await noticeFrom("Bea Testesen").count()).toBe(0);
   await dismissAll();

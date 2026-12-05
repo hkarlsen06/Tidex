@@ -259,14 +259,17 @@ test("delete two days: the stored shift is removed and the occurrence's date is 
   await bar.getByRole("button", { name: "Delete" }).click();
 
   await expect.poll(() => liveShifts(accounts, user)).toEqual([]);
-  const state = await accounts.seed(user, async (convex) => {
-    const pulled = (await convex.query(api.sync.pull, { table: "user_shifts", after: 0, payroll_revision: PAYROLL })) as { rows: Row[] };
-    const patterns = (await convex.query(api.recurringShifts.list, { payroll_revision: PAYROLL })) as Row[];
-    return { deleted: pulled.rows.filter((r) => r.shift_date === stored).map((r) => r.deleted_at), exclusions: patterns.find((p) => p.id === patternId)?.exclusions };
-  });
-  expect(state.deleted.length).toBe(1);
-  expect(state.deleted[0]).toBeTruthy();
-  expect(state.exclusions).toEqual([monday]);
+  const state = () =>
+    accounts.seed(user, async (convex) => {
+      const pulled = (await convex.query(api.sync.pull, { table: "user_shifts", after: 0, payroll_revision: PAYROLL })) as { rows: Row[] };
+      const patterns = (await convex.query(api.recurringShifts.list, { payroll_revision: PAYROLL })) as Row[];
+      return { deleted: pulled.rows.filter((r) => r.shift_date === stored).map((r) => r.deleted_at), exclusions: patterns.find((p) => p.id === patternId)?.exclusions };
+    });
+  // The stored shift's delete and the pattern's exclusion are separate writes.
+  await expect.poll(async () => (await state()).exclusions).toEqual([monday]);
+  const { deleted } = await state();
+  expect(deleted.length).toBe(1);
+  expect(deleted[0]).toBeTruthy();
   await expect(cell(page, monday)).not.toHaveAttribute("aria-label", /shift/);
   await expect(cell(page, addDays(monday, 14))).toHaveAttribute("aria-label", /1 shift/);
 });
@@ -570,6 +573,7 @@ test("add a reminder and edit the note from an event's details", async ({ page, 
   const edit = page.getByRole("dialog", { name: "Edit Time" });
   await settled(edit);
   await edit.getByRole("button", { name: "Delete" }).click();
+  await expect(edit).toBeHidden();
   await expect(dialog.getByTestId("reminder-row")).toHaveCount(0);
   await expect.poll(async () => (await rows<EventRow>(accounts, user, "events"))[0]?.notification_minutes_array ?? null).toBeNull();
   await dialog.getByRole("button", { name: "Edit", exact: true }).click();

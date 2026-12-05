@@ -77,8 +77,8 @@ test("turn on push in this browser, keep it after a reload, then turn it off", a
   await expect(toggle(page)).toBeChecked();
   const saved = await accounts.seed(user, (convex) => convex.query(api.webPush.mine, {}));
   expect(saved.map((s: { endpoint: string }) => new URL(s.endpoint).host)).toEqual(["fcm.googleapis.com"]);
-  // Reminders are timed in the schedule zone, which the browser filled in.
-  expect(await accounts.seed(user, (convex) => convex.query(api.scheduleTimeZone.mine, {}))).toBe("Europe/Oslo");
+  // Reminders are timed in the schedule zone, which the browser fills in once push is on.
+  await expect.poll(() => accounts.seed(user, (convex) => convex.query(api.scheduleTimeZone.mine, {}))).toBe("Europe/Oslo");
   await shot(page, "push", "on");
 
   await page.reload();
@@ -179,7 +179,7 @@ test("an account change ends the last account's push and closes its notification
   await expect.poll(shown).toEqual(["Ada"]);
   await page.reload();
   await expect.poll(shown).toEqual([]);
-  expect(await unsubscribed(page)).toBe(1);
+  await expect.poll(() => unsubscribed(page)).toBe(1);
   expect(await hasSubscription(page)).toBe(false);
   await row(page).click();
   await expect(toggle(page)).toBeChecked();

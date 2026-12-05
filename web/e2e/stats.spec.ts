@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import type { ConvexHttpClient } from "convex/browser";
-import { api, settleForShot, shot, type TestUser, test } from "./fixtures";
+import { api, shot, type TestUser, test } from "./fixtures";
 
 const PAYROLL = "2026-11";
 const ZONE = "Europe/Oslo";
@@ -78,12 +78,28 @@ const metrics = (page: Page) => page.getByTestId("stats-metrics");
 const period = (page: Page, name: "Month" | "Year") => page.getByRole("radio", { name });
 const gain = /[-−]/;
 
+/** Waits until an option has stopped moving. The list slides in on a phone, and a click before it settles can close it. */
+async function settled(option: Locator) {
+  await expect(option).toBeVisible();
+  let previous = "";
+  await expect
+    .poll(
+      async () => {
+        const box = JSON.stringify(await option.boundingBox());
+        const still = box === previous;
+        previous = box;
+        return still;
+      },
+      { intervals: [200], timeout: 10_000 },
+    )
+    .toBe(true);
+}
+
 /** Picks a job in the filter once the list has settled, and waits for it to close. */
 async function chooseJob(page: Page, name: string) {
   await page.getByRole("combobox", { name: "Job" }).click();
   const option = page.getByRole("option", { name });
-  await expect(option).toBeVisible();
-  await page.waitForTimeout(400);
+  await settled(option);
   await option.click();
   await expect(page.getByRole("listbox")).toBeHidden();
 }
@@ -165,8 +181,7 @@ test("the job filter changes the figures", async ({ page, accounts }) => {
   const filter = page.getByRole("combobox", { name: "Job" });
   await expect(filter).toContainText("All jobs");
   await filter.click();
-  await expect(page.getByRole("option", { name: "Night Library" })).toBeVisible();
-  await settleForShot(page, 400);
+  await settled(page.getByRole("option", { name: "Night Library" }));
   await shot(page, "stats", "job-filter-open");
   await page.getByRole("option", { name: "Harbor Café" }).click();
   await expect(page.getByRole("listbox")).toBeHidden();

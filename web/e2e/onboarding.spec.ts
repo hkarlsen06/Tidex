@@ -144,8 +144,11 @@ test("skipping the demo carries nothing into sign-up, and Log in is reachable fr
   // Log in's back chevron starts the pre-auth pages over, and they show at the app's address again.
   await page.getByTestId("auth.back").click();
   await expect(heading(page, "Know what your shift is worth")).toBeVisible();
-  await page.goto("/");
-  await expect(page).toHaveURL(/\/welcome$/);
+  // A page load straight after the click can miss the click's localStorage write, so load again until it sees it.
+  await expect(async () => {
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/welcome$/, { timeout: 5_000 });
+  }).toPass({ timeout: 30_000 });
 });
 
 test("Log in on Welcome opens Log in, and the sign-in and sign-up links still work directly", async ({ page }) => {

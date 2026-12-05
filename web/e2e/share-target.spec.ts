@@ -70,8 +70,10 @@ test("a photo shared from another app goes to the chosen friend, also from a sig
   }));
   expect(load).toEqual({ controlled: true, throughWorker: 0 });
 
-  // Signed out: the worker keeps the image and the browser lands on Log in.
+  // Signed out: the worker keeps the image and the browser lands on Log in. The page starts on Log in,
+  // so wait for the worker's redirect first.
   await shareImageFromAnotherApp(page);
+  await page.waitForURL(/\/share\?id=/, { waitUntil: "commit" });
   await expect(page).toHaveURL(/\/sign-in$/);
   await accounts.signIn(page, ada);
   await expect(page).toHaveURL(/\/share$/);

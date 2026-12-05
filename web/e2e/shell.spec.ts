@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, type Page } from "@playwright/test";
+import { type BrowserContext, expect, type Page } from "@playwright/test";
 import { type Accounts, api, settleForShot, shot, type TestUser, test } from "./fixtures";
 
 const PAYROLL = "2026-11";
@@ -12,6 +12,15 @@ const monthLabel = (offset: number) => {
   return `${new Intl.DateTimeFormat("en-US", { month: "long" }).format(date)} ${date.getFullYear()}`;
 };
 const pager = (page: Page, offset: number) => page.getByRole("button", { name: monthLabel(offset), exact: true });
+
+/**
+ * The app fetches some code after the first screen shows, and a chunk that fails to load offline
+ * blanks the page, so go offline only once the page's requests are done.
+ */
+async function goOffline(page: Page, context: BrowserContext) {
+  await page.waitForLoadState("networkidle");
+  await context.setOffline(true);
+}
 
 /** A job and a shift this month, so Home, Schedule and Stats all have something to show. */
 async function seedMonth(accounts: Accounts, user: TestUser) {
@@ -36,7 +45,7 @@ test("the sync pill and the screens that need the server follow the connection",
   await page.goto("/settings/profile");
   await expect(heading(page, "Account")).toBeVisible();
   await expect(pill).toHaveCount(0);
-  await context.setOffline(true);
+  await goOffline(page, context);
   await expect(pill).toContainText("Offline");
   await expect(pill.getByRole("button", { name: "Try again" })).toBeVisible();
   await expect(page.getByText("Connect to the internet to edit profile details.")).toBeVisible();
@@ -48,7 +57,7 @@ test("the sync pill and the screens that need the server follow the connection",
 
   await page.goto("/settings/security");
   await expect(heading(page, "Login and security")).toBeVisible();
-  await context.setOffline(true);
+  await goOffline(page, context);
   await expect(page.getByText("Connect to the internet to manage security settings.")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Password/ })).toBeDisabled();
   await shot(page, "shell", "offline-security");
@@ -58,7 +67,7 @@ test("the sync pill and the screens that need the server follow the connection",
   await page.goto("/settings/feedback");
   await page.getByRole("textbox", { name: "Feedback" }).fill("A suggestion");
   await expect(page.getByRole("button", { name: "Send Feedback" })).toBeEnabled();
-  await context.setOffline(true);
+  await goOffline(page, context);
   await expect(page.getByText("Connect to the internet to send feedback.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Send Feedback" })).toBeDisabled();
   await shot(page, "shell", "offline-feedback");
