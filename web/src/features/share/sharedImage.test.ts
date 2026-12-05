@@ -110,25 +110,45 @@ test("a photo shared while signed out goes only to the next account signed in in
   expect(cache.entries.size).toBe(0);
 });
 
-test("a shared photo nobody sent or cancelled expires", async () => {
+test("a photo shared while signed out waits five minutes for someone to sign in in its tab", async () => {
   const start = Date.now();
   setSystemTime(start);
-  const first = tab();
-  await first.open(await share());
-  await first.signedIn("user_ada");
-  setSystemTime(start + 14 * 60_000);
-  expect(await first.read("user_ada")).not.toBeNull();
-  setSystemTime(start + 15 * 60_000);
-  expect(await first.read("user_ada")).toBeNull();
+  // Someone shares a photo and walks away from the sign-in screen. The next person signs in in that tab.
+  const abandoned = tab();
+  await abandoned.open(await share());
+  await abandoned.signedIn(null);
+  setSystemTime(start + 5 * 60_000);
+  await abandoned.signedIn("user_bea");
+  expect(await abandoned.read("user_bea")).toBeNull();
+  expect(cache.entries.size).toBe(0);
 
   // Not yet taken by a tab, and so dropped by the next sign-in anywhere.
   setSystemTime(start);
   const late = await share();
-  setSystemTime(start + 16 * 60_000);
-  await first.signedIn("user_ada");
+  setSystemTime(start + 5 * 60_000);
+  await abandoned.signedIn("user_bea");
   expect(cache.entries.size).toBe(0);
   const second = tab();
   await second.open(late);
-  await second.signedIn("user_ada");
-  expect(await second.read("user_ada")).toBeNull();
+  await second.signedIn("user_bea");
+  expect(await second.read("user_bea")).toBeNull();
+});
+
+test("a photo that went to an account waits a day for it to be sent", async () => {
+  const start = Date.now();
+  setSystemTime(start);
+  // Ada signs up after sharing, and sets up her new account before she gets to send it.
+  const ada = tab();
+  await ada.open(await share());
+  await ada.signedIn(null);
+  setSystemTime(start + 4 * 60_000);
+  await ada.signedIn("user_ada");
+  setSystemTime(start + 60 * 60_000);
+  await ada.signedIn("user_ada");
+  expect(await ada.read("user_ada")).not.toBeNull();
+
+  setSystemTime(start + 24 * 60 * 60_000);
+  expect(await ada.read("user_ada")).toBeNull();
+  await ada.signedIn("user_ada");
+  expect(cache.entries.size).toBe(0);
 });
