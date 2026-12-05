@@ -274,9 +274,13 @@ export function usePushSubscription() {
 export function endBrowserPush(): Promise<void> {
   sharedState.set({ busy: true });
   const run = (async () => {
+    let registration: ServiceWorkerRegistration | undefined;
     try {
-      const registration = await navigator.serviceWorker?.getRegistration();
+      registration = await navigator.serviceWorker?.getRegistration();
       await (await registration?.pushManager?.getSubscription())?.unsubscribe();
+    } catch {}
+    // Also when the push service refused the unsubscribe.
+    try {
       for (const notification of (await registration?.getNotifications()) ?? []) notification.close();
     } catch {}
   })().then(() => {

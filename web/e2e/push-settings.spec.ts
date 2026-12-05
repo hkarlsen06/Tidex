@@ -30,6 +30,7 @@ async function fakePushService(page: Page) {
         unsubscribe: async () => {
           // A real unsubscribe waits on the push service.
           await new Promise((done) => setTimeout(done, 500));
+          if (document.cookie.includes("e2e.pushServiceDown=")) throw new DOMException("The push service can't be reached.", "AbortError");
           write(null);
           (window as { e2eUnsubscribed?: number }).e2eUnsubscribed = ((window as { e2eUnsubscribed?: number }).e2eUnsubscribed ?? 0) + 1;
           return true;
@@ -191,6 +192,18 @@ test("an account change ends the last account's push and closes its notification
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect.poll(shown).toEqual([]);
   expect(await hasSubscription(page)).toBe(false);
+
+  // A push service that refuses the unsubscribe leaves the subscription, but not the notifications.
+  await page.evaluate(async () => {
+    await (await navigator.serviceWorker.ready).pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: new Uint8Array(65) });
+    document.cookie = "e2e.pushServiceDown=1; path=/";
+  });
+  await notify("Dee");
+  await expect.poll(shown).toEqual(["Dee"]);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Log in" })).toBeVisible();
+  await expect.poll(shown).toEqual([]);
+  expect(await hasSubscription(page)).toBe(true);
 });
 
 test("blocked notifications explain where to allow them", async ({ page, accounts }, info) => {
