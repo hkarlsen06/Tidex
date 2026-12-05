@@ -153,7 +153,8 @@ test("a failed save stays as a banner with Retry, then the added day pulses in t
   await page.getByRole("alert").getByRole("button", { name: "Try again" }).click();
 
   await expect(page).toHaveURL(/\/schedule/);
-  await expect(page.locator("[data-new]")).toHaveAttribute("data-date", day(10));
+  // The calendar day; the split view also lights the list row.
+  await expect(page.locator("[data-new][data-date]")).toHaveAttribute("data-date", day(10));
   await expect.poll(async () => (await list(accounts, user, "userShifts")).length).toBe(1);
   await shot(page, "add-details", "added-day");
 });
