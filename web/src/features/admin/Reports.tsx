@@ -11,7 +11,7 @@ import { Select } from "@/ui/Select";
 import { toast } from "@/ui/Toast";
 import { cn } from "@/ui/cn";
 import { type AdminReport, type AdminReportStatus, type AdminUser, adminError, blank, dateTimeText, ensureSuccess, humanize, relativeTime, useRead } from "./api";
-import { Badge, BackButton, type Column, DataTable, Fact, FactGroup, LoadingRows, TextArea, type Tone } from "./components";
+import { Badge, BackButton, type Column, DataTable, Fact, FactGroup, LoadingRows, oneLine, TextArea, type Tone } from "./components";
 import { canToggleBan, useUserActions } from "./userActions";
 
 const STATUSES: { value: AdminReportStatus; label: string; tone: Tone }[] = [
@@ -39,10 +39,10 @@ export function Reports() {
   if (selected) return <ReportDetail key={selected.id} report={selected} onBack={() => setSelectedId(null)} />;
 
   const columns: Column<AdminReport>[] = [
-    { id: "who", header: "Report", cell: (r) => <span className="block truncate font-medium text-text">{reporterName(r)} → {reportedName(r)}</span> },
+    { id: "who", header: "Report", cell: (r) => <span className={cn(oneLine, "font-medium text-text")}>{reporterName(r)} → {reportedName(r)}</span> },
     { id: "reason", header: "Reason", cell: (r) => humanize(r.reason) },
     { id: "status", header: "Status", cell: (r) => <Badge tone={statusOf(r.status).tone}>{statusOf(r.status).label}</Badge> },
-    { id: "note", header: "Note", wideOnly: true, cell: (r) => <span className="line-clamp-1 max-w-64 text-text-2">{r.note ?? "–"}</span> },
+    { id: "note", header: "Note", wideOnly: true, cell: (r) => <span className={cn(oneLine, "text-text-2")}>{r.note ?? "–"}</span> },
     { id: "when", header: "Reported", cell: (r) => <span className="whitespace-nowrap text-text-2">{relativeTime(r.createdAt)}</span> },
   ];
 

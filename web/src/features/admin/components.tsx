@@ -37,6 +37,12 @@ export function UserBadges({ user }: { user: Pick<AdminUser, "isSuperAdmin" | "i
   );
 }
 
+/**
+ * Keeps text to one line and cuts it with "…" only when there is no room. Unlike `truncate`, it
+ * lets a table column get narrower than its text, down to 8rem, so columns share the table's width.
+ */
+export const oneLine = "line-clamp-1 min-w-32 whitespace-normal break-all";
+
 /** Name with the email under it. */
 export function UserLabel({ user, avatar = true }: { user: Pick<AdminUser, "id" | "name" | "email" | "avatarUrl">; avatar?: boolean }) {
   const contact = userContact(user);
@@ -44,8 +50,8 @@ export function UserLabel({ user, avatar = true }: { user: Pick<AdminUser, "id" 
     <span className="flex min-w-0 items-center gap-3">
       {avatar && <Avatar src={user.avatarUrl} name={userDisplayName(user)} size={36} decorative />}
       <span className="min-w-0">
-        <span className="block truncate text-body font-medium text-text">{userDisplayName(user)}</span>
-        {contact && <span className="block truncate text-footnote text-text-2">{contact}</span>}
+        <span className={cn(oneLine, "text-body font-medium text-text")}>{userDisplayName(user)}</span>
+        {contact && <span className={cn(oneLine, "text-footnote text-text-2")}>{contact}</span>}
       </span>
     </span>
   );
@@ -145,8 +151,8 @@ export type Column<T> = {
 };
 
 /**
- * A table from 1024 px, a list of cards below. `primary` is the first cell and what opens the
- * row; `mobile` is the compact card.
+ * A table from 1024 px, a list of cards below. The first cell opens the row; `mobile` is the
+ * compact card. Cells stay on one line. When the table runs out of width, only `oneLine` text is cut.
  */
 export function DataTable<T>({
   rows,
@@ -185,7 +191,7 @@ export function DataTable<T>({
   const visible = columns.filter((c) => !c.wideOnly || large);
   return (
     <div className="overflow-x-auto rounded-lg bg-surface">
-      <table className="w-full min-w-max border-collapse text-start text-subheadline">
+      <table className="w-full border-collapse text-start text-subheadline">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="border-b border-separator text-footnote text-text-2">
@@ -204,9 +210,9 @@ export function DataTable<T>({
               className={cn("align-middle", onOpen && "cursor-pointer transition-colors hover:bg-surface-2/60")}
             >
               {visible.map((c, i) => (
-                <td key={c.id} className={cn("px-4 py-2.5", c.align === "end" ? "text-end tabular" : "text-start")}>
+                <td key={c.id} className={cn("px-4 py-2.5 whitespace-nowrap", c.align === "end" ? "text-end tabular" : "text-start")}>
                   {i === 0 && onOpen ? (
-                    <button type="button" onClick={(e) => (e.stopPropagation(), onOpen(row))} className="block max-w-72 text-start">
+                    <button type="button" onClick={(e) => (e.stopPropagation(), onOpen(row))} className="block text-start">
                       {c.cell(row)}
                     </button>
                   ) : (

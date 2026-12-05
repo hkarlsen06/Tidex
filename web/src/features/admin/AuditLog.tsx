@@ -4,9 +4,10 @@ import { useQuery } from "convex/react";
 import { Circle, ListChecks, Megaphone, ShieldHalf, UserRoundCog, UsersRound, UserRoundX, type LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/ui/Button";
+import { cn } from "@/ui/cn";
 import { EmptyState } from "@/ui/EmptyState";
 import { type AdminAuditEntry, blank, dateTimeText, humanize } from "./api";
-import { type Column, DataTable, LoadingRows, SearchField } from "./components";
+import { type Column, DataTable, LoadingRows, oneLine, SearchField } from "./components";
 import { Sheet } from "@/ui/Sheet";
 
 const dayHeader = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -67,8 +68,8 @@ export function AuditLog() {
         );
       },
     },
-    { id: "target", header: "Target", cell: (e) => <span className="block max-w-72 truncate text-text-2">{blank(e.targetEmail) ?? "–"}</span> },
-    { id: "admin", header: "By", cell: (e) => <span className="block max-w-72 truncate text-text-2">{e.adminEmail ?? "System"}</span> },
+    { id: "target", header: "Target", cell: (e) => <span className={cn(oneLine, "text-text-2")}>{blank(e.targetEmail) ?? "–"}</span> },
+    { id: "admin", header: "By", cell: (e) => <span className={cn(oneLine, "text-text-2")}>{e.adminEmail ?? "System"}</span> },
     { id: "time", header: "Time", cell: (e) => <span className="tabular text-text-2">{timeFormat.format(new Date(e.createdAt))}</span> },
   ];
 

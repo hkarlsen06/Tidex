@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "convex/react";
 import { Megaphone, Send, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/ui/Button";
+import { cn } from "@/ui/cn";
 import { confirm } from "@/ui/Confirm";
 import { SegmentedControl } from "@/ui/SegmentedControl";
 import { Sheet } from "@/ui/Sheet";
@@ -11,7 +12,7 @@ import { Spinner } from "@/ui/Spinner";
 import { TextField } from "@/ui/Field";
 import { toast } from "@/ui/Toast";
 import { type AdminBroadcast, type AdminUser, adminError, blank, dateTimeText, ensureSuccess, humanize, number, relativeTime, useRead } from "./api";
-import { Badge, type Column, DataTable, ErrorNote, Fact, FactGroup, LoadingRows, TextArea, type Tone, UserLabel } from "./components";
+import { Badge, type Column, DataTable, ErrorNote, Fact, FactGroup, LoadingRows, oneLine, TextArea, type Tone, UserLabel } from "./components";
 import { UserSearch } from "./UserSearch";
 
 type Target = "all" | "active" | "new" | "specific";
@@ -116,8 +117,8 @@ export function Broadcast() {
       id: "title",
       header: "Broadcast",
       cell: (b) => (
-        <span className="block max-w-40">
-          <span className="block truncate font-medium text-text">{b.title}</span>
+        <span className="block">
+          <span className={cn(oneLine, "font-medium text-text")}>{b.title}</span>
           <span className="block text-caption text-text-3">{humanize(b.target)}</span>
         </span>
       ),

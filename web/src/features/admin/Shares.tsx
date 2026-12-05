@@ -4,13 +4,14 @@ import { useMutation, useQuery } from "convex/react";
 import { Plus, Share2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/ui/Button";
+import { cn } from "@/ui/cn";
 import { confirm } from "@/ui/Confirm";
 import { EmptyState } from "@/ui/EmptyState";
 import { ToggleRow } from "@/ui/List";
 import { Sheet } from "@/ui/Sheet";
 import { toast } from "@/ui/Toast";
 import { type AdminShare, type AdminUser, adminError, blank, ensureSuccess, number, relativeTime } from "./api";
-import { Badge, type Column, DataTable, ErrorNote, LoadingRows, SearchField, UserLabel } from "./components";
+import { Badge, type Column, DataTable, ErrorNote, LoadingRows, oneLine, SearchField, UserLabel } from "./components";
 import { UserSearch } from "./UserSearch";
 
 const ownerName = (s: AdminShare) => blank(s.ownerName) ?? s.ownerEmail ?? s.ownerId.slice(0, 8);
@@ -40,8 +41,8 @@ export function Shares() {
   const [editing, setEditing] = useState<AdminShare | null>(null);
 
   const columns: Column<AdminShare>[] = [
-    { id: "owner", header: "Owner", cell: (s) => <span className="block truncate font-medium text-text">{ownerName(s)}</span> },
-    { id: "viewer", header: "Viewer", cell: (s) => <span className="block max-w-64 truncate">{viewerName(s)}</span> },
+    { id: "owner", header: "Owner", cell: (s) => <span className={cn(oneLine, "font-medium text-text")}>{ownerName(s)}</span> },
+    { id: "viewer", header: "Viewer", cell: (s) => <span className={oneLine}>{viewerName(s)}</span> },
     { id: "flags", header: "Settings", cell: (s) => <ShareBadges share={s} /> },
     { id: "created", header: "Created", cell: (s) => <span className="whitespace-nowrap text-text-2">{relativeTime(s.createdAt)}</span> },
   ];
