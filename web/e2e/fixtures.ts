@@ -135,6 +135,22 @@ export const test = base.extend<{ accounts: Accounts }>({
 
 export { api, expect };
 
+/**
+ * The dev deployment's superadmin (SUPERADMIN_USER_ID in backend/convex/admin.ts) has a
+ * Clerk user on the dev instance. Only that account can grant the admin role, so a test
+ * borrows a short Backend API session of it for one call: setAdmin on a throwaway user.
+ * Nothing else of the superadmin's is read or written; the grant leaves one audit row.
+ */
+const SUPERADMIN_CLERK_ID = process.env.E2E_SUPERADMIN_CLERK_ID ?? "user_3KxjwECIchQJibGNM074P22RnQx";
+
+/** Grants `user` the admin role and returns their Tidex user id. */
+export async function makeAdmin(accounts: Accounts, user: TestUser) {
+  const id = await accounts.seed(user, async (_convex, tidexId) => tidexId);
+  const result = await asUser(SUPERADMIN_CLERK_ID, (convex) => convex.mutation(api.admin.setAdmin, { target_user_id: id, grant: true }));
+  expect(result.success, JSON.stringify(result)).toBe(true);
+  return id;
+}
+
 /** The ISO 8601 week number of a YYYY-MM-DD date: week 1 holds the year's first Thursday. */
 export function isoWeek(date: string): number {
   const thursday = new Date(`${date}T00:00:00Z`);

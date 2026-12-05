@@ -69,15 +69,17 @@ const MARK_READ_ANSWER_MS = 300;
  * Posts `message` to each window and says whether one of them answered within `ms` that it took
  * it. Only the signed-in app answers (features/push/host.tsx), so a sign-in page, a tab still
  * loading, an impersonating admin's tab or a tab of an older build leaves the work to the worker.
+ * A busy tab that gets the message after `deadline` leaves it alone, so it isn't done twice.
  */
 async function takenBy(windows, message, ms) {
   if (windows.length === 0) return false;
   const channels = windows.map(() => new MessageChannel());
   const taken = await new Promise((resolve) => {
     setTimeout(resolve, ms, false);
+    const deadline = Date.now() + ms;
     windows.forEach((client, i) => {
       channels[i].port1.onmessage = () => resolve(true);
-      client.postMessage(message, [channels[i].port2]);
+      client.postMessage({ ...message, deadline }, [channels[i].port2]);
     });
   });
   for (const channel of channels) channel.port1.close();

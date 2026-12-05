@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@convex/_generated/api";
-import { useMutation } from "convex/react";
+import { useConvex, useMutation } from "convex/react";
 import { useViewer } from "@/data/viewer";
 import { useWorkerMessages } from "@/features/push";
 import { t } from "@/i18n";
@@ -23,6 +23,13 @@ const nameOf = (thread: ThreadSummary) =>
   thread.counterpart_display_name?.trim() || thread.title?.trim() || t("friends.chat.typing.toast.senderFallback");
 const avatarOf = (thread: ThreadSummary) =>
   thread.counterpart_profile_picture_url ?? thread.counterpart_oauth_avatar_url ?? thread.avatar_url;
+const messageToast = (thread: ThreadSummary): Omit<ChatToast, "id"> => ({
+  threadId: thread.thread_id,
+  name: nameOf(thread),
+  avatar: avatarOf(thread),
+  preview: previewText(thread.last_message_body, thread.last_message_preview_kind as PreviewKind),
+});
+const chatThreadOf = (url: string) => /^\/friends\/chat\/([^/?#]+)/.exec(url)?.[1];
 
 /**
  * InAppChatToast for the web: one toast at a time, for six seconds, when a message lands in
@@ -37,9 +44,12 @@ export function ChatNotifications() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [toast, setToast] = useState<ChatToast | null>(null);
   const lastMessages = useRef<Map<string, string | null> | null>(null);
+  // The last message of each thread that came in while the tab was hidden, so its push can still show the toast.
+  const unseen = useRef(new Map<string, string>());
   const typingShownAt = useRef(new Map<string, number>());
   const counter = useRef(0);
   const markRead = useMutation(api.threads.markRead);
+  const convex = useConvex();
 
   const show = (next: Omit<ChatToast, "id">) => setToast({ ...next, id: ++counter.current });
 
@@ -52,14 +62,11 @@ export function ChatNotifications() {
     for (const thread of inbox.threads) {
       if (thread.kind !== "direct" || thread.last_message_id === null) continue;
       if (previous.get(thread.thread_id) === thread.last_message_id) continue;
+      unseen.current.delete(thread.thread_id);
       if (thread.last_message_sender_id === viewer.id || thread.muted || thread.unread_count === 0) continue;
-      if (isThreadOpen(thread.thread_id) || document.visibilityState !== "visible") continue;
-      show({
-        threadId: thread.thread_id,
-        name: nameOf(thread),
-        avatar: avatarOf(thread),
-        preview: previewText(thread.last_message_body, thread.last_message_preview_kind as PreviewKind),
-      });
+      if (isThreadOpen(thread.thread_id)) continue;
+      if (document.visibilityState === "visible") show(messageToast(thread));
+      else unseen.current.set(thread.thread_id, thread.last_message_id);
     }
   }, [inbox, viewer.id]);
 
@@ -68,16 +75,25 @@ export function ChatNotifications() {
       void markRead({ thread_id: message.threadId, through_message_id: message.messageId }).catch(() => {});
       return true;
     }
-    const { type, title, body, url } = message.push;
-    // New messages and typing come live, but a message that lands before the first inbox would show nothing.
-    if (type === "thread_message") return lastMessages.current !== null;
+    const { type, title, body, url, messageId } = message.push;
+    const threadId = chatThreadOf(url);
+    if (type === "thread_message" || type === "thread_typing") {
+      // The inbox and the typing feed bring these live, once the first inbox is in and only while the
+      // socket is up. Until then the worker shows the push.
+      if (lastMessages.current === null || !navigator.onLine || !convex.connectionState().isWebSocketConnected) return false;
+      // A message the inbox brought while the tab was hidden has had no toast yet.
+      if (type === "thread_message" && threadId !== undefined && messageId !== null && unseen.current.get(threadId) === messageId) {
+        unseen.current.delete(threadId);
+        const thread = inbox?.threads.find((x) => x.thread_id === threadId);
+        if (thread && !isThreadOpen(threadId)) show(messageToast(thread));
+      }
+      return true;
+    }
     if (type === "shifts_screenshotted") {
       show({ threadId: null, name: title, avatar: null, preview: body });
       return true;
     }
-    if (type !== "thread_reaction" && type !== "thread_screenshot") return type.startsWith("thread_");
-    const threadId = /^\/friends\/chat\/([^/?#]+)/.exec(url)?.[1];
-    if (threadId === undefined) return false;
+    if ((type !== "thread_reaction" && type !== "thread_screenshot") || threadId === undefined) return false;
     // A reaction in the chat on screen is already in view.
     if (type === "thread_screenshot" || !isThreadOpen(threadId)) show({ threadId, name: title, avatar: null, preview: body });
     return true;

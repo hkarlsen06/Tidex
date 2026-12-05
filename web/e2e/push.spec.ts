@@ -1,5 +1,7 @@
 import type { BrowserContext, Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { ConvexHttpClient } from "convex/browser";
+import { CONVEX_URL } from "./env";
+import { api, expect, makeAdmin, test } from "./fixtures";
 
 // The full Chromium build: the default headless shell denies notifications.
 test.use({ channel: "chromium", permissions: ["notifications"] });
@@ -25,6 +27,17 @@ const shown = (page: Page) =>
       .sort((a, b) => a.tag.localeCompare(b.tag)),
   );
 
+const closeAll = (page: Page) =>
+  page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).forEach((n) => n.close()));
+
+/**
+ * A push that the signed-in app on screen shows as a toast in place of the notification. The app
+ * closes notifications with the tag of a push it took two seconds later, so each step uses its own thread.
+ */
+const reaction = (body: string, thread = "t9") => ({ title: "Bea", body, tag: `thread-reaction:${thread}`, url: `/friends/chat/${thread}`, type: "thread_reaction" });
+/** The notification a push shows. */
+const notice = ({ title, body, tag, url }: { title: string; body: string; tag: string; url: string }) => ({ title, body, tag, url });
+
 type Posted = { type: string; url?: string };
 type WorkerEvent = { push: object } | { click: { url: string; type: string; messageId: string }; action: string };
 
@@ -32,11 +45,12 @@ type WorkerEvent = { push: object } | { click: { url: string; type: string; mess
  * Runs the worker's handler for a push or a click on a notification, waits for the work it
  * started, and returns what it posted to the tabs. The browser can't click a notification on
  * cue, and a push from the push service can't be awaited. A synthetic event can't extend its
- * own lifetime, so its `waitUntil` collects the work instead.
+ * own lifetime, so its `waitUntil` collects the work instead. `deliverAfterMs` holds back what
+ * the worker posts, as a tab too busy to read it would.
  */
-async function inWorker(context: BrowserContext, event: WorkerEvent): Promise<Posted[]> {
+async function inWorker(context: BrowserContext, event: WorkerEvent, deliverAfterMs = 0): Promise<Posted[]> {
   const worker = context.serviceWorkers().find((w) => w.url().endsWith("/sw.js")) ?? (await context.waitForEvent("serviceworker"));
-  return await worker.evaluate(async (event) => {
+  return await worker.evaluate(async ({ event, deliverAfterMs }) => {
     type Init = { data?: string; notification?: Notification; action?: string };
     const scope = globalThis as unknown as EventTarget & {
       registration: ServiceWorkerRegistration;
@@ -45,10 +59,12 @@ async function inWorker(context: BrowserContext, event: WorkerEvent): Promise<Po
       NotificationEvent: new (type: string, init: Init) => Event;
     };
     const posted: Posted[] = [];
+    const delivered: Promise<void>[] = [];
     const post = scope.WindowClient.prototype.postMessage;
     scope.WindowClient.prototype.postMessage = function (message, transfer) {
       posted.push(message.type === "tidex:navigate" ? { type: message.type, url: message.url } : { type: message.type });
-      return post.call(this, message, transfer);
+      if (deliverAfterMs === 0) return post.call(this, message, transfer);
+      delivered.push(new Promise((resolve) => setTimeout(() => resolve(post.call(this, message, transfer)), deliverAfterMs)));
     };
     try {
       let fired: Event;
@@ -63,11 +79,12 @@ async function inWorker(context: BrowserContext, event: WorkerEvent): Promise<Po
       Object.defineProperty(fired, "waitUntil", { value: (promise: Promise<unknown>) => work.push(promise) });
       scope.dispatchEvent(fired);
       await Promise.all(work);
+      await Promise.all(delivered);
     } finally {
       scope.WindowClient.prototype.postMessage = post;
     }
     return posted;
-  }, event);
+  }, { event, deliverAfterMs });
 }
 
 test("a push shows a notification, and clicking one opens its route in the open tab", async ({ page, accounts, context }, info) => {
@@ -122,7 +139,7 @@ test("a push shows a notification, and clicking one opens its route in the open 
       async (tag) => (await (await navigator.serviceWorker.ready).getNotifications({ tag })).map((n) => n.silent === true),
       reminder.tag,
     );
-  await page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).forEach((n) => n.close()));
+  await closeAll(page);
   await deliver({ ...reminder, id });
   await expect.poll(() => shown(page)).toEqual([reminder]);
   expect(await silent()).toEqual([false]);
@@ -132,9 +149,10 @@ test("a push shows a notification, and clicking one opens its route in the open 
 
   // While the app is open and focused the worker offers it chat pushes and shows none it takes (Chrome allows
   // that; Safari needs a notification for every push, which sw.js shows quietly and the app closes).
-  await page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).forEach((n) => n.close()));
-  // The app's listeners mount a moment after the shell, so a push that arrives before that is delivered again.
+  // The app's listeners mount a moment after the shell, so a push that arrives before that is delivered again,
+  // once the notification the worker showed for it is gone.
   await expect(async () => {
+    await closeAll(page);
     await deliver({ title: "Bea", body: "Reacted ❤️ to your message", tag: "thread-reaction:t9", url: "/friends/chat/t9", type: "thread_reaction" });
     await expect(page.getByTestId("chat-toast")).toContainText("Reacted ❤️ to your message", { timeout: 2000 });
   }).toPass({ timeout: 30_000 });
@@ -143,7 +161,7 @@ test("a push shows a notification, and clicking one opens its route in the open 
   // A reminder is not the app's to answer.
   await deliver({ ...reminder, tag: "shift-reminder:s2:10", id: "shift:s2" });
   await expect.poll(() => shown(page)).toEqual([{ ...reminder, tag: "shift-reminder:s2:10" }]);
-  await page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).forEach((n) => n.close()));
+  await closeAll(page);
 
   // The app said it took the message, so nothing shows, and Mark as read marks the chat read in this tab without moving it.
   const message = { title: "Bea", body: "Again", tag: "thread-message:t9", url: "/friends/chat/t9", type: "thread_message", message_id: "m2" };
@@ -151,19 +169,80 @@ test("a push shows a notification, and clicking one opens its route in the open 
   expect(await shown(page)).toEqual([]);
   const markRead = { click: { url: "/friends/chat/t9", type: "thread_message", messageId: "m2" }, action: "mark_read" };
   expect(await inWorker(context, markRead)).toEqual([{ type: "tidex:markRead" }]);
+
+  // A chat push the app doesn't know, such as a type a newer backend sends, still shows.
+  const unknown = { title: "Bea", body: "Something new", tag: "thread-new:t6", url: "/friends/chat/t6", type: "thread_new" };
+  expect(await inWorker(context, { push: unknown })).toEqual([{ type: "tidex:offerPush" }]);
+  expect(await shown(page)).toEqual([notice(unknown)]);
+  await closeAll(page);
+
+  // A tab that reads the offer only after the worker stopped waiting and showed the push leaves it alone,
+  // so it doesn't show twice.
+  const late = reaction("Reacted 👍 to your message", "t8");
+  expect(await inWorker(context, { push: late }, 1500)).toEqual([{ type: "tidex:offerPush" }]);
+  expect(await shown(page)).toEqual([notice(late)]);
+  await page.waitForTimeout(500);
+  expect(await page.getByText(late.body).count()).toBe(0);
+  await closeAll(page);
+
+  // Offline, the inbox can't bring the message in, so the worker shows it.
+  await context.setOffline(true);
+  const offline = { title: "Bea", body: "Still there?", tag: "thread-message:t7", url: "/friends/chat/t7", type: "thread_message", message_id: "m3" };
+  expect(await inWorker(context, { push: offline })).toEqual([{ type: "tidex:offerPush" }]);
+  expect(await shown(page)).toEqual([notice(offline)]);
+  await context.setOffline(false);
 });
 
 test("a tab without the signed-in app leaves pushes and Mark as read to the worker", async ({ page, context }, info) => {
   test.skip(info.project.name !== "desktop", "The worker doesn't depend on the viewport.");
-  // Signed out and focused: the page can't show a chat toast, so the worker shows the push.
+  // Signed out and focused: the worker offers the push to the page, which can't show a chat toast, so the worker shows it.
   await page.goto("/sign-in");
-  const { deliver } = await pushService(page, context);
-  await deliver({ title: "Bea", body: "Reacted ❤️ to your message", tag: "thread-reaction:t9", url: "/friends/chat/t9", type: "thread_reaction" });
-  await expect.poll(() => shown(page)).toEqual([{ title: "Bea", body: "Reacted ❤️ to your message", tag: "thread-reaction:t9", url: "/friends/chat/t9" }]);
+  await page.evaluate(async () => void (await navigator.serviceWorker.ready));
+  const push = reaction("Reacted ❤️ to your message");
+  expect(await inWorker(context, { push })).toEqual([{ type: "tidex:offerPush" }]);
+  expect(await shown(page)).toEqual([notice(push)]);
 
   // Nothing here can mark the chat read, so the click opens the chat, which asks to sign in first.
   const opened = page.waitForURL(/\/friends\/chat\/t1$/);
   const markRead = { click: { url: "/friends/chat/t1", type: "thread_message", messageId: "m1" }, action: "mark_read" };
   expect(await inWorker(context, markRead)).toEqual([{ type: "tidex:markRead" }, { type: "tidex:navigate", url: "/friends/chat/t1" }]);
   await opened;
+});
+
+test("an admin's impersonating tab leaves the browser owner's pushes and Mark as read to the worker", async ({ page, accounts, context }, info) => {
+  test.skip(info.project.name !== "desktop", "The worker doesn't depend on the viewport, and each run creates Clerk users.");
+  const admin = await accounts.create();
+  await makeAdmin(accounts, admin);
+  const target = await accounts.create({ firstName: "Bjørn" });
+  const targetId = await accounts.seed(target, async (_convex, id) => id);
+  await accounts.signIn(page, admin);
+  await page.goto("/");
+  await page.evaluate(async () => void (await navigator.serviceWorker.ready));
+
+  // The admin's own app takes the push. Its listeners mount a moment after the shell, so the push is sent again until they have.
+  await expect(async () => {
+    await closeAll(page);
+    await inWorker(context, { push: reaction("Reacted ❤️ to your message") });
+    await expect(page.getByTestId("chat-toast")).toContainText("Reacted ❤️ to your message", { timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
+  await closeAll(page);
+
+  const token = await page.evaluate(() => (window as unknown as { Clerk: { session: { getToken(): Promise<string> } } }).Clerk.session.getToken());
+  const convex = new ConvexHttpClient(CONVEX_URL);
+  convex.setAuth(token);
+  const { session } = (await convex.mutation(api.impersonation.start, { target_user_id: targetId, reason: "Support case: push" })) as { session: { id: string } };
+  try {
+    await expect(page.getByRole("region", { name: /^Impersonating:/ })).toBeVisible();
+
+    // The tab acts as the target now, but the browser's pushes are still the admin's, so the worker shows them.
+    const push = reaction("Reacted 👍 to your message", "t8");
+    expect(await inWorker(context, { push })).toEqual([{ type: "tidex:offerPush" }]);
+    expect(await shown(page)).toEqual([notice(push)]);
+
+    // Nor does the tab take the admin's Mark as read, so the click opens the chat.
+    const markRead = { click: { url: "/friends/chat/t1", type: "thread_message", messageId: "m1" }, action: "mark_read" };
+    expect(await inWorker(context, markRead)).toEqual([{ type: "tidex:markRead" }, { type: "tidex:navigate", url: "/friends/chat/t1" }]);
+  } finally {
+    await convex.mutation(api.impersonation.stop, { session_id: session.id });
+  }
 });

@@ -18,8 +18,13 @@ export function onWorkerMessage(listener: WorkerListener) {
   return () => void listeners.delete(listener);
 }
 
-/** Hands the message to every listener and, when one took it, tells the worker on the port it sent. */
-function answer(event: MessageEvent, message: WorkerMessage) {
+/**
+ * Hands the message to every listener and, when one took it, tells the worker on the port it sent.
+ * After `deadline` the worker has stopped waiting and done the work itself, so a tab that was too
+ * busy to answer in time leaves it alone instead of doing it twice.
+ */
+function answer(event: MessageEvent, deadline: unknown, message: WorkerMessage) {
+  if (typeof deadline === "number" && Date.now() > deadline) return false;
   let taken = false;
   for (const listener of listeners) taken = listener(message) || taken;
   if (taken) event.ports[0]?.postMessage(true);
@@ -53,15 +58,16 @@ export function serviceWorkerRegistration(): Promise<ServiceWorkerRegistration> 
 export function startServiceWorker(navigate: (href: string) => void) {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
   navigator.serviceWorker.addEventListener("message", (event: MessageEvent) => {
-    const data = event.data as { type?: unknown; url?: unknown; message?: ForegroundPush; threadId?: unknown; messageId?: unknown } | null;
+    type Data = { type?: unknown; url?: unknown; message?: ForegroundPush; threadId?: unknown; messageId?: unknown; deadline?: unknown };
+    const data = event.data as Data | null;
     if (data?.type === "tidex:navigate" && typeof data.url === "string") {
       if (data.url.startsWith("/") && !data.url.startsWith("//")) navigate(data.url);
     } else if (data?.type === "tidex:offerPush" && data.message) {
-      if (!answer(event, { type: "push", push: data.message })) return;
+      if (!answer(event, data.deadline, { type: "push", push: data.message })) return;
       const { tag } = data.message;
       if (tag) setTimeout(() => void closeNotifications((_, notification) => notification.tag === tag), CLOSE_QUIET_AFTER_MS);
     } else if (data?.type === "tidex:markRead" && typeof data.threadId === "string" && typeof data.messageId === "string") {
-      answer(event, { type: "markRead", threadId: data.threadId, messageId: data.messageId });
+      answer(event, data.deadline, { type: "markRead", threadId: data.threadId, messageId: data.messageId });
     }
   });
   serviceWorkerRegistration()

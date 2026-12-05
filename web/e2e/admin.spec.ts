@@ -1,28 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { ConvexHttpClient } from "convex/browser";
 import { type Page } from "@playwright/test";
-import { api, asUser, clerkApi, expect, shot, test, type TestUser } from "./fixtures";
+import { api, clerkApi, expect, makeAdmin, shot, test } from "./fixtures";
 import { CONVEX_URL } from "./env";
 
-/**
- * The dev deployment's superadmin (SUPERADMIN_USER_ID in backend/convex/admin.ts) has a
- * Clerk user on the dev instance. Only that account can grant the admin role, so a test
- * borrows a short Backend API session of it for one call: setAdmin on a throwaway user.
- * Nothing else of the superadmin's is read or written; the grant leaves one audit row.
- */
-const SUPERADMIN_CLERK_ID = process.env.E2E_SUPERADMIN_CLERK_ID ?? "user_3KxjwECIchQJibGNM074P22RnQx";
 const PAYROLL = "2026-11";
 
 const heading = (page: Page, name: string | RegExp, level = 1) => page.getByRole("heading", { level, name });
 const nav = (page: Page) => page.getByRole("navigation", { name: "Main" }).locator("visible=true");
 const adminTabs = (page: Page) => page.getByRole("navigation", { name: "Admin sections" });
-
-async function makeAdmin(accounts: Parameters<Parameters<typeof test>[2]>[0]["accounts"], user: TestUser) {
-  const id = await accounts.seed(user, async (_convex, tidexId) => tidexId);
-  const result = await asUser(SUPERADMIN_CLERK_ID, (convex) => convex.mutation(api.admin.setAdmin, { target_user_id: id, grant: true }));
-  expect(result.success, JSON.stringify(result)).toBe(true);
-  return id;
-}
 
 /** The user the browser session's token acts as: the web session's own view of the backend. */
 async function sessionView(page: Page) {
