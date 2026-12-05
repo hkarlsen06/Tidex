@@ -28,7 +28,7 @@ export function SingleMode({
     [draft.dates, draft.start, draft.end, pricing],
   );
   return (
-    <div className="grid gap-x-8 gap-y-4 md:grid-cols-[minmax(0,26rem)_minmax(0,22rem)] md:justify-center">
+    <div className="grid gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,22rem)] lg:justify-center">
       <div>
         <TotalsHeader totals={pricing?.totals ?? null} currency={currency} />
         <MultiDateCalendar
@@ -44,7 +44,7 @@ export function SingleMode({
           label={t("addShift.modeSingle")}
         />
       </div>
-      <div className="flex flex-col gap-3 md:pt-9">
+      <div className="flex flex-col gap-3 lg:pt-9">
         {data.pairs.length < TIME_HINT_PAIRS && (
           <p className="flex items-center gap-1 text-caption text-text-3">
             <Info className="size-3.5 shrink-0" aria-hidden />

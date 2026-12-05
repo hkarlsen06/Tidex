@@ -31,7 +31,7 @@ export function EventsMode({
   const first = event.startDate <= event.endDate ? event.startDate : event.endDate;
   const last = event.startDate <= event.endDate ? event.endDate : event.startDate;
   return (
-    <div className="grid gap-x-8 gap-y-6 md:grid-cols-[minmax(0,26rem)_minmax(0,22rem)] md:justify-center">
+    <div className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,22rem)] lg:justify-center">
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <label htmlFor="event-note" className="text-title2 font-bold text-text">
@@ -60,7 +60,7 @@ export function EventsMode({
           label={t("addShift.mode.events")}
         />
       </div>
-      <div className="flex flex-col gap-4 md:pt-2">
+      <div className="flex flex-col gap-4 lg:pt-2">
         {event.allDay ? (
           <p className="flex items-center gap-1 text-footnote text-text-3" data-testid="event-range">
             <ArrowLeftRight className="size-3.5 shrink-0" aria-hidden />
