@@ -228,6 +228,17 @@ describe("a payday sheet left open", () => {
     );
   });
 
+  test("a new payday the other device already set leaves its later paydays", () => {
+    const draft = { ...createPaydayDraft(calendarTimeline, always(CALENDAR_MONTH_PERIOD), "2026-11-10"), newDay: 25 };
+    // The other device pays October on the 25th and every month after it on the 10th.
+    const rebased = timeline(10, [
+      ...calendarTimeline.paydayHistory,
+      { until: "2026-09-30", payroll_day: 20 },
+      { until: "2026-10-31", payroll_day: 25 },
+    ]);
+    expect(paydayEdit(draft)(onCalendar(rebased))).toEqual(rebased);
+  });
+
   test("a correction of the April to August payday saved afterwards keeps it", () => {
     const change = paydayChanges(onCalendar(calendarTimeline))[0]!;
     const draft = { ...createPaydayDraft(calendarTimeline, always(CALENDAR_MONTH_PERIOD), "2026-12-01", change), newDay: 12 };

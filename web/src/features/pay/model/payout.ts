@@ -94,11 +94,17 @@ export function paydayResult(d: PaydayChangeDraft): PaydayTimeline {
  */
 export type PaydayEdit = (schedule: PayoutSchedule) => PaydayTimeline;
 
-/** The draft's change or correction, made again over a newer schedule so its other paydays stay. */
+/**
+ * The draft's change or correction, made again over a newer schedule so its other paydays stay.
+ * When the chosen window already has the new payday, the schedule stays as it is, so the later
+ * paydays another device set stay too.
+ */
 export const paydayEdit =
   (d: PaydayChangeDraft): PaydayEdit =>
-  (schedule) =>
-    paydayResult({ ...d, current: timeline(schedule.payrollDay, schedule.paydayHistory), periods: schedule });
+  (schedule) => {
+    const rebased = { ...d, current: timeline(schedule.payrollDay, schedule.paydayHistory), periods: schedule };
+    return paydayHasChanges(rebased) ? paydayResult(rebased) : rebased.current;
+  };
 
 export const paydayResultSchedule = (d: PaydayChangeDraft) => scheduleOf(d.periods, paydayResult(d));
 
