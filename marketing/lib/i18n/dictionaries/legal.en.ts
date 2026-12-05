@@ -197,7 +197,9 @@ export const legalEn = {
           { boldLabel: 'Authentication data:', text: 'Session tokens and authentication state needed to keep you signed in, including login provider information when you use Sign in with Apple or Google Sign-In.' },
           { boldLabel: 'Earlier purchases:', text: 'Tidex is free and sells nothing. If you bought a subscription before 28 September 2026, we keep the subscription details Apple or Stripe sent us, such as product, status, period dates and transaction IDs. We never received card information.' },
           { boldLabel: 'Notification metadata:', text: 'If you enable push notifications, notification payloads may include sender identity, limited message preview text, screenshot alerts, and thread identifiers so the app can show and open the correct conversation.' },
-          { boldLabel: 'Device and usage data:', text: 'When you open the app, it sends the app version, iOS version, device model, language, region and time zone, some of your settings (notification and background refresh permissions, which Tidex widgets you use, light or dark mode, text size and Reduce Motion), and the time you opened it. The app also sends technical reports about launches and sign-in, such as whether you are signed in and any error messages, so we can fix sign-in problems.' },
+          { boldLabel: 'Browser push data:', text: 'If you turn on notifications in the web app, we store your browser\'s push address and encryption keys, a short description of your browser (its user agent), when you subscribed, and the result of recent sends. Each notification carries the same kind of content as an iOS one: sender, a short preview, a link into the app, the unread count and a link to the sender\'s profile photo. Notification content is encrypted, so only your browser can read it.' },
+          { boldLabel: 'Device and usage data:', text: 'When you open the iOS app, it sends the app version, iOS version, device model, language, region and time zone, some of your settings (notification and background refresh permissions, which Tidex widgets you use, light or dark mode, text size and Reduce Motion), and the time you opened it. The iOS app also sends technical reports about launches and sign-in, such as whether you are signed in and any error messages, so we can fix sign-in problems.' },
+          { boldLabel: 'Web app usage data:', text: 'The web app sends the language you use, so notifications arrive in it, and your browser\'s time zone if you turn on browser notifications and have no schedule time zone yet. It also records which setup steps you reach and when, and a random install ID before you sign in. It does not send an app version, device model, your settings, or sign-in reports.' },
         ],
       },
       {
@@ -210,7 +212,7 @@ export const legalEn = {
           { text: 'Authenticate and manage your account.' },
           { text: 'Support optional sign-in with Apple and Google.' },
           { text: 'Let an AI assistant you connect to Tidex, such as Claude or ChatGPT, read and change your Tidex data for you. This includes your shifts, jobs and pay, your messages with friends, and the schedules friends share with you. It can also send messages and start sharing for you.' },
-          { text: 'Deliver push notifications and related in-app alerts if you enable them.' },
+          { text: 'Deliver push notifications and related in-app alerts if you enable them, on iOS or in your browser.' },
           { text: 'Communicate with you about the service.' },
           { text: 'Give support, fix problems, and count how many people use the app and its features.' },
           { text: 'Review abuse reports, enforce our rules, and protect users and the service from abuse.' },
@@ -227,7 +229,9 @@ export const legalEn = {
           { boldLabel: 'Backups:', text: 'We back up the database every night and every hour. Backups are kept for up to 28 days, on our server and in Cloudflare R2 storage in the EU.' },
           { boldLabel: 'Email:', text: 'Emails about your account, such as sign-in and password reset codes, are sent by Clerk. Older versions of the app send them from our own mail server.' },
           { boldLabel: 'On-device storage:', text: 'The iOS app stores session tokens in the iOS Keychain and may cache app data locally on your device to support sign-in and app performance.' },
-          { boldLabel: 'Retention:', text: 'Data is kept for as long as you maintain an active account. Records of which hours you used the app are deleted after 32 days, and sign-in reports after 90 days. We do not guarantee long-term archival.' },
+          { boldLabel: 'Browser storage:', text: 'The web app keeps settings and unfinished work in your browser, such as theme, schedule view, setup progress, a pending friend invite and a running clock session. Its service worker remembers for 24 hours which reminders it has shown, keeps the text of the mark-as-read button, and keeps an image you share to Tidex for up to 24 hours. Signing out clears local storage except Clerk\'s sign-in data and two setup flags. You can remove the rest by clearing site data in your browser.' },
+          { boldLabel: 'Cookies:', text: 'Tidex sets no cookies of its own and uses no advertising or analytics cookies. Clerk sets the cookies that keep you signed in, and sign-up includes a bot check from Clerk and Cloudflare.' },
+          { boldLabel: 'Retention:', text: 'Data is kept for as long as you maintain an active account. Records of which hours you used the app are deleted after 32 days, and sign-in reports after 90 days. We delete a browser push subscription when you turn notifications off, when the sign-in session it belongs to ends, when the push service reports that the browser is gone, and after 50 failed sends in a row. We do not guarantee long-term archival.' },
           { boldLabel: 'Deletion:', text: 'If you delete your account, we delete your account data from our active systems as part of the deletion process. Copies in backups are removed as the backups expire, within 28 days.' },
           { boldLabel: 'Safety review:', text: 'If content is reported or linked to abusive behaviour, authorised reviewers may inspect relevant messages, attachments, account metadata, and report records to investigate and enforce our rules.' },
         ],
@@ -246,7 +250,7 @@ export const legalEn = {
           },
           {
             boldLabel: 'Cloudflare:',
-            text: 'Network security and delivery. Traffic between the app and our servers passes through Cloudflare, which also hosts this website and stores our backups in the EU. Read their {link}.',
+            text: 'Network security and delivery. Traffic between the app and our servers passes through Cloudflare, which also hosts this website and the web app, and stores our backups in the EU. Read their {link}.',
             link: {
               href: 'https://www.cloudflare.com/privacypolicy/',
               text: 'privacy policy',
@@ -262,7 +266,7 @@ export const legalEn = {
           },
           {
             boldLabel: 'Apple:',
-            text: 'Sign in with Apple and Apple Push Notification service for push delivery. Read their {link}.',
+            text: 'Sign in with Apple, and Apple Push Notification service for push delivery on iOS and in Safari. Read their {link}.',
             link: {
               href: 'https://www.apple.com/legal/privacy/',
               text: 'privacy policy',
@@ -270,14 +274,30 @@ export const legalEn = {
           },
           {
             boldLabel: 'Google:',
-            text: 'Optional Google Sign-In. Read their {link}.',
+            text: 'Optional Google Sign-In, and push delivery to Chrome and other browsers that use Google\'s push service. Read their {link}.',
             link: {
               href: 'https://policies.google.com/privacy',
               text: 'privacy policy',
             },
           },
+          {
+            boldLabel: 'Mozilla:',
+            text: 'Push delivery to Firefox. Read their {link}.',
+            link: {
+              href: 'https://www.mozilla.org/privacy/',
+              text: 'privacy policy',
+            },
+          },
+          {
+            boldLabel: 'Microsoft:',
+            text: 'Push delivery to browsers that use Microsoft\'s push service, such as Edge on Windows. Read their {link}.',
+            link: {
+              href: 'https://privacy.microsoft.com/privacystatement',
+              text: 'privacy policy',
+            },
+          },
         ],
-        closingParagraph: 'Clerk handles sign-in for every account. Data is only shared with Google if you choose Google Sign-In, and with Apple when you use Apple sign-in or push notifications. If you connect an AI assistant to Tidex, the company behind it receives the data the assistant reads for you, and its own privacy policy covers that data. To end its access, remove Tidex in that assistant or contact us. No data is shared with third parties beyond those listed above.',
+        closingParagraph: 'Clerk handles sign-in for every account. Sign-in data goes to Google only if you choose Google Sign-In, and to Apple only if you use Apple sign-in. Push notifications go through Apple on iOS and in Safari, and through Google, Mozilla or Microsoft in other browsers, depending on your browser. Their push services see your browser\'s push address and when and how large each message is, but not its content. If you connect an AI assistant to Tidex, the company behind it receives the data the assistant reads for you, and its own privacy policy covers that data. To end its access, remove Tidex in that assistant or contact us. No data is shared with third parties beyond those listed above.',
       },
       {
         heading: '6. Your rights',
@@ -293,7 +313,7 @@ export const legalEn = {
       },
       {
         heading: '7. Security',
-        paragraphs: ['We use industry-standard security measures including hashed passwords, HTTPS encryption, secure authentication, and iOS Keychain storage for session tokens on your device.'],
+        paragraphs: ['We use industry-standard security measures including hashed passwords, HTTPS encryption, secure authentication, and iOS Keychain storage for session tokens in the iOS app. Browser push messages are encrypted, so only your browser can read them.'],
       },
       {
         heading: '8. Changes to this policy',

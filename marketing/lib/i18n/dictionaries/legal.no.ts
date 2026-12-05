@@ -197,7 +197,9 @@ export const legalNo = {
           { boldLabel: 'Autentiseringsinformasjon:', text: 'Økttokens og autentiseringstilstand som trengs for å holde deg innlogget, inkludert informasjon om innloggingsleverandør når du bruker Logg inn med Apple eller Google-innlogging.' },
           { boldLabel: 'Tidligere kjøp:', text: 'Tidex er gratis og selger ingenting. Hvis du kjøpte et abonnement før 28. september 2026, beholder vi abonnementsopplysningene Apple eller Stripe sendte oss, som produkt, status, periodedatoer og transaksjons-ID-er. Vi har aldri mottatt kortinformasjon.' },
           { boldLabel: 'Varslingsmetadata:', text: 'Hvis du aktiverer pushvarsler, kan varslingspayloaden inneholde avsenderidentitet, begrenset meldingsforhåndsvisning, skjermbildevarsler og trådidentifikatorer slik at appen kan vise og åpne riktig samtale.' },
-          { boldLabel: 'Enhets- og bruksdata:', text: 'Når du åpner appen, sender den appversjon, iOS-versjon, enhetsmodell, språk, region og tidssone, noen av innstillingene dine (tillatelse til varsler og bakgrunnsoppdatering, hvilke Tidex-widgeter du bruker, lys eller mørk modus, tekststørrelse og Reduser bevegelse), og tidspunktet du åpnet den. Appen sender også tekniske rapporter om oppstart og innlogging, for eksempel om du er logget inn og eventuelle feilmeldinger, slik at vi kan rette innloggingsproblemer.' },
+          { boldLabel: 'Push-data fra nettleseren:', text: 'Hvis du slår på varsler i nettappen, lagrer vi push-adressen og krypteringsnøklene til nettleseren din, en kort beskrivelse av nettleseren (user agent), tidspunktet du abonnerte og resultatet av de siste sendingene. Hvert varsel har samme type innhold som et iOS-varsel: avsender, en kort forhåndsvisning, en lenke inn i appen, antall uleste og en lenke til avsenderens profilbilde. Innholdet i varslene er kryptert, så bare nettleseren din kan lese det.' },
+          { boldLabel: 'Enhets- og bruksdata:', text: 'Når du åpner iOS-appen, sender den appversjon, iOS-versjon, enhetsmodell, språk, region og tidssone, noen av innstillingene dine (tillatelse til varsler og bakgrunnsoppdatering, hvilke Tidex-widgeter du bruker, lys eller mørk modus, tekststørrelse og Reduser bevegelse), og tidspunktet du åpnet den. iOS-appen sender også tekniske rapporter om oppstart og innlogging, for eksempel om du er logget inn og eventuelle feilmeldinger, slik at vi kan rette innloggingsproblemer.' },
+          { boldLabel: 'Bruksdata fra nettappen:', text: 'Nettappen sender språket du bruker, slik at varslene kommer på det språket, og tidssonen til nettleseren din hvis du slår på nettleservarsler og ennå ikke har en tidssone for vaktplanen. Den registrerer også hvilke oppsettsteg du når og når, og en tilfeldig installasjons-ID før du logger inn. Den sender ikke appversjon, enhetsmodell, innstillingene dine eller innloggingsrapporter.' },
         ],
       },
       {
@@ -210,7 +212,7 @@ export const legalNo = {
           { text: 'Autentisere og administrere kontoen din.' },
           { text: 'Støtte valgfri innlogging med Apple og Google.' },
           { text: 'La en KI-assistent du kobler til Tidex, for eksempel Claude eller ChatGPT, lese og endre Tidex-dataene dine for deg. Det gjelder vaktene, jobbene og lønnen din, meldingene med venner og vaktplanene venner deler med deg. Den kan også sende meldinger og begynne å dele for deg.' },
-          { text: 'Levere pushvarsler og relaterte varsler i appen dersom du aktiverer dem.' },
+          { text: 'Levere pushvarsler og relaterte varsler i appen dersom du aktiverer dem, på iOS eller i nettleseren.' },
           { text: 'Kommunisere med deg om tjenesten.' },
           { text: 'Gi brukerstøtte, rette feil og telle hvor mange som bruker appen og funksjonene i den.' },
           { text: 'Behandle misbruksrapporter, håndheve reglene våre og beskytte brukere og tjenesten mot misbruk.' },
@@ -227,7 +229,9 @@ export const legalNo = {
           { boldLabel: 'Sikkerhetskopier:', text: 'Vi tar sikkerhetskopi av databasen hver natt og hver time. Sikkerhetskopiene oppbevares i opptil 28 dager, på serveren vår og i Cloudflare R2-lagring i EU.' },
           { boldLabel: 'E-post:', text: 'E-post om kontoen din, som koder for innlogging og for å tilbakestille passord, sendes av Clerk. Eldre versjoner av appen sender dem fra vår egen e-postserver.' },
           { boldLabel: 'Lagring på enheten:', text: 'iOS-appen lagrer økttokens i iOS-nøkkelringen og kan mellomlagre appdata lokalt på enheten for å støtte innlogging og appytelse.' },
-          { boldLabel: 'Oppbevaring:', text: 'Data oppbevares så lenge du har en aktiv konto. Oversikten over hvilke timer du brukte appen slettes etter 32 dager, og innloggingsrapporter etter 90 dager. Vi garanterer ikke langtidsoppbevaring.' },
+          { boldLabel: 'Lagring i nettleseren:', text: 'Nettappen lagrer innstillinger og uferdig arbeid i nettleseren din, for eksempel tema, visning av vaktplanen, fremdrift i oppsettet, en ventende venneinvitasjon og en pågående klokkeøkt. Service worker-en husker i 24 timer hvilke påminnelser den har vist, lagrer teksten på knappen for å markere som lest, og beholder et bilde du deler til Tidex i opptil 24 timer. Når du logger ut, tømmes den lokale lagringen bortsett fra Clerks innloggingsdata og to oppsettflagg. Resten kan du fjerne ved å slette nettstedsdata i nettleseren.' },
+          { boldLabel: 'Informasjonskapsler:', text: 'Tidex setter ingen egne informasjonskapsler og bruker ingen kapsler til reklame eller analyse. Clerk setter kapslene som holder deg innlogget, og registreringen har en robotsjekk fra Clerk og Cloudflare.' },
+          { boldLabel: 'Oppbevaring:', text: 'Data oppbevares så lenge du har en aktiv konto. Oversikten over hvilke timer du brukte appen slettes etter 32 dager, og innloggingsrapporter etter 90 dager. Vi sletter et push-abonnement i nettleseren når du slår av varsler, når innloggingsøkten det hører til avsluttes, når push-tjenesten melder at nettleseren ikke finnes lenger, og etter 50 mislykkede sendinger på rad. Vi garanterer ikke langtidsoppbevaring.' },
           { boldLabel: 'Sletting:', text: 'Når du sletter kontoen din, sletter vi kontodataene dine fra våre aktive systemer som en del av sletteprosessen. Kopier i sikkerhetskopier forsvinner etter hvert som sikkerhetskopiene utløper, innen 28 dager.' },
           { boldLabel: 'Sikkerhetsgjennomgang:', text: 'Hvis innhold rapporteres eller knyttes til misbruk, kan autoriserte behandlere gjennomgå relevante meldinger, vedlegg, kontometadata og rapportdata for å undersøke og håndheve reglene våre.' },
         ],
@@ -246,7 +250,7 @@ export const legalNo = {
           },
           {
             boldLabel: 'Cloudflare:',
-            text: 'Nettverkssikkerhet og levering. Trafikken mellom appen og serverne våre går gjennom Cloudflare, som også drifter denne nettsiden og lagrer sikkerhetskopiene våre i EU. Les deres {link}.',
+            text: 'Nettverkssikkerhet og levering. Trafikken mellom appen og serverne våre går gjennom Cloudflare, som også drifter denne nettsiden og nettappen, og lagrer sikkerhetskopiene våre i EU. Les deres {link}.',
             link: {
               href: 'https://www.cloudflare.com/privacypolicy/',
               text: 'personvernerklæring',
@@ -262,7 +266,7 @@ export const legalNo = {
           },
           {
             boldLabel: 'Apple:',
-            text: 'Logg inn med Apple og Apple Push Notification service for levering av pushvarsler. Les deres {link}.',
+            text: 'Logg inn med Apple, og Apple Push Notification service for levering av pushvarsler på iOS og i Safari. Les deres {link}.',
             link: {
               href: 'https://www.apple.com/legal/privacy/',
               text: 'personvernerklæring',
@@ -270,14 +274,30 @@ export const legalNo = {
           },
           {
             boldLabel: 'Google:',
-            text: 'Valgfri Google-innlogging. Les deres {link}.',
+            text: 'Valgfri Google-innlogging, og levering av pushvarsler til Chrome og andre nettlesere som bruker Googles push-tjeneste. Les deres {link}.',
             link: {
               href: 'https://policies.google.com/privacy',
               text: 'personvernerklæring',
             },
           },
+          {
+            boldLabel: 'Mozilla:',
+            text: 'Levering av pushvarsler til Firefox. Les deres {link}.',
+            link: {
+              href: 'https://www.mozilla.org/privacy/',
+              text: 'personvernerklæring',
+            },
+          },
+          {
+            boldLabel: 'Microsoft:',
+            text: 'Levering av pushvarsler til nettlesere som bruker Microsofts push-tjeneste, for eksempel Edge på Windows. Les deres {link}.',
+            link: {
+              href: 'https://privacy.microsoft.com/privacystatement',
+              text: 'personvernerklæring',
+            },
+          },
         ],
-        closingParagraph: 'Clerk håndterer innloggingen for alle kontoer. Data deles kun med Google hvis du velger Google-innlogging, og med Apple når du bruker Apple-innlogging eller pushvarsler. Kobler du en KI-assistent til Tidex, får selskapet bak den dataene assistenten leser for deg, og selskapets egen personvernerklæring gjelder for de dataene. For å stoppe tilgangen fjerner du Tidex i assistenten eller kontakter oss. Ingen data deles med tredjeparter utover de som er oppført ovenfor.',
+        closingParagraph: 'Clerk håndterer innloggingen for alle kontoer. Innloggingsdata går til Google kun hvis du velger Google-innlogging, og til Apple kun hvis du bruker Apple-innlogging. Pushvarsler går via Apple på iOS og i Safari, og via Google, Mozilla eller Microsoft i andre nettlesere, avhengig av nettleseren din. Disse push-tjenestene ser push-adressen til nettleseren din og når og hvor store meldingene er, men ikke innholdet. Kobler du en KI-assistent til Tidex, får selskapet bak den dataene assistenten leser for deg, og selskapets egen personvernerklæring gjelder for de dataene. For å stoppe tilgangen fjerner du Tidex i assistenten eller kontakter oss. Ingen data deles med tredjeparter utover de som er oppført ovenfor.',
       },
       {
         heading: '6. Dine rettigheter',
@@ -293,7 +313,7 @@ export const legalNo = {
       },
       {
         heading: '7. Sikkerhet',
-        paragraphs: ['Vi bruker bransjestandard sikkerhetstiltak inkludert passordhasher, HTTPS-kryptering, sikre autentiseringsmekanismer og lagring av økttokens i iOS-nøkkelringen på enheten din.'],
+        paragraphs: ['Vi bruker bransjestandard sikkerhetstiltak inkludert passordhasher, HTTPS-kryptering, sikre autentiseringsmekanismer og lagring av økttokens i iOS-nøkkelringen i iOS-appen. Pushmeldinger til nettleseren er kryptert, så bare nettleseren din kan lese dem.'],
       },
       {
         heading: '8. Endringer i personvernerklæringen',
