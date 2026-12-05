@@ -75,6 +75,18 @@ test("the sync pill and the screens that need the server follow the connection",
   await expect(page.getByRole("button", { name: "Send Feedback" })).toBeEnabled();
 });
 
+test("the share and chat notices failing to load, as offline, leave the app on screen", async ({ page, accounts }) => {
+  await page.route(/\/(ShareNotices|PendingInvite|ChatNotifications)-[\w-]+\.js$/, (route) => route.abort("internetdisconnected"));
+  const user = await accounts.create();
+  await seedMonth(accounts, user);
+  await accounts.signIn(page, user);
+  await page.goto("/");
+  await expect(heading(page, "Home")).toBeVisible();
+  await expect(nav(page).getByRole("link", { name: "Schedule" })).toBeVisible();
+  await nav(page).getByRole("link", { name: "Schedule" }).click();
+  await expect(heading(page, "Schedule")).toBeVisible();
+});
+
 test("tapping the open tab again goes to this month, and Shifts scrolls up first", async ({ page, accounts }) => {
   const user = await accounts.create();
   await seedMonth(accounts, user);

@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, useEffect } from "react";
+import { Optional } from "@/app/Optional";
 import { useOptionalViewer } from "@/data/viewer";
 import { clearAttachmentCache } from "./attachmentCache";
 import { outbox } from "./outbox";
@@ -23,8 +24,8 @@ export function ChatNotifications() {
     [userId],
   );
   return (
-    <Suspense fallback={null}>
+    <Optional>
       <Notifications />
-    </Suspense>
+    </Optional>
   );
 }
