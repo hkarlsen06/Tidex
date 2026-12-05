@@ -209,6 +209,13 @@ export const test = base.extend<{ accounts: Accounts; auth: AuthMode }, { backen
 
 export { api, expect };
 
+/**
+ * Launch options for tests that show notifications. On macOS Chromium hands notifications to the
+ * system, which treats the same origin and tag from parallel workers' browsers as one notification
+ * and closes the others. Chromium's own notification list keeps each browser's apart.
+ */
+export const ownNotifications = { args: ["--disable-features=NativeNotifications,SystemNotifications"] };
+
 /** The Convex token of the browser's session, from the e2e sign-in or from Clerk. */
 export async function sessionToken(page: Page): Promise<string> {
   const cookie = (await page.context().cookies(page.url())).find((c) => c.name === E2E_TOKEN_COOKIE);

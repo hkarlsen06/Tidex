@@ -1,10 +1,10 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { ConvexHttpClient } from "convex/browser";
 import { CONVEX_URL } from "./env";
-import { api, expect, makeAdmin, sessionToken, test } from "./fixtures";
+import { api, expect, makeAdmin, ownNotifications, sessionToken, test } from "./fixtures";
 
 // The full Chromium build: the default headless shell denies notifications.
-test.use({ channel: "chromium", permissions: ["notifications"] });
+test.use({ channel: "chromium", permissions: ["notifications"], launchOptions: ownNotifications });
 
 /** Delivers a message to the page's worker as a push service would, decrypted. */
 async function pushService(page: Page, context: BrowserContext) {

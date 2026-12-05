@@ -1,6 +1,6 @@
 import { setupClerkTestingToken } from "@clerk/testing/playwright";
 import type { Page } from "@playwright/test";
-import { api, clerkApi, expect, shot, test } from "./fixtures";
+import { api, clerkApi, expect, ownNotifications, shot, test } from "./fixtures";
 
 // Needs PushSettingsSection mounted on the Notifications screen.
 //
@@ -11,7 +11,7 @@ import { api, clerkApi, expect, shot, test } from "./fixtures";
 
 const PAYROLL_REVISION = "2026-11";
 
-test.use({ channel: "chromium", permissions: ["notifications"], timezoneId: "Europe/Oslo" });
+test.use({ channel: "chromium", permissions: ["notifications"], timezoneId: "Europe/Oslo", launchOptions: ownNotifications });
 
 async function fakePushService(page: Page) {
   await page.addInitScript(() => {
