@@ -625,7 +625,31 @@ test("a reminder put back in Edit before its autosave runs stays off", async ({ 
       row: { id: randomUUID(), note: "Dentist", is_all_day: false, start_date: date, end_date: date, start_time: "22:00", end_time: "23:00" },
     });
   });
-  await page.clock.install();
+  // Holds the 300 ms timers the page starts while `hold` is on, which is the reminder's
+  // autosave, so it waits for the test. Pausing the clock would also stop the sheets' animations.
+  await page.addInitScript(() => {
+    const w = window as unknown as { hold: boolean; held: Map<number, () => void>; fireHeld: () => void };
+    const start = window.setTimeout.bind(window);
+    const stop = window.clearTimeout.bind(window);
+    let next = 1e9;
+    w.hold = false;
+    w.held = new Map();
+    w.fireHeld = () => {
+      const due = [...w.held.values()];
+      w.held.clear();
+      for (const run of due) run();
+    };
+    window.setTimeout = ((handler: TimerHandler, ms?: number, ...rest: unknown[]) => {
+      if (!w.hold || ms !== 300 || typeof handler !== "function") return start(handler, ms, ...rest);
+      const id = next++;
+      w.held.set(id, () => (handler as (...a: unknown[]) => void)(...rest));
+      return id;
+    }) as typeof window.setTimeout;
+    window.clearTimeout = ((id?: number) => {
+      if (id !== undefined && w.held.delete(id)) return;
+      stop(id);
+    }) as typeof window.clearTimeout;
+  });
   await accounts.signIn(page, user);
   await page.goto("/schedule");
   await showList(page);
@@ -635,20 +659,25 @@ test("a reminder put back in Edit before its autosave runs stays off", async ({ 
   await dialog.getByRole("button", { name: "Add reminder" }).click();
   const picker = page.getByRole("dialog", { name: "Add Time" });
   await settled(picker);
-  // Stopping the page's clock holds the reminder's autosave while the person enters Edit.
-  await page.clock.pauseAt(Date.now() + 1_000);
+  await page.evaluate(() => ((window as unknown as { hold: boolean }).hold = true));
   await picker.getByRole("button", { name: "Save" }).click();
   await expect(dialog.getByTestId("reminder-row")).toHaveText("1 hour before");
+  await page.evaluate(() => ((window as unknown as { hold: boolean }).hold = false));
+  // The closing picker is named Edit Time, so this waits for it to go. settled(dialog) can't wait
+  // here: on a phone the event's sheet grows under the picker and restarts its slide, which
+  // rejects the animation settled() waited on.
+  await expect(page.getByRole("dialog")).toHaveCount(1);
   await dialog.getByRole("button", { name: "Edit", exact: true }).click();
   await dialog.getByTestId("reminder-row").click();
   const edit = page.getByRole("dialog", { name: "Edit Time" });
   await settled(edit);
   await edit.getByRole("button", { name: "Delete" }).click();
+  await expect(edit).toBeHidden();
   await expect(dialog.getByTestId("reminder-row")).toHaveCount(0);
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
-  await page.clock.resume();
-  // A held save would land within a second of the clock running again.
+  // A save Edit failed to drop would run now and write the reminder back.
+  await page.evaluate(() => (window as unknown as { fireHeld: () => void }).fireHeld());
   await page.waitForTimeout(2_000);
   expect((await rows<EventRow>(accounts, user, "events"))[0]?.notification_minutes_array ?? null).toBeNull();
 });
