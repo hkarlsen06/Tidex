@@ -60,6 +60,10 @@ async function buildDemoShift(page: Page) {
   await expect(pay).toBeVisible();
   await expect(page.getByText(/Example at .*\/h/)).toBeVisible();
   await page.waitForTimeout(700);
+  // The pay panel is pinned over the page's bottom on a phone; the times above it stay clear of it.
+  const end = await page.getByRole("textbox", { name: "End" }).boundingBox();
+  const panel = await pay.locator("xpath=ancestor::section").boundingBox();
+  expect(end!.y + end!.height).toBeLessThanOrEqual(panel!.y);
   await shot(page, "onboarding", "demo-pay");
 }
 

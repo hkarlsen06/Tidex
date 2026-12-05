@@ -68,6 +68,7 @@ export function DemoScreen({
   const [selected, setSelected] = useState<Set<string>>(() => new Set([suggestedDate(today)]));
   const [times, setTimes] = useState<{ start: string | null; end: string | null }>({ start: null, end: null });
   const timesRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
 
   const shift = useMemo(() => demoShift(selected, times.start, times.end), [selected, times]);
   const pay = useMemo(() => (shift ? demoPay(shift, currency) : null), [shift, currency]);
@@ -76,10 +77,16 @@ export function DemoScreen({
   const monthName = new Intl.DateTimeFormat(currentLocale(), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, 1)));
   const showsPay = pay !== null;
 
-  // The times are scrolled into view once the pay panel has grown and the page is short.
+  // On a phone the pay panel is pinned over the bottom of the page; once it has grown, the times are scrolled clear of it.
   useEffect(() => {
     if (!showsPay) return;
-    const timer = window.setTimeout(() => timesRef.current?.scrollIntoView({ block: "end", behavior: reduced ? "auto" : "smooth" }), 500);
+    const timer = window.setTimeout(() => {
+      const times = timesRef.current;
+      const panel = panelRef.current;
+      if (!times || !panel) return;
+      const covered = times.getBoundingClientRect().bottom - panel.getBoundingClientRect().top;
+      if (covered > 0) window.scrollBy({ top: covered, behavior: reduced ? "auto" : "smooth" });
+    }, 500);
     return () => window.clearTimeout(timer);
   }, [showsPay, reduced]);
 
@@ -122,6 +129,7 @@ export function DemoScreen({
       </main>
 
       <motion.section
+        ref={panelRef}
         layout={!reduced}
         transition={{ duration: 0.25 }}
         className="sticky bottom-0 z-10 mt-auto bg-background px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] min-[700px]:static min-[700px]:mt-0 min-[700px]:px-0 min-[700px]:pt-0"
