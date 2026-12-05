@@ -714,6 +714,9 @@ test("Clock out on a recurring shift another device just moved uses the pattern'
   const refused = await rows();
   expect(refused.shifts).toEqual([]);
   expect(refused.rule.exclusions).toEqual([]);
+  // The tab now has the moved pattern, so Home celebrates the shift that ended.
+  await expect(page.getByTestId("celebration-sheet")).toBeVisible();
+  await dismissCelebration(page);
 
   // The shift runs again, then moves to start ten minutes later: the saved shift starts then.
   await move(running);
