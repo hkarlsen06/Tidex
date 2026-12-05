@@ -372,6 +372,8 @@ test("friend settings wait for the network and say so", async ({ page, context, 
   await context.setOffline(true);
   await expect(page.getByText("Connect to the internet to manage sharing.")).toBeVisible();
   await expect(toggle).toBeDisabled();
+  // Friends screens show no sync pill, as on iOS, because it would cover the friend's name.
+  await expect(page.getByTestId("sync-pill")).toHaveCount(0);
   await shot(page, "friends-chat", "offline");
   await context.setOffline(false);
   await expect(toggle).toBeEnabled();

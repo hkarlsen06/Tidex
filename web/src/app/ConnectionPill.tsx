@@ -1,3 +1,4 @@
+import { useRouterState } from "@tanstack/react-router";
 import { CloudAlert, WifiOff } from "lucide-react";
 import { retryConnection, useSyncState } from "@/data/connection";
 import { t } from "@/i18n";
@@ -8,9 +9,11 @@ import { Spinner } from "@/ui/Spinner";
  * SyncStatusIndicator for the web: a pill that shows only while something is off or in flight.
  * Convex keeps the queries live and runs the writes, so "Offline" and "Reconnecting" stand in
  * for iOS's offline and failed states, and "Syncing" for pending writes.
+ * Friends screens don't show it, as on iOS. Their headers put the friend's name where it floats.
  */
 export function ConnectionPill() {
   const state = useSyncState();
+  const onFriends = useRouterState({ select: (s) => /^\/friends(\/|$)/.test(s.location.pathname) });
   const warning = state === "reconnecting";
   return (
     <div
@@ -18,7 +21,7 @@ export function ConnectionPill() {
       role="status"
       aria-live="polite"
     >
-      {state !== "synced" && (
+      {state !== "synced" && !onFriends && (
         <div
           data-testid="sync-pill"
           data-state={state}
