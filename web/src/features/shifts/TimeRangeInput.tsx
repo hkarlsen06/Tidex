@@ -102,13 +102,13 @@ function TimeTextInput({ field, label, value, onValueChange, onAdvance, onRetrea
   return (
     <div
       className={cn(
-        "flex min-h-[3.75rem] flex-col justify-center gap-1 rounded-lg border bg-surface-2 px-3 py-2 transition-colors",
+        "@container flex min-h-[3.75rem] flex-col justify-center gap-1 rounded-lg border bg-surface-2 px-3 py-2 transition-colors",
         invalid ? "border-danger" : focused ? "border-brand" : "border-transparent",
         disabled && "opacity-60",
       )}
     >
-      <div className="flex items-center gap-3">
-        <label htmlFor={id} className="text-caption font-semibold tracking-wide text-text-3 uppercase">
+      <div className="flex flex-col items-stretch gap-0.5 @min-[7.5rem]:flex-row @min-[7.5rem]:items-center @min-[7.5rem]:gap-3">
+        <label htmlFor={id} className="text-center text-caption font-semibold tracking-wide text-text-3 uppercase @min-[7.5rem]:text-start">
           {label}
         </label>
         <input

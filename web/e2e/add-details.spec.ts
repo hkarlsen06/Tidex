@@ -86,6 +86,10 @@ test("a job named like a payment, or a 17 hour day, offers a wage adjustment tha
   const card = page.getByTestId("payment-suggestion");
   await expect(card).toContainText("Recording a payment?");
   await expect(card).toContainText("This job name may refer to a payment");
+  // Both times fit their fields whole, even in the narrow column beside the calendar.
+  for (const name of ["Start", "End"]) {
+    expect(await page.getByRole("textbox", { name }).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
   await shot(page, "add-details", "payment-suggestion");
 
   await card.getByRole("button", { name: "Use a wage adjustment" }).click();
