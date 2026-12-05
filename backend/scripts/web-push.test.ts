@@ -91,6 +91,13 @@ describe("RFC 8291 encryption", () => {
     expect(fitMessage({ title: "t", body: "short", tag: "x", url: "/" }).body).toBe("short");
   });
 
+  test("a shared-shift push with more shift IDs than fit goes without them and keeps its body", () => {
+    const message = { title: "Bea", body: "Added 200 shifts", tag: "x", url: "/friends/bea", shift_ids: Array.from({ length: 200 }, () => crypto.randomUUID()) };
+    expect(fitMessage(message)).toEqual({ title: "Bea", body: "Added 200 shifts", tag: "x", url: "/friends/bea" });
+    const few = { ...message, body: "Added 2 shifts", shift_ids: message.shift_ids.slice(0, 2) };
+    expect(fitMessage(few)).toEqual(few);
+  });
+
   test("payloads that wouldn't fit in one 4096-byte record are refused", async () => {
     const b = browser();
     const fits = await encrypt(b.subscription, new Uint8Array(3993));

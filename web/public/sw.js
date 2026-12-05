@@ -1,5 +1,5 @@
 // Shows Web Push notifications and opens the app on a click. The server sends
-// { title, body, tag, url, id?, type?, message_id?, badge?, icon? } (backend/convex/lib/webPush.ts).
+// { title, body, tag, url, id?, type?, message_id?, badge?, icon?, shift_ids? } (backend/convex/lib/webPush.ts).
 // There is no fetch handler, so the worker never touches page loads.
 //
 // Every push must end in a notification, with one exception. Safari (WebKit) revokes the
@@ -127,6 +127,7 @@ self.addEventListener("push", (event) => {
   };
   if (text(message.tag) !== null) options.tag = message.tag;
   const id = text(message.id);
+  const shiftIds = Array.isArray(message.shift_ids) ? message.shift_ids.filter((shiftId) => text(shiftId) !== null) : [];
   event.waitUntil(
     (async () => {
       if (typeof message.badge === "number") await setBadge(message.badge);
@@ -135,7 +136,7 @@ self.addEventListener("push", (event) => {
         options.renotify = false;
       }
       const watching = handledByOpenApp(type) ? (await appWindows()).filter((client) => client.focused && client.visibilityState === "visible") : [];
-      const offer = { type: "tidex:offerPush", message: { type, title, body: options.body, tag: message.tag, url, messageId: options.data.messageId } };
+      const offer = { type: "tidex:offerPush", message: { type, title, body: options.body, tag: message.tag, url, messageId: options.data.messageId, shiftIds } };
       if (await takenBy(watching, offer, PUSH_ANSWER_MS)) {
         // The app has it. Safari still needs the notification, so it appears quietly and the app closes it.
         if (!webkit) return;

@@ -7,7 +7,7 @@ import { t } from "@/i18n";
 import { toast } from "@/ui/Toast";
 import { useFriendsBootstrap } from "./data";
 import { displayName, type PreviewPayload } from "./model";
-import { createShiftNotices, pushDates } from "./shiftNotices";
+import { createShiftNotices } from "./shiftNotices";
 
 type Shift = PreviewPayload["shifts"][number];
 
@@ -46,11 +46,11 @@ export function ShareNotices() {
 
   useWorkerMessages((message) => {
     if (message.type !== "push") return false;
-    const { type, title, body, url } = message.push;
+    const { type, title, body, url, shiftIds } = message.push;
     const owner = ownerOfUrl(url);
     if (owner === null || !(type === "share_started" || type.startsWith("shared_shift_"))) return false;
     if (!live.current.enabled || live.current.pathname.startsWith(`/friends/${owner}`)) return true;
-    const news = type === "share_started" ? firstStart(startedAt.current, owner) : shiftNotices.current.push(owner, pushDates(url));
+    const news = type === "share_started" ? firstStart(startedAt.current, owner) : shiftNotices.current.push(owner, shiftIds ?? []);
     if (news) toast.info(title, { description: body, action: { label: t("tabs.shifts"), onAction: () => void navigate({ href: url }) } });
     return true;
   });

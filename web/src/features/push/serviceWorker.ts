@@ -4,8 +4,8 @@ import { t } from "@/i18n";
 // the route here, so the tab navigates without a reload. While the user looks at the app the
 // worker offers chat and share pushes here, and shows them itself unless the app takes them.
 
-/** A push the worker offered the visible app. `type` is the iOS notification type. */
-export type ForegroundPush = { type: string; title: string; body: string; tag?: string; url: string; messageId: string | null };
+/** A push the worker offered the visible app. `type` is the iOS notification type. `shiftIds` lists a shared-shift push's shifts. */
+export type ForegroundPush = { type: string; title: string; body: string; tag?: string; url: string; messageId: string | null; shiftIds?: string[] };
 export type WorkerMessage = { type: "push"; push: ForegroundPush } | { type: "markRead"; threadId: string; messageId: string };
 /** Returns true when it took the message, which tells the worker to leave it to this tab. */
 export type WorkerListener = (message: WorkerMessage) => boolean;

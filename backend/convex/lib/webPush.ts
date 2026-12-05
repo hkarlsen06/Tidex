@@ -11,7 +11,8 @@ export type WebPushSubscription = { endpoint: string; p256dh: string; auth: stri
  * is shown once per browser, so a reminder sent again after a lost send doesn't come back.
  * `type` is the iOS notification type, which lets a page that is open handle chat and share
  * pushes itself. `badge` is the recipient's unread message count for the app icon. `icon` is the
- * sender's photo on chat messages; see `senderIconUrl`.
+ * sender's photo on chat messages; see `senderIconUrl`. `shift_ids` lists every shift a shared-shift
+ * push covers, so the open app can tell which of them it already announced.
  */
 export type WebPushMessage = {
   title: string;
@@ -23,6 +24,7 @@ export type WebPushMessage = {
   message_id?: string;
   badge?: number;
   icon?: string;
+  shift_ids?: string[];
 };
 export type WebPushOptions = { ttl: number; urgency: "very-low" | "low" | "normal" | "high"; topic?: string };
 export type WebPushOutcome = "sent" | "gone" | "retryable" | "failed";
@@ -87,10 +89,17 @@ export function senderIconUrl(value: unknown): string | null {
   return trusted ? url.href : null;
 }
 
-/** Shortens the body, by whole characters, until the message fits in one push. */
+/**
+ * Drops `shift_ids`, then shortens the body by whole characters, until the message fits in one
+ * push. Without the IDs the app still shows the push.
+ */
 export function fitMessage(message: WebPushMessage): WebPushMessage {
   const size = (m: WebPushMessage) => enc.encode(JSON.stringify(m)).length;
   if (size(message) <= MAX_PAYLOAD_BYTES) return message;
+  if (message.shift_ids !== undefined) {
+    const { shift_ids: _, ...rest } = message;
+    return fitMessage(rest);
+  }
   const chars = [...message.body];
   let low = 0;
   let high = chars.length;

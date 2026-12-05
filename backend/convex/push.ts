@@ -392,11 +392,24 @@ function prefetch(n: Outbox): { payload: Payload; headers: Record<string, string
   return { payload, headers: { "apns-push-type": "background", "apns-priority": "5", "apns-collapse-id": `friend-prefetch:${thread}` } };
 }
 
+/** Every shift a shared-shift batch holds, or null when its payload doesn't list them all. */
+function batchShiftIds(n: Outbox): string[] | null {
+  const payload = data(n);
+  const changes = payload._internal_changes ?? payload.changes;
+  if (!Array.isArray(changes)) return null;
+  const ids = [...new Set(changes.flatMap((c) => {
+    const id = c !== null && typeof c === "object" ? str((c as Payload).shift_id) : null;
+    return id === null ? [] : [id];
+  }))];
+  return ids.length === 0 || ids.length < (Number(payload.shift_count) || 0) ? null : ids;
+}
+
 /** The browser notification: a click opens the route iOS would open, and the badge is the unread count. */
 function webMessage(n: Outbox, badge: number): WebPushMessage {
   const visible = Object.fromEntries(Object.entries(data(n)).filter(([k]) => !k.startsWith("_internal_")));
   const messageId = str(visible.message_id);
   const icon = n.notification_type === "thread_message" ? senderIconUrl(visible.sender_avatar_url) : null;
+  const shiftIds = n.notification_type === "shared_shift_added" ? batchShiftIds(n) : null;
   return {
     title: n.title,
     body: n.body,
@@ -406,6 +419,7 @@ function webMessage(n: Outbox, badge: number): WebPushMessage {
     badge: Math.max(0, badge),
     ...(messageId === null ? {} : { message_id: messageId }),
     ...(icon === null ? {} : { icon }),
+    ...(shiftIds === null ? {} : { shift_ids: shiftIds }),
   };
 }
 

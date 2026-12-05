@@ -88,8 +88,9 @@ async function seedShift(accounts: Accounts, user: TestUser) {
       ...base,
       row: { id: randomUUID(), job_id: job, hourly_wage: 200, supplements: { rules: [] }, overtime: { enabled: false, weeklyThresholdHours: 40, rules: [] }, tax_enabled: false, break_enabled: false },
     });
-    await convex.mutation(api.userShifts.insert, { ...base, row: { id: randomUUID(), job_id: job, shift_date: today, start_time: "09:00", end_time: "17:00" } });
-    return { job, base };
+    const shift = randomUUID();
+    await convex.mutation(api.userShifts.insert, { ...base, row: { id: shift, job_id: job, shift_date: today, start_time: "09:00", end_time: "17:00" } });
+    return { job, base, shift };
   });
 }
 
@@ -285,41 +286,61 @@ test("each new shift of a friend is news, and a push about the same shifts is no
     for (const close of await toasts.getByRole("button", { name: "Dismiss" }).all()) await close.click();
     await expect(toasts.getByRole("button", { name: "Dismiss" })).toHaveCount(0);
   };
+  // A retrying check would wait for the toast to time out.
+  const expectNoToast = async (text: string) => {
+    await page.waitForTimeout(1000);
+    expect(await toasts.getByText(text, { exact: true }).count()).toBe(0);
+  };
   await expect(toasts.getByText("Bea Testesen is sharing shifts with you")).toBeVisible();
   await dismissAll();
 
   const added = toasts.getByText("Added a shift", { exact: true });
-  const { job, base } = await seedShift(accounts, b);
+  const { job, base, shift: first } = await seedShift(accounts, b);
   await expect(added).toBeVisible();
   await dismissAll();
-  // A minute later she adds one on another day.
   const plusDays = (days: number) => {
     const date = new Date(`${today}T12:00:00Z`);
     date.setUTCDate(date.getUTCDate() + days);
     return date.toISOString().slice(0, 10);
   };
-  await accounts.seed(b, (convex) =>
-    convex.mutation(api.userShifts.insert, { ...base, row: { id: randomUUID(), job_id: job, shift_date: plusDays(1), start_time: "09:00", end_time: "17:00" } }),
-  );
+  const addShift = (id: string, date: string, start = "09:00", end = "17:00") =>
+    accounts.seed(b, (convex) => convex.mutation(api.userShifts.insert, { ...base, row: { id, job_id: job, shift_date: date, start_time: start, end_time: end } }));
+  // A minute later she adds one on another day.
+  const second = randomUUID();
+  await addShift(second, plusDays(1));
   await expect(added).toBeVisible();
   await dismissAll();
 
-  // public/sw.js offers the batched push to the focused app.
-  const push = (dates: string[], body: string) =>
+  // public/sw.js offers the batched push to the focused app, with the shifts it covers.
+  const push = (shiftIds: string[], dates: string[], body: string) =>
     page.evaluate(
-      ({ url, body }) =>
+      ({ url, body, shiftIds }) =>
         navigator.serviceWorker.dispatchEvent(
-          new MessageEvent("message", { data: { type: "tidex:offerPush", message: { type: "shared_shift_added", title: "Bea", body, url, messageId: null } } }),
+          new MessageEvent("message", { data: { type: "tidex:offerPush", message: { type: "shared_shift_added", title: "Bea", body, url, messageId: null, shiftIds } } }),
         ),
-      { url: `/friends/${bId}?dates=${dates.join(",")}`, body },
+      { url: `/friends/${bId}?dates=${dates.join(",")}`, body, shiftIds },
     );
-  await push([today, plusDays(1)], "Added 2 shifts");
-  // A retrying check would wait for the toast to time out.
-  await page.waitForTimeout(1000);
-  expect(await toasts.getByText("Added 2 shifts").count()).toBe(0);
+  await push([first, second], [today, plusDays(1)], "Added 2 shifts");
+  await expectNoToast("Added 2 shifts");
   // A shift beyond the two months the live list holds reaches the app only by push.
-  await push([today, plusDays(1), plusDays(60)], "Added 3 shifts");
+  await push([first, second, randomUUID()], [today, plusDays(1), plusDays(60)], "Added 3 shifts");
   await expect(toasts.getByText("Added 3 shifts")).toBeVisible();
+  await dismissAll();
+
+  // When a push reaches the app before the live list has its shift, the live list stays quiet about that shift.
+  const third = randomUUID();
+  await push([third], [plusDays(2)], "Added 1 shift");
+  await expect(toasts.getByText("Added 1 shift", { exact: true })).toBeVisible();
+  await dismissAll();
+  await addShift(third, plusDays(2));
+  await expectNoToast("Added a shift");
+  // A second shift that day is news, once.
+  const fourth = randomUUID();
+  await addShift(fourth, plusDays(2), "18:00", "22:00");
+  await expect(added).toBeVisible();
+  await dismissAll();
+  await push([fourth], [plusDays(2)], "Added 1 shift");
+  await expectNoToast("Added 1 shift");
 });
 
 test("friend settings wait for the network and say so", async ({ page, context, accounts }) => {

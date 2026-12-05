@@ -289,6 +289,40 @@ describe("outbox to browsers", () => {
     expect(b.read(sent[0]!.body)).toMatchObject({ type: "thread_message", message_id: messageId, badge: 3, url: `/friends/chat/${thread}` });
   });
 
+  test("a shared-shift push names every shift of its batch, so the open app can tell two shifts on one day apart", async () => {
+    try {
+      setSystemTime(new Date("2026-12-04T10:00:00Z"));
+      const t = convexTest(schema, modules);
+      const viewer = await addUser(t);
+      const owner = await addUser(t);
+      const b = browser();
+      await viewer.as.mutation(api.webPush.subscribe, { ...b.keys, expected_user_id: viewer.id });
+      await t.run((ctx) =>
+        ctx.db.insert("shift_shares", {
+          id: crypto.randomUUID(), owner_id: owner.id, viewer_id: viewer.id, show_earnings: false, blocked: false,
+          muted: false, owner_muted: false, hidden: false, created_at: now(), revision: 1,
+        }),
+      );
+      const job = crypto.randomUUID();
+      const base = { expected_user_id: owner.id, payroll_revision: "2026-11" };
+      await owner.as.mutation(api.jobs.insert, { ...base, row: { id: job, name: "Café" } });
+      const shifts = [crypto.randomUUID(), crypto.randomUUID()];
+      await holdingScheduled(t, async () => {
+        for (const [i, id] of shifts.entries()) {
+          await owner.as.mutation(api.userShifts.insert, { ...base, row: { id, job_id: job, shift_date: "2026-12-05", start_time: `0${8 + i}:00`, end_time: "17:00" } });
+        }
+      });
+
+      setSystemTime(new Date("2026-12-04T10:02:00Z"));
+      await t.action(internal.push.run, {});
+      const message = b.read(sent[0]!.body);
+      expect(message).toMatchObject({ type: "shared_shift_added", url: `/friends/${owner.id}?dates=2026-12-05` });
+      expect([...message.shift_ids].sort()).toEqual([...shifts].sort());
+    } finally {
+      setSystemTime();
+    }
+  });
+
   test("a gone subscription is deleted and the push fails like a dead device", async () => {
     const t = convexTest(schema, modules);
     const a = await addUser(t);
