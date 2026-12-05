@@ -1,7 +1,7 @@
 import { useAuth, useClerk } from "@clerk/react";
 import { useCallback, useLayoutEffect } from "react";
 import { unsubscribeBrowser, useForgetBrowserPush } from "@/features/push";
-import { discardSharedImage } from "@/features/share/sharedImage";
+import { settleSharedImages } from "@/features/share/sharedImage";
 import { clearSignedOutState, signedInUser } from "./storage";
 import { setThemePreference } from "./theme";
 
@@ -45,10 +45,10 @@ export function useSessionEndCleanup() {
     const owner = signedInUser.get();
     if (owner !== null && owner !== current) {
       clearSignedOutState();
-      void discardSharedImage();
       setThemePreference("system");
     }
     if (current === null) void unsubscribeBrowser();
     else signedInUser.set(current);
+    void settleSharedImages(current);
   }, [isLoaded, isSignedIn, userId]);
 }

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { setupClerkTestingToken } from "@clerk/testing/playwright";
 import type { Page } from "@playwright/test";
 import { api, expect, test } from "./fixtures";
 
@@ -13,11 +14,11 @@ async function shareWorkerReady(page: Page) {
 }
 
 /** What another app does when the person picks Tidex in its share sheet: a multipart POST of one image. */
-async function shareImageFromAnotherApp(page: Page) {
+async function shareImageFromAnotherApp(page: Page, width = 64) {
   await shareWorkerReady(page);
-  await page.evaluate(async () => {
+  await page.evaluate(async (width) => {
     const canvas = document.createElement("canvas");
-    canvas.width = 64;
+    canvas.width = width;
     canvas.height = 48;
     const context = canvas.getContext("2d")!;
     context.fillStyle = "#3B82F6";
@@ -33,7 +34,7 @@ async function shareImageFromAnotherApp(page: Page) {
     form.append(input);
     document.body.append(form);
     form.submit();
-  });
+  }, width);
 }
 
 test("a photo shared from another app goes to the chosen friend, also from a signed-out browser", async ({ page, accounts }, info) => {
@@ -111,4 +112,42 @@ test("a photo shared from another app goes to the chosen friend, also from a sig
   await accounts.signIn(page, bea);
   await page.goto("/share");
   await expect(page.getByText("Only image sharing is supported right now.")).toBeVisible();
+});
+
+test("a shared photo stays with the tab it was shared in and the account signed in there", async ({ context, page, accounts }, info) => {
+  test.skip(info.project.name !== "desktop", "The worker and the screen don't depend on the viewport, and each run creates a Clerk user.");
+  const bea = await accounts.create({ firstName: "Bea" });
+  const photoWidth = (tab: Page) => tab.getByRole("img", { name: "Image to send" }).evaluate((img: HTMLImageElement) => img.naturalWidth);
+  const nothingShared = (tab: Page) => expect(tab.getByText("Only image sharing is supported right now.")).toBeVisible();
+
+  // Someone shares a photo on a shared computer while signed out, and leaves without logging in.
+  await page.goto("/sign-in");
+  await shareImageFromAnotherApp(page);
+  await expect(page).toHaveURL(/\/sign-in$/);
+  const [abandoned] = await page.evaluate(async () => (await (await caches.open("tidex-shared-image")).keys()).map((r) => new URL(r.url).pathname));
+  expect(abandoned).toBeDefined();
+  await page.close();
+
+  // The next person logs in in a new tab. Neither /share nor the share's address from the browser's history shows the photo.
+  const next = await context.newPage();
+  await accounts.signIn(next, bea);
+  await next.goto("/share");
+  await nothingShared(next);
+  await next.goto(`/share?id=${abandoned!.split("/").pop()}`);
+  await nothingShared(next);
+
+  // Shares in two tabs keep their own photos, and cancelling one leaves the other.
+  await shareImageFromAnotherApp(next, 64);
+  await expect.poll(() => photoWidth(next)).toBe(64);
+  const other = await context.newPage();
+  await setupClerkTestingToken({ page: other });
+  await other.goto("/");
+  await shareImageFromAnotherApp(other, 32);
+  await expect.poll(() => photoWidth(other)).toBe(32);
+  await next.reload();
+  await expect.poll(() => photoWidth(next)).toBe(64);
+  await other.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(other).not.toHaveURL(/\/share/);
+  await next.reload();
+  await expect.poll(() => photoWidth(next)).toBe(64);
 });

@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { Providers } from "./app/providers";
 import { RouteError } from "./app/screens/RouteError";
 import { startServiceWorker } from "./features/push";
-import { startShareWorker } from "./features/share/sharedImage";
+import { startShareWorker, takeSharedImage } from "./features/share/sharedImage";
 import { initI18n } from "./i18n";
 import { routeTree } from "./routeTree.gen";
 import "./styles/app.css";
@@ -23,6 +23,8 @@ window.addEventListener("vite:preloadError", () => {
   } catch {}
   window.location.reload();
 });
+
+void takeSharedImage();
 
 const router = createRouter({
   routeTree,

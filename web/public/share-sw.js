@@ -5,21 +5,22 @@ self.addEventListener("install", () => self.skipWaiting());
 
 // The shared image waits here for the app; features/share/sharedImage.ts reads it and uses the same names.
 const SHARED_CACHE = "tidex-shared-image";
-const SHARED_KEY = "/shared-image";
+const SHARED_PREFIX = "/shared-image/";
 
-// Keeps the one image another app shared, then sends the browser on to the app's /share screen, which
-// needs a signed-in user and so goes through sign-in first when there is none.
+// Keeps the image another app shared under a new id, then sends the browser on to the app's /share screen
+// with that id. The screen needs a signed-in user and so goes through sign-in first when there is none.
 async function keepSharedImage(request) {
+  const id = crypto.randomUUID();
   try {
-    await caches.delete(SHARED_CACHE);
     const file = (await request.formData()).get("image");
     if (file instanceof File && file.type.startsWith("image/")) {
-      await (await caches.open(SHARED_CACHE)).put(SHARED_KEY, new Response(file, { headers: { "Content-Type": file.type } }));
+      const headers = { "Content-Type": file.type, "X-Shared-At": String(Date.now()) };
+      await (await caches.open(SHARED_CACHE)).put(SHARED_PREFIX + id, new Response(file, { headers }));
     }
   } catch {
     // The screen says there is no image.
   }
-  return Response.redirect(new URL("/share", self.location.origin).href, 303);
+  return Response.redirect(new URL(`/share?id=${id}`, self.location.origin).href, 303);
 }
 
 self.addEventListener("fetch", (event) => {

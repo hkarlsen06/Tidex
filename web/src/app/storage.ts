@@ -52,6 +52,13 @@ export const destination = {
   },
 };
 
+const SHARED_IMAGE = "tidex.sharedImage";
+/** The id of the image another app shared in this tab (features/share/sharedImage.ts). */
+export const sharedImageTab = {
+  get: () => session.get(SHARED_IMAGE),
+  set: (id: string | null) => session.set(SHARED_IMAGE, id),
+};
+
 const SIGNUP_TERMS = "tidex.recordTermsAfterSignup";
 /** Set by Sign up before Clerk finishes, so the new account records the terms it agreed to (AUTH-15). */
 export const signupTerms = {
@@ -107,9 +114,11 @@ export function clearSignedOutState() {
     for (const key of Object.keys(localStorage)) {
       if (!keep.has(key) && !/^_*clerk/i.test(key)) localStorage.removeItem(key);
     }
-    // The place a session ended at is saved by the redirect that can run before or after this.
+    // The place a session ended at is saved by the redirect that can run before or after this, and so
+    // is a share this tab took at startup. settleSharedImages decides who gets the share.
+    const keepInTab = new Set([DESTINATION, DESTINATION_OWNER, SHARED_IMAGE]);
     for (const key of Object.keys(sessionStorage)) {
-      if (key !== DESTINATION && key !== DESTINATION_OWNER) sessionStorage.removeItem(key);
+      if (!keepInTab.has(key)) sessionStorage.removeItem(key);
     }
   } catch {}
 }

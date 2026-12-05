@@ -1,3 +1,4 @@
+import { useAuth } from "@clerk/react";
 import { api } from "@convex/_generated/api";
 import { useMutation } from "convex/react";
 import { Check, Circle } from "lucide-react";
@@ -25,6 +26,7 @@ import { discardSharedImage, readSharedImage } from "./sharedImage";
  */
 export function ShareImage() {
   const viewer = useViewer();
+  const { userId } = useAuth();
   const navigate = useNavigate();
   const recipients = useShareRecipients();
   const getOrCreate = useMutation(api.threads.getOrCreateDirect);
@@ -38,8 +40,8 @@ export function ShareImage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void readSharedImage().then(setImage);
-  }, []);
+    if (userId) void readSharedImage(userId).then(setImage);
+  }, [userId]);
   useEffect(() => {
     if (!image) return;
     const url = URL.createObjectURL(image);
