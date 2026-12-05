@@ -26,7 +26,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Update-required gate | Differs | The web ignores minimumVersion, because the browser always loads the deployed build. A stale chunk reloads the page instead. |
 | Session unavailable with Retry | Same as iOS | Same 15-second cap. The web lands here where iOS can open a stored local session offline, and it adds a Log out button. |
 | Account deleted or banned elsewhere | Same as iOS | Neither has a dedicated screen. Both fall back to Log in. |
-| Session ended outside the app's sign-out | Differs | Medium gap. As on iOS, the first load that finds the session gone clears the device state. The web also drops the browser's push subscription on that load, and the server drops it through a Clerk webhook that production doesn't have yet. |
+| Session ended outside the app's sign-out | Differs | As on iOS, the first load that finds the session gone clears the device state. The web also drops the browser's push subscription on that load, and the server drops it as soon as the session ends, through the Clerk webhook. |
 | Loading screen while Clerk and the Tidex user resolve | Same as iOS | |
 | Sign out | Differs | Low gap. Sign-out clears device state, keeps the pre-auth flag and removes the push subscription on both. The web keeps the currency picked before sign-in, which iOS clears, and forgets a dismissed Connect AI card, which iOS keeps for the next account. |
 | App language for push text, app activity | Differs | The web never calls appActivity:record and sends users:setLocale once per language per device, logged 01:24 and 01:57. |
@@ -75,7 +75,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Empty shift card, loading and error | Same as iOS | |
 | Work-setup placeholder with friends' next shifts | Same as iOS | The friends list shows on Home only, and a tap opens the friend's calendar. |
 | Month pager and its + button | Same as iOS | |
-| Pull to refresh and sync indicator | Differs | The web is online-only with live queries and has no pull to refresh, logged 01:24. A sync pill stands in for the iOS sync indicator and shows Syncing, Offline or Reconnecting. |
+| Pull to refresh and sync indicator | Differs | The web is online-only with live queries and has no pull to refresh, logged 01:24. A sync pill stands in for the iOS sync indicator and shows Syncing, Offline or Reconnecting. Like the iOS indicator, it stays off the Friends screens. |
 | Siri clock-out link, Live Activities, push registration alert | Out of scope | |
 
 ## Celebrations
@@ -386,10 +386,6 @@ No reason recorded:
 
 ## Known gaps
 
-### Medium
-
-- The production Clerk instance needs a webhook to `https://actions.tidex.no/clerk-webhook` for `session.ended`, `session.removed` and `session.revoked`, and the deployment needs `CLERK_WEBHOOK_SECRET`. Without the secret the route answers 503. Until both are in place, a session revoked from another device keeps that browser's push subscription, and its chat previews, until someone loads the app in that browser.
-
 ### Low
 
 - The webhook covers ended, removed and revoked sessions. A session that expires without one of those events keeps its browser's push subscription until the app loads there or a send gets 404 or 410.
@@ -444,7 +440,7 @@ The council's launch checklist, at this commit:
 - Uploads re-encoded to JPEG, avatar fallback. Done. The server still accepts any image type for a profile picture, and JPEG, PNG, WebP, HEIC or HEIF for a chat image, as it does for iOS.
 - attachments:record returns metadata for send(). Done.
 - Orphan storage sweep. Done, with a cursor instead of a fixed window, logged 04:22.
-- Open-on-the-web link on the marketing invite page. Committed as 7d0e593b0 on this branch, not on main, so tidex.no doesn't show it.
+- Open-on-the-web link on the marketing invite page. Committed as 29573d282 on this branch, not on main, so tidex.no doesn't show it.
 - appActivity, setLocale and setLastSyncedAt. All three follow the log.
 - Service worker. Done. `sw.js` has no fetch handler, and the share target's worker answers only under /share-target, so page loads pass neither.
 - `web/.env.production`. It points at production Convex and the live Clerk key, as iOS does.
@@ -454,10 +450,11 @@ The council's launch checklist, at this commit:
 What ran:
 
 - Web and backend typecheck, unit tests and build on every merge.
-- Playwright journeys at 360, 820 and 1440 px against dev Convex and the dev Clerk instance, with pushes injected by a fake push service. Full runs are logged 08:35 and 09:20.
+- Playwright journeys at 360, 820 and 1440 px against dev Convex and the dev Clerk instance, with pushes injected by a fake push service. Full runs are logged 08:35, 09:20 and 04:05.
 - The iOS PayEngineVectorTests and MCPContractFixtureTests on a simulator after each change to the shared engine, last logged 00:14.
 - A sync check between the web and an iOS build on dev Convex in the simulator, logged 08:05.
 - The production Clerk redirects for Apple and Google, which reach each provider's sign-in page with app.tidex.no/sso-callback accepted as the return address, logged 09:05.
+- A smoke test on app.tidex.no with the App Review account at 360, 820 and 1440 px, with every write blocked so its data stayed as it was, logged 04:22.
 
 What didn't run:
 
@@ -465,5 +462,5 @@ What didn't run:
 - Real devices. No Android phone, iPhone or Mac drove touch gestures, the Mac Safari trackpad pinch, or an installed web app with its badge and share target.
 - Real push services. The Safari path that shows a handled push quietly and closes it, and the user-agent check that picks it, never ran.
 - Background push, with no tab open.
-- The Clerk webhook end to end, because Clerk can't reach the dev deployment.
+- A real session ending in production. The production webhook answered a signed test event with 204 and an unsigned one with 401, but no live session was revoked to drive it.
 - Older iOS builds against the changed backend. Most backend changes add optional fields or arguments. A few change existing behaviour: chat send strips pay from a shift snapshot whose owner no longer shares earnings with every member, sharing.sharedMonth returns one more day, and the overtime fix moves Live Activity and MCP pay. No old build ran against them.
