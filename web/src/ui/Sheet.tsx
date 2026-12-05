@@ -1,6 +1,6 @@
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@ui-sdk/react/dialog";
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useId, useSyncExternalStore } from "react";
 import { t } from "@/i18n";
 import { cn } from "./cn";
 import { WIDE } from "./useMediaQuery";
@@ -24,6 +24,33 @@ export type SheetProps = {
 
 const widths = { sm: "md:w-[min(26rem,calc(100%-2rem))]", md: "md:w-[min(32rem,calc(100%-2rem))]", lg: "md:w-[min(40rem,calc(100%-2rem))]" };
 
+// Sheets that are open, oldest first. A sheet opened from another one is a sibling in the React tree,
+// so the dialog SDK doesn't see it as nested and the one underneath has to find out here.
+let openSheets: string[] = [];
+const listeners = new Set<() => void>();
+const publish = (next: string[]) => {
+  openSheets = next;
+  for (const listener of listeners) listener();
+};
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+
+/** True while another sheet is open on top of this one. */
+function useCovered(id: string, open: boolean) {
+  useEffect(() => {
+    if (!open) return;
+    publish([...openSheets, id]);
+    return () => publish(openSheets.filter((other) => other !== id));
+  }, [id, open]);
+  return useSyncExternalStore(
+    subscribe,
+    () => open && openSheets.includes(id) && openSheets.at(-1) !== id,
+    () => false,
+  );
+}
+
 /**
  * A bottom sheet under 768 px (swipe down to close) and a centered dialog above,
  * decided each time it opens.
@@ -40,6 +67,7 @@ export function Sheet({
   hideClose,
   size = "md",
 }: SheetProps) {
+  const covered = useCovered(useId(), open);
   const presentation = typeof window !== "undefined" && matchMedia(WIDE).matches ? "dialog" : "sheet";
   return (
     <Dialog
@@ -54,11 +82,13 @@ export function Sheet({
         <DialogBackdrop className="fixed inset-0 z-50 bg-scrim transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
       )}
       <DialogContent
+        data-covered={covered ? "" : undefined}
         className={cn(
           "gap-0 border-0 bg-background p-0 text-body text-text shadow-floating",
           "data-[presentation=sheet]:bottom-0 data-[presentation=sheet]:max-h-[92dvh] data-[presentation=sheet]:w-full data-[presentation=sheet]:rounded-t-card",
           "data-[presentation=dialog]:rounded-card data-[presentation=dialog]:opacity-100 data-[presentation=dialog]:transition-[opacity,scale] data-[presentation=dialog]:duration-200",
           "data-[presentation=dialog]:data-starting-style:scale-95 data-[presentation=dialog]:data-starting-style:opacity-0 data-[presentation=dialog]:data-ending-style:opacity-0",
+          "data-[presentation=dialog]:data-covered:scale-95 data-[presentation=dialog]:data-covered:opacity-0",
           widths[size],
         )}
       >
