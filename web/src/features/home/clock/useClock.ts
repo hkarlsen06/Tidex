@@ -3,20 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import type { JobRow, RecurringShiftRow, ShiftRow } from "@/data/reads";
 import { newId } from "@/data/ids";
 import { useViewer } from "@/data/viewer";
-import { useReplaceOccurrence, useWrites, type WriteResult } from "@/data/writes";
+import { useReplaceOccurrence, useWrites } from "@/data/writes";
 import { useFunnel } from "@/features/onboarding/useFunnel";
-import {
-  type ClockSession,
-  clockOutShift,
-  clockSessionStore,
-  endNowTime,
-  exceedsMaxDuration,
-  findOngoingShift,
-  handOver,
-  minuteAligned,
-  runningShift,
-  type ClockOutError,
-} from "./session";
+import { type ClockOutcome, handOverSession, saveClockOut } from "./endSession";
+import { type ClockSession, clockSessionStore, endNowTime, exceedsMaxDuration, findOngoingShift, minuteAligned, runningShift } from "./session";
 
 export type ActiveClock =
   | { kind: "none" }
@@ -46,12 +36,6 @@ function useSession(userId: string) {
     },
   );
 }
-
-export type ClockOutcome =
-  | { status: "ok" }
-  | { status: "error"; error: ClockOutError }
-  | { status: "failed"; message: string }
-  | { status: "conflict"; result: WriteResult<"user_shifts"> };
 
 /**
  * Clock state and actions for Home (DashboardViewModel+Clock). The session lives in this browser;
@@ -114,24 +98,13 @@ export function useClock({
     const attempt = `${session.id}:${ongoing.id}:${String(ongoing.revision)}`;
     if (refused.current === attempt) return;
     reconciling.current = true;
-    void (async () => {
-      try {
-        const next = handOver(session, ongoing, timeZone);
-        const result =
-          next.kind === "backfill"
-            ? await shiftWrites.update({ id: ongoing.id, revision: ongoing.revision as number }, { start_time: next.start })
-            : next.kind === "split"
-              ? await shiftWrites.insert(next.shift)
-              : null;
-        if (result && result.status !== "ok" && result.status !== "exists") {
-          refused.current = attempt;
-          return;
-        }
-        clockSessionStore.clear(viewer.id);
-      } finally {
+    void handOverSession(shiftWrites, session, ongoing, timeZone)
+      .then((handed) => {
+        if (!handed) refused.current = attempt;
+      })
+      .finally(() => {
         reconciling.current = false;
-      }
-    })();
+      });
   }, [session, shifts, now, timeZone, viewer.id, shiftWrites, busy]);
 
   const clockIn = useCallback(
@@ -146,20 +119,13 @@ export function useClock({
 
   const discard = useCallback(() => clockSessionStore.clear(viewer.id), [viewer.id]);
 
-  /** Saves the reviewed session as a shift with the session's id, so a retry finds it. */
   const commit = useCallback(
     async (start: number, end: number, jobId: string | null): Promise<ClockOutcome> => {
-      const current = clockSessionStore.get(viewer.id);
-      const planned = clockOutShift(current, start, end, jobId ?? current?.jobId ?? null, timeZone);
-      if ("error" in planned) return { status: "error", error: planned.error };
-      if (planned.shift.job_id === null) return { status: "error", error: "noActiveSession" };
       setBusy(true);
       try {
-        const result = await shiftWrites.insert({ ...planned.shift, job_id: planned.shift.job_id });
-        if (result.status === "error") return { status: "failed", message: result.message };
-        clockSessionStore.clear(viewer.id);
-        void funnel.recordShiftCreated("clock", viewer.id);
-        return { status: "ok" };
+        const outcome = await saveClockOut(shiftWrites, viewer.id, start, end, jobId, timeZone);
+        if (outcome.status === "ok") void funnel.recordShiftCreated("clock", viewer.id);
+        return outcome;
       } finally {
         setBusy(false);
       }

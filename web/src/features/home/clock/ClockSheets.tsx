@@ -97,6 +97,7 @@ export function JobChooserSheet({
 }
 
 const ERRORS: Record<ClockOutError, Parameters<typeof t>[0]> = {
+  alreadySaved: "web.clock.error.alreadySaved",
   clockChanged: "web.clock.error.clockChanged",
   clockChangedEndNow: "web.clock.error.clockChangedEndNow",
   invalidRange: "dashboard.clock.error.invalidRange",

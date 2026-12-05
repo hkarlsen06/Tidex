@@ -167,7 +167,13 @@ export function resolveReviewRange(
   return { start, end, crossesMidnight: isoDate(end, timeZone) !== isoDate(start, timeZone) };
 }
 
-export type ClockOutError = "clockChanged" | "clockChangedEndNow" | "invalidRange" | "maxDurationExceeded" | "noActiveSession";
+export type ClockOutError =
+  | "alreadySaved"
+  | "clockChanged"
+  | "clockChangedEndNow"
+  | "invalidRange"
+  | "maxDurationExceeded"
+  | "noActiveSession";
 
 /**
  * Whether pay reads the row's end on the date `end` falls on. A row holds its start's date and two
@@ -192,32 +198,68 @@ export function endNowTime(shift: WallRow, now: number, timeZone: string): { end
 type ClockedShift = { id: string; job_id: string | null; shift_date: string; start_time: string; end_time: string };
 
 export type HandOver =
-  /** Nothing to save: the shift began first and already holds the session's time. */
+  /** Nothing to save: the shift began first, on the session's job, and already holds the session's time. */
   | { kind: "clear" }
+  /** The session runs on: it began inside a shift for another job, which can't hold its time. */
+  | { kind: "keep" }
   /** The shift's start moves back to the session's. */
   | { kind: "backfill"; start: string }
-  /** The session's time before the shift saves as its own shift, which ends where the shift starts. */
-  | { kind: "split"; shift: ClockedShift & { job_id: string } };
+  /** The session's time before the shift saves as its own shifts, the last ending where the shift starts. */
+  | { kind: "split"; shifts: (ClockedShift & { job_id: string })[] };
 
 /**
  * What a session does once a stored shift runs (ClockSessionReconciler), and the session then
- * ends. A shift that began later the same day takes the session's start. When it can't, as for a
- * session from the day before or one that would put an overnight shift's end on the start's day,
- * the time before the shift is saved apart, so no clocked time is lost or paid twice.
+ * ends unless it is kept. A shift on the session's job that began later the same day takes the
+ * session's start. When it can't, as for a session on another job, one from the day before, or
+ * one that would put an overnight shift's end on the start's day, the time before the shift is
+ * saved apart on the session's job, so no clocked time is lost, moved to another job, or paid twice.
  */
 export function handOver(session: ClockSession, ongoing: WallRow & { job_id: string }, timeZone: string): HandOver {
   const ongoingStart = ongoing.start_time.slice(0, 5);
   const shiftStart = instantAt(ongoing.shift_date, ongoingStart, timeZone);
-  if (session.startedAt >= shiftStart) return { kind: "clear" };
+  const sameJob = session.jobId === null || session.jobId === ongoing.job_id;
+  if (session.startedAt >= shiftStart) return sameJob ? { kind: "clear" } : { kind: "keep" };
   const start = timeString(session.startedAt, timeZone);
-  if (isoDate(session.startedAt, timeZone) === ongoing.shift_date) {
+  if (sameJob && isoDate(session.startedAt, timeZone) === ongoing.shift_date) {
     const end = shiftEndInstant(ongoing.shift_date, ongoingStart, ongoing.end_time.slice(0, 5), timeZone);
     if (end !== null && paysEndOnItsDate({ ...ongoing, start_time: start }, end.getTime(), timeZone)) return { kind: "backfill", start };
   }
-  const jobId = session.jobId ?? ongoing.job_id;
-  const split = clockOutShift(session, session.startedAt, shiftStart, jobId, timeZone);
-  // Only a session of 24 hours or more fails to split, and the reconciler drops those first.
-  return "shift" in split ? { kind: "split", shift: { ...split.shift, job_id: jobId } } : { kind: "clear" };
+  const shifts = clockedDays(session, shiftStart, session.jobId ?? ongoing.job_id, timeZone);
+  // Only a session of 24 hours or more can't be saved, and the reconciler drops those first.
+  return shifts ? { kind: "split", shifts } : { kind: "keep" };
+}
+
+/** The id of the session's `n`th saved day: the session's own, then ones made from it, so a retry finds them. */
+function dayId(sessionId: string, n: number): string {
+  if (n === 0) return sessionId;
+  const last = (parseInt(sessionId.slice(-2), 16) ^ n) & 0xff;
+  return sessionId.slice(0, -2) + last.toString(16).padStart(2, "0");
+}
+
+/**
+ * The session's time up to `end` as one shift, or one shift per local day when the clock change
+ * makes one row pay the wrong length: from 02:30 to 03:00 the next day across the spring change
+ * is 23.5 hours, but a row 02:30-03:00 pays 30 minutes.
+ */
+function clockedDays(session: ClockSession, end: number, jobId: string, timeZone: string): (ClockedShift & { job_id: string })[] | null {
+  const whole = clockOutShift(session, session.startedAt, end, jobId, timeZone);
+  if ("shift" in whole) return [{ ...whole.shift, job_id: jobId }];
+  if (whole.error !== "clockChanged") return null;
+  const days: (ClockedShift & { job_id: string })[] = [];
+  for (let from = session.startedAt; from < end; ) {
+    const to = Math.min(end, instantAt(addDays(isoDate(from, timeZone), 1), "00:00", timeZone));
+    const day = {
+      id: dayId(session.id, days.length),
+      job_id: jobId,
+      shift_date: isoDate(from, timeZone),
+      start_time: timeString(from, timeZone),
+      end_time: timeString(to, timeZone),
+    };
+    if (!paysEndOnItsDate(day, to, timeZone)) return null;
+    days.push(day);
+    from = to;
+  }
+  return days;
 }
 
 /** commitTemporaryClockOut's checks, then the shift to insert. */

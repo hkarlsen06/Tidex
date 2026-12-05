@@ -218,6 +218,11 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
       announce(t("dashboard.accessibility.clockedOut"));
       return;
     }
+    // This outcome ends the session, and that closes the review, so the error shows as a toast.
+    if (outcome.status === "error" && outcome.error === "alreadySaved") {
+      toast.error(clockErrorText(outcome.error));
+      return;
+    }
     if (outcome.status === "error") return { error: clockErrorText(outcome.error) };
     return { error: t("common.error.generic") };
   };

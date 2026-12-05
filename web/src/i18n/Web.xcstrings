@@ -469,6 +469,24 @@
         }
       }
     },
+    "web.clock.error.alreadySaved": {
+      "comment": "Toast after saving a reviewed clock-out when this clock-in was already saved as a shift with other times or another job, for example by another browser tab. The clock-in ends and the reviewed shift is not saved.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This clock-in was already saved as a different shift. Open that shift to change it."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denne stemplingen er allerede lagret som en annen vakt. Åpne den vakten for å endre den."
+          }
+        }
+      }
+    },
     "web.clock.error.clockChanged": {
       "comment": "Shown when saving a clocked shift that ran across a daylight saving clock change and whose start and end times would be stored with the wrong length.",
       "extractionState": "manual",

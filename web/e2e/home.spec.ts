@@ -239,6 +239,48 @@ test("a clock-in from the day before saves its time up to a stored shift that ta
   ]);
 });
 
+test("a clock-in on another job saves its time on that job when a shift takes over", async ({ page, accounts }) => {
+  const now = osloNow();
+  test.skip(now.minutes < 60 || now.minutes > 1380, "too close to midnight in Oslo");
+  const user = await accounts.create();
+  const today = ymd(now.year, now.month, now.day);
+  const { userId, jobId } = await seed(accounts, user);
+  const libraryId = randomUUID();
+  const running = { id: randomUUID(), start_time: hhmm(now.minutes - 30), end_time: hhmm(now.minutes + 40) };
+  await accounts.seed(user, async (convex) => {
+    const base = { expected_user_id: userId, payroll_revision: PAYROLL_REVISION };
+    await convex.mutation(api.jobs.insert, {
+      ...base,
+      row: { id: libraryId, name: "Night Library", color: "#A855F7", is_default: false, sort_order: 1, currency: "kr" },
+    });
+    await convex.mutation(api.userShifts.insert, { ...base, row: { ...running, job_id: libraryId, shift_date: today } });
+  });
+  await accounts.signIn(page, user);
+  await page.goto("/");
+  await expect(page.getByText("In progress")).toBeVisible();
+
+  // Clocked in on Harbor Café half an hour before the Night Library shift began.
+  const sessionId = randomUUID();
+  const key = `dashboard.clock.temporary-session.${userId}`;
+  await page.evaluate(
+    ([key, id, userId, jobId, year, month, day, minutes]) => {
+      const startedAt = new Date(year, month - 1, day, 0, minutes).getTime();
+      localStorage.setItem(key, JSON.stringify({ id, userId, jobId, startedAt, createdAt: startedAt }));
+    },
+    [key, sessionId, userId, jobId, now.year, now.month, now.day, now.minutes - 60] as const,
+  );
+  await page.reload();
+
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), key)).toBeNull();
+  type Row = { id: string; job_id: string; shift_date: string; start_time: string; end_time: string };
+  const shifts = (await accounts.seed(user, (convex) => convex.query(api.userShifts.list, { payroll_revision: PAYROLL_REVISION }))) as Row[];
+  // The Café's half hour stays the Café's, and the Library shift keeps its start.
+  expect(shifts.map((s) => [s.id, s.job_id, `${s.shift_date} ${s.start_time}-${s.end_time}`])).toEqual([
+    [sessionId, jobId, `${today} ${hhmm(now.minutes - 60)}-${running.start_time}`],
+    [running.id, libraryId, `${today} ${running.start_time}-${running.end_time}`],
+  ]);
+});
+
 test("the payout card opens its details, and an adjustment changes the payout", async ({ page, accounts }) => {
   const now = osloNow();
   // Payday on the 28th: before it, the next payout pays last month; after it, this month.
