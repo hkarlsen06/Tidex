@@ -663,9 +663,9 @@ test("a reminder put back in Edit before its autosave runs stays off", async ({ 
   await picker.getByRole("button", { name: "Save" }).click();
   await expect(dialog.getByTestId("reminder-row")).toHaveText("1 hour before");
   await page.evaluate(() => ((window as unknown as { hold: boolean }).hold = false));
-  // The closing picker is named Edit Time, so this waits for it to go. settled(dialog) can't wait
-  // here: on a phone the event's sheet grows under the picker and restarts its slide, which
-  // rejects the animation settled() waited on.
+  // Waits for the picker to finish closing. settled(dialog) can't wait here: on a phone the
+  // event's sheet grows under the picker and restarts its slide, which rejects the animation
+  // settled() waited on.
   await expect(page.getByRole("dialog")).toHaveCount(1);
   await dialog.getByRole("button", { name: "Edit", exact: true }).click();
   await dialog.getByTestId("reminder-row").click();

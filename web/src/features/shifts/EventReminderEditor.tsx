@@ -56,6 +56,10 @@ export function EventReminderEditor({
   disabled?: boolean;
 }) {
   const [editing, setEditing] = useState<Editing | null>(null);
+  // The sheet keeps showing the last reminder while it slides away after Save or Delete.
+  const [lastEditing, setLastEditing] = useState<Editing | null>(null);
+  if (editing && editing !== lastEditing) setLastEditing(editing);
+  const shown = editing ?? lastEditing;
   const sorted = normalizeReminderMinutes(value.minutes);
   const anchor = value.anchorTime ?? DEFAULT_REMINDER_ANCHOR;
 
@@ -70,7 +74,7 @@ export function EventReminderEditor({
     });
   };
 
-  const total = editing ? (allDay ? editing.daysBefore * MINUTES_PER_DAY : editing.hours * 60 + editing.mins) : 0;
+  const total = shown ? (allDay ? shown.daysBefore * MINUTES_PER_DAY : shown.hours * 60 + shown.mins) : 0;
   const canSave = allDay || total >= 1;
 
   const save = () => {
@@ -88,7 +92,7 @@ export function EventReminderEditor({
     setEditing(null);
   };
 
-  const preview = canSave ? reminderLabel(total, allDay, allDay ? editing?.anchor ?? null : null) : t("notifications.timePicker.selectTime");
+  const preview = canSave ? reminderLabel(total, allDay, allDay ? shown?.anchor ?? null : null) : t("notifications.timePicker.selectTime");
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="reminders-title">
@@ -129,14 +133,14 @@ export function EventReminderEditor({
         open={editing !== null}
         onOpenChange={(next) => !next && setEditing(null)}
         size="sm"
-        title={editing?.index === null ? t("notifications.timePicker.addTitle") : t("notifications.timePicker.editTitle")}
+        title={shown?.index === null ? t("notifications.timePicker.addTitle") : t("notifications.timePicker.editTitle")}
         description={allDay ? t("events.notifications.all_day_picker.description") : t("events.notifications.timed_picker.description")}
         footer={
           <>
             <Button onClick={save} disabled={!canSave}>
               {t("common.save")}
             </Button>
-            {editing?.index !== null && editing && (
+            {shown && shown.index !== null && (
               <Button variant="destructive" onClick={remove}>
                 <Trash2 className="size-4" aria-hidden />
                 {t("common.delete")}
@@ -145,34 +149,34 @@ export function EventReminderEditor({
           </>
         }
       >
-        {editing && (
+        {shown && (
           <div className="flex flex-col gap-4 pt-2">
             {allDay ? (
               <div className="grid grid-cols-2 gap-3">
                 <Select
                   label={t("common.accessibility.reminderDay")}
-                  value={String(editing.daysBefore)}
-                  onValueChange={(next) => setEditing({ ...editing, daysBefore: Number(next) })}
+                  value={String(shown.daysBefore)}
+                  onValueChange={(next) => setEditing({ ...shown, daysBefore: Number(next) })}
                   options={DAY_OPTIONS()}
                 />
                 <TimeField
                   label={t("common.accessibility.reminderTime")}
-                  value={editing.anchor}
-                  onValueChange={(next) => setEditing({ ...editing, anchor: next ?? DEFAULT_REMINDER_ANCHOR })}
+                  value={shown.anchor}
+                  onValueChange={(next) => setEditing({ ...shown, anchor: next ?? DEFAULT_REMINDER_ANCHOR })}
                 />
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-3">
                 <Select
                   label={t("settings.accessibility.hours")}
-                  value={String(editing.hours)}
-                  onValueChange={(next) => setEditing({ ...editing, hours: Number(next) })}
+                  value={String(shown.hours)}
+                  onValueChange={(next) => setEditing({ ...shown, hours: Number(next) })}
                   options={HOUR_OPTIONS()}
                 />
                 <Select
                   label={t("settings.accessibility.minutes")}
-                  value={String(editing.mins)}
-                  onValueChange={(next) => setEditing({ ...editing, mins: Number(next) })}
+                  value={String(shown.mins)}
+                  onValueChange={(next) => setEditing({ ...shown, mins: Number(next) })}
                   options={MINUTE_OPTIONS()}
                 />
               </div>
