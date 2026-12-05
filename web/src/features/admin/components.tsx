@@ -5,7 +5,7 @@ import { cn } from "@/ui/cn";
 import { Avatar } from "@/ui/Avatar";
 import { FieldShell, inputBox, TextField } from "@/ui/Field";
 import { SkeletonRows } from "@/ui/Skeleton";
-import { useIsWide, useMediaQuery } from "@/ui/useMediaQuery";
+import { useMediaQuery } from "@/ui/useMediaQuery";
 import { type AdminUser, number, userContact, userDisplayName } from "./api";
 
 export type Tone = "success" | "warning" | "danger" | "muted" | "brand" | "purple";
@@ -281,12 +281,12 @@ export function TextArea({
   );
 }
 
-/** A master list and a detail pane side by side from 768 px; one at a time below. */
+/** A master list and a detail pane side by side from 1024 px; one at a time below. The sidebar leaves a tablet too little width for two panes. */
 export function SplitView({ list, detail, hasDetail }: { list: ReactNode; detail: ReactNode; hasDetail: boolean }) {
-  const wide = useIsWide();
+  const wide = useMediaQuery("(min-width: 64rem)");
   if (wide) {
     return (
-      <div className="grid grid-cols-[minmax(0,22rem)_minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,26rem)_minmax(0,1fr)] items-start gap-6">
         <div>{list}</div>
         <div className="sticky top-[calc(var(--banner-h,0px)+1rem)]">{detail}</div>
       </div>
@@ -298,7 +298,7 @@ export function SplitView({ list, detail, hasDetail }: { list: ReactNode; detail
 /** Returns from a detail pane to its list. */
 export function BackButton({ onClick, children, narrowOnly }: { onClick: () => void; children: ReactNode; narrowOnly?: boolean }) {
   return (
-    <button type="button" onClick={onClick} className={cn("-ms-2 mb-2 inline-flex min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link", narrowOnly && "md:hidden")}>
+    <button type="button" onClick={onClick} className={cn("-ms-2 mb-2 inline-flex min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link", narrowOnly && "lg:hidden")}>
       <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
       {children}
     </button>

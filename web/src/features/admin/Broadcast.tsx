@@ -112,9 +112,17 @@ export function Broadcast() {
   const setTexts = (lang: Lang, patch: Partial<Texts>) => setDraft((d) => ({ ...d, [lang]: { ...d[lang], ...patch } }));
 
   const columns: Column<AdminBroadcast>[] = [
-    { id: "title", header: "Broadcast", cell: (b) => <span className="block max-w-80 truncate font-medium text-text">{b.title}</span> },
+    {
+      id: "title",
+      header: "Broadcast",
+      cell: (b) => (
+        <span className="block max-w-40">
+          <span className="block truncate font-medium text-text">{b.title}</span>
+          <span className="block text-caption text-text-3">{humanize(b.target)}</span>
+        </span>
+      ),
+    },
     { id: "status", header: "Status", cell: (b) => <Badge tone={statusTone(b.status)}>{humanize(b.status)}</Badge> },
-    { id: "audience", header: "Audience", cell: (b) => humanize(b.target) },
     { id: "sent", header: "Delivered", cell: (b) => <Delivery b={b} /> },
     { id: "when", header: "Sent", cell: (b) => <span className="whitespace-nowrap text-text-2">{relativeTime(b.createdAt)}</span> },
   ];

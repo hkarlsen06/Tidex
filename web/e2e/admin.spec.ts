@@ -150,6 +150,9 @@ test("an admin answers feedback and previews a broadcast audience", async ({ pag
   await expect(page.getByRole("list", { name: "Chosen recipients" })).toContainText("Bjørn Impersonert");
   await expect(page.getByText("Fill in the English title and message.")).toBeVisible();
   await shot(page, "admin", "broadcast");
+  // The Recent table fits its column, so the Delivered text is not clipped behind a scroll.
+  const recent = page.getByRole("table", { name: "Recent broadcasts" });
+  if (await recent.count()) expect(await recent.evaluate((t) => t.parentElement!.scrollWidth - t.parentElement!.clientWidth)).toBeLessThanOrEqual(0);
 
   await page.goto("/settings/admin/reports");
   await expect(page.getByText(/\d+ reports$/)).toBeVisible();

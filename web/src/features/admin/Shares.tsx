@@ -72,13 +72,13 @@ export function Shares() {
           onOpen={setEditing}
           mobile={(s) => (
             <span className="block space-y-1.5">
-              <span className="block text-body text-text">
-                {ownerName(s)} <span aria-label="shares with" className="text-text-3">→</span> {viewerName(s)}
+              <span className="flex items-baseline justify-between gap-2">
+                <span className="min-w-0 text-body text-text">
+                  {ownerName(s)} <span aria-label="shares with" className="text-text-3">→</span> {viewerName(s)}
+                </span>
+                <span className="shrink-0 text-caption text-text-3">{relativeTime(s.createdAt)}</span>
               </span>
-              <span className="flex items-center justify-between gap-2">
-                <ShareBadges share={s} />
-                <span className="text-caption text-text-3">{relativeTime(s.createdAt)}</span>
-              </span>
+              {(s.showEarnings || s.blocked || s.muted) && <ShareBadges share={s} />}
             </span>
           )}
         />
