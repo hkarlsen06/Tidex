@@ -190,6 +190,7 @@ test("a shift sent to chat arrives as a card with pay, opens the sender's calend
     await expect(snapshot).toContainText("09:00–17:00");
     await expect(snapshot).toContainText("1,600 kr");
     await expect(snapshot).toContainText("Harbor Café");
+    await expect.poll(() => snapshot.getByText("Harbor Café").evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
     await expect(pageB.getByTestId("chat-shift-preview")).toContainText("09:00 – 17:00");
     await shot(pageB, "friends-chat", "thread-snapshot");
 

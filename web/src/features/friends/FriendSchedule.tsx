@@ -342,7 +342,7 @@ export function ShiftRow({
             <Money amount={amount} currency={currency} className="text-title3 font-semibold text-text" />
           ) : null}
           {job?.name ? (
-            <JobBadge color={job.color} className="max-w-24 truncate text-caption">
+            <JobBadge color={job.color} className="max-w-32 truncate text-caption">
               {job.name}
             </JobBadge>
           ) : showEarnings && shift.pay?.taxEnabled && shift.pay.tax > 0 ? (
