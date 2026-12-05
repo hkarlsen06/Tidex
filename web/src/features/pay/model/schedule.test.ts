@@ -3,7 +3,18 @@
 import { describe, expect, test } from "bun:test";
 import { CALENDAR_MONTH_PERIOD, firstUnpaidWindow, payWindowForDate, type StoredPayPeriod } from "@payroll";
 import vectors from "../../../../../ios/TidexAppTests/Fixtures/PaydayChangeVectors.json";
-import { createPaydayDraft, fixedStretch, paydayEdit, paydayHasChanges, paydayPayoutGaps, paydayResult, replacedChanges } from "./payout";
+import {
+  createPaydayDraft,
+  createPayoutDraft,
+  fixedStretch,
+  paydayEdit,
+  paydayHasChanges,
+  paydayPayoutGaps,
+  paydayResult,
+  payoutPeriodResult,
+  payPeriodEdit,
+  replacedChanges,
+} from "./payout";
 import {
   changingPayday,
   changingPayPeriod,
@@ -248,6 +259,32 @@ describe("a payday sheet left open", () => {
         { until: "2026-08-31", payroll_day: 12 },
       ]),
     );
+  });
+});
+
+describe("a pay period editor left open", () => {
+  const twentieth: StoredPayPeriod = { type: "monthly", startDay: 20, payoutMonthOffset: 1 };
+  const draft = { ...createPayoutDraft(onCalendar(calendarTimeline), "2026-11-10", { payday: false, payPeriod: true }), period: twentieth };
+  const change = payoutPeriodResult(draft)!;
+
+  test("a new pay period is saved from the chosen pay period on", () => {
+    expect(change.afterWindowEnding).toBe("2026-09-30");
+    expect(payPeriodEdit(change, always(CALENDAR_MONTH_PERIOD))).toEqual({
+      period: twentieth,
+      periodHistory: [{ until: "2026-09-30", pay_period: CALENDAR_MONTH_PERIOD }],
+    });
+  });
+
+  test("a new pay period the other device already set leaves its later pay periods", () => {
+    // The other device starts pay periods on the 20th from October, and goes back to calendar months from 20 January.
+    const rebased = {
+      period: CALENDAR_MONTH_PERIOD,
+      periodHistory: [
+        { until: "2026-09-30", pay_period: CALENDAR_MONTH_PERIOD },
+        { until: "2027-01-19", pay_period: twentieth },
+      ],
+    };
+    expect(payPeriodEdit(change, rebased)).toBeNull();
   });
 });
 

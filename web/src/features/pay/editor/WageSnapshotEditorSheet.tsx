@@ -33,8 +33,8 @@ export type WageEditorRoute = { kind: "change"; items: Set<PayChangeItem>; from:
 /**
  * Everything one save in the pay editor writes (PayChange in WageChangePlanner.swift). iOS saves
  * the half-tax month on its own first; here it goes in the same write, so the two can't disagree
- * on the job's revision. The settings and the payday are worked out over the job's snapshots and
- * schedule when the change is saved, which may be after another device changed them.
+ * on the job's revision. The settings, the payday and the pay period are worked out over the job's
+ * snapshots and schedule when the change is saved, which may be after another device changed them.
  */
 export type PayChange = {
   snapshot: { target: WageChangeTarget; settings: (rows: WageSnapshotRow[]) => SnapshotSettings } | null;

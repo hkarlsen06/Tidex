@@ -208,6 +208,17 @@ export function payoutPeriodResult(d: PayoutChangeDraft): NewPayPeriod | null {
   return { period: d.period, afterWindowEnding: addDays(paydayChosenWindow(d.payday).start, -1) };
 }
 
+/**
+ * The new pay period made again over a newer schedule, or null when the schedule already has it
+ * from the chosen pay period on. The editor keeps the schedule it opened with, and another device
+ * may have set the period since, with later changes after it that saving would drop.
+ */
+export function payPeriodEdit(change: NewPayPeriod, periods: PayPeriods): PayPeriods | null {
+  const firstDay = change.afterWindowEnding === null ? null : addDays(change.afterWindowEnding, 1);
+  if (firstDay !== null && samePeriod(change.period, periodOn(periods, firstDay))) return null;
+  return changingPayPeriod(periods, change.period, change.afterWindowEnding);
+}
+
 export const payoutHasChanges = (d: PayoutChangeDraft) => payoutPaydayResult(d) !== null || payoutPeriodResult(d) !== null;
 
 /** The payday and pay periods as they are after saving. */

@@ -2,7 +2,17 @@ import { randomUUID } from "node:crypto";
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { ConvexHttpClient } from "convex/browser";
 // The shared pay engine prices the rows the screens wrote, as the app does.
-import { addDays, computeShiftsInRange, type PayrollInput, shiftGrossPay, zonedISODate } from "../../backend/convex/lib/shared/payroll";
+import {
+  addDays,
+  CALENDAR_MONTH_PERIOD,
+  changingPayPeriod,
+  computeShiftsInRange,
+  firstUnpaidWindow,
+  type PayrollInput,
+  shiftGrossPay,
+  type StoredPayPeriod,
+  zonedISODate,
+} from "../../backend/convex/lib/shared/payroll";
 import { api, shot, type TestUser, test } from "./fixtures";
 
 const PAYROLL = "2026-11";
@@ -395,6 +405,40 @@ test("a new payday keeps an earlier payday another device corrected while the ed
   const job = (await jobOf(accounts, user, jobId))!;
   expect(job.payroll_day).toBe(20);
   expect(job.payday_history).toContainEqual({ until, payroll_day: 12 });
+});
+
+test("a new pay period keeps a later pay period another device set while the editor was open", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  const jobId = await seedJob(accounts, user);
+  const twentieth: StoredPayPeriod = { type: "monthly", startDay: 20, payoutMonthOffset: 0 };
+  const calendar = { period: CALENDAR_MONTH_PERIOD, periodHistory: [] };
+  // The editor starts a new pay period with the first calendar month not yet paid on the 15th.
+  const firstUnpaid = firstUnpaidWindow({ ...calendar, payrollDay: 15, paydayHistory: [] }, today());
+  const [year, month] = firstUnpaid.start.split("-").map(Number);
+  // The other device starts pay periods on the 20th from that month, and goes back to calendar months three months later.
+  const backToCalendar = new Date(Date.UTC(year!, month! + 2, 19)).toISOString().slice(0, 10);
+  const otherDevice = changingPayPeriod(changingPayPeriod(calendar, twentieth, addDays(firstUnpaid.start, -1)), CALENDAR_MONTH_PERIOD, backToCalendar);
+  await accounts.signIn(page, user);
+
+  await openJob(page, "Harbor Cafe");
+  const editor = await startChange(page, ["Pay period"]);
+  await tap(editor, editor.getByRole("radio", { name: "Monthly, starting on another day" }));
+  await tap(editor, editor.getByRole("group", { name: "First day of the period" }).getByRole("button").nth(19));
+  const { revision } = (await jobOf(accounts, user, jobId))!;
+  await accounts.seed(user, (convex, userId) =>
+    convex.mutation(api.jobs.update, {
+      id: jobId,
+      expected_revision: revision,
+      expected_user_id: userId,
+      set: { pay_period_history: otherDevice.periodHistory },
+      payroll_revision: PAYROLL,
+    }),
+  );
+  await expect(page.getByTestId("pay-settings.current.pay-period")).toContainText("From the 20th");
+  await tap(editor, editor.getByRole("button", { name: "Save" }));
+  await expect(editor).toBeHidden();
+
+  expect((await jobOf(accounts, user, jobId))!.pay_period_history).toEqual(otherDevice.periodHistory);
 });
 
 test("renaming a job keeps the colour another device picked while the sheet was open", async ({ page, accounts }) => {

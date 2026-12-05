@@ -10,10 +10,9 @@ import { useJobActions } from "../data/useJobActions";
 import { jobSchedule, type PayData, todayISO, usePayData } from "../data/usePayData";
 import { type PayChange, WageSnapshotEditorSheet, type WageEditorRoute } from "../editor/WageSnapshotEditorSheet";
 import { changeItems, changing, type PayChangeItem, usesAgreement } from "../model/changeItems";
-import type { PaydayEdit } from "../model/payout";
+import { type PaydayEdit, payPeriodEdit } from "../model/payout";
 import { planWrites } from "../model/planner";
 import {
-  changingPayPeriod,
   exceedsPeriodHistoryLimit,
   paydayChangeLastDay,
   paydayChanges,
@@ -161,7 +160,7 @@ function JobPaySettings({ job, data, workDate }: { job: JobRow; data: PayData; w
   /** PaySettingsViewModel.saveChange: the wage entry, the payday, the pay period and the half-tax month, saved together. */
   async function saveChange(change: PayChange): Promise<boolean> {
     setError(null);
-    const periods = change.payPeriod ? changingPayPeriod(schedule, change.payPeriod.period, change.payPeriod.afterWindowEnding) : null;
+    const periods = change.payPeriod ? payPeriodEdit(change.payPeriod, schedule) : null;
     if (periods && exceedsPeriodHistoryLimit(periods)) {
       setError(t("settings.pay.period.limit", PAY_PERIOD_HISTORY_LIMIT));
       return false;
