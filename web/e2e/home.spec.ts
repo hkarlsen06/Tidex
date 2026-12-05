@@ -124,7 +124,8 @@ test("a job without shifts asks for the first one", async ({ page, accounts }) =
   await accounts.signIn(page, user);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Add your first shift" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Add shift" })).toHaveAttribute("href", "/add");
+  // The card's link, not the + beside the month, which has the same name.
+  await expect(page.getByRole("link", { name: "Add shift" }).filter({ hasText: "Add shift" })).toHaveAttribute("href", "/add");
   await shot(page, "home", "empty");
 });
 
@@ -154,7 +155,8 @@ test("a demo shift built before sign-in is offered on Home and pre-fills Add", a
 test("clock in survives a reload, and clock out saves the reviewed shift", async ({ page, accounts }) => {
   const now = osloNow();
   // The clocked shift must start today, so the test needs some of the day behind it.
-  const minutes = Math.min(120, now.minutes - 5);
+  // A multiple of three minutes pays whole kroner at 200 kr an hour, as the total shows them.
+  const minutes = Math.min(120, now.minutes - 5) - (Math.min(120, now.minutes - 5) % 3);
   test.skip(minutes < 30, "too close to midnight in Oslo");
   const user = await accounts.create();
   const { userId } = await seed(accounts, user);

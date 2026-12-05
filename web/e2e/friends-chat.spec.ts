@@ -288,7 +288,9 @@ test("each new shift of a friend is news, and a push about the same shifts is no
   });
   const toasts = page.getByRole("region", { name: "Notifications" });
   const dismissAll = async () => {
-    for (const close of await toasts.getByRole("button", { name: "Dismiss" }).all()) await close.click();
+    // Each dismissal re-renders the list, so click the first until none is left.
+    const close = toasts.getByRole("button", { name: "Dismiss" });
+    while ((await close.count()) > 0) await close.first().click();
     await expect(toasts.getByRole("button", { name: "Dismiss" })).toHaveCount(0);
   };
   // A retrying check would wait for the toast to time out.
