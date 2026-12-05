@@ -7,7 +7,7 @@ import { useTabReselect } from "@/app/tabReselect";
 import { MonthPager } from "@/features/month/MonthPager";
 import { sharedMonth, useSharedMonth } from "@/features/month/store";
 import { t, textDirection } from "@/i18n";
-import { Button, buttonClass, cn, EmptyState, Page, PageHeader, Select, Skeleton } from "@/ui";
+import { Button, buttonClass, cn, EmptyState, Page, PageHeader, Select, Skeleton, useIsSplit } from "@/ui";
 import { money, monthName } from "./format";
 import { PeriodPicker, YearPicker } from "./Pickers";
 import { type StatsPeriod, statsPrefs, useStatsPrefs } from "./prefs";
@@ -26,6 +26,8 @@ export function StatsScreen() {
   const reduceMotion = useReducedMotion();
   const [scrubbing, setScrubbing] = useState(false);
   const swipe = useRef<{ x: number; y: number } | null>(null);
+  const split = useIsSplit();
+  const controlsRef = useRef<HTMLDivElement>(null);
 
   // Tapping the Stats tab again scrolls up first, then goes to this month (handleTabReselected).
   useTabReselect("stats", () => {
@@ -65,6 +67,8 @@ export function StatsScreen() {
 
   function onPointerDown(event: React.PointerEvent) {
     if (event.pointerType !== "touch" || scrubbing) return;
+    // The month and year pickers swipe on their own.
+    if (controlsRef.current?.contains(event.target as Node)) return;
     if (event.clientX < EDGE_PX || event.clientX > window.innerWidth - EDGE_PX) return;
     swipe.current = { x: event.clientX, y: event.clientY };
   }
@@ -79,23 +83,27 @@ export function StatsScreen() {
     step(forward ? 1 : -1);
   }
 
+  // Side by side, the controls head the left column, as the view switch does on Schedule.
+  const controls = showControls ? (
+    <div
+      ref={controlsRef}
+      className={cn(
+        "fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-xl items-center gap-2 px-4 pb-2",
+        "md:static md:z-auto md:mx-0 md:max-w-none md:px-0 md:pb-4",
+      )}
+    >
+      <PeriodPicker period={period} />
+      <div className="min-w-0 flex-1 md:max-w-sm [&>div]:max-w-none">{period === "year" ? <YearPicker /> : <MonthPager className="w-full" />}</div>
+    </div>
+  ) : null;
+
   return (
     <Page width="wide">
       <PageHeader title={t("tabs.stats")} actions={jobs.length > 1 && model.kind !== "setup" ? <JobFilter jobs={jobs} jobId={jobId} /> : undefined} />
       <p className="sr-only" aria-live="polite" data-testid="stats-announcement">
         {announcement}
       </p>
-      {showControls && (
-        <div
-          className={cn(
-            "fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-xl items-center gap-2 px-4 pb-2",
-            "md:static md:z-auto md:mx-0 md:max-w-none md:px-0 md:pb-4",
-          )}
-        >
-          <PeriodPicker period={period} />
-          <div className="min-w-0 flex-1 md:max-w-sm [&>div]:max-w-none">{period === "year" ? <YearPicker /> : <MonthPager className="w-full" />}</div>
-        </div>
-      )}
+      {!split && controls}
       <div
         className="mx-auto w-full max-w-[560px] lg:max-w-none"
         style={{ touchAction: "pan-y" }}
@@ -103,17 +111,34 @@ export function StatsScreen() {
         onPointerUp={onPointerUp}
         onPointerCancel={() => (swipe.current = null)}
       >
-        <Body model={model} year={year} month={month} onScrubbingChange={setScrubbing} />
+        <Body model={model} year={year} month={month} controls={split ? controls : null} onScrubbingChange={setScrubbing} />
       </div>
       <div className="h-20 md:hidden" aria-hidden />
     </Page>
   );
 }
 
-function Body({ model, year, month, onScrubbingChange }: { model: StatsModel; year: number; month: number; onScrubbingChange: (scrubbing: boolean) => void }) {
+function Body({
+  model,
+  year,
+  month,
+  controls,
+  onScrubbingChange,
+}: {
+  model: StatsModel;
+  year: number;
+  month: number;
+  controls: React.ReactNode;
+  onScrubbingChange: (scrubbing: boolean) => void;
+}) {
   switch (model.kind) {
     case "loading":
-      return <StatsSkeleton />;
+      return (
+        <>
+          {controls}
+          <StatsSkeleton />
+        </>
+      );
     case "setup":
       return <WorkSetupPlaceholder />;
     case "firstShift":
@@ -146,6 +171,7 @@ function Body({ model, year, month, onScrubbingChange }: { model: StatsModel; ye
           currency={model.currency}
           year={year}
           month={month}
+          controls={controls}
           onScrubbingChange={onScrubbingChange}
           onSelectMonth={(target) => {
             // A month row on the year page opens that month on the month page.

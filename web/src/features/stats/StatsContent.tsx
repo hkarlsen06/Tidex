@@ -33,6 +33,7 @@ export function StatsContent({
   currency,
   year,
   month,
+  controls,
   onSelectMonth,
   onScrubbingChange,
 }: {
@@ -41,6 +42,8 @@ export function StatsContent({
   /** The displayed year and month, from the shared month. */
   year: number;
   month: number;
+  /** The period and month pickers, when they head the left column. */
+  controls?: React.ReactNode;
   onSelectMonth: (month: { year: number; month: number }) => void;
   onScrubbingChange: (scrubbing: boolean) => void;
 }) {
@@ -91,8 +94,11 @@ export function StatsContent({
   );
 
   return (
-    <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-16">
-      <div>
+    // Side by side as on Schedule: the summary keeps a fixed column and stays in view while the
+    // details scroll beside it.
+    <div className="lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(20rem,1fr)] lg:items-start lg:gap-x-8">
+      <div className="lg:sticky lg:top-4">
+        {controls}
         <Hero hero={page.lattice.hero} metrics={page.lattice.metrics} currency={currency} />
         {page.period === "month" && (
           <div className={SECTION_GAP}>
@@ -100,7 +106,7 @@ export function StatsContent({
           </div>
         )}
       </div>
-      <div className={cn(SECTION_GAP, "lg:mt-0 lg:pt-6")}>
+      <div className={cn(SECTION_GAP, "lg:mt-0")}>
         {showDetails ? (
           <div className="relative">
             <div className={cn("flex flex-col gap-[72px]", !hasShifts && "invisible")} inert={!hasShifts} aria-hidden={!hasShifts || undefined}>
