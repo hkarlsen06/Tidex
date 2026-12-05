@@ -323,7 +323,7 @@ test("deleting the account ends at the sign-in screen", async ({ page, accounts 
   expect(gone).toBe(true);
 });
 
-test("logging out lives on the Profile screen, and a new password is confirmed", async ({ page, accounts }) => {
+test("logging out lives on the Profile screen, and a new password is confirmed", { tag: "@clerk" }, async ({ page, accounts }) => {
   const user = await accounts.create();
   await accounts.signIn(page, user);
 

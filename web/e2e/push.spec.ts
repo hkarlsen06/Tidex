@@ -1,7 +1,7 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { ConvexHttpClient } from "convex/browser";
 import { CONVEX_URL } from "./env";
-import { api, expect, makeAdmin, test } from "./fixtures";
+import { api, expect, makeAdmin, sessionToken, test } from "./fixtures";
 
 // The full Chromium build: the default headless shell denies notifications.
 test.use({ channel: "chromium", permissions: ["notifications"] });
@@ -227,9 +227,8 @@ test("an admin's impersonating tab leaves the browser owner's pushes and Mark as
   }).toPass({ timeout: 30_000 });
   await closeAll(page);
 
-  const token = await page.evaluate(() => (window as unknown as { Clerk: { session: { getToken(): Promise<string> } } }).Clerk.session.getToken());
   const convex = new ConvexHttpClient(CONVEX_URL);
-  convex.setAuth(token);
+  convex.setAuth(await sessionToken(page));
   const { session } = (await convex.mutation(api.impersonation.start, { target_user_id: targetId, reason: "Support case: push" })) as { session: { id: string } };
   try {
     await expect(page.getByRole("region", { name: /^Impersonating:/ })).toBeVisible();

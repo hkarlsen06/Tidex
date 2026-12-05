@@ -4,7 +4,8 @@
  * Runs the same Convex release as production (backend/ops/convex-runtime/release.json) as a
  * native arm64 binary, on the ports e2e/env.ts picked for this run. A template (database plus
  * files) with the functions deployed, the env vars set and the superadmin seeded is built once per
- * content hash of backend/convex and cached in web/.e2e/backend. Every run starts from a fresh
+ * content hash of backend/convex and cached in web/.e2e/backend. The deployed copy also trusts e2e
+ * tokens (e2e/fakeAuth.ts); backend/convex itself stays as it is. Every run starts from a fresh
  * copy of the template in the system temp directory, so no test data outlives a run and the
  * shared dev backend is never touched.
  */
@@ -15,6 +16,7 @@ import { homedir, tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BACKEND_PORT, BACKEND_SITE_PORT, CLERK_PUBLISHABLE_KEY, clerkSecretKey } from "./env";
+import { E2E_ISSUER, e2eAuthProvider } from "./fakeAuth";
 
 const WEB = fileURLToPath(new URL("..", import.meta.url));
 const BACKEND = join(WEB, "../backend");
@@ -75,6 +77,30 @@ function deploymentEnv(): Record<string, string> {
   };
 }
 
+/** e2e:createUser, the e2e token's stand-in for users:ensureCurrent, which asks Clerk for the user. */
+const E2E_MODULE = `import { v } from "convex/values";
+import { internal } from "./_generated/api";
+import { action } from "./_generated/server";
+
+export const createUser = action({
+  args: { email: v.string(), name: v.string() },
+  handler: async (ctx, { email, name }): Promise<string> => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (identity?.issuer !== ${JSON.stringify(E2E_ISSUER)}) throw new Error("e2e:createUser takes e2e tokens only");
+    return await ctx.runMutation(internal.users.linkOrCreate, { clerk_user_id: identity.subject, email: email.toLowerCase(), name, accounts: [] });
+  },
+});
+`;
+
+/** Adds the e2e sign-in to the scratch copy that is deployed; backend/convex itself never trusts it. */
+function addE2eAuth(convexDir: string) {
+  const file = join(convexDir, "auth.config.ts");
+  const source = readFileSync(file, "utf8");
+  if (!source.includes("providers: [")) throw new Error("backend/convex/auth.config.ts has no `providers: [` to add the e2e provider to");
+  writeFileSync(file, source.replace("providers: [", `providers: [\n    ${JSON.stringify(e2eAuthProvider())},`));
+  writeFileSync(join(convexDir, "e2e.ts"), E2E_MODULE);
+}
+
 function filesUnder(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true })
     .flatMap((e) => (e.isDirectory() ? filesUnder(join(dir, e.name)) : [join(dir, e.name)]))
@@ -85,6 +111,7 @@ function filesUnder(dir: string): string[] {
 function templateKey(env: Record<string, string>): string {
   const hash = createHash("sha256");
   hash.update(`${TEMPLATE_VERSION}\n${RELEASE.release}\n${SUPERADMIN.id}\n${SUPERADMIN.clerk}\n${JSON.stringify(env)}\n`);
+  hash.update(`${JSON.stringify(e2eAuthProvider())}\n${E2E_MODULE}\n`);
   for (const file of [...filesUnder(join(BACKEND, "convex")), join(BACKEND, "package.json")]) {
     hash.update(`${relative(BACKEND, file)}\n`);
     hash.update(readFileSync(file));
@@ -154,6 +181,7 @@ function deploy(scratch: string, env: Record<string, string>) {
   const project = join(scratch, "project");
   mkdirSync(project, { recursive: true });
   cpSync(join(BACKEND, "convex"), join(project, "convex"), { recursive: true });
+  addE2eAuth(join(project, "convex"));
   cpSync(join(BACKEND, "package.json"), join(project, "package.json"));
   symlinkSync(join(BACKEND, "node_modules"), join(project, "node_modules"));
   const target = join(scratch, "target.env");

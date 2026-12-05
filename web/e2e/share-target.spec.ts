@@ -37,8 +37,8 @@ async function shareImageFromAnotherApp(page: Page, width = 64) {
   }, width);
 }
 
-test("a photo shared from another app goes to the chosen friend, also from a signed-out browser", async ({ page, accounts }, info) => {
-  test.skip(info.project.name !== "desktop", "The worker and the screen don't depend on the viewport, and each run creates Clerk users.");
+test("a photo shared from another app goes to the chosen friend, also from a signed-out browser", { tag: "@clerk" }, async ({ page, accounts }, info) => {
+  test.skip(!info.project.name.startsWith("desktop"), "The worker and the screen don't depend on the viewport, and each run creates Clerk users.");
   const [ada, bea, cy] = await Promise.all([accounts.create({ firstName: "Ada" }), accounts.create({ firstName: "Bea" }), accounts.create({ firstName: "Cy" })]);
   const { aId } = await accounts.seed(ada, (convexA, aId) =>
     accounts.seed(bea, async (convexB, bId) => {

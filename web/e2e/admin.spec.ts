@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { ConvexHttpClient } from "convex/browser";
 import { type Page } from "@playwright/test";
-import { api, clerkApi, expect, makeAdmin, shot, test } from "./fixtures";
+import { api, expect, makeAdmin, sessionToken, shot, test } from "./fixtures";
 import { CONVEX_URL } from "./env";
 
 const PAYROLL = "2026-11";
@@ -12,9 +12,8 @@ const adminTabs = (page: Page) => page.getByRole("navigation", { name: "Admin se
 
 /** The user the browser session's token acts as: the web session's own view of the backend. */
 async function sessionView(page: Page) {
-  const token = await page.evaluate(() => (window as unknown as { Clerk: { session: { getToken(): Promise<string> } } }).Clerk.session.getToken());
   const convex = new ConvexHttpClient(CONVEX_URL);
-  convex.setAuth(token);
+  convex.setAuth(await sessionToken(page));
   const user = (await convex.query(api.users.current, {})) as { email: string; is_impersonating: boolean };
   const jobs = (await convex.query(api.jobs.list, { payroll_revision: PAYROLL })) as { name: string }[];
   return { email: user.email, impersonating: user.is_impersonating, jobs: jobs.map((j) => j.name) };
@@ -22,11 +21,8 @@ async function sessionView(page: Page) {
 
 /** A user who never accepted the terms or finished onboarding, with a job of their own and a distinct name. */
 async function seedTarget(accounts: Parameters<Parameters<typeof test>[2]>[0]["accounts"], jobName: string, feedback?: string) {
-  const target = await accounts.create({ terms: false, onboarded: false });
-  const clerkUserId = (await clerkApi<{ id: string }[]>("GET", `/users?email_address=${encodeURIComponent(target.email)}`))[0].id;
-  await clerkApi("PATCH", `/users/${clerkUserId}`, { first_name: "Bjørn", last_name: "Impersonert" });
+  const target = await accounts.create({ terms: false, onboarded: false, firstName: "Bjørn", lastName: "Impersonert" });
   const tidexId = await accounts.seed(target, async (convex, id) => {
-    await convex.action(api.users.syncFromClerk, {});
     await convex.mutation(api.jobs.insert, { row: { id: randomUUID(), name: jobName }, expected_user_id: id, payroll_revision: PAYROLL });
     if (feedback) await convex.mutation(api.feedback.submit, { message: feedback });
     return id;
@@ -110,9 +106,8 @@ test("an impersonation that ends elsewhere sends the admin Home, not back to the
   await expect(heading(page, "Home")).toBeVisible();
 
   // Another tab or the scheduled expiry ends the session: the same Clerk session's token does it here.
-  const token = await page.evaluate(() => (window as unknown as { Clerk: { session: { getToken(): Promise<string> } } }).Clerk.session.getToken());
   const elsewhere = new ConvexHttpClient(CONVEX_URL);
-  elsewhere.setAuth(token);
+  elsewhere.setAuth(await sessionToken(page));
   const { session } = (await elsewhere.mutation(api.impersonation.start, { target_user_id: tidexId, reason: "Support case: calendar feed" })) as { session: { id: string } };
   const banner = page.getByRole("region", { name: "Impersonating: Bjørn Impersonert" });
   await expect(banner).toBeVisible();

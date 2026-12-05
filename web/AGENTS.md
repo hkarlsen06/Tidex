@@ -13,8 +13,10 @@ The web app at https://app.tidex.no, for Android users and desktop browsers. It 
 ## Tests
 
 - `bun run e2e` runs every journey at phone (360), tablet (820) and desktop (1440) widths; add `e2e/<spec>.ts` to run one spec. Each run starts its own Convex backend with `e2e/backend.ts`, copied from a template that is rebuilt when `backend/convex` changes, and deletes it afterwards. Tests leave their rows in it and never touch the shared dev backend.
-- `e2e/fixtures.ts` creates a throwaway dev Clerk user per test and deletes it afterwards. The dev Clerk instance rate-limits when several agents run e2e at once. The fixtures retry 429s; run with `--workers=2` at most.
-- `E2E_SHARED_BACKEND=1` runs against the shared dev backend instead, where tests also delete their Tidex accounts. `E2E_SHOTS=1` saves screenshots to `e2e/screenshots/`.
+- Tests sign in with tokens that only that backend trusts and make no Clerk users. The run builds the app with `E2E_AUTH=1`, which swaps `@clerk/react` for `e2e/browser/clerk.tsx`. The signing key is `e2e-jwt-key.json` beside `clerk-dev.env` in the owner's secrets folder, and the first run makes it.
+- Tag a test `@clerk` when it needs Clerk itself: signing up or in on the screens, passwords, ended sessions, or a Clerk lookup such as inviting a friend by email. Tag a journey that starts signed out and signs in midway too, because a token sign-in in a tab where Log in already loaded Clerk can hang that tab. Tagged tests make dev Clerk users, delete them afterwards, and run in the `-clerk` projects one at a time per width, because the dev Clerk instance rate-limits. The swapped-in `@clerk/react` throws when a test tries to change the Clerk user.
+- `vite.config.ts` refuses `E2E_AUTH=1` with `--mode production`, and fails any other build whose output contains `tidex_e2e_token`.
+- `E2E_SHARED_BACKEND=1` runs everything against the shared dev backend with real Clerk, where tests also delete their Tidex accounts; use `--workers=2` at most there. `E2E_SHOTS=1` saves screenshots to `e2e/screenshots/`.
 - Phone sheets slide in. Wait for their animations to finish before clicking inside them, or the click lands on the backdrop and closes the sheet.
 
 ## Rules the code can't show

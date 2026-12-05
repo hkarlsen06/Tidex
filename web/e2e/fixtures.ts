@@ -6,7 +6,9 @@ import { clerk, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
 import { ConvexHttpClient } from "convex/browser";
 import { anyApi as api } from "convex/server";
+import { E2E_TOKEN_COOKIE } from "./browser/token";
 import { CONVEX_URL, clerkSecretKey, SHARED_BACKEND } from "./env";
+import { fakeSessionId, fakeUserId, mintToken } from "./fakeAuth";
 
 // Calls go by name: Node cannot load backend/convex/_generated, which has no node_modules beside it.
 
@@ -14,7 +16,7 @@ import { CONVEX_URL, clerkSecretKey, SHARED_BACKEND } from "./env";
 export const TEST_CODE = "424242";
 export const TEST_PASSWORD = "tidex-e2e-Passord-42";
 
-export type TestUser = { id: string; email: string; password: string; firstName: string };
+export type TestUser = { id: string; email: string; password: string; firstName: string; lastName?: string };
 
 /** Several agents run e2e against the one dev Clerk instance, so a 429 waits and retries. */
 export async function clerkApi<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -46,7 +48,14 @@ function jwtExpiry(jwt: string): number {
   return (JSON.parse(Buffer.from(jwt.split(".")[1], "base64url").toString()) as { exp: number }).exp;
 }
 
+/** Tokens for the test's own calls on the throwaway backend, which trusts e2e tokens for any user. */
+const mintedTokens = new Map<string, string>();
+
 async function backendToken(userId: string): Promise<string> {
+  if (!SHARED_BACKEND) {
+    if (!mintedTokens.has(userId)) mintedTokens.set(userId, mintToken({ sub: userId, sid: fakeSessionId() }));
+    return mintedTokens.get(userId)!;
+  }
   let entry = backendSessions.get(userId);
   if (entry && entry.expiresAt - TOKEN_MARGIN_S > Date.now() / 1000) return entry.jwt;
   if (!entry) {
@@ -65,7 +74,10 @@ async function revokeBackendSession(userId: string) {
   if (entry) await clerkApi("POST", `/sessions/${entry.sessionId}/revoke`).catch(() => {});
 }
 
-/** A Convex client signed in as the Clerk user, through a Backend API session reused across calls. */
+/**
+ * A Convex client signed in as the user. It uses an e2e token on the throwaway backend, else a
+ * Clerk Backend API session reused across calls.
+ */
 export async function asUser<T>(userId: string, run: (convex: ConvexHttpClient) => Promise<T>): Promise<T> {
   const convex = new ConvexHttpClient(CONVEX_URL);
   convex.setAuth(await backendToken(userId));
@@ -87,8 +99,8 @@ async function deleteByEmail(email: string) {
       await asUser(id, async (convex) => {
         if (await convex.query(api.users.current, {})) await convex.action(api.account.deleteAccount, {});
       }).catch(() => {});
+      await revokeBackendSession(id);
     }
-    await revokeBackendSession(id);
     await clerkApi("DELETE", `/users/${id}`).catch(() => {});
   }
 }
@@ -96,9 +108,9 @@ async function deleteByEmail(email: string) {
 export type Accounts = {
   /** A fresh address for a sign-up the test drives itself; deleted after the test. */
   email(): string;
-  /** A dev Clerk user with a Tidex account, terms and onboarding as the test asks. */
-  create(options?: { terms?: boolean; onboarded?: boolean; firstName?: string }): Promise<TestUser>;
-  /** Signs the browser in with a sign-in ticket, skipping the login screen. */
+  /** A user with a Tidex account, terms and onboarding as the test asks; a dev Clerk user too when signing in through Clerk. */
+  create(options?: { terms?: boolean; onboarded?: boolean; firstName?: string; lastName?: string }): Promise<TestUser>;
+  /** Signs the browser in, skipping the login screen, and leaves it on /sign-in for the app to move on from. */
   signIn(page: Page, user: TestUser): Promise<void>;
   /**
    * Runs `seed` with a Convex client signed in as the user and their Tidex user id, to set up
@@ -107,7 +119,15 @@ export type Accounts = {
   seed<T>(user: TestUser, seed: (convex: ConvexHttpClient, tidexUserId: string) => Promise<T>): Promise<T>;
 };
 
-export const test = base.extend<{ accounts: Accounts }, { backendSessions: void }>({
+/**
+ * How a test signs in, set per project in playwright.config.ts. "fake" makes users that exist
+ * only on the throwaway backend and signs pages in with an e2e token (e2e/browser/clerk.tsx);
+ * "clerk" makes dev Clerk users and signs in through Clerk. Tests tagged @clerk run as "clerk".
+ */
+export type AuthMode = "fake" | "clerk";
+
+export const test = base.extend<{ accounts: Accounts; auth: AuthMode }, { backendSessions: void }>({
+  auth: ["clerk", { option: true }],
   // Revokes the sessions asUser left open (the superadmin's, and any user a test did not delete).
   backendSessions: [
     async ({}, use) => {
@@ -116,7 +136,7 @@ export const test = base.extend<{ accounts: Accounts }, { backendSessions: void 
     },
     { scope: "worker", auto: true },
   ],
-  accounts: async ({}, use) => {
+  accounts: async ({ auth, baseURL }, use) => {
     const emails: string[] = [];
     await use({
       email() {
@@ -124,14 +144,23 @@ export const test = base.extend<{ accounts: Accounts }, { backendSessions: void 
         emails.push(email);
         return email;
       },
-      async create({ terms = true, onboarded = true, firstName = "Ada" } = {}) {
+      async create({ terms = true, onboarded = true, firstName = "Ada", lastName = "Testesen" } = {}) {
         const email = newEmail();
+        if (auth === "fake") {
+          const id = fakeUserId();
+          await asUser(id, async (convex) => {
+            await convex.action(api.e2e.createUser, { email, name: `${firstName} ${lastName}` });
+            if (terms) await convex.mutation(api.users.acceptTerms, {});
+            if (onboarded) await convex.mutation(api.users.finishOnboarding, {});
+          });
+          return { id, email, password: TEST_PASSWORD, firstName, lastName };
+        }
         emails.push(email);
         const user = await clerkApi<{ id: string }>("POST", "/users", {
           email_address: [email],
           password: TEST_PASSWORD,
           first_name: firstName,
-          last_name: "Testesen",
+          last_name: lastName,
           skip_password_checks: true,
           legal_accepted_at: new Date().toISOString(),
         });
@@ -140,7 +169,7 @@ export const test = base.extend<{ accounts: Accounts }, { backendSessions: void 
           if (terms) await convex.mutation(api.users.acceptTerms, {});
           if (onboarded) await convex.mutation(api.users.finishOnboarding, {});
         });
-        return { id: user.id, email, password: TEST_PASSWORD, firstName };
+        return { id: user.id, email, password: TEST_PASSWORD, firstName, lastName };
       },
       async seed(user, seed) {
         return await asUser(user.id, async (convex) => {
@@ -150,6 +179,13 @@ export const test = base.extend<{ accounts: Accounts }, { backendSessions: void 
         });
       },
       async signIn(page, user) {
+        if (auth === "fake") {
+          const name = `${user.firstName} ${user.lastName ?? "Testesen"}`;
+          const token = mintToken({ sub: user.id, sid: fakeSessionId(), email: user.email, name });
+          await page.context().addCookies([{ name: E2E_TOKEN_COOKIE, value: token, url: baseURL! }]);
+          await page.goto("/sign-in");
+          return;
+        }
         await setupClerkTestingToken({ page });
         await page.goto("/sign-in");
         for (let attempt = 0; ; attempt++) {
@@ -173,11 +209,17 @@ export const test = base.extend<{ accounts: Accounts }, { backendSessions: void 
 
 export { api, expect };
 
+/** The Convex token of the browser's session, from the e2e sign-in or from Clerk. */
+export async function sessionToken(page: Page): Promise<string> {
+  const cookie = (await page.context().cookies(page.url())).find((c) => c.name === E2E_TOKEN_COOKIE);
+  return cookie?.value ?? (await page.evaluate(() => (window as unknown as { Clerk: { session: { getToken(): Promise<string> } } }).Clerk.session.getToken()));
+}
+
 /**
  * Only the superadmin (SUPERADMIN_USER_ID in backend/convex/admin.ts) can grant the admin role.
- * It has a Clerk user on the dev instance, and e2e/backend.ts seeds its Tidex account on the
- * throwaway backend. A test borrows a short Backend API session of it for one call, setAdmin on
- * a throwaway user, which leaves one audit row.
+ * e2e/backend.ts seeds that user on the throwaway backend. On the shared dev backend a test
+ * borrows a short Backend API session of its dev Clerk user. Either way the test makes one call
+ * as the superadmin, setAdmin on a throwaway user, which leaves one audit row.
  */
 const SUPERADMIN_CLERK_ID = process.env.E2E_SUPERADMIN_CLERK_ID ?? "user_3KxjwECIchQJibGNM074P22RnQx";
 

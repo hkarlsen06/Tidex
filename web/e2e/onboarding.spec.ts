@@ -67,7 +67,7 @@ async function buildDemoShift(page: Page) {
   await shot(page, "onboarding", "demo-pay");
 }
 
-test("a visitor adds a demo shift, signs up, sets up a job and sees the shift's pay on Home", async ({ page, accounts }) => {
+test("a visitor adds a demo shift, signs up, sets up a job and sees the shift's pay on Home", { tag: "@clerk" }, async ({ page, accounts }) => {
   await buildDemoShift(page);
   await page.getByTestId("onboarding.demo.save").click();
 

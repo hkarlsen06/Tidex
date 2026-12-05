@@ -73,7 +73,7 @@ async function seedSchedule(convex: ConvexHttpClient, userId: string) {
   return { day, overnight, recurring };
 }
 
-test("A adds B by email, and B sees A with Share back", async ({ page, browser, accounts }) => {
+test("A adds B by email, and B sees A with Share back", { tag: "@clerk" }, async ({ page, browser, accounts }) => {
   const ada = await accounts.create({ firstName: "Ada" });
   const bea = await accounts.create({ firstName: "Bea" });
   await accounts.signIn(page, ada);
@@ -109,7 +109,7 @@ test("A adds B by email, and B sees A with Share back", async ({ page, browser, 
   await beaPage.context().close();
 });
 
-test("A opens B's invite link signed out, signs in and shares back", async ({ page, accounts }) => {
+test("A opens B's invite link signed out, signs in and shares back", { tag: "@clerk" }, async ({ page, accounts }) => {
   const bea = await accounts.create({ firstName: "Bea" });
   const ada = await accounts.create({ firstName: "Ada" });
   const beaId = await tidexId(accounts, bea);

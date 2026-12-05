@@ -93,7 +93,7 @@ test("turn on push in this browser, keep it after a reload, then turn it off", a
   expect(await accounts.seed(user, (convex) => convex.query(api.webPush.mine, {}))).toEqual([]);
 });
 
-test("a session ended from elsewhere drops this browser's push and the next account starts clean", async ({ page, accounts }) => {
+test("a session ended from elsewhere drops this browser's push and the next account starts clean", { tag: "@clerk" }, async ({ page, accounts }) => {
   const first = await accounts.create();
   const second = await accounts.create({ firstName: "Bea" });
   await fakePushService(page);
@@ -119,8 +119,8 @@ test("a session ended from elsewhere drops this browser's push and the next acco
   expect(await accounts.seed(second, (convex) => convex.query(api.webPush.mine, {}))).toEqual([]);
 });
 
-test("a session that ended while no tab was open is cleaned up on the next load", async ({ context, page, accounts }, info) => {
-  test.skip(info.project.name !== "desktop", "The cleanup doesn't depend on width, and each run creates two Clerk users.");
+test("a session that ended while no tab was open is cleaned up on the next load", { tag: "@clerk" }, async ({ context, page, accounts }, info) => {
+  test.skip(!info.project.name.startsWith("desktop"), "The cleanup doesn't depend on width, and each run creates two Clerk users.");
   const first = await accounts.create({ onboarded: false });
   const second = await accounts.create({ firstName: "Bea", onboarded: false });
   await fakePushService(page);

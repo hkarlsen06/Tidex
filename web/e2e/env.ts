@@ -3,7 +3,9 @@ import { createServer } from "node:net";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 
-const SECRETS = `${homedir()}/Documents/Privat/Utviklernøkler/Secrets/Tidex/clerk-dev.env`;
+/** The owner's secrets folder, outside the repo. */
+export const SECRETS_DIR = `${homedir()}/Documents/Privat/Utviklernøkler/Secrets/Tidex`;
+const SECRETS = `${SECRETS_DIR}/clerk-dev.env`;
 
 function readEnvFile(file: string): Record<string, string> {
   const entries = readFileSync(file, "utf8")

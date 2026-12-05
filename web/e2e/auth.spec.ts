@@ -6,7 +6,7 @@ const heading = (page: Page, name: string) => page.getByRole("heading", { level:
 /** The shell's tab links: the bottom bar on phones, the sidebar from 768 px. */
 const nav = (page: Page) => page.getByRole("navigation", { name: "Main" }).locator("visible=true");
 
-test("sign up with an email code ends in onboarding", async ({ page, accounts }) => {
+test("sign up with an email code ends in onboarding", { tag: "@clerk" }, async ({ page, accounts }) => {
   await page.goto("/sign-up");
   await expect(heading(page, "Create account")).toBeVisible();
   await shot(page, "auth", "sign-up");
@@ -28,7 +28,7 @@ test("sign up with an email code ends in onboarding", async ({ page, accounts })
   await expect(page).toHaveURL(/\/onboarding$/);
 });
 
-test("sign in with a password, keep the destination, then sign out", async ({ page, accounts }) => {
+test("sign in with a password, keep the destination, then sign out", { tag: "@clerk" }, async ({ page, accounts }) => {
   const user = await accounts.create();
   await page.goto("/settings/data");
   await expect(page).toHaveURL(/\/sign-in$/);
@@ -65,7 +65,7 @@ test("logging in offline says the connection is down", async ({ page, context })
   await expect(page.getByRole("alert").filter({ hasText: "Couldn't reach the server" })).toBeVisible();
 });
 
-test("a session ended from elsewhere keeps its screen for that account, not the next one on the tab", async ({ page, accounts }) => {
+test("a session ended from elsewhere keeps its screen for that account, not the next one on the tab", { tag: "@clerk" }, async ({ page, accounts }) => {
   const [first, second] = await Promise.all([accounts.create(), accounts.create({ firstName: "Bea" })]);
   await accounts.signIn(page, first);
   await page.goto("/settings/data");
