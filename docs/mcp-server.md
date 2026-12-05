@@ -124,7 +124,7 @@ The development instance has these settings. Each instance also needs the scopes
 
 ## Testing against dev
 
-1. Start the dev deployment (see AGENTS.md), push with `bunx convex dev --once` from `backend/`, and run `bunx convex env set MCP_RESOURCE_URL http://127.0.0.1:3211/mcp`.
+1. Start the dev deployment (see docs/agent-guides/backend-and-supabase-ops.md), push with `bunx convex dev --once` from `backend/`, and run `bunx convex env set MCP_RESOURCE_URL http://127.0.0.1:3211/mcp`.
 2. Register a client: `POST https://<dev issuer>/oauth/register` with a loopback `redirect_uris` entry and `token_endpoint_auth_method: "none"`.
 3. Open `<issuer>/oauth/authorize` with PKCE, `resource=http://127.0.0.1:3211/mcp` and `scope=tidex:read tidex:write` in a browser, sign in as a `+clerk_test` user (verification code `424242`), allow, and exchange the code at `<issuer>/oauth/token` with the same `resource`.
 4. Connect with `@modelcontextprotocol/sdk` 1.x for the `initialize` era, or `@modelcontextprotocol/client` 2.x with `versionNegotiation: { mode: { pin: "2026-07-28" } }`, passing the token in an `Authorization` header.

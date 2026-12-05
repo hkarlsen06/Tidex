@@ -85,7 +85,7 @@ OPENAI_MODEL=gpt-5.6-luna
 
 ## Documentation
 
-- See `ios/AGENTS.md` for iOS development guidelines
+- See `.agents/skills/` for agent guidelines, such as `tidex-ios`
 - See `docs/` for shared documentation (database, notifications, payroll spec)
 
 ## License

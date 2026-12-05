@@ -114,7 +114,7 @@ Start with the Clerk checks below. Any of them can change the plan, so answer th
   - 5 users turned on TOTP. They sign in without a second factor on N+1.
 - Passwords move. All 36 are bcrypt hashes, and Clerk's import accepts `password_hasher: "bcrypt"`.
 - `clerk-convex-swift` exists but has no tagged release, and Clerk's docs pin `0.1.0`. Without it, the app passes Clerk's session token to the Convex client through its auth provider protocol.
-- Clerk is a hosted service in the US. The privacy policy must name it before N+1 is submitted, which also means bumping the legal version files listed in `AGENTS.md`.
+- Clerk is a hosted service in the US. The privacy policy must name it before N+1 is submitted, which also means bumping the legal version files listed in the `tidex-marketing` skill.
 
 ## Phase 2. The Convex app (N+1)
 
