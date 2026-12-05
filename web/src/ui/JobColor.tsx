@@ -62,13 +62,33 @@ export function JobColorDot({ color, className }: { color: string | null | undef
   return <span aria-hidden className={cn("inline-block size-2.5 shrink-0 rounded-full", className)} style={{ background: hex }} />;
 }
 
+/**
+ * A badge's type and padding. `cn` doesn't merge classes, so a `className` that sets these too
+ * loses or wins by stylesheet order; pick a size instead.
+ */
+const BADGE_SIZES = {
+  regular: "py-1.5 text-subheadline font-semibold",
+  /** A shift row's badge (ShiftRowCard): caption at regular weight. */
+  small: "py-0.5 text-caption",
+} as const;
+
 /** A job name on its color, like WorkplaceNameText on iOS. Without a color it is plain text. */
-export function JobBadge({ color, children, className }: { color: string | null | undefined; children: ReactNode; className?: string }) {
+export function JobBadge({
+  color,
+  children,
+  size = "regular",
+  className,
+}: {
+  color: string | null | undefined;
+  children: ReactNode;
+  size?: keyof typeof BADGE_SIZES;
+  className?: string;
+}) {
   const hex = parseJobColor(color);
   if (!hex) return <span className={cn("font-medium text-text", className)}>{children}</span>;
   return (
     <span
-      className={cn("inline-block rounded-sm px-2 py-1.5 text-subheadline leading-tight font-semibold break-words", className)}
+      className={cn("inline-block rounded-sm px-2 leading-tight break-words", BADGE_SIZES[size], className)}
       style={{ background: hex, color: contrastText(hex) }}
     >
       {children}

@@ -6,7 +6,7 @@ import { formatDate } from "@/features/shifts/dates";
 import { formatClock, formatTimeRange } from "@/features/shifts/format";
 import { type PricedShift, shiftGrossPay, shiftNetPay } from "@/features/shifts/pricing";
 import { shiftTaxAmount } from "@payroll";
-import { cn, formatAmount, formatMoney, JobBadge } from "@/ui";
+import { cn, formatAmount, formatMoney, JOB_BADGE_FALLBACK, JobBadge, parseJobColor } from "@/ui";
 
 const card = "flex w-full items-stretch rounded-card bg-surface text-start";
 // Two columns: date and time on the left, amount and the line under it on the right. Neither column
@@ -86,7 +86,9 @@ export function ShiftRow({ shift, flags, onOpen, actions, className }: { shift: 
         {flags.excluded ? (
           <span className="justify-self-end text-end text-caption2 text-warning">{t("shifts.excludedFromTotal")}</span>
         ) : flags.showJob && flags.job ? (
-          <JobBadge color={flags.job.color} className="max-w-24 justify-self-end truncate px-2 py-0.5 text-caption">{flags.job.name}</JobBadge>
+          <JobBadge color={parseJobColor(flags.job.color) ?? JOB_BADGE_FALLBACK} size="small" className="max-w-24 justify-self-end truncate">
+            {flags.job.name}
+          </JobBadge>
         ) : showBreakdown ? (
           <span className="justify-self-end text-footnote text-text-3 tabular-nums">{formatAmount(shiftGrossPay(shift))} − {formatAmount(shiftTaxAmount(shift))}</span>
         ) : null}
