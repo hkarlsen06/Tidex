@@ -126,9 +126,9 @@ export function OvertimeEditorSection({ value, onChange, currency, hourlyWage }:
                     const parsed = parseDecimal(e.target.value);
                     patch({ thresholdHours: parsed === null ? 0 : Math.round(parsed * 100) / 100 });
                   }}
-                  className="min-h-11 w-16 rounded-sm bg-surface-2 px-2 text-end text-body font-medium text-link tabular outline-hidden transition-[box-shadow] focus:shadow-[inset_0_0_0_2px_var(--tx-focus)]"
+                  className="min-h-11 w-14 rounded-sm bg-surface-2 px-1.5 text-end text-body font-medium text-link tabular outline-hidden transition-[box-shadow] focus:shadow-[inset_0_0_0_2px_var(--tx-focus)]"
                 />
-                <span className="whitespace-nowrap text-body text-text-2">{hoursPerWeek}</span>
+                <span className="whitespace-nowrap text-subheadline text-text-2">{hoursPerWeek}</span>
               </div>
             </div>
           </PaySettingsSection>
