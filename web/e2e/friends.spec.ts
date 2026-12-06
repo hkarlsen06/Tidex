@@ -551,3 +551,41 @@ test("sharing an invite offers notifications from a tap of its own, since the sh
   await toasts.getByRole("button", { name: "Enable" }).click();
   await expect.poll(() => page.evaluate(() => (window as { e2eAsked?: boolean[] }).e2eAsked)).toEqual([true]);
 });
+
+test("Back from a friend's chat or calendar returns to the list where it was", async ({ page, accounts }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 1024, "the list stays beside the friend from 1024 px");
+  const ada = await accounts.create({ firstName: "Ada" });
+  const friends = await Promise.all(Array.from({ length: 12 }, (_, i) => accounts.create({ firstName: `Venn${String.fromCharCode(65 + i)}` })));
+  await accounts.seed(ada, (convexA, adaId) =>
+    Promise.all(
+      friends.map((friend) =>
+        accounts.seed(friend, async (convex, friendId) => {
+          await convex.mutation(api.sharing.shareBack, { recipient_id: adaId, show_earnings: false });
+          await convexA.mutation(api.sharing.shareBack, { recipient_id: friendId, show_earnings: false });
+        }),
+      ),
+    ),
+  );
+  await accounts.signIn(page, ada);
+  await page.goto("/friends");
+  await expect(page.getByRole("list", { name: "Friends" }).getByRole("listitem")).toHaveCount(12);
+  const last = friendCard(page, "VennL");
+  await last.scrollIntoViewIfNeeded();
+  const scrolled = await page.evaluate(() => scrollY);
+  expect(scrolled).toBeGreaterThan(100);
+
+  await last.getByRole("button", { name: /VennL/ }).click();
+  await expect(page.getByRole("textbox", { name: "Message" })).toBeVisible();
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(last).toBeVisible();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(scrolled);
+
+  // The avatar opens the profile over the friend's calendar, which has its own Back below the sidebar's width.
+  if (page.viewportSize()!.width >= 768) return;
+  await openProfile(page, "VennL");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByRole("main").getByRole("link", { name: "Friends" }).click();
+  await expect(last).toBeVisible();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(scrolled);
+});
