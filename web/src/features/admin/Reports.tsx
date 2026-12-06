@@ -1,17 +1,18 @@
 import { api } from "@convex/_generated/api";
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery } from "convex/react";
-import { Bell, Flag, Trash2, UserRoundX } from "lucide-react";
+import { Bell, Flag, Trash2, UserRound, UserRoundX } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/ui/Avatar";
 import { Button } from "@/ui/Button";
 import { confirm } from "@/ui/Confirm";
 import { EmptyState } from "@/ui/EmptyState";
+import { ListRow, ListSection } from "@/ui/List";
 import { Select } from "@/ui/Select";
 import { toast } from "@/ui/Toast";
 import { cn } from "@/ui/cn";
 import { type AdminReport, type AdminReportStatus, type AdminUser, adminError, blank, dateTimeText, ensureSuccess, humanize, relativeTime, useRead } from "./api";
-import { Badge, BackButton, type Column, DataTable, Fact, FactGroup, LoadingRows, oneLine, TextArea, type Tone } from "./components";
+import { Badge, BackButton, type Column, CountLine, DataTable, Fact, FactGroup, LoadingRows, oneLine, TextArea, type Tone } from "./components";
 import { canToggleBan, useUserActions } from "./userActions";
 
 const STATUSES: { value: AdminReportStatus; label: string; tone: Tone }[] = [
@@ -48,20 +49,16 @@ export function Reports() {
 
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-        <p className="text-subheadline text-text-2" aria-live="polite">
-          {page ? `${page.total} ${filter === "all" ? "reports" : statusOf(filter).label.toLowerCase()}` : "Loading…"}
-        </p>
-        <div className="w-48">
-          <Select<AdminReportStatus | "all">
-            label="Status"
-            hideLabel
-            value={filter}
-            onValueChange={setFilter}
-            options={[{ value: "all", label: "All" }, ...STATUSES.map((s) => ({ value: s.value, label: s.label }))]}
-          />
-        </div>
+      <div className="mb-4 w-48">
+        <Select<AdminReportStatus | "all">
+          label="Status"
+          hideLabel
+          value={filter}
+          onValueChange={setFilter}
+          options={[{ value: "all", label: "All" }, ...STATUSES.map((s) => ({ value: s.value, label: s.label }))]}
+        />
       </div>
+      <CountLine>{page ? `${page.total} ${filter === "all" ? "reports" : statusOf(filter).label.toLowerCase()}` : ""}</CountLine>
       {page === undefined ? (
         <LoadingRows />
       ) : page.reports.length === 0 ? (
@@ -191,34 +188,23 @@ function ReportDetail({ report, onBack }: { report: AdminReport; onBack: () => v
         </div>
 
         <div>
-          <section className="mb-6">
-            <h3 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">Actions</h3>
-            <div className="flex flex-col gap-1 rounded-lg bg-surface p-2">
-              {report.messageId && messages !== undefined && !reportedMessage?.deleted_at && (
-                <Button variant="plain" className="justify-start text-danger" onClick={removeMessage}>
-                  <Trash2 className="size-5" aria-hidden /> Delete message
-                </Button>
-              )}
-              <Link to="/settings/admin/broadcast" search={{ to: report.reportedUserId }} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-callout font-semibold text-link hover:underline">
-                <Bell className="size-5" aria-hidden /> Send notification
-              </Link>
-              {reportedUser && canToggleBan(reportedUser) && (
-                <Button
-                  variant="plain"
-                  className={cn("justify-start", reportedUser.isBanned ? "" : "text-danger")}
-                  onClick={async () => setReported((await actions.toggleBan(reportedUser)) ?? reportedUser)}
-                >
-                  <UserRoundX className="size-5" aria-hidden /> {reportedUser.isBanned ? "Unban" : "Ban"} {reportedName(report)}
-                </Button>
-              )}
-              <Link to="/settings/admin/users" search={{ user: report.reportedUserId }} className="inline-flex min-h-11 items-center rounded-full px-3 text-callout font-semibold text-link hover:underline">
-                Reported user: {reportedName(report)}
-              </Link>
-              <Link to="/settings/admin/users" search={{ user: report.reporterUserId }} className="inline-flex min-h-11 items-center rounded-full px-3 text-callout font-semibold text-link hover:underline">
-                Reporter: {reporterName(report)}
-              </Link>
-            </div>
-          </section>
+          <ListSection header="Actions">
+            {report.messageId && messages !== undefined && !reportedMessage?.deleted_at && <ListRow title="Delete message" icon={Trash2} destructive onClick={removeMessage} />}
+            <ListRow to="/settings/admin/broadcast" search={{ to: report.reportedUserId }} title="Send notification" icon={Bell} />
+            {reportedUser && canToggleBan(reportedUser) && (
+              <ListRow
+                title={`${reportedUser.isBanned ? "Unban" : "Ban"} ${reportedName(report)}`}
+                icon={UserRoundX}
+                destructive={!reportedUser.isBanned}
+                onClick={async () => setReported((await actions.toggleBan(reportedUser)) ?? reportedUser)}
+              />
+            )}
+          </ListSection>
+
+          <ListSection header="People">
+            <ListRow to="/settings/admin/users" search={{ user: report.reportedUserId }} title={`Reported user: ${reportedName(report)}`} icon={UserRound} iconClassName="text-purple" />
+            <ListRow to="/settings/admin/users" search={{ user: report.reporterUserId }} title={`Reporter: ${reporterName(report)}`} icon={UserRound} iconClassName="text-purple" />
+          </ListSection>
 
           <section className="mb-6">
             <h3 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">Review</h3>

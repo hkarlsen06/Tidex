@@ -1,12 +1,12 @@
 import { api } from "@convex/_generated/api";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
-import { Bell, Calendar, Clock, MessagesSquare, ShieldCheck, UserRoundCog, UserRoundX } from "lucide-react";
+import { Bell, Calendar, Clock, ListChecks, MessagesSquare, Share2, ShieldHalf, UserRoundCog, UserRoundX } from "lucide-react";
 import { useState } from "react";
 import { useViewer } from "@/data/viewer";
 import { Avatar } from "@/ui/Avatar";
-import { Button } from "@/ui/Button";
-import { cn } from "@/ui/cn";
+import { ListRow, ListSection } from "@/ui/List";
+import { Spinner } from "@/ui/Spinner";
 import { type AdminUser, SUPERADMIN_USER_ID, adminError, dayText, relativeTime, useRead, userDisplayName } from "./api";
 import { BackButton, ErrorNote, Fact, FactGroup, StatTile, TileRow, UserBadges } from "./components";
 import { UserStatsSections, WageSetupSections } from "./UserSections";
@@ -44,7 +44,7 @@ export function UserDetail({ user: initial, onChange, onBack }: { user: AdminUse
         </div>
       </header>
 
-      <TileRow>
+      <TileRow count={3} className="mb-6">
         <StatTile label="Shifts" value={stats.data?.shiftCount} icon={Calendar} />
         <StatTile label="Last 30 days" value={stats.data?.shiftsLast30Days} icon={Clock} tint="text-success" />
         <StatTile label="Messages" value={stats.data?.messagesSent} icon={MessagesSquare} tint="text-purple" />
@@ -64,38 +64,22 @@ export function UserDetail({ user: initial, onChange, onBack }: { user: AdminUse
             <Fact label="Last sign-in">{user.lastSignInAt ? relativeTime(user.lastSignInAt) : "Never"}</Fact>
           </FactGroup>
 
-          <section className="mb-6">
-            <h2 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">Actions</h2>
-            <div className="flex flex-col rounded-lg bg-surface p-2">
-              <Link to="/settings/admin/broadcast" search={{ to: user.id }} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-callout font-semibold text-link hover:underline">
-                <Bell className="size-5" aria-hidden /> Send notification
-              </Link>
-              {canToggleBan(user) && (
-                <Button variant="plain" className={cn("justify-start", !user.isBanned && "text-danger")} onClick={async () => apply(await actions.toggleBan(user))}>
-                  <UserRoundX className="size-5" aria-hidden /> {user.isBanned ? "Unban user" : "Ban user"}
-                </Button>
-              )}
-              {canToggleAdmin && (
-                <Button variant="plain" className={cn("justify-start", user.isAdmin && "text-danger")} onClick={async () => apply(await actions.toggleAdmin(user))}>
-                  <ShieldCheck className="size-5" aria-hidden /> {user.isAdmin ? "Revoke admin" : "Grant admin"}
-                </Button>
-              )}
-            </div>
-          </section>
+          <ListSection header="Actions">
+            <ListRow to="/settings/admin/broadcast" search={{ to: user.id }} title="Send notification" icon={Bell} />
+            {canToggleBan(user) && (
+              <ListRow title={user.isBanned ? "Unban user" : "Ban user"} icon={UserRoundX} destructive={!user.isBanned} onClick={async () => apply(await actions.toggleBan(user))} />
+            )}
+            {canToggleAdmin && (
+              <ListRow title={user.isAdmin ? "Revoke admin" : "Grant admin"} icon={ShieldHalf} destructive={user.isAdmin} onClick={async () => apply(await actions.toggleAdmin(user))} />
+            )}
+          </ListSection>
 
           {canImpersonate && <ImpersonateForm user={user} />}
 
-          <section className="mb-6">
-            <h2 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">Related</h2>
-            <div className="flex flex-col rounded-lg bg-surface p-2">
-              <Link to="/settings/admin/shares" search={{ q: user.id }} className="inline-flex min-h-11 items-center rounded-full px-3 text-callout font-semibold text-link hover:underline">
-                Shares
-              </Link>
-              <Link to="/settings/admin/audit" search={{ user: user.id }} className="inline-flex min-h-11 items-center rounded-full px-3 text-callout font-semibold text-link hover:underline">
-                Audit history
-              </Link>
-            </div>
-          </section>
+          <ListSection header="Related">
+            <ListRow to="/settings/admin/shares" search={{ q: user.id }} title="Shares" icon={Share2} iconClassName="text-success" />
+            <ListRow to="/settings/admin/audit" search={{ user: user.id }} title="Audit history" icon={ListChecks} iconClassName="text-text-2" />
+          </ListSection>
         </div>
 
         <div>
@@ -130,36 +114,23 @@ function ImpersonateForm({ user }: { user: AdminUser }) {
   };
 
   return (
-    <section className="mb-6">
-      <h2 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">Impersonate</h2>
-      <form
-        className="rounded-lg bg-surface p-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (trimmed.length >= MIN_REASON) void submit();
-        }}
-      >
-        <label htmlFor="impersonation-reason" className="sr-only">
-          Reason
-        </label>
+    <ListSection header="Impersonate" footer="Signs you in as this user until you end the session. The reason (5+ characters) goes in the audit log.">
+      <div>
         <textarea
-          id="impersonation-reason"
+          aria-label="Reason"
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           rows={2}
           placeholder="Reason"
-          className="w-full resize-y rounded-lg border border-border bg-surface-2 px-4 py-3 text-body text-text placeholder:text-text-3 focus:border-brand"
+          className="block w-full resize-y bg-transparent px-4 py-3 text-body text-text placeholder:text-text-3 focus-visible:-outline-offset-2"
         />
         {error && (
-          <p role="alert" className="mt-2 text-footnote text-danger">
+          <p role="alert" className="px-4 pb-3 text-footnote text-danger">
             {error}
           </p>
         )}
-        <Button type="submit" className="mt-3" block loading={starting} disabled={trimmed.length < MIN_REASON}>
-          <UserRoundCog className="size-5" aria-hidden /> Impersonate
-        </Button>
-      </form>
-      <p className="mt-1.5 px-4 text-footnote text-text-3">Signs you in as this user until you end the session. The reason (5+ characters) goes in the audit log.</p>
-    </section>
+      </div>
+      <ListRow title="Impersonate" icon={UserRoundCog} disabled={starting || trimmed.length < MIN_REASON} onClick={() => void submit()} trailing={starting && <Spinner />} />
+    </ListSection>
   );
 }

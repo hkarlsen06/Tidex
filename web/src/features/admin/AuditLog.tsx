@@ -7,7 +7,7 @@ import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
 import { EmptyState } from "@/ui/EmptyState";
 import { type AdminAuditEntry, blank, dateTimeText, humanize } from "./api";
-import { type Column, DataTable, LoadingRows, oneLine, SearchField } from "./components";
+import { type Column, DataTable, fieldButton, GroupHeader, LoadingRows, oneLine, SearchField } from "./components";
 import { Sheet } from "@/ui/Sheet";
 
 const dayHeader = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -75,16 +75,15 @@ export function AuditLog() {
 
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-title3 font-semibold text-text">{user ? "Audit history" : "Audit log"}</h2>
+      <div className="mb-4 flex gap-2">
+        <div className="min-w-0 flex-1">
+          <SearchField label="Search audit log" placeholder="Action or email" value={query} onChange={setQuery} />
+        </div>
         {user && (
-          <Link to="/settings/admin/audit" search={{}} className="inline-flex min-h-11 items-center rounded-full px-3 text-callout font-semibold text-link hover:underline">
+          <Link to="/settings/admin/audit" search={{}} className={fieldButton}>
             Show everyone
           </Link>
         )}
-      </div>
-      <div className="mb-4 max-w-xl">
-        <SearchField label="Search audit log" placeholder="Action or email" value={query} onChange={setQuery} />
       </div>
       {page === undefined ? (
         <LoadingRows />
@@ -93,7 +92,7 @@ export function AuditLog() {
       ) : (
         days.map(([key, entries]) => (
           <section key={key} className="mb-6">
-            <h3 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">{dayHeader.format(new Date(`${key}T12:00:00`))}</h3>
+            <GroupHeader>{dayHeader.format(new Date(`${key}T12:00:00`))}</GroupHeader>
             <DataTable
               caption={dayHeader.format(new Date(`${key}T12:00:00`))}
               rows={entries}

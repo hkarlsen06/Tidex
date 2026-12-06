@@ -1,12 +1,11 @@
 import { api } from "@convex/_generated/api";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
-import { ChartBar, Flag, ListChecks, Megaphone, MessagesSquare, RefreshCw, Share2, UsersRound } from "lucide-react";
-import { Button } from "@/ui/Button";
+import { ChartBar, Flag, ListChecks, Megaphone, MessagesSquare, Share2, UsersRound } from "lucide-react";
 import { ListRow, ListSection } from "@/ui/List";
 import { adminError, localTimeZone, useRead } from "./api";
 import { AreaChart, BarChart } from "./charts";
-import { Badge, Card, ErrorNote, StatTile, TileRow } from "./components";
+import { Badge, ErrorNote, GroupHeader, RefreshButton, StatTile, TileRow } from "./components";
 import { useState } from "react";
 
 const hourFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false });
@@ -31,14 +30,8 @@ export function Overview() {
   return (
     <>
       {error !== undefined && <ErrorNote message={adminError(error)} />}
-      <div className="mb-2 flex justify-end">
-        <Button variant="plain" onClick={() => setRefresh((n) => n + 1)} aria-label="Refresh">
-          <RefreshCw className="size-4" aria-hidden /> Refresh
-        </Button>
-      </div>
-
-      <h2 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">Users who opened the app</h2>
-      <div className="mb-6 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
+      <GroupHeader action={<RefreshButton onClick={() => setRefresh((n) => n + 1)} />}>Users who opened the app</GroupHeader>
+      <div className="mb-6 grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-2 md:grid-cols-2">
         <Panel title="Last 24 hours" caption={hours.length ? `${hours[hours.length - 1].users} this hour` : "–"} to={hourSince}>
           <BarChart label="Users who opened the app per hour, last 24 hours" points={hours.map((h) => ({ label: hourFormat.format(new Date(h.start)), value: h.users }))} every={6} />
         </Panel>
@@ -47,7 +40,7 @@ export function Overview() {
         </Panel>
       </div>
 
-      <TileRow>
+      <TileRow count={3} className="mb-6">
         <StatTile label="Unanswered" value={unanswered} icon={MessagesSquare} to="/settings/admin/feedback" />
         <StatTile label="Open reports" value={openReports} icon={Flag} tint="text-danger" to="/settings/admin/reports" />
         <StatTile label="Users" value={users.data?.totalCount} icon={UsersRound} tint="text-purple" to="/settings/admin/users" />
@@ -86,7 +79,7 @@ function Count({ n, danger }: { n: number | undefined; danger?: boolean }) {
 /** One chart panel. It opens the users who opened the app in that period. */
 function Panel({ title, caption, to, children }: { title: string; caption: string; to?: string; children: React.ReactNode }) {
   return (
-    <Card className="mb-0">
+    <div className="rounded-lg bg-surface p-4">
       <div className="mb-2 flex items-start justify-between gap-3">
         <div>
           <h3 className="text-caption text-text-2">{title}</h3>
@@ -99,6 +92,6 @@ function Panel({ title, caption, to, children }: { title: string; caption: strin
         )}
       </div>
       {children}
-    </Card>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
-import { ChevronLeft, type LucideIcon, Search } from "lucide-react";
+import { ChevronLeft, CircleX, type LucideIcon, RefreshCw, Search } from "lucide-react";
 import { createContext, type ReactNode, useContext, useEffect, useId, useRef } from "react";
 import { cn } from "@/ui/cn";
 import { Avatar } from "@/ui/Avatar";
@@ -57,30 +57,41 @@ export function UserLabel({ user, avatar = true }: { user: Pick<AdminUser, "id" 
   );
 }
 
-/** AdminStatTile: an icon, a number and a caption; a link when `to` is given. */
+/**
+ * AdminStatTile and AdminStatsTiles in one: an optional icon, a number with an optional accessory
+ * such as a ring, a label and a caption. A link when `to` is given.
+ */
 export function StatTile({
   label,
   value,
+  caption,
   icon: Icon,
   tint = "text-link",
+  accessory,
   to,
   search,
 }: {
   label: string;
-  value: number | null | undefined;
-  icon: LucideIcon;
+  value: number | string | null | undefined;
+  caption?: string | null;
+  icon?: LucideIcon;
   tint?: string;
+  accessory?: ReactNode;
   to?: LinkProps["to"];
   search?: LinkProps["search"];
 }) {
   const body = (
     <>
-      <Icon className={cn("size-5", tint)} aria-hidden />
-      <span className="mt-1 block text-title font-bold tracking-tight text-text tabular">{number(value)}</span>
-      <span className="block text-caption text-text-2">{label}</span>
+      {Icon && <Icon className={cn("mb-1 size-4", tint)} aria-hidden />}
+      <span className="flex items-center justify-between gap-2">
+        <span className="truncate text-title3 font-semibold text-text tabular">{typeof value === "string" ? value : number(value)}</span>
+        {accessory}
+      </span>
+      <span className="mt-0.5 block text-caption text-text-2">{label}</span>
+      {caption && <span className="block text-caption text-text-3">{caption}</span>}
     </>
   );
-  const box = "block min-w-0 rounded-lg bg-surface p-4 text-start";
+  const box = "block min-w-0 rounded-lg bg-surface p-3 text-start";
   return to ? (
     <Link to={to} search={search} className={cn(box, "transition-colors hover:bg-surface-2/60")}>
       {body}
@@ -90,29 +101,53 @@ export function StatTile({
   );
 }
 
-export const TileRow = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <div className={cn("mb-6 grid grid-cols-3 gap-3", className)}>{children}</div>
-);
+/** Two tiles to a row for two or four tiles, otherwise up to three, as on iOS. */
+export function TileRow({ count, children, className }: { count: number; children: ReactNode; className?: string }) {
+  const columns = count === 2 || count === 4 ? "grid-cols-2" : count === 1 ? "grid-cols-1" : "grid-cols-3";
+  return <div className={cn("grid gap-2", columns, className)}>{children}</div>;
+}
 
-/** A titled card, like a grouped list section that holds free-form content. */
-export function Card({ title, footer, action, children, className }: { title?: ReactNode; footer?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
+/** The uppercase line above a group, with an optional control at its end. */
+export function GroupHeader({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <section className={cn("mb-6", className)}>
-      {(title || action) && (
-        <div className="mb-1.5 flex items-end justify-between gap-3 px-4">
-          {title && <h2 className="text-footnote font-medium text-text-2 uppercase">{title}</h2>}
-          {action}
-        </div>
-      )}
-      <div className="rounded-lg bg-surface p-4">{children}</div>
-      {footer && <p className="mt-1.5 px-4 text-footnote text-text-3">{footer}</p>}
-    </section>
+    <div className="mb-1.5 flex items-center justify-between gap-3 px-4">
+      <h2 className="text-footnote font-medium text-text-2 uppercase">{children}</h2>
+      {action}
+    </div>
   );
 }
 
+/** Reloads data that is fetched once rather than kept live. Negative margins keep a header line at its text height. */
+export function RefreshButton({ onClick, updated }: { onClick: () => void; updated?: string | null }) {
+  return (
+    <span className="flex items-center gap-1 text-footnote text-text-2">
+      {updated}
+      <button type="button" onClick={onClick} className="-my-3 -me-3 inline-flex min-h-11 items-center gap-1 rounded-full px-3 font-medium text-link hover:bg-surface">
+        <RefreshCw className="size-3.5" aria-hidden /> Refresh
+      </button>
+    </span>
+  );
+}
+
+/** A button shaped like the field box, for a toolbar where it sits beside fields and pickers. */
+export const fieldButton =
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-border bg-surface-2 px-4 text-body whitespace-nowrap text-text transition-colors hover:bg-surface aria-expanded:border-brand disabled:opacity-50";
+
+/** How many rows a list has, on the header line above it. */
+export function CountLine({ children }: { children: ReactNode }) {
+  return (
+    <p className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase" aria-live="polite">
+      {children}
+    </p>
+  );
+}
+
+/** A search field. Its clear button replaces the browser's own, which has no dark style. */
 export function SearchField({ value, onChange, label, placeholder }: { value: string; onChange: (value: string) => void; label: string; placeholder?: string }) {
+  const input = useRef<HTMLInputElement>(null);
   return (
     <TextField
+      ref={input}
       hideLabel
       label={label}
       type="search"
@@ -122,7 +157,23 @@ export function SearchField({ value, onChange, label, placeholder }: { value: st
       autoComplete="off"
       autoCapitalize="none"
       spellCheck={false}
+      className="[&_input::-webkit-search-cancel-button]:appearance-none"
       leading={<Search className="size-4 shrink-0 text-text-3" aria-hidden />}
+      trailing={
+        value && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={() => {
+              onChange("");
+              input.current?.focus();
+            }}
+            className="-me-2 grid size-10 shrink-0 place-items-center rounded-full text-text-3 hover:bg-surface"
+          >
+            <CircleX className="size-5" aria-hidden />
+          </button>
+        )
+      }
     />
   );
 }

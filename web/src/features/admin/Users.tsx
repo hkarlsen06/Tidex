@@ -7,7 +7,7 @@ import { Button } from "@/ui/Button";
 import { EmptyState } from "@/ui/EmptyState";
 import { Select, type SelectOption } from "@/ui/Select";
 import { type AdminUser, adminError, dayText, number, relativeTime, useRead } from "./api";
-import { type Column, DataTable, ErrorNote, LoadingRows, SearchField, UserBadges, UserLabel } from "./components";
+import { type Column, CountLine, DataTable, ErrorNote, fieldButton, LoadingRows, SearchField, UserBadges, UserLabel } from "./components";
 import { UserDetail } from "./UserDetail";
 
 type ListArgs = FunctionArgs<typeof api.admin.listUsers>;
@@ -146,20 +146,15 @@ export function Users() {
 
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="min-w-0 flex-1 basis-60">
-          <SearchField label="Search users" placeholder="Name, email or ID" value={search} onChange={setSearch} />
-        </div>
-        <Button variant="secondary" className="min-h-12" aria-expanded={showFilters} onClick={() => setShowFilters((s) => !s)}>
-          <SlidersHorizontal className="size-5" aria-hidden /> Filters{activeFilters > 0 ? ` (${activeFilters})` : ""}
-        </Button>
-      </div>
-
-      <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:max-w-md">
-        <Select<Sort> label="Sort by" value={filters.sort} onValueChange={(sort) => setFilter("sort", sort)} options={SORTS} />
-        <Button variant="secondary" className="min-h-12" aria-label={`Order: ${filters.reverse ? reversed : normal}`} onClick={() => setFilter("reverse", !filters.reverse)}>
-          <ArrowDownUp className="size-5" aria-hidden /> {filters.reverse ? reversed : normal}
-        </Button>
+      <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] gap-2 lg:grid-cols-[minmax(0,1fr)_auto_11rem_auto]">
+        <SearchField label="Search users" placeholder="Name, email or ID" value={search} onChange={setSearch} />
+        <button type="button" className={fieldButton} aria-expanded={showFilters} onClick={() => setShowFilters((s) => !s)}>
+          <SlidersHorizontal className="size-5 text-text-2" aria-hidden /> Filters{activeFilters > 0 ? ` (${activeFilters})` : ""}
+        </button>
+        <Select<Sort> label="Sort by" hideLabel value={filters.sort} onValueChange={(sort) => setFilter("sort", sort)} options={SORTS} />
+        <button type="button" className={fieldButton} aria-label={`Order: ${filters.reverse ? reversed : normal}`} onClick={() => setFilter("reverse", !filters.reverse)}>
+          <ArrowDownUp className="size-5 text-text-2" aria-hidden /> {filters.reverse ? reversed : normal}
+        </button>
       </div>
 
       {showFilters && (
@@ -183,9 +178,7 @@ export function Users() {
       )}
 
       {result.error !== undefined && <ErrorNote message={adminError(result.error)} />}
-      <p className="mb-2 px-1 text-subheadline text-text-2" aria-live="polite">
-        {current ? `${number(current.total)} ${current.total === 1 ? "user" : "users"}` : ""}
-      </p>
+      <CountLine>{current ? `${number(current.total)} ${current.total === 1 ? "user" : "users"}` : ""}</CountLine>
       {current === null ? (
         <LoadingRows />
       ) : rows.length === 0 ? (

@@ -1,11 +1,11 @@
 import { api } from "@convex/_generated/api";
-import { RefreshCw } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
+import { useMediaQuery } from "@/ui/useMediaQuery";
 import { adminError, localTimeZone, useRead } from "./api";
 import { BarChart, Donut, HBars, percent, Ring } from "./charts";
-import { ErrorNote, LoadingRows } from "./components";
+import { ErrorNote, GroupHeader, LoadingRows, RefreshButton, StatTile, TileRow } from "./components";
 
 type Tile = { label: string; value: string; caption?: string | null; progress?: number | null };
 type Row = { label: string; value: number };
@@ -29,37 +29,72 @@ const weekFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "sh
 export function Stats() {
   const [refresh, setRefresh] = useState(0);
   const { data, error, loading } = useRead(api.admin.stats, { time_zone: localTimeZone() }, refresh);
+  const wide = useMediaQuery("(min-width: 64rem)");
   const sections = (data?.sections ?? []) as unknown as Section[];
+  const updated = data ? `Updated ${new Date(data.generatedAt as string).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : null;
+  const action = <RefreshButton updated={updated} onClick={() => setRefresh((n) => n + 1)} />;
+  const columns = wide ? twoColumns(sections) : [sections];
   return (
     <>
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <p className="text-subheadline text-text-2">{data ? `Updated ${new Date(data.generatedAt as string).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : ""}</p>
-        <Button variant="plain" onClick={() => setRefresh((n) => n + 1)}>
-          <RefreshCw className="size-4" aria-hidden /> Refresh
-        </Button>
-      </div>
+      {sections.length === 0 && <div className="mb-1.5 flex justify-end px-4">{action}</div>}
       {error !== undefined && <ErrorNote message={adminError(error)} />}
       {loading && !data && <LoadingRows />}
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-6 lg:grid-cols-2">
-        {sections.map((section) => (
-          <StatsSection key={section.title} section={section} />
+        {columns.map((column, c) => (
+          <div key={c} className="min-w-0">
+            {column.map((section) => (
+              <StatsSection key={section.title} section={section} action={section === sections[0] ? action : undefined} />
+            ))}
+          </div>
         ))}
       </div>
     </>
   );
 }
 
-function StatsSection({ section }: { section: Section }) {
-  // Tiles that open a section sit on the page background, and the rest goes in a card below.
+/**
+ * Splits the sections into two columns that each flow on their own, so a tall section leaves no
+ * hole beside it. Each section goes to the shorter column so far, by a rough height in pixels.
+ */
+function twoColumns(sections: Section[]): [Section[], Section[]] {
+  const columns: [Section[], Section[]] = [[], []];
+  const heights = [0, 0];
+  for (const section of sections) {
+    const c = heights[0] <= heights[1] ? 0 : 1;
+    columns[c].push(section);
+    heights[c] += 50 + section.items.reduce((sum, item) => sum + itemHeight(item), 0);
+  }
+  return columns;
+}
+
+function itemHeight(item: Item): number {
+  const rows = item.rows?.length ?? 0;
+  if (item.collapsed) return 48;
+  switch (item.kind) {
+    case "tiles":
+      return Math.ceil((item.tiles?.length ?? 0) / 3) * 90;
+    case "series":
+      return 210;
+    case "cohorts":
+      return 250;
+    case "bars":
+      return item.total == null && rows > 1 && rows <= 4 ? 170 : 40 + rows * 40;
+    default:
+      return 40 + rows * 40;
+  }
+}
+
+function StatsSection({ section, action }: { section: Section; action?: ReactNode }) {
+  // Tiles that open a section sit on the page background, and the rest goes in a list below.
   const first = section.items[0];
   const leadingTiles = first?.kind === "tiles" ? first : null;
-  const rest = leadingTiles ? section.items.slice(1) : section.items;
+  const rest = (leadingTiles ? section.items.slice(1) : section.items).filter((item) => KINDS.has(item.kind));
   return (
     <section className="mb-6 min-w-0" aria-label={section.title}>
-      <h2 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">{section.title}</h2>
+      <GroupHeader action={action}>{section.title}</GroupHeader>
       {leadingTiles && <Tiles tiles={leadingTiles.tiles ?? []} />}
       {rest.length > 0 && (
-        <div className={cn("space-y-5 rounded-lg bg-surface p-4", leadingTiles && "mt-3")}>
+        <div className={cn("overflow-hidden rounded-lg bg-surface [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-separator", leadingTiles && "mt-2")}>
           {rest.map((item, i) => (
             <ItemView key={i} item={item} />
           ))}
@@ -70,24 +105,27 @@ function StatsSection({ section }: { section: Section }) {
 }
 
 function ItemView({ item }: { item: Item }) {
-  if (item.kind !== "tiles" && !KINDS.has(item.kind)) return null;
   if (item.collapsed) {
     return (
       <details className="group">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-body text-text">
-          {item.title}
-          <span className="text-text-3 transition-transform group-open:rotate-90" aria-hidden>›</span>
+        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2.5 text-body text-text transition-colors hover:bg-surface-2/60 focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0 flex-1">{item.title}</span>
+          <ChevronRight className="size-4 shrink-0 text-text-3 transition-transform group-open:rotate-90 motion-reduce:transition-none rtl:-scale-x-100" aria-hidden />
         </summary>
-        <div className="pt-2">
+        <div className="px-4 pt-1 pb-4">
           <Content item={item} title={null} />
         </div>
       </details>
     );
   }
-  return <Content item={item} title={item.title ?? null} />;
+  return (
+    <div className="p-4">
+      <Content item={item} title={item.title ?? null} />
+    </div>
+  );
 }
 
-const KINDS = new Set(["series", "bars", "funnel", "list", "cohorts"]);
+const KINDS = new Set(["tiles", "series", "bars", "funnel", "list", "cohorts"]);
 
 const Title = ({ children }: { children: ReactNode }) => <h3 className="mb-2 text-footnote font-semibold text-text-2">{children}</h3>;
 const Empty = () => <p className="text-footnote text-text-3">No data yet</p>;
@@ -140,7 +178,7 @@ function Content({ item, title }: { item: Item; title: string | null }) {
       return (
         <div>
           {title && <Title>{title}</Title>}
-          <dl className="divide-y divide-separator">
+          <dl className={cn("-mb-2 divide-y divide-separator", !title && "-mt-2")}>
             {((item.rows ?? []) as ListRow[]).map((row) => (
               <div key={row.label} className="flex items-baseline justify-between gap-4 py-2">
                 <dt className="min-w-0 text-subheadline text-text">
@@ -160,21 +198,20 @@ function Content({ item, title }: { item: Item; title: string | null }) {
   }
 }
 
-/** Headline numbers, two or three to a row. A tile whose value is a share gets a ring. */
+/** Headline numbers. A tile whose value is a share gets a ring. */
 function Tiles({ tiles }: { tiles: Tile[] }) {
   return (
-    <div className={cn("grid gap-3", tiles.length === 4 ? "grid-cols-2" : tiles.length === 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3")}>
+    <TileRow count={tiles.length}>
       {tiles.map((tile) => (
-        <div key={tile.label} className="min-w-0 rounded-lg bg-surface p-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-title2 font-bold tracking-tight text-text tabular">{tile.value}</span>
-            {typeof tile.progress === "number" && <Ring progress={tile.progress} size={30} />}
-          </div>
-          <p className="text-caption text-text-2">{tile.label}</p>
-          {tile.caption && <p className="text-caption text-text-3">{tile.caption}</p>}
-        </div>
+        <StatTile
+          key={tile.label}
+          label={tile.label}
+          value={tile.value}
+          caption={tile.caption}
+          accessory={typeof tile.progress === "number" ? <Ring progress={tile.progress} size={30} /> : undefined}
+        />
       ))}
-    </div>
+    </TileRow>
   );
 }
 

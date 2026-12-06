@@ -159,7 +159,7 @@ test("an admin answers feedback and previews a broadcast audience", async ({ pag
   await expect(page.getByText(/\d+ shares$/)).toBeVisible();
   await shot(page, "admin", "shares");
   await page.goto("/settings/admin/audit");
-  await expect(heading(page, "Audit log", 2)).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: "Search audit log" })).toBeVisible();
   await expect(page.getByText("Grant admin").first()).toBeVisible();
   await shot(page, "admin", "audit");
 });

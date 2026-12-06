@@ -11,7 +11,7 @@ import { ToggleRow } from "@/ui/List";
 import { Sheet } from "@/ui/Sheet";
 import { toast } from "@/ui/Toast";
 import { type AdminShare, type AdminUser, adminError, blank, ensureSuccess, number, relativeTime } from "./api";
-import { Badge, type Column, DataTable, ErrorNote, LoadingRows, oneLine, SearchField, UserLabel } from "./components";
+import { Badge, type Column, CountLine, DataTable, ErrorNote, LoadingRows, oneLine, SearchField, UserLabel } from "./components";
 import { UserSearch } from "./UserSearch";
 
 const ownerName = (s: AdminShare) => blank(s.ownerName) ?? s.ownerEmail ?? s.ownerId.slice(0, 8);
@@ -49,7 +49,7 @@ export function Shares() {
 
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1 basis-60">
           <SearchField label="Search shares" placeholder="Name, email or ID" value={search} onChange={setSearch} />
         </div>
@@ -57,9 +57,7 @@ export function Shares() {
           <Plus className="size-5" aria-hidden /> New share
         </Button>
       </div>
-      <p className="mb-2 px-1 text-subheadline text-text-2" aria-live="polite">
-        {page ? `${number(page.totalCount)} shares` : ""}
-      </p>
+      <CountLine>{page ? `${number(page.totalCount)} shares` : ""}</CountLine>
       {page === undefined ? (
         <LoadingRows />
       ) : (page.shares ?? []).length === 0 ? (
