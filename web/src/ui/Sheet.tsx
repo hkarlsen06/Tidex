@@ -85,6 +85,8 @@ export function Sheet({
         data-covered={covered ? "" : undefined}
         className={cn(
           "gap-0 border-0 bg-background p-0 text-body text-text shadow-floating",
+          // In dark mode the shadow is black on a dimmed black page, so a hairline marks the edge.
+          "dark:ring-1 dark:ring-separator dark:ring-inset",
           "data-[presentation=sheet]:bottom-0 data-[presentation=sheet]:max-h-[92dvh] data-[presentation=sheet]:w-full data-[presentation=sheet]:rounded-t-card",
           "data-[presentation=dialog]:rounded-card data-[presentation=dialog]:opacity-100 data-[presentation=dialog]:transition-[opacity,scale] data-[presentation=dialog]:duration-200",
           "data-[presentation=dialog]:data-starting-style:scale-95 data-[presentation=dialog]:data-starting-style:opacity-0 data-[presentation=dialog]:data-ending-style:opacity-0",

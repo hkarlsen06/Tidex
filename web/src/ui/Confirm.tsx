@@ -28,7 +28,7 @@ export function ConfirmHost() {
   return (
     <AlertDialog controller={controller.controller}>
       <AlertDialogBackdrop className="fixed inset-0 z-50 bg-scrim transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
-      <AlertDialogContent className="w-[min(22rem,calc(100%-2rem))] gap-0 rounded-card border-0 bg-surface p-6 text-center shadow-floating transition-[opacity,scale] duration-200 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
+      <AlertDialogContent className="w-[min(22rem,calc(100%-2rem))] gap-0 rounded-card border-0 bg-surface p-6 text-center shadow-floating dark:ring-1 dark:ring-separator dark:ring-inset transition-[opacity,scale] duration-200 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
         {(state) => {
           const request = state.payload as ConfirmRequest | undefined;
           if (!request) return null;
