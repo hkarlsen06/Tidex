@@ -22,6 +22,7 @@ import {
   OAuthButtons,
   OrSeparator,
   RevealEmailButton,
+  useMessageInView,
   useStepStartsAtTop,
 } from "./components";
 import { authDraft, authNotice } from "./draft";
@@ -163,8 +164,9 @@ export function SignIn() {
     }
   };
 
+  const messagesRef = useMessageInView(prompt ?? error ?? success);
   const messages = (
-    <>
+    <div ref={messagesRef} className="flex flex-col gap-6 empty:hidden">
       {prompt && (
         <div role="alert" className="rounded-md border border-danger/30 bg-danger/15 p-4">
           <div className="flex items-start gap-3">
@@ -186,7 +188,7 @@ export function SignIn() {
       )}
       {error && <ErrorBanner onDismiss={() => setError(null)}>{error}</ErrorBanner>}
       {success && <SuccessBanner onDismiss={() => setSuccess(null)}>{success}</SuccessBanner>}
-    </>
+    </div>
   );
 
   if (step === "code") {

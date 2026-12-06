@@ -20,6 +20,7 @@ import {
   OrSeparator,
   RevealEmailButton,
   TermsAgreement,
+  useMessageInView,
   useStepStartsAtTop,
 } from "./components";
 import { carriedShift } from "@/features/onboarding/storage";
@@ -158,11 +159,12 @@ export function SignUp() {
     }
   };
 
+  const messagesRef = useMessageInView(error ?? success);
   const messages = (
-    <>
+    <div ref={messagesRef} className="flex flex-col gap-6 empty:hidden">
       {error && <ErrorBanner onDismiss={() => setError(null)}>{error}</ErrorBanner>}
       {success && <SuccessBanner onDismiss={() => setSuccess(null)}>{success}</SuccessBanner>}
-    </>
+    </div>
   );
 
   if (step === "verify") {

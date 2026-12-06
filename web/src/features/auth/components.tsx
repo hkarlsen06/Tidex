@@ -192,6 +192,18 @@ export function useStepStartsAtTop(step: string) {
   }, [step]);
 }
 
+/**
+ * A ref for the screen's banners, which sit above the form. When a new message shows, it scrolls into
+ * view, because Safari on iOS keeps the form in view over the keyboard and leaves the banner above the screen.
+ */
+export function useMessageInView(message: string | null) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (message) ref.current?.scrollIntoView({ block: "nearest" });
+  }, [message]);
+  return ref;
+}
+
 /** Six digit boxes for an emailed code; pastes and autofill fill every box and submit. */
 export function CodeInput({
   value,
