@@ -31,7 +31,7 @@ export function TextEditSheet({
   inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
 }) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title={title} size="sm" dismissible>
+    <Sheet open={open} onOpenChange={onOpenChange} title={title} size="sm" dismissible hideClose>
       {open && (
         <Editor
           label={label}

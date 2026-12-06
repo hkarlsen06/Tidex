@@ -36,6 +36,7 @@ export function DeleteAccountSection() {
         title={t("profile.dangerZone.deleteAccount.dialogTitle")}
         description={t("profile.dangerZone.deleteAccount.dialogDescription")}
         size="sm"
+        hideClose
       >
         {open && <Confirm close={() => setOpen(false)} />}
       </Sheet>

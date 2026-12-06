@@ -23,6 +23,7 @@ export function AvatarCropSheet({
       title={t("profile.imageCrop.title")}
       dismissible={!busy}
       size="sm"
+      hideClose
     >
       {image && <CropEditor image={image} busy={busy} onCancel={onCancel} onConfirm={onConfirm} />}
     </Sheet>

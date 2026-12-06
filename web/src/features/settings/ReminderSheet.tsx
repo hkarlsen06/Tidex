@@ -31,6 +31,7 @@ export function ReminderSheet({
       title={t(editing === null ? "notifications.timePicker.addTitle" : "notifications.timePicker.editTitle")}
       description={t("notifications.timePicker.description")}
       size="sm"
+      hideClose
     >
       {open && <Picker editing={editing} onSave={onSave} onDelete={onDelete} onCancel={onCancel} />}
     </Sheet>
