@@ -101,11 +101,9 @@ export function Sheet({
           {!hideClose && (
             <DialogClose
               aria-label={t("common.done")}
-              className="-me-2 -mt-1 grid size-11 shrink-0 place-items-center rounded-full text-text-2 hover:bg-surface-2"
+              className="relative mt-0.5 grid size-[30px] shrink-0 place-items-center rounded-full bg-surface-2 text-text-2 transition-colors before:absolute before:-inset-[7px] before:content-[''] hover:text-text"
             >
-              <span className="grid size-7 place-items-center rounded-full bg-surface-2">
-                <X className="size-4" aria-hidden />
-              </span>
+              <X className="size-4" strokeWidth={2.5} aria-hidden />
             </DialogClose>
           )}
         </div>
