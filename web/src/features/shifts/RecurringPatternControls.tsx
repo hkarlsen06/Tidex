@@ -87,7 +87,7 @@ export function RepeatIntervalPicker({ interval, onChange }: { interval: number;
     <div className="flex items-center gap-3">
       <span className="text-body text-text">{t("addShift.repeat")}</span>
       <Select
-        className="min-w-0 flex-1"
+        look="compact"
         label={t("addShift.repeat")}
         hideLabel
         value={String(interval)}

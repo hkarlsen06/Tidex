@@ -107,6 +107,7 @@ export function AppearanceScreen() {
           <Select<StartupTab>
             label={t("appearance.startupTab.sectionTitle")}
             hideLabel
+            look="compact"
             className="shrink-0"
             value={startup}
             options={tabOptions}
