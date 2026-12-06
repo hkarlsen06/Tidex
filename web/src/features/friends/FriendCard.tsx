@@ -50,8 +50,40 @@ function RingAvatar({ entry, now, size }: { entry: FriendEntry; now: number; siz
   );
 }
 
-/** The right-hand tile: the friend's current, next or last shift in the viewer's clock (FriendCard shift tile). */
+const CLOCK = "tabular text-subheadline font-medium";
+const NEXT_DAY = "tabular text-caption2 font-medium";
+
+/**
+ * The right-hand tile: the friend's current, next or last shift in the viewer's clock (FriendCard
+ * shift tile). Every card's tile has one width, so the hairline runs down the list on one line.
+ */
 function ShiftTile({ entry, now }: { entry: FriendEntry; now: number }) {
+  return (
+    <span className="flex min-w-20 flex-col">
+      <TileWidth />
+      <TileContent entry={entry} now={now} />
+    </span>
+  );
+}
+
+/**
+ * Sets the tile's width, as iOS shiftTileWidth does: at least 80px, and wide enough for the widest
+ * clock row, a globe beside a next-day end time. The clocks are centred and the "+1" hangs past the
+ * end time, so the row leaves room for it on both sides. Drawn as generated content, so it adds no text.
+ */
+function TileWidth() {
+  return (
+    <span className="invisible flex h-0 overflow-hidden">
+      <span className={cn(NEXT_DAY, "before:content-['+1']")} />
+      <Globe className="size-3.5 shrink-0" />
+      <span className={cn(CLOCK, "ms-0.5 before:content-['00:00']")} />
+      <span className={cn(NEXT_DAY, "before:content-['+1']")} />
+    </span>
+  );
+}
+
+/** Each state is contained, so its text wraps inside the shared width instead of widening the tile. */
+function TileContent({ entry, now }: { entry: FriendEntry; now: number }) {
   const zone = viewerZone();
   const interval = entry.preview?.interval;
   if (interval) {
@@ -59,11 +91,11 @@ function ShiftTile({ entry, now }: { entry: FriendEntry; now: number }) {
     const statusText = status === "active" ? t("sharing.statusActive") : compactCountdown(now > interval.end ? interval.end : interval.start, interval.start, now);
     const end = endClock(interval, zone);
     const nextDay = endsNextDay(interval, zone);
-    const clock = cn("tabular text-subheadline font-medium", status === "past" ? "text-text-2" : "text-text");
+    const clock = cn(CLOCK, status === "past" ? "text-text-2" : "text-text");
     // Rows as tall as the name and the avatar beside it, so the status sits on the name's baseline
     // and the times centre on the avatar. One globe beside both clocks marks the pair.
     return (
-      <div className="flex min-w-20 flex-1 flex-col items-center justify-end gap-2 text-center">
+      <span className="flex flex-1 flex-col items-center justify-end gap-2 text-center contain-inline-size">
         <span className="block text-headline">
           <span
             className={cn(
@@ -80,11 +112,12 @@ function ShiftTile({ entry, now }: { entry: FriendEntry; now: number }) {
             <span className={clock}>{clockIn(interval.start, zone)}</span>
             <span className={clock}>
               {nextDay ? (
-                <span aria-label={t("friends.card.endsNextDay", end)}>
+                <span className="relative" aria-label={t("friends.card.endsNextDay", end)}>
                   {end}
-                  <sup className="ms-0.5 text-caption2" aria-hidden>
+                  {/* Hangs off the end time's top corner, so the two clocks stay aligned. */}
+                  <span className={cn(NEXT_DAY, "absolute start-full top-0")} aria-hidden>
                     +1
-                  </sup>
+                  </span>
                 </span>
               ) : (
                 end
@@ -92,15 +125,21 @@ function ShiftTile({ entry, now }: { entry: FriendEntry; now: number }) {
             </span>
           </span>
         </span>
-      </div>
+      </span>
     );
   }
   const empty =
     entry.connection === "userSharesOnly" ? t("sharing.card.notSharingYet") : entry.calendarAvailable ? null : t("sharing.card.noShiftsYet");
-  if (empty) return <span className="flex max-w-28 min-w-20 items-center justify-center ps-2 text-center text-caption font-semibold text-text-3">{empty}</span>;
+  // Wrapped text fills the tile, so it keeps its own gap from the hairline.
+  if (empty)
+    return (
+      <span className="flex flex-1 items-center justify-center ps-2 text-center text-caption font-semibold text-text-3 contain-inline-size">
+        <span className="line-clamp-3">{empty}</span>
+      </span>
+    );
   if (!entry.calendarAvailable) return null;
   return (
-    <span className="flex min-w-20 flex-1 flex-col items-center justify-center gap-1 text-caption font-semibold text-link">
+    <span className="flex flex-1 flex-col items-center justify-center gap-1 text-center text-caption font-semibold text-link contain-inline-size">
       <Calendar className="size-5" aria-hidden />
       {t("tabs.shifts")}
     </span>
