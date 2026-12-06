@@ -34,13 +34,13 @@ export function AcceptTerms({ isUpdate }: { isUpdate: boolean }) {
   ];
 
   return (
-    <main id="main" className="min-h-dvh bg-background px-4 py-12">
-      <div className="mx-auto flex max-w-[480px] flex-col items-center text-center">
+    <main id="main" className="min-h-dvh bg-background px-5 pt-[max(3rem,env(safe-area-inset-top))] pb-12 sm:grid sm:place-items-center sm:py-12">
+      <div className="mx-auto flex w-full max-w-[420px] flex-col items-center text-center">
         <div className="grid size-20 place-items-center rounded-full bg-brand/12">
           <FileText className="size-9 text-link" aria-hidden />
         </div>
-        <p className="mt-4 text-headline font-semibold text-text-2">Tidex</p>
-        <h1 className="mt-2 text-title font-semibold text-text">
+        <p className="mt-3 text-headline font-semibold text-text-2">Tidex</p>
+        <h1 className="mt-6 text-title3 font-semibold text-text">
           {t(isUpdate ? "acceptTerms.updated.title" : "acceptTerms.title")}
         </h1>
         <p className="mt-2 text-body text-text-2">
