@@ -49,16 +49,19 @@ export type MultiDateCalendarProps = {
 
 const dayOf = (date: string) => Number(date.slice(8, 10));
 
-/** The day number, with the ISO week number ahead of it on Mondays (CalendarDayCell). */
+/**
+ * The day number at the top trailing corner, and on Mondays the ISO week number at the top leading
+ * corner, as the Schedule tiles draw them (CalendarDayCell), so the two never run together.
+ */
 function DayNumber({ date, className }: { date: string; className?: string }) {
   return (
-    <span className="grid w-full grid-cols-[1fr_auto_1fr] items-start">
+    <span className="flex w-full items-start justify-between gap-0.5 ps-0.5 pe-0.5">
       {weekdayIndex(date) === 1 && (
-        <span className="text-[9px] leading-3 tabular-nums text-text-3" data-testid="week-number">
+        <span className="text-[10px] leading-[13px] tabular-nums text-text-3" data-testid="week-number">
           {isoWeekNumber(date)}
         </span>
       )}
-      <span className={cn("col-start-2", className)}>{dayOf(date)}</span>
+      <span className={cn("ms-auto", className)}>{dayOf(date)}</span>
     </span>
   );
 }
