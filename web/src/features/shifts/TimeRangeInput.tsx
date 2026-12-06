@@ -102,8 +102,10 @@ function TimeTextInput({ field, label, value, onValueChange, onAdvance, onRetrea
   return (
     <div
       className={cn(
-        "@container flex min-h-[3.75rem] flex-col justify-center gap-1 rounded-lg border bg-surface-2 px-3 py-2 transition-colors focus-ring-within",
+        "@container flex min-h-[3.75rem] flex-col justify-center gap-1 rounded-lg border bg-surface-2 px-3 py-2 transition-colors",
+        // The focus ring is the border itself, thickened, so the box never draws a second ring around it.
         invalid ? "border-danger" : focused ? "border-brand" : "border-transparent",
+        focused && (invalid ? "ring-1 ring-danger" : "ring-1 ring-brand"),
         disabled && "opacity-60",
       )}
     >
@@ -165,7 +167,7 @@ export function TimeRangeInput({ start, end, onChange, chips = [], disabled, cla
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       {chips.length > 0 && (
-        <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap">
           {chips.map((pair) => {
             const active = isPairActive(pair, start, end);
             return (

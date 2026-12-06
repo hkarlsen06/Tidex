@@ -31,7 +31,7 @@ export function EventsMode({
   const first = event.startDate <= event.endDate ? event.startDate : event.endDate;
   const last = event.startDate <= event.endDate ? event.endDate : event.startDate;
   return (
-    <div className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,22rem)] lg:justify-center">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,22rem)] lg:justify-center">
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <label htmlFor="event-note" className="text-title2 font-bold text-text">

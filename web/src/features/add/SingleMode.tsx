@@ -28,7 +28,7 @@ export function SingleMode({
     [draft.dates, draft.start, draft.end, pricing],
   );
   return (
-    <div className="grid gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,22rem)] lg:justify-center">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,22rem)] lg:justify-center">
       <div>
         <TotalsHeader totals={pricing?.totals ?? null} currency={currency} />
         <MultiDateCalendar
