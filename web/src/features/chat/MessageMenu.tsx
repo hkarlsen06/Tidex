@@ -128,7 +128,7 @@ export function MoreButton({ target, className }: { target: MenuTarget; classNam
       payload={target}
       aria-label={t("web.chat.moreActions")}
       className={cn(
-        "grid size-8 shrink-0 place-items-center rounded-full text-text-3 hover:bg-surface-2 hover:text-text-2 focus-visible:opacity-100 data-[open]:opacity-100",
+        "grid size-8 shrink-0 place-items-center rounded-full border-0 bg-transparent p-0 text-text-3 hover:bg-surface-2 hover:text-text-2 focus-visible:opacity-100 data-[open]:opacity-100",
         className,
       )}
     >

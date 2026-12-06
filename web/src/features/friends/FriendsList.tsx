@@ -25,7 +25,7 @@ function AddMenu({ onAddByIdentifier }: { onAddByIdentifier: () => void }) {
     <Menu>
       <MenuTrigger
         aria-label={t("sharing.addFriend")}
-        className="grid size-11 place-items-center rounded-full text-link hover:bg-surface-2 data-open:bg-surface-2"
+        className="grid size-11 place-items-center rounded-full border-0 bg-transparent p-0 text-link hover:bg-surface-2 data-open:bg-surface-2"
       >
         <UserPlus className="size-6" aria-hidden />
       </MenuTrigger>
