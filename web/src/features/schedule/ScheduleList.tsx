@@ -26,7 +26,8 @@ export type RowActions = {
   onAddOn: (date: string) => void;
 };
 
-const menuItem = "flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-body text-text data-highlighted:bg-text/6";
+// No colour here: a row is text-text or text-danger, and with both classes the stylesheet order would pick one.
+const menuItem = "flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-body data-highlighted:bg-text/6";
 const iconButton = "grid size-9 place-items-center rounded-full text-text-2 hover:bg-surface-2 hover:text-text";
 
 type Entry = { label: string; icon: ReactNode; run: () => void; destructive?: boolean };
@@ -48,7 +49,7 @@ function RowActionsMenu({ entries, name }: { entries: Entry[]; name: string }) {
         </MenuTrigger>
         <MenuContent align="end" className={cn(popupPanel, "min-w-48")}>
           {entries.map((entry) => (
-            <MenuItem key={entry.label} className={cn(menuItem, entry.destructive && "text-danger")} onSelect={entry.run}>
+            <MenuItem key={entry.label} className={cn(menuItem, entry.destructive ? "text-danger" : "text-text")} onSelect={entry.run}>
               <MenuItemIcon>{entry.icon}</MenuItemIcon>
               {entry.label}
             </MenuItem>
