@@ -290,6 +290,44 @@ test("move a shift to another date", async ({ page, accounts }) => {
   await expect(cell(page, target)).toHaveAttribute("aria-label", /1 shift/);
 });
 
+test("a second tap while a move saves is ignored", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await seedShifts(accounts, user, [[monday, "09:00", "17:00"]]);
+  // While `hold` is set, nothing the server sends reaches the tab, so the first move stays in flight.
+  let hold = false;
+  const held: (string | Buffer)[] = [];
+  let release = () => {};
+  await page.routeWebSocket(/\/api\/.*sync/, (ws) => {
+    const server = ws.connectToServer();
+    ws.onMessage((message) => server.send(message));
+    server.onMessage((message) => (hold ? held.push(message) : ws.send(message)));
+    release = () => {
+      hold = false;
+      for (const message of held.splice(0)) ws.send(message);
+    };
+  });
+  await accounts.signIn(page, user);
+  await page.goto("/schedule");
+  await showCalendar(page);
+
+  await page.getByRole("button", { name: "Select or deselect" }).click();
+  await cell(page, monday).click();
+  await page.getByTestId("selection-bar").getByRole("button", { name: "Move" }).click();
+  await expect(page.getByText("Tap a date to move to")).toBeVisible();
+  const [target, other] = [addDays(monday, 2), addDays(monday, 3)];
+  hold = true;
+  await cell(page, target).click();
+  await cell(page, other).click();
+  release();
+
+  await expect.poll(() => liveShifts(accounts, user)).toEqual([`${target} 09:00-17:00`]);
+  await expect(cell(page, target)).toHaveAttribute("aria-label", /1 shift/);
+  // Give a second move, had one gone out, time to land before checking it didn't.
+  await page.waitForTimeout(1000);
+  expect(await liveShifts(accounts, user)).toEqual([`${target} 09:00-17:00`]);
+  await expect(page.getByRole("region", { name: "Notifications" }).getByText("Shift moved")).toHaveCount(1);
+});
+
 test("delete two days: the stored shift is removed and the occurrence's date is excluded", async ({ page, accounts }) => {
   const user = await accounts.create();
   const stored = addDays(monday, 1);
