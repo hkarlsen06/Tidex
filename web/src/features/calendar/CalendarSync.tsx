@@ -78,7 +78,7 @@ function NewLink({ rawToken }: { rawToken: string }) {
     <>
       <ListSection header={t("web.calendarSync.created.header")} footer={t("web.calendarSync.created.footer")}>
         <div className="px-4 py-3">
-          <code data-testid="calendar-feed-url" className="block rounded-none bg-transparent p-0 text-footnote break-all text-text select-all">
+          <code data-testid="calendar-feed-url" className="block text-footnote break-all text-text select-all">
             {url}
           </code>
         </div>

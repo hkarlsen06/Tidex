@@ -52,7 +52,7 @@ export function ConnectAIScreen() {
             className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg bg-surface px-4 py-2"
           >
             <span className="sr-only">{t(copied ? "settings.connectAI.copied" : "settings.connectAI.copyAddress")}, </span>
-            <code className="min-w-0 break-all bg-transparent p-0 font-mono text-caption text-text">{MCP_SERVER_URL}</code>
+            <code className="min-w-0 break-all font-mono text-caption text-text">{MCP_SERVER_URL}</code>
             {copied ? <Check className="size-4 shrink-0 text-link" aria-hidden /> : <Copy className="size-4 shrink-0 text-link" aria-hidden />}
           </button>
         </div>
