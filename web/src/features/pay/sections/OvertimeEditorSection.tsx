@@ -4,7 +4,8 @@ import { overtimeHourlyPay, overtimePremiumBase } from "@payroll";
 import { currentLocale, t } from "@/i18n";
 import { cn } from "@/ui/cn";
 import { NumberField } from "@/ui/Field";
-import { ListRow, ListSection, Toggle, ToggleRow } from "@/ui/List";
+import { ListRow, Toggle, ToggleRow } from "@/ui/List";
+import { PaySettingsSection } from "../settings/PaySettingsSection";
 import {
   DAY_MINUTES,
   firstOvertimeGap,
@@ -106,12 +107,12 @@ export function OvertimeEditorSection({ value, onChange, currency, hourlyWage }:
 
       {value.enabled && (
         <div className="flex flex-col gap-6">
-          <ListSection footer={t("settings.pay.editor.overtime.weekFooter")} className="mb-0">
-            <div className="flex min-h-12 items-center justify-between gap-3 px-4 py-1.5">
+          <PaySettingsSection footer={t("settings.pay.editor.overtime.weekFooter")}>
+            <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-1.5">
               <span className="text-body text-text" aria-hidden>
                 {t("settings.pay.editor.overtime.after")}
               </span>
-              <div className="flex items-center gap-2">
+              <div className="ms-auto flex items-center gap-2">
                 <NumberField
                   label={t("settings.pay.editor.overtime.after")}
                   hideLabel
@@ -122,13 +123,13 @@ export function OvertimeEditorSection({ value, onChange, currency, hourlyWage }:
                   }}
                   className="w-24"
                 />
-                <span className="text-body text-text-2">{hoursPerWeek}</span>
+                <span className="whitespace-nowrap text-body text-text-2">{hoursPerWeek}</span>
               </div>
             </div>
-          </ListSection>
+          </PaySettingsSection>
 
           <div className="flex flex-col gap-2">
-            <ListSection header={t("settings.pay.editor.overtime.ratesTitle")} footer={ratesFooter} className="mb-0">
+            <PaySettingsSection title={t("settings.pay.editor.overtime.ratesTitle")} footer={ratesFooter}>
               {rows.map((row) => (
                 <ListRow
                   key={rowId(row)}
@@ -140,7 +141,7 @@ export function OvertimeEditorSection({ value, onChange, currency, hourlyWage }:
                 />
               ))}
               <ListRow icon={Plus} title={t("settings.pay.editor.overtime.addRate")} onClick={() => setSheet({ open: true, row: null })} />
-            </ListSection>
+            </PaySettingsSection>
             {problemText && (
               <p role="status" className="flex items-start gap-2 px-4 text-footnote text-warning">
                 <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -150,26 +151,23 @@ export function OvertimeEditorSection({ value, onChange, currency, hourlyWage }:
           </div>
 
           {value.retainedSupplements == null ? (
-            <ListSection
-              footer={t(value.retainSupplements ? "settings.pay.editor.overtime.keepSupplementsOn" : "settings.pay.editor.overtime.keepSupplementsOff")}
-              className="mb-0"
-            >
+            <PaySettingsSection footer={t(value.retainSupplements ? "settings.pay.editor.overtime.keepSupplementsOn" : "settings.pay.editor.overtime.keepSupplementsOff")}>
               <ToggleRow
                 title={t("settings.pay.editor.overtime.keepSupplements")}
                 checked={value.retainSupplements}
                 onCheckedChange={(retainSupplements) => patch({ retainSupplements })}
               />
-            </ListSection>
+            </PaySettingsSection>
           ) : (
             <p className="px-4 text-footnote text-text-2">{t("settings.pay.editor.overtime.agreementSupplements")}</p>
           )}
 
           {calendarRules.length > 0 && (
-            <ListSection header={t("settings.pay.editor.overtime.agreementDates")} footer={t("settings.pay.editor.overtime.agreementDatesFooter")} className="mb-0">
+            <PaySettingsSection title={t("settings.pay.editor.overtime.agreementDates")} footer={t("settings.pay.editor.overtime.agreementDatesFooter")}>
               {calendarRules.map((rule) => (
                 <CalendarRow key={rule.id} rule={rule} pay={hourlyPay(rule.percent)} />
               ))}
-            </ListSection>
+            </PaySettingsSection>
           )}
         </div>
       )}

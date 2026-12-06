@@ -1,8 +1,9 @@
 import { addDays, CALENDAR_MONTH_PERIOD, daysBetween, isoWeekday } from "@payroll";
 import { useState } from "react";
 import { t } from "@/i18n";
-import { DateField, ListSection } from "@/ui";
+import { DateField } from "@/ui";
 import { adjustedPayout, canPayInEndMonth, samePeriod, type PayWindow, type StoredPayPeriod } from "../model/schedule";
+import { PaySettingsSection } from "../settings/PaySettingsSection";
 import { DayOfMonthGrid } from "./DayOfMonthGrid";
 import { formatDayMonth, plainOrdinal, today as todayISO } from "./format";
 import { PayChoiceGroup, PayChoiceRow } from "./PayChoiceRow";
@@ -79,18 +80,18 @@ export function PayPeriodEditor({
   const title = t("settings.pay.period.title");
 
   return (
-    <div>
-      <ListSection header={title}>
+    <div className="flex flex-col gap-6">
+      <PaySettingsSection title={title}>
         <PayChoiceGroup label={title}>
           {KINDS.map((option) => (
             <PayChoiceRow key={option.kind} title={option.title()} selected={kind === option.kind} onSelect={() => update({ kind: option.kind })} />
           ))}
         </PayChoiceGroup>
-      </ListSection>
+      </PaySettingsSection>
 
       {kind === "customMonthly" && (
         <>
-          <ListSection header={t("settings.pay.period.startDay")}>
+          <PaySettingsSection title={t("settings.pay.period.startDay")}>
             <DayOfMonthGrid
               value={startDay}
               onChange={(day) => update({ startDay: day })}
@@ -98,10 +99,10 @@ export function PayPeriodEditor({
               label={(day) => t("settings.pay.period.startDayOption", plainOrdinal(day))}
               aria-label={t("settings.pay.period.startDay")}
             />
-          </ListSection>
+          </PaySettingsSection>
           {/* A payday on or before the period's last day is always paid the month after. */}
           {canPayInEndMonth(startDay, payrollDay) && (
-            <ListSection header={t("settings.pay.period.payoutMonth")}>
+            <PaySettingsSection title={t("settings.pay.period.payoutMonth")}>
               <PayChoiceGroup label={t("settings.pay.period.payoutMonth")}>
                 <PayChoiceRow
                   title={t("settings.pay.period.payoutSameMonth")}
@@ -114,13 +115,13 @@ export function PayPeriodEditor({
                   onSelect={() => update({ payoutMonthOffset: 1 })}
                 />
               </PayChoiceGroup>
-            </ListSection>
+            </PaySettingsSection>
           )}
         </>
       )}
 
       {kind === "biweekly" && (
-        <ListSection>
+        <PaySettingsSection>
           <div className="p-3">
             <DateField
               label={t("settings.pay.period.lastPeriodEnd")}
@@ -139,11 +140,11 @@ export function PayPeriodEditor({
               }
             />
           </div>
-        </ListSection>
+        </PaySettingsSection>
       )}
 
       {example && (
-        <p className="-mt-3 mb-6 px-4 text-footnote text-text-2" data-testid="pay-period-example">
+        <p className="-mt-4.5 px-4 text-footnote text-text-2" data-testid="pay-period-example">
           {t("settings.pay.period.example", formatDayMonth(example.start), formatDayMonth(example.end), formatDayMonth(adjustedPayout(example)))}
         </p>
       )}

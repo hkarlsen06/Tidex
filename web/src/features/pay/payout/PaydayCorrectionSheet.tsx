@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { t } from "@/i18n";
-import { Button, ErrorBanner, ListRow, ListSection, Sheet } from "@/ui";
+import { Button, ErrorBanner, ListRow, Sheet } from "@/ui";
 import {
   createPaydayDraft,
   fixedStretch,
@@ -11,6 +11,7 @@ import {
 } from "../model/payout";
 import type { PaydayTimeline, PaydayTimelineChange, PayPeriods } from "../model/schedule";
 import { useOpenGeneration } from "../sections/controls";
+import { PaySettingsSection } from "../settings/PaySettingsSection";
 import { DayOfMonthGrid } from "./DayOfMonthGrid";
 import { formatRange } from "./format";
 import { PayoutGapPreview } from "./PayoutGapPreview";
@@ -63,20 +64,22 @@ function Correction({ open, timeline, periods, correcting, today, saveError, onS
         </>
       }
     >
-      <ListSection>
-        <ListRow title={t("settings.pay.entry.period")} value={formatRange(stretch.from, stretch.through)} />
-      </ListSection>
-      <ListSection header={t("settings.pay.payday.correctDay")} footer={t("settings.pay.payday.fixHelp")}>
-        <DayOfMonthGrid
-          value={draft.newDay}
-          onChange={(newDay) => setDraft({ ...draft, newDay })}
-          aria-label={t("settings.pay.payday.correctDay")}
-        />
-      </ListSection>
-      {paydayPayoutGaps(draft).map((gap) => (
-        <PayoutGapPreview key={gap.month} gap={gap} today={today} />
-      ))}
-      {saveError && <ErrorBanner>{saveError}</ErrorBanner>}
+      <div className="flex flex-col gap-6 pt-2">
+        <PaySettingsSection>
+          <ListRow title={t("settings.pay.entry.period")} value={formatRange(stretch.from, stretch.through)} />
+        </PaySettingsSection>
+        <PaySettingsSection title={t("settings.pay.payday.correctDay")} footer={t("settings.pay.payday.fixHelp")}>
+          <DayOfMonthGrid
+            value={draft.newDay}
+            onChange={(newDay) => setDraft({ ...draft, newDay })}
+            aria-label={t("settings.pay.payday.correctDay")}
+          />
+        </PaySettingsSection>
+        {paydayPayoutGaps(draft).map((gap) => (
+          <PayoutGapPreview key={gap.month} gap={gap} today={today} />
+        ))}
+        {saveError && <ErrorBanner>{saveError}</ErrorBanner>}
+      </div>
     </Sheet>
   );
 }

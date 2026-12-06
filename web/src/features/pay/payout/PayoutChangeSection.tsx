@@ -2,7 +2,7 @@ import { ChevronDown } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { PAY_PERIOD_HISTORY_LIMIT, PAYDAY_HISTORY_LIMIT, type PayWindow } from "@payroll";
 import { t } from "@/i18n";
-import { ErrorBanner, ListSection } from "@/ui";
+import { ErrorBanner } from "@/ui";
 import {
   chooseWindow,
   earlierWindows,
@@ -17,6 +17,7 @@ import {
   upcomingWindows,
 } from "../model/payout";
 import { adjustedPayout } from "../model/schedule";
+import { PaySettingsSection } from "../settings/PaySettingsSection";
 import { DayOfMonthGrid } from "./DayOfMonthGrid";
 import { formatLongDate, formatWindow } from "./format";
 import { PayChoiceGroup, PayChoiceRow } from "./PayChoiceRow";
@@ -57,15 +58,15 @@ export function PayoutChangeSection({
   };
 
   return (
-    <div>
+    <div className="flex flex-col gap-6">
       {showsPayday(draft) && (
-        <ListSection header={t("settings.pay.payday.newDay")}>
+        <PaySettingsSection title={t("settings.pay.payday.newDay")}>
           <DayOfMonthGrid
             value={draft.payday.newDay}
             onChange={(newDay) => onChange({ ...draft, payday: { ...draft.payday, newDay } })}
             aria-label={t("settings.pay.payday.newDay")}
           />
-        </ListSection>
+        </PaySettingsSection>
       )}
       {draft.changesPeriod && (
         <PayPeriodEditor
@@ -77,7 +78,7 @@ export function PayoutChangeSection({
         />
       )}
 
-      <ListSection header={t("settings.pay.payday.startsWith")} footer={showsEarlier ? undefined : footer}>
+      <PaySettingsSection title={t("settings.pay.payday.startsWith")} footer={showsEarlier ? undefined : footer}>
         <PayChoiceGroup label={t("settings.pay.payday.startsWith")}>{upcoming.map(row)}</PayChoiceGroup>
         {!showsEarlier && earlier.length > 0 && (
           <button
@@ -89,18 +90,18 @@ export function PayoutChangeSection({
             <ChevronDown className="size-4 text-text-3" aria-hidden />
           </button>
         )}
-      </ListSection>
+      </PaySettingsSection>
       {showsEarlier && (
-        <ListSection header={t("settings.pay.payout.earlierPeriods")} footer={footer}>
+        <PaySettingsSection title={t("settings.pay.payout.earlierPeriods")} footer={footer}>
           <PayChoiceGroup label={t("settings.pay.payout.earlierPeriods")}>{earlier.map(row)}</PayChoiceGroup>
-        </ListSection>
+        </PaySettingsSection>
       )}
 
       {payoutChangeGaps(draft).map((gap) => (
         <PayoutGapPreview key={gap.month} gap={gap} today={today} />
       ))}
-      {payoutExceedsPaydayLimit(draft) && <ErrorBanner className="mb-3">{t("settings.pay.payday.limit", PAYDAY_HISTORY_LIMIT)}</ErrorBanner>}
-      {payoutExceedsPeriodLimit(draft) && <ErrorBanner className="mb-3">{t("settings.pay.period.limit", PAY_PERIOD_HISTORY_LIMIT)}</ErrorBanner>}
+      {payoutExceedsPaydayLimit(draft) && <ErrorBanner>{t("settings.pay.payday.limit", PAYDAY_HISTORY_LIMIT)}</ErrorBanner>}
+      {payoutExceedsPeriodLimit(draft) && <ErrorBanner>{t("settings.pay.period.limit", PAY_PERIOD_HISTORY_LIMIT)}</ErrorBanner>}
     </div>
   );
 }
