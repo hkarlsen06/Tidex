@@ -1,11 +1,9 @@
-import { X } from "lucide-react";
+import { ArrowUpRight, X } from "lucide-react";
 import { useState } from "react";
 import { t } from "@/i18n";
 import { type Assistant, ASSISTANTS, connectUrl, type Listings } from "./assistants";
 import { AssistantLogo } from "./AssistantLogo";
 import { dismissedConnectAI } from "./connectAiDismissed";
-import { buttonClass } from "@/ui/Button";
-import { cn } from "@/ui/cn";
 
 /** A Settings card that connects Tidex to an AI assistant in one tap, until the person closes it. */
 export function ConnectAIPromoCard({ listings }: { listings: Listings }) {
@@ -18,7 +16,7 @@ export function ConnectAIPromoCard({ listings }: { listings: Listings }) {
   return (
     <section className="mb-6 rounded-lg bg-surface p-4" aria-labelledby="connect-ai-card-title">
       <div className="flex items-start gap-2">
-        <h2 id="connect-ai-card-title" className="min-w-0 flex-1 text-title3 font-semibold text-text">
+        <h2 id="connect-ai-card-title" className="min-w-0 flex-1 text-headline text-text">
           {t("settings.connectAI.heroTitle")}
         </h2>
         <button
@@ -28,14 +26,14 @@ export function ConnectAIPromoCard({ listings }: { listings: Listings }) {
             dismissedConnectAI.set();
             setDismissed(true);
           }}
-          className="-m-2 grid size-11 shrink-0 place-items-center rounded-full text-text-2"
+          className="-m-2.5 grid size-11 shrink-0 place-items-center rounded-full text-text-2"
         >
           <span className="grid size-6 place-items-center rounded-full bg-background">
             <X className="size-3.5" aria-hidden />
           </span>
         </button>
       </div>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 grid auto-cols-fr grid-flow-col gap-2">
         {links.map(({ assistant, url }) => (
           <ConnectLink key={assistant.id} assistant={assistant} url={url} />
         ))}
@@ -50,10 +48,12 @@ function ConnectLink({ assistant, url }: { assistant: Assistant; url: string }) 
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className={cn(buttonClass("secondary"), "min-h-11 px-4 py-2 text-subheadline")}
+      aria-label={t(assistant.connectLabel)}
+      className="flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-full bg-background px-3 text-subheadline font-semibold text-link transition-transform duration-100 active:scale-[0.97] motion-reduce:active:scale-100"
     >
       <AssistantLogo assistant={assistant} size={20} />
-      {t(assistant.connectLabel)}
+      <span className="truncate">{assistant.name}</span>
+      <ArrowUpRight className="size-3.5 shrink-0" strokeWidth={2.5} aria-hidden />
     </a>
   );
 }
