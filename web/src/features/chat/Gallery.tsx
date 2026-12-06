@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, CircleArrowDown, CircleCheck, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Download, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
@@ -52,7 +52,7 @@ function SaveButton({ item }: { item: GalleryItem }) {
       }}
       className="grid size-11 place-items-center rounded-full bg-black/30 text-white/90 disabled:opacity-60"
     >
-      {saved ? <CircleCheck className="size-7" aria-hidden /> : <CircleArrowDown className="size-7" aria-hidden />}
+      {saved ? <Check className="size-6" aria-hidden /> : <Download className="size-6" aria-hidden />}
     </button>
   );
 }
@@ -68,6 +68,9 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
   const [drag, setDrag] = useState({ x: 0, y: 0 });
   const origin = useRef<{ x: number; y: number } | null>(null);
   const close = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const stage = useRef<HTMLDivElement>(null);
   const zoomBox = useRef<HTMLDivElement | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -110,21 +113,45 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
     apply(zoomRef.current.scale > 1 ? NO_ZOOM : clampZoom(zoomIn, view, image), true);
   };
 
+  // Once per opening: the thread re-renders while the gallery is open, and must not pull focus back to the close button.
   useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     close.current?.focus();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = overflow;
+      if (opener?.isConnected) opener.focus();
+    };
+  }, []);
+
+  useEffect(() => {
+    const trapTab = (event: KeyboardEvent) => {
+      const root = dialog.current;
+      if (!root) return;
+      const buttons = [...root.querySelectorAll<HTMLElement>("button:not(:disabled)")].filter((el) => el.offsetParent !== null);
+      const first = buttons[0];
+      const last = buttons.at(-1);
+      if (!first || !last) return;
+      const active = document.activeElement;
+      const inside = root.contains(active);
+      if (event.shiftKey && (active === first || !inside)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !inside)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") onCloseRef.current();
+      if (event.key === "Tab") trapTab(event);
       if (event.key === "ArrowRight") setIndex((i) => Math.min(items.length - 1, i + 1));
       if (event.key === "ArrowLeft") setIndex((i) => Math.max(0, i - 1));
     };
     window.addEventListener("keydown", onKey);
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = overflow;
-    };
-  }, [items.length, onClose]);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [items.length]);
 
   // Native listeners: React's wheel handler is passive, and a pinch must not zoom the page.
   useEffect(() => {
@@ -254,6 +281,7 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
 
   return createPortal(
     <motion.div
+      ref={dialog}
       role="dialog"
       aria-modal="true"
       aria-label={t("friends.chat.preview.image")}
