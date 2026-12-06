@@ -1,13 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { currentLocale, t, textDirection } from "@/i18n";
 import { Button, cn, Sheet } from "@/ui";
 import { currentYearMonth, type MonthStore, sharedMonth, useSharedMonth } from "./store";
 
 const LONG_PRESS_MS = 350;
 const SWIPE_PX = 40;
+/** Air kept on both sides of the label, so a label that just fits does not touch the chevrons. */
+const LABEL_GUTTER_PX = 8;
 
 function sentenceCase(text: string, locale: string) {
   return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
@@ -22,6 +24,43 @@ export function monthName(year: number, month: number, style: "long" | "short") 
   return sentenceCase(name, locale);
 }
 
+/** The month and year as ViewThatFits offers them on iOS: the full month, the short month, then a two-digit year. */
+function monthLabels(year: number, month: number) {
+  const long = monthName(year, month, "long");
+  const short = monthName(year, month, "short");
+  const shortYear = String(year % 100).padStart(2, "0");
+  return [
+    { month: long, year: String(year) },
+    { month: short, year: String(year) },
+    { month: short, year: shortYear },
+  ];
+}
+
+/**
+ * The index of the first label that fits the button, found by measuring every label in the
+ * hidden `meter` at its real font. The last one stays when none fits.
+ */
+function useFirstFit(button: React.RefObject<HTMLElement | null>, meter: React.RefObject<HTMLElement | null>, key: string) {
+  const [index, setIndex] = useState(0);
+  useLayoutEffect(() => {
+    const box = button.current;
+    const labels = meter.current;
+    if (!box || !labels) return;
+    const choose = () => {
+      const widths = [...labels.children].map((label) => label.getBoundingClientRect().width);
+      const fit = widths.findIndex((width) => width <= box.clientWidth - LABEL_GUTTER_PX);
+      setIndex(fit === -1 ? widths.length - 1 : fit);
+    };
+    choose();
+    const observer = new ResizeObserver(choose);
+    observer.observe(box);
+    // A web font that loads late changes every width.
+    void document.fonts?.ready.then(choose);
+    return () => observer.disconnect();
+  }, [button, meter, key]);
+  return index;
+}
+
 /**
  * The month pill from iOS `SharedMonthPicker`: chevrons step a month, the label opens a
  * month and year picker, a long press jumps back to this month, and a horizontal swipe
@@ -30,6 +69,11 @@ export function monthName(year: number, month: number, style: "long" | "short") 
 export function MonthPager({ className, store = sharedMonth }: { className?: string; store?: MonthStore }) {
   const { year, month, direction } = useSharedMonth(store);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const meter = useRef<HTMLSpanElement>(null);
+  const labels = monthLabels(year, month);
+  const fit = useFirstFit(button, meter, labels.map((l) => l.month + l.year).join());
+  const shown = labels[fit]!;
   const press = useRef<{ x: number; timer: number; handled: boolean } | null>(null);
   const rtl = textDirection() === "rtl";
   const [Back, Forward] = rtl ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
@@ -79,7 +123,8 @@ export function MonthPager({ className, store = sharedMonth }: { className?: str
       </Button>
       <button
         type="button"
-        className="@container relative flex h-full min-w-0 flex-1 touch-pan-y select-none items-center justify-center overflow-hidden"
+        ref={button}
+        className="relative flex h-full min-w-0 flex-1 touch-pan-y select-none items-center justify-center overflow-hidden"
         aria-haspopup="dialog"
         aria-label={`${monthName(year, month, "long")} ${year}`}
         aria-description={t("common.accessibility.monthPickerHint")}
@@ -98,23 +143,31 @@ export function MonthPager({ className, store = sharedMonth }: { className?: str
             exit={{ opacity: 0, x: -offset }}
             transition={{ type: "spring", duration: 0.35, bounce: 0.15 }}
           >
-            {/* Like iOS ViewThatFits: the full month, then the short month, then a two-digit year. */}
-            <span className="truncate font-medium text-body text-text">
-              <span className="hidden @min-[8.5rem]:inline">{monthName(year, month, "long")}</span>
-              <span className="@min-[8.5rem]:hidden">{monthName(year, month, "short")}</span>
-            </span>
-            <span className="text-subheadline tabular-nums text-text-2">
-              <span className="hidden @min-[5rem]:inline">{year}</span>
-              <span className="@min-[5rem]:hidden">{String(year % 100).padStart(2, "0")}</span>
-            </span>
+            <MonthYear {...shown} />
           </motion.span>
         </AnimatePresence>
+        <span ref={meter} aria-hidden className="pointer-events-none invisible absolute start-0 top-0 flex flex-col items-start">
+          {labels.map((label, i) => (
+            <span key={i} className="flex w-max items-baseline gap-1 whitespace-nowrap">
+              <MonthYear {...label} />
+            </span>
+          ))}
+        </span>
       </button>
       <Button variant="icon" aria-label={t("common.nextMonth")} onClick={() => store.goToNext()}>
         <Forward className="size-5 text-link" aria-hidden />
       </Button>
       <MonthYearPicker open={pickerOpen} onOpenChange={setPickerOpen} year={year} month={month} onChoose={store.goTo} />
     </div>
+  );
+}
+
+function MonthYear({ month, year }: { month: string; year: string }) {
+  return (
+    <>
+      <span className="truncate font-medium text-body text-text">{month}</span>
+      <span className="text-subheadline tabular-nums text-text-2">{year}</span>
+    </>
   );
 }
 

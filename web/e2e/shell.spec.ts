@@ -173,6 +173,48 @@ test("the controls above the tab bar keep to the tab bar's side edges, also wher
   }
 });
 
+for (const [locale, months] of [["en-US", [["september", 8], ["december", 11]]], ["nb-NO", [["september", 8], ["desember", 11]]]] as const) {
+  test.describe(`the month label in ${locale}`, () => {
+    test.use({ locale });
+
+    test("shows the full month whenever it fits, else the short one, and never runs past the pill", async ({ page, accounts }) => {
+      test.skip(!page.viewportSize() || page.viewportSize()!.width >= 768, "the pill is narrow on the phone layout");
+      const user = await accounts.create();
+      await seedMonth(accounts, user);
+      await accounts.signIn(page, user);
+
+      const button = page.locator("button[aria-haspopup=dialog][aria-description]:visible").first();
+      const step = (direction: "preceding" | "following") => button.locator(`xpath=${direction}-sibling::*[1]`);
+      for (const [path, title] of [["/", "Home"], ["/stats", "Stats"], ["/schedule", "Schedule"]] as const) {
+        for (const [name, month] of months) {
+          await page.setViewportSize({ width: 390, height: 800 });
+          await page.goto(path);
+          await expect(button).toBeVisible();
+          const delta = month - new Date().getMonth();
+          for (let i = 0; i < Math.abs(delta); i++) await step(delta < 0 ? "preceding" : "following").click();
+          await expect(button).toHaveAttribute("aria-label", new RegExp(`^${name} `, "i"));
+          for (const width of [390, 360, 390]) {
+            await page.setViewportSize({ width, height: 800 });
+            const fit = () =>
+              button.evaluate((el) => {
+                const meter = el.querySelector("[aria-hidden]")!;
+                const full = meter.children[0]!.getBoundingClientRect().width <= el.clientWidth - 8;
+                const shown = [...el.children].filter((child) => !child.hasAttribute("aria-hidden")).at(-1) as HTMLElement;
+                const [inner, outer] = [shown.getBoundingClientRect(), el.getBoundingClientRect()];
+                return { full, shown: shown.innerText, over: shown.scrollWidth > shown.clientWidth || inner.right > outer.right + 0.5 || inner.left < outer.left - 0.5 };
+              });
+            const where = `${title} at ${width}, ${name}`;
+            await expect.poll(async () => (await fit()).shown.toLowerCase().startsWith(name), where).toBe((await fit()).full);
+            await expect.poll(async () => (await fit()).over, `${where} runs past the pill`).toBe(false);
+            // Stats shares its row with the Month and Year switch, so its pill is too narrow for the full month even at 390.
+            if (width === 390 && title !== "Stats") expect((await fit()).full, `${where} has room for the full month`).toBe(true);
+          }
+        }
+      }
+    });
+  });
+}
+
 test("each screen names the tab and announces itself", async ({ page, accounts }) => {
   const user = await accounts.create();
   await accounts.signIn(page, user);
