@@ -3,7 +3,8 @@ import { motion, useReducedMotion } from "motion/react";
 import { useMemo, useState } from "react";
 import type { JobRow } from "@/data/reads";
 import { currentLocale, t } from "@/i18n";
-import { Button, cn, Sheet, TimeField } from "@/ui";
+import { TimeRangeInput } from "@/features/shifts/TimeRangeInput";
+import { Button, cn, Sheet } from "@/ui";
 import { WorkplaceName } from "../CardParts";
 import { longDate } from "../format";
 import type { ClockOutReview } from "./endSession";
@@ -215,10 +216,14 @@ export function ClockOutReviewSheet({
           {range && <p className="text-subheadline text-text-2">{longDate(isoDate(range.start, timeZone))}</p>}
         </div>
         <div className="flex flex-col gap-4 rounded-2xl bg-surface p-4">
-          <div className="grid gap-3 min-[360px]:grid-cols-2">
-            <TimeField label={t("common.start")} value={start} onValueChange={setStart} />
-            <TimeField label={t("common.end")} value={end} onValueChange={setEnd} />
-          </div>
+          <TimeRangeInput
+            start={start}
+            end={end}
+            onChange={(times) => {
+              setStart(times.start);
+              setEnd(times.end);
+            }}
+          />
           {jobs.length > 1 && selectedJob && (
             <>
               <div className="h-px bg-separator" />
