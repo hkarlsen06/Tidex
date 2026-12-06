@@ -12,7 +12,7 @@ import type { HeaderTotals } from "./headerTotals";
 export function MonthHeader({ totals }: { totals: HeaderTotals }) {
   const { primary, secondary, style } = totals;
   const hintId = useId();
-  const className = "mb-2 flex min-h-7 w-full flex-wrap items-baseline justify-between gap-x-3 px-1 text-start";
+  const className = "mb-2 flex min-h-7 w-full flex-wrap items-baseline justify-between gap-x-3 text-start";
   const content = (
     <>
       {primary !== null ? (
@@ -54,8 +54,14 @@ export function MonthHeader({ totals }: { totals: HeaderTotals }) {
     );
   }
   // Tapping the header lists the other currencies, which are never converted (toggleMixedCurrencyBreakdown).
+  // The reset drops the popover trigger's button box, so the row looks the same with one currency or several.
   return (
-    <MixedCurrencyPopover entries={totals.breakdown} aria-describedby={hintId} className={className} data-testid="month-header">
+    <MixedCurrencyPopover
+      entries={totals.breakdown}
+      aria-describedby={hintId}
+      className={cn(className, "h-auto rounded-sm border-0 bg-transparent p-0 font-normal whitespace-normal")}
+      data-testid="month-header"
+    >
       {content}
       <span id={hintId} className="sr-only">
         {t("shifts.accessibility.currencyBreakdownHint")}
