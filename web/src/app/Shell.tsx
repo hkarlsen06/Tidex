@@ -11,6 +11,7 @@ import { Avatar } from "@/ui/Avatar";
 import { cn } from "@/ui/cn";
 import { ImpersonationBanner } from "@/features/admin/ImpersonationBanner";
 import { Logo } from "@/ui/Logo";
+import { scrollBehavior } from "@/ui/scrollBehavior";
 import { ConnectionPill } from "./ConnectionPill";
 import { tabReselect } from "./tabReselect";
 import { TABS, type TabId } from "./tabs";
@@ -49,7 +50,7 @@ function useReselect() {
     if (!open) return;
     if (tab.id === "home") {
       sharedMonth.goToCurrent();
-      window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      window.scrollTo({ top: 0, behavior: scrollBehavior() });
     } else tabReselect.emit(tab.id);
   };
 }

@@ -3,7 +3,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { t } from "@/i18n";
 import { cn } from "@/ui/cn";
 import { Spinner } from "@/ui/Spinner";
-import { dayKey, dayLabel } from "./format";
+import { dayKey, dayLabel, firstName, type PreviewKind, previewText } from "./format";
 import { type GroupPosition, groupPosition, joinsNext, shouldGroup } from "./grouping";
 import { MessageRow, type RowStatus, TypingRow } from "./MessageRow";
 import type { ShiftSnapshot } from "./snapshot";
@@ -65,6 +65,21 @@ export function MessageList(props: MessageListProps) {
   const [pill, setPill] = useState(false);
   const visible = useRef(new Set<string>());
   const readTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  // A message that arrives in the open thread is read out. The list is no live region, so older
+  // pages loading at the top stay quiet. null until the first page is in.
+  const [arrival, setArrival] = useState("");
+  const newestKey = useRef<string | null>(null);
+  const newest = messages.at(-1);
+  useEffect(() => {
+    if (props.status !== "success") return;
+    const key = newest?.key ?? "";
+    if (newestKey.current !== null && newest && key !== newestKey.current && newest.sender_user_id !== viewerId) {
+      const kind: PreviewKind = (newest.body ?? "").trim() ? "text" : newest.isShiftSnapshot ? "shift_snapshot" : newest.attachments.length ? "image" : "unknown";
+      setArrival(`${firstName(props.counterpartName)}: ${previewText(newest.body, kind)}`);
+    }
+    newestKey.current = key;
+  }, [props.status, newest, viewerId, props.counterpartName]);
 
   const rows = useMemo(() => {
     const now = Date.now();
@@ -232,6 +247,9 @@ export function MessageList(props: MessageListProps) {
 
   return (
     <div className="relative min-h-0 flex-1">
+      <p role="status" className="sr-only">
+        {arrival}
+      </p>
       <div ref={scroller} onScroll={onScroll} className="h-full overflow-y-auto overscroll-contain" data-testid="chat-scroller">
         <div ref={content} className="mx-auto flex min-h-full w-full max-w-[760px] flex-col justify-end pt-4 pb-3">
           {props.loadingOlder && (

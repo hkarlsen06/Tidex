@@ -1,7 +1,7 @@
 import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
 import { Check, CircleAlert, CircleCheck } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { memo } from "react";
 import { t } from "@/i18n";
 import { Avatar } from "@/ui/Avatar";
@@ -342,6 +342,8 @@ export const MessageRow = memo(function MessageRow({
 
 /** The other person typing: three dots in an incoming bubble (FriendsChatTypingRow). */
 export function TypingRow({ joins, name, avatar }: { joins: boolean; name: string; avatar: string | null }) {
+  // MotionConfig stops the scale only; the looping fade would keep going without this.
+  const still = useReducedMotion();
   return (
     <div className="flex w-full gap-2 px-3 pt-1 pb-2" role="status" aria-label={t("friends.accessibility.typing", firstName(name))}>
       <div className="w-7 shrink-0 pt-0.5">{!joins && <Avatar src={avatar} name={chatInitials(name)} size={28} decorative />}</div>
@@ -350,9 +352,9 @@ export function TypingRow({ joins, name, avatar }: { joins: boolean; name: strin
           <motion.span
             key={i}
             className="size-[7px] rounded-full bg-text-3"
-            initial={{ scale: 0.5, opacity: 0.4 }}
+            initial={still ? false : { scale: 0.5, opacity: 0.4 }}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.5, delay: i * 0.15, repeat: Infinity, repeatType: "reverse", ease: "easeInOut" }}
+            transition={still ? { duration: 0 } : { duration: 0.5, delay: i * 0.15, repeat: Infinity, repeatType: "reverse", ease: "easeInOut" }}
           />
         ))}
       </div>

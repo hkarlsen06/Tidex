@@ -34,8 +34,8 @@ import { ViewModeToggle } from "./ViewModeToggle";
 import { useHighlightedShiftIds, useNewlyAddedDates } from "@/features/celebration";
 import { EventDetailsSheet } from "./details/EventDetailsSheet";
 import { ShiftDetailsSheet } from "./details/ShiftDetailsSheet";
+import { scrollBehavior } from "@/ui/scrollBehavior";
 
-const scrollBehavior = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
 /** The Schedule tab (ShiftsView): the month as a calendar and a list, with day, selection, copy and move actions. */
 export function ScheduleScreen({ link }: { link: ScheduleLink }) {

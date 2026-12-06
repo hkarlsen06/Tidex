@@ -11,6 +11,7 @@ import type { ListItem, WeekGroup } from "./model";
 import { NextShiftCountdown } from "./NextShiftCard";
 import { EventRow, ShiftRow } from "./rows";
 import { type ScheduleData, shiftFlags } from "./useScheduleData";
+import { scrollBehavior } from "@/ui/scrollBehavior";
 
 export type RowActions = {
   onOpenShift: (shift: PricedShift) => void;
@@ -178,7 +179,7 @@ export function ScheduleList({
   const isLit = (item: ListItem) =>
     item.kind === "shift" && !!highlighted?.has(item.date) && (!highlightedShiftIds?.size || highlightedShiftIds.has(item.id));
   useEffect(() => {
-    if (lit) list.current?.querySelector("[data-new]")?.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (lit) list.current?.querySelector("[data-new]")?.scrollIntoView({ block: "center", behavior: scrollBehavior() });
   }, [lit]);
 
   // An empty current month keeps its list, with today's placeholder, unless the user has never added a shift.

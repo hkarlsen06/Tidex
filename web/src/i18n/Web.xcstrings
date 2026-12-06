@@ -19,6 +19,24 @@
         }
       }
     },
+    "web.a11y.notifications": {
+      "comment": "Accessible name of the area where toasts (short status messages) appear.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varsler"
+          }
+        }
+      }
+    },
     "web.a11y.skipToContent": {
       "comment": "Keyboard link at the top of every page that jumps past the navigation.",
       "extractionState": "manual",
