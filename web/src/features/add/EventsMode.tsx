@@ -72,7 +72,7 @@ export function EventsMode({
             {crossesMidnight && <p className="px-1 text-footnote text-text-3">{t("addShift.submitRequirements.eventSameDay")}</p>}
           </>
         )}
-        <div className="rounded-card bg-surface p-5">
+        <div className="rounded-lg bg-surface p-4">
           <EventReminderEditor
             allDay={event.allDay}
             value={{ minutes: event.reminders, anchorTime: event.anchorTime }}
