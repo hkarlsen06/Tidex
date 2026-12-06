@@ -53,7 +53,7 @@ function RowContent({ title, subtitle, icon: Icon, iconClassName, value, trailin
   return (
     <>
       {/* A grid, so the icon centres on the title's line and a subtitle starts under the title. */}
-      <span className={cn("grid min-w-0 flex-1 items-center gap-x-3", Icon && "grid-cols-[auto_minmax(0,1fr)]")}>
+      <span className={cn("grid min-w-0 flex-1 items-center gap-x-3", Icon ? "grid-cols-[auto_minmax(0,1fr)]" : "grid-cols-[minmax(0,1fr)]")}>
         {Icon && <Icon className={cn("size-5", destructive ? "text-danger" : (iconClassName ?? "text-link"))} aria-hidden />}
         <span className={cn("block text-body", destructive ? "text-danger" : "text-text")}>{title}</span>
         {subtitle && <span className={cn("mt-0.5 block text-footnote text-text-2", Icon && "col-start-2")}>{subtitle}</span>}
