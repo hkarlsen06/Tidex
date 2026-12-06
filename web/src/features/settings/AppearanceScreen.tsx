@@ -53,9 +53,9 @@ export function AppearanceScreen() {
         </ErrorBanner>
       )}
 
-      <section className="mb-6">
-        <h2 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">{t("appearance.theme.sectionTitle")}</h2>
-        <div role="radiogroup" aria-label={t("appearance.theme.sectionTitle")} className="grid grid-cols-3 gap-3">
+      {/* On a card like the iOS Section, so the Dark preview doesn't sink into a dark page. */}
+      <ListSection header={t("appearance.theme.sectionTitle")} footer={themeFooter}>
+        <div role="radiogroup" aria-label={t("appearance.theme.sectionTitle")} className="grid grid-cols-3 gap-3 p-3">
           {THEMES.map((theme) => (
             <ThemeTile
               key={theme.value}
@@ -70,8 +70,7 @@ export function AppearanceScreen() {
             />
           ))}
         </div>
-        <p className="mt-1.5 px-4 text-footnote text-text-3">{themeFooter}</p>
-      </section>
+      </ListSection>
 
       <ListSection
         header={t("appearance.calendarContentColor.sectionTitle")}
@@ -100,9 +99,15 @@ export function AppearanceScreen() {
       </ListSection>
 
       <ListSection footer={t("appearance.startupTab.sectionDescription")}>
-        <div className="p-3">
+        {/* A menu Picker row: the label at the start, the choice at the end. */}
+        <div className="flex min-h-12 items-center gap-3 py-1.5 ps-4 pe-3">
+          <span className="min-w-0 flex-1 text-body text-text" aria-hidden>
+            {t("appearance.startupTab.sectionTitle")}
+          </span>
           <Select<StartupTab>
             label={t("appearance.startupTab.sectionTitle")}
+            hideLabel
+            className="shrink-0"
             value={startup}
             options={tabOptions}
             disabled={loading}
@@ -147,7 +152,7 @@ function ThemeTile({
       aria-checked={selected}
       disabled={disabled}
       onClick={onSelect}
-      className="flex min-h-11 flex-col items-center gap-2 rounded-lg p-1 text-subheadline text-text disabled:opacity-50"
+      className="flex min-h-11 flex-col items-center gap-2 rounded-md text-subheadline text-text disabled:opacity-50"
     >
       <span
         className={cn(
