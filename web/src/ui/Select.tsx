@@ -44,7 +44,7 @@ export function Select<T extends string>({
                 key={o.value}
                 value={o.value}
                 disabled={o.disabled}
-                className="flex min-h-11 cursor-default items-center gap-2 rounded-md px-3 text-body text-text data-disabled:opacity-50 data-highlighted:bg-surface-2"
+                className="flex min-h-11 cursor-default items-center gap-2 rounded-sm px-3 text-body text-text data-disabled:opacity-50 data-highlighted:bg-surface-2"
               >
                 <span className="flex-1">{o.label}</span>
                 {o.value === value && <Check className="size-4 text-link" aria-hidden />}
