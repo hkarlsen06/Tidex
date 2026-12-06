@@ -1,5 +1,6 @@
-import { CalendarDays, CircleAlert, List, ListFilter, Share, SquareCheckBig, TriangleAlert } from "lucide-react";
+import { ListFilter, Share, SquareCheckBig, TriangleAlert } from "lucide-react";
 import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { BottomDock } from "@/app/BottomDock";
 import { useUserSettings } from "@/data/settings";
 import { useNeedsWorkSetup } from "@/features/home/useHomeData";
 import { FirstShiftPrompt } from "@/features/home/FeaturedCards";
@@ -9,12 +10,13 @@ import { useMonthSwipe } from "@/features/month/useMonthSwipe";
 import { AddShiftButton, MonthPager } from "@/features/month/MonthPager";
 import { monthBounds, sharedMonth, useSharedMonth } from "@/features/month/store";
 import { currentLocale, t } from "@/i18n";
-import { Button, cn, contrastText, Page, PageHeader, parseJobColor, SegmentedControl, SkeletonRows, useIsSplit } from "@/ui";
+import { Button, cn, contrastText, Page, PageHeader, parseJobColor, SkeletonRows, useIsSplit } from "@/ui";
 import { CalendarGrid, workplaceColors } from "./CalendarGrid";
+import { ControlSlot } from "./ControlSlot";
 import { NO_PREVIEW, useCopyPreview } from "./copyPreview";
 import { DaySheet } from "./DaySheet";
 import { headerTotals } from "./headerTotals";
-import { canMove } from "./interaction";
+import { canMove, slotContent } from "./interaction";
 import { groupWeeks, listItemsForMonth } from "./model";
 import { CELL_MODE_KEY, CELL_MODES, type CellMode, useStoredChoice, VIEW_MODE_KEY, VIEW_MODES, type ViewMode } from "./prefs";
 import { MonthHeader } from "./MonthHeader";
@@ -25,10 +27,10 @@ import type { ScheduleLink } from "./linkSearch";
 import { ScheduleList } from "./ScheduleList";
 import { ShareMonth } from "./ShareMonth";
 import type { MonthCardInput } from "./shareMonthCard";
-import { SelectionBar } from "./SelectionBar";
 import { SelectionTip } from "./SelectionTip";
 import { useScheduleActions } from "./useScheduleActions";
 import { useScheduleData } from "./useScheduleData";
+import { ViewModeToggle } from "./ViewModeToggle";
 import { useHighlightedShiftIds, useNewlyAddedDates } from "@/features/celebration";
 import { EventDetailsSheet } from "./details/EventDetailsSheet";
 import { ShiftDetailsSheet } from "./details/ShiftDetailsSheet";
@@ -125,9 +127,24 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
     };
   }, [selectedCount, cancel]);
 
-  // Picking dates needs the grid, so a narrow screen shows it until the copy or move ends (iOS does the same).
+  // Escape does what a tap on bare page does, and more: it also ends a select mode, a copy and a move.
+  const active = interaction.kind !== "idle";
+  const busy = a.busy;
+  useEffect(() => {
+    if (!active || busy) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      // Escape belongs to an open dialog or menu first.
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]')) return;
+      cancel();
+    };
+    document.addEventListener("keydown", escape);
+    return () => document.removeEventListener("keydown", escape);
+  }, [active, busy, cancel]);
+
+  // Picking and selecting dates need the grid, so a narrow screen shows it until that ends (iOS does the same for copy and move).
   const picking = interaction.kind === "copying" || interaction.kind === "moving";
-  const view: ViewMode = picking ? "calendar" : viewMode;
+  const view: ViewMode = active ? "calendar" : viewMode;
   const monthHasConflict = data?.days.some((day) => day.inMonth && data.summaries.get(day.date)?.hasConflict) ?? false;
   const showCalendar = split || view === "calendar";
   const showList = split || view === "list";
@@ -221,7 +238,22 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
   }, [data, sheetDay]);
   const operationLabel = { edit: t("shifts.editButton"), details: t("shifts.details"), copy: t("common.copy"), move: t("shifts.move") };
 
-  const singleDate = interaction.kind === "selecting" && interaction.dates.length === 1 ? interaction.dates[0]! : null;
+  const slot = (
+    <ControlSlot
+      content={slotContent(interaction, showCalendar)}
+      cellMode={cellMode}
+      onCellMode={setCellMode}
+      selectedShifts={a.selectedShifts}
+      copyConflicts={preview.conflictCount}
+      busy={a.busy}
+      onDayAction={a.dayAction}
+      onCancel={a.cancel}
+      onDelete={a.deleteSelected}
+      onFinishCopy={a.confirmCopy}
+    />
+  );
+  const idle = interaction.kind === "idle";
+  const showTip = selectionTip === "new" && idle && monthShifts.length > 0;
 
   // Until the jobs load, a form that may give way to the placeholder would only flash.
   if (needsWorkSetup !== false) {
@@ -234,24 +266,11 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
   }
 
   return (
-    <Page className="pb-36 md:pb-24">
+    <Page>
       <PageHeader
         title={t("tabs.shifts")}
         actions={
           <>
-            {!split && (
-              <Button
-                variant="icon"
-                aria-label={[view === "calendar" ? t("shifts.viewMode.showList") : t("shifts.viewMode.showCalendar"), monthHasConflict && t("shifts.accessibility.conflict")].filter(Boolean).join(", ")}
-                data-conflict={monthHasConflict || undefined}
-                disabled={picking}
-                className={cn("relative", monthHasConflict && "text-warning")}
-                onClick={() => setViewMode(viewMode === "calendar" ? "list" : "calendar")}
-              >
-                {view === "calendar" ? <List className="size-6" aria-hidden /> : <CalendarDays className="size-6" aria-hidden />}
-                {monthHasConflict && <CircleAlert className="absolute end-1 top-1 size-3 fill-warning text-surface" aria-hidden />}
-              </Button>
-            )}
             {showCalendar && (
               <Button variant="icon" aria-label={t("shifts.shareMonthTitle")} disabled={picking || !data} onClick={shareMonth}>
                 <Share className="size-6" aria-hidden />
@@ -280,17 +299,6 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
         <div className={cn(split && "grid grid-cols-[minmax(0,26rem)_minmax(20rem,1fr)] items-start gap-8")}>
           {showCalendar && (
             <section aria-label={t("shifts.viewMode.showCalendar")} className={cn(split && "sticky top-4")}>
-              <div className="mb-3 w-full max-w-xs">
-                <SegmentedControl
-                  value={cellMode}
-                  onValueChange={setCellMode}
-                  aria-label={t("shifts.calendar.toggle.hours")}
-                  options={[
-                    { value: "hours", label: t("shifts.calendar.toggle.hours") },
-                    { value: "money", label: t("shifts.calendar.toggle.earnings") },
-                  ]}
-                />
-              </div>
               {totals && <MonthHeader totals={totals} />}
               <div {...swipe}>
                 <CalendarGrid
@@ -307,8 +315,9 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
                   highlighted={newlyAdded}
                 />
               </div>
-              {selectionTip === "new" && interaction.kind === "idle" && monthShifts.length > 0 && <SelectionTip onDismiss={() => setSelectionTip("dismissed")} />}
-              {isCurrent && <NextShiftCard shifts={monthAll} onOpen={(shift) => a.setShiftId(shift.shift.id)} />}
+              {split && <div className="mt-3">{slot}</div>}
+              {showTip && <SelectionTip onDismiss={() => setSelectionTip("dismissed")} />}
+              {isCurrent && idle && !showTip && <NextShiftCard shifts={monthAll} onOpen={(shift) => a.setShiftId(shift.shift.id)} />}
               {!data.hasAnyShift && !split && (
                 <div className="mt-6">
                   <FirstShiftPrompt />
@@ -375,25 +384,22 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
         </div>
       )}
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom)+0.5rem)] z-30 flex flex-col items-center gap-2 px-4 md:bottom-4 md:start-60 lg:start-66">
-        {interaction.kind !== "idle" && (
-          <SelectionBar
-            key={interaction.kind === "selecting" ? interaction.dates.join() : interaction.kind}
-            interaction={interaction}
-            selectedShifts={a.selectedShifts}
-            day={singleDate ? { onEdit: () => a.dayAction(singleDate, "edit"), onDetails: () => a.dayAction(singleDate, "details"), onCopy: () => a.dayAction(singleDate, "copy"), onMove: () => a.dayAction(singleDate, "move") } : null}
-            preview={preview}
-            busy={a.busy}
-            onCancel={a.cancel}
-            onDelete={a.deleteSelected}
-            onConfirmCopy={a.confirmCopy}
-          />
-        )}
-        <div className="pointer-events-auto flex w-full max-w-sm items-center gap-2 lg:hidden">
-          <MonthPager className="min-w-0 flex-1" />
-          <AddShiftButton />
-        </div>
-      </div>
+      {!split && (
+        <>
+          <div className="pb-dock" aria-hidden />
+          <BottomDock>
+            {slot}
+            <div className="flex items-center gap-2">
+              <ViewModeToggle view={view} hasConflict={monthHasConflict} disabled={active} onToggle={() => setViewMode(viewMode === "calendar" ? "list" : "calendar")} />
+              <MonthPager className="min-w-0 flex-1" />
+              <AddShiftButton />
+            </div>
+          </BottomDock>
+        </>
+      )}
+      <p className="sr-only" aria-live="polite" data-testid="selection-announcement">
+        {selectedCount > 0 ? t("common.accessibility.selectedCount", selectedCount) : ""}
+      </p>
 
       {data && (
         <DaySheet

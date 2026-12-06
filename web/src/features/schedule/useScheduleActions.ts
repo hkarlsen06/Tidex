@@ -5,10 +5,29 @@ import { sharedMonth } from "@/features/month/store";
 import { type PricedShift } from "@/features/shifts/pricing";
 import { useShiftWrites } from "@/features/shifts/useShiftWrites";
 import { t } from "@/i18n";
-import { confirm } from "@/ui";
+import { confirm, type ConfirmRequest } from "@/ui";
 import { canMove, deletionSummary, IDLE, type Interaction, moveTarget, toggled, toggledTarget, withDragged } from "./interaction";
 import { shiftsOf } from "./model";
 import type { ScheduleData } from "./useScheduleData";
+
+/** One shift is deleted, or excluded when it is a repeat's occurrence; several are deleted together. */
+function deleteRequest(shifts: readonly PricedShift[]): ConfirmRequest {
+  const summary = deletionSummary(shifts);
+  if (shifts.length === 1) {
+    return {
+      title: summary.recurring ? t("shifts.excludeConfirmTitle") : t("shifts.deleteConfirmTitle"),
+      message: summary.recurring ? t("shifts.excludeConfirmMessage") : t("shifts.deleteConfirmMessage"),
+      confirmLabel: summary.recurring ? t("shifts.excludeButton") : t("shifts.actions.delete"),
+      destructive: true,
+    };
+  }
+  return {
+    title: t("shifts.multiDeleteConfirmTitle", summary.count),
+    message: [t("shifts.deleteConfirmPluralMessage", summary.count), ...(summary.recurring ? [t("shifts.deleteConfirmRecurringNote")] : [])].join(" "),
+    confirmLabel: t("shifts.actions.delete"),
+    destructive: true,
+  };
+}
 
 export type DayOperation = "edit" | "details" | "copy" | "move";
 
@@ -129,21 +148,16 @@ export function useScheduleActions(data: ScheduleData | null) {
 
   const selectedShifts = useMemo(() => (interaction.kind === "selecting" ? interaction.dates.flatMap(shiftsOn) : []), [interaction, shiftsOn]);
 
+  /** Asks the way iOS's delete alert does, then removes the selected days' shifts. */
   const deleteSelected = useCallback(async () => {
+    if (!(await confirm(deleteRequest(selectedShifts)))) return;
     if (await settle(() => writes.deleteShifts(selectedShifts.map((shift) => shift.shift)))) setInteraction(IDLE);
   }, [writes, selectedShifts, settle]);
 
-  /** Delete from a list row, after the same kind of confirmation the bar asks. */
+  /** Delete from a list row, after the same kind of confirmation. */
   const deleteShift = useCallback(
     async (shift: PricedShift) => {
-      const recurring = deletionSummary([shift]).recurring;
-      const ok = await confirm({
-        title: recurring ? t("shifts.excludeConfirmTitle") : t("shifts.deleteConfirmTitle"),
-        message: recurring ? t("shifts.excludeConfirmMessage") : t("shifts.deleteConfirmMessage"),
-        confirmLabel: recurring ? t("shifts.excludeButton") : t("shifts.actions.delete"),
-        destructive: true,
-      });
-      if (ok) await writes.deleteShifts([shift.shift]);
+      if (await confirm(deleteRequest([shift]))) await writes.deleteShifts([shift.shift]);
     },
     [writes],
   );

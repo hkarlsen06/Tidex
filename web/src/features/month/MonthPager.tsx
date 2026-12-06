@@ -118,6 +118,10 @@ export function MonthPager({ className, store = sharedMonth }: { className?: str
   );
 }
 
+/** The round 50 px control beside the month pill, without a text colour: the + below and Schedule's view toggle. */
+export const roundControl =
+  "grid size-[50px] shrink-0 place-items-center rounded-full border border-border bg-surface/90 shadow-sm backdrop-blur transition-transform duration-100 ease-out active:scale-[0.97] motion-reduce:active:scale-100";
+
 /** The + beside the month pill on Home and Schedule that opens Add, as in iOS MonthPickerControls. */
 export function AddShiftButton({ className }: { className?: string }) {
   return (
@@ -125,10 +129,7 @@ export function AddShiftButton({ className }: { className?: string }) {
       to="/add"
       aria-label={t("shifts.empty.addShift")}
       data-testid="month-add-shift"
-      className={cn(
-        "grid size-[50px] shrink-0 place-items-center rounded-full border border-border bg-surface/90 text-text shadow-sm backdrop-blur transition-transform duration-100 ease-out active:scale-[0.97] motion-reduce:active:scale-100",
-        className,
-      )}
+      className={cn(roundControl, "text-text", className)}
     >
       <Plus className="size-5" strokeWidth={2.5} aria-hidden />
     </Link>

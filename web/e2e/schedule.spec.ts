@@ -164,7 +164,7 @@ test("a tip explains selecting until the first selection, and a tap on bare page
   await expect(page.getByTestId("selection-bar")).toBeVisible();
 
   // Taps on the grid and the bar keep the selection; a tap on bare page drops it.
-  await page.getByTestId("selection-bar").click({ position: { x: 4, y: 4 } });
+  await page.getByTestId("selection-bar").click({ position: { x: 2, y: 26 } });
   await expect(page.getByTestId("selection-bar")).toBeVisible();
   if (touch) {
     // A finger that scrolls from bare page is no tap.
@@ -182,6 +182,64 @@ test("a tip explains selecting until the first selection, and a tap on bare page
   await showCalendar(page);
   await expect(cell(page, monday)).toBeVisible();
   await expect(page.getByTestId("selection-tip")).toHaveCount(0);
+});
+
+test("the control slot follows what the screen is doing, and the next-shift card shows only when idle", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  const other = today === monday ? addDays(monday, 1) : monday;
+  await accounts.seed(user, async (convex, userId) => {
+    const { job, base } = await seedJob(convex, userId);
+    await convex.mutation(api.userShifts.insert, { ...base, row: shiftRow(job, other, "09:00", "17:00") });
+    // Today is active the whole day, so the card shows at any hour.
+    await convex.mutation(api.userShifts.insert, { ...base, row: shiftRow(job, today, "00:00", "23:59") });
+  });
+  await accounts.signIn(page, user);
+  await page.goto("/schedule");
+  await showCalendar(page);
+  const split = (page.viewportSize()?.width ?? 0) >= 1024;
+  const earnings = page.getByRole("radio", { name: "Earnings" });
+  const card = page.getByTestId("next-shift-card");
+  const bar = page.getByTestId("selection-bar");
+
+  await expect(earnings).toBeVisible();
+  await expect(page.getByTestId("selection-tip")).toBeVisible();
+  await expect(card).toHaveCount(0);
+  await page.getByTestId("selection-tip").getByRole("button", { name: "Dismiss" }).click();
+  await expect(card).toBeVisible();
+
+  await page.getByRole("button", { name: "Select or deselect" }).click();
+  await expect(bar).toContainText("Choose dates");
+  await expect(card).toHaveCount(0);
+  await expect(earnings).toHaveCount(0);
+
+  await cell(page, other).click();
+  for (const name of ["Edit", "Copy", "Move", "Details", "Delete"]) {
+    const action = bar.getByRole("button", { name, exact: true });
+    await expect(action).toHaveAttribute("title", name);
+    expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await expect(bar).not.toContainText("selected");
+  await expect(page.getByTestId("selection-announcement")).toHaveText("1 selected");
+  const placed = (await bar.boundingBox())!;
+  if (split) {
+    const grid = (await page.getByTestId("calendar").boundingBox())!;
+    expect(placed.y).toBeGreaterThanOrEqual(grid.y + grid.height);
+  } else {
+    expect(placed.y + placed.height).toBeLessThanOrEqual((await page.getByRole("button", { name: "Previous month" }).first().boundingBox())!.y);
+  }
+  await shot(page, "schedule", "single-selection");
+
+  await page.keyboard.press("Escape");
+  await expect(bar).toHaveCount(0);
+  await expect(earnings).toBeVisible();
+  await expect(card).toBeVisible();
+
+  if (!split) {
+    await page.getByRole("button", { name: "Show list" }).click();
+    await expect(page.getByTestId("schedule-list")).toBeVisible();
+    await expect(earnings).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Show calendar" })).toBeVisible();
+  }
 });
 
 test("copy a shift to two dates", async ({ page, accounts }) => {
@@ -206,7 +264,7 @@ test("copy a shift to two dates", async ({ page, accounts }) => {
   await expect(cell(page, t1)).toContainText("1,600");
   await expect(page.getByTestId("selection-bar")).toContainText("2 shifts");
   await shot(page, "schedule", "copy-mode");
-  await page.getByTestId("selection-bar").getByRole("button", { name: "Confirm" }).click();
+  await page.getByTestId("selection-bar").getByRole("button", { name: "Copy" }).click();
 
   await expect.poll(() => liveShifts(accounts, user)).toEqual([`${monday} 09:00-17:00`, `${t1} 09:00-17:00`, `${t2} 09:00-17:00`].sort());
   await expect(page.getByTestId("selection-bar")).toBeHidden();
@@ -251,12 +309,12 @@ test("delete two days: the stored shift is removed and the occurrence's date is 
   await page.getByRole("button", { name: "Select or deselect" }).click();
   await cell(page, monday).click();
   await cell(page, stored).click();
-  const bar = page.getByTestId("selection-bar");
-  await expect(bar).toContainText("2 selected");
-  await bar.getByRole("button", { name: "Delete" }).click();
-  await expect(bar).toContainText("Delete 2 shifts?");
-  await expect(bar).toContainText("only removed on the selected dates");
-  await bar.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByTestId("selection-announcement")).toHaveText("2 selected");
+  await page.getByTestId("selection-bar").getByRole("button", { name: "Delete" }).click();
+  const alert = page.getByRole("alertdialog");
+  await expect(alert).toContainText("Delete 2 shifts?");
+  await expect(alert).toContainText("only removed on the selected dates");
+  await alert.getByRole("button", { name: "Delete" }).click();
 
   await expect.poll(() => liveShifts(accounts, user)).toEqual([]);
   const state = () =>
@@ -800,6 +858,9 @@ test("workplace colours, event bars and the next-shift card show on the calendar
   await expect(cell(page, d2).locator("span[style*='rgb(59, 130, 246)']").first()).toBeVisible();
   await expect(cell(page, d1).getByTestId("event-bar").locator("span")).toHaveCount(2);
 
+  // The tip stands in for the card until it is dismissed.
+  await expect(page.getByTestId("next-shift-card")).toHaveCount(0);
+  await page.getByTestId("selection-tip").getByRole("button", { name: "Dismiss" }).click();
   const card = page.getByTestId("next-shift-card");
   await expect(card).toContainText("Active now");
   await expect(card).toContainText("00:00–23:59");

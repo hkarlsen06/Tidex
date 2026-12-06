@@ -10,6 +10,33 @@ export type Interaction =
 
 export const IDLE: Interaction = { kind: "idle" };
 
+/** What the control slot above the month picker shows (the iOS actionBar): one value for each state the screen can be in. */
+export type SlotContent =
+  | { kind: "none" }
+  | { kind: "cell-mode" }
+  | { kind: "choose-dates" }
+  | { kind: "day"; date: string }
+  | { kind: "days"; count: number }
+  | { kind: "copy"; targets: number }
+  | { kind: "move" };
+
+/** Idle shows the Times and Earnings switch while the calendar does; the other states have their own bar. */
+export function slotContent(interaction: Interaction, calendarShown: boolean): SlotContent {
+  switch (interaction.kind) {
+    case "idle":
+      return calendarShown ? { kind: "cell-mode" } : { kind: "none" };
+    case "selecting": {
+      const [first, ...rest] = interaction.dates;
+      if (first === undefined) return { kind: "choose-dates" };
+      return rest.length === 0 ? { kind: "day", date: first } : { kind: "days", count: interaction.dates.length };
+    }
+    case "copying":
+      return { kind: "copy", targets: interaction.targets.length };
+    case "moving":
+      return { kind: "move" };
+  }
+}
+
 /** `dates` with `date` added or removed, in date order. */
 export function toggled(dates: readonly string[], date: string): string[] {
   return dates.includes(date) ? dates.filter((d) => d !== date) : [...dates, date].sort();
