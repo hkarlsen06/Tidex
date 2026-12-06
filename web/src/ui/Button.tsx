@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
-import { cn } from "./cn";
+import { cn, TEXT_COLOR, TEXT_SIZE, withDefaults } from "./cn";
 import { Spinner } from "./Spinner";
 
 export type ButtonVariant = "primary" | "secondary" | "destructive" | "plain" | "icon";
@@ -21,9 +21,12 @@ const variants: Record<ButtonVariant, string> = {
   icon: "size-11 shrink-0 rounded-full text-text-2 hover:bg-surface-2 disabled:opacity-50",
 };
 
+/** What a caller's `className` replaces in a variant: height, padding, text size and colour. */
+const OVERRIDABLE = [/^min-h-/, /^px-/, /^py-/, TEXT_SIZE, TEXT_COLOR];
+
 /** Class names for a link or other element that should look like a button. */
-export function buttonClass(variant: ButtonVariant = "primary", options: { block?: boolean } = {}) {
-  return cn(base, variants[variant], options.block && "w-full");
+export function buttonClass(variant: ButtonVariant = "primary", options: { block?: boolean; className?: string } = {}) {
+  return withDefaults(cn(base, variants[variant], options.block && "w-full"), options.className, OVERRIDABLE);
 }
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -51,7 +54,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={cn(buttonClass(variant, { block }), className)}
+      className={buttonClass(variant, { block, className })}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...props}
