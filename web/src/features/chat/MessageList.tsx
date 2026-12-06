@@ -187,24 +187,35 @@ export function MessageList(props: MessageListProps) {
     if (typing && pinnedRef.current) scrollToBottom();
   }, [typing, scrollToBottom]);
 
-  // Images and fonts change heights after render; stay at the bottom while pinned.
+  // Images and fonts change the content's height after render, and a growing composer or a
+  // resizing keyboard or window change the list's own; stay at the bottom while pinned. The list
+  // mounts once the first message or the typing row is in, after the loading state.
+  const listShown = messages.length > 0 || typing;
   useEffect(() => {
     const el = content.current;
-    if (!el) return;
+    const list = scroller.current;
+    if (!el || !list) return;
     const observer = new ResizeObserver(() => {
       if (pinnedRef.current) scrollToBottom();
-      if (scroller.current) previous.current.height = scroller.current.scrollHeight;
+      // Read together: the browser may have moved the scroll to keep rows in place, and the
+      // scroll event that reports it can come after the next page lands.
+      previous.current.height = list.scrollHeight;
+      previous.current.top = list.scrollTop;
     });
     observer.observe(el);
+    observer.observe(list);
     return () => observer.disconnect();
-  }, [scrollToBottom]);
+  }, [scrollToBottom, listShown]);
 
   const onScroll = () => {
     const el = scroller.current;
     if (!el) return;
+    // The list getting shorter (a growing composer, a keyboard) also fires a scroll, before the
+    // resize observer scrolls back down; only scrolling up leaves the bottom.
+    const movedUp = el.scrollTop < previous.current.top;
     previous.current.top = el.scrollTop;
     previous.current.height = el.scrollHeight;
-    const isPinned = el.scrollHeight - el.scrollTop - el.clientHeight <= PINNED_PX;
+    const isPinned = el.scrollHeight - el.scrollTop - el.clientHeight <= PINNED_PX || (pinnedRef.current && !movedUp);
     if (isPinned !== pinnedRef.current) {
       pinnedRef.current = isPinned;
       setPinned(isPinned);

@@ -342,3 +342,33 @@ test("the newest message stays in view when the composer grows or the window shr
   await newMessages.click();
   await expect.poll(() => hiddenPx(page, "Melding 31")).toBe(0);
 });
+
+test("older messages load above without moving the ones being read", async ({ page, accounts }) => {
+  const pair = await friendsWithThread(accounts);
+  await accounts.seed(pair.b, (convex) =>
+    Promise.all(Array.from({ length: 160 }, (_, i) => convex.mutation(api.messages.send, { thread_id: pair.threadId, client_id: randomUUID(), body: `Linje ${i + 1}` }))),
+  );
+  await accounts.signIn(page, pair.a);
+  await page.goto(`/friends/chat/${pair.threadId}`);
+  await expect(page.locator("[data-message-key]")).not.toHaveCount(0);
+  await page.waitForTimeout(1000);
+
+  // Scrolls near the top, which loads the page before, and follows the top visible row frame by frame.
+  const result = await page.getByTestId("chat-scroller").evaluate(async (list) => {
+    const rows = () => [...list.querySelectorAll<HTMLElement>("[data-message-key]")];
+    const before = rows().length;
+    list.scrollTop = 1000;
+    const top = list.getBoundingClientRect().top;
+    const row = rows().find((r) => r.getBoundingClientRect().top >= top)!;
+    const start = row.getBoundingClientRect().top;
+    let moved = 0;
+    const end = performance.now() + 2000;
+    while (performance.now() < end) {
+      await new Promise(requestAnimationFrame);
+      moved = Math.max(moved, Math.abs(row.getBoundingClientRect().top - start));
+    }
+    return { before, after: rows().length, moved: Math.round(moved) };
+  });
+  expect(result.after, "an older page loaded").toBeGreaterThan(result.before);
+  expect(result.moved).toBe(0);
+});
