@@ -197,7 +197,7 @@ function JobFilter({ jobs, jobId }: { jobs: { id: string; name: string }[]; jobI
     >
       <SelectTrigger
         aria-label={t("jobs.filterTitle")}
-        className="-me-3 inline-flex min-h-11 max-w-[45vw] min-w-0 items-center gap-1 rounded-full px-3 text-subheadline font-semibold text-link transition-colors after:hidden hover:bg-brand/10"
+        className="-me-3 inline-flex h-auto min-h-11 max-w-[45vw] min-w-0 items-center gap-1 rounded-full border-0 bg-transparent px-3 text-subheadline font-semibold text-link transition-colors after:hidden hover:bg-brand/10"
       >
         <SelectValue className="truncate" />
         <ChevronDown className="size-4 shrink-0" aria-hidden />
