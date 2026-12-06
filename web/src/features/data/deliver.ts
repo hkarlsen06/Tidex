@@ -11,7 +11,7 @@ export function downloadFile(file: File) {
 }
 
 /** Whether this browser can hand `file` to the system share sheet. */
-export const canShareFile = (file: File) => typeof navigator.canShare === "function" && typeof navigator.share === "function" && navigator.canShare({ files: [file] });
+const canShareFile = (file: File) => typeof navigator.canShare === "function" && typeof navigator.share === "function" && navigator.canShare({ files: [file] });
 
 /**
  * The iOS ShareLink: the share sheet where the browser has one for files, else a download.

@@ -7,7 +7,7 @@ import { DateField } from "@/ui/DateTimeField";
 import { ListRow, ListSection } from "@/ui/List";
 import { Spinner } from "@/ui/Spinner";
 import { SettingsPage } from "@/features/settings/SettingsPage";
-import { canShareFile, shareFile } from "./deliver";
+import { shareFile } from "./deliver";
 import { type DateRange, isValidRange, PERIOD_PRESETS, type PeriodPreset, presetFor, presetLabel, presetRange, todayOf } from "./period";
 import { type ExportFormat, useShiftExport } from "./useShiftExport";
 
@@ -74,14 +74,13 @@ export function DataScreen({ initialRange }: { initialRange?: DateRange }) {
         <ListSection header={t("data.export.readyToShare")}>
           <ListRow
             icon={Share}
-            title={t("data.export.share")}
+            title={<ActionTitle>{t("data.export.share")}</ActionTitle>}
             subtitle={exporter.ready.name}
             onClick={() => {
               const file = exporter.ready!;
               setShareError(null);
               shareFile(file).catch(() => setShareError(t("data.export.error.failed")));
             }}
-            trailing={canShareFile(exporter.ready) ? undefined : <Download className="size-5 shrink-0 text-link" aria-hidden />}
           />
         </ListSection>
       )}
@@ -106,13 +105,18 @@ function ExportRow({
   return (
     <ListRow
       icon={icon}
-      title={title}
+      title={<ActionTitle>{title}</ActionTitle>}
       subtitle={loading && exporter.syncing ? t("data.export.syncing") : description}
       disabled={!exporter.canExport}
       onClick={() => void exporter.run(format)}
       trailing={loading ? <Spinner className="text-text-2" label={title} /> : <Download className="size-5 shrink-0 text-link" aria-hidden />}
     />
   );
+}
+
+/** The export and share rows are actions, set in the link colour as iOS does. */
+function ActionTitle({ children }: { children: string }) {
+  return <span className="font-medium text-link">{children}</span>;
 }
 
 /** A DatePicker row: the label at the start of the row and the date at its end. */
