@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { deflateSync } from "node:zlib";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { api, shot, test } from "./fixtures";
@@ -138,7 +139,9 @@ test("theme and startup tab are applied after a reload", async ({ page, accounts
 });
 
 test("a username can be set, changed, and not taken twice", async ({ page, accounts }) => {
-  const taken = `taken_${Date.now().toString(36)}`.slice(0, 20);
+  // Usernames are unique across the backend, and the same test runs at every width at once.
+  const unique = (prefix: string) => `${prefix}${randomUUID().replaceAll("-", "")}`.slice(0, 15);
+  const taken = unique("taken_");
   const other = await accounts.create();
   await accounts.seed(other, (convex) => convex.mutation(api.sharing.setMyUsername, { username: taken }));
 
@@ -153,6 +156,15 @@ test("a username can be set, changed, and not taken twice", async ({ page, accou
     await settled(dialog);
     return dialog.getByRole("textbox", { name: "Username" });
   };
+  /**
+   * Typing clears the error, and a phone sheet then shrinks to fit. A click while it moves scrolls the
+   * sheet to reach Save, which the sheet takes for a swipe down, so it closes. A person taps once it stops.
+   */
+  const retype = async (value: string, error: Locator) => {
+    await field.fill(value);
+    await expect(error).toBeHidden();
+    await settled(dialog);
+  };
 
   // Typing keeps only lowercase letters, digits and underscores.
   let field = await open();
@@ -161,15 +173,17 @@ test("a username can be set, changed, and not taken twice", async ({ page, accou
 
   await field.fill("ab");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(dialog.getByText("Username must be 3-20 characters")).toBeVisible();
+  const invalid = dialog.getByText("Username must be 3-20 characters");
+  await expect(invalid).toBeVisible();
 
-  await field.fill(taken);
+  await retype(taken, invalid);
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(dialog.getByText("That username is already taken.")).toBeVisible();
+  const takenError = dialog.getByText("That username is already taken.");
+  await expect(takenError).toBeVisible();
   await shot(page, "settings", "username-taken");
 
-  const mine = `ada_${Date.now().toString(36)}`.slice(0, 20);
-  await field.fill(mine);
+  const mine = unique("ada_");
+  await retype(mine, takenError);
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText(`@${mine}`, { exact: true }).first()).toBeVisible();
