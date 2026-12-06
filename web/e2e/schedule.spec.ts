@@ -339,6 +339,7 @@ test("an overlapping pair is marked and only one counts in the week total", asyn
   await accounts.signIn(page, user);
   await page.goto("/schedule");
   await showCalendar(page);
+  await shot(page, "schedule", "conflict-grid");
   // Below the split breakpoint the toggle itself warns, as the iOS toolbar button does.
   const toggle = page.getByRole("button", { name: "Show list" });
   if (await toggle.isVisible()) await expect(toggle).toHaveAccessibleName(/Conflict/);
