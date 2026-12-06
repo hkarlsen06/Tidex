@@ -20,7 +20,7 @@ export function CurrencyPickerSheet({ open, value, onSelect, onClose }: Currency
         {CURRENCY_GROUPS.map((group) => (
           <section key={group.label}>
             <h3 className="px-4 pb-1.5 text-footnote font-semibold text-text-3 uppercase">{t(group.label)}</h3>
-            <div className="divide-y divide-separator overflow-hidden rounded-lg bg-surface">
+            <div className="grouped-separators overflow-hidden rounded-lg bg-surface">
               {group.options.map((option) => {
                 const selected = option.value === value;
                 return (

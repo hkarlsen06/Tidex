@@ -68,11 +68,11 @@ export function JobChooserSheet({
       {jobs.length === 0 ? (
         <p className="py-6 text-center text-subheadline text-text-2">{t("settings.pay.chooseJob.empty")}</p>
       ) : (
-        <ul className="overflow-hidden rounded-lg bg-surface">
+        <ul className="grouped-separators overflow-hidden rounded-lg bg-surface">
           {jobs.map((job) => {
             const selected = job.id === selectedJobId;
             return (
-              <li key={job.id} className="not-last:border-b not-last:border-separator">
+              <li key={job.id}>
                 <button
                   type="button"
                   aria-pressed={selectedJobId === undefined ? undefined : selected}

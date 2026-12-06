@@ -52,7 +52,7 @@ export function AcceptTerms({ isUpdate }: { isUpdate: boolean }) {
 
         {error && <ErrorBanner className="mt-6 w-full text-start" onDismiss={() => setError(null)}>{error}</ErrorBanner>}
 
-        <div className="mt-6 w-full overflow-hidden rounded-lg bg-surface text-start">
+        <div className="grouped-separators mt-6 w-full overflow-hidden rounded-lg bg-surface text-start">
           {links.map(({ href, label, icon: Icon }) => (
             <a
               key={href}
@@ -60,7 +60,7 @@ export function AcceptTerms({ isUpdate }: { isUpdate: boolean }) {
               target="_blank"
               rel="noreferrer"
               aria-disabled={busy !== null || undefined}
-              className="flex min-h-12 items-center gap-3 px-4 py-3 not-last:border-b not-last:border-separator hover:bg-surface-2/60 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+              className="flex min-h-12 items-center gap-3 px-4 py-3 [--row-text-inset:3rem] hover:bg-surface-2/60 aria-disabled:pointer-events-none aria-disabled:opacity-50"
             >
               <Icon className="size-5 text-link" aria-hidden />
               <span className="flex-1 text-body text-text">{label}</span>

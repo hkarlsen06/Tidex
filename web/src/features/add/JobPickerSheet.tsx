@@ -29,7 +29,7 @@ export function JobPickerSheet({
   };
   return (
     <Sheet open={open} onOpenChange={onOpenChange} size="sm" title={t("settings.pay.choose_job.title")}>
-      <ul className="overflow-hidden rounded-lg bg-surface [&>li:not(:last-child)]:border-b [&>li:not(:last-child)]:border-separator">
+      <ul className="grouped-separators overflow-hidden rounded-lg bg-surface">
         {jobs.map((job) => (
           <li key={job.id}>
             <button

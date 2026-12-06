@@ -113,7 +113,7 @@ function ZoneSheet({
             className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-text-3"
           />
         </label>
-        <ul className="max-h-[50dvh] overflow-y-auto rounded-lg bg-surface [&>li:not(:last-child)]:border-b [&>li:not(:last-child)]:border-separator">
+        <ul className="grouped-separators max-h-[50dvh] overflow-y-auto rounded-lg bg-surface">
           {shown.map((zone) => (
             <li key={zone}>
               <Button

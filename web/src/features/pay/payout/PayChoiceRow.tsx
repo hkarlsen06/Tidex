@@ -40,7 +40,7 @@ export function PayChoiceRow({
 /** The rows of one choice, named for screen readers; dividers match ListSection's. */
 export function PayChoiceGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div role="radiogroup" aria-label={label} className="divide-y divide-separator">
+    <div role="radiogroup" aria-label={label} className="grouped-separators">
       {children}
     </div>
   );

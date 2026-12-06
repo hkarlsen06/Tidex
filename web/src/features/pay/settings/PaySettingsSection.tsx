@@ -16,7 +16,7 @@ export function PaySettingsSection({
   return (
     <section className={cn("flex w-full flex-col gap-1.5", className)}>
       {title && <h2 className="px-4 text-footnote font-medium text-text-2">{title}</h2>}
-      <div className="divide-y divide-separator overflow-hidden rounded-lg bg-surface">{children}</div>
+      <div className="grouped-separators overflow-hidden rounded-lg bg-surface">{children}</div>
       {footer && <p className="px-4 text-footnote text-text-2">{footer}</p>}
     </section>
   );

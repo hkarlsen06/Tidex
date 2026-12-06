@@ -42,7 +42,7 @@ export function DataScreen({ initialRange }: { initialRange?: DateRange }) {
       )}
 
       <ListSection header={t("data.export.periodLabel")}>
-        <div role="radiogroup" aria-label={t("data.export.periodLabel")} className="[&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-separator">
+        <div role="radiogroup" aria-label={t("data.export.periodLabel")} className="grouped-separators">
           {PERIOD_PRESETS.map((option) => (
             <button
               key={option}

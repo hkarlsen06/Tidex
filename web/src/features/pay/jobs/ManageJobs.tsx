@@ -131,7 +131,7 @@ export function ManageJobs() {
       )}
 
       <section className="mb-6">
-        <ul className="overflow-hidden rounded-lg bg-surface [&>li:not(:last-child)]:border-b [&>li:not(:last-child)]:border-separator">
+        <ul className="grouped-separators overflow-hidden rounded-lg bg-surface">
           {activeJobs.length === 0 && <li className="px-4 py-3 text-footnote text-text-2">{t("settings.pay.chooseJob.empty")}</li>}
           {activeJobs.map((job, index) => (
             <li key={job.id} className="flex min-h-14 items-center gap-1 pe-1">
@@ -227,7 +227,7 @@ export function ManageJobs() {
             <ChevronDown className={`size-4 text-text-3 transition-transform ${showArchived ? "rotate-180" : ""}`} aria-hidden />
           </button>
           {showArchived && (
-            <ul className="border-t border-separator [&>li:not(:last-child)]:border-b [&>li:not(:last-child)]:border-separator">
+            <ul className="grouped-separators border-t border-separator">
               {archivedJobs.map((job) => (
                 <li key={job.id} className="flex min-h-12 items-center gap-2 ps-4 pe-1">
                   <JobName job={job} />

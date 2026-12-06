@@ -318,7 +318,7 @@ export function MessageMenuProvider({ children, resolve, viewerId, readOnly, onA
                 }}
               />
             )}
-            <div className="overflow-hidden rounded-lg bg-surface [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-separator">
+            <div className="grouped-separators overflow-hidden rounded-lg bg-surface">
               {menuActions(sheetMessage, viewerId, readOnly).map((action) => {
                 const { label, icon: Icon, destructive } = ACTIONS[action];
                 return (
