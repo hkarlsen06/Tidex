@@ -1,6 +1,6 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { ChevronLeft, type LucideIcon, Search } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useId, useRef } from "react";
 import { cn } from "@/ui/cn";
 import { Avatar } from "@/ui/Avatar";
 import { FieldShell, inputBox, TextField } from "@/ui/Field";
@@ -301,10 +301,22 @@ export function SplitView({ list, detail, hasDetail }: { list: ReactNode; detail
   return <>{hasDetail ? detail : list}</>;
 }
 
-/** Returns from a detail pane to its list. */
+/** Lets a detail pane take over the admin page's back link, which shows on a phone instead of the pane's own. */
+export const DetailBack = createContext<(back: { onBack: () => void } | null) => void>(() => {});
+
+/** Returns from a detail pane to its list. On a phone the page's back link does it, so there is one back link. */
 export function BackButton({ onClick, children, narrowOnly }: { onClick: () => void; children: ReactNode; narrowOnly?: boolean }) {
+  const register = useContext(DetailBack);
+  const latest = useRef(onClick);
+  useEffect(() => {
+    latest.current = onClick;
+  });
+  useEffect(() => {
+    register({ onBack: () => latest.current() });
+    return () => register(null);
+  }, [register]);
   return (
-    <button type="button" onClick={onClick} className={cn("-ms-2 mb-2 inline-flex min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link", narrowOnly && "lg:hidden")}>
+    <button type="button" onClick={onClick} className={cn("-ms-2 mb-2 hidden min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link md:inline-flex", narrowOnly && "lg:hidden")}>
       <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
       {children}
     </button>
