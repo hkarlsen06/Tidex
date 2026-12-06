@@ -1001,3 +1001,21 @@ test("the list opens on the first conflict, else today", async ({ page, accounts
   }
   await shot(page, "schedule", "list-scrolled-to-conflict");
 });
+
+test("a month paged to in the list starts at its first week", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  const next = addDays(monthEnd, 1);
+  const month = (start: string) => Array.from({ length: 25 }, (_, i): [string, string, string] => [addDays(start, i), "09:00", "13:00"]);
+  await seedShifts(accounts, user, [...month(`${today.slice(0, 7)}-01`), ...month(next)]);
+  await accounts.signIn(page, user);
+  await page.goto("/schedule");
+  await showList(page);
+  const firstRow = page.getByTestId("schedule-list").locator("li").first();
+  await page.getByTestId("schedule-list").hover();
+  await page.mouse.wheel(0, 4000);
+  await expect(firstRow).not.toBeInViewport();
+
+  await page.getByRole("button", { name: "Next month" }).last().click();
+  const firstDay = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${next}T00:00:00Z`));
+  await expect(page.getByTestId("schedule-list").getByRole("button", { name: new RegExp(`^${firstDay},`) })).toBeInViewport();
+});
