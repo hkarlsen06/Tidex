@@ -119,7 +119,7 @@ export function RecurringEditorSheet({
         title={t("recurring.editTitle")}
         dismissible={changes === null}
         footer={
-          <SheetActions onCancel={() => onOpenChange(false)}>
+          <SheetActions onCancel={() => onOpenChange(false)} cancelDisabled={saving}>
             <Button onClick={save} disabled={changes === null} loading={saving}>
               {t("common.save")}
             </Button>

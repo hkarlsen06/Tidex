@@ -25,6 +25,19 @@ export function ReminderSheet({
   onDelete: () => void;
   onCancel: () => void;
 }) {
+  // Each opening starts from the reminder being edited, or from one hour like the iOS picker.
+  const [wasOpen, setWasOpen] = useState(false);
+  const [hours, setHours] = useState(1);
+  const [minutes, setMinutes] = useState(0);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      const start = editing === null ? { hours: 1, minutes: 0 } : splitReminder(editing);
+      setHours(start.hours);
+      setMinutes(start.minutes);
+    }
+  }
+  const total = reminderMinutes(hours, minutes);
   return (
     <Sheet
       open={open}
@@ -33,50 +46,31 @@ export function ReminderSheet({
       description={t("notifications.timePicker.description")}
       size="sm"
       hideClose
+      footer={
+        <>
+          <SheetActions onCancel={onCancel}>
+            <Button disabled={!isValidReminder(total)} onClick={() => onSave(total)}>
+              {t("common.save")}
+            </Button>
+          </SheetActions>
+          {editing !== null && (
+            <Button variant="destructive" block onClick={onDelete}>
+              <Trash2 className="size-4" aria-hidden />
+              {t("common.delete")}
+            </Button>
+          )}
+        </>
+      }
     >
-      {open && <Picker editing={editing} onSave={onSave} onDelete={onDelete} onCancel={onCancel} />}
+      <div className="flex flex-col gap-4 pt-2">
+        <div className="grid grid-cols-2 gap-3">
+          <Select label={t("settings.accessibility.hours")} value={String(hours)} options={HOURS} onValueChange={(v) => setHours(Number(v))} />
+          <Select label={t("settings.accessibility.minutes")} value={String(minutes)} options={MINUTES} onValueChange={(v) => setMinutes(Number(v))} />
+        </div>
+        <p className="text-center text-headline text-text" aria-live="polite">
+          {reminderPreview(hours, minutes)}
+        </p>
+      </div>
     </Sheet>
-  );
-}
-
-function Picker({
-  editing,
-  onSave,
-  onDelete,
-  onCancel,
-}: {
-  editing: number | null;
-  onSave: (minutes: number) => void;
-  onDelete: () => void;
-  onCancel: () => void;
-}) {
-  // A new reminder starts at one hour, like the iOS picker.
-  const start = editing === null ? { hours: 1, minutes: 0 } : splitReminder(editing);
-  const [hours, setHours] = useState(start.hours);
-  const [minutes, setMinutes] = useState(start.minutes);
-  const total = reminderMinutes(hours, minutes);
-  return (
-    <div className="flex flex-col gap-4 pt-2">
-      <div className="grid grid-cols-2 gap-3">
-        <Select label={t("settings.accessibility.hours")} value={String(hours)} options={HOURS} onValueChange={(v) => setHours(Number(v))} />
-        <Select label={t("settings.accessibility.minutes")} value={String(minutes)} options={MINUTES} onValueChange={(v) => setMinutes(Number(v))} />
-      </div>
-      <p className="text-center text-headline text-text" aria-live="polite">
-        {reminderPreview(hours, minutes)}
-      </p>
-      <div className="flex flex-col gap-2">
-        <SheetActions onCancel={onCancel}>
-          <Button disabled={!isValidReminder(total)} onClick={() => onSave(total)}>
-            {t("common.save")}
-          </Button>
-        </SheetActions>
-        {editing !== null && (
-          <Button variant="destructive" block onClick={onDelete}>
-            <Trash2 className="size-4" aria-hidden />
-            {t("common.delete")}
-          </Button>
-        )}
-      </div>
-    </div>
   );
 }
