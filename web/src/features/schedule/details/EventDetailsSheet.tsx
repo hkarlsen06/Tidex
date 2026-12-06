@@ -227,7 +227,7 @@ export function EventDetailsSheet({
               </label>
               {/* One block, like iOS scheduleEditorSection: 16 px from the All day row to the dates. */}
               <div className="flex flex-col gap-4">
-                <label className="flex min-h-11 items-center justify-between gap-3 border-y border-border px-1">
+                <label className="flex min-h-11 items-center justify-between gap-3 border-y border-border px-3">
                   <span className="text-body font-medium text-text">{t("addShift.event.allDay")}</span>
                   <Toggle checked={draft.allDay} onCheckedChange={(allDay) => setDraft({ ...draft, allDay })} aria-label={t("addShift.event.allDay")} />
                 </label>
