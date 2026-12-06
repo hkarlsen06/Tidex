@@ -80,7 +80,7 @@ function GhostPaycheck({ currency }: { currency: string }) {
   const bar = "rounded-[3px] bg-text-2/70";
   return (
     <div aria-hidden className="relative w-[280px] shrink-0 opacity-90 blur-[0.5px]">
-      <div className="rounded-[20px] border border-separator bg-surface px-6 py-5">
+      <div className="rounded-2xl border border-separator bg-surface px-6 py-5">
         <div className={cn(bar, "mx-auto h-2 w-20 rounded-xxs")} />
         <p className="mt-3 text-center text-amount font-semibold text-link tabular">{amount}</p>
         <div className="mt-4 space-y-2">
@@ -96,19 +96,19 @@ function GhostPaycheck({ currency }: { currency: string }) {
           ))}
         </div>
       </div>
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[180px] rounded-[20px] bg-gradient-to-b from-background via-background/60 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[180px] rounded-2xl bg-gradient-to-b from-background via-background/60 to-transparent" />
     </div>
   );
 }
 
 function WelcomeScreen({ currency, onCurrency, onContinue, onLogin }: { currency: string; onCurrency(currency: string): void; onContinue(): void; onLogin(): void }) {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[820px] flex-col px-5">
+    <div className="mx-auto flex min-h-dvh w-full max-w-[820px] flex-col px-5 min-[700px]:max-w-[734px]">
       <header className="flex items-center justify-between pt-[max(1.25rem,env(safe-area-inset-top))] pb-6">
         <Logo size={54} />
         <CurrencyCapsule value={currency} onChange={onCurrency} />
       </header>
-      <main id="main" className="flex flex-1 flex-col items-center justify-center gap-10 pb-6 min-[700px]:flex-row min-[700px]:gap-16">
+      <main id="main" className="flex flex-1 flex-col items-center justify-center gap-10 pb-6 min-[700px]:flex-row min-[700px]:justify-between min-[700px]:gap-16">
         <div className="flex max-w-[350px] flex-col gap-3 min-[700px]:flex-1">
           <Reveal delay={0}>
             <h1 className="text-[2.5rem] leading-[1.05] font-bold tracking-tight text-balance text-text min-[700px]:text-[2.75rem]">{t("onboarding.welcome.title")}</h1>

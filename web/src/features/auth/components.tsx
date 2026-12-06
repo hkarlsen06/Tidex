@@ -11,7 +11,10 @@ import { defaultHourlyWage, detectDefaultCurrency } from "@/ui/currency";
 import { Logo } from "@/ui/Logo";
 import { formatMoney } from "@/ui/format";
 
-/** PreAuthBackButton: back to Welcome, which shows again from then on (restartPreAuthOnboarding). */
+/**
+ * PreAuthBackButton: back to Welcome, which shows again from then on (restartPreAuthOnboarding).
+ * The negative margin puts the chevron's ink, not its 44 px tap area, on the content edge.
+ */
 export function PreAuthBackButton() {
   return (
     <Link
@@ -19,7 +22,7 @@ export function PreAuthBackButton() {
       onClick={() => preAuth.restart()}
       aria-label={t("common.back")}
       data-testid="auth.back"
-      className="-ms-2 -mb-4 grid size-11 place-items-center self-start rounded-full text-text hover:bg-surface-2"
+      className="-ms-4.5 -mb-4 grid size-11 place-items-center self-start rounded-full text-text hover:bg-surface-2"
     >
       <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
     </Link>

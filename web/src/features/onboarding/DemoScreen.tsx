@@ -28,7 +28,7 @@ function lineLabel(line: DemoLine, currency: string): string {
 /** PreAuthDemoPaySummary: what the shift pays after tax, large, with the calculation under it. */
 function PaySummary({ lines, net, rate, currency }: { lines: DemoLine[]; net: number; rate: number; currency: string }) {
   return (
-    <div className="flex w-full flex-col gap-2 px-1">
+    <div className="flex w-full flex-col gap-2">
       <div data-testid="onboarding.demo.pay">
         <Money amount={net} currency={currency} className="text-amount font-semibold text-text" />
         <p className="text-footnote text-text-2">{t("onboarding.addSimulator.afterTax")}</p>
@@ -98,20 +98,20 @@ export function DemoScreen({
     });
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[860px] flex-col min-[700px]:grid min-[700px]:min-h-0 min-[700px]:grid-cols-[minmax(0,400px)_minmax(0,360px)] min-[700px]:content-start min-[700px]:justify-center min-[700px]:gap-x-8">
-      <header className="sticky top-0 z-10 grid grid-cols-[1fr_auto_1fr] items-center bg-background px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 min-[700px]:col-span-full">
+    <div className="mx-auto flex min-h-dvh w-full max-w-[860px] flex-col min-[700px]:grid min-[700px]:min-h-0 min-[700px]:grid-cols-[minmax(0,400px)_minmax(0,360px)] min-[700px]:grid-rows-[auto_auto_1fr] min-[700px]:content-start min-[700px]:justify-center min-[700px]:gap-x-8">
+      <header className="sticky top-0 z-10 grid grid-cols-[1fr_auto_1fr] items-center bg-background px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 min-[700px]:col-span-full min-[700px]:px-0">
         <div className="justify-self-start">
           <BackButton onClick={onBack} />
         </div>
         <CurrencyCapsule value={currency} onChange={onCurrency} />
-        <button type="button" onClick={onSkip} data-testid="onboarding.demo.skip" className="min-h-11 justify-self-end rounded-full px-3 text-subheadline font-semibold text-link">
+        <button type="button" onClick={onSkip} data-testid="onboarding.demo.skip" className="-me-3 min-h-11 justify-self-end rounded-full px-3 text-subheadline font-semibold text-link">
           {t("onboarding.skip")}
         </button>
       </header>
 
       <main id="main" className="contents">
         <div className="flex flex-col gap-2 px-3 pb-4 min-[700px]:row-span-2 min-[700px]:px-0">
-          <h1 className="px-1 text-headline text-text first-letter:uppercase">{monthName}</h1>
+          <h1 className="text-headline text-text first-letter:uppercase">{monthName}</h1>
           <MultiDateCalendar
             year={year}
             month={month}
@@ -132,7 +132,7 @@ export function DemoScreen({
         ref={panelRef}
         layout={!reduced}
         transition={{ duration: 0.25 }}
-        className="sticky bottom-0 z-10 mt-auto bg-background px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] min-[700px]:static min-[700px]:mt-0 min-[700px]:px-0 min-[700px]:pt-0"
+        className="sticky bottom-0 z-10 mt-auto bg-background px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] min-[700px]:static min-[700px]:mt-0 min-[700px]:px-0 min-[700px]:pt-0"
         aria-live="polite"
       >
         <div className="mx-auto flex w-full max-w-[460px] flex-col items-center gap-3 min-[700px]:max-w-none min-[700px]:items-stretch">

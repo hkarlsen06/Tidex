@@ -93,13 +93,14 @@ export function CurrencyField({ value, onChange }: { value: string; onChange(cur
   );
 }
 
+/** The negative margin puts the chevron's ink, not its padded box, on the content edge. */
 export function BackButton({ onClick, disabled }: { onClick(): void; disabled?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="-ms-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-body text-link disabled:opacity-40"
+      className="-ms-3.5 inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-body text-link disabled:opacity-40"
     >
       <ChevronLeft className="size-5 rtl:-scale-x-100" aria-hidden />
       {t("common.back")}
