@@ -1,5 +1,5 @@
 import { useAuth } from "@clerk/react";
-import { type AnyRouteMatch, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { type AnyRouteMatch, Outlet, trimPathRight, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { UserSettings } from "@/data/settings";
 import { useGate } from "./gate";
@@ -24,12 +24,18 @@ function zoneOf(matches: AnyRouteMatch[]): Zone {
 }
 
 /**
- * The rendered route: its zone (from the pathless layout) and its href. Both come from the
- * resolved state, because the pending location changes before the matches do.
+ * The rendered route: its zone (from the pathless layout) and its href, both from the rendered
+ * matches. Neither router location tracks them: the pending one moves before the matches do, and
+ * the resolved one after, or never on a first load that a redirect cuts short.
  */
 function useRoute(): { zone: Zone; href: string } {
+  const { stringifySearch } = useRouter().options;
   return useRouterState({
-    select: (s) => ({ zone: zoneOf(s.matches), href: (s.resolvedLocation ?? s.location).href }),
+    select: (s) => {
+      const leaf = s.matches.at(-1);
+      const href = leaf ? trimPathRight(leaf.pathname) + stringifySearch(leaf.search) : "/";
+      return { zone: zoneOf(s.matches), href };
+    },
     structuralSharing: true,
   });
 }
