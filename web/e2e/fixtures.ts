@@ -126,6 +126,8 @@ export type Accounts = {
  */
 export type AuthMode = "fake" | "clerk";
 
+const CSP_VIOLATION = "[e2e] CSP violation:";
+
 export const test = base.extend<{ accounts: Accounts; auth: AuthMode }, { backendSessions: void }>({
   auth: ["clerk", { option: true }],
   // Revokes the sessions asUser left open (the superadmin's, and any user a test did not delete).
@@ -201,9 +203,18 @@ export const test = base.extend<{ accounts: Accounts; auth: AuthMode }, { backen
     });
     await Promise.all(emails.map((email) => deleteByEmail(email).catch(() => {})));
   },
+  // `vite preview` serves the production CSP, so a violation here would be one on app.tidex.no.
   page: async ({ page }, use) => {
+    const violations: string[] = [];
+    page.on("console", (message) => {
+      if (message.text().startsWith(CSP_VIOLATION)) violations.push(message.text());
+    });
+    await page.addInitScript((prefix) => {
+      document.addEventListener("securitypolicyviolation", (e) => console.error(`${prefix} ${e.effectiveDirective} ${e.blockedURI} from ${e.sourceFile}:${e.lineNumber}`));
+    }, CSP_VIOLATION);
     await setupClerkTestingToken({ page });
     await use(page);
+    expect(violations, "CSP violations").toEqual([]);
   },
 });
 

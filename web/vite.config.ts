@@ -38,24 +38,29 @@ function noE2eAuth(): Plugin {
   };
 }
 
+/** The Clerk Frontend API origin, which the publishable key encodes. */
+const clerkOrigin = (env: Record<string, string>) => `https://${atob(env.VITE_CLERK_PUBLISHABLE_KEY.split("_")[2]).replace(/\$$/, "")}`;
+
 /**
- * The production CSP from public/_headers, with the dev Clerk instance and local Convex added,
- * so `vite preview` (and the e2e run) load the app under the same policy as app.tidex.no.
+ * The /* headers from public/_headers, with the dev Clerk instance and local Convex added to the CSP,
+ * so `vite preview` (and the e2e run) serve the app under the same headers as app.tidex.no.
  */
-function previewCsp(env: Record<string, string>): string {
-  const policy = readFileSync(path("./public/_headers"), "utf8").match(/Content-Security-Policy: (.+)/)![1];
+function previewHeaders(env: Record<string, string>): Record<string, string> {
+  const block = readFileSync(path("./public/_headers"), "utf8").split(/^\/\*$/m)[1].split(/\n\s*\n/)[0];
+  const headers: Record<string, string> = Object.fromEntries(block.trim().split("\n").map((line) => line.trim().split(/: (.+)/).slice(0, 2)));
   const convex = env.VITE_CONVEX_URL;
-  const clerk = `https://${atob(env.VITE_CLERK_PUBLISHABLE_KEY.split("_")[2]).replace(/\$$/, "")}`;
+  const clerk = clerkOrigin(env);
   const extra: Record<string, string[]> = {
     "script-src": [clerk],
     "img-src": [convex],
     "connect-src": [clerk, convex, convex.replace(/^http/, "ws"), "https://clerk-telemetry.com"],
   };
-  return policy
+  headers["Content-Security-Policy"] = headers["Content-Security-Policy"]
     .split("; ")
     .filter((d) => d !== "upgrade-insecure-requests")
     .map((d) => [d, ...(extra[d.split(" ")[0]] ?? [])].join(" "))
     .join("; ");
+  return headers;
 }
 
 export default defineConfig(({ mode }) => {
@@ -82,7 +87,7 @@ export default defineConfig(({ mode }) => {
       fs: { allow: [path("..")] },
     },
     preview: {
-      headers: { "Content-Security-Policy": previewCsp(env) },
+      headers: previewHeaders(env),
     },
     build: { target: "es2022", sourcemap: true },
   };
