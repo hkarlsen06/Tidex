@@ -200,7 +200,7 @@ export function Composer(props: ComposerProps) {
   const message = error ?? validation;
 
   return (
-    <div className="border-t border-separator bg-background/95 px-3 pt-2 pb-2 backdrop-blur md:px-4 md:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    <div className="border-t border-separator bg-background/95 px-(--chat-inset) pt-2 pb-2 backdrop-blur md:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       <div className="mx-auto w-full max-w-[760px]">
         {readOnly ? (
           <div className="flex items-center gap-2 px-1 py-3 text-footnote text-text-2">
@@ -303,11 +303,9 @@ export function Composer(props: ComposerProps) {
                 disabled={!canSend}
                 onClick={() => void submit()}
                 aria-label={editing ? t("friends.chat.composer.save_edit") : t("common.sendMessage")}
-                className="grid size-11 shrink-0 place-items-center rounded-full"
+                className={cn("relative mb-0.5 grid size-10 shrink-0 place-items-center rounded-full bg-brand text-on-brand transition-opacity before:absolute before:-inset-0.5 before:content-['']", !canSend && "opacity-40")}
               >
-                <span className={cn("grid size-10 place-items-center rounded-full bg-brand text-on-brand transition-opacity", !canSend && "opacity-40")}>
-                  {saving ? <Spinner className="size-4 text-on-brand" /> : <ArrowUp className="size-5" strokeWidth={2.5} aria-hidden />}
-                </span>
+                {saving ? <Spinner className="size-4 text-on-brand" /> : <ArrowUp className="size-5" strokeWidth={2.5} aria-hidden />}
               </button>
             </div>
             {drawer && (

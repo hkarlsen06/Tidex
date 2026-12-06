@@ -40,7 +40,8 @@ const resolvedCurrency = (draft: WageDraft, currency: string) => (draft.canUseTa
 
 export function ColorGrid({ value, onChange }: { value: string; onChange(hex: string): void }) {
   return (
-    <div role="radiogroup" aria-label={t("settings.pay.add_job.color_label")} className="grid grid-cols-8 gap-2">
+    // Each swatch's 44 px target reaches 6 px past its ink, so the first and last swatch sit on the column's edges.
+    <div role="radiogroup" aria-label={t("settings.pay.add_job.color_label")} className="grid grid-cols-[repeat(8,auto)] justify-between gap-y-5">
       {JOB_COLORS.map((color) => (
         <button
           key={color.hex}
@@ -49,7 +50,7 @@ export function ColorGrid({ value, onChange }: { value: string; onChange(hex: st
           aria-checked={value.toUpperCase() === color.hex}
           aria-label={t(color.name)}
           onClick={() => onChange(color.hex)}
-          className="grid size-11 place-items-center rounded-full"
+          className="relative grid size-8 place-items-center rounded-full before:absolute before:-inset-1.5 before:content-['']"
         >
           <span
             className="size-8 rounded-full ring-offset-2 ring-offset-surface aria-checked:ring-2"

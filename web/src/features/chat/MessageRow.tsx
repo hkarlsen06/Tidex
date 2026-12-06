@@ -237,7 +237,7 @@ export const MessageRow = memo(function MessageRow({
       data-message-key={message.key}
       data-message-id={message.id ?? undefined}
       className={cn(
-        "group/row flex w-full gap-2 px-3 transition-colors duration-300",
+        "group/row flex w-full gap-2 px-(--chat-inset) transition-colors duration-300",
         mine ? "flex-row-reverse" : "flex-row",
         joinsPrevious(position) ? "pt-0.5" : "pt-1",
         status || message.edited_at ? "pb-1.5" : joinsNext(position) ? "pb-0.5" : "pb-1",
@@ -345,7 +345,7 @@ export function TypingRow({ joins, name, avatar }: { joins: boolean; name: strin
   // MotionConfig stops the scale only; the looping fade would keep going without this.
   const still = useReducedMotion();
   return (
-    <div className="flex w-full gap-2 px-3 pt-1 pb-2" role="status" aria-label={t("friends.accessibility.typing", firstName(name))}>
+    <div className="flex w-full gap-2 px-(--chat-inset) pt-1 pb-2" role="status" aria-label={t("friends.accessibility.typing", firstName(name))}>
       <div className="w-7 shrink-0 pt-0.5">{!joins && <Avatar src={avatar} name={chatInitials(name)} size={28} decorative />}</div>
       <div className={cn("flex items-center gap-[5px] bg-surface px-4 py-3.5", corners(joins ? "trailing" : "standalone", false))} data-testid="typing-indicator">
         {[0, 1, 2].map((i) => (

@@ -86,7 +86,7 @@ function Panel({ title, caption, to, children }: { title: string; caption: strin
           <p className="text-footnote font-semibold text-text">{caption}</p>
         </div>
         {to && (
-          <Link to="/settings/admin/users" search={{ since: to }} className="-me-2 inline-flex min-h-11 items-center rounded-full px-3 text-footnote font-medium text-link hover:bg-surface-2">
+          <Link to="/settings/admin/users" search={{ since: to }} className="-me-3 inline-flex min-h-11 items-center rounded-full px-3 text-footnote font-medium text-link hover:bg-surface-2">
             Show users
           </Link>
         )}

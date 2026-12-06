@@ -173,19 +173,18 @@ export function Sheet({
         )}
       >
         <div className="mx-auto mt-2 h-1.5 w-9 shrink-0 rounded-full bg-text-3/40 md:hidden" aria-hidden />
-        <div className="flex items-start gap-3 px-5 pt-4 pb-2">
-          <div className="min-w-0 flex-1">
-            <DialogTitle className="text-title3 font-semibold text-text">{title}</DialogTitle>
-            {description && <DialogDescription className="mt-1 text-subheadline text-text-2">{description}</DialogDescription>}
-          </div>
+        {/* A grid, so the close button centres on the title row, whether that is one line or an avatar, and a description runs under it. */}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-5 pt-4 pb-2">
+          <DialogTitle className="text-title3 font-semibold text-text">{title}</DialogTitle>
           {!hideClose && (
             <DialogClose
               aria-label={t("common.done")}
-              className="relative mt-0.5 grid size-[30px] shrink-0 place-items-center rounded-full bg-surface-2 text-text-2 transition-colors before:absolute before:-inset-[7px] before:content-[''] hover:text-text"
+              className="relative grid size-[30px] shrink-0 place-items-center rounded-full bg-surface-2 text-text-2 transition-colors before:absolute before:-inset-[7px] before:content-[''] hover:text-text"
             >
               <X className="size-4" strokeWidth={2.5} aria-hidden />
             </DialogClose>
           )}
+          {description && <DialogDescription className="col-span-2 mt-1 text-subheadline text-text-2">{description}</DialogDescription>}
         </div>
         <div ref={body} className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
           {children}

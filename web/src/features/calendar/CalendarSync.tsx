@@ -1,11 +1,11 @@
 import { api } from "@convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
-import { Briefcase, Calendar, CalendarClock, CalendarPlus, Check, ChevronRight, CircleStop, Copy, Link, RefreshCw } from "lucide-react";
+import { Briefcase, Calendar, CalendarClock, CalendarPlus, Check, CircleStop, Copy, Link, RefreshCw } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { retryConnection, useAfter } from "@/data/connection";
 import { errorCode, errorMessage } from "@/data/errors";
 import { currentLocale, type MessageKey, t } from "@/i18n";
-import { confirm, ErrorBanner, ListRow, ListSection, Page, PageHeader, Spinner, toast } from "@/ui";
+import { confirm, ErrorBanner, ListRow, ListSection, Page, PageHeader, RowChevron, Spinner, toast } from "@/ui";
 import { cn } from "@/ui/cn";
 import { googleCalendarUrl, feedUrl, outlookComUrl, outlookWorkUrl, webcalFeedUrl } from "./feedUrls";
 
@@ -35,7 +35,7 @@ function ExternalRow({ href, title, external }: { href: string; title: string; e
     <a href={href} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})} className={rowClass}>
       <CalendarPlus className="size-5 shrink-0 text-link" aria-hidden />
       <span className="min-w-0 flex-1 text-body text-text">{title}</span>
-      <ChevronRight className="size-4 shrink-0 text-text-3 rtl:-scale-x-100" aria-hidden />
+      <RowChevron />
     </a>
   );
 }

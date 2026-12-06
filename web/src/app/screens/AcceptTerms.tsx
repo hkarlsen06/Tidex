@@ -1,11 +1,12 @@
 import { api } from "@convex/_generated/api";
 import { useMutation } from "convex/react";
-import { ChevronRight, FileText, Shield } from "lucide-react";
+import { FileText, Shield } from "lucide-react";
 import { useState } from "react";
 import { currentLanguage, t } from "@/i18n";
 import { errorMessage } from "@/data/errors";
 import { ErrorBanner } from "@/ui/Banner";
 import { Button } from "@/ui/Button";
+import { RowChevron } from "@/ui/List";
 import { useSignOut } from "../session";
 import { legalUrl } from "../terms";
 
@@ -64,7 +65,7 @@ export function AcceptTerms({ isUpdate }: { isUpdate: boolean }) {
             >
               <Icon className="size-5 text-link" aria-hidden />
               <span className="flex-1 text-body text-text">{label}</span>
-              <ChevronRight className="size-4 text-text-3 rtl:-scale-x-100" aria-hidden />
+              <RowChevron />
             </a>
           ))}
         </div>

@@ -61,9 +61,17 @@ function RowContent({ title, subtitle, icon: Icon, iconClassName, value, trailin
       </span>
       {value !== undefined && <span className="max-w-[65%] truncate text-body text-text-2">{value}</span>}
       {trailing}
-      {chevron && <ChevronRight className="size-4 shrink-0 text-text-3 rtl:-scale-x-100" aria-hidden />}
+      {chevron && <RowChevron />}
     </>
   );
+}
+
+/**
+ * A row's trailing chevron. Lucide draws it 5 px in from the end of its 16 px box, so the box
+ * hangs 6 px past the row's padding and the ink ends on the line where trailing values end.
+ */
+export function RowChevron() {
+  return <ChevronRight className="-me-1.5 size-4 shrink-0 text-text-3 rtl:-scale-x-100" aria-hidden />;
 }
 
 /** A tappable row. Give it `to` to navigate (with a chevron) or `onClick` for an action. */

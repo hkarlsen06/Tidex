@@ -261,7 +261,7 @@ export function MessageList(props: MessageListProps) {
           {rows.map(({ message, position, day }, i) => (
             <Fragment key={message.key}>
               {(i === 0 || rows[i - 1].day !== day) && (
-                <div className="flex items-center gap-3 px-4 py-2" role="heading" aria-level={2}>
+                <div className="flex items-center gap-3 px-(--chat-inset) py-2" role="heading" aria-level={2}>
                   <span className="h-px flex-1 bg-separator" />
                   <span className="text-caption2 font-medium text-text-3">{dayLabel(new Date(message.created_at))}</span>
                   <span className="h-px flex-1 bg-separator" />

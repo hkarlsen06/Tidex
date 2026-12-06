@@ -118,7 +118,8 @@ export function ChatInboxList({ selectedThreadId, onSelect }: { selectedThreadId
   }
   const select = onSelect ?? ((threadId: string) => void navigate({ to: "/friends/chat/$threadId", params: { threadId } }));
   return (
-    <ul aria-label={t("web.chat.messages")} className="flex flex-col gap-0.5">
+    // The rows' hover box hangs out by their padding, so the avatar and the time sit on the title's edges.
+    <ul aria-label={t("web.chat.messages")} className="-mx-3 flex flex-col gap-0.5">
       {threads.map((thread) => (
         <Row
           key={thread.thread_id}

@@ -9,7 +9,7 @@ import type { TimePair } from "@/features/shifts/timeInput";
 import { t } from "@/i18n";
 import { inputBox, ToggleRow } from "@/ui";
 import { eventDays } from "./model";
-import type { ModeProps } from "./modes";
+import { MODE_GRID, type ModeProps } from "./modes";
 
 const rangeSummary = (start: string, end: string) =>
   start === end
@@ -31,7 +31,7 @@ export function EventsMode({
   const first = event.startDate <= event.endDate ? event.startDate : event.endDate;
   const last = event.startDate <= event.endDate ? event.endDate : event.startDate;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,22rem)] lg:justify-center">
+    <div className={`${MODE_GRID} gap-y-6`}>
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <label htmlFor="event-note" className="text-title2 font-bold text-text">

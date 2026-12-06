@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { RowChevron } from "@/ui/List";
 import type { ReactNode } from "react";
 import { cn } from "@/ui/cn";
 
@@ -27,7 +27,7 @@ export function PaySettingsSummaryRow({
         {subtitle && <span className="mt-0.5 block text-footnote text-text-2">{subtitle}</span>}
       </span>
       <span className={cn("text-body text-balance text-text-2 tabular text-end", subtitle ? "max-w-3/5 shrink-0" : "min-w-0 flex-1")}>{value}</span>
-      {onClick && <ChevronRight className="size-4 shrink-0 text-text-3 rtl:-scale-x-100" aria-hidden />}
+      {onClick && <RowChevron />}
     </>
   );
   const layout = "flex min-h-13 w-full items-center gap-3 px-4 py-2 text-start";

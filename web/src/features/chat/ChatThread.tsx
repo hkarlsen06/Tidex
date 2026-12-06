@@ -64,6 +64,8 @@ function siteLanguage(): string {
 }
 
 const HIGHLIGHT_MS = 1200;
+/** One side inset for the header, the shift card, the messages and the composer, so their edges and button columns share lines. */
+const CHAT_INSET = "[--chat-inset:--spacing(3)] md:[--chat-inset:--spacing(4)]";
 
 export type ChatThreadProps = {
   threadId: string;
@@ -226,7 +228,7 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
   if (model.status === "error" && !model.snapshot) {
     const denied = errorCode(model.error) === "thread_access_denied";
     return (
-      <div className="flex h-full flex-col">
+      <div className={cn(CHAT_INSET, "flex h-full flex-col")}>
         <ThreadHeader variant={variant} name="" avatar={null} />
         <EmptyState icon={MessageCircleOff} title={t("friends.chat.openFailed")} message={denied ? t("web.chat.unavailable") : undefined} className="my-auto" />
       </div>
@@ -235,7 +237,7 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
 
   return (
     <MessageMenuProvider resolve={resolveTarget} viewerId={viewer.id} readOnly={model.readOnly} onAction={onAction} onReact={model.toggleReaction}>
-      <div className="flex h-full min-h-0 flex-col bg-background">
+      <div className={cn(CHAT_INSET, "flex h-full min-h-0 flex-col bg-background")}>
         <ThreadHeader
           variant={variant}
           name={name}
@@ -247,7 +249,7 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
               <Menu>
                 <MenuTrigger
                   aria-label={t("web.chat.moreActions")}
-                  className="grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface-2 data-[open]:bg-surface-2"
+                  className="relative grid size-10 place-items-center rounded-full text-text-2 before:absolute before:-inset-0.5 before:content-[''] hover:bg-surface-2 data-[open]:bg-surface-2"
                 >
                   <MoreHorizontal className="size-5" aria-hidden />
                 </MenuTrigger>
@@ -286,7 +288,7 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
             params={{ friendId: counterpartId }}
             search={{ date: preview.shift.shiftDate }}
             data-testid="chat-shift-preview"
-            className="mx-3 mt-2 mb-1 block rounded-card focus-visible:outline-offset-2 md:mx-4"
+            className="mx-(--chat-inset) mt-2 mb-1 block rounded-card focus-visible:outline-offset-2"
           >
             <CompactShiftPreview preview={preview} now={now} />
           </Link>
@@ -414,12 +416,13 @@ function ThreadHeader({
       <Heading className="min-w-0 truncate text-headline text-text">{firstName(name)}</Heading>
     </>
   );
+  // The back and menu buttons are as wide as the composer's 40 px discs, with 44 px targets, so each pair shares a column.
   return (
-    <header className="glass sticky top-0 z-10 flex min-h-14 items-center gap-1 border-b border-separator px-2 pt-[env(safe-area-inset-top)] md:px-4">
+    <header className="glass sticky top-0 z-10 flex min-h-14 items-center gap-1 border-b border-separator px-(--chat-inset) pt-[env(safe-area-inset-top)]">
       <Link
         to="/friends"
         aria-label={t("common.back")}
-        className={cn("grid size-11 shrink-0 place-items-center rounded-full text-link", variant === "pane" && "md:hidden")}
+        className={cn("relative grid size-10 shrink-0 place-items-center rounded-full text-link before:absolute before:-inset-0.5 before:content-['']", variant === "pane" && "md:hidden")}
       >
         <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
       </Link>

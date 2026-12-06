@@ -124,13 +124,13 @@ export function FriendCalendar({
     <div className="flex flex-col gap-3" data-testid="friend-calendar">
       {superimposing && <Legend friendName={friendName} />}
       {showEarnings && (
-        <div className="flex items-baseline justify-between gap-3 px-1" data-testid="friend-calendar-total">
+        <div className="flex items-baseline justify-between gap-3" data-testid="friend-calendar-total">
           {totals.primary !== null ? <MoneySum amounts={totals.primary} className="text-headline font-semibold text-text" /> : <span className="text-headline font-semibold text-text">—</span>}
           {totals.secondary !== null && <span className="tabular text-footnote text-text-2">{totals.secondary.map((a) => formatMoney(a.amount, a.currency)).join(" + ")}</span>}
         </div>
       )}
       {showEarnings && (
-        <div className="w-full max-w-xs">
+        <div className="w-full">
           <SegmentedControl
             value={cellMode}
             onValueChange={onCellMode}

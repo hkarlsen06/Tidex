@@ -16,7 +16,7 @@ import { ShiftDetailsSheet } from "@/features/schedule/details/ShiftDetailsSheet
 import { useMonthSwipe } from "@/features/month/useMonthSwipe";
 import { useSharedMonth } from "@/features/month/store";
 import { t } from "@/i18n";
-import { Logo, toast, useIsWide } from "@/ui";
+import { Logo, Page, PageHeader, toast, useIsWide } from "@/ui";
 import { FEATURED_SLOT } from "./CardParts";
 import { ClockButtons, ClockOutReviewSheet, clockErrorText, JobChooserSheet } from "./clock/ClockSheets";
 import type { ClockOutReview } from "./clock/endSession";
@@ -41,13 +41,17 @@ export function HomeScreen() {
   return (
     <div className="flex min-h-[calc(100dvh-var(--banner-h,0px)-var(--tab-bar-space))] flex-col">
       {wide ? (
-        <header className="flex items-center justify-between gap-4 px-8 pt-5">
-          <h1 className="text-large-title font-bold tracking-tight text-text">{t("tabs.home")}</h1>
-          <div className="flex w-full max-w-sm items-center gap-2">
-            <MonthPager className="min-w-0 flex-1" />
-            <AddShiftButton />
-          </div>
-        </header>
+        <Page className="pb-0">
+          <PageHeader
+            title={t("tabs.home")}
+            actions={
+              <div className="flex items-center gap-2">
+                <MonthPager className="w-72" />
+                <AddShiftButton />
+              </div>
+            }
+          />
+        </Page>
       ) : (
         <header className="flex h-14 items-center px-6">
           <h1 className="flex items-center" aria-label={t("tabs.home")}>

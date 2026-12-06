@@ -1,9 +1,10 @@
-import { ChevronRight, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useId } from "react";
 import type { WageSnapshotRow } from "@/data/reads";
 import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
+import { RowChevron } from "@/ui/List";
 import type { PaydayTimelineChange } from "../model/schedule";
 import { isBaseline, otherChangesOf, wageChangeOf, type EntryType, type PayHistoryItem, type WageTimelineEntry } from "../model/timeline";
 import { formatDate, paydayText } from "../payout/format";
@@ -100,7 +101,7 @@ function HistoryRow({
       </span>
       {type === "current" && <Marker className="bg-brand/10 text-link">{t("settings.pay.history.current")}</Marker>}
       {type === "future" && <Marker className="bg-text-2/10 text-text-2">{t("settings.pay.history.scheduled")}</Marker>}
-      <ChevronRight className="size-4 shrink-0 text-text-3 rtl:-scale-x-100" aria-hidden />
+      <RowChevron />
     </button>
   );
 }

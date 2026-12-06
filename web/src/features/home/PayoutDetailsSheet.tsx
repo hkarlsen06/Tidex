@@ -7,12 +7,12 @@ import {
   payoutTotalsByCurrency,
   supplementSegmentTimeRange,
 } from "@payroll";
-import { ChevronDown, ChevronRight, Plus, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, Plus, SlidersHorizontal } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import type { JobRow, PayrollAdjustmentRow } from "@/data/reads";
 import { t } from "@/i18n";
 import { PayrollAdjustmentFormSheet, type PayrollAdjustmentFormContext } from "@/features/payroll";
-import { Button, cn, formatMoney, Money, Sheet } from "@/ui";
+import { Button, cn, formatMoney, Money, RowChevron, Sheet } from "@/ui";
 import { WorkplaceName } from "./CardParts";
 import { dayMonth, hoursText, monthYear } from "./format";
 import { breakdownShifts, type HomePayout, isCalendarMonth, type PayoutLabel, payoutAmount, samePayout } from "./model";
@@ -441,7 +441,7 @@ function SectionView({
         >
           <SlidersHorizontal className="size-4 shrink-0" aria-hidden />
           <span className="flex-1">{t("settings.pay.review.open")}</span>
-          <ChevronRight className="size-4 shrink-0 text-text-3 rtl:-scale-x-100" aria-hidden />
+          <RowChevron />
         </Link>
       )}
     </div>

@@ -202,7 +202,7 @@ function JobFilter({ jobs, jobId }: { jobs: { id: string; name: string }[]; jobI
         <SelectValue className="truncate" />
         <ChevronDown className="size-4 shrink-0" aria-hidden />
       </SelectTrigger>
-      <SelectContent className="min-w-48 rounded-lg border border-separator bg-surface p-1 shadow-floating">
+      <SelectContent align="end" className="min-w-48 rounded-lg border border-separator bg-surface p-1 shadow-floating">
         {options.map((o) => (
           <SelectItem
             key={o.value}

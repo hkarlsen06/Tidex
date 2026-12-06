@@ -4,7 +4,7 @@ import { conflictingDates, projectMonth } from "@/features/shifts/projection";
 import { TimeRangeInput } from "@/features/shifts/TimeRangeInput";
 import { MAX_TIME_CHIPS } from "@/features/shifts/timeInput";
 import { t } from "@/i18n";
-import type { ModeProps } from "./modes";
+import { MODE_GRID, type ModeProps } from "./modes";
 import { TotalsHeader } from "./TotalsHeader";
 
 /** Recurring mode: one anchor date per weekday, a time range, how often, and when it ends. */
@@ -17,7 +17,7 @@ export function RecurringMode({ draft, dispatch, data, pricing, year, month, tod
   return (
     <div className="flex flex-col gap-6">
       <h2 className="text-title2 font-bold text-text">{t("addShift.recurring.header")}</h2>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,22rem)] lg:justify-center">
+      <div className={`${MODE_GRID} gap-y-6`}>
         <div className="flex flex-col gap-2">
           <TotalsHeader totals={pricing?.totals ?? null} currency={currency} />
           <AnchorCalendar

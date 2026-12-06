@@ -1,11 +1,11 @@
 // Port of the Manage jobs list in Features/Settings/SettingsView.swift (payChooserScreen).
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
 import { useNavigate } from "@tanstack/react-router";
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, CheckCircle2, ChevronDown, ChevronRight, MoreHorizontal, PlusCircle, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, CheckCircle2, ChevronDown, MoreHorizontal, PlusCircle, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { JobRow } from "@/data/reads";
 import { currentLocale, t } from "@/i18n";
-import { Button, confirm, ErrorBanner, JOB_BADGE_FALLBACK, JobBadge, parseJobColor, Spinner } from "@/ui";
+import { Button, confirm, ErrorBanner, JOB_BADGE_FALLBACK, JobBadge, parseJobColor, RowChevron, Spinner } from "@/ui";
 import { cn } from "@/ui/cn";
 import { SkeletonRows } from "@/ui/Skeleton";
 import { SettingsPage } from "@/features/settings/SettingsPage";
@@ -125,7 +125,7 @@ export function ManageJobs() {
   return (
     <SettingsPage title={t("settings.pay.manage_jobs.title")}>
       {activeJobs.length > 1 && (
-        <div className="-mt-2 mb-2 flex justify-end">
+        <div className="-mt-2 mb-2 flex justify-end pe-1">
           <Button variant="plain" onClick={() => setReordering((r) => !r)} aria-pressed={reordering}>
             {reordering ? t("common.done") : t("web.jobs.reorder")}
           </Button>
@@ -152,7 +152,7 @@ export function ManageJobs() {
                 ) : (
                   <JobStatusBadges isDefault={job.id === defaultJob?.id} requiresPaySetup={!isConfigured(job.id)} />
                 )}
-                <ChevronRight className="size-4 shrink-0 text-text-3 rtl:-scale-x-100" aria-hidden />
+                <RowChevron />
               </button>
               {reordering ? (
                 <span className="flex">

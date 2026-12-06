@@ -59,7 +59,7 @@ export function YearSection({ year, currency, onSelectMonth }: { year: YearSlots
   return (
     <section data-testid="stats-year">
       <header className="flex flex-col gap-2">
-        <div className="flex min-h-5 items-baseline gap-3 text-caption text-text-3">
+        <div className="flex min-h-5 items-center gap-3 text-caption text-text-3">
           <h2 className="min-w-0 flex-1 truncate font-semibold tracking-[0.14em] tabular-nums">{year.year}</h2>
           <PayLegend visible={hasPay} />
           {year.perPaidMonth !== null && (
@@ -93,7 +93,7 @@ export function YearSection({ year, currency, onSelectMonth }: { year: YearSlots
             <EmploymentMarks months={year.employment.months} values={employmentValues} width={plotWidth} scale={INCOME_SCALE} lineClass="text-employment" marksEmptyMonths={false} />
           </g>
           {hasPay && <ScaleLabel x={GUTTER - 6} y={INCOME_TOP} text={compact(year.yMax)} anchor="end" />}
-          {employmentHasShifts(year.employment) && <ScaleLabel x={GUTTER + plotWidth + 6} y={INCOME_TOP} text={percent(100)} className="fill-employment" />}
+          {employmentHasShifts(year.employment) && <ScaleLabel x={width} y={INCOME_TOP} text={percent(100)} anchor="end" className="fill-employment" />}
         </svg>
         <div className="mt-2 px-8">
           <MonthLetters focus={year.focus} currentMonth={year.currentMonth} />

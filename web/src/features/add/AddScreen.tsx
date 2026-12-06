@@ -23,6 +23,7 @@ import { clearDraft, DRAFT_SAVE_DELAY_MS, loadDraft, saveDraft } from "./draftSt
 import { JobPickerSheet } from "./JobPickerSheet";
 import { type AddMode, eventDays, effectiveJobId, emptyDraft, formReducer, hasContent, idsForRows, initialState, MODES, submitBlockers } from "./model";
 import { EventsMode } from "./EventsMode";
+import { MODE_WIDTH } from "./modes";
 import { RecurringMode } from "./RecurringMode";
 import { RecurringPreviewSheet } from "./RecurringPreviewSheet";
 import { SingleMode } from "./SingleMode";
@@ -298,7 +299,7 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
   return (
     <Page width="wide">
       <PageHeader title={t("tabs.add")} actions={wide ? <MonthPager className="w-72" /> : undefined} />
-      <div className="mx-auto mb-4 max-w-[520px]">
+      <div className={`${MODE_WIDTH} mb-4`}>
         <SegmentedControl
           aria-label={t("tabs.add")}
           value={draft.mode}
@@ -315,7 +316,7 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
               {t("common.retry")}
             </Button>
           }
-          className="mx-auto mb-4 max-w-[520px]"
+          className={`${MODE_WIDTH} mb-4`}
         >
           <span data-testid="submit-error" className="whitespace-pre-line">
             {failure.partial ? `${t("addShift.single.partialSave")}\n${failure.message}` : failure.message}

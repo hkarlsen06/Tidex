@@ -85,14 +85,14 @@ export function NextShiftCard({ shifts, onOpen }: { shifts: readonly PricedShift
 export function NextShiftCountdown({ shift }: { shift: PricedShift }) {
   const now = useNow(1000);
   const timed = useMemo(() => timedShifts([shift])[0], [shift]);
-  if (!timed) return <p className="px-1 pt-1 pb-2 text-caption text-text-3">---</p>;
+  if (!timed) return <p className="pt-1 pb-2 text-center text-caption text-text-3">---</p>;
   const { interval } = timed;
   const text =
     statusAt(interval, now) === "active"
       ? t("common.inProgress")
       : relativeText(relativeCountdown(now > interval.end ? interval.end : interval.start, now, viewerZone(), interval.start));
   return (
-    <p className="px-1 pt-1 pb-2 text-caption text-text-3" data-testid="next-shift-countdown">
+    <p className="pt-1 pb-2 text-center text-caption text-text-3" data-testid="next-shift-countdown">
       {text}
     </p>
   );
