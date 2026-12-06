@@ -186,13 +186,13 @@ export function PayoutDetailsSheet({
           )}
           {sections.map((section, index) => (
             <div key={section.key} className="flex flex-col gap-3">
-              {index > 0 && <hr className="my-2 border-t-2 border-border" />}
+              {index > 0 && <hr className="my-2 border-t-2 border-separator" />}
               <SectionView section={section} expanded={expanded} toggle={toggle} onAdd={() => openForm(section)} onEdit={(a) => openForm(section, a)} onClose={() => onOpenChange(false)} />
             </div>
           ))}
           {sections.length > 1 && (
             <>
-              <hr className="my-2 border-t-2 border-border" />
+              <hr className="my-2 border-t-2 border-separator" />
               {totals.map((total) => (
                 <div key={total.currency} className="flex flex-col gap-3" data-testid="payout-total">
                   {(total.tax ?? 0) > 0 && (
