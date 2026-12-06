@@ -69,7 +69,7 @@ export function FriendsList({
 }) {
   const [adding, setAdding] = useState(false);
   return (
-    <div className={cn("px-4 pb-8 md:px-6", className)}>
+    <div className={cn("mx-auto w-full max-w-[500px] px-4 pb-8 md:px-6", className)}>
       <PageHeader title={t("tabs.sharing")} actions={<AddMenu onAddByIdentifier={() => setAdding(true)} />} />
       <Cards bootstrap={bootstrap} failed={failed} onRetry={onRetry} selectedId={selectedId} onAdd={() => setAdding(true)} />
       <AddFriendSheet open={adding} onOpenChange={setAdding} bootstrap={bootstrap} />
