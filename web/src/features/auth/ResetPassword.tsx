@@ -164,7 +164,7 @@ export function ResetPassword() {
               autoFocus
             />
           </CredentialGroup>
-          <FieldError>{fieldError}</FieldError>
+          <FieldError field="email">{fieldError}</FieldError>
           <p className="text-center text-footnote text-text-3">{t("resetPassword.codeHint")}</p>
           <Button type="submit" block loading={loading}>
             {t("resetPassword.submitButton")}
@@ -185,7 +185,7 @@ export function ResetPassword() {
             <p className="mt-2 text-body text-text-2">{t("otp.subtitle", email.trim())}</p>
           </div>
           <CodeInput value={code} onChange={setCode} onComplete={(v) => void verify(v)} invalid={!!fieldError} disabled={loading} />
-          <FieldError>{fieldError}</FieldError>
+          <FieldError field="code">{fieldError}</FieldError>
           <Button type="submit" block loading={loading} disabled={code.length < 6}>
             {t("otp.submitButton")}
           </Button>
@@ -224,8 +224,8 @@ export function ResetPassword() {
               invalid={!!confirmError}
             />
           </CredentialGroup>
-          <FieldError>{fieldError}</FieldError>
-          <FieldError>{confirmError}</FieldError>
+          <FieldError field="new-password">{fieldError}</FieldError>
+          <FieldError field="confirm-password">{confirmError}</FieldError>
           <p className="text-center text-footnote text-text-3">{t("resetPassword.passwordHint")}</p>
           <Button type="submit" block loading={loading}>
             {t("resetPassword.updatePasswordButton")}

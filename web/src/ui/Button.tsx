@@ -55,7 +55,8 @@ export function Button({
       aria-busy={loading || undefined}
       {...props}
     >
-      <span className={cn("inline-flex items-center justify-center gap-2", loading && "invisible")}>{children}</span>
+      {/* opacity-0, not invisible: a hidden label would leave the busy button with no name. */}
+      <span className={cn("inline-flex items-center justify-center gap-2", loading && "opacity-0")}>{children}</span>
       {loading && <Spinner className="absolute" />}
     </button>
   );

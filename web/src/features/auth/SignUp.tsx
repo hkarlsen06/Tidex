@@ -181,7 +181,7 @@ export function SignUp() {
           }}
         >
           <CodeInput value={code} onChange={setCode} onComplete={(v) => void verify(v)} invalid={!!codeError} disabled={loading} />
-          <FieldError>{codeError}</FieldError>
+          <FieldError field="code">{codeError}</FieldError>
           <Button type="submit" block loading={loading} disabled={code.length < 6}>
             {t("otp.submitButton")}
           </Button>
@@ -231,7 +231,7 @@ export function SignUp() {
                     autoFocus
                   />
                 </CredentialGroup>
-                <FieldError>{fieldErrors.firstName}</FieldError>
+                <FieldError field="given-name">{fieldErrors.firstName}</FieldError>
               </div>
               <div className="flex flex-col gap-1.5">
                 <CredentialGroup>
@@ -245,7 +245,7 @@ export function SignUp() {
                     invalid={!!fieldErrors.lastName}
                   />
                 </CredentialGroup>
-                <FieldError>{fieldErrors.lastName}</FieldError>
+                <FieldError field="family-name">{fieldErrors.lastName}</FieldError>
               </div>
             </div>
             <CredentialGroup>
@@ -273,8 +273,8 @@ export function SignUp() {
                 trailing={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
               />
             </CredentialGroup>
-            <FieldError>{fieldErrors.email}</FieldError>
-            <FieldError>{fieldErrors.password}</FieldError>
+            <FieldError field="email">{fieldErrors.email}</FieldError>
+            <FieldError field="new-password">{fieldErrors.password}</FieldError>
             <div id="clerk-captcha" />
             <Button type="submit" block loading={loading}>
               {t("signup.submitButton")}

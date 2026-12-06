@@ -142,24 +142,31 @@ export function RevealEmailButton({ onClick }: { onClick: () => void }) {
 /** Inputs stacked in one bordered group with dividers, like the iOS credential fields. */
 export function CredentialGroup({ children }: { children: ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-surface focus-within:border-brand [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-separator">
+    <div className="overflow-hidden rounded-lg border border-border bg-surface focus-ring-within focus-within:border-brand [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-separator">
       {children}
     </div>
   );
 }
 
-/** One row of a CredentialGroup. The placeholder doubles as the accessible name, as on iOS. */
+/** The id of the FieldError for the input named `name`. */
+const errorId = (name: string) => `${name}-error`;
+
+/**
+ * One row of a CredentialGroup. The placeholder doubles as the accessible name, as on iOS. While
+ * invalid, the input points at the FieldError for its `name`.
+ */
 export function CredentialInput({
   invalid,
   trailing,
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean; trailing?: ReactNode }) {
+}: InputHTMLAttributes<HTMLInputElement> & { name: string; invalid?: boolean; trailing?: ReactNode }) {
   return (
     <div className="flex items-center gap-2 px-4">
       <input
         {...props}
         aria-label={props["aria-label"] ?? props.placeholder}
         aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? errorId(props.name) : undefined}
         className="min-h-12 min-w-0 flex-1 bg-transparent py-3 text-body text-text outline-none placeholder:text-text-3"
       />
       {trailing}
@@ -196,6 +203,7 @@ export function CodeInput({
       disabled={disabled}
       aria-label={t("security.password.otpLabel")}
       aria-invalid={invalid || undefined}
+      aria-describedby={invalid ? errorId("code") : undefined}
       autoFocus
       className="flex justify-center"
     >
@@ -233,10 +241,14 @@ export function TermsAgreement() {
   );
 }
 
-export function FieldError({ children }: { children?: ReactNode }) {
+/**
+ * The error under the input named `field`. role=alert, because a polite live region that mounts
+ * with its text already in it is often not read out.
+ */
+export function FieldError({ field, children }: { field: string; children?: ReactNode }) {
   if (!children) return null;
   return (
-    <p className="px-1 text-caption text-danger" aria-live="polite">
+    <p id={errorId(field)} className="px-1 text-caption text-danger" role="alert">
       {children}
     </p>
   );

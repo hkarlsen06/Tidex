@@ -213,6 +213,7 @@ function Slider({ label, text, min, max, value, onChange }: { label: string; tex
       <input
         type="range"
         aria-label={label}
+        aria-valuetext={text}
         min={min}
         max={max}
         step={1}

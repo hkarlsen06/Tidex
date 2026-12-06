@@ -33,7 +33,7 @@ export function FieldShell({ id, label, hideLabel, hint, error, className, child
       )}
       {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": describedBy })}
       {error && (
-        <p id={errorId} className="text-footnote text-danger" aria-live="polite">
+        <p id={errorId} className="text-footnote text-danger" role="alert">
           {error}
         </p>
       )}
@@ -48,7 +48,7 @@ export function FieldShell({ id, label, hideLabel, hint, error, className, child
 
 /** The iOS input box: secondary surface, 12 px radius, 1 px border, blue when focused, red when invalid. */
 export const inputBox =
-  "flex min-h-12 w-full items-center gap-2 rounded-lg border border-border bg-surface-2 px-4 text-body text-text transition-colors focus-within:border-brand has-[[aria-invalid=true]]:border-danger has-disabled:opacity-60";
+  "flex min-h-12 w-full items-center gap-2 rounded-lg border border-border bg-surface-2 px-4 text-body text-text transition-colors focus-ring-within focus-within:border-brand has-[[aria-invalid=true]]:border-danger has-disabled:opacity-60";
 const inputReset =
   "min-w-0 flex-1 bg-transparent py-3 outline-none placeholder:text-text-3 disabled:cursor-not-allowed";
 
@@ -91,7 +91,7 @@ export function PasswordField(props: FieldProps & Omit<InputProps, "type">) {
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          aria-label={t(visible ? "auth.password.hide" : "auth.password.show")}
+          aria-label={t("auth.password.show")}
           aria-pressed={visible}
           className="-me-2 grid size-10 shrink-0 place-items-center rounded-full text-text-2 hover:bg-surface"
         >

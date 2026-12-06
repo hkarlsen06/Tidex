@@ -125,6 +125,7 @@ function Editor({ open, rule, currency, onSave, onCancel }: SupplementRuleEditor
             <input
               type="range"
               aria-label={t("onboarding.supplements.valueLabel")}
+              aria-valuetext={`${Math.min(Math.max(amount ?? range.min, range.min), range.max)} ${draft.type === "fixed" ? hourSuffix : "%"}`}
               min={range.min}
               max={range.max}
               step={1}

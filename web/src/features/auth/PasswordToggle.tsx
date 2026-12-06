@@ -6,7 +6,8 @@ export function PasswordToggle({ visible, onToggle }: { visible: boolean; onTogg
     <button
       type="button"
       onClick={onToggle}
-      aria-label={t(visible ? "auth.password.hide" : "auth.password.show")}
+      // A fixed name with aria-pressed; a name that flips as well reads "Hide password, pressed".
+      aria-label={t("auth.password.show")}
       aria-pressed={visible}
       className="-me-2 grid size-11 shrink-0 place-items-center rounded-full text-text-3"
     >

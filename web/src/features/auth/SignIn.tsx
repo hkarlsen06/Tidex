@@ -204,7 +204,7 @@ export function SignIn() {
           }}
         >
           <CodeInput value={code} onChange={setCode} onComplete={(v) => void verify(v)} invalid={!!codeError} disabled={loading} />
-          <FieldError>{codeError}</FieldError>
+          <FieldError field="code">{codeError}</FieldError>
           <Button type="submit" block loading={loading} disabled={code.length < 6}>
             {t("otp.submitButton")}
           </Button>
@@ -267,8 +267,8 @@ export function SignIn() {
                 trailing={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
               />
             </CredentialGroup>
-            <FieldError>{fieldErrors.email}</FieldError>
-            <FieldError>{fieldErrors.password}</FieldError>
+            <FieldError field="email">{fieldErrors.email}</FieldError>
+            <FieldError field="password">{fieldErrors.password}</FieldError>
             <Button type="submit" block loading={loading}>
               {t("login.submitButton")}
             </Button>

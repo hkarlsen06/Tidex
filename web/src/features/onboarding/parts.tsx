@@ -1,5 +1,5 @@
 import { Check, ChevronDown, ChevronLeft } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { t } from "@/i18n";
 import { Button, cn, CURRENCY_GROUPS, currencyOption, Sheet } from "@/ui";
 import type { ButtonProps } from "@/ui/Button";
@@ -72,17 +72,20 @@ export function CurrencyCapsule({ value, onChange }: { value: string; onChange(c
 /** CurrencySelector (form variant): a label above a full-width field showing the currency's name. */
 export function CurrencyField({ value, onChange }: { value: string; onChange(currency: string): void }) {
   const [open, setOpen] = useState(false);
+  const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-subheadline font-medium text-text-2">{t("onboarding.currency.label")}</span>
+      <span id={`${id}-label`} className="text-subheadline font-medium text-text-2">
+        {t("onboarding.currency.label")}
+      </span>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={t("onboarding.currency.label")}
+        aria-labelledby={`${id}-label ${id}-value`}
         data-testid="onboarding.currency-field"
         className="flex min-h-12 items-center justify-between gap-2 rounded-lg border border-border bg-surface-2 px-4 text-body font-medium text-text"
       >
-        <span>{currencyOption(value).label}</span>
+        <span id={`${id}-value`}>{currencyOption(value).label}</span>
         <ChevronDown className="size-4 text-text-3" aria-hidden />
       </button>
       <CurrencyPickerSheet open={open} value={value} onSelect={onChange} onClose={() => setOpen(false)} />
