@@ -1,4 +1,4 @@
-import { Check, Copy } from "lucide-react";
+import { ArrowUpRight, Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { legalUrl } from "@/app/terms";
 import { currentLanguage, t } from "@/i18n";
@@ -9,7 +9,7 @@ import { SettingsPage } from "./SettingsPage";
 import { useAiListings } from "./useAiListings";
 
 const card = "flex min-h-40 flex-1 flex-col items-start gap-3 rounded-lg bg-surface p-4 text-start";
-const pill = "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-subheadline font-semibold";
+const pill = "flex min-h-9 w-full items-center justify-center gap-1.5 rounded-card px-3 text-subheadline font-semibold";
 
 /** ConnectAISettingsView: how to connect an assistant to the Tidex MCP server. No backend call. */
 export function ConnectAIScreen() {
@@ -52,7 +52,7 @@ export function ConnectAIScreen() {
             className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg bg-surface px-4 py-2"
           >
             <span className="sr-only">{t(copied ? "settings.connectAI.copied" : "settings.connectAI.copyAddress")}, </span>
-            <code className="min-w-0 break-all font-mono text-caption text-text">{MCP_SERVER_URL}</code>
+            <code className="min-w-0 break-all bg-transparent p-0 font-mono text-caption text-text">{MCP_SERVER_URL}</code>
             {copied ? <Check className="size-4 shrink-0 text-link" aria-hidden /> : <Copy className="size-4 shrink-0 text-link" aria-hidden />}
           </button>
         </div>
@@ -89,9 +89,12 @@ function AssistantCard({ assistant, href, copied, onCopy }: { assistant: Assista
         <span className="block text-title3 font-semibold text-text">{assistant.name}</span>
         {!href && <span className="block text-footnote text-text-2">{t("settings.connectAI.customConnector")}</span>}
       </span>
-      <span className={cn(pill, "mt-auto", href ? "bg-brand text-on-brand" : "bg-surface-2 text-link")}>
+      <span className={cn(pill, "mt-auto", href ? "bg-brand text-on-brand" : "bg-brand/16 text-link")}>
         {href ? (
-          t(assistant.connectLabel)
+          <>
+            {t(assistant.connectLabel)}
+            <ArrowUpRight className="size-4" aria-hidden />
+          </>
         ) : (
           <>
             {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
