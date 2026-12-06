@@ -46,9 +46,12 @@ export function FieldShell({ id, label, hideLabel, hint, error, className, child
   );
 }
 
-/** The iOS input box: secondary surface, 12 px radius, 1 px border, blue when focused, red when invalid. */
+/**
+ * The iOS input box: secondary surface, 12 px radius, 1 px border, red when invalid. Focus thickens
+ * the border to 2 px in the focus colour instead of adding a ring outside it.
+ */
 export const inputBox =
-  "flex min-h-12 w-full items-center gap-2 rounded-lg border border-border bg-surface-2 px-4 text-body text-text transition-colors focus-ring-within focus-within:border-brand has-[[aria-invalid=true]]:border-danger has-disabled:opacity-60";
+  "flex min-h-12 w-full items-center gap-2 rounded-lg border border-border bg-surface-2 px-4 text-body text-text outline-hidden transition-[border-color,box-shadow] focus-within:border-focus focus-within:shadow-[inset_0_0_0_1px_var(--tx-focus)] has-[[aria-invalid=true]]:not-focus-within:border-danger has-disabled:opacity-50";
 const inputReset =
   "min-w-0 flex-1 bg-transparent py-3 outline-none placeholder:text-text-3 disabled:cursor-not-allowed";
 
@@ -93,7 +96,7 @@ export function PasswordField(props: FieldProps & Omit<InputProps, "type">) {
           onClick={() => setVisible((v) => !v)}
           aria-label={t("auth.password.show")}
           aria-pressed={visible}
-          className="-me-2 grid size-10 shrink-0 place-items-center rounded-full text-text-2 hover:bg-surface"
+          className="-me-3 grid size-11 shrink-0 place-items-center rounded-full text-text-2 transition-colors hover:text-text focus-visible:-outline-offset-2"
         >
           {visible ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
         </button>
