@@ -1,9 +1,9 @@
 import { ChevronDown, Plus, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { overtimeHourlyPay, overtimePremiumBase } from "@payroll";
-import { currentLocale, t } from "@/i18n";
+import { currentLanguage, currentLocale, t } from "@/i18n";
 import { cn } from "@/ui/cn";
-import { NumberField } from "@/ui/Field";
+import { parseDecimal } from "@/ui/Field";
 import { ListRow, Toggle, ToggleRow } from "@/ui/List";
 import { PaySettingsSection } from "../settings/PaySettingsSection";
 import {
@@ -56,10 +56,12 @@ export function OvertimeEditorSection({ value, onChange, currency, hourlyWage }:
   const [sheet, setSheet] = useState<{ open: boolean; row: OvertimeRow | null }>({ open: false, row: null });
   const patch = (next: Partial<OvertimeDraft>) => onChange({ ...value, ...next });
 
-  // The hours field keeps an empty text while typing, which the draft can only hold as 0.
-  const [threshold, setThreshold] = useState<number | null>(value.thresholdHours);
+  // The hours field keeps the person's text while typing, which the draft can only hold as 0 when empty.
+  const formatThreshold = (n: number) =>
+    new Intl.NumberFormat(currentLanguage(), { maximumFractionDigits: 2, useGrouping: false }).format(n);
+  const [thresholdText, setThresholdText] = useState(() => formatThreshold(value.thresholdHours));
   useEffect(() => {
-    setThreshold((current) => ((current ?? 0) === value.thresholdHours ? current : value.thresholdHours));
+    setThresholdText((current) => ((parseDecimal(current) ?? 0) === value.thresholdHours ? current : formatThreshold(value.thresholdHours)));
   }, [value.thresholdHours]);
 
   /** Turning overtime on for the first time starts from one rate for every hour. */
@@ -108,20 +110,23 @@ export function OvertimeEditorSection({ value, onChange, currency, hourlyWage }:
       {value.enabled && (
         <div className="flex flex-col gap-6">
           <PaySettingsSection footer={t("settings.pay.editor.overtime.weekFooter")}>
-            <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-1.5">
+            <div className="flex min-h-13 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-1.5">
               <span className="text-body text-text" aria-hidden>
                 {t("settings.pay.editor.overtime.after")}
               </span>
-              <div className="ms-auto flex items-center gap-2">
-                <NumberField
-                  label={t("settings.pay.editor.overtime.after")}
-                  hideLabel
-                  value={threshold}
-                  onValueChange={(hours) => {
-                    setThreshold(hours);
-                    patch({ thresholdHours: hours ?? 0 });
+              <div className="ms-auto flex items-center gap-1.5">
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  aria-label={t("settings.pay.editor.overtime.after")}
+                  value={thresholdText}
+                  onChange={(e) => {
+                    setThresholdText(e.target.value);
+                    const parsed = parseDecimal(e.target.value);
+                    patch({ thresholdHours: parsed === null ? 0 : Math.round(parsed * 100) / 100 });
                   }}
-                  className="w-24"
+                  className="min-h-11 w-16 rounded-sm bg-surface-2 px-2 text-end text-body font-medium text-link tabular outline-hidden transition-[box-shadow] focus:shadow-[inset_0_0_0_2px_var(--tx-focus)]"
                 />
                 <span className="whitespace-nowrap text-body text-text-2">{hoursPerWeek}</span>
               </div>
