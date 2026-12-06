@@ -125,17 +125,22 @@ export function SecurityScreen() {
           return (
             <ListRow
               key={provider.id}
+              // The logo takes the 20 px icon column and the subtitle starts under the title, as in the Password row.
               title={
                 <span className="flex items-center gap-3">
-                  <span className="grid size-6 place-items-center text-text">{provider.logo}</span>
+                  <span className="grid size-5 shrink-0 place-items-center text-text">{provider.logo}</span>
                   {t(provider.title)}
                 </span>
               }
-              subtitle={t(
-                isConnected
-                  ? (`security.connections.${provider.id}.connected` as const)
-                  : (`security.connections.${provider.id}.notConnected` as const),
-              )}
+              subtitle={
+                <span className="block ps-8">
+                  {t(
+                    isConnected
+                      ? (`security.connections.${provider.id}.connected` as const)
+                      : (`security.connections.${provider.id}.notConnected` as const),
+                  )}
+                </span>
+              }
               trailing={status}
               disabled={!isLoaded || offline || busy !== null || (isConnected && !removable)}
               onClick={isConnected ? () => void disconnect(provider) : () => void connect(provider)}
