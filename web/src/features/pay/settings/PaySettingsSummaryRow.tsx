@@ -19,13 +19,14 @@ export function PaySettingsSummaryRow({
   onClick?: () => void;
   testId?: string;
 }) {
+  // A subtitle wraps before the value does. Without one, the value wraps before the name does.
   const content = (
     <>
-      <span className="min-w-0 flex-1">
+      <span className={cn("min-w-0", subtitle ? "flex-1" : "max-w-3/5 shrink-0")}>
         <span className="block text-body text-text">{title}</span>
         {subtitle && <span className="mt-0.5 block text-footnote text-text-2">{subtitle}</span>}
       </span>
-      <span className={cn("text-body text-text-2 tabular text-end", subtitle ? "max-w-[45%]" : "shrink-0")}>{value}</span>
+      <span className={cn("text-body text-balance text-text-2 tabular text-end", subtitle ? "max-w-3/5 shrink-0" : "min-w-0 flex-1")}>{value}</span>
       {onClick && <ChevronRight className="size-4 shrink-0 text-text-3 rtl:-scale-x-100" aria-hidden />}
     </>
   );
