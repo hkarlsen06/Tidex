@@ -17,7 +17,7 @@ export { Page } from "./Page";
 export { PageHeader } from "./PageHeader";
 export { SegmentedControl } from "./SegmentedControl";
 export { Select, type SelectOption } from "./Select";
-export { Sheet, type SheetProps } from "./Sheet";
+export { Sheet, SheetActions, type SheetProps } from "./Sheet";
 export { Skeleton, SkeletonRows } from "./Skeleton";
 export { Slider, type SliderProps } from "./Slider";
 export { Spinner } from "./Spinner";

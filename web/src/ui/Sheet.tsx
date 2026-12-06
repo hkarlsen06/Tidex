@@ -2,6 +2,7 @@ import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, 
 import { X } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { t } from "@/i18n";
+import { Button } from "./Button";
 import { cn } from "./cn";
 import { WIDE } from "./useMediaQuery";
 
@@ -67,6 +68,32 @@ function useOpener(open: boolean) {
   }
   wasOpen.current = open;
   return opener;
+}
+
+/**
+ * A form sheet's `footer` row, like iOS's Cancel and Save toolbar items: Cancel at the start and the
+ * sheet's main action, passed as `children`, at the end, at equal widths. Anything else, such as
+ * Delete, goes in the footer under this row.
+ */
+export function SheetActions({
+  onCancel,
+  cancelDisabled,
+  cancelLabel = t("common.cancel"),
+  children,
+}: {
+  onCancel: () => void;
+  cancelDisabled?: boolean;
+  cancelLabel?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex gap-2 *:flex-1">
+      <Button variant="secondary" disabled={cancelDisabled} onClick={onCancel}>
+        {cancelLabel}
+      </Button>
+      {children}
+    </div>
+  );
 }
 
 /**
