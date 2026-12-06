@@ -76,7 +76,9 @@ export function FeedbackInbox() {
         selected ? (
           <FeedbackDetail key={selected.id} item={selected} onBack={() => setSelectedId(null)} />
         ) : (
-          <EmptyState icon={MessagesSquare} title="Pick a message" className="hidden lg:flex" />
+          <div className="hidden rounded-lg bg-surface lg:block">
+            <EmptyState icon={MessagesSquare} title="Pick a message" />
+          </div>
         )
       }
     />
