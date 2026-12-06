@@ -135,6 +135,26 @@ test("the month page shows the engine's totals, the change on last month and wha
   await expect(page.getByTestId("stats-weeks")).toBeVisible();
 });
 
+test("the page opens with nothing sliding into place", async ({ page, accounts }) => {
+  await page.addInitScript(() => {
+    const moved: string[] = [];
+    (window as unknown as { moved: string[] }).moved = moved;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as unknown as { sources: { node: Node | null; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly }[] }[]) {
+        for (const { node, previousRect: a, currentRect: b } of entry.sources) {
+          moved.push(`${(node as Element | null)?.className ?? node?.nodeName}: ${Math.round(a.x)},${Math.round(a.y)} to ${Math.round(b.x)},${Math.round(b.y)}`);
+        }
+      }
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  const user = await accounts.create();
+  await seedTwoMonths(accounts, user);
+  await openStats(page, accounts, user);
+  await expect(page.getByTestId("stats-year")).toBeVisible();
+  await page.waitForTimeout(1000);
+  expect(await page.evaluate(() => (window as unknown as { moved: string[] }).moved)).toEqual([]);
+});
+
 test("the year page lists the months, and a month row opens that month", async ({ page, accounts }) => {
   const user = await accounts.create();
   const now = await seedTwoMonths(accounts, user);
