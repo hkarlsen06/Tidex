@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { deflateSync } from "node:zlib";
 import type { Browser, Locator, Page } from "@playwright/test";
 import { api, expect, shot, type TestUser, test } from "./fixtures";
@@ -300,4 +301,44 @@ test("an image sent from one browser renders in the other, and opens full screen
   } finally {
     await other.context.close();
   }
+});
+
+/** Pixels of the row hidden above or below the message list's visible area. */
+const hiddenPx = (page: Page, text: string) =>
+  row(page, text).evaluate((el) => {
+    const list = el.closest("[data-testid=chat-scroller]")!.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    return Math.round(Math.max(0, list.top - box.top) + Math.max(0, box.bottom - list.bottom));
+  });
+
+test("the newest message stays in view when the composer grows or the window shrinks", async ({ page, accounts }) => {
+  const pair = await friendsWithThread(accounts);
+  await accounts.seed(pair.b, async (convex) => {
+    const message = (body: string) => convex.mutation(api.messages.send, { thread_id: pair.threadId, client_id: randomUUID(), body });
+    await Promise.all(Array.from({ length: 29 }, (_, i) => message(`Melding ${i + 1}`)));
+    await message("Melding 30");
+  });
+  await accounts.signIn(page, pair.a);
+  await page.goto(`/friends/chat/${pair.threadId}`);
+  await expect(row(page, "Melding 30")).toBeVisible();
+  await expect.poll(() => hiddenPx(page, "Melding 30")).toBe(0);
+
+  await composer(page).fill("En\nto\ntre\nfire\nfem");
+  await expect.poll(() => hiddenPx(page, "Melding 30")).toBe(0);
+
+  // A phone keyboard that resizes the page, or a smaller window.
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({ width: viewport.width, height: Math.round(viewport.height * 0.6) });
+  await expect.poll(() => hiddenPx(page, "Melding 30")).toBe(0);
+
+  // Scrolled up to read, a new message waits behind the button instead of moving the list.
+  await page.getByTestId("chat-scroller").hover();
+  await page.mouse.wheel(0, -400);
+  await expect.poll(() => hiddenPx(page, "Melding 30")).toBeGreaterThan(0);
+  await accounts.seed(pair.b, (convex) => convex.mutation(api.messages.send, { thread_id: pair.threadId, client_id: randomUUID(), body: "Melding 31" }));
+  const newMessages = page.getByRole("button", { name: /New messages/ });
+  await expect(newMessages).toBeVisible();
+  expect(await hiddenPx(page, "Melding 31")).toBeGreaterThan(0);
+  await newMessages.click();
+  await expect.poll(() => hiddenPx(page, "Melding 31")).toBe(0);
 });
