@@ -2,7 +2,7 @@ import { Select as Root, SelectContent, SelectItem, SelectTrigger, SelectValue }
 import { Check, ChevronsUpDown } from "lucide-react";
 import { useId } from "react";
 import { cn } from "./cn";
-import { FieldShell, type FieldProps, inputBox } from "./Field";
+import { FieldShell, type FieldProps, inputFrame } from "./Field";
 
 export type SelectOption<T extends string> = { value: T; label: string; disabled?: boolean };
 
@@ -13,7 +13,8 @@ export type SelectOption<T extends string> = { value: T; label: string; disabled
  * narrow a pay agreement (TariffSetupSelector.choiceLabel).
  */
 export const selectLooks = {
-  box: cn(inputBox, "min-w-0 justify-between text-start"),
+  // A button, so unlike a text box it marks focus only for the keyboard, not after a tap or when a sheet opens on it.
+  box: cn(inputFrame, "min-w-0 justify-between text-start focus-visible:border-focus focus-visible:shadow-[inset_0_0_0_1px_var(--tx-focus)]"),
   compact:
     "relative inline-flex min-h-9 min-w-0 max-w-full items-center gap-1 rounded-md border-0 bg-surface-2 px-3 text-body text-text before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] disabled:opacity-50",
   choice:
