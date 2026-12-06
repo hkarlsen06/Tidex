@@ -30,20 +30,27 @@ export function AddBar({
   onClear: () => void;
   withMonth: boolean;
 }) {
+  const clear = (
+    <Button variant="icon" aria-label={t("addShift.startFreshConfirmAction")} disabled={!hasContent || busy} onClick={onClear} data-testid="add-clear">
+      <Undo2 className={cn("size-6", hasContent ? "text-text" : "text-text-3")} aria-hidden />
+    </Button>
+  );
   return (
     <div className="sticky bottom-[var(--dock-bottom)] z-30 -mx-4 mt-6 px-4 pt-2 pb-3 md:static md:mx-0 md:mt-8 md:px-0 md:pb-0">
       <div className="mx-auto flex max-w-[520px] flex-col gap-2 rounded-card border border-separator bg-surface/90 p-2 shadow-card backdrop-blur md:border-0 md:bg-transparent md:p-0 md:shadow-none">
-        <div className="flex flex-wrap items-stretch gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Without the month beside it, clearing the form sits in this row instead of a row of its own. */}
+          {!withMonth && clear}
           {jobs.length > 0 && (
             <button
               type="button"
               onClick={onPickJob}
               aria-label={job?.name ?? t("settings.pay.choose_job.title")}
               data-testid="add-job-picker"
-              className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-full bg-surface-2 px-4 text-start"
+              className="flex min-h-12 min-w-0 max-w-full items-center gap-2 rounded-full bg-surface-2 px-4 text-start"
             >
               <JobColorDot color={job?.color} />
-              <span className="min-w-0 flex-1 truncate text-callout font-semibold text-text">{job?.name ?? t("settings.pay.choose_job.title")}</span>
+              <span className="min-w-0 max-w-[140px] truncate text-callout font-semibold text-text">{job?.name ?? t("settings.pay.choose_job.title")}</span>
               <ChevronsUpDown className="size-4 shrink-0 text-text-3" aria-hidden />
             </button>
           )}
@@ -58,12 +65,12 @@ export function AddBar({
             {t("addShift.submitButton")}
           </Button>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="icon" aria-label={t("addShift.startFreshConfirmAction")} disabled={!hasContent || busy} onClick={onClear} data-testid="add-clear">
-            <Undo2 className={cn("size-6", hasContent ? "text-text" : "text-text-3")} aria-hidden />
-          </Button>
-          {withMonth && <MonthPager className="max-w-none flex-1" />}
-        </div>
+        {withMonth && (
+          <div className="flex items-center gap-2">
+            {clear}
+            <MonthPager className="max-w-none flex-1" />
+          </div>
+        )}
       </div>
     </div>
   );
