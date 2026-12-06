@@ -1,7 +1,7 @@
 import { api } from "@convex/_generated/api";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "convex/react";
-import { TriangleAlert, UserRoundX } from "lucide-react";
+import { TriangleAlert, UserRoundExclamationPoint } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { useViewer } from "@/data/viewer";
@@ -85,9 +85,11 @@ export function ImpersonationBanner() {
   return (
     <div ref={ref} role="region" aria-label={label} className="sticky top-0 z-50 bg-background">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b-2 border-warning bg-warning/15 px-4 py-2.5 md:px-6">
-        <UserRoundX className="size-6 shrink-0 text-warning" aria-hidden />
+        <UserRoundExclamationPoint className="size-6 shrink-0 text-warning" aria-hidden />
         <div className="min-w-0 flex-1 basis-40">
-          <p className="text-subheadline font-semibold break-words text-text">{label}</p>
+          <p className="truncate text-subheadline font-semibold text-text" title={label}>
+            {label}
+          </p>
           {remaining !== null && (
             <p className={urgent ? "flex items-center gap-1 text-caption font-medium text-danger" : "text-caption text-text-2"}>
               {urgent && <TriangleAlert className="size-3.5" aria-hidden />}
