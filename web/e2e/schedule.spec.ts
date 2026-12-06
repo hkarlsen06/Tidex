@@ -1052,6 +1052,16 @@ test("a month paged to in the list starts at its first week", async ({ page, acc
   await page.getByTestId("schedule-list").hover();
   await page.mouse.wheel(0, 4000);
   await expect(firstRow).not.toBeInViewport();
+  // The wheel scrolls smoothly; paging mid-scroll would leave the rest of it to land after.
+  let previous = "";
+  await expect
+    .poll(async () => {
+      const box = JSON.stringify(await firstRow.boundingBox());
+      const still = box === previous;
+      previous = box;
+      return still;
+    }, { intervals: [200] })
+    .toBe(true);
 
   await page.getByRole("button", { name: "Next month" }).last().click();
   const firstDay = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${next}T00:00:00Z`));
