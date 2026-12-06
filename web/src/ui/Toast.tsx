@@ -22,7 +22,7 @@ export function ToastHost() {
               <ToastDescription className="text-footnote text-text-2" />
               <ToastAction className="relative mt-1 text-subheadline font-semibold text-link before:absolute before:-inset-x-2 before:-inset-y-3 before:content-['']" />
             </div>
-            <ToastClose aria-label={t("common.dismiss")} className="-m-1.5 grid size-8 shrink-0 place-items-center rounded-full text-text-3 hover:bg-surface-2">
+            <ToastClose aria-label={t("common.dismiss")} className="relative -m-1.5 grid size-8 shrink-0 place-items-center rounded-full text-text-3 transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:text-text">
               <X className="size-4" aria-hidden />
             </ToastClose>
           </Toast>

@@ -6,9 +6,9 @@ import { cn } from "./cn";
 type Tone = "error" | "warning" | "success";
 
 const tones: Record<Tone, { box: string; icon: typeof CircleAlert }> = {
-  error: { box: "bg-danger/10 text-danger", icon: CircleAlert },
+  error: { box: "bg-danger/12 text-danger", icon: CircleAlert },
   warning: { box: "bg-warning/12 text-warning", icon: TriangleAlert },
-  success: { box: "bg-success/10 text-success", icon: CircleCheck },
+  success: { box: "bg-success/15 text-success", icon: CircleCheck },
 };
 
 export type BannerProps = {
@@ -38,7 +38,7 @@ export function Banner({ tone = "error", children, onDismiss, action, className 
           type="button"
           onClick={onDismiss}
           aria-label={t("common.dismiss")}
-          className="-m-2 grid size-9 shrink-0 place-items-center rounded-full text-text-2 hover:bg-surface-2"
+          className="relative -m-1.5 grid size-8 shrink-0 place-items-center rounded-full text-text-3 transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:text-text"
         >
           <X className="size-4" aria-hidden />
         </button>
