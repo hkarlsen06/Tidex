@@ -75,11 +75,14 @@ export function YearSection({ year, currency, onSelectMonth }: { year: YearSlots
       </header>
 
       <div ref={frame} className={cn(HEADER_TO_BODY, "relative mt-9")}>
-        <div
-          aria-hidden
-          className="absolute -top-2 -bottom-2 rounded-sm bg-separator transition-[left] duration-300 ease-spring motion-reduce:transition-none"
-          style={{ left: GUTTER + (year.focus - 1) * column + 1, width: Math.max(column - 2, 0) }}
-        />
+        {/* Mounted once measured, so it starts on the month instead of sliding in from the edge. */}
+        {width > 0 && (
+          <div
+            aria-hidden
+            className="absolute -top-2 -bottom-2 rounded-sm bg-separator transition-[left] duration-300 ease-spring motion-reduce:transition-none"
+            style={{ left: GUTTER + (year.focus - 1) * column + 1, width: Math.max(column - 2, 0) }}
+          />
+        )}
         <svg width={width} height={INCOME_HEIGHT} viewBox={`0 0 ${width} ${INCOME_HEIGHT}`} role="img" aria-label={title} className="relative block overflow-visible">
           <g transform={`translate(${GUTTER} 0)`}>
             <g opacity={hasPay ? 1 : 0}>
