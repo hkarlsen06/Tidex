@@ -201,17 +201,26 @@ function Form({ onOpenChange, context, onSaved }: PayrollAdjustmentFormSheetProp
         )}
 
         {jobChoices && (
-          <div className="mb-6">
-            <Select
-              label={t("dashboard.payrollDetails.adjustmentJob")}
-              value={jobId ?? NO_JOB}
-              onValueChange={(next) => edit({ jobId: next === NO_JOB ? null : next })}
-              options={[
-                { value: NO_JOB, label: t("dashboard.payrollDetails.adjustmentNoSpecificJob") },
-                ...jobChoices.map((job) => ({ value: job.id, label: job.name })),
-              ]}
-            />
-          </div>
+          <ListSection>
+            {/* A menu Picker row, as in iOS's Form: the label at the start, the choice at the end. */}
+            <div className="flex min-h-12 items-center gap-3 py-1.5 ps-4 pe-3">
+              <span className="min-w-0 flex-1 text-body text-text" aria-hidden>
+                {t("dashboard.payrollDetails.adjustmentJob")}
+              </span>
+              <Select
+                label={t("dashboard.payrollDetails.adjustmentJob")}
+                hideLabel
+                look="compact"
+                className="min-w-0 max-w-[60%]"
+                value={jobId ?? NO_JOB}
+                onValueChange={(next) => edit({ jobId: next === NO_JOB ? null : next })}
+                options={[
+                  { value: NO_JOB, label: t("dashboard.payrollDetails.adjustmentNoSpecificJob") },
+                  ...jobChoices.map((job) => ({ value: job.id, label: job.name })),
+                ]}
+              />
+            </div>
+          </ListSection>
         )}
 
         {context.allowsPayoutDateEditing && (

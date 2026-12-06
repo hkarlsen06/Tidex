@@ -151,14 +151,23 @@ export function CalendarImport() {
         {file !== null && (
           <>
             {eligibleJobs.length > 1 && (
-              <div className="mb-6 rounded-lg bg-surface p-4">
-                <Select
-                  label={t("jobs.filterTitle")}
-                  value={job?.id ?? null}
-                  onValueChange={setPickedJobId}
-                  options={eligibleJobs.map((j) => ({ value: j.id, label: j.name }))}
-                />
-              </div>
+              <ListSection>
+                {/* A menu Picker row, as in iOS's Form: the label at the start, the choice at the end. */}
+                <div className="flex min-h-12 items-center gap-3 py-1.5 ps-4 pe-3">
+                  <span className="min-w-0 flex-1 text-body text-text" aria-hidden>
+                    {t("jobs.filterTitle")}
+                  </span>
+                  <Select
+                    label={t("jobs.filterTitle")}
+                    hideLabel
+                    look="compact"
+                    className="min-w-0 max-w-[60%]"
+                    value={job?.id ?? null}
+                    onValueChange={setPickedJobId}
+                    options={eligibleJobs.map((j) => ({ value: j.id, label: j.name }))}
+                  />
+                </div>
+              </ListSection>
             )}
             <ListSection
               header={t("calendarImport.shiftsHeader")}
