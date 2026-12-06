@@ -184,10 +184,11 @@ test("two friends chat: send, unread badge, typing, react, edit, delete", async 
     await expect(row(pageB, "Hei fra A, endret")).toHaveCount(0);
     await expect(row(pageB, "Svar fra B")).toBeVisible();
 
-    // A tidex:// link opens that screen here, as it does in the app.
+    // A tidex:// link opens that screen here, as it does in the app. Add takes the date and then drops it
+    // from the address (add.spec covers the date), so either address can be the one the check reads.
     await send(pageB, "Legg den inn: tidex://add?date=2026-12-10");
     await row(page, "Legg den inn").getByRole("link", { name: "tidex://add?date=2026-12-10" }).click();
-    await expect(page).toHaveURL(/\/add\?date=2026-12-10$/);
+    await expect(page).toHaveURL(/\/add(\?date=2026-12-10)?$/);
   } finally {
     await other.context.close();
   }
