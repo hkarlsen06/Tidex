@@ -1,0 +1,27 @@
+/* A calendar day tile (CalendarDayCell on iOS). The tile is a size container, so its text can be sized
+   from its own width and height in container query units, with no measuring in script. */
+.cal-cell {
+  container-type: size;
+  aspect-ratio: 1 / 1.08;
+}
+
+/* The shift times and amounts fill the tile (metricFontSize): 40% of the width left after the 4 px
+   insets, or 90% of a line's share of the height below the 18 px top row, whichever is less, and never
+   under 9 px. Lines overlap by 3 px, as the stacked metrics do on iOS. --em is the text's width in em,
+   which keeps it inside the tile where iOS would shrink it. */
+.cal-metric {
+  --usable: calc(100cqw - 8px);
+  --line: calc((100cqh - 18px + (var(--lines) - 1) * 3px) / var(--lines) * 0.9);
+  font-size: calc(max(9px, min(var(--usable) * 0.4, var(--line), var(--usable) / var(--em))) * var(--scale, 1));
+  line-height: 1.19;
+}
+
+/* The day number shrinks, down to half its size, when the week number and a marker take the room. */
+.cal-day {
+  font-size: clamp(6.5px, (100cqw - 9px - var(--lead, 0px)) / (0.62 * var(--digits)), 13px);
+}
+
+/* The placeholder bars that stand in for a friend's hidden times. */
+.cal-hidden-bar {
+  height: clamp(4px, (100cqh - 18px) * 0.14, 7px);
+}

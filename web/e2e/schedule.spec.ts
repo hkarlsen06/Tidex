@@ -834,6 +834,47 @@ test("the calendar header totals the month, a selection and a copy", async ({ pa
   await expect(cell(page, d1)).toContainText("1,600");
 });
 
+test("a day is a rounded tile with its number top trailing, today's badge in the corner and times that fill it", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await seedShifts(accounts, user, [[today, "09:00", "17:00"]]);
+  await accounts.signIn(page, user);
+  await page.goto("/schedule");
+  await showCalendar(page);
+
+  const box = async (locator: Locator) => (await locator.boundingBox())!;
+  const tile = await box(cell(page, today));
+  expect(tile.height / tile.width, "cells are 1:1.08, as on iOS").toBeCloseTo(1.08, 1);
+  await expect(cell(page, today)).toHaveCSS("border-top-left-radius", "8px");
+
+  // The week's neighbour in the same row: Sunday has none after it.
+  const neighbour = await box(cell(page, addDays(today, new Date(`${today}T00:00:00Z`).getUTCDay() === 0 ? -1 : 1)));
+  const gap = neighbour.x > tile.x ? neighbour.x - (tile.x + tile.width) : tile.x - (neighbour.x + neighbour.width);
+  expect(gap, "tiles are 4 px apart").toBeCloseTo(4, 0);
+
+  const number = cell(page, today).locator(".cal-day");
+  const numberBox = await box(number);
+  expect(tile.x + tile.width - (numberBox.x + numberBox.width), "the day number sits 2 px from the trailing edge").toBeCloseTo(2, 0);
+  expect(numberBox.y - tile.y, "and 1 px from the top").toBeCloseTo(1, 0);
+  const badge = await number.evaluate((el) => {
+    const style = getComputedStyle(el, "::before");
+    return { background: style.backgroundColor, radii: [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius] };
+  });
+  expect(badge.background).toBe("rgb(37, 99, 235)");
+  expect(badge.radii, "rounded at the top trailing and bottom leading corners only").toEqual(["0px", "8px", "0px", "8px"]);
+
+  const [first, second] = await cell(page, today).locator(".cal-metric").all();
+  const size = (line: Locator) => line.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
+  // metricFontSize: 40% of the width inside the 4 px insets, or 90% of a line's share of the height under the 18 px top row, and no wider than the five characters allow.
+  const expected = Math.max(9, Math.min((tile.width - 8) * 0.4, ((tile.height - 18 + 3) / 2) * 0.9, (tile.width - 8) / (4 * 0.62 + 0.3)));
+  expect(await size(first!)).toBeCloseTo(expected, 0);
+  expect(await size(second!)).toBeCloseTo(expected, 0);
+  const lines = await box(first!);
+  expect(lines.x).toBeGreaterThanOrEqual(tile.x);
+  expect(lines.x + lines.width).toBeLessThanOrEqual(tile.x + tile.width);
+  const outside = page.locator('[data-date][aria-hidden="true"]').first();
+  await expect(outside).toHaveCSS("opacity", "0.4");
+});
+
 test("workplace colours, event bars and the next-shift card show on the calendar", async ({ page, accounts }) => {
   const user = await accounts.create();
   const [d1, d2] = [monday, addDays(monday, 1)];
@@ -854,8 +895,12 @@ test("workplace colours, event bars and the next-shift card show on the calendar
   await page.goto("/schedule");
   await showCalendar(page);
 
-  await expect(cell(page, d1).locator("span[style*='rgb(239, 68, 68)']").first()).toBeVisible();
-  await expect(cell(page, d2).locator("span[style*='rgb(59, 130, 246)']").first()).toBeVisible();
+  // Each workplace colour is moved toward the text colour until it reads on the white tile, so its hue stays and its strength does not.
+  const rgb = (date: string) => cell(page, date).locator(".cal-metric").first().evaluate((el) => getComputedStyle(el).color.match(/\d+/g)!.map(Number));
+  const [red, green, blue] = await rgb(d1);
+  expect(red! > green! && red! > blue!, "the Night Library shift is red").toBe(true);
+  const [r2, , b2] = await rgb(d2);
+  expect(b2! > r2!, "the Harbor Cafe shift is blue").toBe(true);
   await expect(cell(page, d1).getByTestId("event-bar").locator("span")).toHaveCount(2);
 
   // The tip stands in for the card until it is dismissed.

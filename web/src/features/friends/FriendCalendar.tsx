@@ -152,6 +152,7 @@ export function FriendCalendar({
         markers={markers}
         labelOf={label}
         highlighted={highlighted}
+        highlightTone="purple"
       />
       {dates.length > 0 ? (
         <div className="flex items-center gap-2 rounded-2xl bg-surface p-2" role="region" aria-label={t("common.accessibility.selectedCount", dates.length)} data-testid="friend-selection-bar">
