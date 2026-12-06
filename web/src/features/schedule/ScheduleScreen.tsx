@@ -56,9 +56,9 @@ function ScheduleError({ onRetry }: { onRetry: () => void }) {
         <TriangleAlert className="size-12 text-warning" aria-hidden />
         <p className="text-body font-medium text-text">{t("shifts.loadError")}</p>
         <p className="text-subheadline text-text-2">{t("common.error.loadFailed")}</p>
-        <button type="button" onClick={onRetry} className="min-h-11 rounded-lg bg-brand/10 px-5 text-subheadline font-medium text-link">
+        <Button variant="secondary" onClick={onRetry}>
           {t("common.retry")}
-        </button>
+        </Button>
       </div>
     </Page>
   );
@@ -333,7 +333,8 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
                     <ListFilter className="size-3.5 text-text-3" aria-hidden />
                     {t("jobs.filterTitle")}
                   </span>
-                  <div className="flex flex-wrap gap-2">
+                  {/* One scrolling row, as on iOS, padded so the selected chip's ring isn't clipped. */}
+                  <div className="-m-1 flex gap-2 overflow-x-auto p-1 [scrollbar-width:none]">
                     {[{ id: null, name: t("jobs.filterAll"), color: null }, ...data.activeJobs].map((job) => {
                       const selected = activeFilter === job.id;
                       const hex = parseJobColor(job.color);
@@ -345,7 +346,7 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
                           onClick={() => setJobFilter(job.id)}
                           style={hex ? { background: hex, color: contrastText(hex) } : undefined}
                           className={cn(
-                            "min-h-11 max-w-48 truncate rounded-full px-4 text-subheadline font-semibold",
+                            "h-8 max-w-48 shrink-0 truncate rounded-full px-3 text-footnote font-semibold",
                             hex ? (selected ? "ring-2 ring-text" : "") : selected ? "bg-brand text-on-brand" : "bg-surface-2 text-text",
                           )}
                         >
