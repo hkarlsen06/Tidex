@@ -74,7 +74,7 @@ export function NotificationsScreen() {
 
       <PushSettingsSection push={push} />
 
-      <ListSection header={t("notifications.reminders.sectionTitle")} footer={t("notifications.reminders.description")}>
+      <ListSection footer={t("notifications.reminders.description")}>
         <ToggleRow
           title={t("notifications.reminders.sectionTitle")}
           checked={remindersOn}
@@ -90,7 +90,7 @@ export function NotificationsScreen() {
         )}
       </ListSection>
 
-      <ListSection header={t("notifications.shared.sectionTitle")} footer={t("notifications.shared.description")}>
+      <ListSection footer={t("notifications.shared.description")}>
         <ToggleRow
           title={t("notifications.shared.sectionTitle")}
           checked={prefs?.shared ?? false}
