@@ -301,7 +301,7 @@ export function MessageList(props: MessageListProps) {
           }}
           aria-label={pill ? undefined : t("friends.chat.scrollToLatest")}
           className={cn(
-            "glass absolute bottom-2 left-1/2 flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-full border border-separator text-text shadow-card",
+            "glass-floating absolute bottom-2 left-1/2 flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-full text-text",
             pill ? "px-4 py-2" : "w-11 justify-center",
           )}
         >

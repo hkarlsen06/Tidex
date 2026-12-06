@@ -6,7 +6,7 @@ import { t, textDirection } from "@/i18n";
 import { Button, cn } from "@/ui";
 import { type StatsPeriod, statsPrefs } from "./prefs";
 
-const PILL = "isolate flex h-[50px] items-center rounded-full border border-border bg-surface/90 shadow-sm backdrop-blur";
+const PILL = "glass-floating isolate flex h-[50px] items-center rounded-full";
 
 /** Month or year for Stats: both choices stay visible and the selected one is filled. */
 export function PeriodPicker({ period }: { period: StatsPeriod }) {

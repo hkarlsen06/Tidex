@@ -76,7 +76,7 @@ function ShiftPicker({ onSelect }: { onSelect: (shift: PricedShift) => Promise<v
         )}
       </div>
       <div className="sticky bottom-0 bg-background pt-3">
-        <MonthPager store={store} className="mx-auto w-full" />
+        <MonthPager flat store={store} className="mx-auto w-full" />
       </div>
     </div>
   );

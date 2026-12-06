@@ -7,7 +7,7 @@ import type { DayOperation } from "./useScheduleActions";
 import { deletionSummary, type SlotContent } from "./interaction";
 import type { CellMode } from "./prefs";
 
-const capsule = "flex w-full items-center gap-1 rounded-full bg-surface-2 p-1";
+const capsule = "glass-floating flex w-full items-center gap-1 rounded-full p-1";
 const button = "flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-3 text-subheadline font-semibold transition-colors disabled:opacity-40";
 const fill = "bg-surface dark:bg-white/10";
 const plain = `${fill} text-text`;

@@ -66,7 +66,16 @@ function useFirstFit(button: React.RefObject<HTMLElement | null>, meter: React.R
  * month and year picker, a long press jumps back to this month, and a horizontal swipe
  * steps like the chevrons. `store` gives a calendar its own month instead of the shared one.
  */
-export function MonthPager({ className, store = sharedMonth }: { className?: string; store?: MonthStore }) {
+export function MonthPager({
+  className,
+  store = sharedMonth,
+  flat,
+}: {
+  className?: string;
+  store?: MonthStore;
+  /** A plain fill for a pill that sits inside another floating bar, so glass doesn't sit on glass. */
+  flat?: boolean;
+}) {
   const { year, month, direction } = useSharedMonth(store);
   const [pickerOpen, setPickerOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -117,7 +126,8 @@ export function MonthPager({ className, store = sharedMonth }: { className?: str
   return (
     <div
       className={cn(
-        "flex h-[50px] max-w-sm items-center rounded-full border border-border bg-surface/90 px-1 shadow-sm backdrop-blur",
+        flat ? "bg-surface-2" : "glass-floating",
+        "flex h-[50px] max-w-sm items-center rounded-full px-1",
         className,
       )}
     >
@@ -176,7 +186,7 @@ function MonthYear({ month, year }: { month: string; year: string }) {
 
 /** The round 50 px control beside the month pill, without a text colour: the + below and Schedule's view toggle. */
 export const roundControl =
-  "grid size-[50px] shrink-0 place-items-center rounded-full border border-border bg-surface/90 shadow-sm backdrop-blur transition-transform duration-100 ease-out active:scale-[0.97] motion-reduce:active:scale-100";
+  "glass-floating grid size-[50px] shrink-0 place-items-center rounded-full transition-transform duration-100 ease-out active:scale-[0.97] motion-reduce:active:scale-100";
 
 /** The + beside the month pill on Home and Schedule that opens Add, as in iOS MonthPickerControls. */
 export function AddShiftButton({ className }: { className?: string }) {

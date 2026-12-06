@@ -37,7 +37,7 @@ export function AddBar({
   );
   return (
     <div className="sticky bottom-[var(--dock-bottom)] z-30 -mx-4 mt-6 px-4 pt-2 pb-3 md:static md:mx-0 md:mt-8 md:px-0 md:pb-0">
-      <div className="mx-auto flex max-w-[520px] flex-col gap-2 rounded-card border border-separator bg-surface/90 p-2 shadow-card backdrop-blur md:border-0 md:bg-transparent md:p-0 md:shadow-none">
+      <div className="glass-floating mx-auto flex max-w-[520px] flex-col gap-2 rounded-card p-2 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
         <div className="flex flex-wrap items-center gap-2">
           {/* Without the month beside it, clearing the form sits in this row instead of a row of its own. */}
           {!withMonth && clear}
@@ -68,7 +68,7 @@ export function AddBar({
         {withMonth && (
           <div className="flex items-center gap-2">
             {clear}
-            <MonthPager className="max-w-none flex-1" />
+            <MonthPager flat className="max-w-none flex-1" />
           </div>
         )}
       </div>
