@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { type AddDraft, emptyDraft, hasContent } from "./model";
 
+// Zod probes for eval before its first parse, and the CSP's refusal shows as a violation in the console.
+z.config({ jitless: true });
+
 /** How long an unsaved form is kept (ShiftDraft.expiryDuration). */
 export const DRAFT_TTL_MS = 60 * 60 * 1000;
 export const DRAFT_SAVE_DELAY_MS = 500;
