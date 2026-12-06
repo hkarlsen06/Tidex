@@ -8,6 +8,14 @@
   Cross-Origin-Opener-Policy: same-origin
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  X-Robots-Tag: noindex
+
+# Search engines index only where a signed-out visitor lands. The other pages need an account or carry user ids.
+/
+  ! X-Robots-Tag
+
+/welcome
+  ! X-Robots-Tag
 
 # Hashed build output never changes under the same name.
 /assets/*
