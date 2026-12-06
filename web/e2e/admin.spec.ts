@@ -85,7 +85,7 @@ test("an admin opens stats and users, impersonates a user who has not accepted t
   await nav(page).getByRole("link", { name: "Schedule", exact: true }).click();
   await expect(banner).toBeVisible();
   await page.goto("/settings/admin");
-  await expect(page.getByText("This page does not exist")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This page does not exist" })).toBeVisible();
   await expect(banner).toBeVisible();
 
   // Stop: the admin is back with their own data.
@@ -168,7 +168,7 @@ test("a non-admin gets no admin page and no admin data", async ({ page, accounts
   const user = await accounts.create();
   await accounts.signIn(page, user);
   await page.goto("/settings/admin");
-  await expect(page.getByText("This page does not exist")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This page does not exist" })).toBeVisible();
   await expect(heading(page, "Admin")).toHaveCount(0);
 
   const error = await accounts.seed(user, async (convex) => {
