@@ -204,17 +204,20 @@ export const test = base.extend<{ accounts: Accounts; auth: AuthMode }, { backen
     await Promise.all(emails.map((email) => deleteByEmail(email).catch(() => {})));
   },
   // `vite preview` serves the production CSP, so a violation here would be one on app.tidex.no.
-  page: async ({ page }, use) => {
+  context: async ({ context }, use) => {
     const violations: string[] = [];
-    page.on("console", (message) => {
+    context.on("console", (message) => {
       if (message.text().startsWith(CSP_VIOLATION)) violations.push(message.text());
     });
-    await page.addInitScript((prefix) => {
+    await context.addInitScript((prefix) => {
       document.addEventListener("securitypolicyviolation", (e) => console.error(`${prefix} ${e.effectiveDirective} ${e.blockedURI} from ${e.sourceFile}:${e.lineNumber}`));
     }, CSP_VIOLATION);
+    await use(context);
+    expect(violations, "CSP violations").toEqual([]);
+  },
+  page: async ({ page }, use) => {
     await setupClerkTestingToken({ page });
     await use(page);
-    expect(violations, "CSP violations").toEqual([]);
   },
 });
 
