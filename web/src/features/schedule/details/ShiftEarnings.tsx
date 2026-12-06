@@ -80,7 +80,7 @@ export function ShiftEarnings({ priced, currency, customized }: { priced: Priced
   return (
     <div className="flex flex-col gap-2" data-testid="shift-earnings">
       {showsCard && (
-        <div className="divide-y divide-border rounded-card bg-surface px-4">
+        <div className="divide-y divide-separator rounded-lg bg-surface px-4">
           {breakdown.hasComponents && (
             <>
               <Row label={t("shifts.basePay")} value={money(breakdown.base)} />
@@ -155,7 +155,7 @@ export function ShiftEarnings({ priced, currency, customized }: { priced: Priced
         </div>
       )}
       {context && (
-        <div className="px-1 text-footnote text-text-2">
+        <div className="px-4 text-footnote text-text-2">
           <p>{t("settings.pay.review.taxDate", formatDate(context.scheduledPayoutDate, { day: "numeric", month: "long", year: "numeric" }))}</p>
           {context.halfTaxApplied && <p>{t("settings.pay.review.halfTax")}</p>}
         </div>

@@ -69,13 +69,13 @@ export function PauseWindowsEditorSheet({
     >
       <div className="flex flex-col gap-4">
         {drafts.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-card bg-surface p-6 text-center">
+          <div className="flex flex-col items-center gap-3 rounded-lg bg-surface p-6 text-center">
             <CirclePause className="size-7 text-text-3" aria-hidden />
             <p className="text-body text-text-2">{t("shifts.pause.editor.emptyState")}</p>
           </div>
         ) : (
           drafts.map((draft) => (
-            <div key={draft.key} className="flex flex-col gap-3 rounded-card bg-surface p-4" data-testid="pause-window">
+            <div key={draft.key} className="flex flex-col gap-3 rounded-lg bg-surface p-4" data-testid="pause-window">
               <div className="flex justify-end">
                 <Button
                   variant="icon"

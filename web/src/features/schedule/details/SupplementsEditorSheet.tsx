@@ -144,7 +144,7 @@ export function SupplementsEditorSheet({
               {state.visible.map((rule) => {
                 const range = t("calendar.accessibility.timeRange", rule.from, rule.to);
                 return (
-                  <li key={rule.key} className="flex items-center gap-2 rounded-card bg-surface py-2 ps-4 pe-1" data-testid="supplement-rule">
+                  <li key={rule.key} className="flex items-center gap-2 rounded-lg bg-surface py-2 ps-4 pe-1" data-testid="supplement-rule">
                     <div className="min-w-0 flex-1">
                       <p className="text-body font-medium text-text tabular" dir="ltr">
                         {rule.from} – {rule.to}
@@ -295,7 +295,7 @@ function RuleEditorSheet({
         )}
         {showsAddOn && (
           <div className="flex flex-col gap-1">
-            <label className="flex min-h-11 items-center justify-between gap-3 rounded-card bg-surface px-4">
+            <label className="flex min-h-11 items-center justify-between gap-3 rounded-lg bg-surface px-4">
               <span className="text-body text-text">{t("supplements.addOnTop.label")}</span>
               <Toggle checked={form.addsOnTop} onCheckedChange={(addsOnTop) => setForm({ ...form, addsOnTop })} aria-label={t("supplements.addOnTop.label")} />
             </label>

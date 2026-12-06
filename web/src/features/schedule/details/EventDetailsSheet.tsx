@@ -1,4 +1,4 @@
-import { CalendarDays, Clock, Trash2 } from "lucide-react";
+import { CalendarDays, Clock, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { EventRow } from "@/data/reads";
 import { t } from "@/i18n";
@@ -166,7 +166,7 @@ export function EventDetailsSheet({
   const timeText = !current.is_all_day && current.start_time && current.end_time ? formatTimeRange(current.start_time, current.end_time) : t("addShift.event.allDay");
 
   const reminders = (
-    <div className="rounded-card bg-surface p-4">
+    <div className="rounded-lg bg-surface p-4">
       <EventReminderEditor
         allDay={draft.allDay}
         value={{ minutes: draft.reminders, anchorTime: draft.anchorTime }}
@@ -206,13 +206,13 @@ export function EventDetailsSheet({
           ) : undefined
         }
       >
-        <div className="flex flex-col gap-4" data-testid="event-details">
+        <div className="flex flex-col gap-4 [&>section]:mb-0" data-testid="event-details">
           {!editing && (
-            <div className="flex items-center gap-1">
-              <Button variant="plain" onClick={startEditing}>
-                {t("shifts.actions.edit")}
+            // Laid out like the shift sheet's toolbar, with the first icon under the title.
+            <div className="-ms-3 flex items-center gap-1">
+              <Button variant="icon" aria-label={t("shifts.actions.edit")} onClick={startEditing}>
+                <Pencil className="size-5" aria-hidden />
               </Button>
-              <span className="flex-1" />
               <Button variant="icon" className="text-danger" aria-label={t("events.delete.button")} onClick={remove}>
                 <Trash2 className="size-5" aria-hidden />
               </Button>
@@ -268,7 +268,7 @@ export function EventDetailsSheet({
             </>
           ) : (
             <>
-              <button type="button" className="flex flex-col gap-3 rounded-card bg-surface p-5 text-start" onClick={startEditing}>
+              <button type="button" className="flex flex-col gap-3 rounded-lg bg-surface p-4 text-start" onClick={startEditing}>
                 <span className="text-title2 font-semibold whitespace-pre-wrap text-text">{current.note}</span>
                 <span className="flex items-center gap-3 text-body font-medium text-text">
                   <CalendarDays className="size-5 shrink-0 text-text-2" aria-hidden />
@@ -288,7 +288,7 @@ export function EventDetailsSheet({
             </>
           )}
           {error && (
-            <p className="rounded-card bg-danger/8 p-3 text-subheadline text-danger" role="alert">
+            <p className="rounded-lg bg-danger/8 p-3 text-subheadline text-danger" role="alert">
               {error}
             </p>
           )}

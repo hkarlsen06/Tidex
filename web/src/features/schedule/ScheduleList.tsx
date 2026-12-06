@@ -42,10 +42,10 @@ function RowActionsMenu({ entries, name }: { entries: Entry[]; name: string }) {
         ))}
       </div>
       <Menu>
-        <MenuTrigger aria-label={`${t("shifts.details.more")}: ${name}`} className="grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface-2 data-open:bg-surface-2">
+        <MenuTrigger aria-label={`${t("shifts.details.more")}: ${name}`} className="grid size-11 place-items-center rounded-full border-0 bg-transparent p-0 text-text-2 hover:bg-surface-2 data-open:bg-surface-2">
           <Ellipsis className="size-5" aria-hidden />
         </MenuTrigger>
-        <MenuContent align="end" className="z-50 min-w-48 rounded-lg bg-surface p-1.5 shadow-floating">
+        <MenuContent align="end" className="z-50 min-w-48 rounded-lg bg-surface p-1.5 shadow-floating ring-1 ring-separator">
           {entries.map((entry) => (
             <MenuItem key={entry.label} className={cn(menuItem, entry.destructive && "text-danger")} onSelect={entry.run}>
               <MenuItemIcon>{entry.icon}</MenuItemIcon>

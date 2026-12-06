@@ -155,12 +155,16 @@ export function ShiftDetailsSheet({
   }
 
   const header = (
-    <div className="flex flex-col gap-3 rounded-card bg-surface p-4" data-testid="shift-details-header">
+    <div className="flex flex-col gap-3 rounded-lg bg-surface p-4" data-testid="shift-details-header">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="text-subheadline text-text-2">
+        <p className="text-subheadline text-pretty text-text-2">
           {formatDate(row.shift_date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
         </p>
-        {job && <JobBadge color={job.color ?? null}>{job.name}</JobBadge>}
+        {job && (
+          <JobBadge color={job.color ?? null} size="small" className="max-w-40 shrink-0 truncate">
+            {job.name}
+          </JobBadge>
+        )}
       </div>
       <p className="text-title font-semibold text-text tabular" dir="ltr">
         {formatTimeRange(row.start_time, row.end_time)}
@@ -177,15 +181,16 @@ export function ShiftDetailsSheet({
           </span>
         )}
       </p>
-      <div className="flex items-baseline justify-between border-t border-border pt-3">
+      <div className="flex items-baseline justify-between border-t border-separator pt-3">
         <span className="text-subheadline text-text-2">{breakdown.headline.net ? t("shifts.netPay") : t("shifts.grossPay")}</span>
         <Money amount={breakdown.headline.amount} currency={currency} className="text-large-title font-bold text-text" />
       </div>
     </div>
   );
 
+  // Pulled in by half an icon button's padding, so the first icon sits under the sheet's title.
   const toolbar = (
-    <div className="flex items-center gap-1">
+    <div className="-ms-3 flex items-center gap-1">
       <Button variant="icon" aria-label={t("shifts.editButton")} onClick={() => setDraft(draftFrom(row, note))}>
         <Pencil className="size-5" aria-hidden />
       </Button>
@@ -196,10 +201,10 @@ export function ShiftDetailsSheet({
       )}
       {(onCopy || onMove) && (
       <Menu>
-        <MenuTrigger aria-label={t("shifts.details.more")} className="grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface-2 data-open:bg-surface-2">
+        <MenuTrigger aria-label={t("shifts.details.more")} className="grid size-11 place-items-center rounded-full border-0 bg-transparent p-0 text-text-2 hover:bg-surface-2 data-open:bg-surface-2">
           <Ellipsis className="size-5" aria-hidden />
         </MenuTrigger>
-        <MenuContent align="start" className="z-50 min-w-56 rounded-lg bg-surface p-1.5 shadow-floating">
+        <MenuContent align="start" className="z-50 min-w-56 rounded-lg bg-surface p-1.5 shadow-floating ring-1 ring-separator">
           <MenuItem className={menuItem} onSelect={() => setPanel("share")}>
             <MenuItemIcon>
               <ImageUp className="size-5 text-text-2" aria-hidden />
@@ -244,7 +249,7 @@ export function ShiftDetailsSheet({
       : (pauseWindows?.windows ?? []);
 
   const view = (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 [&>section]:mb-0">
       {toolbar}
       {header}
       <ListSection>

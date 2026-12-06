@@ -23,7 +23,7 @@ export function ShiftEditForm({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 rounded-card bg-surface p-4">
+      <div className="flex flex-col gap-3 rounded-lg bg-surface p-4">
         <DateField label={t("shifts.date")} value={draft.date} onValueChange={(date) => date && onChange({ ...draft, date })} />
         <div className="grid grid-cols-2 gap-3">
           <TimeField label={t("common.start")} value={draft.start} onValueChange={(start) => onChange({ ...draft, start })} />
