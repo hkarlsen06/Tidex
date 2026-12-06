@@ -38,7 +38,7 @@ function writeDraft(key: string, text: string) {
   } catch {}
 }
 
-const tile = "flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg bg-surface px-2 py-2 text-center text-footnote font-medium text-text disabled:opacity-40";
+const tile = "flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg bg-surface px-2 py-2 text-center text-footnote font-medium text-text disabled:opacity-40 sm:max-w-44";
 
 function Banner({ icon, children, closeLabel, onClose }: { icon: ReactNode; children: ReactNode; closeLabel: string; onClose: () => void }) {
   return (
@@ -200,7 +200,7 @@ export function Composer(props: ComposerProps) {
   const message = error ?? validation;
 
   return (
-    <div className="border-t border-separator bg-background/95 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur md:px-4">
+    <div className="border-t border-separator bg-background/95 px-3 pt-2 pb-2 backdrop-blur md:px-4 md:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       <div className="mx-auto w-full max-w-[760px]">
         {readOnly ? (
           <div className="flex items-center gap-2 px-1 py-3 text-footnote text-text-2">
@@ -305,8 +305,8 @@ export function Composer(props: ComposerProps) {
                 aria-label={editing ? t("friends.chat.composer.save_edit") : t("common.sendMessage")}
                 className="grid size-11 shrink-0 place-items-center rounded-full"
               >
-                <span className={cn("grid size-9 place-items-center rounded-full bg-brand text-on-brand transition-opacity", !canSend && "opacity-40")}>
-                  {saving ? <Spinner className="size-4 text-on-brand" /> : <ArrowUp className="size-4" strokeWidth={3} aria-hidden />}
+                <span className={cn("grid size-10 place-items-center rounded-full bg-brand text-on-brand transition-opacity", !canSend && "opacity-40")}>
+                  {saving ? <Spinner className="size-4 text-on-brand" /> : <ArrowUp className="size-5" strokeWidth={2.5} aria-hidden />}
                 </span>
               </button>
             </div>
