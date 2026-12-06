@@ -1,5 +1,5 @@
 import { Check, Download, FileText, Share, Table } from "lucide-react";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { currentLocale, t } from "@/i18n";
 import { ErrorBanner } from "@/ui/Banner";
 import { cn } from "@/ui/cn";
@@ -58,10 +58,10 @@ export function DataScreen({ initialRange }: { initialRange?: DateRange }) {
           ))}
         </div>
         {preset === "custom" && (
-          <div className="grid gap-3 p-3 sm:grid-cols-2">
-            <DateField label={t("data.export.fromLabel")} value={custom.from} max={custom.to ?? undefined} onValueChange={(from) => setCustom((c) => ({ ...c, from }))} />
-            <DateField label={t("data.export.toLabel")} value={custom.to} min={custom.from ?? undefined} onValueChange={(to) => setCustom((c) => ({ ...c, to }))} />
-          </div>
+          <>
+            <DateRow label={t("data.export.fromLabel")} value={custom.from} max={custom.to ?? undefined} onValueChange={(from) => setCustom((c) => ({ ...c, from }))} />
+            <DateRow label={t("data.export.toLabel")} value={custom.to} min={custom.from ?? undefined} onValueChange={(to) => setCustom((c) => ({ ...c, to }))} />
+          </>
         )}
       </ListSection>
 
@@ -112,6 +112,18 @@ function ExportRow({
       onClick={() => void exporter.run(format)}
       trailing={loading ? <Spinner className="text-text-2" label={title} /> : <Download className="size-5 shrink-0 text-link" aria-hidden />}
     />
+  );
+}
+
+/** A DatePicker row: the label at the start of the row and the date at its end. */
+function DateRow({ label, ...field }: { label: string } & Omit<ComponentProps<typeof DateField>, "label" | "hideLabel">) {
+  return (
+    <div className="flex min-h-12 items-center gap-3 py-1.5 ps-4 pe-3">
+      <span className="min-w-0 flex-1 text-body text-text" aria-hidden>
+        {label}
+      </span>
+      <DateField label={label} hideLabel {...field} />
+    </div>
   );
 }
 

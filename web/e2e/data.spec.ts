@@ -143,8 +143,8 @@ test("shift report screen: periods, export rows and the empty share section", as
   await expect(page.getByText("Your export is ready")).toHaveCount(0);
 
   await page.getByRole("radio", { name: "Custom period" }).click();
-  await expect(page.getByText("From", { exact: true })).toBeVisible();
-  await expect(page.getByText("To", { exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: "From" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "To" })).toBeVisible();
   await shot(page, "data", "before-export");
   await page.getByRole("radio", { name: radios[0], exact: true }).click();
   await shot(page, "data", "before-export-month");
