@@ -105,21 +105,21 @@ function Editor({ open, rule, currency, onSave, onCancel }: SupplementRuleEditor
         </Group>
 
         <Group title={t("onboarding.supplements.valueLabel")}>
-          <div className="flex flex-wrap gap-2">
+          <div className={cn("grid gap-2", quickValues.length === 5 ? "grid-cols-5" : "grid-cols-4")}>
             {quickValues.map((value) => (
               <Chip key={value} selected={amount === value} onClick={() => setAmount(value)}>
                 {draft.type === "fixed" ? `+${value}` : `${value}%`}
               </Chip>
             ))}
           </div>
-          <div className="flex flex-col gap-2 rounded-xl bg-surface-2 p-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <NumberField
               label={t("onboarding.supplements.valueLabel")}
               hideLabel
               value={amount}
               onValueChange={setAmount}
               onBlur={() => setAmount((a) => (a === null ? draft.value : clampAmount(a)))}
-              className="w-44"
+              className="w-36"
               trailing={<span className="shrink-0 text-text-2">{draft.type === "fixed" ? hourSuffix : "%"}</span>}
             />
             <input
@@ -131,7 +131,7 @@ function Editor({ open, rule, currency, onSave, onCancel }: SupplementRuleEditor
               step={1}
               value={Math.min(Math.max(amount ?? range.min, range.min), range.max)}
               onChange={(e) => setAmount(Number(e.target.value))}
-              className="h-11 w-full accent-brand"
+              className="h-11 min-w-40 flex-1 accent-brand"
             />
           </div>
         </Group>

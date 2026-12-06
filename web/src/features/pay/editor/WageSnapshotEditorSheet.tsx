@@ -26,6 +26,7 @@ import { endDateOf, entryTitle } from "../model/timeline";
 import { SNAPSHOT_SECTIONS, type SnapshotSection, type SnapshotSettings } from "../model/types";
 import { PayoutChangeSection } from "../payout";
 import { BreakDeductionSection, HalfTaxMonthPicker, OvertimeEditorSection, SupplementsEditorSection, TaxDeductionSection } from "../sections";
+import { PaySettingsSection } from "../settings/PaySettingsSection";
 import { WageEditorWageSection } from "./WageEditorWageSection";
 
 export type WageEditorRoute = { kind: "change"; items: Set<PayChangeItem>; from: string } | { kind: "correct"; snapshot: WageSnapshotRow };
@@ -247,10 +248,9 @@ export function WageSnapshotEditorSheet(props: Props) {
                     }
                   />
                   {draft.taxEnabled && (
-                    <div className="mt-4">
+                    <PaySettingsSection footer={t("settings.pay.editor.halfTaxYearly")} className="mt-4">
                       <HalfTaxMonthPicker value={selectedHalfTaxMonth} onChange={setSelectedHalfTaxMonth} />
-                      <p className="mt-1.5 px-1 text-footnote text-text-3">{t("settings.pay.editor.halfTaxYearly")}</p>
-                    </div>
+                    </PaySettingsSection>
                   )}
                 </>
               )}

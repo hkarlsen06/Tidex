@@ -29,15 +29,15 @@ export function TaxDeductionSection({ enabled, percentage, onChange }: TaxDeduct
         <>
           <div className="flex flex-col gap-2">
             <span className="text-subheadline font-medium text-text-2">{t("settings.pay.editor.taxPercentage")}</span>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-5 gap-2">
               {QUICK_PERCENTAGES.map((value) => (
-                <Chip key={value} selected={percentage === value} onClick={() => onChange({ percentage: value })} className="min-w-16 flex-1">
+                <Chip key={value} selected={percentage === value} onClick={() => onChange({ percentage: value })}>
                   {percentage === value && <Check className="size-3.5" aria-hidden />}
                   {`${value}%`}
                 </Chip>
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-surface-2 p-3">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <NumberField
                 label={t("settings.pay.editor.taxPercentage")}
                 hideLabel
