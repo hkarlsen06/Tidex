@@ -1,8 +1,7 @@
 import { Keyboard } from "lucide-react";
 import { useRef, useState } from "react";
 import { currentLocale, t } from "@/i18n";
-import { cn, currencyOption, formatMoney, WAGE_TIERS } from "@/ui";
-import { RangeInput } from "../RangeInput";
+import { cn, currencyOption, formatMoney, Slider, WAGE_TIERS } from "@/ui";
 import { roundedToCents, typedHourlyRate } from "./hourlyRate";
 
 /** HourlyRateInputFormatter.display: up to two decimals, the app language's separators. */
@@ -85,7 +84,7 @@ export function RateSlider({ value, onChange, currency }: { value: number; onCha
           </button>
         )}
       </div>
-      <RangeInput
+      <Slider
         min={min}
         max={max}
         step={1}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
 import { Sheet } from "@/ui/Sheet";
+import { Slider } from "@/ui/Slider";
 import { type Crop, CROP_VIEW, clampCrop, drawCrop } from "./avatarImage";
 
 /** ProfileImageCropSheet: move and scale the picture under a square viewport. */
@@ -73,14 +74,13 @@ function CropEditor({
       />
       <label className="flex w-full max-w-[280px] items-center gap-3 text-subheadline text-text-2">
         {t("web.settings.avatar.zoom")}
-        <input
-          type="range"
+        <Slider
           min={1}
           max={4}
           step={0.01}
           value={crop.zoom}
           onChange={(event) => setCrop((c) => clampCrop({ ...c, zoom: Number(event.target.value) }, image.width, image.height))}
-          className="min-h-11 flex-1 accent-brand"
+          className="flex-1"
         />
       </label>
       <div className="flex w-full flex-col gap-2 pt-2">

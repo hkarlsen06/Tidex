@@ -7,9 +7,9 @@ import { TimeField } from "@/ui/DateTimeField";
 import { NumberField } from "@/ui/Field";
 import { ListSection, ToggleRow } from "@/ui/List";
 import { Sheet } from "@/ui/Sheet";
+import { Slider } from "@/ui/Slider";
 import { draftCombination, isAddsOnTop, isAgreement, newSupplementDraft, setDraftCombination, settingAddsOnTop } from "../model/supplements";
 import type { SupplementRuleDraft } from "../model/types";
-import { RangeInput } from "../RangeInput";
 import { Chip, DayPicker, Group, useOpenGeneration } from "./controls";
 
 const FIXED_QUICK_VALUES: Record<WageTier, number[]> = {
@@ -123,7 +123,7 @@ function Editor({ open, rule, currency, onSave, onCancel }: SupplementRuleEditor
               className="w-36"
               trailing={<span className="shrink-0 text-text-2">{draft.type === "fixed" ? hourSuffix : "%"}</span>}
             />
-            <RangeInput
+            <Slider
               aria-label={t("onboarding.supplements.valueLabel")}
               aria-valuetext={`${Math.min(Math.max(amount ?? range.min, range.min), range.max)} ${draft.type === "fixed" ? hourSuffix : "%"}`}
               min={range.min}

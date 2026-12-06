@@ -1,10 +1,9 @@
 import { CalendarPlus, Infinity as InfinityIcon, Star, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { t } from "@/i18n";
-import { cn, DateField, Select } from "@/ui";
+import { cn, DateField, Select, Slider } from "@/ui";
 import { addDays, formatDate } from "./dates";
 import { MultiDateCalendar, type MultiDateCalendarProps } from "./MultiDateCalendar";
-import { RangeInput } from "@/features/pay/RangeInput";
 import { type EndCondition, type PatternShape, projectMonth, type SelectedDays } from "./projection";
 
 /** Monday first, as the chips and the calendar are. */
@@ -164,7 +163,7 @@ export function EndConditionPicker({
         </p>
       )}
       {type === "months" && (
-        <Slider
+        <LabelledSlider
           label={t("addShift.duration.months")}
           text={t("addShift.monthPlural", months)}
           min={1}
@@ -177,7 +176,7 @@ export function EndConditionPicker({
         />
       )}
       {type === "years" && (
-        <Slider
+        <LabelledSlider
           label={t("addShift.duration.years")}
           text={t("addShift.yearPlural", years)}
           min={1}
@@ -205,13 +204,13 @@ export function EndConditionPicker({
   );
 }
 
-function Slider({ label, text, min, max, value, onChange }: { label: string; text: string; min: number; max: number; value: number; onChange: (value: number) => void }) {
+function LabelledSlider({ label, text, min, max, value, onChange }: { label: string; text: string; min: number; max: number; value: number; onChange: (value: number) => void }) {
   return (
     <div className="flex flex-col gap-2 rounded-lg bg-surface-2 p-4">
       <p className="text-callout font-semibold text-text" aria-live="polite">
         {text}
       </p>
-      <RangeInput
+      <Slider
         aria-label={label}
         aria-valuetext={text}
         min={min}
