@@ -2,7 +2,7 @@ import { CalendarDays, Clock, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { EventRow } from "@/data/reads";
 import { t } from "@/i18n";
-import { Button, cn, confirm, DateField, inputBox, ListSection, Sheet, TimeField, Toggle } from "@/ui";
+import { Button, cn, confirm, DateField, inputBox, ListSection, Sheet, SheetActions, TimeField, Toggle } from "@/ui";
 import { formatDate } from "@/features/shifts/dates";
 import { EventReminderEditor } from "@/features/shifts/EventReminderEditor";
 import { formatTimeRange } from "@/features/shifts/format";
@@ -185,24 +185,19 @@ export function EventDetailsSheet({
         title={t("addShift.event.note.title")}
         footer={
           editing ? (
-            <>
-              <Button block disabled={!canSave} loading={saving} onClick={saveEdits}>
+            <SheetActions
+              cancelDisabled={saving}
+              onCancel={() => {
+                setDraft(draftOf(current));
+                base.current = current;
+                setEditing(false);
+                setError(null);
+              }}
+            >
+              <Button disabled={!canSave} loading={saving} onClick={saveEdits}>
                 {t("common.save")}
               </Button>
-              <Button
-                block
-                variant="secondary"
-                disabled={saving}
-                onClick={() => {
-                  setDraft(draftOf(current));
-                  base.current = current;
-                  setEditing(false);
-                  setError(null);
-                }}
-              >
-                {t("common.cancel")}
-              </Button>
-            </>
+            </SheetActions>
           ) : undefined
         }
       >

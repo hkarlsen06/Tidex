@@ -3,7 +3,7 @@ import { formatDate } from "@/features/shifts/dates";
 import { formatTimeRange } from "@/features/shifts/format";
 import type { RecurringPreview } from "@/features/shifts/projection";
 import { t } from "@/i18n";
-import { Button, cn, Sheet } from "@/ui";
+import { Button, cn, Sheet, SheetActions } from "@/ui";
 
 /** How many projected days the list shows before "and more", as RecurringPreviewSheet does. */
 const LISTED = 50;
@@ -38,14 +38,11 @@ export function RecurringPreviewSheet({
       title={t("preview.title")}
       dismissible={!saving}
       footer={
-        <>
+        <SheetActions onCancel={() => onOpenChange(false)} cancelDisabled={saving} cancelLabel={t("preview.cancel")}>
           <Button onClick={onConfirm} loading={saving}>
             {t("preview.confirm")}
           </Button>
-          <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={saving}>
-            {t("preview.cancel")}
-          </Button>
-        </>
+        </SheetActions>
       }
     >
       <div className="flex flex-col gap-4">

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { newId } from "@/data/ids";
 import { useWageSnapshots } from "@/data/reads";
 import { currentLocale, t } from "@/i18n";
-import { Button, confirm, currencyOption, MoneyField, NumberField, SegmentedControl, Sheet, TimeField, Toggle } from "@/ui";
+import { Button, confirm, currencyOption, MoneyField, NumberField, SegmentedControl, Sheet, SheetActions, TimeField, Toggle } from "@/ui";
 import { clock } from "@/features/shifts/time";
 import {
   applicableTariffRules,
@@ -110,14 +110,11 @@ export function SupplementsEditorSheet({
         onOpenChange={(next) => !next && editing === null && onOpenChange(false)}
         title={t("supplements.editTitle")}
         footer={
-          <>
-            <Button block disabled={!canSave} onClick={() => onSave(supplementsToSave({ ...state, tariffApplicable: tariffApplicable() }))}>
+          <SheetActions onCancel={() => onOpenChange(false)}>
+            <Button disabled={!canSave} onClick={() => onSave(supplementsToSave({ ...state, tariffApplicable: tariffApplicable() }))}>
               {t("common.save")}
             </Button>
-            <Button block variant="secondary" onClick={() => onOpenChange(false)}>
-              {t("common.cancel")}
-            </Button>
-          </>
+          </SheetActions>
         }
       >
         <div className="flex flex-col gap-4" data-testid="supplements-editor">
@@ -259,14 +256,11 @@ function RuleEditorSheet({
       title={rule && !isNew ? t("onboarding.supplements.editRule") : t("onboarding.supplements.addRule")}
       size="sm"
       footer={
-        <>
-          <Button block disabled={!(form.value > 0)} onClick={save}>
+        <SheetActions onCancel={onCancel}>
+          <Button disabled={!(form.value > 0)} onClick={save}>
             {t("common.save")}
           </Button>
-          <Button block variant="secondary" onClick={onCancel}>
-            {t("common.cancel")}
-          </Button>
-        </>
+        </SheetActions>
       }
     >
       <div className="flex flex-col gap-4" data-testid="supplement-rule-editor">

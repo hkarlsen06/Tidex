@@ -1,7 +1,7 @@
 import { Bell, BellOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { t } from "@/i18n";
-import { Button, cn, Select, Sheet, TimeField } from "@/ui";
+import { Button, cn, Select, Sheet, SheetActions, TimeField } from "@/ui";
 import { DEFAULT_REMINDER_ANCHOR, MAX_REMINDERS, MINUTES_PER_DAY, normalizeReminderMinutes, withReminder } from "./reminders";
 
 /** Reminders as events store them: minutes before the event, and for all-day events the time of day they fire. */
@@ -137,9 +137,11 @@ export function EventReminderEditor({
         description={allDay ? t("events.notifications.all_day_picker.description") : t("events.notifications.timed_picker.description")}
         footer={
           <>
-            <Button onClick={save} disabled={!canSave}>
-              {t("common.save")}
-            </Button>
+            <SheetActions onCancel={() => setEditing(null)}>
+              <Button onClick={save} disabled={!canSave}>
+                {t("common.save")}
+              </Button>
+            </SheetActions>
             {shown && shown.index !== null && (
               <Button variant="destructive" onClick={remove}>
                 <Trash2 className="size-4" aria-hidden />

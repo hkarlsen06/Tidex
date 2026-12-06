@@ -8,7 +8,7 @@ import { cn } from "@/ui/cn";
 import { confirm } from "@/ui/Confirm";
 import { EmptyState } from "@/ui/EmptyState";
 import { ToggleRow } from "@/ui/List";
-import { Sheet } from "@/ui/Sheet";
+import { Sheet, SheetActions } from "@/ui/Sheet";
 import { toast } from "@/ui/Toast";
 import { type AdminShare, type AdminUser, adminError, blank, ensureSuccess, number, relativeTime } from "./api";
 import { Badge, type Column, CountLine, DataTable, ErrorNote, LoadingRows, oneLine, SearchField, UserLabel } from "./components";
@@ -135,9 +135,11 @@ function CreateShare({ onClose }: { onClose: () => void }) {
       onOpenChange={(open) => !open && onClose()}
       title="New share"
       footer={
-        <Button block loading={saving} disabled={!owner || !viewer} onClick={submit}>
-          Create
-        </Button>
+        <SheetActions onCancel={onClose} cancelDisabled={saving}>
+          <Button loading={saving} disabled={!owner || !viewer} onClick={submit}>
+            Create
+          </Button>
+        </SheetActions>
       }
     >
       <PickedUser title="Owner" hint="The person whose shifts are shared." user={owner} other={viewer} onPick={setOwner} />
@@ -196,9 +198,11 @@ function EditShare({ share, onClose }: { share: AdminShare; onClose: () => void 
       title="Edit share"
       footer={
         <>
-          <Button block loading={saving} disabled={!changed} onClick={save}>
-            Save
-          </Button>
+          <SheetActions onCancel={onClose} cancelDisabled={saving}>
+            <Button loading={saving} disabled={!changed} onClick={save}>
+              Save
+            </Button>
+          </SheetActions>
           <Button block variant="destructive" onClick={del}>
             Delete share
           </Button>

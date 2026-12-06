@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { WageSnapshotRow } from "@/data/reads";
 import { currentLocale, t } from "@/i18n";
-import { Button, DateField, ErrorBanner, Sheet } from "@/ui";
+import { Button, DateField, ErrorBanner, Sheet, SheetActions } from "@/ui";
 import { itemTitleKey, type PayChangeItem, sectionsOfAll } from "../model/changeItems";
 import { halfTaxMonthEdit } from "../data/jobColumns";
 import { canSaveDraft, createDraft, offersAgreements, rebaseDraft, type WageDraft } from "../model/draft";
@@ -168,14 +168,11 @@ export function WageSnapshotEditorSheet(props: Props) {
       title={title}
       size="lg"
       footer={
-        <div className="flex gap-2">
-          <Button variant="secondary" className="flex-1" disabled={saving} onClick={onCancel}>
-            {t("common.cancel")}
-          </Button>
-          <Button className="flex-1" disabled={!canSave || saving} onClick={() => void save()}>
+        <SheetActions onCancel={onCancel} cancelDisabled={saving}>
+          <Button disabled={!canSave || saving} onClick={() => void save()}>
             {t("common.save")}
           </Button>
-        </div>
+        </SheetActions>
       }
     >
       <div className="flex flex-col gap-6 pt-2">

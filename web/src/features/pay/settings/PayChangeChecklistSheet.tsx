@@ -3,7 +3,7 @@ import { useState } from "react";
 import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
-import { Sheet } from "@/ui/Sheet";
+import { Sheet, SheetActions } from "@/ui/Sheet";
 import { itemAccessibilityId, itemTitleKey, type PayChangeItem } from "../model/changeItems";
 import { useOpenGeneration } from "../sections/controls";
 import { PaySettingsSection } from "./PaySettingsSection";
@@ -20,24 +20,27 @@ export type PayChangeChecklistSheetProps = {
 export function PayChangeChecklistSheet({ open, items, onContinue, onCancel }: PayChangeChecklistSheetProps) {
   // A fresh checklist each time the sheet opens, without cutting off its closing animation.
   const generation = useOpenGeneration(open);
+  const [ticked, setTicked] = useState<{ generation: number; items: Set<PayChangeItem> }>({ generation, items: new Set() });
+  const checked = ticked.generation === generation ? ticked.items : new Set<PayChangeItem>();
+  const toggle = (item: PayChangeItem) => {
+    const next = new Set(checked);
+    if (!next.delete(item)) next.add(item);
+    setTicked({ generation, items: next });
+  };
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onCancel()} title={t("settings.pay.addChange.question")}>
-      <Checklist key={generation} items={items} onContinue={onContinue} onCancel={onCancel} />
-    </Sheet>
-  );
-}
-
-function Checklist({ items, onContinue, onCancel }: Omit<PayChangeChecklistSheetProps, "open">) {
-  const [checked, setChecked] = useState<Set<PayChangeItem>>(new Set());
-  const toggle = (item: PayChangeItem) =>
-    setChecked((current) => {
-      const next = new Set(current);
-      if (!next.delete(item)) next.add(item);
-      return next;
-    });
-  return (
-    <div className="flex flex-col gap-4 pt-2">
-      <PaySettingsSection>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => !next && onCancel()}
+      title={t("settings.pay.addChange.question")}
+      footer={
+        <SheetActions onCancel={onCancel}>
+          <Button disabled={checked.size === 0} onClick={() => onContinue(checked)} data-testid="pay-change.continue">
+            {t("common.continue")}
+          </Button>
+        </SheetActions>
+      }
+    >
+      <PaySettingsSection className="mt-2">
         {items.map((item) => {
           const isChecked = checked.has(item);
           const Icon = isChecked ? SquareCheck : Square;
@@ -57,14 +60,6 @@ function Checklist({ items, onContinue, onCancel }: Omit<PayChangeChecklistSheet
           );
         })}
       </PaySettingsSection>
-      <div className="flex gap-2">
-        <Button variant="secondary" className="flex-1" onClick={onCancel}>
-          {t("common.cancel")}
-        </Button>
-        <Button className="flex-1" disabled={checked.size === 0} onClick={() => onContinue(checked)} data-testid="pay-change.continue">
-          {t("common.continue")}
-        </Button>
-      </div>
-    </div>
+    </Sheet>
   );
 }

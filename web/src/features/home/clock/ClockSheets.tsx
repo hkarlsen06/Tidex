@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { JobRow } from "@/data/reads";
 import { currentLocale, t } from "@/i18n";
 import { TimeRangeInput } from "@/features/shifts/TimeRangeInput";
-import { Button, cn, Sheet } from "@/ui";
+import { Button, cn, Sheet, SheetActions } from "@/ui";
 import { WorkplaceName } from "../CardParts";
 import { longDate } from "../format";
 import type { ClockOutReview } from "./endSession";
@@ -179,14 +179,11 @@ export function ClockOutReviewSheet({
       dismissible={!saving}
       footer={
         <>
-          <div className="flex gap-3">
-            <Button variant="secondary" className="flex-1" disabled={saving} onClick={() => onOpenChange(false)}>
-              {t("common.cancel")}
-            </Button>
-            <Button className="flex-1" disabled={!valid} loading={saving} onClick={() => void save()}>
+          <SheetActions onCancel={() => onOpenChange(false)} cancelDisabled={saving}>
+            <Button disabled={!valid} loading={saving} onClick={() => void save()}>
               {t("common.save")}
             </Button>
-          </div>
+          </SheetActions>
           <button
             type="button"
             className="mx-auto inline-flex min-h-11 items-center gap-2 rounded-full px-3 py-2 text-callout font-semibold text-danger disabled:text-text-3"

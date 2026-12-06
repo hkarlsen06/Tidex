@@ -3,7 +3,7 @@ import { type ReactNode, useState } from "react";
 import { newId } from "@/data/ids";
 import { useWrites } from "@/data/writes";
 import { t } from "@/i18n";
-import { Button, cn, DateField, inputBox, ListSection, Select, TextField, ToggleRow, Sheet } from "@/ui";
+import { Button, cn, DateField, inputBox, ListSection, Select, TextField, ToggleRow, Sheet, SheetActions } from "@/ui";
 import {
   type AdjustmentForm,
   adjustmentColumns,
@@ -134,14 +134,11 @@ function Form({ onOpenChange, context, onSaved }: PayrollAdjustmentFormSheetProp
       size="md"
       title={t(adjustment ? "dashboard.payrollDetails.editAdjustment" : "dashboard.payrollDetails.addAdjustment")}
       footer={
-        <>
-          <Button onClick={save} disabled={!canSave} loading={saving} block>
+        <SheetActions onCancel={() => onOpenChange(false)} cancelDisabled={saving}>
+          <Button onClick={save} disabled={!canSave} loading={saving}>
             {t("common.save")}
           </Button>
-          <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={saving} block>
-            {t("common.cancel")}
-          </Button>
-        </>
+        </SheetActions>
       }
     >
       <form

@@ -6,7 +6,7 @@ import { currencyOption, type WageTier } from "@/ui/currency";
 import { TimeField } from "@/ui/DateTimeField";
 import { NumberField } from "@/ui/Field";
 import { ListSection, ToggleRow } from "@/ui/List";
-import { Sheet } from "@/ui/Sheet";
+import { Sheet, SheetActions } from "@/ui/Sheet";
 import { Slider } from "@/ui/Slider";
 import { draftCombination, isAddsOnTop, isAgreement, newSupplementDraft, setDraftCombination, settingAddsOnTop } from "../model/supplements";
 import type { SupplementRuleDraft } from "../model/types";
@@ -65,14 +65,11 @@ function Editor({ open, rule, currency, onSave, onCancel }: SupplementRuleEditor
       onOpenChange={(next) => !next && onCancel()}
       title={t(rule ? "onboarding.supplements.editRule" : "onboarding.supplements.addRule")}
       footer={
-        <div className="flex gap-2">
-          <Button variant="secondary" className="flex-1" onClick={onCancel}>
-            {t("common.cancel")}
-          </Button>
-          <Button className="flex-1" disabled={!canSave} onClick={() => onSave({ ...draft, value: amount ?? draft.value })}>
+        <SheetActions onCancel={onCancel}>
+          <Button disabled={!canSave} onClick={() => onSave({ ...draft, value: amount ?? draft.value })}>
             {t("onboarding.supplements.save")}
           </Button>
-        </div>
+        </SheetActions>
       }
     >
       <div className="flex flex-col gap-6 pt-2">

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { RecurringShiftRow } from "@/data/reads";
 import { MonthYearPicker } from "@/features/month/MonthPager";
 import { currentLocale, t, textDirection } from "@/i18n";
-import { Button, confirm, Sheet } from "@/ui";
+import { Button, confirm, Sheet, SheetActions } from "@/ui";
 import { formatDate } from "./dates";
 import { AnchorCalendar, EndConditionPicker, RepeatIntervalPicker, WeekdayChipBar } from "./RecurringPatternControls";
 import { type PatternForm, formFromPattern, patternChanges, rebasePatternChanges } from "./recurringEdit";
@@ -119,14 +119,11 @@ export function RecurringEditorSheet({
         title={t("recurring.editTitle")}
         dismissible={changes === null}
         footer={
-          <>
+          <SheetActions onCancel={() => onOpenChange(false)}>
             <Button onClick={save} disabled={changes === null} loading={saving}>
               {t("common.save")}
             </Button>
-            <Button variant="secondary" onClick={() => onOpenChange(false)}>
-              {t("common.cancel")}
-            </Button>
-          </>
+          </SheetActions>
         }
       >
         <div className="flex flex-col gap-8 pt-2">

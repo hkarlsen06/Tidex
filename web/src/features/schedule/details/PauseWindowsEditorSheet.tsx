@@ -3,7 +3,7 @@ import { CirclePause, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { newId } from "@/data/ids";
 import { t } from "@/i18n";
-import { Button, Sheet, TimeField } from "@/ui";
+import { Button, Sheet, SheetActions, TimeField } from "@/ui";
 import { clockMinutes } from "@/features/shifts/time";
 import { type PauseDraft, pauseMinutes, validatePauseDrafts } from "./pauseWindows";
 
@@ -57,14 +57,11 @@ export function PauseWindowsEditorSheet({
       onOpenChange={onOpenChange}
       title={t("settings.pay.editor.breakTitle")}
       footer={
-        <>
-          <Button block disabled={!validation.ok} onClick={() => validation.ok && onSave(validation.windows)}>
+        <SheetActions onCancel={() => onOpenChange(false)}>
+          <Button disabled={!validation.ok} onClick={() => validation.ok && onSave(validation.windows)}>
             {t("common.save")}
           </Button>
-          <Button block variant="secondary" onClick={() => onOpenChange(false)}>
-            {t("common.cancel")}
-          </Button>
-        </>
+        </SheetActions>
       }
     >
       <div className="flex flex-col gap-4">

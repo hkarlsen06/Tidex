@@ -5,7 +5,7 @@ import { TimeField } from "@/ui/DateTimeField";
 import { NumberField } from "@/ui/Field";
 import { ListSection, ToggleRow } from "@/ui/List";
 import { SegmentedControl } from "@/ui/SegmentedControl";
-import { Sheet } from "@/ui/Sheet";
+import { Sheet, SheetActions } from "@/ui/Sheet";
 import {
   ALL_DAYS,
   DAY_MINUTES,
@@ -87,14 +87,11 @@ function Editor({ open, initial, pay, premiumBase, onSave, onDelete, onCancel }:
       onOpenChange={(next) => !next && onCancel()}
       title={t(initial ? "settings.pay.editor.overtime.rate.editTitle" : "settings.pay.editor.overtime.rate.newTitle")}
       footer={
-        <div className="flex gap-2">
-          <Button variant="secondary" className="flex-1" onClick={onCancel}>
-            {t("common.cancel")}
-          </Button>
-          <Button className="flex-1" disabled={!isRateValid(current)} onClick={() => onSave(current)}>
+        <SheetActions onCancel={onCancel}>
+          <Button disabled={!isRateValid(current)} onClick={() => onSave(current)}>
             {t("common.done")}
           </Button>
-        </div>
+        </SheetActions>
       }
     >
       <div className="flex flex-col gap-6 pt-2">

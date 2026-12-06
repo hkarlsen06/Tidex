@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { JobRow } from "@/data/reads";
 import { t } from "@/i18n";
-import { Button, ErrorBanner, ListRow, ListSection, Sheet, TextField } from "@/ui";
+import { Button, ErrorBanner, ListRow, ListSection, Sheet, SheetActions, TextField } from "@/ui";
 import { ColorGrid } from "./JobSetupFlow";
 
 /**
@@ -48,14 +48,11 @@ export function EditJobSheet({
       onOpenChange={(o) => !o && !saving && onClose()}
       title={t("settings.pay.edit_job.title")}
       footer={
-        <div className="flex gap-2">
-          <Button variant="secondary" className="flex-1" disabled={saving} onClick={onClose}>
-            {t("common.cancel")}
-          </Button>
-          <Button className="flex-1" disabled={saving || !name.trim()} onClick={() => void save()}>
+        <SheetActions onCancel={onClose} cancelDisabled={saving}>
+          <Button disabled={saving || !name.trim()} onClick={() => void save()}>
             {t("common.save")}
           </Button>
-        </div>
+        </SheetActions>
       }
     >
       <div className="flex flex-col gap-4 pt-2">

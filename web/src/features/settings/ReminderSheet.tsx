@@ -1,8 +1,9 @@
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
 import { Select } from "@/ui/Select";
-import { Sheet } from "@/ui/Sheet";
+import { Sheet, SheetActions } from "@/ui/Sheet";
 import { reminderPreview } from "./reminderFormat";
 import { isValidReminder, MAX_REMINDER_HOURS, reminderMinutes, splitReminder } from "./reminders";
 
@@ -64,17 +65,17 @@ function Picker({
         {reminderPreview(hours, minutes)}
       </p>
       <div className="flex flex-col gap-2">
-        <Button block disabled={!isValidReminder(total)} onClick={() => onSave(total)}>
-          {t("common.save")}
-        </Button>
+        <SheetActions onCancel={onCancel}>
+          <Button disabled={!isValidReminder(total)} onClick={() => onSave(total)}>
+            {t("common.save")}
+          </Button>
+        </SheetActions>
         {editing !== null && (
           <Button variant="destructive" block onClick={onDelete}>
+            <Trash2 className="size-4" aria-hidden />
             {t("common.delete")}
           </Button>
         )}
-        <Button variant="secondary" block onClick={onCancel}>
-          {t("common.cancel")}
-        </Button>
       </div>
     </div>
   );

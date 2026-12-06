@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { t } from "@/i18n";
-import { Button, ErrorBanner, ListRow, Sheet } from "@/ui";
+import { Button, ErrorBanner, ListRow, Sheet, SheetActions } from "@/ui";
 import {
   createPaydayDraft,
   fixedStretch,
@@ -54,14 +54,11 @@ function Correction({ open, timeline, periods, correcting, today, saveError, onS
       dismissible={!saving}
       hideClose
       footer={
-        <div className="flex gap-2">
-          <Button variant="secondary" className="flex-1" onClick={onCancel} disabled={saving}>
-            {t("common.cancel")}
-          </Button>
-          <Button className="flex-1" onClick={save} disabled={!changed} loading={saving}>
+        <SheetActions onCancel={onCancel} cancelDisabled={saving}>
+          <Button onClick={save} disabled={!changed} loading={saving}>
             {t("common.save")}
           </Button>
-        </div>
+        </SheetActions>
       }
     >
       <div className="flex flex-col gap-6 pt-2">

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useRecurringShifts, useShifts } from "@/data/reads";
 import { useSendShiftToChat } from "@/features/chat/useSendShiftToChat";
 import { currentLocale, t } from "@/i18n";
-import { Button, confirm, JobBadge, ListRow, ListSection, Money, Sheet, toast } from "@/ui";
+import { Button, confirm, JobBadge, ListRow, ListSection, Money, Sheet, SheetActions, toast } from "@/ui";
 import { formatDate } from "@/features/shifts/dates";
 import { formatTimeRange } from "@/features/shifts/format";
 import { useJobLookup } from "@/features/shifts/jobs";
@@ -315,14 +315,11 @@ export function ShiftDetailsSheet({
         size="md"
         footer={
           editing ? (
-            <>
-              <Button block disabled={!canSave} loading={saving} onClick={() => draft && save(draft)}>
+            <SheetActions onCancel={() => setDraft(null)} cancelDisabled={saving}>
+              <Button disabled={!canSave} loading={saving} onClick={() => draft && save(draft)}>
                 {t("common.save")}
               </Button>
-              <Button block variant="secondary" disabled={saving} onClick={() => setDraft(null)}>
-                {t("common.cancel")}
-              </Button>
-            </>
+            </SheetActions>
           ) : undefined
         }
       >
