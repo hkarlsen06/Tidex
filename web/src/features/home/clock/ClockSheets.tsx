@@ -229,7 +229,7 @@ export function ClockOutReviewSheet({
               <div className="h-px bg-separator" />
               <button type="button" onClick={() => setChooserOpen(true)} className="flex min-h-11 items-center gap-2 text-start">
                 <span className="flex-1 text-subheadline text-text-2">{t("settings.pay.choose_job.title")}</span>
-                <WorkplaceName name={selectedJob.name} color={selectedJob.color} className="max-w-[60%] font-mono text-caption" />
+                <WorkplaceName name={selectedJob.name} color={selectedJob.color} className="max-w-[60%] text-caption" />
                 <ChevronsUpDown className="size-3.5 text-text-3" aria-hidden />
               </button>
             </>

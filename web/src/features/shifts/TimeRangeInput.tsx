@@ -132,7 +132,7 @@ function TimeTextInput({ field, label, value, onValueChange, onAdvance, onRetrea
           aria-invalid={invalid || undefined}
           aria-describedby={invalid ? `${id}-error` : undefined}
           dir="ltr"
-          className="min-w-0 flex-1 bg-transparent text-center font-mono text-title3 font-medium text-text outline-none placeholder:text-text-3"
+          className="min-w-0 flex-1 bg-transparent text-center text-title3 font-medium tabular-nums text-text outline-none placeholder:text-text-3"
         />
       </div>
       {invalid && (
@@ -179,7 +179,7 @@ export function TimeRangeInput({ start, end, onChange, chips = [], disabled, cla
                   onClick={() => choose(pair)}
                   dir="ltr"
                   className={cn(
-                    "min-h-11 rounded-sm px-2.5 font-mono text-footnote font-medium transition-colors",
+                    "min-h-11 rounded-sm px-2.5 text-footnote font-medium tabular-nums transition-colors",
                     active ? "bg-brand text-on-brand" : "bg-brand/10 text-link hover:bg-brand/15",
                   )}
                 >
