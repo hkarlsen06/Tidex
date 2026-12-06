@@ -108,6 +108,8 @@ export function useScheduleActions(data: ScheduleData | null) {
       const hasShifts = selectable(date);
       if (interaction.kind === "copying") return setInteraction(toggledTarget(interaction, date));
       if (interaction.kind === "moving") {
+        // A tap while the move saves would move the shift again (handleMoveToDate's isMoving guard).
+        if (busy) return;
         const target = moveTarget(interaction.source, date);
         if (!target) return setInteraction(IDLE);
         void settle(() => writes.moveShift(interaction.source.shift.id, target)).then((ok) => ok && setInteraction(IDLE));
@@ -125,7 +127,7 @@ export function useScheduleActions(data: ScheduleData | null) {
       if (items.length === 1 && only) return only.kind === "shift" ? setShiftId(only.shift.shift.id) : setEventId(only.event.id);
       setDaySheet({ date, operation: null });
     },
-    [interaction, selectable, data, writes, settle, addOn, setShiftId],
+    [interaction, busy, selectable, data, writes, settle, addOn, setShiftId],
   );
 
   const sweep = useCallback(
