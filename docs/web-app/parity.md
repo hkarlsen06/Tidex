@@ -398,7 +398,6 @@ No reason recorded:
 - The web records no friend_invite_opened, friend_invite_sent or friend_added funnel steps. Admin Stats shows none of them.
 - `tidex://sharing/manage` opens the Friends list. iOS opens the named friend's profile, or the Add friend sheet when there is no highlight or no such friend. The backend sends no such link itself, so only one pasted into a chat or typed into an admin broadcast reaches it.
 - The month image's footer shows the word Tidex where iOS draws the logo.
-- The chat page ignores the impersonation banner's height at every width. While impersonating, the composer sits one banner height below the fold on phones and tablets, and below the bottom of the Friends pane on wide screens until the pane is scrolled.
 - Every writing mutation bumps one deployment-wide revision_counter document. Under e2e load on dev, writes failed on that conflict, logged 07:10 and 09:20. `backend/convex/lib/revision.ts` says to move to per-user counters if retries show up in the logs.
 - `web/scripts/deploy` runs whatever wrangler `bunx` fetches, and nothing enforces deploying the backend before the web.
 
