@@ -195,7 +195,9 @@ test("clock in survives a reload, and clock out saves the reviewed shift", async
   await expect(page.getByRole("button", { name: "Clock in" })).toBeEnabled();
   await expect(page.getByText("In progress")).toBeHidden();
   expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBeNull();
-  await expect(page.getByTestId("home-total")).toContainText(amount((minutes * WAGE) / 60));
+  // Clocking in and out can straddle a minute, which the saved times round to.
+  const paid = (m: number) => amount(Math.round((m * WAGE) / 60)).source;
+  await expect(page.getByTestId("home-total")).toContainText(new RegExp(`${paid(minutes)}|${paid(minutes + 1)}`));
   await expect(page).not.toHaveTitle(/Clocked in/);
 });
 
@@ -711,7 +713,7 @@ test("Clock out on a recurring shift another device just moved uses the pattern'
   hold = true;
   await move({ start_time: hhmm(now.minutes - 50), end_time: hhmm(now.minutes - 5) });
   await clockOut.click();
-  await expect(page.getByText(/This shift was changed or deleted on another device\./)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Notifications" }).getByText(/This shift was changed or deleted on another device\./)).toBeVisible();
   await expect(clockOut).toBeDisabled();
   const refused = await rows();
   expect(refused.shifts).toEqual([]);
