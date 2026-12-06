@@ -54,12 +54,11 @@ export function MonthHeader({ totals }: { totals: HeaderTotals }) {
     );
   }
   // Tapping the header lists the other currencies, which are never converted (toggleMixedCurrencyBreakdown).
-  // The reset drops the popover trigger's button box, so the row looks the same with one currency or several.
   return (
     <MixedCurrencyPopover
       entries={totals.breakdown}
       aria-describedby={hintId}
-      className={cn(className, "h-auto rounded-sm border-0 bg-transparent p-0 font-normal whitespace-normal")}
+      className={cn(className, "rounded-sm")}
       data-testid="month-header"
     >
       {content}

@@ -246,7 +246,7 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
               <Menu>
                 <MenuTrigger
                   aria-label={t("web.chat.moreActions")}
-                  className="grid size-11 place-items-center rounded-full border-0 bg-transparent p-0 text-text-2 hover:bg-surface-2 data-[open]:bg-surface-2"
+                  className="grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface-2 data-[open]:bg-surface-2"
                 >
                   <MoreHorizontal className="size-5" aria-hidden />
                 </MenuTrigger>
