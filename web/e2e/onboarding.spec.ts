@@ -151,6 +151,25 @@ test("skipping the demo carries nothing into sign-up, and Log in is reachable fr
   }).toPass({ timeout: 30_000 });
 });
 
+test("a first visit lands on Welcome when Clerk answers before Home's code has loaded", async ({ page }) => {
+  // The order a slow phone can see: Clerk reports the visitor signed out before the router has shown "/".
+  await page.route(/\/assets\/_app-[\w-]+\.js$/, async (route) => {
+    await page.waitForFunction(() => (window as unknown as { Clerk?: { loaded: boolean } }).Clerk?.loaded === true);
+    await route.continue();
+  });
+  await page.goto("/");
+  await expect(heading(page, "Know what your shift is worth")).toBeVisible();
+  await expect(page).toHaveURL(/\/welcome$/);
+});
+
+test("Home on a missing page takes a first-time visitor to Welcome", async ({ page }) => {
+  await page.goto("/no-such-page");
+  await page.waitForFunction(() => (window as unknown as { Clerk?: { loaded: boolean } }).Clerk?.loaded === true);
+  await page.getByRole("link", { name: "Home" }).click();
+  await expect(heading(page, "Know what your shift is worth")).toBeVisible();
+  await expect(page).toHaveURL(/\/welcome$/);
+});
+
 test("Log in on Welcome opens Log in, and the sign-in and sign-up links still work directly", async ({ page }) => {
   await page.goto("/welcome");
   await page.getByRole("button", { name: "Already have an account? Log in" }).click();
