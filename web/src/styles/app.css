@@ -214,6 +214,36 @@
     text-decoration: none;
   }
 
+  /*
+   * web.css draws these parts as its own 32 px bordered buttons, with a hover fill that ignores
+   * (hover: hover) and so sticks after a tap on a phone. Every caller styles them with utilities,
+   * so start them bare. A caller's hover: utility still applies, on devices that can hover.
+   */
+  :where(
+    [data-slot="dialog-trigger"],
+    [data-slot="dialog-close"],
+    [data-slot="alert-dialog-trigger"],
+    [data-slot="alert-dialog-close"],
+    [data-slot="popover-trigger"],
+    [data-slot="popover-close"],
+    [data-slot="menu-trigger"],
+    [data-slot="toast-close"],
+    [data-slot="toast-action"]
+  ) {
+    width: auto;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    gap: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    white-space: normal;
+  }
+
   /* web.css rings a focused part with 4 px flush against it; match the app's 2 px ring with a gap. */
   :is(a, summary):focus-visible,
   :where([data-slot]):focus-visible {
