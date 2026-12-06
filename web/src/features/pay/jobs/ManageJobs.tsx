@@ -174,7 +174,7 @@ export function ManageJobs() {
                     <MenuTrigger
                       aria-label={t("web.jobs.actions", job.name)}
                       disabled={busyJobId !== null}
-                      className="grid size-11 shrink-0 place-items-center rounded-full text-text-2 hover:bg-surface-2 data-[open]:bg-surface-2"
+                      className="grid size-11 shrink-0 place-items-center rounded-full border-0 bg-transparent p-0 text-text-2 hover:bg-surface-2 data-[open]:bg-surface-2"
                     >
                       <MoreHorizontal className="size-5" aria-hidden />
                     </MenuTrigger>
@@ -228,7 +228,7 @@ export function ManageJobs() {
                     <MenuTrigger
                       aria-label={t("web.jobs.actions", job.name)}
                       disabled={busyJobId !== null}
-                      className="grid size-11 shrink-0 place-items-center rounded-full text-text-2 hover:bg-surface-2 data-[open]:bg-surface-2"
+                      className="grid size-11 shrink-0 place-items-center rounded-full border-0 bg-transparent p-0 text-text-2 hover:bg-surface-2 data-[open]:bg-surface-2"
                     >
                       <MoreHorizontal className="size-5" aria-hidden />
                     </MenuTrigger>
