@@ -45,7 +45,7 @@ function CarriedOverview({ pay }: { pay: CarriedShiftPay }) {
         const title = new Intl.DateTimeFormat(currentLocale(), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(year, number - 1, 1)));
         return (
           <div key={month} className="flex flex-col gap-2">
-            <h2 className="px-1 text-headline text-text first-letter:uppercase">{title}</h2>
+            <h2 className="text-headline text-text first-letter:uppercase">{title}</h2>
             <div className="pointer-events-none" aria-hidden>
               <MultiDateCalendar
                 year={year}
@@ -131,10 +131,10 @@ export function ResultScreen({
   );
 
   return (
-    <div className="flex flex-col items-center gap-6 text-center" aria-live="polite" aria-busy={phase.kind === "saving"}>
-      {phase.kind === "saving" && <Spinner className="size-12 text-link" />}
-      {phase.kind === "failed" && <CircleAlert className="size-16 text-danger" aria-hidden />}
-      {phase.kind === "ready" && <CircleCheck className="size-16 text-success" aria-hidden />}
+    <div className="flex flex-1 flex-col items-center gap-6 text-center" aria-live="polite" aria-busy={phase.kind === "saving"}>
+      {phase.kind === "saving" && <Spinner className="size-12 text-link max-md:mt-auto" />}
+      {phase.kind === "failed" && <CircleAlert className="size-16 text-danger max-md:mt-auto" aria-hidden />}
+      {phase.kind === "ready" && <CircleCheck className="size-16 text-success max-md:mt-auto" aria-hidden />}
       <div className="flex flex-col gap-2">
         <h1 className="text-title font-bold text-text">{title}</h1>
         <p className="text-body text-text-2">{t(subtitles[phase.kind])}</p>
@@ -151,7 +151,7 @@ export function ResultScreen({
       {phase.kind === "ready" && note}
       {finishError && <ErrorBanner className="w-full text-start">{finishError}</ErrorBanner>}
 
-      <div className="flex w-full flex-col gap-2">
+      <div className="flex w-full flex-col gap-2 max-md:mt-auto">
         {phase.kind === "saving" && (
           <OnboardingButton disabled>{t("onboarding.success.savingTitle")}</OnboardingButton>
         )}
@@ -178,7 +178,7 @@ export function ResultScreen({
             <OnboardingButton onClick={onAddFirstShift} data-testid="onboarding.result.add-first-shift">
               {t("onboarding.success.addFirstShift")}
             </OnboardingButton>
-            <OnboardingButton variant="secondary" onClick={onImport}>
+            <OnboardingButton variant="plain" onClick={onImport}>
               {t("calendarImport.entryButton")}
             </OnboardingButton>
             <OnboardingButton variant="plain" onClick={onFinish} className="text-text-2" data-testid="onboarding.result.finish">

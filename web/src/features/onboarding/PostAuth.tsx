@@ -279,15 +279,15 @@ export function PostAuthOnboarding() {
   })();
 
   return (
-    <div className="min-h-dvh bg-background">
-      <main id="main" className="mx-auto w-full max-w-[480px] px-5 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] md:pt-16">
+    <div className="flex min-h-dvh flex-col bg-background">
+      <main id="main" className="mx-auto flex w-full max-w-[460px] flex-1 flex-col px-5 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] md:pt-16">
         <AnimatePresence mode="wait" initial={false} custom={direction}>
           <motion.div
             key={screen}
             ref={stage}
             tabIndex={-1}
             custom={direction}
-            className="outline-none"
+            className="flex flex-1 flex-col outline-none"
             variants={{
               enter: (d: number) => ({ opacity: 0, x: reduced ? 0 : d * 28 }),
               center: { opacity: 1, x: 0 },
