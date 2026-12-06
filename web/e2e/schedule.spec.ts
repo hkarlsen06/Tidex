@@ -990,6 +990,14 @@ test("the list opens on the first conflict, else today", async ({ page, accounts
   await showList(page);
   const conflict = page.getByTestId("schedule-list").locator("[data-conflict]").first();
   await expect(conflict).toBeInViewport();
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  if ((page.viewportSize()?.width ?? 0) >= 1024) {
+    // Beside the calendar the list scrolls in its own pane, so the title stays on screen.
+    const pane = page.getByRole("region", { name: "Show list" });
+    await expect.poll(() => pane.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await expect(page.getByRole("heading", { level: 1, name: "Schedule" })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  } else {
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  }
   await shot(page, "schedule", "list-scrolled-to-conflict");
 });

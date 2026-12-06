@@ -77,6 +77,12 @@ class ScheduleErrorBoundary extends Component<{ children: ReactNode; onRetry: ()
   }
 }
 
+/**
+ * A side-by-side pane that scrolls on its own, to the window's bottom edge. The 8 px it reaches past
+ * its column on each side keeps the rings of today, a selection and focus from being cut off.
+ */
+const pane = "-mx-2 -mt-2 overflow-y-auto px-2 pt-2 pb-8";
+
 function ScheduleContent({ link }: { link: ScheduleLink }) {
   const { year, month, isCurrent } = useSharedMonth();
   const needsWorkSetup = useNeedsWorkSetup();
@@ -151,11 +157,12 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
 
   // Tapping the Shifts tab again scrolls a list to the top, and the next tap goes to today (handleTabReselection).
   const topDone = useRef(false);
+  const listPane = useRef<HTMLElement>(null);
   const [todayRequest, setTodayRequest] = useState(0);
   useTabReselect("shifts", () => {
     if (showList && !topDone.current) {
       topDone.current = true;
-      window.scrollTo({ top: 0, behavior: scrollBehavior() });
+      (split ? listPane.current : window)?.scrollTo({ top: 0, behavior: scrollBehavior() });
       return;
     }
     topDone.current = false;
@@ -266,7 +273,8 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
   }
 
   return (
-    <Page>
+    // Side by side, the page stays put under its title and each pane scrolls on its own, like the iPad layout.
+    <Page className="lg:flex lg:h-[calc(100dvh-var(--banner-h,0px))] lg:flex-col lg:pb-0">
       <PageHeader
         title={t("tabs.shifts")}
         actions={
@@ -296,9 +304,9 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
         <SkeletonRows rows={5} />
       ) : (
         // Near 1024 px the calendar gives up width first: a list row with its menu, a Today chip and an excluded note needs about 22rem.
-        <div className={cn(split && "grid grid-cols-[minmax(0,26rem)_minmax(22rem,1fr)] items-start gap-8")}>
+        <div className={cn(split && "grid min-h-0 flex-1 grid-cols-[minmax(0,26rem)_minmax(22rem,1fr)] grid-rows-1 gap-8")}>
           {showCalendar && (
-            <section aria-label={t("shifts.viewMode.showCalendar")} className={cn(split && "sticky top-4")}>
+            <section aria-label={t("shifts.viewMode.showCalendar")} className={cn(split && pane)}>
               {totals && <MonthHeader totals={totals} />}
               <div {...swipe}>
                 <CalendarGrid
@@ -326,7 +334,7 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
             </section>
           )}
           {showList && (
-            <section aria-label={t("shifts.viewMode.showList")}>
+            <section ref={listPane} aria-label={t("shifts.viewMode.showList")} className={cn(split && pane)}>
               {data.activeJobs.length > 1 && (
                 <div className="flex flex-col gap-1.5 pb-1" role="group" aria-label={t("jobs.filterTitle")}>
                   <span className="flex items-center gap-1 text-footnote font-medium text-text-2">
