@@ -221,7 +221,8 @@ export function FriendCard({ entry: listed, now, selected, calendarOnly = false 
     <li
       className={cn(
         "overflow-hidden rounded-card border transition-colors",
-        selected ? "border-brand bg-brand/10" : "border-transparent bg-surface",
+        // Muted text falls below 4.5:1 on the blue tint, so the selected card uses the secondary grey for it.
+        selected ? "border-brand bg-brand/10 [--tx-text-3:var(--tx-text-2)]" : "border-transparent bg-surface",
       )}
     >
       <div
