@@ -111,7 +111,7 @@ export function Shell() {
 
       <nav
         aria-label={t("web.a11y.mainNavigation")}
-        className="glass fixed inset-x-5 bottom-[var(--tab-bar-bottom)] z-40 mx-auto h-[var(--tab-bar-h)] max-w-[600px] rounded-full border border-separator p-1 shadow-elevated md:hidden"
+        className="glass fixed inset-x-[var(--tab-bar-inset)] bottom-[var(--tab-bar-bottom)] z-40 mx-auto h-[var(--tab-bar-h)] max-w-[var(--tab-bar-max-w)] rounded-full border border-separator p-1 shadow-elevated md:hidden"
       >
         <ul className="flex h-full">
           {TABS.map((tab) => (

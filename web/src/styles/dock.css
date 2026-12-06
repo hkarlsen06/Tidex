@@ -1,6 +1,10 @@
 /* The bottom chrome. Shell draws the tab bar from these and BottomDock stacks controls above it. */
 :root {
   --tab-bar-h: 3.5rem;
+  /* The capsule's gap to each side of the screen and its widest size. The controls above it keep to the
+     same edges (MonthPickerLayout.tabBarAlignedHorizontalPadding), so BottomDock reads these too. */
+  --tab-bar-inset: 1.25rem;
+  --tab-bar-max-w: 600px;
   --tab-bar-bottom: max(0.75rem, calc(env(safe-area-inset-bottom) - 0.75rem));
   /* From the viewport bottom to the top of the tab bar. */
   --tab-bar-space: calc(var(--tab-bar-h) + var(--tab-bar-bottom));

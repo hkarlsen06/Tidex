@@ -148,6 +148,31 @@ test("the tab bar floats clear of the edges and the month picker sits the same d
   await expect(nav(page).getByRole("link", { name: "Schedule", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
+test("the controls above the tab bar keep to the tab bar's side edges, also where the bar stops widening", async ({ page, accounts }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 768, "the tab bar is the phone layout");
+  const user = await accounts.create();
+  await seedMonth(accounts, user);
+  await accounts.signIn(page, user);
+
+  for (const width of [360, 390, 700]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const [path, title] of [["/", "Home"], ["/stats", "Stats"], ["/schedule", "Schedule"]] as const) {
+      await page.goto(path);
+      await expect(heading(page, title)).toBeVisible();
+      await expect(pager(page, 0)).toBeVisible();
+      const bar = (await nav(page).boundingBox())!;
+      const controls = await pager(page, 0).evaluate((pill) => {
+        let dock: Element | null = pill;
+        while (dock && getComputedStyle(dock).position !== "fixed") dock = dock.parentElement;
+        const box = dock!.firstElementChild!.getBoundingClientRect();
+        return { x: box.x, right: box.right };
+      });
+      expect(controls.x, `${title} at ${width}`).toBeCloseTo(bar.x, 0);
+      expect(controls.right, `${title} at ${width}`).toBeCloseTo(bar.x + bar.width, 0);
+    }
+  }
+});
+
 test("each screen names the tab and announces itself", async ({ page, accounts }) => {
   const user = await accounts.create();
   await accounts.signIn(page, user);
