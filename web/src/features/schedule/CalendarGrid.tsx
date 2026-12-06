@@ -166,6 +166,12 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
           const warned = conflict && !isNew;
           // iOS picks one style in this order: highlight, selected, conflict, today.
           const showBadge = isToday && !isNew && (picked || !conflict);
+          const tile = isNew
+            ? highlightTone === "purple" ? "bg-purple/20" : "bg-success/20"
+            : picked ? (isToday ? "bg-brand/20" : "bg-surface")
+            : warned ? "bg-warning/15"
+            : isToday ? "bg-brand/20"
+            : "bg-surface group-hover:bg-surface-2";
           const outline = isNew ? (highlightTone === "purple" ? "border-[2.5px] border-purple" : "border-[2.5px] border-success") : picked ? cn("border-2", conflict ? "border-warning" : "border-brand") : isSource ? "border-2 border-dashed border-brand" : null;
           const week = weekdayIndex(date) === 1 ? isoWeekNumber(date) : null;
           // What the week number (11 px digits) and the 10 px marker take, which .cal-day shrinks around.
@@ -179,7 +185,7 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
               data-conflict={conflict || undefined}
               data-new={isNew || undefined}
               aria-pressed={interaction.kind === "selecting" || interaction.kind === "copying" ? picked : undefined}
-              aria-label={labelOf ? labelOf(date, isToday) : cellLabel(date, summary, isToday)}
+              aria-label={cellName(labelOf ? labelOf(date, isToday) : cellLabel(date, summary, isToday), week, printedText(Number(date.slice(8)), week, summary, mode, isTarget ? previewed : undefined, marker === "friend"))}
               // Days of the neighbouring months are left to the pointer, as VoiceOver on iOS skips them.
               aria-hidden={inMonth ? undefined : true}
               tabIndex={inMonth ? undefined : -1}
@@ -188,22 +194,22 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
                 onDay(date, event.metaKey || event.ctrlKey || event.shiftKey);
               }}
               className={cn(
-                "cal-cell relative flex min-w-0 touch-manipulation flex-col overflow-hidden rounded-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1",
-                !inMonth && "opacity-40",
-                isNew ? (highlightTone === "purple" ? "bg-purple/20" : "bg-success/20") : picked ? (isToday ? "bg-brand/20" : "bg-surface") : warned ? "bg-warning/15" : isToday ? "bg-brand/20" : "bg-surface hover:bg-surface-2",
+                "cal-cell group relative flex min-w-0 touch-manipulation flex-col overflow-hidden rounded-sm focus-visible:outline-2 focus-visible:outline-offset-1",
               )}
             >
+              {/* Days outside the month fade as on iOS, but only the tile does: faded text can't reach 4.5:1. */}
+              <span aria-hidden className={cn("absolute inset-0 -z-10 rounded-sm transition-colors forced-colors:border", tile, !inMonth && "opacity-40")} />
               <span className="mt-px flex h-[17px] shrink-0 items-start justify-between" style={{ "--lead": `${lead}px` } as React.CSSProperties}>
-                <Leading week={week} marker={marker} />
+                <Leading week={week} marker={marker} tinted={isNew || warned || isToday} />{" "}
                 <span
                   style={{ "--digits": String(Number(date.slice(8))).length } as React.CSSProperties}
                   className={cn(
                     "cal-day relative isolate ms-auto me-0.5 whitespace-nowrap font-medium leading-[17px] tabular-nums",
                     showBadge
-                      ? "text-on-brand before:absolute before:-inset-y-px before:-start-[3px] before:-end-0.5 before:-z-10 before:rounded-es-sm before:rounded-se-sm before:bg-brand"
+                      ? "text-on-brand forced-colors:text-[Canvas] forced-colors:before:bg-[CanvasText] before:absolute before:-inset-y-px before:-start-[3px] before:-end-0.5 before:-z-10 before:rounded-es-sm before:rounded-se-sm before:bg-brand"
                       : picked && conflict
                         ? "text-warning"
-                        : "text-text",
+                        : inMonth ? "text-text" : "text-text-2",
                   )}
                 >
                   {Number(date.slice(8))}
@@ -213,7 +219,7 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
                 {marker === "friend" ? (
                   <HiddenMetrics />
                 ) : (
-                  <CellContent summary={summary} mode={mode} target={isTarget ? previewed : undefined} conflict={conflict} colors={inMonth && !picked && !isNew ? (jobColors ?? null) : null} />
+                  <CellContent summary={summary} mode={mode} target={isTarget ? previewed : undefined} conflict={conflict} faded={!inMonth} colors={inMonth && !picked && !isNew ? (jobColors ?? null) : null} />
                 )}
               </span>
               {outline && <span aria-hidden className={cn("pointer-events-none absolute inset-0 rounded-sm", outline)} />}
@@ -223,7 +229,7 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
               {summary && summary.eventCount > 0 && (
                 <span aria-hidden className="absolute inset-x-3 bottom-0 flex h-0.5 gap-[3px]" data-testid="event-bar">
                   {Array.from({ length: Math.min(summary.eventCount, 3) }, (_, i) => (
-                    <span key={i} className="flex-1 rounded-full bg-brand" />
+                    <span key={i} className="flex-1 rounded-full bg-brand forced-colors:bg-[CanvasText]" />
                   ))}
                 </span>
               )}
@@ -239,12 +245,12 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
  * The ISO week number on Mondays and the superimposing marker, side by side at the top leading
  * corner. The day number shrinks to leave them room, as on iOS.
  */
-function Leading({ week, marker }: { week: number | null; marker: CellMarker | undefined }) {
+function Leading({ week, marker, tinted }: { week: number | null; marker: CellMarker | undefined; tinted: boolean }) {
   if (week === null && !marker) return null;
   return (
     <span className="flex shrink-0 items-start gap-px ps-[3px]">
       {week !== null && (
-        <span className="text-[11px] leading-[13px] tabular-nums text-text-3" data-testid="week-number">
+        <span className={cn("text-[11px] leading-[13px] tabular-nums", tinted ? "text-text-2" : "text-text-3")} data-testid="week-number">
           {week}
         </span>
       )}
@@ -272,6 +278,43 @@ function HiddenMetrics() {
 
 const sum = (amounts: readonly { amount: number }[]) => amounts.reduce((total, a) => total + a.amount, 0);
 
+/** The pay a cell prints in Earnings: every currency added together, as iOS does, with the before-tax line only when it differs. */
+function printedPay(summary: DaySummary) {
+  const net = sum(summary.net);
+  const gross = sum(summary.gross);
+  return { net: formatAmount(net), gross: summary.taxEnabled && gross !== net ? formatAmount(gross) : null };
+}
+
+/** What the cell prints, in reading order, as one string: the week number, the day, then its times or pay. */
+function printedText(day: number, week: number | null, summary: DaySummary | undefined, mode: CellMode, target: PreviewDay | undefined, hidden: boolean): string {
+  const lines: string[] = [];
+  if (hidden) {
+    // The friend's times stay behind placeholder bars.
+  } else if (target) lines.push(formatAmount(target.net));
+  else if (summary && summary.shiftCount > 0) {
+    if (mode === "money") {
+      if (summary.net.length === 0) lines.push("\u2013");
+      else {
+        const { net, gross } = printedPay(summary);
+        lines.push(net, ...(gross ? [gross] : []));
+      }
+    } else lines.push(formatClock(summary.opens!), formatClock(summary.closes!) + (summary.closesNextDay ? "+1" : ""));
+  }
+  return [week, day, ...lines].filter((part) => part !== null).join(" ");
+}
+
+/**
+ * The cell's spoken name, which has to hold the text the cell prints, in order, for speech input
+ * (WCAG 2.5.3). The label spells the date, times and pay out, so the printed text follows it only
+ * where the label doesn't already hold it, with the week number named.
+ */
+function cellName(label: string, week: number | null, printed: string): string {
+  const parts = [label];
+  if (week !== null) parts.push(t("stats.accessibility.week", week));
+  const name = parts.join(", ");
+  return name.includes(printed) ? name : `${name}, ${printed}`;
+}
+
 type Colors = { light: string; dark: string };
 
 /** One line of a cell's text, sized to fill the tile (.cal-metric). A job colour has a light and a dark form. */
@@ -295,15 +338,19 @@ function CellContent({
   mode,
   target,
   conflict,
+  faded,
   colors,
 }: {
   summary: DaySummary | undefined;
   mode: CellMode;
   target: PreviewDay | undefined;
   conflict: boolean;
+  /** A day outside the month: its text turns muted instead of fading, which keeps it at 4.5:1. */
+  faded: boolean;
   colors: ReadonlyMap<string, Colors> | null;
 }) {
-  if (target) return <Metric lines={1} text={formatAmount(target.net)} tone={conflict ? "text-warning" : "text-link"} />;
+  const muted = (tone: string) => (faded ? "text-text-3" : tone);
+  if (target) return <Metric lines={1} text={formatAmount(target.net)} tone={muted(conflict ? "text-warning" : "text-link")} />;
   if (!summary || summary.shiftCount === 0) return null;
   const colorOf = (jobId: string | null) => (colors && jobId ? colors.get(jobId) : undefined);
   const start = colorOf(summary.openJobId);
@@ -311,21 +358,19 @@ function CellContent({
   if (mode === "money") {
     if (summary.net.length === 0) return <Metric lines={1} text="–" tone="text-text-3" />;
     // The cell adds every currency together, as iOS does; the header and list keep them apart.
-    const net = sum(summary.net);
-    const gross = sum(summary.gross);
-    const withTax = summary.taxEnabled && gross !== net;
+    const { net, gross } = printedPay(summary);
     return (
       <span className="flex flex-col items-center [&>:not(:first-child)]:-mt-[3px]">
-        <Metric lines={withTax ? 2 : 1} text={formatAmount(net)} tone="text-text" job={start} />
-        {withTax && <Metric lines={2} text={formatAmount(gross)} tone="text-text-3" job={start} small />}
+        <Metric lines={gross ? 2 : 1} text={net} tone={muted("text-text")} job={start} />{" "}
+        {gross && <Metric lines={2} text={gross} tone="text-text-3" job={start} small />}
       </span>
     );
   }
   const closes = formatClock(summary.closes!);
   return (
     <span className="flex flex-col items-center [&>:not(:first-child)]:-mt-[3px]">
-      <Metric lines={2} text={formatClock(summary.opens!)} tone="text-text" job={start} />
-      <Metric lines={2} text={closes + (summary.closesNextDay ? "+1" : "")} tone="text-text" job={end}>
+      <Metric lines={2} text={formatClock(summary.opens!)} tone={muted("text-text")} job={start} />{" "}
+      <Metric lines={2} text={closes + (summary.closesNextDay ? "+1" : "")} tone={muted("text-text")} job={end}>
         {closes}
         {summary.closesNextDay && <sup aria-hidden className="text-[0.6em]">+1</sup>}
       </Metric>

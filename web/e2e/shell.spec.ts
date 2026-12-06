@@ -7,11 +7,13 @@ const heading = (page: Page, name: string) => page.getByRole("heading", { level:
 const nav = (page: Page) => page.getByRole("navigation", { name: "Main" }).locator("visible=true");
 
 const now = new Date();
-const monthLabel = (offset: number) => {
+/** The button names itself by what it shows, which is the short month on a narrow pill. */
+const pager = (page: Page, offset: number) => {
   const date = new Date(now.getFullYear(), now.getMonth() + offset, 1);
-  return `${new Intl.DateTimeFormat("en-US", { month: "long" }).format(date)} ${date.getFullYear()}`;
+  const month = (style: "long" | "short") => new Intl.DateTimeFormat("en-US", { month: style }).format(date);
+  const year = date.getFullYear();
+  return page.getByRole("button", { name: new RegExp(`^(${month("long")}|${month("short")}) (${year}|${String(year).slice(2)})$`) });
 };
-const pager = (page: Page, offset: number) => page.getByRole("button", { name: monthLabel(offset), exact: true });
 
 /**
  * The app fetches some code after the first screen shows, and a chunk that fails to load offline
@@ -192,7 +194,7 @@ for (const [locale, months] of [["en-US", [["september", 8], ["december", 11]]],
           await expect(button).toBeVisible();
           const delta = month - new Date().getMonth();
           for (let i = 0; i < Math.abs(delta); i++) await step(delta < 0 ? "preceding" : "following").click();
-          await expect(button).toHaveAttribute("aria-label", new RegExp(`^${name} `, "i"));
+          await expect.poll(async () => `${await button.getAttribute("aria-label")} ${await button.getAttribute("aria-description")}`).toMatch(new RegExp(`${name} 20`, "i"));
           for (const width of [390, 360, 390]) {
             await page.setViewportSize({ width, height: 800 });
             const fit = () =>

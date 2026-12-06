@@ -31,14 +31,15 @@ const KNOWN: { rule: string; within: string; why: string }[] = [
     why: 'The name spells out what the card abbreviates ("Sun · 6 Dec" is read "Sunday, December 6") and adds the pay basis.',
   },
   {
+    rule: "label-content-name-mismatch",
+    within: "button[data-date]:not(.cal-cell)",
+    why: "Add's calendar and the welcome demo draw their own cells, which leave out the week number they show. Schedule and a friend's calendar use the tiles.",
+  },
+  {
     rule: "target-size",
     within: "[data-month]",
     why: "Stats year bars are 22 px wide at 360 px; the month pager above picks the same months (the 2.5.8 equivalent exception).",
   },
-  // CalendarGrid, FriendCalendar and MonthPager are being redrawn as iOS tiles by another change.
-  { rule: "label-content-name-mismatch", within: "button[data-date]", why: "Calendar cell names leave out the week number and amounts the cell shows." },
-  { rule: "color-contrast", within: "button[data-date]", why: "Week numbers and other months' days are under 4.5:1." },
-  { rule: "label-content-name-mismatch", within: "button[aria-haspopup=dialog].touch-pan-y", why: "The month pager's name is the month alone; it also shows the total." },
 ];
 
 type Finding = { state: string; theme: string; rule: string; impact: string; help: string; nodes: string[] };

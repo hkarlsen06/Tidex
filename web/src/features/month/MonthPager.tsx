@@ -74,6 +74,9 @@ export function MonthPager({ className, store = sharedMonth }: { className?: str
   const labels = monthLabels(year, month);
   const fit = useFirstFit(button, meter, labels.map((l) => l.month + l.year).join());
   const shown = labels[fit]!;
+  // The name is the text on the button, so a short label does not leave speech input guessing; the description keeps the full month.
+  const abbreviated = fit > 0;
+  const hint = t("common.accessibility.monthPickerHint");
   const press = useRef<{ x: number; timer: number; handled: boolean } | null>(null);
   const rtl = textDirection() === "rtl";
   const [Back, Forward] = rtl ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
@@ -126,8 +129,8 @@ export function MonthPager({ className, store = sharedMonth }: { className?: str
         ref={button}
         className="relative flex h-full min-w-0 flex-1 touch-pan-y select-none items-center justify-center overflow-hidden"
         aria-haspopup="dialog"
-        aria-label={`${monthName(year, month, "long")} ${year}`}
-        aria-description={t("common.accessibility.monthPickerHint")}
+        aria-label={`${shown.month} ${shown.year}`}
+        aria-description={abbreviated ? `${labels[0]!.month} ${year}. ${hint}` : hint}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
@@ -165,7 +168,7 @@ export function MonthPager({ className, store = sharedMonth }: { className?: str
 function MonthYear({ month, year }: { month: string; year: string }) {
   return (
     <>
-      <span className="truncate font-medium text-body text-text">{month}</span>
+      <span className="truncate font-medium text-body text-text">{month}</span>{" "}
       <span className="text-subheadline tabular-nums text-text-2">{year}</span>
     </>
   );
