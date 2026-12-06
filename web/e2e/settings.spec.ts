@@ -199,6 +199,24 @@ test("a username can be set, changed, and not taken twice", async ({ page, accou
   await expect(page.getByText(`@${mine}`, { exact: true })).toHaveCount(0);
 });
 
+test("closing a sheet puts focus back on the row that opened it", async ({ page, accounts }) => {
+  await accounts.signIn(page, await accounts.create());
+  await page.goto("/settings/profile");
+  await expect(heading(page, "Account")).toBeVisible();
+
+  const row = page.getByRole("button", { name: /^Username/ });
+  const dialog = page.getByRole("dialog");
+  await expect(row).toBeEnabled();
+  for (const close of [() => page.keyboard.press("Escape"), () => dialog.getByRole("button", { name: "Cancel" }).click()]) {
+    await row.focus();
+    await page.keyboard.press("Enter");
+    await settled(dialog);
+    await close();
+    await expect(dialog).toBeHidden();
+    await expect(row).toBeFocused();
+  }
+});
+
 test("a profile picture can be uploaded and removed", async ({ page, accounts }) => {
   const user = await accounts.create();
   await accounts.signIn(page, user);

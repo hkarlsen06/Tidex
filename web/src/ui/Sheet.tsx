@@ -1,6 +1,6 @@
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@ui-sdk/react/dialog";
 import { X } from "lucide-react";
-import { type ReactNode, type RefObject, useEffect, useId, useSyncExternalStore } from "react";
+import { type ReactNode, type RefObject, useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { t } from "@/i18n";
 import { cn } from "./cn";
 import { WIDE } from "./useMediaQuery";
@@ -54,6 +54,22 @@ function useCovered(id: string, open: boolean) {
 }
 
 /**
+ * The element that had focus when the sheet opened, such as the row that opens it. A sheet has no
+ * dialog trigger, so without this the dialog sends focus back to the page's first link on close.
+ * Read during render, before the dialog moves focus inside itself.
+ */
+function useOpener(open: boolean) {
+  const opener = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
+  if (open && !wasOpen.current && typeof document !== "undefined") {
+    const active = document.activeElement;
+    opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
+  }
+  wasOpen.current = open;
+  return opener;
+}
+
+/**
  * A bottom sheet under 768 px (swipe down to close) and a centered dialog above,
  * decided each time it opens.
  */
@@ -71,6 +87,7 @@ export function Sheet({
   initialFocus,
 }: SheetProps) {
   const covered = useCovered(useId(), open);
+  const opener = useOpener(open);
   const presentation = typeof window !== "undefined" && matchMedia(WIDE).matches ? "dialog" : "sheet";
   return (
     <Dialog
@@ -86,6 +103,7 @@ export function Sheet({
       )}
       <DialogContent
         initialFocus={initialFocus && (() => initialFocus.current)}
+        finalFocus={() => opener.current}
         data-covered={covered ? "" : undefined}
         className={cn(
           "gap-0 border-0 bg-background p-0 text-body text-text shadow-floating",
