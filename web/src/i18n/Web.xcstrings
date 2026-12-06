@@ -1117,24 +1117,6 @@
         }
       }
     },
-    "web.settings.notifications.accountNote": {
-      "comment": "Under the notification settings on the web: which devices follow these preferences.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reminders here go to your browsers. An iPhone that already has its own settings keeps them. Friend shift alerts follow the switch above on every device until you change notification settings on an iPhone."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Påminnelser her går til nettleserne dine. En iPhone som allerede har egne innstillinger, beholder dem. Varsler om venners vakter følger bryteren ovenfor på alle enheter til du endrer varselinnstillingene på en iPhone."
-          }
-        }
-      }
-    },
     "web.settings.profile.timeZoneDifferent": {
       "comment": "Hint under the schedule time zone when this browser uses another zone.",
       "extractionState": "manual",

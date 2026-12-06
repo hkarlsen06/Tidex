@@ -99,8 +99,6 @@ export function NotificationsScreen() {
         />
       </ListSection>
 
-      <p className="px-4 text-footnote text-text-3">{t("web.settings.notifications.accountNote")}</p>
-
       <ReminderSheet
         open={picker !== null}
         editing={picker?.editing ?? null}
