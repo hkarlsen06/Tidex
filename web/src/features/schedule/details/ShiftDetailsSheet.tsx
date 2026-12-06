@@ -201,7 +201,7 @@ export function ShiftDetailsSheet({
       )}
       {(onCopy || onMove) && (
       <Menu>
-        <MenuTrigger aria-label={t("shifts.details.more")} className="grid size-11 place-items-center rounded-full border-0 bg-transparent p-0 text-text-2 hover:bg-surface-2 data-open:bg-surface-2">
+        <MenuTrigger aria-label={t("shifts.details.more")} className="grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface-2 data-open:bg-surface-2">
           <Ellipsis className="size-5" aria-hidden />
         </MenuTrigger>
         <MenuContent align="start" className="z-50 min-w-56 rounded-lg bg-surface p-1.5 shadow-floating ring-1 ring-separator">
@@ -249,10 +249,10 @@ export function ShiftDetailsSheet({
       : (pauseWindows?.windows ?? []);
 
   const view = (
-    <div className="flex flex-col gap-4 [&>section]:mb-0">
+    <div className="flex flex-col gap-4">
       {toolbar}
       {header}
-      <ListSection>
+      <ListSection className="mb-0">
         <ListRow
           icon={NotebookText}
           iconClassName="text-text-2"
@@ -262,7 +262,7 @@ export function ShiftDetailsSheet({
         />
       </ListSection>
       <ShiftEarnings priced={shown} currency={currency} customized={row.custom_supplements != null} />
-      <ListSection>
+      <ListSection className="mb-0">
         <ListRow
           icon={Pause}
           iconClassName="text-text-2"

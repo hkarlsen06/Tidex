@@ -206,7 +206,7 @@ export function EventDetailsSheet({
           ) : undefined
         }
       >
-        <div className="flex flex-col gap-4 [&>section]:mb-0" data-testid="event-details">
+        <div className="flex flex-col gap-4" data-testid="event-details">
           {!editing && (
             // Laid out like the shift sheet's toolbar, with the first icon under the title.
             <div className="-ms-3 flex items-center gap-1">
@@ -281,7 +281,7 @@ export function EventDetailsSheet({
               </button>
               {reminders}
               {calendarOffer && (
-                <ListSection>
+                <ListSection className="mb-0">
                   <CalendarSubscriptionRow offer={calendarOffer} />
                 </ListSection>
               )}
