@@ -1,4 +1,5 @@
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { CircleUserRound } from "lucide-react";
 import { t } from "@/i18n";
 import { useUserSettings } from "@/data/settings";
 import { useViewer } from "@/data/viewer";
@@ -21,15 +22,22 @@ export function useTabBadges(): Partial<Record<TabId, number>> {
   return { sharing: useUnreadThreadCount() };
 }
 
-function TabIcon({ id, size }: { id: TabId; size: number }) {
+/** The tab's icon, centred in a square slot so every label starts and sits on one line. */
+function TabIcon({ id, slot, size }: { id: TabId; slot: number; size: number }) {
   const viewer = useViewer();
   const settings = useUserSettings();
-  const tab = TABS.find((x) => x.id === id)!;
-  if (id === "profile") {
-    return <Avatar src={settings?.profile_picture_url ?? viewer.avatar_url} name={viewer.displayName} size={size} decorative />;
-  }
-  const Icon = tab.icon!;
-  return <Icon className="shrink-0" style={{ width: size, height: size }} strokeWidth={1.9} aria-hidden />;
+  const photo = settings?.profile_picture_url ?? viewer.avatar_url;
+  // Without a photo iOS draws person.crop.circle.fill in the tab's tint, not initials on a grey disc.
+  const Icon = id === "profile" ? CircleUserRound : TABS.find((x) => x.id === id)!.icon!;
+  return (
+    <span className="grid shrink-0 place-items-center" style={{ width: slot, height: slot }}>
+      {id === "profile" && photo ? (
+        <Avatar src={photo} name={viewer.displayName} size={slot} decorative />
+      ) : (
+        <Icon style={{ width: size, height: size }} strokeWidth={1.9} aria-hidden />
+      )}
+    </span>
+  );
 }
 
 function Badge({ count }: { count?: number }) {
@@ -76,7 +84,7 @@ export function Shell() {
         aria-label={t("web.a11y.mainNavigation")}
         className="sticky top-[var(--banner-h,0px)] hidden h-[calc(100dvh-var(--banner-h,0px))] flex-col gap-1 border-e border-separator bg-surface/60 px-3 py-5 md:flex"
       >
-        <Link to="/" className="mb-6 flex items-center gap-2.5 px-3">
+        <Link to="/" className="mb-6 flex items-center gap-3 px-2">
           <Logo size={32} />
           <span className="text-title3 font-bold tracking-tight text-text">Tidex</span>
         </Link>
@@ -88,12 +96,12 @@ export function Shell() {
             aria-label={accessibleName(tab.id)}
             onClick={() => reselect(tab)}
             className={cn(
-              "flex min-h-11 items-center gap-3 rounded-lg px-3 text-body font-medium text-text-2 transition-colors hover:bg-surface-2/70",
+              "flex min-h-11 items-center gap-3 rounded-lg px-2 text-body font-medium text-text-2 transition-colors hover:bg-surface-2/70",
               "data-[status=active]:bg-surface-2 data-[status=active]:font-semibold data-[status=active]:text-text",
               tab.id === "profile" && "mt-auto",
             )}
           >
-            <TabIcon id={tab.id} size={tab.id === "profile" ? 28 : 22} />
+            <TabIcon id={tab.id} slot={32} size={22} />
             <span className="truncate">{label(tab.id, tab.label)}</span>
             <Badge count={badges[tab.id]} />
           </Link>
@@ -123,7 +131,7 @@ export function Shell() {
                 onClick={() => reselect(tab)}
                 className="relative flex h-full min-h-11 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-text-3 transition-colors data-[status=active]:bg-surface-2 data-[status=active]:text-link dark:data-[status=active]:bg-background"
               >
-                <TabIcon id={tab.id} size={tab.id === "profile" ? 26 : 24} />
+                <TabIcon id={tab.id} slot={26} size={24} />
                 <span className="max-w-full truncate text-caption2 font-medium">{label(tab.id, tab.label)}</span>
                 <Badge count={badges[tab.id]} />
               </Link>
