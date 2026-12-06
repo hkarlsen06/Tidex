@@ -214,6 +214,14 @@
     text-decoration: none;
   }
 
+  /* web.css makes every code element an inline grey chip; the app only shows code as a block value. */
+  code {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    font-size: inherit;
+  }
+
   /*
    * web.css draws these parts as its own 32 px bordered buttons, with a hover fill that ignores
    * (hover: hover) and so sticks after a tap on a phone. Every caller styles them with utilities,
@@ -306,11 +314,14 @@
   }
 }
 
-/* The focus ring for a box whose borderless input has none of its own, like the iOS input box. */
+/*
+ * The focus ring for a box whose borderless input has none of its own. It sits over the box's 1 px
+ * border, so a box that also recolours its border on focus still shows one 2 px ring, not two.
+ */
 @utility focus-ring-within {
   &:has(:focus-visible) {
     outline: 2px solid var(--tx-focus);
-    outline-offset: 2px;
+    outline-offset: -1px;
   }
 }
 
