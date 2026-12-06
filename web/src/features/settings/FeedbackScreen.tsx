@@ -75,10 +75,10 @@ export function FeedbackScreen() {
             rows={6}
             className="block min-h-40 w-full resize-none field-sizing-content rounded-lg bg-surface px-4 py-3 text-body text-text placeholder:text-text-3"
           />
-          <div className="mt-1.5 flex items-center gap-3 px-1 text-footnote">
+          <div className="mt-1.5 flex items-start gap-3 px-1 text-footnote">
             {offline && <p className="text-text-2" role="status">{t("feedback.offline.submitUnavailable")}</p>}
             <p
-              className={cn("ms-auto flex items-center gap-1 tabular", over ? "text-danger" : "text-text-3")}
+              className={cn("ms-auto flex shrink-0 items-center gap-1 whitespace-nowrap tabular", over ? "text-danger" : "text-text-3")}
               aria-label={over ? t("settings.accessibility.feedbackOverLimit", `${count} / ${MAX_LENGTH}`) : undefined}
             >
               {over && <TriangleAlert className="size-3.5" aria-hidden />}
