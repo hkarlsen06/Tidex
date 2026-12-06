@@ -26,7 +26,9 @@ function calendarError(error: unknown): string {
   return errorCode(error) === "not_found" ? t("calendar.subscription.error.no_active") : errorMessage(error);
 }
 
-const rowClass = "flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-start transition-colors hover:bg-surface-2/60 active:bg-surface-2 focus-visible:-outline-offset-2";
+/** The rows have a 20 px leading icon, so their separators start at the text, 3 rem in. */
+const rowClass =
+  "flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-start [--row-text-inset:3rem] transition-colors hover:bg-surface-2/60 active:bg-surface-2 focus-visible:-outline-offset-2";
 
 function ExternalRow({ href, title, external }: { href: string; title: string; external?: boolean }) {
   return (
@@ -40,11 +42,7 @@ function ExternalRow({ href, title, external }: { href: string; title: string; e
 
 function ModePicker({ value, disabled, onChange }: { value: Mode; disabled: boolean; onChange: (mode: Mode) => void }) {
   return (
-    <div
-      role="radiogroup"
-      aria-label={t("calendar.subscription.include.label")}
-      className="[&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-separator"
-    >
+    <div role="radiogroup" aria-label={t("calendar.subscription.include.label")} className="grouped-separators">
       {MODES.map(({ value: mode, icon: Icon, label }) => (
         <button
           key={mode}
