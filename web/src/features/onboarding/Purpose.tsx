@@ -82,7 +82,7 @@ export function PurposeScreen({
         <OnboardingButton onClick={onPay} disabled={friendsSaving} data-testid="onboarding.purpose.pay">
           {t("onboarding.post_auth.purpose.pay_option.title")}
         </OnboardingButton>
-        <OnboardingButton variant="secondary" onClick={onFriends} disabled={friendsSaving} data-testid="onboarding.purpose.friends" className="border border-border font-medium">
+        <OnboardingButton variant="secondary" onClick={onFriends} disabled={friendsSaving} data-testid="onboarding.purpose.friends" className="font-medium">
           {friendsSaving ? <Spinner label={t("common.loading")} /> : t("onboarding.post_auth.purpose.friends_option.title")}
         </OnboardingButton>
       </div>

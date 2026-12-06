@@ -59,7 +59,7 @@ export function CurrencyCapsule({ value, onChange }: { value: string; onChange(c
         onClick={() => setOpen(true)}
         aria-label={`${t("onboarding.currency.title")}, ${option.label}`}
         data-testid="onboarding.currency"
-        className="inline-flex min-h-11 items-center gap-1 rounded-full border border-border bg-surface px-4 text-body font-medium text-text-2"
+        className="glass-floating inline-flex min-h-11 items-center gap-1 rounded-full px-4 text-body font-medium text-text-2"
       >
         {option.value}
         <ChevronDown className="size-4 text-text-3" aria-hidden />
