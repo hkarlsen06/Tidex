@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { CalendarPlus, CircleAlert } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/react/select";
+import { CalendarPlus, Check, ChevronDown, CircleAlert } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BottomDock } from "@/app/BottomDock";
@@ -8,7 +9,7 @@ import { useTabReselect } from "@/app/tabReselect";
 import { MonthPager } from "@/features/month/MonthPager";
 import { sharedMonth, useSharedMonth } from "@/features/month/store";
 import { t, textDirection } from "@/i18n";
-import { Button, buttonClass, cn, EmptyState, Page, PageHeader, Select, Skeleton, useIsSplit, useIsWide } from "@/ui";
+import { Button, buttonClass, cn, EmptyState, Page, PageHeader, Skeleton, useIsSplit, useIsWide } from "@/ui";
 import { money, monthName } from "./format";
 import { PeriodPicker, YearPicker } from "./Pickers";
 import { type StatsPeriod, statsPrefs, useStatsPrefs } from "./prefs";
@@ -180,16 +181,40 @@ function Body({
   }
 }
 
+/**
+ * The job filter (jobFilterMenu): the chosen job as a tinted label with a chevron, like the iOS
+ * toolbar menu, so the header holds no form box above the round period pickers.
+ */
 function JobFilter({ jobs, jobId }: { jobs: { id: string; name: string }[]; jobId: string | null }) {
+  const value = jobId ?? ALL_JOBS;
+  const options = [{ value: ALL_JOBS, label: t("jobs.filterAll") }, ...jobs.map((job) => ({ value: job.id, label: job.name }))];
   return (
     <Select
-      label={t("jobs.filterTitle")}
-      hideLabel
-      className="w-44 max-w-[45vw]"
-      value={jobId ?? ALL_JOBS}
-      onValueChange={(next) => statsPrefs.setJob(next === ALL_JOBS ? null : next)}
-      options={[{ value: ALL_JOBS, label: t("jobs.filterAll") }, ...jobs.map((job) => ({ value: job.id, label: job.name }))]}
-    />
+      value={value}
+      onValueChange={(next) => typeof next === "string" && statsPrefs.setJob(next === ALL_JOBS ? null : next)}
+      items={options}
+      presentation="auto"
+    >
+      <SelectTrigger
+        aria-label={t("jobs.filterTitle")}
+        className="-me-3 inline-flex min-h-11 max-w-[45vw] min-w-0 items-center gap-1 rounded-full px-3 text-subheadline font-semibold text-link transition-colors after:hidden hover:bg-brand/10"
+      >
+        <SelectValue className="truncate" />
+        <ChevronDown className="size-4 shrink-0" aria-hidden />
+      </SelectTrigger>
+      <SelectContent className="min-w-48 rounded-lg border border-separator bg-surface p-1 shadow-floating">
+        {options.map((o) => (
+          <SelectItem
+            key={o.value}
+            value={o.value}
+            className="flex min-h-11 cursor-default items-center gap-2 rounded-md px-3 text-body text-text data-highlighted:bg-surface-2"
+          >
+            <span className="flex-1">{o.label}</span>
+            {o.value === value && <Check className="size-4 text-link" aria-hidden />}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
