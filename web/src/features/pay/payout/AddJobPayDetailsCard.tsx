@@ -21,7 +21,7 @@ export function AddJobPayDetailsCard({ payrollDay, onChange }: { payrollDay: num
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface-2 p-4">
+    <div className="flex flex-col gap-2 rounded-lg bg-surface p-4">
       <h3 className="text-subheadline font-medium text-text-2">{t("settings.pay.add_job.payroll_day")}</h3>
       <div role="group" aria-label={t("settings.pay.add_job.payroll_day")} className="grid grid-cols-3 gap-2">
         {OPTIONS.map((day) => {
@@ -38,7 +38,7 @@ export function AddJobPayDetailsCard({ payrollDay, onChange }: { payrollDay: num
               }}
               className={cn(
                 "min-h-11 truncate rounded-lg px-2 text-body tabular transition-colors",
-                selected ? "bg-brand font-semibold text-on-brand" : "bg-surface/75 font-medium text-text-2 hover:bg-surface",
+                selected ? "bg-brand font-semibold text-on-brand" : "bg-surface-2 font-medium text-text-2",
               )}
             >
               <span aria-hidden>{dayText(day)}</span>
@@ -70,7 +70,7 @@ export function AddJobPayDetailsCard({ payrollDay, onChange }: { payrollDay: num
           }}
           className={cn(
             "inline-flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 text-subheadline transition-colors",
-            custom ? "bg-brand font-semibold text-on-brand" : "bg-surface/75 font-medium text-text-2 hover:bg-surface",
+            custom ? "bg-brand font-semibold text-on-brand" : "bg-surface-2 font-medium text-text-2",
           )}
         >
           <Pencil className="size-3.5" aria-hidden />
