@@ -140,12 +140,14 @@ export function Broadcast() {
           <h2 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">Audience</h2>
           <div className="space-y-3 rounded-lg bg-surface p-4">
             <SegmentedControl<Target> aria-label="Audience" value={draft.target} onValueChange={(target) => setDraft((d) => ({ ...d, target }))} options={TARGETS.map((t) => ({ value: t.value, label: t.label }))} />
-            <div className="flex items-center justify-between text-body">
-              <span className="text-text">Recipients</span>
-              <span className="tabular text-text-2" aria-live="polite">
-                {recipientCount === null ? <Spinner label="Counting recipients" /> : number(recipientCount)}
-              </span>
-            </div>
+            {draft.target !== "specific" && (
+              <div className="flex items-center justify-between text-body">
+                <span className="text-text">Recipients</span>
+                <span className="tabular text-text-2" aria-live="polite">
+                  {recipientCount === null ? <Spinner label="Counting recipients" /> : number(recipientCount)}
+                </span>
+              </div>
+            )}
           </div>
           <p className="mt-1.5 px-4 text-footnote text-text-3">{footer}</p>
         </section>
@@ -180,7 +182,7 @@ export function Broadcast() {
             <div className="space-y-3 rounded-lg bg-surface p-4">
               <TextField label="Title" value={draft[lang.id].title} onChange={(e) => setTexts(lang.id, { title: e.target.value })} hint={`${draft[lang.id].title.trim().length}/${TITLE_LIMIT}`} />
               <TextArea label="Message" value={draft[lang.id].body} onChange={(body) => setTexts(lang.id, { body })} rows={3} hint={`${draft[lang.id].body.trim().length}/${BODY_LIMIT}`} />
-              <TextField label="Deep link (optional)" placeholder="e.g. tidex://shifts" value={draft[lang.id].deeplink} onChange={(e) => setTexts(lang.id, { deeplink: e.target.value })} autoCapitalize="none" spellCheck={false} className="font-mono" />
+              <TextField label="Deep link (optional)" placeholder="e.g. tidex://shifts" value={draft[lang.id].deeplink} onChange={(e) => setTexts(lang.id, { deeplink: e.target.value })} autoCapitalize="none" spellCheck={false} />
             </div>
             {!required.has(lang.id) && draft.recipients.length > 0 && <p className="mt-1.5 px-4 text-footnote text-text-3">Optional. None of the recipients get {lang.title} text.</p>}
           </section>
@@ -199,7 +201,7 @@ export function Broadcast() {
         )}
       </form>
 
-      <section className="mt-2 lg:mt-0">
+      <section className="mt-6 lg:mt-0">
         <h2 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">Recent</h2>
         {history === undefined ? (
           <LoadingRows rows={3} />
