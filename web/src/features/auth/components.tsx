@@ -69,17 +69,17 @@ const localStorageCurrency = () => {
   }
 };
 
-export function AppleLogo() {
+export function AppleLogo({ className = "h-5 w-[17px]" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 17 20" className="h-5 w-[17px]" aria-hidden fill="currentColor">
+    <svg viewBox="0 0 17 20" className={className} aria-hidden fill="currentColor">
       <path d="M14.04 10.63c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66ZM11.77 3.88c.63-.77 1.06-1.83.94-2.88-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.79 1.02.08 2.06-.52 2.69-1.28Z" />
     </svg>
   );
 }
 
-export function GoogleLogo() {
+export function GoogleLogo({ className = "size-[18px]" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 18 18" className="size-[18px]" aria-hidden>
+    <svg viewBox="0 0 18 18" className={className} aria-hidden>
       <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62Z" />
       <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.83.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18Z" />
       <path fill="#FBBC05" d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.33Z" />

@@ -1,6 +1,6 @@
 import { useUser } from "@clerk/react";
 import { Check, KeyRound, WifiOff } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ComponentType, useState } from "react";
 import { AppleLogo, GoogleLogo } from "@/features/auth/components";
 import { clerkMessage } from "@/features/auth/clerkErrors";
 import { useOffline } from "@/data/connection";
@@ -13,9 +13,9 @@ import { PasswordSheet } from "./PasswordSheet";
 import { SettingsPage } from "./SettingsPage";
 
 type Provider = "google" | "apple";
-const PROVIDERS: { id: Provider; strategy: "oauth_google" | "oauth_apple"; logo: ReactNode; title: "security.connections.google.title" | "security.connections.apple.title" }[] = [
-  { id: "google", strategy: "oauth_google", logo: <GoogleLogo />, title: "security.connections.google.title" },
-  { id: "apple", strategy: "oauth_apple", logo: <AppleLogo />, title: "security.connections.apple.title" },
+const PROVIDERS: { id: Provider; strategy: "oauth_google" | "oauth_apple"; icon: ComponentType<{ className?: string }>; title: "security.connections.google.title" | "security.connections.apple.title" }[] = [
+  { id: "google", strategy: "oauth_google", icon: GoogleLogo, title: "security.connections.google.title" },
+  { id: "apple", strategy: "oauth_apple", icon: AppleLogo, title: "security.connections.apple.title" },
 ];
 
 /** SecuritySettingsView: the password and the connected Google and Apple accounts, all from Clerk. */
@@ -125,22 +125,14 @@ export function SecurityScreen() {
           return (
             <ListRow
               key={provider.id}
-              // The logo takes the 20 px icon column and the subtitle starts under the title, as in the Password row.
-              title={
-                <span className="flex items-center gap-3">
-                  <span className="grid size-5 shrink-0 place-items-center text-text">{provider.logo}</span>
-                  {t(provider.title)}
-                </span>
-              }
-              subtitle={
-                <span className="block ps-8">
-                  {t(
-                    isConnected
-                      ? (`security.connections.${provider.id}.connected` as const)
-                      : (`security.connections.${provider.id}.notConnected` as const),
-                  )}
-                </span>
-              }
+              icon={provider.icon}
+              iconClassName="text-text"
+              title={t(provider.title)}
+              subtitle={t(
+                isConnected
+                  ? (`security.connections.${provider.id}.connected` as const)
+                  : (`security.connections.${provider.id}.notConnected` as const),
+              )}
               trailing={status}
               disabled={!isLoaded || offline || busy !== null || (isConnected && !removable)}
               onClick={isConnected ? () => void disconnect(provider) : () => void connect(provider)}
