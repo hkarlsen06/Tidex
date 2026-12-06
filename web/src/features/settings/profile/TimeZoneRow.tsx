@@ -65,7 +65,7 @@ export function TimeZoneSection() {
           disabled={!editable || zone === undefined}
         />
         {showDevice && (
-          <ListRow title={t("profile.scheduleTimeZone.useDevice")} onClick={() => void choose(device)} disabled={saving} />
+          <ListRow title={<span className="text-link">{t("profile.scheduleTimeZone.useDevice")}</span>} onClick={() => void choose(device)} disabled={saving} />
         )}
       </ListSection>
       {error && !open && <ErrorBanner onDismiss={() => setError(null)} className="mb-6">{error}</ErrorBanner>}
