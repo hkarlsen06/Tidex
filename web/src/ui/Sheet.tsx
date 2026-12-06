@@ -1,6 +1,6 @@
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@ui-sdk/react/dialog";
 import { X } from "lucide-react";
-import { type ReactNode, type RefObject, useEffect, useId, useRef, useSyncExternalStore } from "react";
+import { type ReactNode, type RefObject, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { t } from "@/i18n";
 import { Button } from "./Button";
 import { cn } from "./cn";
@@ -71,6 +71,34 @@ function useOpener(open: boolean) {
 }
 
 /**
+ * Whether the body has more content below its visible part, so the pinned footer needs a hairline to
+ * show where that content goes, like an iOS toolbar once content scrolls under it.
+ */
+function useContentBelow() {
+  const [below, setBelow] = useState(false);
+  const ref = useCallback((body: HTMLDivElement | null) => {
+    if (!body) return;
+    const update = () => setBelow(body.scrollHeight - body.scrollTop - body.clientHeight > 1);
+    // The body keeps its height once it reaches the sheet's maximum, so watch what's inside it too.
+    const resize = new ResizeObserver(update);
+    const watch = () => {
+      resize.observe(body);
+      for (const child of body.children) resize.observe(child);
+    };
+    watch();
+    const added = new MutationObserver(watch);
+    added.observe(body, { childList: true });
+    body.addEventListener("scroll", update, { passive: true });
+    return () => {
+      resize.disconnect();
+      added.disconnect();
+      body.removeEventListener("scroll", update);
+    };
+  }, []);
+  return [ref, below] as const;
+}
+
+/**
  * A form sheet's `footer` row, like iOS's Cancel and Save toolbar items: Cancel at the start and the
  * sheet's main action, passed as `children`, at the end, at equal widths. Anything else, such as
  * Delete, goes in the footer under this row.
@@ -116,6 +144,7 @@ export function Sheet({
   const covered = useCovered(useId(), open);
   const opener = useOpener(open);
   const presentation = typeof window !== "undefined" && matchMedia(WIDE).matches ? "dialog" : "sheet";
+  const [body, contentBelow] = useContentBelow();
   return (
     <Dialog
       open={open}
@@ -158,8 +187,19 @@ export function Sheet({
             </DialogClose>
           )}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">{children}</div>
-        {footer && <div className="flex flex-col gap-2 px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{footer}</div>}
+        <div ref={body} className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
+          {children}
+        </div>
+        {footer && (
+          <div
+            className={cn(
+              "flex flex-col gap-2 border-t px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] transition-colors",
+              contentBelow ? "border-separator" : "border-transparent",
+            )}
+          >
+            {footer}
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );
