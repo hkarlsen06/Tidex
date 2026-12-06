@@ -116,7 +116,7 @@ export function CalendarImport() {
     <ListRow
       icon={file === null && added === null ? FileUp : RefreshCw}
       title={t(file === null && added === null ? "web.calendarImport.chooseFile" : "web.calendarImport.chooseAnother")}
-      value={file?.name}
+      subtitle={file?.name}
       onClick={() => input.current?.click()}
       disabled={importing}
     />

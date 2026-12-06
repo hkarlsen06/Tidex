@@ -1,6 +1,6 @@
 import { api } from "@convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
-import { Briefcase, Calendar, CalendarClock, CalendarPlus, Check, ChevronRight, CircleStop, Copy, RefreshCw } from "lucide-react";
+import { Briefcase, Calendar, CalendarClock, CalendarPlus, Check, ChevronRight, CircleStop, Copy, Link, RefreshCw } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { retryConnection, useAfter } from "@/data/connection";
 import { errorCode, errorMessage } from "@/data/errors";
@@ -78,7 +78,7 @@ function NewLink({ rawToken }: { rawToken: string }) {
     <>
       <ListSection header={t("web.calendarSync.created.header")} footer={t("web.calendarSync.created.footer")}>
         <div className="px-4 py-3">
-          <code data-testid="calendar-feed-url" className="block text-footnote break-all text-text select-all">
+          <code data-testid="calendar-feed-url" className="block rounded-none bg-transparent p-0 text-footnote break-all text-text select-all">
             {url}
           </code>
         </div>
@@ -198,6 +198,8 @@ export function CalendarSync() {
             <>
               {!shown && (
                 <ListRow
+                  icon={Link}
+                  iconClassName="text-text-2"
                   title={t("web.calendarSync.currentLink.suffix", status.token_suffix ?? "")}
                   subtitle={
                     status.last_used_at
