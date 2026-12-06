@@ -182,7 +182,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 |---|---|---|
 | Friends list and its states | Same as iOS | |
 | List ordering and friend cards | Same as iOS | |
-| Card taps | Differs | The avatar, long press and shift tile all open one friend page, because the web merges the profile and the shared calendar. The code says this is on purpose. |
+| Card taps | Differs | The avatar and a long press open the profile sheet over the friend's calendar, where iOS opens it over the list. |
 | Share back from a card | Same as iOS | A toast replaces the alert. |
 | Add menu with invite and add by email or username | Same as iOS | The web adds Copy invite link. |
 | Re-tap pops to the list | Same as iOS | The tab link opens /friends. |
@@ -355,7 +355,6 @@ On purpose according to a code comment or the launch checklist:
 - Editing a payroll adjustment keeps its payout date and tax treatment. iOS rewrites both.
 - Copy preview totals use full engine pricing and add 0 for a date where the copy would overlap a shift. iOS counts the lower-paid of the two there.
 - Smart notifications are left out because the phone schedules them.
-- The friend profile and shared calendar are one page.
 - The celebration amount uses the month's primary currency, because the amount is that currency's total.
 - A clock session that can't move a stored shift's start is saved as its own shift up to that start, so no clocked time is lost or paid twice.
 - An occurrence edit takes the times it left alone from the live pattern and refuses a merge that changes whether the shift crosses midnight.
