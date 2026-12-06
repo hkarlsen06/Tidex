@@ -74,7 +74,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | First-shift prompt with a carried demo shift | Same as iOS | |
 | Empty shift card, loading and error | Same as iOS | |
 | Work-setup placeholder with friends' next shifts | Same as iOS | The friends list shows on Home only, and a tap opens the friend's calendar. |
-| Month pager and its + button | Same as iOS | |
+| Month pager and its + button | Same as iOS | The label measures what fits and shows the full month, then the short month, then a two-digit year, as ViewThatFits does. Stats gives the pill less room, because the Month and Year switch shares its row. Below 768 px the controls keep to the tab bar's side edges. |
 | Pull to refresh and sync indicator | Differs | The web is online-only with live queries and has no pull to refresh, logged 01:24. A sync pill stands in for the iOS sync indicator and shows Syncing, Offline or Reconnecting. Like the iOS indicator, it stays off the Friends screens. |
 | Siri clock-out link, Live Activities, push registration alert | Out of scope | |
 
@@ -111,7 +111,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Feature | Web | Note |
 |---|---|---|
 | Calendar or list view, hours or earnings cells | Same as iOS | Both remember the choice. The browser can't read Dynamic Type, so large text doesn't switch the web to the list. Below 1024 px the list toggle sits before the month picker and the Times and Earnings switch in the slot above it. From 1024 px the switch sits under the grid. |
-| Month header totals and calendar cells | Same as iOS | Shift count, amounts, conflict marker, event bar and job colours match. |
+| Month header totals and calendar cells | Same as iOS | Days are filled rounded tiles with the number top trailing, today's badge in the corner and times sized to the tile, in Schedule and in a friend's calendar. Shift count, amounts, conflict marker, event bar and job colours match. Job colours are mixed toward the text colour until they read at 4.5:1, where iOS draws them as picked. A copy preview shows the net amount only, where iOS adds the before-tax line. |
 | Per-currency breakdown from the header total | Same as iOS | |
 | ISO week numbers in calendar cells | Same as iOS | Mondays carry the week number in every calendar, Add's included. |
 | Calendar cell labels for screen readers | Same as iOS | |
@@ -392,6 +392,7 @@ No reason recorded:
 - The webhook covers ended, removed and revoked sessions. A session that expires without one of those events keeps its browser's push subscription until the app loads there or a send gets 404 or 410.
 - A clock session left running through a whole stored shift, or whose split the server refused, is saved beside that shift on clock-out. Conflict analysis groups overlaps by date, so when the two rows have different dates both are paid. iOS does the same.
 - Add's calendar has no month swipe, though iOS has one and the web Schedule does.
+- Add's calendar keeps the earlier web cells, where iOS draws them as the same tiles as Schedule.
 - A friend's calendar keeps its own month with prev and next arrows. iOS moves the shared month, shows the month pill, changes month on a swipe and shows the friend's current or next shift under the calendar.
 - `clearSignedOutState` in `web/src/app/storage.ts` keeps `preAuthPreferredCurrency` and removes `hasDismissedConnectAICard`, the reverse of iOS. After signing out and in again, the dismissed Connect AI card shows again.
 - The web records no friend_invite_opened, friend_invite_sent or friend_added funnel steps. Admin Stats shows none of them.
