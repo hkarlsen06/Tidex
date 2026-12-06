@@ -31,8 +31,9 @@ import {
   CurrentPayCard,
   isBiweekly,
   PayChangeChecklistSheet,
-  PaySettingsJobHeader,
+  PaySettingsJobTitle,
   PaySettingsSection,
+  paySettingsJobStatus,
   PaySetupSheet,
   WageEntryDetailSheet,
   WageHistoryTimeline,
@@ -66,19 +67,21 @@ export function PaySettingsPage({ jobId, workDate }: { jobId: string; workDate?:
   const job = data?.jobs.find((j) => j.id === jobId);
   const router = useRouter();
   const canGoBack = useCanGoBack();
+  const shown = job?.archived_at == null ? job : undefined;
 
   return (
     <Page width="content">
       {/* Opened from a shift or payout, Back returns there, as closing PaySettingsSheet does. A dated
           link opened in a new tab has nothing to return to, so Back goes to the jobs list. */}
       <PageHeader
-        title={t("settings.pay.title")}
+        title={shown ? <PaySettingsJobTitle name={shown.name} color={shown.color} /> : data ? t("settings.pay.title") : ""}
+        subtitle={shown && data && paySettingsJobStatus(shown.is_default, data.isConfigured(shown.id))}
         back={{ to: "/settings/jobs" }}
         onBack={workDate && canGoBack ? () => router.history.back() : undefined}
       />
       {!data ? (
         <SkeletonRows rows={4} />
-      ) : !job || job.archived_at != null ? (
+      ) : !shown ? (
         <div className="flex flex-col items-start gap-3 rounded-lg bg-surface p-4">
           <p className="text-body text-text-2">{t("settings.pay.chooseJob.unavailable")}</p>
           <Link to="/settings/jobs" className="text-body font-medium text-link">
@@ -86,7 +89,7 @@ export function PaySettingsPage({ jobId, workDate }: { jobId: string; workDate?:
           </Link>
         </div>
       ) : (
-        <JobPaySettings key={job.id} job={job} data={data} workDate={workDate} />
+        <JobPaySettings key={shown.id} job={shown} data={data} workDate={workDate} />
       )}
     </Page>
   );
@@ -235,32 +238,31 @@ function JobPaySettings({ job, data, workDate }: { job: JobRow; data: PayData; w
   const sheetError = sheet.open ? error : null;
 
   return (
-    <div className="flex flex-col gap-6 pb-12">
-      <PaySettingsJobHeader name={job.name} color={job.color} isDefault={job.is_default} isConfigured={isConfigured} />
-
+    <div className="flex flex-col gap-6 pt-3 pb-12">
       {error && !sheet.open && <ErrorBanner onDismiss={() => setError(null)}>{error}</ErrorBanner>}
 
       {isConfigured ? (
         <>
-          <CurrentPayCard
-            date={reviewDate}
-            onDateChange={setReviewDate}
-            snapshots={snapshots}
-            currency={currency}
-            schedule={schedule}
-            halfTaxMonth={halfTaxMonth}
-            today={today}
-            onOpen={(item) => sheet.present({ kind: "setup", item })}
-          />
+          {/* A change starts from the pay shown above it, so the button sits with that card, not over the history's heading. */}
           <div className="flex flex-col gap-3">
-            <AddPayChangeButton onClick={() => sheet.present({ kind: "whatChanged" })} />
-            <WageHistoryTimeline
-              items={history}
+            <CurrentPayCard
+              date={reviewDate}
+              onDateChange={setReviewDate}
+              snapshots={snapshots}
               currency={currency}
-              onSelect={(snapshot) => sheet.present({ kind: "entry", snapshotId: snapshot.id })}
-              onSelectPayday={(change) => sheet.present({ kind: "paydayChange", change })}
+              schedule={schedule}
+              halfTaxMonth={halfTaxMonth}
+              today={today}
+              onOpen={(item) => sheet.present({ kind: "setup", item })}
             />
+            <AddPayChangeButton onClick={() => sheet.present({ kind: "whatChanged" })} />
           </div>
+          <WageHistoryTimeline
+            items={history}
+            currency={currency}
+            onSelect={(snapshot) => sheet.present({ kind: "entry", snapshotId: snapshot.id })}
+            onSelectPayday={(change) => sheet.present({ kind: "paydayChange", change })}
+          />
         </>
       ) : (
         <section className="flex flex-col items-start gap-2 rounded-lg bg-surface p-4">

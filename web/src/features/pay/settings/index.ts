@@ -1,7 +1,7 @@
 export { CurrencyPickerSheet, type CurrencyPickerSheetProps } from "./CurrencyPickerSheet";
 export { CurrentPayCard, type CurrentPayCardProps } from "./CurrentPayCard";
 export { PayChangeChecklistSheet, type PayChangeChecklistSheetProps } from "./PayChangeChecklistSheet";
-export { PaySettingsJobHeader } from "./PaySettingsJobHeader";
+export { PaySettingsJobTitle, paySettingsJobStatus } from "./PaySettingsJobHeader";
 export { PaySettingsRow, PaySettingsSection, PaySettingsText } from "./PaySettingsSection";
 export { duration, isBiweekly, paySettingsSummary, percentRange, percentText, periodTitle, type PaySettingsSummary } from "./PaySettingsSummary";
 export { PaySettingsSummaryRow } from "./PaySettingsSummaryRow";

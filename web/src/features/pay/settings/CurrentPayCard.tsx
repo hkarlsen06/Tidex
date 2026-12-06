@@ -104,14 +104,22 @@ export function CurrentPayCard({ date, onDateChange, snapshots, currency, schedu
         onClick={() => onOpen("payPeriod")}
         testId="pay-settings.current.pay-period"
       />
-      <div className="flex min-h-13 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5">
+      {/* The label and the field share a line only on wider screens. On a phone the field takes its own
+          full-width line, so picking a date, which adds Today, doesn't move the row around. */}
+      <div className="flex flex-col gap-2 px-4 py-3 sm:min-h-13 sm:flex-row sm:items-center sm:gap-3 sm:py-1.5">
         <span className="text-body text-text" aria-hidden>
           {t("settings.pay.current.checkDate")}
         </span>
-        <div className="ms-auto flex items-center gap-2" data-testid="pay-settings.work-date">
-          <DateField label={t("settings.pay.current.checkDate")} hideLabel value={date} onValueChange={(next) => next && onDateChange(next)} className="w-48" />
+        <div className="flex items-center gap-2 sm:ms-auto" data-testid="pay-settings.work-date">
+          <DateField
+            label={t("settings.pay.current.checkDate")}
+            hideLabel
+            value={date}
+            onValueChange={(next) => next && onDateChange(next)}
+            className="flex-1 sm:flex-none"
+          />
           {!isToday && (
-            <Button variant="plain" onClick={() => onDateChange(today)}>
+            <Button variant="plain" className="-me-3" onClick={() => onDateChange(today)}>
               {t("common.today")}
             </Button>
           )}

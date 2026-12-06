@@ -255,7 +255,7 @@ test("settings and its subpages", async ({ page, accounts }) => {
     ["/settings/feedback", "Feedback"],
     ["/settings/ai", "Connect your AI"],
     ["/settings/jobs", "Manage jobs"],
-    [`/settings/jobs/${job}`, "Jobs & Pay"],
+    [`/settings/jobs/${job}`, "Harbor Cafe"],
     ["/settings/recurring", "Recurring shifts"],
     ["/settings/calendar-sync", "Calendar sync"],
     ["/settings/calendar-import", "Import from calendar"],
