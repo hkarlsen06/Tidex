@@ -172,9 +172,12 @@ export function ScheduleList({
   const scrolled = useRef<string | null>(null);
   useEffect(() => {
     if (empty || scrolled.current === monthKey) return;
+    const paged = scrolled.current !== null;
     scrolled.current = monthKey;
     const target = list.current?.querySelector("[data-conflict]") ?? (isCurrentMonth ? list.current?.querySelector("[data-today]") : null);
-    target?.scrollIntoView({ block: "start", behavior: "instant" });
+    if (target) target.scrollIntoView({ block: "start", behavior: "instant" });
+    // Without either, a month paged to starts at its first row instead of at the last month's scroll.
+    else if (paged) list.current?.querySelector("li")?.scrollIntoView({ block: "nearest", behavior: "instant" });
   }, [empty, monthKey, isCurrentMonth]);
 
   const lit = highlighted !== undefined && highlighted.size > 0;
