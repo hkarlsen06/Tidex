@@ -20,6 +20,7 @@ import {
   OrSeparator,
   RevealEmailButton,
   TermsAgreement,
+  useStepStartsAtTop,
 } from "./components";
 import { carriedShift } from "@/features/onboarding/storage";
 import { authDraft } from "./draft";
@@ -35,6 +36,7 @@ export function SignUp() {
   const initial = authDraft.forSignUp();
   const [demoShift] = useState(() => carriedShift.read());
   const [step, setStep] = useState<"form" | "verify">("form");
+  useStepStartsAtTop(step);
   const [showEmailForm, setShowEmailForm] = useState(initial.email !== "");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");

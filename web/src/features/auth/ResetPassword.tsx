@@ -7,7 +7,7 @@ import { ErrorBanner, SuccessBanner } from "@/ui/Banner";
 import { Button } from "@/ui/Button";
 import { LoadingOverlay } from "@/ui/LoadingOverlay";
 import { clerkCode, clerkMessage, finalizeNavigate, isWrongCode, looksLikeEmail, stopIfOffline } from "./clerkErrors";
-import { CodeInput, CredentialGroup, CredentialInput, FieldError, FooterLinks, footerLink } from "./components";
+import { CodeInput, CredentialGroup, CredentialInput, FieldError, FooterLinks, footerLink, useStepStartsAtTop } from "./components";
 import { authDraft } from "./draft";
 import { PasswordToggle } from "./PasswordToggle";
 
@@ -17,6 +17,7 @@ type Step = "email" | "code" | "newPassword";
 export function ResetPassword() {
   const { signIn } = useSignIn();
   const [step, setStep] = useState<Step>("email");
+  useStepStartsAtTop(step);
   const [email, setEmail] = useState(() => authDraft.forSignUp().email);
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");

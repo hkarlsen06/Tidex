@@ -2,7 +2,7 @@ import { sampleMonthlyNet } from "@payroll/samplePay";
 import { OTPInput, OTPInputGroup, OTPInputSlot } from "@ui-sdk/react/otp-input";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, Mail } from "lucide-react";
-import { type InputHTMLAttributes, type ReactNode, useId } from "react";
+import { type InputHTMLAttributes, type ReactNode, useId, useLayoutEffect, useRef } from "react";
 import { currentLanguage, type MessageKey, t } from "@/i18n";
 import { legalUrl } from "@/app/terms";
 import { preAuth } from "@/features/onboarding/storage";
@@ -175,6 +175,21 @@ export function CredentialInput({
       {trailing}
     </div>
   );
+}
+
+/**
+ * A step is a new screen, so it starts at the top. Without this, Safari on iOS keeps the scroll and keyboard
+ * pan the last step left, and the next step's title and code boxes open above the visible area.
+ */
+export function useStepStartsAtTop(step: string) {
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    window.scrollTo(0, 0);
+  }, [step]);
 }
 
 /** Six digit boxes for an emailed code; pastes and autofill fill every box and submit. */

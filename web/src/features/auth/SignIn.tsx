@@ -22,6 +22,7 @@ import {
   OAuthButtons,
   OrSeparator,
   RevealEmailButton,
+  useStepStartsAtTop,
 } from "./components";
 import { authDraft, authNotice } from "./draft";
 import { needsEmailCode } from "./secondFactor";
@@ -34,6 +35,7 @@ export function SignIn() {
   const navigate = useNavigate();
   const initial = authDraft.forSignIn();
   const [step, setStep] = useState<"input" | "code">("input");
+  useStepStartsAtTop(step);
   const [showEmailForm, setShowEmailForm] = useState(initial.email !== "");
   const [email, setEmail] = useState(initial.email);
   const [password, setPassword] = useState(initial.password);
