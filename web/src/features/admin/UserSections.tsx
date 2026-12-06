@@ -208,7 +208,7 @@ function JobWage({ job, snapshots, settings }: { job: Job; snapshots: Snapshot[]
           ))}
         </>
       ) : (
-        <p className="px-4 py-3 text-footnote text-text-2">No wage set up for this job.</p>
+        <Fact label="Hourly wage">Not set</Fact>
       )}
     </FactGroup>
   );
