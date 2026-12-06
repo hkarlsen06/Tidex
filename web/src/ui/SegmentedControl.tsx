@@ -24,14 +24,14 @@ export function SegmentedControl<T extends string>({
       value={value}
       onValueChange={(next) => next !== null && onValueChange(next as T)}
       aria-label={ariaLabel}
-      className={cn("relative isolate flex w-full rounded-md bg-surface-2 p-0.5", className)}
+      className={cn("relative isolate flex w-full rounded-md border-0 bg-surface-2 p-0.5", className)}
     >
-      <SegmentedControlIndicator className="absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) -z-10 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-[8px] bg-surface shadow-subtle transition-[left,width] duration-200 ease-spring not-data-visible:hidden data-[activation-direction=none]:transition-none dark:bg-[#3a4559]" />
+      <SegmentedControlIndicator className="absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) -z-10 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-[8px] border-0 bg-surface shadow-subtle transition-[left,width] duration-200 ease-spring not-data-visible:hidden data-[activation-direction=none]:transition-none dark:bg-[#3a4559]" />
       {options.map((o) => (
         <SegmentedControlItem
           key={o.value}
           value={o.value}
-          className="min-h-9 flex-1 rounded-[8px] px-3 text-subheadline font-medium text-text data-checked:font-semibold"
+          className="relative min-h-9 flex-1 rounded-[8px] px-3 text-subheadline font-medium text-text before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] focus-visible:outline-offset-0 data-checked:font-semibold"
         >
           {o.label}
         </SegmentedControlItem>
