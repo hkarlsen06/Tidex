@@ -8,12 +8,16 @@ export type SelectOption<T extends string> = { value: T; label: string; disabled
 
 /**
  * The trigger's look. `box` is a form's full-width input box. `compact` is a 36 px borderless pill
- * for the trailing side of a list row, like an iOS menu picker, with a 44 px tap area.
+ * for the trailing side of a list row, like an iOS menu picker, with a 44 px tap area. `choice` is a
+ * full-width borderless field with the value in medium weight, like the iOS menu pickers that
+ * narrow a pay agreement (TariffSetupSelector.choiceLabel).
  */
-const triggers = {
+export const selectLooks = {
   box: cn(inputBox, "min-w-0 justify-between text-start"),
   compact:
     "relative inline-flex min-h-9 min-w-0 max-w-full items-center gap-1 rounded-md border-0 bg-surface-2 px-3 text-body text-text before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] disabled:opacity-50",
+  choice:
+    "flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-md border-0 bg-surface-2 px-3 py-2 text-start text-body font-medium text-text transition-colors enabled:hover:bg-surface-2/70 disabled:opacity-50",
 } as const;
 
 /** A single-choice picker. Opens as a sheet on small touch screens. */
@@ -26,7 +30,7 @@ export function Select<T extends string>({
   look = "box",
   ...field
 }: FieldProps & {
-  look?: keyof typeof triggers;
+  look?: keyof typeof selectLooks;
   value: T | null;
   onValueChange: (value: T) => void;
   options: readonly SelectOption<T>[];
@@ -46,7 +50,7 @@ export function Select<T extends string>({
           presentation="auto"
         >
           {/* min-w-0 drops ui-sdk's 12rem minimum, so the trigger keeps to the width the caller gives the field. */}
-          <SelectTrigger {...aria} className={cn(triggers[look], "after:hidden")}>
+          <SelectTrigger {...aria} className={cn(selectLooks[look], "after:hidden")}>
             <SelectValue className="truncate data-placeholder:text-text-3" />
             <ChevronsUpDown className="size-4 shrink-0 text-text-3" aria-hidden />
           </SelectTrigger>

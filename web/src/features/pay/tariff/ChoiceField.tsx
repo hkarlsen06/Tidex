@@ -1,10 +1,12 @@
 import { ChevronsUpDown } from "lucide-react";
 import { type ReactNode, useId } from "react";
-import { cn } from "@/ui";
+import { FieldShell, selectLooks } from "@/ui";
+import { labelIdFor } from "@/ui/Field";
 
 /**
- * A labelled button that opens a picker, like choiceLabel in TariffSetupSelector.swift.
- * The label and the current value together name the button, so "Agreement" finds it by role and name.
+ * A labelled field that opens a searchable sheet, like choiceLabel in TariffSetupSelector.swift. It
+ * looks like `<Select look="choice">`, which can't search. The label and the current value together
+ * name the button, so "Agreement" finds it by role and name.
  */
 export function ChoiceField({
   label,
@@ -23,30 +25,30 @@ export function ChoiceField({
   children?: ReactNode;
   className?: string;
 }) {
-  const labelId = useId();
+  const id = useId();
   const valueId = useId();
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
-      <span id={labelId} className="text-subheadline font-medium text-text-2">
-        {label}
-      </span>
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-haspopup="dialog"
-        aria-labelledby={`${labelId} ${valueId}`}
-        data-testid={testId}
-        className="flex min-h-11 w-full items-center gap-2 rounded-md bg-surface-2 px-3 py-2 text-start transition-colors hover:bg-surface-2/70 focus-visible:outline-2 focus-visible:outline-focus"
-      >
-        <span className="min-w-0 flex-1">
-          <span id={valueId} className="block text-body font-medium text-text">
-            {value}
+    <FieldShell id={id} label={label} className={className}>
+      {(aria) => (
+        <button
+          {...aria}
+          type="button"
+          onClick={onOpen}
+          aria-haspopup="dialog"
+          aria-labelledby={`${labelIdFor(id)} ${valueId}`}
+          data-testid={testId}
+          className={selectLooks.choice}
+        >
+          <span className="min-w-0 flex-1">
+            <span id={valueId} className="block">
+              {value}
+            </span>
+            {children}
           </span>
-          {children}
-        </span>
-        <ChevronsUpDown className="size-4 shrink-0 text-text-3" aria-hidden />
-      </button>
-    </div>
+          <ChevronsUpDown className="size-4 shrink-0 text-text-3" aria-hidden />
+        </button>
+      )}
+    </FieldShell>
   );
 }
 

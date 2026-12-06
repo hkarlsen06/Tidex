@@ -16,7 +16,7 @@ export { amountFormatter, formatAmount, formatEmptyMoney, formatMoney } from "./
 export { Page } from "./Page";
 export { PageHeader } from "./PageHeader";
 export { SegmentedControl } from "./SegmentedControl";
-export { Select, type SelectOption } from "./Select";
+export { Select, selectLooks, type SelectOption } from "./Select";
 export { Sheet, SheetActions, type SheetProps } from "./Sheet";
 export { Skeleton, SkeletonRows } from "./Skeleton";
 export { Slider, type SliderProps } from "./Slider";

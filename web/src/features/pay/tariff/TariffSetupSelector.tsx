@@ -88,6 +88,7 @@ export function TariffSetupSelector({
         ) : (
           <div key={dimension.id} data-testid={`tariff.dimension.${dimension.id}`}>
             <Select
+              look="choice"
               label={dimension.label}
               hint={dimension.isEnabled ? dimension.help : undefined}
               value={chosen?.value ?? null}
