@@ -215,6 +215,7 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
                   {Number(date.slice(8))}
                 </span>
               </span>
+              {" "}
               <span className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-1 [direction:ltr]">
                 {marker === "friend" ? (
                   <HiddenMetrics />

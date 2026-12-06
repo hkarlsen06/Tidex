@@ -872,7 +872,9 @@ test("a day is a rounded tile with its number top trailing, today's badge in the
   expect(lines.x).toBeGreaterThanOrEqual(tile.x);
   expect(lines.x + lines.width).toBeLessThanOrEqual(tile.x + tile.width);
   const outside = page.locator('[data-date][aria-hidden="true"]').first();
-  await expect(outside).toHaveCSS("opacity", "0.4");
+  // Only the tile fades, so the text keeps its contrast.
+  await expect(outside).toHaveCSS("opacity", "1");
+  await expect(outside.locator(":scope > span[aria-hidden]").first()).toHaveCSS("opacity", "0.4");
 });
 
 test("workplace colours, event bars and the next-shift card show on the calendar", async ({ page, accounts }) => {
