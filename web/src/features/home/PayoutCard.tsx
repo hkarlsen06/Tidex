@@ -7,6 +7,7 @@ import { cn, formatMoney, Money } from "@/ui";
 import { PAYOUT_SLOT, PlaceholderBar, ProgressBar, ShiftCardLayout, WorkplaceName } from "./CardParts";
 import { dateParts, relativeText } from "./format";
 import { type HomePayout, midnight, type PayoutContext, payoutAmount, relativeCountdown } from "./model";
+import { popupPanel } from "@/ui/popup";
 
 export const LABELS = {
   nextPayout: "dashboard.nextPayout",
@@ -17,7 +18,7 @@ export const LABELS = {
 } as const;
 
 const menuItem =
-  "flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-body text-text outline-none data-highlighted:bg-surface-2";
+  "flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-body text-text outline-none data-highlighted:bg-text/6";
 
 /**
  * The next payout (PayrollCard): who pays, when, how much, and a countdown. On payday it can be
@@ -158,7 +159,7 @@ export function PayoutCard({
     <div className={PAYOUT_SLOT}>
       <Menu>
         <MenuContextTrigger>{card}</MenuContextTrigger>
-        <MenuContent className="z-50 min-w-64 rounded-lg bg-surface p-1.5 shadow-floating">
+        <MenuContent className={cn(popupPanel, "min-w-64")}>
           <MenuItem className={menuItem} onSelect={() => onSetReceived(true)}>
             <MenuItemIcon>{markedReceived ? <CircleCheck className="size-5 text-link" aria-hidden /> : <Circle className="size-5 text-link" aria-hidden />}</MenuItemIcon>
             {t("dashboard.payroll.status.received")}

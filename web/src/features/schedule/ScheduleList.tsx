@@ -12,6 +12,7 @@ import { NextShiftCountdown } from "./NextShiftCard";
 import { EventRow, ShiftRow } from "./rows";
 import { type ScheduleData, shiftFlags } from "./useScheduleData";
 import { scrollBehavior } from "@/ui/scrollBehavior";
+import { popupPanel } from "@/ui/popup";
 
 export type RowActions = {
   onOpenShift: (shift: PricedShift) => void;
@@ -25,7 +26,7 @@ export type RowActions = {
   onAddOn: (date: string) => void;
 };
 
-const menuItem = "flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-body text-text data-highlighted:bg-surface-2";
+const menuItem = "flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-body text-text data-highlighted:bg-text/6";
 const iconButton = "grid size-9 place-items-center rounded-full text-text-2 hover:bg-surface-2 hover:text-text";
 
 type Entry = { label: string; icon: ReactNode; run: () => void; destructive?: boolean };
@@ -45,7 +46,7 @@ function RowActionsMenu({ entries, name }: { entries: Entry[]; name: string }) {
         <MenuTrigger aria-label={`${t("shifts.details.more")}: ${name}`} className="grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface-2 data-open:bg-surface-2">
           <Ellipsis className="size-5" aria-hidden />
         </MenuTrigger>
-        <MenuContent align="end" className="z-50 min-w-48 rounded-lg bg-surface p-1.5 shadow-floating ring-1 ring-separator">
+        <MenuContent align="end" className={cn(popupPanel, "min-w-48")}>
           {entries.map((entry) => (
             <MenuItem key={entry.label} className={cn(menuItem, entry.destructive && "text-danger")} onSelect={entry.run}>
               <MenuItemIcon>{entry.icon}</MenuItemIcon>

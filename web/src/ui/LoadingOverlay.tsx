@@ -9,7 +9,7 @@ export function LoadingOverlay({ loading }: { loading: boolean }) {
   if (!loading) return null;
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/25" data-testid="loading-overlay">
-      <div className="grid size-28 place-items-center rounded-2xl bg-surface shadow-floating">
+      <div className="glass-floating grid size-28 place-items-center rounded-2xl">
         <Spinner className="size-9 text-text-2" label={t("common.loading")} />
       </div>
     </div>

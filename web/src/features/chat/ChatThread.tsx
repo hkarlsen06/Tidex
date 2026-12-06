@@ -31,6 +31,7 @@ import { useThreadPresence } from "./presence";
 import { useCounterpartTyping, useTypingSender } from "./typing";
 import { type ChatAttachment, type ChatMessage, useChatThread } from "./useChatThread";
 import { useOwnShiftSnapshot } from "./useSendShiftToChat";
+import { popupPanel } from "@/ui/popup";
 
 type ReportReason =
   | "harassment_or_bullying"
@@ -250,25 +251,25 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
                 >
                   <MoreHorizontal className="size-5" aria-hidden />
                 </MenuTrigger>
-                <MenuContent align="end" className="z-50 min-w-56 rounded-xl bg-surface p-1.5 shadow-floating outline-none">
+                <MenuContent align="end" className={cn(popupPanel, "min-w-56")}>
                   {counterpartId && (
                     <MenuItem
                       render={<Link to="/friends/$friendId" params={{ friendId: counterpartId }} />}
-                      className="flex min-h-11 items-center rounded-lg px-3 text-body text-text outline-none data-highlighted:bg-surface-2"
+                      className="flex min-h-11 items-center rounded-lg px-3 text-body text-text outline-none data-highlighted:bg-text/6"
                     >
                       {t("profile.title")}
                     </MenuItem>
                   )}
-                  <MenuItem onSelect={() => setReport({ messageId: null })} className="flex min-h-11 items-center rounded-lg px-3 text-body text-text outline-none data-highlighted:bg-surface-2">
+                  <MenuItem onSelect={() => setReport({ messageId: null })} className="flex min-h-11 items-center rounded-lg px-3 text-body text-text outline-none data-highlighted:bg-text/6">
                     {t("friends.chat.reportUser")}
                   </MenuItem>
-                  <MenuItem onSelect={() => setSafety(true)} className="flex min-h-11 items-center rounded-lg px-3 text-body text-text outline-none data-highlighted:bg-surface-2">
+                  <MenuItem onSelect={() => setSafety(true)} className="flex min-h-11 items-center rounded-lg px-3 text-body text-text outline-none data-highlighted:bg-text/6">
                     {t("friends.chat.safetySupport")}
                   </MenuItem>
                   {!model.readOnly && (
                     <>
                       <MenuSeparator className="my-1 h-px bg-separator" />
-                      <MenuItem onSelect={block} className="flex min-h-11 items-center rounded-lg px-3 text-body text-danger outline-none data-highlighted:bg-surface-2">
+                      <MenuItem onSelect={block} className="flex min-h-11 items-center rounded-lg px-3 text-body text-danger outline-none data-highlighted:bg-text/6">
                         {t("friends.chat.blockUser")}
                       </MenuItem>
                     </>

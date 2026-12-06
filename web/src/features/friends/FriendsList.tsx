@@ -14,9 +14,10 @@ import { copyInvite, shareInvite } from "./invite";
 import { useFriendEntries, visibleEntries } from "./list";
 import type { Bootstrap } from "./model";
 import { useNow } from "./useNow";
+import { popupPanel } from "@/ui/popup";
 
 const menuItem =
-  "flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-body text-text outline-none data-highlighted:bg-surface-2";
+  "flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-body text-text outline-none data-highlighted:bg-text/6";
 
 /** The toolbar's add menu: invite by link, or add by email or username. */
 function AddMenu({ onAddByIdentifier }: { onAddByIdentifier: () => void }) {
@@ -29,7 +30,7 @@ function AddMenu({ onAddByIdentifier }: { onAddByIdentifier: () => void }) {
       >
         <UserPlus className="size-6" aria-hidden />
       </MenuTrigger>
-      <MenuContent align="end" className="z-50 min-w-64 rounded-lg bg-surface p-1.5 shadow-floating">
+      <MenuContent align="end" className={cn(popupPanel, "min-w-64")}>
         <MenuItem className={menuItem} onSelect={() => void shareInvite(viewer.id)}>
           <MenuItemIcon>
             <Link2 className="size-5 text-link" aria-hidden />

@@ -22,10 +22,12 @@ import { type EditDraft, draftChanged, draftChanges, draftFrom, draftSchedule } 
 import { ShiftEditForm } from "./ShiftEditForm";
 import { ShiftTimestamps } from "./ShiftTimestamps";
 import { SupplementsEditorSheet } from "./SupplementsEditorSheet";
+import { cn } from "@/ui/cn";
+import { popupPanel } from "@/ui/popup";
 
 type Panel = null | "supplements" | "pauses" | "recurring" | "share" | "destination";
 
-const menuItem = "flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-body text-text outline-none data-highlighted:bg-surface-2";
+const menuItem = "flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-body text-text outline-none data-highlighted:bg-text/6";
 
 /**
  * Details, edit, supplements and pause windows for one stored shift or recurring occurrence.
@@ -204,7 +206,7 @@ export function ShiftDetailsSheet({
         <MenuTrigger aria-label={t("shifts.details.more")} className="grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface-2 data-open:bg-surface-2">
           <Ellipsis className="size-5" aria-hidden />
         </MenuTrigger>
-        <MenuContent align="start" className="z-50 min-w-56 rounded-lg bg-surface p-1.5 shadow-floating ring-1 ring-separator">
+        <MenuContent align="start" className={cn(popupPanel, "min-w-56")}>
           <MenuItem className={menuItem} onSelect={() => setPanel("share")}>
             <MenuItemIcon>
               <ImageUp className="size-5 text-text-2" aria-hidden />

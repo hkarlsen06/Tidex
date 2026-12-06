@@ -12,8 +12,9 @@ import { SettingsPage } from "@/features/settings/SettingsPage";
 import { type DeletionPreview, useJobActions } from "../data/useJobActions";
 import { usePayData } from "../data/usePayData";
 import { AddJobSheet, JobPaySetupSheet } from "./JobSetupFlow";
+import { popupPanel } from "@/ui/popup";
 
-const menuItem = "flex min-h-11 items-center gap-3 rounded-lg px-3 text-body text-text outline-none data-highlighted:bg-surface-2 data-disabled:opacity-40";
+const menuItem = "flex min-h-11 items-center gap-3 rounded-lg px-3 text-body text-text outline-none data-highlighted:bg-text/6 data-disabled:opacity-40";
 
 /** The default and "Setup required" badges (JobStatusBadges). */
 export function JobStatusBadges({ isDefault, requiresPaySetup }: { isDefault: boolean; requiresPaySetup: boolean }) {
@@ -185,7 +186,7 @@ export function ManageJobs() {
                     >
                       <MoreHorizontal className="size-5" aria-hidden />
                     </MenuTrigger>
-                    <MenuContent align="end" className="z-50 min-w-56 rounded-xl bg-surface p-1.5 shadow-floating outline-none">
+                    <MenuContent align="end" className={cn(popupPanel, "min-w-56")}>
                       <MenuItem onSelect={() => setDefault(job)} className={menuItem}>
                         <CheckCircle2 className="size-5 text-link" aria-hidden />
                         {t("settings.pay.jobActions.setDefault")}
@@ -241,7 +242,7 @@ export function ManageJobs() {
                     >
                       <MoreHorizontal className="size-5" aria-hidden />
                     </MenuTrigger>
-                    <MenuContent align="end" className="z-50 min-w-56 rounded-xl bg-surface p-1.5 shadow-floating outline-none">
+                    <MenuContent align="end" className={cn(popupPanel, "min-w-56")}>
                       <MenuItem onSelect={() => void run(job.id, () => actions.restore(job, activeJobs))} className={menuItem}>
                         <ArchiveRestore className="size-5 text-link" aria-hidden />
                         {t("settings.pay.manage_jobs.restore")}

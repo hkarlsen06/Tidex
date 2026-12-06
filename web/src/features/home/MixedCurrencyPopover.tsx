@@ -30,7 +30,7 @@ export function MixedCurrencyPopover({
       <PopoverContent
         side="bottom"
         sideOffset={4}
-        className="z-50 max-h-[260px] w-[min(280px,calc(100vw-2rem))] min-w-[220px] overflow-y-auto rounded-lg bg-surface p-4 shadow-floating"
+        className="glass-floating z-50 max-h-[260px] w-[min(280px,calc(100vw-2rem))] min-w-[220px] overflow-y-auto rounded-lg p-4"
       >
         <MixedCurrencyBreakdown entries={entries} />
       </PopoverContent>

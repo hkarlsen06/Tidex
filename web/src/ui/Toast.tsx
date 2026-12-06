@@ -15,7 +15,7 @@ export function ToastHost() {
         const type = (state as { type?: keyof typeof icons }).type;
         const Icon = type ? icons[type] : null;
         return (
-          <Toast className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-card bg-surface px-4 py-3 shadow-floating transition-[opacity,translate] duration-200 data-ending-style:-translate-y-2 data-ending-style:opacity-0 data-starting-style:-translate-y-2 data-starting-style:opacity-0">
+          <Toast className="pointer-events-auto flex w-full max-w-sm items-start gap-3 glass-floating rounded-card px-4 py-3 transition-[opacity,translate] duration-200 data-ending-style:-translate-y-2 data-ending-style:opacity-0 data-starting-style:-translate-y-2 data-starting-style:opacity-0">
             {Icon && <Icon className={`mt-0.5 size-5 shrink-0 ${type ? tints[type] : ""}`} aria-hidden />}
             <div className="min-w-0 flex-1">
               <ToastTitle className="text-subheadline font-semibold text-text" />

@@ -10,6 +10,7 @@ import { menuTime } from "./format";
 import { barEmoji, MORE_EMOJI, normalizeEmoji, recordReaction, useReactionPalette } from "./reactions";
 import type { ChatMessage } from "./useChatThread";
 import type { Reaction } from "./useThreadMessages";
+import { popupPanel } from "@/ui/popup";
 
 export type MenuTarget = { key: string; attachmentId: string | null };
 export type MessageAction = "reply" | "copy" | "edit" | "forward" | "delete" | "report";
@@ -157,7 +158,7 @@ function ReactionBar({
         const label = mine ? t("friends.accessibility.removeReaction", emoji) : t("friends.accessibility.reactWith", emoji);
         const inner = <span className={cn("grid size-9 place-items-center rounded-full", mine && "bg-brand")}>{emoji}</span>;
         return inMenu ? (
-          <MenuItem key={emoji} value={`react:${emoji}`} label={label} aria-label={label} aria-pressed={mine} className={cn(button, "outline-none data-highlighted:bg-surface-2")}>
+          <MenuItem key={emoji} value={`react:${emoji}`} label={label} aria-label={label} aria-pressed={mine} className={cn(button, "outline-none data-highlighted:bg-text/6")}>
             {inner}
           </MenuItem>
         ) : (
@@ -167,7 +168,7 @@ function ReactionBar({
         );
       })}
       {inMenu ? (
-        <MenuItem value="more-emoji" aria-label={t("friends.chat.menu.moreEmoji")} className={cn(button, "text-text-3 outline-none data-highlighted:bg-surface-2")}>
+        <MenuItem value="more-emoji" aria-label={t("friends.chat.menu.moreEmoji")} className={cn(button, "text-text-3 outline-none data-highlighted:bg-text/6")}>
           <SmilePlus className="size-6" aria-hidden />
         </MenuItem>
       ) : (
@@ -264,7 +265,7 @@ export function MessageMenuProvider({ children, resolve, viewerId, readOnly, onA
         <MenuContent
           side="bottom"
           align="start"
-          className="z-50 min-w-56 rounded-xl bg-surface-2/95 p-1.5 shadow-floating backdrop-blur-xl outline-none"
+          className={cn(popupPanel, "min-w-56")}
         >
           {(state) => {
             const target = state.payload as MenuTarget | undefined;
@@ -286,7 +287,7 @@ export function MessageMenuProvider({ children, resolve, viewerId, readOnly, onA
                       key={action}
                       value={action}
                       className={cn(
-                        "flex min-h-11 cursor-default items-center gap-3 rounded-lg px-3 text-body outline-none data-highlighted:bg-surface",
+                        "flex min-h-11 cursor-default items-center gap-3 rounded-lg px-3 text-body outline-none data-highlighted:bg-text/6",
                         destructive ? "text-danger" : "text-text",
                       )}
                     >
