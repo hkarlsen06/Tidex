@@ -36,7 +36,7 @@ export function useScheduleLink(
   }, [date, key]);
 
   useEffect(() => {
-    if (unknown) void navigate({ to: ".", search: {}, replace: true });
+    if (unknown) void navigate({ to: ".", search: {}, replace: true, resetScroll: false });
   }, [unknown, navigate]);
 
   useEffect(() => {
@@ -51,7 +51,8 @@ export function useScheduleLink(
     if (link.action === "highlight") celebrateDates(days, LINK_HIGHLIGHT_MS, wanted);
     else if (matching.length === 1) open.shift(matching[0]!);
     else if (matching.length > 1) open.day(date);
-    void navigate({ to: ".", search: {}, replace: true });
+    // Dropping the link from the URL leaves the list where it scrolled to show the day.
+    void navigate({ to: ".", search: {}, replace: true, resetScroll: false });
     // Only the loaded month matters; `open` is rebuilt on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, year, month, key]);
