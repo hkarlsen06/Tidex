@@ -119,6 +119,35 @@ test("tapping the open tab again goes to this month, and Shifts scrolls up first
   if ((page.viewportSize()?.width ?? 0) >= 1024) await expect(page.locator("[data-today]").first()).toBeVisible();
 });
 
+test("the tab bar floats clear of the edges and the month picker sits the same distance above it on every tab", async ({ page, accounts }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 768, "the tab bar is the phone layout");
+  const user = await accounts.create();
+  await seedMonth(accounts, user);
+  await accounts.signIn(page, user);
+
+  const gaps: number[] = [];
+  for (const [path, title] of [["/", "Home"], ["/stats", "Stats"], ["/schedule", "Schedule"]] as const) {
+    await page.goto(path);
+    await expect(heading(page, title)).toBeVisible();
+    const picker = (await pager(page, 0).locator("..").boundingBox())!;
+    const bar = (await nav(page).boundingBox())!;
+    gaps.push(bar.y - (picker.y + picker.height));
+  }
+  expect(gaps).toEqual([8, 8, 8]);
+
+  const { width, height } = page.viewportSize()!;
+  const bar = (await nav(page).boundingBox())!;
+  expect(bar.x).toBeGreaterThanOrEqual(16);
+  expect(width - (bar.x + bar.width)).toBeGreaterThanOrEqual(16);
+  expect(height - (bar.y + bar.height)).toBeGreaterThanOrEqual(8);
+  for (const link of await nav(page).getByRole("link").all()) {
+    const box = (await link.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  await expect(nav(page).getByRole("link", { name: "Schedule", exact: true })).toHaveAttribute("aria-current", "page");
+});
+
 test("each screen names the tab and announces itself", async ({ page, accounts }) => {
   const user = await accounts.create();
   await accounts.signIn(page, user);

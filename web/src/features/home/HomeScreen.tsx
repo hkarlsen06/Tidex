@@ -1,6 +1,7 @@
 import { type PricedShift, payoutTotalsByCurrency } from "@payroll";
 import { TriangleAlert } from "lucide-react";
 import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { BottomDock } from "@/app/BottomDock";
 import { type JobRow, useEvents } from "@/data/reads";
 import { useUserSettings } from "@/data/settings";
 import { useViewer } from "@/data/viewer";
@@ -38,7 +39,7 @@ export function HomeScreen() {
   const [attempt, setAttempt] = useState(0);
   const wide = useIsWide();
   return (
-    <div className="flex min-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] flex-col md:min-h-dvh">
+    <div className="flex min-h-[calc(100dvh-var(--tab-bar-space))] flex-col">
       {wide ? (
         <header className="flex items-center justify-between gap-4 px-8 pt-5">
           <h1 className="text-large-title font-bold tracking-tight text-text">{t("tabs.home")}</h1>
@@ -58,12 +59,12 @@ export function HomeScreen() {
         <HomeContent />
       </HomeErrorBoundary>
       {!wide && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom)+0.5rem)] z-30 flex justify-center px-4">
-          <div className="pointer-events-auto flex w-full max-w-sm items-center gap-2">
+        <BottomDock>
+          <div className="flex items-center gap-2">
             <MonthPager className="min-w-0 flex-1" />
             <AddShiftButton />
           </div>
-        </div>
+        </BottomDock>
       )}
     </div>
   );
@@ -79,7 +80,7 @@ function HomeContent() {
 /** The centred card column; the bottom padding keeps it clear of the floating month pager. */
 function Column({ children, label }: { children: ReactNode; label?: string }) {
   return (
-    <div className="flex flex-1 flex-col justify-center px-6 pt-4 pb-[4.5rem] sm:px-10 md:pb-10">
+    <div className="flex flex-1 flex-col justify-center px-6 pt-4 pb-dock sm:px-10 md:pb-10">
       <div className="mx-auto flex w-full max-w-[500px] flex-col gap-6" aria-label={label} role={label ? "group" : undefined}>
         {children}
       </div>
@@ -461,7 +462,7 @@ function useClockTitle(startedAt: number | null, now: number) {
 /** The error view (DashboardView errorView): shown only when nothing has loaded. */
 function HomeError({ onRetry }: { onRetry: () => void }) {
   return (
-    <div role="alert" className="mx-auto flex w-full max-w-[500px] flex-1 flex-col items-center justify-center gap-4 px-10 pb-[4.5rem] text-center">
+    <div role="alert" className="mx-auto flex w-full max-w-[500px] flex-1 flex-col items-center justify-center gap-4 px-10 pb-dock text-center">
       <TriangleAlert className="size-12 text-warning" aria-hidden />
       <p className="text-body font-medium text-text">{t("dashboard.loadError")}</p>
       <p className="text-subheadline text-text-2">{t("common.error.loadFailed")}</p>

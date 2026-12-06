@@ -104,15 +104,15 @@ export function Shell() {
       <ChatNotifications />
       <FriendsShell />
       <CelebrationOverlay />
-      <main id="main" className="min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
+      <main id="main" className="min-w-0 pb-[var(--tab-bar-space)]">
         <Outlet />
       </main>
 
       <nav
         aria-label={t("web.a11y.mainNavigation")}
-        className="glass fixed inset-x-0 bottom-0 z-40 border-t border-separator safe-bottom md:hidden"
+        className="glass fixed inset-x-5 bottom-[var(--tab-bar-bottom)] z-40 mx-auto h-[var(--tab-bar-h)] max-w-[600px] rounded-full border border-separator p-1 shadow-elevated md:hidden"
       >
-        <ul className="mx-auto flex max-w-[600px]">
+        <ul className="flex h-full">
           {TABS.map((tab) => (
             <li key={tab.id} className="flex-1">
               <Link
@@ -120,7 +120,7 @@ export function Shell() {
                 activeOptions={{ exact: tab.to === "/" }}
                 aria-label={accessibleName(tab.id)}
                 onClick={() => reselect(tab)}
-                className="relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 pt-1.5 pb-1 text-text-3 data-[status=active]:text-brand dark:data-[status=active]:text-link"
+                className="relative flex h-full min-h-11 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-text-3 transition-colors data-[status=active]:bg-surface-2 data-[status=active]:text-link dark:data-[status=active]:bg-background"
               >
                 <TabIcon id={tab.id} size={tab.id === "profile" ? 26 : 24} />
                 <span className="max-w-full truncate text-caption2 font-medium">{label(tab.id, tab.label)}</span>

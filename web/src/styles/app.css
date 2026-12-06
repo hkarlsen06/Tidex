@@ -1,6 +1,7 @@
 @import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
 @import "@ui-sdk/core/web.css" layer(components);
+@import "./dock.css";
 
 /* Values come from the iOS asset catalog (ios/TidexApp/Resources/Assets.xcassets/Colors)
    and Color+Tidex.swift. data-theme on <html> is set by public/theme-init.js and
@@ -244,10 +245,6 @@
   @supports (backdrop-filter: blur(1px)) {
     backdrop-filter: saturate(1.4) blur(20px);
   }
-}
-
-@utility safe-bottom {
-  padding-bottom: env(safe-area-inset-bottom);
 }
 
 @media (prefers-reduced-motion: reduce) {

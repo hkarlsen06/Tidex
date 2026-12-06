@@ -31,7 +31,7 @@ export function AddBar({
   withMonth: boolean;
 }) {
   return (
-    <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 -mx-4 mt-6 px-4 pt-2 pb-3 md:static md:mx-0 md:mt-8 md:px-0 md:pb-0">
+    <div className="sticky bottom-[var(--dock-bottom)] z-30 -mx-4 mt-6 px-4 pt-2 pb-3 md:static md:mx-0 md:mt-8 md:px-0 md:pb-0">
       <div className="mx-auto flex max-w-[520px] flex-col gap-2 rounded-card border border-separator bg-surface/90 p-2 shadow-card backdrop-blur md:border-0 md:bg-transparent md:p-0 md:shadow-none">
         <div className="flex flex-wrap items-stretch gap-2">
           {jobs.length > 0 && (

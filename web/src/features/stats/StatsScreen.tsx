@@ -2,12 +2,13 @@ import { Link } from "@tanstack/react-router";
 import { CalendarPlus, CircleAlert } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { BottomDock } from "@/app/BottomDock";
 import { WorkSetupPlaceholder } from "@/features/home/WorkSetupPlaceholder";
 import { useTabReselect } from "@/app/tabReselect";
 import { MonthPager } from "@/features/month/MonthPager";
 import { sharedMonth, useSharedMonth } from "@/features/month/store";
 import { t, textDirection } from "@/i18n";
-import { Button, buttonClass, cn, EmptyState, Page, PageHeader, Select, Skeleton, useIsSplit } from "@/ui";
+import { Button, buttonClass, cn, EmptyState, Page, PageHeader, Select, Skeleton, useIsSplit, useIsWide } from "@/ui";
 import { money, monthName } from "./format";
 import { PeriodPicker, YearPicker } from "./Pickers";
 import { type StatsPeriod, statsPrefs, useStatsPrefs } from "./prefs";
@@ -27,6 +28,7 @@ export function StatsScreen() {
   const [scrubbing, setScrubbing] = useState(false);
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const split = useIsSplit();
+  const wide = useIsWide();
   const controlsRef = useRef<HTMLDivElement>(null);
 
   // Tapping the Stats tab again scrolls up first, then goes to this month (handleTabReselected).
@@ -84,18 +86,13 @@ export function StatsScreen() {
   }
 
   // Side by side, the controls head the left column, as the view switch does on Schedule.
-  const controls = showControls ? (
-    <div
-      ref={controlsRef}
-      className={cn(
-        "fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-xl items-center gap-2 px-4 pb-2",
-        "md:static md:z-auto md:mx-0 md:max-w-none md:px-0 md:pb-4",
-      )}
-    >
+  const row = (
+    <div ref={controlsRef} className="flex items-center gap-2">
       <PeriodPicker period={period} />
-      <div className="min-w-0 flex-1 md:max-w-sm [&>div]:max-w-none">{period === "year" ? <YearPicker /> : <MonthPager className="w-full" />}</div>
+      <div className={cn("min-w-0 flex-1 [&>div]:max-w-none", wide && "max-w-sm")}>{period === "year" ? <YearPicker /> : <MonthPager className="w-full" />}</div>
     </div>
-  ) : null;
+  );
+  const controls = showControls ? wide ? <div className="pb-4">{row}</div> : <BottomDock>{row}</BottomDock> : null;
 
   return (
     <Page width="wide">
@@ -113,7 +110,7 @@ export function StatsScreen() {
       >
         <Body model={model} year={year} month={month} controls={split ? controls : null} onScrubbingChange={setScrubbing} />
       </div>
-      <div className="h-20 md:hidden" aria-hidden />
+      <div className="pb-dock md:hidden" aria-hidden />
     </Page>
   );
 }

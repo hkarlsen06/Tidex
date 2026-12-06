@@ -1,0 +1,22 @@
+/* The bottom chrome. Shell draws the tab bar from these and BottomDock stacks controls above it. */
+:root {
+  --tab-bar-h: 3.5rem;
+  --tab-bar-bottom: max(0.75rem, calc(env(safe-area-inset-bottom) - 0.75rem));
+  /* From the viewport bottom to the top of the tab bar. */
+  --tab-bar-space: calc(var(--tab-bar-h) + var(--tab-bar-bottom));
+  /* From the tab bar, or the viewport edge when there is none, to the controls floating above it. */
+  --dock-gap: 0.5rem;
+  --dock-bottom: calc(var(--tab-bar-space) + var(--dock-gap));
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --tab-bar-space: 0px;
+    --dock-gap: 1rem;
+  }
+}
+
+/* Room at the end of a page for the BottomDock, which publishes its own height as --dock-h. */
+@utility pb-dock {
+  padding-bottom: calc(var(--dock-gap) + var(--dock-h, 0px) + 1rem);
+}

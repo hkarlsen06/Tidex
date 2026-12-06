@@ -6,7 +6,7 @@ export const Route = createFileRoute("/_app/friends/chat/$threadId")({
   component: function ChatPage() {
     const { threadId } = Route.useParams();
     return (
-      <div className="h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] md:h-dvh">
+      <div className="h-[calc(100dvh-var(--tab-bar-space)-var(--dock-gap))] md:h-dvh">
         <ChatThread key={threadId} threadId={threadId} />
       </div>
     );
