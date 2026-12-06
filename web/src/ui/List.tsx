@@ -2,7 +2,10 @@ import { Link, type LinkProps } from "@tanstack/react-router";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { type ReactNode, useId } from "react";
-import { cn } from "./cn";
+import { cn, withDefaults } from "./cn";
+
+/** A caller's vertical margin replaces the section's 24 px gap below, e.g. `mb-0` in a flex column with `gap-*`. */
+const MARGIN = [/^m[by]?-/];
 
 /** An inset grouped list section, like an iOS Form/List section. */
 export function ListSection({
@@ -17,7 +20,7 @@ export function ListSection({
   className?: string;
 }) {
   return (
-    <section className={cn("mb-6", className)}>
+    <section className={withDefaults("mb-6", className, MARGIN)}>
       {header && <h2 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">{header}</h2>}
       {/* Rows take the section's corners so an inset focus ring follows them. */}
       <div className="grouped-separators overflow-hidden rounded-lg bg-surface *:first:rounded-t-lg *:last:rounded-b-lg">
@@ -49,10 +52,11 @@ const rowInteractive = "transition-colors hover:bg-surface-2/60 active:bg-surfac
 function RowContent({ title, subtitle, icon: Icon, iconClassName, value, trailing, destructive, chevron }: RowContentProps) {
   return (
     <>
-      {Icon && <Icon className={cn("size-5 shrink-0", destructive ? "text-danger" : (iconClassName ?? "text-link"))} aria-hidden />}
-      <span className="min-w-0 flex-1">
+      {/* A grid, so the icon centres on the title's line and a subtitle starts under the title. */}
+      <span className={cn("grid min-w-0 flex-1 items-center gap-x-3", Icon && "grid-cols-[auto_minmax(0,1fr)]")}>
+        {Icon && <Icon className={cn("size-5", destructive ? "text-danger" : (iconClassName ?? "text-link"))} aria-hidden />}
         <span className={cn("block text-body", destructive ? "text-danger" : "text-text")}>{title}</span>
-        {subtitle && <span className="mt-0.5 block text-footnote text-text-2">{subtitle}</span>}
+        {subtitle && <span className={cn("mt-0.5 block text-footnote text-text-2", Icon && "col-start-2")}>{subtitle}</span>}
       </span>
       {value !== undefined && <span className="max-w-[65%] truncate text-body text-text-2">{value}</span>}
       {trailing}
