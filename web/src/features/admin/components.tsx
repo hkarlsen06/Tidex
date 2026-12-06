@@ -131,7 +131,7 @@ export function RefreshButton({ onClick, updated }: { onClick: () => void; updat
 
 /** A button shaped like the field box, for a toolbar where it sits beside fields and pickers. */
 export const fieldButton =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-border bg-surface-2 px-4 text-body whitespace-nowrap text-text transition-colors hover:bg-surface aria-expanded:border-brand disabled:opacity-50";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-surface-2 px-4 text-body whitespace-nowrap text-text transition-colors hover:bg-surface aria-expanded:ring-2 aria-expanded:ring-brand aria-expanded:ring-inset disabled:opacity-50";
 
 /** How many rows a list has, on the header line above it. */
 export function CountLine({ children }: { children: ReactNode }) {
