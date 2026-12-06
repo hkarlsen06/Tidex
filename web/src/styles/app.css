@@ -349,8 +349,10 @@
   & > :where(:not(:last-child))::after {
     content: "";
     position: absolute;
-    inset-inline: var(--row-text-inset, 1rem) 0;
+    /* Clears @ui-sdk's touch-target inset-block: 0 on switch labels, which would otherwise pin the line to the top. */
+    top: auto;
     bottom: 0;
+    inset-inline: var(--row-text-inset, 1rem) 0;
     height: 1px;
     background: var(--tx-separator);
     pointer-events: none;
