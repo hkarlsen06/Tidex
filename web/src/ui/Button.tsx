@@ -9,15 +9,16 @@ const base =
 
 const variants: Record<ButtonVariant, string> = {
   // PrimaryButton.swift: capsule, 48 pt, callout semibold, brand fill, 50 % opacity when disabled.
+  // A loading button is disabled too but keeps full colour behind its spinner, as on iOS.
   primary:
-    "min-h-12 rounded-full bg-brand px-6 py-3 text-callout font-semibold text-on-brand disabled:opacity-50",
+    "min-h-12 rounded-full bg-brand px-6 py-3 text-callout font-semibold text-on-brand disabled:not-aria-busy:opacity-50",
   secondary:
-    "min-h-12 rounded-full bg-surface-2 px-6 py-3 text-callout font-semibold text-text disabled:opacity-50",
+    "min-h-12 rounded-full bg-surface-2 px-6 py-3 text-callout font-semibold text-text disabled:not-aria-busy:opacity-50",
   destructive:
-    "min-h-12 rounded-full bg-danger px-6 py-3 text-callout font-semibold text-on-danger disabled:opacity-50",
+    "min-h-12 rounded-full bg-danger px-6 py-3 text-callout font-semibold text-on-danger disabled:not-aria-busy:opacity-50",
   plain:
     "min-h-11 rounded-full px-3 py-2 text-callout font-semibold text-link hover:underline disabled:text-text-3 disabled:no-underline",
-  icon: "size-11 shrink-0 rounded-full text-text-2 hover:bg-surface-2 disabled:opacity-40",
+  icon: "size-11 shrink-0 rounded-full text-text-2 hover:bg-surface-2 disabled:opacity-50",
 };
 
 /** Class names for a link or other element that should look like a button. */
