@@ -186,13 +186,13 @@ export function PayoutDetailsSheet({
           )}
           {sections.map((section, index) => (
             <div key={section.key} className="flex flex-col gap-3">
-              {index > 0 && <hr className="my-2 h-0.5 rounded-full border-0 bg-border" />}
+              {index > 0 && <hr className="my-2 border-t-2 border-border" />}
               <SectionView section={section} expanded={expanded} toggle={toggle} onAdd={() => openForm(section)} onEdit={(a) => openForm(section, a)} onClose={() => onOpenChange(false)} />
             </div>
           ))}
           {sections.length > 1 && (
             <>
-              <hr className="my-2 h-0.5 rounded-full border-0 bg-border" />
+              <hr className="my-2 border-t-2 border-border" />
               {totals.map((total) => (
                 <div key={total.currency} className="flex flex-col gap-3" data-testid="payout-total">
                   {(total.tax ?? 0) > 0 && (
@@ -407,7 +407,7 @@ function SectionView({
 
       {hasTax && section.tax !== null && (
         <>
-          <hr className="my-0 h-px border-0 bg-separator" />
+          <hr />
           <Row strong label={t("dashboard.payrollDetails.gross")} value={money(section.gross - directTotal, currency)} />
           <Row label={t("dashboard.payrollDetails.estimatedTax")} value={negative(section.tax, currency)} />
         </>
@@ -426,7 +426,7 @@ function SectionView({
         />
       )}
 
-      <hr className="my-0 h-px border-0 bg-separator" />
+      <hr />
       <Highlight label={t(taxEnabled ? "dashboard.payrollDetails.net" : "dashboard.payrollDetails.beforeTax")} amount={displayAmount(section)} currency={currency} />
 
       {!taxEnabled && section.isJobCurrency && <p className="text-footnote text-text-2">{t("settings.pay.review.taxOff")}</p>}
