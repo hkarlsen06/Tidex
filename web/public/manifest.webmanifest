@@ -2,6 +2,8 @@
   "name": "Tidex",
   "short_name": "Tidex",
   "description": "Track your salary, plan shifts and handle supplements automatically with Tidex.",
+  "lang": "en",
+  "dir": "ltr",
   "id": "/",
   "start_url": "/",
   "scope": "/",
