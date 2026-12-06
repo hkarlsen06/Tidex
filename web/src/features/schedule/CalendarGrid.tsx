@@ -216,7 +216,11 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
                 </span>
               </span>
               {" "}
-              <span className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-1 [direction:ltr]">
+              <span
+                // A conflict's triangle takes the bottom corner, so the times shrink to fit above it.
+                style={conflict && !isNew ? ({ "--bottom": "11px" } as React.CSSProperties) : undefined}
+                className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-1 pb-[var(--bottom,0px)] [direction:ltr]"
+              >
                 {marker === "friend" ? (
                   <HiddenMetrics />
                 ) : (

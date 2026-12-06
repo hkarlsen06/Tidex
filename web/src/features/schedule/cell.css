@@ -11,7 +11,7 @@
    which keeps it inside the tile where iOS would shrink it. */
 .cal-metric {
   --usable: calc(100cqw - 8px);
-  --line: calc((100cqh - 18px + (var(--lines) - 1) * 3px) / var(--lines) * 0.9);
+  --line: calc((100cqh - 18px - var(--bottom, 0px) + (var(--lines) - 1) * 3px) / var(--lines) * 0.9);
   font-size: calc(max(9px, min(var(--usable) * 0.4, var(--line), var(--usable) / var(--em))) * var(--scale, 1));
   line-height: 1.19;
 }
