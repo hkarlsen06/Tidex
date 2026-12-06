@@ -68,6 +68,8 @@ export function JobColorDot({ color, className }: { color: string | null | undef
  */
 const BADGE_SIZES = {
   regular: "py-1.5 text-subheadline font-semibold",
+  /** The shift details header (ShiftDetailsSheet+Sections): footnote medium. */
+  footnote: "py-1.5 text-footnote font-medium",
   /** A shift row's badge (ShiftRowCard): caption at regular weight. */
   small: "py-0.5 text-caption",
 } as const;
