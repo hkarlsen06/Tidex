@@ -9,7 +9,7 @@ export function SelectionTip({ onDismiss }: { onDismiss: () => void }) {
   return (
     <div className="mt-4 flex items-start gap-3 rounded-card bg-surface-2 p-3" data-testid="selection-tip">
       <Icon className="mt-0.5 size-5 shrink-0 text-link" aria-hidden />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 text-pretty">
         <p className="text-subheadline font-semibold text-text">{touch ? t("shifts.selectionTip.title") : t("web.schedule.selectionTip.title")}</p>
         <p className="text-footnote text-text-2">{touch ? t("shifts.selectionTip.message") : t("web.schedule.selectionTip.message")}</p>
       </div>

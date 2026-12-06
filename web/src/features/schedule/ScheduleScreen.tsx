@@ -295,8 +295,8 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
       {!data ? (
         <SkeletonRows rows={5} />
       ) : (
-        // Near 1024 px the calendar gives up width first: a list row with its actions needs about 20rem.
-        <div className={cn(split && "grid grid-cols-[minmax(0,26rem)_minmax(20rem,1fr)] items-start gap-8")}>
+        // Near 1024 px the calendar gives up width first: a list row with its menu, a Today chip and an excluded note needs about 22rem.
+        <div className={cn(split && "grid grid-cols-[minmax(0,26rem)_minmax(22rem,1fr)] items-start gap-8")}>
           {showCalendar && (
             <section aria-label={t("shifts.viewMode.showCalendar")} className={cn(split && "sticky top-4")}>
               {totals && <MonthHeader totals={totals} />}
