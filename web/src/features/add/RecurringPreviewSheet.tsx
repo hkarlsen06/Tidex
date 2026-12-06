@@ -49,22 +49,23 @@ export function RecurringPreviewSheet({
       }
     >
       <div className="flex flex-col gap-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="flex items-center gap-2 text-title3 font-bold text-text" data-testid="preview-title">
+        {/* The badge sits on the title's row, so the subtitle gets the full width instead of wrapping beside it. */}
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between gap-3">
+            <p className="flex min-w-0 items-center gap-2 text-title3 font-bold text-text" data-testid="preview-title">
               {indefinite ? t("preview.ongoingShifts") : t("preview.shiftsCount", preview.projected.length)}
-              {indefinite && <InfinityIcon className="size-5 text-link" aria-hidden />}
+              {indefinite && <InfinityIcon className="size-5 shrink-0 text-link" aria-hidden />}
             </p>
-            <p className="text-subheadline text-text-2" dir="ltr">
-              {indefinite ? `${times} · ${t("preview.ongoingHint")}` : times}
-            </p>
+            {conflicts.size > 0 && (
+              <span className="flex shrink-0 items-center gap-1 rounded-full bg-warning px-3 py-1 text-footnote font-semibold text-on-warning" data-testid="preview-excluded">
+                <TriangleAlert className="size-3.5" aria-hidden />
+                {t("preview.conflictBadge", conflicts.size)}
+              </span>
+            )}
           </div>
-          {conflicts.size > 0 && (
-            <span className="flex shrink-0 items-center gap-1 rounded-full bg-warning px-3 py-1 text-footnote font-semibold text-on-warning" data-testid="preview-excluded">
-              <TriangleAlert className="size-3.5" aria-hidden />
-              {t("preview.conflictBadge", conflicts.size)}
-            </span>
-          )}
+          <p className="text-subheadline text-text-2" dir="ltr">
+            {indefinite ? `${times} · ${t("preview.ongoingHint")}` : times}
+          </p>
         </div>
         {conflicts.size > 0 && (
           <p className="flex items-center gap-2 rounded-md bg-warning/12 p-3 text-subheadline text-text-2">
