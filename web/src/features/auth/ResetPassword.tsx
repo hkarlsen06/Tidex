@@ -134,8 +134,8 @@ export function ResetPassword() {
     <div className="flex flex-col gap-6">
       <LoadingOverlay loading={loading} />
       <div className="flex flex-col items-center gap-3 text-center">
-        <div className="grid size-16 place-items-center rounded-full bg-brand/12">
-          <KeyRound className="size-7 text-link" aria-hidden />
+        <div className="grid size-20 place-items-center rounded-full bg-brand/12">
+          <KeyRound className="size-9 text-link" aria-hidden />
         </div>
         <p className="text-headline font-semibold text-text-2">Tidex</p>
       </div>
@@ -166,7 +166,7 @@ export function ResetPassword() {
           </CredentialGroup>
           <FieldError field="email">{fieldError}</FieldError>
           <p className="text-center text-footnote text-text-3">{t("resetPassword.codeHint")}</p>
-          <Button type="submit" block loading={loading}>
+          <Button type="submit" block disabled={loading}>
             {t("resetPassword.submitButton")}
           </Button>
         </form>
@@ -186,7 +186,7 @@ export function ResetPassword() {
           </div>
           <CodeInput value={code} onChange={setCode} onComplete={(v) => void verify(v)} invalid={!!fieldError} disabled={loading} />
           <FieldError field="code">{fieldError}</FieldError>
-          <Button type="submit" block loading={loading} disabled={code.length < 6}>
+          <Button type="submit" block disabled={loading || code.length < 6}>
             {t("otp.submitButton")}
           </Button>
           <Button variant="plain" disabled={loading} onClick={resend} className="self-center">
@@ -227,7 +227,7 @@ export function ResetPassword() {
           <FieldError field="new-password">{fieldError}</FieldError>
           <FieldError field="confirm-password">{confirmError}</FieldError>
           <p className="text-center text-footnote text-text-3">{t("resetPassword.passwordHint")}</p>
-          <Button type="submit" block loading={loading}>
+          <Button type="submit" block disabled={loading}>
             {t("resetPassword.updatePasswordButton")}
           </Button>
           {backButton}

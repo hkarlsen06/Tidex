@@ -182,7 +182,7 @@ export function SignUp() {
         >
           <CodeInput value={code} onChange={setCode} onComplete={(v) => void verify(v)} invalid={!!codeError} disabled={loading} />
           <FieldError field="code">{codeError}</FieldError>
-          <Button type="submit" block loading={loading} disabled={code.length < 6}>
+          <Button type="submit" block disabled={loading || code.length < 6}>
             {t("otp.submitButton")}
           </Button>
         </form>
@@ -217,7 +217,7 @@ export function SignUp() {
         <OrSeparator />
         {showEmailForm ? (
           <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
                 <CredentialGroup>
                   <CredentialInput
@@ -276,7 +276,7 @@ export function SignUp() {
             <FieldError field="email">{fieldErrors.email}</FieldError>
             <FieldError field="new-password">{fieldErrors.password}</FieldError>
             <div id="clerk-captcha" />
-            <Button type="submit" block loading={loading}>
+            <Button type="submit" block disabled={loading}>
               {t("signup.submitButton")}
             </Button>
           </form>

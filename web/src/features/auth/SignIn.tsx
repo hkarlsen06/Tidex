@@ -205,7 +205,7 @@ export function SignIn() {
         >
           <CodeInput value={code} onChange={setCode} onComplete={(v) => void verify(v)} invalid={!!codeError} disabled={loading} />
           <FieldError field="code">{codeError}</FieldError>
-          <Button type="submit" block loading={loading} disabled={code.length < 6}>
+          <Button type="submit" block disabled={loading || code.length < 6}>
             {t("otp.submitButton")}
           </Button>
         </form>
@@ -269,7 +269,7 @@ export function SignIn() {
             </CredentialGroup>
             <FieldError field="email">{fieldErrors.email}</FieldError>
             <FieldError field="password">{fieldErrors.password}</FieldError>
-            <Button type="submit" block loading={loading}>
+            <Button type="submit" block disabled={loading}>
               {t("login.submitButton")}
             </Button>
           </form>
