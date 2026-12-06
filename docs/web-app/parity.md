@@ -301,7 +301,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Broadcast | Same as iOS | Send waits for the recipient count, logged 04:22. |
 | Reports, shares and audit log | Same as iOS | |
 | Start and stop impersonation | Same as iOS | iOS refuses while it has unsynced changes. The web has no queue, and the backend's expected_user_id check keeps in-flight writes off the other account. |
-| Impersonation banner | Same as iOS | Low gap. At every width the banner pushes the chat composer below the fold, or below the Friends pane on wide screens. The backend ends the session at expiry, and the web then leaves the target's screen. |
+| Impersonation banner | Same as iOS | The backend ends the session at expiry, and the web then leaves the target's screen. |
 | Terms and onboarding gates while impersonating | Differs | The web skips them, because acceptTerms is a no-op during impersonation, logged 01:24. |
 | What impersonation blocks | Same as iOS | The web also hides pending invites and locks the schedule time zone, which the backend refuses during impersonation. iOS leaves the time zone editable, and the save fails. |
 | Hide the impersonated account when the app goes to background | Differs | A page can't hide content from the browser's own tab snapshots. |
