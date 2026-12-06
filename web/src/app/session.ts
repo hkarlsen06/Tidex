@@ -1,6 +1,6 @@
 import { useAuth, useClerk } from "@clerk/react";
 import { useCallback, useLayoutEffect } from "react";
-import { endBrowserPush, useForgetBrowserPush } from "@/features/push";
+import { endBrowserPush, useForgetBrowserPush } from "@/features/push/usePushSubscription";
 import { settleSharedImages } from "@/features/share/sharedImage";
 import { clearSignedOutState, signedInUser } from "./storage";
 import { setThemePreference } from "./theme";
