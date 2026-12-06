@@ -4,6 +4,7 @@ import { ChevronLeft, MessageCircleOff, MoreHorizontal } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { errorCode } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
+import { useBackToList } from "@/features/friends/backToList";
 import { useFriendsBootstrap } from "@/features/friends/data";
 import { seesMyEarnings } from "@/features/friends/model";
 import { CompactShiftPreview, useCounterpartPreview } from "@/features/friends/preview";
@@ -416,11 +417,13 @@ function ThreadHeader({
       <Heading className="min-w-0 truncate text-headline text-text">{firstName(name)}</Heading>
     </>
   );
+  const back = useBackToList();
   // The back and menu buttons are as wide as the composer's 40 px discs, with 44 px targets, so each pair shares a column.
   return (
     <header className="glass sticky top-0 z-10 flex min-h-14 items-center gap-1 border-b border-separator px-(--chat-inset) pt-[env(safe-area-inset-top)]">
       <Link
         to="/friends"
+        onClick={back}
         aria-label={t("common.back")}
         className={cn("relative grid size-10 shrink-0 place-items-center rounded-full text-link before:absolute before:-inset-0.5 before:content-['']", variant === "pane" && "md:hidden")}
       >

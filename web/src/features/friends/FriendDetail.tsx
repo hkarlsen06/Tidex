@@ -11,6 +11,7 @@ import { confirm } from "@/ui/Confirm";
 import { ListRow, ListSection, ToggleRow } from "@/ui/List";
 import { Sheet } from "@/ui/Sheet";
 import { toast } from "@/ui/Toast";
+import { useBackToList } from "./backToList";
 import { useFriendWrites } from "./data";
 import { useOpenChat } from "./openChat";
 import { FriendSchedule, initialMonth } from "./FriendSchedule";
@@ -51,7 +52,7 @@ export function FriendDetail({ friend, bootstrap, date, dates, profile = false }
   const showProfile = (open: boolean) => {
     setProfileOpen(open);
     if (!open && profile) {
-      void navigate({ to: "/friends/$friendId", params: { friendId: friend.id }, search: (s) => ({ ...s, profile: undefined }), replace: true, resetScroll: false });
+      void navigate({ to: "/friends/$friendId", params: { friendId: friend.id }, search: (s) => ({ ...s, profile: undefined }), replace: true, resetScroll: false, state: true });
     }
   };
   const { open: openChat, opening } = useOpenChat();
@@ -103,8 +104,9 @@ export function FriendDetail({ friend, bootstrap, date, dates, profile = false }
 const avatarName = (friend: Friend) => friend.firstName ?? friend.username ?? friend.email;
 
 function BackLink() {
+  const back = useBackToList();
   return (
-    <Link to="/friends" className="-ms-2 inline-flex min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link md:hidden">
+    <Link to="/friends" onClick={back} className="-ms-2 inline-flex min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link md:hidden">
       <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
       {t("tabs.sharing")}
     </Link>

@@ -10,6 +10,7 @@ import { Avatar } from "@/ui/Avatar";
 import { cn } from "@/ui/cn";
 import { Spinner } from "@/ui/Spinner";
 import { toast } from "@/ui/Toast";
+import { openedFromList } from "./backToList";
 import { compactCountdown } from "./countdown";
 import { useFriendWrites } from "./data";
 import type { CardMessage, FriendEntry } from "./list";
@@ -245,7 +246,9 @@ export function FriendCard({ entry: listed, now, selected, calendarOnly = false 
   const pressed = useRef(false);
   useEffect(() => () => clearTimeout(press.current), []);
 
-  const profile = () => void navigate({ to: "/friends/$friendId", params: { friendId: friend.id }, search: { profile: true } });
+  // Home lists cards too; only the Friends list's cards open screens whose Back returns to it.
+  const state = calendarOnly ? undefined : openedFromList;
+  const profile = () => void navigate({ to: "/friends/$friendId", params: { friendId: friend.id }, search: { profile: true }, state });
   const cancelPress = () => clearTimeout(press.current);
   const startPress = (event: PointerEvent) => {
     if (event.pointerType !== "touch") return;
@@ -288,7 +291,7 @@ export function FriendCard({ entry: listed, now, selected, calendarOnly = false 
                   return;
                 }
                 if (calendarOnly) profile();
-                else void open(friend.id, entry.threadId);
+                else void open(friend.id, entry.threadId, state);
               }}
               className="flex min-w-0 items-center gap-1 text-start after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
             >
@@ -310,6 +313,7 @@ export function FriendCard({ entry: listed, now, selected, calendarOnly = false 
               to="/friends/$friendId"
               params={{ friendId: friend.id }}
               search={{ profile: true }}
+              state={state}
               aria-label={t("friends.accessibility.viewProfile")}
               aria-current={selected ? "page" : undefined}
               className="relative z-10 shrink-0 rounded-full"
@@ -329,6 +333,7 @@ export function FriendCard({ entry: listed, now, selected, calendarOnly = false 
           <Link
             to="/friends/$friendId"
             params={{ friendId: friend.id }}
+            state={state}
             className="relative z-10 flex shrink-0 self-stretch border-s border-separator"
           >
             {/* A prefix, not an aria-label, so the name keeps the times the tile shows (2.5.3). */}

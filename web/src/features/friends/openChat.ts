@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { errorCode } from "@/data/errors";
 import { t } from "@/i18n";
 import { toast } from "@/ui/Toast";
+import type { openedFromList } from "./backToList";
 import { useFriendWrites } from "./data";
 
 /** The server refuses a direct thread for a pair that is blocked or shares nothing. */
@@ -19,11 +20,11 @@ export function useOpenChat() {
   const navigate = useNavigate();
   const [opening, setOpening] = useState<string | null>(null);
   const open = useCallback(
-    async (friendId: string, knownThreadId?: string | null) => {
+    async (friendId: string, knownThreadId?: string | null, state?: typeof openedFromList) => {
       setOpening(friendId);
       try {
         const threadId = knownThreadId ?? (await writes.openDirectThread(friendId));
-        await navigate({ to: "/friends/chat/$threadId", params: { threadId } });
+        await navigate({ to: "/friends/chat/$threadId", params: { threadId }, state });
       } catch (error) {
         if (!isDirectThreadRefusal(error)) toast.error(t("friends.chat.openFailed"));
       } finally {
