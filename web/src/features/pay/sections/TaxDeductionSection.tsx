@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import { currentLocale, t } from "@/i18n";
 import { NumberField } from "@/ui/Field";
 import { Toggle } from "@/ui/List";
+import { RangeInput } from "../RangeInput";
 import { Chip } from "./controls";
 
 const QUICK_PERCENTAGES = [0, 20, 22, 25, 30];
@@ -47,8 +48,7 @@ export function TaxDeductionSection({ enabled, percentage, onChange }: TaxDeduct
                 className="w-28"
                 trailing={<span className="shrink-0 text-text-2" aria-hidden>%</span>}
               />
-              <input
-                type="range"
+              <RangeInput
                 aria-label={t("settings.accessibility.taxPercentageSlider")}
                 aria-valuetext={`${shown}%`}
                 min={0}
@@ -56,7 +56,7 @@ export function TaxDeductionSection({ enabled, percentage, onChange }: TaxDeduct
                 step={1}
                 value={Math.min(percentage, MAX_SLIDER)}
                 onChange={(e) => onChange({ percentage: Number(e.target.value) })}
-                className="h-11 min-w-40 flex-1 accent-brand"
+                className="w-auto min-w-40 flex-1"
               />
             </div>
           </div>

@@ -9,6 +9,7 @@ import { ListSection, ToggleRow } from "@/ui/List";
 import { Sheet } from "@/ui/Sheet";
 import { draftCombination, isAddsOnTop, isAgreement, newSupplementDraft, setDraftCombination, settingAddsOnTop } from "../model/supplements";
 import type { SupplementRuleDraft } from "../model/types";
+import { RangeInput } from "../RangeInput";
 import { Chip, DayPicker, Group, useOpenGeneration } from "./controls";
 
 const FIXED_QUICK_VALUES: Record<WageTier, number[]> = {
@@ -122,8 +123,7 @@ function Editor({ open, rule, currency, onSave, onCancel }: SupplementRuleEditor
               className="w-36"
               trailing={<span className="shrink-0 text-text-2">{draft.type === "fixed" ? hourSuffix : "%"}</span>}
             />
-            <input
-              type="range"
+            <RangeInput
               aria-label={t("onboarding.supplements.valueLabel")}
               aria-valuetext={`${Math.min(Math.max(amount ?? range.min, range.min), range.max)} ${draft.type === "fixed" ? hourSuffix : "%"}`}
               min={range.min}
@@ -131,7 +131,7 @@ function Editor({ open, rule, currency, onSave, onCancel }: SupplementRuleEditor
               step={1}
               value={Math.min(Math.max(amount ?? range.min, range.min), range.max)}
               onChange={(e) => setAmount(Number(e.target.value))}
-              className="h-11 min-w-40 flex-1 accent-brand"
+              className="w-auto min-w-40 flex-1"
             />
           </div>
         </Group>

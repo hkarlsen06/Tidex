@@ -4,6 +4,7 @@ import { t } from "@/i18n";
 import { cn, DateField, Select } from "@/ui";
 import { addDays, formatDate } from "./dates";
 import { MultiDateCalendar, type MultiDateCalendarProps } from "./MultiDateCalendar";
+import { RangeInput } from "@/features/pay/RangeInput";
 import { type EndCondition, type PatternShape, projectMonth, type SelectedDays } from "./projection";
 
 /** Monday first, as the chips and the calendar are. */
@@ -210,8 +211,7 @@ function Slider({ label, text, min, max, value, onChange }: { label: string; tex
       <p className="text-callout font-semibold text-text" aria-live="polite">
         {text}
       </p>
-      <input
-        type="range"
+      <RangeInput
         aria-label={label}
         aria-valuetext={text}
         min={min}
@@ -219,7 +219,6 @@ function Slider({ label, text, min, max, value, onChange }: { label: string; tex
         step={1}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="h-11 w-full accent-brand"
       />
     </div>
   );
