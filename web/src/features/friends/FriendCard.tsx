@@ -59,41 +59,48 @@ function ShiftTile({ entry, now }: { entry: FriendEntry; now: number }) {
     const statusText = status === "active" ? t("sharing.statusActive") : compactCountdown(now > interval.end ? interval.end : interval.start, interval.start, now);
     const end = endClock(interval, zone);
     const nextDay = endsNextDay(interval, zone);
+    const clock = cn("tabular text-subheadline font-medium", status === "past" ? "text-text-2" : "text-text");
+    // Rows as tall as the name and the avatar beside it, so the status sits on the name's baseline
+    // and the times centre on the avatar. One globe beside both clocks marks the pair.
     return (
-      <div className="flex min-w-20 flex-col items-end justify-end text-end">
-        <span
-          className={cn(
-            "text-caption font-semibold",
-            status === "active" ? "text-success" : status === "upcoming" ? "text-link" : "text-text-3",
-          )}
-        >
-          {statusText}
+      <div className="flex min-w-20 flex-1 flex-col items-center justify-end gap-2 text-center">
+        <span className="block text-headline">
+          <span
+            className={cn(
+              "text-caption font-semibold",
+              status === "active" ? "text-success" : status === "upcoming" ? "text-link" : "text-text-3",
+            )}
+          >
+            {statusText}
+          </span>
         </span>
-        <span className={cn("tabular flex items-center gap-1 text-subheadline font-medium", status === "past" ? "text-text-2" : "text-text")}>
-          {differs(interval, zone) && <Globe className="size-3.5 text-text-3" aria-label={t("sharing.time.yourTime")} />}
-          <span>{clockIn(interval.start, zone)}</span>
-        </span>
-        <span className={cn("tabular text-subheadline font-medium", status === "past" ? "text-text-2" : "text-text")}>
-          {nextDay ? (
-            <span aria-label={t("friends.card.endsNextDay", end)}>
-              {end}
-              <sup className="ms-0.5 text-caption2" aria-hidden>
-                +1
-              </sup>
+        <span className="flex min-h-[52px] items-center gap-0.5">
+          {differs(interval, zone) && <Globe className="size-3.5 shrink-0 text-text-3" aria-label={t("sharing.time.yourTime")} />}
+          <span className="flex flex-col items-center">
+            <span className={clock}>{clockIn(interval.start, zone)}</span>
+            <span className={clock}>
+              {nextDay ? (
+                <span aria-label={t("friends.card.endsNextDay", end)}>
+                  {end}
+                  <sup className="ms-0.5 text-caption2" aria-hidden>
+                    +1
+                  </sup>
+                </span>
+              ) : (
+                end
+              )}
             </span>
-          ) : (
-            end
-          )}
+          </span>
         </span>
       </div>
     );
   }
   const empty =
     entry.connection === "userSharesOnly" ? t("sharing.card.notSharingYet") : entry.calendarAvailable ? null : t("sharing.card.noShiftsYet");
-  if (empty) return <span className="max-w-28 text-center text-caption font-semibold text-text-3">{empty}</span>;
+  if (empty) return <span className="flex max-w-28 min-w-20 items-center justify-center ps-2 text-center text-caption font-semibold text-text-3">{empty}</span>;
   if (!entry.calendarAvailable) return null;
   return (
-    <span className="flex min-w-20 flex-col items-center gap-1 text-caption font-semibold text-link">
+    <span className="flex min-w-20 flex-1 flex-col items-center justify-center gap-1 text-caption font-semibold text-link">
       <Calendar className="size-5" aria-hidden />
       {t("tabs.shifts")}
     </span>
@@ -213,12 +220,12 @@ export function FriendCard({ entry: listed, now, selected, calendarOnly = false 
   return (
     <li
       className={cn(
-        "overflow-hidden rounded-card border bg-surface transition-colors",
-        selected ? "border-brand bg-brand/10" : "border-transparent",
+        "overflow-hidden rounded-card border transition-colors",
+        selected ? "border-brand bg-brand/10" : "border-transparent bg-surface",
       )}
     >
       <div
-        className="relative flex items-end gap-3 p-3 select-none [-webkit-touch-callout:none]"
+        className="relative flex items-end gap-4 p-3 select-none [-webkit-touch-callout:none]"
         onContextMenu={(event) => {
           event.preventDefault();
           profile();
@@ -281,14 +288,14 @@ export function FriendCard({ entry: listed, now, selected, calendarOnly = false 
           <Link
             to="/friends/$friendId"
             params={{ friendId: friend.id }}
-            className="relative z-10 flex shrink-0 self-stretch border-s border-separator ps-3"
+            className="relative z-10 flex shrink-0 self-stretch border-s border-separator"
           >
             {/* A prefix, not an aria-label, so the name keeps the times the tile shows (2.5.3). */}
             <span className="sr-only">{t("friends.accessibility.shiftsFor", firstNameOnly(friend))}, </span>
             <ShiftTile entry={entry} now={now} />
           </Link>
         ) : (
-          <span role="group" aria-label={t("friends.accessibility.shiftsFor", firstNameOnly(friend))} className="flex shrink-0 self-stretch border-s border-separator ps-3">
+          <span role="group" aria-label={t("friends.accessibility.shiftsFor", firstNameOnly(friend))} className="flex shrink-0 self-stretch border-s border-separator">
             <ShiftTile entry={entry} now={now} />
           </span>
         )}
@@ -317,7 +324,7 @@ function ShareBackRow({ entry }: { entry: FriendEntry }) {
   }
 
   return (
-    <div className="flex items-center gap-3 border-t border-separator px-4 py-2.5">
+    <div className="mx-3 flex items-center gap-3 border-t border-separator py-3">
       <p className="min-w-0 flex-1 text-footnote text-text-2">{t("sharing.card.cannotSeeYours", firstNameOnly(entry.friend))}</p>
       <button
         type="button"
