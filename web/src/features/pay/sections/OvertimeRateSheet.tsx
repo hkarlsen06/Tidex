@@ -87,14 +87,14 @@ function Editor({ open, initial, pay, premiumBase, onSave, onDelete, onCancel }:
       onOpenChange={(next) => !next && onCancel()}
       title={t(initial ? "settings.pay.editor.overtime.rate.editTitle" : "settings.pay.editor.overtime.rate.newTitle")}
       footer={
-        <>
-          <Button block disabled={!isRateValid(current)} onClick={() => onSave(current)}>
-            {t("common.done")}
-          </Button>
-          <Button variant="secondary" block onClick={onCancel}>
+        <div className="flex gap-2">
+          <Button variant="secondary" className="flex-1" onClick={onCancel}>
             {t("common.cancel")}
           </Button>
-        </>
+          <Button className="flex-1" disabled={!isRateValid(current)} onClick={() => onSave(current)}>
+            {t("common.done")}
+          </Button>
+        </div>
       }
     >
       <div className="flex flex-col gap-6 pt-2">

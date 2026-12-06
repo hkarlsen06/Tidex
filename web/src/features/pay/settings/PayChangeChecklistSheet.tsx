@@ -57,12 +57,12 @@ function Checklist({ items, onContinue, onCancel }: Omit<PayChangeChecklistSheet
           );
         })}
       </PaySettingsSection>
-      <div className="flex flex-col gap-2">
-        <Button block disabled={checked.size === 0} onClick={() => onContinue(checked)} data-testid="pay-change.continue">
-          {t("common.continue")}
-        </Button>
-        <Button variant="plain" block onClick={onCancel}>
+      <div className="flex gap-2">
+        <Button variant="secondary" className="flex-1" onClick={onCancel}>
           {t("common.cancel")}
+        </Button>
+        <Button className="flex-1" disabled={checked.size === 0} onClick={() => onContinue(checked)} data-testid="pay-change.continue">
+          {t("common.continue")}
         </Button>
       </div>
     </div>

@@ -64,14 +64,14 @@ function Editor({ open, rule, currency, onSave, onCancel }: SupplementRuleEditor
       onOpenChange={(next) => !next && onCancel()}
       title={t(rule ? "onboarding.supplements.editRule" : "onboarding.supplements.addRule")}
       footer={
-        <>
-          <Button block disabled={!canSave} onClick={() => onSave({ ...draft, value: amount ?? draft.value })}>
-            {t("onboarding.supplements.save")}
-          </Button>
-          <Button variant="secondary" block onClick={onCancel}>
+        <div className="flex gap-2">
+          <Button variant="secondary" className="flex-1" onClick={onCancel}>
             {t("common.cancel")}
           </Button>
-        </>
+          <Button className="flex-1" disabled={!canSave} onClick={() => onSave({ ...draft, value: amount ?? draft.value })}>
+            {t("onboarding.supplements.save")}
+          </Button>
+        </div>
       }
     >
       <div className="flex flex-col gap-6 pt-2">

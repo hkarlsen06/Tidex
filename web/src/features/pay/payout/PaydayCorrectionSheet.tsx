@@ -54,14 +54,14 @@ function Correction({ open, timeline, periods, correcting, today, saveError, onS
       dismissible={!saving}
       hideClose
       footer={
-        <>
-          <Button block onClick={save} disabled={!changed} loading={saving}>
-            {t("common.save")}
-          </Button>
-          <Button variant="secondary" block onClick={onCancel} disabled={saving}>
+        <div className="flex gap-2">
+          <Button variant="secondary" className="flex-1" onClick={onCancel} disabled={saving}>
             {t("common.cancel")}
           </Button>
-        </>
+          <Button className="flex-1" onClick={save} disabled={!changed} loading={saving}>
+            {t("common.save")}
+          </Button>
+        </div>
       }
     >
       <div className="flex flex-col gap-6 pt-2">
