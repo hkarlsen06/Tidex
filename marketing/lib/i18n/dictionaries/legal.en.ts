@@ -177,7 +177,7 @@ export const legalEn = {
     },
     title: 'Privacy policy',
     lastUpdatedLabel: 'Last updated',
-    lastUpdatedDate: '2026-11-21',
+    lastUpdatedDate: '2026-12-06',
     dateLocale: 'en-US',
     sections: [
       {

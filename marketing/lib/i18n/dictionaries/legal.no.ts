@@ -177,7 +177,7 @@ export const legalNo = {
     },
     title: 'Personvernerklæring',
     lastUpdatedLabel: 'Sist oppdatert',
-    lastUpdatedDate: '2026-11-21',
+    lastUpdatedDate: '2026-12-06',
     dateLocale: 'nb-NO',
     sections: [
       {
