@@ -1,6 +1,6 @@
 import { earningsTotals } from "@payroll";
 import { useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useViewer } from "@/data/viewer";
 import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
@@ -157,6 +157,7 @@ function CelebrationSheet({ data, open }: { data: CelebrationData; open: boolean
   const [counted, setCounted] = useState(reduce);
   const [details, setDetails] = useState(reduce);
   const payday = data.message === "payday";
+  const continueButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (reduce) return;
@@ -177,8 +178,9 @@ function CelebrationSheet({ data, open }: { data: CelebrationData; open: boolean
       onOpenChange={(next) => !next && beginDismissCelebration()}
       title={t(payday ? "celebration.payday.title" : "celebration.youEarned")}
       size="sm"
+      initialFocus={continueButton}
       footer={
-        <Button block onClick={beginDismissCelebration}>
+        <Button ref={continueButton} block onClick={beginDismissCelebration}>
           {t("celebration.continue")}
         </Button>
       }
