@@ -109,13 +109,13 @@ export function FeaturedShiftCard({
       {live && <ProgressBar value={progress!} />}
     </>
   );
-  if (!onClick) return <div className="relative overflow-hidden rounded-card">{body}</div>;
+  if (!onClick) return <div className="relative rounded-card">{body}</div>;
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="relative block w-full overflow-hidden rounded-card text-start focus-visible:-outline-offset-2"
+      className="relative block w-full rounded-card text-start focus-visible:-outline-offset-2"
     >
       {body}
     </button>

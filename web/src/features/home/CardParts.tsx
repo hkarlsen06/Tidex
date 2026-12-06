@@ -70,7 +70,7 @@ export function WorkplaceName({ name, color, className }: { name: string; color:
   );
 }
 
-/** The 3 px bar along a card's bottom edge, gliding linearly to its value. */
+/** The 3 px bar along a card's bottom edge, gliding linearly to its value. The flat cards leave it unclipped, so it starts square on the text line. */
 export function ProgressBar({ value }: { value: number }) {
   const reduce = useReducedMotion();
   return (

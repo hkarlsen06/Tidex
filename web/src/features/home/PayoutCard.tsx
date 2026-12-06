@@ -127,7 +127,7 @@ export function PayoutCard({
   }
 
   const card = (
-    <div className="relative overflow-hidden rounded-card">
+    <div className="relative rounded-card">
       <button
         type="button"
         onClick={onOpen}
