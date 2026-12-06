@@ -20,7 +20,7 @@ function DayTrack({ from, to, now, active }: { from: number; to: number; now: nu
           style={{ insetInlineStart: `${from * 100}%`, width: `${Math.max(to - from, 0) * 100}%` }}
         />
         {now !== null && (
-          <div className="absolute top-1/2 h-4 w-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-bg" style={{ left: `${now * 100}%` }}>
+          <div className="absolute top-1/2 h-4 w-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-surface" style={{ left: `${now * 100}%` }}>
             <div className="absolute inset-y-0.5 start-0.5 w-[3px] rounded-full bg-text" />
           </div>
         )}
