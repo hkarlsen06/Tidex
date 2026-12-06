@@ -123,7 +123,7 @@ function Row({
       type="button"
       aria-label={`${monthName(month)}, ${value}`}
       onClick={() => onSelect(row.id)}
-      className="flex w-full items-center rounded-md text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+      className="flex w-full items-center rounded-md text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
       style={{ height: ROW_HEIGHT, gap: GAP }}
       data-month={row.id}
       data-best={row.isBest || undefined}

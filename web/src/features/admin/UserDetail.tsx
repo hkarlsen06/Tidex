@@ -148,7 +148,7 @@ function ImpersonateForm({ user }: { user: AdminUser }) {
           onChange={(e) => setReason(e.target.value)}
           rows={2}
           placeholder="Reason"
-          className="w-full resize-y rounded-lg border border-border bg-surface-2 px-4 py-3 text-body text-text outline-none placeholder:text-text-3 focus:border-brand"
+          className="w-full resize-y rounded-lg border border-border bg-surface-2 px-4 py-3 text-body text-text placeholder:text-text-3 focus:border-brand"
         />
         {error && (
           <p role="alert" className="mt-2 text-footnote text-danger">

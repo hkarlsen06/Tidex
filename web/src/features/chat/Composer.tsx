@@ -296,7 +296,7 @@ export function Composer(props: ComposerProps) {
                     void submit();
                   }
                 }}
-                className="max-h-[calc(7lh+1.25rem)] min-h-11 flex-1 resize-none rounded-[22px] bg-surface px-4 py-2.5 text-body text-text outline-none placeholder:text-text-3 focus-visible:ring-2 focus-visible:ring-brand/40"
+                className="max-h-[calc(7lh+1.25rem)] min-h-11 flex-1 resize-none rounded-[22px] bg-surface px-4 py-2.5 text-body text-text placeholder:text-text-3"
               />
               <button
                 type="button"

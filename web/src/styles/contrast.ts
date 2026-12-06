@@ -12,7 +12,7 @@ type Rgba = { r: number; g: number; b: number; a: number };
 export type Theme = "light" | "dark" | "light-more" | "dark-more";
 type Kind = "text" | "large-text" | "non-text";
 
-export type Pair = { fg: string; bg: string; kind: Kind; where: string; theme?: "light" | "dark" };
+export type Pair = { fg: string; bg: string; kind: Kind; where: string; /** Set for a `dark:` class, which applies in the dark themes only. */ only?: "dark" };
 export type Row = Pair & { theme: Theme; ratio: number; min: number };
 
 const MIN: Record<Kind, number> = { text: 4.5, "large-text": 3, "non-text": 3 };
@@ -22,7 +22,8 @@ const THEMES: Theme[] = ["light", "dark", "light-more", "dark-more"];
 const SURFACES = ["background", "surface", "surface-2"];
 /** Where a tinted chip or banner (`bg-x/n`) sits: on the page or on a card. */
 const TINT_BASES = ["background", "surface"];
-const TEXT = ["text", "text-2", "text-3", "link", "brand", "danger", "success", "warning", "purple", "employment"];
+/** Text colours. Brand is a fill under 4.5:1 on the dark surfaces, so text and focus rings use link. */
+const TEXT = ["text", "text-2", "text-3", "link", "danger", "success", "warning", "purple", "employment"];
 
 /** What every screen relies on, whether or not one class string holds both halves. */
 export const PAIRS: Pair[] = [
@@ -34,10 +35,11 @@ export const PAIRS: Pair[] = [
   { fg: "text-reversed", bg: "text", kind: "text", where: "tooltip and inverted chip" },
   ...SURFACES.flatMap((bg) => [
     { fg: "border", bg, kind: "non-text" as const, where: "input and control boundary (1.4.11)" },
-    { fg: "brand", bg, kind: "non-text" as const, where: "focus outline, selected state (1.4.11, 2.4.7)" },
+    { fg: "focus", bg, kind: "non-text" as const, where: "focus outline (1.4.11, 2.4.7)" },
     { fg: "ring", bg, kind: "non-text" as const, where: "@ui-sdk focus outline (--ui-ring)" },
     { fg: "text-3", bg, kind: "non-text" as const, where: "meaningful icon (1.4.11)" },
   ]),
+  ...["background", "surface"].map((bg) => ({ fg: "brand", bg, kind: "non-text" as const, where: "selected border or check icon on a card" })),
 ];
 
 function parseColor(value: string, token: (name: string) => Rgba): Rgba {
@@ -191,13 +193,13 @@ export function scanSource(root: string): Pair[] {
         for (const [variant, fg] of fgs) {
           const bg = bgs.get(variant) ?? bgs.get(variant.replace("placeholder:", "")) ?? bgs.get("");
           if (!bg) continue;
-          const theme = variant.includes("dark:") ? ("dark" as const) : undefined;
-          pairs.push({ fg, bg, kind: large ? "large-text" : "text", where, theme });
+          const only = variant.includes("dark:") ? ("dark" as const) : undefined;
+          pairs.push({ fg, bg, kind: large ? "large-text" : "text", where, only });
         }
         for (const [variant, bg] of bgs) {
           if (fgs.has(variant) || variant === "") continue;
           const fg = fgs.get("");
-          if (fg) pairs.push({ fg, bg, kind: large ? "large-text" : "text", where: `${where} (${variant.slice(0, -1)})`, theme: variant.includes("dark:") ? "dark" : undefined });
+          if (fg) pairs.push({ fg, bg, kind: large ? "large-text" : "text", where: `${where} (${variant.slice(0, -1)})`, only: variant.includes("dark:") ? "dark" : undefined });
         }
       }
     });
@@ -209,7 +211,7 @@ export function audit(css: string, pairs: Pair[]): Row[] {
   const themes = readTokens(css);
   return THEMES.flatMap((theme) =>
     pairs
-      .filter((p) => !p.theme || theme.startsWith(p.theme))
+      .filter((p) => !p.only || theme.startsWith(p.only))
       .map((p) => ({ ...p, theme, ratio: evaluate(themes[theme], p), min: MIN[p.kind] })),
   );
 }

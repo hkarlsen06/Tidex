@@ -102,7 +102,7 @@ function TimeTextInput({ field, label, value, onValueChange, onAdvance, onRetrea
   return (
     <div
       className={cn(
-        "@container flex min-h-[3.75rem] flex-col justify-center gap-1 rounded-lg border bg-surface-2 px-3 py-2 transition-colors",
+        "@container flex min-h-[3.75rem] flex-col justify-center gap-1 rounded-lg border bg-surface-2 px-3 py-2 transition-colors focus-ring-within",
         invalid ? "border-danger" : focused ? "border-brand" : "border-transparent",
         disabled && "opacity-60",
       )}

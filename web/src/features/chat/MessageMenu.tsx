@@ -196,7 +196,7 @@ export function EmojiPicker({ open, onOpenChange, onPick }: { open: boolean; onO
           if (emoji) onPick(emoji);
         }}
         placeholder="😀"
-        className="mb-3 h-11 w-full rounded-lg bg-surface-2 px-3 text-body text-text outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        className="mb-3 h-11 w-full rounded-lg bg-surface-2 px-3 text-body text-text"
       />
       <div className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1">
         {MORE_EMOJI.map((emoji) => (

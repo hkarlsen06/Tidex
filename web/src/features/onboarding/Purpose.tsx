@@ -45,7 +45,7 @@ function PreviewSection({ title, children }: { title: string; children: ReactNod
   return (
     <section className="flex flex-col gap-2">
       <h2 className="text-center text-body font-medium text-text">{title}</h2>
-      <div aria-hidden className="mx-auto w-full max-w-[340px] origin-top scale-90 opacity-70">
+      <div aria-hidden className="mx-auto w-full max-w-[340px] origin-top scale-90">
         {children}
       </div>
     </section>

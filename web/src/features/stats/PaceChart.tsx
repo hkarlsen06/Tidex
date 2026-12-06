@@ -159,7 +159,7 @@ export function PaceChart({ pace, currency, onScrubbingChange }: { pace: Pace; c
           aria-description={t("web.stats.pace.hint")}
           onKeyDown={onKeyDown}
           onBlur={() => setKeyDay(null)}
-          className="rounded-sm outline-offset-4 focus-visible:outline-2 focus-visible:outline-brand"
+          className="rounded-sm outline-offset-4 focus-visible:outline-2 focus-visible:outline-focus"
         >
           <svg
             ref={plot}

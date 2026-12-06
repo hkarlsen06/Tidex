@@ -202,7 +202,7 @@ function DayButton({ cell, pinned, onTap, label }: { cell: DayCell; pinned: numb
       aria-pressed={isPinned}
       aria-label={label(stats)}
       onClick={() => onTap(stats.day)}
-      className="block w-full rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+      className="block w-full rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
       style={{ height: ROW_HEIGHT }}
       data-day={stats.day}
       data-mark={mark.kind}

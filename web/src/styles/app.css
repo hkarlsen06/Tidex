@@ -19,6 +19,8 @@
   --tx-text-reversed: #f3f4f6;
   --tx-brand: #2563eb;
   --tx-link: #1d4ed8;
+  /* Brand is a fill. On the dark surfaces it is under 3:1, so focus rings take the link colour. */
+  --tx-focus: var(--tx-link);
   --tx-on-brand: #ffffff;
   --tx-border: #7f858e;
   --tx-separator: rgb(34 38 45 / 0.1);
@@ -168,6 +170,7 @@
   --color-text-reversed: var(--tx-text-reversed);
   --color-brand: var(--tx-brand);
   --color-link: var(--tx-link);
+  --color-focus: var(--tx-focus);
   --color-on-brand: var(--tx-on-brand);
   --color-border: var(--tx-border);
   --color-separator: var(--tx-separator);
@@ -194,7 +197,7 @@
     --ui-primary: var(--tx-brand);
     --ui-primary-foreground: var(--tx-on-brand);
     --ui-destructive: var(--tx-danger);
-    --ui-ring: color-mix(in srgb, var(--tx-brand) 35%, transparent);
+    --ui-ring: var(--tx-focus);
     --ui-ring-border: var(--tx-brand);
     --ui-overlay: var(--tx-scrim);
     --ui-shadow: var(--tx-shadow-floating);
@@ -209,6 +212,13 @@
   a {
     color: inherit;
     text-decoration: none;
+  }
+
+  /* web.css rings a focused part with 4 px flush against it; match the app's 2 px ring with a gap. */
+  :is(a, summary):focus-visible,
+  :where([data-slot]):focus-visible {
+    outline: 2px solid var(--tx-focus);
+    outline-offset: 2px;
   }
 }
 
@@ -227,7 +237,7 @@
     -moz-osx-font-smoothing: grayscale;
   }
   :focus-visible {
-    outline: 2px solid var(--tx-brand);
+    outline: 2px solid var(--tx-focus);
     outline-offset: 2px;
   }
   ::selection {
@@ -244,6 +254,34 @@
   background: color-mix(in srgb, var(--tx-surface) 94%, transparent);
   @supports (backdrop-filter: blur(1px)) {
     backdrop-filter: saturate(1.4) blur(20px);
+  }
+}
+
+/* The focus ring for a box whose borderless input has none of its own, like the iOS input box. */
+@utility focus-ring-within {
+  &:has(:focus-visible) {
+    outline: 2px solid var(--tx-focus);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * Windows High Contrast drops backgrounds and shadows, which is all that marks a switch, a picked
+ * segment or day, or a selected row here. Give those a border or outline in system colours.
+ */
+@media (forced-colors: active) {
+  [role="switch"] {
+    border: 1px solid ButtonText;
+  }
+  [role="switch"]:is([aria-checked="true"], [data-checked]) {
+    background: Highlight;
+  }
+  [role="switch"] > * {
+    background: ButtonText;
+  }
+  :is([role="radio"], [role="tab"], [role="option"], button):is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]):not(:focus-visible) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }
 

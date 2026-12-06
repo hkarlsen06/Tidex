@@ -102,7 +102,7 @@ function ZoneSheet({
     <Sheet open={open} onOpenChange={onOpenChange} title={t("profile.scheduleTimeZone.title")} size="md">
       <div className="flex flex-col gap-3 pt-1">
         {error && <ErrorBanner>{error}</ErrorBanner>}
-        <label className="flex min-h-11 items-center gap-2 rounded-lg bg-surface-2 px-3 text-body text-text">
+        <label className="flex min-h-11 items-center gap-2 rounded-lg bg-surface-2 px-3 text-body text-text focus-ring-within">
           <Search className="size-4 shrink-0 text-text-3" aria-hidden />
           <input
             type="search"

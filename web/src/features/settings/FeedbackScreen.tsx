@@ -73,7 +73,7 @@ export function FeedbackScreen() {
             aria-label={t("feedback.title")}
             aria-invalid={over || undefined}
             rows={6}
-            className="block min-h-40 w-full resize-y rounded-lg bg-surface px-4 py-3 text-body text-text outline-none placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-brand"
+            className="block min-h-40 w-full resize-y rounded-lg bg-surface px-4 py-3 text-body text-text placeholder:text-text-3"
           />
           <div className="mt-1.5 flex items-center gap-3 px-1 text-footnote">
             {offline && <p className="text-text-2" role="status">{t("feedback.offline.submitUnavailable")}</p>}

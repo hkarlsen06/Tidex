@@ -88,7 +88,7 @@ export function ProgressBar({ value }: { value: number }) {
 const badgeTones = {
   active: "bg-success/15 text-success",
   upcoming: "bg-brand/15 text-link",
-  past: "bg-text-3/15 text-text-3",
+  past: "bg-text-3/15 text-text-2",
 } as const;
 
 /** The countdown pill; in a running shift's last minute it shows the seconds alone. */
@@ -103,7 +103,7 @@ export function CountdownBadge({
 }) {
   if (status === "active" && finalSeconds) {
     return (
-      <span className="min-w-10 rounded-sm bg-success/20 px-2 py-1 text-center text-body font-medium tabular-nums text-success">
+      <span className="min-w-10 rounded-sm bg-success/15 px-2 py-1 text-center text-body font-medium tabular-nums text-success">
         {finalSeconds}
       </span>
     );

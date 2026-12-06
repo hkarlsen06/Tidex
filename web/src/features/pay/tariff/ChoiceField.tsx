@@ -36,7 +36,7 @@ export function ChoiceField({
         aria-haspopup="dialog"
         aria-labelledby={`${labelId} ${valueId}`}
         data-testid={testId}
-        className="flex min-h-11 w-full items-center gap-2 rounded-md bg-surface-2 px-3 py-2 text-start transition-colors hover:bg-surface-2/70 focus-visible:outline-2 focus-visible:outline-brand"
+        className="flex min-h-11 w-full items-center gap-2 rounded-md bg-surface-2 px-3 py-2 text-start transition-colors hover:bg-surface-2/70 focus-visible:outline-2 focus-visible:outline-focus"
       >
         <span className="min-w-0 flex-1">
           <span id={valueId} className="block text-body font-medium text-text">

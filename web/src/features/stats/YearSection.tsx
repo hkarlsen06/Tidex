@@ -106,7 +106,7 @@ export function YearSection({ year, currency, onSelectMonth }: { year: YearSlots
               aria-label={`${monthName({ year: year.year, month: month.id })}, ${monthValue(month)}`}
               aria-current={month.id === year.focus ? "true" : undefined}
               onClick={() => month.id !== year.focus && onSelectMonth(month.id)}
-              className="rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+              className="rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
               data-month={month.id}
             />
           ))}

@@ -182,7 +182,7 @@ export function MultiDateCalendar({
         {days.map(({ date, inMonth: isInMonth }) => {
           if (!isInMonth) {
             return (
-              <span key={date} aria-hidden className="flex min-h-14 flex-col items-center px-1 pt-1.5 text-footnote text-text-3 opacity-50">
+              <span key={date} aria-hidden className="flex min-h-14 flex-col items-center px-1 pt-1.5 text-footnote text-text-3">
                 <DayNumber date={date} />
               </span>
             );

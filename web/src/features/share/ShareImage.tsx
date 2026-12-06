@@ -125,7 +125,7 @@ export function ShareImage() {
                 placeholder={t("share.placeholder.message")}
                 aria-label={t("share.placeholder.message")}
                 onChange={(event) => setMessage(event.target.value)}
-                className="min-h-32 flex-1 resize-none rounded-2xl bg-background px-3.5 py-3 text-body text-text outline-none placeholder:text-text-3 focus-visible:ring-2 focus-visible:ring-brand/40"
+                className="min-h-32 flex-1 resize-none rounded-2xl bg-background px-3.5 py-3 text-body text-text placeholder:text-text-3"
               />
             </div>
           )}
