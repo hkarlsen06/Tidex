@@ -266,7 +266,7 @@ function ExpandRow({
           data-testid={testId}
           aria-expanded={open}
           onClick={onToggle}
-          className="flex min-h-9 w-full items-baseline justify-between gap-3 text-start"
+          className="flex min-h-9 w-full items-center justify-between gap-3 text-start"
         >
           {content}
         </button>
@@ -407,7 +407,7 @@ function SectionView({
 
       {hasTax && section.tax !== null && (
         <>
-          <hr className="border-separator" />
+          <hr className="my-0 h-px border-0 bg-separator" />
           <Row strong label={t("dashboard.payrollDetails.gross")} value={money(section.gross - directTotal, currency)} />
           <Row label={t("dashboard.payrollDetails.estimatedTax")} value={negative(section.tax, currency)} />
         </>
@@ -426,7 +426,7 @@ function SectionView({
         />
       )}
 
-      <hr className="border-separator" />
+      <hr className="my-0 h-px border-0 bg-separator" />
       <Highlight label={t(taxEnabled ? "dashboard.payrollDetails.net" : "dashboard.payrollDetails.beforeTax")} amount={displayAmount(section)} currency={currency} />
 
       {!taxEnabled && section.isJobCurrency && <p className="text-footnote text-text-2">{t("settings.pay.review.taxOff")}</p>}
