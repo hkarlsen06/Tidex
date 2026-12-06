@@ -1,6 +1,7 @@
 {
   "name": "Tidex",
   "short_name": "Tidex",
+  "description": "Track your salary, plan shifts and handle supplements automatically with Tidex.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
@@ -17,6 +18,12 @@
       "src": "/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "share_target": {
