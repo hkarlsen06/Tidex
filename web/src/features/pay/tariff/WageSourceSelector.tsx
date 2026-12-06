@@ -82,8 +82,8 @@ function SourceTile({ icon: Icon, title, selected, onSelect }: { icon: LucideIco
       onClick={onSelect}
       aria-pressed={selected}
       className={cn(
-        "flex min-h-18 flex-1 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 transition-colors",
-        selected ? "border-2 border-link bg-brand/8" : "border-border bg-surface-2",
+        "flex min-h-18 flex-1 flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 py-2 transition-colors",
+        selected ? "border-link bg-brand/8" : "border-transparent bg-surface-2",
       )}
     >
       <Icon className={cn("size-5", selected ? "text-link" : "text-text-3")} aria-hidden />

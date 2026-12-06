@@ -68,7 +68,7 @@ export function SupplementsEditorSection({ usePreset, presetRules, supplements, 
                   <span className="block text-subheadline font-medium text-text">{describeDays(rule.days)}</span>
                   <span className="block text-caption text-text-2 tabular">{describeTimes(rule)}</span>
                   {addsOnTop && (
-                    <span className="mt-1 inline-block rounded-full border border-border px-2 py-px text-caption2 text-text-2">{t("supplements.addOnTop.tag")}</span>
+                    <span className="mt-1 inline-block rounded-full bg-surface px-2 py-0.5 text-caption2 text-text-2">{t("supplements.addOnTop.tag")}</span>
                   )}
                 </span>
                 <span className="text-subheadline font-semibold text-link tabular">{describeValue(rule.type, rule.value, currency, locale)}</span>

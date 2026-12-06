@@ -154,8 +154,8 @@ function TypeButton({ selected, title, subtitle, onClick }: { selected: boolean;
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-xl border bg-surface-2 px-3 py-2 transition-colors",
-        selected ? "border-2 border-brand bg-brand/10" : "border-border",
+        "flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-3 py-2 transition-colors",
+        selected ? "border-brand bg-brand/10" : "border-transparent bg-surface-2",
       )}
     >
       <span className={cn("text-subheadline", selected ? "font-semibold text-text" : "text-text-2")}>{title}</span>

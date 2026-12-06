@@ -43,8 +43,8 @@ export function Chip({
       onClick={onClick}
       {...aria}
       className={cn(
-        "inline-flex min-h-11 items-center justify-center gap-1 rounded-full border px-4 text-subheadline tabular transition-colors",
-        selected ? "border-transparent bg-brand font-semibold text-on-brand" : "border-border bg-surface-2 text-text-2",
+        "inline-flex min-h-11 items-center justify-center gap-1 rounded-full px-4 text-subheadline tabular transition-colors",
+        selected ? "bg-brand font-semibold text-on-brand" : "bg-surface-2 text-text-2 hover:bg-surface-2/80",
         className,
       )}
     >
@@ -71,8 +71,8 @@ export function DayPicker({ days, onChange }: { days: readonly number[]; onChang
             <span
               aria-hidden
               className={cn(
-                "grid size-10 place-items-center rounded-full border text-subheadline transition-colors",
-                selected ? "border-transparent bg-brand font-semibold text-on-brand" : "border-border bg-surface-2 text-text-2",
+                "grid size-10 place-items-center rounded-full text-subheadline transition-colors",
+                selected ? "bg-brand font-semibold text-on-brand" : "bg-surface-2 text-text-2",
               )}
             >
               {weekdayInitial(day)}
