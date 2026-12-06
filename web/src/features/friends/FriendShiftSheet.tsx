@@ -63,15 +63,15 @@ export function FriendShiftSheet({ shift, open, onOpenChange, ownerZone, display
   return (
     <>
       <Sheet open={open} onOpenChange={onOpenChange} title={t("shifts.detailsTitle")} size="md">
-        <div className="flex flex-col gap-4 pb-2">
+        <div className="flex flex-col gap-6 pb-2">
           {priced && (
-            <div className="flex items-center gap-1">
+            <div className="-ms-3 flex items-center gap-1">
               <Button variant="icon" aria-label={t("shifts.shareTitle")} onClick={() => setPanel("destination")}>
                 <Share className="size-5" aria-hidden />
               </Button>
             </div>
           )}
-          <div className="flex flex-col gap-3 rounded-card bg-surface p-4" data-testid="friend-shift-header">
+          <div className="flex flex-col gap-3 rounded-lg bg-surface p-4" data-testid="friend-shift-header">
             <div className="flex items-baseline justify-between gap-2">
               <p className="text-subheadline text-text-2 first-letter:uppercase">{formatDate(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
               {job?.name && <JobBadge color={job.color ?? null}>{job.name}</JobBadge>}
@@ -93,7 +93,7 @@ export function FriendShiftSheet({ shift, open, onOpenChange, ownerZone, display
               )}
             </p>
             {otherRange && (
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-border pt-3 text-footnote">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-separator pt-3 text-footnote">
                 <span className="text-text-2">{otherLabel}</span>
                 <span className="tabular text-text" dir="ltr">
                   {otherRange}
@@ -101,7 +101,7 @@ export function FriendShiftSheet({ shift, open, onOpenChange, ownerZone, display
               </div>
             )}
             {breakdown && (
-              <div className="flex items-baseline justify-between border-t border-border pt-3">
+              <div className="flex items-baseline justify-between border-t border-separator pt-3">
                 <span className="text-subheadline text-text-2">{breakdown.headline.net ? t("shifts.netPay") : t("shifts.grossPay")}</span>
                 <Money amount={breakdown.headline.amount} currency={currency} className="text-large-title font-bold text-text" />
               </div>
