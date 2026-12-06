@@ -17,7 +17,7 @@ export function ConnectionPill() {
   const warning = state === "reconnecting";
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 top-[calc(var(--banner-h,0px)+0.5rem)] z-40 flex justify-center px-4 md:ps-[16.5rem] lg:ps-[18rem]"
+      className="pointer-events-none fixed inset-x-0 top-[calc(var(--banner-h,0px)+0.5rem)] z-40 flex justify-center px-4 md:ps-[calc(15rem+1rem)] lg:ps-[calc(16.5rem+1rem)]"
       role="status"
       aria-live="polite"
     >
@@ -27,7 +27,8 @@ export function ConnectionPill() {
           data-state={state}
           className={cn(
             "pointer-events-auto flex min-h-9 items-center gap-2 rounded-card px-3 text-footnote font-medium shadow-floating",
-            warning ? "border border-warning/25 bg-warning/12 text-text-2" : "bg-surface text-text-2",
+            // The tint sits on an opaque surface, or the page scrolling under the pill shows through it.
+            warning ? "border border-warning/25 bg-surface bg-linear-to-r from-warning/12 to-warning/12 text-text-2" : "bg-surface text-text-2",
             state === "offline" && "text-text-3",
           )}
         >
