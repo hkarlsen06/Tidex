@@ -216,6 +216,21 @@ test("finishing setup without a demo shift offers the first shift", async ({ pag
   await expect(heading(page, "Home")).toBeVisible();
 });
 
+test("each setup screen takes focus once it shows", async ({ page, accounts }) => {
+  const user = await accounts.create({ onboarded: false });
+  await accounts.signIn(page, user);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Calculate my pay" }).click();
+  await expect(page.getByRole("textbox", { name: "Job name" })).toBeFocused();
+  await page.getByRole("textbox", { name: "Job name" }).fill("City Library");
+  await page.getByTestId("onboarding.jobBasics.continue").click();
+  await expect(heading(page, "What's your hourly wage?")).toBeVisible();
+  await expect(page.locator(":focus")).toContainText("What's your hourly wage?");
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(heading(page, "Name your first job")).toBeVisible();
+  await expect(page.locator(":focus")).toContainText("Name your first job");
+});
+
 test.describe("tariff", () => {
   // A Norwegian region: the currency starts as kr and agreements are offered, in English copy.
   test.use({ locale: "en-NO", hasTouch: false });
