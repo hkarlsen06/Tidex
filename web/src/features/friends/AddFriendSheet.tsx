@@ -9,7 +9,6 @@ import { errorMessage } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
 import { Avatar } from "@/ui/Avatar";
 import { Button } from "@/ui/Button";
-import { TextField } from "@/ui/Field";
 import { ListRow, ListSection, ToggleRow } from "@/ui/List";
 import { Sheet } from "@/ui/Sheet";
 import { Spinner } from "@/ui/Spinner";
@@ -134,26 +133,25 @@ function AddForm({
           </>
         }
       >
-        <div className="p-3">
-          <TextField
-            label={t("sharing.emailOrUsername")}
-            hideLabel
-            placeholder={t("sharing.emailOrUsername")}
-            value={identifier}
-            onChange={(e) => {
-              setIdentifier(e.target.value);
-              setError(null);
-            }}
-            autoCapitalize="none"
-            autoCorrect="off"
-            autoComplete="off"
-            spellCheck={false}
-            enterKeyHint="done"
-            autoFocus
-            disabled={adding || offline}
-            aria-invalid={error ? true : undefined}
-          />
-        </div>
+        {/* A plain row like the iOS form's text field, not a boxed field inside the card. */}
+        <input
+          aria-label={t("sharing.emailOrUsername")}
+          placeholder={t("sharing.emailOrUsername")}
+          value={identifier}
+          onChange={(e) => {
+            setIdentifier(e.target.value);
+            setError(null);
+          }}
+          autoCapitalize="none"
+          autoCorrect="off"
+          autoComplete="off"
+          spellCheck={false}
+          enterKeyHint="done"
+          autoFocus
+          disabled={adding || offline}
+          aria-invalid={error ? true : undefined}
+          className="block min-h-12 w-full rounded-t-lg bg-transparent px-4 py-3 text-body text-text placeholder:text-text-3 focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+        />
         <ToggleRow title={t("sharing.showEarnings")} checked={showEarnings} onCheckedChange={setShowEarnings} disabled={adding || offline} />
       </ListSection>
 
