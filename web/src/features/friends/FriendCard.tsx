@@ -243,7 +243,7 @@ export function FriendCard({ entry: listed, now, selected, calendarOnly = false 
                 if (calendarOnly) profile();
                 else void open(friend.id, entry.threadId);
               }}
-              className="flex min-w-0 items-center gap-1 text-start after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand"
+              className="flex min-w-0 items-center gap-1 text-start after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
             >
               <span className="truncate text-headline text-text">{name}</span>
               {entry.unread > 0 && (
@@ -281,9 +281,10 @@ export function FriendCard({ entry: listed, now, selected, calendarOnly = false 
           <Link
             to="/friends/$friendId"
             params={{ friendId: friend.id }}
-            aria-label={t("friends.accessibility.shiftsFor", firstNameOnly(friend))}
             className="relative z-10 flex shrink-0 self-stretch border-s border-separator ps-3"
           >
+            {/* A prefix, not an aria-label, so the name keeps the times the tile shows (2.5.3). */}
+            <span className="sr-only">{t("friends.accessibility.shiftsFor", firstNameOnly(friend))}, </span>
             <ShiftTile entry={entry} now={now} />
           </Link>
         ) : (

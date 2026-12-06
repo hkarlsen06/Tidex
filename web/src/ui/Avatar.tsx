@@ -32,9 +32,9 @@ export function Avatar({
       style={{ width: size, height: size, fontSize: Math.max(10, size * 0.38) }}
     >
       {src && <AvatarImage src={src} alt="" className="size-full object-cover" referrerPolicy="no-referrer" />}
-      <AvatarFallback delay={src ? 300 : undefined} className="font-semibold">
-        {initials(name)}
-      </AvatarFallback>
+      {/* Drawn as generated content: initials inside a labelled link or button are a picture, not
+          words a speech-input user would say to press it (2.5.3). */}
+      <AvatarFallback delay={src ? 300 : undefined} data-initials={initials(name)} className="font-semibold before:content-[attr(data-initials)]" />
     </Root>
   );
 }

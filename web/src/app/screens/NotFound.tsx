@@ -9,6 +9,7 @@ export function NotFound() {
     <div className="grid min-h-[60dvh] place-items-center">
       <EmptyState
         icon={CircleAlert}
+        heading="h1"
         title={t("web.notFound.title")}
         action={
           <Link to="/" className={buttonClass("primary")}>

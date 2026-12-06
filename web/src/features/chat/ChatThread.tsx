@@ -13,6 +13,7 @@ import { currentLanguage, type MessageKey, t } from "@/i18n";
 import { Avatar } from "@/ui/Avatar";
 import { cn } from "@/ui/cn";
 import { confirm } from "@/ui/Confirm";
+import { scrollBehavior } from "@/ui/scrollBehavior";
 import { EmptyState } from "@/ui/EmptyState";
 import { ListRow, ListSection } from "@/ui/List";
 import { Sheet } from "@/ui/Sheet";
@@ -154,7 +155,7 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
       }
       const row = document.querySelector<HTMLElement>(selector);
       if (!row) return;
-      row.scrollIntoView({ block: "center", behavior: "smooth" });
+      row.scrollIntoView({ block: "center", behavior: scrollBehavior() });
       const target = row.dataset.messageKey ?? null;
       setHighlight(target);
       setTimeout(() => setHighlight((current) => (current === target ? null : current)), HIGHLIGHT_MS);
@@ -404,10 +405,12 @@ function ThreadHeader({
   loading?: boolean;
   menu?: React.ReactNode;
 }) {
+  // The thread's name heads the screen; beside the Friends list it sits under that page's h1.
+  const Heading = variant === "page" ? "h1" : "h2";
   const person = (
     <>
       <Avatar src={avatar} name={chatInitials(name)} size={36} decorative />
-      <span className="min-w-0 truncate text-headline text-text">{firstName(name)}</span>
+      <Heading className="min-w-0 truncate text-headline text-text">{firstName(name)}</Heading>
     </>
   );
   return (
@@ -425,7 +428,7 @@ function ThreadHeader({
         <Link
           to="/friends/$friendId"
           params={{ friendId: counterpartId }}
-          aria-label={t("friends.accessibility.viewProfile")}
+          aria-label={`${firstName(name)}, ${t("friends.accessibility.viewProfile")}`}
           className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-full pe-3"
         >
           {person}
