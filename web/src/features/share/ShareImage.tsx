@@ -114,9 +114,9 @@ export function ShareImage() {
       ) : (
         <>
           {!missing && (
-            <div className="flex flex-col gap-3 rounded-2xl bg-surface p-3 sm:flex-row">
+            <div className="flex flex-col gap-3 rounded-card bg-surface p-3 sm:flex-row">
               {preview && (
-                <img src={preview} alt={t("share.accessibility.preview")} className="h-32 w-24 shrink-0 self-center rounded-2xl bg-surface-2 object-contain sm:self-start" />
+                <img src={preview} alt={t("share.accessibility.preview")} className="h-32 w-24 shrink-0 self-center rounded-sm bg-surface-2 object-contain sm:self-start" />
               )}
               <textarea
                 value={message}
@@ -125,7 +125,7 @@ export function ShareImage() {
                 placeholder={t("share.placeholder.message")}
                 aria-label={t("share.placeholder.message")}
                 onChange={(event) => setMessage(event.target.value)}
-                className="min-h-32 flex-1 resize-none rounded-2xl bg-background px-3.5 py-3 text-body text-text placeholder:text-text-3"
+                className="min-h-32 flex-1 resize-none rounded-sm bg-background px-3.5 py-3 text-body text-text placeholder:text-text-3"
               />
             </div>
           )}

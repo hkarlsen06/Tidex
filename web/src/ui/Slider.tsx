@@ -7,7 +7,7 @@ import { cn } from "./cn";
  * the iOS slider.
  */
 const RANGE = [
-  "h-11 w-full cursor-pointer appearance-none bg-transparent disabled:cursor-not-allowed disabled:opacity-50",
+  "h-11 w-full cursor-pointer appearance-none rounded-full bg-transparent disabled:cursor-not-allowed disabled:opacity-50",
   "[&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full",
   "[&::-webkit-slider-runnable-track]:bg-[linear-gradient(to_right,var(--tx-brand)_var(--fill),var(--range-rest)_var(--fill))]",
   "rtl:[&::-webkit-slider-runnable-track]:bg-[linear-gradient(to_left,var(--tx-brand)_var(--fill),var(--range-rest)_var(--fill))]",
