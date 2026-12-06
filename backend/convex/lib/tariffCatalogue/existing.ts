@@ -30,8 +30,8 @@ export const hkRules: SupplementRule[] = [
 export const existingTariffs: CatalogueEntry[] = [
   tariff({
     id: "hk_retail",
-    en: "Retail, HK–Virke",
-    nb: "Butikk, HK–Virke",
+    en: "Retail, HK–Virke (Coop, Kiwi, Bunnpris and others)",
+    nb: "Butikk, HK–Virke (Coop, Kiwi, Bunnpris m.fl.)",
     legalDate: "2026-04-01",
     source: hkSource,
     sources: [

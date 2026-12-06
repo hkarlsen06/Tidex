@@ -2,23 +2,30 @@
   "types": [
     {
       "id": "hk_retail",
-      "display_name": "Butikk, HK–Virke",
-      "display_name_en": "Retail, HK–Virke",
-      "display_name_nb": "Butikk, HK–Virke",
+      "display_name": "Butikk, HK–Virke (Coop, Kiwi, Bunnpris m.fl.)",
+      "display_name_en": "Retail, HK–Virke (Coop, Kiwi, Bunnpris and others)",
+      "display_name_nb": "Butikk, HK–Virke (Coop, Kiwi, Bunnpris m.fl.)",
       "description": "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Julaften, nyttårsaften og pinseaften slutter ordinær arbeidstid kl. 13.15. Heltidsansatte får 100 % overtid etter det, deltidsansatte bare utover 37,5 timer den uken eller 9 timer den dagen, så det legges ikke til aftentillegg. Overtid beregnes bare etter uketerskelen.",
       "country": "NO",
       "is_default": true,
       "presentation": {
         "family_id": "hk_retail",
-        "name_en": "Retail, HK–Virke",
-        "name_nb": "Butikk, HK–Virke",
+        "name_en": "Retail, HK–Virke (Coop, Kiwi, Bunnpris and others)",
+        "name_nb": "Butikk, HK–Virke (Coop, Kiwi, Bunnpris m.fl.)",
         "kind": "agreement",
         "search_terms": [
           "butikk",
           "retail",
           "HK",
           "Virke",
-          "Landsoverenskomsten"
+          "Landsoverenskomsten",
+          "Coop",
+          "Coop Extra",
+          "Obs",
+          "Prix",
+          "Coop Mega",
+          "Kiwi",
+          "Bunnpris"
         ],
         "options": [],
         "category_group": "hk_retail"
@@ -1783,7 +1790,7 @@
       "tariff_type_id": "hk_retail",
       "effective_date": "2026-11-06",
       "legal_effective_date": "2026-04-01",
-      "name": "Butikk, HK–Virke",
+      "name": "Butikk, HK–Virke (Coop, Kiwi, Bunnpris m.fl.)",
       "categories": [
         {
           "level": -1,

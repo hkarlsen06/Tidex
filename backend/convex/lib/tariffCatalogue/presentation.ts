@@ -126,10 +126,23 @@ function family(
 const presentations = new Map<string, TariffPresentation>([
   ...family({
     family_id: "hk_retail",
-    name_en: "Retail, HK–Virke",
-    name_nb: "Butikk, HK–Virke",
+    name_en: "Retail, HK–Virke (Coop, Kiwi, Bunnpris and others)",
+    name_nb: "Butikk, HK–Virke (Coop, Kiwi, Bunnpris m.fl.)",
     kind: "agreement",
-    search_terms: ["butikk", "retail", "HK", "Virke", "Landsoverenskomsten"],
+    search_terms: [
+      "butikk",
+      "retail",
+      "HK",
+      "Virke",
+      "Landsoverenskomsten",
+      "Coop",
+      "Coop Extra",
+      "Obs",
+      "Prix",
+      "Coop Mega",
+      "Kiwi",
+      "Bunnpris",
+    ],
     variants: [{ id: "hk_retail" }],
   }),
   ...family({
