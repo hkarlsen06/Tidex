@@ -63,6 +63,22 @@ function previewHeaders(env: Record<string, string>): Record<string, string> {
   return headers;
 }
 
+/**
+ * Opens the connections that the first screen waits on while the entry script downloads: Clerk's script
+ * (fetched without credentials), Clerk's API (with them), and the tidex.no config the gate reads.
+ */
+function preconnect(env: Record<string, string>): Plugin {
+  const links = [
+    { href: clerkOrigin(env), crossorigin: "" },
+    { href: clerkOrigin(env) },
+    { href: "https://tidex.no", crossorigin: "" },
+  ];
+  return {
+    name: "tidex:preconnect",
+    transformIndexHtml: () => links.map((attrs) => ({ tag: "link", attrs: { rel: "preconnect", ...attrs }, injectTo: "head-prepend" })),
+  };
+}
+
 export default defineConfig(({ mode }) => {
   if (E2E_AUTH && mode === "production") throw new Error("E2E_AUTH=1 is for e2e builds only, never with --mode production");
   const env = loadEnv(mode, path("."));
@@ -72,6 +88,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       E2E_AUTH ? e2eAuth() : noE2eAuth(),
+      preconnect(env),
     ],
     resolve: {
       alias: [
