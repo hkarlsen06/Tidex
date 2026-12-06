@@ -6,6 +6,16 @@ import { FieldShell, type FieldProps, inputBox } from "./Field";
 
 export type SelectOption<T extends string> = { value: T; label: string; disabled?: boolean };
 
+/**
+ * The trigger's look. `box` is a form's full-width input box. `compact` is a 36 px borderless pill
+ * for the trailing side of a list row, like an iOS menu picker, with a 44 px tap area.
+ */
+const triggers = {
+  box: cn(inputBox, "min-w-0 justify-between text-start"),
+  compact:
+    "relative inline-flex min-h-9 min-w-0 max-w-full items-center gap-1 rounded-md border-0 bg-surface-2 px-3 text-body text-text before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] disabled:opacity-50",
+} as const;
+
 /** A single-choice picker. Opens as a sheet on small touch screens. */
 export function Select<T extends string>({
   value,
@@ -13,8 +23,10 @@ export function Select<T extends string>({
   options,
   placeholder,
   disabled,
+  look = "box",
   ...field
 }: FieldProps & {
+  look?: keyof typeof triggers;
   value: T | null;
   onValueChange: (value: T) => void;
   options: readonly SelectOption<T>[];
@@ -34,7 +46,7 @@ export function Select<T extends string>({
           presentation="auto"
         >
           {/* min-w-0 drops ui-sdk's 12rem minimum, so the trigger keeps to the width the caller gives the field. */}
-          <SelectTrigger {...aria} className={cn(inputBox, "min-w-0 justify-between text-start after:hidden")}>
+          <SelectTrigger {...aria} className={cn(triggers[look], "after:hidden")}>
             <SelectValue className="truncate data-placeholder:text-text-3" />
             <ChevronsUpDown className="size-4 shrink-0 text-text-3" aria-hidden />
           </SelectTrigger>
