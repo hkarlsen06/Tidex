@@ -287,6 +287,25 @@
   }
 }
 
+/*
+ * Hairlines between the rows of an inset grouped list. Like iOS, each starts where the row's text
+ * starts: 16 px in, or past the leading icon when a row sets --row-text-inset.
+ */
+@utility grouped-separators {
+  & > :where(:not(:last-child)) {
+    position: relative;
+  }
+  & > :where(:not(:last-child))::after {
+    content: "";
+    position: absolute;
+    inset-inline: var(--row-text-inset, 1rem) 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--tx-separator);
+    pointer-events: none;
+  }
+}
+
 /* The focus ring for a box whose borderless input has none of its own, like the iOS input box. */
 @utility focus-ring-within {
   &:has(:focus-visible) {

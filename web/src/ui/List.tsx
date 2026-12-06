@@ -19,7 +19,8 @@ export function ListSection({
   return (
     <section className={cn("mb-6", className)}>
       {header && <h2 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">{header}</h2>}
-      <div className="overflow-hidden rounded-lg bg-surface [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-separator">
+      {/* Rows take the section's corners so an inset focus ring follows them. */}
+      <div className="grouped-separators overflow-hidden rounded-lg bg-surface *:first:rounded-t-lg *:last:rounded-b-lg">
         {children}
       </div>
       {footer && <p className="mt-1.5 px-4 text-footnote text-text-3">{footer}</p>}
@@ -41,6 +42,8 @@ type RowContentProps = {
 };
 
 const rowBase = "flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-start";
+/** Where a row's text starts when it has a leading icon: padding, the 20 px icon and the gap. */
+const iconInset = "[--row-text-inset:3rem]";
 const rowInteractive = "transition-colors hover:bg-surface-2/60 active:bg-surface-2 focus-visible:-outline-offset-2";
 
 function RowContent({ title, subtitle, icon: Icon, iconClassName, value, trailing, destructive, chevron }: RowContentProps) {
@@ -76,20 +79,20 @@ export function ListRow({
 }) {
   if (to) {
     return (
-      <Link to={to} params={params} search={search} className={cn(rowBase, rowInteractive)} disabled={disabled}>
+      <Link to={to} params={params} search={search} className={cn(rowBase, content.icon && iconInset, rowInteractive)} disabled={disabled}>
         <RowContent {...content} chevron={chevron ?? true} />
       </Link>
     );
   }
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} disabled={disabled} className={cn(rowBase, rowInteractive, "disabled:opacity-50")}>
+      <button type="button" onClick={onClick} disabled={disabled} className={cn(rowBase, content.icon && iconInset, rowInteractive, "disabled:opacity-50")}>
         <RowContent {...content} chevron={chevron} />
       </button>
     );
   }
   return (
-    <div className={rowBase}>
+    <div className={cn(rowBase, content.icon && iconInset)}>
       <RowContent {...content} chevron={chevron} />
     </div>
   );
@@ -110,7 +113,7 @@ export function ToggleRow({
 }) {
   const id = useId();
   return (
-    <label htmlFor={id} className={cn(rowBase, !disabled && "cursor-pointer")}>
+    <label htmlFor={id} className={cn(rowBase, icon && iconInset, !disabled && "cursor-pointer")}>
       <RowContent title={title} subtitle={subtitle} icon={icon} />
       <Toggle id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
     </label>
