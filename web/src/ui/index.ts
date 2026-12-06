@@ -19,6 +19,7 @@ export { SegmentedControl } from "./SegmentedControl";
 export { Select, type SelectOption } from "./Select";
 export { Sheet, type SheetProps } from "./Sheet";
 export { Skeleton, SkeletonRows } from "./Skeleton";
+export { Slider, type SliderProps } from "./Slider";
 export { Spinner } from "./Spinner";
 export { toast, ToastHost } from "./Toast";
 export { useIsSplit, useIsWide, useMediaQuery } from "./useMediaQuery";
