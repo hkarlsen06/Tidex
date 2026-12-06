@@ -39,7 +39,7 @@ export function HomeScreen() {
   const [attempt, setAttempt] = useState(0);
   const wide = useIsWide();
   return (
-    <div className="flex min-h-[calc(100dvh-var(--tab-bar-space))] flex-col">
+    <div className="flex min-h-[calc(100dvh-var(--banner-h,0px)-var(--tab-bar-space))] flex-col">
       {wide ? (
         <header className="flex items-center justify-between gap-4 px-8 pt-5">
           <h1 className="text-large-title font-bold tracking-tight text-text">{t("tabs.home")}</h1>

@@ -79,7 +79,7 @@ export function Shell() {
   return (
     <>
     <ImpersonationBanner />
-    <div className="min-h-dvh md:grid md:grid-cols-[15rem_minmax(0,1fr)] lg:grid-cols-[16.5rem_minmax(0,1fr)]">
+    <div className="min-h-[calc(100dvh-var(--banner-h,0px))] md:grid md:grid-cols-[15rem_minmax(0,1fr)] lg:grid-cols-[16.5rem_minmax(0,1fr)]">
       <nav
         aria-label={t("web.a11y.mainNavigation")}
         className="sticky top-[var(--banner-h,0px)] hidden h-[calc(100dvh-var(--banner-h,0px))] flex-col gap-1 border-e border-separator bg-surface/60 px-3 py-5 md:flex"
