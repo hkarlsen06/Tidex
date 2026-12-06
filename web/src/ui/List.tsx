@@ -1,7 +1,7 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
-import { ChevronRight, type LucideIcon } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { ChevronRight } from "lucide-react";
+import { type ComponentType, type ReactNode, useId } from "react";
 import { cn, withDefaults } from "./cn";
 
 /** A caller's vertical margin replaces the section's 24 px gap below, e.g. `mb-0` in a flex column with `gap-*`. */
@@ -34,7 +34,8 @@ export function ListSection({
 type RowContentProps = {
   title: ReactNode;
   subtitle?: ReactNode;
-  icon?: LucideIcon;
+  /** A 20 px glyph: a Lucide icon, or a brand logo component that takes a className. */
+  icon?: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   /** Tint for the leading icon tile; defaults to the blue text color. */
   iconClassName?: string;
   /** Trailing text, such as the current value of a setting. */
