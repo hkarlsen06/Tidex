@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { JobRow } from "@/data/reads";
 import { currentLocale, t } from "@/i18n";
 import { Button, confirm, ErrorBanner, JOB_BADGE_FALLBACK, JobBadge, parseJobColor, Spinner } from "@/ui";
+import { cn } from "@/ui/cn";
 import { SkeletonRows } from "@/ui/Skeleton";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { type DeletionPreview, useJobActions } from "../data/useJobActions";
@@ -56,6 +57,9 @@ export function ManageJobs() {
   }
   const { activeJobs, archivedJobs, isConfigured } = data;
   const defaultJob = activeJobs.find((j) => j.is_default);
+  // Only jobs other than the default get a … menu. With none on screen, the default row's chevron has no
+  // menu to line up with, and the footer drops its hint about the menu.
+  const showsMenus = !reordering && activeJobs.some((j) => !j.is_default);
 
   async function run(jobId: string, action: () => Promise<string | null>) {
     setError(null);
@@ -134,7 +138,10 @@ export function ManageJobs() {
               <button
                 type="button"
                 onClick={() => openJob(job)}
-                className="flex min-h-14 min-w-0 flex-1 items-center gap-2 ps-4 text-start transition-colors hover:bg-surface-2/60"
+                className={cn(
+                  "flex min-h-14 min-w-0 flex-1 items-center gap-2 ps-4 text-start transition-colors hover:bg-surface-2/60",
+                  !reordering && !showsMenus && "pe-3",
+                )}
               >
                 <JobName job={job} />
                 <span className="flex-1" />
@@ -168,7 +175,7 @@ export function ManageJobs() {
                 </span>
               ) : job.is_default ? (
                 // Holds the menu button's place so every row's chevron lines up.
-                <span className="size-11 shrink-0" aria-hidden />
+                showsMenus && <span className="size-11 shrink-0" aria-hidden />
               ) : (
                 <Menu>
                     <MenuTrigger
@@ -201,7 +208,9 @@ export function ManageJobs() {
             </button>
           </li>
         </ul>
-        {activeJobs.length > 0 && <p className="mt-1.5 px-4 text-footnote text-text-3">{t("web.jobs.footer")}</p>}
+        {activeJobs.length > 0 && (
+          <p className="mt-1.5 px-4 text-footnote text-text-3">{showsMenus ? t("web.jobs.footer") : t("web.jobs.footerOpen")}</p>
+        )}
       </section>
 
       {archivedJobs.length > 0 && (
