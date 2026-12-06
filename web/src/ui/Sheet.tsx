@@ -1,6 +1,6 @@
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@ui-sdk/react/dialog";
 import { X } from "lucide-react";
-import { type ReactNode, useEffect, useId, useSyncExternalStore } from "react";
+import { type ReactNode, type RefObject, useEffect, useId, useSyncExternalStore } from "react";
 import { t } from "@/i18n";
 import { cn } from "./cn";
 import { WIDE } from "./useMediaQuery";
@@ -20,6 +20,8 @@ export type SheetProps = {
   hideClose?: boolean;
   /** Width of the centered dialog on wide screens. */
   size?: "sm" | "md" | "lg";
+  /** The element that takes focus on open, such as the main action. Defaults to the first focusable one, often Close. */
+  initialFocus?: RefObject<HTMLElement | null>;
 };
 
 const widths = { sm: "md:w-[min(26rem,calc(100%-2rem))]", md: "md:w-[min(32rem,calc(100%-2rem))]", lg: "md:w-[min(40rem,calc(100%-2rem))]" };
@@ -66,6 +68,7 @@ export function Sheet({
   onDismissAttempt,
   hideClose,
   size = "md",
+  initialFocus,
 }: SheetProps) {
   const covered = useCovered(useId(), open);
   const presentation = typeof window !== "undefined" && matchMedia(WIDE).matches ? "dialog" : "sheet";
@@ -82,6 +85,7 @@ export function Sheet({
         <DialogBackdrop className="fixed inset-0 z-50 bg-scrim transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
       )}
       <DialogContent
+        initialFocus={initialFocus && (() => initialFocus.current)}
         data-covered={covered ? "" : undefined}
         className={cn(
           "gap-0 border-0 bg-background p-0 text-body text-text shadow-floating",
