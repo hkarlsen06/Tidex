@@ -22,7 +22,7 @@ export function ShiftEditForm({
   const optionClass = "flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-brand/8 text-subheadline font-medium text-link";
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 rounded-lg bg-surface p-4">
         <DateField label={t("shifts.date")} value={draft.date} onValueChange={(date) => date && onChange({ ...draft, date })} />
         <div className="grid grid-cols-2 gap-3">

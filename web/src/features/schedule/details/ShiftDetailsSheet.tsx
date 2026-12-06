@@ -249,7 +249,7 @@ export function ShiftDetailsSheet({
       : (pauseWindows?.windows ?? []);
 
   const view = (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       {toolbar}
       {header}
       <ListSection className="mb-0">

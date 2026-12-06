@@ -78,7 +78,7 @@ export function ShiftEarnings({ priced, currency, customized }: { priced: Priced
   const showsCard = breakdown.hasComponents || breakdown.tax !== null;
 
   return (
-    <div className="flex flex-col gap-2" data-testid="shift-earnings">
+    <div className="flex flex-col gap-3" data-testid="shift-earnings">
       {showsCard && (
         <div className="divide-y divide-separator rounded-lg bg-surface px-4">
           {breakdown.hasComponents && (

@@ -201,7 +201,7 @@ export function EventDetailsSheet({
           ) : undefined
         }
       >
-        <div className="flex flex-col gap-4" data-testid="event-details">
+        <div className="flex flex-col gap-6" data-testid="event-details">
           {!editing && (
             // Laid out like the shift sheet's toolbar, with the first icon under the title.
             <div className="-ms-3 flex items-center gap-1">
@@ -225,40 +225,43 @@ export function EventDetailsSheet({
                   className={cn(inputBox, "min-h-28 resize-y py-3 text-callout")}
                 />
               </label>
-              <label className="flex min-h-11 items-center justify-between gap-3 border-y border-border px-1">
-                <span className="text-body font-medium text-text">{t("addShift.event.allDay")}</span>
-                <Toggle checked={draft.allDay} onCheckedChange={(allDay) => setDraft({ ...draft, allDay })} aria-label={t("addShift.event.allDay")} />
-              </label>
-              {draft.allDay ? (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <DateField
-                    label={t("addShift.event.startDate")}
-                    value={draft.startDate}
-                    onValueChange={(startDate) =>
-                      startDate && setDraft({ ...draft, startDate, endDate: draft.endDate < startDate ? startDate : draft.endDate })
-                    }
-                  />
-                  <DateField
-                    label={t("addShift.event.endDate")}
-                    value={draft.endDate}
-                    min={draft.startDate}
-                    onValueChange={(endDate) => endDate && setDraft({ ...draft, endDate })}
-                  />
-                </div>
-              ) : (
-                <div className="flex flex-col gap-3">
-                  <DateField
-                    label={t("addShift.event.date")}
-                    value={draft.date}
-                    onValueChange={(date) => date && setDraft({ ...draft, date, startDate: date, endDate: date })}
-                  />
-                  <div className="grid grid-cols-2 gap-3">
-                    <TimeField label={t("common.start")} value={draft.start} onValueChange={(start) => setDraft({ ...draft, start })} />
-                    <TimeField label={t("common.end")} value={draft.end} onValueChange={(end) => setDraft({ ...draft, end })} />
+              {/* One block, like iOS scheduleEditorSection: 16 px from the All day row to the dates. */}
+              <div className="flex flex-col gap-4">
+                <label className="flex min-h-11 items-center justify-between gap-3 border-y border-border px-1">
+                  <span className="text-body font-medium text-text">{t("addShift.event.allDay")}</span>
+                  <Toggle checked={draft.allDay} onCheckedChange={(allDay) => setDraft({ ...draft, allDay })} aria-label={t("addShift.event.allDay")} />
+                </label>
+                {draft.allDay ? (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <DateField
+                      label={t("addShift.event.startDate")}
+                      value={draft.startDate}
+                      onValueChange={(startDate) =>
+                        startDate && setDraft({ ...draft, startDate, endDate: draft.endDate < startDate ? startDate : draft.endDate })
+                      }
+                    />
+                    <DateField
+                      label={t("addShift.event.endDate")}
+                      value={draft.endDate}
+                      min={draft.startDate}
+                      onValueChange={(endDate) => endDate && setDraft({ ...draft, endDate })}
+                    />
                   </div>
-                  {timedInvalid && <p className="text-caption text-danger">{t("addShift.submitRequirements.eventSameDay")}</p>}
-                </div>
-              )}
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    <DateField
+                      label={t("addShift.event.date")}
+                      value={draft.date}
+                      onValueChange={(date) => date && setDraft({ ...draft, date, startDate: date, endDate: date })}
+                    />
+                    <div className="grid grid-cols-2 gap-3">
+                      <TimeField label={t("common.start")} value={draft.start} onValueChange={(start) => setDraft({ ...draft, start })} />
+                      <TimeField label={t("common.end")} value={draft.end} onValueChange={(end) => setDraft({ ...draft, end })} />
+                    </div>
+                    {timedInvalid && <p className="text-caption text-danger">{t("addShift.submitRequirements.eventSameDay")}</p>}
+                  </div>
+                )}
+              </div>
               {reminders}
             </>
           ) : (
