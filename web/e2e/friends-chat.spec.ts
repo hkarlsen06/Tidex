@@ -143,10 +143,11 @@ test("the friend card shows the last message and typing, and a tap opens the cha
 
     // The avatar and a long press (a context menu) open the profile; the card itself opens the chat.
     await card(page, "Bea").getByRole("link", { name: "View profile" }).click();
-    await expect(page).toHaveURL(new RegExp(`/friends/${p.bId}$`));
+    await expect(page).toHaveURL(new RegExp(`/friends/${p.bId}\\?profile=true$`));
+    await expect(page.getByRole("dialog", { name: /Bea/ })).toBeVisible();
     await page.goto("/friends");
     await card(page, "Bea").getByRole("button", { name: /Bea/ }).dispatchEvent("contextmenu");
-    await expect(page).toHaveURL(new RegExp(`/friends/${p.bId}$`));
+    await expect(page).toHaveURL(new RegExp(`/friends/${p.bId}\\?profile=true$`));
     await page.goto("/friends");
     await card(page, "Bea").getByRole("button", { name: /Bea/ }).click();
     await expect(page).toHaveURL(new RegExp(`/friends/chat/${p.threadId}$`));
@@ -381,6 +382,7 @@ test("friend settings wait for the network and say so", async ({ page, context, 
   const p = await pair(accounts);
   await accounts.signIn(page, p.a);
   await page.goto(`/friends/${p.bId}`);
+  await page.getByRole("button", { name: "Bea, View profile" }).click();
   const toggle = page.getByRole("switch", { name: "Notify me of Bea's shifts" });
   await expect(toggle).toBeEnabled();
   await context.setOffline(true);
@@ -529,6 +531,7 @@ test("a month waiting in the chat with pay goes out without it once the friend m
   await accounts.seed(p.a, (convex) => convex.mutation(api.sharing.updateMyShare, { viewer_id: p.bId, show_earnings: false }));
   await card(page, "Bea").getByRole("link", { name: "View profile" }).click();
   await expect(page.getByRole("switch", { name: "Show Bea my earnings" })).not.toBeChecked();
+  await page.keyboard.press("Escape");
   await card(page, "Bea").getByRole("button", { name: /Bea/ }).click();
   await expect(staged).toBeVisible();
   await page.getByRole("button", { name: "Send message" }).click();

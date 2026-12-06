@@ -7,9 +7,9 @@ import { errorMessage } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
 import { closeNotifications } from "@/features/push";
 import { Avatar } from "@/ui/Avatar";
-import { Button } from "@/ui/Button";
 import { confirm } from "@/ui/Confirm";
 import { ListRow, ListSection, ToggleRow } from "@/ui/List";
+import { Sheet } from "@/ui/Sheet";
 import { toast } from "@/ui/Toast";
 import { useFriendWrites } from "./data";
 import { useOpenChat } from "./openChat";
@@ -31,61 +31,118 @@ import {
 import { addDays, localToday, selectPreview, shiftsInRange } from "./schedule";
 
 /**
- * One friend: who they are, their shared schedule, and every setting for the friendship
- * (FriendProfileView plus SharedShiftsListView, side by side in one screen on the web).
+ * One friend. With a schedule to show, the page is that schedule (SharedShiftsListView), and a button
+ * with their name opens the profile and every setting for the friendship in a sheet
+ * (FriendProfileView). A friend who only sees my shifts has no schedule, so the profile is the page.
  */
-export function FriendDetail({ friend, bootstrap, date, dates }: { friend: Friend; bootstrap: Bootstrap; date?: string; dates?: string[] }) {
+export function FriendDetail({ friend, bootstrap, date, dates, profile = false }: { friend: Friend; bootstrap: Bootstrap; date?: string; dates?: string[]; profile?: boolean }) {
   const connection = connectionOf(friend);
   const sharer = bootstrap.sharers.find((s) => s.id === friend.id) ?? null;
   const preview = bootstrap.previewPayloads.find((p) => p.sharer_id === friend.id);
   const today = localToday();
   const previewShift = preview ? selectPreview(shiftsInRange(preview, addDays(today, -30), addDays(today, 30)), preview.owner_time_zone, Date.now()) : null;
+  const navigate = useNavigate();
+  // `profile` in the URL opens the sheet on arrival, from a card's avatar or the chat header, or when
+  // it appears on this page. Closing drops it, so a reload shows the schedule.
+  const [profileOpen, setProfileOpen] = useState(profile);
+  useEffect(() => {
+    if (profile) setProfileOpen(true);
+  }, [profile]);
+  const showProfile = (open: boolean) => {
+    setProfileOpen(open);
+    if (!open && profile) {
+      void navigate({ to: "/friends/$friendId", params: { friendId: friend.id }, search: (s) => ({ ...s, profile: undefined }), replace: true, resetScroll: false });
+    }
+  };
+  const { open: openChat, opening } = useOpenChat();
   // Opening the calendar clears the friend's delivered shared-shift notifications, as iOS does.
   useEffect(() => {
     void closeNotifications((url) => url.split("?")[0] === `/friends/${friend.id}`);
   }, [friend.id]);
   const start = initialMonth(dates?.[0] ?? date ?? previewShift?.shift.shiftDate ?? null, sharer?.latestSharedShiftDate ?? null, sharer?.hasRecurringSharedShifts ?? false);
+  const message = (closeFirst: boolean) => ({
+    opening: opening === friend.id,
+    open: () => {
+      if (closeFirst) showProfile(false);
+      void openChat(friend.id);
+    },
+  });
+
+  if (connection === "outgoing") {
+    const contact = contactInfo(friend);
+    return (
+      <div className="mx-auto w-full max-w-[640px] px-4 pb-10 md:px-8">
+        <BackLink />
+        <header className="flex items-center gap-4 pt-4 pb-6">
+          <Avatar src={avatarUrl(friend)} name={avatarName(friend)} size={64} decorative />
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-title font-bold text-text">{displayName(friend)}</h1>
+            {contact && <p className="truncate text-subheadline text-text-3">{contact}</p>}
+          </div>
+        </header>
+        <FriendSettings friend={friend} connection={connection} message={message(false)} />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto w-full max-w-[640px] px-4 pb-10 md:px-8">
-      <Link
-        to="/friends"
-        className="-ms-2 mt-3 inline-flex min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link md:hidden"
-      >
-        <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
-        {t("tabs.sharing")}
-      </Link>
-      <Header friend={friend} />
-      {connection !== "outgoing" && <FriendSchedule key={friend.id} friend={friend} start={start} highlight={dates} />}
-      <div className="mt-8">
-        <FriendSettings friend={friend} connection={connection} />
+      <div className="mt-3 flex min-h-11 items-center gap-2">
+        <BackLink />
+        <h1 className="sr-only">{displayName(friend)}</h1>
+        <ProfileButton friend={friend} onClick={() => showProfile(true)} />
       </div>
+      <FriendSchedule key={friend.id} friend={friend} start={start} highlight={dates} />
+      <Sheet open={profileOpen} onOpenChange={showProfile} title={<ProfileTitle friend={friend} />}>
+        <FriendSettings friend={friend} connection={connection} message={message(true)} />
+      </Sheet>
     </div>
   );
 }
 
-function Header({ friend }: { friend: Friend }) {
-  const { open, opening } = useOpenChat();
-  const offline = useOffline();
-  const contact = contactInfo(friend);
+const avatarName = (friend: Friend) => friend.firstName ?? friend.username ?? friend.email;
 
+function BackLink() {
   return (
-    <header className="flex flex-wrap items-center gap-4 pt-4 pb-6">
-      <Avatar src={avatarUrl(friend)} name={friend.firstName ?? friend.username ?? friend.email} size={64} decorative />
-      <div className="min-w-0 flex-1 basis-48">
-        <h1 className="truncate text-title font-bold text-text">{displayName(friend)}</h1>
-        {contact && <p className="truncate text-subheadline text-text-3">{contact}</p>}
-      </div>
-      <Button variant="secondary" loading={opening === friend.id} disabled={offline} onClick={() => void open(friend.id)} className="min-h-11 px-5">
-        <MessageCircle className="size-5" aria-hidden />
-        {t("friends.chat.messageAction")}
-      </Button>
-    </header>
+    <Link to="/friends" className="-ms-2 inline-flex min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link md:hidden">
+      <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
+      {t("tabs.sharing")}
+    </Link>
   );
 }
 
-/** FriendProfileView's sections: notifications, sharing, order and visibility, removal. */
-function FriendSettings({ friend, connection }: { friend: Friend; connection: Connection }) {
+/** UserMenuButton: the friend's first name and picture, which open their profile. */
+function ProfileButton({ friend, onClick }: { friend: Friend; onClick: () => void }) {
+  const first = firstNameOnly(friend);
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`${first}, ${t("friends.accessibility.viewProfile")}`}
+      className="glass-floating ms-auto inline-flex min-h-11 max-w-[60%] items-center gap-2 rounded-full ps-4 pe-1.5 text-subheadline font-semibold text-text transition-transform duration-100 active:scale-[0.97] motion-reduce:active:scale-100"
+    >
+      <span className="truncate">{first}</span>
+      <Avatar src={avatarUrl(friend)} name={avatarName(friend)} size={32} decorative />
+    </button>
+  );
+}
+
+/** FriendProfileView's header: picture, name and how to reach them. */
+function ProfileTitle({ friend }: { friend: Friend }) {
+  const contact = contactInfo(friend);
+  return (
+    <span className="flex items-center gap-3">
+      <Avatar src={avatarUrl(friend)} name={avatarName(friend)} size={48} decorative />
+      <span className="min-w-0">
+        <span className="block truncate">{displayName(friend)}</span>
+        {contact && <span className="block truncate text-subheadline font-normal text-text-3">{contact}</span>}
+      </span>
+    </span>
+  );
+}
+
+/** FriendProfileView's sections: notifications, sharing, a message, order and visibility, removal. */
+function FriendSettings({ friend, connection, message }: { friend: Friend; connection: Connection; message: { opening: boolean; open: () => void } }) {
   const viewer = useViewer();
   const writes = useFriendWrites();
   const navigate = useNavigate();
@@ -204,6 +261,10 @@ function FriendSettings({ friend, connection }: { friend: Friend; connection: Co
             onCheckedChange={(on) => void write(() => writes.setShowEarnings(friend.id, on), "sharing.error.updateSettings")}
           />
         )}
+      </ListSection>
+
+      <ListSection>
+        <ListRow icon={MessageCircle} title={t("friends.chat.messageFriend", name)} onClick={message.open} disabled={offline || message.opening} />
       </ListSection>
 
       <ListSection footer={t("sharing.profile.orderAndVisibilityFooter", first)}>

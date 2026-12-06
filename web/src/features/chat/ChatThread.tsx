@@ -254,7 +254,7 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
                 <MenuContent align="end" className={cn(popupPanel, "min-w-56")}>
                   {counterpartId && (
                     <MenuItem
-                      render={<Link to="/friends/$friendId" params={{ friendId: counterpartId }} />}
+                      render={<Link to="/friends/$friendId" params={{ friendId: counterpartId }} search={{ profile: true }} />}
                       className="flex min-h-11 items-center rounded-lg px-3 text-body text-text outline-none data-highlighted:bg-text/6"
                     >
                       {t("profile.title")}
@@ -429,6 +429,7 @@ function ThreadHeader({
         <Link
           to="/friends/$friendId"
           params={{ friendId: counterpartId }}
+          search={{ profile: true }}
           aria-label={`${firstName(name)}, ${t("friends.accessibility.viewProfile")}`}
           className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-full pe-3"
         >

@@ -206,7 +206,7 @@ export function FriendCard({ entry: listed, now, selected, calendarOnly = false 
   const pressed = useRef(false);
   useEffect(() => () => clearTimeout(press.current), []);
 
-  const profile = () => void navigate({ to: "/friends/$friendId", params: { friendId: friend.id } });
+  const profile = () => void navigate({ to: "/friends/$friendId", params: { friendId: friend.id }, search: { profile: true } });
   const cancelPress = () => clearTimeout(press.current);
   const startPress = (event: PointerEvent) => {
     if (event.pointerType !== "touch") return;
@@ -270,6 +270,7 @@ export function FriendCard({ entry: listed, now, selected, calendarOnly = false 
             <Link
               to="/friends/$friendId"
               params={{ friendId: friend.id }}
+              search={{ profile: true }}
               aria-label={t("friends.accessibility.viewProfile")}
               aria-current={selected ? "page" : undefined}
               className="relative z-10 shrink-0 rounded-full"

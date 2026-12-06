@@ -86,7 +86,7 @@ export function FriendsIndex() {
 }
 
 /** /friends/$friendId: the friend's profile and schedule. */
-export function FriendRoute({ friendId, date, dates }: { friendId: string; date?: string; dates?: string[] }) {
+export function FriendRoute({ friendId, date, dates, profile }: { friendId: string; date?: string; dates?: string[]; profile?: true }) {
   const { bootstrap } = useFriendsState();
   if (!bootstrap) {
     return (
@@ -103,5 +103,5 @@ export function FriendRoute({ friendId, date, dates }: { friendId: string; date?
       </div>
     );
   }
-  return <FriendDetail key={`${friend.id}:${date ?? ""}:${dates?.join() ?? ""}`} friend={friend} bootstrap={bootstrap} date={date} dates={dates} />;
+  return <FriendDetail key={`${friend.id}:${date ?? ""}:${dates?.join() ?? ""}`} friend={friend} bootstrap={bootstrap} date={date} dates={dates} profile={profile === true} />;
 }

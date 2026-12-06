@@ -14,8 +14,26 @@ const heading = (page: Page, name: string | RegExp) => page.getByRole("heading",
 /** A switch's row. On touch screens the row's label is the tap target that covers the switch. */
 const toggleRow = (scope: Page | Locator, name: string) => scope.locator("label").filter({ hasText: name });
 const friendCard = (page: Page, name: string) => page.getByRole("list", { name: "Friends" }).getByRole("listitem").filter({ hasText: new RegExp(name) });
-/** The avatar opens the profile; tapping the rest of the card opens the chat. */
-const openProfile = (page: Page, name: string) => friendCard(page, name).getByRole("link", { name: "View profile" }).click();
+/**
+ * Waits for the profile sheet to finish sliding in. A click before that makes Playwright scroll to
+ * reach the row, which the phone drawer reads as a swipe down, and it closes.
+ */
+const profileSettled = async (page: Page, firstName: string) => {
+  const dialog = page.getByRole("dialog", { name: new RegExp(firstName) });
+  await expect(dialog).toBeVisible();
+  await settled(dialog);
+};
+/** A card's avatar opens the friend's profile sheet over their calendar; the shift tile opens the calendar alone. */
+const openProfile = async (page: Page, name: string) => {
+  await friendCard(page, name).getByRole("link", { name: "View profile" }).click();
+  await profileSettled(page, name.split(" ")[0]);
+};
+const openCalendar = (page: Page, name: string) => friendCard(page, name).getByRole("link", { name: /^Shifts for / }).click();
+/** On the friend's calendar, the button with their name opens the profile sheet with every setting for the friendship. */
+const openSettings = async (page: Page, firstName: string) => {
+  await page.getByRole("button", { name: `${firstName}, View profile` }).click();
+  await profileSettled(page, firstName);
+};
 
 const localDate = (offsetDays: number) => {
   const d = new Date(new Date().toLocaleString("en-US", { timeZone: ZONE }));
@@ -169,7 +187,7 @@ test("A views B's shared month, with earnings hidden until B shares them", async
   await expect(card).toContainText("09:00");
   await expect(card).toContainText("17:00");
   await shot(page, "friends", "list");
-  await openProfile(page, "Bea Testesen");
+  await openCalendar(page, "Bea Testesen");
 
   await expect(heading(page, "Bea Testesen")).toBeVisible();
   const schedule = page.getByRole("region", { name: new RegExp(new Date(`${dates.day}T12:00:00Z`).toLocaleString("en-US", { month: "long", timeZone: "UTC" })) });
@@ -223,6 +241,7 @@ test("mute, hide, remove, block and unblock a friend", async ({ page, accounts }
   await accounts.signIn(page, ada);
   await page.goto(`/friends/${beaId}`);
   await expect(heading(page, "Bea Testesen")).toBeVisible();
+  await openSettings(page, "Bea");
   await expect(notifyMe()).toBeChecked();
   await shot(page, "friends", "profile");
 
@@ -241,11 +260,13 @@ test("mute, hide, remove, block and unblock a friend", async ({ page, accounts }
     })
     .toEqual(["muted", true]);
   await page.reload();
+  await openSettings(page, "Bea");
   await expect(notifyMe()).not.toBeChecked();
   await expect(showEarnings()).toBeChecked();
 
   await page.getByRole("button", { name: "Hide Bea from the friends list" }).click();
   await expect(page.getByRole("button", { name: "Show Bea in the friends list" })).toBeVisible();
+  await page.keyboard.press("Escape");
   // In-app navigation, as a user would: a page load right away could abort the hide in flight.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Friends" }).locator("visible=true").click();
   await expect(page.getByRole("heading", { name: "See when your friends work" })).toBeVisible();
@@ -336,10 +357,11 @@ test("A's calendar of B: day totals, multi-day selection, details, and A's own s
 
   await accounts.signIn(page, ada);
   await page.goto("/friends");
-  await openProfile(page, "Bea Testesen");
+  await openCalendar(page, "Bea Testesen");
   await expect(heading(page, "Bea Testesen")).toBeVisible();
-  // The Message button must not squeeze the name into an ellipsis.
-  await expect.poll(() => heading(page, "Bea Testesen").evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  // The page is the schedule, as on iOS: the friendship's settings wait in the profile sheet.
+  await expect(page.getByRole("button", { name: "Bea, View profile" })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Notify me of Bea's shifts" })).toHaveCount(0);
 
   const calendar = page.getByTestId("friend-calendar");
   await expect(cell(page, dates.day)).toContainText("09:00");
@@ -412,7 +434,7 @@ test("A taps B's shift without earnings: details show times and no pay", async (
 
   await accounts.signIn(page, ada);
   await page.goto("/friends");
-  await openProfile(page, "Bea Testesen");
+  await openCalendar(page, "Bea Testesen");
   await expect(cell(page, dates.day)).toContainText("09:00");
   // Nothing to add up without earnings: no total, no selection bar, the tap opens the shift.
   await expect(page.getByTestId("friend-calendar-total")).toHaveCount(0);
