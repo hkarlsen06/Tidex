@@ -100,7 +100,6 @@ export function PostAuthOnboarding() {
   const [finishError, setFinishError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<{ jobId: string; pay: CarriedShiftPay | null; assumptions: string } | null>(null);
   const finishing = useRef(false);
-  const stage = useRef<HTMLDivElement>(null);
   const firstStage = useRef(true);
 
   const screenRef = useRef(screen);
@@ -130,15 +129,22 @@ export function PostAuthOnboarding() {
     if (screen !== "loading") void funnel.record(`postauth_${screen === "result" ? "success" : screen}`, viewer.id);
   }, [funnel, screen, viewer.id]);
 
-  // The new screen's heading takes focus, so a screen reader reads where it landed.
+  // The new screen takes focus, so a screen reader reads where it landed. AnimatePresence mounts it only
+  // once the old screen has left, so the focus waits for its node, unless a field in it took focus first.
+  const focusStage = useRef(false);
   useEffect(() => {
     if (firstStage.current) {
       firstStage.current = false;
       return;
     }
-    stage.current?.focus({ preventScroll: true });
+    focusStage.current = true;
     window.scrollTo({ top: 0 });
   }, [screen]);
+  const stage = useCallback((node: HTMLDivElement | null) => {
+    if (!node || !focusStage.current) return;
+    focusStage.current = false;
+    if (!node.contains(document.activeElement)) node.focus({ preventScroll: true });
+  }, []);
 
   const selectFriends = useCallback(async () => {
     setFriends({ saving: true, error: null });
