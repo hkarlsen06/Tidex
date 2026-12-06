@@ -275,6 +275,15 @@
     outline: 2px solid var(--tx-focus);
     outline-offset: 2px;
   }
+
+  /*
+   * ui-sdk keeps the toast region open in the top layer, and while it is, Safari on iOS fills its
+   * status bar and toolbar with the page colour, so the page can't scroll under them. Leave it out
+   * until it holds a toast.
+   */
+  [data-slot="toast-region"]:not(:has(li)) {
+    display: none;
+  }
 }
 
 @layer base {

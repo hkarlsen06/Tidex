@@ -1,5 +1,5 @@
 import { useReducedMotion } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { consumeFirstShiftCelebration, useFirstShiftPending } from "./highlight";
 
 // FirstShiftConfetti: a burst falling from above the top edge, played once per first shift.
@@ -59,25 +59,30 @@ function draw(ctx: CanvasRenderingContext2D, particles: Particle[], elapsed: num
   }
 }
 
-/** Plays once when the first-shift flag is set. Reduced motion clears the flag and plays nothing. */
+/**
+ * Plays once when the first-shift flag is set. Reduced motion clears the flag and plays nothing. The
+ * canvas is mounted only while the burst plays: Safari fills its toolbar with the page colour while a
+ * fixed layer covers the page, which would hide the page scrolling under it.
+ */
 export function Confetti() {
   const pending = useFirstShiftPending();
   const reduce = useReducedMotion();
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const timer = useRef<number>(0);
-  const frame = useRef<number>(0);
-
-  useEffect(
-    () => () => {
-      window.clearTimeout(timer.current);
-      cancelAnimationFrame(frame.current);
-    },
-    [],
-  );
+  const [playing, setPlaying] = useState(false);
+  const stop = useCallback(() => setPlaying(false), []);
 
   useEffect(() => {
     if (!pending) return;
     if (!consumeFirstShiftCelebration() || reduce) return;
+    setPlaying(true);
+  }, [pending, reduce]);
+
+  return playing ? <Burst onEnd={stop} /> : null;
+}
+
+function Burst({ onEnd }: { onEnd: () => void }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
     const el = canvas.current;
     const ctx = el?.getContext("2d");
     if (!el || !ctx) return;
@@ -92,19 +97,24 @@ export function Confetti() {
     const particles = makeParticles(width, colors);
 
     let begin = 0;
+    let frame = 0;
     const tick = (time: number) => {
       begin ||= time;
       const elapsed = time - begin;
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       ctx.clearRect(0, 0, width, height);
       draw(ctx, particles, elapsed);
-      if (elapsed < EMIT_MS + LIFE_MS) frame.current = requestAnimationFrame(tick);
-      else ctx.clearRect(0, 0, width, height);
+      if (elapsed < EMIT_MS + LIFE_MS) frame = requestAnimationFrame(tick);
+      else onEnd();
     };
-    timer.current = window.setTimeout(() => {
-      frame.current = requestAnimationFrame(tick);
+    const timer = window.setTimeout(() => {
+      frame = requestAnimationFrame(tick);
     }, DELAY_MS);
-  }, [pending, reduce]);
+    return () => {
+      window.clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    };
+  }, [onEnd]);
 
   return <canvas ref={canvas} aria-hidden className="pointer-events-none fixed inset-0 z-[100] size-full" />;
 }
