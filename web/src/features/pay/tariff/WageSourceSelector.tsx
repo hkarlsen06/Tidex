@@ -1,7 +1,7 @@
 import { Building2, type LucideIcon, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 import { t } from "@/i18n";
-import { cn, formatMoney } from "@/ui";
+import { cn } from "@/ui";
 import type { TariffVersion } from "../model/types";
 import { isNorwegian } from "./catalogue";
 import { levelsOf, type TariffLevel } from "./catalogueModel";
@@ -67,23 +67,13 @@ export function WageSourceSelector({
       {showTariff ? (
         levels.length > 0 && <TariffCategorySelector version={tariffVersion} levels={levels} level={wageLevel} onChange={onWageLevelChange} />
       ) : (
-        <>
-          <RateSlider value={customWage} onChange={onCustomWageChange} currency={currency} />
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-md bg-brand/8 p-3">
-            <span className="text-subheadline text-text-2">{t("settings.pay.editor.currentWage")}</span>
-            <span className="tabular text-body font-semibold text-text" data-testid="pay-settings.hourly-wage">
-              {formatWage(customWage, currency)}
-            </span>
-          </div>
-        </>
+        <RateSlider value={customWage} onChange={onCustomWageChange} currency={currency} />
       )}
       {details}
     </div>
   );
 }
 
-/** "kr 200,50/hr" or "$20.50/hr": the symbol on the side the currency puts it. */
-const formatWage = (amount: number, currency: string) => `${formatMoney(amount, currency, { decimals: true })}${t("common.perHour.short")}`;
 
 function SourceTile({ icon: Icon, title, selected, onSelect }: { icon: LucideIcon; title: string; selected: boolean; onSelect: () => void }) {
   return (

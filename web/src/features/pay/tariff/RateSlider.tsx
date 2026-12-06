@@ -2,6 +2,7 @@ import { Keyboard } from "lucide-react";
 import { useRef, useState } from "react";
 import { currentLocale, t } from "@/i18n";
 import { cn, currencyOption, formatMoney, WAGE_TIERS } from "@/ui";
+import { RangeInput } from "../RangeInput";
 import { roundedToCents, typedHourlyRate } from "./hourlyRate";
 
 /** HourlyRateInputFormatter.display: up to two decimals, the app language's separators. */
@@ -66,43 +67,37 @@ export function RateSlider({ value, onChange, currency }: { value: number; onCha
     );
 
   return (
-    <div className="flex flex-col gap-2">
-      <span className="text-subheadline font-medium text-text-2">{t("onboarding.personalize.wage.label")}</span>
-      <div className="flex flex-col gap-4 rounded-lg bg-surface-2 p-4">
-        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-          {display === "prefix" && symbolText}
-          {rate}
-          {display === "suffix" && symbolText}
-          <span className="text-subheadline text-text-3">{t("common.perHour")}</span>
-          {typing === null && (
-            <button
-              type="button"
-              onClick={startTyping}
-              data-testid="wage.type-rate"
-              className={cn("ms-auto inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand/10 px-3 text-subheadline text-link")}
-            >
-              <Keyboard className="size-4" aria-hidden />
-              {t("onboarding.wage.typeRate")}
-            </button>
-          )}
-        </div>
-        <input
-          type="range"
-          min={min}
-          max={max}
-          step={1}
-          value={Math.min(Math.max(value, min), max)}
-          onChange={(e) => onChange(Number(e.target.value))}
-          aria-label={label}
-          aria-valuetext={spoken}
-          className="h-11 w-full accent-brand"
-        />
-        <div className="flex justify-between text-caption text-text-3">
-          <span>{formatMoney(min, currency)}</span>
-          <span>{formatMoney(max, currency)}</span>
-        </div>
+    <div className="flex flex-col gap-4 rounded-lg bg-surface-2 p-4">
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        {display === "prefix" && symbolText}
+        {rate}
+        {display === "suffix" && symbolText}
+        <span className="text-subheadline text-text-3">{t("common.perHour")}</span>
+        {typing === null && (
+          <button
+            type="button"
+            onClick={startTyping}
+            data-testid="wage.type-rate"
+            className={cn("ms-auto inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand/10 px-3 text-subheadline text-link")}
+          >
+            <Keyboard className="size-4" aria-hidden />
+            {t("onboarding.wage.typeRate")}
+          </button>
+        )}
       </div>
-      <p className="text-footnote text-text-3">{t("onboarding.personalize.wage.helper")}</p>
+      <RangeInput
+        min={min}
+        max={max}
+        step={1}
+        value={Math.min(Math.max(value, min), max)}
+        onChange={(e) => onChange(Number(e.target.value))}
+        aria-label={label}
+        aria-valuetext={spoken}
+      />
+      <div className="flex justify-between text-caption text-text-3">
+        <span>{formatMoney(min, currency)}</span>
+        <span>{formatMoney(max, currency)}</span>
+      </div>
     </div>
   );
 }
