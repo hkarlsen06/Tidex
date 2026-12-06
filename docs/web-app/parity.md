@@ -31,7 +31,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Sign out | Differs | Low gap. Sign-out clears device state, keeps the pre-auth flag and removes the push subscription on both. The web keeps the currency picked before sign-in, which iOS clears, and forgets a dismissed Connect AI card, which iOS keeps for the next account. |
 | App language for push text, app activity | Differs | The web never calls appActivity:record and sends users:setLocale once per language per device, logged 01:24 and 01:57. |
 | Storage-unavailable screen, legacy GoTrue session exchange | Out of scope | The web keeps no local store and has no GoTrue sessions. |
-| Tabs and startup tab | Same as iOS | The web shows a sidebar from 768 px and a bottom bar below. |
+| Tabs and startup tab | Same as iOS | The web shows a sidebar from 768 px and a floating tab bar capsule below. |
 | Profile tab avatar, Friends unread badge | Same as iOS | The web caps the badge at 99+. |
 | Re-tap the open tab | Same as iOS | |
 | One displayed month shared by Home, Schedule, Add and Stats | Same as iOS | |
@@ -110,7 +110,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 
 | Feature | Web | Note |
 |---|---|---|
-| Calendar or list view, hours or earnings cells | Same as iOS | Both remember the choice. The browser can't read Dynamic Type, so large text doesn't switch the web to the list. |
+| Calendar or list view, hours or earnings cells | Same as iOS | Both remember the choice. The browser can't read Dynamic Type, so large text doesn't switch the web to the list. Below 1024 px the list toggle sits before the month picker and the Times and Earnings switch in the slot above it. From 1024 px the switch sits under the grid. |
 | Month header totals and calendar cells | Same as iOS | Shift count, amounts, conflict marker, event bar and job colours match. |
 | Per-currency breakdown from the header total | Same as iOS | |
 | ISO week numbers in calendar cells | Same as iOS | Mondays carry the week number in every calendar, Add's included. |
@@ -123,7 +123,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Loading, error, work-setup placeholder, re-tap scrolls to today | Same as iOS | |
 | Share the month as an image or into a chat | Same as iOS | Low gap. The image footer shows the word Tidex where iOS draws the logo. If the friend stops seeing your earnings before you send, the web redraws the staged image without pay. |
 | Push and deep links that open a shift in Schedule or a date in Add | Same as iOS | Schedule lights the linked shifts for 8 seconds or opens the one shift, and Add opens the linked date and mode. |
-| Multi-select copy, move and delete | Same as iOS | Touch long-press matches iOS. A mouse has no long press, so the web adds modifier-click and a select mode. |
+| Multi-select copy, move and delete | Same as iOS | Touch long-press matches iOS. A mouse has no long press, so the web adds modifier-click and a select mode, which also shows the grid in place of the list. Escape ends a selection, copy or move. |
 | Selection tip, tap outside to clear | Same as iOS | A mouse gets its own tip wording, because touch and hold doesn't apply. |
 | Copy preview totals | Differs | The web prices copies with the full engine, overtime included, and adds 0 for a date where the copy would overlap a shift. iOS keeps the lower-paying of the two there. A code comment says this is on purpose. |
 | Single-day bar Edit and Details | Differs | Details lists only shifts, and Edit asks which shift when a day has two. |
