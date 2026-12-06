@@ -69,7 +69,7 @@ export function PurposeScreen({
   return (
     <div className="flex flex-1 flex-col gap-6">
       <ScreenHeader title={t("onboarding.post_auth.purpose.title")} subtitle={t("onboarding.post_auth.purpose.subtitle")} />
-      <div className="flex flex-col gap-4 border-y border-separator py-5">
+      <div className="flex flex-col gap-4 border-y border-separator py-5 max-md:my-auto">
         <PreviewSection title={t("onboarding.postAuth.purpose.payPreviewTitle")}>
           <PayPreview currency={currency} />
         </PreviewSection>
@@ -78,7 +78,7 @@ export function PurposeScreen({
         </PreviewSection>
       </div>
       {friendsError && <ErrorBanner>{friendsError}</ErrorBanner>}
-      <div className="flex flex-col gap-3 max-md:mt-auto">
+      <div className="flex flex-col gap-3">
         <OnboardingButton onClick={onPay} disabled={friendsSaving} data-testid="onboarding.purpose.pay">
           {t("onboarding.post_auth.purpose.pay_option.title")}
         </OnboardingButton>
