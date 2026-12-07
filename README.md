@@ -17,7 +17,7 @@ The iOS app uses Convex on `one-s` and Clerk authentication. The retained Supaba
 - **Hosting**: Cloudflare Pages
 
 ### iOS (ios/)
-- **Framework**: SwiftUI with iOS 26
+- **Framework**: SwiftUI, iOS 27.1 and later
 - **Architecture**: MVVM with Swift concurrency
 
 ### Shared

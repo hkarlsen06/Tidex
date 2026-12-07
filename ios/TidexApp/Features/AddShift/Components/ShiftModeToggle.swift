@@ -196,7 +196,6 @@ struct ShiftModeToggle: View {
   .background(Color.tidexBackground)
 }
 
-@available(iOS 27.1, *)
 struct AdaptiveShiftModeToolbarControl: View {
   @Environment(\.toolbarVerticalEdge) private var verticalEdge
   @Binding var mode: AddShiftMode

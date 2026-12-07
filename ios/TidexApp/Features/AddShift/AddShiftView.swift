@@ -61,17 +61,10 @@ struct AddShiftView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       if !shouldShowWorkSetupRequiredPlaceholder {
-        if #available(iOS 27.1, *) {
-          ToolbarItem(placement: .topBarTrailing) {
-            AdaptiveShiftModeToolbarControl(mode: $viewModel.mode)
-          }
-          .axisBehavior(.verticalPreferred)
-        } else {
-          ToolbarItem(placement: .topBarTrailing) {
-            ShiftModeToggle(mode: $viewModel.mode, style: .toolbar)
-              .fixedSize()
-          }
+        ToolbarItem(placement: .topBarTrailing) {
+          AdaptiveShiftModeToolbarControl(mode: $viewModel.mode)
         }
+        .axisBehavior(.verticalPreferred)
       }
     }
     .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -189,7 +182,7 @@ struct AddShiftView: View {
       .padding(.horizontal, Spacing.md)
       .padding(.vertical, Spacing.xsm)
       .tidexGlass(shape: .capsule, tint: .tidexBlue.opacity(0.3))
-      .padding(.trailing, Spacing.md)
+      .contentMargins(for: .container, edges: .trailing)
       .padding(.bottom, Spacing.xs)
     }
   }

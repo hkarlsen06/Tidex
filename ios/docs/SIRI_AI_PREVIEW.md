@@ -20,7 +20,7 @@ ls /Applications/Xcode-27.3.0-beta.app/Contents/PlugIns/IDEIntelligenceChat.fram
 
 All of it is in `ios/TidexApp/Features/Assistant/SiriAIPreview/`.
 
-`AssistantToolIntents.swift` makes eleven existing intents tools. Each intent keeps its iOS 26 availability, its confirmation and its sign-in check. The file adds only the `ToolIntent` conformance, marked `@available(iOS 27.3, *)`.
+`AssistantToolIntents.swift` makes eleven existing intents tools. Each intent keeps its availability, its confirmation and its sign-in check. The file adds only the `ToolIntent` conformance, marked `@available(iOS 27.3, *)`.
 
 | Tool title | Intent |
 | --- | --- |

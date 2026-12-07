@@ -45,7 +45,6 @@ enum MessageRecipientResolver {
   }
 }
 
-@available(iOS 27, *)
 @AppEntity(schema: .messages.messagePerson)
 struct MessageRecipientEntity {
   static let defaultQuery = MessageRecipientQuery()
@@ -79,7 +78,6 @@ struct MessageRecipientEntity {
   var request: MessageRecipientRequest { .userId(id) }
 }
 
-@available(iOS 27, *)
 struct MessageRecipientQuery: EntityStringQuery {
   @MainActor
   func entities(for identifiers: [MessageRecipientEntity.ID]) async throws
@@ -112,7 +110,6 @@ enum MessageRecipients {
   }
 
   /// Asks the user to pick when the name matches more than one friend.
-  @available(iOS 27, *)
   nonisolated static func resolve(
     _ requests: [MessageRecipientRequest],
     for intent: some AppIntent
@@ -140,7 +137,9 @@ enum MessageRecipients {
     }
   }
 
-  nonisolated private static func choiceTitle(for recipient: ShareRecipient, among matches: [ShareRecipient])
+  nonisolated private static func choiceTitle(
+    for recipient: ShareRecipient, among matches: [ShareRecipient]
+  )
     -> String
   {
     let sharesName = matches.filter { $0.displayName == recipient.displayName }.count > 1
@@ -172,7 +171,6 @@ enum AssistantMessageError: Error, CustomLocalizedStringResourceConvertible {
   }
 }
 
-@available(iOS 27, *)
 @UnionValue
 enum MessageDestination {
   case people([IntentPerson])
@@ -225,7 +223,6 @@ enum MessageDestination {
   }
 }
 
-@available(iOS 27, *)
 @AppIntent(schema: .messages.sendMessage)
 struct SendFriendMessageIntent {
   var content: AttributedString?
@@ -259,7 +256,6 @@ struct SendFriendMessageIntent {
   }
 }
 
-@available(iOS 27, *)
 @AppIntent(schema: .messages.draftMessage)
 struct DraftFriendMessageIntent {
   static let supportedModes: IntentModes = .foreground

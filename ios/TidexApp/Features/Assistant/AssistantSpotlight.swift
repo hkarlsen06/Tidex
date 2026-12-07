@@ -56,14 +56,12 @@ enum AssistantSpotlight {
     }
 
     // Siri and Shortcuts also save performed actions independently of the search index.
-    var intentTypes: [any AppIntent.Type] = [
+    let intentTypes: [any AppIntent.Type] = [
       NextShiftIntent.self, EarningsIntent.self, HoursWorkedIntent.self, EarnedSoFarIntent.self,
       StopClockIntent.self, ExtendShiftIntent.self, AddShiftIntent.self, MoveShiftIntent.self,
       FriendScheduleIntent.self, OpenShiftIntent.self, OpenJobIntent.self,
+      SendFriendMessageIntent.self, DraftFriendMessageIntent.self,
     ]
-    if #available(iOS 27, *) {
-      intentTypes += [SendFriendMessageIntent.self, DraftFriendMessageIntent.self]
-    }
     for intentType in intentTypes {
       do {
         try await IntentDonationManager.shared.deleteDonations(matching: .intentType(intentType))
