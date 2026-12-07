@@ -290,7 +290,8 @@ extension ShiftsView {
           if shouldShowListJobFilter {
             Section {
               listJobFilterBar
-                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 8, trailing: 16))
+                .listRowInsets(.top, 4)
+                .listRowInsets(.bottom, 8)
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
             }
@@ -307,7 +308,8 @@ extension ShiftsView {
                 weekNumber: weekGroup.weekNumber,
                 totalGross: weekGroup.totalGross
               )
-              .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 4, trailing: 16))
+              .listRowInsets(.top, 8)
+              .listRowInsets(.bottom, 4)
               .listRowBackground(Color.clear)
             }
           }
@@ -489,7 +491,7 @@ extension ShiftsView {
           onAddShift: { openAddShift() }
         )
         .frame(maxWidth: AdaptiveMaxWidth.tabContent)
-        .padding(.horizontal, Spacing.md)
+        .contentMargins(for: .container, edges: .horizontal)
         .padding(.top, Spacing.xxl)
         // Add bottom padding for floating MonthPicker
         .padding(.bottom, MonthPickerLayout.totalBottomInset + Spacing.md)
@@ -699,7 +701,8 @@ extension ShiftsView {
     if shouldShowListJobFilter {
       Section {
         listJobFilterBar
-          .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 8, trailing: 16))
+          .listRowInsets(.top, 4)
+          .listRowInsets(.bottom, 8)
           .listRowBackground(Color.clear)
           .listRowSeparator(.hidden)
       }
@@ -716,7 +719,8 @@ extension ShiftsView {
           weekNumber: weekGroup.weekNumber,
           totalGross: weekGroup.totalGross
         )
-        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 4, trailing: 16))
+        .listRowInsets(.top, 8)
+        .listRowInsets(.bottom, 4)
         .listRowBackground(Color.clear)
       }
     }
@@ -753,7 +757,8 @@ extension ShiftsView {
         // Navigate to add shift with today's date pre-selected
         openAddShift(preselectedDate: todayISO())
       })
-      .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+      .listRowInsets(.top, 4)
+      .listRowInsets(.bottom, 4)
       .listRowBackground(Color.clear)
       .listRowSeparator(.hidden)
     }
@@ -761,7 +766,8 @@ extension ShiftsView {
 
   private func shiftListRow(_ shift: ShiftWithComputations) -> some View {
     shiftCardRow(shift: shift)
-      .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+      .listRowInsets(.top, 4)
+      .listRowInsets(.bottom, 4)
       .listRowBackground(Color.clear)
       .listRowSeparator(.hidden)
       .swipeActions(edge: .leading) {
@@ -811,7 +817,8 @@ extension ShiftsView {
         handleEventTapped(event.event)
       }
     )
-    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+    .listRowInsets(.top, 4)
+    .listRowInsets(.bottom, 4)
     .listRowBackground(Color.clear)
     .listRowSeparator(.hidden)
     .swipeActions(edge: .leading) {

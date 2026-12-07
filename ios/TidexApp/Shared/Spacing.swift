@@ -74,9 +74,6 @@ enum Spacing {
 
   // MARK: - Layout Constants
 
-  /// Standard horizontal content padding
-  static let contentHorizontal: CGFloat = 16
-
   /// Standard vertical content padding
   static let contentVertical: CGFloat = 16
 

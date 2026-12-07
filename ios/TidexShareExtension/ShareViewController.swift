@@ -209,7 +209,7 @@ private struct ShareRootView: View {
           )
         }
       }
-      .padding(.horizontal, 16)
+      .contentMargins(for: .container, edges: .horizontal)
       .padding(.top, 16)
       .padding(.bottom, 12)
     }

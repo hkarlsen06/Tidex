@@ -153,7 +153,7 @@ struct CelebrationOverlay: View {
           .font(.tidexSubheadline)
           .foregroundStyle(Color.tidexTextMuted)
       }
-      .padding(.horizontal, Spacing.md)
+      .contentMargins(for: .container, edges: .horizontal)
       .padding(.top, Spacing.sm)
       .frame(maxWidth: contentMaxWidth)
       .frame(maxWidth: .infinity)
@@ -178,7 +178,7 @@ struct CelebrationOverlay: View {
             .foregroundStyle(Color.tidexTextPrimary)
             .multilineTextAlignment(.center)
         }
-        .padding(.horizontal, Spacing.md)
+        .contentMargins(for: .container, edges: .horizontal)
         .padding(.top, Spacing.xl)  // More gap to differentiate sections
         .frame(maxWidth: contentMaxWidth)
         .frame(maxWidth: .infinity)
@@ -203,7 +203,7 @@ struct CelebrationOverlay: View {
       .buttonStyle(CelebrationButtonStyle())
       .frame(maxWidth: contentMaxWidth)
       .frame(maxWidth: .infinity)
-      .padding(.horizontal, Spacing.md)
+      .contentMargins(for: .container, edges: .horizontal)
       .padding(.bottom, Spacing.sm)
     }
   }

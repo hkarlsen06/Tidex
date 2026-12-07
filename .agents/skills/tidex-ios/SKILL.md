@@ -34,6 +34,10 @@ Use the existing `ConvexAPI` client for queries, mutations and actions, and `Con
 
 Localize every user-visible string with generated `LocalizedStringResource` symbols, not raw string keys. Use the repository catalog helper and include English, Norwegian and translator context. Read [ios/docs/AGENT_LOCALIZATION.md](../../../ios/docs/AGENT_LOCALIZATION.md) before editing strings or catalogs; `ios/docs/LOCALIZATION.md` has the background. Preserve the system locale and use FormatStyle for numbers, dates and currency.
 
+## Layout
+
+A screen's horizontal page margin comes from `.contentMargins(for: .container, edges: .horizontal)`, never a hardcoded `.padding(.horizontal, Spacing.md)`. The system margin lines up with the navigation title and changes with the window. It is 16pt on an iPhone 17 Pro and 20pt on the iPhone Duo, folded or open. Inside a sheet it is measured from the sheet's own edge, 16pt on the Duo. The modifier only adds what a view's distance from that edge lacks, so it never stacks with an outer padding, and inside an inset card it adds nothing. Replace the old padding rather than adding the modifier beside it. Where the system margin is 0, such as beside the folded Duo's status column, a view reaches the safe-area edge and its `.background(Color)` stretches into the safe area, so pass `ignoresSafeAreaEdges: []`. Plain and inset-grouped `List` rows already use the system margin, so set only vertical `listRowInsets`. Check a layout change on the Duo, folded and unfolded, as `ios/docs/DUO_VERIFICATION.md` describes. The simulator is `scripts/lock acquire "Shared iPhone Duo"`.
+
 ## Colors
 
 Use the semantic Tidex colors (`Color.tidexSurfacePrimary`, `Color.tidexTextSecondary` and the rest of the `Tidex*` color sets in the asset catalog, plus `Shared/Extensions/Color+Tidex.swift`). Never hardcode a color. Use `tidexBlueText` for blue text, links and small blue icons. `tidexBlue` is a fill, and as text it fails 4.5:1 contrast in dark mode.

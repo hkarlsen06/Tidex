@@ -21,7 +21,8 @@ struct PayChangeChecklistSheet: View {
             row(item)
           }
         }
-        .padding(Spacing.md)
+        .padding(.vertical, Spacing.md)
+        .contentMargins(for: .container, edges: .horizontal)
         .adaptiveContentWidth()
       }
       .background(Color.tidexBackground)
@@ -77,7 +78,7 @@ struct PayChangeChecklistSheet: View {
     .buttonStyle(.plain)
     .disabled(checked.isEmpty)
     .opacity(checked.isEmpty ? 0.45 : 1)
-    .padding(.horizontal, Spacing.md)
+    .contentMargins(for: .container, edges: .horizontal)
     .padding(.vertical, Spacing.sm)
     .adaptiveContentWidth()
     .background(Color.tidexBackground)

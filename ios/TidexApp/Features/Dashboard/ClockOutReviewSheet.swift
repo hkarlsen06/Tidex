@@ -171,7 +171,7 @@ struct ClockOutReviewSheet: View {
               .announcesToVoiceOver(errorMessage)
           }
         }
-        .padding(.horizontal, Spacing.md)
+        .contentMargins(for: .container, edges: .horizontal)
         .padding(.top, Spacing.md)
       }
       .background(Color.tidexBackground.ignoresSafeArea())
@@ -206,7 +206,7 @@ struct ClockOutReviewSheet: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, Spacing.md)
+        .contentMargins(for: .container, edges: .horizontal)
         .disabled(isWorking)
       }
       .task {

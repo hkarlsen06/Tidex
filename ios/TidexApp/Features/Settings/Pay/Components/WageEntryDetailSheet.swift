@@ -19,7 +19,7 @@ struct WageEntryDetailSheet: View {
           settings
           actions
         }
-        .padding(.horizontal, Spacing.md)
+        .contentMargins(for: .container, edges: .horizontal)
         .padding(.vertical, Spacing.lg)
         .adaptiveContentWidth()
       }

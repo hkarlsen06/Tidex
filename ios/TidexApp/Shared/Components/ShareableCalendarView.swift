@@ -257,7 +257,7 @@ struct CalendarShareOptionsSheet: View {
         shareLinkRow(
           image: hiddenEarningsImage, systemImage: "eye.slash", label: .shiftsShareHideEarnings)
       }
-      .padding(.horizontal, Spacing.mlg)
+      .contentMargins(for: .container, edges: .horizontal)
 
       Spacer()
     }

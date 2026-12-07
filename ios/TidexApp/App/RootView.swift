@@ -194,7 +194,7 @@ private struct RootContent: View {
                       }
                     )
                     .frame(maxWidth: AdaptiveMaxWidth.tabContent)
-                    .padding(.horizontal, Spacing.md)
+                    .contentMargins(for: .container, edges: .horizontal)
                     .padding(.top, 8)
                     .transition(
                       reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity)

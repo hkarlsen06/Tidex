@@ -340,7 +340,7 @@ struct SharerListView: View {
         sharerCard(for: sharer)
       }
     }
-    .padding(.horizontal, Spacing.md)
+    .contentMargins(for: .container, edges: .horizontal)
     .animation(reduceMotion ? nil : .spring(duration: 0.4, bounce: 0.15), value: isLoadingPreviews)
     .animation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.12), value: unreadChatUserIds)
     .animation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.12), value: typingUserIds)

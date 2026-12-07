@@ -255,7 +255,7 @@ private struct AdminUserFilterBar: View {
         accountChips
         usageChips
       }
-      .padding(.horizontal, Spacing.md)
+      .contentMargins(for: .container, edges: .horizontal)
       // Without this, a tap anywhere in the list row fires every button in it.
       .buttonStyle(.borderless)
     }

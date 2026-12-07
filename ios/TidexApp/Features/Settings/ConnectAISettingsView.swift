@@ -44,7 +44,7 @@ struct ConnectAISettingsView: View {
         serverAddress
         accessNote
       }
-      .padding(.horizontal, Spacing.md)
+      .contentMargins(for: .container, edges: .horizontal)
       .padding(.top, Spacing.lg)
       .padding(.bottom, Spacing.xl)
     }

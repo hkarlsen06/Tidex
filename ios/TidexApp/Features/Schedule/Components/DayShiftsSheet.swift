@@ -58,7 +58,8 @@ struct DayShiftsSheet: View {
             }
           }
         }
-        .padding(Spacing.mlg)
+        .padding(.vertical, Spacing.mlg)
+        .contentMargins(for: .container, edges: .horizontal)
         .measureSheetContentHeight { measuredContentHeight = $0 }
       }
       .background(Color.tidexBackground)

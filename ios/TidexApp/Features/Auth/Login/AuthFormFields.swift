@@ -23,7 +23,7 @@ struct NativeTextField: View {
       .textInputAutocapitalization(.never)
       .autocorrectionDisabled()
       .focused($isFocused)
-      .padding(.horizontal, Spacing.contentHorizontal)
+      .padding(.horizontal, Spacing.md)
       .padding(.vertical, Spacing.sm)
       .onSubmit {
         onSubmit?()
@@ -69,7 +69,7 @@ struct NativeSecureField: View {
 
       visibilityToggle
     }
-    .padding(.horizontal, Spacing.contentHorizontal)
+    .padding(.horizontal, Spacing.md)
     .padding(.vertical, Spacing.sm)
   }
 

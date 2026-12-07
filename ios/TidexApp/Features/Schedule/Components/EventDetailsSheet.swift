@@ -233,7 +233,8 @@ struct EventDetailsSheet: View {
           }
         }
       }
-      .padding(Spacing.mlg)
+      .padding(.vertical, Spacing.mlg)
+      .contentMargins(for: .container, edges: .horizontal)
       .adaptiveContentWidth()
     }
   }
@@ -456,12 +457,12 @@ struct EventDetailsSheet: View {
   private var scheduleEditorSection: some View {
     VStack(alignment: .leading, spacing: 0) {
       Divider()
-        .background(Color.tidexBorder)
+        .background(Color.tidexBorder, ignoresSafeAreaEdges: [])
 
       allDayToggleRow
 
       Divider()
-        .background(Color.tidexBorder)
+        .background(Color.tidexBorder, ignoresSafeAreaEdges: [])
 
       Group {
         if isAllDay {

@@ -285,7 +285,8 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
         Spacer()
           .frame(height: 100)
       }
-      .padding(Spacing.mlg)
+      .padding(.vertical, Spacing.mlg)
+      .contentMargins(for: .container, edges: .horizontal)
     }
   }
 

@@ -87,7 +87,8 @@
                 endTime: $endTime,
                 presetRanges: [TimeRangeCount(startTime: "09:00", endTime: "17:00", count: 1)]
               )
-              .padding(Spacing.mlg)
+              .padding(.vertical, Spacing.mlg)
+              .contentMargins(for: .container, edges: .horizontal)
             }
             .background(Color.tidexBackground)
             .toolbar {
@@ -163,7 +164,8 @@
                 default: dashboard
                 }
               }
-              .padding(Spacing.mlg)
+              .padding(.vertical, Spacing.mlg)
+              .contentMargins(for: .container, edges: .horizontal)
             }
             .background(Color.tidexBackground)
             .navigationTitle(month.formatted(.dateTime.month(.wide).year()))

@@ -124,7 +124,7 @@ extension View {
   /// design-review fixtures.
   func statsContentFrame() -> some View {
     frame(maxWidth: AdaptiveMaxWidth.tabContent)
-      .padding(.horizontal, Spacing.mlg)
+      .contentMargins(for: .container, edges: .horizontal)
       // Clears the sync status pill that floats under the navigation bar.
       .padding(.top, Spacing.xxxl)
       // The screen keeps the floating month picker row clear below this with a content margin.

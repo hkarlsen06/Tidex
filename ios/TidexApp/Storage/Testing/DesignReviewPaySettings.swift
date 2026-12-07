@@ -74,7 +74,8 @@
               savedResult
             }
           }
-          .padding(Spacing.md)
+          .padding(.vertical, Spacing.md)
+          .contentMargins(for: .container, edges: .horizontal)
           .adaptiveContentWidth()
         }
         .background(Color.tidexBackground)

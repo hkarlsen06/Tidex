@@ -1142,7 +1142,7 @@ private struct SharedShiftsDetailView: View {
   private var loadErrorBanner: some View {
     if viewModel.sharedShifts.isEmpty, let message = viewModel.sharedShiftsLoadErrorMessage {
       ErrorBanner(message: message, onRetry: { viewModel.retrySelectedSharerShifts() })
-        .padding(.horizontal, Spacing.mlg)
+        .contentMargins(for: .container, edges: .horizontal)
         .padding(.bottom, Spacing.sm)
     }
   }

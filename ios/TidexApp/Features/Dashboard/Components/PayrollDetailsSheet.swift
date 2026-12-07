@@ -78,7 +78,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
             .foregroundStyle(Color.tidexTextSecondary)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, Spacing.lg)
+        .contentMargins(for: .container, edges: .horizontal)
         .padding(.top, Spacing.lg)
         .padding(.bottom, Spacing.xxl)
         .adaptiveContentWidth()
@@ -985,7 +985,7 @@ private struct PayrollAdjustmentCuratedSheet: View {
             }
           }
         }
-        .padding(.horizontal, Spacing.lg)
+        .contentMargins(for: .container, edges: .horizontal)
         .padding(.top, Spacing.lg)
         .padding(.bottom, Spacing.xxl)
       }
@@ -1261,7 +1261,8 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
       } catch {
         await MainActor.run {
           isSaving = false
-          errorMessage = ErrorTranslations.translate(error, fallback: .dashboardPayrollDetailsAdjustmentSaveFailed)
+          errorMessage = ErrorTranslations.translate(
+            error, fallback: .dashboardPayrollDetailsAdjustmentSaveFailed)
         }
       }
     }
@@ -1282,7 +1283,8 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
       } catch {
         await MainActor.run {
           isSaving = false
-          errorMessage = ErrorTranslations.translate(error, fallback: .dashboardPayrollDetailsAdjustmentSaveFailed)
+          errorMessage = ErrorTranslations.translate(
+            error, fallback: .dashboardPayrollDetailsAdjustmentSaveFailed)
         }
       }
     }

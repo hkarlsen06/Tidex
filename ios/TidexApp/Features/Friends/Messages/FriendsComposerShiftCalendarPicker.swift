@@ -95,7 +95,7 @@ struct FriendsComposerShiftCalendarPicker: View {
         }
         .frame(maxWidth: AdaptiveMaxWidth.tabContent)
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, Spacing.md)
+        .contentMargins(for: .container, edges: .horizontal)
         .padding(.vertical, Spacing.sm)
       }
       .allowsHitTesting(selectingShiftID == nil)

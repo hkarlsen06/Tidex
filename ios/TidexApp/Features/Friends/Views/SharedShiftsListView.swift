@@ -307,7 +307,8 @@ extension SharedShiftsListView {
           SharedScheduleTimeControlView(
             control: timeControl, friendName: sharer.firstNameOnly, display: $timeDisplay
           )
-          .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 4, trailing: 16))
+          .listRowInsets(.top, 8)
+          .listRowInsets(.bottom, 4)
           .listRowBackground(Color.clear)
           .listRowSeparator(.hidden)
         }
@@ -328,7 +329,8 @@ extension SharedShiftsListView {
                 onTap: { select(shift) }
               )
               .userCurrency(rowCurrency)
-              .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+              .listRowInsets(.top, 4)
+              .listRowInsets(.bottom, 4)
               .listRowBackground(Color.clear)
               .listRowSeparator(.hidden)
             }
@@ -340,7 +342,8 @@ extension SharedShiftsListView {
                 ? nil
                 : CurrencyConfig.formatEmpty(currency: currency)
             )
-            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 4, trailing: 16))
+            .listRowInsets(.top, 8)
+            .listRowInsets(.bottom, 4)
             .listRowBackground(Color.clear)
           }
         }

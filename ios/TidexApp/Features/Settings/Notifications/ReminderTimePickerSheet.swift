@@ -124,7 +124,7 @@ struct ReminderTimePickerSheet: View {
       .background(Color.tidexSurfacePrimary)
       .clipShape(.rect(cornerRadius: CornerRadius.lg))
     }
-    .padding(.horizontal)
+    .contentMargins(for: .container, edges: .horizontal)
   }
 
   @ViewBuilder
@@ -141,7 +141,7 @@ struct ReminderTimePickerSheet: View {
     .padding(Spacing.sm)
     .background(Color.tidexSurfaceSecondary)
     .clipShape(.rect(cornerRadius: CornerRadius.sm))
-    .padding(.horizontal)
+    .contentMargins(for: .container, edges: .horizontal)
   }
 
   private func formatPreview() -> String {

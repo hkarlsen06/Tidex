@@ -247,7 +247,7 @@ extension PaySettingsView {
         Spacer()
           .frame(height: Spacing.xxl)
       }
-      .padding(.horizontal, Spacing.md)
+      .contentMargins(for: .container, edges: .horizontal)
       .padding(.vertical, Spacing.lg)
       .adaptiveContentWidth()
     }
