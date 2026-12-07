@@ -21,7 +21,10 @@
 # SIM="$(scripts/lock acquire simulator)" && xcrun simctl install "$SIM" ...
 # `run simulator` passes AGENT_SIMULATOR_NAME and AGENT_SIMULATOR_UDID to its
 # command. A simulator's own name, such as "Shared iPhone 2", takes that slot
-# only. `release simulator` releases the slot this worktree's session holds.
+# only. Shared iPad and Shared iPhone Duo are taken only by their names, as in
+# SIM="$(scripts/lock acquire "Shared iPad")", and IOS_AGENT_SIMULATORS leaves
+# them in. ios-agent shuts them down like Shared iPhone 2.
+# `release simulator` releases every slot this worktree's session holds.
 #
 # The simulator locks are machine-wide, in /tmp/agent-locks (AGENT_SIMULATOR_LOCK_ROOT
 # overrides it), because agents from every repo on this Mac share the simulators.
@@ -64,10 +67,15 @@ RESERVED_SECONDS=900
 
 # The shared simulators, as slot lock name|simulator name. The first slot keeps
 # the lock name `simulator`, so older copies of this script, which know only
-# that lock and Shared iPhone, still stay off it.
+# that lock and Shared iPhone, still stay off it. `simulator` takes the first
+# IOS_AGENT_SIMULATORS iPhones, never the simulators after them, which are
+# taken only by name.
 SIMULATOR_POOL="simulator|Shared iPhone
 simulator-2|Shared iPhone 2
-simulator-3|Shared iPhone 3"
+simulator-3|Shared iPhone 3
+simulator-ipad|Shared iPad
+simulator-duo|Shared iPhone Duo"
+NAMED_SLOTS="$(sed -n '4,$s/|.*//p' <<<"$SIMULATOR_POOL" | tr '\n' ' ')"
 
 SIMULATOR_COUNT="${IOS_AGENT_SIMULATORS:-2}"
 case "$SIMULATOR_COUNT" in
@@ -109,7 +117,7 @@ lock_dir() {
 }
 
 usage() {
-  sed -n '2,39p' "$0" | sed 's/^# \{0,1\}//' >&2
+  sed -n '2,42p' "$0" | sed 's/^# \{0,1\}//' >&2
   exit 2
 }
 
@@ -372,7 +380,7 @@ release_run() {
 release() {
   local name="$1" dir lock locks
   locks="$(candidates "$name")"
-  [ "$name" != simulator ] || locks="simulator simulator-2 simulator-3"
+  [ "$name" != simulator ] || locks="simulator simulator-2 simulator-3 $NAMED_SLOTS"
   if [ -n "$(slot_simulator "${locks%% *}")" ] || [ "$name" = simulator ]; then
     # A slot this worktree's `run` holds belongs to that run, maybe another
     # agent's in this worktree, so only sessions are released.
@@ -448,7 +456,7 @@ case "${1:-}" in
         describe "$name"
       fi
     done
-    for name in $(candidates simulator); do
+    for name in $(candidates simulator) $NAMED_SLOTS; do
       if [ ! -d "$(lock_dir "$name")" ]; then
         echo "$(label "$name"): free"
       elif is_stale "$name"; then
