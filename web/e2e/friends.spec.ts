@@ -88,7 +88,7 @@ async function seedSchedule(convex: ConvexHttpClient, userId: string) {
       exclusions: [],
     },
   });
-  return { day, overnight, recurring };
+  return { day, overnight, recurring, jobId };
 }
 
 test("A adds B by email, and B sees A with Share back", { tag: "@clerk" }, async ({ page, browser, accounts }) => {
@@ -428,8 +428,19 @@ test("A taps B's shift without earnings: details show times and no pay", async (
   const adaId = await tidexId(accounts, ada);
   const dates = await accounts.seed(bea, async (convex, id) => {
     const seeded = await seedSchedule(convex, id);
+    const twoShifts = freeDate(seeded.day, [seeded.day, seeded.overnight, seeded.recurring]);
+    for (const [start, end] of [
+      ["14:00", "22:00"],
+      ["06:00", "10:00"],
+    ]) {
+      await convex.mutation(api.userShifts.insert, {
+        expected_user_id: id,
+        payroll_revision: PAYROLL_REVISION,
+        row: { id: randomUUID(), job_id: seeded.jobId, shift_date: twoShifts, start_time: start, end_time: end },
+      });
+    }
     await convex.mutation(api.sharing.shareBack, { recipient_id: adaId, show_earnings: false });
-    return seeded;
+    return { ...seeded, twoShifts };
   });
 
   await accounts.signIn(page, ada);
@@ -446,6 +457,25 @@ test("A taps B's shift without earnings: details show times and no pay", async (
   await expect(sheet.getByText("09:00–17:00")).toBeVisible();
   await expect(sheet.getByText(/Net Pay|Gross Pay/)).toHaveCount(0);
   await sheet.getByRole("button", { name: "Done" }).click();
+  await expect(sheet).toBeHidden();
+
+  // A day with two shifts lists both, earliest first, and a row opens that shift.
+  await cell(page, dates.twoShifts).click();
+  const day = page.getByRole("dialog").filter({ has: page.getByTestId("friend-day-sheet") });
+  await expect(day).toBeVisible();
+  await settled(day);
+  const rows = day.getByRole("button", { name: /\d{2}:\d{2}–\d{2}:\d{2}/ });
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("06:00–10:00");
+  await expect(rows.nth(1)).toContainText("14:00–22:00");
+  await shot(page, "friends-schedule", "day-shifts");
+  await rows.nth(1).click();
+  await expect(day).toBeHidden();
+  const late = page.getByRole("dialog", { name: "Shift Details" });
+  await settled(late);
+  await expect(late.getByText("14:00–22:00")).toBeVisible();
+  await late.getByRole("button", { name: "Done" }).click();
+  await expect(late).toBeHidden();
 
   // The list rows open it too.
   await page.getByRole("button", { name: "Show list" }).click();

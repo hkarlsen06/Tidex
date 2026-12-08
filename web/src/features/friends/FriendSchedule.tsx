@@ -13,7 +13,9 @@ import { formatAmount, formatEmptyMoney, formatMoney } from "@/ui/format";
 import { JobBadge } from "@/ui/JobColor";
 import { Money } from "@/ui/Money";
 import { SegmentedControl } from "@/ui/SegmentedControl";
+import { Sheet } from "@/ui/Sheet";
 import { Spinner } from "@/ui/Spinner";
+import { formatLongDate } from "@/features/shifts/dates";
 import { formatTimeRange } from "@/features/shifts/format";
 import { earningsOf } from "./calendar";
 import { FriendCalendar, MoneySum } from "./FriendCalendar";
@@ -95,6 +97,7 @@ export function FriendSchedule({ friend, start, highlight }: { friend: Friend; s
   const [cellMode, setCellMode] = useStoredChoice<CellMode>(CELL_MODE_KEY, CELL_MODES, "hours");
   const [superimposing, setSuperimposing] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [day, setDay] = useState<readonly FriendShift[] | null>(null);
   const settings = useUserSettings();
   const { grid, current, loading, payloads } = useMonthPayloads(friend.id, ym);
   // The dates a shared_shift push named stay lit for a moment once their shifts are shown, as
@@ -171,7 +174,7 @@ export function FriendSchedule({ friend, start, highlight }: { friend: Friend; s
         superimposing={superimposing}
         canMarkOverlap={control === "none" || (control === "choice" && effectiveDisplay === "viewer")}
         timeControl={timeNode}
-        onOpenShift={(shift) => setOpenId(shift.id)}
+        onOpenDay={(shifts) => (shifts.length > 1 ? setDay(shifts) : setOpenId(shifts[0]!.id))}
         highlighted={lit}
       />
     );
@@ -251,6 +254,14 @@ export function FriendSchedule({ friend, start, highlight }: { friend: Friend; s
         </button>
       )}
       {body}
+      <FriendDaySheet
+        shifts={day}
+        onOpenChange={(open) => !open && setDay(null)}
+        showEarnings={showEarnings}
+        currencyOf={currencyOf}
+        jobOf={jobOf}
+        onOpenShift={(shift) => (setDay(null), setOpenId(shift.id))}
+      />
       <FriendShiftSheet
         shift={opened}
         open={opened !== null}
@@ -290,6 +301,37 @@ function TimeControlView({
         { value: "schedule", label: name ? t("sharing.time.friendTime", name) : t("sharing.time.theirTime") },
       ]}
     />
+  );
+}
+
+/** A friend's day with more than one shift, as rows that open each one (SharedDayShiftsSheet). */
+function FriendDaySheet({
+  shifts,
+  onOpenChange,
+  showEarnings,
+  currencyOf,
+  jobOf,
+  onOpenShift,
+}: {
+  shifts: readonly FriendShift[] | null;
+  onOpenChange: (open: boolean) => void;
+  showEarnings: boolean;
+  currencyOf: (shift: FriendShift) => string;
+  jobOf: (shift: FriendShift) => { name: string; color?: string | null } | null;
+  onOpenShift: (shift: FriendShift) => void;
+}) {
+  // Keeps the last day on screen while the sheet animates closed.
+  const [shown, setShown] = useState(shifts);
+  if (shifts && shifts !== shown) setShown(shifts);
+  const rows = useMemo(() => [...(shown ?? [])].sort(byDateStartId), [shown]);
+  return (
+    <Sheet open={shifts !== null} onOpenChange={onOpenChange} title={rows[0] ? formatLongDate(rows[0].shiftDate) : ""}>
+      <ul className="flex flex-col gap-2 pt-2" data-testid="friend-day-sheet">
+        {rows.map((shift) => (
+          <ShiftRow key={shift.id} shift={shift} showEarnings={showEarnings} currency={currencyOf(shift)} job={jobOf(shift)} onOpen={() => onOpenShift(shift)} />
+        ))}
+      </ul>
+    </Sheet>
   );
 }
 

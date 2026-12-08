@@ -32,7 +32,8 @@ type Props = {
   canMarkOverlap: boolean;
   /** "Your time" or "Their time", or the unknown-zone note. Shown while nothing is selected or superimposed. */
   timeControl: ReactNode;
-  onOpenShift: (shift: FriendShift) => void;
+  /** Opens the day's shifts: the details of one, or a list of several. */
+  onOpenDay: (shifts: readonly FriendShift[]) => void;
   /** Dates a push named, which pulse for a moment. */
   highlighted?: ReadonlySet<string>;
 };
@@ -52,7 +53,7 @@ export function FriendCalendar({
   superimposing,
   canMarkOverlap,
   timeControl,
-  onOpenShift,
+  onOpenDay,
   highlighted,
 }: Props) {
   const [selected, setSelected] = useState<readonly string[]>([]);
@@ -79,19 +80,18 @@ export function FriendCalendar({
   }, [superimposing, own, friendByDate, currencyOf]);
 
   const selectable = useCallback((date: string) => friendByDate.has(date), [friendByDate]);
-  const openFirst = (date: string) => {
-    const first = friendByDate.get(date)?.[0];
-    if (first) onOpenShift(first);
+  const openDay = (date: string) => {
+    const shifts = friendByDate.get(date);
+    if (shifts) onOpenDay(shifts);
   };
   const onDay = (date: string) => {
     if (!selectable(date)) return;
     if (selecting) setSelected(toggled(dates, date));
-    else openFirst(date);
+    else openDay(date);
   };
-  // iOS opens the first shift on a long press where days can't be selected.
   const onSweep = (visited: string[]) => {
     if (selecting) setSelected(withDragged(dates, visited, selectable));
-    else if (visited.length === 1) openFirst(visited[0]!);
+    else if (visited.length === 1) openDay(visited[0]!);
   };
 
   const totals = headerAmounts(dates.length > 0 ? selectionEarnings(friendByDate, dates, currencyOf) : monthEarnings(recorded, year, month, currencyOf));
@@ -157,7 +157,7 @@ export function FriendCalendar({
       {dates.length > 0 ? (
         <div className="flex items-center gap-2 rounded-2xl bg-surface p-2" role="region" aria-label={t("common.accessibility.selectedCount", dates.length)} data-testid="friend-selection-bar">
           {dates.length === 1 ? (
-            <Button variant="secondary" className="min-h-11 flex-1" onClick={() => openFirst(dates[0]!)}>
+            <Button variant="secondary" className="min-h-11 flex-1" onClick={() => openDay(dates[0]!)}>
               <Info className="size-5" aria-hidden />
               {t("shifts.details")}
             </Button>
