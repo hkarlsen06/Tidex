@@ -137,10 +137,7 @@ extension ShiftsView {
                 handleSelectedDayDetails()
               },
               onEdit: {
-                let shiftsOnDate = viewModel.selectedDateShifts
-                if let shift = shiftsOnDate.first {
-                  shiftToEditDirectly = shift
-                }
+                beginShiftOperation(.edit)
               },
               onMove: {
                 beginShiftOperation(.move)
@@ -401,11 +398,7 @@ extension ShiftsView {
             handleSelectedDayDetails()
           },
           onEdit: {
-            // Open shift directly in edit mode
-            let shiftsOnDate = viewModel.selectedDateShifts
-            if let shift = shiftsOnDate.first {
-              shiftToEditDirectly = shift
-            }
+            beginShiftOperation(.edit)
           },
           onMove: {
             beginShiftOperation(.move)

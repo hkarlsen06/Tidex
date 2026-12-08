@@ -709,10 +709,14 @@ internal struct ShiftsView: View {  // swiftlint:disable:this type_body_length
             showJobIndicators: viewModel.shouldShowJobIndicators,
             jobForShift: { shift in viewModel.jobForShift(shift) },
             onShiftTapped: { shift in
-              if let operation = daySelection.operation {
-                startShiftOperation(operation, shift: shift)
-              } else {
+              switch daySelection.operation {
+              case nil:
                 pendingSheetAction = .shiftDetails(shift)
+              case .edit?:
+                // The editor is a sheet too, so it waits until this one has closed.
+                pendingSheetAction = .shiftOperation(.edit, shift)
+              case let operation?:
+                startShiftOperation(operation, shift: shift)
               }
               selectedDayForSheet = nil
             },
@@ -818,11 +822,13 @@ internal struct ShiftsView: View {  // swiftlint:disable:this type_body_length
   }
 
   enum ScheduleShiftOperation {
+    case edit
     case copy
     case move
 
     var title: LocalizedStringResource {
       switch self {
+      case .edit: .shiftsEditButton
       case .copy: .commonCopy
       case .move: .shiftsMove
       }
