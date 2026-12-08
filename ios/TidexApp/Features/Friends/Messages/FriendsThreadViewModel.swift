@@ -1165,7 +1165,9 @@ internal final class FriendsThreadViewModel {
     let hasNewReceivedReaction = reactionCounts.contains { messageId, count in
       count > (receivedReactionCountsByMessageId[messageId] ?? 0)
     }
-    if hasNewReceivedReaction {
+    if hasNewReceivedReaction,
+      SensitiveContentPresentationState.shared.activeFriendThreadId == route.threadId
+    {
       Haptics.play(.light)
     }
   }

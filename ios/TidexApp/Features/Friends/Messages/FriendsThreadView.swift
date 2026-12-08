@@ -211,7 +211,7 @@ struct FriendsThreadView: View {
         }
       }
       .onChange(of: viewModel.counterpartIsTyping) { _, isTyping in
-        guard isTyping else { return }
+        guard isOnScreen, isTyping else { return }
         AccessibilityNotification.Announcement(
           String(localized: .friendsAccessibilityTyping(firstName(from: counterpartDisplayName)))
         ).post()
@@ -1098,7 +1098,7 @@ struct FriendsThreadView: View {
       return
 
     case .appendedIncoming:
-      announceLatestIncomingMessage()
+      if isOnScreen { announceLatestIncomingMessage() }
     }
 
     let appendOutcome = FriendsThreadIncomingAppendResolver.resolve(
@@ -1111,7 +1111,7 @@ struct FriendsThreadView: View {
     showsNewMessagesPill = appendOutcome.showsNewMessagesPill
 
     if appendOutcome.shouldPlayFeedback {
-      Haptics.play(.light)
+      if isOnScreen { Haptics.play(.light) }
       return
     }
 
