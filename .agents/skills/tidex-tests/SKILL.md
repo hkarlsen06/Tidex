@@ -17,7 +17,7 @@ Pick the first kind that can see the behavior:
 
 1. An end-to-end UI test in `ios/TidexAppUITests/` that walks a journey through the real app, such as `ShiftJourneyUITests`.
 2. An integration test in `ios/TidexAppTests/` that drives real collaborators together: the in-memory `LocalStore`, repositories, the sync merge, view models with only the network edge faked. `SyncOfflineBehaviorTests` and `FriendsMessageOutboxTests` are examples.
-3. A backend test next to the edge function in `supabase/functions/` for handlers and payload contracts, or a SQL script in `supabase/tests/` for RLS.
+3. A backend test in `backend/scripts/*.test.ts` for Convex handlers and payload contracts.
 4. A unit test, for pure logic where a bug costs money, data or privacy and is hard to see on screen:
    - parsers and decoders for server, calendar (ICS) and file formats
    - date, time zone, pay period, cross-midnight and DST math
@@ -29,7 +29,7 @@ A test earns its place by checking an outcome a user would notice. Assertions on
 
 ## iOS test targets
 
-- `TidexAppUITests` holds the end-to-end journeys. Launch with `-ui-testing` and `TIDEX_UI_TEST_SCENARIO=app-store-screenshots` to get the real `MainTabView` on an in-memory store that `AppStoreScreenshotFixture` seeds, with Supabase pointed at an unreachable address. `design-review` opens single screens (`TIDEX_DESIGN_SCREEN`), and `friends-chat` opens a thread with the real repository and a fake service. The fixture seeds shifts in the current month, so derive dates from today. A month name written into a test breaks the next month.
+- `TidexAppUITests` holds the end-to-end journeys. Launch with `-ui-testing` and `TIDEX_UI_TEST_SCENARIO=app-store-screenshots` to get the real `MainTabView` on an in-memory store that `AppStoreScreenshotFixture` seeds, with Convex pointed at an unreachable address. `design-review` opens single screens (`TIDEX_DESIGN_SCREEN`), and `friends-chat` opens a thread with the real repository and a fake service. The fixture seeds shifts in the current month, so derive dates from today. A month name written into a test breaks the next month.
 - `TidexAppTests` holds the integration tests and the unit layer. `TestSupport/TestFixtures.swift` builds wage snapshots, shifts, jobs and computed shifts.
 - Unlike the app folders, the test targets are not synchronized groups. A new test file needs a `PBXBuildFile`, a `PBXFileReference`, a group child and a Sources entry in `ios/Tidex.xcodeproj/project.pbxproj`; copy an existing test file's entries. Without them the file never compiles or runs, and nothing warns you. This prints any test file missing from its target:
 

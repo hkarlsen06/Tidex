@@ -4,13 +4,12 @@ Agents run builds and tests themselves through the wrappers below. The `tidex-io
 
 **iOS Builds:**
 - For fast Swift lint checks, run `swiftlint --quiet`.
-- When building the iOS app, always run:
+- Build the iOS app with:
 
 ```bash
 ./scripts/xcode-build-agent.sh
 ```
 
-- Do NOT run `xcodebuild` directly.
 - JSON output is available with:
 
 ```bash
@@ -23,13 +22,12 @@ Agents run builds and tests themselves through the wrappers below. The `tidex-io
   - If present, read the `WARNINGS` and `ERRORS` sections for diagnostics
 
 **iOS Tests:**
-- When running iOS tests from the terminal, always run:
+- Run iOS tests with:
 
 ```bash
 ./scripts/xcode-test-agent.sh
 ```
 
-- Do NOT run `xcodebuild test` directly.
 - The wrapper runs in two phases. It builds for the destination platform in the machine-wide build queue that `ios-agent` owns. Then it tests under one shared simulator's lock: the one your worktree holds, else the first free one. A physical destination builds iOS device products and takes no simulator lock. Test runs on the same phone wait for each other in `ios-agent`. Normally set `XCODE_TEST_AGENT_DESTINATION` for a connected device, as [the simulator guide](../../docs/agent-guides/simulators-and-locks.md) describes. The wrapper also accepts explicit simulator IDs. Use that path for a user-authorized target outside the shared pool, such as Duo, and keep exclusive ownership of it during the run. The wrapper does not lock simulators outside the pool.
 - UI journeys that use `app-store-screenshots` require a shared simulator. `AppStoreScreenshotFixture` is disabled on physical devices, where those journeys remain at their fixture's startup spinner. Run the unit tests on the connected device and these UI journeys separately with `XCODE_TEST_AGENT_DESTINATION` unset.
 - Before each run on a simulator, the wrapper uninstalls Tidex there, because a leftover Live Activity makes the system relaunch the app right after install. xcodebuild then attaches to that launch without the test bundle, and the run fails with "test runner hung before establishing connection" or "failed to launch no.tidex.app". On a shared simulator the reset runs under that simulator's lock. If a run fails that way, run it again through the wrapper. To uninstall the app with `xcrun simctl` yourself, take a simulator first, as [the simulator guide](../../docs/agent-guides/simulators-and-locks.md) describes.

@@ -5,8 +5,6 @@ description: Write evidence-based Tidex iOS App Store release notes in English a
 
 # iOS What's New
 
-Use this skill when the user wants App Store release notes for the Tidex iOS app.
-
 ## Inputs
 
 - Expect a git reference for the last published build: tag, commit SHA, branch, or other valid ref.
@@ -18,12 +16,12 @@ Use this skill when the user wants App Store release notes for the Tidex iOS app
 From the repo root, inspect the commits since the reference:
 
 ```bash
-git log <ref>..HEAD --oneline -- ios/ supabase/
-git log <ref>..HEAD --stat -- ios/ supabase/
-git diff --name-only <ref>..HEAD -- ios/ supabase/
+git log <ref>..HEAD --oneline -- ios/ backend/
+git log <ref>..HEAD --stat -- ios/ backend/
+git diff --name-only <ref>..HEAD -- ios/ backend/
 ```
 
-Focus primarily on `ios/`. Include `supabase/` changes only when they materially affect iOS behavior, such as auth, purchases, sync, notifications, messaging, or other user-visible app behavior.
+Focus primarily on `ios/`. Include `backend/` changes only when they materially affect iOS behavior, such as auth, sync, notifications, messaging, or other user-visible app behavior.
 
 ## Decide What Belongs In Release Notes
 

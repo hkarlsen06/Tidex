@@ -116,7 +116,7 @@ replay every migration.
 
 These functions are retained source only. Their production container is retired and all Supabase cron jobs stay disabled. Use the instructions below only for an explicitly authorized legacy restore.
 
-**CRITICAL: Edit locally in `supabase/functions/`, then deploy to the self-hosted stack on `one-s`, NOT via Supabase's hosted deployment or MCP deploy tools**
+Edit in `supabase/functions/` and deploy to the self-hosted stack on `one-s`. The hosted Supabase project is retired, so its deploy tools and MCP have nothing to deploy to.
 
 - **Location**: `supabase/functions/<function-name>/index.ts`
 - **Shared code**: `supabase/functions/_shared/`
@@ -142,8 +142,6 @@ The router at `supabase/ops/edge-router/main/` (deployed as `volumes/functions/m
 - SQL function source files: `supabase/sql/functions/<category>/*.sql`
 - Cron job docs: `supabase/sql/cron/*.md`
 - Migration files: `supabase/migrations/*.sql`
-
-**CRITICAL:**
 
 - Write migrations to `supabase/migrations/`.
 - Do not treat `supabase/sql/migrations/` as the migration directory.

@@ -4,7 +4,7 @@ Read this guide before writing or editing docs, comments, release notes, or user
 
 ## Writing style
 
-Cut AI tells from all prose you write or edit, including docs, comments, release notes, and user-facing copy. Scan for the patterns below, rewrite while preserving meaning and matching the intended tone, then self-audit with "What makes this obviously AI generated?" and fix what remains. If a direct quote or a file format requires the original wording, keep it correct and apply these rules to the rest. Rule numbers are stable ids. A removed rule leaves a gap.
+Cut AI tells from all prose you write or edit, including docs, comments, release notes, and user-facing copy. Write clear of the patterns below while preserving meaning and matching the intended tone. If a direct quote or a file format requires the original wording, keep it correct and apply these rules to the rest. Rule numbers are stable ids. A removed rule leaves a gap.
 
 ### Content
 
