@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Plus } from 'lucide-react';
+import { ArrowRight, Globe, Plus } from 'lucide-react';
 import tidexAppIcon from '@/public/brand/tidex-app-icon.webp';
 import tidexWordmark from '@/public/brand/tidex-wordmark-dark.svg';
 import type { Locale } from '@/lib/i18n/config';
@@ -14,33 +14,70 @@ interface LandingPageProps {
   dictionary: Pick<Dictionary, 'marketing' | 'legal'>;
 }
 
-// App Store links stay in the same tab. iOS hands them to the App Store app, and some in-app
+// Both links stay in the same tab. iOS hands App Store links to the App Store app, and some in-app
 // browsers, like the ones TikTok and Instagram open, ignore taps on target="_blank" links.
 const appStoreHref = 'https://apps.apple.com/app/id6757129790';
 
+const buttonClass =
+  'inline-flex items-center justify-center whitespace-nowrap rounded-full bg-white font-semibold text-text-inverse shadow-[0_8px_32px_rgba(76,134,234,0.35)] transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98]';
+
+// Padding, height and font size live apart from buttonClass because Tailwind resolves
+// conflicting utilities by stylesheet order, not class order, so an override would be unreliable.
+const buttonSizes = {
+  default: 'h-13 gap-2.5 px-7 text-base',
+  hero: 'h-13 gap-2.5 px-6 text-base',
+  bar: 'h-12 gap-2 px-3 text-sm',
+} as const;
+
+type ButtonSize = keyof typeof buttonSizes;
+
+const iconClass = 'h-5 w-5 shrink-0';
+
+const appleIcon = (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={iconClass} aria-hidden="true">
+    <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701z" />
+  </svg>
+);
+
+const platforms = [
+  { href: appStoreHref, icon: appleIcon, longLabel: 'appStoreCta', shortLabel: 'appStoreCtaShort' },
+  {
+    href: 'https://app.tidex.no',
+    icon: <Globe className={iconClass} aria-hidden="true" />,
+    longLabel: 'webCta',
+    shortLabel: 'webCtaShort',
+  },
+] as const;
+
 export function AppStoreButton({ label, className = '' }: { label: string; className?: string }) {
   return (
-    <a
-      href={appStoreHref}
-      className={`inline-flex h-13 items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-white px-7 text-base font-semibold text-text-inverse shadow-[0_8px_32px_rgba(76,134,234,0.35)] transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98] ${className}`}
-    >
-      <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5 shrink-0" aria-hidden="true">
-        <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701z" />
-      </svg>
+    <a href={appStoreHref} className={`${buttonClass} ${buttonSizes.default} ${className}`}>
+      {appleIcon}
       {label}
     </a>
   );
 }
 
-// For Android phones and computers. Same tab, like the App Store links.
-function WebAppLink({ label, className = '' }: { label: string; className?: string }) {
+function GetTidexButtons({
+  hero,
+  labels,
+  size = 'default',
+  className = '',
+}: {
+  hero: Dictionary['marketing']['hero'];
+  labels: 'long' | 'short';
+  size?: ButtonSize;
+  className?: string;
+}) {
   return (
-    <a
-      href="https://app.tidex.no"
-      className={`font-medium text-text-secondary underline underline-offset-4 transition-colors hover:text-text-primary ${className}`}
-    >
-      {label}
-    </a>
+    <div className={`grid ${className}`}>
+      {platforms.map((platform) => (
+        <a key={platform.href} href={platform.href} className={`${buttonClass} ${buttonSizes[size]}`}>
+          {platform.icon}
+          {hero[labels === 'long' ? platform.longLabel : platform.shortLabel]}
+        </a>
+      ))}
+    </div>
   );
 }
 
@@ -57,7 +94,7 @@ export function LandingPage({ locale, dictionary }: LandingPageProps) {
   const [titleStart, titleEnd] = hero.title.split(hero.titleEmphasis);
 
   return (
-    <main className="relative pb-[calc(8.75rem+env(safe-area-inset-bottom))] text-text-primary lg:pb-0">
+    <main className="relative pb-[calc(7.5rem+env(safe-area-inset-bottom))] text-text-primary lg:pb-0">
       <section className="relative overflow-hidden bg-[linear-gradient(100deg,#0a0f2e_0%,#1f1d58_100%)] px-5 pt-[max(1rem,env(safe-area-inset-top))] sm:px-8">
         <div className="pointer-events-none absolute right-[-10%] top-[35%] h-[40rem] w-[40rem] rounded-full bg-[radial-gradient(circle,#4c86ea55,transparent_65%)] lg:right-[5%] lg:top-[10%]" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-background to-transparent" />
@@ -85,9 +122,8 @@ export function LandingPage({ locale, dictionary }: LandingPageProps) {
               {hero.description}
             </p>
             <div className="mt-10 hidden flex-col items-start gap-3 lg:flex">
-              <AppStoreButton label={hero.appStoreCta} />
-              <p className="pl-7 text-sm text-text-muted">{hero.note}</p>
-              <WebAppLink label={hero.webCta} className="mt-3 pl-7 text-sm" />
+              <GetTidexButtons hero={hero} labels="long" size="hero" className="w-fit grid-cols-2 gap-3" />
+              <p className="pl-6 text-sm text-text-muted">{hero.note}</p>
             </div>
           </div>
 
@@ -100,11 +136,8 @@ export function LandingPage({ locale, dictionary }: LandingPageProps) {
       </section>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/8 bg-background/85 px-5 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3 backdrop-blur-xl lg:hidden">
-        <AppStoreButton label={hero.appStoreCta} className="w-full" />
+        <GetTidexButtons hero={hero} labels="short" size="bar" className="grid-cols-2 gap-2" />
         <p className="mt-2 text-center text-xs text-text-muted">{hero.note}</p>
-        <p className="mt-1 text-center leading-none">
-          <WebAppLink label={hero.webCta} className="text-xs" />
-        </p>
       </div>
 
       <section aria-labelledby="story-heading" className="pb-14 pt-4 sm:py-20">
@@ -207,8 +240,11 @@ export function LandingPage({ locale, dictionary }: LandingPageProps) {
           <p className="mt-3 max-w-[40ch] text-pretty text-base leading-7 text-white/75">
             {marketing.ctaPrimary.description}
           </p>
-          <AppStoreButton label={hero.appStoreCta} className="mt-8" />
-          <WebAppLink label={hero.webCta} className="mt-5 text-sm" />
+          <GetTidexButtons
+            hero={hero}
+            labels="long"
+            className="mt-8 w-full max-w-xs gap-3 sm:w-fit sm:max-w-none sm:grid-cols-2"
+          />
         </div>
       </section>
 
