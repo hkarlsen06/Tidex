@@ -162,6 +162,25 @@ elif [ "$XA_NICE" != "0" ]; then
 else
   XA_XCODEBUILD=(xcodebuild)
 fi
+# The app's targets leave out x86_64 for the simulator, but package targets
+# don't read that, so a generic simulator build compiled every package twice.
+XA_XCODEBUILD=("${XA_XCODEBUILD[@]}" EXCLUDED_ARCHS=x86_64)
+# Each worktree builds into its own DerivedData. Mapping its build folders and
+# the worktree root out of the compilation cache keys lets a fresh worktree
+# reuse what another one compiled. Package targets compile from inside the
+# worktree's Xcode project, so without the root every package job missed.
+# Archives build Release, which has no cache, and keep their real dSYM paths.
+case "${ACTION:-}" in
+  archive | exportArchive) ;;
+  *)
+    XA_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+    XA_PREFIX_MAPPINGS="\$(OBJROOT)=/^obj \$(SYMROOT)=/^sym $XA_ROOT=/^wt"
+    XA_XCODEBUILD=("${XA_XCODEBUILD[@]}"
+      SWIFT_ENABLE_PREFIX_MAPPING=YES SWIFT_ENABLE_PROJECT_PREFIX_MAPPING=YES
+      CLANG_ENABLE_PREFIX_MAPPING=YES CLANG_ENABLE_PROJECT_PREFIX_MAPPING=YES
+      "SWIFT_OTHER_PREFIX_MAPPINGS=$XA_PREFIX_MAPPINGS" "CLANG_OTHER_PREFIX_MAPPINGS=$XA_PREFIX_MAPPINGS")
+    ;;
+esac
 
 # ios-agent keeps one line here for the xcodebuild it is running for us:
 # "queued<TAB>what it waits for", then "running<TAB>start time".
