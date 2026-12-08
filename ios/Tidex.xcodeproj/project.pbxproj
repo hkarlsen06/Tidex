@@ -1828,7 +1828,7 @@
 			repositoryURL = "https://github.com/clerk/clerk-ios.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 1.7.1;
+				minimumVersion = 1.8.0;
 			};
 		};
 		C1E4C0042F80000000A1B2C3 /* XCRemoteSwiftPackageReference "convex-swift" */ = {
@@ -1836,7 +1836,7 @@
 			repositoryURL = "https://github.com/get-convex/convex-swift.git";
 			requirement = {
 				kind = upToNextMinorVersion;
-				minimumVersion = 0.8.2;
+				minimumVersion = 0.9.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

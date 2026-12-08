@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/clerk/clerk-ios.git",
       "state" : {
-        "revision" : "f1b7b749d988bfcfd9bf0b9b106a704ead972d9f",
-        "version" : "1.7.1"
+        "revision" : "5cf3120d114ba33383a3c98cb56c62da8f109520",
+        "version" : "1.8.0"
       }
     },
     {
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/get-convex/convex-swift.git",
       "state" : {
-        "revision" : "1c69cdd9723ffb5857f48aa360d079ed09d614fd",
-        "version" : "0.8.2"
+        "revision" : "84c43590635c1b50a4465e2be1c0bb43f0fd7481",
+        "version" : "0.9.0"
       }
     },
     {
