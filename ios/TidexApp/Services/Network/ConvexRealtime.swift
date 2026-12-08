@@ -137,10 +137,13 @@ final class ConvexRealtime {
   }
 
   /// Subscribes to a query. `onUpdate` runs on the main actor with each new result, the first
-  /// one included. After `onFailure` runs the subscription has ended, so the caller subscribes
-  /// again if it still wants the data. Cancel the returned object to unsubscribe. Pass numbers
-  /// as `Double`, because the client sends an `Int` as an int64 that `v.number()` rejects.
-  func subscribe<Value: Decodable>(
+  /// one included. A result equal to the one before it is dropped, because the client sends
+  /// every open subscription's latest result again whenever any query changes. After
+  /// `onFailure` runs the subscription has ended, so the caller subscribes again if it still
+  /// wants the data, and the first result then arrives even if it equals the last. Cancel the
+  /// returned object to unsubscribe. Pass numbers as `Double`, because the client sends an
+  /// `Int` as an int64 that `v.number()` rejects.
+  func subscribe<Value: Decodable & Equatable>(
     to name: String,
     args: [String: ConvexEncodable?] = [:],
     as _: Value.Type = Value.self,
@@ -149,6 +152,7 @@ final class ConvexRealtime {
   ) -> AnyCancellable? {
     guard isSignedIn, let client else { return nil }
     return client.subscribe(to: name, with: args, yielding: Value.self)
+      .removeDuplicates()
       .receive(on: DispatchQueue.main)
       .sink(
         receiveCompletion: { completion in
@@ -162,16 +166,16 @@ final class ConvexRealtime {
       )
   }
 
-  /// Yields once for each result of a query, the first one included, for screens that load
-  /// over HTTP and only need to know when to load again. The first result matters too: the
-  /// screen's own load may have failed offline, or the data may have changed before the
-  /// subscription started. Finishes when the subscription fails or nobody is signed in, and
-  /// stops the subscription when the caller stops listening.
+  /// Yields once for each result of a query that differs from the one before, the first one
+  /// included, for screens that load over HTTP and only need to know when to load again. The
+  /// first result matters too: the screen's own load may have failed offline, or the data may
+  /// have changed before the subscription started. Finishes when the subscription fails or
+  /// nobody is signed in, and stops the subscription when the caller stops listening.
   func changes(of name: String, args: [String: ConvexEncodable?] = [:]) async -> AsyncStream<Void> {
     guard await signIn() else { return AsyncStream { $0.finish() } }
     return AsyncStream { continuation in
       let subscription = subscribe(
-        to: name, args: args, as: ConvexAPI.Ignored.self,
+        to: name, args: args, as: AnyJSON.self,
         onUpdate: { _ in continuation.yield() },
         onFailure: { _ in continuation.finish() }
       )

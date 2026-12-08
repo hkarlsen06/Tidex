@@ -521,7 +521,7 @@ struct ConvexTimestamp: Decodable, Equatable, Sendable {
   }
 }
 
-struct MessagingThreadSummaryRow: Decodable {
+struct MessagingThreadSummaryRow: Decodable, Equatable {
   let threadId: String
   let kind: String
   let title: String?
@@ -595,7 +595,7 @@ struct MessagingThreadSummaryRow: Decodable {
 }
 
 /// The `threads:inbox` result.
-struct MessagingInboxRow: Decodable {
+struct MessagingInboxRow: Decodable, Equatable {
   let threads: [MessagingThreadSummaryRow]
   let unreadDirectMessageCount: Int
   let nextCursor: MessagingThreadCursorRow?
@@ -808,7 +808,7 @@ struct MessagingThreadCounterpartPresenceRow: Decodable {
   }
 }
 
-struct MessagingThreadCursorRow: Decodable {
+struct MessagingThreadCursorRow: Decodable, Equatable {
   let beforeLastMessageAt: ConvexTimestamp
   let beforeThreadId: String
 
@@ -960,7 +960,7 @@ struct MessagingAttachmentRow: Decodable {
   }
 }
 
-struct MessagingThreadUserStateRow: Decodable {
+struct MessagingThreadUserStateRow: Decodable, Equatable {
   let threadId: String
   let userId: String
   let lastReadMessageId: String?

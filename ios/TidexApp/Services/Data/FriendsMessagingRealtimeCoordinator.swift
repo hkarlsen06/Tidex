@@ -606,7 +606,8 @@ final class FriendsMessagingRealtimeCoordinator {
         userId: Self.normalizedUserId(row.userId) ?? row.userId
       )
       // A row that was there before this app saw it and hasn't changed may be a leftover.
-      if typingSentAtMsByKey[key] == nil, nowMilliseconds - row.sentAtMs > Typing.maxAgeMilliseconds {
+      if typingSentAtMsByKey[key] == nil, nowMilliseconds - row.sentAtMs > Typing.maxAgeMilliseconds
+      {
         continue
       }
       current[key] = row.sentAtMs
@@ -737,7 +738,7 @@ final class FriendsMessagingRealtimeCoordinator {
 }
 
 /// A typing row from `threads:typing`: someone typing in a thread of the viewer.
-private struct TypingRow: Decodable {
+private struct TypingRow: Decodable, Equatable {
   let threadId: String
   let userId: String
   let sentAtMs: Double
@@ -751,7 +752,7 @@ private struct TypingRow: Decodable {
 
 /// The part of a `messages:thread` result the coordinator reads. A new result means the thread
 /// changed, and the coordinator then fetches what changed after its stored revision.
-private struct ThreadRevision: Decodable {
+private struct ThreadRevision: Decodable, Equatable {
   let latestRevision: Int64
 
   enum CodingKeys: String, CodingKey {
