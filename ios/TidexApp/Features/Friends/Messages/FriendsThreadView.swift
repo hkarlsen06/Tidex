@@ -206,6 +206,9 @@ struct FriendsThreadView: View {
             for: route.threadId
           )
         }
+        Task {
+          await viewModel.markVisibleMessagesReadIfNeeded()
+        }
       }
       .onChange(of: viewModel.counterpartIsTyping) { _, isTyping in
         guard isTyping else { return }
@@ -298,6 +301,7 @@ struct FriendsThreadView: View {
       .onReceive(
         NotificationCenter.default.publisher(for: .tidexDidBecomeActive)
       ) { _ in
+        guard isOnScreen else { return }
         Task {
           await viewModel.handleAppDidBecomeActive()
         }

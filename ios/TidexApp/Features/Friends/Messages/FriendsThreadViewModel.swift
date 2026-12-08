@@ -380,7 +380,12 @@ internal final class FriendsThreadViewModel {
     await loadCounterpartShiftPreview(forceRefresh: true)
   }
 
+  /// Sends a read receipt only while the chat is on screen. A tab switch or a screen pushed above
+  /// it keeps the chat alive, and the view calls this again when it comes back.
   func markVisibleMessagesReadIfNeeded() async {
+    guard SensitiveContentPresentationState.shared.activeFriendThreadId == route.threadId else {
+      return
+    }
     guard let visibleMessage = latestVisibleMessage else { return }
     guard shouldAdvanceReadMarker(through: visibleMessage) else { return }
 

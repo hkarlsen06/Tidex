@@ -1459,81 +1459,84 @@ final class FriendsThreadViewModelTests: XCTestCase {
 
   func testVisibleReadMarkerAdvancesOnlyToLatestVisibleMessage() async throws {
     let repository = try makeRepository()
-    let route = makeRoute()
-    let thread = FriendThread(
-      id: route.threadId,
-      kind: .direct,
-      title: nil,
-      avatarUrl: nil,
-      metadataData: nil,
-      counterpartUserId: route.counterpartUserId,
-      counterpartDisplayName: route.displayName,
-      counterpartProfilePictureUrl: nil,
-      counterpartOAuthAvatarUrl: nil,
-      lastMessageId: "message-3",
-      lastMessageSenderId: "friend-1",
-      lastMessageAt: Date(timeIntervalSince1970: 1_700_000_030),
-      lastMessageBody: "Newest",
-      lastMessageHasImage: false,
-      unreadCount: 2,
-      muted: false,
-      createdAt: Date(timeIntervalSince1970: 1_700_000_000)
-    )
-    let messages = [
-      FriendMessage(
-        id: "message-1",
-        threadId: route.threadId,
-        senderUserId: "friend-1",
-        messageType: .user,
-        body: "First",
-        clientId: "",
-        replyToMessageId: nil,
-        createdAt: Date(timeIntervalSince1970: 1_700_000_010),
-        editedAt: nil,
-        deletedAt: nil,
-        attachments: []
-      ),
-      FriendMessage(
-        id: "message-2",
-        threadId: route.threadId,
-        senderUserId: "viewer-1",
-        messageType: .user,
-        body: "Reply",
-        clientId: "client-2",
-        replyToMessageId: nil,
-        createdAt: Date(timeIntervalSince1970: 1_700_000_020),
-        editedAt: nil,
-        deletedAt: nil,
-        attachments: []
-      ),
-      FriendMessage(
-        id: "message-3",
-        threadId: route.threadId,
-        senderUserId: "friend-1",
-        messageType: .user,
-        body: "Newest",
-        clientId: "",
-        replyToMessageId: nil,
-        createdAt: Date(timeIntervalSince1970: 1_700_000_030),
-        editedAt: nil,
-        deletedAt: nil,
-        attachments: []
-      ),
-    ]
-
-    await repository.saveThread(thread, for: "viewer-1")
-    await repository.saveMessages(messages, in: route.threadId, for: "viewer-1")
-    await repository.saveThreadState(
-      FriendThreadState(
-        threadId: route.threadId,
-        userId: "viewer-1",
-        lastReadMessageId: nil,
-        lastReadAt: nil,
-        muted: false,
-        updatedAt: Date(timeIntervalSince1970: 1_700_000_005)
-      ))
-
     let mockService = MockFriendsMessagingService()
+    let viewModel = await makeViewModelWithUnreadReply(repository: repository, service: mockService)
+    let route = makeRoute()
+    SensitiveContentPresentationState.shared.setVisibleContext(
+      .friendThread(threadId: route.threadId, ownerId: UUID()))
+    defer { SensitiveContentPresentationState.shared.setVisibleContext(nil) }
+
+    viewModel.updateLatestVisibleMessage(messageId: "message-2")
+    try? await Task.sleep(for: .milliseconds(250))
+
+    XCTAssertEqual(mockService.markThreadReadCallCount, 1)
+    XCTAssertEqual(mockService.lastMarkedReadThreadId, route.threadId)
+    XCTAssertEqual(mockService.lastMarkedReadMessageId, "message-2")
+    XCTAssertEqual(
+      repository.getThreadState(threadId: route.threadId, viewerUserId: "viewer-1")?
+        .lastReadMessageId,
+      "message-2"
+    )
+  }
+
+  /// A tab switch or a screen pushed above the chat keeps it alive. Seeing a message there must
+  /// not tell the friend it was read until the chat is back on screen.
+  func testReadMarkerWaitsUntilThreadIsOnScreen() async throws {
+    let repository = try makeRepository()
+    let mockService = MockFriendsMessagingService()
+    let viewModel = await makeViewModelWithUnreadReply(repository: repository, service: mockService)
+    let route = makeRoute()
+    SensitiveContentPresentationState.shared.setVisibleContext(nil)
+    defer { SensitiveContentPresentationState.shared.setVisibleContext(nil) }
+
+    viewModel.updateLatestVisibleMessage(messageId: "message-2")
+    try? await Task.sleep(for: .milliseconds(250))
+    await viewModel.handleExternalThreadUpdate(shouldMarkRead: true)
+
+    XCTAssertEqual(mockService.markThreadReadCallCount, 0)
+    XCTAssertNil(
+      repository.getThreadState(threadId: route.threadId, viewerUserId: "viewer-1")?
+        .lastReadMessageId
+    )
+
+    SensitiveContentPresentationState.shared.setVisibleContext(
+      .friendThread(threadId: route.threadId, ownerId: UUID()))
+    await viewModel.markVisibleMessagesReadIfNeeded()
+
+    XCTAssertEqual(mockService.lastMarkedReadMessageId, "message-2")
+    XCTAssertEqual(
+      repository.getThreadState(threadId: route.threadId, viewerUserId: "viewer-1")?
+        .lastReadMessageId,
+      "message-2"
+    )
+  }
+
+  private func makeViewModelWithUnreadReply(
+    repository: FriendsMessagesRepository, service mockService: MockFriendsMessagingService
+  ) async -> FriendsThreadViewModel {
+    let route = makeRoute()
+    let messages = [
+      ("message-1", "friend-1", "First"),
+      ("message-2", "viewer-1", "Reply"),
+      ("message-3", "friend-1", "Newest"),
+    ].enumerated().map { index, row in
+      FriendMessage(
+        id: row.0,
+        threadId: route.threadId,
+        senderUserId: row.1,
+        messageType: .user,
+        body: row.2,
+        clientId: row.1 == "viewer-1" ? "client-\(index + 1)" : "",
+        replyToMessageId: nil,
+        createdAt: Date(timeIntervalSince1970: 1_700_000_010 + Double(index * 10)),
+        editedAt: nil,
+        deletedAt: nil,
+        attachments: []
+      )
+    }
+
+    await repository.saveThread(makeThread(), for: "viewer-1")
+    await repository.saveMessages(messages, in: route.threadId, for: "viewer-1")
     mockService.markThreadReadResult = FriendThreadState(
       threadId: route.threadId,
       userId: "viewer-1",
@@ -1550,19 +1553,8 @@ final class FriendsThreadViewModelTests: XCTestCase {
       repository: repository,
       realtimeCoordinator: MockFriendsRealtimeCoordinator()
     )
-
     viewModel.reloadFromCache()
-    viewModel.updateLatestVisibleMessage(messageId: "message-2")
-    try? await Task.sleep(for: .milliseconds(250))
-
-    XCTAssertEqual(mockService.markThreadReadCallCount, 1)
-    XCTAssertEqual(mockService.lastMarkedReadThreadId, route.threadId)
-    XCTAssertEqual(mockService.lastMarkedReadMessageId, "message-2")
-    XCTAssertEqual(
-      repository.getThreadState(threadId: route.threadId, viewerUserId: "viewer-1")?
-        .lastReadMessageId,
-      "message-2"
-    )
+    return viewModel
   }
 
   func testSendDraftWithShiftSnapshotUsesStoredMetadata() async throws {
