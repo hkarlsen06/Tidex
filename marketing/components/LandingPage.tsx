@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Globe, Plus } from 'lucide-react';
+import { ArrowRight, Plus } from 'lucide-react';
 import tidexAppIcon from '@/public/brand/tidex-app-icon.webp';
 import tidexWordmark from '@/public/brand/tidex-wordmark-dark.svg';
 import type { Locale } from '@/lib/i18n/config';
@@ -31,22 +31,22 @@ const buttonSizes = {
 
 type ButtonSize = keyof typeof buttonSizes;
 
-const iconClass = 'h-5 w-5 shrink-0';
-
 const appleIcon = (
-  <svg viewBox="0 0 24 24" fill="currentColor" className={iconClass} aria-hidden="true">
+  <svg viewBox="0 0 24 24" fill="currentColor" className="size-5 shrink-0" aria-hidden="true">
     <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701z" />
+  </svg>
+);
+
+// Solid like the Apple logo, and a little larger because the globe leaves more of its box empty.
+const globeIcon = (
+  <svg viewBox="0 0 24 24" fill="currentColor" className="size-5.5 shrink-0" aria-hidden="true">
+    <path d="M21.721 12.752a9.711 9.711 0 0 0-.945-5.003 12.754 12.754 0 0 1-4.339 2.708 18.991 18.991 0 0 1-.214 4.772 17.165 17.165 0 0 0 5.498-2.477ZM14.634 15.55a17.324 17.324 0 0 0 .332-4.647c-.952.227-1.945.347-2.966.347-1.021 0-2.014-.12-2.966-.347a17.515 17.515 0 0 0 .332 4.647 17.385 17.385 0 0 0 5.268 0ZM9.772 17.119a18.963 18.963 0 0 0 4.456 0A17.182 17.182 0 0 1 12 21.724a17.18 17.18 0 0 1-2.228-4.605ZM7.777 15.23a18.87 18.87 0 0 1-.214-4.774 12.753 12.753 0 0 1-4.34-2.708 9.711 9.711 0 0 0-.944 5.004 17.165 17.165 0 0 0 5.498 2.477ZM21.356 14.752a9.765 9.765 0 0 1-7.478 6.817 18.64 18.64 0 0 0 1.988-4.718 18.627 18.627 0 0 0 5.49-2.098ZM2.644 14.752c1.682.971 3.53 1.688 5.49 2.099a18.64 18.64 0 0 0 1.988 4.718 9.765 9.765 0 0 1-7.478-6.816ZM13.878 2.43a9.755 9.755 0 0 1 6.116 3.986 11.267 11.267 0 0 1-3.746 2.504 18.63 18.63 0 0 0-2.37-6.49ZM12 2.276a17.152 17.152 0 0 1 2.805 7.121c-.897.23-1.837.353-2.805.353-.968 0-1.908-.122-2.805-.353A17.151 17.151 0 0 1 12 2.276ZM10.122 2.43a18.629 18.629 0 0 0-2.37 6.49 11.266 11.266 0 0 1-3.746-2.504 9.754 9.754 0 0 1 6.116-3.985Z" />
   </svg>
 );
 
 const platforms = [
   { href: appStoreHref, icon: appleIcon, longLabel: 'appStoreCta', shortLabel: 'appStoreCtaShort' },
-  {
-    href: 'https://app.tidex.no',
-    icon: <Globe className={iconClass} aria-hidden="true" />,
-    longLabel: 'webCta',
-    shortLabel: 'webCtaShort',
-  },
+  { href: 'https://app.tidex.no', icon: globeIcon, longLabel: 'webCta', shortLabel: 'webCtaShort' },
 ] as const;
 
 export function AppStoreButton({ label, className = '' }: { label: string; className?: string }) {
