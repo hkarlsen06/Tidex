@@ -58,6 +58,13 @@ struct SharedShiftsListView: View {
   // Sheet state for shift details (using item-based presentation to fix first-tap bug)
   @State private var selectedShift: ShiftWithComputations?
   @State private var pendingSendToChatResult: SendShiftToChatResult?
+  @State private var dayShifts: SharedDayShifts?
+  @State private var dayShiftsContentHeight = ContentSizedSheetMetrics.defaultContentHeight
+  /// The day list closes before the details sheet can open, so it opens from `onDismiss`.
+  @State private var pendingDetailsShift: ShiftWithComputations?
+
+  /// Tabs and pushed screens keep this view alive while something else is on screen.
+  @State private var isOnScreen = false
 
   // Screenshot bubble state
   @State private var screenshotFeedback = ScreenshotNotificationFeedback()
@@ -105,6 +112,16 @@ struct SharedShiftsListView: View {
   /// A shown shift may be a copy dated for the viewer. The details sheet takes the recorded one.
   private func select(_ shown: ShiftWithComputations) {
     selectedShift = (shifts + boundaryShifts).first { $0.id == shown.id } ?? shown
+  }
+
+  private func showDayDetails(_ shownShifts: [ShiftWithComputations]) {
+    guard shownShifts.count > 1 else {
+      if let shift = shownShifts.first { select(shift) }
+      return
+    }
+    dayShiftsContentHeight = ContentSizedSheetMetrics.estimatedCardListContentHeight(
+      cardCount: shownShifts.count, includesSummaryHeader: false)
+    dayShifts = SharedDayShifts(shifts: shownShifts)
   }
 
   private func timeContext(for shift: ShiftWithComputations) -> SharedShiftTimeContext? {
@@ -162,16 +179,40 @@ struct SharedShiftsListView: View {
       .presentationDetents([.medium, .large])
       .presentationDragIndicator(.visible)
     }
+    .sheet(
+      item: $dayShifts,
+      onDismiss: {
+        guard let pendingDetailsShift else { return }
+        self.pendingDetailsShift = nil
+        select(pendingDetailsShift)
+      }
+    ) { day in
+      SharedDayShiftsSheet(
+        shifts: day.shifts, measuredContentHeight: $dayShiftsContentHeight
+      ) { shift in
+        shiftRow(shift) {
+          pendingDetailsShift = shift
+          dayShifts = nil
+        }
+      }
+      .presentationDetents([
+        .height(ContentSizedSheetMetrics.detentHeight(for: dayShiftsContentHeight))
+      ])
+      .presentationDragIndicator(.visible)
+    }
+    .onAppear { isOnScreen = true }
+    .onDisappear { isOnScreen = false }
     // Detect screenshots and notify the sharer
     .onReceive(
       NotificationCenter.default.publisher(for: UIApplication.userDidTakeScreenshotNotification)
     ) { _ in
+      guard isOnScreen else { return }
       Task {
         await reportScreenshot()
       }
     }
     .onChange(of: isSceneCaptured) { wasCaptured, isCaptured in
-      guard isCaptured, !wasCaptured else { return }
+      guard isOnScreen, isCaptured, !wasCaptured else { return }
       Task {
         await reportScreenshot()
       }
@@ -224,10 +265,30 @@ extension SharedShiftsListView {
       userHoursByDate: userHoursByDate,
       userShiftsByDate: userShiftsByDate,
       userEarningsByDate: userEarningsByDate,
-      onShiftTapped: { shift in
-        select(shift)
+      onDayDetails: { dayShifts in
+        showDayDetails(dayShifts)
       }
     )
+  }
+
+  /// Shows pay only when the friend shares earnings.
+  private func shiftRow(
+    _ shift: ShiftWithComputations, onTap: @escaping () -> Void
+  ) -> some View {
+    let shiftJob = shift.shift.job_id.flatMap { jobsById[$0] }
+    let rowCurrency = shiftJob?.currency ?? currency
+    return ShiftRowCard(
+      shift: shift,
+      isToday: shift.shiftDate == todayISO(),
+      showJobIndicator: showJobIndicator,
+      jobName: shiftJob?.name,
+      jobColorHex: shiftJob?.color,
+      amountTextOverride: sharer.showEarnings
+        ? nil
+        : CurrencyConfig.formatEmpty(currency: rowCurrency),
+      onTap: onTap
+    )
+    .userCurrency(rowCurrency)
   }
 
   @ViewBuilder
@@ -315,24 +376,11 @@ extension SharedShiftsListView {
         ForEach(weekGroups, id: \.weekKey) { weekGroup in
           Section {
             ForEach(weekGroup.shifts) { shift in
-              let shiftJob = shift.shift.job_id.flatMap { jobsById[$0] }
-              let rowCurrency = shiftJob?.currency ?? currency
-              ShiftRowCard(
-                shift: shift,
-                isToday: shift.shiftDate == todayISO(),
-                showJobIndicator: showJobIndicator,
-                jobName: shiftJob?.name,
-                jobColorHex: shiftJob?.color,
-                amountTextOverride: sharer.showEarnings
-                  ? nil
-                  : CurrencyConfig.formatEmpty(currency: rowCurrency),
-                onTap: { select(shift) }
-              )
-              .userCurrency(rowCurrency)
-              .listRowInsets(.top, 4)
-              .listRowInsets(.bottom, 4)
-              .listRowBackground(Color.clear)
-              .listRowSeparator(.hidden)
+              shiftRow(shift) { select(shift) }
+                .listRowInsets(.top, 4)
+                .listRowInsets(.bottom, 4)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             }
           } header: {
             WeekHeaderView(

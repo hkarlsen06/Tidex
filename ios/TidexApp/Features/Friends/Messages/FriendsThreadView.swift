@@ -56,6 +56,8 @@ struct FriendsThreadView: View {
   @State private var unreadIncomingCount = 0
   @State private var showsNewMessagesPill = false
   @State private var showScreenshotBubble = false
+  /// A pushed screen or another tab keeps this view alive while it is off screen.
+  @State private var isOnScreen = false
   @State private var showScreenshotNotifiedIcon = false
   @State private var screenshotBellShakeTrigger = false
   @State private var showProfile = false
@@ -194,6 +196,7 @@ struct FriendsThreadView: View {
         await handleRouteNavigationIfNeeded()
       }
       .onAppear {
+        isOnScreen = true
         syncComposerBridge()
         SensitiveContentPresentationState.shared.setVisibleContext(
           .friendThread(threadId: route.threadId, ownerId: visibilityOwnerId)
@@ -232,6 +235,7 @@ struct FriendsThreadView: View {
         scrollRequest = FriendsChatScrollRequest(target: .row(rowID, animated: !reduceMotion))
       }
       .onDisappear {
+        isOnScreen = false
         SensitiveContentPresentationState.shared.clearVisibleContextIfOwnedByFriendThread(
           visibilityOwnerId
         )
@@ -280,12 +284,13 @@ struct FriendsThreadView: View {
       .onReceive(
         NotificationCenter.default.publisher(for: UIApplication.userDidTakeScreenshotNotification)
       ) { _ in
+        guard isOnScreen else { return }
         Task {
           await reportScreenshot()
         }
       }
       .onChange(of: isSceneCaptured) { wasCaptured, isCaptured in
-        guard isCaptured, !wasCaptured else { return }
+        guard isOnScreen, isCaptured, !wasCaptured else { return }
         Task {
           await reportScreenshot()
         }
