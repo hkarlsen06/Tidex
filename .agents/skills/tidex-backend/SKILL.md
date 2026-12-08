@@ -7,7 +7,7 @@ description: Tidex backend layout and production rules: Convex, Clerk, the retai
 
 The iOS app uses Convex in `backend/` with Clerk authentication. The production cutover and the manual release of 3.1.0 took place on 2026-10-29. Before migration or retirement work, read the [live cutover checkpoint](../../../docs/convex-cutover-checklist.md#current-checkpoint-2026-10-29).
 
-Supabase retains only Postgres, GoTrue and Envoy on `one-s`, for source data and legacy session refresh. Before changing that bridge, read [the aftercare record](../../../docs/convex-aftercare.md). Public API writes and Supabase cron jobs are disabled. Caddy routes saved calendar URLs on `api.tidex.no` and `identity.tidex.no` to Convex. The former `mdr` host, the hosted Supabase project and the `app.tidex.no` compatibility host are retired.
+Supabase retains only Postgres, GoTrue and Envoy on `one-s`, for source data and legacy session refresh. Before changing that bridge, read [the aftercare record](../../../docs/convex-aftercare.md). Public API writes and Supabase cron jobs are disabled. Caddy routes saved calendar URLs on `api.tidex.no` and `identity.tidex.no` to Convex. The former `mdr` host and the hosted Supabase project are retired. `app.tidex.no` serves the web app in `web/`, not the old compatibility routes.
 
 Read [docs/agent-guides/backend-and-supabase-ops.md](../../../docs/agent-guides/backend-and-supabase-ops.md) before accessing `one-s`, deploying Convex, touching the dev Convex deployment, or making a legacy Supabase or SQL change. Use the `supabase-postgres-best-practices` skill for a substantive Postgres query, schema or RLS change.
 

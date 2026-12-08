@@ -2,10 +2,11 @@
 
 A monorepo for the Tidex iOS app and its supporting infrastructure.
 
-Tidex is an iOS-only product. This repository contains the supporting public/legal website and the shared backend. The `app.tidex.no` compatibility host was retired on 2026-11-08.
+Tidex is an iOS app plus a web app at `app.tidex.no` for Android and desktop. This repository also holds the public/legal website and the shared backend.
 
 - **marketing/** - Next.js 16 public website for `tidex.no`
 - **ios/** - Native iOS application
+- **web/** - Web app at `app.tidex.no` (Vite, React)
 
 The iOS app uses Convex on `one-s` and Clerk authentication. The retained Supabase database and GoTrue service support source data and legacy session refresh.
 
@@ -31,6 +32,7 @@ The iOS app uses Convex on `one-s` and Clerk authentication. The retained Supaba
 ```
 tidex/
 ├── marketing/          # Public Tidex site (tidex.no)
+├── web/                # Web app (app.tidex.no)
 ├── ios/                # Native iOS application
 │   ├── TidexApp/       # iOS app target (Swift source)
 │   ├── TidexShiftWidget/ # Widget extension
