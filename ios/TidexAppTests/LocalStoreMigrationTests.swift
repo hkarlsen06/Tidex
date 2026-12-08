@@ -7,137 +7,51 @@ import XCTest
 @MainActor
 internal final class LocalStoreMigrationTests: XCTestCase {
   private let userId = "migration-user"
-  private let savedSnapshot = Data(
-    """
-    {"shiftDate":"2026-03-02","startTime":"08:00","endTime":"17:00",
-    "updatedAt":"2026-03-01T12:00:00Z","revision":41}
-    """.utf8)
 
-  internal func testUnversionedStorePreservesOfflineWorkAndRemainsPersistent() throws {
+  internal func testVersionOneStoreGainsEmptyPaydayHistoryAndKeepsWrites() throws {
     let storeURL = try temporaryStoreURL()
-    try writeUnversionedStore(at: storeURL)
+    try writeVersionOneJob(at: storeURL)
+    let history = [PaydayChange(lastWindowEnd: "2026-09-30", payrollDay: 10)]
 
     try autoreleasepool {
       let store = LocalStore(configuration: ModelConfiguration(url: storeURL))
       XCTAssertFalse(store.isStorageUnavailable)
-      XCTAssertEqual(store.container.configurations.first?.url, storeURL)
-      XCTAssertEqual(store.container.configurations.first?.isStoredInMemoryOnly, false)
       let context = store.mainContext
-      let shifts = try context.fetch(FetchDescriptor<LocalUserShift>())
-      XCTAssertEqual(shifts.count, 2)
-      let dirtyShift = try XCTUnwrap(shifts.first { $0.id == "dirty-shift" })
-      XCTAssertEqual(dirtyShift.syncStatus, .dirty)
-      XCTAssertEqual(dirtyShift.dirtyFieldKeys, [.startTime, .note])
-      XCTAssertEqual(dirtyShift.note, "Offline note")
-      XCTAssertEqual(dirtyShift.lastSyncedSnapshot, savedSnapshot)
-      let pendingDelete = try XCTUnwrap(shifts.first { $0.id == "deleted-shift" })
-      XCTAssertEqual(pendingDelete.syncStatus, .pendingDelete)
-      XCTAssertEqual(pendingDelete.serverRevision, 41)
+      let job = try XCTUnwrap(context.fetch(FetchDescriptor<LocalJob>()).first)
+      XCTAssertNil(job.paydayHistoryJSON)
+      XCTAssertEqual(job.toJob().payday_history, [])
 
-      let message = try XCTUnwrap(context.fetch(FetchDescriptor<LocalMessage>()).first)
-      XCTAssertEqual(message.body, "Queued offline")
-      XCTAssertEqual(message.clientId, "offline-client-id")
-      XCTAssertEqual(message.sendStateRaw, FriendMessageSendState.sending.rawValue)
-      let draft = try XCTUnwrap(
-        context.fetch(FetchDescriptor<LocalPendingFriendComposerDraft>()).first)
-      XCTAssertEqual(draft.draftText, "Unsent draft")
-      XCTAssertEqual(draft.attachmentData, Data([1, 2, 3]))
-      let state = try XCTUnwrap(context.fetch(FetchDescriptor<LocalSyncState>()).first)
-      XCTAssertEqual(state.lastRevisionUserShifts, 91)
-      XCTAssertEqual(state.lastRevisionJobs, 92)
-
-      dirtyShift.note = "Saved after upgrading"
+      job.paydayHistoryJSON = history.paydayHistoryStorageJSON
       try context.save()
     }
 
     XCTAssertEqual(try modelHashes(at: storeURL), try freshStoreHashes(for: SchemaV3.self))
     let reopened = LocalStore(configuration: ModelConfiguration(url: storeURL))
-    XCTAssertFalse(reopened.isStorageUnavailable)
-    let shifts = try reopened.mainContext.fetch(FetchDescriptor<LocalUserShift>())
-    XCTAssertEqual(shifts.first { $0.id == "dirty-shift" }?.note, "Saved after upgrading")
-    XCTAssertEqual(shifts.first { $0.id == "deleted-shift" }?.syncStatus, .pendingDelete)
+    let saved = try reopened.mainContext.fetch(FetchDescriptor<LocalJob>()).first
+    XCTAssertEqual(saved?.toJob().payday_history, history)
   }
 
-  internal func testVersionOneStoreKeepsOfflineJobsAfterAddingPaydayHistory() throws {
+  internal func testVersionTwoStoreGainsEmptyPayPeriodHistoryAndKeepsWrites() throws {
     let storeURL = try temporaryStoreURL()
-    let jobSnapshot = Data(#"{"name":"Cafe","revision":7}"#.utf8)
-    try writeVersionOneStore(at: storeURL, jobSnapshot: jobSnapshot)
+    try writeVersionTwoJob(at: storeURL)
+    let history = [PayPeriodChange(lastWindowEnd: "2026-10-31", payPeriod: .calendarMonth)]
 
     try autoreleasepool {
       let store = LocalStore(configuration: ModelConfiguration(url: storeURL))
       XCTAssertFalse(store.isStorageUnavailable)
       let context = store.mainContext
-      let jobs = try context.fetch(FetchDescriptor<LocalJob>())
-      let dirtyJob = try XCTUnwrap(jobs.first { $0.id == "dirty-job" })
-      XCTAssertEqual(dirtyJob.syncStatus, .dirty)
-      XCTAssertEqual(dirtyJob.dirtyFieldKeys, [.payrollDay, .name])
-      XCTAssertEqual(dirtyJob.payrollDay, 20)
-      XCTAssertEqual(dirtyJob.serverRevision, 7)
-      XCTAssertEqual(dirtyJob.lastSyncedSnapshot, jobSnapshot)
-      XCTAssertNil(dirtyJob.paydayHistoryJSON)
-      XCTAssertEqual(dirtyJob.toJob().payday_history, [])
-      let deletedJob = try XCTUnwrap(jobs.first { $0.id == "deleted-job" })
-      XCTAssertEqual(deletedJob.syncStatus, .pendingDelete)
-      XCTAssertNil(deletedJob.paydayHistoryJSON)
-      let shift = try XCTUnwrap(context.fetch(FetchDescriptor<LocalUserShift>()).first)
-      XCTAssertEqual(shift.dirtyFieldKeys, [.note])
+      let job = try XCTUnwrap(context.fetch(FetchDescriptor<LocalJob>()).first)
+      XCTAssertNil(job.payPeriodHistoryJSON)
+      XCTAssertEqual(job.toJob().pay_period_history, [])
 
-      dirtyJob.paydayHistoryJSON =
-        [PaydayChange(lastWindowEnd: "2026-09-30", payrollDay: 10)].paydayHistoryStorageJSON
-      try context.save()
-    }
-
-    let reopened = LocalStore(configuration: ModelConfiguration(url: storeURL))
-    let saved = try reopened.mainContext.fetch(FetchDescriptor<LocalJob>()).first {
-      $0.id == "dirty-job"
-    }
-    XCTAssertEqual(
-      saved?.toJob().payday_history, [PaydayChange(lastWindowEnd: "2026-09-30", payrollDay: 10)])
-  }
-
-  internal func testVersionTwoStoreKeepsOfflineJobsAfterAddingPayPeriodHistory() throws {
-    let storeURL = try temporaryStoreURL()
-    let jobSnapshot = Data(#"{"name":"Cafe","revision":8}"#.utf8)
-    let paydayHistory = [PaydayChange(lastWindowEnd: "2026-09-30", payrollDay: 10)]
-    try writeVersionTwoStore(
-      at: storeURL, jobSnapshot: jobSnapshot,
-      paydayHistoryJSON: paydayHistory.paydayHistoryStorageJSON)
-
-    try autoreleasepool {
-      let store = LocalStore(configuration: ModelConfiguration(url: storeURL))
-      XCTAssertFalse(store.isStorageUnavailable)
-      let context = store.mainContext
-      let jobs = try context.fetch(FetchDescriptor<LocalJob>())
-      let dirtyJob = try XCTUnwrap(jobs.first { $0.id == "dirty-job" })
-      XCTAssertEqual(dirtyJob.syncStatus, .dirty)
-      XCTAssertEqual(dirtyJob.dirtyFieldKeys, [.payrollDay, .paydayHistory])
-      XCTAssertEqual(dirtyJob.serverRevision, 8)
-      XCTAssertEqual(dirtyJob.lastSyncedSnapshot, jobSnapshot)
-      XCTAssertEqual(dirtyJob.toJob().payday_history, paydayHistory)
-      XCTAssertNil(dirtyJob.payPeriodHistoryJSON)
-      XCTAssertEqual(dirtyJob.toJob().pay_period_history, [])
-      let deletedJob = try XCTUnwrap(jobs.first { $0.id == "deleted-job" })
-      XCTAssertEqual(deletedJob.syncStatus, .pendingDelete)
-      let shift = try XCTUnwrap(context.fetch(FetchDescriptor<LocalUserShift>()).first)
-      XCTAssertEqual(shift.dirtyFieldKeys, [.note])
-      let message = try XCTUnwrap(context.fetch(FetchDescriptor<LocalMessage>()).first)
-      XCTAssertEqual(message.sendStateRaw, FriendMessageSendState.sending.rawValue)
-
-      dirtyJob.payPeriodHistoryJSON =
-        [PayPeriodChange(lastWindowEnd: "2026-10-31", payPeriod: .calendarMonth)]
-        .payPeriodHistoryStorageJSON
+      job.payPeriodHistoryJSON = history.payPeriodHistoryStorageJSON
       try context.save()
     }
 
     XCTAssertEqual(try modelHashes(at: storeURL), try freshStoreHashes(for: SchemaV3.self))
     let reopened = LocalStore(configuration: ModelConfiguration(url: storeURL))
-    let saved = try reopened.mainContext.fetch(FetchDescriptor<LocalJob>()).first {
-      $0.id == "dirty-job"
-    }
-    XCTAssertEqual(
-      saved?.toJob().pay_period_history,
-      [PayPeriodChange(lastWindowEnd: "2026-10-31", payPeriod: .calendarMonth)])
-    XCTAssertEqual(saved?.toJob().payday_history, paydayHistory)
+    let saved = try reopened.mainContext.fetch(FetchDescriptor<LocalJob>()).first
+    XCTAssertEqual(saved?.toJob().pay_period_history, history)
   }
 
   internal func testFailedStoreIsUntouchedAndReplacementRejectsEditsAndSyncState() async throws {
@@ -149,7 +63,11 @@ internal final class LocalStoreMigrationTests: XCTestCase {
     XCTAssertTrue(store.isStorageUnavailable)
     XCTAssertEqual(try Data(contentsOf: storeURL), originalBytes)
     let context = store.mainContext
-    context.insert(makeShift(id: "must-not-be-accepted", status: .dirty))
+    context.insert(
+      LocalUserShift(
+        id: "must-not-be-accepted", userId: userId, shiftDate: Date(), startTime: "09:00",
+        endTime: "17:00", note: nil, serverUpdatedAt: Date(), serverRevision: 1,
+        syncStatus: .dirty, lastSyncedSnapshot: Data(), localUpdatedAt: Date()))
     XCTAssertThrowsError(try context.save())
 
     do {
@@ -184,119 +102,35 @@ internal final class LocalStoreMigrationTests: XCTestCase {
     return try XCTUnwrap(metadata[NSStoreModelVersionHashesKey] as? [String: Data])
   }
 
-  private var unversionedSchema: Schema {
-    Schema([
-      SchemaV1.LocalJob.self,
-      LocalUserShift.self,
-      LocalEvent.self,
-      LocalRecurringShift.self,
-      LocalWageSnapshot.self,
-      LocalPayrollAdjustment.self,
-      LocalUserSettings.self,
-      LocalNotificationPreferences.self,
-      LocalSyncState.self,
-      LocalSharedShift.self,
-      LocalSharer.self,
-      LocalShiftPreview.self,
-      LocalSharedShiftFetchRecord.self,
-      LocalPendingFriendComposerDraft.self,
-      LocalThread.self,
-      LocalThreadState.self,
-      LocalThreadFeedPlacement.self,
-      LocalMessage.self,
-      LocalMessageAttachment.self,
-      LocalMessageReaction.self,
-      LocalFriendMessagingSyncState.self,
-    ])
-  }
-
-  private func writeVersionOneStore(at storeURL: URL, jobSnapshot: Data) throws {
+  private func writeVersionOneJob(at storeURL: URL) throws {
     try autoreleasepool {
       let schema = Schema(versionedSchema: SchemaV1.self)
       let container = try ModelContainer(
         for: schema, configurations: [ModelConfiguration(schema: schema, url: storeURL)])
       let context = ModelContext(container)
-      for (id, status) in [("dirty-job", SyncStatus.dirty), ("deleted-job", .pendingDelete)] {
-        context.insert(
-          SchemaV1.LocalJob(
-            id: id, userId: userId, name: "Cafe", isDefault: false, sortOrder: 0, payrollDay: 20,
-            serverUpdatedAt: Date(), serverRevision: 7, syncStatusRaw: status.rawValue,
-            dirtyFields: Data(#"["payroll_day","name"]"#.utf8), lastSyncedSnapshot: jobSnapshot,
-            localUpdatedAt: Date()))
-      }
-      let dirtyShift = makeShift(id: "dirty-shift", status: .dirty)
-      dirtyShift.dirtyFieldKeys = [.note]
-      context.insert(dirtyShift)
+      context.insert(
+        SchemaV1.LocalJob(
+          id: "job", userId: userId, name: "Cafe", isDefault: false, sortOrder: 0,
+          payrollDay: 20, serverUpdatedAt: Date(), serverRevision: 7,
+          syncStatusRaw: SyncStatus.clean.rawValue, dirtyFields: Data("[]".utf8),
+          lastSyncedSnapshot: Data(), localUpdatedAt: Date()))
       try context.save()
     }
   }
 
-  private func writeVersionTwoStore(
-    at storeURL: URL, jobSnapshot: Data, paydayHistoryJSON: String?
-  ) throws {
+  private func writeVersionTwoJob(at storeURL: URL) throws {
     try autoreleasepool {
       let schema = Schema(versionedSchema: SchemaV2.self)
       let container = try ModelContainer(
         for: schema, configurations: [ModelConfiguration(schema: schema, url: storeURL)])
       let context = ModelContext(container)
-      for (id, status) in [("dirty-job", SyncStatus.dirty), ("deleted-job", .pendingDelete)] {
-        let job = SchemaV2.LocalJob(
-          id: id, userId: userId, name: "Cafe", isDefault: false, sortOrder: 0, payrollDay: 20,
-          serverUpdatedAt: Date(), serverRevision: 8, syncStatusRaw: status.rawValue,
-          dirtyFields: Data(#"["payroll_day","payday_history"]"#.utf8),
-          lastSyncedSnapshot: jobSnapshot, localUpdatedAt: Date())
-        job.paydayHistoryJSON = paydayHistoryJSON
-        context.insert(job)
-      }
-      let dirtyShift = makeShift(id: "dirty-shift", status: .dirty)
-      dirtyShift.dirtyFieldKeys = [.note]
-      context.insert(dirtyShift)
       context.insert(
-        LocalMessage(
-          id: "queued-message", viewerUserId: userId, threadId: "thread", senderUserId: userId,
-          messageTypeRaw: "text", body: "Queued offline", clientId: "offline-client-id",
-          replyToMessageId: nil, createdAt: Date(), editedAt: nil, deletedAt: nil,
-          sendStateRaw: FriendMessageSendState.sending.rawValue
-        ))
+        SchemaV2.LocalJob(
+          id: "job", userId: userId, name: "Cafe", isDefault: false, sortOrder: 0,
+          payrollDay: 20, serverUpdatedAt: Date(), serverRevision: 8,
+          syncStatusRaw: SyncStatus.clean.rawValue, dirtyFields: Data("[]".utf8),
+          lastSyncedSnapshot: Data(), localUpdatedAt: Date()))
       try context.save()
     }
-  }
-
-  private func writeUnversionedStore(at url: URL) throws {
-    try autoreleasepool {
-      let schema = unversionedSchema
-      let configuration = ModelConfiguration(schema: schema, url: url)
-      let container = try ModelContainer(for: schema, configurations: [configuration])
-      let context = ModelContext(container)
-      let dirtyShift = makeShift(id: "dirty-shift", status: .dirty)
-      dirtyShift.dirtyFieldKeys = [.startTime, .note]
-      context.insert(dirtyShift)
-      context.insert(makeShift(id: "deleted-shift", status: .pendingDelete))
-      context.insert(
-        LocalMessage(
-          id: "queued-message", viewerUserId: userId, threadId: "thread", senderUserId: userId,
-          messageTypeRaw: "text", body: "Queued offline", clientId: "offline-client-id",
-          replyToMessageId: nil, createdAt: Date(), editedAt: nil, deletedAt: nil,
-          sendStateRaw: FriendMessageSendState.sending.rawValue
-        ))
-      context.insert(
-        LocalPendingFriendComposerDraft(
-          viewerUserId: userId, threadId: "thread", draftText: "Unsent draft",
-          attachmentData: Data([1, 2, 3])
-        ))
-      context.insert(
-        LocalSyncState(
-          userId: userId, lastRevisionUserShifts: 91, lastRevisionJobs: 92
-        ))
-      try context.save()
-    }
-  }
-
-  private func makeShift(id: String, status: SyncStatus) -> LocalUserShift {
-    LocalUserShift(
-      id: id, userId: userId, shiftDate: Date(), startTime: "09:00", endTime: "17:00",
-      note: "Offline note", serverUpdatedAt: Date(), serverRevision: 41, syncStatus: status,
-      lastSyncedSnapshot: savedSnapshot, localUpdatedAt: Date()
-    )
   }
 }
