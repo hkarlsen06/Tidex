@@ -11,7 +11,7 @@ export const marketingNo = {
     titleEmphasis: 'egentlig',
     description: 'Tidex viser hva du ligger an til å tjene, før lønningsdagen.',
     appStoreCta: 'Last ned for iPhone',
-    appStoreCtaShort: 'iPhone-app',
+    appStoreCtaShort: 'Last ned',
     note: 'Gratis · Uten reklame',
     webCta: 'Åpne i nettleseren',
     webCtaShort: 'Nettapp',

@@ -11,7 +11,7 @@ export const marketingEn = {
     titleEmphasis: 'really',
     description: 'Tidex shows what your work adds up to, before payday.',
     appStoreCta: 'Download for iPhone',
-    appStoreCtaShort: 'iPhone app',
+    appStoreCtaShort: 'Download',
     note: 'Free · No ads',
     webCta: 'Open in your browser',
     webCtaShort: 'Web app',
