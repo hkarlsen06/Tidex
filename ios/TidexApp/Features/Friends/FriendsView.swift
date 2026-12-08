@@ -67,6 +67,11 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
     "\(selectedTab.rawValue):\(coordinator.userId ?? "")"
   }
 
+  /// A pushed chat or calendar covers the friend list and its live typing indicators.
+  private var isFeedOnScreen: Bool {
+    selectedTab == .friends && navigationPath.isEmpty
+  }
+
   private let friendsMessagingService = FriendsMessagingService.shared
   private let friendsMessagesRepository = FriendsMessagesRepository.shared
   private let friendsRealtimeCoordinator = FriendsMessagingRealtimeCoordinator.shared
@@ -164,11 +169,12 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
     }
     .onAppear {
       // Handle any pending deep link on initial appearance
-      friendsRealtimeCoordinator.setFriendsFeedVisible(selectedTab == .friends)
+      friendsRealtimeCoordinator.setFriendsFeedVisible(isFeedOnScreen)
       handlePendingDeepLink(coordinator.pendingDeepLink)
       hasSelectedSharer = viewModel.selectedSharer != nil
     }
     .onChange(of: navigationPath) { _, path in
+      friendsRealtimeCoordinator.setFriendsFeedVisible(isFeedOnScreen)
       // A friend's calendar opened from a chat sits above the chat, so check the whole stack.
       isChatTabBarHidden = pendingChatRoute != nil || path.contains(where: \.isChat)
       // When user navigates back (automatic back button or swipe), deselect sharer
@@ -195,7 +201,7 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
         }
         return
       }
-      friendsRealtimeCoordinator.setFriendsFeedVisible(true)
+      friendsRealtimeCoordinator.setFriendsFeedVisible(isFeedOnScreen)
       handlePendingDeepLink(coordinator.pendingDeepLink)
       refreshChatMetadata()
       Task {
