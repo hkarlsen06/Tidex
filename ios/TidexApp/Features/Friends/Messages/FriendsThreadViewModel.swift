@@ -198,6 +198,7 @@ internal final class FriendsThreadViewModel {
   private let realtimeCoordinator: any FriendsMessagingRealtimeCoordinating
   private let outbox: FriendsMessageOutbox
   private let viewerUserIdResolver: () async -> String?
+  private let isAppActive: () -> Bool
   @ObservationIgnored private var hasLoaded = false
   @ObservationIgnored private var loadingQuotedMessageIds: Set<String> = []
   @ObservationIgnored private var didSendTypingStart = false
@@ -263,7 +264,8 @@ internal final class FriendsThreadViewModel {
     composerDraftStore: FriendsComposerDraftStore? = nil,
     realtimeCoordinator: (any FriendsMessagingRealtimeCoordinating)? = nil,
     outbox: FriendsMessageOutbox? = nil,
-    viewerUserIdResolver: (() async -> String?)? = nil
+    viewerUserIdResolver: (() async -> String?)? = nil,
+    isAppActive: (() -> Bool)? = nil
   ) {
     self.route = route
     self.viewerUserId = Self.normalizedUserId(viewerUserId) ?? ""
@@ -283,6 +285,7 @@ internal final class FriendsThreadViewModel {
       ?? (service == nil && repository == nil
         ? .shared
         : FriendsMessageOutbox(service: self.service, repository: self.repository))
+    self.isAppActive = isAppActive ?? { UIApplication.shared.applicationState == .active }
     self.viewerUserIdResolver =
       viewerUserIdResolver
       ?? {
@@ -380,10 +383,12 @@ internal final class FriendsThreadViewModel {
     await loadCounterpartShiftPreview(forceRefresh: true)
   }
 
-  /// Sends a read receipt only while the chat is on screen. A tab switch or a screen pushed above
-  /// it keeps the chat alive, and the view calls this again when it comes back.
+  /// Sends a read receipt only while the chat is on screen. A tab switch, a screen pushed above it
+  /// or a background push keeps the chat alive, and it marks read again when it comes back.
   func markVisibleMessagesReadIfNeeded() async {
-    guard SensitiveContentPresentationState.shared.activeFriendThreadId == route.threadId else {
+    guard SensitiveContentPresentationState.shared.activeFriendThreadId == route.threadId,
+      isAppActive()
+    else {
       return
     }
     guard let visibleMessage = latestVisibleMessage else { return }
@@ -627,6 +632,7 @@ internal final class FriendsThreadViewModel {
     await refreshFromServer()
     retryQueuedMessagesIfNeeded()
     reapplyPendingNotificationTypingIndicatorIfNeeded()
+    await markVisibleMessagesReadIfNeeded()
   }
 
   func handleDraftChanged(to draft: String) async {

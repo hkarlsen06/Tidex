@@ -1479,12 +1479,14 @@ final class FriendsThreadViewModelTests: XCTestCase {
     )
   }
 
-  /// A tab switch or a screen pushed above the chat keeps it alive. Seeing a message there must
-  /// not tell the friend it was read until the chat is back on screen.
+  /// A tab switch, a screen pushed above the chat or a background push keeps it alive. Seeing a
+  /// message there must not tell the friend it was read until the chat is back on screen.
   func testReadMarkerWaitsUntilThreadIsOnScreen() async throws {
     let repository = try makeRepository()
     let mockService = MockFriendsMessagingService()
-    let viewModel = await makeViewModelWithUnreadReply(repository: repository, service: mockService)
+    var isAppActive = true
+    let viewModel = await makeViewModelWithUnreadReply(
+      repository: repository, service: mockService, isAppActive: { isAppActive })
     let route = makeRoute()
     SensitiveContentPresentationState.shared.setVisibleContext(nil)
     defer { SensitiveContentPresentationState.shared.setVisibleContext(nil) }
@@ -1501,6 +1503,11 @@ final class FriendsThreadViewModelTests: XCTestCase {
 
     SensitiveContentPresentationState.shared.setVisibleContext(
       .friendThread(threadId: route.threadId, ownerId: UUID()))
+    isAppActive = false
+    await viewModel.markVisibleMessagesReadIfNeeded()
+    XCTAssertEqual(mockService.markThreadReadCallCount, 0)
+
+    isAppActive = true
     await viewModel.markVisibleMessagesReadIfNeeded()
 
     XCTAssertEqual(mockService.lastMarkedReadMessageId, "message-2")
@@ -1512,7 +1519,8 @@ final class FriendsThreadViewModelTests: XCTestCase {
   }
 
   private func makeViewModelWithUnreadReply(
-    repository: FriendsMessagesRepository, service mockService: MockFriendsMessagingService
+    repository: FriendsMessagesRepository, service mockService: MockFriendsMessagingService,
+    isAppActive: @escaping () -> Bool = { true }
   ) async -> FriendsThreadViewModel {
     let route = makeRoute()
     let messages = [
@@ -1551,7 +1559,8 @@ final class FriendsThreadViewModelTests: XCTestCase {
       viewerUserId: "viewer-1",
       service: mockService,
       repository: repository,
-      realtimeCoordinator: MockFriendsRealtimeCoordinator()
+      realtimeCoordinator: MockFriendsRealtimeCoordinator(),
+      isAppActive: isAppActive
     )
     viewModel.reloadFromCache()
     return viewModel
