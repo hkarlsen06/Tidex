@@ -51,8 +51,8 @@ internal struct SharedShiftsCalendarView: View {  // swiftlint:disable:this type
   /// User's own earnings by date (for superimpose feature in earnings mode)
   var userEarningsByDate: [String: CalendarEarningsData]?
 
-  /// Callback when a shift is tapped (for showing details)
-  var onShiftTapped: ((ShiftWithComputations) -> Void)?
+  /// Opens a day's details with every shift on it.
+  var onDayDetails: (([ShiftWithComputations]) -> Void)?
 
   // swiftlint:disable:next explicit_type_interface type_contents_order
   @State private var viewMode = CalendarViewMode.load()
@@ -283,8 +283,8 @@ internal struct SharedShiftsCalendarView: View {  // swiftlint:disable:this type
     selectionBarLayout {
       Button {
         toggleHaptic.impactOccurred()
-        if let selectedShift = selectedShift(metrics: metrics) {
-          onShiftTapped?(selectedShift)
+        if let dayShifts = selectedDayShifts(metrics: metrics) {
+          onDayDetails?(dayShifts)
         }
       } label: {
         HStack(spacing: Spacing.xxxs) {
@@ -299,11 +299,11 @@ internal struct SharedShiftsCalendarView: View {  // swiftlint:disable:this type
         .frame(minHeight: 44)
         .background(
           Capsule().fill(.clear)
-            .tidexGlass(shape: .capsule, interactive: selectedShift(metrics: metrics) != nil)
+            .tidexGlass(shape: .capsule, interactive: selectedDayShifts(metrics: metrics) != nil)
         )
       }
       .buttonStyle(.plain)
-      .disabled(selectedShift(metrics: metrics) == nil)
+      .disabled(selectedDayShifts(metrics: metrics) == nil)
 
       Button {
         toggleHaptic.impactOccurred()
@@ -375,9 +375,9 @@ internal struct SharedShiftsCalendarView: View {  // swiftlint:disable:this type
     .background(Capsule().fill(Color.tidexSurfaceSecondary))
   }
 
-  private func selectedShift(metrics: CalendarMetrics) -> ShiftWithComputations? {
+  private func selectedDayShifts(metrics: CalendarMetrics) -> [ShiftWithComputations]? {
     guard selectedDates.count == 1, let dateISO = selectedDates.first else { return nil }
-    return metrics.shiftsByDate[dateISO]?.first
+    return metrics.shiftsByDate[dateISO]
   }
 
   private func selectedEarningsAggregate(metrics: CalendarMetrics) -> (
@@ -702,21 +702,23 @@ internal struct SharedShiftsCalendarView: View {  // swiftlint:disable:this type
           selectedEarningsByDate[dateISO] = earnings
         }
       }
-    } else if let firstShift = shiftsForDay.first {
-      onShiftTapped?(firstShift)
+    } else {
+      onDayDetails?(shiftsForDay)
     }
   }
 
   /// Long press and drag selects days, like Schedule. Where days can't be selected,
-  /// a long press opens the day's first shift instead.
+  /// a long press opens the day's details instead.
   private func handleDragSelect(
     _ state: UIGestureRecognizer.State, at location: CGPoint, gridSize: CGSize,
     days: [CalendarDayInfo], metrics: CalendarMetrics
   ) {
     let dateISO = CalendarDragSelection.dateISO(at: location, gridSize: gridSize, days: days)
     guard showEarnings, !isSuperimposing else {
-      if state == .began, let dateISO, let firstShift = metrics.shiftsByDate[dateISO]?.first {
-        onShiftTapped?(firstShift)
+      if state == .began, let dateISO, let dayShifts = metrics.shiftsByDate[dateISO],
+        !dayShifts.isEmpty
+      {
+        onDayDetails?(dayShifts)
       }
       return
     }
