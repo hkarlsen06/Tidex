@@ -22,6 +22,8 @@ export type CardMessage = {
   /** The server's id for it; null while it is still being sent. */
   id: string | null;
   state: CardMessageState;
+  /** True when the counterpart has read this outgoing message (from threads.inbox). */
+  opened?: boolean;
 };
 
 export type FriendEntry = {
@@ -49,6 +51,8 @@ type DirectThread = {
   unread: number;
   lastSenderId: string | null;
   lastText: string | null;
+  counterpartLastReadMessageId: string | null;
+  counterpartLastReadAt: string | null;
 };
 
 /** The direct thread with each friend, for message order, unread counts and the card's bubble. */
@@ -66,6 +70,8 @@ export function useDirectThreads() {
         unread: thread.unread_count,
         lastSenderId: hasMessage ? (thread.last_message_sender_id ?? null) : null,
         lastText: hasMessage ? previewText(thread.last_message_body, thread.last_message_preview_kind as PreviewKind) : null,
+        counterpartLastReadMessageId: thread.counterpart_last_read_message_id ?? null,
+        counterpartLastReadAt: thread.counterpart_last_read_at ?? null,
       });
     }
     return byFriend;
@@ -86,7 +92,11 @@ function cardMessage(thread: DirectThread | undefined, pending: PendingMessage |
   if (!thread?.lastMessageAt || !thread.lastText) return null;
   const state: CardMessageState =
     thread.lastSenderId === viewerId ? "outgoingSent" : thread.unread > 0 ? "incomingUnread" : "incomingOpened";
-  return { text: thread.lastText, at: thread.lastMessageAt, id: thread.lastMessageId, state };
+  const opened =
+    state === "outgoingSent" &&
+    ((thread.lastMessageId !== null && thread.counterpartLastReadMessageId === thread.lastMessageId) ||
+      (thread.counterpartLastReadAt !== null && thread.counterpartLastReadAt >= thread.lastMessageAt));
+  return { text: thread.lastText, at: thread.lastMessageAt, id: thread.lastMessageId, state, opened };
 }
 
 /** Every friend the list can show, hidden ones flagged, from friendsBootstrap (FriendsViewModel). */

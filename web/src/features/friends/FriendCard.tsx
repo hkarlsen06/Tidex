@@ -1,6 +1,4 @@
-import { api } from "@convex/_generated/api";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "convex/react";
 import { Calendar, Globe, MessageCircle, Send, X } from "lucide-react";
 import { type PointerEvent, useEffect, useId, useRef, useState } from "react";
 import { relativeTime } from "@/features/chat/format";
@@ -215,18 +213,6 @@ function MessageMeta({ message, opened, now }: { message: CardMessage; opened: b
   );
 }
 
-/** Whether the friend has read the viewer's last message: their read marker is on it or past it. */
-function useOpened(entry: FriendEntry): boolean {
-  const message = entry.message;
-  const wanted = message?.state === "outgoingSent" && entry.threadId !== null;
-  const states = useQuery(api.threads.states, wanted ? { thread_id: entry.threadId! } : "skip");
-  if (!wanted || !message) return false;
-  const theirs = states?.find((s) => s.user_id === entry.friend.id);
-  if (!theirs) return false;
-  if (message.id && theirs.last_read_message_id === message.id) return true;
-  return theirs.last_read_at !== null && theirs.last_read_at >= message.at;
-}
-
 const LONG_PRESS_MS = 500;
 
 /**
@@ -240,7 +226,7 @@ export function FriendCard({ entry: listed, now, selected, calendarOnly = false 
   const name = displayName(friend);
   const navigate = useNavigate();
   const { open, opening } = useOpenChat();
-  const opened = useOpened(entry);
+  const opened = entry.message?.opened === true;
   const bubbleId = useId();
   const press = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pressed = useRef(false);
