@@ -11,6 +11,8 @@ struct ShiftDayCard: View {
   var topPadding: CGFloat = Spacing.lg
   var showsBar = true
 
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
   var body: some View {
     let bar = interval.dayBar(in: zone, now: now)
     let isActive = interval.status(at: now) == .active
@@ -20,15 +22,19 @@ struct ShiftDayCard: View {
     let range = interval.timeRange(in: zone, locale: .appLocale)
 
     VStack(alignment: .leading, spacing: Spacing.md) {
-      ViewThatFits(in: .horizontal) {
-        HStack(alignment: .center, spacing: Spacing.sm) {
-          labels(status: status, date: date, isActive: isActive)
-          Spacer(minLength: 0)
-          timeRange(range)
-        }
+      // The times hold their place while the countdown ticks: the labels shrink to fit beside
+      // them, and only accessibility text sizes stack the two.
+      if dynamicTypeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: Spacing.xs) {
           labels(status: status, date: date, isActive: isActive)
           timeRange(range)
+        }
+      } else {
+        HStack(alignment: .center, spacing: Spacing.sm) {
+          labels(status: status, date: date, isActive: isActive)
+            .frame(maxWidth: .infinity, alignment: .leading)
+          timeRange(range)
+            .fixedSize()
         }
       }
 
@@ -58,6 +64,8 @@ struct ShiftDayCard: View {
             .frame(width: 6, height: 6)
           Text(status)
             .font(.tidexCaptionStrong)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
         }
         .foregroundStyle(Color.tidexSuccess)
         .padding(.horizontal, Spacing.xs)
@@ -66,11 +74,16 @@ struct ShiftDayCard: View {
       } else {
         Text(status)
           .font(.tidexHeadline)
+          .monospacedDigit()
           .foregroundStyle(Color.tidexTextPrimary)
+          .lineLimit(2)
+          .minimumScaleFactor(0.85)
       }
       Text(date)
         .font(.tidexFootnoteMedium)
         .foregroundStyle(Color.tidexTextSecondary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
     }
   }
 

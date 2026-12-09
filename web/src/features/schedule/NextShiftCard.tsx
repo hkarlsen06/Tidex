@@ -59,19 +59,20 @@ export function NextShiftCard({ shifts, onOpen }: { shifts: readonly PricedShift
       aria-label={`${status}, ${date}, ${t("calendar.accessibility.timeRange", start, end)}`}
       className="mt-4 flex w-full flex-col gap-3 rounded-card bg-surface p-4 text-start focus-visible:outline-2 focus-visible:outline-offset-2"
     >
-      <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <span className="flex flex-col gap-0.5">
+      {/* The times hold their place while the countdown ticks, and the labels take what is left. */}
+      <span className="flex items-center justify-between gap-3">
+        <span className="flex min-w-0 flex-col gap-0.5">
           {active ? (
-            <span className="flex w-fit items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-caption font-semibold text-success">
+            <span className="flex w-fit items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-caption font-semibold text-success tabular-nums">
               <span className="size-1.5 rounded-full bg-success" aria-hidden />
               {status}
             </span>
           ) : (
-            <span className="text-headline font-semibold text-text">{status}</span>
+            <span className="text-headline font-semibold text-text tabular-nums">{status}</span>
           )}
-          <span className="text-footnote font-medium text-text-2">{date}</span>
+          <span className="truncate text-footnote font-medium text-text-2">{date}</span>
         </span>
-        <span dir="ltr" className="text-title2 font-bold tabular-nums text-text">
+        <span dir="ltr" className="shrink-0 text-title2 font-bold tabular-nums whitespace-nowrap text-text">
           {start}–{end}
           {endsNextDay(interval, zone) && <sup className="ms-0.5 text-caption2">+1</sup>}
         </span>

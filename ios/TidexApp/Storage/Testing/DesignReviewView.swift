@@ -46,6 +46,8 @@
           DesignReviewPreAuthFlow(startsAtSignup: screen == "signup-demo-shift")
         case "onboarding-setup":
           DesignReviewOnboardingSetup()
+        case "shift-day-card":
+          DesignReviewShiftDayCards()
         case "friends":
           DesignReviewFriendCards()
         case "money", "money-payroll":
