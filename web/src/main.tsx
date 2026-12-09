@@ -1,6 +1,7 @@
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { navTransition } from "./app/navTransition";
 import { Providers } from "./app/providers";
 import { RouteError } from "./app/screens/RouteError";
 import { startServiceWorker } from "./features/push/serviceWorker";
@@ -31,6 +32,7 @@ const router = createRouter({
   defaultPreload: "intent",
   scrollRestoration: true,
   defaultErrorComponent: RouteError,
+  defaultViewTransition: navTransition(),
 });
 
 startServiceWorker((href) => router.navigate({ href }));

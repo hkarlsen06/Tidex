@@ -123,7 +123,7 @@ export function Shell() {
 
       <nav
         aria-label={t("web.a11y.mainNavigation")}
-        className="glass-floating fixed inset-x-[var(--tab-bar-inset)] bottom-[var(--tab-bar-bottom)] z-40 mx-auto h-[var(--tab-bar-h)] max-w-[var(--tab-bar-max-w)] rounded-full p-1 md:hidden"
+        className="glass-floating fixed inset-x-[var(--tab-bar-inset)] [view-transition-name:tab-bar] bottom-[var(--tab-bar-bottom)] z-40 mx-auto h-[var(--tab-bar-h)] max-w-[var(--tab-bar-max-w)] rounded-full p-1 md:hidden"
       >
         <ul className="isolate flex h-full">
           {TABS.map((tab) => (
@@ -133,6 +133,8 @@ export function Shell() {
                 activeOptions={{ exact: tab.to === "/" }}
                 aria-label={accessibleName(tab.id)}
                 onClick={() => reselect(tab)}
+                // Switching tabs doesn't slide on iOS, even from a pushed screen.
+                viewTransition={false}
                 className="relative flex h-full min-h-11 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 text-text-3 transition-colors data-[status=active]:text-link"
               >
                 {/* One highlight that slides to the open tab, as on iOS. */}

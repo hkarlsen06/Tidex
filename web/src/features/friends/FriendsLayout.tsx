@@ -1,4 +1,4 @@
-import { Outlet, useRouterState } from "@tanstack/react-router";
+import { Outlet, useMatches, useRouterState } from "@tanstack/react-router";
 import { Component, createContext, type ReactNode, useContext, useState } from "react";
 import { t } from "@/i18n";
 import { Spinner } from "@/ui/Spinner";
@@ -40,7 +40,8 @@ function Panes() {
   const { bootstrap, failed, retry } = useFriendsState();
   const wide = useIsSplit();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const atList = pathname.replace(/\/$/, "") === "/friends";
+  // Matches change with the screen they render, so a view transition snapshots the screen being left.
+  const atList = useMatches({ select: (matches) => matches.some((match) => match.routeId === "/_app/friends/") });
   const list = <FriendsList bootstrap={bootstrap} failed={failed} onRetry={retry} selectedId={selectedFriendId(pathname)} />;
 
   if (!wide) return atList ? list : <Outlet />;

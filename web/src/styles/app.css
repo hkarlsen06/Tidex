@@ -400,3 +400,62 @@
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * A pushed screen slides in over the one under it, which shifts a third of the way and dims, as
+ * on iOS. src/app/navTransition.ts types the transition and starts it only on phones.
+ */
+html {
+  --nav-x: 1;
+}
+html[dir="rtl"] {
+  --nav-x: -1;
+}
+html:active-view-transition-type(push, pop) {
+  &::view-transition-old(root),
+  &::view-transition-new(root) {
+    animation-duration: 0.45s;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+    animation-fill-mode: both;
+    mix-blend-mode: normal;
+  }
+}
+html:active-view-transition-type(push) {
+  &::view-transition-old(root) {
+    animation-name: nav-under-leave;
+  }
+  &::view-transition-new(root) {
+    animation-name: nav-over-enter;
+  }
+}
+html:active-view-transition-type(pop) {
+  &::view-transition-old(root) {
+    z-index: 1;
+    animation-name: nav-over-leave;
+  }
+  &::view-transition-new(root) {
+    animation-name: nav-under-enter;
+  }
+}
+@keyframes nav-over-enter {
+  from {
+    translate: calc(100% * var(--nav-x)) 0;
+  }
+}
+@keyframes nav-over-leave {
+  to {
+    translate: calc(100% * var(--nav-x)) 0;
+  }
+}
+@keyframes nav-under-enter {
+  from {
+    translate: calc(-30% * var(--nav-x)) 0;
+    filter: brightness(0.9);
+  }
+}
+@keyframes nav-under-leave {
+  to {
+    translate: calc(-30% * var(--nav-x)) 0;
+    filter: brightness(0.9);
+  }
+}

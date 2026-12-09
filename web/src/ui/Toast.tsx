@@ -10,7 +10,7 @@ const tints = { success: "text-success", error: "text-danger", warning: "text-wa
 /** Mount once at the root. Call `toast(...)`, `toast.success(...)`, `toast.error(...)` from anywhere. */
 export function ToastHost() {
   return (
-    <ToastRegion aria-label={t("web.a11y.notifications")} side="top" align="center" className="pointer-events-none top-[max(0.75rem,env(safe-area-inset-top))] z-60 w-full max-w-[26rem] items-center gap-2 px-4">
+    <ToastRegion aria-label={t("web.a11y.notifications")} side="top" align="center" className="pointer-events-none [view-transition-name:toasts] top-[max(0.75rem,env(safe-area-inset-top))] z-60 w-full max-w-[26rem] items-center gap-2 px-4">
       {(state) => {
         const type = (state as { type?: keyof typeof icons }).type;
         const Icon = type ? icons[type] : null;

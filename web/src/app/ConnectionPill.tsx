@@ -17,7 +17,7 @@ export function ConnectionPill() {
   const warning = state === "reconnecting";
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 top-[calc(var(--banner-h,0px)+0.5rem)] z-40 flex justify-center px-4 md:ps-[calc(15rem+1rem)] lg:ps-[calc(16.5rem+1rem)]"
+      className="pointer-events-none fixed inset-x-0 top-[calc(var(--banner-h,0px)+0.5rem)] z-40 [view-transition-name:connection] flex justify-center px-4 md:ps-[calc(15rem+1rem)] lg:ps-[calc(16.5rem+1rem)]"
       role="status"
       aria-live="polite"
     >

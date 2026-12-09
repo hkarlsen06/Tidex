@@ -121,7 +121,7 @@ export function ChatNotifications() {
   }, [pathname, toast]);
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-[60] flex justify-center px-4 md:ps-[calc(15rem+1rem)] lg:ps-[calc(16.5rem+1rem)]">
+    <div className="pointer-events-none fixed inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-[60] [view-transition-name:chat-banner] flex justify-center px-4 md:ps-[calc(15rem+1rem)] lg:ps-[calc(16.5rem+1rem)]">
       <AnimatePresence>
         {toast && (
           <motion.div
