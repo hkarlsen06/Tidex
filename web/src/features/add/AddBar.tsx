@@ -6,9 +6,9 @@ import { cn, JobColorDot, Spinner } from "@/ui";
 import { MODE_WIDTH } from "./modes";
 
 /**
- * The controls pinned under the form (AddShiftBottomControls): the job, Add, clearing the form and,
- * on a phone, the month, each on its own glass. The job shows even with a single job, since its
- * chooser is also how a second one is added.
+ * Add's bottom controls (AddShiftBottomControls): the job, Add, clearing the form and, when docked
+ * over a phone's tab bar, the month, each on its own glass. Wide screens show them under the form.
+ * The job shows even with a single job, since its chooser is also how a second one is added.
  */
 export function AddBar({
   jobs,
@@ -19,7 +19,7 @@ export function AddBar({
   busy,
   hasContent,
   onClear,
-  withMonth,
+  docked,
 }: {
   jobs: readonly JobRow[];
   job: JobRow | null;
@@ -30,7 +30,7 @@ export function AddBar({
   busy: boolean;
   hasContent: boolean;
   onClear: () => void;
-  withMonth: boolean;
+  docked: boolean;
 }) {
   const clear = (
     <button
@@ -45,11 +45,10 @@ export function AddBar({
     </button>
   );
   return (
-    <div className="sticky bottom-[var(--dock-bottom)] z-30 mt-6 pt-2 pb-3 md:static md:mt-8 md:pb-0">
-      <div className={cn(MODE_WIDTH, "flex flex-col gap-2")}>
+    <div className={cn("flex flex-col gap-2", !docked && cn(MODE_WIDTH, "mt-8"))}>
         <div className="flex flex-wrap items-center gap-2">
           {/* Without the month beside it, clearing the form sits in this row instead of a row of its own. */}
-          {!withMonth && clear}
+          {!docked && clear}
           {jobs.length > 0 && (
             <button
               type="button"
@@ -83,13 +82,12 @@ export function AddBar({
             {busy && <Spinner className="absolute" />}
           </button>
         </div>
-        {withMonth && (
+        {docked && (
           <div className="flex items-center gap-2">
             {clear}
             <MonthPager className="max-w-none flex-1" />
           </div>
         )}
-      </div>
     </div>
   );
 }

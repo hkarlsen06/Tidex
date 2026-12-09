@@ -18,6 +18,7 @@ import { MAX_TIME_CHIPS } from "@/features/shifts/timeInput";
 import type { AddLink } from "@/features/schedule/linkSearch";
 import { t } from "@/i18n";
 import { Banner, Button, confirm, DEFAULT_CURRENCY, Page, PageHeader, SegmentedControl, Sheet, SkeletonRows, toast, useIsWide } from "@/ui";
+import { BottomDock } from "@/app/BottomDock";
 import { AddBar } from "./AddBar";
 import { clearDraft, DRAFT_SAVE_DELAY_MS, loadDraft, saveDraft } from "./draftStorage";
 import { JobPickerSheet } from "./JobPickerSheet";
@@ -296,6 +297,19 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
   }
 
   const modeProps = { draft, dispatch, year, month, today };
+  const bar = (
+    <AddBar
+      jobs={draft.mode === "events" ? [] : jobs}
+      job={job}
+      onPickJob={() => setPickingJob(true)}
+      onAdd={() => void add()}
+      addDisabled={blockers.length > 0}
+      busy={busy && !previewing}
+      hasContent={content}
+      onClear={() => void clear()}
+      docked={!wide}
+    />
+  );
   return (
     <Page width="wide">
       <PageHeader title={t("tabs.add")} actions={wide ? <MonthPager className="w-72" /> : undefined} />
@@ -330,17 +344,15 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
           {draft.mode === "single" && <SingleMode {...modeProps} data={data} pricing={pricing} currency={currency} payment={payment} onProposePayment={proposePayment} />}
           {draft.mode === "recurring" && <RecurringMode {...modeProps} data={data} pricing={pricing} currency={currency} />}
           {draft.mode === "events" && <EventsMode {...modeProps} chips={data.pairs.slice(0, MAX_TIME_CHIPS)} />}
-          <AddBar
-            jobs={draft.mode === "events" ? [] : jobs}
-            job={job}
-            onPickJob={() => setPickingJob(true)}
-            onAdd={() => void add()}
-            addDisabled={blockers.length > 0}
-            busy={busy && !previewing}
-            hasContent={content}
-            onClear={() => void clear()}
-            withMonth={!wide}
-          />
+          {wide ? (
+            bar
+          ) : (
+            <>
+              {/* Over the tab bar like every tab's month controls, with room kept at the page's end. */}
+              <BottomDock>{bar}</BottomDock>
+              <div className="pb-dock" aria-hidden />
+            </>
+          )}
           <JobPickerSheet
             open={pickingJob}
             onOpenChange={setPickingJob}
