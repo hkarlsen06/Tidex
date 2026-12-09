@@ -303,8 +303,16 @@ test("deleting, copying and moving from the details confirm with a toast; an eve
   await page.goto("/schedule");
   await showList(page);
 
-  await page.getByTestId("event-row").getByRole("button", { name: /^More/ }).click();
-  await page.getByRole("menuitem", { name: "Edit" }).click();
+  // With a mouse the row's actions show as buttons on hover; touch screens use the row's menu.
+  const eventRow = page.getByTestId("event-row");
+  const more = eventRow.getByRole("button", { name: /^More/ });
+  if (await more.isVisible()) {
+    await more.click();
+    await page.getByRole("menuitem", { name: "Edit" }).click();
+  } else {
+    await eventRow.hover();
+    await eventRow.getByRole("button", { name: /^Edit: / }).click();
+  }
   const event = page.getByRole("dialog", { name: "Event" });
   await settled(event);
   await expect(event.getByRole("button", { name: "Save" })).toBeVisible();
