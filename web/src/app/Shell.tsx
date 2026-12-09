@@ -1,5 +1,6 @@
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { CircleUserRound } from "lucide-react";
+import { motion } from "motion/react";
 import { t } from "@/i18n";
 import { useUserSettings } from "@/data/settings";
 import { useViewer } from "@/data/viewer";
@@ -50,12 +51,14 @@ function Badge({ count }: { count?: number }) {
   );
 }
 
+const isOpen = (tab: (typeof TABS)[number], pathname: string) =>
+  tab.to === "/" ? pathname === "/" : pathname === tab.to || pathname.startsWith(`${tab.to}/`);
+
 /** Home and Stats jump to this month, Shifts scrolls to the top and then to today (handleTabReselection). */
 function useReselect() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (tab: (typeof TABS)[number]) => {
-    const open = tab.to === "/" ? pathname === "/" : pathname === tab.to || pathname.startsWith(`${tab.to}/`);
-    if (!open) return;
+    if (!isOpen(tab, pathname)) return;
     if (tab.id === "home") {
       sharedMonth.goToCurrent();
       window.scrollTo({ top: 0, behavior: scrollBehavior() });
@@ -75,6 +78,7 @@ export function Shell() {
     return viewer.firstName === t("tabs.profile") ? undefined : `${viewer.firstName}, ${t("tabs.profile")}`;
   };
   const reselect = useReselect();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   return (
     <>
@@ -121,7 +125,7 @@ export function Shell() {
         aria-label={t("web.a11y.mainNavigation")}
         className="glass-floating fixed inset-x-[var(--tab-bar-inset)] bottom-[var(--tab-bar-bottom)] z-40 mx-auto h-[var(--tab-bar-h)] max-w-[var(--tab-bar-max-w)] rounded-full p-1 md:hidden"
       >
-        <ul className="flex h-full">
+        <ul className="isolate flex h-full">
           {TABS.map((tab) => (
             <li key={tab.id} className="flex-1">
               <Link
@@ -129,10 +133,20 @@ export function Shell() {
                 activeOptions={{ exact: tab.to === "/" }}
                 aria-label={accessibleName(tab.id)}
                 onClick={() => reselect(tab)}
-                className="relative flex h-full min-h-11 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-text-3 transition-colors data-[status=active]:bg-surface-2 data-[status=active]:text-link dark:data-[status=active]:bg-background"
+                className="relative flex h-full min-h-11 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 text-text-3 transition-colors data-[status=active]:text-link"
               >
+                {/* One highlight that slides to the open tab, as on iOS. */}
+                {isOpen(tab, pathname) && (
+                  <motion.span
+                    layoutId="tab-bar-selection"
+                    aria-hidden
+                    className="absolute inset-0 -z-10 rounded-full bg-surface-2 dark:bg-background"
+                    transition={{ type: "spring", duration: 0.35, bounce: 0.15 }}
+                  />
+                )}
                 <TabIcon id={tab.id} slot={26} size={24} />
-                <span className="max-w-full truncate text-caption2 font-medium">{label(tab.id, tab.label)}</span>
+                {/* iOS sets tab labels at 10 pt, which leaves room inside the highlight for the longest. */}
+                <span className="max-w-full truncate text-[0.625rem] leading-tight font-medium">{label(tab.id, tab.label)}</span>
                 <Badge count={badges[tab.id]} />
               </Link>
             </li>
