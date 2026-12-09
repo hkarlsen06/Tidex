@@ -3,7 +3,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type ActionCtx, type QueryCtx } from "./_generated/server";
 import { userByUuid } from "./lib/auth";
-import { canAccessThread, counterpartOf, pairBlocked } from "./lib/messaging";
+import { blockedCounterpartIds, canAccessThread, counterpartOf, pairBlocked } from "./lib/messaging";
 import { notificationPresentation } from "./lib/notificationPresentation";
 import { senderIconUrl, sendWebPush, topicFor, vapidFromEnv, type WebPushMessage, type WebPushOptions, type WebPushOutcome } from "./lib/webPush";
 import { webRouteForPush } from "./lib/webRoutes";
@@ -130,49 +130,71 @@ async function stillEligible(ctx: QueryCtx, n: Outbox) {
 export const deliverable = internalQuery({
   args: { ids: v.array(v.string()), recipient_id: v.string(), web: v.optional(v.boolean()) },
   handler: async (ctx, { ids, recipient_id, web }) => {
-    const rows = (
-      await Promise.all(
+    const [rawRows, rawDevices, webSubscriptions] = await Promise.all([
+      Promise.all(
         ids.map((id) =>
           ctx.db
             .query("notifications_outbox")
             .withIndex("by_uuid", (q) => q.eq("id", id))
             .unique(),
         ),
-      )
-    ).filter((n): n is Outbox => n !== null && n.status === "sending");
-    const eligible = rows.length > 0 && (await stillEligible(ctx, rows[0]!));
-    const devices = (
-      await ctx.db
+      ),
+      ctx.db
         .query("push_devices")
         .withIndex("by_user", (q) => q.eq("user_id", recipient_id))
-        .collect()
-    ).map((d) => ({ id: d.id, apns_token: d.apns_token ?? null, apns_environment: d.apns_environment ?? null }));
-    const webSubscriptions = web === true ? await sendableSubscriptions(ctx, recipient_id) : [];
-    return { rows, eligible, devices, web_subscriptions: webSubscriptions, badge: eligible ? await unreadDirectCount(ctx, recipient_id) : 0 };
+        .collect(),
+      web === true ? sendableSubscriptions(ctx, recipient_id) : Promise.resolve([]),
+    ]);
+    const rows = rawRows.filter((n): n is Outbox => n !== null && n.status === "sending");
+    const eligible = rows.length > 0 && (await stillEligible(ctx, rows[0]!));
+    const devices = rawDevices.map((d) => ({
+      id: d.id,
+      apns_token: d.apns_token ?? null,
+      apns_environment: d.apns_environment ?? null,
+    }));
+    return {
+      rows,
+      eligible,
+      devices,
+      web_subscriptions: webSubscriptions,
+      badge: eligible ? await unreadDirectCount(ctx, recipient_id) : 0,
+    };
   },
 });
 
 async function unreadDirectCount(ctx: QueryCtx, userId: string) {
-  let total = 0;
-  for (const m of await ctx.db
-    .query("thread_memberships")
-    .withIndex("by_user_revision", (q) => q.eq("user_id", userId))
-    .collect()) {
-    if (m.status !== "active") continue;
-    const thread = await ctx.db
-      .query("threads")
-      .withIndex("by_uuid", (q) => q.eq("id", m.thread_id))
-      .unique();
-    if (thread?.kind !== "direct") continue;
-    const other = await counterpartOf(ctx, m.thread_id, userId);
-    if (other !== null && (await pairBlocked(ctx, userId, other))) continue;
-    const state = await ctx.db
+  const [memberships, states, blockedIds] = await Promise.all([
+    ctx.db
+      .query("thread_memberships")
+      .withIndex("by_user_revision", (q) => q.eq("user_id", userId))
+      .collect(),
+    ctx.db
       .query("thread_user_state")
-      .withIndex("by_thread_user", (q) => q.eq("thread_id", m.thread_id).eq("user_id", userId))
-      .unique();
-    total += state?.unread_count ?? 0;
+      .withIndex("by_user_revision", (q) => q.eq("user_id", userId))
+      .collect(),
+    blockedCounterpartIds(ctx, userId),
+  ]);
+  const unreadByThread = new Map<string, number>();
+  for (const s of states) {
+    if (s.unread_count > 0) unreadByThread.set(s.thread_id, s.unread_count);
   }
-  return total;
+  const activeUnread = memberships.filter((m) => m.status === "active" && (unreadByThread.get(m.thread_id) ?? 0) > 0);
+  if (activeUnread.length === 0) return 0;
+  const counts = await Promise.all(
+    activeUnread.map(async (m) => {
+      const [thread, other] = await Promise.all([
+        ctx.db
+          .query("threads")
+          .withIndex("by_uuid", (q) => q.eq("id", m.thread_id))
+          .unique(),
+        counterpartOf(ctx, m.thread_id, userId),
+      ]);
+      if (thread?.kind !== "direct") return 0;
+      if (other !== null && blockedIds.has(other)) return 0;
+      return unreadByThread.get(m.thread_id) ?? 0;
+    }),
+  );
+  return counts.reduce((sum, n) => sum + n, 0);
 }
 
 const statusUpdate = v.object({
@@ -193,51 +215,73 @@ export const record = internalMutation({
   handler: async (ctx, args) => {
     const now = new Date().toISOString();
     const broadcasts = new Set<string>();
-    for (const u of args.updates) {
-      for (const id of u.ids) {
-        const n = await ctx.db
-          .query("notifications_outbox")
-          .withIndex("by_uuid", (q) => q.eq("id", id))
-          .unique();
+    const updatePairs = args.updates.flatMap((u) => u.ids.map((id) => ({ id, u })));
+    const [outboxRows, deadDevices, envDevices] = await Promise.all([
+      Promise.all(
+        updatePairs.map(({ id }) =>
+          ctx.db
+            .query("notifications_outbox")
+            .withIndex("by_uuid", (q) => q.eq("id", id))
+            .unique(),
+        ),
+      ),
+      Promise.all(
+        args.dead_token_device_ids.map((id) =>
+          ctx.db
+            .query("push_devices")
+            .withIndex("by_uuid", (q) => q.eq("id", id))
+            .unique(),
+        ),
+      ),
+      Promise.all(
+        args.environments.map(({ device_id }) =>
+          ctx.db
+            .query("push_devices")
+            .withIndex("by_uuid", (q) => q.eq("id", device_id))
+            .unique(),
+        ),
+      ),
+    ]);
+    await Promise.all([
+      ...updatePairs.map(({ u }, i) => {
+        const n = outboxRows[i]!;
         // A message can mark a typing push skipped while it is in flight. Keep that.
-        if (n === null || n.status !== "sending") continue;
+        if (n === null || n.status !== "sending") return;
         if (n.broadcast_id !== undefined) broadcasts.add(n.broadcast_id);
-        await ctx.db.patch(n._id, {
+        return ctx.db.patch(n._id, {
           status: u.status,
           attempts: u.attempts ?? n.attempts,
           error_message: u.error_message,
           ...(u.status === "pending" ? { claimed_at: undefined } : { processed_at: now }),
           updated_at: now,
         });
-      }
-    }
-    const device = (id: string) =>
-      ctx.db
-        .query("push_devices")
-        .withIndex("by_uuid", (q) => q.eq("id", id))
-        .unique();
-    for (const id of args.dead_token_device_ids) {
-      const d = await device(id);
-      if (d !== null) await ctx.db.patch(d._id, { apns_token: undefined });
-    }
-    for (const { device_id, environment } of args.environments) {
-      const d = await device(device_id);
-      if (d !== null && d.apns_environment !== environment) await ctx.db.patch(d._id, { apns_environment: environment });
-    }
-    await recordWebPushResults(ctx, args.web_results ?? []);
-    for (const broadcastId of broadcasts) {
-      const rows = await ctx.db
-        .query("notifications_outbox")
-        .withIndex("by_broadcast", (q) => q.eq("broadcast_id", broadcastId))
-        .collect();
-      if (rows.some((n) => n.status === "pending" || n.status === "sending")) continue;
-      const b = await ctx.db
-        .query("admin_broadcasts")
-        .withIndex("by_uuid", (q) => q.eq("id", broadcastId))
-        .unique();
-      const status = rows.some((n) => n.status === "failed") ? "partial_failure" : "complete";
-      if (b?.status === "queued") await ctx.db.patch(b._id, { status });
-    }
+      }),
+      ...deadDevices.map((d) => (d !== null ? ctx.db.patch(d._id, { apns_token: undefined }) : undefined)),
+      ...args.environments.map(({ environment }, i) => {
+        const d = envDevices[i]!;
+        return d !== null && d.apns_environment !== environment
+          ? ctx.db.patch(d._id, { apns_environment: environment })
+          : undefined;
+      }),
+      recordWebPushResults(ctx, args.web_results ?? []),
+    ]);
+    await Promise.all(
+      [...broadcasts].map(async (broadcastId) => {
+        const [rows, b] = await Promise.all([
+          ctx.db
+            .query("notifications_outbox")
+            .withIndex("by_broadcast", (q) => q.eq("broadcast_id", broadcastId))
+            .collect(),
+          ctx.db
+            .query("admin_broadcasts")
+            .withIndex("by_uuid", (q) => q.eq("id", broadcastId))
+            .unique(),
+        ]);
+        if (rows.some((n) => n.status === "pending" || n.status === "sending")) return;
+        const status = rows.some((n) => n.status === "failed") ? "partial_failure" : "complete";
+        if (b?.status === "queued") await ctx.db.patch(b._id, { status });
+      }),
+    );
   },
 });
 
@@ -514,13 +558,20 @@ export const mayPush = (allowed: "all" | Set<string>, userId: string) =>
 export const apnsConfigured = () => Boolean(process.env.APNS_KEY_ID && process.env.APNS_TEAM_ID && process.env.APNS_PRIVATE_KEY);
 const sandboxConfigured = () => Boolean(process.env.APNS_SANDBOX_KEY_ID && process.env.APNS_SANDBOX_PRIVATE_KEY);
 
+type TokenCache = Map<ApnsEnvironment, { token: string; expiresAt: number }>;
+
 /** An ES256 provider token. Web Crypto returns the raw r||s signature APNs expects. */
-async function apnsToken(ctx: ActionCtx, environment: ApnsEnvironment): Promise<string> {
+async function apnsToken(ctx: ActionCtx, environment: ApnsEnvironment, tokenCache?: TokenCache): Promise<string> {
+  const local = tokenCache?.get(environment);
+  if (local !== undefined && local.expiresAt > Date.now() + 300_000) return local.token;
   const { keyId, privateKey } = apnsCredentials(environment);
   const teamId = process.env.APNS_TEAM_ID ?? "";
   const cacheKey = { key_id: keyId, team_id: teamId };
   const cached = await ctx.runQuery(internal.push.providerToken, cacheKey);
-  if (cached !== null && cached.expires_at > Date.now() + 300_000) return cached.token;
+  if (cached !== null && cached.expires_at > Date.now() + 300_000) {
+    tokenCache?.set(environment, { token: cached.token, expiresAt: cached.expires_at });
+    return cached.token;
+  }
   const encode = (o: object) => b64url(new TextEncoder().encode(JSON.stringify(o)));
   const issuedAt = Math.floor(Date.now() / 1000);
   const input = `${encode({ alg: "ES256", typ: "JWT", kid: keyId })}.${encode({ iss: teamId, iat: issuedAt })}`;
@@ -528,9 +579,12 @@ async function apnsToken(ctx: ActionCtx, environment: ApnsEnvironment): Promise<
   const signature = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(input)));
   if (signature.length !== 64) throw new Error(`Unexpected ECDSA signature length ${signature.length}`);
   const token = `${input}.${b64url(signature)}`;
-  return await ctx.runMutation(internal.push.rememberProviderToken, {
-    ...cacheKey, token, expires_at: (issuedAt + 3600) * 1000,
+  const expiresAt = (issuedAt + 3600) * 1000;
+  const remembered = await ctx.runMutation(internal.push.rememberProviderToken, {
+    ...cacheKey, token, expires_at: expiresAt,
   });
+  tokenCache?.set(environment, { token: remembered, expiresAt });
+  return remembered;
 }
 
 export type SendResult = { success: boolean; invalidToken?: boolean; retryable?: boolean; environment?: ApnsEnvironment };
@@ -542,6 +596,7 @@ export async function sendToApns(
   payload: Payload,
   headers: Record<string, string>,
   preferred: ApnsEnvironment | null,
+  tokenCache?: TokenCache,
 ): Promise<SendResult> {
   const order: ApnsEnvironment[] = preferred === "sandbox" ? ["sandbox", "production"] : ["production", "sandbox"];
   const environments = order.filter((e) => e === "production" || sandboxConfigured());
@@ -550,7 +605,7 @@ export async function sendToApns(
     const response = await fetch(`https://${host}/3/device/${deviceToken}`, {
       method: "POST",
       headers: {
-        Authorization: `bearer ${await apnsToken(ctx, environment)}`,
+        Authorization: `bearer ${await apnsToken(ctx, environment, tokenCache)}`,
         "apns-topic": process.env.APNS_BUNDLE_ID ?? "no.tidex.app",
         ...headers,
         "Content-Type": "application/json",
@@ -594,6 +649,7 @@ export const run = internalAction({
         : { ids: rows.map((r) => r.id), status: "pending" as const, attempts, error_message: error };
     };
 
+    const tokenCache: TokenCache = new Map();
     let next = 0;
     const worker = async () => {
       while (next < jobs.length) {
@@ -634,7 +690,7 @@ export const run = internalAction({
               // A transport error on one device must not undo another device's delivery.
               let result: SendResult;
               try {
-                result = await sendToApns(ctx, device.apns_token, alertPayload(n, now.badge), apnsHeaders(n), device.apns_environment);
+                result = await sendToApns(ctx, device.apns_token, alertPayload(n, now.badge), apnsHeaders(n), device.apns_environment, tokenCache);
               } catch (error) {
                 console.error(`[Push] APNs request failed for ${n.id} on device ${device.id}:`, error);
                 return { success: false, retryable: true };
@@ -645,7 +701,7 @@ export const run = internalAction({
               if (silent !== null) {
                 // The alert is delivered. A failed prefetch only costs the app a fetch.
                 try {
-                  const prefetched = await sendToApns(ctx, device.apns_token, silent.payload, silent.headers, result.environment ?? device.apns_environment);
+                  const prefetched = await sendToApns(ctx, device.apns_token, silent.payload, silent.headers, result.environment ?? device.apns_environment, tokenCache);
                   if (!prefetched.success) console.warn(`[Push] Prefetch failed for ${n.id} on device ${device.id}`);
                 } catch (error) {
                   console.warn(`[Push] Prefetch failed for ${n.id} on device ${device.id}:`, error);

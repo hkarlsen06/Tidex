@@ -10,20 +10,20 @@ import {
   type QueryCtx,
   query,
 } from "./_generated/server";
-import { getViewer, requireViewer } from "./lib/auth";
+import { getViewer, requireViewer, userByUuid } from "./lib/auth";
 import {
   canAccessThread,
   canPostToThread,
-  counterpartOf,
   isObjectionable,
   messagePayload,
   metadataError,
   normalizeBody,
   richContentKind,
+  threadAccess,
   threadSummary,
 } from "./lib/messaging";
 import { queueReaction, queueThreadMessage } from "./lib/notify";
-import { nextRevision } from "./lib/revision";
+import { nextRevision, reserveRevisions } from "./lib/revision";
 import { reject, requireExpectedUser } from "./lib/syncWrite";
 import { ensureState, requireAccess, threadById } from "./threads";
 
@@ -93,27 +93,44 @@ export const thread = query({
   args: { thread_id: v.string(), message_limit: v.optional(v.number()) },
   handler: async (ctx, { thread_id, message_limit }) => {
     const { user } = await requireViewer(ctx);
-    await requireAccess(ctx, thread_id, user.id);
-    const t = (await threadById(ctx, thread_id))!;
-    const state = await ctx.db
-      .query("thread_user_state")
-      .withIndex("by_thread_user", (q) => q.eq("thread_id", thread_id).eq("user_id", user.id))
-      .unique();
-    const otherId = await counterpartOf(ctx, thread_id, user.id);
-    const summary = await threadSummary(ctx, t, user.id);
-    const latest = await ctx.db
-      .query("messages")
-      .withIndex("by_thread_revision", (q) => q.eq("thread_id", thread_id))
-      .order("desc")
-      .first();
+    const access = await threadAccess(ctx, thread_id, user.id);
+    if (!access.canAccess) reject("thread_access_denied", "Thread access denied");
+    const otherId = access.otherId;
+    const [t, state, other, otherSettings, latest, messagePage] = await Promise.all([
+      threadById(ctx, thread_id),
+      ctx.db
+        .query("thread_user_state")
+        .withIndex("by_thread_user", (q) => q.eq("thread_id", thread_id).eq("user_id", user.id))
+        .unique(),
+      otherId === null ? null : userByUuid(ctx, otherId),
+      otherId === null
+        ? null
+        : ctx.db
+            .query("user_settings")
+            .withIndex("by_user_revision", (q) => q.eq("user_id", otherId))
+            .unique(),
+      ctx.db
+        .query("messages")
+        .withIndex("by_thread_revision", (q) => q.eq("thread_id", thread_id))
+        .order("desc")
+        .first(),
+      page(ctx, thread_id, user.id, message_limit, null),
+    ]);
+    const threadRow = t!;
+    const [avatarUrl, counterpartPictureUrl] = await Promise.all([
+      threadRow.avatar_storage_id === undefined ? null : ctx.storage.getUrl(threadRow.avatar_storage_id),
+      otherSettings?.profile_picture_storage_id === undefined
+        ? null
+        : ctx.storage.getUrl(otherSettings.profile_picture_storage_id),
+    ]);
     return {
       thread: {
-        id: t.id,
-        kind: t.kind,
-        title: t.title ?? null,
-        avatar_url: summary?.avatar_url ?? null,
-        metadata: t.metadata ?? {},
-        created_at: t.created_at,
+        id: threadRow.id,
+        kind: threadRow.kind,
+        title: threadRow.title ?? null,
+        avatar_url: avatarUrl,
+        metadata: threadRow.metadata ?? {},
+        created_at: threadRow.created_at,
       },
       viewer_state: {
         thread_id,
@@ -122,18 +139,18 @@ export const thread = query({
         last_read_at: state?.last_read_at ?? null,
         unread_count: state?.unread_count ?? 0,
         muted: state?.muted ?? false,
-        updated_at: state?.updated_at ?? t.created_at,
+        updated_at: state?.updated_at ?? threadRow.created_at,
       },
       counterpart_state:
         otherId === null
           ? null
           : {
               user_id: otherId,
-              display_name: summary?.counterpart_display_name ?? null,
-              profile_picture_url: summary?.counterpart_profile_picture_url ?? null,
-              oauth_avatar_url: summary?.counterpart_oauth_avatar_url ?? null,
+              display_name: other?.name ?? other?.email ?? "Someone",
+              profile_picture_url: counterpartPictureUrl,
+              oauth_avatar_url: other?.avatar_url ?? null,
             },
-      ...(await page(ctx, thread_id, user.id, message_limit, null)),
+      ...messagePage,
       latest_revision: latest?.revision ?? 0,
     };
   },
@@ -268,16 +285,17 @@ async function sharesEarnings(ctx: QueryCtx, ownerId: string, viewerId: string) 
 
 /** Whether the owner shares earnings with the sender and with every other active member now. */
 async function membersSeeEarnings(ctx: QueryCtx, threadId: string, ownerId: string, senderId: string) {
-  if (senderId !== ownerId && !(await sharesEarnings(ctx, ownerId, senderId))) return false;
-  const members = await ctx.db
-    .query("thread_memberships")
-    .withIndex("by_thread_user", (q) => q.eq("thread_id", threadId))
-    .collect();
-  for (const m of members) {
-    if (m.status !== "active" || m.user_id === senderId) continue;
-    if (!(await sharesEarnings(ctx, ownerId, m.user_id))) return false;
-  }
-  return true;
+  const [senderAllowed, members] = await Promise.all([
+    senderId === ownerId ? true : sharesEarnings(ctx, ownerId, senderId),
+    ctx.db
+      .query("thread_memberships")
+      .withIndex("by_thread_user", (q) => q.eq("thread_id", threadId))
+      .collect(),
+  ]);
+  if (!senderAllowed) return false;
+  const others = members.filter((m) => m.status === "active" && m.user_id !== senderId);
+  const results = await Promise.all(others.map((m) => sharesEarnings(ctx, ownerId, m.user_id)));
+  return results.every(Boolean);
 }
 
 /**
@@ -300,13 +318,27 @@ async function withVisibleEarnings(ctx: QueryCtx, threadId: string, senderId: st
  * Port of send_message, for the user the caller acts for. Resending the same client_id
  * returns the first message, so the app's outbox and an agent can retry safely.
  */
-export async function sendFor(ctx: MutationCtx, userId: string, args: ObjectType<typeof sendArgs>) {
-  if (!(await canPostToThread(ctx, args.thread_id, userId))) {
+export async function sendFor(
+  ctx: MutationCtx,
+  userId: string,
+  args: ObjectType<typeof sendArgs>,
+  senderUser?: Doc<"users">,
+) {
+  const [canPost, replyTarget, existing] = await Promise.all([
+    canPostToThread(ctx, args.thread_id, userId),
+    args.reply_to_message_id === undefined ? null : messageById(ctx, args.reply_to_message_id),
+    ctx.db
+      .query("messages")
+      .withIndex("by_thread_sender_client", (q) =>
+        q.eq("thread_id", args.thread_id).eq("sender_user_id", userId).eq("client_id", args.client_id),
+      )
+      .unique(),
+  ]);
+  if (!canPost) {
     reject("posting_not_allowed", "Posting is not allowed for this thread");
   }
   if (args.reply_to_message_id !== undefined) {
-    const target = await messageById(ctx, args.reply_to_message_id);
-    if (target === null || target.thread_id !== args.thread_id || target.deleted_at !== undefined) {
+    if (replyTarget === null || replyTarget.thread_id !== args.thread_id || replyTarget.deleted_at !== undefined) {
       reject("invalid", "Reply target must exist in the same thread");
     }
   }
@@ -314,12 +346,6 @@ export async function sendFor(ctx: MutationCtx, userId: string, args: ObjectType
   if (metadataProblem !== null) reject("invalid", metadataProblem);
   const metadata = await withVisibleEarnings(ctx, args.thread_id, userId, args.metadata ?? {});
 
-  const existing = await ctx.db
-    .query("messages")
-    .withIndex("by_thread_sender_client", (q) =>
-      q.eq("thread_id", args.thread_id).eq("sender_user_id", userId).eq("client_id", args.client_id),
-    )
-    .unique();
   if (existing !== null) return await messagePayload(ctx, existing, userId);
   // A picture's pixels can't be stripped like a snapshot's fields, so the app redraws it without pay and sends again.
   if (args.attachments_include_earnings === true && !(await membersSeeEarnings(ctx, args.thread_id, userId, userId))) {
@@ -340,95 +366,139 @@ export async function sendFor(ctx: MutationCtx, userId: string, args: ObjectType
   if (new Set(ids).size !== ids.length) reject("invalid", "Attachment ids must be unique");
   const dimension = (n: number | undefined) =>
     n === undefined || (Number.isInteger(n) && n > 0 && n <= 2147483647);
-  const uploads = [];
-  for (const a of attachments) {
-    if (!ATTACHMENT_TYPES.has(a.mime_type)) reject("invalid", `Unsupported attachment mime type: ${a.mime_type}`);
-    const taken = await ctx.db
-      .query("message_attachments")
-      .withIndex("by_uuid", (q) => q.eq("id", a.attachment_id))
-      .first();
-    if (taken !== null) reject("invalid", "Attachment id is already used");
-    // Only the caller's own upload to this thread, as the storage.objects owner check did.
-    const upload = await ctx.db
-      .query("attachment_uploads")
-      .withIndex("by_storage_id", (q) => q.eq("storage_id", a.storage_id))
-      .unique();
-    if (upload === null || upload.user_id !== userId || upload.thread_id !== args.thread_id) {
-      reject("invalid", "Attachment upload not found for this thread and user");
-    }
-    uploads.push(upload);
-    const file = await ctx.db.system.get(a.storage_id);
-    if (file === null) reject("invalid", "Attachment object not found");
-    if (file.contentType !== a.mime_type) {
-      reject("invalid", "Attachment mime type does not match stored object metadata");
-    }
-    if (file.size !== a.byte_size) reject("invalid", "Attachment size does not match stored object metadata");
-    if (a.byte_size <= 0 || a.byte_size > MAX_ATTACHMENT_BYTES) {
-      reject("invalid", "Attachment size exceeds the 5 MB limit");
-    }
-    if (!dimension(a.width) || !dimension(a.height)) {
-      reject("invalid", "Attachment width and height must be positive integers");
-    }
-  }
-  for (const upload of uploads) await ctx.db.delete(upload._id);
+  const uploads = await Promise.all(
+    attachments.map(async (a) => {
+      if (!ATTACHMENT_TYPES.has(a.mime_type)) reject("invalid", `Unsupported attachment mime type: ${a.mime_type}`);
+      const [taken, upload, file] = await Promise.all([
+        ctx.db
+          .query("message_attachments")
+          .withIndex("by_uuid", (q) => q.eq("id", a.attachment_id))
+          .first(),
+        // Only the caller's own upload to this thread, as the storage.objects owner check did.
+        ctx.db
+          .query("attachment_uploads")
+          .withIndex("by_storage_id", (q) => q.eq("storage_id", a.storage_id))
+          .unique(),
+        ctx.db.system.get(a.storage_id),
+      ]);
+      if (taken !== null) reject("invalid", "Attachment id is already used");
+      if (upload === null || upload.user_id !== userId || upload.thread_id !== args.thread_id) {
+        reject("invalid", "Attachment upload not found for this thread and user");
+      }
+      if (file === null) reject("invalid", "Attachment object not found");
+      if (file.contentType !== a.mime_type) {
+        reject("invalid", "Attachment mime type does not match stored object metadata");
+      }
+      if (file.size !== a.byte_size) reject("invalid", "Attachment size does not match stored object metadata");
+      if (a.byte_size <= 0 || a.byte_size > MAX_ATTACHMENT_BYTES) {
+        reject("invalid", "Attachment size exceeds the 5 MB limit");
+      }
+      if (!dimension(a.width) || !dimension(a.height)) {
+        reject("invalid", "Attachment width and height must be positive integers");
+      }
+      return upload;
+    }),
+  );
 
+  const [t, members, typing] = await Promise.all([
+    threadById(ctx, args.thread_id),
+    ctx.db
+      .query("thread_memberships")
+      .withIndex("by_thread_user", (q) => q.eq("thread_id", args.thread_id))
+      .collect(),
+    ctx.db
+      .query("typing_indicators")
+      .withIndex("by_thread_user", (q) => q.eq("thread_id", args.thread_id).eq("user_id", userId))
+      .unique(),
+  ]);
+  const threadRow = t!;
+  const recipients = members.filter((m) => m.status === "active" && m.user_id !== userId);
+  const existingStates = await Promise.all(
+    recipients.map((m) =>
+      ctx.db
+        .query("thread_user_state")
+        .withIndex("by_thread_user", (q) => q.eq("thread_id", args.thread_id).eq("user_id", m.user_id))
+        .unique(),
+    ),
+  );
+
+  // Reserve one revision for the message, one for the thread, and one per recipient state write.
+  const firstRev = await reserveRevisions(ctx, 2 + recipients.length);
   const now = new Date().toISOString();
   const id = crypto.randomUUID();
-  await ctx.db.insert("messages", {
-    id,
-    thread_id: args.thread_id,
-    sender_user_id: userId,
-    message_type: "user",
-    body,
-    client_id: args.client_id,
-    reply_to_message_id: args.reply_to_message_id,
-    metadata,
-    created_at: now,
-    revision: await nextRevision(ctx),
-  });
-  for (const [index, a] of attachments.entries()) {
-    await ctx.db.insert("message_attachments", {
-      id: a.attachment_id,
-      message_id: id,
-      attachment_index: index,
-      kind: "image",
-      storage_id: a.storage_id,
-      mime_type: a.mime_type,
-      byte_size: a.byte_size,
-      width: a.width,
-      height: a.height,
+  const [insertedMessageId, insertedAttachmentIds] = await Promise.all([
+    ctx.db.insert("messages", {
+      id,
+      thread_id: args.thread_id,
+      sender_user_id: userId,
+      message_type: "user",
+      body,
+      client_id: args.client_id,
+      reply_to_message_id: args.reply_to_message_id,
+      metadata,
       created_at: now,
-    });
-  }
-  const t = (await threadById(ctx, args.thread_id))!;
-  await ctx.db.patch(t._id, {
-    last_message_id: id,
-    last_message_sender_id: userId,
-    last_message_at: now,
-    revision: await nextRevision(ctx),
-  });
+      revision: firstRev,
+    }),
+    Promise.all(
+      attachments.map((a, index) =>
+        ctx.db.insert("message_attachments", {
+          id: a.attachment_id,
+          message_id: id,
+          attachment_index: index,
+          kind: "image",
+          storage_id: a.storage_id,
+          mime_type: a.mime_type,
+          byte_size: a.byte_size,
+          width: a.width,
+          height: a.height,
+          created_at: now,
+        }),
+      ),
+    ),
+    ctx.db.patch(threadRow._id, {
+      last_message_id: id,
+      last_message_sender_id: userId,
+      last_message_at: now,
+      revision: firstRev + 1,
+    }),
+    ...uploads.map((upload) => ctx.db.delete(upload._id)),
+    ...(typing !== null ? [ctx.db.delete(typing._id)] : []),
+  ]);
+
   // update_thread_unread_counts_on_message_insert
-  const members = await ctx.db
-    .query("thread_memberships")
-    .withIndex("by_thread_user", (q) => q.eq("thread_id", args.thread_id))
-    .collect();
-  for (const m of members) {
-    if (m.status !== "active" || m.user_id === userId) continue;
-    const state = await ensureState(ctx, args.thread_id, m.user_id);
-    await ctx.db.patch(state._id, {
-      unread_count: state.unread_count + 1,
-      updated_at: now,
-      revision: await nextRevision(ctx),
-    });
-  }
-  const typing = await ctx.db
-    .query("typing_indicators")
-    .withIndex("by_thread_user", (q) => q.eq("thread_id", args.thread_id).eq("user_id", userId))
-    .unique();
-  if (typing !== null) await ctx.db.delete(typing._id);
-  const sent = (await messageById(ctx, id))!;
-  await queueThreadMessage(ctx, sent, t.kind);
-  return await messagePayload(ctx, sent, userId);
+  const statesByUser = new Map<string, Doc<"thread_user_state">>();
+  await Promise.all(
+    recipients.map(async (m, i) => {
+      const existingState = existingStates[i]!;
+      const rev = firstRev + 2 + i;
+      if (existingState !== null) {
+        const unread_count = existingState.unread_count + 1;
+        await ctx.db.patch(existingState._id, { unread_count, updated_at: now, revision: rev });
+        statesByUser.set(m.user_id, { ...existingState, unread_count, updated_at: now, revision: rev });
+      } else {
+        const stateDoc = {
+          thread_id: args.thread_id,
+          user_id: m.user_id,
+          muted: false,
+          unread_count: 1,
+          updated_at: now,
+          revision: rev,
+        };
+        const stateId = await ctx.db.insert("thread_user_state", stateDoc);
+        statesByUser.set(m.user_id, (await ctx.db.get(stateId))!);
+      }
+    }),
+  );
+
+  const [sent, insertedAttachments] = await Promise.all([
+    ctx.db.get(insertedMessageId),
+    Promise.all(insertedAttachmentIds.map((attId) => ctx.db.get(attId))),
+  ]);
+  await queueThreadMessage(ctx, sent!, threadRow.kind, { senderUser, members, statesByUser });
+  return await messagePayload(ctx, sent!, userId, {
+    reactions: [],
+    attachments: insertedAttachments.filter((a): a is Doc<"message_attachments"> => a !== null),
+  });
 }
 
 /**
@@ -443,7 +513,7 @@ export const send = mutation({
   handler: async (ctx, { expected_user_id, ...args }) => {
     const { user } = await requireViewer(ctx);
     if (expected_user_id !== undefined) requireExpectedUser(user.id, expected_user_id);
-    return await sendFor(ctx, user.id, args);
+    return await sendFor(ctx, user.id, args, user);
   },
 });
 
@@ -485,30 +555,43 @@ export const edit = mutation({
  */
 export async function softDeleteMessage(ctx: MutationCtx, message: Doc<"messages">) {
   const now = new Date().toISOString();
-  await ctx.db.patch(message._id, { deleted_at: now, revision: await nextRevision(ctx) });
-  const members = await ctx.db
-    .query("thread_memberships")
-    .withIndex("by_thread_user", (q) => q.eq("thread_id", message.thread_id))
-    .collect();
-  for (const m of members) {
-    if (m.status !== "active" || m.user_id === message.sender_user_id) continue;
-    const state = await ctx.db
-      .query("thread_user_state")
-      .withIndex("by_thread_user", (q) => q.eq("thread_id", message.thread_id).eq("user_id", m.user_id))
-      .unique();
-    if (state === null) continue;
-    const readMarker =
-      state.last_read_message_id === undefined ? null : await messageById(ctx, state.last_read_message_id);
-    const alreadyRead =
-      readMarker !== null &&
-      (message.created_at < readMarker.created_at ||
-        (message.created_at === readMarker.created_at && message.id <= readMarker.id));
-    if (alreadyRead) continue;
-    await ctx.db.patch(state._id, {
-      unread_count: Math.max(state.unread_count - 1, 0),
-      updated_at: now,
-      revision: await nextRevision(ctx),
-    });
+  const [members] = await Promise.all([
+    ctx.db
+      .query("thread_memberships")
+      .withIndex("by_thread_user", (q) => q.eq("thread_id", message.thread_id))
+      .collect(),
+    ctx.db.patch(message._id, { deleted_at: now, revision: await nextRevision(ctx) }),
+  ]);
+  const recipients = members.filter((m) => m.status === "active" && m.user_id !== message.sender_user_id);
+  const unreadToDecrement = (
+    await Promise.all(
+      recipients.map(async (m) => {
+        const state = await ctx.db
+          .query("thread_user_state")
+          .withIndex("by_thread_user", (q) => q.eq("thread_id", message.thread_id).eq("user_id", m.user_id))
+          .unique();
+        if (state === null) return null;
+        const readMarker =
+          state.last_read_message_id === undefined ? null : await messageById(ctx, state.last_read_message_id);
+        const alreadyRead =
+          readMarker !== null &&
+          (message.created_at < readMarker.created_at ||
+            (message.created_at === readMarker.created_at && message.id <= readMarker.id));
+        return alreadyRead ? null : state;
+      }),
+    )
+  ).filter((s): s is Doc<"thread_user_state"> => s !== null);
+  if (unreadToDecrement.length > 0) {
+    const firstRev = await reserveRevisions(ctx, unreadToDecrement.length);
+    await Promise.all(
+      unreadToDecrement.map((state, i) =>
+        ctx.db.patch(state._id, {
+          unread_count: Math.max(state.unread_count - 1, 0),
+          updated_at: now,
+          revision: firstRev + i,
+        }),
+      ),
+    );
   }
   await refreshThreadPreview(ctx, message.thread_id);
 }
@@ -534,23 +617,27 @@ export const toggleReaction = mutation({
     if (emoji === "" || [...emoji].length > 16) reject("invalid", "Reaction emoji is invalid");
     const message = await messageById(ctx, args.message_id);
     if (message === null || message.deleted_at !== undefined) reject("not_found", "Message not found");
-    await requireAccess(ctx, message.thread_id, user.id);
-    if (!(await canPostToThread(ctx, message.thread_id, user.id))) reject("forbidden", "Thread is read only");
-    if (args.attachment_id !== undefined) {
-      const attachment = await ctx.db
-        .query("message_attachments")
-        .withIndex("by_uuid", (q) => q.eq("id", args.attachment_id!))
-        .unique();
-      if (attachment === null || attachment.message_id !== message.id) reject("not_found", "Attachment not found");
-    }
-    const existing = (
-      await ctx.db
+    const [access, attachment, existingReactions] = await Promise.all([
+      threadAccess(ctx, message.thread_id, user.id),
+      args.attachment_id === undefined
+        ? null
+        : ctx.db
+            .query("message_attachments")
+            .withIndex("by_uuid", (q) => q.eq("id", args.attachment_id!))
+            .unique(),
+      ctx.db
         .query("message_reactions")
         .withIndex("by_message_user_emoji", (q) =>
           q.eq("message_id", message.id).eq("user_id", user.id).eq("emoji", emoji),
         )
-        .collect()
-    ).find((r) => r.attachment_id === args.attachment_id);
+        .collect(),
+    ]);
+    if (!access.canAccess) reject("thread_access_denied", "Thread access denied");
+    if (!access.canPost) reject("forbidden", "Thread is read only");
+    if (args.attachment_id !== undefined && (attachment === null || attachment.message_id !== message.id)) {
+      reject("not_found", "Attachment not found");
+    }
+    const existing = existingReactions.find((r) => r.attachment_id === args.attachment_id);
     if (existing !== undefined) {
       await ctx.db.delete(existing._id);
     } else {
@@ -563,10 +650,11 @@ export const toggleReaction = mutation({
         emoji,
         created_at: new Date().toISOString(),
       });
-      await queueReaction(ctx, (await ctx.db.get(reactionId))!);
+      await queueReaction(ctx, (await ctx.db.get(reactionId))!, { message, senderUser: user });
     }
-    await touchMessage(ctx, message);
-    return await messagePayload(ctx, (await ctx.db.get(message._id))!, user.id);
+    const revision = await nextRevision(ctx);
+    await ctx.db.patch(message._id, { revision });
+    return await messagePayload(ctx, { ...message, revision }, user.id);
   },
 });
 

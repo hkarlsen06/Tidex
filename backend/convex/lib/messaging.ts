@@ -17,17 +17,39 @@ export async function membership(ctx: QueryCtx, threadId: string, userId: string
 /** True when either direction of the pair's share is blocked. */
 export async function pairBlocked(ctx: QueryCtx, userId: string, otherId: string) {
   if (userId === otherId) return false;
-  for (const [owner, viewer] of [
-    [userId, otherId],
-    [otherId, userId],
-  ]) {
-    const share = await ctx.db
+  const [mine, theirs] = await Promise.all([
+    ctx.db
       .query("shift_shares")
-      .withIndex("by_owner_viewer", (q) => q.eq("owner_id", owner).eq("viewer_id", viewer))
-      .unique();
-    if (share?.blocked_by_user_id !== undefined && share !== null) return true;
+      .withIndex("by_owner_viewer", (q) => q.eq("owner_id", userId).eq("viewer_id", otherId))
+      .unique(),
+    ctx.db
+      .query("shift_shares")
+      .withIndex("by_owner_viewer", (q) => q.eq("owner_id", otherId).eq("viewer_id", userId))
+      .unique(),
+  ]);
+  return mine?.blocked_by_user_id !== undefined || theirs?.blocked_by_user_id !== undefined;
+}
+
+/** Counterpart user ids blocked in either direction for `userId` (2 queries total). */
+export async function blockedCounterpartIds(ctx: QueryCtx, userId: string): Promise<Set<string>> {
+  const [outgoing, incoming] = await Promise.all([
+    ctx.db
+      .query("shift_shares")
+      .withIndex("by_owner_revision", (q) => q.eq("owner_id", userId))
+      .collect(),
+    ctx.db
+      .query("shift_shares")
+      .withIndex("by_viewer_revision", (q) => q.eq("viewer_id", userId))
+      .collect(),
+  ]);
+  const blocked = new Set<string>();
+  for (const s of outgoing) {
+    if (s.blocked_by_user_id !== undefined) blocked.add(s.viewer_id);
   }
-  return false;
+  for (const s of incoming) {
+    if (s.blocked_by_user_id !== undefined) blocked.add(s.owner_id);
+  }
+  return blocked;
 }
 
 /** The other user of a direct thread, or null for other kinds. */
@@ -42,18 +64,29 @@ export async function counterpartOf(ctx: QueryCtx, threadId: string, userId: str
   return null;
 }
 
+export async function threadAccess(ctx: QueryCtx, threadId: string, userId: string) {
+  const [member, otherId] = await Promise.all([
+    membership(ctx, threadId, userId),
+    counterpartOf(ctx, threadId, userId),
+  ]);
+  if (member === null || member.status !== "active") {
+    return { member, otherId, canAccess: false, canPost: false };
+  }
+  const blocked = otherId !== null && (await pairBlocked(ctx, userId, otherId));
+  return {
+    member,
+    otherId,
+    canAccess: !blocked,
+    canPost: !blocked && member.role !== "reader",
+  };
+}
+
 export async function canAccessThread(ctx: QueryCtx, threadId: string, userId: string) {
-  const member = await membership(ctx, threadId, userId);
-  if (member === null || member.status !== "active") return false;
-  const other = await counterpartOf(ctx, threadId, userId);
-  return other === null || !(await pairBlocked(ctx, userId, other));
+  return (await threadAccess(ctx, threadId, userId)).canAccess;
 }
 
 export async function canPostToThread(ctx: QueryCtx, threadId: string, userId: string) {
-  const member = await membership(ctx, threadId, userId);
-  if (member === null || member.status !== "active" || member.role === "reader") return false;
-  const other = await counterpartOf(ctx, threadId, userId);
-  return other === null || !(await pairBlocked(ctx, userId, other));
+  return (await threadAccess(ctx, threadId, userId)).canPost;
 }
 
 // ---- Content rules ----
@@ -216,15 +249,29 @@ function reactionSummary(reactions: Reaction[], viewerId: string) {
  * checks the caller's Clerk token and thread access on every download, as the
  * authenticated storage GET did.
  */
-export async function messagePayload(ctx: QueryCtx, message: Doc<"messages">, viewerId: string) {
-  const reactions = await ctx.db
-    .query("message_reactions")
-    .withIndex("by_message_user_emoji", (q) => q.eq("message_id", message.id))
-    .collect();
-  const attachments = await ctx.db
-    .query("message_attachments")
-    .withIndex("by_message", (q) => q.eq("message_id", message.id))
-    .collect();
+export async function messagePayload(
+  ctx: QueryCtx,
+  message: Doc<"messages">,
+  viewerId: string,
+  preloaded?: {
+    reactions?: Doc<"message_reactions">[];
+    attachments?: Doc<"message_attachments">[];
+  },
+) {
+  const [reactions, attachments] = await Promise.all([
+    preloaded?.reactions !== undefined
+      ? preloaded.reactions
+      : ctx.db
+          .query("message_reactions")
+          .withIndex("by_message_user_emoji", (q) => q.eq("message_id", message.id))
+          .collect(),
+    preloaded?.attachments !== undefined
+      ? preloaded.attachments
+      : ctx.db
+          .query("message_attachments")
+          .withIndex("by_message", (q) => q.eq("message_id", message.id))
+          .collect(),
+  ]);
   return {
     id: message.id,
     thread_id: message.thread_id,
@@ -238,23 +285,21 @@ export async function messagePayload(ctx: QueryCtx, message: Doc<"messages">, vi
     deleted_at: message.deleted_at ?? null,
     metadata: message.metadata ?? {},
     revision: message.revision,
-    attachments: await Promise.all(
-      attachments.map(async (a) => ({
-        id: a.id,
-        attachment_index: a.attachment_index,
-        kind: a.kind,
-        url: `${process.env.CONVEX_SITE_URL}/attachments/${a.id}`,
-        mime_type: a.mime_type,
-        byte_size: a.byte_size,
-        width: a.width ?? null,
-        height: a.height ?? null,
-        created_at: a.created_at,
-        reactions: reactionSummary(
-          reactions.filter((r) => r.attachment_id === a.id),
-          viewerId,
-        ),
-      })),
-    ),
+    attachments: attachments.map((a) => ({
+      id: a.id,
+      attachment_index: a.attachment_index,
+      kind: a.kind,
+      url: `${process.env.CONVEX_SITE_URL}/attachments/${a.id}`,
+      mime_type: a.mime_type,
+      byte_size: a.byte_size,
+      width: a.width ?? null,
+      height: a.height ?? null,
+      created_at: a.created_at,
+      reactions: reactionSummary(
+        reactions.filter((r) => r.attachment_id === a.id),
+        viewerId,
+      ),
+    })),
     reactions: reactionSummary(
       reactions.filter((r) => r.attachment_id === undefined),
       viewerId,
@@ -262,53 +307,87 @@ export async function messagePayload(ctx: QueryCtx, message: Doc<"messages">, vi
   };
 }
 
-/** get_thread_summary for `viewerId`, or null when the viewer can't see the thread. */
-export async function threadSummary(ctx: QueryCtx, thread: Doc<"threads">, viewerId: string) {
-  const member = await membership(ctx, thread.id, viewerId);
-  if (member === null || member.status !== "active") return null;
-  const otherId = thread.kind === "direct" ? await counterpartOf(ctx, thread.id, viewerId) : null;
-  if (otherId !== null && (await pairBlocked(ctx, viewerId, otherId))) return null;
+export type ThreadSummaryPreloaded = {
+  member?: Doc<"thread_memberships"> | null;
+  blockedIds?: Set<string>;
+  state?: Doc<"thread_user_state"> | null;
+};
 
-  const state = await ctx.db
-    .query("thread_user_state")
-    .withIndex("by_thread_user", (q) => q.eq("thread_id", thread.id).eq("user_id", viewerId))
-    .unique();
-  const other = otherId === null ? null : await userByUuid(ctx, otherId);
-  const otherSettings =
+/** get_thread_summary for `viewerId`, or null when the viewer can't see the thread. */
+export async function threadSummary(
+  ctx: QueryCtx,
+  thread: Doc<"threads">,
+  viewerId: string,
+  preloaded?: ThreadSummaryPreloaded,
+) {
+  const [member, otherId] = await Promise.all([
+    preloaded?.member !== undefined ? preloaded.member : membership(ctx, thread.id, viewerId),
+    thread.kind === "direct" ? counterpartOf(ctx, thread.id, viewerId) : null,
+  ]);
+  if (member === null || member.status !== "active") return null;
+  if (otherId !== null) {
+    const blocked =
+      preloaded?.blockedIds !== undefined
+        ? preloaded.blockedIds.has(otherId)
+        : await pairBlocked(ctx, viewerId, otherId);
+    if (blocked) return null;
+  }
+
+  const needsCounterpartReadState = otherId !== null && thread.last_message_sender_id === viewerId;
+  const [state, counterpartState, other, otherSettings, last] = await Promise.all([
+    preloaded?.state !== undefined
+      ? preloaded.state
+      : ctx.db
+          .query("thread_user_state")
+          .withIndex("by_thread_user", (q) => q.eq("thread_id", thread.id).eq("user_id", viewerId))
+          .unique(),
+    needsCounterpartReadState
+      ? ctx.db
+          .query("thread_user_state")
+          .withIndex("by_thread_user", (q) => q.eq("thread_id", thread.id).eq("user_id", otherId))
+          .unique()
+      : null,
+    otherId === null ? null : userByUuid(ctx, otherId),
     otherId === null
       ? null
-      : await ctx.db
+      : ctx.db
           .query("user_settings")
           .withIndex("by_user_revision", (q) => q.eq("user_id", otherId))
-          .unique();
-  const last =
+          .unique(),
     thread.last_message_id === undefined
       ? null
-      : await ctx.db
+      : ctx.db
           .query("messages")
           .withIndex("by_uuid", (q) => q.eq("id", thread.last_message_id!))
-          .unique();
-  const lastHasImage =
-    last !== null &&
-    (await ctx.db
-      .query("message_attachments")
-      .withIndex("by_message", (q) => q.eq("message_id", last.id))
-      .first()) !== null;
+          .unique(),
+  ]);
+
+  const [lastAttachment, avatarUrl, counterpartPictureUrl] = await Promise.all([
+    last === null
+      ? null
+      : ctx.db
+          .query("message_attachments")
+          .withIndex("by_message", (q) => q.eq("message_id", last.id))
+          .first(),
+    thread.avatar_storage_id === undefined ? null : ctx.storage.getUrl(thread.avatar_storage_id),
+    otherSettings?.profile_picture_storage_id === undefined
+      ? null
+      : ctx.storage.getUrl(otherSettings.profile_picture_storage_id),
+  ]);
+  const lastHasImage = lastAttachment !== null;
 
   return {
     thread_id: thread.id,
     kind: thread.kind,
     title: thread.title ?? null,
-    avatar_url:
-      thread.avatar_storage_id === undefined ? null : await ctx.storage.getUrl(thread.avatar_storage_id),
+    avatar_url: avatarUrl,
     metadata: thread.metadata ?? {},
     counterpart_user_id: otherId,
     counterpart_display_name: otherId === null ? null : (other?.name ?? other?.email ?? "Someone"),
-    counterpart_profile_picture_url:
-      otherSettings?.profile_picture_storage_id === undefined
-        ? null
-        : await ctx.storage.getUrl(otherSettings.profile_picture_storage_id),
+    counterpart_profile_picture_url: counterpartPictureUrl,
     counterpart_oauth_avatar_url: otherId === null ? null : (other?.avatar_url ?? null),
+    counterpart_last_read_message_id: counterpartState?.last_read_message_id ?? null,
+    counterpart_last_read_at: counterpartState?.last_read_at ?? null,
     last_message_id: thread.last_message_id ?? null,
     last_message_sender_id: thread.last_message_sender_id ?? null,
     last_message_at: thread.last_message_at,

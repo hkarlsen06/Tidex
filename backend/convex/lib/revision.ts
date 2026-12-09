@@ -11,13 +11,22 @@ import type { MutationCtx } from "../_generated/server";
  */
 // ponytail: one counter for the whole deployment. Every writing mutation conflicts on it
 // and Convex retries the loser. Move to per-user counters if retries show up in the logs.
-export async function nextRevision(ctx: MutationCtx): Promise<number> {
+/**
+ * Reserves `count` consecutive revisions in one counter read/write, returning the first.
+ * Callers assign `first + 0`, `first + 1`, ... so no two rows share a revision.
+ */
+export async function reserveRevisions(ctx: MutationCtx, count: number): Promise<number> {
+  if (count <= 0) return 0;
   const counter = await ctx.db.query("revision_counter").unique();
   if (counter === null) {
-    await ctx.db.insert("revision_counter", { value: 1 });
+    await ctx.db.insert("revision_counter", { value: count });
     return 1;
   }
-  const value = counter.value + 1;
-  await ctx.db.patch(counter._id, { value });
-  return value;
+  const first = counter.value + 1;
+  await ctx.db.patch(counter._id, { value: counter.value + count });
+  return first;
+}
+
+export async function nextRevision(ctx: MutationCtx): Promise<number> {
+  return await reserveRevisions(ctx, 1);
 }

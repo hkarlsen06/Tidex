@@ -11,12 +11,14 @@ import { userByUuid } from "./auth";
 export const isNorwegian = (locale: string | undefined) => /^(no|nb|nn)([-_]|$)/i.test(locale ?? "en");
 
 /** The name and avatar a push shows for a user, as the SQL picked them. */
-export async function sender(ctx: MutationCtx, userId: string) {
-  const user = await userByUuid(ctx, userId);
-  const settings = await ctx.db
-    .query("user_settings")
-    .withIndex("by_user_revision", (q) => q.eq("user_id", userId))
-    .unique();
+export async function sender(ctx: MutationCtx, userId: string, preloadedUser?: Doc<"users"> | null) {
+  const [user, settings] = await Promise.all([
+    preloadedUser !== undefined ? preloadedUser : userByUuid(ctx, userId),
+    ctx.db
+      .query("user_settings")
+      .withIndex("by_user_revision", (q) => q.eq("user_id", userId))
+      .unique(),
+  ]);
   const picture =
     settings?.profile_picture_storage_id === undefined
       ? null
@@ -76,115 +78,147 @@ export async function scheduleSender(ctx: MutationCtx, dueAt: string) {
 // ---- Messaging ----
 
 /** queue_thread_message_notification, run after `send` has bumped the unread counts. */
-export async function queueThreadMessage(ctx: MutationCtx, message: Doc<"messages">, threadKind: string) {
-  const from = await sender(ctx, message.sender_user_id);
+export async function queueThreadMessage(
+  ctx: MutationCtx,
+  message: Doc<"messages">,
+  threadKind: string,
+  preloaded?: {
+    senderUser?: Doc<"users">;
+    members?: Doc<"thread_memberships">[];
+    statesByUser?: Map<string, Doc<"thread_user_state">>;
+  },
+) {
+  const [from, members] = await Promise.all([
+    sender(ctx, message.sender_user_id, preloaded?.senderUser),
+    preloaded?.members !== undefined
+      ? preloaded.members
+      : ctx.db
+          .query("thread_memberships")
+          .withIndex("by_thread_user", (q) => q.eq("thread_id", message.thread_id))
+          .collect(),
+  ]);
   const preview = (message.body ?? "").replace(/\s+/g, " ").slice(0, 120) || undefined;
   const richKind = (message.metadata?.content?.kind ?? "").trim();
-  const members = await ctx.db
-    .query("thread_memberships")
-    .withIndex("by_thread_user", (q) => q.eq("thread_id", message.thread_id))
-    .collect();
   const now = new Date().toISOString();
-  for (const m of members) {
-    if (m.status !== "active" || m.user_id === message.sender_user_id) continue;
-    const state = await ctx.db
-      .query("thread_user_state")
-      .withIndex("by_thread_user", (q) => q.eq("thread_id", message.thread_id).eq("user_id", m.user_id))
-      .unique();
-    if (state?.muted) continue;
-    const locale = (await userByUuid(ctx, m.user_id))?.locale;
-    const no = isNorwegian(locale);
+  const recipients = members.filter((m) => m.status === "active" && m.user_id !== message.sender_user_id);
+  await Promise.all(
+    recipients.map(async (m) => {
+      const state = preloaded?.statesByUser?.has(m.user_id)
+        ? preloaded.statesByUser.get(m.user_id)!
+        : await ctx.db
+            .query("thread_user_state")
+            .withIndex("by_thread_user", (q) => q.eq("thread_id", message.thread_id).eq("user_id", m.user_id))
+            .unique();
+      if (state?.muted) return;
+      const [recipientUser, typingRows, pendingRows] = await Promise.all([
+        userByUuid(ctx, m.user_id),
+        ctx.db
+          .query("notifications_outbox")
+          .withIndex("by_recipient_type_thread", (q) =>
+            q.eq("recipient_id", m.user_id).eq("notification_type", "thread_typing").eq("thread_id", message.thread_id),
+          )
+          .collect(),
+        ctx.db
+          .query("notifications_outbox")
+          .withIndex("by_recipient_type_thread", (q) =>
+            q.eq("recipient_id", m.user_id).eq("notification_type", "thread_message").eq("thread_id", message.thread_id),
+          )
+          .collect(),
+      ]);
+      const no = isNorwegian(recipientUser?.locale);
 
-    // A real message replaces a pending typing push.
-    for (const typing of await ctx.db
-      .query("notifications_outbox")
-      .withIndex("by_recipient_type_thread", (q) =>
-        q.eq("recipient_id", m.user_id).eq("notification_type", "thread_typing").eq("thread_id", message.thread_id),
-      )
-      .collect()) {
-      if (typing.status !== "pending" && typing.status !== "sending") continue;
-      await ctx.db.patch(typing._id, {
-        status: "skipped",
-        error_message: "Superseded by a real thread message",
-        processed_at: now,
-        updated_at: now,
-      });
-    }
+      // A real message replaces a pending typing push.
+      await Promise.all(
+        typingRows
+          .filter((typing) => typing.status === "pending" || typing.status === "sending")
+          .map((typing) =>
+            ctx.db.patch(typing._id, {
+              status: "skipped",
+              error_message: "Superseded by a real thread message",
+              processed_at: now,
+              updated_at: now,
+            }),
+          ),
+      );
 
-    const count = Math.max(state?.unread_count ?? 0, 1);
-    const single =
-      preview ??
-      (richKind === "shift_snapshot"
-        ? no
-          ? `${from.name} delte en vakt`
-          : `${from.name} shared a shift`
-        : no
-          ? "Sendte et bilde"
-          : "Sent a photo");
-    const fields = {
-      owner_id: message.sender_user_id,
-      title: from.name,
-      body: count >= 4 ? (no ? `${count} nye meldinger` : `${count} new messages`) : single,
-      data_payload: {
-        type: "thread_message",
-        thread_id: message.thread_id,
-        message_id: message.id,
-        thread_kind: threadKind,
-        sender_user_id: message.sender_user_id,
-        sender_name: from.name,
-        sender_avatar_url: from.avatarUrl,
-        message_count: count,
-        message_created_at: message.created_at,
-      },
-    };
-    // One pending push per recipient and thread, updated as messages arrive.
-    const pending = (
-      await ctx.db
-        .query("notifications_outbox")
-        .withIndex("by_recipient_type_thread", (q) =>
-          q.eq("recipient_id", m.user_id).eq("notification_type", "thread_message").eq("thread_id", message.thread_id),
-        )
-        .collect()
-    ).filter((n) => n.status === "pending");
-    if (pending.length > 0) {
-      for (const n of pending) await ctx.db.patch(n._id, { ...fields, due_at: now, updated_at: now });
-      await scheduleSender(ctx, now);
-    } else {
-      await enqueue(ctx, {
-        ...fields,
-        recipient_id: m.user_id,
-        notification_type: "thread_message",
-        thread_id: message.thread_id,
-        idempotency_key: `thread_message:${message.id}:${m.user_id}`,
-      });
-    }
-  }
+      const count = Math.max(state?.unread_count ?? 0, 1);
+      const single =
+        preview ??
+        (richKind === "shift_snapshot"
+          ? no
+            ? `${from.name} delte en vakt`
+            : `${from.name} shared a shift`
+          : no
+            ? "Sendte et bilde"
+            : "Sent a photo");
+      const fields = {
+        owner_id: message.sender_user_id,
+        title: from.name,
+        body: count >= 4 ? (no ? `${count} nye meldinger` : `${count} new messages`) : single,
+        data_payload: {
+          type: "thread_message",
+          thread_id: message.thread_id,
+          message_id: message.id,
+          thread_kind: threadKind,
+          sender_user_id: message.sender_user_id,
+          sender_name: from.name,
+          sender_avatar_url: from.avatarUrl,
+          message_count: count,
+          message_created_at: message.created_at,
+        },
+      };
+      // One pending push per recipient and thread, updated as messages arrive.
+      const pending = pendingRows.filter((n) => n.status === "pending");
+      if (pending.length > 0) {
+        await Promise.all(pending.map((n) => ctx.db.patch(n._id, { ...fields, due_at: now, updated_at: now })));
+        await scheduleSender(ctx, now);
+      } else {
+        await enqueue(ctx, {
+          ...fields,
+          recipient_id: m.user_id,
+          notification_type: "thread_message",
+          thread_id: message.thread_id,
+          idempotency_key: `thread_message:${message.id}:${m.user_id}`,
+        });
+      }
+    }),
+  );
 }
 
 /** queue_message_reaction_notification. Direct threads only, to the message's sender. */
-export async function queueReaction(ctx: MutationCtx, reaction: Doc<"message_reactions">) {
-  const message = await ctx.db
-    .query("messages")
-    .withIndex("by_uuid", (q) => q.eq("id", reaction.message_id))
-    .unique();
+export async function queueReaction(
+  ctx: MutationCtx,
+  reaction: Doc<"message_reactions">,
+  preloaded?: { message?: Doc<"messages">; senderUser?: Doc<"users"> },
+) {
+  const message =
+    preloaded?.message !== undefined
+      ? preloaded.message
+      : await ctx.db
+          .query("messages")
+          .withIndex("by_uuid", (q) => q.eq("id", reaction.message_id))
+          .unique();
   if (message === null || message.deleted_at !== undefined || message.sender_user_id === reaction.user_id) return;
-  const thread = await ctx.db
-    .query("threads")
-    .withIndex("by_uuid", (q) => q.eq("id", reaction.thread_id))
-    .unique();
-  if (thread?.kind !== "direct") return;
-  const member = await ctx.db
-    .query("thread_memberships")
-    .withIndex("by_thread_user", (q) => q.eq("thread_id", reaction.thread_id).eq("user_id", message.sender_user_id))
-    .unique();
-  if (member?.status !== "active") return;
-  const state = await ctx.db
-    .query("thread_user_state")
-    .withIndex("by_thread_user", (q) => q.eq("thread_id", reaction.thread_id).eq("user_id", message.sender_user_id))
-    .unique();
-  if (state?.muted) return;
-  const from = await sender(ctx, reaction.user_id);
-  const no = isNorwegian((await userByUuid(ctx, message.sender_user_id))?.locale);
+  const [thread, member, state] = await Promise.all([
+    ctx.db
+      .query("threads")
+      .withIndex("by_uuid", (q) => q.eq("id", reaction.thread_id))
+      .unique(),
+    ctx.db
+      .query("thread_memberships")
+      .withIndex("by_thread_user", (q) => q.eq("thread_id", reaction.thread_id).eq("user_id", message.sender_user_id))
+      .unique(),
+    ctx.db
+      .query("thread_user_state")
+      .withIndex("by_thread_user", (q) => q.eq("thread_id", reaction.thread_id).eq("user_id", message.sender_user_id))
+      .unique(),
+  ]);
+  if (thread?.kind !== "direct" || member?.status !== "active" || state?.muted) return;
+  const [from, recipientUser] = await Promise.all([
+    sender(ctx, reaction.user_id, preloaded?.senderUser),
+    userByUuid(ctx, message.sender_user_id),
+  ]);
+  const no = isNorwegian(recipientUser?.locale);
   const emojiHex = [...new TextEncoder().encode(reaction.emoji)].map((b) => b.toString(16).padStart(2, "0")).join("");
   await enqueue(ctx, {
     owner_id: reaction.user_id,

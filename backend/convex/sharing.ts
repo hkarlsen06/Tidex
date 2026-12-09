@@ -16,8 +16,8 @@ import { getViewer, requireViewer, userByClerkId, userByUuid } from "./lib/auth"
 import { clerkUsersWithVerifiedEmail } from "./lib/clerk";
 import { isObjectionable } from "./lib/messaging";
 import { queueScreenshot, queueShareStarted } from "./lib/notify";
-import { nextRevision } from "./lib/revision";
-import { scheduleTimeZone } from "./lib/scheduleTimeZone";
+import { nextRevision, reserveRevisions } from "./lib/revision";
+import { isScheduleTimeZone, scheduleTimeZone } from "./lib/scheduleTimeZone";
 import { publicRow, reject } from "./lib/syncWrite";
 
 // Ports of get_friends_tab_bootstrap, get_shared_month_payload, get_my_profile_username
@@ -38,22 +38,34 @@ const weekEnd = (date: string) => isoDate(Date.parse(`${date}T00:00:00Z`) + (6 -
 
 const emptyOvertime = { enabled: false, weeklyThresholdHours: 40, rules: [] };
 
-async function profileOf(ctx: QueryCtx, userId: string) {
-  const user = await userByUuid(ctx, userId);
-  const profile = await ctx.db
-    .query("profiles")
-    .withIndex("by_uuid", (q) => q.eq("id", userId))
-    .unique();
-  const settings = await settingsOf(ctx, userId);
+async function loadedProfileOf(ctx: QueryCtx, userId: string, preloadedUser?: Doc<"users"> | null) {
+  const [user, profile, settings] = await Promise.all([
+    preloadedUser !== undefined ? preloadedUser : userByUuid(ctx, userId),
+    ctx.db
+      .query("profiles")
+      .withIndex("by_uuid", (q) => q.eq("id", userId))
+      .unique(),
+    settingsOf(ctx, userId),
+  ]);
+  const profilePictureUrl = await pictureUrl(ctx, settings);
   return {
-    id: userId,
-    email: user?.email ?? null,
-    phone: null,
-    username: profile?.username ?? null,
-    firstName: user?.name ?? null,
-    profilePictureUrl: await pictureUrl(ctx, settings),
-    oauthAvatarUrl: user?.avatar_url ?? null,
+    profile,
+    settings,
+    profilePictureUrl,
+    summary: {
+      id: userId,
+      email: user?.email ?? null,
+      phone: null,
+      username: profile?.username ?? null,
+      firstName: user?.name ?? null,
+      profilePictureUrl,
+      oauthAvatarUrl: user?.avatar_url ?? null,
+    },
   };
+}
+
+async function profileOf(ctx: QueryCtx, userId: string, preloadedUser?: Doc<"users"> | null) {
+  return (await loadedProfileOf(ctx, userId, preloadedUser)).summary;
 }
 
 async function settingsOf(ctx: QueryCtx, userId: string) {
@@ -74,6 +86,13 @@ async function pictureUrl(ctx: QueryCtx, settings: Doc<"user_settings"> | null) 
  * owner turned on show_earnings for this viewer. `range` limits the shifts, and
  * `goalMonth` (YYYY-MM) picks that month's goal from monthly_goals_by_month.
  */
+export type SharedSchedulePreloaded = {
+  profile?: Doc<"profiles"> | null;
+  settings?: Doc<"user_settings"> | null;
+  profilePictureUrl?: string | null;
+  recurringRows?: Doc<"recurring_shifts">[];
+};
+
 export async function sharedSchedule(
   ctx: QueryCtx,
   ownerId: string,
@@ -81,9 +100,41 @@ export async function sharedSchedule(
   range: { from?: string; to?: string },
   goalMonth?: string,
   payrollRevision?: string,
+  preloaded?: SharedSchedulePreloaded,
 ) {
-  const settings = await settingsOf(ctx, ownerId);
+  const checkAllShiftRules = requestedShowEarnings && payrollRevision !== PAYROLL_REVISION;
+  const [settings, rawShifts, rawRecurring, rawWages, rawJobs, ownerTimeZone] = await Promise.all([
+    preloaded?.settings !== undefined ? preloaded.settings : settingsOf(ctx, ownerId),
+    ctx.db
+      .query("user_shifts")
+      .withIndex("by_user_shift_date", (q) => {
+        const user = q.eq("user_id", ownerId);
+        if (checkAllShiftRules) return user;
+        if (range.from !== undefined && range.to !== undefined) {
+          return user.gte("shift_date", range.from).lte("shift_date", range.to);
+        }
+        if (range.from !== undefined) return user.gte("shift_date", range.from);
+        if (range.to !== undefined) return user.lte("shift_date", range.to);
+        return user;
+      })
+      .collect(),
+    preloaded?.recurringRows !== undefined ? preloaded.recurringRows : liveRows(ctx, "recurring_shifts", ownerId),
+    liveRows(ctx, "wage_snapshots", ownerId),
+    ctx.db
+      .query("jobs")
+      .withIndex("by_user_revision", (q) => q.eq("user_id", ownerId))
+      .collect(),
+    preloaded?.profile !== undefined
+      ? (isScheduleTimeZone(preloaded.profile?.schedule_time_zone) ? preloaded.profile.schedule_time_zone : null)
+      : scheduleTimeZone(ctx, ownerId),
+  ]);
   const monthGoal = goalMonth === undefined ? undefined : settings?.monthly_goals_by_month?.[goalMonth];
+  const profilePictureUrl =
+    settings === null
+      ? null
+      : preloaded?.profilePictureUrl !== undefined
+        ? preloaded.profilePictureUrl
+        : await pictureUrl(ctx, settings);
   const settingsJson =
     settings === null
       ? { user_id: ownerId }
@@ -96,29 +147,14 @@ export async function sharedSchedule(
             Number.isInteger(monthGoal) && monthGoal >= 0 ? monthGoal : (settings.monthly_goal ?? null),
           monthly_goals_by_month: settings.monthly_goals_by_month,
           default_shifts_view: settings.default_shifts_view ?? null,
-          profile_picture_url: await pictureUrl(ctx, settings),
+          profile_picture_url: profilePictureUrl,
           payroll_day: settings.payroll_day ?? null,
           theme: settings.theme,
           half_tax_month: settings.half_tax_month ?? null,
           currency: settings.currency ?? null,
         };
 
-  const checkAllShiftRules = requestedShowEarnings && payrollRevision !== PAYROLL_REVISION;
-  const shiftRows = (
-    await ctx.db
-      .query("user_shifts")
-      .withIndex("by_user_shift_date", (q) => {
-        const user = q.eq("user_id", ownerId);
-        if (checkAllShiftRules) return user;
-        if (range.from !== undefined && range.to !== undefined) {
-          return user.gte("shift_date", range.from).lte("shift_date", range.to);
-        }
-        if (range.from !== undefined) return user.gte("shift_date", range.from);
-        if (range.to !== undefined) return user.lte("shift_date", range.to);
-        return user;
-      })
-      .collect()
-  )
+  const shiftRows = rawShifts
     .filter((s) => s.deleted_at === undefined)
     .sort(
       (a, b) =>
@@ -126,10 +162,10 @@ export async function sharedSchedule(
         a.start_time.localeCompare(b.start_time) ||
         a.id.localeCompare(b.id),
     );
-  const recurringRows = (await liveRows(ctx, "recurring_shifts", ownerId))
-    .sort((a, b) => a.id.localeCompare(b.id));
-  const wageRows = (await liveRows(ctx, "wage_snapshots", ownerId))
-    .sort((a, b) => (b.from_date ?? "").localeCompare(a.from_date ?? "") || a.id.localeCompare(b.id));
+  const recurringRows = [...rawRecurring].sort((a, b) => a.id.localeCompare(b.id));
+  const wageRows = [...rawWages].sort(
+    (a, b) => (b.from_date ?? "").localeCompare(a.from_date ?? "") || a.id.localeCompare(b.id),
+  );
 
   // Older apps can still show the schedule, but must not calculate these earnings.
   const showEarnings = requestedShowEarnings && (
@@ -204,12 +240,7 @@ export async function sharedSchedule(
         };
   });
 
-  const jobs = (
-    await ctx.db
-      .query("jobs")
-      .withIndex("by_user_revision", (q) => q.eq("user_id", ownerId))
-      .collect()
-  )
+  const jobs = [...rawJobs]
     .sort(
       (a, b) =>
         a.sort_order - b.sort_order ||
@@ -221,7 +252,7 @@ export async function sharedSchedule(
       return job;
     });
 
-  const payload = { owner_time_zone: await scheduleTimeZone(ctx, ownerId), show_earnings: showEarnings, settings: settingsJson, shifts, recurring_shifts: recurring, snapshots, jobs };
+  const payload = { owner_time_zone: ownerTimeZone, show_earnings: showEarnings, settings: settingsJson, shifts, recurring_shifts: recurring, snapshots, jobs };
   requirePayrollRevision(payrollRevision, payload);
   return payload;
 }
@@ -240,14 +271,16 @@ async function liveRows<T extends "recurring_shifts" | "wage_snapshots">(
 }
 
 export async function sharesWith(ctx: QueryCtx, userId: string) {
-  const incoming = await ctx.db
-    .query("shift_shares")
-    .withIndex("by_viewer_revision", (q) => q.eq("viewer_id", userId))
-    .collect();
-  const outgoing = await ctx.db
-    .query("shift_shares")
-    .withIndex("by_owner_revision", (q) => q.eq("owner_id", userId))
-    .collect();
+  const [incoming, outgoing] = await Promise.all([
+    ctx.db
+      .query("shift_shares")
+      .withIndex("by_viewer_revision", (q) => q.eq("viewer_id", userId))
+      .collect(),
+    ctx.db
+      .query("shift_shares")
+      .withIndex("by_owner_revision", (q) => q.eq("owner_id", userId))
+      .collect(),
+  ]);
   return { incoming, outgoing };
 }
 
@@ -263,12 +296,14 @@ export const friendsBootstrap = query({
     const incomingBy = new Map(incoming.map((s) => [s.owner_id, s]));
     const outgoingBy = new Map(outgoing.map((s) => [s.viewer_id, s]));
     const ids = [...new Set([...incomingBy.keys(), ...outgoingBy.keys()])];
-    const profiles = new Map(await Promise.all(ids.map(async (id) => [id, await profileOf(ctx, id)] as const)));
+    const loadedProfiles = new Map(
+      await Promise.all(ids.map(async (id) => [id, await loadedProfileOf(ctx, id)] as const)),
+    );
 
     const friendRows = ids
-      .filter((id) => profiles.get(id) !== undefined)
+      .filter((id) => loadedProfiles.get(id) !== undefined)
       .map((id) => {
-        const p = profiles.get(id)!;
+        const p = loadedProfiles.get(id)!.summary;
         const i: Share | undefined = incomingBy.get(id);
         const o: Share | undefined = outgoingBy.get(id);
         return {
@@ -297,47 +332,66 @@ export const friendsBootstrap = query({
       a.sortName < b.sortName ? -1 : a.sortName > b.sortName ? 1 : 0;
 
     const visibleIncoming = incoming.filter((s) => s.blocked_by_user_id === undefined);
-    const sharers = await Promise.all(
-      [...visibleIncoming]
-        .sort((a, b) => b.created_at.localeCompare(a.created_at))
-        .map(async (s) => {
-          const latest = (
-            await ctx.db
-              .query("user_shifts")
-              .withIndex("by_user_shift_date", (q) => q.eq("user_id", s.owner_id))
-              .order("desc")
-              .filter((q) => q.eq(q.field("deleted_at"), undefined))
-              .first()
-          )?.shift_date;
-          const hasRecurring = (await liveRows(ctx, "recurring_shifts", s.owner_id)).length > 0;
-          return {
-            ...profiles.get(s.owner_id)!,
-            sharedAt: s.created_at,
-            showEarnings: s.show_earnings,
-            hidden: s.hidden,
-            hasSharedCalendarContent: latest !== undefined || hasRecurring,
-            latestSharedShiftDate: latest ?? null,
-            hasRecurringSharedShifts: hasRecurring,
-          };
-        }),
-    );
-
     const range = {
       from: preview_start_date === undefined ? undefined : weekStart(preview_start_date),
       to: preview_end_date === undefined ? undefined : weekEnd(preview_end_date),
     };
-    const previewPayloads = await Promise.all(
-      [...visibleIncoming]
-        .sort((a, b) => a.owner_id.localeCompare(b.owner_id))
-        .map(async (s) => ({
-          sharer_id: s.owner_id,
-          ...(await sharedSchedule(ctx, s.owner_id, s.show_earnings, range, undefined, payroll_revision)),
-        })),
+    const perSharer = await Promise.all(
+      visibleIncoming.map(async (s) => {
+        const loaded = loadedProfiles.get(s.owner_id)!;
+        const [latestRow, recurringRows] = await Promise.all([
+          ctx.db
+            .query("user_shifts")
+            .withIndex("by_user_shift_date", (q) => q.eq("user_id", s.owner_id))
+            .order("desc")
+            .filter((q) => q.eq(q.field("deleted_at"), undefined))
+            .first(),
+          liveRows(ctx, "recurring_shifts", s.owner_id),
+        ]);
+        const schedule = await sharedSchedule(
+          ctx,
+          s.owner_id,
+          s.show_earnings,
+          range,
+          undefined,
+          payroll_revision,
+          {
+            profile: loaded.profile,
+            settings: loaded.settings,
+            profilePictureUrl: loaded.profilePictureUrl,
+            recurringRows,
+          },
+        );
+        const latest = latestRow?.shift_date;
+        const hasRecurring = recurringRows.length > 0;
+        return {
+          share: s,
+          sharer: {
+            ...loaded.summary,
+            sharedAt: s.created_at,
+            showEarnings: schedule.show_earnings,
+            hidden: s.hidden,
+            hasSharedCalendarContent: latest !== undefined || hasRecurring,
+            latestSharedShiftDate: latest ?? null,
+            hasRecurringSharedShifts: hasRecurring,
+          },
+          previewPayload: {
+            sharer_id: s.owner_id,
+            ...schedule,
+          },
+        };
+      }),
     );
-    const earningsBySharer = new Map(previewPayloads.map((p) => [p.sharer_id, p.show_earnings]));
+
+    const sharers = [...perSharer]
+      .sort((a, b) => b.share.created_at.localeCompare(a.share.created_at))
+      .map((entry) => entry.sharer);
+    const previewPayloads = [...perSharer]
+      .sort((a, b) => a.share.owner_id.localeCompare(b.share.owner_id))
+      .map((entry) => entry.previewPayload);
 
     return {
-      sharers: sharers.map((s) => ({ ...s, showEarnings: earningsBySharer.get(s.id) ?? false })),
+      sharers,
       friends: friendRows.filter((f) => f.blockedBy === undefined).sort(bySortName).map((f) => f.json),
       blockedFriends: friendRows.filter((f) => f.blockedBy === user.id).sort(bySortName).map((f) => f.json),
       capacity: { canAdd: true, currentCount: outgoing.length, limit: 0 },
@@ -544,22 +598,29 @@ export const blockUser = mutation({
   handler: async (ctx, { other_user_id }) => {
     const { user } = await requireViewer(ctx);
     if (other_user_id === user.id) reject("invalid", "Cannot block yourself");
-    const shares = [await shareBetween(ctx, user.id, other_user_id), await shareBetween(ctx, other_user_id, user.id)];
+    const [mine, theirs] = await Promise.all([
+      shareBetween(ctx, user.id, other_user_id),
+      shareBetween(ctx, other_user_id, user.id),
+    ]);
+    const shares = [mine, theirs];
     if (shares.every((s) => s === null)) reject("not_found", "No sharing relationship exists for this user pair");
     // One block per pair. Overwriting the other user's block would let the blocked user
     // take it over and then unblock themselves.
     if (shares.some((s) => s !== null && s.blocked_by_user_id !== undefined && s.blocked_by_user_id !== user.id)) {
       reject("blocked_by_other", "The other user has blocked this pair");
     }
-    for (const share of shares) {
-      if (share === null) continue;
-      await ctx.db.patch(share._id, {
-        hidden: true,
-        blocked: true,
-        blocked_by_user_id: user.id,
-        revision: await nextRevision(ctx),
-      });
-    }
+    const toBlock = shares.filter((s): s is Share => s !== null);
+    const firstRev = await reserveRevisions(ctx, toBlock.length);
+    await Promise.all(
+      toBlock.map((share, i) =>
+        ctx.db.patch(share._id, {
+          hidden: true,
+          blocked: true,
+          blocked_by_user_id: user.id,
+          revision: firstRev + i,
+        }),
+      ),
+    );
     return null;
   },
 });
@@ -570,17 +631,23 @@ export const unblockUser = mutation({
   handler: async (ctx, { other_user_id }) => {
     const { user } = await requireViewer(ctx);
     if (other_user_id === user.id) reject("invalid", "Cannot unblock yourself");
-    const shares = [await shareBetween(ctx, user.id, other_user_id), await shareBetween(ctx, other_user_id, user.id)]
-      .filter((s) => s !== null && s.blocked_by_user_id === user.id);
+    const [mine, theirs] = await Promise.all([
+      shareBetween(ctx, user.id, other_user_id),
+      shareBetween(ctx, other_user_id, user.id),
+    ]);
+    const shares = [mine, theirs].filter((s): s is Share => s !== null && s.blocked_by_user_id === user.id);
     if (shares.length === 0) reject("not_found", "No active block exists for this user pair");
-    for (const share of shares) {
-      await ctx.db.patch(share!._id, {
-        hidden: false,
-        blocked: false,
-        blocked_by_user_id: undefined,
-        revision: await nextRevision(ctx),
-      });
-    }
+    const firstRev = await reserveRevisions(ctx, shares.length);
+    await Promise.all(
+      shares.map((share, i) =>
+        ctx.db.patch(share._id, {
+          hidden: false,
+          blocked: false,
+          blocked_by_user_id: undefined,
+          revision: firstRev + i,
+        }),
+      ),
+    );
     return null;
   },
 });
@@ -613,10 +680,14 @@ export async function startShareFor(
   targetId: string | null,
   showEarnings: boolean,
 ): Promise<ShareResult> {
-  if (targetId === null || (await userByUuid(ctx, targetId)) === null) return shareFailure("not_found");
+  if (targetId === null) return shareFailure("not_found");
   if (targetId === ownerId) return shareFailure("self");
-  const mine = await shareBetween(ctx, ownerId, targetId);
-  const theirs = await shareBetween(ctx, targetId, ownerId);
+  const [targetUser, mine, theirs] = await Promise.all([
+    userByUuid(ctx, targetId),
+    shareBetween(ctx, ownerId, targetId),
+    shareBetween(ctx, targetId, ownerId),
+  ]);
+  if (targetUser === null) return shareFailure("not_found");
   if (isBlockedPair([mine, theirs])) return shareFailure("blocked");
   if (mine !== null) return shareFailure("exists");
   await ctx.db.insert("shift_shares", {
@@ -656,11 +727,14 @@ export const invitePreview = query({
   args: { user_id: v.string() },
   handler: async (ctx, { user_id }) => {
     const { user } = await requireViewer(ctx);
-    const inviter = await userByUuid(ctx, user_id);
+    const [inviter, mine, theirs] = await Promise.all([
+      userByUuid(ctx, user_id),
+      shareBetween(ctx, user.id, user_id),
+      shareBetween(ctx, user_id, user.id),
+    ]);
     if (inviter === null) return null;
-    const mine = await shareBetween(ctx, user.id, user_id);
-    if (isBlockedPair([mine, await shareBetween(ctx, user_id, user.id)])) return null;
-    const { firstName, username, profilePictureUrl, oauthAvatarUrl } = await profileOf(ctx, user_id);
+    if (isBlockedPair([mine, theirs])) return null;
+    const { firstName, username, profilePictureUrl, oauthAvatarUrl } = await profileOf(ctx, user_id, inviter);
     return { id: user_id, firstName, username, profilePictureUrl, oauthAvatarUrl, alreadySharing: mine !== null };
   },
 });
