@@ -303,8 +303,8 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
       {!data ? (
         <SkeletonRows rows={5} />
       ) : (
-        // Near 1024 px the calendar gives up width first: a list row with its menu, a Today chip and an excluded note needs about 22rem.
-        <div className={cn(split && "grid min-h-0 flex-1 grid-cols-[minmax(0,26rem)_minmax(22rem,1fr)] grid-rows-1 gap-8")}>
+        // The panes split evenly, as on iPad. Near 1024 px the calendar gives up width first: a list row with its menu, a Today chip and an excluded note needs about 22rem.
+        <div className={cn(split && "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(22rem,1fr)] grid-rows-1 gap-8")}>
           {showCalendar && (
             <section aria-label={t("shifts.viewMode.showCalendar")} className={cn(split && pane)}>
               {totals && <MonthHeader totals={totals} />}
