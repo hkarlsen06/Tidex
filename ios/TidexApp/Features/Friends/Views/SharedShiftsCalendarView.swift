@@ -51,6 +51,9 @@ internal struct SharedShiftsCalendarView: View {  // swiftlint:disable:this type
   /// User's own earnings by date (for superimpose feature in earnings mode)
   var userEarningsByDate: [String: CalendarEarningsData]?
 
+  /// Shows or hides the viewer's own shifts, from a button above the month picker.
+  var onToggleSuperimpose: (() -> Void)?
+
   /// Opens a day's details with every shift on it.
   var onDayDetails: (([ShiftWithComputations]) -> Void)?
 
@@ -169,12 +172,6 @@ internal struct SharedShiftsCalendarView: View {  // swiftlint:disable:this type
     let metrics = calendarMetrics
 
     VStack(spacing: 0) {
-      if isSuperimposing {
-        superimposeLegend
-          .padding(.bottom, Spacing.sm)
-          .transition(MotionTokens.mirroredMoveTransition(edge: .top, reduceMotion: reduceMotion))
-      }
-
       // Header: Month name + Year and Total
       headerRow(metrics: metrics)
 
@@ -184,9 +181,16 @@ internal struct SharedShiftsCalendarView: View {  // swiftlint:disable:this type
 
       calendarGrid(metrics: metrics)
 
+      // Under the grid, so showing it doesn't move the month.
+      if isSuperimposing {
+        superimposeLegend
+          .padding(.top, Spacing.xs)
+          .transition(.opacity)
+      }
+
       shiftCard
 
-      if showEarnings || (!isSuperimposing && timeControl != .none) {
+      if showEarnings || (!isSuperimposing && timeControl != .none) || onToggleSuperimpose != nil {
         CalendarControlStack(isPinned: pinsActionBarToBottom) {
           if selectedDates.isEmpty, !isSuperimposing {
             SharedScheduleTimeControlView(
@@ -194,6 +198,9 @@ internal struct SharedShiftsCalendarView: View {  // swiftlint:disable:this type
           }
           if showEarnings {
             actionBar(metrics: metrics)
+          }
+          if let onToggleSuperimpose {
+            superimposeButton(action: onToggleSuperimpose)
           }
         } hint: { _ in
           EmptyView()
@@ -425,39 +432,82 @@ internal struct SharedShiftsCalendarView: View {  // swiftlint:disable:this type
 
   // MARK: - Superimpose Legend
 
-  /// Legend explaining the calendar indicators when superimpose is active
+  /// Legend explaining the calendar indicators when superimpose is active. One line when it fits.
   private var superimposeLegend: some View {
-    VStack(alignment: .leading, spacing: Spacing.xxs) {
-      superimposeLegendRow(
-        icon: "person.2.fill",
-        iconColor: .tidexBlueText,
-        description: Text(.sharingSuperimposeLegendBoth)
-      )
-      superimposeLegendRow(
-        icon: "person.fill",
-        iconColor: Self.yourIndicatorColor,
-        description: Text(.sharingSuperimposeLegendOnlyYou)
-      )
-      superimposeLegendRow(
-        icon: "person.crop.circle.fill",
-        iconColor: Self.friendIndicatorColor,
-        description: Text(.sharingSuperimposeLegendOnlyFriend(friendFirstName))
-      )
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.md) { superimposeLegendRows(alignsIcons: false) }
+      VStack(alignment: .leading, spacing: Spacing.xxs) { superimposeLegendRows(alignsIcons: true) }
     }
     .frame(maxWidth: .infinity, alignment: .center)
     .padding(.horizontal, Spacing.xxs)
   }
 
+  /// Stacked rows give the icons one width so the descriptions line up.
+  @ViewBuilder
+  private func superimposeLegendRows(alignsIcons: Bool) -> some View {
+    superimposeLegendRow(
+      icon: "person.2.fill",
+      iconColor: .tidexBlueText,
+      description: Text(.sharingSuperimposeLegendBoth),
+      alignsIcon: alignsIcons
+    )
+    superimposeLegendRow(
+      icon: "person.fill",
+      iconColor: Self.yourIndicatorColor,
+      description: Text(.sharingSuperimposeLegendOnlyYou),
+      alignsIcon: alignsIcons
+    )
+    superimposeLegendRow(
+      icon: "person.crop.circle.fill",
+      iconColor: Self.friendIndicatorColor,
+      description: Text(.sharingSuperimposeLegendOnlyFriend(friendFirstName)),
+      alignsIcon: alignsIcons
+    )
+  }
+
+  /// Sits at the trailing edge above the month picker, as Add does on the add screen.
+  private func superimposeButton(action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      superimposeButtonLabel
+        .foregroundStyle(isSuperimposing ? Color.tidexBlueText : Color.tidexTextPrimary)
+        .padding(.horizontal, Spacing.md)
+        .frame(minHeight: MonthPickerLayout.height)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .tidexGlass(
+      shape: .rect(cornerRadius: MonthPickerLayout.cornerRadius),
+      interactive: true
+    )
+    .frame(maxWidth: .infinity, alignment: .trailing)
+    .accessibilityIdentifier("shared-calendar.superimpose")
+  }
+
+  /// The copy marks "my" with markdown bold. Bold can't raise a font that already has a weight,
+  /// so each part is its own `Text` with its own font, joined by interpolation.
+  private var superimposeButtonLabel: Text {
+    let copy = AttributedString(
+      localized: isSuperimposing
+        ? .sharingSuperimposeHideMyShifts : .sharingSuperimposeShowMyShifts)
+    return copy.runs.reduce(Text(verbatim: "")) { label, run in
+      let isBold = run.inlinePresentationIntent?.contains(.stronglyEmphasized) == true
+      let part = Text(String(copy[run.range].characters))
+        .font(isBold ? .tidexSubheadline.weight(.bold) : .tidexLabel)
+      return Text("\(label)\(part)")
+    }
+  }
+
   private func superimposeLegendRow(
     icon: String,
     iconColor: Color,
-    description: Text
+    description: Text,
+    alignsIcon: Bool
   ) -> some View {
-    HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+    HStack(alignment: .firstTextBaseline, spacing: alignsIcon ? Spacing.xs : Spacing.xxs) {
       Image(systemName: icon)
         .font(.tidexFootnote.weight(.semibold))
         .foregroundStyle(iconColor)
-        .frame(minWidth: Spacing.iconSize, alignment: .leading)
+        .frame(minWidth: alignsIcon ? Spacing.iconSize : nil, alignment: .leading)
         .accessibilityHidden(true)
 
       description

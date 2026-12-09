@@ -1176,6 +1176,9 @@ private struct SharedShiftsDetailView: View {
         userHoursByDate: viewModel.userHoursByDate,
         userShiftsByDate: viewModel.userShiftsByDate,
         userEarningsByDate: viewModel.userEarningsByDate,
+        onToggleSuperimpose: {
+          viewModel.toggleSuperimpose()
+        },
         onPreviousMonth: {
           viewModel.goToPreviousMonth()
         },
@@ -1213,22 +1216,6 @@ private struct SharedShiftsDetailView: View {
     }
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
-      // Superimpose toggle
-      if !showListView {
-        ToolbarItem(placement: .topBarTrailing) {
-          Button {
-            viewModel.toggleSuperimpose()
-          } label: {
-            superimposeToggleLabel
-              .font(.tidexFootnoteMedium)
-              .foregroundStyle(
-                viewModel.isSuperimposing ? Color.tidexBlueText : Color.tidexTextMuted)
-          }
-        }
-
-        ToolbarSpacer(.fixed, placement: .topBarTrailing)
-      }
-
       // Friend display using UserMenuButton - tapping opens profile
       ToolbarItem(placement: .topBarTrailing) {
         UserMenuButton(
@@ -1268,26 +1255,6 @@ private struct SharedShiftsDetailView: View {
       .presentationDragIndicator(.visible)
     }
   }
-
-  private var superimposeToggleLabel: Text {
-    let resource: LocalizedStringResource =
-      viewModel.isSuperimposing
-      ? .sharingSuperimposeHideMyShifts
-      : .sharingSuperimposeShowMyShifts
-    let localized = String(localized: resource)
-
-    if let attributed = try? AttributedString(
-      markdown: localized,
-      options: AttributedString.MarkdownParsingOptions(
-        interpretedSyntax: .inlineOnlyPreservingWhitespace
-      )
-    ) {
-      return Text(attributed)
-    }
-
-    return Text(localized)
-  }
-
 }
 
 #Preview {

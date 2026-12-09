@@ -39,6 +39,8 @@ struct SharedShiftsListView: View {
   /// User's own earnings by date (for superimpose feature in earnings mode)
   var userEarningsByDate: [String: CalendarEarningsData]?
 
+  /// Shows or hides the viewer's own shifts on the calendar.
+  var onToggleSuperimpose: (() -> Void)?
   var onPreviousMonth: (() -> Void)?
   var onNextMonth: (() -> Void)?
 
@@ -225,7 +227,8 @@ extension SharedShiftsListView {
 
   private var calendarContent: some View {
     CalendarPageLayout(
-      pinsControlsToBottom: sharer.showEarnings || (!isSuperimposing && timeControl != .none),
+      // The month's controls always end with the button that shows the viewer's own shifts.
+      pinsControlsToBottom: true,
       onSwipeLeft: {
         AppearanceTracker.shared.reset()
         onNextMonth?()
@@ -265,9 +268,8 @@ extension SharedShiftsListView {
       userHoursByDate: userHoursByDate,
       userShiftsByDate: userShiftsByDate,
       userEarningsByDate: userEarningsByDate,
-      onDayDetails: { dayShifts in
-        showDayDetails(dayShifts)
-      }
+      onToggleSuperimpose: onToggleSuperimpose,
+      onDayDetails: showDayDetails
     )
   }
 

@@ -72,6 +72,7 @@
               )
             }),
           userShiftsByDate: Dictionary(grouping: ownShifts, by: \.shift_date),
+          onToggleSuperimpose: { withAnimation { isSuperimposing.toggle() } },
           onPreviousMonth: { SharedMonthContext.shared.goToPreviousMonth() },
           onNextMonth: { SharedMonthContext.shared.goToNextMonth() }
         )
@@ -81,9 +82,6 @@
         .task { SharedMonthContext.shared.navigateTo(year: 2_026, month: 9) }
         .navigationTitle(sharer.firstNameOnly)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-          Toggle(String(localized: .sharingSuperimposeLegendBoth), isOn: $isSuperimposing)
-        }
       }
       .frame(
         maxWidth: ProcessInfo.processInfo.environment["TIDEX_DESIGN_FRIENDS_WIDTH"]
