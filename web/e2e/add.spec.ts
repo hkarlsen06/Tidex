@@ -318,3 +318,24 @@ test("a link with a mode and a date opens that mode on the day", async ({ page, 
   await expect(cell(page, target)).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/\/add$/);
 });
+
+test("on a phone the form scrolls clear of the controls docked over the tab bar", async ({ page, accounts }, info) => {
+  test.skip(info.project.name !== "phone", "Only a phone docks Add's controls over the tab bar.");
+  const user = await accounts.create();
+  await seedJob(accounts, user);
+  await accounts.signIn(page, user);
+  // A short screen, so every mode's form runs under the dock before it is scrolled.
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/add");
+  for (const name of ["Single", "Events", "Fixed"] as const) {
+    await mode(page, name);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect
+      .poll(async () => {
+        const end = (await page.getByTestId("add-dock-room").boundingBox())!.y;
+        const dock = (await page.getByTestId("add-submit").boundingBox())!.y;
+        return dock - end;
+      }, { message: `${name}: the form's end clears the dock` })
+      .toBeGreaterThanOrEqual(0);
+  }
+});

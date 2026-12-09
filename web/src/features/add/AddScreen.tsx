@@ -350,7 +350,7 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
             <>
               {/* Over the tab bar like every tab's month controls, with room kept at the page's end. */}
               <BottomDock>{bar}</BottomDock>
-              <div className="pb-dock" aria-hidden />
+              <div className="pb-dock" aria-hidden data-testid="add-dock-room" />
             </>
           )}
           <JobPickerSheet
