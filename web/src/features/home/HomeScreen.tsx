@@ -16,7 +16,7 @@ import { ShiftDetailsSheet } from "@/features/schedule/details/ShiftDetailsSheet
 import { useMonthSwipe } from "@/features/month/useMonthSwipe";
 import { useSharedMonth } from "@/features/month/store";
 import { t } from "@/i18n";
-import { Logo, Page, PageHeader, toast, useIsWide } from "@/ui";
+import { LogoMark, Page, PageHeader, toast, useIsWide } from "@/ui";
 import { FEATURED_SLOT } from "./CardParts";
 import { ClockButtons, ClockOutReviewSheet, clockErrorText, JobChooserSheet } from "./clock/ClockSheets";
 import type { ClockOutReview } from "./clock/endSession";
@@ -55,7 +55,7 @@ export function HomeScreen() {
       ) : (
         <header className="flex h-14 items-center px-6">
           <h1 className="flex items-center" aria-label={t("tabs.home")}>
-            <Logo size={32} />
+            <LogoMark />
           </h1>
         </header>
       )}

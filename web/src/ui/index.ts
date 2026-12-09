@@ -10,7 +10,7 @@ export { FieldShell, inputBox, MoneyField, NumberField, parseDecimal, PasswordFi
 export { contrastText, DEFAULT_JOB_COLOR, JOB_BADGE_FALLBACK, JOB_COLORS, JobBadge, JobColorDot, parseJobColor } from "./JobColor";
 export { ListRow, ListSection, RowChevron, Toggle, ToggleRow } from "./List";
 export { LoadingOverlay } from "./LoadingOverlay";
-export { Logo } from "./Logo";
+export { Logo, LogoMark } from "./Logo";
 export { Money } from "./Money";
 export { amountFormatter, formatAmount, formatEmptyMoney, formatMoney } from "./format";
 export { Page } from "./Page";
