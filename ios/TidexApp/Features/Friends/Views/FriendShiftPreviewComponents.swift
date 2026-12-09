@@ -110,6 +110,18 @@ struct FriendShiftTiming: Equatable {
       compact: compact
     )
   }
+
+  /// The widest text `statusText(at:)` can show before its wording changes: a countdown on the
+  /// start's day is measured at 11 h 59 min 59 s, or 23 h 59 min past 12 hours, since its digits and
+  /// omitted parts change its width every minute. Other texts last until midnight.
+  func widestStatusText(at now: Date) -> String {
+    guard status(at: now) == .upcoming,
+      Calendar.gregorianCurrent.isDate(now, inSameDayAs: start)
+    else { return statusText(at: now) }
+    let widest: TimeInterval = start.timeIntervalSince(now) < 43_200 ? 43_199 : 86_340
+    return CountdownFormatter.formatRelativeCountdown(
+      referenceDate: now.addingTimeInterval(widest), dayBoundaryReferenceDate: now, now: now)
+  }
 }
 
 private struct CompactFriendShiftPreviewTextRow: View {

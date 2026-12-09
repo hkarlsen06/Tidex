@@ -1,8 +1,8 @@
 #if DEBUG
   import SwiftUI
 
-  /// The calendar's next-shift card with its longest status texts: a shift in progress, a
-  /// countdown with hours, minutes and seconds, and one under an hour.
+  /// The calendar's next-shift card: a shift in progress, then countdowns from the longest to the
+  /// shortest, which wrap alike because the card measures each at its widest.
   internal struct DesignReviewShiftDayCards: View {
     private let zone = TimeZone(identifier: "Europe/Oslo") ?? .current
 
@@ -12,6 +12,8 @@
           card(start: "12:00", end: "20:00", secondsBeforeStart: -7_200)
           card(start: "22:00", end: "06:00", secondsBeforeStart: 7 * 3_600 + 46 * 60 + 33)
           card(start: "16:00", end: "24:00", secondsBeforeStart: 44 * 60 + 58)
+          card(start: "22:00", end: "06:00", secondsBeforeStart: 7 * 3_600 + 9)
+          card(start: "16:00", end: "24:00", secondsBeforeStart: 9)
         }
       }
       .background(Color.tidexBackground)

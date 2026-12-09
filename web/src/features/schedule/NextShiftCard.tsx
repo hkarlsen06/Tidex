@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNow } from "@/features/home/data";
 import { relativeText } from "@/features/home/format";
 import { relativeCountdown } from "@/features/home/model";
@@ -35,6 +35,46 @@ function DayTrack({ from, to, now, active }: { from: number; to: number; now: nu
 }
 
 /**
+ * One line if the widest text the countdown can show fits, else two lines broken before the last
+ * word, so the countdown keeps its line count as it ticks (ShiftDayCard's countdown).
+ */
+function Countdown({ text, widest }: { text: string; widest: string }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const probe = useRef<HTMLSpanElement>(null);
+  const [wraps, setWraps] = useState(false);
+  useLayoutEffect(() => {
+    const room = box.current;
+    const needs = probe.current;
+    if (!room || !needs) return;
+    const measure = () => setWraps(needs.offsetWidth > room.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(room);
+    observer.observe(needs);
+    return () => observer.disconnect();
+  }, [widest]);
+  const space = text.lastIndexOf(" ");
+  return (
+    <span ref={box} className="relative text-headline font-semibold text-text tabular-nums">
+      <span ref={probe} aria-hidden className="invisible absolute whitespace-nowrap">
+        {widest}
+      </span>
+      <span data-testid="next-shift-status" className="block whitespace-nowrap">
+        {wraps && space > 0 ? (
+          <>
+            {text.slice(0, space)}
+            <br />
+            {text.slice(space + 1)}
+          </>
+        ) : (
+          text
+        )}
+      </span>
+    </span>
+  );
+}
+
+/**
  * The shift in progress, or else the next one, under the calendar (NextShiftDayCard and
  * ShiftDayCard): its status, date and times, and the shift on a 24-hour bar.
  */
@@ -46,7 +86,13 @@ export function NextShiftCard({ shifts, onOpen }: { shifts: readonly PricedShift
   const { interval, shift } = next;
   const zone = viewerZone();
   const active = statusAt(interval, now) === "active";
-  const status = active ? t("sharing.statusActive") : relativeText(relativeCountdown(now > interval.end ? interval.end : interval.start, now, zone, interval.start));
+  const countdown = relativeCountdown(now > interval.end ? interval.end : interval.start, now, zone, interval.start);
+  const status = active ? t("sharing.statusActive") : relativeText(countdown);
+  // Digits and omitted parts change a same-day countdown's width every minute, so it is measured at its widest.
+  const widest =
+    !active && countdown.kind === "clock" && countdown.future
+      ? relativeText({ ...countdown, hours: countdown.withSeconds ? 11 : 23, minutes: 59, seconds: 59 })
+      : status;
   const start = clockIn(interval.start, zone);
   const end = endClock(interval, zone);
   const date = formatDate(shift.shift.shift_date, { weekday: "long", day: "numeric", month: "short" });
@@ -61,14 +107,14 @@ export function NextShiftCard({ shifts, onOpen }: { shifts: readonly PricedShift
     >
       {/* The times hold their place while the countdown ticks, and the labels take what is left. */}
       <span className="flex items-center justify-between gap-3">
-        <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           {active ? (
             <span className="flex w-fit items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-caption font-semibold text-success tabular-nums">
               <span className="size-1.5 rounded-full bg-success" aria-hidden />
               {status}
             </span>
           ) : (
-            <span className="text-headline font-semibold text-text tabular-nums">{status}</span>
+            <Countdown text={status} widest={widest} />
           )}
           <span className="truncate text-footnote font-medium text-text-2">{date}</span>
         </span>

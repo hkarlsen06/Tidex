@@ -18,6 +18,7 @@ struct ShiftDayCard: View {
     let isActive = interval.status(at: now) == .active
     let timing = FriendShiftTiming(start: interval.start, end: interval.end)
     let status = timing.statusText(at: now)
+    let widestStatus = timing.widestStatusText(at: now)
     let date = interval.dateLabel(in: zone, locale: .appLocale)
     let range = interval.timeRange(in: zone, locale: .appLocale)
 
@@ -26,12 +27,12 @@ struct ShiftDayCard: View {
       // them, and only accessibility text sizes stack the two.
       if dynamicTypeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-          labels(status: status, date: date, isActive: isActive)
+          labels(status: status, widestStatus: widestStatus, date: date, isActive: isActive)
           timeRange(range)
         }
       } else {
         HStack(alignment: .center, spacing: Spacing.sm) {
-          labels(status: status, date: date, isActive: isActive)
+          labels(status: status, widestStatus: widestStatus, date: date, isActive: isActive)
             .frame(maxWidth: .infinity, alignment: .leading)
           timeRange(range)
             .fixedSize()
@@ -55,7 +56,9 @@ struct ShiftDayCard: View {
       [status, interval.datedTimeRange(in: zone, locale: .appLocale)].joined(separator: ", "))
   }
 
-  private func labels(status: String, date: String, isActive: Bool) -> some View {
+  private func labels(status: String, widestStatus: String, date: String, isActive: Bool)
+    -> some View
+  {
     VStack(alignment: .leading, spacing: Spacing.xxs) {
       if isActive {
         HStack(spacing: Spacing.xxs) {
@@ -72,12 +75,7 @@ struct ShiftDayCard: View {
         .padding(.vertical, Spacing.xxs)
         .background(Capsule().fill(Color.tidexSuccess.opacity(0.15)))
       } else {
-        Text(status)
-          .font(.tidexHeadline)
-          .monospacedDigit()
-          .foregroundStyle(Color.tidexTextPrimary)
-          .lineLimit(2)
-          .minimumScaleFactor(0.85)
+        countdown(status, widest: widestStatus)
       }
       Text(date)
         .font(.tidexFootnoteMedium)
@@ -85,6 +83,30 @@ struct ShiftDayCard: View {
         .lineLimit(1)
         .minimumScaleFactor(0.8)
     }
+  }
+
+  /// One line if the widest text the countdown can show fits, else two lines broken before the
+  /// last word, so the countdown keeps its line count as it ticks.
+  private func countdown(_ status: String, widest: String) -> some View {
+    ViewThatFits(in: .horizontal) {
+      Text(widest)
+        .lineLimit(1)
+        .hidden()
+        .overlay(alignment: .leading) {
+          Text(status).lineLimit(1)
+        }
+      Text(Self.brokenBeforeLastWord(status))
+        .lineLimit(2)
+        .minimumScaleFactor(0.85)
+    }
+    .font(.tidexHeadline)
+    .monospacedDigit()
+    .foregroundStyle(Color.tidexTextPrimary)
+  }
+
+  private static func brokenBeforeLastWord(_ text: String) -> String {
+    guard let space = text.lastIndex(of: " ") else { return text }
+    return text.replacingCharacters(in: space...space, with: "\n")
   }
 
   private func timeRange(_ range: String) -> some View {

@@ -961,6 +961,37 @@ test("workplace colours, event bars and the next-shift card show on the calendar
   await expect(page.getByRole("button", { name: "Night Library", exact: true })).toHaveCSS("background-color", "rgb(239, 68, 68)");
 });
 
+test("the next-shift countdown keeps its line count as it ticks", async ({ page, accounts }, info) => {
+  test.skip(info.project.name !== "phone", "The card is narrowed to 320 px, where the countdown wraps, at every width.");
+  const user = await accounts.create();
+  await accounts.seed(user, async (convex, userId) => {
+    const { job, base } = await seedJob(convex, userId);
+    await convex.mutation(api.userShifts.insert, { ...base, row: shiftRow(job, today, "22:00", "23:30") });
+  });
+  // 7 h 0 min 5 s before the start reads "In 7h 5sec", ten seconds later "In 6h 59min 55sec".
+  const offset = new Intl.DateTimeFormat("en", { timeZone: "Europe/Oslo", timeZoneName: "longOffset" })
+    .formatToParts(new Date(`${today}T12:00:00Z`))
+    .find((part) => part.type === "timeZoneName")!
+    .value.replace("GMT", "");
+  const start = new Date(`${today}T14:59:55${offset || "Z"}`).getTime();
+  await page.clock.install({ time: start - 60_000 });
+  await page.setViewportSize({ width: 320, height: 780 });
+  await accounts.signIn(page, user);
+  await page.goto("/schedule");
+  await showCalendar(page);
+  await page.getByTestId("selection-tip").getByRole("button", { name: "Dismiss" }).click();
+  await page.clock.pauseAt(start);
+
+  const status = page.getByTestId("next-shift-status");
+  await expect(status).toHaveText(/^In 7h ?5sec$/);
+  const short = (await status.boundingBox())!.height;
+  await page.clock.runFor(10_000);
+  await expect(status).toHaveText(/^In 6h 59min ?55sec$/);
+  const long = (await status.boundingBox())!.height;
+  expect(long, "the widest countdown needs two lines here").toBeGreaterThan(30);
+  expect(short, "the short countdown keeps the same two lines").toBe(long);
+});
+
 test("a day with a shift and an event opens the day sheet", async ({ page, accounts }) => {
   const user = await accounts.create();
   await accounts.seed(user, async (convex, userId) => {
