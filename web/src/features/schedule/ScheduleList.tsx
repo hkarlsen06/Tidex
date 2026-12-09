@@ -32,7 +32,10 @@ const iconButton = "grid size-9 place-items-center rounded-full text-text-2 hove
 
 type Entry = { label: string; icon: ReactNode; run: () => void; destructive?: boolean };
 
-/** The row's menu, always there, and the same actions as buttons while a mouse hovers the row. */
+/**
+ * The row's actions as buttons while a mouse hovers the row or focus is in it. Touch screens and
+ * narrow rows get a menu instead, and every action is also in the details sheet.
+ */
 function RowActionsMenu({ entries, name }: { entries: Entry[]; name: string }) {
   return (
     <div className="flex items-center gap-0.5 pe-1" data-testid="row-actions">
@@ -44,7 +47,7 @@ function RowActionsMenu({ entries, name }: { entries: Entry[]; name: string }) {
         ))}
       </div>
       <Menu>
-        <MenuTrigger aria-label={`${t("shifts.details.more")}: ${name}`} className="grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface-2 data-open:bg-surface-2">
+        <MenuTrigger aria-label={`${t("shifts.details.more")}: ${name}`} className="grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface-2 data-open:bg-surface-2 @md:pointer-fine:hidden">
           <Ellipsis className="size-5" aria-hidden />
         </MenuTrigger>
         <MenuContent align="end" className={cn(popupPanel, "min-w-48")}>

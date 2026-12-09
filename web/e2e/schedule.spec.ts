@@ -85,7 +85,7 @@ async function expectRowFits(row: Locator) {
 }
 const settled = (locator: ReturnType<Page["locator"]>) => locator.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
 
-test("shifts on three dates show in the calendar and the list with the engine's pay", async ({ page, accounts }) => {
+test("shifts on three dates show in the calendar and the list with the engine's pay", async ({ page, accounts }, info) => {
   const user = await accounts.create();
   const [d1, d2, d3] = [monday, addDays(monday, 1), addDays(monday, 2)];
   await seedShifts(accounts, user, [[d1, "09:00", "17:00"], [d2, "08:00", "12:00"], [d3, "10:00", "18:00"]]);
@@ -124,6 +124,19 @@ test("shifts on three dates show in the calendar and the list with the engine's 
   await expect(rows.nth(2).getByTestId("shift-pay")).toHaveText("1,600 kr");
   await expect(weekTotal(page)).toHaveText("4,000 kr");
   await shot(page, "schedule", "list");
+
+  // With a mouse, a row's actions are buttons that show on hover, so it has no menu. Touch screens keep the menu.
+  const first = rows.nth(0);
+  const more = first.getByRole("button", { name: /^More: / });
+  const edit = first.getByRole("button", { name: /^Edit: / });
+  if (info.project.name === "desktop") {
+    await expect(more).toBeHidden();
+    await expect(edit).toBeHidden();
+    await first.hover();
+    await expect(edit).toBeVisible();
+  } else {
+    await expect(more).toBeVisible();
+  }
 });
 
 test("an every-second-week pattern shows its occurrences on the right dates", async ({ page, accounts }) => {
