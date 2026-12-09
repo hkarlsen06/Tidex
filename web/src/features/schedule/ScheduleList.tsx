@@ -1,5 +1,4 @@
-import { ArrowRightLeft, CalendarClock, CalendarPlus, Copy, Ellipsis, History, Pencil, Plus, Trash2 } from "lucide-react";
-import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuTrigger } from "@ui-sdk/react/menu";
+import { ArrowRightLeft, CalendarClock, CalendarPlus, Copy, History, Pencil, Plus, Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import type { EventRow as EventData } from "@/data/reads";
 import { canMove } from "./interaction";
@@ -12,7 +11,6 @@ import { NextShiftCountdown } from "./NextShiftCard";
 import { EventRow, ShiftRow } from "./rows";
 import { type ScheduleData, shiftFlags } from "./useScheduleData";
 import { scrollBehavior } from "@/ui/scrollBehavior";
-import { popupPanel } from "@/ui/popup";
 
 export type RowActions = {
   onOpenShift: (shift: PricedShift) => void;
@@ -26,39 +24,22 @@ export type RowActions = {
   onAddOn: (date: string) => void;
 };
 
-// No colour here: a row is text-text or text-danger, and with both classes the stylesheet order would pick one.
-const menuItem = "flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-body data-highlighted:bg-text/6";
 const iconButton = "grid size-9 place-items-center rounded-full text-text-2 hover:bg-surface-2 hover:text-text";
 
 type Entry = { label: string; icon: ReactNode; run: () => void; destructive?: boolean };
 
 /**
- * The row's actions as buttons while a mouse hovers the row or focus is in it. Touch screens and
- * narrow rows get a menu instead, and every action is also in the details sheet.
+ * The row's actions as buttons while a mouse hovers the row or focus is in it. Touch screens reach
+ * them through the details sheet, as there is no menu on the row on iOS either.
  */
-function RowActionsMenu({ entries, name }: { entries: Entry[]; name: string }) {
+function RowHoverActions({ entries, name }: { entries: Entry[]; name: string }) {
   return (
-    <div className="flex items-center gap-0.5 pe-1" data-testid="row-actions">
-      <div className="hidden items-center @md:group-focus-within:flex @md:group-hover:flex">
-        {entries.map((entry) => (
-          <button key={entry.label} type="button" className={cn(iconButton, entry.destructive && "hover:text-danger")} aria-label={`${entry.label}: ${name}`} title={entry.label} onClick={entry.run}>
-            {entry.icon}
-          </button>
-        ))}
-      </div>
-      <Menu>
-        <MenuTrigger aria-label={`${t("shifts.details.more")}: ${name}`} className="grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface-2 data-open:bg-surface-2 @md:pointer-fine:hidden">
-          <Ellipsis className="size-5" aria-hidden />
-        </MenuTrigger>
-        <MenuContent align="end" className={cn(popupPanel, "min-w-48")}>
-          {entries.map((entry) => (
-            <MenuItem key={entry.label} className={cn(menuItem, entry.destructive ? "text-danger" : "text-text")} onSelect={entry.run}>
-              <MenuItemIcon>{entry.icon}</MenuItemIcon>
-              {entry.label}
-            </MenuItem>
-          ))}
-        </MenuContent>
-      </Menu>
+    <div className="hidden items-center gap-0.5 pe-1 @md:group-focus-within:flex @md:group-hover:flex" data-testid="row-actions">
+      {entries.map((entry) => (
+        <button key={entry.label} type="button" className={cn(iconButton, entry.destructive && "hover:text-danger")} aria-label={`${entry.label}: ${name}`} title={entry.label} onClick={entry.run}>
+          {entry.icon}
+        </button>
+      ))}
     </div>
   );
 }
@@ -112,13 +93,13 @@ function Row({ item, data, actions, nextShiftId }: { item: ListItem; data: Sched
   if (item.kind === "event") {
     const name = item.event.note;
     return (
-      <EventRow event={item.event} date={item.date} today={item.date === data.clock.today} onOpen={() => actions.onOpenEvent(item.event)} actions={<RowActionsMenu name={name} entries={eventEntries(item.event, actions)} />} />
+      <EventRow event={item.event} date={item.date} today={item.date === data.clock.today} onOpen={() => actions.onOpenEvent(item.event)} actions={<RowHoverActions name={name} entries={eventEntries(item.event, actions)} />} />
     );
   }
   const name = formatDate(item.shift.shift.shift_date, { weekday: "long", day: "numeric", month: "long" });
   return (
     <>
-      <ShiftRow shift={item.shift} flags={shiftFlags(data, item.shift)} onOpen={() => actions.onOpenShift(item.shift)} actions={<RowActionsMenu name={name} entries={shiftEntries(item.shift, actions)} />} />
+      <ShiftRow shift={item.shift} flags={shiftFlags(data, item.shift)} onOpen={() => actions.onOpenShift(item.shift)} actions={<RowHoverActions name={name} entries={shiftEntries(item.shift, actions)} />} />
       {item.shift.shift.id === nextShiftId && <NextShiftCountdown shift={item.shift} />}
     </>
   );

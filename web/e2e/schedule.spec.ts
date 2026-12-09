@@ -80,7 +80,9 @@ async function expectRowFits(row: Locator) {
   });
   expect(lines).toBe(1);
   const [amount, time] = [await box(pay), await box(row.locator("span.tabular-nums[dir=ltr]"))];
-  for (const other of [time, await box(row.getByText("Today", { exact: true })), await box(row.getByTestId("row-actions"))]) expect(apart(amount, other)).toBe(true);
+  const actions = row.getByTestId("row-actions");
+  const others = [time, await box(row.getByText("Today", { exact: true })), ...((await actions.isVisible()) ? [await box(actions)] : [])];
+  for (const other of others) expect(apart(amount, other)).toBe(true);
   expect(apart(time, await box(row.getByText("Not included in total")))).toBe(true);
 }
 const settled = (locator: ReturnType<Page["locator"]>) => locator.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
@@ -125,17 +127,14 @@ test("shifts on three dates show in the calendar and the list with the engine's 
   await expect(weekTotal(page)).toHaveText("4,000 kr");
   await shot(page, "schedule", "list");
 
-  // With a mouse, a row's actions are buttons that show on hover, so it has no menu. Touch screens keep the menu.
+  // A row has no menu, as on iOS. With a mouse its actions show as buttons on hover.
   const first = rows.nth(0);
-  const more = first.getByRole("button", { name: /^More: / });
   const edit = first.getByRole("button", { name: /^Edit: / });
+  await expect(first.getByRole("button", { name: /^More/ })).toHaveCount(0);
+  await expect(edit).toBeHidden();
   if (info.project.name === "desktop") {
-    await expect(more).toBeHidden();
-    await expect(edit).toBeHidden();
     await first.hover();
     await expect(edit).toBeVisible();
-  } else {
-    await expect(more).toBeVisible();
   }
 });
 

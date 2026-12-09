@@ -289,7 +289,7 @@ test("a public holiday shift: the supplements editor suggests +100% on top for a
   await context.close();
 });
 
-test("deleting, copying and moving from the details confirm with a toast; an event row's Edit opens the editor", async ({ page, accounts }) => {
+test("deleting, copying and moving from the details confirm with a toast; an event row's Edit opens the editor", async ({ page, accounts }, info) => {
   const user = await accounts.create();
   await seedJob(accounts, user, { shifts: [[day(10), "09:00", "17:00"]] });
   await accounts.seed(user, async (convex, userId) => {
@@ -303,17 +303,17 @@ test("deleting, copying and moving from the details confirm with a toast; an eve
   await page.goto("/schedule");
   await showList(page);
 
-  // With a mouse the row's actions show as buttons on hover; touch screens use the row's menu.
+  // With a mouse the row's Edit shows on hover. A touch screen taps the row, then Edit in its details.
   const eventRow = page.getByTestId("event-row");
-  const more = eventRow.getByRole("button", { name: /^More/ });
-  if (await more.isVisible()) {
-    await more.click();
-    await page.getByRole("menuitem", { name: "Edit" }).click();
-  } else {
+  const event = page.getByRole("dialog", { name: "Event" });
+  if (info.project.name === "desktop") {
     await eventRow.hover();
     await eventRow.getByRole("button", { name: /^Edit: / }).click();
+  } else {
+    await eventRow.getByRole("button").first().click();
+    await settled(event);
+    await event.getByRole("button", { name: "Edit" }).click();
   }
-  const event = page.getByRole("dialog", { name: "Event" });
   await settled(event);
   await expect(event.getByRole("button", { name: "Save" })).toBeVisible();
   await event.getByRole("button", { name: "Cancel" }).click();
