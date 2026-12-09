@@ -2,7 +2,11 @@ import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
 import { CalendarDays, CalendarMinus, ChevronLeft, ChevronRight, Clock, List } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { BottomDock } from "@/app/BottomDock";
+import { MonthPager } from "@/features/month/MonthPager";
+import { createMonthStore, useSharedMonth } from "@/features/month/store";
 import { CELL_MODE_KEY, CELL_MODES, type CellMode, useStoredChoice, VIEW_MODE_KEY, VIEW_MODES, type ViewMode } from "@/features/schedule/prefs";
+import { ViewModeToggle } from "@/features/schedule/ViewModeToggle";
 import { currentLanguage, t, tx } from "@/i18n";
 import { useUserSettings } from "@/data/settings";
 import { PAYROLL_REVISION } from "@/data/writes";
@@ -15,6 +19,7 @@ import { Money } from "@/ui/Money";
 import { SegmentedControl } from "@/ui/SegmentedControl";
 import { Sheet } from "@/ui/Sheet";
 import { Spinner } from "@/ui/Spinner";
+import { useIsWide } from "@/ui/useMediaQuery";
 import { formatLongDate } from "@/features/shifts/dates";
 import { formatTimeRange } from "@/features/shifts/format";
 import { earningsOf } from "./calendar";
@@ -71,11 +76,6 @@ export function initialMonth(previewDate: string | null, latestShiftDate: string
   return { year: Number(date.slice(0, 4)), month: Number(date.slice(5, 7)) };
 }
 
-const shiftMonth = ({ year, month }: YearMonth, by: number): YearMonth => {
-  const index = year * 12 + month - 1 + by;
-  return { year: Math.floor(index / 12), month: (index % 12) + 1 };
-};
-
 /** sharedMonth for every month the widened grid touches: one to three live queries. */
 function useMonthPayloads(ownerId: string, ym: YearMonth) {
   const grid = visibleRange(ym.year, ym.month);
@@ -88,9 +88,14 @@ function useMonthPayloads(ownerId: string, ym: YearMonth) {
   return { grid, current, loading: loaded.some((r) => r === undefined), payloads: loaded.filter((r): r is MonthPayload => !!r) };
 }
 
-/** A friend's shared month as a calendar or a list of ISO weeks (SharedShiftsListView). */
+/**
+ * A friend's shared month as a calendar or a list of ISO weeks (SharedShiftsListView). On a phone the
+ * month and view controls float over the tab bar, as on iOS, with "Show my shifts" above them.
+ */
 export function FriendSchedule({ friend, start, highlight }: { friend: Friend; start: YearMonth; highlight?: readonly string[] }) {
-  const [ym, setYm] = useState(start);
+  const [store] = useState(() => createMonthStore(start));
+  const ym = useSharedMonth(store);
+  const docked = !useIsWide();
   const [lit, setLit] = useState<ReadonlySet<string>>(() => new Set(highlight));
   const [display, setDisplay] = useTimeDisplay();
   const [viewMode, setViewMode] = useStoredChoice<ViewMode>(VIEW_MODE_KEY, VIEW_MODES, "calendar");
@@ -218,42 +223,54 @@ export function FriendSchedule({ friend, start, highlight }: { friend: Friend; s
   }
 
   const arrow = "grid size-11 place-items-center rounded-full text-link hover:bg-surface-2";
+  const toggleView = () => setViewMode(calendar ? "list" : "calendar");
+  // Its own glass at the trailing edge, as Add sits over the month on the add screen.
+  const superimposeToggle = calendar && current && (
+    <button
+      type="button"
+      aria-pressed={superimposing}
+      onClick={() => setSuperimposing((on) => !on)}
+      data-testid="superimpose-toggle"
+      className={cn("glass-floating flex h-[50px] items-center self-end rounded-full px-4 text-subheadline font-medium", superimposing ? "text-link" : "text-text")}
+    >
+      <span>{tx(superimposing ? "sharing.superimpose.hideMyShifts" : "sharing.superimpose.showMyShifts")}</span>
+    </button>
+  );
   return (
     <section aria-labelledby="friend-schedule-title" className="mt-2">
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <h2 id="friend-schedule-title" className="text-title3 font-semibold text-text first-letter:uppercase">
+      <div className={cn("flex items-center justify-between gap-2", !docked && "mb-4")}>
+        <h2 id="friend-schedule-title" className={cn("text-title3 font-semibold text-text first-letter:uppercase", docked && "sr-only")}>
           {monthLabel}
         </h2>
-        <div className="flex items-center">
-          <Button
-            variant="icon"
-            aria-label={calendar ? t("shifts.viewMode.showList") : t("shifts.viewMode.showCalendar")}
-            onClick={() => setViewMode(calendar ? "list" : "calendar")}
-          >
-            {calendar ? <List className="size-6" aria-hidden /> : <CalendarDays className="size-6" aria-hidden />}
-          </Button>
-          <button type="button" className={arrow} aria-label={t("common.previousMonth")} onClick={() => setYm((v) => shiftMonth(v, -1))}>
-            <ChevronLeft className="size-5 rtl:-scale-x-100" aria-hidden />
-          </button>
-          <button type="button" className={arrow} aria-label={t("common.nextMonth")} onClick={() => setYm((v) => shiftMonth(v, 1))}>
-            <ChevronRight className="size-5 rtl:-scale-x-100" aria-hidden />
-          </button>
-        </div>
+        {!docked && (
+          <div className="flex items-center">
+            <Button variant="icon" aria-label={calendar ? t("shifts.viewMode.showList") : t("shifts.viewMode.showCalendar")} onClick={toggleView}>
+              {calendar ? <List className="size-6" aria-hidden /> : <CalendarDays className="size-6" aria-hidden />}
+            </Button>
+            <button type="button" className={arrow} aria-label={t("common.previousMonth")} onClick={() => store.goToPrevious()}>
+              <ChevronLeft className="size-5 rtl:-scale-x-100" aria-hidden />
+            </button>
+            <button type="button" className={arrow} aria-label={t("common.nextMonth")} onClick={() => store.goToNext()}>
+              <ChevronRight className="size-5 rtl:-scale-x-100" aria-hidden />
+            </button>
+          </div>
+        )}
       </div>
-      {calendar && current && (
-        <button
-          type="button"
-          aria-pressed={superimposing}
-          onClick={() => setSuperimposing((on) => !on)}
-          className={cn(
-            "mb-4 inline-flex min-h-11 items-center rounded-full px-4 text-footnote font-medium",
-            superimposing ? "bg-brand/12 text-link" : "bg-surface-2 text-text-2",
-          )}
-        >
-          <span>{tx(superimposing ? "sharing.superimpose.hideMyShifts" : "sharing.superimpose.showMyShifts")}</span>
-        </button>
-      )}
       {body}
+      {docked ? (
+        <>
+          <div className="pb-dock" aria-hidden />
+          <BottomDock>
+            {superimposeToggle}
+            <div className="flex items-center gap-2">
+              <ViewModeToggle view={viewMode} hasConflict={false} disabled={false} onToggle={toggleView} />
+              <MonthPager store={store} className="min-w-0 flex-1" />
+            </div>
+          </BottomDock>
+        </>
+      ) : (
+        superimposeToggle && <div className="mt-4 flex justify-end">{superimposeToggle}</div>
+      )}
       <FriendDaySheet
         shifts={day}
         onOpenChange={(open) => !open && setDay(null)}

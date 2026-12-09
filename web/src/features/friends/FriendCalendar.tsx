@@ -122,7 +122,6 @@ export function FriendCalendar({
 
   return (
     <div className="flex flex-col gap-3" data-testid="friend-calendar">
-      {superimposing && <Legend friendName={friendName} />}
       {showEarnings && (
         <div className="flex items-baseline justify-between gap-3" data-testid="friend-calendar-total">
           {totals.primary !== null ? <MoneySum amounts={totals.primary} className="text-headline font-semibold text-text" /> : <span className="text-headline font-semibold text-text">—</span>}
@@ -154,6 +153,8 @@ export function FriendCalendar({
         highlighted={highlighted}
         highlightTone="purple"
       />
+      {/* Under the grid, so showing it doesn't move the month. */}
+      {superimposing && <Legend friendName={friendName} />}
       {dates.length > 0 ? (
         <div className="flex items-center gap-2 rounded-2xl bg-surface p-2" role="region" aria-label={t("common.accessibility.selectedCount", dates.length)} data-testid="friend-selection-bar">
           {dates.length === 1 ? (
@@ -193,6 +194,7 @@ export function MoneySum({ amounts, className }: { amounts: readonly Amount[]; c
   );
 }
 
+/** What the superimposed markers mean, on one line when they fit. */
 function Legend({ friendName }: { friendName: string }) {
   const rows = [
     { icon: <Users className="size-4 text-link" aria-hidden />, text: t("sharing.superimpose.legendBoth") },
@@ -200,7 +202,7 @@ function Legend({ friendName }: { friendName: string }) {
     { icon: <CircleUserRound className="size-4 text-purple" aria-hidden />, text: t("sharing.superimpose.legendOnlyFriend", friendName) },
   ];
   return (
-    <ul className="flex flex-col gap-1.5 px-1" data-testid="superimpose-legend">
+    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1.5 px-1" data-testid="superimpose-legend">
       {rows.map(({ icon, text }) => (
         <li key={text} className="flex items-center gap-2 text-footnote text-text-2">
           {icon}

@@ -18,10 +18,10 @@ export function currentYearMonth(now = new Date()) {
 
 const index = (year: number, month: number) => year * 12 + (month - 1);
 
-/** A month that starts at this month and steps on its own, like a new `SharedMonthContext`. */
-export function createMonthStore() {
+/** A month that starts at `start`, this month by default, and steps on its own, like a new `SharedMonthContext`. */
+export function createMonthStore(start: { year: number; month: number } = currentYearMonth()) {
   const listeners = new Set<() => void>();
-  let state: SharedMonth = { ...currentYearMonth(), direction: null };
+  let state: SharedMonth = { year: start.year, month: start.month, direction: null };
 
   function set(year: number, month: number) {
     const from = index(state.year, state.month);
