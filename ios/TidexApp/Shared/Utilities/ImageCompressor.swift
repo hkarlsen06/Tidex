@@ -50,11 +50,43 @@ enum ImageCompressor {
   ///   - quality: Compression quality (0.0 - 1.0), defaults to 0.8
   /// - Returns: Compressed image with metadata, or nil if compression fails
   static func compress(_ imageData: Data, quality: CGFloat = defaultQuality) -> CompressedImage? {
-    guard let image = UIImage(data: imageData) else {
+    // Downsample directly from compressed bytes so large camera photos never decode at full
+    // resolution in memory before resizing down to `maxDimension`.
+    guard
+      let image = downsampledImage(from: imageData, maxDimension: maxDimension)
+        ?? UIImage(data: imageData)
+    else {
       return nil
     }
 
     return compress(image, quality: quality)
+  }
+
+  private static func downsampledImage(from data: Data, maxDimension: CGFloat) -> UIImage? {
+    guard let source = CGImageSourceCreateWithData(data as CFData, nil) else {
+      return nil
+    }
+    var targetMaxPixelSize = Int(maxDimension.rounded(.up))
+    if let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+      let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue,
+      let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue
+    {
+      let sourceMax = Int(max(width, height).rounded(.up))
+      if sourceMax > 0, sourceMax < targetMaxPixelSize {
+        targetMaxPixelSize = sourceMax
+      }
+    }
+    let options: [CFString: Any] = [
+      kCGImageSourceCreateThumbnailFromImageAlways: true,
+      kCGImageSourceCreateThumbnailWithTransform: true,
+      kCGImageSourceShouldCacheImmediately: true,
+      kCGImageSourceThumbnailMaxPixelSize: targetMaxPixelSize,
+    ]
+    guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+    else {
+      return nil
+    }
+    return UIImage(cgImage: cgImage)
   }
 
   /// Compress a UIImage for upload.

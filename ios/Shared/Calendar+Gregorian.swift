@@ -1,6 +1,37 @@
 import Foundation
 
+private final class CachedGregorianCurrentCalendar {
+  let timeZoneIdentifier: String
+  let localeIdentifier: String
+  let firstWeekday: Int
+  let minimumDaysInFirstWeek: Int
+  let calendar: Calendar
+
+  init(current: Calendar) {
+    timeZoneIdentifier = current.timeZone.identifier
+    localeIdentifier = current.locale?.identifier ?? ""
+    firstWeekday = current.firstWeekday
+    minimumDaysInFirstWeek = current.minimumDaysInFirstWeek
+    var cal = Calendar(identifier: .gregorian)
+    cal.timeZone = current.timeZone
+    cal.locale = current.locale
+    cal.firstWeekday = current.firstWeekday
+    cal.minimumDaysInFirstWeek = current.minimumDaysInFirstWeek
+    calendar = cal
+  }
+
+  func matches(_ current: Calendar) -> Bool {
+    timeZoneIdentifier == current.timeZone.identifier
+      && localeIdentifier == (current.locale?.identifier ?? "")
+      && firstWeekday == current.firstWeekday
+      && minimumDaysInFirstWeek == current.minimumDaysInFirstWeek
+  }
+}
+
 extension Calendar {
+  private static let gregorianCurrentThreadKey = "tidex.calendar.gregorianCurrent"
+  private static let gregorianZoneThreadKeyPrefix = "tidex.calendar.gregorian.zone."
+
   /// The Gregorian calendar, but otherwise following the user: current timezone, current
   /// locale, and the locale's week layout (first weekday, minimum days in first week).
   ///
@@ -11,14 +42,29 @@ extension Calendar {
   /// `Calendar.current`/`Calendar.autoupdatingCurrent` everywhere in the app, its shared code,
   /// and its extensions, unless a call site genuinely needs the user's own calendar system.
   ///
-  /// A computed property, not a cached value, so timezone and locale changes still apply.
+  /// Cached per thread and invalidated whenever the user's timezone, locale, or week settings change.
   static var gregorianCurrent: Calendar {
     let current = Calendar.current
+    if let cached = Thread.current.threadDictionary[gregorianCurrentThreadKey]
+      as? CachedGregorianCurrentCalendar,
+      cached.matches(current)
+    {
+      return cached.calendar
+    }
+    let created = CachedGregorianCurrentCalendar(current: current)
+    Thread.current.threadDictionary[gregorianCurrentThreadKey] = created
+    return created.calendar
+  }
+
+  /// A thread-cached Gregorian calendar pinned to `zone`.
+  static func gregorian(in zone: TimeZone) -> Calendar {
+    let key = gregorianZoneThreadKeyPrefix + zone.identifier
+    if let cached = Thread.current.threadDictionary[key] as? Calendar {
+      return cached
+    }
     var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = current.timeZone
-    calendar.locale = current.locale
-    calendar.firstWeekday = current.firstWeekday
-    calendar.minimumDaysInFirstWeek = current.minimumDaysInFirstWeek
+    calendar.timeZone = zone
+    Thread.current.threadDictionary[key] = calendar
     return calendar
   }
 }

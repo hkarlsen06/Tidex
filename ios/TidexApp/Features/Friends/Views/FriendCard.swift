@@ -45,6 +45,8 @@ struct FriendCard: View {
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.displayScale) private var displayScale
+  @Environment(\.scenePhase) private var scenePhase
+  @State private var isScrollVisible = true
 
   /// As tall as a two-line message bubble, so the avatar lines up with the bubble beside it.
   /// Capped at the largest non-accessibility text size.
@@ -93,8 +95,16 @@ struct FriendCard: View {
       : AnyLayout(HStackLayout(alignment: .bottom, spacing: Spacing.md))
 
     VStack(alignment: .leading, spacing: Spacing.sm) {
-      // Tick every second only while a shift needs a live countdown.
-      TimelineView(.periodic(from: .now, by: shiftTiming == nil ? 60 : 1)) { context in
+      // Tick only on actual countdown / message-age boundaries, and pause when off-screen or inactive.
+      let timing = shiftTiming
+      TimelineView(
+        AdaptiveTimelineSchedule.friendCard(
+          shiftStart: timing?.start,
+          shiftEnd: timing?.end,
+          messageTimestamp: messagePreview?.timestamp,
+          paused: scenePhase != .active || !isScrollVisible
+        )
+      ) { context in
         layout {
           conversation(at: context.date)
 
@@ -134,6 +144,9 @@ struct FriendCard: View {
         .strokeBorder(borderColor, style: borderStyle)
     )
     .clipShape(RoundedRectangle(cornerRadius: cardCornerRadius, style: .continuous))
+    .onScrollVisibilityChange(threshold: 0.01) { isVisible in
+      isScrollVisible = isVisible
+    }
   }
 
   /// The name row on top, with the avatar and the message bubble under it.
@@ -259,12 +272,24 @@ struct FriendCard: View {
     }
   }
 
+  @MainActor
+  private static var cachedSpokenFormatter:
+    (localeIdentifier: String, formatter: RelativeDateTimeFormatter)?
+
   /// The compact "5m" text reads as "5 meters" aloud, so VoiceOver gets the spelled-out form.
   private func spokenTimestamp(of preview: FriendCardMessagePreview, at now: Date) -> String {
     guard now.timeIntervalSince(preview.timestamp) >= 60 else { return preview.metaText(at: now) }
-    let formatter = RelativeDateTimeFormatter()
-    formatter.locale = Locale.appLocale
-    formatter.unitsStyle = .full
+    let locale = Locale.appLocale
+    let formatter: RelativeDateTimeFormatter
+    if let cached = Self.cachedSpokenFormatter, cached.localeIdentifier == locale.identifier {
+      formatter = cached.formatter
+    } else {
+      let created = RelativeDateTimeFormatter()
+      created.locale = locale
+      created.unitsStyle = .full
+      Self.cachedSpokenFormatter = (locale.identifier, created)
+      formatter = created
+    }
     return formatter.localizedString(for: preview.timestamp, relativeTo: now)
   }
 

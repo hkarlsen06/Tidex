@@ -140,7 +140,6 @@ final class FriendsChatListController: NSObject {
       olderLoadInProgress = false
       olderLoadWaitsForDrag = false
     }
-    tableView.relayoutHeadersFooters()
     reportVisibleRows()
   }
 
@@ -200,7 +199,6 @@ final class FriendsChatListController: NSObject {
         tableView.setContentOffset(CGPoint(x: 0, y: offset), animated: false)
       }
     }
-    tableView.relayoutHeadersFooters()
   }
 
   // MARK: - Scrolling

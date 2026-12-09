@@ -120,6 +120,8 @@ private struct CompactFriendShiftPreviewTextRow: View {
   let currency: String?
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.scenePhase) private var scenePhase
+  @State private var isScrollVisible = true
 
   private var interval: SharedShiftInterval? {
     SharedShiftInterval(
@@ -147,7 +149,20 @@ private struct CompactFriendShiftPreviewTextRow: View {
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
       : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.md))
 
-    TimelineView(.periodic(from: .now, by: 1)) { context in
+    let schedule: AdaptiveTimelineSchedule =
+      if let interval {
+        .shiftInterval(
+          start: interval.start,
+          end: interval.end,
+          compact: false,
+          activeInterval: 60,
+          paused: scenePhase != .active || !isScrollVisible
+        )
+      } else {
+        .periodic(by: 60, paused: true)
+      }
+
+    TimelineView(schedule) { context in
       layout {
         dateColumn(isStacked: isStacked)
 
@@ -159,6 +174,9 @@ private struct CompactFriendShiftPreviewTextRow: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.vertical, Spacing.xxs)
+    }
+    .onScrollVisibilityChange(threshold: 0.01) { isVisible in
+      isScrollVisible = isVisible
     }
   }
 

@@ -44,12 +44,26 @@ private enum NextShiftCountdownPreviewData {
 internal struct NextShiftCountdownText: View {
   internal let shift: ShiftWithComputations
 
+  @Environment(\.scenePhase) private var scenePhase
+  @State private var isScrollVisible = true
+
   internal var body: some View {
-    TimelineView(.periodic(from: .now, by: 1)) { context in
+    TimelineView(
+      AdaptiveTimelineSchedule.shift(
+        shiftDate: shift.shiftDate,
+        startTime: shift.startTime,
+        endTime: shift.endTime,
+        activeInterval: 60,
+        paused: scenePhase != .active || !isScrollVisible
+      )
+    ) { context in
       Text(countdownText(at: context.date))
         .font(.tidexCaptionRegular)
         .foregroundStyle(Color.tidexTextMuted)
         .accessibilityAddTraits(.updatesFrequently)
+    }
+    .onScrollVisibilityChange(threshold: 0.01) { isVisible in
+      isScrollVisible = isVisible
     }
   }
 

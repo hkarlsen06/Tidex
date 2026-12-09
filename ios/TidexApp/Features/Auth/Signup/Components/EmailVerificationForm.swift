@@ -4,6 +4,7 @@ import SwiftUI
 /// Mirrors `LoginCodeForm` and reuses `OTPInputField`.
 internal struct EmailVerificationForm: View {
   @Bindable internal var viewModel: SignupViewModel
+  @Environment(\.scenePhase) private var scenePhase
 
   internal var body: some View {
     VStack(spacing: Spacing.lg) {
@@ -57,8 +58,13 @@ internal struct EmailVerificationForm: View {
   }
 
   private var resendButton: some View {
-    // The timeline redraws the button each second so the countdown stays current.
-    TimelineView(.periodic(from: .now, by: 1)) { context in
+    // The timeline redraws the button each second while the cooldown runs, then stops.
+    TimelineView(
+      AdaptiveTimelineSchedule.countdown(
+        until: viewModel.resendAvailableAt,
+        paused: scenePhase != .active
+      )
+    ) { context in
       let remaining = viewModel.resendSecondsRemaining(at: context.date)
       Button(action: {
         Task { await viewModel.resendCode() }

@@ -40,7 +40,6 @@ extension FriendsChatListController: UIGestureRecognizerDelegate {
       guard !updateInProgress, olderLoadInProgress else { return }
       olderLoadWaitsForDrag = true
       tableView.relayoutHeadersFooters { olderLoadInProgress = false }
-      tableView.relayoutHeadersFooters()
     }
   }
 

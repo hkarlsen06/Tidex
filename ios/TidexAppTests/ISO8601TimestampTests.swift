@@ -46,11 +46,19 @@ internal final class ISO8601TimestampTests: XCTestCase {
       "2026-09-28T10:15:30.999999+00:00": "2026-09-28T10:15:30.999999Z",
       "2026-09-28T10:15:30Z": "2026-09-28T10:15:30.000000Z",
       "2026-09-28T12:15:30.5+02:00": "2026-09-28T10:15:30.500000Z",
+      "2024-02-29T23:59:59.999999Z": "2024-02-29T23:59:59.999999Z",
+      "1969-12-31T23:59:59.500Z": "1969-12-31T23:59:59.500000Z",
+      "2026-09-28T05:15:30.25-05:00": "2026-09-28T10:15:30.250000Z",
     ]
     for (input, expected) in inputs {
       let date = try XCTUnwrap(ISO8601Timestamp.date(from: input), input)
       XCTAssertEqual(ISO8601Timestamp.microsecondString(from: date), expected, input)
     }
+    XCTAssertNil(ISO8601Timestamp.date(from: "2026-02-29T10:00:00Z"))
+    XCTAssertEqual(
+      ISO8601Timestamp.string(from: Date(timeIntervalSince1970: 1_790_590_530.123)),
+      "2026-09-28T10:15:30.123Z"
+    )
   }
 
   // MARK: - LocalJob's Postgres-form normalization (normalizeJobTimestamp + parseJobISO8601)

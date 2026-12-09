@@ -109,21 +109,30 @@ struct FriendsThreadView: View {
     )
   }
 
-  private var composerConfiguration: FriendsThreadComposerConfiguration {
-    FriendsThreadComposerConfiguration(
-      mode: viewModel.composerMode,
-      draftText: viewModel.draft,
-      replyPreview: viewModel.draftReplyTarget.map { replyPreviewModel(for: $0) },
-      stagedAttachments: viewModel.stagedComposerAttachments,
-      isThreadReadOnly: viewModel.isThreadReadOnly,
-      sendErrorMessage: viewModel.sendErrorMessage,
-      composerValidationMessage: viewModel.composerValidationMessage,
-      draftCharacterCount: viewModel.draftCharacterCount,
-      draftCharacterLimit: viewModel.draftCharacterLimit,
-      placeholder: String(localized: .friendsChatPlaceholder),
-      canSendShiftSnapshots: viewModel.canSendShiftSnapshots,
-      focusRequestToken: viewModel.composerFocusRequestToken
-    )
+  private struct ComposerHost: View {
+    let viewModel: FriendsThreadViewModel
+    let bridge: FriendsThreadComposerBridge
+    let replyPreviewBuilder: (FriendMessage) -> FriendsChatReplyPreviewModel
+
+    var body: some View {
+      FriendsThreadComposerHostedView(
+        configuration: FriendsThreadComposerConfiguration(
+          mode: viewModel.composerMode,
+          draftText: viewModel.draft,
+          replyPreview: viewModel.draftReplyTarget.map(replyPreviewBuilder),
+          stagedAttachments: viewModel.stagedComposerAttachments,
+          isThreadReadOnly: viewModel.isThreadReadOnly,
+          sendErrorMessage: viewModel.sendErrorMessage,
+          composerValidationMessage: viewModel.composerValidationMessage,
+          draftCharacterCount: viewModel.draftCharacterCount,
+          draftCharacterLimit: viewModel.draftCharacterLimit,
+          placeholder: String(localized: .friendsChatPlaceholder),
+          canSendShiftSnapshots: viewModel.canSendShiftSnapshots,
+          focusRequestToken: viewModel.composerFocusRequestToken
+        ),
+        bridge: bridge
+      )
+    }
   }
 
   private var chatProjectionInput: FriendsThreadChatProjection.Input {
@@ -544,9 +553,10 @@ struct FriendsThreadView: View {
         row: { id in chatRow(id: id, projection: projection) }
       )
 
-      FriendsThreadComposerHostedView(
-        configuration: composerConfiguration,
-        bridge: composerBridge
+      ComposerHost(
+        viewModel: viewModel,
+        bridge: composerBridge,
+        replyPreviewBuilder: { replyPreviewModel(for: $0) }
       )
       .onGeometryChange(for: CGFloat.self, of: \.size.height) { composerHeight = $0 }
       .overlay(alignment: .top) {

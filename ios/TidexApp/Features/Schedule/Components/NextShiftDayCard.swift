@@ -8,6 +8,9 @@ struct NextShiftDayCard: View {
   /// Shifts in start order, read when the calendar renders rather than on every tick.
   private let shifts: [(shift: ShiftWithComputations, interval: SharedShiftInterval)]
 
+  @Environment(\.scenePhase) private var scenePhase
+  @State private var isScrollVisible = true
+
   init(shifts: [ShiftWithComputations], onTap: @escaping (ShiftWithComputations) -> Void) {
     self.onTap = onTap
     let zone = TimeZone.current.identifier
@@ -23,7 +26,13 @@ struct NextShiftDayCard: View {
   }
 
   var body: some View {
-    TimelineView(.periodic(from: .now, by: 1)) { context in
+    TimelineView(
+      AdaptiveTimelineSchedule.nextShiftCard(
+        intervals: shifts.map(\.interval),
+        activeInterval: 60,
+        paused: scenePhase != .active || !isScrollVisible
+      )
+    ) { context in
       if let next = shifts.first(where: { $0.interval.end > context.date }) {
         ViewThatFits(in: .vertical) {
           card(next, now: context.date, topPadding: Spacing.lg, showsBar: true)
@@ -32,6 +41,9 @@ struct NextShiftDayCard: View {
           Color.clear
         }
       }
+    }
+    .onScrollVisibilityChange(threshold: 0.01) { isVisible in
+      isScrollVisible = isVisible
     }
   }
 

@@ -519,7 +519,23 @@ extension DashboardView {
   /// Featured shift card with fixed height to prevent layout jumps
   @ViewBuilder
   private func featuredShiftSection(data: DashboardData) -> some View {  // swiftlint:disable:this type_contents_order
-    TimelineView(.periodic(from: .now, by: 1)) { context in
+    let isPaused = scenePhase != .active || selectedTab != .home
+    let schedule: AdaptiveTimelineSchedule = {
+      if case .temporary = viewModel.activeClockState {
+        return .periodic(by: 1, paused: isPaused)
+      }
+      if let target = countdownTarget(for: data) {
+        return .shift(
+          shiftDate: target.shiftDate,
+          startTime: target.startTime,
+          endTime: target.endTime,
+          activeInterval: 1,
+          paused: isPaused
+        )
+      }
+      return .periodic(by: 60, paused: true)
+    }()
+    TimelineView(schedule) { context in
       featuredShiftContent(data: data, now: context.date)
     }
   }

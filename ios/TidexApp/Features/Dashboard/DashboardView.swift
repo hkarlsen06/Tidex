@@ -6,6 +6,7 @@ struct DashboardView: View {  // swiftlint:disable:this explicit_acl explicit_to
   @Environment(AppCoordinator.self) var coordinator  // swiftlint:disable:this type_contents_order
   @Environment(\.dynamicTypeSize) var dynamicTypeSize  // swiftlint:disable:this explicit_type_interface line_length type_contents_order
   @Environment(\.layoutDirection) var layoutDirection  // swiftlint:disable:this explicit_type_interface line_length type_contents_order
+  @Environment(\.scenePhase) var scenePhase
 
   /// Binding to the selected tab for navigation
   @Binding var selectedTab: MainTabView.Tab  // swiftlint:disable:this explicit_acl type_contents_order

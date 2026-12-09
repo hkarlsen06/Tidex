@@ -28,11 +28,13 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize  // swiftlint:disable:this explicit_type_interface
   @Environment(\.colorScheme) private var colorScheme  // swiftlint:disable:this explicit_type_interface
   @Environment(\.accessibilityReduceMotion) private var reduceMotion  // swiftlint:disable:this explicit_type_interface
+  @Environment(\.scenePhase) private var scenePhase
 
   /// Animated progress value for smooth entrance animation
   @State private var animatedProgress: Double = 0
   @State private var previousPrimaryAmount: Double?
   @State private var previousHasTrailingBottomContent: Bool?  // swiftlint:disable:this discouraged_optional_boolean
+  @State private var isScrollVisible = true
 
   // MARK: - Computed Properties
 
@@ -110,7 +112,8 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
             .foregroundStyle(Color.tidexTextMuted)
             .contentTransition(reduceMotion ? .identity : .numericText())
         }
-        .animation(reduceMotion ? nil : .spring(duration: 0.8, bounce: 0), value: dateParts.dayMonth)  // swiftlint:disable:this line_length no_magic_numbers
+        .animation(
+          reduceMotion ? nil : .spring(duration: 0.8, bounce: 0), value: dateParts.dayMonth)  // swiftlint:disable:this line_length no_magic_numbers
       }
     } trailingTop: {  // swiftlint:disable:this closure_body_length
       // Right side: amount
@@ -153,7 +156,12 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
       if showPayout, let onToggleReceived {
         receivedButton(action: onToggleReceived)
       } else if showPayout {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        TimelineView(
+          AdaptiveTimelineSchedule.relativeCountdown(
+            to: payrollDate,
+            paused: scenePhase != .active || !isScrollVisible
+          )
+        ) { context in
           Text(payrollCountdownText(at: context.date))
             .contentTransition(reduceMotion ? .identity : .numericText())
         }
@@ -204,6 +212,9 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
       }
     }
     .shimmer(isActive: isLoading && showsLoadingShimmer)
+    .onScrollVisibilityChange(threshold: 0.01) { isVisible in
+      isScrollVisible = isVisible
+    }
     .motionProbe("payroll-progress", animatedProgress)
     .onChange(of: progress) { _, newValue in
       guard !isLoading else {

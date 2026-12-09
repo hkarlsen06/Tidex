@@ -116,8 +116,15 @@ enum ImpersonationExpirationFormatter {
 private struct ExpirationText: View {
   let expiresAt: Date
 
+  @Environment(\.scenePhase) private var scenePhase
+
   var body: some View {
-    TimelineView(.periodic(from: .now, by: 1)) { context in
+    TimelineView(
+      AdaptiveTimelineSchedule.impersonation(
+        expiresAt: expiresAt,
+        paused: scenePhase != .active
+      )
+    ) { context in
       let remaining = expiresAt.timeIntervalSince(context.date)
       HStack(spacing: Spacing.xxs) {
         // The countdown also turns red under five minutes, so a symbol carries the warning too.

@@ -28,6 +28,7 @@ final class NotificationAvatarSharedCache: @unchecked Sendable {
 
   private let directory: URL?
   private let queue: DispatchQueue
+  private var syncedURLs: Set<URL> = []
 
   init(
     directory: URL?,
@@ -39,16 +40,27 @@ final class NotificationAvatarSharedCache: @unchecked Sendable {
 
   func store(_ image: UIImage, for url: URL) {
     queue.async { [self] in
+      if syncedURLs.contains(url) { return }
       guard let cacheFileURL = cacheFileURL(for: url) else { return }
+      if FileManager.default.fileExists(atPath: cacheFileURL.path) {
+        syncedURLs.insert(url)
+        return
+      }
 
       let data = image.jpegData(compressionQuality: 0.85) ?? image.pngData()
       guard let data else { return }
-      try? data.write(to: cacheFileURL, options: .atomic)
+      do {
+        try data.write(to: cacheFileURL, options: .atomic)
+        syncedURLs.insert(url)
+      } catch {
+        // Leave `syncedURLs` unchanged so a later call can retry.
+      }
     }
   }
 
   func remove(for url: URL) {
     queue.async { [self] in
+      syncedURLs.remove(url)
       guard let cacheFileURL = cacheFileURL(for: url) else { return }
       try? FileManager.default.removeItem(at: cacheFileURL)
     }
@@ -56,6 +68,7 @@ final class NotificationAvatarSharedCache: @unchecked Sendable {
 
   func clearAll() {
     queue.async { [self] in
+      syncedURLs.removeAll()
       guard let directory else { return }
       try? FileManager.default.removeItem(at: directory)
       try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -147,6 +160,8 @@ final class ImageCache: @unchecked Sendable {
   private let fileManager = FileManager.default
   private let diskCacheQueue: DispatchQueue
   private let diskCacheDirectory: URL
+  private var attachmentWritesSinceTrim = 0
+  private static let attachmentTrimInterval = 20
 
   init(
     directory: URL? = nil,
@@ -304,7 +319,13 @@ final class ImageCache: @unchecked Sendable {
         do {
           try data.write(to: filePath)
           logger.debug("💾 Saved image to disk: \(url.lastPathComponent) (\(data.count) bytes)")
-          trimDiskCacheIfNeeded(for: policy)
+          if policy == .messageAttachment {
+            attachmentWritesSinceTrim += 1
+            if attachmentWritesSinceTrim >= Self.attachmentTrimInterval {
+              attachmentWritesSinceTrim = 0
+              trimDiskCacheIfNeeded(for: policy)
+            }
+          }
         } catch {
           logger.error("Failed to write image to disk: \(error.localizedDescription)")
         }
@@ -345,6 +366,7 @@ final class ImageCache: @unchecked Sendable {
 
     diskCacheQueue.async { [weak self] in
       guard let self else { return }
+      attachmentWritesSinceTrim = 0
       try? fileManager.removeItem(at: diskCacheDirectory)
       try? fileManager.createDirectory(
         at: diskCacheDirectory, withIntermediateDirectories: true)
@@ -384,6 +406,7 @@ final class ImageCache: @unchecked Sendable {
         logger.info("🧹 Cleared \(removedCount) expired images from disk cache")
       }
 
+      attachmentWritesSinceTrim = 0
       trimDiskCacheIfNeeded(for: .messageAttachment)
     }
   }

@@ -15,8 +15,7 @@ struct SharedShiftInterval: Equatable, Sendable {
     guard parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
       let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2])
     else { return nil }
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = zone
+    let calendar = Calendar.gregorian(in: zone)
     let components = DateComponents(year: year, month: month, day: day, hour: 12)
     guard let noon = calendar.date(from: components),
       calendar.dateComponents([.year, .month, .day], from: noon).year == year,
@@ -59,8 +58,7 @@ struct SharedShiftInterval: Equatable, Sendable {
   }
 
   func datedTimeRange(in zone: TimeZone = .current, locale: Locale = .current) -> String {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = zone
+    let calendar = Calendar.gregorian(in: zone)
     return calendar.isDate(start, inSameDayAs: end)
       ? dateLabel(in: zone, locale: locale) + " " + timeRange(in: zone, locale: locale)
       : dateLabel(in: zone, locale: locale) + " " + clock(start, in: zone, locale: locale)
@@ -77,10 +75,8 @@ struct SharedShiftInterval: Equatable, Sendable {
   func timeRange(in zone: TimeZone, datedAgainst other: TimeZone, locale: Locale = .current)
     -> String
   {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = zone
-    var otherCalendar = calendar
-    otherCalendar.timeZone = other
+    let calendar = Calendar.gregorian(in: zone)
+    let otherCalendar = Calendar.gregorian(in: other)
     let sameDates = [start, end].allSatisfy { date in
       calendar.dateComponents([.year, .month, .day], from: date)
         == otherCalendar.dateComponents([.year, .month, .day], from: date)
@@ -123,14 +119,12 @@ struct SharedShiftInterval: Equatable, Sendable {
 
   /// Whether the end falls on a later day than the start. A 24:00 end does not.
   func endsNextDay(in zone: TimeZone = .current) -> Bool {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = zone
+    let calendar = Calendar.gregorian(in: zone)
     return !calendar.isDate(start, inSameDayAs: end) && !endsAtMidnight(in: zone)
   }
 
   private func endsAtMidnight(in zone: TimeZone) -> Bool {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = zone
+    let calendar = Calendar.gregorian(in: zone)
     return end == calendar.startOfDay(for: end)
       && calendar.isDate(start, inSameDayAs: end.addingTimeInterval(-1))
   }
@@ -140,26 +134,32 @@ struct SharedShiftInterval: Equatable, Sendable {
   {
     var style = Date.FormatStyle().weekday(.wide).day().month(.abbreviated).locale(locale)
     style.timeZone = zone
-    style.calendar = Calendar(identifier: .gregorian)
+    style.calendar = Calendar.gregorian(in: zone)
     let value = (instant ?? start).formatted(style)
     return value.prefix(1).uppercased(with: locale) + value.dropFirst()
   }
 
   func dateString(in zone: TimeZone = .current) -> String {
+    Self.isoDateFormatter(zone: zone).string(from: start)
+  }
+
+  private static func isoDateFormatter(zone: TimeZone) -> DateFormatter {
+    let key = "tidex.sharing.isodate.\(zone.identifier)"
+    if let cached = Thread.current.threadDictionary[key] as? DateFormatter { return cached }
     let formatter = DateFormatter()
     formatter.locale = Locale(identifier: "en_US_POSIX")
-    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.calendar = Calendar.gregorian(in: zone)
     formatter.timeZone = zone
     formatter.dateFormat = "yyyy-MM-dd"
-    return formatter.string(from: start)
+    Thread.current.threadDictionary[key] = formatter
+    return formatter
   }
 
   /// The shift on a 24-hour bar in `zone`. The bar shows today when the shift touches today,
   /// so an overnight shift that started yesterday shows its morning part. Otherwise it shows the
   /// day the shift starts. Positions follow the wall clock, so they line up with hour labels.
   func dayBar(in zone: TimeZone, now: Date) -> ShiftDayBar {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = zone
+    let calendar = Calendar.gregorian(in: zone)
     let today = calendar.startOfDay(for: now)
     let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? today
     let touchesToday = start < tomorrow && end > today

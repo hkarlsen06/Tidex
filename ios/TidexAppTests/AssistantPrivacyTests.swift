@@ -34,6 +34,32 @@ final class AssistantPrivacyTests: XCTestCase {
     XCTAssertEqual(index.indexed, ["ShiftEntity:tomorrow", "JobEntity:cafe"])
   }
 
+  func testSpotlightSkipsUnchangedReindexAndReindexesAfterRemoveAll() async throws {
+    let suiteName = "AssistantPrivacyTests.\(UUID().uuidString)"
+    let store = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+    defer { store.removePersistentDomain(forName: suiteName) }
+
+    let firstIndex = RecordingIndex()
+    await AssistantSpotlight.reindex(
+      userId: userId, shifts: shifts, jobs: jobs, now: now, access: .user(id: userId),
+      index: firstIndex, digestStore: store)
+    XCTAssertEqual(firstIndex.indexed, ["ShiftEntity:tomorrow", "JobEntity:cafe"])
+
+    let secondIndex = RecordingIndex()
+    await AssistantSpotlight.reindex(
+      userId: userId, shifts: shifts, jobs: jobs, now: now, access: .user(id: userId),
+      index: secondIndex, digestStore: store)
+    XCTAssertTrue(secondIndex.deletedTypes.isEmpty)
+    XCTAssertTrue(secondIndex.indexed.isEmpty)
+
+    await AssistantSpotlight.removeAll(index: secondIndex, digestStore: store)
+    let thirdIndex = RecordingIndex()
+    await AssistantSpotlight.reindex(
+      userId: userId, shifts: shifts, jobs: jobs, now: now, access: .user(id: userId),
+      index: thirdIndex, digestStore: store)
+    XCTAssertEqual(thirdIndex.indexed, ["ShiftEntity:tomorrow", "JobEntity:cafe"])
+  }
+
   func testImpersonationEmptiesSpotlightAndIndexesNothing() async {
     let index = RecordingIndex()
 
