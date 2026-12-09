@@ -339,3 +339,19 @@ test("on a phone the form scrolls clear of the controls docked over the tab bar"
       .toBeGreaterThanOrEqual(0);
   }
 });
+
+test("Back on a phone returns to the screen Add was opened from, or Home when Add was the first", async ({ page, accounts }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 768, "the sidebar is the way back from 768 px");
+  const user = await accounts.create();
+  await seedJob(accounts, user);
+  await accounts.signIn(page, user);
+  await page.goto("/stats");
+  await page.getByTestId("stats-first-shift").click();
+  await expect(page.getByRole("radio", { name: "Single", exact: true })).toBeChecked();
+  await page.getByRole("link", { name: "Back", exact: true }).click();
+  await expect(page).toHaveURL(/\/stats$/);
+
+  await page.goto("/add");
+  await page.getByRole("link", { name: "Back", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+});

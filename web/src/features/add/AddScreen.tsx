@@ -17,12 +17,13 @@ import { storedEndTime } from "@/features/shifts/time";
 import { MAX_TIME_CHIPS } from "@/features/shifts/timeInput";
 import type { AddLink } from "@/features/schedule/linkSearch";
 import { t } from "@/i18n";
-import { Banner, Button, confirm, DEFAULT_CURRENCY, Page, PageHeader, SegmentedControl, Sheet, SkeletonRows, toast, useIsWide } from "@/ui";
+import { Banner, Button, confirm, DEFAULT_CURRENCY, Page, Sheet, SkeletonRows, toast, useIsWide } from "@/ui";
 import { BottomDock } from "@/app/BottomDock";
 import { AddBar } from "./AddBar";
+import { AddHeader } from "./AddHeader";
 import { clearDraft, DRAFT_SAVE_DELAY_MS, loadDraft, saveDraft } from "./draftStorage";
 import { JobPickerSheet } from "./JobPickerSheet";
-import { type AddMode, eventDays, effectiveJobId, emptyDraft, formReducer, hasContent, idsForRows, initialState, MODES, submitBlockers } from "./model";
+import { eventDays, effectiveJobId, emptyDraft, formReducer, hasContent, idsForRows, initialState, submitBlockers } from "./model";
 import { EventsMode } from "./EventsMode";
 import { MODE_WIDTH } from "./modes";
 import { RecurringMode } from "./RecurringMode";
@@ -30,12 +31,6 @@ import { RecurringPreviewSheet } from "./RecurringPreviewSheet";
 import { SingleMode } from "./SingleMode";
 import { usePaymentSuggestion } from "./paymentSuggestion";
 import { useAddData, useAddPricing } from "./useAddData";
-
-const MODE_LABELS = {
-  single: () => t("addShift.modeSingle"),
-  events: () => t("addShift.mode.events"),
-  recurring: () => t("addShift.modeRecurring"),
-} as const satisfies Record<AddMode, () => string>;
 
 type PendingSetup = { jobId: string; then: "pick" | "add" };
 
@@ -290,7 +285,7 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
   if (needsWorkSetup !== false) {
     return (
       <Page width="wide">
-        <PageHeader title={t("tabs.add")} />
+        <AddHeader />
         {needsWorkSetup && <WorkSetupPlaceholder />}
       </Page>
     );
@@ -312,15 +307,7 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
   );
   return (
     <Page width="wide">
-      <PageHeader title={t("tabs.add")} actions={wide ? <MonthPager className="w-72" /> : undefined} />
-      <div className={`${MODE_WIDTH} mb-4`}>
-        <SegmentedControl
-          aria-label={t("tabs.add")}
-          value={draft.mode}
-          onValueChange={(mode) => dispatch({ type: "mode", mode })}
-          options={MODES.map((mode) => ({ value: mode, label: MODE_LABELS[mode]() }))}
-        />
-      </div>
+      <AddHeader mode={draft.mode} onModeChange={(mode) => dispatch({ type: "mode", mode })} trailing={wide && <MonthPager className="w-72" />} />
       {failure && (
         <Banner
           tone="error"

@@ -1,6 +1,7 @@
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { trackAppHistory } from "./app/appHistory";
 import { navTransition } from "./app/navTransition";
 import { Providers } from "./app/providers";
 import { RouteError } from "./app/screens/RouteError";
@@ -35,6 +36,7 @@ const router = createRouter({
   defaultViewTransition: navTransition(),
 });
 
+trackAppHistory(router);
 startServiceWorker((href) => router.navigate({ href }));
 startShareWorker();
 
