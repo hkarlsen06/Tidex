@@ -133,8 +133,8 @@ export function Shell() {
                 activeOptions={{ exact: tab.to === "/" }}
                 aria-label={accessibleName(tab.id)}
                 onClick={() => reselect(tab)}
-                // Switching tabs doesn't slide on iOS, even from a pushed screen.
-                viewTransition={false}
+                // Switching tabs doesn't slide on iOS. Tapping the open tab pops back to its first screen.
+                viewTransition={isOpen(tab, pathname) ? undefined : false}
                 className="relative flex h-full min-h-11 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 text-text-3 transition-colors data-[status=active]:text-link"
               >
                 {/* One highlight that slides to the open tab, as on iOS. */}
