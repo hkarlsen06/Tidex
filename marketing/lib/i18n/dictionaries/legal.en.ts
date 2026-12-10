@@ -177,7 +177,7 @@ export const legalEn = {
     },
     title: 'Privacy policy',
     lastUpdatedLabel: 'Last updated',
-    lastUpdatedDate: '2026-12-06',
+    lastUpdatedDate: '{{CUTOVER_DATE}}',
     dateLocale: 'en-US',
     sections: [
       {
@@ -225,7 +225,7 @@ export const legalEn = {
       {
         heading: '4. Storage and processing',
         list: [
-          { boldLabel: 'Storage:', text: 'Account, app, and file data is stored on servers we run ourselves, rented from netcup in Germany. We run the open-source Convex software (database and file storage) on these servers. Older versions of the app use the open-source Supabase software (PostgreSQL, authentication, and file storage) on the same servers, which we shut down once those versions are no longer in use.' },
+          { boldLabel: 'Storage:', text: 'Account, app, and file data is stored on servers we run ourselves, rented from Gigahost in Norway. We run the open-source Convex software (database and file storage) on these servers. Older versions of the app use the open-source Supabase software (PostgreSQL, authentication, and file storage) on the same servers, which we shut down once those versions are no longer in use.' },
           { boldLabel: 'Backups:', text: 'We back up the database every night and every hour. Backups are kept for up to 28 days, on our server and in Cloudflare R2 storage in the EU.' },
           { boldLabel: 'Email:', text: 'Emails about your account, such as sign-in and password reset codes, are sent by Clerk. Older versions of the app send them from our own mail server.' },
           { boldLabel: 'On-device storage:', text: 'The iOS app stores session tokens in the iOS Keychain and may cache app data locally on your device to support sign-in and app performance.' },
@@ -241,10 +241,18 @@ export const legalEn = {
         paragraphs: ['We rely on the following third parties that process personal data:'],
         list: [
           {
-            boldLabel: 'netcup:',
-            text: 'Hosting provider. netcup rents us the servers in Germany where your data is stored. Read their {link}.',
+            boldLabel: 'Gigahost:',
+            text: 'Hosting provider. Gigahost rents us the servers in Norway where your data is stored. Read their {link}.',
             link: {
-              href: 'https://www.netcup.com/en/contact/data-privacy',
+              href: 'https://gigahost.no/en/personvern',
+              text: 'privacy policy',
+            },
+          },
+          {
+            boldLabel: 'one.com:',
+            text: 'Our previous hosting provider. A copy of your data stays on the server we rented from one.com in Germany until {{ONE_COM_WIPE_DATE}}, when we delete it. Read their {link}.',
+            link: {
+              href: 'https://www.one.com/en-gb/legal/privacy/',
               text: 'privacy policy',
             },
           },

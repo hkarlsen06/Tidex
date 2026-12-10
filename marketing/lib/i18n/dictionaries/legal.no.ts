@@ -177,7 +177,7 @@ export const legalNo = {
     },
     title: 'Personvernerklæring',
     lastUpdatedLabel: 'Sist oppdatert',
-    lastUpdatedDate: '2026-12-06',
+    lastUpdatedDate: '{{CUTOVER_DATE}}',
     dateLocale: 'nb-NO',
     sections: [
       {
@@ -225,7 +225,7 @@ export const legalNo = {
       {
         heading: '4. Datalagring og -behandling',
         list: [
-          { boldLabel: 'Lagring:', text: 'Konto-, app- og fildata lagres på servere vi drifter selv, leid av netcup i Tyskland. Vi kjører programvaren Convex med åpen kildekode (database og fillagring) på disse serverne. Eldre versjoner av appen bruker programvaren Supabase med åpen kildekode (PostgreSQL, autentisering og fillagring) på de samme serverne, som vi slår av når de versjonene ikke lenger er i bruk.' },
+          { boldLabel: 'Lagring:', text: 'Konto-, app- og fildata lagres på servere vi drifter selv, leid av Gigahost i Norge. Vi kjører programvaren Convex med åpen kildekode (database og fillagring) på disse serverne. Eldre versjoner av appen bruker programvaren Supabase med åpen kildekode (PostgreSQL, autentisering og fillagring) på de samme serverne, som vi slår av når de versjonene ikke lenger er i bruk.' },
           { boldLabel: 'Sikkerhetskopier:', text: 'Vi tar sikkerhetskopi av databasen hver natt og hver time. Sikkerhetskopiene oppbevares i opptil 28 dager, på serveren vår og i Cloudflare R2-lagring i EU.' },
           { boldLabel: 'E-post:', text: 'E-post om kontoen din, som koder for innlogging og for å tilbakestille passord, sendes av Clerk. Eldre versjoner av appen sender dem fra vår egen e-postserver.' },
           { boldLabel: 'Lagring på enheten:', text: 'iOS-appen lagrer økttokens i iOS-nøkkelringen og kan mellomlagre appdata lokalt på enheten for å støtte innlogging og appytelse.' },
@@ -241,10 +241,18 @@ export const legalNo = {
         paragraphs: ['Vi bruker følgende tredjepartstjenester som behandler persondata:'],
         list: [
           {
-            boldLabel: 'netcup:',
-            text: 'Serverleverandør. netcup leier ut serverne i Tyskland der dataene dine lagres. Les deres {link}.',
+            boldLabel: 'Gigahost:',
+            text: 'Serverleverandør. Gigahost leier ut serverne i Norge der dataene dine lagres. Les deres {link}.',
             link: {
-              href: 'https://www.netcup.com/de/kontakt/datenschutzerklaerung',
+              href: 'https://gigahost.no/personvern',
+              text: 'personvernerklæring',
+            },
+          },
+          {
+            boldLabel: 'one.com:',
+            text: 'Vår tidligere serverleverandør. En kopi av dataene dine blir liggende på serveren vi leide av one.com i Tyskland til {{ONE_COM_WIPE_DATE}}, da vi sletter den. Les deres {link}.',
+            link: {
+              href: 'https://www.one.com/en-gb/legal/privacy/',
               text: 'personvernerklæring',
             },
           },

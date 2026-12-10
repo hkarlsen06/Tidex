@@ -84,7 +84,7 @@ export const marketingNo = {
       {
         question: 'Hvor lagres dataene mine?',
         answers: [
-          'På servere vi drifter selv, leid fra netcup i Tyskland. Sikkerhetskopier blir lagret i EU.',
+          'På servere vi drifter selv, leid fra Gigahost i Norge. Sikkerhetskopier blir lagret i EU.',
           'Vi lagrer vaktene, innstillingene og profilen din. Vi selger aldri dataene dine. Sletter du kontoen i appen, sletter vi dataene dine, og kopier i sikkerhetskopier forsvinner innen 28 dager.',
         ],
       },

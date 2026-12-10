@@ -84,7 +84,7 @@ export const marketingEn = {
       {
         question: 'Where is my data stored?',
         answers: [
-          'On servers we run ourselves, rented from netcup in Germany. Backups stay in the EU.',
+          'On servers we run ourselves, rented from Gigahost in Norway. Backups stay in the EU.',
           'We store your shifts, settings and profile. We never sell your data. If you delete your account in the app, we delete your data, and backup copies expire within 28 days.',
         ],
       },
