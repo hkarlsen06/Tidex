@@ -23,4 +23,6 @@ A manifest bump makes every iOS user accept the policy again on next launch. For
 
 ## Maintenance screen
 
-`marketing/public/app-config.json` gates the iOS and web apps, so a push of it to `main` goes live for every user. `"maintenance": true` puts both apps behind the maintenance screen, and they pick it up within a minute. To show your own text instead of the standard one, add `"maintenanceMessage": {"en": "...", "nb": "..."}`. Readers whose app is in Norwegian get `nb` and everyone else `en`. Keep `maintenance` a boolean, because older iOS builds fail to read the whole file otherwise and stop obeying the gate. Remove the message when you turn maintenance off, so an old text can't come back with the next maintenance.
+Turn the iOS and web apps' maintenance screen on and off with `scripts/app-status`. Its header lists the commands. It writes a Cloudflare KV key that `functions/app-config.json.js` lays over `app-config.json`, so it needs no deploy and goes live within a minute. A message needs `--en` and `--nb`. Readers whose app is in Norwegian get `nb`, and everyone else `en`.
+
+`"maintenance": true` committed in `marketing/public/app-config.json` also turns maintenance on, and `scripts/app-status maintenance off` can't turn that off. Keep `maintenance` a boolean in the file, because older iOS builds fail to read the whole file otherwise and stop obeying the gate.
