@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+// Turns the iOS and web apps' maintenance screen on and off without a deploy. It writes the KV key
+// `status` that functions/app-config.json.js lays over https://tidex.no/app-config.json.
+//
+//   scripts/app-status show                                     print the live maintenance fields
+//   scripts/app-status maintenance on                           maintenance with the standard text
+//   scripts/app-status maintenance --en "<text>" --nb "<text>"  maintenance with your text
+//   scripts/app-status maintenance off                          remove the switch
+//
+// A change checks itself with the Function's own parser (marketing/lib/app-status.mjs), writes KV with
+// Wrangler, and waits until tidex.no shows it, which takes up to a minute. The apps poll every minute.
+// `off` removes only this switch: `maintenance: true` committed in app-config.json stays on.
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual, parseArgs } from "node:util";
+import { parseLiveStatus } from "../marketing/lib/app-status.mjs";
+
+const URL_ = "https://tidex.no/app-config.json";
+const WRANGLER = "wrangler@4.164.0";
+const TIMEOUT_MS = 120_000;
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const namespace = readFileSync(join(root, "marketing/wrangler.toml"), "utf8").match(
+  /binding = "APP_STATUS"\s*\nid = "(\w+)"/,
+)?.[1];
+
+function fail(message) {
+  console.error(`app-status: ${message}`);
+  process.exit(1);
+}
+
+async function live() {
+  const response = await fetch(URL_, { cache: "no-store" });
+  if (!response.ok) throw new Error(`${URL_} answered ${response.status}`);
+  const { maintenance, maintenanceMessage } = await response.json();
+  if (maintenance !== true) return { maintenance: false };
+  return { maintenance: true, ...(maintenanceMessage && { maintenanceMessage }) };
+}
+
+function wrangler(...args) {
+  if (!namespace) fail("marketing/wrangler.toml has no APP_STATUS namespace id.");
+  const run = spawnSync("bunx", [WRANGLER, "kv", "key", ...args, "--namespace-id", namespace, "--remote"], {
+    cwd: root,
+    stdio: ["ignore", "inherit", "inherit"],
+  });
+  if (run.status !== 0) fail("Wrangler could not write KV, so the live status is unchanged.");
+}
+
+async function waitFor(wanted, describe) {
+  const deadline = Date.now() + TIMEOUT_MS;
+  let last = "nothing";
+  while (Date.now() < deadline) {
+    try {
+      const status = await live();
+      last = JSON.stringify(status);
+      if (isDeepStrictEqual(status, wanted)) {
+        console.log("live.");
+        return;
+      }
+    } catch (error) {
+      last = error.message;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+  }
+  fail(`KV is written, but ${URL_} did not show ${describe} within ${TIMEOUT_MS / 1000} s. It shows ${last}.`);
+}
+
+async function turnOn(status) {
+  const text = JSON.stringify(status);
+  if (!isDeepStrictEqual(parseLiveStatus(text), status)) fail(`that status is not valid: ${text}`);
+  console.log(text);
+  wrangler("put", "status", text);
+  await waitFor(status, "maintenance");
+}
+
+const [command, ...rest] = process.argv.slice(2);
+
+if (command === "show" && rest.length === 0) {
+  console.log(JSON.stringify(await live().catch((error) => fail(error.message))));
+} else if (command === "maintenance" && rest.length === 1 && rest[0] === "on") {
+  await turnOn({ maintenance: true });
+} else if (command === "maintenance" && rest.length === 1 && rest[0] === "off") {
+  wrangler("delete", "status");
+  await waitFor(
+    { maintenance: false },
+    "maintenance off. If marketing/public/app-config.json says maintenance: true, that keeps it on",
+  );
+} else if (command === "maintenance" && rest[0]?.startsWith("--")) {
+  let values;
+  try {
+    ({ values } = parseArgs({ args: rest, options: { en: { type: "string" }, nb: { type: "string" } }, strict: true }));
+  } catch (error) {
+    fail(error.message);
+  }
+  if (!values.en?.trim() || !values.nb?.trim()) fail("a message needs both --en and --nb, each with text.");
+  await turnOn({ maintenance: true, maintenanceMessage: { en: values.en, nb: values.nb } });
+} else {
+  fail("see the top of scripts/app-status for the commands.");
+}

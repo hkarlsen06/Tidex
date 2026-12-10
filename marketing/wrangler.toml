@@ -1,3 +1,8 @@
 name = "tidex"
 compatibility_date = "2026-07-31"
 pages_build_output_dir = "./out"
+
+# The live maintenance switch that scripts/app-status sets (functions/app-config.json.js).
+[[kv_namespaces]]
+binding = "APP_STATUS"
+id = "9594273002d645dfae8fd3a2af186e1b"
