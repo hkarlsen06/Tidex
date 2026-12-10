@@ -10,12 +10,13 @@ import { toViewer, type Viewer, ViewerContext } from "@/data/viewer";
 import { authRetry, useAuthAttempt } from "./authRetry";
 import { useSessionEndCleanup } from "./session";
 import { sentLocale, signupTerms } from "./storage";
-import { FALLBACK_REFERENCE, fetchMaintenance, fetchTermsReference, needsAcceptance } from "./terms";
+import { fetchMaintenance, type Maintenance, maintenanceText } from "./maintenance";
+import { FALLBACK_REFERENCE, fetchTermsReference, needsAcceptance } from "./terms";
 
 /** RootView's state machine (ROUTE-01), in priority order. */
 export type Gate =
   | { kind: "loading" }
-  | { kind: "maintenance" }
+  | { kind: "maintenance"; message: string | null }
   | { kind: "unauthenticated" }
   | { kind: "sessionUnavailable"; reason: string | null }
   | { kind: "terms"; viewer: Viewer; isUpdate: boolean }
@@ -61,17 +62,17 @@ function useTermsReference(enabled: boolean): TermsCheck {
 const MAINTENANCE_POLL_MS = 60_000;
 
 /**
- * tidex.no/app-config.json's maintenance flag, checked at launch, on focus and every minute,
+ * tidex.no/app-config.json's maintenance switch and message, checked at launch, on focus and every minute,
  * so a tab left open gets out of the maintenance screen (RootView polls the same way). A check
  * that fails keeps the last answer: an outage of tidex.no never locks anyone out, and one
  * failed poll during maintenance doesn't open an app whose backend is down.
  */
-function useMaintenance(): { maintenance: boolean; refresh: () => Promise<void> } {
-  const [maintenance, setMaintenance] = useState(false);
+function useMaintenance(): { maintenance: Maintenance; refresh: () => Promise<void> } {
+  const [maintenance, setMaintenance] = useState<Maintenance>(null);
   const alive = useRef(true);
   const refresh = useCallback(async () => {
     const value = await fetchMaintenance();
-    if (alive.current && value !== null) setMaintenance(value);
+    if (alive.current && value !== undefined) setMaintenance(value);
   }, []);
   useEffect(() => {
     alive.current = true;
@@ -152,7 +153,7 @@ function useGateState(): GateValue {
   }, [viewer, setLocale]);
 
   let gate: Gate;
-  if (maintenance) gate = { kind: "maintenance" };
+  if (maintenance) gate = { kind: "maintenance", message: maintenanceText(maintenance, currentLanguage()) };
   else if (!isLoaded) gate = { kind: "loading" };
   else if (!isSignedIn) gate = { kind: "unauthenticated" };
   else if (convexAuth.isLoading) gate = { kind: "loading" };

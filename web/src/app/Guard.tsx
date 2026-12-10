@@ -91,7 +91,7 @@ export function Guard() {
   const { gate } = useGate();
   const { zone, href } = useRoute();
 
-  if (gate.kind === "maintenance") return <Maintenance />;
+  if (gate.kind === "maintenance") return <Maintenance message={gate.message} />;
   if (zone === "public") {
     return (
       <main id="main">

@@ -233,15 +233,22 @@ test("each screen names the tab and announces itself", async ({ page, accounts }
   await expect(nav(page).getByRole("link", { name: `${user.firstName}, Profile` })).toBeVisible();
 });
 
-test("Retry on the maintenance screen checks again", async ({ page, accounts }) => {
+test("the maintenance screen shows the operator's text, and Retry checks again", async ({ page, accounts }) => {
   const user = await accounts.create();
   await accounts.signIn(page, user);
   let maintenance = true;
+  const maintenanceMessage = { en: "We are moving Tidex tonight and are back by 07:00.", nb: "Vi flytter Tidex i natt." };
   await page.route("https://tidex.no/app-config.json", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ maintenance }) }),
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify({ maintenance, maintenanceMessage }),
+    }),
   );
   await page.goto("/");
   await expect(heading(page, "Tidex is being updated")).toBeVisible();
+  await expect(page.getByText(maintenanceMessage.en)).toBeVisible();
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   await shot(page, "shell", "maintenance");
   maintenance = false;

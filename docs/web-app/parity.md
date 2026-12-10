@@ -22,7 +22,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 
 | Feature | Web | Note |
 |---|---|---|
-| Maintenance gate | Same as iOS | Both poll app-config.json every 60 seconds, block signed-in and signed-out users, and keep the last answer when a check fails. |
+| Maintenance gate | Same as iOS | Both poll app-config.json every 60 seconds, block signed-in and signed-out users, show `maintenanceMessage` in place of the standard text when it is set, and keep the last answer when a check fails. |
 | Update-required gate | Differs | The web ignores minimumVersion, because the browser always loads the deployed build. A stale chunk reloads the page instead. |
 | Session unavailable with Retry | Same as iOS | Same 15-second cap. The web lands here where iOS can open a stored local session offline, and it adds a Log out button. |
 | Account deleted or banned elsewhere | Same as iOS | Neither has a dedicated screen. Both fall back to Log in. |
