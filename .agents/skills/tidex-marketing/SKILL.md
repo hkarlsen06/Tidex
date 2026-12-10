@@ -20,3 +20,7 @@ When you change the Terms of Service or Privacy Policy copy, update the client-f
 Leave `ios/TidexApp/App/TermsVersion.swift` alone. Its version is only a fallback for when the manifest can't be fetched.
 
 A manifest bump makes every iOS user accept the policy again on next launch. For an edit that only discloses existing processing or follows a product change, ask Hjalmar whether to bump the manifests or only `lastUpdatedDate`. The Terms page date (2026-09-30) is newer than `termsVersionDate` (2026-05-30) on purpose, so leave that gap alone.
+
+## Maintenance screen
+
+`marketing/public/app-config.json` gates the iOS and web apps, so a push of it to `main` goes live for every user. `"maintenance": true` puts both apps behind the maintenance screen, and they pick it up within a minute. To show your own text instead of the standard one, add `"maintenanceMessage": {"en": "...", "nb": "..."}`. Readers whose app is in Norwegian get `nb` and everyone else `en`. Keep `maintenance` a boolean, because older iOS builds fail to read the whole file otherwise and stop obeying the gate. Remove the message when you turn maintenance off, so an old text can't come back with the next maintenance.
