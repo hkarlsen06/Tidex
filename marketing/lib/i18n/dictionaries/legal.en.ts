@@ -177,7 +177,7 @@ export const legalEn = {
     },
     title: 'Privacy policy',
     lastUpdatedLabel: 'Last updated',
-    lastUpdatedDate: '{{CUTOVER_DATE}}',
+    lastUpdatedDate: '2026-12-10',
     dateLocale: 'en-US',
     sections: [
       {
@@ -250,7 +250,7 @@ export const legalEn = {
           },
           {
             boldLabel: 'one.com:',
-            text: 'Our previous hosting provider. A copy of your data stays on the server we rented from one.com in Germany until {{ONE_COM_WIPE_DATE}}, when we delete it. Read their {link}.',
+            text: 'Our previous hosting provider. A copy of your data stays on the server we rented from one.com in Germany until 24 December 2026, when we delete it. Read their {link}.',
             link: {
               href: 'https://www.one.com/en-gb/legal/privacy/',
               text: 'privacy policy',
