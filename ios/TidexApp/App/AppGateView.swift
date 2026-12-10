@@ -22,7 +22,9 @@ struct AppGateView: View {
       switch block {
       case .updateRequired:
         Text(.appGateUpdateMessage)
-      case .maintenance:
+      case .maintenance(let message?):
+        Text(verbatim: message)
+      case .maintenance(nil):
         Text(.appGateMaintenanceMessage)
       }
     } actions: {
@@ -55,6 +57,16 @@ struct AppGateView: View {
 }
 
 #Preview("Maintenance") {
-  AppGateView(block: .maintenance) {}  // swiftlint:disable:this no_empty_block
+  AppGateView(block: .maintenance(message: nil)) {}  // swiftlint:disable:this no_empty_block
     .background(Color.tidexBackground)
+}
+
+#Preview("Maintenance with a message") {
+  AppGateView(
+    block: .maintenance(
+      message:
+        "We are moving Tidex to a new server tonight. Your shifts are safe, and we are back by 07:00."
+    )
+  ) {}  // swiftlint:disable:this no_empty_block
+  .background(Color.tidexBackground)
 }

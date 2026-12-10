@@ -40,6 +40,17 @@
                 onClose: {}
               )
             }
+        case "maintenance", "maintenance-message":
+          ZStack {
+            TidexAppBackground()
+            AppGateView(
+              block: .maintenance(
+                message: screen == "maintenance"
+                  ? nil
+                  : "We are moving Tidex to a new server tonight. Your shifts are safe, and we are back by 07:00."
+              )
+            ) {}
+          }
         case "screenshot-prompt":
           ScreenshotSharePromptOverlay(onDismiss: {}, onUseShareButton: {})
         case "onboarding", "signup-demo-shift":

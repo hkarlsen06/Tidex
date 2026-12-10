@@ -45,57 +45,74 @@ final class AppGate {
         return
       }
       let config = try JSONDecoder().decode(AppGateConfig.self, from: data)
-      block = AppGateConfig.block(for: config, appVersion: appVersion)
+      block = AppGateConfig.block(
+        for: config, appVersion: appVersion, prefersNorwegian: Self.prefersNorwegian)
       aiListings = config.aiListings
     } catch {
       logger.warning("Failed to fetch app-config.json: \(error.localizedDescription)")
     }
   }
+
+  /// Nynorsk readers get the Norwegian text too, which is closer to theirs than English.
+  private static var prefersNorwegian: Bool {
+    let language = Bundle.main.preferredLocalizations.first ?? "en"
+    return ["nb", "nn", "no"].contains { language.hasPrefix($0) }
+  }
 }
 
 enum AppGateBlock: Equatable {
   case updateRequired
-  case maintenance
+  /// `message` is the operator's own text, or nil for the standard one.
+  case maintenance(message: String?)
 }
 
 /// The contents of `marketing/public/app-config.json`. Every field is optional so the file can grow.
 struct AppGateConfig: Decodable, Equatable {
   var minimumVersion: String?
   var maintenance: Bool?
+  /// Shown on the maintenance screen instead of the standard text. Older builds ignore it.
+  var maintenanceMessage: MaintenanceMessage?
   /// Raw `aiListings` values. Read them through `aiListings`, which drops unsafe links.
   var rawAIListings: [String: String]?
 
   var aiListings: [AIAssistant: URL] { AIAssistant.listings(from: rawAIListings) }
 
   enum CodingKeys: String, CodingKey {
-    case minimumVersion, maintenance
+    case minimumVersion, maintenance, maintenanceMessage
     case rawAIListings = "aiListings"
   }
 
   init(
-    minimumVersion: String? = nil, maintenance: Bool? = nil, rawAIListings: [String: String]? = nil
+    minimumVersion: String? = nil, maintenance: Bool? = nil,
+    maintenanceMessage: MaintenanceMessage? = nil, rawAIListings: [String: String]? = nil
   ) {
     self.minimumVersion = minimumVersion
     self.maintenance = maintenance
+    self.maintenanceMessage = maintenanceMessage
     self.rawAIListings = rawAIListings
   }
 
-  /// A malformed `aiListings` must never fail the whole decode, or the update and maintenance gate would go silent.
+  /// A malformed `maintenanceMessage` or `aiListings` must never fail the whole decode, or the update and
+  /// maintenance gate would go silent.
   init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
     minimumVersion = try container.decodeIfPresent(String.self, forKey: .minimumVersion)
     maintenance = try container.decodeIfPresent(Bool.self, forKey: .maintenance)
+    maintenanceMessage = try? container.decodeIfPresent(
+      MaintenanceMessage.self, forKey: .maintenanceMessage)
     rawAIListings = try? container.decodeIfPresent([String: String].self, forKey: .rawAIListings)
   }
 
   /// A too-old app gets the update screen even during maintenance, since it can't use the backend afterwards.
-  static func block(for config: Self, appVersion: String) -> AppGateBlock? {
+  static func block(for config: Self, appVersion: String, prefersNorwegian: Bool) -> AppGateBlock? {
     if let minimumVersion = config.minimumVersion,
       isVersion(appVersion, olderThan: minimumVersion)
     {
       return .updateRequired
     }
-    return config.maintenance == true ? .maintenance : nil
+    guard config.maintenance == true else { return nil }
+    return .maintenance(
+      message: config.maintenanceMessage?.text(prefersNorwegian: prefersNorwegian))
   }
 
   /// Compares dotted versions number by number, treating missing parts as 0, so "3.0" equals "3.0.0".
@@ -108,5 +125,32 @@ struct AppGateConfig: Decodable, Equatable {
       if left != right { return left < right }
     }
     return false
+  }
+}
+
+/// The operator's maintenance text in English and Norwegian Bokmål. Other languages get the English text.
+struct MaintenanceMessage: Decodable, Equatable {
+  var en: String?
+  var nb: String?
+
+  init(en: String? = nil, nb: String? = nil) {
+    self.en = en
+    self.nb = nb
+  }
+
+  /// A text that isn't a string counts as missing, so the other language can still show.
+  init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    en = try? container.decodeIfPresent(String.self, forKey: .en)
+    nb = try? container.decodeIfPresent(String.self, forKey: .nb)
+  }
+
+  private enum CodingKeys: String, CodingKey { case en, nb }
+
+  /// The text in the reader's language, else the other one, else nil when neither has any words.
+  func text(prefersNorwegian: Bool) -> String? {
+    let texts = prefersNorwegian ? [nb, en] : [en, nb]
+    return texts.lazy.compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+      .first { !$0.isEmpty }
   }
 }

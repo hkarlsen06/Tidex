@@ -6,32 +6,89 @@ internal final class AppGateTests: XCTestCase {
   internal func testOlderVersionIsBlockedForUpdate() {
     let config: AppGateConfig = AppGateConfig(minimumVersion: "3.1.0", maintenance: false)
 
-    XCTAssertEqual(AppGateConfig.block(for: config, appVersion: "3.0.9"), .updateRequired)
+    XCTAssertEqual(
+      AppGateConfig.block(for: config, appVersion: "3.0.9", prefersNorwegian: false),
+      .updateRequired)
   }
 
   internal func testSameOrNewerVersionIsNotBlocked() {
     let config: AppGateConfig = AppGateConfig(minimumVersion: "3.1.0", maintenance: false)
 
-    XCTAssertNil(AppGateConfig.block(for: config, appVersion: "3.1.0"))
-    XCTAssertNil(AppGateConfig.block(for: config, appVersion: "3.10.0"))
+    XCTAssertNil(AppGateConfig.block(for: config, appVersion: "3.1.0", prefersNorwegian: false))
+    XCTAssertNil(AppGateConfig.block(for: config, appVersion: "3.10.0", prefersNorwegian: false))
   }
 
   internal func testMaintenanceBlocksCurrentVersion() {
     let config: AppGateConfig = AppGateConfig(minimumVersion: "3.0.0", maintenance: true)
 
-    XCTAssertEqual(AppGateConfig.block(for: config, appVersion: "3.0.0"), .maintenance)
+    XCTAssertEqual(
+      AppGateConfig.block(for: config, appVersion: "3.0.0", prefersNorwegian: false),
+      .maintenance(message: nil))
+  }
+
+  internal func testMaintenanceShowsTheOperatorsTextInTheReadersLanguage() throws {
+    let json =
+      #"{"maintenance": true, "maintenanceMessage": {"en": " Back by 07:00 ", "nb": "Tilbake 07.00"}}"#
+    let config = try JSONDecoder().decode(AppGateConfig.self, from: Data(json.utf8))
+
+    XCTAssertEqual(
+      AppGateConfig.block(for: config, appVersion: "3.1.0", prefersNorwegian: false),
+      .maintenance(message: "Back by 07:00"))
+    XCTAssertEqual(
+      AppGateConfig.block(for: config, appVersion: "3.1.0", prefersNorwegian: true),
+      .maintenance(message: "Tilbake 07.00"))
+  }
+
+  internal func testMaintenanceTextFallsBackToTheOtherLanguageThenTheStandardText() throws {
+    let englishOnly = AppGateConfig(
+      maintenance: true, maintenanceMessage: MaintenanceMessage(en: "Back soon", nb: " "))
+
+    XCTAssertEqual(
+      AppGateConfig.block(for: englishOnly, appVersion: "3.1.0", prefersNorwegian: true),
+      .maintenance(message: "Back soon"))
+    XCTAssertEqual(
+      AppGateConfig.block(
+        for: AppGateConfig(maintenance: true, maintenanceMessage: MaintenanceMessage()),
+        appVersion: "3.1.0",
+        prefersNorwegian: false),
+      .maintenance(message: nil))
+  }
+
+  internal func testMessageWithoutMaintenanceDoesNotBlock() throws {
+    let json =
+      #"{"maintenance": false, "maintenanceMessage": {"en": "Back soon", "nb": "Straks tilbake"}}"#
+    let config = try JSONDecoder().decode(AppGateConfig.self, from: Data(json.utf8))
+
+    XCTAssertNil(AppGateConfig.block(for: config, appVersion: "3.1.0", prefersNorwegian: false))
+  }
+
+  internal func testMalformedMessageStillShowsMaintenance() throws {
+    let notAnObject = #"{"maintenance": true, "maintenanceMessage": "Back soon"}"#
+    let englishNotText =
+      #"{"maintenance": true, "maintenanceMessage": {"en": 5, "nb": "Straks tilbake"}}"#
+    let first = try JSONDecoder().decode(AppGateConfig.self, from: Data(notAnObject.utf8))
+    let second = try JSONDecoder().decode(AppGateConfig.self, from: Data(englishNotText.utf8))
+
+    XCTAssertEqual(
+      AppGateConfig.block(for: first, appVersion: "3.1.0", prefersNorwegian: false),
+      .maintenance(message: nil))
+    XCTAssertEqual(
+      AppGateConfig.block(for: second, appVersion: "3.1.0", prefersNorwegian: false),
+      .maintenance(message: "Straks tilbake"))
   }
 
   internal func testUpdateWinsOverMaintenance() {
     let config: AppGateConfig = AppGateConfig(minimumVersion: "4.0.0", maintenance: true)
 
-    XCTAssertEqual(AppGateConfig.block(for: config, appVersion: "3.0.0"), .updateRequired)
+    XCTAssertEqual(
+      AppGateConfig.block(for: config, appVersion: "3.0.0", prefersNorwegian: false),
+      .updateRequired)
   }
 
   internal func testMissingFieldsDoNotBlock() throws {
     let config: AppGateConfig = try JSONDecoder().decode(AppGateConfig.self, from: Data("{}".utf8))
 
-    XCTAssertNil(AppGateConfig.block(for: config, appVersion: "1.0"))
+    XCTAssertNil(AppGateConfig.block(for: config, appVersion: "1.0", prefersNorwegian: false))
   }
 
   internal func testVersionComparisonTreatsMissingPartsAsZero() {
@@ -58,7 +115,9 @@ internal final class AppGateTests: XCTestCase {
     let config = try JSONDecoder().decode(AppGateConfig.self, from: Data(json.utf8))
 
     XCTAssertTrue(config.aiListings.isEmpty)
-    XCTAssertEqual(AppGateConfig.block(for: config, appVersion: "3.0.0"), .updateRequired)
+    XCTAssertEqual(
+      AppGateConfig.block(for: config, appVersion: "3.0.0", prefersNorwegian: false),
+      .updateRequired)
   }
 
   internal func testGarbageListingValuesDoNotBreakTheGate() throws {
@@ -66,7 +125,9 @@ internal final class AppGateTests: XCTestCase {
     let config = try JSONDecoder().decode(AppGateConfig.self, from: Data(json.utf8))
 
     XCTAssertTrue(config.aiListings.isEmpty)
-    XCTAssertEqual(AppGateConfig.block(for: config, appVersion: "3.0.0"), .updateRequired)
+    XCTAssertEqual(
+      AppGateConfig.block(for: config, appVersion: "3.0.0", prefersNorwegian: false),
+      .updateRequired)
   }
 
   internal func testConfigWithoutListingsStillDecodes() throws {
@@ -74,6 +135,6 @@ internal final class AppGateTests: XCTestCase {
     let config = try JSONDecoder().decode(AppGateConfig.self, from: Data(json.utf8))
 
     XCTAssertTrue(config.aiListings.isEmpty)
-    XCTAssertNil(AppGateConfig.block(for: config, appVersion: "3.1.0"))
+    XCTAssertNil(AppGateConfig.block(for: config, appVersion: "3.1.0", prefersNorwegian: false))
   }
 }
