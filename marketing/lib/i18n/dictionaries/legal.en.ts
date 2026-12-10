@@ -17,7 +17,7 @@ export const legalEn = {
     },
     title: 'Terms of use',
     lastUpdatedLabel: 'Last updated',
-    lastUpdatedDate: '2026-09-30',
+    lastUpdatedDate: '2026-12-11',
     dateLocale: 'en-US',
     sections: [
       {
@@ -78,7 +78,7 @@ export const legalEn = {
           { text: 'You own every piece of data you add to the service.' },
           { text: 'You allow us to store and process the data so we can operate the service.' },
           { text: 'We only store raw shift data — salary calculations happen in real time on the server or your device.' },
-          { text: 'When you delete your account, all data is removed immediately.' },
+          { text: 'When you delete your account, your data is removed immediately from our active systems, including the database older versions of the app use. Copies in backups are removed within 28 days.' },
         ],
       },
       {

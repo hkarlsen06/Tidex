@@ -17,7 +17,7 @@ export const legalNo = {
     },
     title: 'Vilkår for bruk',
     lastUpdatedLabel: 'Sist oppdatert',
-    lastUpdatedDate: '2026-09-30',
+    lastUpdatedDate: '2026-12-11',
     dateLocale: 'nb-NO',
     sections: [
       {
@@ -78,7 +78,7 @@ export const legalNo = {
           { text: 'Du eier alle data du registrerer i tjenesten.' },
           { text: 'Du gir oss tillatelse til å lagre og behandle dataene for å tilby tjenesten.' },
           { text: 'Vi lagrer kun rådata om skift – lønnsberegninger gjøres i sanntid på server eller enhet.' },
-          { text: 'Ved sletting av konto fjernes alle data umiddelbart.' },
+          { text: 'Når du sletter kontoen din, slettes dataene dine umiddelbart fra våre aktive systemer, også fra databasen som eldre versjoner av appen bruker. Kopier i sikkerhetskopier slettes innen 28 dager.' },
         ],
       },
       {
