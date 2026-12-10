@@ -92,6 +92,16 @@ device tokens. APNs provider tokens persist in the internal-only
 `apns_provider_tokens` table; action-local memory does not preserve them between
 invocations.
 
+The retained Supabase database holds only data of people who still have an account.
+`backend/ops/legacy_purge.py` runs every minute from the `tidex-legacy-purge` systemd
+timer, installed as `/srv/tidex/legacy_purge.py` with its units from `backend/ops/`. It
+asks Convex for the GoTrue uuids of live accounts and deletes every other GoTrue user,
+the rows that reference it and the storage files nothing references. It stops when more
+than 5 users or 50 files would go, and mails one alert per failure streak. Run
+`sudo python3 /srv/tidex/legacy_purge.py --dry-run` on one-s to see counts without
+changing anything. Raise `--max-users` or `--max-files` for a run you have checked that
+way. Remove the timer when the bridge retires.
+
 `backend/scripts/migrate.ts` copies Supabase into a Convex deployment and a
 Clerk instance. It reads one-s read-only and replaces every Convex table and
 file, so never point it at production after cutover. The development Clerk

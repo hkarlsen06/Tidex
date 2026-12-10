@@ -9,6 +9,10 @@ import { deleteClerkUser } from "./lib/clerk";
 // deleted the auth.users row and its foreign keys cascaded. Convex has no foreign keys,
 // so `step` deletes from every table that holds the user's uuid, a batch per call, and
 // the action repeats it until nothing is left. Then it deletes the Clerk users.
+//
+// The retained Supabase database still holds the data of people who used Tidex before
+// the move to Convex. backend/ops/legacy_purge.py runs on one-s every minute and deletes
+// the legacy rows and files of every GoTrue user that `legacyUserIds` leaves out.
 
 const BATCH = 400;
 
@@ -282,6 +286,19 @@ const steps: Step[] = [
       budget,
     ),
 ];
+
+/** The GoTrue uuids of every account that still exists, a page at a time. */
+export const legacyUserIds = internalQuery({
+  args: { cursor: v.union(v.string(), v.null()) },
+  handler: async (ctx, { cursor }) => {
+    const page = await ctx.db.query("users").paginate({ numItems: 1000, cursor });
+    return {
+      ids: page.page.flatMap((u) => (u.supabase_user_id === undefined ? [] : [u.supabase_user_id])),
+      cursor: page.continueCursor,
+      done: page.isDone,
+    };
+  },
+});
 
 /** Who may delete: the user themselves, not an admin impersonating them. */
 export const deletionTarget = internalQuery({

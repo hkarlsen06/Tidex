@@ -20,6 +20,8 @@ The monitors check reachability and known responses, not complete authenticated 
 
 Keep GoTrue, Postgres and Envoy until nearly all active users have upgraded, or 2026-11-29. The old `record_app_activity` RPC is blocked after cutover, so use current Convex activity and session-exchange evidence when assessing adoption. Users updating after bridge shutdown must sign in again with Clerk.
 
+Until then, the legacy purge timer deletes the legacy data of every deleted account within a minute. See [the ops guide](agent-guides/backend-and-supabase-ops.md). The cold archives below still hold copies from before each deletion.
+
 Before retiring the bridge, take and verify a final database archive, check that calendar routing continues directly to Convex, and update the watchdog's explicit bridge and legacy-backup checks. Preserve the cold archives. Removing source data or its volumes requires Hjalmar's approval. The existing stopped validation containers and Docker images were left intact with the source recovery state; they consume disk but run no services. No global Docker prune was run.
 
 ## Recovery records
