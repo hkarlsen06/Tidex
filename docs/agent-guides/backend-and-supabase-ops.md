@@ -6,8 +6,8 @@ Read this guide before accessing `one-s`, deploying Convex, touching dev Colima 
 
 Agents may access production directly with `ssh one-s`. Always use that alias.
 `~/.ssh/config` sets the user to `administrator` and sets
-`HostKeyAlias 85.190.118.114`, which is the name the host key is stored under in
-`known_hosts`. Connecting to the raw Tailscale IP (`100.109.207.90`) skips both
+`HostKeyAlias 45.88.202.72`, which is the name the host key is stored under in
+`known_hosts`. Connecting to the raw Tailscale IP (`100.121.85.42`) skips both
 settings and fails with "Permission denied" or "Host key verification failed".
 `administrator` is not in the `docker` group, so every `docker` command needs
 `sudo` (passwordless).
