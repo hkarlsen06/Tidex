@@ -1,10 +1,10 @@
 # Production server, Convex, and retained Supabase operations
 
-Read this guide before accessing `one-s`, deploying Convex, touching dev Colima Convex, or making an authorized legacy Supabase/SQL change.
+Read this guide before accessing `down-south`, deploying Convex, touching dev Colima Convex, or making an authorized legacy Supabase/SQL change.
 
 ## Supabase Production Access
 
-Agents may access production directly with `ssh one-s`. Always use that alias.
+Agents may access production directly with `ssh down-south` (`one-s` in `~/.ssh/config` points to the same host). Always use that alias.
 `~/.ssh/config` sets the user to `administrator` and sets
 `HostKeyAlias 45.88.202.72`, which is the name the host key is stored under in
 `known_hosts`. Connecting to the raw Tailscale IP (`100.121.85.42`) skips both
@@ -19,13 +19,13 @@ database inspection or task-authorized data mutations. Direct SSH is the normal
 production access path, so do not block on Supabase MCP or the hosted dashboard.
 
 After changing auth, its configuration, Caddy, or Compose, run
-`ssh one-s sudo /srv/tidex/auth-smoke.sh`. This compatibility command runs
+`ssh down-south sudo /srv/tidex/auth-smoke.sh`. This compatibility command runs
 `/srv/tidex/healthcheck.py --legacy-refresh`, checking Convex, Clerk, calendar
 routing and the retained GoTrue route. Success is silent. The source is
 `backend/ops/healthcheck.py`; the wrapper is `supabase/ops/auth-smoke.sh`.
 It needs root access to read the legacy API key.
 
-The one-s watchdog runs every five minutes and emails failures. Its source is
+The host watchdog runs every five minutes and emails failures. Its source is
 `backend/ops/one-s-watchdog.sh`, deployed as `/srv/backup/watchdog.sh`.
 It checks the three retained Supabase containers, both production Convex
 backends, backup freshness and host capacity. Update its explicit service
@@ -36,13 +36,13 @@ shared memory. It also alerts on out-of-memory events and when Linux reports
 that tasks stalled on memory for at least 1% of the time between checks.
 The journal records memory-limit hits alongside those pressure counters.
 
-one-s has 4 vCPU and 8 GB RAM. Tidex and Paeonia share the host with agent
+down-south has 4 vCPU and 8 GB RAM. Tidex and Paeonia share the host with agent
 sessions. The resolved Supabase Compose file puts retired services in the
 `retired` profile with `restart: no`. Normal Compose startup keeps only
 `db`, `auth` and `api-gw` running.
 
 Tidex's production Convex deployment runs in `/srv/tidex/convex`
-on one-s, with the Compose project name `tidex-convex`. Keep that name, because
+on down-south, with the Compose project name `tidex-convex`. Keep that name, because
 Paeonia's stack is also in a folder called `convex`. The API is
 `convex.tidex.no` on port 3220, HTTP actions are on `actions.tidex.no` on 3221,
 and the dashboard is on the tailnet-only `convex-dashboard.tidex.no` on 6792.
@@ -98,17 +98,17 @@ timer, installed as `/srv/tidex/legacy_purge.py` with its units from `backend/op
 asks Convex for the GoTrue uuids of live accounts and deletes every other GoTrue user,
 the rows that reference it and the storage files nothing references. It stops when more
 than 5 users or 50 files would go, and mails one alert per failure streak. Run
-`sudo python3 /srv/tidex/legacy_purge.py --dry-run` on one-s to see counts without
+`sudo python3 /srv/tidex/legacy_purge.py --dry-run` on down-south to see counts without
 changing anything. Raise `--max-users` or `--max-files` for a run you have checked that
 way. Remove the timer when the bridge retires.
 
 `backend/scripts/migrate.ts` copies Supabase into a Convex deployment and a
-Clerk instance. It reads one-s read-only and replaces every Convex table and
+Clerk instance. It reads down-south read-only and replaces every Convex table and
 file, so never point it at production after cutover. The development Clerk
 instance holds at most 100 users, so dev runs use `--clerk-only <uuids>` or
 `--skip-clerk`.
 
-On one-s, `.env` sets `COMPOSE_FILE=compose-migration.json`. That file is a
+On down-south, `.env` sets `COMPOSE_FILE=compose-migration.json`. That file is a
 fully resolved config written during the move from `mdr`, with every value
 from `.env`, `gotrue-extra.env` and `functions-secrets.env` copied in. Editing
 those env files changes nothing until you make the same edit in
@@ -126,24 +126,24 @@ replay every migration.
 
 These functions are retained source only. Their production container is retired and all Supabase cron jobs stay disabled. Use the instructions below only for an explicitly authorized legacy restore.
 
-Edit in `supabase/functions/` and deploy to the self-hosted stack on `one-s`. The hosted Supabase project is retired, so its deploy tools and MCP have nothing to deploy to.
+Edit in `supabase/functions/` and deploy to the self-hosted stack on `down-south`. The hosted Supabase project is retired, so its deploy tools and MCP have nothing to deploy to.
 
 - **Location**: `supabase/functions/<function-name>/index.ts`
 - **Shared code**: `supabase/functions/_shared/`
-- **Deployment**: Sync the function to `/srv/tidex/tidex-sb/volumes/functions/` on `one-s` and restart the `functions` service
+- **Deployment**: Sync the function to `/srv/tidex/tidex-sb/volumes/functions/` on `down-south` and restart the `functions` service
 - **Imports**: type-only imports from Node built-ins need the `node:` prefix (`"node:crypto"`, not `"crypto"`). The self-hosted edge runtime fails on the bare name.
 - **Tests**: From `supabase/functions` run `bunx deno@2.9.6 test -A --frozen <file>`, and use `check` the same way. The older `deno-bin` runner cannot typecheck the current Apple SDK's Node crypto types.
 
 **JWT enforcement:**
 
-The router at `supabase/ops/edge-router/main/` (deployed as `volumes/functions/main/` on `one-s`) enforces JWTs. It ignores the `VERIFY_JWT` env var and `verify_jwt` in `supabase/config.toml`, which only matter for `supabase functions serve`. Keep both in sync with the router's `PUBLIC_FUNCTIONS` list.
+The router at `supabase/ops/edge-router/main/` (deployed as `volumes/functions/main/` on `down-south`) enforces JWTs. It ignores the `VERIFY_JWT` env var and `verify_jwt` in `supabase/config.toml`, which only matter for `supabase functions serve`. Keep both in sync with the router's `PUBLIC_FUNCTIONS` list.
 
 - Public, no JWT check: `apple-server-notifications` (Apple signature), `before-user-created` (Standard Webhooks signature), `calendar-feed` (calendar token), `health` (retired monitoring endpoint), `wagey-chat-v2` (shutdown stub for old app versions). A new webhook or public function must be added to `PUBLIC_FUNCTIONS` in the router and to `config.toml` with `verify_jwt = false`.
 - Uptime Kuma on depressed-louis checks the Convex API, `actions.tidex.no/health`, Clerk and the website. The relay reads current iPhone registrations through the internal `monitoring:uptimeDevices` query. See [aftercare](../convex-aftercare.md) for source and deployment paths.
 - Every other function needs a valid, unexpired JWT with role `authenticated` or `service_role`. The router accepts ES256/RS256 tokens signed with a key in `SUPABASE_JWKS` (what GoTrue issues) and HS256 tokens signed with `JWT_SECRET` (the legacy service role key that pg_cron sends from the vault). The router rejects the `sb_publishable_` key and the anon JWTs, so a signed-out call fails on protected functions.
 - The router returns 404 for any first path segment that is not a directory under `volumes/functions/` with an `index.ts` (so `_shared`, `main` and `node_modules` are not routable).
 - Functions still check the caller themselves, for example with `withSupabase({ auth: "user" })`. The router is the first check, not the only one.
-- To deploy the router, copy `supabase/ops/edge-router/main/` to `/srv/tidex/tidex-sb/volumes/functions/main/` on `one-s`, back up the old files first, and restart the `functions` service. Run `ssh one-s sudo /srv/tidex/auth-smoke.sh`. Keep legacy push cron disabled while Convex sends production notifications.
+- To deploy the router, copy `supabase/ops/edge-router/main/` to `/srv/tidex/tidex-sb/volumes/functions/main/` on `down-south`, back up the old files first, and restart the `functions` service. Run `ssh down-south sudo /srv/tidex/auth-smoke.sh`. Keep legacy push cron disabled while Convex sends production notifications.
 
 ## Supabase SQL Functions & Cron Jobs
 
@@ -167,7 +167,7 @@ Before revisiting adoption or planning a history cutover, read [the decision and
 
 1. Edit function/trigger source files in `supabase/sql/functions/` as needed.
 2. Add or update the corresponding migration in `supabase/migrations/`.
-3. Dry-run it on production by wrapping the file in `BEGIN;` and `ROLLBACK;` and piping it to `ssh one-s "cd /srv/tidex/tidex-sb && sudo docker compose exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1"`.
+3. Dry-run it on production by wrapping the file in `BEGIN;` and `ROLLBACK;` and piping it to `ssh down-south "cd /srv/tidex/tidex-sb && sudo docker compose exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1"`.
 4. Apply it with the same command plus `--single-transaction`, reading the migration file on stdin, then verify the result with a read-only query.
 
 **Retained Supabase cron jobs, all disabled after the Convex cutover:**
