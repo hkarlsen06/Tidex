@@ -26,10 +26,6 @@ export function assertEditable(version) {
 
 export async function withAsc(action, { readOnly = true, authenticate = true } = {}) {
   const binary = process.env.ASC_BIN || 'asc';
-  const installed = (await exec(binary, ['version'])).stdout.trim().split(/\s/)[0];
-  if (installed !== config.cliVersion) {
-    throw new Error(`Tidex requires asc ${config.cliVersion}; found ${installed}. See ios/app-store/README.md.`);
-  }
   let env = { ...process.env, ASC_APP_ID: config.appId, ASC_DEFAULT_OUTPUT: 'json', ASC_TELEMETRY_DISABLED: '1', NO_COLOR: '1' };
   let temporary;
   try {

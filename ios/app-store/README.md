@@ -1,20 +1,20 @@
 # App Store Connect
 
-Tidex uses the Rork App Store Connect CLI, `asc`, for metadata, screenshots and creative assets. The version in `config.json` is checked before every command. Ruby and Fastlane are no longer required.
+Tidex uses the Rork App Store Connect CLI, `asc`, for metadata, screenshots and creative assets. Ruby and Fastlane are no longer required.
 
 ## Setup
 
-Install asc 6.5.3 and keep Homebrew from upgrading it independently of the repository:
+Install asc and store the API key once per Mac:
 
 ```sh
 brew install asc
-brew pin asc
+asc auth login --name Tidex --key-id <key ID> --issuer-id <issuer ID> --private-key <path to AuthKey.p8>
 bun run asc version
 ```
 
-For another machine or an exact older version, download the matching binary from the [asc releases](https://github.com/rorkai/App-Store-Connect-CLI/releases) and verify it against that release's checksums. Set `ASC_BIN` to its executable path if it is outside `PATH`. Upgrade `config.json` only after checking the replacement CLI against the commands below.
+The scripts run whichever `asc` is on `PATH`. Set `ASC_BIN` to use another binary. The key ID, issuer ID and key path are in `/Users/hkarlsen06/Documents/Privat/Utviklernøkler/Secrets/Tidex/asc.env`. asc requires a key file with mode 0600, so log in with a private copy of the key. asc keeps the key in the system keychain, so the copy can be deleted afterwards.
 
-The ignored `ios/app-store/.env` symlink points to `/Users/hkarlsen06/Documents/Privat/Utviklernøkler/Secrets/Tidex/asc.env`. It contains `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_PRIVATE_KEY_PATH`. Recreate the symlink in a fresh checkout. Environment variables override the file. The original API key is reused through a temporary private copy with mode 0600, which is removed when the command finishes. Credentials and private keys stay outside Git.
+An ignored `ios/app-store/.env` file with `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_PRIVATE_KEY_PATH` overrides the keychain for one checkout, and environment variables override the file. The scripts copy that key to a temporary file with mode 0600 and remove it when the command finishes. Credentials and private keys stay outside Git.
 
 ## Metadata
 
