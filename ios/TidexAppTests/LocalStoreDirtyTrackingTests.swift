@@ -22,6 +22,16 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
       LocalSharer.self,
       LocalShiftPreview.self,
       LocalSharedShiftFetchRecord.self,
+      // resetAllData deletes every model, and iOS 26 throws an exception for a model the
+      // container lacks.
+      LocalPendingFriendComposerDraft.self,
+      LocalThread.self,
+      LocalThreadState.self,
+      LocalThreadFeedPlacement.self,
+      LocalMessage.self,
+      LocalMessageAttachment.self,
+      LocalMessageReaction.self,
+      LocalFriendMessagingSyncState.self,
     ])
 
     let configuration = ModelConfiguration(
