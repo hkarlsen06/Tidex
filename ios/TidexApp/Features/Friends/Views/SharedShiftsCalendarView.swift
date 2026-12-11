@@ -192,15 +192,15 @@ internal struct SharedShiftsCalendarView: View {  // swiftlint:disable:this type
 
       if showEarnings || (!isSuperimposing && timeControl != .none) || onToggleSuperimpose != nil {
         CalendarControlStack(isPinned: pinsActionBarToBottom) {
+          if let onToggleSuperimpose {
+            superimposeButton(action: onToggleSuperimpose)
+          }
           if selectedDates.isEmpty, !isSuperimposing {
             SharedScheduleTimeControlView(
               control: timeControl, friendName: friendFirstName, display: timeDisplay)
           }
           if showEarnings {
             actionBar(metrics: metrics)
-          }
-          if let onToggleSuperimpose {
-            superimposeButton(action: onToggleSuperimpose)
           }
         } hint: { _ in
           EmptyView()
@@ -465,7 +465,7 @@ internal struct SharedShiftsCalendarView: View {  // swiftlint:disable:this type
     )
   }
 
-  /// Sits at the trailing edge above the month picker, as Add does on the add screen.
+  /// Sits at the trailing edge above the calendar's pickers.
   private func superimposeButton(action: @escaping () -> Void) -> some View {
     Button(action: action) {
       superimposeButtonLabel
