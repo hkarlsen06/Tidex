@@ -35,7 +35,7 @@ Complete data flow from UI to Supabase and back:
 
 **Reference this** when debugging data issues or understanding sync behavior.
 
-### [PAYROLL_SYSTEM.md](docs/PAYROLL_SYSTEM.md)
+### [PAYROLL_ENGINE_SPEC.md](../docs/PAYROLL_ENGINE_SPEC.md)
 Detailed payroll computation system:
 - PayrollCalculator (single shift)
 - PayrollEngine (monthly aggregation)
@@ -113,15 +113,15 @@ Supabase (Server)
 ### Debugging Sync Issues
 
 1. Check SyncCoordinator state: `syncCoordinator.isSyncing`, `lastError`
-2. Review sync flow in [DATA_FLOW.md](DATA_FLOW.md)
+2. Review sync flow in [DATA_FLOW.md](docs/DATA_FLOW.md)
 3. Check dirty tracking: `getPendingShifts()`, `syncStatus`
 4. Look for conflicts: `conflictCount`, `resolveConflict*()`
 
 ### Modifying Payroll Logic
 
-1. Review [PAYROLL_SYSTEM.md](PAYROLL_SYSTEM.md)
+1. Review [PAYROLL_ENGINE_SPEC.md](../docs/PAYROLL_ENGINE_SPEC.md)
 2. Update PayrollCalculator or PayrollEngine
-3. Ensure consistency with the shared backend payroll implementation in `supabase/functions/_shared/payroll`
+3. Ensure consistency with the shared backend payroll implementation in `backend/convex/lib/shared/payroll`
 4. Test with property-based tests
 
 ### Adding a New Repository
@@ -172,7 +172,7 @@ XCTAssertEqual(computed.gross, expectedGross)
 - Check network connectivity
 - Verify Supabase credentials in APIConfiguration
 - Check SyncCoordinator.lastError
-- Review sync flow in [DATA_FLOW.md](DATA_FLOW.md)
+- Review sync flow in [DATA_FLOW.md](docs/DATA_FLOW.md)
 
 ### Stale data
 - Check monthCache TTL (5 minutes)
@@ -183,13 +183,13 @@ XCTAssertEqual(computed.gross, expectedGross)
 - Verify snapshot is correct (check from_date)
 - Check break deduction settings
 - Compare with the shared backend payroll calculation
-- Review [PAYROLL_SYSTEM.md](PAYROLL_SYSTEM.md)
+- Review [PAYROLL_ENGINE_SPEC.md](../docs/PAYROLL_ENGINE_SPEC.md)
 
 ### Conflicts not resolving
 - Check conflict detection logic
 - Verify lastSyncedSnapshot is set
 - Try manual resolution: `resolveConflictKeepLocal()`
-- Review conflict resolution in [DATA_FLOW.md](DATA_FLOW.md)
+- Review conflict resolution in [DATA_FLOW.md](docs/DATA_FLOW.md)
 
 ## Documentation Index
 
@@ -198,7 +198,7 @@ XCTAssertEqual(computed.gross, expectedGross)
 | [README.md](README.md) | Overview & quick start | Everyone |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design & structure | Architects, senior devs |
 | [docs/DATA_FLOW.md](docs/DATA_FLOW.md) | Data flow & sync system | Backend devs, debuggers |
-| [docs/PAYROLL_SYSTEM.md](docs/PAYROLL_SYSTEM.md) | Wage calculation system | Payroll feature devs |
+| [docs/PAYROLL_ENGINE_SPEC.md](../docs/PAYROLL_ENGINE_SPEC.md) | Wage calculation system | Payroll feature devs |
 | [docs/LOCALIZATION.md](docs/LOCALIZATION.md) | Localization & adding languages | All developers |
 
 ## Related Documentation
