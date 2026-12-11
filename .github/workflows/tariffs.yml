@@ -9,6 +9,15 @@ on:
       - "ios/TidexAppTests/Fixtures/PayEngineVectors.json"
       - "ios/TidexAppTests/Fixtures/PaydayChangeVectors.json"
       - ".github/workflows/tariffs.yml"
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "ios/TidexApp/Storage/Testing/TariffCatalogueFixture.json"
+      - "ios/TidexAppTests/Fixtures/MCPContractFixture.json"
+      - "ios/TidexAppTests/Fixtures/PayEngineVectors.json"
+      - "ios/TidexAppTests/Fixtures/PaydayChangeVectors.json"
+      - ".github/workflows/tariffs.yml"
   workflow_dispatch:
   schedule:
     - cron: "0 7 1 * *"

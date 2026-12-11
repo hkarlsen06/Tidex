@@ -25,3 +25,10 @@ if [ -n "$STAGED_XCSTRINGS_FILES" ]; then
   bun run localize -- $STAGED_XCSTRINGS_FILES
   echo "$STAGED_XCSTRINGS_FILES" | xargs git add
 fi
+
+# CI runs these only on pull requests, and work lands without one. They take about two seconds.
+if [ -n "$(git diff --cached --name-only -- backend/)" ]; then
+  [ -d backend/node_modules ] || bun install --cwd backend --frozen-lockfile || exit 1
+  bun run --cwd backend typecheck || exit 1
+  bun test backend/scripts || exit 1
+fi
