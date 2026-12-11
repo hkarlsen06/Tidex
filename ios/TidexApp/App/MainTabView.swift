@@ -212,6 +212,9 @@ struct MainTabView: View {
               }
             }
           }
+          // The month picker floats over the tab bar and can't shrink with it, so the bar keeps
+          // its full size while the picker shows.
+          .tabBarMinimizeBehavior(shouldShowMonthPicker ? .never : .onScrollDown)
 
           monthPickerLayer
         }
