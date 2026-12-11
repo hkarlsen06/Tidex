@@ -14,7 +14,7 @@ import { requireViewer, userByUuid } from "./lib/auth";
 import { deviceName } from "./lib/deviceNames";
 import { getClerkUser, setClerkBan } from "./lib/clerk";
 import { messagePayload } from "./lib/messaging";
-import { enqueue, queueFeedbackResponded, scheduleSender } from "./lib/notify";
+import { insertPush, queueFeedbackResponded, scheduleSender } from "./lib/notify";
 import { nextRevision } from "./lib/revision";
 import { publicRow } from "./lib/syncWrite";
 import { literals } from "./lib/validators";
@@ -1347,7 +1347,7 @@ export const sendBroadcast = mutation({
       const user = await userByUuid(ctx, userId);
       if (user === null) continue;
       const useNo = (language(user.locale) === "no" && hasNo) || !hasEn;
-      await enqueue(ctx, {
+      await insertPush(ctx, {
         owner_id: admin.id,
         recipient_id: userId,
         broadcast_id: broadcastId,

@@ -50,13 +50,23 @@ type Push = {
   due_at?: string;
 };
 
-/** Queues a push unless one with the same idempotency key exists. */
+/** Queues a push unless one with the same idempotency key exists, and schedules the sender for it. */
 export async function enqueue(ctx: MutationCtx, push: Push) {
+  const dueAt = await insertPush(ctx, push);
+  if (dueAt !== null) await scheduleSender(ctx, dueAt);
+}
+
+/**
+ * Queues a push without scheduling the sender, for a caller that queues many and schedules
+ * once: a mutation may schedule at most 1,000 functions. Returns the push's due time, or null
+ * when one with the same idempotency key exists.
+ */
+export async function insertPush(ctx: MutationCtx, push: Push): Promise<string | null> {
   const existing = await ctx.db
     .query("notifications_outbox")
     .withIndex("by_idempotency_key", (q) => q.eq("idempotency_key", push.idempotency_key))
     .first();
-  if (existing !== null) return;
+  if (existing !== null) return null;
   const now = new Date().toISOString();
   const dueAt = push.due_at ?? now;
   await ctx.db.insert("notifications_outbox", {
@@ -68,7 +78,7 @@ export async function enqueue(ctx: MutationCtx, push: Push) {
     created_at: now,
     updated_at: now,
   });
-  await scheduleSender(ctx, dueAt);
+  return dueAt;
 }
 
 export async function scheduleSender(ctx: MutationCtx, dueAt: string) {

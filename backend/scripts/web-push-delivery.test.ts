@@ -622,3 +622,27 @@ describe("reminders to browsers", () => {
     expect((await deliveryRow(t))!.sent_at).toBeDefined();
   });
 });
+
+describe("broadcasts", () => {
+  test("a broadcast queues a push per recipient and schedules the sender once", async () => {
+    // A mutation may schedule at most 1,000 functions, so one per recipient would fail a large broadcast.
+    const t = convexTest(schema, modules);
+    const admin = await addUser(t, { role: "admin" });
+    const recipients = await Promise.all([addUser(t), addUser(t), addUser(t)]);
+
+    const result = await holdingScheduled(t, () =>
+      admin.as.mutation(api.admin.sendBroadcast, {
+        title: "New version",
+        body: "Update Tidex",
+        target: "specific",
+        specific_user_ids: recipients.map((r) => r.id),
+      }),
+    );
+
+    expect(result.success).toBe(true);
+    const scheduled = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
+    expect(scheduled.filter((s) => s.name.includes("push") && s.name.includes("run")).length).toBe(1);
+    const queued = await t.run((ctx) => ctx.db.query("notifications_outbox").collect());
+    expect(queued.map((n) => n.recipient_id).sort()).toEqual(recipients.map((r) => r.id).sort());
+  });
+});
