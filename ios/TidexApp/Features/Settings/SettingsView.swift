@@ -280,6 +280,7 @@ extension SettingsView {
         supportSection
         adminSection
         debugSection
+        SettingsBuildSection()
       }
       .listRowBackground(Color.tidexSurfacePrimary)
     }

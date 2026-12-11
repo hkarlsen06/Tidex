@@ -11,7 +11,7 @@
             ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
             <ActionContent
                title = "Generate BuildNumber.xcconfig"
-               scriptText = "set -eu&#10;# Runs before Xcode reads build settings, so this build gets this timestamp.&#10;printf &apos;CURRENT_PROJECT_VERSION = %s\n&apos; &quot;$(TZ=Europe/Oslo date +%Y%m%d.%H%M)&quot; &gt; &quot;${SRCROOT}/BuildNumber.xcconfig&quot;&#10;">
+               scriptText = "set -eu&#10;# Runs before Xcode reads build settings, so this build gets this timestamp and commit.&#10;commit=&quot;$(git -C &quot;${SRCROOT}&quot; rev-parse --short HEAD 2&gt;/dev/null || true)&quot;&#10;if [ -n &quot;$commit&quot; ] &amp;&amp; [ -n &quot;$(git -C &quot;${SRCROOT}&quot; status --porcelain 2&gt;/dev/null)&quot; ]; then commit=&quot;$commit-dirty&quot;; fi&#10;printf &apos;CURRENT_PROJECT_VERSION = %s\nTIDEX_GIT_COMMIT = %s\n&apos; &quot;$(TZ=Europe/Oslo date +%Y%m%d.%H%M)&quot; &quot;$commit&quot; &gt; &quot;${SRCROOT}/BuildNumber.xcconfig&quot;&#10;">
                <EnvironmentBuildable>
                   <BuildableReference
                      BuildableIdentifier = "primary"
