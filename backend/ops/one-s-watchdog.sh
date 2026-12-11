@@ -34,6 +34,12 @@ fi
 code=$(curl -s -m 15 -o /dev/null -w "%{http_code}" https://api.paeonia.no/version)
 [ "$code" = "200" ] || PROBLEMS+=("paeonia: api.paeonia.no/version returned $code")
 docker ps --format '{{.Names}} {{.Status}}' | grep -q '^convex-backend-1 Up .*(healthy)' || PROBLEMS+=("paeonia: convex-backend-1 is not healthy")
+# Cloudflare R2 reachability from inside convex-backend-1 over both IPv4 and IPv6.
+# Files, modules, search indexes and exports live on R2; an unauthenticated root request returns 400.
+for family in 4 6; do
+  r2_code=$(docker exec convex-backend-1 curl "-$family" -s -m 10 -o /dev/null -w "%{http_code}" https://ffdf1ff5874475b8eaf9f691e42f27ce.eu.r2.cloudflarestorage.com/ 2>/dev/null || echo "000")
+  [[ "$r2_code" =~ ^[24][0-9][0-9]$ ]] || PROBLEMS+=("paeonia: R2 endpoint over IPv${family} from convex-backend-1 returned $r2_code")
+done
 latest=$(ls -t /srv/paeonia/backups/export-[0-9]*.zip 2>/dev/null | head -1)
 if [ -z "$latest" ] || [ $(( $(date +%s) - $(stat -c %Y "$latest") )) -gt $((26*3600)) ]; then
   PROBLEMS+=("paeonia: nightly backup older than 26h")
