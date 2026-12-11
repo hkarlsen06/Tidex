@@ -9,7 +9,7 @@ Completed after the public 3.1.0 release on 2026-10-29. Hjalmar chose to retain 
 - The resolved Compose file puts retired services in the `retired` profile with `restart: no`. Normal startup selects only `db`, `auth` and `api-gw`. Envoy depends on auth instead of the retired Studio service.
 - The one-s watchdog checks current Convex and Clerk endpoints, calendar routing, the retained bridge, backup freshness and host capacity. Paeonia checks are preserved. The watchdog and all Tidex backup timers are active.
 - Uptime Kuma on depressed-louis has ten healthy checks. Tidex has four, covering its website, Convex API, HTTP action and database execution, and Clerk configuration. Existing monitor IDs and history remain intact.
-- The alert relay reads only Hjalmar's current iPhone registrations through the fixed internal Convex query. Its restricted SSH key cannot select another user or query. A successful empty source clears recipients; a failed source read preserves the last successful snapshot.
+- The alert relay reads only Hjalmar's current iPhone registrations from `https://actions.tidex.no/uptime/devices`, which runs the fixed internal Convex query. The route takes no arguments and needs the bearer token in the `UPTIME_DEVICES_TOKEN` environment variable, so the token cannot select another user or query. A successful empty source clears recipients; a failed source read preserves the last successful snapshot.
 - The actual monitor 8 recovery at 22:04:29 UTC was accepted by APNs on its first attempt. Its APNs ID is `d0431f01-9f75-4b72-ba52-a8b260b0abbd`. The relay has one active device and no pending or failed deliveries.
 - Both obsolete App Store Server Notifications URLs are cleared. The API rejected null and empty URL updates, so they were cleared through App Store Connect. A fresh API read at 22:19:37 UTC confirmed both are null.
 - Saved calendar routes still reach Convex on both legacy hostnames. The public app gate remains `minimumVersion: 3.1.0`, `maintenance: false`.
@@ -40,7 +40,7 @@ The old resolved Compose config, Caddy config, watchdog, auth check and device e
 
 Tidex owns `backend/convex/monitoring.ts`, the public health route in `backend/convex/http.ts`, `backend/ops/healthcheck.py`, and `backend/ops/one-s-watchdog.sh`. The deployed health script is `/srv/tidex/healthcheck.py`; the watchdog is `/srv/backup/watchdog.sh`. The retained `/srv/tidex/auth-smoke.sh` command calls the new health script with `--legacy-refresh`.
 
-The monitoring source repository is `/Users/hkarlsen06/.t3/scratch/2026-10-27-build-an-uptime-checking-service-b5b3400f`, deployed at `/srv/uptime` on depressed-louis. Its `docs/verification.md` records the current checks and APNs evidence. The exporter is root-owned at `/usr/local/libexec/uptime-export-tidex-devices` on one-s. It uses the local Convex admin API through a fixed query. Fresh provisioning also reads APNs credentials from Convex.
+The monitoring service lives only at `/srv/uptime` on depressed-louis; its source repository no longer exists. Its `docs/verification.md` records the current checks and APNs evidence. The relay's `refresh_command` runs `fetch-devices.py`, which sends the token from `secrets/uptime_devices_token` to the `/uptime/devices` route. Fresh provisioning also reads APNs credentials from Convex.
 
 Verification completed:
 
@@ -49,7 +49,7 @@ Verification completed:
 - Nine relay behavior tests, including unknown APNs environment resolution, source failure caching, empty-source revocation and rejection of old Supabase snapshots.
 - Three health-check failure tests, shell syntax checks, and live health probes from the Mac and one-s.
 - Kuma and relay image builds, provisioning and fresh passing observations for all ten live checks. Public administration routes remain refused on all three domains.
-- The actual forced-command SSH refresh from the deployed relay, with the returned token set matching its active registration. No tokens were printed.
+- The actual device refresh from the deployed relay, then over SSH and over HTTPS since 2026-12-11, with the returned token set matching its active registration. No tokens were printed.
 - Healthy retained containers, the default three-service Compose selection, zero active legacy crons, active backup timers, passing watchdog, calendar routing and the unchanged public gate.
 
 Logs include `monitoring-backend-deploy.log`, `uptime-build.log`, `uptime-live-verification.log`, `legacy-archive.log`, `retire-services.log`, `final-watchdog.log` and `asc-aftercare-verification.json` in the private Mac artifact directory. The [decision trail](convex-aftercare-decisions.tsv) records the operational choices. No iOS source changed, so no new app build or phone installation was needed.
