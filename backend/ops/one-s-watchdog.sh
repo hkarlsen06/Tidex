@@ -154,6 +154,13 @@ docker logs --since 6m convex-backend-1 2>&1 | grep -q -E "Too many concurrent r
 code=$(curl -s -m 15 -o /dev/null -w "%{http_code}" https://convex.tidex.no/version)
 [ "$code" = "200" ] || PROBLEMS+=("tidex-convex: convex.tidex.no/version returned $code")
 docker ps --format '{{.Names}} {{.Status}}' | grep -q '^tidex-convex-backend-1 Up .*(healthy)' || PROBLEMS+=("tidex-convex: tidex-convex-backend-1 is not healthy")
+# Clerk OIDC JWKS reachability from inside the container over both IPv4 and IPv6.
+# Health and admin-key probes bypass OIDC verification, so a Cloudflare/Clerk route flap
+# would otherwise stall user queries without tripping the checks above.
+for family in 4 6; do
+  jwks_code=$(docker exec tidex-convex-backend-1 curl "-$family" -s -m 10 -o /dev/null -w "%{http_code}" https://clerk.tidex.no/.well-known/jwks.json 2>/dev/null || echo "000")
+  [ "$jwks_code" = "200" ] || PROBLEMS+=("tidex-convex: clerk.tidex.no JWKS over IPv${family} from tidex-convex-backend-1 returned $jwks_code")
+done
 latest=$(ls -t /srv/tidex/convex-backups/export-[0-9]*.zip 2>/dev/null | head -1)
 if [ -z "$latest" ] || [ $(( $(date +%s) - $(stat -c %Y "$latest") )) -gt $((26*3600)) ]; then
   PROBLEMS+=("tidex-convex: nightly backup older than 26h")
