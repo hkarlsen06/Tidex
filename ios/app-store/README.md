@@ -38,7 +38,7 @@ bun run app-store review-metadata
 bun run app-store review-metadata --apply
 ```
 
-These commands manage only the review notes field. Existing demo credentials and contact information remain unchanged. Local review-information files with additional fields are rejected. Neither metadata command deletes remote locales or manages screenshots, categories, age ratings, privacy declarations, builds or release settings.
+These commands manage only the review notes field. Existing demo credentials and contact information remain unchanged. The working demo credentials are in `Secrets/Tidex/app-review-demo.env`. asc 7.0.0's `review details-update` exits 0 without saving `--demo-account-password`, so set the password with `asc api PATCH /v1/appStoreReviewDetails/<id>` and read it back. Local review-information files with additional fields are rejected. Neither metadata command deletes remote locales or manages screenshots, categories, age ratings, privacy declarations, builds or release settings.
 
 ## Screenshots
 
