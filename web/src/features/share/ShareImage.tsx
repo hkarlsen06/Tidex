@@ -14,9 +14,11 @@ import { t } from "@/i18n";
 import { Avatar } from "@/ui/Avatar";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
 import { Page } from "@/ui/Page";
 import { PageHeader } from "@/ui/PageHeader";
 import { Spinner } from "@/ui/Spinner";
+import { Swap } from "@/ui/Swap";
 import { useShareRecipients } from "./recipients";
 import { discardSharedImage, readSharedImage } from "./sharedImage";
 
@@ -107,63 +109,66 @@ export function ShareImage() {
           </>
         }
       />
-      {loading ? (
-        <div className="flex justify-center py-16" role="status" aria-label={t("share.accessibility.loading")}>
-          <Spinner className="size-6" />
-        </div>
-      ) : (
-        <>
-          {!missing && (
-            <div className="flex flex-col gap-3 rounded-card bg-surface p-3 sm:flex-row">
-              {preview && (
-                <img src={preview} alt={t("share.accessibility.preview")} className="h-32 w-24 shrink-0 self-center rounded-sm bg-surface-2 object-contain sm:self-start" />
-              )}
-              <textarea
-                value={message}
-                rows={4}
-                disabled={sending}
-                placeholder={t("share.placeholder.message")}
-                aria-label={t("share.placeholder.message")}
-                onChange={(event) => setMessage(event.target.value)}
-                className="min-h-32 flex-1 resize-none rounded-sm bg-background px-3.5 py-3 text-body text-text placeholder:text-text-3"
-              />
-            </div>
-          )}
-          {problem && (
-            <p className="mt-4 text-footnote text-danger" role="alert">
-              {problem}
-            </p>
-          )}
-          {!missing && (
-            <ul className="mt-4 flex flex-col gap-2.5" aria-label={t("share.title")}>
-              {(recipients ?? []).map((friend) => {
-                const on = selected === friend.id;
-                return (
-                  <li key={friend.id}>
-                    <button
-                      type="button"
-                      aria-pressed={on}
-                      disabled={sending}
-                      onClick={() => setSelected(on ? null : friend.id)}
-                      className={cn(
-                        "flex min-h-16 w-full items-center gap-3 rounded-[18px] border bg-surface px-3.5 py-3 text-start transition-colors disabled:opacity-60",
-                        on ? "border-brand" : "border-separator",
-                      )}
-                    >
-                      <Avatar src={avatarUrl(friend)} name={displayName(friend)} size={48} decorative />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-body font-medium text-text">{displayName(friend)}</span>
-                        {contactInfo(friend) && <span className="block truncate text-footnote text-text-2">{contactInfo(friend)}</span>}
-                      </span>
-                      {on ? <Check className="size-6 shrink-0 text-brand" aria-hidden /> : <Circle className="size-6 shrink-0 text-text-3" aria-hidden />}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </>
-      )}
+      <Swap id={loading ? "loading" : "ready"}>
+        {loading ? (
+          <div className="flex justify-center py-16" role="status" aria-label={t("share.accessibility.loading")}>
+            <Spinner className="size-6" />
+          </div>
+        ) : (
+          <>
+            {!missing && (
+              <div className="flex flex-col gap-3 rounded-card bg-surface p-3 sm:flex-row">
+                {/* The photo's place is kept from the start, so the card doesn't grow once the photo is read. */}
+                <div className="h-32 w-24 shrink-0 self-center rounded-sm bg-surface-2 sm:self-start">
+                  {preview && <img src={preview} alt={t("share.accessibility.preview")} className="size-full animate-fade-in rounded-sm object-contain" />}
+                </div>
+                <textarea
+                  value={message}
+                  rows={4}
+                  disabled={sending}
+                  placeholder={t("share.placeholder.message")}
+                  aria-label={t("share.placeholder.message")}
+                  onChange={(event) => setMessage(event.target.value)}
+                  className="min-h-32 flex-1 resize-none rounded-sm bg-background px-3.5 py-3 text-body text-text placeholder:text-text-3"
+                />
+              </div>
+            )}
+            <Collapse open={problem !== null}>
+              <p className="pt-4 text-footnote text-danger" role="alert">
+                {problem}
+              </p>
+            </Collapse>
+            {!missing && (
+              <ul className="mt-4 flex flex-col gap-2.5" aria-label={t("share.title")}>
+                {(recipients ?? []).map((friend) => {
+                  const on = selected === friend.id;
+                  return (
+                    <li key={friend.id}>
+                      <button
+                        type="button"
+                        aria-pressed={on}
+                        disabled={sending}
+                        onClick={() => setSelected(on ? null : friend.id)}
+                        className={cn(
+                          "flex min-h-16 w-full items-center gap-3 rounded-[18px] border bg-surface px-3.5 py-3 text-start transition-[scale,border-color,opacity] duration-200 ease-spring enabled:active:scale-[0.98] enabled:active:duration-100 enabled:active:ease-out disabled:opacity-60 motion-reduce:enabled:active:scale-100",
+                          on ? "border-brand" : "border-separator enabled:hover:border-text-3/40",
+                        )}
+                      >
+                        <Avatar src={avatarUrl(friend)} name={displayName(friend)} size={48} decorative />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-body font-medium text-text">{displayName(friend)}</span>
+                          {contactInfo(friend) && <span className="block truncate text-footnote text-text-2">{contactInfo(friend)}</span>}
+                        </span>
+                        {on ? <Check className="size-6 shrink-0 animate-pop-in text-brand" aria-hidden /> : <Circle className="size-6 shrink-0 text-text-3" aria-hidden />}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </>
+        )}
+      </Swap>
     </Page>
   );
 }

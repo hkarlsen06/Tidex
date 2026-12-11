@@ -49,12 +49,12 @@ export function RecurringPreviewSheet({
         {/* The badge sits on the title's row, so the subtitle gets the full width instead of wrapping beside it. */}
         <div className="flex flex-col gap-1">
           <div className="flex items-center justify-between gap-3">
-            <p className="flex min-w-0 items-center gap-2 text-title3 font-bold text-text" data-testid="preview-title">
+            <p className="flex min-w-0 items-center gap-2 text-title3 font-bold text-text tabular" data-testid="preview-title">
               {indefinite ? t("preview.ongoingShifts") : t("preview.shiftsCount", preview.projected.length)}
               {indefinite && <InfinityIcon className="size-5 shrink-0 text-link" aria-hidden />}
             </p>
             {conflicts.size > 0 && (
-              <span className="flex shrink-0 items-center gap-1 rounded-full bg-warning px-3 py-1 text-footnote font-semibold text-on-warning" data-testid="preview-excluded">
+              <span className="flex shrink-0 items-center gap-1 rounded-full bg-warning px-3 py-1 text-footnote font-semibold text-on-warning tabular" data-testid="preview-excluded">
                 <TriangleAlert className="size-3.5" aria-hidden />
                 {t("preview.conflictBadge", conflicts.size)}
               </span>

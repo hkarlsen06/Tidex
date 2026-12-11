@@ -2,6 +2,7 @@ import { Minus, Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { t } from "@/i18n";
 import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
 import { formatMoney } from "@/ui/format";
 import { weekdayInitial, weekdayName } from "../model/weekdays";
 
@@ -103,7 +104,7 @@ export function Stepper({
   incrementLabel: string;
 }) {
   const clamp = (n: number) => Math.min(max, Math.max(min, Math.round(n / step) * step));
-  const button = "grid size-11 place-items-center text-text enabled:active:bg-border/40 disabled:text-text-3";
+  const button = "grid size-11 place-items-center text-text transition-colors enabled:active:bg-border/40 disabled:text-text-3";
   return (
     <div className="inline-flex shrink-0 divide-x divide-separator overflow-hidden rounded-lg bg-surface">
       <button type="button" aria-label={decrementLabel} disabled={value <= min} onClick={() => onChange(clamp(value - step))} className={button}>
@@ -122,7 +123,9 @@ export function Group({ title, footer, children }: { title?: ReactNode; footer?:
     <section className="flex flex-col gap-2">
       {title && <h3 className="text-subheadline font-medium text-text-2">{title}</h3>}
       {children}
-      {footer && <p className="text-footnote text-text-2">{footer}</p>}
+      <Collapse open={!!footer} gap={8}>
+        {footer && <p className="text-footnote text-text-2">{footer}</p>}
+      </Collapse>
     </section>
   );
 }

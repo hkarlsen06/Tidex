@@ -8,12 +8,14 @@ import { statusAt } from "@/features/friends/schedule";
 import { AddJobSheet, JobPaySetupSheet } from "@/features/pay";
 import { t } from "@/i18n";
 import { buttonClass, cn } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
 import { useNow } from "./data";
 import { activeJobs, hasBaselineWage } from "./useHomeData";
 
 /**
  * Up to three friends whose shared shift is running or next (HomeFriendsShifts), soonest first.
- * Nothing renders when no friend has one.
+ * Nothing renders when no friend has one. Friends load after the page, so the section opens and
+ * slides the page down rather than pushing it in one frame.
  */
 function HomeFriendsShifts() {
   const now = useNow(30_000);
@@ -31,16 +33,17 @@ function HomeFriendsShifts() {
       })
       .slice(0, 3);
   }, [entries, now]);
-  if (next.length === 0) return null;
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-headline font-semibold text-text">{t("sharing.home.nextShifts")}</h2>
-      <ul className="flex flex-col gap-3">
-        {next.map((entry) => (
-          <FriendCard key={entry.friend.id} entry={entry} now={now} selected={false} calendarOnly />
-        ))}
-      </ul>
-    </section>
+    <Collapse open={next.length > 0} gap={24}>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-headline font-semibold text-text">{t("sharing.home.nextShifts")}</h2>
+        <ul className="flex flex-col gap-3">
+          {next.map((entry) => (
+            <FriendCard key={entry.friend.id} entry={entry} now={now} selected={false} calendarOnly />
+          ))}
+        </ul>
+      </section>
+    </Collapse>
   );
 }
 

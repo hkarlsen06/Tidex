@@ -1,10 +1,12 @@
 import { Check, ChevronsUpDown, Moon, Play, Square, Trash2 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { JobRow } from "@/data/reads";
 import { currentLocale, t } from "@/i18n";
 import { TimeRangeInput } from "@/features/shifts/TimeRangeInput";
 import { Button, cn, Sheet, SheetActions } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
+import { fade, spring } from "@/ui/motion";
 import { WorkplaceName } from "../CardParts";
 import { longDate } from "../format";
 import type { ClockOutReview } from "./endSession";
@@ -24,25 +26,24 @@ export function ClockButtons({
   onClockOut: () => void;
   skeleton?: boolean;
 }) {
-  const reduce = useReducedMotion();
   const button = (label: string, Icon: typeof Play, enabled: boolean, onClick: () => void) => (
-    <motion.button
+    <button
       type="button"
       disabled={!enabled}
       onClick={onClick}
-      whileTap={reduce || !enabled ? undefined : { scale: 0.98 }}
-      transition={{ duration: 0.12, ease: "easeOut" }}
+      // DashboardClockButtonStyle: a press sinks it to 0.98, and a release springs it back, as Button does.
       className={cn(
         "flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-surface px-4 py-1 text-subheadline font-medium",
+        "transition-[scale,color] duration-200 ease-spring enabled:active:scale-[0.98] enabled:active:duration-100 enabled:active:ease-out motion-reduce:enabled:active:scale-100",
         enabled ? "text-text" : "text-text-3",
       )}
     >
       <Icon className="size-3 fill-current" aria-hidden />
       {label}
-    </motion.button>
+    </button>
   );
   return (
-    <div className={cn("flex gap-3", skeleton && "animate-pulse motion-reduce:animate-none")} aria-hidden={skeleton || undefined}>
+    <div className="flex gap-3" aria-hidden={skeleton || undefined}>
       {button(t("dashboard.clockIn"), Play, canClockIn && !skeleton, onClockIn)}
       {button(t("dashboard.clockOut"), Square, canClockOut && !skeleton, onClockOut)}
     </div>
@@ -77,7 +78,7 @@ export function JobChooserSheet({
                   type="button"
                   aria-pressed={selectedJobId === undefined ? undefined : selected}
                   onClick={() => onSelect(job.id)}
-                  className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start hover:bg-surface-2/60"
+                  className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start transition-colors hover:bg-surface-2/60 active:bg-surface-2"
                 >
                   <span className="min-w-0 flex-1">
                     <WorkplaceName name={job.name} color={job.color} className="max-w-full rounded-md px-3 py-2 whitespace-normal" />
@@ -121,6 +122,7 @@ function durationText(hours: number, minutes: number) {
  * the start is the next day), the job when there are several, Save, or Discard.
  */
 export function ClockOutReviewSheet({
+  open,
   session,
   jobs,
   timeZone,
@@ -128,6 +130,7 @@ export function ClockOutReviewSheet({
   onSave,
   onDiscard,
 }: {
+  open: boolean;
   session: ClockSession;
   jobs: readonly JobRow[];
   timeZone: string;
@@ -152,6 +155,10 @@ export function ClockOutReviewSheet({
   const [chooserOpen, setChooserOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Home mounts a fresh review for each opening. A sheet that mounts open appears in place, so this
+  // one opens a render later and slides in.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   const range = useMemo(
     () => (start && end ? resolveReviewRange(start, end, initial.original, timeZone) : null),
@@ -173,8 +180,8 @@ export function ClockOutReviewSheet({
 
   return (
     <Sheet
-      open
-      onOpenChange={(open) => !saving && onOpenChange(open)}
+      open={open && mounted}
+      onOpenChange={(next) => !saving && onOpenChange(next)}
       title={t("dashboard.clockOutReviewTitle")}
       dismissible={!saving}
       footer={
@@ -205,12 +212,14 @@ export function ClockOutReviewSheet({
             key={duration ? `${duration.hours}:${duration.minutes}` : "none"}
             initial={reduce ? false : { opacity: 0.4, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
+            transition={{ opacity: fade.in, y: spring.page }}
             className={cn("text-[2rem] leading-tight font-semibold tabular-nums", duration ? "text-text" : "text-text-3")}
             aria-live="polite"
           >
             {duration ? durationText(duration.hours, duration.minutes) : "--"}
           </motion.p>
-          {range && <p className="text-subheadline text-text-2">{longDate(isoDate(range.start, timeZone))}</p>}
+          {/* Keeps its line while a time is half typed, so the form below doesn't jump up. */}
+          <p className="min-h-[1lh] text-subheadline text-text-2">{range && longDate(isoDate(range.start, timeZone))}</p>
         </div>
         <div className="flex flex-col gap-4 rounded-2xl bg-surface p-4">
           <TimeRangeInput
@@ -232,17 +241,19 @@ export function ClockOutReviewSheet({
             </>
           )}
         </div>
-        {range?.crossesMidnight && (
+        <Collapse open={!!range?.crossesMidnight} gap={16}>
           <p className="flex items-center gap-2 text-footnote text-text-2">
             <Moon className="size-3.5 shrink-0" aria-hidden />
             {t("shifts.crossMidnightInfo")}
           </p>
-        )}
-        {error && (
-          <p role="alert" className="text-footnote text-danger">
-            {error}
-          </p>
-        )}
+        </Collapse>
+        <Collapse open={!!error} gap={16}>
+          {error && (
+            <p role="alert" className="text-footnote text-danger">
+              {error}
+            </p>
+          )}
+        </Collapse>
       </div>
       <JobChooserSheet
         open={chooserOpen}

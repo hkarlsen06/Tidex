@@ -8,7 +8,7 @@ import { AssistantLogo } from "./AssistantLogo";
 import { SettingsPage } from "./SettingsPage";
 import { useAiListings } from "./useAiListings";
 
-const card = "flex min-h-40 flex-1 flex-col items-start gap-3 rounded-lg bg-surface p-4 text-start";
+const card = "pressable flex min-h-40 flex-1 flex-col items-start gap-3 rounded-lg bg-surface p-4 text-start hover:bg-surface/70";
 const pill = "flex min-h-9 w-full items-center justify-center gap-1.5 rounded-card px-3 text-subheadline font-semibold";
 
 /** ConnectAISettingsView: how to connect an assistant to the Tidex MCP server. No backend call. */
@@ -49,11 +49,11 @@ export function ConnectAIScreen() {
           <button
             type="button"
             onClick={() => void copy()}
-            className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg bg-surface px-4 py-2"
+            className="pressable inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg bg-surface px-4 py-2 hover:bg-surface/70"
           >
             <span className="sr-only">{t(copied ? "settings.connectAI.copied" : "settings.connectAI.copyAddress")}, </span>
             <code className="min-w-0 break-all font-mono text-caption text-text">{MCP_SERVER_URL}</code>
-            {copied ? <Check className="size-4 shrink-0 text-link" aria-hidden /> : <Copy className="size-4 shrink-0 text-link" aria-hidden />}
+            <CopyIcon copied={copied} className="size-4 shrink-0 text-link" />
           </button>
         </div>
 
@@ -65,6 +65,17 @@ export function ConnectAIScreen() {
         </p>
       </div>
     </SettingsPage>
+  );
+}
+
+/** The copy glyph, which shrinks away as a check grows in its place once the address is copied. */
+function CopyIcon({ copied, className }: { copied: boolean; className: string }) {
+  const glyph = "col-start-1 row-start-1 size-full transition-[opacity,scale] duration-200";
+  return (
+    <span className={cn("grid", className)} aria-hidden>
+      <Copy className={cn(glyph, copied && "scale-50 opacity-0")} />
+      <Check className={cn(glyph, "ease-spring", !copied && "scale-50 opacity-0")} />
+    </span>
   );
 }
 
@@ -97,8 +108,16 @@ function AssistantCard({ assistant, href, copied, onCopy }: { assistant: Assista
           </>
         ) : (
           <>
-            {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-            {t(copied ? "settings.connectAI.copied" : "settings.connectAI.copyAddressButton")}
+            <CopyIcon copied={copied} className="size-4" />
+            {/* Both labels share one cell, so the pill keeps the longer one's width and doesn't re-centre. */}
+            <span className="grid">
+              <span className={cn("col-start-1 row-start-1 transition-[opacity,visibility] duration-200", copied ? "invisible opacity-0" : "visible opacity-100")}>
+                {t("settings.connectAI.copyAddressButton")}
+              </span>
+              <span className={cn("col-start-1 row-start-1 transition-[opacity,visibility] duration-200", copied ? "visible opacity-100" : "invisible opacity-0")}>
+                {t("settings.connectAI.copied")}
+              </span>
+            </span>
           </>
         )}
       </span>

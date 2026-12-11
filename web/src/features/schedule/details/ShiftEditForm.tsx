@@ -1,6 +1,7 @@
 import { Info, Moon, NotebookPen, PencilLine, PlusCircle, SlidersHorizontal } from "lucide-react";
 import { t } from "@/i18n";
 import { cn, DateField, inputBox, TimeField } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
 import type { EditDraft } from "./editDraft";
 
 export function ShiftEditForm({
@@ -19,7 +20,7 @@ export function ShiftEditForm({
   onEditPauses: () => void;
 }) {
   const crossesMidnight = draft.start !== null && draft.end !== null && draft.end <= draft.start && draft.end !== "00:00";
-  const optionClass = "flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-brand/8 text-subheadline font-medium text-link";
+  const optionClass = "pressable flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-brand/8 text-subheadline font-medium text-link hover:bg-brand/12";
 
   return (
     <div className="flex flex-col gap-6">
@@ -29,12 +30,12 @@ export function ShiftEditForm({
           <TimeField label={t("common.start")} value={draft.start} onValueChange={(start) => onChange({ ...draft, start })} />
           <TimeField label={t("common.end")} value={draft.end} onValueChange={(end) => onChange({ ...draft, end })} />
         </div>
-        {crossesMidnight && (
+        <Collapse open={crossesMidnight} gap={12}>
           <p className="flex items-center gap-2 text-footnote text-text-2">
             <Moon className="size-4 shrink-0" aria-hidden />
             {t("shifts.crossMidnightInfo")}
           </p>
-        )}
+        </Collapse>
         {isOccurrence && (
           <p className="flex items-start gap-2 text-footnote text-text-2">
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden />

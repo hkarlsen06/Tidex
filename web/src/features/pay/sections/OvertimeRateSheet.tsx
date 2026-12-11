@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
+import { Collapse } from "@/ui/Collapse";
 import { TimeField } from "@/ui/DateTimeField";
 import { NumberField } from "@/ui/Field";
 import { ListSection, ToggleRow } from "@/ui/List";
@@ -129,32 +130,36 @@ function Editor({ open, initial, pay, premiumBase, onSave, onDelete, onCancel }:
               { value: "holidays", label: t("settings.pay.editor.overtime.publicHolidays") },
             ]}
           />
-          {rate.days.kind === "week" && <DayPicker days={rate.days.days} onChange={setDays} />}
+          <Collapse open={rate.days.kind === "week"} gap={8}>
+            {rate.days.kind === "week" && <DayPicker days={rate.days.days} onChange={setDays} />}
+          </Collapse>
           <ListSection className="mb-0">
             <ToggleRow
               title={t("settings.pay.editor.overtime.allDay")}
               checked={allDay}
               onCheckedChange={(on) => setRate({ ...rate, start: on ? 0 : 18 * 60, end: DAY_MINUTES })}
             />
-            {!allDay && (
+            <Collapse open={!allDay}>
               <div className="grid grid-cols-2 gap-3 px-4 py-3">
                 <TimeField label={t("common.start")} value={timeValue(rate.start)} onValueChange={setStart} />
                 <TimeField label={t("common.end")} value={timeValue(rate.end)} onValueChange={setEnd} />
               </div>
-            )}
-            {rate.days.kind === "week" && rate.days.days.length !== ALL_DAYS.length && (
-              <ToggleRow
-                title={t("settings.pay.editor.overtime.rate.alsoHolidays")}
-                checked={rate.days.alsoOnHolidays}
-                onCheckedChange={(on) => rate.days.kind === "week" && setRate({ ...rate, days: weekRate(rate.days.days, on) })}
-              />
-            )}
+            </Collapse>
+            <Collapse open={rate.days.kind === "week" && rate.days.days.length !== ALL_DAYS.length}>
+              {rate.days.kind === "week" && (
+                <ToggleRow
+                  title={t("settings.pay.editor.overtime.rate.alsoHolidays")}
+                  checked={rate.days.alsoOnHolidays}
+                  onCheckedChange={(on) => rate.days.kind === "week" && setRate({ ...rate, days: weekRate(rate.days.days, on) })}
+                />
+              )}
+            </Collapse>
           </ListSection>
         </Group>
 
         {onDelete && (
           <ListSection className="mb-0">
-            <button type="button" onClick={onDelete} className="flex min-h-12 w-full items-center px-4 text-start text-body text-danger hover:bg-surface-2/60">
+            <button type="button" onClick={onDelete} className="flex min-h-12 w-full items-center px-4 text-start text-body text-danger transition-colors hover:bg-surface-2/60 active:bg-surface-2">
               {t("settings.pay.editor.overtime.rate.delete")}
             </button>
           </ListSection>

@@ -4,13 +4,14 @@ import { cn } from "@/ui";
 import { compact, dayAndMonth, money, monthName, sentenceCase, shortMonthName } from "./format";
 import { DAY_SLOTS, type Pace, type PaceSeries } from "./lattice";
 import { useReveal, useTweened, useWidth } from "./motion";
-import { ChartTable, HEADER_TO_BODY, ScaleLabel, SectionHeader } from "./parts";
+import { ChartTable, fadeHidden, HEADER_TO_BODY, ScaleLabel, SectionHeader } from "./parts";
 
 const HEIGHT = 220;
 const TOP = 14;
 const GUTTER = 32;
 const TICK_DAYS = [1, 7, 14, 21, 28];
 const HOLD_MS = 200;
+const MARK_FADE = "transition-opacity duration-200 motion-reduce:transition-none";
 
 /** The month's cumulative pay against the month before, day by day. */
 export function PaceChart({ pace, currency, onScrubbingChange }: { pace: Pace; currency: string; onScrubbingChange?: (scrubbing: boolean) => void }) {
@@ -22,6 +23,9 @@ export function PaceChart({ pace, currency, onScrubbingChange }: { pace: Pace; c
   const isToday = pace.reference.kind === "today";
   const readoutDay = scrub ?? keyDay ?? pace.reference.day;
   const lineDay = scrub ?? keyDay;
+  // The scrub line fades out where it was last drawn.
+  const lastLineDay = useRef(lineDay ?? 1);
+  if (lineDay !== null) lastLineDay.current = lineDay;
 
   // The month changed, so the day a keyboard user was reading no longer exists.
   const monthKey = `${pace.month.year}-${pace.month.month}`;
@@ -113,6 +117,9 @@ export function PaceChart({ pace, currency, onScrubbingChange }: { pace: Pace; c
     return pace.reference.kind === "today" && pace.reference.day === readoutDay ? t("stats.pace.today", date) : date;
   })();
   const showsDate = isToday || lineDay !== null;
+  // The date fades out as it was, rather than turning back to today's first.
+  const shownDate = useRef(readoutDate);
+  if (showsDate) shownDate.current = readoutDate;
   const series = [
     { name: monthLabel, values: pace.focus.values },
     ...(alone ? [] : [{ name: previousLabel, values: pace.previous.values }]),
@@ -130,9 +137,9 @@ export function PaceChart({ pace, currency, onScrubbingChange }: { pace: Pace; c
 
   return (
     <section data-testid="stats-pace">
-      <SectionHeader title={t("stats.pace.title")} sentence={headline} />
+      <SectionHeader title={t("stats.pace.title")} sentence={headline} sentenceKey={headline} />
       <div className={cn(HEADER_TO_BODY, "mb-3 flex min-h-[1.35em] items-center gap-2 text-footnote text-text-2 tabular-nums")} aria-hidden>
-        <span className={cn("flex-1", !showsDate && "invisible")}>{readoutDate}</span>
+        <span className={cn("flex-1", fadeHidden(!showsDate))}>{shownDate.current}</span>
         <Swatch focus />
         <span>
           {shortMonthName(pace.month)} <strong className="font-semibold text-text">{money(pace.focus.values[readoutDay - 1]!, currency)}</strong>
@@ -189,13 +196,20 @@ export function PaceChart({ pace, currency, onScrubbingChange }: { pace: Pace; c
               <Line series={pace.previous} values={previousValues} hidden={alone} line={line} area={area} gradient={`${clipId}-fill`} />
               <Line series={pace.focus} values={focusValues} hidden={false} line={line} area={area} gradient={`${clipId}-fill`} />
             </g>
-            {isToday && width > 0 && (
-              <g aria-hidden>
+            {width > 0 && (
+              <g aria-hidden className={MARK_FADE} style={{ opacity: isToday ? 1 : 0 }}>
                 <line x1={x(pace.reference.day)} x2={x(pace.reference.day)} y1={TOP} y2={HEIGHT} className="stroke-text" opacity="0.45" />
                 <circle cx={x(pace.reference.day)} cy={y(focusValues[pace.reference.day - 1] ?? 0)} r="5.5" className="fill-brand stroke-background" strokeWidth="2.5" />
               </g>
             )}
-            {lineDay !== null && <line x1={x(lineDay)} x2={x(lineDay)} y1={TOP} y2={HEIGHT} className="stroke-text" />}
+            <line
+              x1={x(lastLineDay.current)}
+              x2={x(lastLineDay.current)}
+              y1={TOP}
+              y2={HEIGHT}
+              className="stroke-text transition-opacity duration-100 motion-reduce:transition-none"
+              style={{ opacity: lineDay !== null ? 1 : 0 }}
+            />
             <ScaleLabel x={0} y={TOP} text={compact(pace.yMax)} />
           </svg>
         </div>

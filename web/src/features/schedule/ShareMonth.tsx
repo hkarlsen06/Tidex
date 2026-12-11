@@ -4,8 +4,10 @@ import { SendToChatSheet, StagingFailed } from "@/features/chat/SendToChatSheet"
 import { encodeImage } from "@/features/chat/images";
 import { stagedImages } from "@/features/chat/staged";
 import { t } from "@/i18n";
-import { ShareDestinationSheet } from "./details/ShareDestinationSheet";
-import { ShareImageSheet } from "./details/ShareImageSheet";
+import { Sheet } from "@/ui";
+import { Swap } from "@/ui/Swap";
+import { ShareDestinationOptions } from "./details/ShareDestinationSheet";
+import { ShareImageOptions } from "./details/ShareImageSheet";
 import { type MonthCardInput, renderMonthCard } from "./shareMonthCard";
 
 type Panel = "destination" | "image" | "chat";
@@ -14,6 +16,7 @@ type Panel = "destination" | "image" | "chat";
  * The calendar's share flow (ScheduleView's share destination, CalendarShareOptionsSheet and
  * SendAttachmentToChatSheet): the month as an image, saved or shared, or staged in a friend's chat.
  * The chat copy shows earnings only to a friend the viewer shares them with, when it is staged and again when it is sent.
+ * The destinations and the image options are one sheet whose content crossfades, so choosing doesn't swap sheets.
  */
 export function ShareMonth({ open, onOpenChange, card }: { open: boolean; onOpenChange: (open: boolean) => void; card: MonthCardInput }) {
   const viewer = useViewer();
@@ -28,21 +31,21 @@ export function ShareMonth({ open, onOpenChange, card }: { open: boolean; onOpen
 
   return (
     <>
-      <ShareDestinationSheet
-        open={open && panel === "destination"}
-        onOpenChange={(next) => !next && close()}
-        title={t("shifts.shareMonthTitle")}
-        onSendToChat={() => setPanel("chat")}
-        onShareAsImage={() => setPanel("image")}
-      />
-      <ShareImageSheet
-        open={open && panel === "image"}
-        onOpenChange={(next) => !next && close()}
-        title={t("shifts.shareMonthTitle")}
-        filename={`tidex-month-${card.year}-${String(card.month).padStart(2, "0")}.png`}
-        render={render}
-        testId="share-month"
-      />
+      <Sheet open={open && panel !== "chat"} onOpenChange={(next) => !next && close()} size="sm" title={t("shifts.shareMonthTitle")}>
+        <Swap id={panel === "image" ? "image" : "destination"} resize={false}>
+          {panel === "image" ? (
+            <ShareImageOptions
+              title={t("shifts.shareMonthTitle")}
+              filename={`tidex-month-${card.year}-${String(card.month).padStart(2, "0")}.png`}
+              render={render}
+              testId="share-month"
+              onShared={close}
+            />
+          ) : (
+            <ShareDestinationOptions onSendToChat={() => setPanel("chat")} onShareAsImage={() => setPanel("image")} />
+          )}
+        </Swap>
+      </Sheet>
       <SendToChatSheet
         open={open && panel === "chat"}
         onOpenChange={(next) => !next && close()}

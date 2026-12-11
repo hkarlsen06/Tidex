@@ -9,9 +9,11 @@ import { errorMessage } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
 import { Avatar } from "@/ui/Avatar";
 import { Button } from "@/ui/Button";
+import { Collapse } from "@/ui/Collapse";
 import { ListRow, ListSection, ToggleRow } from "@/ui/List";
 import { Sheet } from "@/ui/Sheet";
 import { Spinner } from "@/ui/Spinner";
+import { Swap } from "@/ui/Swap";
 import { useFriendWrites } from "./data";
 import { useHiddenOutgoing } from "./localPrefs";
 import { avatarUrl, type Bootstrap, contactInfo, displayName, type Friend, shareFailureMessage } from "./model";
@@ -50,13 +52,16 @@ export function AddFriendSheet({
       size="sm"
       hideClose={addedName !== null}
     >
-      {page === "hidden" ? (
-        <HiddenAndBlocked bootstrap={bootstrap} onBack={() => setPage("add")} />
-      ) : addedName !== null ? (
-        <SharingStarted name={addedName} onDone={() => close(false)} />
-      ) : (
-        <AddForm bootstrap={bootstrap} onAdded={setAddedName} onShowHidden={() => setPage("hidden")} />
-      )}
+      {/* The steps crossfade while the sheet glides to each one's height. */}
+      <Swap id={page === "hidden" ? "hidden" : addedName !== null ? "shared" : "add"} resize={false}>
+        {page === "hidden" ? (
+          <HiddenAndBlocked bootstrap={bootstrap} onBack={() => setPage("add")} />
+        ) : addedName !== null ? (
+          <SharingStarted name={addedName} onDone={() => close(false)} />
+        ) : (
+          <AddForm bootstrap={bootstrap} onAdded={setAddedName} onShowHidden={() => setPage("hidden")} />
+        )}
+      </Swap>
     </Sheet>
   );
 }
@@ -119,20 +124,7 @@ function AddForm({
 
   return (
     <form onSubmit={add} className="pt-2">
-      <ListSection
-        footer={
-          <>
-            {error && (
-              <span className="mb-1 block text-danger" role="alert">
-                {error}
-              </span>
-            )}
-            {offline
-              ? t("sharing.offline.addFriendUnavailable")
-              : t(showEarnings ? "sharing.addFriend.sharesRightAwayWithEarnings" : "sharing.addFriend.sharesRightAway")}
-          </>
-        }
-      >
+      <ListSection className="mb-0">
         {/* A plain row like the iOS form's text field, not a boxed field inside the card. */}
         <input
           aria-label={t("sharing.emailOrUsername")}
@@ -150,16 +142,29 @@ function AddForm({
           autoFocus
           disabled={adding || offline}
           aria-invalid={error ? true : undefined}
-          className="block min-h-12 w-full rounded-t-lg bg-transparent px-4 py-3 text-body text-text placeholder:text-text-3 focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          className="block min-h-12 w-full rounded-t-lg bg-transparent px-4 py-3 text-body text-text transition-opacity placeholder:text-text-3 focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         />
         <ToggleRow title={t("sharing.showEarnings")} checked={showEarnings} onCheckedChange={setShowEarnings} disabled={adding || offline} />
       </ListSection>
+      {/* The section's footer, written out so the error above its note can open and close. */}
+      <div className="mt-1.5 mb-6 px-4 text-footnote text-text-3">
+        <Collapse open={error !== null}>
+          <span className="block pb-1 text-danger" role="alert">
+            {error}
+          </span>
+        </Collapse>
+        <p>
+          {offline
+            ? t("sharing.offline.addFriendUnavailable")
+            : t(showEarnings ? "sharing.addFriend.sharesRightAwayWithEarnings" : "sharing.addFriend.sharesRightAway")}
+        </p>
+      </div>
 
-      {hasHiddenOrBlocked && (
+      <Collapse open={hasHiddenOrBlocked}>
         <ListSection>
           <ListRow title={t("sharing.hiddenAndBlocked")} onClick={onShowHidden} chevron />
         </ListSection>
-      )}
+      </Collapse>
 
       <Button type="submit" block loading={adding} disabled={!trimmed || offline}>
         {t("sharing.add")}
@@ -176,7 +181,7 @@ export function isHiddenInList(friend: Friend, hiddenOutgoing: readonly string[]
 function SharingStarted({ name, onDone }: { name: string; onDone: () => void }) {
   return (
     <div className="flex flex-col items-center gap-2 pt-4 text-center" role="status">
-      <CircleCheck className="size-10 text-success" aria-hidden />
+      <CircleCheck className="size-10 animate-pop-in text-success" aria-hidden />
       <p className="text-headline font-semibold text-text">{t("sharing.sharedWith", name)}</p>
       <p className="text-subheadline text-text-2">{t("sharing.askedToShareBack")}</p>
       <Button className="mt-6" block onClick={onDone}>
@@ -222,15 +227,15 @@ function HiddenAndBlocked({ bootstrap, onBack }: { bootstrap: Bootstrap | undefi
 
   return (
     <div className="pt-1">
-      <button type="button" onClick={onBack} className="-ms-2 mb-2 inline-flex min-h-11 items-center gap-0.5 pe-3 text-body text-link">
+      <button type="button" onClick={onBack} className="-ms-2 mb-2 inline-flex min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link transition-opacity active:opacity-60">
         <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
         {t("sharing.addFriend")}
       </button>
-      {error && (
-        <p className="mb-3 text-footnote text-danger" role="alert">
+      <Collapse open={error !== null}>
+        <p className="pb-3 text-footnote text-danger" role="alert">
           {error}
         </p>
-      )}
+      </Collapse>
       {hidden.length > 0 && (
         <ListSection header={t("sharing.hidden")} footer={t("sharing.hidden.description")}>
           {hidden.map((friend) => (
@@ -279,14 +284,16 @@ function PersonRow({
         {contact && <p className="truncate text-footnote text-text-3">{contact}</p>}
       </div>
       {busy ? (
-        <Spinner />
+        <span className="grid min-h-11 animate-fade-in place-items-center px-3">
+          <Spinner />
+        </span>
       ) : (
         <button
           type="button"
           onClick={onAction}
           disabled={disabled}
           aria-label={`${action}, ${name}`}
-          className="min-h-11 rounded-full px-3 text-callout font-semibold text-link disabled:opacity-50"
+          className="min-h-11 rounded-full px-3 text-callout font-semibold text-link transition-opacity enabled:active:opacity-60 disabled:opacity-50"
         >
           {action}
         </button>

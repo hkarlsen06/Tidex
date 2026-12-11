@@ -8,7 +8,14 @@ import { type PricedShift, shiftGrossPay, shiftNetPay } from "@/features/shifts/
 import { shiftTaxAmount } from "@payroll";
 import { cn, formatAmount, formatMoney, JOB_BADGE_FALLBACK, JobBadge, parseJobColor } from "@/ui";
 
-const card = "flex w-full items-stretch rounded-card bg-surface text-start";
+// The colour is a variable, so the actions that cover the card's end on hover can take it. A press on
+// the main button sinks the whole card, as iOS's ScaleButtonStyle does; one on an action leaves it.
+const card =
+  "relative flex w-full items-stretch rounded-card bg-(--row-bg) text-start transition-[scale,background-color,border-color] duration-250 ease-spring has-[>button:active]:scale-[0.98] has-[>button:active]:duration-100 has-[>button:active]:ease-out motion-reduce:has-[>button:active]:scale-100";
+const plainTone = "[--row-bg:var(--color-surface)] hover:[--row-bg:color-mix(in_srgb,var(--color-surface-2)_60%,var(--color-surface))]";
+// The warning tint as a solid colour, the same as bg-warning/10 over the page.
+const conflictTone =
+  "border-warning/50 [--row-bg:color-mix(in_srgb,var(--color-warning)_10%,var(--color-background))] hover:[--row-bg:color-mix(in_srgb,var(--color-warning)_16%,var(--color-background))]";
 // Two columns: date and time on the left, amount and the line under it on the right. Neither column
 // shrinks below its unbreakable content (the time, the one-line amount), so the Today chip and the
 // right-hand label wrap instead of covering anything.
@@ -65,13 +72,7 @@ export function ShiftRow({ shift, flags, onOpen, actions, className }: { shift: 
       data-shift-id={row.id}
       data-conflict={flags.conflict || undefined}
       data-today={flags.today || undefined}
-      className={cn(
-        card,
-        "@container group relative border-2 border-transparent",
-        flags.conflict && "border-warning/50 bg-warning/10",
-        flags.today && "border-brand",
-        className,
-      )}
+      className={cn(card, "@container group border-2 border-transparent", flags.conflict ? conflictTone : plainTone, flags.today && "border-brand", className)}
     >
       <button type="button" className={shiftButton} aria-label={rowLabel(shift, flags)} onClick={onOpen}>
         <DateLine date={row.shift_date} today={flags.today} />
@@ -107,7 +108,7 @@ export function EventRow({ event, date, today, onOpen, actions, className }: { e
   const span = event.start_date === event.end_date ? null : `${range.format(new Date(`${event.start_date}T00:00:00Z`))} – ${range.format(new Date(`${event.end_date}T00:00:00Z`))}`;
   const label = [formatDate(date, { weekday: "long", day: "numeric", month: "long" }), ...(today ? [t("common.today")] : []), event.note, subtitle, ...(continuing && span ? [span] : [])].join(", ");
   return (
-    <div data-testid="event-row" data-event-id={event.id} data-today={today || undefined} className={cn(card, "@container group border-2 border-transparent", today && "border-brand", className)}>
+    <div data-testid="event-row" data-event-id={event.id} data-today={today || undefined} className={cn(card, "@container group border-2 border-transparent", plainTone, today && "border-brand", className)}>
       <button type="button" className={mainButton} aria-label={label} onClick={onOpen}>
         <span className="flex min-w-0 flex-col gap-1">
           <DateLine date={date} today={today} />

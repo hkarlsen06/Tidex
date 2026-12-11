@@ -2,13 +2,18 @@ import { api } from "@convex/_generated/api";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
 import { Bell, Calendar, Clock, ListChecks, MessagesSquare, Share2, ShieldHalf, UserRoundCog, UserRoundX } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { useViewer } from "@/data/viewer";
 import { Avatar } from "@/ui/Avatar";
+import { Collapse } from "@/ui/Collapse";
 import { ListRow, ListSection } from "@/ui/List";
+import { spring } from "@/ui/motion";
 import { Spinner } from "@/ui/Spinner";
+import { Swap } from "@/ui/Swap";
 import { type AdminUser, SUPERADMIN_USER_ID, adminError, dayText, relativeTime, useRead, userDisplayName } from "./api";
-import { BackButton, ErrorNote, Fact, FactGroup, StatTile, TileRow, UserBadges } from "./components";
+import { Badge, BackButton, ErrorNote, Fact, FactGroup, LoadingFacts, Present, StatTile, TileRow, usePop } from "./components";
+import { markBannerChange } from "./ImpersonationBanner";
 import { UserStatsSections, WageSetupSections } from "./UserSections";
 import { canToggleBan, useUserActions } from "./userActions";
 
@@ -39,7 +44,7 @@ export function UserDetail({ user: initial, onChange, onBack }: { user: AdminUse
         <div className="min-w-0">
           <h2 className="text-title font-bold tracking-tight break-words text-text">{name}</h2>
           <div className="mt-1 flex flex-wrap justify-center gap-1.5 sm:justify-start">
-            <UserBadges user={user} />
+            <LiveBadges user={user} />
           </div>
         </div>
       </header>
@@ -49,7 +54,7 @@ export function UserDetail({ user: initial, onChange, onBack }: { user: AdminUse
         <StatTile label="Last 30 days" value={stats.data?.shiftsLast30Days} icon={Clock} tint="text-success" />
         <StatTile label="Messages" value={stats.data?.messagesSent} icon={MessagesSquare} tint="text-purple" />
       </TileRow>
-      {(stats.error !== undefined || wage.error !== undefined) && <ErrorNote message={adminError(stats.error ?? wage.error)} />}
+      <ErrorNote message={stats.error !== undefined || wage.error !== undefined ? adminError(stats.error ?? wage.error) : null} className="pb-6" />
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-6 lg:grid-cols-2">
         <div>
@@ -82,12 +87,43 @@ export function UserDetail({ user: initial, onChange, onBack }: { user: AdminUse
           </ListSection>
         </div>
 
-        <div>
-          {stats.data && <UserStatsSections stats={stats.data} />}
-          {wage.data && <WageSetupSections setup={wage.data} />}
-        </div>
+        {/* Placeholders the size of the usage sections hold their place until both answers are in. */}
+        <Swap id={stats.loading || wage.loading ? "loading" : "loaded"}>
+          <Present>
+            {stats.loading || wage.loading ? (
+              <LoadingFacts groups={[8, 3, 3]} />
+            ) : (
+              <>
+                {stats.data && <UserStatsSections stats={stats.data} />}
+                {wage.data && <WageSetupSections setup={wage.data} />}
+              </>
+            )}
+          </Present>
+        </Swap>
       </div>
     </div>
+  );
+}
+
+/** The role and ban badges, which come and go as a ban or admin change lands. */
+function LiveBadges({ user }: { user: Pick<AdminUser, "isSuperAdmin" | "isAdmin" | "isBanned"> }) {
+  const role = user.isSuperAdmin ? <Badge tone="purple">Superadmin</Badge> : user.isAdmin ? <Badge tone="brand">Admin</Badge> : null;
+  const badges = [role && { key: "role", badge: role }, user.isBanned && { key: "banned", badge: <Badge tone="danger">Banned</Badge> }].filter((b) => !!b);
+  const pop = usePop(0.8);
+  return (
+    <AnimatePresence initial={false} mode="popLayout">
+      {badges.map(({ key, badge }) => (
+        <motion.span
+          key={key}
+          layout
+          className="inline-flex"
+          {...pop}
+          animate={{ ...pop.animate, transition: { ...pop.animate.transition, layout: spring.page } }}
+        >
+          {badge}
+        </motion.span>
+      ))}
+    </AnimatePresence>
   );
 }
 
@@ -103,11 +139,13 @@ function ImpersonateForm({ user }: { user: AdminUser }) {
   const submit = async () => {
     setStarting(true);
     setError(null);
+    markBannerChange({ kind: "start" });
     try {
       await start({ target_user_id: user.id, reason: trimmed });
       // The admin screens hide because the app now runs as the target; go to its Home.
       void navigate({ to: "/", replace: true });
     } catch (e) {
+      markBannerChange(null);
       setError(adminError(e));
       setStarting(false);
     }
@@ -124,13 +162,22 @@ function ImpersonateForm({ user }: { user: AdminUser }) {
           placeholder="Reason"
           className="block w-full resize-y bg-transparent px-4 py-3 text-body text-text placeholder:text-text-3 focus-visible:-outline-offset-2"
         />
-        {error && (
-          <p role="alert" className="px-4 pb-3 text-footnote text-danger">
-            {error}
-          </p>
-        )}
+        <Collapse open={error !== null}>
+          {error && (
+            <p role="alert" className="px-4 pb-3 text-footnote text-danger">
+              {error}
+            </p>
+          )}
+        </Collapse>
       </div>
-      <ListRow title="Impersonate" icon={UserRoundCog} disabled={starting || trimmed.length < MIN_REASON} onClick={() => void submit()} trailing={starting && <Spinner />} />
+      <ListRow
+        title="Impersonate"
+        icon={UserRoundCog}
+        disabled={starting || trimmed.length < MIN_REASON}
+        onClick={() => void submit()}
+        // The spinner's slot is always there, so the row doesn't shift when it starts.
+        trailing={<span className="grid size-5 shrink-0 place-items-center">{starting && <Spinner />}</span>}
+      />
     </ListSection>
   );
 }

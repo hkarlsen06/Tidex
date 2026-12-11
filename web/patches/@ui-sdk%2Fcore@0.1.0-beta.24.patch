@@ -1,18 +1,56 @@
 diff --git a/dist/foundation/popups/sheet-scroll-snap.js b/dist/foundation/popups/sheet-scroll-snap.js
-index db0bb452bc511164fc095d63cc357f2488f66e11..77187763fd5c0fa25f84f750758931298f042b2e 100644
+index db0bb452bc511164fc095d63cc357f2488f66e11..cdcb719f1577e20378a1993e968821cd773b368a 100644
 --- a/dist/foundation/popups/sheet-scroll-snap.js	
 +++ b/dist/foundation/popups/sheet-scroll-snap.js
-@@ -35,6 +35,9 @@ function createScrollSnapDriver(options) {
+@@ -35,6 +35,11 @@ function createScrollSnapDriver(options) {
    let restTimer = 0;
    let frame = 0;
    let targetId = null;
 +  let layouts = 0;
 +  // A relayout that came while a finger was down, run when it lifts or at the next rest.
 +  let heldBack = null;
++  let userScrolled = false;
++  let touchY = 0;
    const scrollAreas = /* @__PURE__ */ new Map();
    const restoreChaining = /* @__PURE__ */ new Map();
    let caught = null;
-@@ -85,6 +88,7 @@ function createScrollSnapDriver(options) {
+@@ -61,15 +66,34 @@ function createScrollSnapDriver(options) {
+     on(
+       host,
+       "touchstart",
+-      () => {
++      (event) => {
+         touching = true;
+         restMissed = false;
++        touchY = event.touches[0]?.clientY ?? 0;
+         if (flip && !closing) {
+           catchFlip();
+         }
+       },
+       { passive: true }
+     ),
++    on(
++      host,
++      "touchmove",
++      (event) => {
++        if (Math.abs((event.touches[0]?.clientY ?? touchY) - touchY) > 4) {
++          userScrolled = true;
++        }
++      },
++      { passive: true }
++    ),
++    on(host, "wheel", () => {
++      userScrolled = true;
++    }, { passive: true }),
++    on(host, "pointerdown", (event) => {
++      if (event.target === host) {
++        userScrolled = true;
++      }
++    }, { passive: true }),
+     on(host, "touchend", onTouchEnd, { passive: true }),
+     on(host, "touchcancel", onTouchEnd, { passive: true })
+   ];
+@@ -85,17 +109,29 @@ function createScrollSnapDriver(options) {
    const maxScroll = () => largestExtent() + overscrollRoom - extentAtTop;
    const scrollExtent = () => Math.min(host.scrollTop + extentAtTop, largestExtent());
    function layout() {
@@ -20,7 +58,44 @@ index db0bb452bc511164fc095d63cc357f2488f66e11..77187763fd5c0fa25f84f75075893129
      const config = options.config();
      extentAtTop = config.dismissible ? -toolbarBleed : config.snapPoints[0].extent;
      sheet.style.top = `${container() - extentAtTop}px`;
-@@ -143,8 +147,14 @@ function createScrollSnapDriver(options) {
+-    for (const marker2 of markers) {
+-      marker2.remove();
+-    }
+     const extents = config.snapPoints.map((point) => point.extent);
+     const targets = config.dismissible ? [extentAtTop, ...extents] : extents;
+-    markers = targets.map((extent) => marker(extent - extentAtTop, "start"));
+-    markers.push(marker(maxScroll() + host.clientHeight - 1, "none"));
+-    host.append(...markers);
++    // Reuse marker nodes when the count matches so Chromium keeps its remembered scroll-snap target
++    // while AutoHeight resizes the sheet over multiple frames.
++    if (markers.length === targets.length + 1) {
++      for (let i = 0; i < targets.length; i++) {
++        markers[i].style.top = `${targets[i] - extentAtTop}px`;
++        markers[i].style.scrollSnapAlign = "start";
++      }
++      markers[targets.length].style.top = `${maxScroll() + host.clientHeight - 1}px`;
++      markers[targets.length].style.scrollSnapAlign = "none";
++    } else {
++      for (const marker2 of markers) {
++        marker2.remove();
++      }
++      markers = targets.map((extent) => marker(extent - extentAtTop, "start"));
++      markers.push(marker(maxScroll() + host.clientHeight - 1, "none"));
++      host.append(...markers);
++    }
+     for (const area of scrollAreas.keys()) {
+       if (!sheet.contains(area)) {
+         scrollAreas.delete(area);
+@@ -127,7 +163,7 @@ function createScrollSnapDriver(options) {
+     if (caught && touching && Math.abs(host.scrollTop - caught.offsetTop) > 1) {
+       releaseCatch();
+     }
+-    if (touching && !dragging) {
++    if (touching && userScrolled && !dragging) {
+       setDragging(true);
+     }
+     if (!Timeline) {
+@@ -143,8 +179,14 @@ function createScrollSnapDriver(options) {
      options.onFrame(scrollExtent());
    }
    function onTouchEnd() {
@@ -35,7 +110,7 @@ index db0bb452bc511164fc095d63cc357f2488f66e11..77187763fd5c0fa25f84f75075893129
      if (caught) {
        releaseCatch();
        const points = options.config().snapPoints;
-@@ -174,7 +184,7 @@ function createScrollSnapDriver(options) {
+@@ -174,11 +216,15 @@ function createScrollSnapDriver(options) {
        restMissed = true;
        return;
      }
@@ -44,12 +119,24 @@ index db0bb452bc511164fc095d63cc357f2488f66e11..77187763fd5c0fa25f84f75075893129
        return;
      }
      const config = options.config();
-@@ -195,11 +205,24 @@ function createScrollSnapDriver(options) {
+     if (config.dismissible && targetId !== null && host.scrollTop + extentAtTop <= closedSlack - toolbarBleed) {
++      if (!userScrolled) {
++        relayoutNow(targetId);
++        return;
++      }
+       return dismiss();
+     }
+     const result = next(state, { type: "rest", extent: scrollExtent() }, config);
+@@ -195,11 +241,28 @@ function createScrollSnapDriver(options) {
    }
    function onVisibility(entries) {
      const entry = entries[entries.length - 1];
 -    if (entry.isIntersecting || flip || closing || targetId === null || !options.config().dismissible) {
 +    if (entry.isIntersecting || flip || closing || targetId === null || !options.config().dismissible || caughtUp()) {
++      return;
++    }
++    if (!userScrolled) {
++      relayoutNow(targetId);
        return;
      }
      dismiss();
@@ -70,12 +157,21 @@ index db0bb452bc511164fc095d63cc357f2488f66e11..77187763fd5c0fa25f84f75075893129
    function dismiss() {
      closing = "swipe";
      targetId = null;
-@@ -303,6 +326,39 @@ function createScrollSnapDriver(options) {
+@@ -279,6 +342,7 @@ function createScrollSnapDriver(options) {
+     const index = config.snapPoints.findIndex((point) => point.id === id);
+     state = initialState(config.snapPoints[index].extent, index);
+     targetId = id;
++    userScrolled = false;
+     host.style.pointerEvents = options.isInteractive(id) ? "none" : "auto";
+     const atLargest = index === config.snapPoints.length - 1;
+     for (const [area, [value, priority]] of scrollAreas) {
+@@ -303,6 +367,40 @@ function createScrollSnapDriver(options) {
        extentAt: (progress) => Math.min(largestExtent(), progress * max + extentAtTop)
      });
    }
 +  function relayoutNow(fallback) {
 +    heldBack = null;
++    userScrolled = false;
 +    const points = options.config().snapPoints;
 +    const kept = points.findIndex((point2) => point2.id === targetId);
 +    const wanted = points.findIndex((point2) => point2.id === fallback);
@@ -110,15 +206,25 @@ index db0bb452bc511164fc095d63cc357f2488f66e11..77187763fd5c0fa25f84f75075893129
    function moveTo(id, reason) {
      const point = options.config().snapPoints.find((entry) => entry.id === id);
      if (!point || closing === "close") {
-@@ -319,6 +375,7 @@ function createScrollSnapDriver(options) {
+@@ -319,6 +417,9 @@ function createScrollSnapDriver(options) {
    return {
      open(id, animate) {
        closing = null;
 +      heldBack = null;
++      userScrolled = false;
++      host.style.pointerEvents = "auto";
        stopScroll?.();
        targetId = id;
        layout();
-@@ -378,39 +435,14 @@ function createScrollSnapDriver(options) {
+@@ -353,6 +454,7 @@ function createScrollSnapDriver(options) {
+         return;
+       }
+       targetId = null;
++      host.style.pointerEvents = "none";
+       stopScroll = setStyle(host, "overflow-y", "hidden");
+       const from = flip ? flip.extentAt(performance.now() - flip.startTime) : scrollExtent();
+       animateTo(
+@@ -378,39 +480,14 @@ function createScrollSnapDriver(options) {
        }
      },
      relayout(_immediate, fallback) {

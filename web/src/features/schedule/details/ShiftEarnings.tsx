@@ -3,6 +3,7 @@ import { ChevronDown } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { currentLocale, t } from "@/i18n";
 import { cn, formatMoney } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
 import { formatDate } from "@/features/shifts/dates";
 import { type SupplementSegment, segmentClock, shiftBreakdown } from "./breakdown";
 
@@ -31,12 +32,14 @@ function Expandable({ label, value, tone, badge, children }: { label: string; va
       >
         <span className="flex items-center gap-2 text-subheadline text-text-2">
           {label}
-          <ChevronDown className={cn("size-4 text-text-3 transition-transform motion-reduce:transition-none", open && "rotate-180")} aria-hidden />
+          <ChevronDown className={cn("size-4 text-text-3 transition-transform duration-250 ease-spring motion-reduce:transition-none", open && "rotate-180")} aria-hidden />
           {badge}
         </span>
         <span className={cn("text-subheadline font-medium tabular", tone === "danger" ? "text-danger" : "text-text")}>{value}</span>
       </button>
-      {open && <div className="flex flex-col gap-2 pb-2">{children}</div>}
+      <Collapse open={open}>
+        <div className="flex flex-col gap-2 pb-2">{children}</div>
+      </Collapse>
     </div>
   );
 }

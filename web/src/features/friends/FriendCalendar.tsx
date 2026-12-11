@@ -11,6 +11,8 @@ import { formatClock } from "@/features/shifts/format";
 import { clock } from "@/features/shifts/time";
 import type { Amount } from "@/features/schedule/model";
 import { Button, cn, formatMoney, Money, SegmentedControl } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
+import { Swap } from "@/ui/Swap";
 import { dayMarkers, earningsOf, friendDaySummary, groupByDate, headerAmounts, monthEarnings, selectionEarnings } from "./calendar";
 import { type FriendShift, localToday } from "./schedule";
 
@@ -57,6 +59,12 @@ export function FriendCalendar({
   highlighted,
 }: Props) {
   const [selected, setSelected] = useState<readonly string[]>([]);
+  // A new month starts with nothing selected; the calendar stays mounted so its grid can slide over.
+  const [selectedMonth, setSelectedMonth] = useState(`${year}-${month}`);
+  if (selectedMonth !== `${year}-${month}`) {
+    setSelectedMonth(`${year}-${month}`);
+    setSelected([]);
+  }
   const own = useScheduleData(year, month);
   const days = useMemo(() => monthGridDays(year, month), [year, month]);
   const friendByDate = useMemo(() => groupByDate(shown), [shown]);
@@ -94,6 +102,7 @@ export function FriendCalendar({
     else if (visited.length === 1) openDay(visited[0]!);
   };
 
+  const footer = dates.length > 0 ? "selection" : !superimposing && timeControl ? "time" : "none";
   const totals = headerAmounts(dates.length > 0 ? selectionEarnings(friendByDate, dates, currencyOf) : monthEarnings(recorded, year, month, currencyOf));
 
   function label(date: string, today: boolean) {
@@ -122,22 +131,26 @@ export function FriendCalendar({
 
   return (
     <div className="flex flex-col gap-3" data-testid="friend-calendar">
-      {showEarnings && (
-        <div className="flex items-baseline justify-between gap-3" data-testid="friend-calendar-total">
-          {totals.primary !== null ? <MoneySum amounts={totals.primary} className="text-headline font-semibold text-text" /> : <span className="text-headline font-semibold text-text">—</span>}
-          {totals.secondary !== null && <span className="tabular text-footnote text-text-2">{totals.secondary.map((a) => formatMoney(a.amount, a.currency)).join(" + ")}</span>}
+      <Collapse open={showEarnings} gap={12}>
+        <div className="flex flex-col gap-3">
+          <div className="flex items-baseline justify-between gap-3" data-testid="friend-calendar-total">
+            {totals.primary !== null ? (
+              <MoneySum amounts={totals.primary} className="animate-fade-in text-headline font-semibold text-text" />
+            ) : (
+              <span className="animate-fade-in text-headline font-semibold text-text">—</span>
+            )}
+            {totals.secondary !== null && <span className="tabular text-footnote text-text-2">{totals.secondary.map((a) => formatMoney(a.amount, a.currency)).join(" + ")}</span>}
+          </div>
+          <div className="w-full">
+            <SegmentedControl
+              value={cellMode}
+              onValueChange={onCellMode}
+              aria-label={t("shifts.calendar.toggle.hours")}
+              options={CELL_MODES.map((value) => ({ value, label: value === "hours" ? t("shifts.calendar.toggle.hours") : t("shifts.calendar.toggle.earnings") }))}
+            />
+          </div>
         </div>
-      )}
-      {showEarnings && (
-        <div className="w-full">
-          <SegmentedControl
-            value={cellMode}
-            onValueChange={onCellMode}
-            aria-label={t("shifts.calendar.toggle.hours")}
-            options={CELL_MODES.map((value) => ({ value, label: value === "hours" ? t("shifts.calendar.toggle.hours") : t("shifts.calendar.toggle.earnings") }))}
-          />
-        </div>
-      )}
+      </Collapse>
       <CalendarGrid
         days={days}
         summaries={summaries}
@@ -154,28 +167,37 @@ export function FriendCalendar({
         highlightTone="purple"
       />
       {/* Under the grid, so showing it doesn't move the month. */}
-      {superimposing && <Legend friendName={friendName} />}
-      {dates.length > 0 ? (
-        <div className="flex items-center gap-2 rounded-2xl bg-surface p-2" role="region" aria-label={t("common.accessibility.selectedCount", dates.length)} data-testid="friend-selection-bar">
-          {dates.length === 1 ? (
-            <Button variant="secondary" className="min-h-11 flex-1" onClick={() => openDay(dates[0]!)}>
-              <Info className="size-5" aria-hidden />
-              {t("shifts.details")}
-            </Button>
+      <Collapse open={superimposing} gap={12}>
+        <Legend friendName={friendName} />
+      </Collapse>
+      {/* The selection bar takes the time control's place while days are picked; the two crossfade. */}
+      <Collapse open={footer !== "none"} gap={12}>
+        <Swap id={footer}>
+          {footer === "selection" ? (
+            <div className="flex items-center gap-2 rounded-2xl bg-surface p-2" role="region" aria-label={t("common.accessibility.selectedCount", dates.length)} data-testid="friend-selection-bar">
+              {dates.length === 1 ? (
+                <Button variant="secondary" className="min-h-11 flex-1 animate-fade-in" onClick={() => openDay(dates[0]!)}>
+                  <Info className="size-5" aria-hidden />
+                  {t("shifts.details")}
+                </Button>
+              ) : (
+                <p className="flex min-h-11 flex-1 animate-fade-in items-center justify-center gap-2 text-callout font-semibold text-text" aria-live="polite">
+                  <CheckCircle2 className="size-5" aria-hidden />
+                  <span className="tabular" aria-label={t("common.accessibility.selectedCount", dates.length)}>
+                    {dates.length}
+                  </span>
+                </p>
+              )}
+              <Button variant="secondary" className="min-h-11 flex-1" onClick={() => setSelected([])}>
+                <X className="size-5" aria-hidden />
+                {t("common.cancel")}
+              </Button>
+            </div>
           ) : (
-            <p className="flex min-h-11 flex-1 items-center justify-center gap-2 text-callout font-semibold text-text" aria-live="polite">
-              <CheckCircle2 className="size-5" aria-hidden />
-              <span aria-label={t("common.accessibility.selectedCount", dates.length)}>{dates.length}</span>
-            </p>
+            timeControl
           )}
-          <Button variant="secondary" className="min-h-11 flex-1" onClick={() => setSelected([])}>
-            <X className="size-5" aria-hidden />
-            {t("common.cancel")}
-          </Button>
-        </div>
-      ) : (
-        !superimposing && timeControl
-      )}
+        </Swap>
+      </Collapse>
     </div>
   );
 }

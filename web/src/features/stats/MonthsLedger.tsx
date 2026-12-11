@@ -43,7 +43,7 @@ export function MonthsLedger({ months, currency, onSelectMonth }: { months: Mont
 
   return (
     <section data-testid="stats-months">
-      <SectionHeader title={t("stats.months.title")} sentence={headline} trailing={legend} />
+      <SectionHeader title={t("stats.months.title")} sentence={headline} sentenceKey={`${months.year}:${JSON.stringify(months.headline)}`} trailing={legend} />
       <div ref={frame} className={HEADER_TO_BODY} role="group" aria-label={t("stats.months.title")}>
         {months.rows.map((row, index) => (
           <Row
@@ -123,7 +123,7 @@ function Row({
       type="button"
       aria-label={`${monthName(month)}, ${value}`}
       onClick={() => onSelect(row.id)}
-      className="flex w-full items-center rounded-md text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+      className="flex w-full items-center rounded-md text-start transition-colors hover:bg-text/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus active:bg-text/8 active:duration-100"
       style={{ height: ROW_HEIGHT, gap: GAP }}
       data-month={row.id}
       data-best={row.isBest || undefined}

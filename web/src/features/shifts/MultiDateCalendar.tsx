@@ -1,10 +1,14 @@
-import { type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useMemo, useRef } from "react";
 import { formatAmount } from "@/ui/format";
 import { t } from "@/i18n";
 import { cn } from "@/ui";
+import { AutoHeight } from "@/ui/AutoHeight";
+import { fade, spring } from "@/ui/motion";
 import { formatDate, isoWeekNumber, monthGridDays, weekdayIndex } from "./dates";
 import { type Drag, dragSelection, startDrag } from "./dragSelection";
 import { formatClock } from "./format";
+import { MonthSlide } from "./MonthSlide";
 
 /** CalendarWeekdayHeader's two-letter names, Monday first. */
 export const WEEKDAY_KEYS = [
@@ -63,6 +67,24 @@ function DayNumber({ date, className }: { date: string; className?: string }) {
       )}
       <span className={cn("ms-auto", className)}>{dayOf(date)}</span>
     </span>
+  );
+}
+
+/** What a day shows under its number. A new one pops in; one already there when the calendar shows stays still. */
+function Mark({ id, children }: { id: string | null; children: ReactNode }) {
+  return (
+    <AnimatePresence initial={false}>
+      {id !== null && (
+        <motion.span
+          key={id}
+          className="mt-auto flex flex-col items-center"
+          initial={{ opacity: 0, scale: 0.6 }}
+          animate={{ opacity: 1, scale: 1, transition: { default: spring.page, opacity: fade.in } }}
+        >
+          {children}
+        </motion.span>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -170,11 +192,13 @@ export function MultiDateCalendar({
           <span key={key}>{t(key)}</span>
         ))}
       </div>
+      {/* A new month slides in, clipped 4 px outside the grid so focus rings at its edges stay whole,
+          and the grid glides between five and six weeks. */}
       <div
         ref={grid}
         role="group"
         aria-label={label}
-        className="grid grid-cols-7 gap-1"
+        className="-mx-1 overflow-x-clip px-1"
         style={{ WebkitTouchCallout: "none" }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -182,80 +206,93 @@ export function MultiDateCalendar({
         onPointerCancel={finish}
         onContextMenu={(event) => onDragSelect && event.preventDefault()}
       >
-        {days.map(({ date, inMonth: isInMonth }) => {
-          if (!isInMonth) {
-            return (
-              <span key={date} aria-hidden className="flex min-h-14 flex-col items-center px-1 pt-1.5 text-footnote text-text-3">
-                <DayNumber date={date} />
-              </span>
-            );
-          }
-          const isSelected = selected.has(date);
-          const isProjected = !isSelected && (projected?.has(date) ?? false);
-          const conflict = (isSelected || isProjected) && (conflicts?.has(date) ?? false);
-          const amount = isSelected ? amounts?.get(date) : undefined;
-          const shift = hours?.get(date);
-          const subtle = emphasis === "subtle";
-          return (
-            <button
-              key={date}
-              type="button"
-              data-date={date}
-              aria-pressed={isSelected}
-              aria-label={[
-                formatDate(date, { weekday: "long", day: "numeric", month: "long" }),
-                date === today ? t("common.today") : null,
-                shift ? `${t("shifts.accessibility.existingShift")}, ${formatClock(shift.start)}-${formatClock(shift.end)}` : null,
-                isProjected ? t("common.accessibility.repeatDay") : null,
-                conflict ? t("shifts.accessibility.conflict") : null,
-              ]
-                .filter(Boolean)
-                .join(", ")}
-              onClick={() => {
-                if (swallowClick.current) return;
-                onTapDate(date);
-              }}
-              className={cn(
-                "relative flex min-h-14 flex-col items-center rounded-md border-2 px-0.5 pt-1 pb-0.5 text-footnote transition-colors",
-                "touch-manipulation",
-                isSelected
-                  ? conflict
-                    ? "border-warning bg-warning/15 text-warning"
-                    : subtle
-                      ? "border-brand/60 bg-brand/10 text-text"
-                      : "border-brand bg-brand/15 text-text"
-                  : isProjected
-                    ? conflict
-                      ? "border-warning bg-warning/15 text-warning"
-                      : "border-brand bg-brand/15 text-link"
-                    : date === today
-                      ? "border-brand bg-surface text-text"
-                      : "border-transparent bg-surface text-text hover:bg-surface-2",
-              )}
-            >
-              <DayNumber date={date} className={cn("font-medium tabular", date === today && "text-link")} />
-              {amount !== undefined ? (
-                <span className={cn("mt-auto text-[0.625rem] leading-tight font-semibold tabular", conflict ? "text-warning" : "text-link")}>
-                  {formatAmount(amount)}
-                </span>
-              ) : isSelected && checkmark ? (
-                <span aria-hidden className={cn("mt-auto text-footnote font-bold", conflict ? "text-warning" : "text-link")}>
-                  ✓
-                </span>
-              ) : isProjected ? (
-                <span aria-hidden className={cn("mt-auto mb-1 size-1.5 rounded-full", conflict ? "bg-warning" : "bg-brand")} />
-              ) : shift ? (
-                <span className="mt-auto flex flex-col text-[0.5625rem] leading-tight text-text-3 tabular" dir="ltr">
-                  <span>{shift.start}</span>
-                  <span>{shift.end}</span>
-                </span>
-              ) : null}
-              {conflict && (
-                <span aria-hidden className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-warning" />
-              )}
-            </button>
-          );
-        })}
+        <AutoHeight>
+          <MonthSlide month={year * 12 + month} className="grid grid-cols-7 gap-1">
+            {days.map(({ date, inMonth: isInMonth }) => {
+              if (!isInMonth) {
+                return (
+                  <span key={date} aria-hidden className="flex min-h-14 flex-col items-center px-1 pt-1.5 text-footnote text-text-3">
+                    <DayNumber date={date} />
+                  </span>
+                );
+              }
+              const isSelected = selected.has(date);
+              const isProjected = !isSelected && (projected?.has(date) ?? false);
+              const conflict = (isSelected || isProjected) && (conflicts?.has(date) ?? false);
+              const amount = isSelected ? amounts?.get(date) : undefined;
+              const shift = hours?.get(date);
+              const subtle = emphasis === "subtle";
+              const mark = amount !== undefined ? "amount" : isSelected && checkmark ? "check" : isProjected ? "repeat" : null;
+              return (
+                <button
+                  key={date}
+                  type="button"
+                  data-date={date}
+                  aria-pressed={isSelected}
+                  aria-label={[
+                    formatDate(date, { weekday: "long", day: "numeric", month: "long" }),
+                    date === today ? t("common.today") : null,
+                    shift ? `${t("shifts.accessibility.existingShift")}, ${formatClock(shift.start)}-${formatClock(shift.end)}` : null,
+                    isProjected ? t("common.accessibility.repeatDay") : null,
+                    conflict ? t("shifts.accessibility.conflict") : null,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                  onClick={() => {
+                    if (swallowClick.current) return;
+                    onTapDate(date);
+                  }}
+                  // The tile is a layer of its own, so its fill and border fade while the day sinks on a press.
+                  className={cn(
+                    "pressable group relative isolate flex min-h-14 touch-manipulation flex-col items-center rounded-md px-0.5 pt-1 pb-0.5 text-footnote",
+                    isSelected ? (conflict ? "text-warning" : "text-text") : isProjected ? (conflict ? "text-warning" : "text-link") : "text-text",
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "absolute inset-0 -z-10 rounded-md border-2 transition-colors",
+                      isSelected
+                        ? conflict
+                          ? "border-warning bg-warning/15"
+                          : subtle
+                            ? "border-brand/60 bg-brand/10"
+                            : "border-brand bg-brand/15"
+                        : isProjected
+                          ? conflict
+                            ? "border-warning bg-warning/15"
+                            : "border-brand bg-brand/15"
+                          : date === today
+                            ? "border-brand bg-surface"
+                            : "border-transparent bg-surface group-hover:bg-surface-2",
+                    )}
+                  />
+                  <DayNumber date={date} className={cn("font-medium tabular", date === today && "text-link")} />
+                  <Mark id={mark}>
+                    {mark === "amount" ? (
+                      <span className={cn("text-[0.625rem] leading-tight font-semibold tabular", conflict ? "text-warning" : "text-link")}>{formatAmount(amount!)}</span>
+                    ) : mark === "check" ? (
+                      <span aria-hidden className={cn("text-footnote font-bold", conflict ? "text-warning" : "text-link")}>
+                        ✓
+                      </span>
+                    ) : (
+                      <span aria-hidden className={cn("mb-1 size-1.5 rounded-full", conflict ? "bg-warning" : "bg-brand")} />
+                    )}
+                  </Mark>
+                  {mark === null && shift && (
+                    <span className="mt-auto flex flex-col text-[0.5625rem] leading-tight text-text-3 tabular" dir="ltr">
+                      <span>{shift.start}</span>
+                      <span>{shift.end}</span>
+                    </span>
+                  )}
+                  {conflict && (
+                    <span aria-hidden className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-warning" />
+                  )}
+                </button>
+              );
+            })}
+          </MonthSlide>
+        </AutoHeight>
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
 import { currencyOption, type WageTier } from "@/ui/currency";
 import { TimeField } from "@/ui/DateTimeField";
 import { NumberField } from "@/ui/Field";
@@ -133,7 +134,7 @@ function Editor({ open, rule, currency, onSave, onCancel }: SupplementRuleEditor
           </div>
         </Group>
 
-        {!isAgreement(combination) && (
+        <Collapse open={!isAgreement(combination)} gap={24}>
           <ListSection footer={t("supplements.addOnTop.footnote")} className="mb-0">
             <ToggleRow
               title={t("supplements.addOnTop.label")}
@@ -141,7 +142,7 @@ function Editor({ open, rule, currency, onSave, onCancel }: SupplementRuleEditor
               onCheckedChange={(on) => setDraft((d) => setDraftCombination(d, settingAddsOnTop(draftCombination(d), on)))}
             />
           </ListSection>
-        )}
+        </Collapse>
       </div>
     </Sheet>
   );

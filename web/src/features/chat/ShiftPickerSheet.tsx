@@ -61,13 +61,18 @@ function ShiftPicker({ onSelect }: { onSelect: (shift: PricedShift) => Promise<v
             <Spinner className="size-6" />
           </div>
         ) : shifts.length === 0 ? (
-          <EmptyState icon={CalendarMinus} title={t("shifts.empty.noShiftsThisMonth")} />
+          // Fades in over the spinner's place. No crossfade: a spinner left fading in the sheet would keep it animating.
+          <EmptyState key={`${year}-${month}`} icon={CalendarMinus} title={t("shifts.empty.noShiftsThisMonth")} className="animate-fade-in" />
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul key={`${year}-${month}`} className="flex animate-fade-in flex-col gap-2">
             {shifts.map((shift) => {
               const id = shift.shift.id;
               return (
-                <li key={id} ref={id === targetId ? target : undefined} className={cn("scroll-mt-2", selecting && "pointer-events-none", selecting && selecting !== id && "opacity-50")}>
+                <li
+                  key={id}
+                  ref={id === targetId ? target : undefined}
+                  className={cn("scroll-mt-2 transition-opacity", selecting && "pointer-events-none", selecting && selecting !== id && "opacity-50")}
+                >
                   <ShiftRow shift={shift} flags={shiftFlags(data, shift)} onOpen={() => select(shift)} actions={selecting === id ? <Spinner className="me-4 self-center" /> : undefined} />
                 </li>
               );

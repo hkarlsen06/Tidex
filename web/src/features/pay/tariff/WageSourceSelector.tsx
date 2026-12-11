@@ -2,6 +2,7 @@ import { Building2, type LucideIcon, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 import { t } from "@/i18n";
 import { cn } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
 import type { TariffVersion } from "../model/types";
 import { isNorwegian } from "./catalogue";
 import { levelsOf, type TariffLevel } from "./catalogueModel";
@@ -63,13 +64,19 @@ export function WageSourceSelector({
           <SourceTile icon={SlidersHorizontal} title={t("onboarding.wage.custom")} selected={!usePreset} onSelect={() => onUsePresetChange(false)} />
         </div>
       )}
-      {footer}
-      {showTariff ? (
-        levels.length > 0 && <TariffCategorySelector version={tariffVersion} levels={levels} level={wageLevel} onChange={onWageLevelChange} />
-      ) : (
+      {/* Switching source folds one input away as the other opens under it. */}
+      <Collapse open={!!footer} gap={16}>
+        {footer}
+      </Collapse>
+      <Collapse open={showTariff && levels.length > 0} gap={16}>
+        <TariffCategorySelector version={tariffVersion} levels={levels} level={wageLevel} onChange={onWageLevelChange} />
+      </Collapse>
+      <Collapse open={!showTariff} gap={16}>
         <RateSlider value={customWage} onChange={onCustomWageChange} currency={currency} />
-      )}
-      {details}
+      </Collapse>
+      <Collapse open={!!details} gap={16}>
+        {details}
+      </Collapse>
     </div>
   );
 }
@@ -82,11 +89,12 @@ function SourceTile({ icon: Icon, title, selected, onSelect }: { icon: LucideIco
       onClick={onSelect}
       aria-pressed={selected}
       className={cn(
-        "flex min-h-18 flex-1 flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 py-2 transition-colors",
-        selected ? "border-link bg-brand/8" : "border-transparent bg-surface-2",
+        // The selection outline is an inset shadow, which `pressable` fades along with the fill.
+        "pressable flex min-h-18 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2.5 py-2.5",
+        selected ? "bg-brand/8 shadow-[inset_0_0_0_2px_var(--color-link)]" : "bg-surface-2 shadow-[inset_0_0_0_2px_transparent]",
       )}
     >
-      <Icon className={cn("size-5", selected ? "text-link" : "text-text-3")} aria-hidden />
+      <Icon className={cn("size-5 transition-colors", selected ? "text-link" : "text-text-3")} aria-hidden />
       <span className={cn("text-subheadline", selected ? "font-semibold text-text" : "font-medium text-text-2")}>{title}</span>
     </button>
   );

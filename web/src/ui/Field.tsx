@@ -2,6 +2,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { type InputHTMLAttributes, type ReactNode, type Ref, useEffect, useId, useState } from "react";
 import { currentLanguage, t } from "@/i18n";
 import { cn } from "./cn";
+import { Collapse } from "./Collapse";
 import { currencyOption } from "./currency";
 
 export type FieldProps = {
@@ -32,16 +33,21 @@ export function FieldShell({ id, label, hideLabel, hint, error, className, child
         </label>
       )}
       {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": describedBy })}
-      {error && (
-        <p id={errorId} className="text-footnote text-danger" role="alert">
-          {error}
-        </p>
-      )}
-      {hint && (
-        <p id={hintId} className="text-footnote text-text-3">
-          {hint}
-        </p>
-      )}
+      {/* They open and close in place, so the fields below slide instead of jumping. The gap is gap-1.5. */}
+      <Collapse open={!!error} gap={6}>
+        {error && (
+          <p id={errorId} className="text-footnote text-danger" role="alert">
+            {error}
+          </p>
+        )}
+      </Collapse>
+      <Collapse open={!!hint} gap={6}>
+        {hint && (
+          <p id={hintId} className="text-footnote text-text-3">
+            {hint}
+          </p>
+        )}
+      </Collapse>
     </div>
   );
 }

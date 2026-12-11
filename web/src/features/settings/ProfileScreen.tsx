@@ -7,7 +7,7 @@ import { useUserSettings } from "@/data/settings";
 import { useOffline } from "@/data/connection";
 import { useViewer } from "@/data/viewer";
 import { t } from "@/i18n";
-import { ErrorBanner } from "@/ui/Banner";
+import { Collapse } from "@/ui/Collapse";
 import { ListRow, ListSection } from "@/ui/List";
 import { AvatarEditor } from "./profile/AvatarEditor";
 import { DeleteAccountSection } from "./profile/DeleteAccount";
@@ -16,7 +16,7 @@ import { EmailChangeSheet } from "./profile/EmailChangeSheet";
 import { TextEditSheet } from "./profile/TextEditSheet";
 import { TimeZoneSection } from "./profile/TimeZoneRow";
 import { useProfileSaves } from "./profile/useProfileSaves";
-import { SettingsPage } from "./SettingsPage";
+import { SettingsError, SettingsPage } from "./SettingsPage";
 import { sanitizeUsernameInput } from "./username";
 
 type Editing = "name" | "username" | "email" | null;
@@ -41,16 +41,15 @@ export function ProfileScreen() {
 
   return (
     <SettingsPage title={t("profile.title")}>
-      {error && (
-        <ErrorBanner onDismiss={() => setError(null)} className="mb-4">
-          {error}
-        </ErrorBanner>
-      )}
+      <SettingsError error={error} onDismiss={() => setError(null)} />
 
       <div className="mb-6 flex flex-col items-center gap-2 pt-2">
         <AvatarEditor src={avatar} name={name || viewer.displayName} onError={setError} disabled={offline} />
         <p className="text-title2 font-semibold text-text">{name || t("profile.personalInfo.namePlaceholder")}</p>
-        {username && <p className="text-subheadline text-text-2">@{username}</p>}
+        {/* The line is held while the username loads, so it fades in without moving the page, and closes if there is none. */}
+        <Collapse open={username !== null} gap={8}>
+          <p className="min-h-[1lh] text-subheadline text-text-2">{username && <span className="animate-fade-in">@{username}</span>}</p>
+        </Collapse>
       </div>
 
       <ListSection
@@ -74,7 +73,8 @@ export function ProfileScreen() {
         />
         <ListRow
           title={t("profile.personalInfo.username.label")}
-          value={username ? `@${username}` : t("profile.personalInfo.username.placeholder")}
+          // Blank while it loads, not the placeholder, which would flash for anyone who has a username.
+          value={username === undefined ? "" : username ? `@${username}` : t("profile.personalInfo.username.placeholder")}
           chevron
           disabled={username === undefined || offline}
           onClick={() => setEditing("username")}

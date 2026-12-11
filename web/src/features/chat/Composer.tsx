@@ -1,8 +1,9 @@
 import type { PricedShift } from "@payroll";
 import { ArrowUp, Calendar, Camera, Hand, Images, Pencil, Plus, X } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
 import { Spinner } from "@/ui/Spinner";
 import { useMediaQuery } from "@/ui/useMediaQuery";
 import { firstName, type PreviewKind, previewText } from "./format";
@@ -11,6 +12,7 @@ import type { PendingImage } from "./outbox";
 import { bodyLength, containsBlockedText, MAX_BODY } from "./safety";
 import type { ShiftSnapshot } from "./snapshot";
 import { SnapshotCard } from "./SnapshotCard";
+import { PRESS } from "./press";
 import { ShiftPickerSheet } from "./ShiftPickerSheet";
 import { clearSent, stagedImages, stagedSnapshots, useStagedImages, useStagedSnapshot } from "./staged";
 import type { ChatMessage } from "./useChatThread";
@@ -38,14 +40,24 @@ function writeDraft(key: string, text: string) {
   } catch {}
 }
 
-const tile = "flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg bg-surface px-2 py-2 text-center text-footnote font-medium text-text disabled:opacity-40 sm:max-w-44";
+/**
+ * While the field glides taller, the browser scrolls the new line into view inside it, which throws
+ * the text up and lets it slide back down. Text that fits the field's full height stays at the top
+ * instead, and the growing field reveals the new line.
+ */
+function holdTop(el: HTMLTextAreaElement) {
+  if (el.scrollTop !== 0 && el.scrollHeight <= parseFloat(getComputedStyle(el).maxHeight)) el.scrollTop = 0;
+}
+
+const tile =
+  "pressable flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg bg-surface px-2 py-2 text-center text-footnote font-medium text-text hover:bg-surface-2 disabled:opacity-40 sm:max-w-44";
 
 function Banner({ icon, children, closeLabel, onClose }: { icon: ReactNode; children: ReactNode; closeLabel: string; onClose: () => void }) {
   return (
     <div className="mb-2 flex items-center gap-2 rounded-lg bg-surface px-3 py-2">
       {icon}
       <div className="min-w-0 flex-1">{children}</div>
-      <button type="button" onClick={onClose} aria-label={closeLabel} className="-me-1.5 grid size-8 shrink-0 place-items-center rounded-full text-text-3 hover:bg-surface-2">
+      <button type="button" onClick={onClose} aria-label={closeLabel} className={cn("-me-1.5 grid size-8 shrink-0 place-items-center rounded-full text-text-3 hover:bg-surface-2", PRESS)}>
         <X className="size-4" aria-hidden />
       </button>
     </div>
@@ -113,11 +125,32 @@ export function Composer(props: ComposerProps) {
     if (props.focusToken > 0) field.current?.focus();
   }, [props.focusToken]);
 
-  useEffect(() => {
+  // Before paint, so the field never shows a frame at its old height, and it glides to the new one.
+  // Text taller than the field on screen gives its height without a measure, so a keystroke mid-glide
+  // leaves the glide running. Otherwise it measures with the transition off and the height on screen
+  // back in place. A restored draft takes its height at once.
+  const sized = useRef(false);
+  useLayoutEffect(() => {
     const el = field.current;
     if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
+    const shown = `${el.getBoundingClientRect().height}px`;
+    let to = el.scrollHeight;
+    if (to <= el.clientHeight) {
+      el.style.transition = "none";
+      el.style.height = "auto";
+      to = el.scrollHeight;
+      el.style.height = shown;
+      void el.offsetHeight;
+      el.style.transition = "";
+    }
+    if (!sized.current) el.style.transition = "none";
+    el.style.height = `${to}px`;
+    if (!sized.current) {
+      void el.offsetHeight;
+      el.style.transition = "";
+      sized.current = true;
+    }
+    holdTop(el);
   }, [draft]);
 
   const length = bodyLength(draft);
@@ -203,67 +236,74 @@ export function Composer(props: ComposerProps) {
     <div className="border-t border-separator bg-background/95 px-(--chat-inset) pt-2 pb-2 backdrop-blur md:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       <div className="mx-auto w-full max-w-[760px]">
         {readOnly ? (
-          <div className="flex items-center gap-2 px-1 py-3 text-footnote text-text-2">
+          <div className="flex animate-fade-in items-center gap-2 px-1 py-3 text-footnote text-text-2">
             <Hand className="size-4 shrink-0 fill-warning text-warning" aria-hidden />
             {props.readOnlyMessage}
           </div>
         ) : (
-          <>
-            {editing && (
+          // A column, so each block's margin stays inside its Collapse while it opens and closes.
+          <div className="flex flex-col">
+            <Collapse open={editing !== null}>
               <Banner icon={<Pencil className="size-4 text-link" aria-hidden />} closeLabel={t("friends.chat.composer.cancel_edit")} onClose={props.onCancelEdit}>
                 <span className="text-subheadline text-text">{t("friends.chat.composer.editing_message")}</span>
               </Banner>
-            )}
-            {replyTo && !editing && (
-              <Banner icon={<span className="h-8 w-[3px] rounded-sm bg-link" aria-hidden />} closeLabel={t("friends.accessibility.cancelReply")} onClose={props.onCancelReply}>
-                <span className="block text-caption font-semibold text-link">
-                  {t("friends.chat.replyTo")} {replySender}
-                </span>
-                <span className="block truncate text-footnote text-text-2">{previewText(replyTo.body, replyKind ?? "unknown")}</span>
-              </Banner>
-            )}
-            {snapshot && (
-              <div className="mb-2 flex items-start gap-2" data-testid="staged-snapshot">
-                <SnapshotCard snapshot={snapshot} mine showsOwner={false} className="items-start" />
-                <button
-                  type="button"
-                  aria-label={t("friends.chat.composer.removeAttachment")}
-                  onClick={() => stagedSnapshots.clear(viewerId, threadId)}
-                  className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-text-2"
-                >
-                  <X className="size-4" aria-hidden />
-                </button>
-              </div>
-            )}
-            {images.length > 0 && (
-              <ul className="mb-2 flex gap-2" aria-label={t("friends.chat.preview.image")}>
-                {images.map((img, i) => (
-                  <li key={img.preview} className="relative size-[72px] shrink-0 overflow-hidden rounded-lg bg-surface-2">
-                    <img src={img.preview} alt="" className="size-full object-cover" />
-                    <button
-                      type="button"
-                      aria-label={t("friends.chat.composer.removeAttachment")}
-                      onClick={() => stagedImages.set(viewerId, threadId, images.filter((_, j) => j !== i))}
-                      className="absolute end-1 top-1 grid size-6 place-items-center rounded-full bg-black/60 text-white"
-                    >
-                      <X className="size-3.5" aria-hidden />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {(message || showCounter) && (
+            </Collapse>
+            <Collapse open={replyTo !== null && !editing}>
+              {replyTo && (
+                <Banner icon={<span className="h-8 w-[3px] rounded-sm bg-link" aria-hidden />} closeLabel={t("friends.accessibility.cancelReply")} onClose={props.onCancelReply}>
+                  <span className="block text-caption font-semibold text-link">
+                    {t("friends.chat.replyTo")} {replySender}
+                  </span>
+                  <span className="block truncate text-footnote text-text-2">{previewText(replyTo.body, replyKind ?? "unknown")}</span>
+                </Banner>
+              )}
+            </Collapse>
+            <Collapse open={snapshot !== null}>
+              {snapshot && (
+                <div className="mb-2 flex items-start gap-2" data-testid="staged-snapshot">
+                  <SnapshotCard snapshot={snapshot} mine showsOwner={false} className="items-start" />
+                  <button
+                    type="button"
+                    aria-label={t("friends.chat.composer.removeAttachment")}
+                    onClick={() => stagedSnapshots.clear(viewerId, threadId)}
+                    className={cn("grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-text-2", PRESS)}
+                  >
+                    <X className="size-4" aria-hidden />
+                  </button>
+                </div>
+              )}
+            </Collapse>
+            <Collapse open={images.length > 0}>
+              {images.length > 0 && (
+                <ul className="mb-2 flex gap-2" aria-label={t("friends.chat.preview.image")}>
+                  {images.map((img, i) => (
+                    <li key={img.preview} className="relative size-[72px] shrink-0 animate-pop-in overflow-hidden rounded-lg bg-surface-2">
+                      <img src={img.preview} alt="" className="size-full object-cover" />
+                      <button
+                        type="button"
+                        aria-label={t("friends.chat.composer.removeAttachment")}
+                        onClick={() => stagedImages.set(viewerId, threadId, images.filter((_, j) => j !== i))}
+                        className={cn("absolute end-1 top-1 grid size-6 place-items-center rounded-full bg-black/60 text-white", PRESS)}
+                      >
+                        <X className="size-3.5" aria-hidden />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Collapse>
+            <Collapse open={message !== null || showCounter}>
               <div className="mb-1.5 flex items-start gap-2 px-1 text-footnote">
                 <p className="flex-1 text-danger" role={message ? "alert" : undefined}>
                   {message}
                 </p>
                 {showCounter && (
-                  <span className={cn("tabular", tooLong ? "text-danger" : "text-text-3")}>
+                  <span className={cn("tabular transition-colors", tooLong ? "text-danger" : "text-text-3")}>
                     {length}/{MAX_BODY}
                   </span>
                 )}
               </div>
-            )}
+            </Collapse>
             <div className="flex items-end gap-2">
               <button
                 type="button"
@@ -271,9 +311,9 @@ export function Composer(props: ComposerProps) {
                 onClick={() => setDrawer((open) => !open)}
                 aria-label={drawer ? t("friends.chat.composer.close_attachments") : t("friends.chat.composer.open_attachments")}
                 aria-expanded={drawer}
-                className="mb-0.5 grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 text-text-2 transition-transform disabled:opacity-40"
+                className={cn("mb-0.5 grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 text-text-2 hover:text-text disabled:opacity-40", PRESS)}
               >
-                {processing ? <Spinner className="size-4" /> : <Plus className={cn("size-5 transition-transform", drawer && "rotate-45")} aria-hidden />}
+                {processing ? <Spinner className="size-4" /> : <Plus className={cn("size-5 transition-transform duration-200 ease-spring", drawer && "rotate-45")} aria-hidden />}
               </button>
               <textarea
                 ref={field}
@@ -283,6 +323,7 @@ export function Composer(props: ComposerProps) {
                 placeholder={t("friends.chat.placeholder")}
                 aria-label={t("friends.chat.placeholder")}
                 onChange={(event) => changeDraft(event.target.value)}
+                onScroll={(event) => holdTop(event.currentTarget)}
                 onFocus={() => {
                   setDrawer(false);
                   props.onFocus();
@@ -296,20 +337,30 @@ export function Composer(props: ComposerProps) {
                     void submit();
                   }
                 }}
-                className="max-h-[calc(7lh+1.25rem)] min-h-11 flex-1 resize-none rounded-[22px] bg-surface px-4 py-2.5 text-body text-text placeholder:text-text-3"
+                className="max-h-[calc(7lh+1.25rem)] min-h-11 flex-1 resize-none rounded-[22px] bg-surface px-4 py-2.5 text-body text-text transition-[height] duration-200 placeholder:text-text-3 motion-reduce:transition-none"
               />
               <button
                 type="button"
                 disabled={!canSend}
                 onClick={() => void submit()}
                 aria-label={editing ? t("friends.chat.composer.save_edit") : t("common.sendMessage")}
-                className={cn("relative mb-0.5 grid size-10 shrink-0 place-items-center rounded-full bg-brand text-on-brand transition-opacity before:absolute before:-inset-0.5 before:content-['']", !canSend && "opacity-40")}
+                className={cn(
+                  "relative mb-0.5 grid size-10 shrink-0 place-items-center rounded-full bg-brand text-on-brand before:absolute before:-inset-0.5 before:content-['']",
+                  PRESS,
+                  !canSend && "opacity-40",
+                )}
               >
-                {saving ? <Spinner className="size-4 text-on-brand" /> : <ArrowUp className="size-5" strokeWidth={2.5} aria-hidden />}
+                {/* One cell: the spinner fades in over the arrow while an edit saves. */}
+                <ArrowUp className={cn("size-5 transition-opacity [grid-area:1/1]", saving && "opacity-0")} strokeWidth={2.5} aria-hidden />
+                {saving && (
+                  <span className="grid animate-fade-in [grid-area:1/1]">
+                    <Spinner className="size-4 text-on-brand" />
+                  </span>
+                )}
               </button>
             </div>
-            {drawer && (
-              <div className="mt-2 flex gap-2">
+            <Collapse open={drawer}>
+              <div className="flex gap-2 pt-2">
                 <button type="button" onClick={() => library.current?.click()} className={tile}>
                   <Images className="size-5 text-link" aria-hidden />
                   {t("friends.chat.composer.photo_library")}
@@ -328,7 +379,7 @@ export function Composer(props: ComposerProps) {
                   </button>
                 )}
               </div>
-            )}
+            </Collapse>
             {prepareShift && (
               <ShiftPickerSheet
                 open={pickingShift}
@@ -362,7 +413,7 @@ export function Composer(props: ComposerProps) {
                 event.target.value = "";
               }}
             />
-          </>
+          </div>
         )}
       </div>
     </div>

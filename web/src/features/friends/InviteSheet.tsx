@@ -7,9 +7,11 @@ import { askForNotifications } from "@/features/push";
 import { errorMessage } from "@/data/errors";
 import { Avatar } from "@/ui/Avatar";
 import { Button } from "@/ui/Button";
+import { Collapse } from "@/ui/Collapse";
 import { Toggle } from "@/ui/List";
 import { Sheet } from "@/ui/Sheet";
 import { Spinner } from "@/ui/Spinner";
+import { Swap } from "@/ui/Swap";
 import { shareInvite } from "./invite";
 import { avatarUrl, contactInfo, displayName, type InvitePreview, shareFailureMessage } from "./model";
 
@@ -24,6 +26,9 @@ type Phase =
   | { kind: "alreadySharing"; preview: InvitePreview }
   | { kind: "confirm"; preview: InvitePreview; attempt: Attempt }
   | { kind: "shared"; preview: InvitePreview };
+
+/** How long the sheet waits for the inviter before it opens on the loading state. */
+const LOADING_GRACE_MS = 300;
 
 const hasName = (p: InvitePreview) => !!p.firstName || !!p.username;
 const inviterName = (p: InvitePreview) => (hasName(p) ? displayName(p) : t("sharing.invite.unnamed"));
@@ -66,6 +71,13 @@ export function InviteSheet({
   useEffect(() => {
     void load();
   }, [load]);
+
+  // A quick answer opens the sheet on it, at its own height. Only a slow one shows the loading state first.
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setWaited(true), LOADING_GRACE_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const close = (after?: () => void) => {
     setOpen(false);
@@ -169,11 +181,13 @@ export function InviteSheet({
             </label>
             <p className="mt-1 text-footnote text-text-3">{t(showEarnings ? "sharing.invite.earningsShown" : "sharing.invite.earningsHidden")}</p>
           </div>
-          {attempt.state === "failed" && (
-            <p className="text-subheadline text-danger" role="alert">
-              {attempt.message}
-            </p>
-          )}
+          <Collapse open={attempt.state === "failed"} gap={24} className="w-full">
+            {attempt.state === "failed" && (
+              <p className="text-subheadline text-danger" role="alert">
+                {attempt.message}
+              </p>
+            )}
+          </Collapse>
         </div>
       );
       actions = (
@@ -191,7 +205,7 @@ export function InviteSheet({
         <div className="flex flex-col items-center gap-4" role="status">
           <Identity preview={phase.preview} />
           <p className="flex items-center gap-2 text-headline text-text">
-            <CircleCheck className="size-5 shrink-0 text-success" aria-hidden />
+            <CircleCheck className="size-5 shrink-0 animate-pop-in text-success" aria-hidden />
             {t("sharing.sharedWith", inviterName(phase.preview))}
           </p>
           <p className="text-body text-text-2">{t("sharing.askedToShareBack")}</p>
@@ -203,15 +217,23 @@ export function InviteSheet({
 
   return (
     <Sheet
-      open={open}
+      open={open && (waited || phase.kind !== "loading")}
       onOpenChange={(next) => !next && close()}
       title={t("sharing.invite.title")}
       size="sm"
       hideClose
       dismissible={!(phase.kind === "confirm" && phase.attempt.state === "sharing")}
-      footer={actions}
+      footer={
+        // The footer sits outside the sheet's gliding body, so it glides between one and two buttons itself.
+        <Swap id={phase.kind}>
+          <div className="flex flex-col gap-2">{actions}</div>
+        </Swap>
+      }
     >
-      <div className="mx-auto max-w-[500px] py-4 text-center">{content}</div>
+      {/* Each phase crossfades into the next while the sheet glides to its height. */}
+      <Swap id={phase.kind} resize={false}>
+        <div className="mx-auto max-w-[500px] py-4 text-center">{content}</div>
+      </Swap>
     </Sheet>
   );
 }

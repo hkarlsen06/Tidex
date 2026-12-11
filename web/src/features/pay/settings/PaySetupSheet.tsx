@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import type { WageSnapshotRow } from "@/data/reads";
 import { currentLocale, t } from "@/i18n";
 import { Button } from "@/ui/Button";
-import { Sheet } from "@/ui/Sheet";
 import { itemTitleKey, type PayChangeItem } from "../model/changeItems";
 import { createDraft } from "../model/draft";
+import { PaySheet } from "../PaySheet";
 import { overtimeHourlyPay } from "@payroll";
 import { overtimeRows, runtimeEnabledConfig } from "../model/overtime";
 import { settingsFromRow } from "../model/settings";
@@ -150,7 +150,7 @@ export function PaySetupSheet({ open, item, date, today, snapshots, schedule, cu
   };
 
   return (
-    <Sheet
+    <PaySheet
       open={open}
       onOpenChange={(next) => !next && onClose()}
       title={t(itemTitleKey[item])}
@@ -161,6 +161,6 @@ export function PaySetupSheet({ open, item, date, today, snapshots, schedule, cu
       }
     >
       <div className="flex flex-col gap-6 pt-2">{content()}</div>
-    </Sheet>
+    </PaySheet>
   );
 }

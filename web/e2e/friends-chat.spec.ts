@@ -7,9 +7,16 @@ const ZONE = "Europe/Oslo";
 const PAYROLL = "2026-11";
 test.use({ timezoneId: ZONE });
 
-// Scroll-driven animations of a sheet whose content scrolls never finish; only time-driven ones count.
+// Scroll-driven and looping animations never finish; cancelled transitions are expected when a sheet resizes.
 const settled = (locator: Locator) =>
-  locator.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).filter((a) => a.timeline === document.timeline).map((a) => a.finished)));
+  locator.evaluate((el) =>
+    Promise.allSettled(
+      el
+        .getAnimations({ subtree: true })
+        .filter((a) => a.timeline === document.timeline && a.effect?.getTiming().iterations !== Infinity)
+        .map((a) => a.finished),
+    ),
+  );
 const card = (page: Page, name: string) => page.getByRole("list", { name: "Friends" }).getByRole("listitem").filter({ hasText: new RegExp(name) });
 const composer = (page: Page) => page.getByRole("textbox", { name: "Message" });
 

@@ -1,16 +1,26 @@
 import { Check, ChevronDown, ChevronLeft } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { Button, cn, CURRENCY_GROUPS, currencyOption, Sheet } from "@/ui";
 import type { ButtonProps } from "@/ui/Button";
+
+/** A text button in the link colour, such as Skip or Log in: it dims while pressed. */
+export const linkButton =
+  "min-h-11 rounded-full px-3 text-subheadline font-semibold text-link transition-opacity duration-100 hover:opacity-80 active:opacity-50 disabled:opacity-40";
 
 /** OnboardingButton: the full-width capsule, 54 pt tall. */
 export function OnboardingButton({ className, variant = "primary", ...props }: ButtonProps) {
   return <Button block variant={variant} className={cn("min-h-[54px] text-headline", className)} {...props} />;
 }
 
+/** How long the picked row shows its check before the sheet closes. */
+const PICKED_MS = 150;
+
 /** The currencies in their groups; choosing one closes the sheet (OnboardingCurrencyPickerSheet). */
 function CurrencyPickerSheet({ open, value, onSelect, onClose }: { open: boolean; value: string; onSelect(currency: string): void; onClose(): void }) {
+  // The check moves to the picked row first, so the sheet closes showing the new choice.
+  const closing = useRef<number>(undefined);
+  useEffect(() => () => window.clearTimeout(closing.current), []);
   return (
     <Sheet open={open} onOpenChange={(next) => !next && onClose()} title={t("onboarding.currency.title")} size="sm">
       <div role="radiogroup" aria-label={t("onboarding.currency.title")} className="flex flex-col gap-4 pt-2">
@@ -28,7 +38,8 @@ function CurrencyPickerSheet({ open, value, onSelect, onClose }: { open: boolean
                     aria-checked={selected}
                     onClick={() => {
                       onSelect(option.value);
-                      onClose();
+                      window.clearTimeout(closing.current);
+                      closing.current = window.setTimeout(onClose, PICKED_MS);
                     }}
                     className={cn(
                       "flex min-h-12 w-full items-center gap-3 px-4 py-2 text-start text-body text-text transition-colors hover:bg-surface-2/60 active:bg-surface-2 focus-visible:-outline-offset-2",
@@ -36,7 +47,7 @@ function CurrencyPickerSheet({ open, value, onSelect, onClose }: { open: boolean
                     )}
                   >
                     <span className="min-w-0 flex-1">{option.label}</span>
-                    {selected && <Check className="size-5 shrink-0 text-link" aria-hidden />}
+                    {selected && <Check className="size-5 shrink-0 animate-pop-in text-link" aria-hidden />}
                   </button>
                 );
               })}
@@ -59,7 +70,7 @@ export function CurrencyCapsule({ value, onChange }: { value: string; onChange(c
         onClick={() => setOpen(true)}
         aria-label={`${t("onboarding.currency.title")}, ${option.label}`}
         data-testid="onboarding.currency"
-        className="glass-floating inline-flex min-h-11 items-center gap-1 rounded-full px-4 text-body font-medium text-text-2"
+        className="pressable glass-floating inline-flex min-h-11 items-center gap-1 rounded-full px-4 text-body font-medium text-text-2"
       >
         {option.value}
         <ChevronDown className="size-4 text-text-3" aria-hidden />
@@ -83,7 +94,7 @@ export function CurrencyField({ value, onChange }: { value: string; onChange(cur
         onClick={() => setOpen(true)}
         aria-labelledby={`${id}-label ${id}-value`}
         data-testid="onboarding.currency-field"
-        className="flex min-h-12 items-center justify-between gap-2 rounded-lg border border-border bg-surface-2 px-4 text-body font-medium text-text"
+        className="flex min-h-12 items-center justify-between gap-2 rounded-lg border border-border bg-surface-2 px-4 text-body font-medium text-text transition-colors hover:border-text-3"
       >
         <span id={`${id}-value`}>{currencyOption(value).label}</span>
         <ChevronDown className="size-4 text-text-3" aria-hidden />
@@ -100,7 +111,7 @@ export function BackButton({ onClick, disabled }: { onClick(): void; disabled?: 
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="-ms-3.5 inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-body text-link disabled:opacity-40"
+      className="-ms-3.5 inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-body text-link transition-opacity duration-100 hover:opacity-80 active:opacity-50 disabled:opacity-40"
     >
       <ChevronLeft className="size-5 rtl:-scale-x-100" aria-hidden />
       {t("common.back")}

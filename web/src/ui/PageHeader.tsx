@@ -33,7 +33,8 @@ export function PageHeader({
           {...back}
           onClick={onBack && ((event) => { event.preventDefault(); onBack(); })}
           className={cn(
-            "-ms-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link",
+            // Dims while pressed, as a navigation bar button does on iOS.
+            "-ms-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link transition-opacity active:opacity-50 active:duration-100",
             backOnNarrowOnly && "md:hidden",
           )}
         >

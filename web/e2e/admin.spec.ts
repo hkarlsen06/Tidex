@@ -58,7 +58,7 @@ test("an admin opens stats and users, impersonates a user who has not accepted t
   await shot(page, "admin", "users");
   await row.click();
   await expect(heading(page, "Bjørn Impersonert", 2)).toBeVisible();
-  await expect(page.getByText(target.email, { exact: true })).toBeVisible();
+  await expect(page.locator("dd", { hasText: target.email })).toBeVisible();
   await expect(page.getByText("Wage setup").or(page.getByText("No jobs or wages set up."))).toBeVisible();
   await shot(page, "admin", "user-detail");
 

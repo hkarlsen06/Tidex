@@ -26,7 +26,7 @@ export function ListSection({
       <div className="grouped-separators overflow-hidden rounded-lg bg-surface *:first:rounded-t-lg *:last:rounded-b-lg">
         {children}
       </div>
-      {footer && <p className="mt-1.5 px-4 text-footnote text-text-3">{footer}</p>}
+      {footer && <div className="mt-1.5 px-4 text-footnote text-text-3">{footer}</div>}
     </section>
   );
 }
@@ -48,7 +48,7 @@ type RowContentProps = {
 const rowBase = "flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-start";
 /** Where a row's text starts when it has a leading icon: padding, the 20 px icon and the gap. */
 const iconInset = "[--row-text-inset:3rem]";
-const rowInteractive = "transition-colors hover:bg-surface-2/60 active:bg-surface-2 focus-visible:-outline-offset-2";
+const rowInteractive = "transition-[color,background-color,border-color,opacity] hover:bg-surface-2/60 active:bg-surface-2 focus-visible:-outline-offset-2";
 
 function RowContent({ title, subtitle, icon: Icon, iconClassName, value, trailing, destructive, chevron }: RowContentProps) {
   return (
@@ -126,7 +126,8 @@ export function ToggleRow({
 }) {
   const id = useId();
   return (
-    <label htmlFor={id} className={cn(rowBase, icon && iconInset, !disabled && "cursor-pointer")}>
+    // group/switch: pressing anywhere on the row stretches the switch's thumb, as pressing the switch does.
+    <label htmlFor={id} className={cn(rowBase, icon && iconInset, !disabled && "group/switch cursor-pointer transition-colors hover:bg-surface-2/60 active:bg-surface-2")}>
       <RowContent title={title} subtitle={subtitle} icon={icon} />
       <Toggle id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
     </label>
@@ -154,9 +155,10 @@ export function Toggle({
       onCheckedChange={(next) => onCheckedChange(next)}
       disabled={disabled}
       aria-label={ariaLabel}
-      className="relative inline-flex h-[31px] w-[51px] shrink-0 items-center rounded-full border-0 bg-text/18 p-0.5 transition-colors duration-200 dark:bg-text/22 contrast-more:ring-1 contrast-more:ring-border contrast-more:ring-inset data-checked:bg-success data-checked:ring-transparent disabled:opacity-50"
+      className="group/switch relative inline-flex h-[31px] w-[51px] shrink-0 items-center rounded-full border-0 bg-text/18 p-0.5 transition-[background-color,opacity] duration-200 dark:bg-text/22 contrast-more:ring-1 contrast-more:ring-border contrast-more:ring-inset data-checked:bg-success data-checked:ring-transparent disabled:opacity-50"
     >
-      <SwitchThumb className="block size-[27px] rounded-full bg-white data-checked:ms-0 shadow-[0_2px_4px_rgb(0_0_0/0.2)] transition-transform duration-200 ease-spring in-data-checked:translate-x-5 rtl:in-data-checked:-translate-x-5" />
+      {/* A press stretches the thumb towards the middle, as UISwitch does, and the release springs it back. */}
+      <SwitchThumb className="block h-[27px] w-[27px] rounded-full bg-white data-checked:ms-0 shadow-[0_2px_4px_rgb(0_0_0/0.2)] transition-[translate,width] duration-200 ease-spring in-data-checked:translate-x-5 group-active/switch:not-data-disabled:w-[33px] in-data-checked:group-active/switch:not-data-disabled:translate-x-[14px] rtl:in-data-checked:-translate-x-5 rtl:in-data-checked:group-active/switch:not-data-disabled:-translate-x-[14px]" />
     </Switch>
   );
 }

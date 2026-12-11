@@ -1,6 +1,8 @@
+import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { t } from "@/i18n";
-import { Button, ErrorBanner, ListRow, Sheet, SheetActions } from "@/ui";
+import { Button, ErrorBanner, ListRow, SheetActions } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
 import {
   createPaydayDraft,
   fixedStretch,
@@ -9,7 +11,9 @@ import {
   type PaydayEdit,
   paydayPayoutGaps,
 } from "../model/payout";
+import { PaySheet } from "../PaySheet";
 import type { PaydayTimeline, PaydayTimelineChange, PayPeriods } from "../model/schedule";
+import { useRowMotion } from "../rowMotion";
 import { useOpenGeneration } from "../sections/controls";
 import { PaySettingsSection } from "../settings/PaySettingsSection";
 import { DayOfMonthGrid } from "./DayOfMonthGrid";
@@ -39,6 +43,7 @@ function Correction({ open, timeline, periods, correcting, today, saveError, onS
   const [saving, setSaving] = useState(false);
   const stretch = fixedStretch(draft);
   const changed = paydayHasChanges(draft);
+  const rowMotion = useRowMotion();
 
   const save = async () => {
     if (!changed || saving) return;
@@ -47,7 +52,7 @@ function Correction({ open, timeline, periods, correcting, today, saveError, onS
   };
 
   return (
-    <Sheet
+    <PaySheet
       open={open}
       onOpenChange={(next) => !next && !saving && onCancel()}
       title={t("settings.pay.payday.detailTitle")}
@@ -61,22 +66,33 @@ function Correction({ open, timeline, periods, correcting, today, saveError, onS
         </SheetActions>
       }
     >
-      <div className="flex flex-col gap-6 pt-2">
+      {/* The space above each block belongs to the block, so a payout preview opens and closes with its space. */}
+      <div className="flex flex-col pt-2">
         <PaySettingsSection>
           <ListRow title={t("settings.pay.entry.period")} value={formatRange(stretch.from, stretch.through)} />
         </PaySettingsSection>
-        <PaySettingsSection title={t("settings.pay.payday.correctDay")} footer={t("settings.pay.payday.fixHelp")}>
+        <PaySettingsSection title={t("settings.pay.payday.correctDay")} footer={t("settings.pay.payday.fixHelp")} className="mt-6">
           <DayOfMonthGrid
             value={draft.newDay}
             onChange={(newDay) => setDraft({ ...draft, newDay })}
             aria-label={t("settings.pay.payday.correctDay")}
           />
         </PaySettingsSection>
-        {paydayPayoutGaps(draft).map((gap) => (
-          <PayoutGapPreview key={gap.month} gap={gap} today={today} />
-        ))}
-        {saveError && <ErrorBanner>{saveError}</ErrorBanner>}
+        <AnimatePresence initial={false}>
+          {paydayPayoutGaps(draft).map((gap) => (
+            <motion.div key={gap.month} {...rowMotion}>
+              <PayoutGapPreview gap={gap} today={today} className="pt-6" />
+            </motion.div>
+          ))}
+        </AnimatePresence>
+        <Collapse open={!!saveError}>
+          {saveError && (
+            <div className="pt-6">
+              <ErrorBanner>{saveError}</ErrorBanner>
+            </div>
+          )}
+        </Collapse>
       </div>
-    </Sheet>
+    </PaySheet>
   );
 }

@@ -1,10 +1,12 @@
 import { earningsTotals } from "@payroll";
 import { useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { useViewer } from "@/data/viewer";
 import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
+import { cn } from "@/ui/cn";
 import { Money } from "@/ui/Money";
+import { Stagger, StaggerItem } from "@/ui/Reveal";
 import { Sheet } from "@/ui/Sheet";
 import { FeaturedShiftCard } from "@/features/home/FeaturedCards";
 import { browserTimeZone, todayIn, usePayrollRows, usePricedMonth } from "@/features/home/data";
@@ -34,8 +36,13 @@ import {
 
 const COUNT_UP_DELAY_MS = 500;
 const DETAILS_DELAY_MS = 1500;
-const CLOSE_MS = 250;
+const CLOSE_FALLBACK_MS = 1000;
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
+
+/** Whether the last input was a key press, so a sheet that opens on its own knows to ring its button. */
+let keyboardLast = false;
+
+type Celebration = { data: CelebrationData; id: number };
 
 const MESSAGE_KEYS = {
   firstShiftThisMonth: "celebration.message.firstShift",
@@ -56,11 +63,35 @@ export function CelebrationOverlay() {
   const presentation = useCelebrationPresentation();
   const closing = presentation.phase === "dismissing";
 
+  // Normally onOpenChangeComplete finishes the dismissal right as the sheet leaves; this fallback
+  // guarantees the store can never stay stuck in "dismissing" if an unmount interrupts the exit.
   useEffect(() => {
     if (!closing) return;
-    const timer = window.setTimeout(finishDismissCelebration, CLOSE_MS);
+    const timer = window.setTimeout(finishDismissCelebration, CLOSE_FALLBACK_MS);
     return () => window.clearTimeout(timer);
   }, [closing]);
+
+  // The sheet stays rendered between celebrations, so it slides in when one starts and all the way
+  // out after the store goes idle, even when a slow swipe outlasts CLOSE_MS.
+  const last = useRef<Celebration | null>(null);
+  if (presentation.phase !== "idle" && last.current?.data !== presentation.data) {
+    last.current = { data: presentation.data, id: (last.current?.id ?? 0) + 1 };
+  }
+
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => {
+      if (!event.metaKey && !event.ctrlKey && !event.altKey) keyboardLast = true;
+    };
+    const pointer = () => {
+      keyboardLast = false;
+    };
+    window.addEventListener("keydown", key, true);
+    window.addEventListener("pointerdown", pointer, true);
+    return () => {
+      window.removeEventListener("keydown", key, true);
+      window.removeEventListener("pointerdown", pointer, true);
+    };
+  }, []);
 
   // A sign-out or a different user drops any sheet, highlight or confetti left from the last one.
   const userId = useViewer().id;
@@ -75,7 +106,7 @@ export function CelebrationOverlay() {
   return (
     <>
       <Confetti />
-      {presentation.phase !== "idle" && <CelebrationSheet data={presentation.data} open={presentation.phase === "showing"} />}
+      <CelebrationSheet celebration={last.current} open={presentation.phase === "showing"} />
     </>
   );
 }
@@ -152,12 +183,47 @@ function useCelebrationChecks() {
   }, [rows, shifts, userId, year, month, timeZone, tick, pinned]);
 }
 
-function CelebrationSheet({ data, open }: { data: CelebrationData; open: boolean }) {
+function CelebrationSheet({ celebration, open }: { celebration: Celebration | null; open: boolean }) {
+  const payday = celebration?.data.message === "payday";
+  const continueButton = useRef<HTMLButtonElement>(null);
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(next) => !next && beginDismissCelebration()}
+      onOpenChangeComplete={(next) => !next && finishDismissCelebration()}
+      title={t(payday ? "celebration.payday.title" : "celebration.youEarned")}
+      size="sm"
+      initialFocus={continueButton}
+      footer={celebration && <ContinueButton key={celebration.id} ref={continueButton} />}
+    >
+      {/* Each celebration mounts its own body, which starts the count-up afresh. */}
+      {celebration && <CelebrationBody key={celebration.id} data={celebration.data} />}
+    </Sheet>
+  );
+}
+
+function ContinueButton({ ref }: { ref: RefObject<HTMLButtonElement | null> }) {
+  // Continue takes focus as the sheet opens on its own, often on a page nobody has touched yet,
+  // where browsers ring it. The ring waits for a key press unless the last input was one.
+  const [quietFocus, setQuietFocus] = useState(() => !keyboardLast);
+  useEffect(() => {
+    if (!quietFocus) return;
+    const ring = () => setQuietFocus(false);
+    window.addEventListener("keydown", ring, true);
+    return () => window.removeEventListener("keydown", ring, true);
+  }, [quietFocus]);
+  return (
+    <Button ref={ref} block className={cn(quietFocus && "focus-visible:outline-none")} onClick={beginDismissCelebration}>
+      {t("celebration.continue")}
+    </Button>
+  );
+}
+
+function CelebrationBody({ data }: { data: CelebrationData }) {
   const reduce = useReducedMotion() ?? false;
   const [counted, setCounted] = useState(reduce);
   const [details, setDetails] = useState(reduce);
   const payday = data.message === "payday";
-  const continueButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (reduce) return;
@@ -173,37 +239,33 @@ function CelebrationSheet({ data, open }: { data: CelebrationData; open: boolean
   const featured = data.featuredShift;
 
   return (
-    <Sheet
-      open={open}
-      onOpenChange={(next) => !next && beginDismissCelebration()}
-      title={t(payday ? "celebration.payday.title" : "celebration.youEarned")}
-      size="sm"
-      initialFocus={continueButton}
-      footer={
-        <Button ref={continueButton} block onClick={beginDismissCelebration}>
-          {t("celebration.continue")}
-        </Button>
-      }
-    >
-      <div data-testid="celebration-sheet" className="flex flex-col items-center gap-4 text-center">
-        <Money amount={amount} currency={data.currency} animate={!reduce} className="text-large-title font-bold text-text" />
-        <p className="text-subheadline text-text-2">{t(payday ? "celebration.payday.subtitle" : "celebration.soFarThisMonth")}</p>
-        {details && (
-          <div className="flex w-full flex-col items-center gap-4">
-            {featured && (
-              <div className="w-full text-start">
-                <FeaturedShiftCard
-                  shift={featured}
-                  currency={data.currency}
-                  footer={data.message === "bestShiftThisMonth" ? { kind: "best" } : null}
-                  highlight
-                />
-              </div>
-            )}
-            <p className="text-body font-semibold text-text">{t(MESSAGE_KEYS[data.message])}</p>
-          </div>
-        )}
-      </div>
-    </Sheet>
+    <div data-testid="celebration-sheet" className="flex flex-col items-center text-center">
+      {/* A taller fade at the top and bottom of the rolling digits, with the extra height taken back, so they fade out of the line instead of being cut off. */}
+      <Money
+        amount={amount}
+        currency={data.currency}
+        animate={!reduce}
+        className={cn("text-amount-display font-semibold text-link", !reduce && "-my-[0.15em] [--mask-height:0.3em]")}
+      />
+      <p className="mt-2 text-subheadline text-text-2">{t(payday ? "celebration.payday.subtitle" : "celebration.soFarThisMonth")}</p>
+      {/* As on iOS, the details rise in after the count-up while the sheet glides taller to fit them. */}
+      {details && (
+        <Stagger gap={0.08} className="mt-6 flex w-full flex-col items-center gap-4">
+          {featured && (
+            <StaggerItem className="w-full text-start">
+              <FeaturedShiftCard
+                shift={featured}
+                currency={data.currency}
+                footer={data.message === "bestShiftThisMonth" ? { kind: "best" } : null}
+                highlight
+              />
+            </StaggerItem>
+          )}
+          <StaggerItem>
+            <p className="text-headline text-text">{t(MESSAGE_KEYS[data.message])}</p>
+          </StaggerItem>
+        </Stagger>
+      )}
+    </div>
   );
 }

@@ -23,18 +23,19 @@ export type AdminBroadcast = Ret<typeof api.admin.broadcastHistory>["broadcasts"
 /**
  * A query that runs once and again when `refresh` changes, not a live subscription: the
  * user list, stats and user detail scan whole tables, so they must not rerun on every write.
- * Pass `null` as `args` to wait.
+ * Pass `null` as `args` to wait. `latest` is the last answer, kept while a new one loads or fails,
+ * for screens that keep showing it rather than blank out.
  */
 export function useRead<F extends FunctionReference<"query">>(fn: F, args: FunctionArgs<F> | null, refresh = 0) {
   const convex = useConvex();
   const key = JSON.stringify([getFunctionName(fn), args, refresh]);
-  const [state, setState] = useState<{ key: string; data?: Ret<F>; error?: unknown }>({ key: "" });
+  const [state, setState] = useState<{ key: string; data?: Ret<F>; error?: unknown; latest?: Ret<F> }>({ key: "" });
   useEffect(() => {
     if (args === null) return;
     let alive = true;
     convex.query(fn, args).then(
-      (data) => alive && setState({ key, data }),
-      (error) => alive && setState({ key, error }),
+      (data) => alive && setState({ key, data, latest: data }),
+      (error) => alive && setState((prev) => ({ key, error, latest: prev.latest })),
     );
     return () => {
       alive = false;
@@ -47,6 +48,7 @@ export function useRead<F extends FunctionReference<"query">>(fn: F, args: Funct
     data: settled ? state.data : undefined,
     error: settled ? state.error : undefined,
     loading: args !== null && !settled,
+    latest: state.latest,
   };
 }
 

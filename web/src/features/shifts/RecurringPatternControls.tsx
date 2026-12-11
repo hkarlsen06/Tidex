@@ -1,7 +1,11 @@
 import { CalendarPlus, Infinity as InfinityIcon, Star, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { t } from "@/i18n";
 import { cn, DateField, Select, Slider } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
+import { fade, spring } from "@/ui/motion";
+import { Swap } from "@/ui/Swap";
 import { addDays, formatDate } from "./dates";
 import { MultiDateCalendar, type MultiDateCalendarProps } from "./MultiDateCalendar";
 import { type EndCondition, type PatternShape, projectMonth, type SelectedDays } from "./projection";
@@ -9,39 +13,55 @@ import { type EndCondition, type PatternShape, projectMonth, type SelectedDays }
 /** Monday first, as the chips and the calendar are. */
 const WEEKDAY_ORDER = ["1", "2", "3", "4", "5", "6", "0"] as const;
 
-/** The bar of chosen anchor days. It keeps its height empty so the page does not jump. */
+/**
+ * The bar of chosen anchor days. It keeps its height empty so the page does not jump, and glides
+ * when the chips wrap to another line. A chip grows in or shrinks away while the others slide.
+ */
 export function WeekdayChipBar({ days, onRemove, className }: { days: SelectedDays; onRemove: (key: keyof SelectedDays) => void; className?: string }) {
   const keys = WEEKDAY_ORDER.filter((key) => days[key] !== undefined);
   return (
-    <div className={cn("flex min-h-11 items-center", className)}>
-      {keys.length === 0 ? (
-        <p className="flex items-center gap-1 text-footnote text-text-3">
-          <Star className="size-3.5" aria-hidden />
-          {t("addShift.selectAnchorDates")}
-        </p>
-      ) : (
-        <ul className="flex flex-wrap gap-2">
-          {keys.map((key) => {
-            const date = days[key]!;
-            const weekday = formatDate(date, { weekday: "short" });
-            return (
-              <li key={key} className="flex items-center gap-1 rounded-full bg-brand/10 ps-3 text-footnote" data-testid="weekday-chip">
-                <span className="font-semibold text-link">{weekday}</span>
-                <span className="text-text-2">{formatDate(date, { day: "numeric", month: "short" })}</span>
-                <button
-                  type="button"
-                  onClick={() => onRemove(key)}
-                  aria-label={t("shifts.accessibility.removeItem", weekday)}
-                  className="grid size-11 place-items-center rounded-full text-text-3 hover:text-text"
-                >
-                  <X className="size-4" aria-hidden />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
+    <Swap id={keys.length === 0 ? "hint" : "chips"} className={className}>
+      <div className="flex min-h-11 items-center">
+        {keys.length === 0 ? (
+          <p className="flex items-center gap-1 text-footnote text-text-3">
+            <Star className="size-3.5" aria-hidden />
+            {t("addShift.selectAnchorDates")}
+          </p>
+        ) : (
+          <ul className="relative flex flex-wrap gap-2">
+            <AnimatePresence initial={false} mode="popLayout">
+              {keys.map((key) => {
+                const date = days[key]!;
+                const weekday = formatDate(date, { weekday: "short" });
+                return (
+                  <motion.li
+                    key={key}
+                    layout
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1, transition: { default: spring.page, opacity: fade.in } }}
+                    exit={{ opacity: 0, scale: 0.8, transition: fade.out }}
+                    transition={{ layout: spring.page }}
+                    className="flex items-center gap-1 rounded-full bg-brand/10 ps-3 text-footnote"
+                    data-testid="weekday-chip"
+                  >
+                    <span className="font-semibold text-link">{weekday}</span>
+                    <span className="text-text-2">{formatDate(date, { day: "numeric", month: "short" })}</span>
+                    <button
+                      type="button"
+                      onClick={() => onRemove(key)}
+                      aria-label={t("shifts.accessibility.removeItem", weekday)}
+                      className="grid size-11 place-items-center rounded-full text-text-3 transition-[color,scale] duration-200 ease-spring hover:text-text active:scale-90 active:duration-100 active:ease-out motion-reduce:active:scale-100"
+                    >
+                      <X className="size-4" aria-hidden />
+                    </button>
+                  </motion.li>
+                );
+              })}
+            </AnimatePresence>
+          </ul>
+        )}
+      </div>
+    </Swap>
   );
 }
 
@@ -69,13 +89,13 @@ export function AnchorCalendar({ days, interval, endCondition, onToggleAnchor, y
         checkmark={false}
         {...rest}
       />
-      {anchors.size === 0 && (
+      <Collapse open={anchors.size === 0} gap={12}>
         <div className="flex flex-col items-center gap-1 rounded-lg bg-surface-2 p-5 text-center">
           <CalendarPlus className="size-6 text-text-3" aria-hidden />
           <p className="text-subheadline text-text-2">{t("addShift.tapToSetAnchors")}</p>
           <p className="text-caption text-text-3">{t("addShift.oneAnchorPerWeekday")}</p>
         </div>
-      )}
+      </Collapse>
     </div>
   );
 }
@@ -148,58 +168,61 @@ export function EndConditionPicker({
               emit(option.type);
             }}
             className={cn(
-              "min-h-11 rounded-full px-4 text-subheadline transition-colors",
-              type === option.type ? "bg-brand font-semibold text-on-brand" : "bg-surface-2 text-text-2",
+              "pressable min-h-11 rounded-full px-4 text-subheadline",
+              type === option.type ? "bg-brand font-semibold text-on-brand" : "bg-surface-2 text-text-2 hover:bg-text/10",
             )}
           >
             {option.label()}
           </button>
         ))}
       </div>
-      {type === "indefinite" && (
-        <p className="flex items-center gap-3 rounded-lg bg-surface-2 p-4 text-subheadline text-text-2">
-          <InfinityIcon className="size-5 shrink-0 text-link" aria-hidden />
-          {t("addShift.indefiniteHint")}
-        </p>
-      )}
-      {type === "months" && (
-        <LabelledSlider
-          label={t("addShift.duration.months")}
-          text={t("addShift.monthPlural", months)}
-          min={1}
-          max={24}
-          value={months}
-          onChange={(next) => {
-            setMonths(next);
-            emit("months", { months: next, years, endDate });
-          }}
-        />
-      )}
-      {type === "years" && (
-        <LabelledSlider
-          label={t("addShift.duration.years")}
-          text={t("addShift.yearPlural", years)}
-          min={1}
-          max={5}
-          value={years}
-          onChange={(next) => {
-            setYears(next);
-            emit("years", { months, years: next, endDate });
-          }}
-        />
-      )}
-      {type === "end_date" && (
-        <DateField
-          label={t("addShift.duration.endDate")}
-          value={endDate}
-          min={today}
-          onValueChange={(next) => {
-            if (!next) return;
-            setEndDate(next);
-            emit("end_date", { months, years, endDate: next });
-          }}
-        />
-      )}
+      {/* Each kind's panel crossfades into the next, and what is under the picker slides to the new height. */}
+      <Swap id={type}>
+        {type === "indefinite" && (
+          <p className="flex items-center gap-3 rounded-lg bg-surface-2 p-4 text-subheadline text-text-2">
+            <InfinityIcon className="size-5 shrink-0 text-link" aria-hidden />
+            {t("addShift.indefiniteHint")}
+          </p>
+        )}
+        {type === "months" && (
+          <LabelledSlider
+            label={t("addShift.duration.months")}
+            text={t("addShift.monthPlural", months)}
+            min={1}
+            max={24}
+            value={months}
+            onChange={(next) => {
+              setMonths(next);
+              emit("months", { months: next, years, endDate });
+            }}
+          />
+        )}
+        {type === "years" && (
+          <LabelledSlider
+            label={t("addShift.duration.years")}
+            text={t("addShift.yearPlural", years)}
+            min={1}
+            max={5}
+            value={years}
+            onChange={(next) => {
+              setYears(next);
+              emit("years", { months, years: next, endDate });
+            }}
+          />
+        )}
+        {type === "end_date" && (
+          <DateField
+            label={t("addShift.duration.endDate")}
+            value={endDate}
+            min={today}
+            onValueChange={(next) => {
+              if (!next) return;
+              setEndDate(next);
+              emit("end_date", { months, years, endDate: next });
+            }}
+          />
+        )}
+      </Swap>
     </fieldset>
   );
 }

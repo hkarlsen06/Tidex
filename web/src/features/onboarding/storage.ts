@@ -27,6 +27,16 @@ export const preAuth = {
   restart: () => write(PRE_AUTH_DONE, null),
 };
 
+// When Welcome last faded out towards Log in or Sign up, which then fade in instead of cutting in.
+let leftWelcomeAt = Number.NEGATIVE_INFINITY;
+export const welcomeHandoff = {
+  mark: () => {
+    leftWelcomeAt = performance.now();
+  },
+  /** True on the screen Welcome just faded out towards. */
+  recent: () => performance.now() - leftWelcomeAt < 1000,
+};
+
 const CURRENCY = "preAuthPreferredCurrency";
 export const preferredCurrency = {
   /** The saved symbol when it is one the app supports; an unsupported one is dropped. */

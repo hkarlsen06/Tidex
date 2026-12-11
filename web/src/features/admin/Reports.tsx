@@ -5,14 +5,16 @@ import { Bell, Flag, Trash2, UserRound, UserRoundX } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/ui/Avatar";
 import { Button } from "@/ui/Button";
+import { Collapse } from "@/ui/Collapse";
 import { confirm } from "@/ui/Confirm";
 import { EmptyState } from "@/ui/EmptyState";
 import { ListRow, ListSection } from "@/ui/List";
 import { Select } from "@/ui/Select";
+import { Swap } from "@/ui/Swap";
 import { toast } from "@/ui/Toast";
 import { cn } from "@/ui/cn";
 import { type AdminReport, type AdminReportStatus, type AdminUser, adminError, blank, dateTimeText, ensureSuccess, humanize, relativeTime, useRead } from "./api";
-import { Badge, BackButton, type Column, CountLine, DataTable, Fact, FactGroup, LoadingRows, oneLine, TextArea, type Tone } from "./components";
+import { Badge, BackButton, type Column, CountLine, DataTable, Fact, FactGroup, LoadingRows, oneLine, Pane, Present, TextArea, type Tone, useLast } from "./components";
 import { canToggleBan, useUserActions } from "./userActions";
 
 const STATUSES: { value: AdminReportStatus; label: string; tone: Tone }[] = [
@@ -29,7 +31,11 @@ export function Reports() {
   const { reportId } = useSearch({ from: "/_app/settings/admin/reports" });
   const navigate = useNavigate();
   const [filter, setFilter] = useState<AdminReportStatus | "all">("all");
-  const page = useQuery(api.admin.reports, { limit: 100, ...(filter === "all" ? {} : { status: filter }) });
+  const fresh = useQuery(api.admin.reports, { limit: 100, ...(filter === "all" ? {} : { status: filter }) });
+  // Another status keeps the last list on screen, dimmed, until its own arrives.
+  const shown = useLast(fresh && { page: fresh, filter });
+  const page = shown?.page;
+  const stale = fresh === undefined && shown !== undefined;
   const [selectedId, setSelectedId] = useState<string | null>(reportId ?? null);
   // A report linked by id opens once; later visits to the tab show the list.
   useEffect(() => {
@@ -37,7 +43,13 @@ export function Reports() {
   }, [reportId, navigate]);
   const selected = page?.reports.find((r) => r.id === selectedId) ?? null;
 
-  if (selected) return <ReportDetail key={selected.id} report={selected} onBack={() => setSelectedId(null)} />;
+  if (selected) {
+    return (
+      <Pane id={selected.id} depth={1}>
+        <ReportDetail report={selected} onBack={() => setSelectedId(null)} />
+      </Pane>
+    );
+  }
 
   const columns: Column<AdminReport>[] = [
     { id: "who", header: "Report", cell: (r) => <span className={cn(oneLine, "font-medium text-text")}>{reporterName(r)} → {reportedName(r)}</span> },
@@ -48,7 +60,7 @@ export function Reports() {
   ];
 
   return (
-    <>
+    <Pane id="" depth={0}>
       <div className="mb-4 w-48">
         <Select<AdminReportStatus | "all">
           label="Status"
@@ -58,32 +70,38 @@ export function Reports() {
           options={[{ value: "all", label: "All" }, ...STATUSES.map((s) => ({ value: s.value, label: s.label }))]}
         />
       </div>
-      <CountLine>{page ? `${page.total} ${filter === "all" ? "reports" : statusOf(filter).label.toLowerCase()}` : ""}</CountLine>
-      {page === undefined ? (
-        <LoadingRows />
-      ) : page.reports.length === 0 ? (
-        <EmptyState icon={Flag} title="No reports" />
-      ) : (
-        <DataTable
-          caption="Reports"
-          rows={page.reports}
-          rowKey={(r) => r.id}
-          columns={columns}
-          onOpen={(r) => setSelectedId(r.id)}
-          mobile={(r) => (
-            <span className="block space-y-1">
-              <span className="flex items-center justify-between gap-2">
-                <span className="text-body font-medium text-text">{humanize(r.reason)}</span>
-                <Badge tone={statusOf(r.status).tone}>{statusOf(r.status).label}</Badge>
-              </span>
-              <span className="block truncate text-footnote text-text-2">{reporterName(r)} → {reportedName(r)}</span>
-              {r.note && <span className="line-clamp-2 block text-footnote text-text-3">{r.note}</span>}
-              <span className="block text-caption text-text-3">{relativeTime(r.createdAt)}</span>
-            </span>
-          )}
-        />
-      )}
-    </>
+      <CountLine>{shown ? `${shown.page.total} ${shown.filter === "all" ? "reports" : statusOf(shown.filter).label.toLowerCase()}` : ""}</CountLine>
+      <div aria-busy={stale || undefined} className={cn("transition-opacity duration-200", stale && "opacity-60 delay-300")}>
+        <Swap id={shown === undefined ? "loading" : shown.page.reports.length === 0 ? "empty" : shown.filter}>
+          <Present>
+            {page === undefined ? (
+              <LoadingRows />
+            ) : page.reports.length === 0 ? (
+              <EmptyState icon={Flag} title="No reports" />
+            ) : (
+              <DataTable
+                caption="Reports"
+                rows={page.reports}
+                rowKey={(r) => r.id}
+                columns={columns}
+                onOpen={(r) => setSelectedId(r.id)}
+                mobile={(r) => (
+                  <span className="block space-y-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="text-body font-medium text-text">{humanize(r.reason)}</span>
+                      <Badge tone={statusOf(r.status).tone}>{statusOf(r.status).label}</Badge>
+                    </span>
+                    <span className="block truncate text-footnote text-text-2">{reporterName(r)} → {reportedName(r)}</span>
+                    {r.note && <span className="line-clamp-2 block text-footnote text-text-3">{r.note}</span>}
+                    <span className="block text-caption text-text-3">{relativeTime(r.createdAt)}</span>
+                  </span>
+                )}
+              />
+            )}
+          </Present>
+        </Swap>
+      </div>
+    </Pane>
   );
 }
 
@@ -154,29 +172,31 @@ function ReportDetail({ report, onBack }: { report: AdminReport; onBack: () => v
 
           <section className="mb-6">
             <h3 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">Conversation</h3>
-            <div className="rounded-lg bg-surface p-4">
-              {messages === undefined ? (
-                <LoadingRows rows={2} />
-              ) : messages.messages.length === 0 ? (
-                <p className="text-text-3">No messages</p>
-              ) : (
-                <ol className="flex flex-col gap-1.5">
-                  {messages.messages.map((m) => {
-                    const mine = m.sender_user_id === report.reporterUserId;
-                    return (
-                      <li key={m.id} className={cn("flex items-end gap-2", mine ? "justify-end" : "justify-start", m.deleted_at && "opacity-45", m.id === report.messageId && "rounded-lg bg-danger/25 p-1")}>
-                        {!mine && <Avatar src={avatar} name={reportedName(report)} size={28} decorative />}
-                        <div className={cn("max-w-[80%] rounded-bubble px-3.5 py-2 text-subheadline", mine ? "bg-brand text-on-brand" : "bg-surface-2 text-text")}>
-                          <p className="whitespace-pre-wrap break-words">{m.body ?? `[${humanize(m.message_type)}]`}</p>
-                          {m.attachments.length > 0 && <p className="mt-1 text-caption opacity-80">{m.attachments.length} attachment{m.attachments.length > 1 ? "s" : ""}</p>}
-                          <p className="mt-0.5 text-caption2 opacity-70">{dateTimeText(m.created_at)}{m.deleted_at ? " · deleted" : ""}</p>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ol>
-              )}
-            </div>
+            <Swap id={messages === undefined ? "loading" : "loaded"} className="rounded-lg bg-surface">
+              <Present className="p-4">
+                {messages === undefined ? (
+                  <LoadingRows rows={2} />
+                ) : messages.messages.length === 0 ? (
+                  <p className="text-text-3">No messages</p>
+                ) : (
+                  <ol className="flex flex-col gap-1.5">
+                    {messages.messages.map((m) => {
+                      const mine = m.sender_user_id === report.reporterUserId;
+                      return (
+                        <li key={m.id} className={cn("flex items-end gap-2 transition-opacity duration-200", mine ? "justify-end" : "justify-start", m.deleted_at && "opacity-45", m.id === report.messageId && "rounded-lg bg-danger/25 p-1")}>
+                          {!mine && <Avatar src={avatar} name={reportedName(report)} size={28} decorative />}
+                          <div className={cn("max-w-[80%] rounded-bubble px-3.5 py-2 text-subheadline", mine ? "bg-brand text-on-brand" : "bg-surface-2 text-text")}>
+                            <p className="whitespace-pre-wrap break-words">{m.body ?? `[${humanize(m.message_type)}]`}</p>
+                            {m.attachments.length > 0 && <p className="mt-1 text-caption opacity-80">{m.attachments.length} attachment{m.attachments.length > 1 ? "s" : ""}</p>}
+                            <p className="mt-0.5 text-caption2 opacity-70">{dateTimeText(m.created_at)}{m.deleted_at ? " · deleted" : ""}</p>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+              </Present>
+            </Swap>
           </section>
 
           {blank(report.note) && (
@@ -189,7 +209,12 @@ function ReportDetail({ report, onBack }: { report: AdminReport; onBack: () => v
 
         <div>
           <ListSection header="Actions">
-            {report.messageId && messages !== undefined && !reportedMessage?.deleted_at && <ListRow title="Delete message" icon={Trash2} destructive onClick={removeMessage} />}
+            {/* Offered while the conversation loads, and closes away once the message is deleted. */}
+            {report.messageId && (
+              <Collapse open={messages === undefined || !reportedMessage?.deleted_at} className="[--row-text-inset:3rem]">
+                <ListRow title="Delete message" icon={Trash2} destructive disabled={messages === undefined} onClick={removeMessage} />
+              </Collapse>
+            )}
             <ListRow to="/settings/admin/broadcast" search={{ to: report.reportedUserId }} title="Send notification" icon={Bell} />
             {reportedUser && canToggleBan(reportedUser) && (
               <ListRow

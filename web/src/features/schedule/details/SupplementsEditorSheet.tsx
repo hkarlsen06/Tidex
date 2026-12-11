@@ -1,4 +1,5 @@
 import { type CustomSupplementsData, type PricedShift, toWageSnapshot } from "@payroll";
+import { AnimatePresence, motion } from "motion/react";
 import { CircleDashed, Info, Pencil, PlusCircle, RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { newId } from "@/data/ids";
@@ -6,6 +7,9 @@ import { useWageSnapshots } from "@/data/reads";
 import { currentLocale, t } from "@/i18n";
 import { Button, confirm, currencyOption, MoneyField, NumberField, SegmentedControl, Sheet, SheetActions, TimeField, Toggle } from "@/ui";
 import { clock } from "@/features/shifts/time";
+import { Collapse } from "@/ui/Collapse";
+import { useRowMotion } from "@/features/shifts/rowMotion";
+import { Swap } from "@/ui/Swap";
 import {
   applicableTariffRules,
   combinationOf,
@@ -50,6 +54,7 @@ export function SupplementsEditorSheet({
   current: CustomSupplementsData | null;
   onSave: (value: CustomSupplementsData | null) => void;
 }) {
+  const ruleMotion = useRowMotion(8);
   const snapshots = useWageSnapshots();
   const snapshotRow = snapshots?.find((row) => row.id === priced.calculationContext?.wageSnapshotId);
   const snapshot = snapshotRow ? toWageSnapshot(snapshotRow as Parameters<typeof toWageSnapshot>[0]) : null;
@@ -105,8 +110,9 @@ export function SupplementsEditorSheet({
 
   return (
     <>
+      {/* The rule editor opens over this sheet, as on iOS, and this one waits under it. */}
       <Sheet
-        open={open && editing === null}
+        open={open}
         onOpenChange={(next) => !next && editing === null && onOpenChange(false)}
         title={t("supplements.editTitle")}
         footer={
@@ -122,67 +128,76 @@ export function SupplementsEditorSheet({
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
             {t("supplements.editorHint")}
           </p>
-          {offerHoliday && (
-            <div className="flex flex-col gap-3 rounded-lg bg-surface p-4" data-testid="holiday-suggestion">
-              <p className="text-callout font-medium text-text">{t("supplements.holiday.title", offerHoliday.holidayName)}</p>
-              <Button variant="secondary" block onClick={addHoliday}>
-                {t("supplements.holiday.add")}
-              </Button>
-            </div>
-          )}
-          {state.visible.length === 0 ? (
-            <div className="flex flex-col items-center gap-1.5 py-8 text-center">
-              <CircleDashed className="size-10 text-text-3" aria-hidden />
-              <p className="text-callout font-medium text-text-2">{t("supplements.noRules")}</p>
-              <p className="text-footnote text-text-3">{t("supplements.noRulesHint")}</p>
-            </div>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {state.visible.map((rule) => {
-                const range = t("calendar.accessibility.timeRange", rule.from, rule.to);
-                return (
-                  <li key={rule.key} className="flex items-center gap-2 rounded-lg bg-surface py-2 ps-4 pe-1" data-testid="supplement-rule">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-body font-medium text-text tabular" dir="ltr">
-                        {rule.from} – {rule.to}
-                      </p>
-                      <p className="text-footnote text-text-2">
-                        {[
-                          ruleValue(rule, currency),
-                          rule.isCustom ? t("supplements.custom") : t("supplements.tariff"),
-                          ...(combinationOf(rule) === "addsOnTop" ? [t("supplements.addOnTop.tag")] : []),
-                        ].join(" · ")}
-                      </p>
-                    </div>
-                    <Button variant="icon" aria-label={t("supplements.editRuleAccessibility", range)} onClick={() => setEditing({ rule })}>
-                      <Pencil className="size-5" aria-hidden />
-                    </Button>
-                    <Button variant="icon" className="text-danger" aria-label={t("supplements.deleteRuleAccessibility", range)} onClick={() => deleteRule(rule)}>
-                      <Trash2 className="size-5" aria-hidden />
-                    </Button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          <Collapse open={offerHoliday !== null} gap={16}>
+            {offerHoliday && (
+              <div className="flex flex-col gap-3 rounded-lg bg-surface p-4" data-testid="holiday-suggestion">
+                <p className="text-callout font-medium text-text">{t("supplements.holiday.title", offerHoliday.holidayName)}</p>
+                <Button variant="secondary" block onClick={addHoliday}>
+                  {t("supplements.holiday.add")}
+                </Button>
+              </div>
+            )}
+          </Collapse>
+          {/* The empty state and the list crossfade; a rule added to or deleted from the list opens or closes its place. */}
+          <Swap id={state.visible.length === 0 ? "empty" : "rules"}>
+            {state.visible.length === 0 ? (
+              <div className="flex flex-col items-center gap-1.5 py-8 text-center">
+                <CircleDashed className="size-10 text-text-3" aria-hidden />
+                <p className="text-callout font-medium text-text-2">{t("supplements.noRules")}</p>
+                <p className="text-footnote text-text-3">{t("supplements.noRulesHint")}</p>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                <AnimatePresence initial={false}>
+                  {state.visible.map((rule) => {
+                    const range = t("calendar.accessibility.timeRange", rule.from, rule.to);
+                    return (
+                      <motion.li key={rule.key} data-testid="supplement-rule" {...ruleMotion}>
+                        <div className="flex items-center gap-2 rounded-lg bg-surface py-2 ps-4 pe-1">
+                          <div className="min-w-0 flex-1">
+                            <p className="text-body font-medium text-text tabular" dir="ltr">
+                              {rule.from} – {rule.to}
+                            </p>
+                            <p className="text-footnote text-text-2">
+                              {[
+                                ruleValue(rule, currency),
+                                rule.isCustom ? t("supplements.custom") : t("supplements.tariff"),
+                                ...(combinationOf(rule) === "addsOnTop" ? [t("supplements.addOnTop.tag")] : []),
+                              ].join(" · ")}
+                            </p>
+                          </div>
+                          <Button variant="icon" aria-label={t("supplements.editRuleAccessibility", range)} onClick={() => setEditing({ rule })}>
+                            <Pencil className="size-5" aria-hidden />
+                          </Button>
+                          <Button variant="icon" className="text-danger" aria-label={t("supplements.deleteRuleAccessibility", range)} onClick={() => deleteRule(rule)}>
+                            <Trash2 className="size-5" aria-hidden />
+                          </Button>
+                        </div>
+                      </motion.li>
+                    );
+                  })}
+                </AnimatePresence>
+              </ul>
+            )}
+          </Swap>
           <button
             type="button"
-            className="flex min-h-12 items-center justify-center gap-2 rounded-lg border-[1.5px] border-dashed border-brand text-callout font-semibold text-link"
+            className="pressable flex min-h-12 items-center justify-center gap-2 rounded-lg border-[1.5px] border-dashed border-brand text-callout font-semibold text-link hover:bg-brand/6"
             onClick={() => setEditing({ rule: null })}
           >
             <PlusCircle className="size-5 text-text" aria-hidden />
             {t("supplements.addRule")}
           </button>
-          {state.hadCustom && (
+          <Collapse open={state.hadCustom} gap={16}>
             <button
               type="button"
-              className="mx-auto flex min-h-11 items-center gap-2 text-subheadline font-semibold text-text-2"
+              className="pressable mx-auto flex min-h-11 w-fit items-center gap-2 text-subheadline font-semibold text-text-2"
               onClick={() => setState({ visible: tariffApplicable(), hidden: [], hadCustom: false, modified: false, reset: true })}
             >
               <RotateCcw className="size-4" aria-hidden />
               {t("supplements.resetToStandard")}
             </button>
-          )}
+          </Collapse>
         </div>
       </Sheet>
       <RuleEditorSheet

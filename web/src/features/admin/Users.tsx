@@ -4,10 +4,13 @@ import type { FunctionArgs } from "convex/server";
 import { ArrowDownUp, SlidersHorizontal, UsersRound } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/ui/Button";
+import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
 import { EmptyState } from "@/ui/EmptyState";
 import { Select, type SelectOption } from "@/ui/Select";
+import { Swap } from "@/ui/Swap";
 import { type AdminUser, adminError, dayText, number, relativeTime, useRead } from "./api";
-import { type Column, CountLine, DataTable, ErrorNote, fieldButton, LoadingRows, SearchField, UserBadges, UserLabel } from "./components";
+import { type Column, CountLine, DataTable, ErrorNote, fieldButton, LoadingRows, Pane, Present, SearchField, UserBadges, UserLabel } from "./components";
 import { UserDetail } from "./UserDetail";
 
 type ListArgs = FunctionArgs<typeof api.admin.listUsers>;
@@ -103,9 +106,12 @@ export function Users() {
     });
   }, [result.data, requestKey, page]);
   const current = loaded.key === requestKey ? loaded : null;
+  // A new search, filter or sort keeps the last results on screen, dimmed, until its own arrive.
+  const shown = current ?? (loaded.key ? loaded : null);
+  const stale = current === null && shown !== null;
 
   const [overrides, setOverrides] = useState<Record<string, AdminUser>>({});
-  const rows = (current?.users ?? []).map((u) => overrides[u.id] ?? u);
+  const rows = (shown?.users ?? []).map((u) => overrides[u.id] ?? u);
 
   const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => setFilters((f) => ({ ...f, [key]: value }));
   const activeFilters = Object.entries(NO_FILTERS).filter(([key, value]) => filters[key as keyof Filters] !== value).length + (openedSince ? 1 : 0);
@@ -120,7 +126,11 @@ export function Users() {
 
   if (userId) {
     const known = rows.find((u) => u.id === userId) ?? overrides[userId] ?? null;
-    return <UserById key={userId} userId={userId} known={known} onChange={(u) => setOverrides((o) => ({ ...o, [u.id]: u }))} onBack={close} />;
+    return (
+      <Pane id={userId} depth={1}>
+        <UserById userId={userId} known={known} onChange={(u) => setOverrides((o) => ({ ...o, [u.id]: u }))} onBack={close} />
+      </Pane>
+    );
   }
 
   const columns: Column<AdminUser>[] = [
@@ -142,10 +152,10 @@ export function Users() {
     { id: "version", header: "App version", wideOnly: true, cell: (u) => <span className="text-text-2">{u.appVersion ?? "–"}</span> },
   ];
 
-  const versionOptions: SelectOption<string>[] = [{ value: "any", label: "Any version" }, { value: "none", label: "No version reported" }, ...(current?.versions ?? []).map((v) => ({ value: v, label: v }))];
+  const versionOptions: SelectOption<string>[] = [{ value: "any", label: "Any version" }, { value: "none", label: "No version reported" }, ...(shown?.versions ?? []).map((v) => ({ value: v, label: v }))];
 
   return (
-    <>
+    <Pane id="" depth={0}>
       <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] gap-2 lg:grid-cols-[minmax(0,1fr)_auto_11rem_auto]">
         <SearchField label="Search users" placeholder="Name, email or ID" value={search} onChange={setSearch} />
         <button type="button" className={fieldButton} aria-expanded={showFilters} onClick={() => setShowFilters((s) => !s)}>
@@ -153,11 +163,16 @@ export function Users() {
         </button>
         <Select<Sort> label="Sort by" hideLabel value={filters.sort} onValueChange={(sort) => setFilter("sort", sort)} options={SORTS} />
         <button type="button" className={fieldButton} aria-label={`Order: ${filters.reverse ? reversed : normal}`} onClick={() => setFilter("reverse", !filters.reverse)}>
-          <ArrowDownUp className="size-5 text-text-2" aria-hidden /> {filters.reverse ? reversed : normal}
+          <ArrowDownUp className="size-5 text-text-2" aria-hidden />
+          {/* Both directions share one cell, so flipping the order doesn't resize the toolbar. */}
+          <span className="grid">
+            <span className={cn("col-start-1 row-start-1", filters.reverse && "invisible")}>{normal}</span>
+            <span className={cn("col-start-1 row-start-1", !filters.reverse && "invisible")}>{reversed}</span>
+          </span>
         </button>
       </div>
 
-      {showFilters && (
+      <Collapse open={showFilters}>
         <div className="mb-4 grid gap-3 rounded-lg bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
           <Select label="Account" value={filters.account} onValueChange={(v) => setFilter("account", v)} options={[{ value: "any", label: "Any account" }, { value: "admins", label: "Admins" }, { value: "non_admins", label: "Not admins" }, { value: "banned", label: "Banned" }, { value: "not_banned", label: "Not banned" }]} />
           <Select label="Language" value={filters.language} onValueChange={(v) => setFilter("language", v)} options={[ANY, { value: "en", label: "English" }, { value: "no", label: "Norwegian" }]} />
@@ -175,46 +190,54 @@ export function Users() {
             </Button>
           </div>
         </div>
-      )}
+      </Collapse>
 
-      {result.error !== undefined && <ErrorNote message={adminError(result.error)} />}
-      <CountLine>{current ? `${number(current.total)} ${current.total === 1 ? "user" : "users"}` : ""}</CountLine>
-      {current === null ? (
-        <LoadingRows />
-      ) : rows.length === 0 ? (
-        <EmptyState icon={UsersRound} title="No users" />
-      ) : (
-        <>
-          <DataTable
-            caption="Users"
-            rows={rows}
-            rowKey={(u) => u.id}
-            columns={columns}
-            onOpen={open}
-            mobile={(u) => (
-              <span className="block">
-                <span className="flex items-center justify-between gap-2">
-                  <UserLabel user={u} />
-                  <span className="flex gap-1">
-                    <UserBadges user={u} />
-                  </span>
-                </span>
-                <span className="mt-1 block ps-12 text-caption text-text-3">
-                  {u.lastActiveAt ? `Active ${relativeTime(u.lastActiveAt)}` : "Never active"} · {number(u.shiftCount)} shifts
-                </span>
-              </span>
+      <ErrorNote message={result.error !== undefined ? adminError(result.error) : null} className="pb-4" />
+      <CountLine>{shown ? `${number(shown.total)} ${shown.total === 1 ? "user" : "users"}` : ""}</CountLine>
+      {/* The dimming waits a moment, so a quick answer swaps the list without a flicker. */}
+      <div aria-busy={stale || undefined} className={cn("transition-opacity duration-200", stale && "opacity-60 delay-300")}>
+        <Swap id={shown === null ? "loading" : rows.length === 0 ? "empty" : shown.key}>
+          <Present>
+            {shown === null ? (
+              <LoadingRows />
+            ) : rows.length === 0 ? (
+              <EmptyState icon={UsersRound} title="No users" />
+            ) : (
+              <>
+                <DataTable
+                  caption="Users"
+                  rows={rows}
+                  rowKey={(u) => u.id}
+                  columns={columns}
+                  onOpen={open}
+                  mobile={(u) => (
+                    <span className="block">
+                      <span className="flex items-center justify-between gap-2">
+                        <UserLabel user={u} />
+                        {/* Two badges stack on a narrow phone rather than push the name out. */}
+                        <span className="flex flex-wrap justify-end gap-1">
+                          <UserBadges user={u} />
+                        </span>
+                      </span>
+                      <span className="mt-1 block ps-12 text-caption text-text-3">
+                        {u.lastActiveAt ? `Active ${relativeTime(u.lastActiveAt)}` : "Never active"} · {number(u.shiftCount)} shifts
+                      </span>
+                    </span>
+                  )}
+                />
+                {shown.users.length < shown.total && (
+                  <div className="mt-4 flex justify-center">
+                    <Button variant="secondary" loading={result.loading && !stale} disabled={stale} onClick={() => setPaging({ key: requestKey, page: page + 1 })}>
+                      Load more
+                    </Button>
+                  </div>
+                )}
+              </>
             )}
-          />
-          {current.users.length < current.total && (
-            <div className="mt-4 flex justify-center">
-              <Button variant="secondary" loading={result.loading} onClick={() => setPaging({ key: requestKey, page: page + 1 })}>
-                Load more
-              </Button>
-            </div>
-          )}
-        </>
-      )}
-    </>
+          </Present>
+        </Swap>
+      </div>
+    </Pane>
   );
 }
 
@@ -222,8 +245,20 @@ export function Users() {
 function UserById({ userId, known, onChange, onBack }: { userId: string; known: AdminUser | null; onChange: (user: AdminUser) => void; onBack: () => void }) {
   const lookup = useRead(api.admin.listUsers, known ? null : { page: 1, per_page: 5, search: userId });
   const user = known ?? lookup.data?.users.find((u) => u.id === userId) ?? null;
-  if (user) return <UserDetail user={user} onChange={onChange} onBack={onBack} />;
-  if (lookup.error !== undefined) return <ErrorNote message={adminError(lookup.error)} />;
-  if (lookup.data) return <EmptyState icon={UsersRound} title="User not found" />;
-  return <LoadingRows rows={2} />;
+  const state = user ? "user" : lookup.error !== undefined ? "error" : lookup.data ? "missing" : "loading";
+  return (
+    <Swap id={state}>
+      <Present>
+        {user ? (
+          <UserDetail user={user} onChange={onChange} onBack={onBack} />
+        ) : lookup.error !== undefined ? (
+          <ErrorNote message={adminError(lookup.error)} />
+        ) : lookup.data ? (
+          <EmptyState icon={UsersRound} title="User not found" />
+        ) : (
+          <LoadingRows rows={2} />
+        )}
+      </Present>
+    </Swap>
+  );
 }

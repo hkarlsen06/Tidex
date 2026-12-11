@@ -43,6 +43,21 @@
   --tx-glass-edge: rgb(16 24 40 / 0.06);
   --tx-shadow-floating: 0 8px 24px rgb(16 24 40 / 0.2);
   color-scheme: light;
+
+  /* The springs in src/ui/motion.ts as transition timings (duration and easing), from motion's spring():
+     page slides into place, size grows or shrinks a box with no overshoot, emphasis catches the eye.
+     Browsers without linear() get the closest cubic curve. */
+  --spring-page: 450ms var(--ease-spring);
+  --spring-size: 450ms var(--ease-spring);
+  --spring-emphasis: 550ms var(--ease-emphasis);
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring-page: 650ms linear(0, 0.0824, 0.2537, 0.4405, 0.6071, 0.7402, 0.8387, 0.907, 0.9517, 0.979, 0.9946, 1.0024, 1.0056, 1.0063, 1.0057, 1.0045, 1.0034, 1.0024, 1.0015, 1.001, 1.0005, 1);
+    --spring-size: 650ms linear(0, 0.0792, 0.2371, 0.4044, 0.5525, 0.6726, 0.7652, 0.8341, 0.8842, 0.9199, 0.9451, 0.9626, 0.9747, 0.9829, 0.9886, 0.9924, 0.9949, 0.9966, 0.9978, 0.9985, 0.999, 1);
+    --spring-emphasis: 750ms linear(0, 0.0671, 0.215, 0.3869, 0.5505, 0.69, 0.8, 0.8814, 0.9381, 0.975, 0.9972, 1.0091, 1.0142, 1.0151, 1.0138, 1.0114, 1.0088, 1.0064, 1.0043, 1.0028, 1.0016, 1.0008, 1.0003, 1, 1);
+  }
 }
 
 :root[data-theme="dark"] {
@@ -156,10 +171,49 @@
   --shadow-elevated: var(--tx-shadow-elevated);
   --shadow-floating: var(--tx-shadow-floating);
 
-  /* MotionTokens.swift. */
+  /* MotionTokens.swift, and src/ui/motion.ts for motion/react. 100 ms for a press, 150 ms for an exit,
+     200 ms for a state change or fade, 250 ms for a subtle change, a --spring-* for movement and size. */
   --ease-spring: cubic-bezier(0.2, 0.9, 0.3, 1);
   --ease-emphasis: cubic-bezier(0.2, 0.9, 0.3, 1.1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --default-transition-duration: 200ms;
+  --default-transition-timing-function: var(--ease-out);
+
+  /* Entrances for content that mounts already in place: `animate-fade-in`, `animate-rise-in`, `animate-pop-in`. */
+  --animate-fade-in: fade-in 200ms var(--ease-out) both;
+  --animate-rise-in: rise-in 350ms var(--ease-out) both;
+  --animate-pop-in: pop-in 250ms var(--ease-out) both;
+  --animate-nudge: dialog-nudge 260ms var(--ease-out);
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+  @keyframes dialog-nudge {
+    20% {
+      translate: -5px 0;
+    }
+    45% {
+      translate: 4px 0;
+    }
+    70% {
+      translate: -2px 0;
+    }
+  }
 
   --breakpoint-*: initial;
   --breakpoint-sm: 30rem;
@@ -284,6 +338,66 @@
   [data-slot="toast-region"]:not(:has(li)) {
     display: none;
   }
+
+  /*
+   * Each toast is as wide as its own text, and a toast arriving or leaving opens or closes its own
+   * height (ui-sdk measures --toast-height), so the others slide aside instead of jumping. A toast
+   * drops in from the top, follows a swipe up, and leaves faster than it came.
+   */
+  [data-slot="toast-list"] {
+    align-items: center;
+  }
+  [data-slot="toast"] {
+    height: var(--toast-height);
+    /* The glass draws its own edge. */
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    translate: 0 min(var(--toast-swipe-y, 0px), 0px);
+    transition-property: opacity, translate, height, margin-bottom;
+    transition-duration: 200ms, 350ms, 350ms, 350ms;
+    transition-timing-function: var(--ease-out), var(--ease-spring), var(--ease-spring), var(--ease-spring);
+    &[data-starting-style],
+    &[data-ending-style] {
+      height: 0;
+      /* The list's gap. */
+      margin-bottom: -0.5rem;
+      opacity: 0;
+      translate: 0 -0.5rem;
+    }
+    &[data-ending-style] {
+      transition-duration: 150ms, 200ms, 200ms, 200ms;
+      transition-timing-function: var(--ease-in), var(--ease-in-out), var(--ease-in-out), var(--ease-in-out);
+    }
+    &[data-ending-style][data-swipe-direction] {
+      translate: 0 -100%;
+    }
+    &[data-swiping] {
+      transition: none;
+    }
+  }
+
+  /*
+   * Menus, popovers and select lists grow out of their trigger as they fade in, and leave faster than
+   * they came. ui-sdk keeps them on the page until the exit ends. A select that opens as a phone sheet
+   * slides instead.
+   */
+  :where([data-slot="menu-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="hover-card-content"], [data-slot="tooltip-content"]):not([data-presentation="sheet"]) {
+    transform-origin: var(--transform-origin, top);
+    transition-property: opacity, scale;
+    transition-duration: 180ms;
+    transition-timing-function: var(--ease-out);
+    &[data-starting-style] {
+      opacity: 0;
+      scale: 0.95;
+    }
+    &[data-ending-style] {
+      opacity: 0;
+      scale: 0.97;
+      transition-duration: 120ms;
+      transition-timing-function: var(--ease-in);
+    }
+  }
 }
 
 @layer base {
@@ -291,6 +405,9 @@
     background: var(--tx-background);
     color: var(--tx-text);
     -webkit-text-size-adjust: 100%;
+    /* With classic scrollbars, a dialog that locks the page's scroll would otherwise drop the
+       scrollbar and shift the page sideways. */
+    scrollbar-gutter: stable;
   }
   body {
     min-height: 100dvh;
@@ -304,6 +421,12 @@
     outline: 2px solid var(--tx-focus);
     outline-offset: 2px;
   }
+  /* transition-colors animates outline-color too, so without this a ring fades in from the text colour. */
+  *,
+  ::before,
+  ::after {
+    outline-color: var(--tx-focus);
+  }
   ::selection {
     background: color-mix(in srgb, var(--tx-brand) 30%, transparent);
   }
@@ -311,6 +434,26 @@
 
 @utility tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The press feedback of a tappable card or tile: it sinks in 100 ms and springs back when released,
+ * as iOS's ScaleButtonStyle does. Buttons have their own in Button.tsx.
+ */
+@utility pressable {
+  transition-property: scale, opacity, color, background-color, border-color, box-shadow;
+  transition-duration: 250ms, 200ms, 200ms, 200ms, 200ms, 200ms;
+  transition-timing-function: var(--ease-spring), var(--ease-out), var(--ease-out), var(--ease-out), var(--ease-out), var(--ease-out);
+  &:active:where(:not(:disabled, [aria-disabled="true"])) {
+    scale: 0.98;
+    transition-duration: 100ms;
+    transition-timing-function: var(--ease-out);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:active {
+      scale: none;
+    }
+  }
 }
 
 /* A bar's frosted material, such as the chat header and composer. */
@@ -357,6 +500,11 @@
     background: var(--tx-separator);
     pointer-events: none;
   }
+  /* The list clips its rows to its corners, so a focused row draws its ring inside itself. */
+  & > :focus-visible,
+  & > li > :focus-visible {
+    outline-offset: -2px;
+  }
 }
 
 /*
@@ -393,11 +541,18 @@
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
-  ::after {
+  ::after,
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     transition-duration: 1ms !important;
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
+  }
+  /* A stopped spinner reads as a hung app, so spinners keep turning, at a calmer pace. */
+  [data-spinner] {
+    animation-duration: 1.5s !important;
+    animation-iteration-count: infinite !important;
   }
 }
 
@@ -410,6 +565,12 @@ html {
 }
 html[dir="rtl"] {
   --nav-x: -1;
+}
+/* Untyped view transitions (theme crossfade, wide-screen demo swap) match the 200 ms fade token. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+  animation-timing-function: var(--ease-out);
 }
 html:active-view-transition-type(push, pop) {
   &::view-transition-old(root),

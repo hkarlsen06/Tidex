@@ -1,12 +1,18 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Calendar, Globe, MessageCircle, Send, X } from "lucide-react";
+import { AnimatePresence, type HTMLMotionProps, motion } from "motion/react";
 import { type PointerEvent, useEffect, useId, useRef, useState } from "react";
 import { relativeTime } from "@/features/chat/format";
+import { PRESS } from "@/features/chat/press";
+import { TypingDots } from "@/features/chat/TypingDots";
 import { t } from "@/i18n";
 import { errorMessage } from "@/data/errors";
 import { Avatar } from "@/ui/Avatar";
 import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
+import { fade, spring } from "@/ui/motion";
 import { Spinner } from "@/ui/Spinner";
+import { Swap } from "@/ui/Swap";
 import { toast } from "@/ui/Toast";
 import { openedFromList } from "./backToList";
 import { compactCountdown } from "./countdown";
@@ -98,7 +104,7 @@ function TileContent({ entry, now }: { entry: FriendEntry; now: number }) {
         <span className="block text-headline">
           <span
             className={cn(
-              "text-caption font-semibold",
+              "text-caption font-semibold tabular",
               status === "active" ? "text-success" : status === "upcoming" ? "text-link" : "text-text-3",
             )}
           >
@@ -154,11 +160,9 @@ function TypingBubble({ name }: { name: string }) {
       role="status"
       aria-label={t("friends.accessibility.typing", name)}
       data-testid="card-typing"
-      className={cn("inline-flex items-center gap-1 bg-surface-2 px-3 py-2.5", BUBBLE, "rounded-ss-xxs")}
+      className={cn("inline-flex items-center bg-surface-2 px-3 py-2.5", BUBBLE, "rounded-ss-xxs")}
     >
-      {[0, 1, 2].map((i) => (
-        <span key={i} className="size-1.5 animate-pulse rounded-full bg-text-3 motion-reduce:animate-none" style={{ animationDelay: `${i * 150}ms` }} />
-      ))}
+      <TypingDots className="gap-1" dotClassName="size-1.5" />
     </span>
   );
 }
@@ -220,7 +224,20 @@ const LONG_PRESS_MS = 500;
  * press or a right click opens the profile; the shift tile opens their calendar. With
  * `calendarOnly` (Home's next shifts) the card shows no message, typing or unread count, and a tap opens the calendar.
  */
-export function FriendCard({ entry: listed, now, selected, calendarOnly = false }: { entry: FriendEntry; now: number; selected: boolean; calendarOnly?: boolean }) {
+export function FriendCard({
+  entry: listed,
+  now,
+  selected,
+  calendarOnly = false,
+  motion: rowMotion,
+}: {
+  entry: FriendEntry;
+  now: number;
+  selected: boolean;
+  calendarOnly?: boolean;
+  /** How the card arrives, leaves and moves in a list that animates its rows. */
+  motion?: HTMLMotionProps<"li">;
+}) {
   const entry = calendarOnly ? { ...listed, message: null, typing: false, unread: 0 } : listed;
   const { friend } = entry;
   const name = displayName(friend);
@@ -246,11 +263,13 @@ export function FriendCard({ entry: listed, now, selected, calendarOnly = false 
   };
 
   return (
-    <li
+    <motion.li
+      {...rowMotion}
       className={cn(
-        "overflow-hidden rounded-card border transition-colors",
+        // Pressing anywhere on the card sinks it, as iOS's card buttons do; the main button's area tints under a pointer.
+        "overflow-hidden rounded-card border transition-[scale,background-color,border-color] duration-200 ease-spring active:scale-[0.98] active:duration-100 active:ease-out motion-reduce:active:scale-100",
         // Muted text falls below 4.5:1 on the blue tint, so the selected card uses the secondary grey for it.
-        selected ? "border-brand bg-brand/10 [--tx-text-3:var(--tx-text-2)]" : "border-transparent bg-surface",
+        selected ? "border-brand bg-brand/10 [--tx-text-3:var(--tx-text-2)]" : "border-transparent bg-surface [@media(hover:hover)]:has-[[data-card-main]:hover]:bg-surface-2",
       )}
     >
       <div
@@ -279,20 +298,32 @@ export function FriendCard({ entry: listed, now, selected, calendarOnly = false 
                 if (calendarOnly) profile();
                 else void open(friend.id, entry.threadId, state);
               }}
+              data-card-main
               className="flex min-w-0 items-center gap-1 text-start after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
             >
-              <span className="truncate text-headline text-text">{name}</span>
-              {entry.unread > 0 && (
-                <span
-                  className="min-w-5 shrink-0 rounded-full bg-brand px-1.5 text-center text-caption leading-5 font-semibold text-on-brand tabular"
-                  aria-label={t("friends.accessibility.unreadCount", entry.unread)}
-                >
-                  {entry.unread > 9 ? "9+" : entry.unread}
-                </span>
-              )}
+              <span className="min-w-12 truncate text-headline text-text">{name}</span>
+              <AnimatePresence initial={false}>
+                {entry.unread > 0 && (
+                  <motion.span
+                    key="unread"
+                    initial={{ opacity: 0, scale: 0.6 }}
+                    animate={{ opacity: 1, scale: 1, transition: { default: spring.emphasis, opacity: fade.in } }}
+                    exit={{ opacity: 0, scale: 0.6, transition: fade.out }}
+                    className="min-w-5 shrink-0 rounded-full bg-brand px-1.5 text-center text-caption leading-5 font-semibold text-on-brand tabular"
+                    aria-label={t("friends.accessibility.unreadCount", entry.unread)}
+                  >
+                    {entry.unread > 9 ? "9+" : entry.unread}
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </button>
             <span className="min-w-1 flex-1" />
-            {entry.message && !entry.typing && <MessageMeta message={entry.message} opened={opened} now={now} />}
+            {/* Kept in place while they type, so the name doesn't widen and narrow. */}
+            {entry.message && (
+              <span aria-hidden={entry.typing || undefined} className={cn("flex transition-[opacity,visibility]", entry.typing && "invisible opacity-0")}>
+                <MessageMeta message={entry.message} opened={opened} now={now} />
+              </span>
+            )}
           </div>
           <div className="flex min-h-[52px] items-center gap-2">
             <Link
@@ -306,13 +337,16 @@ export function FriendCard({ entry: listed, now, selected, calendarOnly = false 
             >
               <RingAvatar entry={entry} now={now} size={52} />
             </Link>
-            {entry.typing ? (
-              <span className="flex flex-1 justify-start">
-                <TypingBubble name={firstNameOnly(friend)} />
-              </span>
-            ) : (
-              entry.message && <MessageBubble message={entry.message} opened={opened} id={bubbleId} />
-            )}
+            {/* The last message and the typing dots crossfade in one place. */}
+            <Swap id={entry.typing ? "typing" : entry.message ? "message" : "none"} resize={false} className="flex min-w-0 flex-1 *:flex *:min-w-0 *:flex-1">
+              {entry.typing ? (
+                <span className="flex flex-1 justify-start">
+                  <TypingBubble name={firstNameOnly(friend)} />
+                </span>
+              ) : (
+                entry.message && <MessageBubble message={entry.message} opened={opened} id={bubbleId} />
+              )}
+            </Swap>
           </div>
         </div>
         {entry.calendarAvailable ? (
@@ -332,8 +366,10 @@ export function FriendCard({ entry: listed, now, selected, calendarOnly = false 
           </span>
         )}
       </div>
-      {entry.connection === "theyShareOnly" && <ShareBackRow entry={entry} />}
-    </li>
+      <Collapse open={entry.connection === "theyShareOnly"}>
+        <ShareBackRow entry={entry} />
+      </Collapse>
+    </motion.li>
   );
 }
 
@@ -363,10 +399,14 @@ function ShareBackRow({ entry }: { entry: FriendEntry }) {
         onClick={shareBack}
         disabled={busy}
         aria-label={`${title}, ${displayName(entry.friend)}`}
-        className="relative inline-flex min-h-9 shrink-0 items-center rounded-full bg-brand px-4 text-subheadline font-semibold text-on-brand disabled:opacity-70"
+        className={cn("relative inline-flex min-h-9 shrink-0 items-center rounded-full bg-brand px-4 text-subheadline font-semibold text-on-brand disabled:opacity-70", PRESS)}
       >
-        <span className={cn(busy && "invisible")}>{title}</span>
-        {busy && <Spinner className="absolute inset-x-0 mx-auto" />}
+        <span className={cn("transition-opacity", busy && "opacity-0")}>{title}</span>
+        {busy && (
+          <span className="absolute inset-0 grid animate-fade-in place-items-center">
+            <Spinner />
+          </span>
+        )}
       </button>
     </div>
   );

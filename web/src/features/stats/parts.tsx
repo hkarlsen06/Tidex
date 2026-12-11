@@ -1,7 +1,9 @@
 import { Info } from "lucide-react";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { type ReactNode, useId, useState } from "react";
 import { currentLocale, t, tx } from "@/i18n";
 import { cn, Sheet } from "@/ui";
+import { fade } from "@/ui/motion";
 import { compact, monthLetters, percent, shortMonthName } from "./format";
 import type { Employment, EmploymentAverage } from "./lattice";
 
@@ -9,18 +11,69 @@ import type { Employment, EmploymentAverage } from "./lattice";
 
 /** The vertical rhythm of the page (StatsRhythm): whitespace separates the sections. */
 export const SECTION_GAP = "mt-[72px]";
+/** The same gap as padding, for a box that opens and closes, where a margin would spill out of it. */
+export const SECTION_PAD = "pt-[72px]";
 export const HEADER_TO_BODY = "mt-7";
 export const ROW_HEIGHT = 48;
+
+/** Hides something in place, keeping its space: it fades out in 150 ms and back in over 200 ms. */
+export const fadeHidden = (hidden: boolean) =>
+  cn("transition-[opacity,visibility] duration-200", hidden && "invisible opacity-0 duration-150 ease-in");
+
+/**
+ * What a Swap or Collapse shows. While it fades out it takes no focus, clicks or screen reader
+ * attention, so the page never offers two copies of a control, or a control that is going away.
+ */
+export function SwapContent({ children, className }: { children: ReactNode; className?: string }) {
+  const present = useIsPresent();
+  return (
+    <div className={className} inert={!present} aria-hidden={!present || undefined}>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * A line of text that crossfades when `id` changes, as SwiftUI crossfades a Text inside an
+ * animation. Both texts share one grid cell while they cross, so neither moves.
+ */
+export function FadeText({ id, children, className }: { id: string; children: ReactNode; className?: string }) {
+  return (
+    <span className={cn("grid", className)}>
+      <AnimatePresence initial={false}>
+        <FadeTextItem key={id}>{children}</FadeTextItem>
+      </AnimatePresence>
+    </span>
+  );
+}
+
+function FadeTextItem({ children }: { children: ReactNode }) {
+  const present = useIsPresent();
+  return (
+    <motion.span
+      className="[grid-area:1/1]"
+      aria-hidden={!present || undefined}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1, transition: fade.in }}
+      exit={{ opacity: 0, transition: fade.out }}
+    >
+      {children}
+    </motion.span>
+  );
+}
 
 /** A section's small title and the one sentence that says what its drawing shows. */
 export function SectionHeader({
   title,
   sentence,
+  sentenceKey,
   trailing,
   className,
 }: {
   title: ReactNode;
   sentence: ReactNode;
+  /** What the sentence says, so a new one crossfades in. */
+  sentenceKey: string;
   trailing?: ReactNode;
   className?: string;
 }) {
@@ -30,7 +83,11 @@ export function SectionHeader({
         <h2 className="min-w-0 flex-1 truncate font-semibold tracking-[0.14em] uppercase">{title}</h2>
         {trailing}
       </div>
-      <p className="min-h-[1.25em] text-title3 font-semibold text-balance text-text first-letter:uppercase [&_strong]:font-semibold">{sentence}</p>
+      <p className="min-h-[1.25em] text-title3 font-semibold text-balance text-text [&_strong]:font-semibold">
+        <FadeText id={sentenceKey} className="*:first-letter:uppercase">
+          {sentence}
+        </FadeText>
+      </p>
     </header>
   );
 }

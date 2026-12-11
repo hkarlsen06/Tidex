@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import type { EventRow } from "@/data/reads";
 import { t } from "@/i18n";
 import { Button, cn, confirm, DateField, inputBox, ListSection, Sheet, SheetActions, TimeField, Toggle } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
+import { Swap } from "@/ui/Swap";
 import { formatDate } from "@/features/shifts/dates";
 import { EventReminderEditor } from "@/features/shifts/EventReminderEditor";
 import { formatTimeRange } from "@/features/shifts/format";
@@ -202,94 +204,107 @@ export function EventDetailsSheet({
         }
       >
         <div className="flex flex-col gap-6" data-testid="event-details">
-          {!editing && (
-            // Laid out like the shift sheet's toolbar, with the first icon under the title.
-            <div className="-ms-3 flex items-center gap-1">
-              <Button variant="icon" aria-label={t("shifts.actions.edit")} onClick={startEditing}>
-                <Pencil className="size-5" aria-hidden />
-              </Button>
-              <Button variant="icon" className="text-danger" aria-label={t("events.delete.button")} onClick={remove}>
-                <Trash2 className="size-5" aria-hidden />
-              </Button>
-            </div>
-          )}
-          {editing ? (
-            <>
-              <label className="flex flex-col gap-1.5">
-                <span className="text-footnote font-semibold text-text-3">{t("addShift.event.note.title")}</span>
-                <textarea
-                  value={draft.note}
-                  rows={3}
-                  placeholder={t("addShift.submitRequirements.eventNote")}
-                  onChange={(e) => setDraft({ ...draft, note: e.target.value })}
-                  className={cn(inputBox, "min-h-28 resize-y py-3 text-callout")}
-                />
-              </label>
-              {/* One block, like iOS scheduleEditorSection: 16 px from the All day row to the dates. */}
-              <div className="flex flex-col gap-4">
-                <label className="flex min-h-11 items-center justify-between gap-3 border-y border-separator px-3">
-                  <span className="text-body font-medium text-text">{t("addShift.event.allDay")}</span>
-                  <Toggle checked={draft.allDay} onCheckedChange={(allDay) => setDraft({ ...draft, allDay })} aria-label={t("addShift.event.allDay")} />
+          {/* The details and the form crossfade, and the one set of reminders under them slides to its new place. */}
+          <Swap id={editing ? "edit" : "view"}>
+            {editing ? (
+              <div className="flex flex-col gap-6">
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-footnote font-semibold text-text-3">{t("addShift.event.note.title")}</span>
+                  <textarea
+                    value={draft.note}
+                    rows={3}
+                    placeholder={t("addShift.submitRequirements.eventNote")}
+                    onChange={(e) => setDraft({ ...draft, note: e.target.value })}
+                    className={cn(inputBox, "min-h-28 resize-y py-3 text-callout")}
+                  />
                 </label>
-                {draft.allDay ? (
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <DateField
-                      label={t("addShift.event.startDate")}
-                      value={draft.startDate}
-                      onValueChange={(startDate) =>
-                        startDate && setDraft({ ...draft, startDate, endDate: draft.endDate < startDate ? startDate : draft.endDate })
-                      }
-                    />
-                    <DateField
-                      label={t("addShift.event.endDate")}
-                      value={draft.endDate}
-                      min={draft.startDate}
-                      onValueChange={(endDate) => endDate && setDraft({ ...draft, endDate })}
-                    />
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-3">
-                    <DateField
-                      label={t("addShift.event.date")}
-                      value={draft.date}
-                      onValueChange={(date) => date && setDraft({ ...draft, date, startDate: date, endDate: date })}
-                    />
-                    <div className="grid grid-cols-2 gap-3">
-                      <TimeField label={t("common.start")} value={draft.start} onValueChange={(start) => setDraft({ ...draft, start })} />
-                      <TimeField label={t("common.end")} value={draft.end} onValueChange={(end) => setDraft({ ...draft, end })} />
-                    </div>
-                    {timedInvalid && <p className="text-caption text-danger">{t("addShift.submitRequirements.eventSameDay")}</p>}
-                  </div>
-                )}
+                {/* One block, like iOS scheduleEditorSection: 16 px from the All day row to the dates. */}
+                <div className="flex flex-col gap-4">
+                  <label className="flex min-h-11 items-center justify-between gap-3 border-y border-separator px-3">
+                    <span className="text-body font-medium text-text">{t("addShift.event.allDay")}</span>
+                    <Toggle checked={draft.allDay} onCheckedChange={(allDay) => setDraft({ ...draft, allDay })} aria-label={t("addShift.event.allDay")} />
+                  </label>
+                  {/* The date range and the date with times crossfade, and what is under them slides to the new height. */}
+                  <Swap id={draft.allDay ? "all-day" : "timed"}>
+                    {draft.allDay ? (
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <DateField
+                          label={t("addShift.event.startDate")}
+                          value={draft.startDate}
+                          onValueChange={(startDate) =>
+                            startDate && setDraft({ ...draft, startDate, endDate: draft.endDate < startDate ? startDate : draft.endDate })
+                          }
+                        />
+                        <DateField
+                          label={t("addShift.event.endDate")}
+                          value={draft.endDate}
+                          min={draft.startDate}
+                          onValueChange={(endDate) => endDate && setDraft({ ...draft, endDate })}
+                        />
+                      </div>
+                    ) : (
+                      <div className="flex flex-col gap-3">
+                        <DateField
+                          label={t("addShift.event.date")}
+                          value={draft.date}
+                          onValueChange={(date) => date && setDraft({ ...draft, date, startDate: date, endDate: date })}
+                        />
+                        <div className="grid grid-cols-2 gap-3">
+                          <TimeField label={t("common.start")} value={draft.start} onValueChange={(start) => setDraft({ ...draft, start })} />
+                          <TimeField label={t("common.end")} value={draft.end} onValueChange={(end) => setDraft({ ...draft, end })} />
+                        </div>
+                        <Collapse open={!!timedInvalid} gap={12}>
+                          <p className="text-caption text-danger">{t("addShift.submitRequirements.eventSameDay")}</p>
+                        </Collapse>
+                      </div>
+                    )}
+                  </Swap>
+                </div>
               </div>
-              {reminders}
-            </>
-          ) : (
-            <>
-              <button type="button" className="flex flex-col gap-3 rounded-lg bg-surface p-4 text-start" onClick={startEditing}>
-                <span className="text-title2 font-semibold whitespace-pre-wrap text-text">{current.note}</span>
-                <span className="flex items-center gap-3 text-body font-medium text-text">
-                  <CalendarDays className="size-5 shrink-0 text-text-2" aria-hidden />
-                  {dateText}
-                </span>
-                <span className="flex items-center gap-3 text-body font-medium text-text">
-                  <Clock className="size-5 shrink-0 text-text-2" aria-hidden />
-                  {timeText}
-                </span>
-              </button>
-              {reminders}
-              {calendarOffer && (
-                <ListSection className="mb-0">
-                  <CalendarSubscriptionRow offer={calendarOffer} />
-                </ListSection>
-              )}
-            </>
-          )}
-          {error && (
-            <p className="rounded-lg bg-danger/8 p-3 text-subheadline text-danger" role="alert">
-              {error}
-            </p>
-          )}
+            ) : (
+              <div className="flex flex-col gap-6">
+                {/* Laid out like the shift sheet's toolbar, with the first icon under the title. */}
+                <div className="-ms-3 flex items-center gap-1">
+                  <Button variant="icon" aria-label={t("shifts.actions.edit")} onClick={startEditing}>
+                    <Pencil className="size-5" aria-hidden />
+                  </Button>
+                  <Button variant="icon" className="text-danger" aria-label={t("events.delete.button")} onClick={remove}>
+                    <Trash2 className="size-5" aria-hidden />
+                  </Button>
+                </div>
+                <button
+                  type="button"
+                  className="pressable flex flex-col gap-3 rounded-lg bg-surface p-4 text-start hover:bg-[color-mix(in_srgb,var(--color-surface-2)_60%,var(--color-surface))]"
+                  onClick={startEditing}
+                >
+                  <span className="text-title2 font-semibold whitespace-pre-wrap text-text">{current.note}</span>
+                  <span className="flex items-center gap-3 text-body font-medium text-text">
+                    <CalendarDays className="size-5 shrink-0 text-text-2" aria-hidden />
+                    {dateText}
+                  </span>
+                  <span className="flex items-center gap-3 text-body font-medium text-text">
+                    <Clock className="size-5 shrink-0 text-text-2" aria-hidden />
+                    {timeText}
+                  </span>
+                </button>
+              </div>
+            )}
+          </Swap>
+          {reminders}
+          <Collapse open={!editing && calendarOffer !== null} gap={24}>
+            {calendarOffer && (
+              <ListSection className="mb-0">
+                <CalendarSubscriptionRow offer={calendarOffer} />
+              </ListSection>
+            )}
+          </Collapse>
+          <Collapse open={error !== null} gap={24}>
+            {error && (
+              <p className="rounded-lg bg-danger/8 p-3 text-subheadline text-danger" role="alert">
+                {error}
+              </p>
+            )}
+          </Collapse>
         </div>
       </Sheet>
       {writes.sheets}

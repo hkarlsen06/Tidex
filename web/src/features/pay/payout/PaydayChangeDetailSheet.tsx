@@ -1,7 +1,8 @@
 import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { t } from "@/i18n";
-import { Button, confirm, ListRow, ListSection, Sheet } from "@/ui";
+import { Button, confirm, ListRow, ListSection } from "@/ui";
+import { PaySheet } from "../PaySheet";
 import { adjustedPayout, type PaydayTimelineChange, type PayoutSchedule, windowContaining } from "../model/schedule";
 import { formatFullDate, formatRange, paydayMove } from "./format";
 
@@ -38,7 +39,7 @@ export function PaydayChangeDetailSheet({ open, change, schedule, through, onEdi
   };
 
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onClose()} title={t("settings.pay.payday.detailTitle")} dismissible={!removing}>
+    <PaySheet open={open} onOpenChange={(next) => !next && onClose()} title={t("settings.pay.payday.detailTitle")} dismissible={!removing}>
       <ListSection>
         <ListRow title={t("settings.pay.current.payday")} value={paydayMove(change)} />
         <ListRow title={t("settings.pay.entry.period")} value={formatRange(change.firstWindowStart, through)} />
@@ -53,12 +54,12 @@ export function PaydayChangeDetailSheet({ open, change, schedule, through, onEdi
           type="button"
           onClick={remove}
           disabled={removing}
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full text-callout font-semibold text-danger transition-colors hover:bg-danger/10 disabled:opacity-50"
+          className="pressable inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full text-callout font-semibold text-danger hover:bg-danger/10 disabled:opacity-50"
         >
           <Trash2 className="size-4" aria-hidden />
           {t("settings.pay.payday.remove")}
         </button>
       </div>
-    </Sheet>
+    </PaySheet>
   );
 }

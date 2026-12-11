@@ -15,16 +15,19 @@ export function ToastHost() {
         const type = (state as { type?: keyof typeof icons }).type;
         const Icon = type ? icons[type] : null;
         return (
-          <Toast className="pointer-events-auto flex w-full max-w-sm items-start gap-3 glass-floating rounded-card px-4 py-3 transition-[opacity,translate] duration-200 data-ending-style:-translate-y-2 data-ending-style:opacity-0 data-starting-style:-translate-y-2 data-starting-style:opacity-0">
-            {Icon && <Icon className={`mt-0.5 size-5 shrink-0 ${type ? tints[type] : ""}`} aria-hidden />}
-            <div className="min-w-0 flex-1">
-              <ToastTitle className="text-subheadline font-semibold text-text" />
-              <ToastDescription className="text-footnote text-text-2" />
-              <ToastAction className="relative mt-1 text-subheadline font-semibold text-link before:absolute before:-inset-x-2 before:-inset-y-3 before:content-['']" />
+          // Its motion is in app.css. The padding sits inside, so the height ui-sdk measures for it holds while it opens and closes.
+          <Toast className="pointer-events-auto block max-w-sm glass-floating rounded-card">
+            <div className="flex items-start gap-3 px-4 py-3">
+              {Icon && <Icon className={`mt-0.5 size-5 shrink-0 ${type ? tints[type] : ""}`} aria-hidden />}
+              <div className="min-w-0 flex-1">
+                <ToastTitle className="text-subheadline font-semibold text-text" />
+                <ToastDescription className="text-footnote text-text-2" />
+                <ToastAction className="relative mt-1 text-subheadline font-semibold text-link before:absolute before:-inset-x-2 before:-inset-y-3 before:content-['']" />
+              </div>
+              <ToastClose aria-label={t("common.dismiss")} className="relative -m-1.5 grid size-8 shrink-0 place-items-center rounded-full text-text-3 transition-[color,scale] duration-200 ease-spring before:absolute before:-inset-1.5 before:content-[''] hover:text-text active:scale-90 active:duration-100 active:ease-out motion-reduce:active:scale-100">
+                <X className="size-4" aria-hidden />
+              </ToastClose>
             </div>
-            <ToastClose aria-label={t("common.dismiss")} className="relative -m-1.5 grid size-8 shrink-0 place-items-center rounded-full text-text-3 transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:text-text">
-              <X className="size-4" aria-hidden />
-            </ToastClose>
           </Toast>
         );
       }}

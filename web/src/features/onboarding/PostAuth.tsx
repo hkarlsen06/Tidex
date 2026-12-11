@@ -8,7 +8,8 @@ import { usePushSubscription, wantsShiftReminders } from "@/features/push";
 import { baselineInput } from "@/features/pay/jobs/JobSetupFlow";
 import { createDraft, offersAgreements, type WageDraft } from "@/features/pay/model/draft";
 import { t } from "@/i18n";
-import { currencyOption, defaultHourlyWage, WAGE_TIERS } from "@/ui";
+import { currencyOption, defaultHourlyWage, Spinner, WAGE_TIERS } from "@/ui";
+import { fade, spring } from "@/ui/motion";
 import { carriedShiftPay, type CarriedShiftPay } from "./carriedPay";
 import { JobBasicsScreen } from "./JobBasics";
 import { payAssumptions } from "./payAssumptions";
@@ -254,7 +255,11 @@ export function PostAuthOnboarding() {
   const content = (() => {
     switch (screen) {
       case "loading":
-        return <div className="min-h-[50dvh]" />;
+        return (
+          <div className="grid min-h-[50dvh] place-items-center">
+            <Spinner className="size-8 text-text-3" label={t("common.loading")} />
+          </div>
+        );
       case "purpose":
         return <PurposeScreen currency={currency} friendsSaving={friends.saving} friendsError={friends.error} onPay={() => { void funnel.record("purpose_pay", viewer.id); go("jobBasics"); }} onFriends={() => { void funnel.record("purpose_friends", viewer.id); void selectFriends(); }} />;
       case "jobBasics":
@@ -296,13 +301,13 @@ export function PostAuthOnboarding() {
             className="flex flex-1 flex-col outline-none"
             variants={{
               enter: (d: number) => ({ opacity: 0, x: reduced ? 0 : d * 28 }),
-              center: { opacity: 1, x: 0 },
-              exit: (d: number) => ({ opacity: 0, x: reduced ? 0 : d * -28 }),
+              center: { opacity: 1, x: 0, transition: { x: spring.page, opacity: fade.in } },
+              // The old screen leaves faster than the new one arrives.
+              exit: (d: number) => ({ opacity: 0, x: reduced ? 0 : d * -28, transition: fade.out }),
             }}
             initial="enter"
             animate="center"
             exit="exit"
-            transition={{ duration: 0.2, ease: "easeOut" }}
           >
             {content}
           </motion.div>

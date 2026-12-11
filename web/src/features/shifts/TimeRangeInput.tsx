@@ -1,6 +1,7 @@
 import { type ChangeEvent, type KeyboardEvent, type Ref, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { cn } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
 import { storedEndTime } from "./time";
 import {
   completeTimeDigits,
@@ -135,11 +136,12 @@ function TimeTextInput({ field, label, value, onValueChange, onAdvance, onRetrea
           className="min-w-0 flex-1 bg-transparent text-center text-title3 font-medium tabular-nums text-text outline-none placeholder:text-text-3"
         />
       </div>
-      {invalid && (
+      {/* The field grows to the message instead of jumping, and its neighbour in the row grows with it. */}
+      <Collapse open={invalid} gap={4}>
         <p id={`${id}-error`} role="alert" className="text-caption text-danger">
           {t("addShift.timeInput.invalid")}
         </p>
-      )}
+      </Collapse>
     </div>
   );
 }
@@ -179,7 +181,7 @@ export function TimeRangeInput({ start, end, onChange, chips = [], disabled, cla
                   onClick={() => choose(pair)}
                   dir="ltr"
                   className={cn(
-                    "min-h-11 rounded-sm px-2.5 text-footnote font-medium tabular-nums transition-colors",
+                    "pressable min-h-11 rounded-sm px-2.5 text-footnote font-medium tabular-nums",
                     active ? "bg-brand text-on-brand" : "bg-brand/10 text-link hover:bg-brand/15",
                   )}
                 >

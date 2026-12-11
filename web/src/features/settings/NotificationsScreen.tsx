@@ -1,14 +1,15 @@
 import { Clock, Plus } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { t } from "@/i18n";
-import { ErrorBanner } from "@/ui/Banner";
 import { PushSettingsSection } from "@/features/push/PushSettingsSection";
 import { usePushSubscription } from "@/features/push/usePushSubscription";
 import { ListRow, ListSection, ToggleRow } from "@/ui/List";
 import { reminderLabel } from "./reminderFormat";
 import { ReminderSheet } from "./ReminderSheet";
 import { MAX_REMINDERS, withReminder, withoutReminder } from "./reminders";
-import { SettingsPage } from "./SettingsPage";
+import { useRowMotion } from "./rowMotion";
+import { SettingsError, SettingsPage } from "./SettingsPage";
 import { useReminderPrefs } from "./useReminderPrefs";
 
 type Picker = { editing: number | null; fromEmptyToggle: boolean };
@@ -27,6 +28,7 @@ export function NotificationsScreen() {
   // edit there (SyncCoordinator+NotificationPreferences). Reminders here go to every browser with push on.
   const [picker, setPicker] = useState<Picker | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const rowMotion = useRowMotion();
 
   const persist = async (changes: Parameters<typeof save>[0]) => {
     setError(null);
@@ -66,11 +68,7 @@ export function NotificationsScreen() {
 
   return (
     <SettingsPage title={t("notifications.title")}>
-      {error && (
-        <ErrorBanner onDismiss={() => setError(null)} className="mb-4">
-          {error}
-        </ErrorBanner>
-      )}
+      <SettingsError error={error} onDismiss={() => setError(null)} />
 
       <PushSettingsSection push={push} />
 
@@ -81,12 +79,21 @@ export function NotificationsScreen() {
           disabled={!prefs}
           onCheckedChange={toggleReminders}
         />
-        {remindersOn &&
-          minutes.map((m) => (
-            <ListRow key={m} icon={Clock} title={reminderLabel(m)} chevron onClick={() => setPicker({ editing: m, fromEmptyToggle: false })} />
-          ))}
-        {remindersOn && minutes.length < MAX_REMINDERS && (
-          <ListRow icon={Plus} title={t("notifications.reminders.addTime")} onClick={() => setPicker({ editing: null, fromEmptyToggle: false })} />
+        {/* Mounted once the preferences load, so the rows that load with the page don't slide in. */}
+        {prefs && (
+          <AnimatePresence initial={false}>
+            {remindersOn &&
+              minutes.map((m) => (
+                <motion.div key={m} {...rowMotion}>
+                  <ListRow icon={Clock} title={reminderLabel(m)} chevron onClick={() => setPicker({ editing: m, fromEmptyToggle: false })} />
+                </motion.div>
+              ))}
+            {remindersOn && minutes.length < MAX_REMINDERS && (
+              <motion.div key="add" {...rowMotion}>
+                <ListRow icon={Plus} title={t("notifications.reminders.addTime")} onClick={() => setPicker({ editing: null, fromEmptyToggle: false })} />
+              </motion.div>
+            )}
+          </AnimatePresence>
         )}
       </ListSection>
 

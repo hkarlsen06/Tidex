@@ -5,12 +5,13 @@ import { AppleLogo, GoogleLogo } from "@/features/auth/components";
 import { clerkMessage } from "@/features/auth/clerkErrors";
 import { useOffline } from "@/data/connection";
 import { t } from "@/i18n";
-import { ErrorBanner } from "@/ui/Banner";
+import { Collapse } from "@/ui/Collapse";
 import { confirm } from "@/ui/Confirm";
 import { ListRow, ListSection } from "@/ui/List";
 import { Spinner } from "@/ui/Spinner";
+import { Swap } from "@/ui/Swap";
 import { PasswordSheet } from "./PasswordSheet";
-import { SettingsPage } from "./SettingsPage";
+import { SettingsError, SettingsPage } from "./SettingsPage";
 
 type Provider = "google" | "apple";
 const PROVIDERS: { id: Provider; strategy: "oauth_google" | "oauth_apple"; icon: ComponentType<{ className?: string }>; title: "security.connections.google.title" | "security.connections.apple.title" }[] = [
@@ -76,18 +77,14 @@ export function SecurityScreen() {
 
   return (
     <SettingsPage title={t("security.title")}>
-      {error && (
-        <ErrorBanner onDismiss={() => setError(null)} className="mb-4">
-          {error}
-        </ErrorBanner>
-      )}
+      <SettingsError error={error} onDismiss={() => setError(null)} />
 
-      {offline && (
-        <p className="mb-6 flex items-center gap-2 px-4 text-footnote text-text-2" role="status">
+      <Collapse open={offline}>
+        <p className="flex items-center gap-2 px-4 pb-6 text-footnote text-text-2" role="status">
           <WifiOff className="size-4 shrink-0 text-text-3" aria-hidden />
           {t("security.offline.manageUnavailable")}
         </p>
-      )}
+      </Collapse>
 
       <ListSection>
         <ListRow
@@ -115,12 +112,18 @@ export function SecurityScreen() {
         {PROVIDERS.map((provider) => {
           const isConnected = connected(provider.id);
           const removable = isConnected && !lastMethod;
-          const status = busy === provider.id ? (
-            <Spinner />
-          ) : isConnected ? (
-            <Check className="size-5 text-success" aria-hidden />
-          ) : (
-            <span className="text-body text-link">{t("security.connections.connect")}</span>
+          const state = busy === provider.id ? "busy" : isConnected ? "connected" : "connect";
+          // A slot as wide as Connect, so the title keeps its width while the three crossfade.
+          const status = (
+            <Swap id={state} resize={false} className="flex min-w-16 shrink-0 justify-end">
+              {state === "busy" ? (
+                <Spinner />
+              ) : state === "connected" ? (
+                <Check className="size-5 text-success" aria-hidden />
+              ) : (
+                <span className="text-body text-link">{t("security.connections.connect")}</span>
+              )}
+            </Swap>
           );
           return (
             <ListRow

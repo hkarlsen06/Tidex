@@ -1,9 +1,13 @@
 import { CircleAlert, CircleCheck } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useMemo } from "react";
 import { MultiDateCalendar } from "@/features/shifts/MultiDateCalendar";
 import { formatTimeRange } from "@/features/shifts/format";
 import { currentLocale, t } from "@/i18n";
 import { ErrorBanner, formatMoney, Money, Spinner } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
+import { fade } from "@/ui/motion";
+import { FadeIn } from "@/ui/Reveal";
 import type { CarriedShiftPay } from "./carriedPay";
 import { OnboardingButton } from "./parts";
 import type { SaveStatus } from "./useSetup";
@@ -131,62 +135,77 @@ export function ResultScreen({
   );
 
   return (
-    <div className="flex flex-1 flex-col items-center gap-6 text-center" aria-live="polite" aria-busy={phase.kind === "saving"}>
-      {phase.kind === "saving" && <Spinner className="size-12 text-link max-md:mt-auto" />}
-      {phase.kind === "failed" && <CircleAlert className="size-16 text-danger max-md:mt-auto" aria-hidden />}
-      {phase.kind === "ready" && <CircleCheck className="size-16 text-success max-md:mt-auto" aria-hidden />}
-      <div className="flex flex-col gap-2">
-        <h1 className="text-title font-bold text-text">{title}</h1>
-        <p className="text-body text-text-2">{t(subtitles[phase.kind])}</p>
-      </div>
+    // The live region stays while the phases crossfade inside it, so each new phase is read out.
+    <div className="relative flex flex-1 flex-col" aria-live="polite" aria-busy={phase.kind === "saving"}>
+      <AnimatePresence initial={false} mode="popLayout">
+        <motion.div
+          key={phase.kind}
+          className="flex flex-1 flex-col items-center gap-6 text-center"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1, transition: fade.in }}
+          exit={{ opacity: 0, transition: fade.out }}
+        >
+          {phase.kind === "saving" && <Spinner className="size-12 text-link max-md:mt-auto" />}
+          {phase.kind === "failed" && <CircleAlert className="size-16 animate-pop-in text-danger max-md:mt-auto" aria-hidden />}
+          {phase.kind === "ready" && <CircleCheck className="size-16 animate-pop-in text-success max-md:mt-auto" aria-hidden />}
+          <div className="flex flex-col gap-2">
+            <h1 className="text-title font-bold text-text">{title}</h1>
+            <p className="text-body text-text-2">{t(subtitles[phase.kind])}</p>
+          </div>
 
-      {phase.kind === "failed" && <ErrorBanner className="w-full text-start">{phase.message}</ErrorBanner>}
-      {phase.kind === "carried" && (
-        <>
-          <CarriedOverview pay={phase.pay} />
-          {note}
-          {carriedStatus.kind === "error" && <ErrorBanner className="w-full text-start">{carriedStatus.message}</ErrorBanner>}
-        </>
-      )}
-      {phase.kind === "ready" && note}
-      {finishError && <ErrorBanner className="w-full text-start">{finishError}</ErrorBanner>}
+          {phase.kind === "failed" && <ErrorBanner className="w-full text-start">{phase.message}</ErrorBanner>}
+          {phase.kind === "carried" && (
+            <>
+              <FadeIn delay={0.08} className="w-full">
+                <CarriedOverview pay={phase.pay} />
+              </FadeIn>
+              <FadeIn delay={0.14}>{note}</FadeIn>
+              <Collapse open={carriedStatus.kind === "error"} gap={24} className="w-full">
+                {carriedStatus.kind === "error" && <ErrorBanner className="text-start">{carriedStatus.message}</ErrorBanner>}
+              </Collapse>
+            </>
+          )}
+          {phase.kind === "ready" && note}
+          <Collapse open={finishError !== null} gap={24} className="w-full">
+            <ErrorBanner className="text-start">{finishError}</ErrorBanner>
+          </Collapse>
 
-      <div className="flex w-full flex-col gap-2 max-md:mt-auto">
-        {phase.kind === "saving" && (
-          <OnboardingButton disabled>{t("onboarding.success.savingTitle")}</OnboardingButton>
-        )}
-        {phase.kind === "failed" && (
-          <>
-            <OnboardingButton onClick={onRetry}>{t("common.retry")}</OnboardingButton>
-            <OnboardingButton variant="plain" onClick={onBack}>
-              {t("common.back")}
-            </OnboardingButton>
-          </>
-        )}
-        {phase.kind === "carried" && (
-          <>
-            <OnboardingButton disabled={savingShift} onClick={onSaveCarried} data-testid="onboarding.result.save-shift">
-              {savingShift ? t("onboarding.success.savingShift") : t(phase.pay.shift.dates.length > 1 ? "onboarding.success.saveCarriedShifts" : "onboarding.success.saveCarriedShift")}
-            </OnboardingButton>
-            <OnboardingButton variant="plain" disabled={savingShift} onClick={onDeclineCarried} data-testid="onboarding.result.decline-shift">
-              {t("onboarding.success.notNow")}
-            </OnboardingButton>
-          </>
-        )}
-        {phase.kind === "ready" && (
-          <>
-            <OnboardingButton onClick={onAddFirstShift} data-testid="onboarding.result.add-first-shift">
-              {t("onboarding.success.addFirstShift")}
-            </OnboardingButton>
-            <OnboardingButton variant="plain" onClick={onImport}>
-              {t("calendarImport.entryButton")}
-            </OnboardingButton>
-            <OnboardingButton variant="plain" onClick={onFinish} className="text-text-2" data-testid="onboarding.result.finish">
-              {t("onboarding.success.button")}
-            </OnboardingButton>
-          </>
-        )}
-      </div>
+          <div className="flex w-full flex-col gap-2 max-md:mt-auto">
+            {phase.kind === "saving" && <OnboardingButton disabled>{t("onboarding.success.savingTitle")}</OnboardingButton>}
+            {phase.kind === "failed" && (
+              <>
+                <OnboardingButton onClick={onRetry}>{t("common.retry")}</OnboardingButton>
+                <OnboardingButton variant="plain" onClick={onBack}>
+                  {t("common.back")}
+                </OnboardingButton>
+              </>
+            )}
+            {phase.kind === "carried" && (
+              <>
+                <OnboardingButton disabled={savingShift} onClick={onSaveCarried} data-testid="onboarding.result.save-shift">
+                  {savingShift ? t("onboarding.success.savingShift") : t(phase.pay.shift.dates.length > 1 ? "onboarding.success.saveCarriedShifts" : "onboarding.success.saveCarriedShift")}
+                </OnboardingButton>
+                <OnboardingButton variant="plain" disabled={savingShift} onClick={onDeclineCarried} data-testid="onboarding.result.decline-shift">
+                  {t("onboarding.success.notNow")}
+                </OnboardingButton>
+              </>
+            )}
+            {phase.kind === "ready" && (
+              <>
+                <OnboardingButton onClick={onAddFirstShift} data-testid="onboarding.result.add-first-shift">
+                  {t("onboarding.success.addFirstShift")}
+                </OnboardingButton>
+                <OnboardingButton variant="plain" onClick={onImport}>
+                  {t("calendarImport.entryButton")}
+                </OnboardingButton>
+                <OnboardingButton variant="plain" onClick={onFinish} className="text-text-2" data-testid="onboarding.result.finish">
+                  {t("onboarding.success.button")}
+                </OnboardingButton>
+              </>
+            )}
+          </div>
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }

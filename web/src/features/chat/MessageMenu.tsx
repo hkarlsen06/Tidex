@@ -129,7 +129,7 @@ export function MoreButton({ target, className }: { target: MenuTarget; classNam
       payload={target}
       aria-label={t("web.chat.moreActions")}
       className={cn(
-        "grid size-8 shrink-0 place-items-center rounded-full text-text-3 hover:bg-surface-2 hover:text-text-2 focus-visible:opacity-100 data-[open]:opacity-100",
+        "grid size-8 shrink-0 place-items-center rounded-full text-text-3 hover:bg-surface-2 hover:text-text-2 focus-visible:opacity-100 data-[open]:bg-surface-2 data-[open]:opacity-100",
         className,
       )}
     >
@@ -151,12 +151,14 @@ function ReactionBar({
 }) {
   const palette = useReactionPalette();
   const items = barEmoji(palette, reactions);
-  const button = "grid size-11 shrink-0 place-items-center rounded-full text-title3 leading-none transition-transform hover:scale-110 motion-reduce:hover:scale-100";
+  // Grows under a hovering pointer and sinks under a press, like the iOS reaction bar.
+  const button =
+    "grid size-11 shrink-0 place-items-center rounded-full text-title3 leading-none transition-[scale] duration-200 ease-spring hover:scale-110 active:scale-90 active:duration-100 active:ease-out motion-reduce:hover:scale-100 motion-reduce:active:scale-100";
   const content = (
     <>
       {items.map(({ emoji, mine }) => {
         const label = mine ? t("friends.accessibility.removeReaction", emoji) : t("friends.accessibility.reactWith", emoji);
-        const inner = <span className={cn("grid size-9 place-items-center rounded-full", mine && "bg-brand")}>{emoji}</span>;
+        const inner = <span className={cn("grid size-9 place-items-center rounded-full transition-colors", mine && "bg-brand")}>{emoji}</span>;
         return inMenu ? (
           <MenuItem key={emoji} value={`react:${emoji}`} label={label} aria-label={label} aria-pressed={mine} className={cn(button, "outline-none data-highlighted:bg-text/6")}>
             {inner}
@@ -206,7 +208,7 @@ export function EmojiPicker({ open, onOpenChange, onPick }: { open: boolean; onO
             type="button"
             aria-label={t("friends.accessibility.reactWith", emoji)}
             onClick={() => onPick(emoji)}
-            className="grid size-11 place-items-center rounded-lg text-title3 hover:bg-surface-2"
+            className="grid size-11 place-items-center rounded-lg text-title3 transition-[scale,background-color] duration-200 ease-spring hover:bg-surface-2 active:scale-90 active:bg-surface-2 active:duration-100 active:ease-out motion-reduce:active:scale-100"
           >
             {emoji}
           </button>
@@ -330,7 +332,7 @@ export function MessageMenuProvider({ children, resolve, viewerId, readOnly, onA
                       setSheetTarget(null);
                       onAction(action, sheetMessage, sheetTarget);
                     }}
-                    className={cn("flex min-h-12 w-full items-center gap-3 px-4 text-start text-body active:bg-surface-2", destructive ? "text-danger" : "text-text")}
+                    className={cn("flex min-h-12 w-full items-center gap-3 px-4 text-start text-body transition-colors active:bg-surface-2", destructive ? "text-danger" : "text-text")}
                   >
                     <span className="flex-1">{t(label)}</span>
                     <Icon className="size-5" aria-hidden />

@@ -1,9 +1,12 @@
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { currentLocale, t } from "@/i18n";
 import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
 import { draftCombination, isAddsOnTop } from "../model/supplements";
 import type { SupplementRule, SupplementRuleDraft } from "../model/types";
+import { useRowMotion } from "../rowMotion";
 import { describeDays, describeTariffDays, describeTimes, describeValue, ruleSummary } from "./supplementText";
 import { SupplementRuleEditorSheet } from "./SupplementRuleEditorSheet";
 
@@ -21,6 +24,7 @@ export function SupplementsEditorSection({ usePreset, presetRules, supplements, 
   const [editing, setEditing] = useState<SupplementRuleDraft | "new" | null>(null);
   const locale = currentLocale();
   const row = "flex flex-wrap items-center gap-x-3 rounded-lg bg-surface-2 py-2 ps-3";
+  const rowMotion = useRowMotion();
 
   return (
     <section className="flex flex-col gap-2">
@@ -31,7 +35,7 @@ export function SupplementsEditorSection({ usePreset, presetRules, supplements, 
             type="button"
             onClick={() => setEditing("new")}
             aria-label={t("supplements.addRule")}
-            className="-me-2 grid size-11 place-items-center rounded-full text-link hover:bg-surface-2"
+            className="-me-2 grid size-11 place-items-center rounded-full text-link transition-colors hover:bg-surface-2 active:bg-surface-2"
           >
             <Plus className="size-5" aria-hidden />
           </button>
@@ -55,45 +59,57 @@ export function SupplementsEditorSection({ usePreset, presetRules, supplements, 
             ))}
           </ul>
         </>
-      ) : supplements.length === 0 ? (
-        <p className="rounded-lg bg-surface-2 p-3 text-center text-footnote text-text-3">{t("settings.pay.editor.supplementsEmpty")}</p>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {supplements.map((rule) => {
-            const addsOnTop = isAddsOnTop(draftCombination(rule));
-            const summary = ruleSummary(rule, addsOnTop);
-            return (
-              <li key={rule.id} className={cn(row, "pe-1")}>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-subheadline font-medium text-text">{describeDays(rule.days)}</span>
-                  <span className="block text-caption text-text-2 tabular">{describeTimes(rule)}</span>
-                  {addsOnTop && (
-                    <span className="mt-1 inline-block rounded-full bg-surface px-2 py-0.5 text-caption2 text-text-2">{t("supplements.addOnTop.tag")}</span>
-                  )}
-                </span>
-                <span className="text-subheadline font-semibold text-link tabular">{describeValue(rule.type, rule.value, currency, locale)}</span>
-                <span className="flex">
-                  <button
-                    type="button"
-                    onClick={() => setEditing(rule)}
-                    aria-label={t("supplements.editRuleAccessibility", summary)}
-                    className="grid size-11 place-items-center rounded-full text-text-3 hover:bg-surface"
-                  >
-                    <Pencil className="size-4" aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onChange(supplements.filter((r) => r.id !== rule.id))}
-                    aria-label={t("supplements.deleteRuleAccessibility", summary)}
-                    className="grid size-11 place-items-center rounded-full text-danger hover:bg-surface"
-                  >
-                    <Trash2 className="size-4" aria-hidden />
-                  </button>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+        // The space above each rule belongs to the rule, so it opens and closes with it.
+        <div className="-mt-2">
+          <Collapse open={supplements.length === 0}>
+            <div className="pt-2">
+              <p className="rounded-lg bg-surface-2 p-3 text-center text-footnote text-text-3">{t("settings.pay.editor.supplementsEmpty")}</p>
+            </div>
+          </Collapse>
+          <ul>
+            <AnimatePresence initial={false}>
+              {supplements.map((rule) => {
+                const addsOnTop = isAddsOnTop(draftCombination(rule));
+                const summary = ruleSummary(rule, addsOnTop);
+                return (
+                  <motion.li key={rule.id} {...rowMotion}>
+                    <div className="pt-2">
+                      <div className={cn(row, "pe-1")}>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-subheadline font-medium text-text">{describeDays(rule.days)}</span>
+                          <span className="block text-caption text-text-2 tabular">{describeTimes(rule)}</span>
+                          {addsOnTop && (
+                            <span className="mt-1 inline-block rounded-full bg-surface px-2 py-0.5 text-caption2 text-text-2">{t("supplements.addOnTop.tag")}</span>
+                          )}
+                        </span>
+                        <span className="text-subheadline font-semibold text-link tabular">{describeValue(rule.type, rule.value, currency, locale)}</span>
+                        <span className="flex">
+                          <button
+                            type="button"
+                            onClick={() => setEditing(rule)}
+                            aria-label={t("supplements.editRuleAccessibility", summary)}
+                            className="grid size-11 place-items-center rounded-full text-text-3 transition-colors hover:bg-surface active:bg-surface"
+                          >
+                            <Pencil className="size-4" aria-hidden />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onChange(supplements.filter((r) => r.id !== rule.id))}
+                            aria-label={t("supplements.deleteRuleAccessibility", summary)}
+                            className="grid size-11 place-items-center rounded-full text-danger transition-colors hover:bg-surface active:bg-surface"
+                          >
+                            <Trash2 className="size-4" aria-hidden />
+                          </button>
+                        </span>
+                      </div>
+                    </div>
+                  </motion.li>
+                );
+              })}
+            </AnimatePresence>
+          </ul>
+        </div>
       )}
 
       <SupplementRuleEditorSheet

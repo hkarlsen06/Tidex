@@ -1,7 +1,10 @@
 import { Check, Search } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useId, useState } from "react";
 import { t } from "@/i18n";
 import { ListSection, Select, Sheet, TextField } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
+import { useRowMotion } from "../rowMotion";
 import type { TariffType } from "../model/types";
 import { isNorwegian } from "./catalogue";
 import { ChoiceField, matchesSearch } from "./ChoiceField";
@@ -44,6 +47,7 @@ export function TariffSetupSelector({
     selectedTypeId,
   }));
   const [showAgreements, setShowAgreements] = useState(false);
+  const rowMotion = useRowMotion();
 
   let current = state;
   if (state.types !== types) {
@@ -70,36 +74,46 @@ export function TariffSetupSelector({
   const family = selectedFamily(selection);
   const agreementName = family ? familyName(family, norwegian) : t("tariff.chooseAgreement");
 
+  // The questions come and go with the agreement. The space above each one is part of it, so it
+  // opens and closes with the question.
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col">
       <div className="flex flex-col gap-1.5">
         <ChoiceField label={t("tariff.agreement")} value={agreementName} onOpen={() => setShowAgreements(true)} testId="tariff.agreement" />
-        {family && familyKind(family) === "statutory" && <p className="text-footnote text-text-2">{t("tariff.statutoryMinimums")}</p>}
+        <Collapse open={!!family && familyKind(family) === "statutory"} gap={6}>
+          <p className="text-footnote text-text-2">{t("tariff.statutoryMinimums")}</p>
+        </Collapse>
       </div>
-      {dimensionsOf(selection, norwegian).map((dimension) => {
-        const chosen = dimension.options.find((o) => o.value === selection.selectedValues[dimension.id]);
-        const [only] = dimension.options;
-        return dimension.options.length === 1 ? (
-          <div key={dimension.id} className="flex flex-col gap-1.5" data-testid={`tariff.dimension.${dimension.id}`}>
-            <span className="text-subheadline font-medium text-text-2">{dimension.label}</span>
-            <span className="text-body font-medium text-text">{optionLabel(only, norwegian)}</span>
-            {dimension.help && dimension.isEnabled && <p className="text-footnote text-text-2">{dimension.help}</p>}
-          </div>
-        ) : (
-          <div key={dimension.id} data-testid={`tariff.dimension.${dimension.id}`}>
-            <Select
-              look="choice"
-              label={dimension.label}
-              hint={dimension.isEnabled ? dimension.help : undefined}
-              value={chosen?.value ?? null}
-              placeholder={t("tariff.chooseOption")}
-              disabled={!dimension.isEnabled}
-              options={dimension.options.map((o) => ({ value: o.value, label: optionLabel(o, norwegian) }))}
-              onValueChange={(value) => publish(selectOption(selection, dimension.id, value))}
-            />
-          </div>
-        );
-      })}
+      <AnimatePresence initial={false}>
+        {dimensionsOf(selection, norwegian).map((dimension) => {
+          const chosen = dimension.options.find((o) => o.value === selection.selectedValues[dimension.id]);
+          const [only] = dimension.options;
+          return (
+            <motion.div key={dimension.id} {...rowMotion}>
+              {dimension.options.length === 1 ? (
+                <div className="flex flex-col gap-1.5 pt-4" data-testid={`tariff.dimension.${dimension.id}`}>
+                  <span className="text-subheadline font-medium text-text-2">{dimension.label}</span>
+                  <span className="text-body font-medium text-text">{optionLabel(only, norwegian)}</span>
+                  {dimension.help && dimension.isEnabled && <p className="text-footnote text-text-2">{dimension.help}</p>}
+                </div>
+              ) : (
+                <div className="pt-4" data-testid={`tariff.dimension.${dimension.id}`}>
+                  <Select
+                    look="choice"
+                    label={dimension.label}
+                    hint={dimension.isEnabled ? dimension.help : undefined}
+                    value={chosen?.value ?? null}
+                    placeholder={t("tariff.chooseOption")}
+                    disabled={!dimension.isEnabled}
+                    options={dimension.options.map((o) => ({ value: o.value, label: optionLabel(o, norwegian) }))}
+                    onValueChange={(value) => publish(selectOption(selection, dimension.id, value))}
+                  />
+                </div>
+              )}
+            </motion.div>
+          );
+        })}
+      </AnimatePresence>
       <TariffAgreementSheet
         open={showAgreements}
         onOpenChange={setShowAgreements}

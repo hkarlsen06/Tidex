@@ -7,6 +7,8 @@ import { consumeFirstShiftCelebration, useFirstShiftPending } from "./highlight"
 const DELAY_MS = 300;
 const EMIT_MS = 600;
 const LIFE_MS = 3000;
+/** Each piece fades out over the end of its life, so none is still showing when the canvas goes. */
+const FADE_MS = 500;
 const COUNT = 144;
 const GRAVITY = 160;
 const TOKENS = ["brand", "purple", "success", "warning", "danger"] as const;
@@ -46,7 +48,7 @@ function draw(ctx: CanvasRenderingContext2D, particles: Particle[], elapsed: num
     const x = p.x + p.speed * Math.sin(p.angle) * age;
     const y = -12 + p.speed * Math.cos(p.angle) * age + 0.5 * GRAVITY * age * age;
     ctx.save();
-    ctx.globalAlpha = Math.max(0, 1 - 0.15 * age);
+    ctx.globalAlpha = Math.max(0, 1 - 0.15 * age) * Math.min(1, (LIFE_MS - age * 1000) / FADE_MS);
     ctx.translate(x, y);
     ctx.rotate(p.rotation + p.spin * age);
     ctx.scale(p.scale, p.scale);

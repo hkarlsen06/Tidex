@@ -8,6 +8,9 @@ import { storedEndTime } from "@/features/shifts/time";
 import type { TimePair } from "@/features/shifts/timeInput";
 import { t } from "@/i18n";
 import { inputBox, ToggleRow } from "@/ui";
+import { AutoHeight } from "@/ui/AutoHeight";
+import { Collapse } from "@/ui/Collapse";
+import { Swap } from "@/ui/Swap";
 import { eventDays } from "./model";
 import { MODE_GRID, type ModeProps } from "./modes";
 
@@ -61,24 +64,31 @@ export function EventsMode({
         />
       </div>
       <div className="flex flex-col gap-4 lg:pt-2">
-        {event.allDay ? (
-          <p className="flex items-center gap-1 text-footnote text-text-3" data-testid="event-range">
-            <ArrowLeftRight className="size-3.5 shrink-0" aria-hidden />
-            {rangeSummary(first, last)}
-          </p>
-        ) : (
-          <>
-            <TimeRangeInput start={draft.start} end={draft.end} onChange={({ start, end }) => dispatch({ type: "times", start, end })} chips={chips} />
-            {crossesMidnight && <p className="px-1 text-footnote text-text-3">{t("addShift.submitRequirements.eventSameDay")}</p>}
-          </>
-        )}
-        <div className="rounded-lg bg-surface p-4">
-          <EventReminderEditor
-            allDay={event.allDay}
-            value={{ minutes: event.reminders, anchorTime: event.anchorTime }}
-            onChange={({ minutes, anchorTime }) => dispatch({ type: "reminders", minutes, anchorTime })}
-          />
-        </div>
+        {/* All day trades the times for the run of days, and the reminders below slide to make room. */}
+        <Swap id={event.allDay ? "range" : "times"}>
+          {event.allDay ? (
+            <p className="flex items-center gap-1 text-footnote text-text-3" data-testid="event-range">
+              <ArrowLeftRight className="size-3.5 shrink-0" aria-hidden />
+              {rangeSummary(first, last)}
+            </p>
+          ) : (
+            <div className="flex flex-col gap-4">
+              <TimeRangeInput start={draft.start} end={draft.end} onChange={({ start, end }) => dispatch({ type: "times", start, end })} chips={chips} />
+              <Collapse open={crossesMidnight} gap={16}>
+                <p className="px-1 text-footnote text-text-3">{t("addShift.submitRequirements.eventSameDay")}</p>
+              </Collapse>
+            </div>
+          )}
+        </Swap>
+        <AutoHeight className="rounded-lg bg-surface">
+          <div className="p-4">
+            <EventReminderEditor
+              allDay={event.allDay}
+              value={{ minutes: event.reminders, anchorTime: event.anchorTime }}
+              onChange={({ minutes, anchorTime }) => dispatch({ type: "reminders", minutes, anchorTime })}
+            />
+          </div>
+        </AutoHeight>
       </div>
     </div>
   );

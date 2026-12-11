@@ -73,7 +73,8 @@ export function CompactShiftPreview({ preview, now, className }: { preview: Coun
   const ownerRange = `${clockIn(interval.start, interval.zone)} – ${endClock(interval, interval.zone)}`;
   const statusText = status === "active" ? t("sharing.statusActive") : relativeText(relativeCountdown(now > interval.end ? interval.end : interval.start, now, zone, interval.start));
   return (
-    <span className={cn("flex items-start gap-3 rounded-card bg-surface px-4 py-2 text-start shadow-sm", className)}>
+    // In dark mode the shadow is lost on the black page, so a hairline marks the edge, as on sheets.
+    <span className={cn("flex items-start gap-3 rounded-card bg-surface px-4 py-2 text-start shadow-sm dark:ring-1 dark:ring-separator dark:ring-inset", className)}>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-body font-medium text-text first-letter:uppercase">{date}</span>
         <span className="tabular block text-footnote text-text-2" dir="ltr">
@@ -84,7 +85,7 @@ export function CompactShiftPreview({ preview, now, className }: { preview: Coun
         )}
       </span>
       <span className="flex shrink-0 flex-col items-end">
-        <span className={cn("text-body font-medium", status === "active" ? "text-success" : "text-text")}>{statusText}</span>
+        <span className={cn("text-body font-medium tabular", status === "active" ? "text-success" : "text-text")}>{statusText}</span>
         {preview.showEarnings && preview.amount !== null && (
           <span className="tabular text-footnote text-text-2">{formatMoney(preview.amount, preview.currency)}</span>
         )}

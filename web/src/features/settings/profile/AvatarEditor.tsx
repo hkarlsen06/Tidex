@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { Avatar } from "@/ui/Avatar";
 import { Button } from "@/ui/Button";
+import { cn } from "@/ui/cn";
+import { Spinner } from "@/ui/Spinner";
 import { toast } from "@/ui/Toast";
 import { Sheet } from "@/ui/Sheet";
 import { AvatarCropSheet } from "./AvatarCropSheet";
@@ -55,13 +57,30 @@ export function AvatarEditor({
         disabled={avatar.busy || disabled}
         aria-label={t("profile.personalInfo.profilePicture")}
         onClick={() => (src ? setActions(true) : pick())}
-        className="relative grid size-24 shrink-0 place-items-center rounded-full"
+        className="pressable relative grid size-24 shrink-0 place-items-center rounded-full"
       >
-        <Avatar src={src} name={name} size={96} decorative className={avatar.busy ? "opacity-60" : undefined} />
-        <span className="absolute -end-0.5 -bottom-0.5 grid size-8 place-items-center rounded-full border-2 border-background bg-brand text-on-brand">
+        <Avatar src={src} name={name} size={96} decorative />
+        {/* While it uploads, the picture dims under a spinner and the camera badge steps aside, as on iOS. */}
+        <span
+          className={cn(
+            "absolute inset-0 grid place-items-center rounded-full bg-black/45 text-white transition-opacity duration-200",
+            avatar.busy ? "opacity-100" : "opacity-0",
+          )}
+        >
+          {/* Stays while the dim fades out, so the two leave together. */}
+          <Spinner
+            className={cn("size-6", !avatar.busy && "[animation-play-state:paused]")}
+            label={avatar.busy ? t("profile.personalInfo.uploadingImage") : undefined}
+          />
+        </span>
+        <span
+          className={cn(
+            "absolute -end-0.5 -bottom-0.5 grid size-8 place-items-center rounded-full border-2 border-background bg-brand text-on-brand transition-[opacity,scale] duration-200",
+            avatar.busy && "scale-50 opacity-0",
+          )}
+        >
           <Camera className="size-4" aria-hidden />
         </span>
-        {avatar.busy && <span className="absolute inset-0 grid place-items-center text-footnote font-medium text-text">{t("profile.personalInfo.uploadingImage")}</span>}
       </button>
       <input
         ref={input}

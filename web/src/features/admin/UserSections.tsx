@@ -1,6 +1,6 @@
 import { formatMoney } from "@/ui/format";
 import { type AdminUserStats, type AdminWageSetup, dayText, humanize, number, relativeTime } from "./api";
-import { Fact, FactGroup } from "./components";
+import { Disclosure, Fact, FactGroup } from "./components";
 import { cn } from "@/ui/cn";
 
 const PERMISSION: Record<string, string> = {
@@ -85,7 +85,7 @@ export function UserStatsSections({ stats }: { stats: AdminUserStats }) {
                 <p className="text-body text-text">{[device.platform === "ios" ? "iOS" : device.platform, device.appVersion].filter(Boolean).join(" · ")}</p>
                 {device.timeZone && <p className="text-footnote text-text-2">{device.timeZone}</p>}
               </div>
-              <p className="shrink-0 text-body text-text-2">{relativeTime(device.lastSeenAt)}</p>
+              <p className="shrink-0 text-body text-text-2 tabular">{relativeTime(device.lastSeenAt)}</p>
             </div>
           ))}
         </div>
@@ -196,15 +196,20 @@ function JobWage({ job, snapshots, settings }: { job: Job; snapshots: Snapshot[]
           <SnapshotFacts snapshot={current} currency={job.currency} />
           {others.length > 0 && <p className="px-4 pt-2 text-footnote text-text-2">Wage history</p>}
           {others.map((s) => (
-            <details key={s.id} className="group px-4">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-body text-text">
-                {startText(s)}
-                <span className="text-text-2">{formatMoney(s.hourly_wage, job.currency, { decimals: true })}</span>
-              </summary>
-              <div className="-mx-4 pb-2">
+            <Disclosure
+              key={s.id}
+              className="min-h-11 px-4 text-body text-text"
+              summary={
+                <>
+                  <span className="min-w-0 flex-1">{startText(s)}</span>
+                  <span className="text-text-2 tabular">{formatMoney(s.hourly_wage, job.currency, { decimals: true })}</span>
+                </>
+              }
+            >
+              <div className="pb-2">
                 <SnapshotFacts snapshot={s} currency={job.currency} />
               </div>
-            </details>
+            </Disclosure>
           ))}
         </>
       ) : (
@@ -234,7 +239,7 @@ export function WageSetupSections({ setup }: { setup: AdminWageSetup }) {
                 <p className="text-body text-text">{a.description}</p>
                 <p className="text-footnote text-text-2">{[humanize(a.category), `paid ${dayText(a.payout_date)}`].join(" · ")}</p>
               </div>
-              <p className="shrink-0 text-body text-text-2">{formatMoney(a.amount, a.currency, { decimals: true })}</p>
+              <p className="shrink-0 text-body text-text-2 tabular">{formatMoney(a.amount, a.currency, { decimals: true })}</p>
             </div>
           ))}
         </FactGroup>

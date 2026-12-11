@@ -1,13 +1,16 @@
 import { Plus } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useId } from "react";
 import type { WageSnapshotRow } from "@/data/reads";
 import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
 import { RowChevron } from "@/ui/List";
+import { fade } from "@/ui/motion";
 import type { PaydayTimelineChange } from "../model/schedule";
 import { isBaseline, otherChangesOf, wageChangeOf, type EntryType, type PayHistoryItem, type WageTimelineEntry } from "../model/timeline";
 import { formatDate, paydayText } from "../payout/format";
+import { useRowMotion } from "../rowMotion";
 import { PaySettingsSection } from "./PaySettingsSection";
 import { paySettingsSummary } from "./PaySettingsSummary";
 
@@ -37,6 +40,7 @@ export type WageHistoryTimelineProps = {
 /** The wage entries and payday changes of a job, newest first (WageHistoryTimelineView.swift). */
 export function WageHistoryTimeline({ items, currency, onSelect, onSelectPayday }: WageHistoryTimelineProps) {
   const summary = paySettingsSummary(currency);
+  const rowMotion = useRowMotion();
 
   const wageRow = (entry: WageTimelineEntry) => {
     const wageChange = wageChangeOf(entry);
@@ -51,22 +55,25 @@ export function WageHistoryTimeline({ items, currency, onSelect, onSelectPayday 
       {items.length === 0 ? (
         <p className="p-6 text-center text-subheadline text-text-2">{t("settings.pay.timeline.empty")}</p>
       ) : (
-        items.map((item) =>
-          item.kind === "wage" ? (
-            <div key={item.id}>{wageRow(item.entry)}</div>
-          ) : (
-            <div key={item.id}>
-              <HistoryRow
-                id={item.id}
-                title={t("settings.pay.history.paydayFrom", formatDate(item.change.firstWindowStart))}
-                headline={t("settings.pay.history.paydayChange", paydayText(item.change.oldDay), paydayText(item.change.newDay))}
-                details={[]}
-                type={item.type}
-                onClick={() => onSelectPayday(item.change)}
-              />
-            </div>
-          ),
-        )
+        // A saved or deleted change opens or closes its row.
+        <AnimatePresence initial={false}>
+          {items.map((item) => (
+            <motion.div key={item.id} {...rowMotion}>
+              {item.kind === "wage" ? (
+                wageRow(item.entry)
+              ) : (
+                <HistoryRow
+                  id={item.id}
+                  title={t("settings.pay.history.paydayFrom", formatDate(item.change.firstWindowStart))}
+                  headline={t("settings.pay.history.paydayChange", paydayText(item.change.oldDay), paydayText(item.change.newDay))}
+                  details={[]}
+                  type={item.type}
+                  onClick={() => onSelectPayday(item.change)}
+                />
+              )}
+            </motion.div>
+          ))}
+        </AnimatePresence>
       )}
     </PaySettingsSection>
   );
@@ -99,13 +106,34 @@ function HistoryRow({
         <span className={cn("block text-text tabular", type === "past" ? "text-body font-medium" : "text-headline")}>{headline}</span>
         {details.length > 0 && <span className="block text-footnote text-text-2">{details.join(" · ")}</span>}
       </span>
-      {type === "current" && <Marker className="bg-brand/10 text-link">{t("settings.pay.history.current")}</Marker>}
-      {type === "future" && <Marker className="bg-text-2/10 text-text-2">{t("settings.pay.history.scheduled")}</Marker>}
+      {/* A row that becomes the current one, or stops being it, fades its marker. */}
+      <AnimatePresence initial={false}>
+        {type === "current" && (
+          <Marker key="current" className="bg-brand/10 text-link">
+            {t("settings.pay.history.current")}
+          </Marker>
+        )}
+        {type === "future" && (
+          <Marker key="future" className="bg-text-2/10 text-text-2">
+            {t("settings.pay.history.scheduled")}
+          </Marker>
+        )}
+      </AnimatePresence>
       <RowChevron />
     </button>
   );
 }
 
-const Marker = ({ className, children }: { className: string; children: string }) => (
-  <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-footnote font-semibold", className)}>{children}</span>
-);
+function Marker({ className, children }: { className: string; children: string }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.span
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1, transition: reduce ? { duration: 0 } : fade.in }}
+      exit={{ opacity: 0, transition: reduce ? { duration: 0 } : fade.out }}
+      className={cn("shrink-0 rounded-full px-2 py-0.5 text-footnote font-semibold", className)}
+    >
+      {children}
+    </motion.span>
+  );
+}

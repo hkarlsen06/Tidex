@@ -1,12 +1,14 @@
 import { type DemoLine, zonedISODate } from "@payroll";
-import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { type Ref, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { MultiDateCalendar } from "@/features/shifts/MultiDateCalendar";
 import { TimeRangeInput } from "@/features/shifts/TimeRangeInput";
 import { currentLocale, t } from "@/i18n";
+import { useRowMotion } from "@/features/settings/rowMotion";
 import { defaultHourlyWage, formatMoney, Money } from "@/ui";
+import { Swap } from "@/ui/Swap";
 import { DEMO_PRESETS, demoPay, demoShift, suggestedDate } from "./demoPay";
-import { BackButton, CurrencyCapsule, OnboardingButton } from "./parts";
+import { BackButton, CurrencyCapsule, linkButton, OnboardingButton } from "./parts";
 import type { CarriedShift } from "./storage";
 
 const percentText = (percent: number) => new Intl.NumberFormat(currentLocale(), { style: "percent", maximumFractionDigits: 0 }).format(percent / 100);
@@ -26,23 +28,29 @@ function lineLabel(line: DemoLine, currency: string): string {
 }
 
 /** PreAuthDemoPaySummary: what the shift pays after tax, large, with the calculation under it. */
-function PaySummary({ lines, net, rate, currency }: { lines: DemoLine[]; net: number; rate: number; currency: string }) {
+function PaySummary({ lines, net, rate, currency, ref }: { lines: DemoLine[]; net: number; rate: number; currency: string; ref?: Ref<HTMLDivElement> }) {
+  const rowMotion = useRowMotion();
   return (
-    <div className="flex w-full flex-col gap-2">
+    <div ref={ref} className="flex w-full flex-col gap-2">
       <div data-testid="onboarding.demo.pay">
         <Money amount={net} currency={currency} className="text-amount font-semibold text-text" />
         <p className="text-footnote text-text-2">{t("onboarding.addSimulator.afterTax")}</p>
       </div>
-      <ul className="flex flex-col gap-0.5">
-        {lines.map((line) => (
-          <li key={`${line.kind}-${"supplement" in line ? line.supplement : ""}`} className="flex items-baseline justify-between gap-3 text-subheadline">
-            <span className="text-text-2">{lineLabel(line, currency)}</span>
-            <span className="tabular text-text">
-              {line.amount < 0 ? "−" : ""}
-              {formatMoney(Math.abs(line.amount), currency)}
-            </span>
-          </li>
-        ))}
+      {/* A supplement or break line that comes or goes opens or closes in place. */}
+      <ul className="flex flex-col">
+        <AnimatePresence initial={false}>
+          {lines.map((line) => (
+            <motion.li key={`${line.kind}-${"supplement" in line ? line.supplement : ""}`} {...rowMotion}>
+              <div className="flex items-baseline justify-between gap-3 py-px text-subheadline">
+                <span className="text-text-2 tabular">{lineLabel(line, currency)}</span>
+                <span className="tabular text-text">
+                  {line.amount < 0 ? "−" : ""}
+                  {formatMoney(Math.abs(line.amount), currency)}
+                </span>
+              </div>
+            </motion.li>
+          ))}
+        </AnimatePresence>
       </ul>
       <p className="text-footnote text-text-3">{t("onboarding.addSimulator.exampleRate", formatMoney(rate, currency))}</p>
     </div>
@@ -77,17 +85,26 @@ export function DemoScreen({
   const monthName = new Intl.DateTimeFormat(currentLocale(), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, 1)));
   const showsPay = pay !== null;
 
-  // On a phone the pay panel is pinned over the bottom of the page; once it has grown, the times are scrolled clear of it.
-  useEffect(() => {
+  // On a phone the pay panel is pinned over the bottom of the page, and grows upwards as the pay
+  // replaces the instruction. Follow the panel's height glide so the times stay clear of its top
+  // without clamping against the pre-growth scroll height.
+  useLayoutEffect(() => {
     if (!showsPay) return;
-    const timer = window.setTimeout(() => {
-      const times = timesRef.current;
-      const panel = panelRef.current;
-      if (!times || !panel) return;
+    const times = timesRef.current;
+    const panel = panelRef.current;
+    if (!times || !panel) return;
+    const keepClear = () => {
       const covered = times.getBoundingClientRect().bottom - panel.getBoundingClientRect().top;
-      if (covered > 0) window.scrollBy({ top: covered, behavior: reduced ? "auto" : "smooth" });
-    }, 500);
-    return () => window.clearTimeout(timer);
+      if (covered > 0.5) window.scrollBy({ top: covered });
+    };
+    keepClear();
+    const observer = new ResizeObserver(keepClear);
+    observer.observe(panel);
+    const stop = window.setTimeout(() => observer.disconnect(), reduced ? 100 : 800);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(stop);
+    };
   }, [showsPay, reduced]);
 
   const toggle = (date: string) =>
@@ -104,7 +121,7 @@ export function DemoScreen({
           <BackButton onClick={onBack} />
         </div>
         <CurrencyCapsule value={currency} onChange={onCurrency} />
-        <button type="button" onClick={onSkip} data-testid="onboarding.demo.skip" className="-me-3 min-h-11 justify-self-end rounded-full px-3 text-subheadline font-semibold text-link">
+        <button type="button" onClick={onSkip} data-testid="onboarding.demo.skip" className={`${linkButton} -me-3 justify-self-end`}>
           {t("onboarding.skip")}
         </button>
       </header>
@@ -128,26 +145,27 @@ export function DemoScreen({
         </div>
       </main>
 
-      <motion.section
+      <section
         ref={panelRef}
-        layout={!reduced}
-        transition={{ duration: 0.25 }}
         className="sticky bottom-0 z-10 mt-auto bg-background px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] min-[700px]:static min-[700px]:mt-0 min-[700px]:px-0 min-[700px]:pt-0"
         aria-live="polite"
       >
         <div className="mx-auto flex w-full max-w-[460px] flex-col items-center gap-3 min-[700px]:max-w-none min-[700px]:items-stretch">
-          {pay && shift ? (
-            <motion.div key="pay" className="w-full" initial={reduced ? { opacity: 0 } : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
-              <PaySummary lines={pay.lines} net={pay.net} rate={defaultHourlyWage(currency)} currency={currency} />
-            </motion.div>
-          ) : (
-            <p className="text-center text-body font-medium text-text-2 min-[700px]:text-start">{t("onboarding.addSimulator.instruction")}</p>
-          )}
+          {/* The pay crossfades with the instruction, and the panel glides up to its height; the button stays put. */}
+          <div className="w-full">
+            <Swap id={pay && shift ? "pay" : "instruction"}>
+              {pay && shift ? (
+                <PaySummary lines={pay.lines} net={pay.net} rate={defaultHourlyWage(currency)} currency={currency} />
+              ) : (
+                <p className="text-center text-body font-medium text-text-2 min-[700px]:text-start">{t("onboarding.addSimulator.instruction")}</p>
+              )}
+            </Swap>
+          </div>
           <OnboardingButton disabled={!shift} onClick={() => shift && onSave(shift)} data-testid="onboarding.demo.save">
             {selected.size > 1 ? t("onboarding.addSimulator.save.many") : t("onboarding.addSimulator.save.one")}
           </OnboardingButton>
         </div>
-      </motion.section>
+      </section>
     </div>
   );
 }

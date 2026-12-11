@@ -32,7 +32,7 @@ export function PayChoiceRow({
           </span>
         )}
       </span>
-      <Check className={cn("size-5 shrink-0 text-link", !selected && "opacity-0")} aria-hidden />
+      <Check className={cn("size-5 shrink-0 text-link transition-opacity", !selected && "opacity-0")} aria-hidden />
     </button>
   );
 }

@@ -1,7 +1,9 @@
+import { AnimatePresence, motion } from "motion/react";
 import type { EventRow as EventData } from "@/data/reads";
 import { formatLongDate } from "@/features/shifts/dates";
 import type { PricedShift } from "@/features/shifts/pricing";
 import { Sheet } from "@/ui";
+import { useRowMotion } from "@/features/shifts/rowMotion";
 import type { DayItem } from "./model";
 import { EventRow, ShiftRow } from "./rows";
 import { type ScheduleData, shiftFlags } from "./useScheduleData";
@@ -26,18 +28,28 @@ export function DaySheet({
   onEvent: (event: EventData) => void;
   onOpenChange: (open: boolean) => void;
 }) {
+  const rowMotion = useRowMotion();
   return (
     <Sheet open={date !== null} onOpenChange={onOpenChange} title={heading ?? (date ? formatLongDate(date) : "")} description={description}>
-      <ul className="flex flex-col gap-2 pt-2" data-testid="day-sheet">
-        {items.map((item) => (
-          <li key={`${item.kind}-${item.id}`}>
-            {item.kind === "shift" ? (
-              <ShiftRow shift={item.shift} flags={shiftFlags(data, item.shift)} onOpen={() => onShift(item.shift)} />
-            ) : (
-              <EventRow event={item.event} date={item.date} today={item.date === data.clock.today} onOpen={() => onEvent(item.event)} />
-            )}
-          </li>
-        ))}
+      {/* Rows that come or go while the sheet is open, as a sync lands, open or close their place. The gap
+          is each row's top padding, so a closing row takes its gap with it. */}
+      <ul className="flex flex-col" data-testid="day-sheet">
+        <AnimatePresence initial={false}>
+          {items.map((item) => (
+            <motion.li
+              key={`${item.kind}-${item.id}`}
+              {...rowMotion}
+            >
+              <div className="pt-2">
+                {item.kind === "shift" ? (
+                  <ShiftRow shift={item.shift} flags={shiftFlags(data, item.shift)} onOpen={() => onShift(item.shift)} />
+                ) : (
+                  <EventRow event={item.event} date={item.date} today={item.date === data.clock.today} onOpen={() => onEvent(item.event)} />
+                )}
+              </div>
+            </motion.li>
+          ))}
+        </AnimatePresence>
       </ul>
     </Sheet>
   );

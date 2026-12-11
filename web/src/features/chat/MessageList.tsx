@@ -1,8 +1,12 @@
 import { ChevronDown, MessageCircle } from "lucide-react";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { cn } from "@/ui/cn";
+import { ease, fade, RISE, spring } from "@/ui/motion";
+import { scrollBehavior } from "@/ui/scrollBehavior";
 import { Spinner } from "@/ui/Spinner";
+import { Swap } from "@/ui/Swap";
 import { dayKey, dayLabel, firstName, type PreviewKind, previewText } from "./format";
 import { type GroupPosition, groupPosition, joinsNext, shouldGroup } from "./grouping";
 import { MessageRow, type RowStatus, TypingRow } from "./MessageRow";
@@ -14,6 +18,18 @@ const OLDER_TRIGGER_PX = 1600;
 const PINNED_PX = 2;
 const READ_DEBOUNCE_MS = 200;
 const PILL_CAP = 99;
+
+/** A row that arrives while the thread is open grows into place as it fades in, and one that goes shrinks away. */
+function useRowMotion() {
+  const reduce = useReducedMotion();
+  const size = reduce ? { duration: 0 } : spring.size;
+  return {
+    // With reduced motion a new row takes its full height on its first frame and only fades in.
+    initial: reduce ? { opacity: 0 } : { opacity: 0, height: 0, overflow: "hidden" },
+    animate: { opacity: 1, height: "auto", transition: { default: size, opacity: fade.in }, transitionEnd: { overflow: "visible" } },
+    exit: { opacity: 0, height: 0, overflow: "hidden", transition: { default: size, opacity: fade.out } },
+  } as const;
+}
 
 const groupable = (m: ChatMessage) => ({
   sender_user_id: m.sender_user_id,
@@ -103,6 +119,15 @@ export function MessageList(props: MessageListProps) {
   // The last row only joins its next neighbour here when the typing row continues its group.
   const typingJoins = typing && rows.length > 0 && joinsNext(rows.at(-1)!.position);
 
+  // The rows of the first page appear in place, as do older pages loading above. Only a row that
+  // lands below every row already shown, a new message, arrives animated.
+  const shownKeys = useRef<Set<string> | null>(null);
+  const lastShown = shownKeys.current ? rows.findLastIndex((row) => shownKeys.current!.has(row.message.key)) : Number.POSITIVE_INFINITY;
+  useEffect(() => {
+    if (props.status !== "pending" || messages.length > 0) shownKeys.current = new Set(messages.map((m) => m.key));
+  }, [messages, props.status]);
+  const rowMotion = useRowMotion();
+
   const scrollToBottom = useCallback(() => {
     const el = scroller.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -170,6 +195,8 @@ export function MessageList(props: MessageListProps) {
       if (newest.sender_user_id === viewerId) {
         setUnread(0);
         setPill(false);
+        pinnedRef.current = true;
+        setPinned(true);
         scrollToBottom();
       } else if (pinnedRef.current) {
         scrollToBottom();
@@ -235,15 +262,21 @@ export function MessageList(props: MessageListProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.hasMore, props.loadingOlder, messages.length]);
 
-  if (messages.length === 0 && !typing) {
-    return (
-      <div className="flex flex-1 items-center justify-center overflow-y-auto px-6">
-        {props.status === "pending" ? (
+  const view = messages.length === 0 && !typing ? (props.status === "pending" ? "loading" : "empty") : "list";
+  const pillShown = !pinned || pill;
+
+  return (
+    // The children fill the list's height, so the loading and empty states centre in it.
+    <Swap id={view} resize={false} className="min-h-0 flex-1 *:h-full">
+      {view === "loading" ? (
+        <div className="flex h-full items-center justify-center overflow-y-auto px-6">
           <div className="flex flex-col items-center gap-3 text-subheadline text-text-3">
             <Spinner />
             {t("friends.chat.loading")}
           </div>
-        ) : (
+        </div>
+      ) : view === "empty" ? (
+        <div className="flex h-full items-center justify-center overflow-y-auto px-6">
           <div className="flex max-w-xs flex-col items-center gap-3 text-center">
             <span className="grid size-[54px] place-items-center rounded-full bg-brand/12 text-link">
               <MessageCircle className="size-[26px]" strokeWidth={2.2} aria-hidden />
@@ -251,78 +284,93 @@ export function MessageList(props: MessageListProps) {
             <h2 className="text-headline text-text">{t("friends.chat.emptyTitle")}</h2>
             <p className="text-subheadline text-text-2">{t("friends.chat.emptyDescription", props.counterpartName)}</p>
           </div>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div className="relative min-h-0 flex-1">
-      <p role="status" className="sr-only">
-        {arrival}
-      </p>
-      <div ref={scroller} onScroll={onScroll} className="h-full overflow-y-auto overscroll-contain" data-testid="chat-scroller">
-        <div ref={content} className="mx-auto flex min-h-full w-full max-w-[760px] flex-col justify-end pt-4 pb-3">
-          {props.loadingOlder && (
-            <div className="flex justify-center gap-2 py-3 text-footnote text-text-3">
-              <Spinner className="size-4" />
-              {t("friends.chat.loading")}
-            </div>
-          )}
-          {rows.map(({ message, position, day }, i) => (
-            <Fragment key={message.key}>
-              {(i === 0 || rows[i - 1].day !== day) && (
-                <div className="flex items-center gap-3 px-(--chat-inset) py-2" role="heading" aria-level={2}>
-                  <span className="h-px flex-1 bg-separator" />
-                  <span className="text-caption2 font-medium text-text-3">{dayLabel(new Date(message.created_at))}</span>
-                  <span className="h-px flex-1 bg-separator" />
+        </div>
+      ) : (
+        <div className="relative h-full">
+          <p role="status" className="sr-only">
+            {arrival}
+          </p>
+          <div ref={scroller} onScroll={onScroll} className="h-full overflow-y-auto overscroll-contain" data-testid="chat-scroller">
+            <div ref={content} className="mx-auto flex min-h-full w-full max-w-[760px] flex-col justify-end pt-4 pb-3">
+              {props.loadingOlder && (
+                <div className="flex animate-fade-in justify-center gap-2 py-3 text-footnote text-text-3">
+                  <Spinner className="size-4" />
+                  {t("friends.chat.loading")}
                 </div>
               )}
-              <MessageRow
-                message={message}
-                position={position}
-                mine={message.sender_user_id === viewerId}
-                status={props.statusOf(message)}
-                viewerId={viewerId}
-                viewerName={props.viewerName}
-                counterpartName={props.counterpartName}
-                counterpartAvatar={props.counterpartAvatar}
-                highlighted={props.highlightKey === message.key}
-                readOnly={props.readOnly}
-                resolve={props.resolve}
-                onRetry={props.onRetry}
-                onOpenImage={props.onOpenImage}
-                onJump={props.onJump}
-                onOpenSnapshot={props.onOpenSnapshot}
-              />
-            </Fragment>
-          ))}
-          {typing && <TypingRow joins={typingJoins} name={props.counterpartName} avatar={props.counterpartAvatar} />}
+              <AnimatePresence initial={false}>
+                {rows.map(({ message, position, day }, i) => (
+                  <motion.div key={message.key} {...rowMotion} initial={i > lastShown ? rowMotion.initial : false}>
+                    {(i === 0 || rows[i - 1].day !== day) && (
+                      <div className="flex items-center gap-3 px-(--chat-inset) py-2" role="heading" aria-level={2}>
+                        <span className="h-px flex-1 bg-separator" />
+                        <span className="text-caption2 font-medium text-text-3">{dayLabel(new Date(message.created_at))}</span>
+                        <span className="h-px flex-1 bg-separator" />
+                      </div>
+                    )}
+                    <MessageRow
+                      message={message}
+                      position={position}
+                      mine={message.sender_user_id === viewerId}
+                      status={props.statusOf(message)}
+                      viewerId={viewerId}
+                      viewerName={props.viewerName}
+                      counterpartName={props.counterpartName}
+                      counterpartAvatar={props.counterpartAvatar}
+                      highlighted={props.highlightKey === message.key}
+                      readOnly={props.readOnly}
+                      resolve={props.resolve}
+                      onRetry={props.onRetry}
+                      onOpenImage={props.onOpenImage}
+                      onJump={props.onJump}
+                      onOpenSnapshot={props.onOpenSnapshot}
+                    />
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+              <AnimatePresence initial={false}>
+                {typing && (
+                  <motion.div key="typing" {...rowMotion}>
+                    <TypingRow joins={typingJoins} name={props.counterpartName} avatar={props.counterpartAvatar} />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+          {/* Scroll to the newest message, or, once something new came in below, a pill that says so. */}
+          <AnimatePresence initial={false}>
+            {pillShown && (
+              <motion.button
+                key={pill ? "pill" : "latest"}
+                type="button"
+                onClick={() => {
+                  setUnread(0);
+                  setPill(false);
+                  pinnedRef.current = true;
+                  setPinned(true);
+                  const el = scroller.current;
+                  el?.scrollTo({ top: el.scrollHeight, behavior: scrollBehavior() });
+                }}
+                aria-label={pill ? undefined : t("friends.chat.scrollToLatest")}
+                initial={{ opacity: 0, scale: 0.9, y: RISE }}
+                animate={{ opacity: 1, scale: 1, y: 0, transition: { default: spring.page, opacity: fade.in } }}
+                exit={{ opacity: 0, scale: 0.9, transition: fade.out }}
+                whileTap={{ scale: 0.97, transition: { duration: 0.1, ease: ease.out } }}
+                className={cn(
+                  "glass-floating absolute bottom-2 left-1/2 flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-full text-text",
+                  pill ? "px-4 py-2" : "w-11 justify-center",
+                )}
+              >
+                <ChevronDown className="size-[18px]" strokeWidth={2.5} aria-hidden />
+                {pill && <span className="text-footnote font-medium">{t("friends.chat.newMessages")}</span>}
+                {pill && unread > 0 && (
+                  <span className="rounded-full bg-brand px-1.5 py-0.5 text-caption2 font-semibold text-on-brand tabular">{Math.min(unread, PILL_CAP)}</span>
+                )}
+              </motion.button>
+            )}
+          </AnimatePresence>
         </div>
-      </div>
-      {(!pinned || pill) && (
-        <button
-          type="button"
-          onClick={() => {
-            setUnread(0);
-            setPill(false);
-            pinnedRef.current = true;
-            setPinned(true);
-            scrollToBottom();
-          }}
-          aria-label={pill ? undefined : t("friends.chat.scrollToLatest")}
-          className={cn(
-            "glass-floating absolute bottom-2 left-1/2 flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-full text-text",
-            pill ? "px-4 py-2" : "w-11 justify-center",
-          )}
-        >
-          <ChevronDown className="size-[18px]" strokeWidth={2.5} aria-hidden />
-          {pill && <span className="text-footnote font-medium">{t("friends.chat.newMessages")}</span>}
-          {pill && unread > 0 && (
-            <span className="rounded-full bg-brand px-1.5 py-0.5 text-caption2 font-semibold text-on-brand tabular">{Math.min(unread, PILL_CAP)}</span>
-          )}
-        </button>
       )}
-    </div>
+    </Swap>
   );
 }

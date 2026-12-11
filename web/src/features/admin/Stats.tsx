@@ -1,11 +1,12 @@
 import { api } from "@convex/_generated/api";
-import { ChevronRight } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { cn } from "@/ui/cn";
+import { Skeleton } from "@/ui/Skeleton";
+import { Swap } from "@/ui/Swap";
 import { useMediaQuery } from "@/ui/useMediaQuery";
 import { adminError, localTimeZone, useRead } from "./api";
-import { BarChart, Donut, HBars, percent, Ring } from "./charts";
-import { ErrorNote, GroupHeader, LoadingRows, RefreshButton, StatTile, TileRow } from "./components";
+import { BarChart, BarFill, Donut, HBars, percent, Ring } from "./charts";
+import { Disclosure, ErrorNote, GroupHeader, Present, RefreshButton, StatTile, TileRow } from "./components";
 
 type Tile = { label: string; value: string; caption?: string | null; progress?: number | null };
 type Row = { label: string; value: number };
@@ -28,27 +29,59 @@ const weekFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "sh
 /** AdminStatsView: the server picks the sections and items; each item is drawn by its kind. */
 export function Stats() {
   const [refresh, setRefresh] = useState(0);
-  const { data, error, loading } = useRead(api.admin.stats, { time_zone: localTimeZone() }, refresh);
+  // A refresh keeps the stats on screen while the button turns, rather than blanking the page.
+  const { latest: data, error, loading } = useRead(api.admin.stats, { time_zone: localTimeZone() }, refresh);
   const wide = useMediaQuery("(min-width: 64rem)");
   const sections = (data?.sections ?? []) as unknown as Section[];
   const updated = data ? `Updated ${new Date(data.generatedAt as string).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : null;
-  const action = <RefreshButton updated={updated} onClick={() => setRefresh((n) => n + 1)} />;
+  const action = <RefreshButton updated={updated} loading={loading} onClick={() => setRefresh((n) => n + 1)} />;
   const columns = wide ? twoColumns(sections) : [sections];
   return (
     <>
-      {sections.length === 0 && <div className="mb-1.5 flex justify-end px-4">{action}</div>}
-      {error !== undefined && <ErrorNote message={adminError(error)} />}
-      {loading && !data && <LoadingRows />}
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-6 lg:grid-cols-2">
-        {columns.map((column, c) => (
-          <div key={c} className="min-w-0">
-            {column.map((section) => (
-              <StatsSection key={section.title} section={section} action={section === sections[0] ? action : undefined} />
+      <ErrorNote message={error !== undefined ? adminError(error) : null} className="pb-4" />
+      <Swap id={sections.length === 0 ? "empty" : "stats"}>
+        <Present>
+          {sections.length === 0 ? (
+            <>
+              <div className="mb-1.5 flex items-center justify-between gap-3 px-4">
+                {loading ? <Skeleton className="h-3 w-28" /> : <span />}
+                {action}
+              </div>
+              {loading && <StatsSkeleton />}
+            </>
+          ) : (
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-6 lg:grid-cols-2">
+              {columns.map((column, c) => (
+                <div key={c} className="min-w-0">
+                  {column.map((section) => (
+                    <StatsSection key={section.title} section={section} action={section === sections[0] ? action : undefined} />
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+        </Present>
+      </Swap>
+    </>
+  );
+}
+
+/** Placeholders shaped like the first sections: a row of tiles over a chart, in one column or two. */
+function StatsSkeleton() {
+  return (
+    <div role="status" aria-label="Loading" className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-6 lg:grid-cols-2">
+      {[0, 1].map((c) => (
+        <div key={c} aria-hidden className={cn("min-w-0", c === 1 && "max-lg:hidden")}>
+          {c === 1 && <Skeleton className="ms-4 mb-3 h-3 w-28" />}
+          <div className="mb-2 grid grid-cols-3 gap-2">
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-[76px] rounded-lg" />
             ))}
           </div>
-        ))}
-      </div>
-    </>
+          <Skeleton className="mb-6 h-52 rounded-lg" />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -107,15 +140,11 @@ function StatsSection({ section, action }: { section: Section; action?: ReactNod
 function ItemView({ item }: { item: Item }) {
   if (item.collapsed) {
     return (
-      <details className="group">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2.5 text-body text-text transition-colors hover:bg-surface-2/60 focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
-          <span className="min-w-0 flex-1">{item.title}</span>
-          <ChevronRight className="size-4 shrink-0 text-text-3 transition-transform group-open:rotate-90 motion-reduce:transition-none rtl:-scale-x-100" aria-hidden />
-        </summary>
+      <Disclosure className="min-h-12 px-4 py-2.5 text-body text-text" summary={<span className="min-w-0 flex-1">{item.title}</span>}>
         <div className="px-4 pt-1 pb-4">
           <Content item={item} title={null} />
         </div>
-      </details>
+      </Disclosure>
     );
   }
   return (
@@ -139,7 +168,7 @@ function Content({ item, title }: { item: Item; title: string | null }) {
       return (
         <div>
           {title && <Title>{title}</Title>}
-          <p className="mb-2 text-body font-medium text-text">{points.length ? `${points[points.length - 1].value} this week` : "–"}</p>
+          <p className="mb-2 text-body font-medium text-text tabular">{points.length ? `${points[points.length - 1].value} this week` : "–"}</p>
           <BarChart
             label={title ?? "Weekly counts"}
             height={120}
@@ -218,7 +247,7 @@ function Tiles({ tiles }: { tiles: Tile[] }) {
 /** Sign-up months: the share that logged a shift and the share active in the last 30 days. */
 function Cohorts({ title, cohorts }: { title: string | null; cohorts: Cohort[] }) {
   if (cohorts.length === 0) return <div>{title && <Title>{title}</Title>}<Empty /></div>;
-  const share = (n: number, total: number) => (total > 0 ? (n / total) * 100 : 0);
+  const share = (n: number, total: number) => (total > 0 ? n / total : 0);
   return (
     <div>
       {title && <Title>{title}</Title>}
@@ -229,8 +258,12 @@ function Cohorts({ title, cohorts }: { title: string | null; cohorts: Cohort[] }
       <div className="flex h-[150px] items-end gap-1.5 border-b border-separator" role="img" aria-label={title ?? "Cohorts"}>
         {cohorts.map((c) => (
           <div key={c.label} className="flex h-full min-w-0 flex-1 items-end justify-center gap-0.5" title={`${c.label}: ${percent(c.logged, c.total)} logged, ${percent(c.active, c.total)} active`}>
-            <div className="w-1/2 max-w-3 rounded-t-xxs bg-brand" style={{ height: `${share(c.logged, c.total)}%` }} />
-            <div className="w-1/2 max-w-3 rounded-t-xxs bg-purple" style={{ height: `${share(c.active, c.total)}%` }} />
+            <div className="h-full w-1/2 max-w-3 overflow-hidden">
+              <BarFill share={share(c.logged, c.total)} className="bg-brand" />
+            </div>
+            <div className="h-full w-1/2 max-w-3 overflow-hidden">
+              <BarFill share={share(c.active, c.total)} className="bg-purple" />
+            </div>
           </div>
         ))}
       </div>

@@ -7,6 +7,7 @@ import { formatDate } from "@/features/shifts/dates";
 import type { PricedShift } from "@/features/shifts/pricing";
 import { t } from "@/i18n";
 import { cn } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
 import { dayBar, endClock, endsNextDay, nextOf, statusAt, timedShifts, viewerZone } from "./nextShift";
 
 const HOURS = ["00", "06", "12", "18", "24"];
@@ -16,7 +17,7 @@ function DayTrack({ from, to, now, active }: { from: number; to: number; now: nu
     <div aria-hidden dir="ltr" className="flex flex-col gap-1.5 pt-0.5">
       <div className="relative h-1.5 rounded-full bg-text-3/20">
         <div
-          className={cn("absolute inset-y-0 min-w-1.5 rounded-full", active ? "bg-success" : "bg-brand")}
+          className={cn("absolute inset-y-0 min-w-1.5 rounded-full transition-colors", active ? "bg-success" : "bg-brand")}
           style={{ insetInlineStart: `${from * 100}%`, width: `${Math.max(to - from, 0) * 100}%` }}
         />
         {now !== null && (
@@ -76,13 +77,25 @@ function Countdown({ text, widest }: { text: string; widest: string }) {
 
 /**
  * The shift in progress, or else the next one, under the calendar (NextShiftDayCard and
- * ShiftDayCard): its status, date and times, and the shift on a 24-hour bar.
+ * ShiftDayCard): its status, date and times, and the shift on a 24-hour bar. It makes room as it
+ * comes and goes, such as when the month's last shift ends.
  */
 export function NextShiftCard({ shifts, onOpen }: { shifts: readonly PricedShift[]; onOpen: (shift: PricedShift) => void }) {
   const now = useNow(1000);
   const timed = useMemo(() => timedShifts(shifts), [shifts]);
   const next = nextOf(timed, now);
-  if (!next) return null;
+  return (
+    <Collapse open={next !== null}>
+      {next && (
+        <div className="pt-4">
+          <Card next={next} now={now} onOpen={onOpen} />
+        </div>
+      )}
+    </Collapse>
+  );
+}
+
+function Card({ next, now, onOpen }: { next: NonNullable<ReturnType<typeof nextOf>>; now: number; onOpen: (shift: PricedShift) => void }) {
   const { interval, shift } = next;
   const zone = viewerZone();
   const active = statusAt(interval, now) === "active";
@@ -103,7 +116,7 @@ export function NextShiftCard({ shifts, onOpen }: { shifts: readonly PricedShift
       data-testid="next-shift-card"
       onClick={() => onOpen(shift)}
       aria-label={`${status}, ${date}, ${t("calendar.accessibility.timeRange", start, end)}`}
-      className="mt-4 flex w-full flex-col gap-3 rounded-card bg-surface p-4 text-start focus-visible:outline-2 focus-visible:outline-offset-2"
+      className="pressable flex w-full flex-col gap-3 rounded-card bg-surface p-4 text-start hover:bg-[color-mix(in_srgb,var(--color-surface-2)_60%,var(--color-surface))] focus-visible:outline-2 focus-visible:outline-offset-2"
     >
       {/* The times hold their place while the countdown ticks, and the labels take what is left. */}
       <span className="flex items-center justify-between gap-3">
@@ -132,14 +145,14 @@ export function NextShiftCard({ shifts, onOpen }: { shifts: readonly PricedShift
 export function NextShiftCountdown({ shift }: { shift: PricedShift }) {
   const now = useNow(1000);
   const timed = useMemo(() => timedShifts([shift])[0], [shift]);
-  if (!timed) return <p className="pt-1 pb-2 text-center text-caption text-text-3">---</p>;
+  if (!timed) return <p className="pt-1 pb-2 text-center text-caption text-text-3 tabular-nums">---</p>;
   const { interval } = timed;
   const text =
     statusAt(interval, now) === "active"
       ? t("common.inProgress")
       : relativeText(relativeCountdown(now > interval.end ? interval.end : interval.start, now, viewerZone(), interval.start));
   return (
-    <p className="pt-1 pb-2 text-center text-caption text-text-3" data-testid="next-shift-countdown">
+    <p className="pt-1 pb-2 text-center text-caption text-text-3 tabular-nums" data-testid="next-shift-countdown">
       {text}
     </p>
   );

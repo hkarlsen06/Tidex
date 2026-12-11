@@ -4,6 +4,7 @@ import { Guard } from "@/app/Guard";
 import { NotFound } from "@/app/screens/NotFound";
 import { RouteAnnouncer } from "@/app/RouteAnnouncer";
 import { SkipLink } from "@/app/SkipLink";
+import { SplashHost } from "@/app/screens/Splash";
 import { useThemeSync } from "@/app/theme";
 import { ConfirmHost } from "@/ui/Confirm";
 import { ToastHost } from "@/ui/Toast";
@@ -20,6 +21,7 @@ function Root() {
     <>
       <SkipLink />
       <Guard />
+      <SplashHost />
       <RouteAnnouncer />
       <ToastHost />
       <ConfirmHost />

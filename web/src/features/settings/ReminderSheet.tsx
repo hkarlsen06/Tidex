@@ -67,7 +67,7 @@ export function ReminderSheet({
           <Select label={t("settings.accessibility.hours")} value={String(hours)} options={HOURS} onValueChange={(v) => setHours(Number(v))} />
           <Select label={t("settings.accessibility.minutes")} value={String(minutes)} options={MINUTES} onValueChange={(v) => setMinutes(Number(v))} />
         </div>
-        <p className="text-center text-headline text-text" aria-live="polite">
+        <p className="text-center text-headline text-text tabular" aria-live="polite">
           {reminderPreview(hours, minutes)}
         </p>
       </div>

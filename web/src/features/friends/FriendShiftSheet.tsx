@@ -6,9 +6,11 @@ import { formatTimeRange } from "@/features/shifts/format";
 import { shiftBreakdown } from "@/features/schedule/details/breakdown";
 import { ShiftEarnings } from "@/features/schedule/details/ShiftEarnings";
 import { useSendShiftToChat } from "@/features/chat/useSendShiftToChat";
-import { ShareDestinationSheet } from "@/features/schedule/details/ShareDestinationSheet";
-import { ShareShiftSheet } from "@/features/schedule/details/ShareShiftSheet";
+import { ShareDestinationOptions } from "@/features/schedule/details/ShareDestinationSheet";
+import { ShareShiftOptions } from "@/features/schedule/details/ShareShiftSheet";
 import { Button, JobBadge, Money, Sheet } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
+import { Swap } from "@/ui/Swap";
 import { clockIn, dateIn, differs, endClock, type FriendShift, intervalOf, viewerZone } from "./schedule";
 
 export type SheetJob = { name: string; color?: string | null; currency?: string | null };
@@ -64,13 +66,14 @@ export function FriendShiftSheet({ shift, open, onOpenChange, ownerZone, display
     <>
       <Sheet open={open} onOpenChange={onOpenChange} title={t("shifts.detailsTitle")} size="md">
         <div className="flex flex-col gap-6 pb-2">
-          {priced && (
+          {/* These wait for the pay engine; they open in place rather than pushing the times down at once. */}
+          <Collapse open={!!priced} gap={24}>
             <div className="-ms-3 flex items-center gap-1">
               <Button variant="icon" aria-label={t("shifts.shareTitle")} onClick={() => setPanel("destination")}>
                 <Share className="size-5" aria-hidden />
               </Button>
             </div>
-          )}
+          </Collapse>
           <div className="flex flex-col gap-3 rounded-lg bg-surface p-4" data-testid="friend-shift-header">
             <div className="flex items-baseline justify-between gap-2">
               <p className="text-subheadline text-text-2 first-letter:uppercase">{formatDate(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
@@ -100,30 +103,36 @@ export function FriendShiftSheet({ shift, open, onOpenChange, ownerZone, display
                 </span>
               </div>
             )}
-            {breakdown && (
-              <div className="flex items-baseline justify-between border-t border-separator pt-3">
-                <span className="text-subheadline text-text-2">{breakdown.headline.net ? t("shifts.netPay") : t("shifts.grossPay")}</span>
-                <Money amount={breakdown.headline.amount} currency={currency} className="text-large-title font-bold text-text" />
-              </div>
-            )}
+            <Collapse open={breakdown !== null} gap={12}>
+              {breakdown && (
+                <div className="flex items-baseline justify-between border-t border-separator pt-3">
+                  <span className="text-subheadline text-text-2">{breakdown.headline.net ? t("shifts.netPay") : t("shifts.grossPay")}</span>
+                  <Money amount={breakdown.headline.amount} currency={currency} className="text-large-title font-bold text-text" />
+                </div>
+              )}
+            </Collapse>
           </div>
-          {showEarnings && priced && <ShiftEarnings priced={priced} currency={currency} customized={priced.shift.custom_supplements != null} />}
+          <Collapse open={showEarnings && !!priced} gap={24}>
+            {showEarnings && priced && <ShiftEarnings priced={priced} currency={currency} customized={priced.shift.custom_supplements != null} />}
+          </Collapse>
         </div>
       </Sheet>
       {priced && (
-        <>
-          <ShareDestinationSheet
-            open={open && panel === "destination"}
-            onOpenChange={(next) => !next && setPanel(null)}
-            title={t("shifts.shareTitle")}
-            onShareAsImage={() => setPanel("image")}
-            onSendToChat={() => {
-              setPanel(null);
-              sendToChat.open(priced, { owner, jobName: job?.name ?? null, jobColorHex: job?.color ?? null, currency });
-            }}
-          />
-          <ShareShiftSheet shift={priced} currency={currency} withEarnings={showEarnings} open={open && panel === "image"} onOpenChange={(next) => !next && setPanel(null)} />
-        </>
+        <Sheet open={open && (panel === "destination" || panel === "image")} onOpenChange={(next) => !next && setPanel(null)} size="sm" title={t("shifts.shareTitle")}>
+          <Swap id={panel === "image" ? "image" : "destination"} resize={false}>
+            {panel === "image" ? (
+              <ShareShiftOptions shift={priced} currency={currency} withEarnings={showEarnings} onShared={() => setPanel(null)} />
+            ) : (
+              <ShareDestinationOptions
+                onShareAsImage={() => setPanel("image")}
+                onSendToChat={() => {
+                  setPanel(null);
+                  sendToChat.open(priced, { owner, jobName: job?.name ?? null, jobColorHex: job?.color ?? null, currency });
+                }}
+              />
+            )}
+          </Swap>
+        </Sheet>
       )}
       {sendToChat.sheet}
     </>

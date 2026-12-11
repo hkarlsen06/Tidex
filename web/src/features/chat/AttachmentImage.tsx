@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { cn } from "@/ui/cn";
 import { acquire } from "./attachmentCache";
+import { PRESS } from "./press";
 
 /**
  * A chat image's blob URL: undefined while loading, null when this user may not read it.
@@ -92,7 +93,7 @@ export function AttachmentImage({
           </div>
         ))}
       {(state === "failed" || missing || failedFetch) && (
-        <div className="absolute inset-0 grid place-items-center text-text-3">
+        <div className="absolute inset-0 grid animate-fade-in place-items-center text-text-3">
           {missing ? (
             <ImageOff className="size-6" aria-hidden />
           ) : (
@@ -105,7 +106,7 @@ export function AttachmentImage({
                 setAttempt((n) => n + 1);
                 if (failedFetch) remote.retry();
               }}
-              className="grid size-11 place-items-center rounded-full bg-surface/80 text-text-2"
+              className={cn("grid size-11 place-items-center rounded-full bg-surface/80 text-text-2 hover:text-text", PRESS)}
             >
               <RotateCw className="size-5" aria-hidden />
             </button>

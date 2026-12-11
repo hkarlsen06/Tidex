@@ -2,7 +2,8 @@ import { sampleShiftPay } from "@payroll";
 import type { ReactNode } from "react";
 import { formatTimeRange } from "@/features/shifts/format";
 import { currentLocale, t } from "@/i18n";
-import { Avatar, defaultHourlyWage, ErrorBanner, formatMoney, Spinner } from "@/ui";
+import { Avatar, defaultHourlyWage, ErrorBanner, formatMoney } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
 import { OnboardingButton, ScreenHeader } from "./parts";
 
 /** The sample shift of the pay preview: 8 hours tomorrow, with supplements at 14 % of the base. */
@@ -45,7 +46,8 @@ function PreviewSection({ title, children }: { title: string; children: ReactNod
   return (
     <section className="flex flex-col gap-2">
       <h2 className="text-center text-body font-medium text-text">{title}</h2>
-      <div aria-hidden className="mx-auto w-full max-w-[340px] origin-top scale-90">
+      {/* zoom, not scale, so the smaller card also takes less room. */}
+      <div aria-hidden className="mx-auto w-full max-w-[340px] [zoom:0.9]">
         {children}
       </div>
     </section>
@@ -77,13 +79,15 @@ export function PurposeScreen({
           <FriendsPreview />
         </PreviewSection>
       </div>
-      {friendsError && <ErrorBanner>{friendsError}</ErrorBanner>}
+      <Collapse open={friendsError !== null} gap={24}>
+        <ErrorBanner>{friendsError}</ErrorBanner>
+      </Collapse>
       <div className="flex flex-col gap-3">
         <OnboardingButton onClick={onPay} disabled={friendsSaving} data-testid="onboarding.purpose.pay">
           {t("onboarding.post_auth.purpose.pay_option.title")}
         </OnboardingButton>
-        <OnboardingButton variant="secondary" onClick={onFriends} disabled={friendsSaving} data-testid="onboarding.purpose.friends" className="font-medium">
-          {friendsSaving ? <Spinner label={t("common.loading")} /> : t("onboarding.post_auth.purpose.friends_option.title")}
+        <OnboardingButton variant="secondary" onClick={onFriends} loading={friendsSaving} data-testid="onboarding.purpose.friends" className="font-medium">
+          {t("onboarding.post_auth.purpose.friends_option.title")}
         </OnboardingButton>
       </div>
     </div>

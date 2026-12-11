@@ -55,7 +55,7 @@ function scanner(page: Page) {
         // A paused or looping animation never finishes, so the wait gives up after two seconds.
         await page.evaluate(() =>
           Promise.race([
-            Promise.all([document.fonts.ready, ...document.getAnimations().filter((a) => a.timeline === document.timeline && a.playState === "running" && a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished)]),
+            Promise.allSettled([document.fonts.ready, ...document.getAnimations().filter((a) => a.timeline === document.timeline && a.playState === "running" && a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished)]),
             new Promise((resolve) => setTimeout(resolve, 2000)),
           ]),
         );
@@ -84,7 +84,14 @@ function scanner(page: Page) {
 /** Waits until a sheet or dialog has stopped moving. */
 async function settled(locator: Locator) {
   await expect(locator).toBeVisible();
-  await locator.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).filter((a) => a.timeline === document.timeline).map((a) => a.finished)));
+  await locator.evaluate((el) =>
+    Promise.allSettled(
+      el
+        .getAnimations({ subtree: true })
+        .filter((a) => a.timeline === document.timeline && a.effect?.getTiming().iterations !== Infinity)
+        .map((a) => a.finished),
+    ),
+  );
 }
 
 async function seedPay(accounts: Accounts, user: TestUser) {

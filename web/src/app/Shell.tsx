@@ -1,11 +1,13 @@
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { CircleUserRound } from "lucide-react";
-import { motion } from "motion/react";
+import { AnimatePresence, animate, motion, useReducedMotion } from "motion/react";
+import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { t } from "@/i18n";
 import { useUserSettings } from "@/data/settings";
 import { useViewer } from "@/data/viewer";
 import { CelebrationOverlay } from "@/features/celebration";
 import { sharedMonth } from "@/features/month/store";
+import { useInbox } from "@/features/chat/inbox";
 import { ChatNotifications, useUnreadThreadCount } from "@/features/chat/shell";
 import { FriendsShell } from "@/features/friends/shell";
 import { PushHost, useAppBadge } from "@/features/push";
@@ -13,6 +15,7 @@ import { Avatar } from "@/ui/Avatar";
 import { cn } from "@/ui/cn";
 import { ImpersonationBanner } from "@/features/admin/ImpersonationBanner";
 import { Logo } from "@/ui/Logo";
+import { fade, spring } from "@/ui/motion";
 import { scrollBehavior } from "@/ui/scrollBehavior";
 import { ConnectionPill } from "./ConnectionPill";
 import { tabReselect } from "./tabReselect";
@@ -20,7 +23,10 @@ import { TABS, type TabId } from "./tabs";
 
 /** Unread or pending counts per tab. Features add theirs here (Friends: unread direct threads). */
 export function useTabBadges(): Partial<Record<TabId, number>> {
-  return { sharing: useUnreadThreadCount() };
+  // No count until the inbox loads, so the one that arrives with it shows as already there.
+  const loaded = useInbox() !== undefined;
+  const unread = useUnreadThreadCount();
+  return { sharing: loaded ? unread : undefined };
 }
 
 /** The tab's icon, centred in a square slot so every label starts and sits on one line. */
@@ -41,18 +47,71 @@ function TabIcon({ id, slot, size }: { id: TabId; slot: number; size: number }) 
   );
 }
 
+/** A count that pops in when it first appears and shrinks away when it clears. The count the app opens with doesn't pop. */
 function Badge({ count }: { count?: number }) {
-  if (!count) return null;
+  const known = useRef(count !== undefined);
+  const pop = known.current;
+  useEffect(() => {
+    if (count !== undefined) known.current = true;
+  }, [count]);
   return (
-    <span className="absolute -top-1 start-[calc(50%+6px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-caption2 leading-[18px] font-semibold text-on-danger md:static md:ms-auto">
-      <span aria-hidden>{count > 99 ? "99+" : count}</span>
-      <span className="sr-only">{t("friends.accessibility.unreadCount", count)}</span>
-    </span>
+    <AnimatePresence initial={false}>
+      {!!count && (
+        <motion.span
+          key="badge"
+          initial={pop ? { opacity: 0, scale: 0.6 } : false}
+          animate={{ opacity: 1, scale: 1, transition: { opacity: fade.in, scale: spring.emphasis } }}
+          exit={{ opacity: 0, scale: 0.6, transition: fade.out }}
+          className="tabular absolute -top-1 start-[calc(50%+6px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-caption2 leading-[18px] font-semibold text-on-danger md:static md:ms-auto"
+        >
+          <span aria-hidden>{count > 99 ? "99+" : count}</span>
+          <span className="sr-only">{t("friends.accessibility.unreadCount", count)}</span>
+        </motion.span>
+      )}
+    </AnimatePresence>
   );
 }
 
 const isOpen = (tab: (typeof TABS)[number], pathname: string) =>
   tab.to === "/" ? pathname === "/" : pathname === tab.to || pathname.startsWith(`${tab.to}/`);
+
+/** The tab a path belongs to, or for a screen outside the tabs such as Add, its first segment. */
+const tabOf = (pathname: string) => TABS.find((tab) => isOpen(tab, pathname))?.id ?? pathname.split("/")[1];
+
+const viewTransitionRunning = () => {
+  try {
+    return document.documentElement.matches(":active-view-transition");
+  } catch {
+    return false;
+  }
+};
+
+/** Everything under `parent` but the BottomDock, as few elements as that takes. */
+function outsideDock(parent: Element): Element[] {
+  return [...parent.children].flatMap((child) => {
+    if (child.hasAttribute("data-dock")) return [];
+    return child.querySelector("[data-dock]") ? outsideDock(child) : [child];
+  });
+}
+
+/**
+ * Another tab's screen fades in quickly, where it would otherwise cut. Tabs don't slide on iOS, the
+ * screen is there from its first frame, and the old one doesn't wait to fade out. The controls that
+ * float over the tab bar sit in the same place on every tab, so they stay solid. A phone push or pop
+ * already slides (navTransition.ts), so it gets no fade on top.
+ */
+function useTabFade(main: RefObject<HTMLElement | null>) {
+  // The rendered screen's path, which moves with the screen, not when the navigation starts.
+  const tab = useRouterState({ select: (s) => tabOf(s.matches.at(-1)?.pathname ?? "/") });
+  const reduce = useReducedMotion();
+  const shown = useRef(tab);
+  useLayoutEffect(() => {
+    if (shown.current === tab) return;
+    shown.current = tab;
+    if (!main.current || reduce || viewTransitionRunning()) return;
+    animate(outsideDock(main.current), { opacity: [0, 1] }, fade.in);
+  }, [main, tab, reduce]);
+}
 
 /** Home and Stats jump to this month, Shifts scrolls to the top and then to today (handleTabReselection). */
 function useReselect() {
@@ -79,6 +138,8 @@ export function Shell() {
   };
   const reselect = useReselect();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const main = useRef<HTMLElement>(null);
+  useTabFade(main);
 
   return (
     <>
@@ -100,11 +161,15 @@ export function Shell() {
             aria-label={accessibleName(tab.id)}
             onClick={() => reselect(tab)}
             className={cn(
-              "flex min-h-11 items-center gap-3 rounded-lg px-2 text-body font-medium text-text-2 transition-colors hover:bg-surface-2/70",
-              "data-[status=active]:bg-surface-2 data-[status=active]:font-semibold data-[status=active]:text-text",
+              "relative isolate flex min-h-11 items-center gap-3 rounded-lg px-2 text-body font-medium text-text-2 transition-colors hover:bg-surface-2/70",
+              "data-[status=active]:font-semibold data-[status=active]:text-text",
               tab.id === "profile" && "mt-auto",
             )}
           >
+            {/* One highlight that slides to the open tab, like the tab bar's. */}
+            {isOpen(tab, pathname) && (
+              <motion.span layoutId="sidebar-selection" aria-hidden className="absolute inset-0 -z-10 rounded-lg bg-surface-2" transition={spring.page} />
+            )}
             <TabIcon id={tab.id} slot={32} size={22} />
             <span className="truncate">{label(tab.id, tab.label)}</span>
             <Badge count={badges[tab.id]} />
@@ -117,7 +182,7 @@ export function Shell() {
       <ChatNotifications />
       <FriendsShell />
       <CelebrationOverlay />
-      <main id="main" className="min-w-0 pb-[var(--tab-bar-space)]">
+      <main ref={main} id="main" className="min-w-0 pb-[var(--tab-bar-space)]">
         <Outlet />
       </main>
 
@@ -143,7 +208,7 @@ export function Shell() {
                     layoutId="tab-bar-selection"
                     aria-hidden
                     className="absolute inset-0 -z-10 rounded-full bg-surface-2 dark:bg-background"
-                    transition={{ type: "spring", duration: 0.35, bounce: 0.15 }}
+                    transition={spring.page}
                   />
                 )}
                 <TabIcon id={tab.id} slot={26} size={24} />

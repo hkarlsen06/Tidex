@@ -1,10 +1,13 @@
 import { Check, ChevronLeft, ChevronRight, Download, X } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { animate, AnimatePresence, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { t } from "@/i18n";
+import { cn } from "@/ui/cn";
+import { fade, spring } from "@/ui/motion";
 import { toast } from "@/ui/Toast";
 import { AttachmentImage, useAttachmentUrl } from "./AttachmentImage";
+import { PRESS } from "./press";
 import type { ChatAttachment } from "./useChatThread";
 import { clampZoom, containedSize, DOUBLE_TAP_SCALE, NO_ZOOM, SNAP_BACK_SCALE, zoomAt, type Zoom } from "./zoom";
 
@@ -50,22 +53,48 @@ function SaveButton({ item }: { item: GalleryItem }) {
           toast.error(t("friends.chat.image.save_failed"));
         }
       }}
-      className="grid size-11 place-items-center rounded-full bg-black/30 text-white/90 disabled:opacity-60"
+      className={cn("grid size-11 place-items-center rounded-full bg-black/30 text-white/90 hover:bg-black/45 disabled:opacity-60", PRESS)}
     >
-      {saved ? <Check className="size-6" aria-hidden /> : <Download className="size-6" aria-hidden />}
+      {saved ? <Check className="size-6 animate-pop-in" aria-hidden /> : <Download className="size-6" aria-hidden />}
     </button>
   );
 }
+
+/** A page slides in from the side it was swiped or stepped toward; with reduced motion it fades instead. */
+const pageVariants = {
+  // x stays in % throughout: a page caught between px and % jumps when it is interrupted.
+  enter: ({ direction, reduce }: PageMotion) => ({ x: `${reduce ? 0 : direction * 100}%`, opacity: reduce ? 0 : 1 }),
+  center: { x: "0%", opacity: 1 },
+  exit: ({ direction, reduce }: PageMotion) => ({ x: `${reduce ? 0 : -direction * 100}%`, opacity: reduce ? 0 : 1 }),
+};
+type PageMotion = { direction: number; reduce: boolean };
 
 /**
  * FriendsChatImageGalleryOverlay: every image in the thread on black, paged with arrows,
  * keys or a swipe; a swipe down or Escape closes it; save downloads the original. A pinch
  * (touch or trackpad), ctrl+wheel or a double tap zooms up to 4x and a drag pans; paging and
- * the swipe-down close only work at 1x.
+ * the swipe-down close only work at 1x. Render it inside AnimatePresence, so it fades out on close.
  */
 export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start: number; onClose: () => void }) {
-  const [index, setIndex] = useState(start);
-  const [drag, setDrag] = useState({ x: 0, y: 0 });
+  const [{ index, direction }, setPage] = useState({ index: start, direction: 0 });
+  const count = useRef(items.length);
+  count.current = items.length;
+  const go = (step: number) =>
+    setPage((page) => {
+      const next = Math.min(count.current - 1, Math.max(0, page.index + step));
+      return next === page.index ? page : { index: next, direction: step };
+    });
+  const reduce = useReducedMotion() ?? false;
+  // The drag follows the finger through motion values, so a let-go springs back instead of jumping.
+  const dragX = useMotionValue(0);
+  const dragY = useMotionValue(0);
+  const backdrop = useTransform(dragY, (y) => `rgb(0 0 0 / ${Math.max(0.4, 1 - Math.abs(y) / 400)})`);
+  const settle = () => {
+    for (const value of [dragX, dragY]) {
+      if (reduce) value.set(0);
+      else animate(value, 0, spring.page);
+    }
+  };
   const origin = useRef<{ x: number; y: number } | null>(null);
   const close = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
@@ -87,7 +116,12 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
 
   // Writes the ref too, so the second finger's move in the same frame builds on the first's.
   const apply = (next: Zoom, smooth = false) => {
-    zoomRef.current = { ...next, key: zoomRef.current.key, smooth };
+    const clean = {
+      ...next,
+      x: Math.abs(next.x) < 0.01 ? 0 : next.x,
+      y: Math.abs(next.y) < 0.01 ? 0 : next.y,
+    };
+    zoomRef.current = { ...clean, key: zoomRef.current.key, smooth };
     setZoomState(zoomRef.current);
   };
   /** The stage's centre and size, and the photo's drawn size at 1x inside the padded zoom box. */
@@ -114,16 +148,26 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
   };
 
   // Once per opening: the thread re-renders while the gallery is open, and must not pull focus back to the close button.
+  // Focus and scrolling go back as soon as it closes, so the page is in use again while the gallery fades out.
+  const present = useIsPresent();
+  const presentRef = useRef(present);
+  presentRef.current = present;
+  const restore = useRef<(() => void) | null>(null);
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     close.current?.focus();
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    return () => {
+    restore.current = () => {
+      restore.current = null;
       document.body.style.overflow = overflow;
       if (opener?.isConnected) opener.focus();
     };
+    return () => restore.current?.();
   }, []);
+  useEffect(() => {
+    if (!present) restore.current?.();
+  }, [present]);
 
   useEffect(() => {
     const trapTab = (event: KeyboardEvent) => {
@@ -144,14 +188,16 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
       }
     };
     const onKey = (event: KeyboardEvent) => {
+      if (!presentRef.current) return;
       if (event.key === "Escape") onCloseRef.current();
       if (event.key === "Tab") trapTab(event);
-      if (event.key === "ArrowRight") setIndex((i) => Math.min(items.length - 1, i + 1));
-      if (event.key === "ArrowLeft") setIndex((i) => Math.max(0, i - 1));
+      if (event.key === "ArrowRight") go(1);
+      if (event.key === "ArrowLeft") go(-1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [items.length]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Native listeners: React's wheel handler is passive, and a pinch must not zoom the page.
   useEffect(() => {
@@ -203,8 +249,6 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
   }, [item, onClose]);
   if (!item) return null;
 
-  const fade = Math.max(0.4, 1 - Math.abs(drag.y) / 400);
-
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     // Capturing on the stage would send a chevron's or retry button's click to the stage instead.
     if ((event.target as Element).closest("button")) return;
@@ -213,9 +257,12 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
     if (pointers.current.size > 1) {
       origin.current = null;
       tap.current = null;
-      setDrag({ x: 0, y: 0 });
+      settle();
     } else {
-      origin.current = zoomRef.current.scale > 1 ? null : { x: event.clientX, y: event.clientY };
+      dragX.stop();
+      dragY.stop();
+      // A finger that catches the photo mid spring-back picks it up where it is.
+      origin.current = zoomRef.current.scale > 1 ? null : { x: event.clientX - dragX.get(), y: event.clientY - dragY.get() };
       tap.current = { x: event.clientX, y: event.clientY, at: event.timeStamp, moved: false };
     }
   };
@@ -243,7 +290,9 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
     } else if (origin.current) {
       const dx = event.clientX - origin.current.x;
       const dy = event.clientY - origin.current.y;
-      setDrag(Math.abs(dy) > Math.abs(dx) ? { x: 0, y: Math.max(0, dy) } : { x: dx, y: 0 });
+      const down = Math.abs(dy) > Math.abs(dx);
+      dragX.set(down ? 0 : dx);
+      dragY.set(down ? Math.max(0, dy) : 0);
     }
   };
 
@@ -263,21 +312,26 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
         lastTap.current = { x: gesture.x, y: gesture.y, at: gesture.at };
       }
     } else if (zoomRef.current.scale === 1) {
-      if (drag.y > DISMISS_DRAG_PX) onClose();
-      else if (drag.x < -60) setIndex((i) => Math.min(items.length - 1, i + 1));
-      else if (drag.x > 60) setIndex((i) => Math.max(0, i - 1));
+      // Closing leaves the photo where the finger let go while the gallery fades out.
+      if (dragY.get() > DISMISS_DRAG_PX) {
+        origin.current = null;
+        onClose();
+        return;
+      }
+      if (dragX.get() < -60) go(1);
+      else if (dragX.get() > 60) go(-1);
     }
     origin.current = null;
-    setDrag({ x: 0, y: 0 });
+    settle();
   };
 
   const onPointerCancel = (event: ReactPointerEvent<HTMLDivElement>) => {
     pointers.current.delete(event.pointerId);
     tap.current = null;
     if (pointers.current.size === 0) origin.current = null;
-    setDrag({ x: 0, y: 0 });
+    settle();
   };
-  const button = "grid size-11 place-items-center rounded-full bg-black/30 text-white/90";
+  const button = cn("grid size-11 place-items-center rounded-full bg-black/30 text-white/90 hover:bg-black/45", PRESS);
 
   return createPortal(
     <motion.div
@@ -285,11 +339,12 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
       role="dialog"
       aria-modal="true"
       aria-label={t("friends.chat.preview.image")}
-      className="fixed inset-0 z-[70] flex flex-col bg-black text-white select-none"
-      style={{ backgroundColor: `rgb(0 0 0 / ${fade})` }}
+      aria-hidden={!present || undefined}
+      className={cn("fixed inset-0 z-[70] flex flex-col bg-black text-white select-none", !present && "pointer-events-none")}
+      style={{ backgroundColor: backdrop }}
       initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+      animate={{ opacity: 1, transition: fade.in }}
+      exit={{ opacity: 0, transition: fade.out }}
     >
       <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <SaveButton item={item} />
@@ -305,50 +360,61 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
       >
-        <AnimatePresence initial={false} mode="popLayout">
-          <motion.div
-            key={item.attachment.id ?? item.attachment.localSrc}
-            className="flex size-full items-center justify-center p-2 md:p-12"
-            style={{ x: drag.x, y: drag.y }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <div
-              ref={(node) => {
-                // The page leaving under AnimatePresence detaches later and must not clear the new one.
-                if (node) zoomBox.current = node;
-              }}
-              data-zoom={zoom.scale}
-              className={`size-full ${zoom.smooth ? "transition-transform duration-200 motion-reduce:transition-none" : ""}`}
-              style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})` }}
+        <motion.div
+          className="relative size-full"
+          style={{ x: dragX, y: dragY }}
+          initial={{ scale: 0.96 }}
+          animate={{ scale: 1, transition: spring.page }}
+          exit={{ scale: 0.96, transition: fade.out }}
+        >
+          {/* Pages slide without overshoot, like the paged TabView on iOS. */}
+          <AnimatePresence initial={false} mode="popLayout" custom={{ direction, reduce }}>
+            <motion.div
+              key={item.attachment.id ?? item.attachment.localSrc}
+              className="flex size-full items-center justify-center p-2 md:p-12"
+              custom={{ direction, reduce }}
+              variants={pageVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ x: spring.size, opacity: fade.in }}
             >
-              <AttachmentImage
-                attachmentId={item.attachment.id}
-                src={item.attachment.localSrc}
-                fit="contain"
-                className="size-full"
-              />
-            </div>
-          </motion.div>
-        </AnimatePresence>
+              <div
+                ref={(node) => {
+                  // The page leaving under AnimatePresence detaches later and must not clear the new one.
+                  if (node) zoomBox.current = node;
+                }}
+                data-zoom={zoom.scale}
+                className={`size-full ${zoom.smooth ? "transition-transform duration-200 motion-reduce:transition-none" : ""}`}
+                style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})` }}
+              >
+                <AttachmentImage
+                  attachmentId={item.attachment.id}
+                  src={item.attachment.localSrc}
+                  fit="contain"
+                  className="size-full"
+                />
+              </div>
+            </motion.div>
+          </AnimatePresence>
+        </motion.div>
         {items.length > 1 && (
           <>
             <button
               type="button"
               disabled={index === 0}
-              onClick={() => setIndex((i) => i - 1)}
+              onClick={() => go(-1)}
               aria-label={t("common.back")}
-              className={`${button} absolute start-3 top-1/2 hidden -translate-y-1/2 disabled:opacity-0 md:grid`}
+              className={cn(button, "absolute start-3 top-1/2 hidden -translate-y-1/2 disabled:opacity-0 md:grid")}
             >
               <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
             </button>
             <button
               type="button"
               disabled={index === items.length - 1}
-              onClick={() => setIndex((i) => i + 1)}
+              onClick={() => go(1)}
               aria-label={t("common.next")}
-              className={`${button} absolute end-3 top-1/2 hidden -translate-y-1/2 disabled:opacity-0 md:grid`}
+              className={cn(button, "absolute end-3 top-1/2 hidden -translate-y-1/2 disabled:opacity-0 md:grid")}
             >
               <ChevronRight className="size-6 rtl:-scale-x-100" aria-hidden />
             </button>

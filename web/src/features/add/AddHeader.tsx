@@ -1,10 +1,12 @@
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { Link, useLocation, useRouter } from "@tanstack/react-router";
 import { Calendar1, CalendarClock, ChevronLeft, type LucideIcon, Repeat } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 import { backStaysInApp } from "@/app/appHistory";
 import { t } from "@/i18n";
 import { cn } from "@/ui";
+import { fade, spring } from "@/ui/motion";
 import { type AddMode, MODES } from "./model";
 import { MODE_WIDTH } from "./modes";
 
@@ -16,8 +18,12 @@ const MODE_LABELS = {
   recurring: () => t("addShift.modeRecurring"),
 } as const satisfies Record<AddMode, () => string>;
 
+const shown = { opacity: 1, transition: fade.in };
+const hidden = { opacity: 0, transition: fade.out };
+
 /** ShiftModeToggle's toolbar style: an icon per mode, with the open mode's name beside its icon. */
 function ModeToggle({ mode, onChange }: { mode: AddMode; onChange: (mode: AddMode) => void }) {
+  const width = useReducedMotion() ? { duration: 0 } : spring.size;
   return (
     <SegmentedControl
       value={mode}
@@ -33,10 +39,23 @@ function ModeToggle({ mode, onChange }: { mode: AddMode; onChange: (mode: AddMod
             key={value}
             value={value}
             aria-label={label}
-            className="flex h-full min-w-11 flex-none items-center justify-center gap-1 rounded-full px-2.5 text-text-2 focus-visible:outline-offset-[-2px] data-checked:text-link"
+            className="flex h-full min-w-11 flex-none items-center justify-center rounded-full px-2.5 text-text-2 transition-[scale,color] duration-200 ease-spring focus-visible:outline-offset-[-2px] active:scale-[0.97] active:duration-100 active:ease-out data-checked:text-link motion-reduce:active:scale-100"
           >
             <Icon className="size-[18px] shrink-0" strokeWidth={2.2} aria-hidden />
-            {value === mode && <span className="text-subheadline font-semibold whitespace-nowrap">{label}</span>}
+            {/* The name opens beside its icon and the toggle widens with it, as the old one closes. */}
+            <AnimatePresence initial={false}>
+              {value === mode && (
+                <motion.span
+                  key="name"
+                  className="overflow-hidden"
+                  initial={{ width: 0, opacity: 0 }}
+                  animate={{ width: "auto", opacity: 1, transition: { width, opacity: fade.in } }}
+                  exit={{ width: 0, opacity: 0, transition: { width, opacity: fade.out } }}
+                >
+                  <span className="block ps-1 text-subheadline font-semibold whitespace-nowrap">{label}</span>
+                </motion.span>
+              )}
+            </AnimatePresence>
           </SegmentedControlItem>
         );
       })}
@@ -63,13 +82,24 @@ export function AddHeader({ mode, onModeChange, trailing }: { mode?: AddMode; on
           event.preventDefault();
           router.history.back();
         }}
-        className="glass-floating grid size-11 shrink-0 place-items-center rounded-full text-text md:hidden"
+        className="pressable glass-floating grid size-11 shrink-0 place-items-center rounded-full text-text md:hidden"
       >
         <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
       </Link>
       <div className="ms-auto flex items-center gap-3">
-        {mode && onModeChange && <ModeToggle mode={mode} onChange={onModeChange} />}
-        {trailing}
+        {/* They come and go as the screen learns whether there is a job to add to, so they fade instead of popping. */}
+        <AnimatePresence initial={false}>
+          {mode && onModeChange && (
+            <motion.div key="modes" initial={hidden} animate={shown} exit={hidden}>
+              <ModeToggle mode={mode} onChange={onModeChange} />
+            </motion.div>
+          )}
+          {trailing && (
+            <motion.div key="trailing" initial={hidden} animate={shown} exit={hidden}>
+              {trailing}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </header>
   );

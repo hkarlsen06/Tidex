@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { t } from "@/i18n";
 import { Button, Spinner } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
 import { applyTariffOvertimeDefault, overtimeConfig, type WageDraft } from "../model/draft";
 import {
   canPreserveCategory,
@@ -56,28 +57,32 @@ export function WageEditorWageSection({ draft, onChange, date, currency }: { dra
       footer={
         onAgreementRates ? (
           <div className="flex flex-col gap-2">
-            {types && types.length > 0 && (
-              <TariffSetupSelector
-                types={types}
-                selectedTypeId={draft.tariffTypeId}
-                onSelect={(id, previousId) => {
-                  const previous = types.find((type) => type.id === previousId);
-                  const next = types.find((type) => type.id === id);
-                  applyOvertime.current = true;
-                  onChange((d) => ({
-                    ...d,
-                    tariffTypeId: id,
-                    tariffVersion: null,
-                    isLoadingTariff: false,
-                    wageLevel: id !== null && !canPreserveCategory(previous, next) ? 0 : d.wageLevel,
-                    usesSavedTariffRates: false,
-                  }));
-                }}
-              />
-            )}
-            {draft.isLoadingTariff && <Spinner />}
-            {draft.usesSavedTariffRates ? (
-              <>
+            <Collapse open={!!types && types.length > 0} gap={8}>
+              {types && types.length > 0 && (
+                <TariffSetupSelector
+                  types={types}
+                  selectedTypeId={draft.tariffTypeId}
+                  onSelect={(id, previousId) => {
+                    const previous = types.find((type) => type.id === previousId);
+                    const next = types.find((type) => type.id === id);
+                    applyOvertime.current = true;
+                    onChange((d) => ({
+                      ...d,
+                      tariffTypeId: id,
+                      tariffVersion: null,
+                      isLoadingTariff: false,
+                      wageLevel: id !== null && !canPreserveCategory(previous, next) ? 0 : d.wageLevel,
+                      usesSavedTariffRates: false,
+                    }));
+                  }}
+                />
+              )}
+            </Collapse>
+            <Collapse open={draft.isLoadingTariff} gap={8}>
+              <Spinner />
+            </Collapse>
+            <Collapse open={draft.usesSavedTariffRates} gap={8}>
+              <div className="flex flex-col gap-2">
                 <p className="text-footnote text-text-2">{t("settings.pay.editor.savedTariff")}</p>
                 <Button
                   variant="secondary"
@@ -86,20 +91,19 @@ export function WageEditorWageSection({ draft, onChange, date, currency }: { dra
                 >
                   {t("settings.pay.editor.refreshTariff")}
                 </Button>
-              </>
-            ) : (
-              !draft.isLoadingTariff &&
-              draft.tariffTypeId !== null &&
-              draft.tariffVersion === null &&
-              lookup.unavailable && (
-                <>
-                  <p className="text-footnote text-warning">{t("settings.pay.editor.tariffUnavailable")}</p>
-                  <Button variant="secondary" onClick={lookup.retry}>
-                    {t("common.retry")}
-                  </Button>
-                </>
-              )
-            )}
+              </div>
+            </Collapse>
+            <Collapse
+              open={!draft.usesSavedTariffRates && !draft.isLoadingTariff && draft.tariffTypeId !== null && draft.tariffVersion === null && lookup.unavailable}
+              gap={8}
+            >
+              <div className="flex flex-col gap-2">
+                <p className="text-footnote text-warning">{t("settings.pay.editor.tariffUnavailable")}</p>
+                <Button variant="secondary" onClick={lookup.retry}>
+                  {t("common.retry")}
+                </Button>
+              </div>
+            </Collapse>
           </div>
         ) : undefined
       }
@@ -107,7 +111,9 @@ export function WageEditorWageSection({ draft, onChange, date, currency }: { dra
         onAgreementRates ? (
           <div className="flex flex-col gap-2">
             <TariffCalculationCoverage overtime={overtimeConfig(draft)} />
-            {draft.tariffVersion && <TariffSourceDetails version={draft.tariffVersion} />}
+            <Collapse open={draft.tariffVersion !== null} gap={8}>
+              {draft.tariffVersion && <TariffSourceDetails version={draft.tariffVersion} />}
+            </Collapse>
           </div>
         ) : undefined
       }

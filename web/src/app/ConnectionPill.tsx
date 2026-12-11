@@ -1,8 +1,10 @@
 import { useRouterState } from "@tanstack/react-router";
 import { CloudAlert, WifiOff } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { retryConnection, useSyncState } from "@/data/connection";
 import { t } from "@/i18n";
 import { cn } from "@/ui/cn";
+import { fade, RISE, spring } from "@/ui/motion";
 import { Spinner } from "@/ui/Spinner";
 
 /**
@@ -21,28 +23,41 @@ export function ConnectionPill() {
       role="status"
       aria-live="polite"
     >
-      {state !== "synced" && !onFriends && (
-        <div
-          data-testid="sync-pill"
-          data-state={state}
-          className={cn(
-            "pointer-events-auto flex min-h-9 items-center gap-2 rounded-card px-3 text-footnote font-medium shadow-floating",
-            // The tint sits on an opaque surface, or the page scrolling under the pill shows through it.
-            warning ? "border border-warning/25 bg-surface bg-linear-to-r from-warning/12 to-warning/12 text-text-2" : "bg-surface text-text-2",
-            state === "offline" && "text-text-3",
-          )}
-        >
-          {state === "syncing" && <Spinner className="size-4" />}
-          {state === "reconnecting" && <CloudAlert className="size-4 shrink-0 text-warning" aria-hidden />}
-          {state === "offline" && <WifiOff className="size-4 shrink-0 text-text-3" aria-hidden />}
-          <span>{state === "syncing" ? t("sync.syncing") : state === "offline" ? t("sync.offline") : t("web.sync.reconnecting")}</span>
-          {state !== "syncing" && (
-            <button type="button" onClick={retryConnection} className="-my-1 min-h-11 px-1 font-semibold text-link">
-              {t("common.retry")}
-            </button>
-          )}
-        </div>
-      )}
+      {/* It drops in from the top and goes back up, and between states it glides to its new width. */}
+      <AnimatePresence>
+        {state !== "synced" && !onFriends && (
+          <motion.div
+            key="pill"
+            layout
+            data-testid="sync-pill"
+            data-state={state}
+            initial={{ opacity: 0, y: -RISE }}
+            animate={{ opacity: 1, y: 0, transition: { opacity: fade.in, y: spring.page } }}
+            exit={{ opacity: 0, y: -RISE, transition: fade.out }}
+            transition={{ layout: spring.size }}
+            // Set here, so the corners keep their shape while the width animates.
+            style={{ borderRadius: 20 }}
+            className={cn(
+              "pointer-events-auto flex min-h-9 items-center gap-2 px-3 text-footnote font-medium shadow-floating transition-colors",
+              // The tint sits on an opaque surface, or the page scrolling under the pill shows through it.
+              warning ? "border border-warning/25 bg-surface bg-linear-to-r from-warning/12 to-warning/12 text-text-2" : "bg-surface text-text-2",
+              state === "offline" && "text-text-3",
+            )}
+          >
+            <motion.span key={state} layout="position" className="flex animate-fade-in items-center gap-2">
+              {state === "syncing" && <Spinner className="size-4" />}
+              {state === "reconnecting" && <CloudAlert className="size-4 shrink-0 text-warning" aria-hidden />}
+              {state === "offline" && <WifiOff className="size-4 shrink-0 text-text-3" aria-hidden />}
+              <span>{state === "syncing" ? t("sync.syncing") : state === "offline" ? t("sync.offline") : t("web.sync.reconnecting")}</span>
+              {state !== "syncing" && (
+                <button type="button" onClick={retryConnection} className="-my-1 min-h-11 px-1 font-semibold text-link">
+                  {t("common.retry")}
+                </button>
+              )}
+            </motion.span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

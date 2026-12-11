@@ -1,13 +1,37 @@
 import { motion, useReducedMotion } from "motion/react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { cn, JobBadge } from "@/ui";
+import { fade } from "@/ui/motion";
 import { dateParts } from "./format";
 
 // Pieces the Home cards share (ShiftCardContentLayout, PlaceholderBar, ShiftCountdownBadge).
 
-/** Fixed slot heights (89 and 118 pt on iOS) so loading and loaded cards take the same space. */
-export const PAYOUT_SLOT = "min-h-[5.5625rem]";
-export const FEATURED_SLOT = "min-h-[7.375rem]";
+/**
+ * Slot heights that hold every card a slot can show, so the centred column keeps its place when
+ * the month changes. iOS fixes the slots at 89 and 118 pt and lets the taller cards spill over:
+ * a payout card with its received pill (94 px) and the event and empty cards with their footer
+ * row (121 px).
+ */
+export const PAYOUT_SLOT = "min-h-[5.875rem]";
+export const FEATURED_SLOT = "min-h-[7.5625rem]";
+
+/**
+ * Fades its content in when `id` changes, such as a card part that turns into a placeholder in a
+ * month without shifts. The old content goes at once, so nothing doubles up for a frame. Content
+ * that only updates keeps its `id`, and nothing fades on the first render.
+ */
+export function FadeKey({ id, inline = false, className, children }: { id: string; inline?: boolean; className?: string; children: ReactNode }) {
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+  }, []);
+  const Box = inline ? motion.span : motion.div;
+  return (
+    <Box key={id} className={className} initial={mounted.current ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={fade.in}>
+      {children}
+    </Box>
+  );
+}
 
 /**
  * Two rows: a leading column and a trailing column that keeps its width. Without trailing

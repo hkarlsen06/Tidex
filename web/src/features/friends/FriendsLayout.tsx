@@ -1,6 +1,7 @@
 import { Outlet, useMatches, useRouterState } from "@tanstack/react-router";
-import { Component, createContext, type ReactNode, useContext, useState } from "react";
+import { Component, createContext, type ReactNode, useContext, useRef, useState } from "react";
 import { t } from "@/i18n";
+import { cn } from "@/ui/cn";
 import { Spinner } from "@/ui/Spinner";
 import { useIsSplit } from "@/ui/useMediaQuery";
 import { useFriendsBootstrap } from "./data";
@@ -44,12 +45,21 @@ function Panes() {
   const atList = useMatches({ select: (matches) => matches.some((match) => match.routeId === "/_app/friends/") });
   const list = <FriendsList bootstrap={bootstrap} failed={failed} onRetry={retry} selectedId={selectedFriendId(pathname)} />;
 
+  // The pane's screen fades in when the person picks another friend or chat; the one they leave goes at once,
+  // so the pane never holds two copies of a screen. The first screen is just there.
+  const firstPath = useRef<string | null>(pathname);
+  if (pathname !== firstPath.current) firstPath.current = null;
+  const arrived = firstPath.current === null;
+
   if (!wide) return atList ? list : <Outlet />;
   return (
     <div className="grid grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)]">
-      <div className="h-[calc(100dvh-var(--banner-h,0px))] overflow-y-auto border-e border-separator">{list}</div>
-      <div className="h-[calc(100dvh-var(--banner-h,0px))] min-w-0 overflow-y-auto">
-        <Outlet />
+      {/* A stable gutter, so a list that grows past the screen doesn't narrow its cards. */}
+      <div className="h-[calc(100dvh-var(--banner-h,0px))] overflow-y-auto border-e border-separator [scrollbar-gutter:stable]">{list}</div>
+      <div className="h-[calc(100dvh-var(--banner-h,0px))] min-w-0 overflow-y-auto [scrollbar-gutter:stable]">
+        <div key={pathname} className={cn(arrived && "animate-fade-in")}>
+          <Outlet />
+        </div>
       </div>
     </div>
   );
@@ -80,7 +90,7 @@ export function FriendsIndex() {
   const wide = useIsSplit();
   if (!wide) return null;
   return (
-    <div className="grid h-full place-items-center px-8 text-center">
+    <div className="grid h-[calc(100dvh-var(--banner-h,0px))] place-items-center px-8 text-center">
       <p className="max-w-xs text-subheadline text-text-2">{t("web.friends.selectFriend")}</p>
     </div>
   );

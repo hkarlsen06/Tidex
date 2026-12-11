@@ -2,11 +2,13 @@ import { sampleMonthlyNet } from "@payroll/samplePay";
 import { OTPInput, OTPInputGroup, OTPInputSlot } from "@ui-sdk/react/otp-input";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, Mail } from "lucide-react";
-import { type InputHTMLAttributes, type ReactNode, useId, useLayoutEffect, useRef } from "react";
+import { useAnimate, useReducedMotion } from "motion/react";
+import { type InputHTMLAttributes, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { currentLanguage, type MessageKey, t } from "@/i18n";
 import { legalUrl } from "@/app/terms";
-import { preAuth } from "@/features/onboarding/storage";
+import { preAuth, welcomeHandoff } from "@/features/onboarding/storage";
 import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
 import { defaultHourlyWage, detectDefaultCurrency } from "@/ui/currency";
 import { Logo } from "@/ui/Logo";
 import { formatMoney } from "@/ui/format";
@@ -22,11 +24,17 @@ export function PreAuthBackButton() {
       onClick={() => preAuth.restart()}
       aria-label={t("common.back")}
       data-testid="auth.back"
-      className="-ms-4.5 -mb-4 grid size-11 place-items-center self-start rounded-full text-text hover:bg-surface-2"
+      className="-ms-4.5 -mb-4 grid size-11 place-items-center self-start rounded-full text-text transition-[background-color,opacity] duration-100 hover:bg-surface-2 active:opacity-60"
     >
       <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
     </Link>
   );
+}
+
+/** A signed-out screen. Arriving from Welcome, which fades out as it leaves, it fades in. */
+export function AuthScreen({ children }: { children: ReactNode }) {
+  const [arriving] = useState(welcomeHandoff.recent);
+  return <div className={arriving ? "animate-fade-in" : undefined}>{children}</div>;
 }
 
 /** AuthHeroVisual: logo, a ghosted paycheck with a typical month's pay, title, subtitle. */
@@ -88,8 +96,9 @@ export function GoogleLogo({ className = "size-[18px]" }: { className?: string }
   );
 }
 
+// The press is Button's: it sinks in 100 ms and springs back on release.
 const oauthButton =
-  "flex min-h-[50px] w-full items-center justify-center gap-3 rounded-full border border-black/16 bg-black px-6 py-3 text-callout font-semibold text-white transition-transform duration-100 enabled:active:scale-[0.97] disabled:opacity-50 dark:border-transparent dark:bg-white dark:text-black";
+  "flex min-h-[50px] w-full items-center justify-center gap-3 rounded-full border border-black/16 bg-black px-6 py-3 text-callout font-semibold text-white transition-[scale,opacity] duration-200 ease-spring enabled:active:scale-[0.97] enabled:active:opacity-90 enabled:active:duration-100 enabled:active:ease-out disabled:opacity-50 motion-reduce:enabled:active:scale-100 dark:border-transparent dark:bg-white dark:text-black";
 
 /** Apple first, then Google; black in light mode and white in dark, like OAuthButtonsView. */
 export function OAuthButtons({
@@ -134,7 +143,7 @@ export function RevealEmailButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-surface-2 px-4 py-2 text-body font-medium text-text-2"
+      className="pressable flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-surface-2 px-4 py-2 text-body font-medium text-text-2 hover:bg-surface-2/70"
     >
       <Mail className="size-5" aria-hidden />
       {t("signup.email.reveal")}
@@ -145,7 +154,7 @@ export function RevealEmailButton({ onClick }: { onClick: () => void }) {
 /** Inputs stacked in one bordered group with dividers, like the iOS credential fields. */
 export function CredentialGroup({ children }: { children: ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-surface focus-ring-within focus-within:border-brand [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-separator">
+    <div className="overflow-hidden rounded-lg border border-border bg-surface transition-[border-color] focus-ring-within focus-within:border-brand has-[[aria-invalid=true]]:not-focus-within:border-danger [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-separator">
       {children}
     </div>
   );
@@ -196,12 +205,27 @@ export function useStepStartsAtTop(step: string) {
  * A ref for the screen's banners, which sit above the form. When a new message shows, it scrolls into
  * view, because Safari on iOS keeps the form in view over the keyboard and leaves the banner above the screen.
  */
-export function useMessageInView(message: string | null) {
+function useMessageInView(message: string | null) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (message) ref.current?.scrollIntoView({ block: "nearest" });
   }, [message]);
   return ref;
+}
+
+/**
+ * The screen's banners, in a column with a 24 px gap. They open and close with the gap, and a new
+ * `message` scrolls them into view (useMessageInView).
+ */
+export function MessageSlot({ message, children }: { message: string | null; children: ReactNode }) {
+  const ref = useMessageInView(message);
+  return (
+    <Collapse open={message !== null} gap={24}>
+      <div ref={ref} className="flex flex-col gap-6">
+        {children}
+      </div>
+    </Collapse>
+  );
 }
 
 /** Six digit boxes for an emailed code; pastes and autofill fill every box and submit. */
@@ -219,37 +243,45 @@ export function CodeInput({
   disabled?: boolean;
 }) {
   const id = useId();
+  const reduce = useReducedMotion();
+  const [scope, animate] = useAnimate<HTMLDivElement>();
+  // A wrong or missing code shakes the boxes, like a rejected passcode.
+  useEffect(() => {
+    if (invalid && !reduce && scope.current) void animate(scope.current, { x: [0, -8, 8, -5, 5, -2, 0] }, { duration: 0.35, ease: "easeOut" });
+  }, [invalid, reduce, animate, scope]);
   return (
-    <OTPInput
-      id={id}
-      value={value}
-      onValueChange={(v) => onChange(v)}
-      onValueCommit={(v) => onComplete(v)}
-      maxLength={6}
-      pattern="digits"
-      inputMode="numeric"
-      autoComplete="one-time-code"
-      textAlign="center"
-      disabled={disabled}
-      aria-label={t("security.password.otpLabel")}
-      aria-invalid={invalid || undefined}
-      aria-describedby={invalid ? errorId("code") : undefined}
-      autoFocus
-      className="flex justify-center"
-    >
-      <OTPInputGroup className="flex gap-2">
-        {[0, 1, 2, 3, 4, 5].map((index) => (
-          <OTPInputSlot
-            key={index}
-            index={index}
-            className={cn(
-              "grid h-14 w-11 place-items-center rounded-lg border bg-surface font-mono text-[1.5rem] font-semibold text-text transition-colors sm:w-12",
-              invalid ? "border-danger" : "border-border data-active:border-2 data-active:border-brand",
-            )}
-          />
-        ))}
-      </OTPInputGroup>
-    </OTPInput>
+    <div ref={scope}>
+      <OTPInput
+        id={id}
+        value={value}
+        onValueChange={(v) => onChange(v)}
+        onValueCommit={(v) => onComplete(v)}
+        maxLength={6}
+        pattern="digits"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        textAlign="center"
+        disabled={disabled}
+        aria-label={t("security.password.otpLabel")}
+        aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? errorId("code") : undefined}
+        autoFocus
+        className="flex justify-center"
+      >
+        <OTPInputGroup className="flex gap-2">
+          {[0, 1, 2, 3, 4, 5].map((index) => (
+            <OTPInputSlot
+              key={index}
+              index={index}
+              className={cn(
+                "grid h-14 w-11 place-items-center rounded-lg border bg-surface font-mono text-[1.5rem] font-semibold text-text transition-[border-color] sm:w-12",
+                invalid ? "border-danger" : "border-border data-active:border-2 data-active:border-brand",
+              )}
+            />
+          ))}
+        </OTPInputGroup>
+      </OTPInput>
+    </div>
   );
 }
 
@@ -275,12 +307,13 @@ export function TermsAgreement() {
  * The error under the input named `field`. role=alert, because a polite live region that mounts
  * with its text already in it is often not read out.
  */
-export function FieldError({ field, children }: { field: string; children?: ReactNode }) {
-  if (!children) return null;
+export function FieldError({ field, children, gap = 6 }: { field: string; children?: ReactNode; /** The column's gap in px. */ gap?: number }) {
   return (
-    <p id={errorId(field)} className="px-1 text-caption text-danger" role="alert">
-      {children}
-    </p>
+    <Collapse open={!!children} gap={gap}>
+      <p id={errorId(field)} className="px-1 text-caption text-danger" role="alert">
+        {children}
+      </p>
+    </Collapse>
   );
 }
 
@@ -288,4 +321,5 @@ export function FooterLinks({ children }: { children: ReactNode }) {
   return <div className="flex items-center justify-center [&>*:not(:last-child)]:border-e [&>*:not(:last-child)]:border-separator">{children}</div>;
 }
 
-export const footerLink = "flex min-h-11 flex-1 items-center justify-center px-3 text-subheadline font-semibold text-link";
+export const footerLink =
+  "flex min-h-11 flex-1 items-center justify-center px-3 text-subheadline font-semibold text-link transition-opacity duration-100 hover:underline active:opacity-60";

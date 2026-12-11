@@ -2,13 +2,16 @@ import { api } from "@convex/_generated/api";
 import { Link, useSearch } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
 import { Circle, ListChecks, Megaphone, ShieldHalf, UserRoundCog, UsersRound, UserRoundX, type LucideIcon } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
 import { EmptyState } from "@/ui/EmptyState";
-import { type AdminAuditEntry, blank, dateTimeText, humanize } from "./api";
-import { type Column, DataTable, fieldButton, GroupHeader, LoadingRows, oneLine, SearchField } from "./components";
 import { Sheet } from "@/ui/Sheet";
+import { Swap } from "@/ui/Swap";
+import { type AdminAuditEntry, blank, dateTimeText, humanize } from "./api";
+import { type Column, DataTable, fieldButton, GroupHeader, LoadingRows, oneLine, Present, SearchField, useLast, useRowMotion, useSheet } from "./components";
 
 const dayHeader = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -38,10 +41,15 @@ function details(entry: AdminAuditEntry) {
 /** AdminAuditLogView: the last 300 admin actions grouped by day, searchable, with each entry's details. */
 export function AuditLog() {
   const { user } = useSearch({ from: "/_app/settings/admin/audit" });
-  const page = useQuery(api.admin.auditLog, { limit: 300, ...(user ? { target_filter: user } : {}) });
+  const fresh = useQuery(api.admin.auditLog, { limit: 300, ...(user ? { target_filter: user } : {}) });
+  // Showing everyone keeps one user's entries on screen, dimmed, until everyone's arrive.
+  const shown = useLast(fresh && { page: fresh, user });
+  const page = shown?.page;
+  const stale = fresh === undefined && shown !== undefined;
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState<AdminAuditEntry | null>(null);
+  const entry = useSheet<AdminAuditEntry>();
   const [limit, setLimit] = useState(100);
+  const rowMotion = useRowMotion();
 
   const days = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -80,59 +88,84 @@ export function AuditLog() {
           <SearchField label="Search audit log" placeholder="Action or email" value={query} onChange={setQuery} />
         </div>
         {user && (
-          <Link to="/settings/admin/audit" search={{}} className={fieldButton}>
+          <Link to="/settings/admin/audit" search={{}} className={cn(fieldButton, "animate-fade-in")}>
             Show everyone
           </Link>
         )}
       </div>
-      {page === undefined ? (
-        <LoadingRows />
-      ) : days.length === 0 ? (
-        <EmptyState icon={ListChecks} title={query ? "No matches" : "No audit entries"} />
-      ) : (
-        days.map(([key, entries]) => (
-          <section key={key} className="mb-6">
-            <GroupHeader>{dayHeader.format(new Date(`${key}T12:00:00`))}</GroupHeader>
-            <DataTable
-              caption={dayHeader.format(new Date(`${key}T12:00:00`))}
-              rows={entries}
-              rowKey={(e) => e.id}
-              columns={columns}
-              onOpen={setOpen}
-              mobile={(e) => {
-                const Icon = iconFor(e.action);
-                return (
-                  <span className="flex items-start gap-3">
-                    <Icon className="mt-1 size-4 shrink-0 text-text-2" aria-hidden />
-                    <span className="min-w-0">
-                      <span className="block text-body font-semibold text-text">{humanize(e.action)}</span>
-                      {blank(e.targetEmail) && <span className="block truncate text-footnote text-text-2">{e.targetEmail}</span>}
-                      <span className="block text-caption text-text-3">
-                        {e.adminEmail ?? "System"} · {timeFormat.format(new Date(e.createdAt))}
-                      </span>
-                    </span>
-                  </span>
-                );
-              }}
-            />
-          </section>
-        ))
-      )}
-      {days.more && (
+      {/* A search or another person swaps the whole list; Show more grows it, with the new days and rows sliding in. */}
+      <div aria-busy={stale || undefined} className={cn("transition-opacity duration-200", stale && "opacity-60 delay-300")}>
+        <Swap id={page === undefined ? "loading" : days.length === 0 ? `empty-${query.trim()}` : `${shown?.user ?? ""}:${query.trim()}`}>
+          <Present>
+            {page === undefined ? (
+              <LoadingRows />
+            ) : days.length === 0 ? (
+              <EmptyState icon={ListChecks} title={query ? "No matches" : "No audit entries"} />
+            ) : (
+              <AnimatePresence initial={false}>
+                {days.map(([key, entries]) => (
+                  <motion.section key={key} {...rowMotion}>
+                    <div className="pb-6">
+                      <GroupHeader>{dayHeader.format(new Date(`${key}T12:00:00`))}</GroupHeader>
+                      <DataTable
+                        caption={dayHeader.format(new Date(`${key}T12:00:00`))}
+                        rows={entries}
+                        rowKey={(e) => e.id}
+                        columns={columns}
+                        onOpen={entry.show}
+                        mobile={(e) => {
+                          const Icon = iconFor(e.action);
+                          return (
+                            <span className="flex items-start gap-3">
+                              <Icon className="mt-1 size-4 shrink-0 text-text-2" aria-hidden />
+                              <span className="min-w-0">
+                                <span className="block text-body font-semibold text-text">{humanize(e.action)}</span>
+                                {blank(e.targetEmail) && <span className="block truncate text-footnote text-text-2">{e.targetEmail}</span>}
+                                <span className="block text-caption text-text-3">
+                                  {e.adminEmail ?? "System"} · {timeFormat.format(new Date(e.createdAt))}
+                                </span>
+                              </span>
+                            </span>
+                          );
+                        }}
+                      />
+                    </div>
+                  </motion.section>
+                ))}
+              </AnimatePresence>
+            )}
+          </Present>
+        </Swap>
+      </div>
+      <Collapse open={days.more}>
         <div className="mb-6 flex justify-center">
           <Button variant="secondary" onClick={() => setLimit((n) => n + 100)}>
             Show more
           </Button>
         </div>
-      )}
-      {open && (
-        <Sheet open onOpenChange={(o) => !o && setOpen(null)} title={humanize(open.action)} description={`${dateTimeText(open.createdAt)} · ${open.adminEmail ?? "System"}`}>
-          {blank(open.targetEmail) && <p className="mb-3 text-subheadline text-text-2">Target: {open.targetEmail}</p>}
-          {details(open).length === 0 ? (
+      </Collapse>
+      <AuditEntrySheet entry={entry.value} open={entry.open} onClose={entry.hide} />
+    </>
+  );
+}
+
+/** One entry's details. It stays mounted with the last entry after it closes, so it slides away with it. */
+function AuditEntrySheet({ entry, open, onClose }: { entry: AdminAuditEntry | null; open: boolean; onClose: () => void }) {
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      title={entry ? humanize(entry.action) : ""}
+      description={entry ? `${dateTimeText(entry.createdAt)} · ${entry.adminEmail ?? "System"}` : undefined}
+    >
+      {entry && (
+        <>
+          {blank(entry.targetEmail) && <p className="mb-3 text-subheadline text-text-2">Target: {entry.targetEmail}</p>}
+          {details(entry).length === 0 ? (
             <p className="text-footnote text-text-3">No details</p>
           ) : (
             <dl className="overflow-hidden rounded-lg bg-surface [&>div:not(:last-child)]:border-b [&>div:not(:last-child)]:border-separator">
-              {details(open).map((row) => (
+              {details(entry).map((row) => (
                 <div key={row.key} className="flex flex-wrap justify-between gap-x-4 px-4 py-2.5 text-footnote">
                   <dt className="text-text">{row.key}</dt>
                   <dd className="min-w-0 font-mono break-all text-text-2">{row.value}</dd>
@@ -140,8 +173,8 @@ export function AuditLog() {
               ))}
             </dl>
           )}
-        </Sheet>
+        </>
       )}
-    </>
+    </Sheet>
   );
 }

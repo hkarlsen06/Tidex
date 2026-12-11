@@ -4,7 +4,7 @@ import { currentLocale, t } from "@/i18n";
 import { cn } from "@/ui";
 import { hours, money, monthName, weekdayAndDate, weekdayLetters, weekNumber } from "./format";
 import type { DayCell, DayMark, WeekRow, Weeks, WeeksHeadline } from "./lattice";
-import { HEADER_TO_BODY, ROW_HEIGHT, SectionHeader } from "./parts";
+import { FadeText, HEADER_TO_BODY, ROW_HEIGHT, SectionHeader } from "./parts";
 import type { DayStats } from "./types";
 
 /** The month as six ISO weeks of seven days, each day marked by what it pays. */
@@ -46,7 +46,7 @@ export function WeeksGrid({ weeks, currency }: { weeks: Weeks; currency: string 
 
   return (
     <section data-testid="stats-weeks">
-      <SectionHeader title={t("stats.weeks.title")} sentence={headline} trailing={<Legend />} />
+      <SectionHeader title={t("stats.weeks.title")} sentence={headline} sentenceKey={`${monthKey}:${JSON.stringify(weeks.headline)}`} trailing={<Legend />} />
       <table className={cn(HEADER_TO_BODY, "w-full table-fixed border-collapse")} data-testid="stats-weeks-grid">
         <caption className="sr-only">{`${t("stats.weeks.title")}: ${typeof headline === "string" ? headline : monthLabel}`}</caption>
         <colgroup>
@@ -79,7 +79,7 @@ export function WeeksGrid({ weeks, currency }: { weeks: Weeks; currency: string 
         </tbody>
       </table>
       <p className="mt-4 min-h-[1.35em] text-footnote text-text-2 tabular-nums" aria-live="polite" data-testid="stats-weeks-readout">
-        {readout}
+        <FadeText id={readout}>{readout}</FadeText>
       </p>
     </section>
   );
@@ -202,7 +202,7 @@ function DayButton({ cell, pinned, onTap, label }: { cell: DayCell; pinned: numb
       aria-pressed={isPinned}
       aria-label={label(stats)}
       onClick={() => onTap(stats.day)}
-      className="block w-full rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+      className="block w-full rounded-md transition-colors hover:bg-text/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus active:bg-text/8 active:duration-100"
       style={{ height: ROW_HEIGHT }}
       data-day={stats.day}
       data-mark={mark.kind}

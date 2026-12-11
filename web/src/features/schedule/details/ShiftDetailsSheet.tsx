@@ -15,19 +15,21 @@ import { useShiftWrites } from "@/features/shifts/useShiftWrites";
 import { shiftBreakdown } from "./breakdown";
 import { CalendarSubscriptionRow, useCalendarSubscriptionOffer } from "./CalendarSubscriptionRow";
 import { PauseWindowsEditorSheet } from "./PauseWindowsEditorSheet";
-import { ShareDestinationSheet } from "./ShareDestinationSheet";
-import { ShareShiftSheet } from "./ShareShiftSheet";
+import { ShareDestinationOptions } from "./ShareDestinationSheet";
+import { ShareShiftOptions } from "./ShareShiftSheet";
 import { ShiftEarnings } from "./ShiftEarnings";
 import { type EditDraft, draftChanged, draftChanges, draftFrom, draftSchedule } from "./editDraft";
 import { ShiftEditForm } from "./ShiftEditForm";
 import { ShiftTimestamps } from "./ShiftTimestamps";
 import { SupplementsEditorSheet } from "./SupplementsEditorSheet";
 import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
 import { popupPanel } from "@/ui/popup";
+import { Swap } from "@/ui/Swap";
 
 type Panel = null | "supplements" | "pauses" | "recurring" | "share" | "destination";
 
-const menuItem = "flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-body text-text outline-none data-highlighted:bg-text/6";
+const menuItem = "flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-body text-text outline-none transition-colors duration-100 data-highlighted:bg-text/6 active:bg-text/10";
 
 /**
  * Details, edit, supplements and pause windows for one stored shift or recurring occurrence.
@@ -203,7 +205,10 @@ export function ShiftDetailsSheet({
       )}
       {(onCopy || onMove) && (
       <Menu>
-        <MenuTrigger aria-label={t("shifts.details.more")} className="grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface-2 data-open:bg-surface-2">
+        <MenuTrigger
+          aria-label={t("shifts.details.more")}
+          className="grid size-11 place-items-center rounded-full text-text-2 transition-[scale,background-color] duration-200 ease-spring hover:bg-surface-2 active:scale-[0.97] active:duration-100 active:ease-out data-open:bg-surface-2 motion-reduce:active:scale-100"
+        >
           <Ellipsis className="size-5" aria-hidden />
         </MenuTrigger>
         <MenuContent align="start" className={cn(popupPanel, "min-w-56")}>
@@ -293,7 +298,7 @@ export function ShiftDetailsSheet({
         {pattern && (
           <ListRow icon={Repeat} iconClassName="text-text-2" title={t("shifts.recurring.manageButton")} onClick={() => setPanel("recurring")} chevron />
         )}
-        {calendarOffer && !startInEditMode && <CalendarSubscriptionRow offer={calendarOffer} />}
+        <Collapse open={calendarOffer !== null && !startInEditMode}>{calendarOffer && <CalendarSubscriptionRow offer={calendarOffer} />}</Collapse>
       </ListSection>
       {pattern && (
         <Button variant="secondary" block onClick={stopAfter}>
@@ -325,18 +330,21 @@ export function ShiftDetailsSheet({
           ) : undefined
         }
       >
-        {draft ? (
-          <ShiftEditForm
-            draft={draft}
-            onChange={setDraft}
-            isOccurrence={isOccurrence}
-            hasPauseWindows={pauseWindows !== null}
-            onEditSupplements={() => setPanel("supplements")}
-            onEditPauses={() => setPanel("pauses")}
-          />
-        ) : (
-          view
-        )}
+        {/* The sheet glides to the new height while the details and the form crossfade. */}
+        <Swap id={editing ? "edit" : "view"} resize={false}>
+          {draft ? (
+            <ShiftEditForm
+              draft={draft}
+              onChange={setDraft}
+              isOccurrence={isOccurrence}
+              hasPauseWindows={pauseWindows !== null}
+              onEditSupplements={() => setPanel("supplements")}
+              onEditPauses={() => setPanel("pauses")}
+            />
+          ) : (
+            view
+          )}
+        </Swap>
       </Sheet>
       <SupplementsEditorSheet
         open={open && panel === "supplements"}
@@ -354,17 +362,22 @@ export function ShiftDetailsSheet({
         current={row.custom_pause_windows}
         onSave={savePauses}
       />
-      <ShareDestinationSheet
-        open={open && panel === "destination"}
-        onOpenChange={(next) => !next && setPanel(null)}
-        title={t("shifts.shareTitle")}
-        onShareAsImage={() => setPanel("share")}
-        onSendToChat={() => {
-          setPanel(null);
-          sendToChat.open(shown);
-        }}
-      />
-      <ShareShiftSheet shift={shown} currency={currency} open={open && panel === "share"} onOpenChange={(next) => !next && setPanel(null)} />
+      {/* Where the shift goes and the image options are one sheet whose content crossfades. */}
+      <Sheet open={open && (panel === "destination" || panel === "share")} onOpenChange={(next) => !next && setPanel(null)} size="sm" title={t("shifts.shareTitle")}>
+        <Swap id={panel === "share" ? "image" : "destination"} resize={false}>
+          {panel === "share" ? (
+            <ShareShiftOptions shift={shown} currency={currency} onShared={() => setPanel(null)} />
+          ) : (
+            <ShareDestinationOptions
+              onShareAsImage={() => setPanel("share")}
+              onSendToChat={() => {
+                setPanel(null);
+                sendToChat.open(shown);
+              }}
+            />
+          )}
+        </Swap>
+      </Sheet>
       <RecurringEditorSheet pattern={pattern} open={open && panel === "recurring"} onOpenChange={(next) => !next && setPanel(null)} />
       {sendToChat.sheet}
       {writes.sheets}

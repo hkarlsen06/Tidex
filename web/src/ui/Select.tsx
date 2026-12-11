@@ -3,6 +3,7 @@ import { Check, ChevronsUpDown } from "lucide-react";
 import { useId } from "react";
 import { cn } from "./cn";
 import { FieldShell, type FieldProps, inputFrame } from "./Field";
+import { popupPanel } from "./popup";
 
 export type SelectOption<T extends string> = { value: T; label: string; disabled?: boolean };
 
@@ -16,7 +17,7 @@ export const selectLooks = {
   // A button, so unlike a text box it marks focus only for the keyboard, not after a tap or when a sheet opens on it.
   box: cn(inputFrame, "min-w-0 justify-between text-start focus-visible:border-focus focus-visible:shadow-[inset_0_0_0_1px_var(--tx-focus)]"),
   compact:
-    "relative inline-flex min-h-9 min-w-0 max-w-full items-center gap-1 rounded-md border-0 bg-surface-2 px-3 text-body text-text before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] disabled:opacity-50",
+    "relative inline-flex min-h-9 min-w-0 max-w-full items-center gap-1 rounded-md border-0 bg-surface-2 px-3 text-body text-text transition-colors before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] enabled:hover:bg-[color-mix(in_srgb,var(--tx-surface-2)_93%,var(--tx-text))] disabled:opacity-50",
   choice:
     "flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-md border-0 bg-surface-2 px-3 py-2 text-start text-body font-medium text-text transition-colors enabled:hover:bg-surface-2/70 disabled:opacity-50",
 } as const;
@@ -55,13 +56,13 @@ export function Select<T extends string>({
             <SelectValue className="truncate data-placeholder:text-text-3" />
             <ChevronsUpDown className="size-4 shrink-0 text-text-3" aria-hidden />
           </SelectTrigger>
-          <SelectContent className="min-w-(--anchor-width) rounded-lg border border-separator bg-surface p-1 shadow-floating">
+          <SelectContent className={cn(popupPanel, "min-w-(--anchor-width) data-[presentation=sheet]:bg-surface")}>
             {options.map((o) => (
               <SelectItem
                 key={o.value}
                 value={o.value}
                 disabled={o.disabled}
-                className="flex min-h-11 cursor-default items-center gap-2 rounded-sm px-3 text-body text-text data-disabled:opacity-50 data-highlighted:bg-surface-2"
+                className="flex min-h-11 cursor-default items-center gap-2 rounded-sm px-3 text-body text-text transition-colors data-disabled:opacity-50 data-highlighted:bg-text/6"
               >
                 <span className="flex-1">{o.label}</span>
                 {o.value === value && <Check className="size-4 text-link" aria-hidden />}

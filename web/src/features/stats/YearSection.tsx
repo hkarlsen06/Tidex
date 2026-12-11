@@ -7,6 +7,8 @@ import { useTweened, useWidth } from "./motion";
 import {
   averageText,
   ChartTable,
+  FadeText,
+  fadeHidden,
   EmploymentInfoButton,
   EmploymentMarks,
   EmploymentSwatch,
@@ -24,6 +26,7 @@ const INCOME_TOP = 14;
 const GUTTER = 32;
 const BAR_WIDTH = 16;
 const INCOME_SCALE: EmploymentScale = { height: INCOME_HEIGHT, top: INCOME_TOP, bottom: INCOME_HEIGHT - 0.5 };
+const LABEL_FADE = "transition-opacity duration-200 motion-reduce:transition-none";
 
 /** Places the month on screen in its year: how its pay stands against the other months and the year's average. */
 export function YearSection({ year, currency, onSelectMonth }: { year: YearSlots; currency: string; onSelectMonth: (month: number) => void }) {
@@ -38,6 +41,9 @@ export function YearSection({ year, currency, onSelectMonth }: { year: YearSlots
   const [averageY] = useTweened([incomeY(year.perPaidMonth ?? 0)]);
   const pay = (amount: number) => money(amount, currency);
   const headline = standingText(year, pay);
+  // The average fades out where it stood, with its last figure, so the legend beside it holds still.
+  const lastAverage = useRef(year.perPaidMonth);
+  if (year.perPaidMonth !== null) lastAverage.current = year.perPaidMonth;
   const focusEmployment = year.employment.months[year.focus - 1];
   const focusPercent = focusEmployment && focusEmployment.kind !== "noShifts" ? percent(Math.round(focusEmployment.value)) : "–";
   const employmentCaption = (
@@ -62,16 +68,21 @@ export function YearSection({ year, currency, onSelectMonth }: { year: YearSlots
         <div className="flex min-h-5 items-center gap-3 text-caption text-text-3">
           <h2 className="min-w-0 flex-1 truncate font-semibold tracking-[0.14em] tabular-nums">{year.year}</h2>
           <PayLegend visible={hasPay} />
-          {year.perPaidMonth !== null && (
-            <span className="flex items-center gap-1 whitespace-nowrap tabular-nums [&_strong]:font-semibold [&_strong]:text-text-2">
+          {lastAverage.current !== null && (
+            <span
+              aria-hidden={year.perPaidMonth === null || undefined}
+              className={cn("flex items-center gap-1 whitespace-nowrap tabular-nums [&_strong]:font-semibold [&_strong]:text-text-2", fadeHidden(year.perPaidMonth === null))}
+            >
               <svg aria-hidden width="14" height="2" viewBox="0 0 14 2" className="text-text-2">
                 <line x1="0" x2="14" y1="1" y2="1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeDasharray="1 4" />
               </svg>
-              {tx("stats.year.averageAll", pay(year.perPaidMonth))}
+              {tx("stats.year.averageAll", pay(lastAverage.current))}
             </span>
           )}
         </div>
-        <p className="min-h-[1.25em] text-title3 font-semibold text-balance text-text [&_strong]:font-semibold">{headline}</p>
+        <p className="min-h-[1.25em] text-title3 font-semibold text-balance text-text [&_strong]:font-semibold">
+          <FadeText id={`${year.year}:${year.focus}:${JSON.stringify(year.standing)}`}>{headline}</FadeText>
+        </p>
       </header>
 
       <div ref={frame} className={cn(HEADER_TO_BODY, "relative mt-9")}>
@@ -85,7 +96,7 @@ export function YearSection({ year, currency, onSelectMonth }: { year: YearSlots
         )}
         <svg width={width} height={INCOME_HEIGHT} viewBox={`0 0 ${width} ${INCOME_HEIGHT}`} role="img" aria-label={title} className="relative block overflow-visible">
           <g transform={`translate(${GUTTER} 0)`}>
-            <g opacity={hasPay ? 1 : 0}>
+            <g opacity={hasPay ? 1 : 0} className={LABEL_FADE}>
               <line x1="0" x2={plotWidth} y1={INCOME_TOP} y2={INCOME_TOP} className="stroke-separator" strokeDasharray="2 4" />
               {year.months.map((month, index) => (
                 <Bar key={month.id} month={month} height={barHeights[index] ?? 2} x={index * column + (column - BAR_WIDTH) / 2} isFocus={month.id === year.focus} />
@@ -95,8 +106,8 @@ export function YearSection({ year, currency, onSelectMonth }: { year: YearSlots
             <line x1="0" x2={plotWidth} y1={INCOME_HEIGHT - 0.5} y2={INCOME_HEIGHT - 0.5} className="stroke-separator" />
             <EmploymentMarks months={year.employment.months} values={employmentValues} width={plotWidth} scale={INCOME_SCALE} lineClass="text-employment" marksEmptyMonths={false} />
           </g>
-          {hasPay && <ScaleLabel x={GUTTER - 6} y={INCOME_TOP} text={compact(year.yMax)} anchor="end" />}
-          {employmentHasShifts(year.employment) && <ScaleLabel x={width} y={INCOME_TOP} text={percent(100)} anchor="end" className="fill-employment" />}
+          <ScaleLabel x={GUTTER - 6} y={INCOME_TOP} text={compact(year.yMax)} anchor="end" className={cn(LABEL_FADE, !hasPay && "opacity-0")} />
+          <ScaleLabel x={width} y={INCOME_TOP} text={percent(100)} anchor="end" className={cn("fill-employment", LABEL_FADE, !employmentHasShifts(year.employment) && "opacity-0")} />
         </svg>
         <div className="mt-2 px-8">
           <MonthLetters focus={year.focus} currentMonth={year.currentMonth} />
@@ -135,7 +146,7 @@ export function YearSection({ year, currency, onSelectMonth }: { year: YearSlots
 
 function PayLegend({ visible }: { visible: boolean }) {
   return (
-    <span className={cn("flex items-center gap-1 whitespace-nowrap", !visible && "invisible")} aria-hidden={!visible}>
+    <span className={cn("flex items-center gap-1 whitespace-nowrap", fadeHidden(!visible))} aria-hidden={!visible}>
       <svg aria-hidden width="10" height="11" viewBox="0 0 10 11">
         <rect x="0" y="4" width="4" height="7" rx="1" className="fill-brand" opacity="0.5" />
         <rect x="6" width="4" height="11" rx="1" className="fill-brand" />
@@ -205,6 +216,7 @@ export function EmploymentSection({ year, currentMonth, employment }: { year: nu
       <SectionHeader
         title={t("stats.employment.title")}
         sentence={averageText(employment.average)}
+        sentenceKey={`${year}:${JSON.stringify(employment.average)}`}
         trailing={<EmploymentInfoButton fullTimeHoursPerWeek={employment.fullTimeHoursPerWeek} />}
       />
       <div className={cn(HEADER_TO_BODY, "ps-8")}>

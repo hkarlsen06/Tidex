@@ -1,14 +1,18 @@
 import { api } from "@convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import { MessagesSquare } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { Avatar } from "@/ui/Avatar";
 import { Button } from "@/ui/Button";
+import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
 import { EmptyState } from "@/ui/EmptyState";
 import { SegmentedControl } from "@/ui/SegmentedControl";
+import { Swap } from "@/ui/Swap";
 import { toast } from "@/ui/Toast";
 import { type AdminFeedback, adminError, blank, dateTimeText, ensureSuccess, relativeTime } from "./api";
-import { Badge, BackButton, LoadingRows, SplitView, TextArea } from "./components";
+import { Badge, BackButton, LoadingRows, Present, rowPress, SplitView, TextArea, useRowMotion } from "./components";
 
 type Show = "unanswered" | "answered" | "all";
 
@@ -22,6 +26,7 @@ export function FeedbackInbox() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const items = (page?.feedback ?? []).filter((f) => show === "all" || (show === "answered") === answered(f));
   const selected = page?.feedback.find((f) => f.id === selectedId) ?? null;
+  const rowMotion = useRowMotion();
 
   const list = (
     <>
@@ -37,41 +42,48 @@ export function FeedbackInbox() {
           ]}
         />
       </div>
-      {page === undefined ? (
-        <LoadingRows />
-      ) : items.length === 0 ? (
-        <EmptyState icon={MessagesSquare} title={show === "unanswered" ? "All caught up" : "No feedback"} />
-      ) : (
-        <ul aria-label="Feedback" className="overflow-hidden rounded-lg bg-surface [&>li:not(:last-child)]:border-b [&>li:not(:last-child)]:border-separator">
-          {items.map((f) => (
-            <li key={f.id}>
-              <button
-                type="button"
-                onClick={() => setSelectedId(f.id)}
-                aria-current={f.id === selectedId || undefined}
-                className="flex min-h-14 w-full items-start gap-3 px-4 py-3 text-start transition-colors hover:bg-surface-2/60 aria-[current]:bg-surface-2"
-              >
-                <Avatar src={f.userProfilePicture} name={sender(f)} size={36} decorative />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate text-body font-medium text-text">{sender(f)}</span>
-                    {!answered(f) && <Badge tone="warning">New</Badge>}
-                  </span>
-                  <span className="line-clamp-2 text-footnote text-text-2">{f.message}</span>
-                  <span className="text-caption text-text-3">{relativeTime(f.createdAt)}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* Another filter swaps the whole list; a reply that moves an item out of it slides that row away. */}
+      <Swap id={page === undefined ? "loading" : items.length === 0 ? `empty-${show}` : show}>
+        <Present>
+          {page === undefined ? (
+            <LoadingRows />
+          ) : items.length === 0 ? (
+            <EmptyState icon={MessagesSquare} title={show === "unanswered" ? "All caught up" : "No feedback"} />
+          ) : (
+            <ul aria-label="Feedback" className="overflow-hidden rounded-lg bg-surface [&>li:not(:last-child)]:border-b [&>li:not(:last-child)]:border-separator">
+              <AnimatePresence initial={false}>
+                {items.map((f) => (
+                  <motion.li key={f.id} {...rowMotion}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId(f.id)}
+                      aria-current={f.id === selectedId || undefined}
+                      className={cn("flex min-h-14 w-full items-start gap-3 px-4 py-3 text-start aria-[current]:bg-surface-2", rowPress)}
+                    >
+                      <Avatar src={f.userProfilePicture} name={sender(f)} size={36} decorative />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-2">
+                          <span className="min-w-0 flex-1 truncate text-body font-medium text-text">{sender(f)}</span>
+                          {!answered(f) && <Badge tone="warning">New</Badge>}
+                        </span>
+                        <span className="line-clamp-2 text-footnote text-text-2">{f.message}</span>
+                        <span className="text-caption text-text-3">{relativeTime(f.createdAt)}</span>
+                      </span>
+                    </button>
+                  </motion.li>
+                ))}
+              </AnimatePresence>
+            </ul>
+          )}
+        </Present>
+      </Swap>
     </>
   );
 
   return (
     <SplitView
       list={list}
-      hasDetail={selected !== null}
+      detailKey={selected?.id ?? null}
       detail={
         selected ? (
           <FeedbackDetail key={selected.id} item={selected} onBack={() => setSelectedId(null)} />
@@ -131,7 +143,9 @@ function FeedbackDetail({ item, onBack }: { item: AdminFeedback; onBack: () => v
               : "The user gets a push notification with your reply."
           }
         />
-        {error && <p role="alert" className="mt-2 text-footnote text-danger">{error}</p>}
+        <Collapse open={error !== null}>
+          {error && <p role="alert" className="pt-2 text-footnote text-danger">{error}</p>}
+        </Collapse>
         <Button className="mt-4" block loading={sending} disabled={reply.trim() === ""} onClick={send}>
           Send
         </Button>

@@ -1,8 +1,11 @@
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useMemo } from "react";
 import type { WageSnapshotRow } from "@/data/reads";
 import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
+import { Collapse } from "@/ui/Collapse";
 import { DateField } from "@/ui/DateTimeField";
+import { fade, spring } from "@/ui/motion";
 import type { PayChangeItem } from "../model/changeItems";
 import { adjustedPayout, firstUnpaidWindow, paydayForWindowEnding, periodOn, windowContaining, type PayoutSchedule } from "../model/schedule";
 import { paySettingsContext, type PaySettingsContext } from "../model/timeline";
@@ -28,6 +31,10 @@ export type CurrentPayCardProps = {
 export function CurrentPayCard({ date, onDateChange, snapshots, currency, schedule, halfTaxMonth, today, onOpen }: CurrentPayCardProps) {
   const summary = useMemo(() => paySettingsSummary(currency), [currency]);
   const isToday = date === today;
+  const size = useReducedMotion() ? { duration: 0 } : spring.size;
+  // Closed, Today takes back the row's gap. Open, it reaches past the row's edge by its padding, so its
+  // text lines up with the edge.
+  const todayClosed = { width: 0, marginInlineStart: -8, marginInlineEnd: 0, opacity: 0, overflow: "hidden" };
   const context = paySettingsContext(date, snapshots, schedule, halfTaxMonth);
   const nextPayout = firstUnpaidWindow(schedule, today);
 
@@ -46,6 +53,7 @@ export function CurrentPayCard({ date, onDateChange, snapshots, currency, schedu
     const payout = formatLongDate(adjustedPayout(window), today);
     return (
       <PaySettingsSummaryRow
+        resizes
         title={t("settings.pay.current.payday")}
         value={isBiweekly(periodOn(schedule, date)) ? t("settings.pay.period.biweekly") : everyMonth(paydayForWindowEnding(schedule, window.end))}
         subtitle={isToday ? t("settings.pay.current.nextPayout", payout) : t("settings.pay.current.payFor", formatLongDate(date, today), payout)}
@@ -61,6 +69,7 @@ export function CurrentPayCard({ date, onDateChange, snapshots, currency, schedu
       {wage && (
         <>
           <PaySettingsSummaryRow
+            resizes
             title={t("settings.pay.review.hourlyWage")}
             value={summary.hourlyWage(wage)}
             subtitle={summary.wageSource(wage)}
@@ -68,18 +77,21 @@ export function CurrentPayCard({ date, onDateChange, snapshots, currency, schedu
             testId="pay-settings.current.wage"
           />
           <PaySettingsSummaryRow
+            resizes
             title={t("settings.pay.editor.supplementsTitle")}
             value={summary.supplements(wage)}
             onClick={() => onOpen("supplements")}
             testId="pay-settings.current.supplements"
           />
           <PaySettingsSummaryRow
+            resizes
             title={t("settings.pay.editor.overtime.title")}
             value={summary.overtime(wage)}
             onClick={() => onOpen("overtime")}
             testId="pay-settings.current.overtime"
           />
           <PaySettingsSummaryRow
+            resizes
             title={t("settings.pay.editor.breakTitle")}
             value={summary.breaks(wage)}
             onClick={() => onOpen("breaks")}
@@ -89,6 +101,7 @@ export function CurrentPayCard({ date, onDateChange, snapshots, currency, schedu
       )}
       {context.taxSnapshot && (
         <PaySettingsSummaryRow
+          resizes
           title={t("settings.pay.editor.taxTitle")}
           value={summary.taxOn(context)}
           subtitle={taxPayoutNote(context)}
@@ -96,9 +109,12 @@ export function CurrentPayCard({ date, onDateChange, snapshots, currency, schedu
           testId="pay-settings.review-tax"
         />
       )}
-      {(!context.wageSnapshot || !context.taxSnapshot) && <p className="p-4 text-footnote text-warning">{t("settings.pay.review.missingSettings")}</p>}
+      <Collapse open={!context.wageSnapshot || !context.taxSnapshot}>
+        <p className="p-4 text-footnote text-warning">{t("settings.pay.review.missingSettings")}</p>
+      </Collapse>
       {paydayRow()}
       <PaySettingsSummaryRow
+        resizes
         title={t("settings.pay.period.title")}
         value={periodTitle(periodOn(schedule, date))}
         onClick={() => onOpen("payPeriod")}
@@ -118,11 +134,22 @@ export function CurrentPayCard({ date, onDateChange, snapshots, currency, schedu
             onValueChange={(next) => next && onDateChange(next)}
             className="flex-1 sm:flex-none"
           />
-          {!isToday && (
-            <Button variant="plain" className="-me-3" onClick={() => onDateChange(today)}>
-              {t("common.today")}
-            </Button>
-          )}
+          {/* Today opens its own width, so the field next to it narrows instead of jumping. */}
+          <AnimatePresence initial={false}>
+            {!isToday && (
+              <motion.div
+                key="today"
+                className="shrink-0"
+                initial={todayClosed}
+                animate={{ width: "auto", marginInlineStart: 0, marginInlineEnd: -12, opacity: 1, transition: { default: size, opacity: fade.in }, transitionEnd: { overflow: "visible" } }}
+                exit={{ ...todayClosed, transition: { default: size, opacity: fade.out } }}
+              >
+                <Button variant="plain" onClick={() => onDateChange(today)}>
+                  {t("common.today")}
+                </Button>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </PaySettingsSection>

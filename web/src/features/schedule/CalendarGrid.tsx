@@ -3,7 +3,9 @@ import { useEffect, useRef } from "react";
 import { currentLocale, t } from "@/i18n";
 import { formatDate, type GridDay, isoWeekNumber, weekdayIndex } from "@/features/shifts/dates";
 import { formatClock } from "@/features/shifts/format";
+import { MonthSlide } from "@/features/shifts/MonthSlide";
 import { cn, formatAmount, formatMoney, parseJobColor } from "@/ui";
+import { AutoHeight } from "@/ui/AutoHeight";
 import { emWidth, legibleJobColor } from "./cellColors";
 import "./cell.css";
 import type { CopyPreview, PreviewDay } from "./copyPreview";
@@ -92,6 +94,8 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
   useEffect(() => () => window.clearTimeout(press.current?.timer), []);
 
   const picking = interaction.kind === "copying" || interaction.kind === "moving";
+  const first = days.find((day) => day.inMonth)?.date ?? "";
+  const monthIndex = Number(first.slice(0, 4)) * 12 + Number(first.slice(5, 7));
 
   function onPointerDown(event: React.PointerEvent) {
     if (event.pointerType === "mouse" || picking) return;
@@ -141,106 +145,111 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
           <span key={name}>{name}</span>
         ))}
       </div>
+      {/* A new month slides in, clipped 4 px outside the grid so focus rings at its edges stay whole,
+          and the grid glides between five and six weeks. */}
       <div
         ref={grid}
         role="group"
         aria-label={t("tabs.shifts")}
-        className="grid grid-cols-7 gap-1"
+        className="-mx-1 overflow-x-clip px-1"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endPress}
         onPointerCancel={endPress}
         onContextMenu={(event) => press.current?.sweeping && event.preventDefault()}
       >
-        {days.map(({ date, inMonth }) => {
-          const summary = summaries.get(date);
-          const isToday = date === today;
-          const isSelected = selected.includes(date);
-          const isTarget = targets.includes(date);
-          const previewed = preview.byDate.get(date);
-          const conflict = isTarget ? (previewed?.conflict ?? false) : (summary?.hasConflict ?? false);
-          const isSource = date === sourceDate;
-          const marker = markers?.get(date);
-          const isNew = !!summary && summary.shiftCount > 0 && !!highlighted?.has(date);
-          const picked = isSelected || isTarget;
-          const warned = conflict && !isNew;
-          // iOS picks one style in this order: highlight, selected, conflict, today.
-          const showBadge = isToday && !isNew && (picked || !conflict);
-          const tile = isNew
-            ? highlightTone === "purple" ? "bg-purple/20" : "bg-success/20"
-            : picked ? (isToday ? "bg-brand/20" : "bg-surface")
-            : warned ? "bg-warning/15"
-            : isToday ? "bg-brand/20"
-            : "bg-surface group-hover:bg-surface-2";
-          const outline = isNew ? (highlightTone === "purple" ? "border-[2.5px] border-purple" : "border-[2.5px] border-success") : picked ? cn("border-2", conflict ? "border-warning" : "border-brand") : isSource ? "border-2 border-dashed border-brand" : null;
-          const week = weekdayIndex(date) === 1 ? isoWeekNumber(date) : null;
-          // What the week number (11 px digits) and the 10 px marker take, which .cal-day shrinks around.
-          const lead = (week === null ? 0 : String(week).length * 6.8) + (marker ? (week === null ? 10 : 11) : 0);
-          return (
-            <button
-              key={date}
-              type="button"
-              data-date={date}
-              data-selected={picked || undefined}
-              data-conflict={conflict || undefined}
-              data-new={isNew || undefined}
-              aria-pressed={interaction.kind === "selecting" || interaction.kind === "copying" ? picked : undefined}
-              aria-label={cellName(labelOf ? labelOf(date, isToday) : cellLabel(date, summary, isToday), week, printedText(Number(date.slice(8)), week, summary, mode, isTarget ? previewed : undefined, marker === "friend"))}
-              // Days of the neighbouring months are left to the pointer, as VoiceOver on iOS skips them.
-              aria-hidden={inMonth ? undefined : true}
-              tabIndex={inMonth ? undefined : -1}
-              onClick={(event) => {
-                if (suppressClick.current) return;
-                onDay(date, event.metaKey || event.ctrlKey || event.shiftKey);
-              }}
-              className={cn(
-                "cal-cell group relative flex min-w-0 touch-manipulation flex-col overflow-hidden rounded-sm focus-visible:outline-2 focus-visible:outline-offset-1",
-              )}
-            >
-              {/* Days outside the month fade as on iOS, but only the tile does: faded text can't reach 4.5:1. */}
-              <span aria-hidden className={cn("absolute inset-0 -z-10 rounded-sm transition-colors forced-colors:border", tile, !inMonth && "opacity-40")} />
-              <span className="mt-px flex h-[17px] shrink-0 items-start justify-between" style={{ "--lead": `${lead}px` } as React.CSSProperties}>
-                <Leading week={week} marker={marker} tinted={isNew || warned || isToday} />{" "}
-                <span
-                  style={{ "--digits": String(Number(date.slice(8))).length } as React.CSSProperties}
-                  className={cn(
-                    "cal-day relative isolate ms-auto me-0.5 whitespace-nowrap font-medium leading-[17px] tabular-nums",
-                    showBadge
-                      ? "text-on-brand forced-colors:text-[Canvas] forced-colors:before:bg-[CanvasText] before:absolute before:-inset-y-px before:-start-[3px] before:-end-0.5 before:-z-10 before:rounded-es-sm before:rounded-se-sm before:bg-brand"
-                      : picked && conflict
-                        ? "text-warning"
-                        : inMonth ? "text-text" : "text-text-2",
-                  )}
+        <AutoHeight>
+          <MonthSlide month={monthIndex} className="grid grid-cols-7 gap-1">
+            {days.map(({ date, inMonth }) => {
+              const summary = summaries.get(date);
+              const isToday = date === today;
+              const isSelected = selected.includes(date);
+              const isTarget = targets.includes(date);
+              const previewed = preview.byDate.get(date);
+              const conflict = isTarget ? (previewed?.conflict ?? false) : (summary?.hasConflict ?? false);
+              const isSource = date === sourceDate;
+              const marker = markers?.get(date);
+              const isNew = !!summary && summary.shiftCount > 0 && !!highlighted?.has(date);
+              const picked = isSelected || isTarget;
+              const warned = conflict && !isNew;
+              // iOS picks one style in this order: highlight, selected, conflict, today.
+              const showBadge = isToday && !isNew && (picked || !conflict);
+              const tile = isNew
+                ? highlightTone === "purple" ? "bg-purple/20" : "bg-success/20"
+                : picked ? (isToday ? "bg-brand/20" : "bg-surface")
+                : warned ? "bg-warning/15"
+                : isToday ? "bg-brand/20"
+                : "bg-surface group-hover:bg-surface-2";
+              const outline = isNew ? (highlightTone === "purple" ? "border-[2.5px] border-purple" : "border-[2.5px] border-success") : picked ? cn("border-2", conflict ? "border-warning" : "border-brand") : isSource ? "border-2 border-dashed border-brand" : null;
+              const week = weekdayIndex(date) === 1 ? isoWeekNumber(date) : null;
+              // What the week number (11 px digits) and the 10 px marker take, which .cal-day shrinks around.
+              const lead = (week === null ? 0 : String(week).length * 6.8) + (marker ? (week === null ? 10 : 11) : 0);
+              return (
+                <button
+                  key={date}
+                  type="button"
+                  data-date={date}
+                  data-selected={picked || undefined}
+                  data-conflict={conflict || undefined}
+                  data-new={isNew || undefined}
+                  aria-pressed={interaction.kind === "selecting" || interaction.kind === "copying" ? picked : undefined}
+                  aria-label={cellName(labelOf ? labelOf(date, isToday) : cellLabel(date, summary, isToday), week, printedText(Number(date.slice(8)), week, summary, mode, isTarget ? previewed : undefined, marker === "friend"))}
+                  // Days of the neighbouring months are left to the pointer, as VoiceOver on iOS skips them.
+                  aria-hidden={inMonth ? undefined : true}
+                  tabIndex={inMonth ? undefined : -1}
+                  onClick={(event) => {
+                    if (suppressClick.current) return;
+                    onDay(date, event.metaKey || event.ctrlKey || event.shiftKey);
+                  }}
+                  className="cal-cell pressable group relative flex min-w-0 touch-manipulation flex-col overflow-hidden rounded-sm focus-visible:outline-2 focus-visible:outline-offset-1"
                 >
-                  {Number(date.slice(8))}
-                </span>
-              </span>
-              {" "}
-              <span
-                // A conflict's triangle takes the bottom corner, so the times shrink to fit above it.
-                style={conflict && !isNew ? ({ "--bottom": "11px" } as React.CSSProperties) : undefined}
-                className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-1 pb-[var(--bottom,0px)] [direction:ltr]"
-              >
-                {marker === "friend" ? (
-                  <HiddenMetrics />
-                ) : (
-                  <CellContent summary={summary} mode={mode} target={isTarget ? previewed : undefined} conflict={conflict} faded={!inMonth} colors={inMonth && !picked && !isNew ? (jobColors ?? null) : null} />
-                )}
-              </span>
-              {outline && <span aria-hidden className={cn("pointer-events-none absolute inset-0 rounded-sm", outline)} />}
-              {isNew && highlightTone === "success" && <CirclePlus className="absolute end-0.5 bottom-0.5 hidden size-2.5 text-text contrast-more:block" aria-hidden />}
-              {isNew && highlightTone === "purple" && <Crosshair className="absolute end-0.5 bottom-0.5 hidden size-2.5 text-text contrast-more:block" aria-hidden />}
-              {conflict && !isNew && <AlertTriangle className="absolute end-0.5 bottom-0.5 size-2.5 text-text" aria-hidden />}
-              {summary && summary.eventCount > 0 && (
-                <span aria-hidden className="absolute inset-x-3 bottom-0 flex h-0.5 gap-[3px]" data-testid="event-bar">
-                  {Array.from({ length: Math.min(summary.eventCount, 3) }, (_, i) => (
-                    <span key={i} className="flex-1 rounded-full bg-brand forced-colors:bg-[CanvasText]" />
-                  ))}
-                </span>
-              )}
-            </button>
-          );
-        })}
+                  {/* Days outside the month fade as on iOS, but only the tile does: faded text can't reach 4.5:1. */}
+                  <span aria-hidden className={cn("absolute inset-0 -z-10 rounded-sm transition-colors forced-colors:border", tile, !inMonth && "opacity-40")} />
+                  <span className="mt-px flex h-[17px] shrink-0 items-start justify-between" style={{ "--lead": `${lead}px` } as React.CSSProperties}>
+                    <Leading week={week} marker={marker} tinted={isNew || warned || isToday} />{" "}
+                    <span
+                      style={{ "--digits": String(Number(date.slice(8))).length } as React.CSSProperties}
+                      className={cn(
+                        "cal-day relative isolate ms-auto me-0.5 whitespace-nowrap font-medium leading-[17px] tabular-nums",
+                        showBadge
+                          ? "text-on-brand forced-colors:text-[Canvas] forced-colors:before:bg-[CanvasText] before:absolute before:-inset-y-px before:-start-[3px] before:-end-0.5 before:-z-10 before:rounded-es-sm before:rounded-se-sm before:bg-brand"
+                          : picked && conflict
+                            ? "text-warning"
+                            : inMonth ? "text-text" : "text-text-2",
+                      )}
+                    >
+                      {Number(date.slice(8))}
+                    </span>
+                  </span>
+                  {" "}
+                  <span
+                    // A conflict's triangle takes the bottom corner, so the times shrink to fit above it.
+                    style={conflict && !isNew ? ({ "--bottom": "11px" } as React.CSSProperties) : undefined}
+                    className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-1 pb-[var(--bottom,0px)] [direction:ltr]"
+                  >
+                    {marker === "friend" ? (
+                      <HiddenMetrics />
+                    ) : (
+                      <CellContent summary={summary} mode={mode} target={isTarget ? previewed : undefined} conflict={conflict} faded={!inMonth} colors={inMonth && !picked && !isNew ? (jobColors ?? null) : null} />
+                    )}
+                  </span>
+                  {/* Always there, so a selection's ring fades in and out instead of popping. */}
+                  <span aria-hidden className={cn("pointer-events-none absolute inset-0 rounded-sm transition-colors", outline ?? "border-2 border-transparent")} />
+                  {isNew && highlightTone === "success" && <CirclePlus className="absolute end-0.5 bottom-0.5 hidden size-2.5 text-text contrast-more:block" aria-hidden />}
+                  {isNew && highlightTone === "purple" && <Crosshair className="absolute end-0.5 bottom-0.5 hidden size-2.5 text-text contrast-more:block" aria-hidden />}
+                  {conflict && !isNew && <AlertTriangle className="absolute end-0.5 bottom-0.5 size-2.5 text-text" aria-hidden />}
+                  {summary && summary.eventCount > 0 && (
+                    <span aria-hidden className="absolute inset-x-3 bottom-0 flex h-0.5 gap-[3px]" data-testid="event-bar">
+                      {Array.from({ length: Math.min(summary.eventCount, 3) }, (_, i) => (
+                        <span key={i} className="flex-1 rounded-full bg-brand forced-colors:bg-[CanvasText]" />
+                      ))}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </MonthSlide>
+        </AutoHeight>
       </div>
     </div>
   );
@@ -274,7 +283,7 @@ function Marker({ kind }: { kind: CellMarker }) {
 /** The friend's times and pay, replaced by bars while their shifts are laid over yours. */
 function HiddenMetrics() {
   return (
-    <span className="flex flex-col items-center gap-1.5" aria-hidden>
+    <span className="flex animate-fade-in flex-col items-center gap-1.5" aria-hidden>
       <span className="cal-hidden-bar w-[max(12px,58cqw)] rounded-xxs bg-text-3/35" />
       <span className="cal-hidden-bar w-[max(10px,45cqw)] rounded-xxs bg-text-3/25" />
     </span>

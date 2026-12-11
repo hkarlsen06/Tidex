@@ -1,8 +1,8 @@
 import { Pencil, Trash2 } from "lucide-react";
 import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
-import { Sheet } from "@/ui/Sheet";
 import { isBaseline, type WageTimelineEntry } from "../model/timeline";
+import { PaySheet } from "../PaySheet";
 import { PaySettingsSection } from "./PaySettingsSection";
 import { paySettingsSummary } from "./PaySettingsSummary";
 import { PaySettingsSummaryRow } from "./PaySettingsSummaryRow";
@@ -25,7 +25,7 @@ export function WageEntryDetailSheet({ open, entry, currency, shiftCount, onCorr
   const { snapshot } = entry;
   const baseline = isBaseline(snapshot);
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onClose()} title={entry.title}>
+    <PaySheet open={open} onOpenChange={(next) => !next && onClose()} title={entry.title}>
       <div className="flex flex-col gap-6 pt-2">
         <PaySettingsSection>
           <PaySettingsSummaryRow title={t("settings.pay.entry.period")} value={entry.dateRange} />
@@ -64,6 +64,6 @@ export function WageEntryDetailSheet({ open, entry, currency, shiftCount, onCorr
           <p className="px-4 text-footnote text-text-2">{t("settings.pay.editor.editImpact")}</p>
         </div>
       </div>
-    </Sheet>
+    </PaySheet>
   );
 }

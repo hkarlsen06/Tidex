@@ -1,11 +1,13 @@
 // Port of Features/Settings/Pay/PaySettingsView.swift and the parts of PaySettingsViewModel it drives.
 import { Link, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { Archive, CheckCircle2, CircleAlert, Pencil } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { type JobRow, useShifts, type WageSnapshotRow } from "@/data/reads";
 import { t } from "@/i18n";
 import { Button, confirm, ErrorBanner, Page, PageHeader } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
 import { SkeletonRows } from "@/ui/Skeleton";
+import { Swap } from "@/ui/Swap";
 import { useJobActions } from "../data/useJobActions";
 import { jobSchedule, type PayData, todayISO, usePayData } from "../data/usePayData";
 import { type PayChange, WageSnapshotEditorSheet, type WageEditorRoute } from "../editor/WageSnapshotEditorSheet";
@@ -23,8 +25,9 @@ import {
   sameTimeline,
   timeline as paydayTimeline,
 } from "../model/schedule";
-import { isBaseline, mergeHistory, paySettingsContext, processSnapshots } from "../model/timeline";
+import { isBaseline, mergeHistory, paySettingsContext, processSnapshots, type WageTimelineEntry } from "../model/timeline";
 import { PAYDAY_HISTORY_LIMIT, PAY_PERIOD_HISTORY_LIMIT } from "@payroll";
+import { PaySheetHost } from "../PaySheet";
 import { PaydayChangeDetailSheet, PaydayCorrectionSheet } from "../payout";
 import {
   AddPayChangeButton,
@@ -51,7 +54,8 @@ type Presentation =
 
 /**
  * One sheet at a time, like `presentedSheet`. The last one stays rendered while it closes, and each
- * opening gets a new key so its state starts fresh.
+ * presentation gets a new key so its state starts fresh. Presenting another while one is open moves
+ * the open sheet on to it.
  */
 function usePresentation() {
   const [state, setState] = useState<{ sheet: Presentation | null; open: boolean; key: number }>({ sheet: null, open: false, key: 0 });
@@ -79,18 +83,20 @@ export function PaySettingsPage({ jobId, workDate }: { jobId: string; workDate?:
         back={{ to: "/settings/jobs" }}
         onBack={workDate && canGoBack ? () => router.history.back() : undefined}
       />
-      {!data ? (
-        <SkeletonRows rows={4} />
-      ) : !shown ? (
-        <div className="flex flex-col items-start gap-3 rounded-lg bg-surface p-4">
-          <p className="text-body text-text-2">{t("settings.pay.chooseJob.unavailable")}</p>
-          <Link to="/settings/jobs" className="text-body font-medium text-link">
-            {t("settings.pay.manage_jobs.title")}
-          </Link>
-        </div>
-      ) : (
-        <JobPaySettings key={shown.id} job={shown} data={data} workDate={workDate} />
-      )}
+      <Swap id={!data ? "loading" : !shown ? "unavailable" : shown.id}>
+        {!data ? (
+          <SkeletonRows rows={4} />
+        ) : !shown ? (
+          <div className="flex flex-col items-start gap-3 rounded-lg bg-surface p-4">
+            <p className="text-body text-text-2">{t("settings.pay.chooseJob.unavailable")}</p>
+            <Link to="/settings/jobs" className="text-body font-medium text-link">
+              {t("settings.pay.manage_jobs.title")}
+            </Link>
+          </div>
+        ) : (
+          <JobPaySettings key={shown.id} job={shown} data={data} workDate={workDate} />
+        )}
+      </Swap>
     </Page>
   );
 }
@@ -102,8 +108,7 @@ function JobPaySettings({ job, data, workDate }: { job: JobRow; data: PayData; w
   const today = todayISO();
   const [reviewDate, setReviewDate] = useState(workDate ?? today);
   const [error, setError] = useState<string | null>(null);
-  const [editingJob, setEditingJob] = useState(false);
-  const [settingUp, setSettingUp] = useState(false);
+  const [jobSheet, setJobSheet] = useState<"edit" | "setup" | null>(null);
   const [busy, setBusy] = useState(false);
   const presentation = usePresentation();
   // A sheet opens without the last error; the editor and the correction sheet show `error` as theirs.
@@ -234,49 +239,57 @@ function JobPaySettings({ job, data, workDate }: { job: JobRow; data: PayData; w
   }
 
   const presented = sheet.sheet;
-  const entry = presented?.kind === "entry" ? entries.find((e) => e.id === presented.snapshotId) : undefined;
   const sheetError = sheet.open ? error : null;
+  // A deleted entry keeps showing while its sheet closes.
+  const lastEntry = useRef<WageTimelineEntry | undefined>(undefined);
+  const found = presented?.kind === "entry" ? entries.find((e) => e.id === presented.snapshotId) : undefined;
+  if (found) lastEntry.current = found;
+  const entry = presented?.kind === "entry" && lastEntry.current?.id === presented.snapshotId ? lastEntry.current : undefined;
 
   return (
     <div className="flex flex-col gap-6 pt-3 pb-12">
-      {error && !sheet.open && <ErrorBanner onDismiss={() => setError(null)}>{error}</ErrorBanner>}
+      <Collapse open={!!error && !sheet.open} gap={24}>
+        {error && <ErrorBanner onDismiss={() => setError(null)}>{error}</ErrorBanner>}
+      </Collapse>
 
-      {isConfigured ? (
-        <>
-          {/* A change starts from the pay shown above it, so the button sits with that card, not over the history's heading. */}
-          <div className="flex flex-col gap-3">
-            <CurrentPayCard
-              date={reviewDate}
-              onDateChange={setReviewDate}
-              snapshots={snapshots}
+      <Swap id={isConfigured ? "pay" : "finishSetup"}>
+        {isConfigured ? (
+          <div className="flex flex-col gap-6">
+            {/* A change starts from the pay shown above it, so the button sits with that card, not over the history's heading. */}
+            <div className="flex flex-col gap-3">
+              <CurrentPayCard
+                date={reviewDate}
+                onDateChange={setReviewDate}
+                snapshots={snapshots}
+                currency={currency}
+                schedule={schedule}
+                halfTaxMonth={halfTaxMonth}
+                today={today}
+                onOpen={(item) => sheet.present({ kind: "setup", item })}
+              />
+              <AddPayChangeButton onClick={() => sheet.present({ kind: "whatChanged" })} />
+            </div>
+            <WageHistoryTimeline
+              items={history}
               currency={currency}
-              schedule={schedule}
-              halfTaxMonth={halfTaxMonth}
-              today={today}
-              onOpen={(item) => sheet.present({ kind: "setup", item })}
+              onSelect={(snapshot) => sheet.present({ kind: "entry", snapshotId: snapshot.id })}
+              onSelectPayday={(change) => sheet.present({ kind: "paydayChange", change })}
             />
-            <AddPayChangeButton onClick={() => sheet.present({ kind: "whatChanged" })} />
           </div>
-          <WageHistoryTimeline
-            items={history}
-            currency={currency}
-            onSelect={(snapshot) => sheet.present({ kind: "entry", snapshotId: snapshot.id })}
-            onSelectPayday={(change) => sheet.present({ kind: "paydayChange", change })}
-          />
-        </>
-      ) : (
-        <section className="flex flex-col items-start gap-2 rounded-lg bg-surface p-4">
-          <CircleAlert className="size-7 text-warning" aria-hidden />
-          <h2 className="text-title3 font-semibold text-text">{t("settings.pay.setup.finishTitle")}</h2>
-          <p className="text-subheadline text-text-2">{t("settings.pay.setup.finishDescription")}</p>
-          <Button block className="mt-2" onClick={() => setSettingUp(true)}>
-            {t("settings.pay.setup.finishButton")}
-          </Button>
-        </section>
-      )}
+        ) : (
+          <section className="flex flex-col items-start gap-2 rounded-lg bg-surface p-4">
+            <CircleAlert className="size-7 text-warning" aria-hidden />
+            <h2 className="text-title3 font-semibold text-text">{t("settings.pay.setup.finishTitle")}</h2>
+            <p className="text-subheadline text-text-2">{t("settings.pay.setup.finishDescription")}</p>
+            <Button block className="mt-2" onClick={() => setJobSheet("setup")}>
+              {t("settings.pay.setup.finishButton")}
+            </Button>
+          </section>
+        )}
+      </Swap>
 
       <PaySettingsSection title={t("settings.pay.jobActions.title")} footer={managementHint}>
-        <JobActionRow icon={<Pencil className="size-5" aria-hidden />} onClick={() => setEditingJob(true)}>
+        <JobActionRow icon={<Pencil className="size-5" aria-hidden />} onClick={() => setJobSheet("edit")}>
           {t("settings.pay.edit_job.title")}
         </JobActionRow>
         {!job.is_default && (
@@ -293,92 +306,87 @@ function JobPaySettings({ job, data, workDate }: { job: JobRow; data: PayData; w
         </JobActionRow>
       </PaySettingsSection>
 
-      {presented?.kind === "whatChanged" && (
-        <PayChangeChecklistSheet key={sheet.key} open={sheet.open} items={changeItems(agreementToday, biweekly)} onContinue={startChange} onCancel={sheet.close} />
-      )}
-      {presented?.kind === "setup" && (
-        <PaySetupSheet
-          key={sheet.key}
-          open={sheet.open}
-          item={presented.item}
-          date={reviewDate}
-          today={today}
-          snapshots={snapshots}
-          schedule={schedule}
-          currency={currency}
-          halfTaxMonth={halfTaxMonth}
-          onChange={() => startChange(new Set([changing(presented.item, agreementToday, biweekly)]))}
-          onClose={sheet.close}
-        />
-      )}
-      {presented?.kind === "editor" && (
-        <WageSnapshotEditorSheet
-          key={sheet.key}
-          open={sheet.open}
-          route={presented.route}
-          snapshots={snapshots}
-          schedule={schedule}
-          currency={currency}
-          saveError={sheetError}
-          halfTaxMonth={halfTaxMonth}
-          shiftCount={shiftCount}
-          today={today}
-          onSave={saveChange}
-          onCancel={sheet.close}
-        />
-      )}
-      {presented?.kind === "entry" && entry && (
-        <WageEntryDetailSheet
-          key={sheet.key}
-          open={sheet.open}
-          entry={entry}
-          currency={currency}
-          shiftCount={shiftCount(entry.snapshot)}
-          onCorrect={() => sheet.present({ kind: "editor", route: { kind: "correct", snapshot: entry.snapshot } })}
-          onDelete={() => void deleteEntry(entry.snapshot)}
-          onClose={sheet.close}
-        />
-      )}
-      {presented?.kind === "paydayChange" && (
-        <PaydayChangeDetailSheet
-          key={sheet.key}
-          open={sheet.open}
-          change={presented.change}
-          schedule={schedule}
-          through={paydayChangeLastDay(schedule, presented.change)}
-          onEdit={() => sheet.present({ kind: "correctPayday", change: presented.change })}
-          onRemove={async () => {
-            const { lastWindowEnd } = presented.change;
-            const remove = (s: PayoutSchedule) => removingPaydayChange(paydayTimeline(s.payrollDay, s.paydayHistory), lastWindowEnd);
-            if (!(await savePayday(remove))) sheet.close();
-          }}
-          onClose={sheet.close}
-        />
-      )}
-      {presented?.kind === "correctPayday" && (
-        <PaydayCorrectionSheet
-          key={sheet.key}
-          open={sheet.open}
-          timeline={currentTimeline}
-          periods={schedule}
-          correcting={presented.change}
-          today={today}
-          saveError={sheetError}
-          onSave={savePayday}
-          onCancel={sheet.close}
-        />
-      )}
+      <PaySheetHost open={sheet.open} page={sheet.key} size={presented?.kind === "paydayChange" || presented?.kind === "correctPayday" ? "md" : "lg"}>
+        {presented?.kind === "whatChanged" && (
+          <PayChangeChecklistSheet open={sheet.open} items={changeItems(agreementToday, biweekly)} onContinue={startChange} onCancel={sheet.close} />
+        )}
+        {presented?.kind === "setup" && (
+          <PaySetupSheet
+            open={sheet.open}
+            item={presented.item}
+            date={reviewDate}
+            today={today}
+            snapshots={snapshots}
+            schedule={schedule}
+            currency={currency}
+            halfTaxMonth={halfTaxMonth}
+            onChange={() => startChange(new Set([changing(presented.item, agreementToday, biweekly)]))}
+            onClose={sheet.close}
+          />
+        )}
+        {presented?.kind === "editor" && (
+          <WageSnapshotEditorSheet
+            open={sheet.open}
+            route={presented.route}
+            snapshots={snapshots}
+            schedule={schedule}
+            currency={currency}
+            saveError={sheetError}
+            halfTaxMonth={halfTaxMonth}
+            shiftCount={shiftCount}
+            today={today}
+            onSave={saveChange}
+            onCancel={sheet.close}
+          />
+        )}
+        {entry && (
+          <WageEntryDetailSheet
+            open={sheet.open}
+            entry={entry}
+            currency={currency}
+            shiftCount={shiftCount(entry.snapshot)}
+            onCorrect={() => sheet.present({ kind: "editor", route: { kind: "correct", snapshot: entry.snapshot } })}
+            onDelete={() => void deleteEntry(entry.snapshot)}
+            onClose={sheet.close}
+          />
+        )}
+        {presented?.kind === "paydayChange" && (
+          <PaydayChangeDetailSheet
+            open={sheet.open}
+            change={presented.change}
+            schedule={schedule}
+            through={paydayChangeLastDay(schedule, presented.change)}
+            onEdit={() => sheet.present({ kind: "correctPayday", change: presented.change })}
+            onRemove={async () => {
+              const { lastWindowEnd } = presented.change;
+              const remove = (s: PayoutSchedule) => removingPaydayChange(paydayTimeline(s.payrollDay, s.paydayHistory), lastWindowEnd);
+              if (!(await savePayday(remove))) sheet.close();
+            }}
+            onClose={sheet.close}
+          />
+        )}
+        {presented?.kind === "correctPayday" && (
+          <PaydayCorrectionSheet
+            open={sheet.open}
+            timeline={currentTimeline}
+            periods={schedule}
+            correcting={presented.change}
+            today={today}
+            saveError={sheetError}
+            onSave={savePayday}
+            onCancel={sheet.close}
+          />
+        )}
+      </PaySheetHost>
 
-      {editingJob && (
-        <EditJobSheet
-          job={job}
-          open
-          usesTariff={snapshots.some((s) => s.wage_level != null)}
-          onSave={(changes) => actions.updateMetadata(job, changes)}
-          onClose={() => setEditingJob(false)}
-        />
-      )}
-      {settingUp && <JobPaySetupSheet jobId={job.id} open onOpenChange={(open) => !open && setSettingUp(false)} onDone={() => setSettingUp(false)} />}
+      <EditJobSheet
+        job={job}
+        open={jobSheet === "edit"}
+        usesTariff={snapshots.some((s) => s.wage_level != null)}
+        onSave={(changes) => actions.updateMetadata(job, changes)}
+        onClose={() => setJobSheet(null)}
+      />
+      <JobPaySetupSheet jobId={job.id} open={jobSheet === "setup"} onOpenChange={(open) => !open && setJobSheet(null)} onDone={() => setJobSheet(null)} />
     </div>
   );
 }
@@ -389,7 +397,7 @@ function JobActionRow({ icon, disabled, onClick, children }: { icon: ReactNode; 
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="flex min-h-13 w-full items-center gap-3 px-4 text-start text-body font-medium text-link transition-colors hover:bg-surface-2/60 disabled:opacity-45 disabled:hover:bg-transparent"
+      className="flex min-h-13 w-full items-center gap-3 px-4 text-start text-body font-medium text-link transition-[background-color,opacity] hover:bg-surface-2/60 active:bg-surface-2 disabled:opacity-45 disabled:hover:bg-transparent disabled:active:bg-transparent"
     >
       {icon}
       {children}

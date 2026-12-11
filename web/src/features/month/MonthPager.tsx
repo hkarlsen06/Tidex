@@ -4,12 +4,23 @@ import { AnimatePresence, motion } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { currentLocale, t, textDirection } from "@/i18n";
 import { Button, cn, Sheet } from "@/ui";
+import { fade, spring } from "@/ui/motion";
 import { currentYearMonth, type MonthStore, sharedMonth, useSharedMonth } from "./store";
 
 const LONG_PRESS_MS = 350;
 const SWIPE_PX = 40;
 /** Air kept on both sides of the label, so a label that just fits does not touch the chevrons. */
 const LABEL_GUTTER_PX = 8;
+
+/**
+ * The label slides in from the side the month came from. The leaving label reads the offset at the
+ * moment it leaves, through `custom`, so a quick back-and-forth sends it out the right way.
+ */
+const labelSlide = {
+  enter: (offset: number) => ({ opacity: 0, x: offset }),
+  center: { opacity: 1, x: 0, transition: { default: spring.page, opacity: fade.in } },
+  exit: (offset: number) => ({ opacity: 0, x: -offset, transition: { default: spring.page, opacity: fade.out } }),
+};
 
 function sentenceCase(text: string, locale: string) {
   return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
@@ -137,7 +148,7 @@ export function MonthPager({
       <button
         type="button"
         ref={button}
-        className="relative flex h-full min-w-0 flex-1 touch-pan-y select-none items-center justify-center overflow-hidden"
+        className="relative flex h-full min-w-0 flex-1 touch-pan-y select-none items-center justify-center overflow-hidden transition-opacity duration-200 active:opacity-60 active:duration-100"
         aria-haspopup="dialog"
         aria-label={`${shown.month} ${shown.year}`}
         aria-description={abbreviated ? `${labels[0]!.month} ${year}. ${hint}` : hint}
@@ -151,10 +162,11 @@ export function MonthPager({
           <motion.span
             key={`${year}-${month}`}
             className="flex items-baseline gap-1 truncate"
-            initial={{ opacity: 0, x: offset }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -offset }}
-            transition={{ type: "spring", duration: 0.35, bounce: 0.15 }}
+            custom={offset}
+            variants={labelSlide}
+            initial="enter"
+            animate="center"
+            exit="exit"
           >
             <MonthYear {...shown} />
           </motion.span>
@@ -186,7 +198,7 @@ function MonthYear({ month, year }: { month: string; year: string }) {
 
 /** The round 50 px control beside the month pill, without a text colour: the + below and Schedule's view toggle. */
 export const roundControl =
-  "glass-floating grid size-[50px] shrink-0 place-items-center rounded-full transition-transform duration-100 ease-out active:scale-[0.97] motion-reduce:active:scale-100";
+  "glass-floating grid size-[50px] shrink-0 place-items-center rounded-full transition-[scale,opacity] duration-200 ease-spring active:scale-[0.97] active:duration-100 active:ease-out motion-reduce:active:scale-100";
 
 /** The + beside the month pill on Home and Schedule that opens Add, as in iOS MonthPickerControls. */
 export function AddShiftButton({ className }: { className?: string }) {
@@ -275,7 +287,7 @@ export function MonthYearPicker({
                 aria-pressed={selected}
                 onClick={() => choose(shownYear, m)}
                 className={cn(
-                  "min-h-12 rounded-xl text-callout font-medium transition-colors",
+                  "pressable min-h-12 rounded-xl text-callout font-medium",
                   selected ? "bg-brand text-on-brand" : "bg-surface-2 text-text hover:bg-brand/10",
                   isToday && !selected && "ring-2 ring-inset ring-brand",
                 )}

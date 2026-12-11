@@ -26,3 +26,9 @@ test("a text size and a text colour don't replace each other", () => {
 test("prefixed classes stay", () => {
   expect(classes(buttonClass("plain", { className: "text-danger" }))).toContain("disabled:text-text-3");
 });
+
+test("a caller's fill replaces the variant's fill and its hover fill", () => {
+  const tinted = classes(buttonClass("icon", { className: "bg-brand/10" }));
+  expect(tinted).toContain("bg-brand/10");
+  expect(tinted.some((c) => c.startsWith("hover:") && c.includes("bg-"))).toBe(false);
+});

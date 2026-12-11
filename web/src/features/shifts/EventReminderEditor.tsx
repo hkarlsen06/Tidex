@@ -1,7 +1,10 @@
 import { Bell, BellOff, Pencil, Plus, Trash2 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { t } from "@/i18n";
 import { Button, cn, Select, Sheet, SheetActions, TimeField } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
+import { useRowMotion } from "./rowMotion";
 import { DEFAULT_REMINDER_ANCHOR, MAX_REMINDERS, MINUTES_PER_DAY, normalizeReminderMinutes, withReminder } from "./reminders";
 
 /** Reminders as events store them: minutes before the event, and for all-day events the time of day they fire. */
@@ -56,6 +59,7 @@ export function EventReminderEditor({
   disabled?: boolean;
 }) {
   const [editing, setEditing] = useState<Editing | null>(null);
+  const rowMotion = useRowMotion();
   // The sheet keeps showing the last reminder while it slides away after Save or Delete.
   const [lastEditing, setLastEditing] = useState<Editing | null>(null);
   if (editing && editing !== lastEditing) setLastEditing(editing);
@@ -103,31 +107,41 @@ export function EventReminderEditor({
         <p className="text-footnote text-text-2">{t("events.notifications.section_description")}</p>
       </div>
       {sorted.length === 0 && disabled && <p className="text-subheadline text-text-3">{t("events.notifications.none")}</p>}
-      {sorted.length > 0 && (
+      {/* A reminder added or deleted opens or closes its place, and so do the list and Add when they come and go. */}
+      <Collapse open={sorted.length > 0} gap={12}>
         <ul className="flex flex-col">
-          {sorted.map((minutes, index) => (
-            <li key={minutes}>
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={() => open(index)}
-                data-testid="reminder-row"
-                className="flex min-h-11 w-full items-center gap-3 text-start text-subheadline text-text"
+          <AnimatePresence initial={false}>
+            {sorted.map((minutes, index) => (
+              <motion.li
+                key={minutes}
+                {...rowMotion}
               >
-                <Bell className="size-5 shrink-0 text-link" aria-hidden />
-                <span className="flex-1">{reminderLabel(minutes, allDay, value.anchorTime)}</span>
-                {!disabled && <Pencil className="size-4 text-text-3" aria-hidden />}
-              </button>
-            </li>
-          ))}
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => open(index)}
+                  data-testid="reminder-row"
+                  className="flex min-h-11 w-full items-center gap-3 rounded-sm text-start text-subheadline text-text transition-opacity enabled:active:opacity-60"
+                >
+                  <Bell className="size-5 shrink-0 text-link" aria-hidden />
+                  <span className="flex-1">{reminderLabel(minutes, allDay, value.anchorTime)}</span>
+                  {!disabled && <Pencil className="size-4 text-text-3" aria-hidden />}
+                </button>
+              </motion.li>
+            ))}
+          </AnimatePresence>
         </ul>
-      )}
-      {!disabled && sorted.length < MAX_REMINDERS && (
-        <button type="button" onClick={() => open(null)} className="flex min-h-11 items-center gap-2 text-start text-subheadline font-medium text-link">
+      </Collapse>
+      <Collapse open={!disabled && sorted.length < MAX_REMINDERS} gap={12}>
+        <button
+          type="button"
+          onClick={() => open(null)}
+          className="flex min-h-11 items-center gap-2 rounded-sm text-start text-subheadline font-medium text-link transition-opacity active:opacity-60"
+        >
           <Plus className="size-5" aria-hidden />
           {t("notifications.reminders.addTime")}
         </button>
-      )}
+      </Collapse>
 
       <Sheet
         open={editing !== null}

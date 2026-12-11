@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk/react/menu";
 import { ChevronLeft, MessageCircleOff, MoreHorizontal } from "lucide-react";
+import { AnimatePresence } from "motion/react";
 import { useCallback, useMemo, useState } from "react";
 import { errorCode } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
@@ -13,12 +14,13 @@ import { sharedMonth } from "@/features/month/store";
 import { currentLanguage, type MessageKey, t } from "@/i18n";
 import { Avatar } from "@/ui/Avatar";
 import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
 import { confirm } from "@/ui/Confirm";
 import { scrollBehavior } from "@/ui/scrollBehavior";
 import { EmptyState } from "@/ui/EmptyState";
 import { ListRow, ListSection } from "@/ui/List";
 import { Sheet } from "@/ui/Sheet";
-import { Spinner } from "@/ui/Spinner";
+import { Skeleton } from "@/ui/Skeleton";
 import { toast } from "@/ui/Toast";
 import { Composer } from "./Composer";
 import { chatInitials, firstName } from "./format";
@@ -28,6 +30,7 @@ import { SendToChatSheet } from "./SendToChatSheet";
 import { forwardedSnapshot, type ShiftSnapshot } from "./snapshot";
 import { stagedSnapshots } from "./staged";
 import { type MessageAction, MessageMenuProvider, type MenuTarget } from "./MessageMenu";
+import { PRESS, PRESS_LINK } from "./press";
 import { useThreadPresence } from "./presence";
 import { useCounterpartTyping, useTypingSender } from "./typing";
 import { type ChatAttachment, type ChatMessage, useChatThread } from "./useChatThread";
@@ -250,7 +253,10 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
               <Menu>
                 <MenuTrigger
                   aria-label={t("web.chat.moreActions")}
-                  className="relative grid size-10 place-items-center rounded-full text-text-2 before:absolute before:-inset-0.5 before:content-[''] hover:bg-surface-2 data-[open]:bg-surface-2"
+                  className={cn(
+                    "relative grid size-10 animate-fade-in place-items-center rounded-full text-text-2 before:absolute before:-inset-0.5 before:content-[''] hover:bg-surface-2 data-[open]:bg-surface-2",
+                    PRESS,
+                  )}
                 >
                   <MoreHorizontal className="size-5" aria-hidden />
                 </MenuTrigger>
@@ -283,17 +289,20 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
           }
         />
 
-        {preview && counterpartId && (
-          <Link
-            to="/friends/$friendId"
-            params={{ friendId: counterpartId }}
-            search={{ date: preview.shift.shiftDate }}
-            data-testid="chat-shift-preview"
-            className="mx-(--chat-inset) mt-2 mb-1 block rounded-card focus-visible:outline-offset-2"
-          >
-            <CompactShiftPreview preview={preview} now={now} />
-          </Link>
-        )}
+        {/* It opens as the thread loads, and closes when the friend stops sharing, so the messages glide instead of jumping. */}
+        <Collapse open={preview !== null && counterpartId !== null} className="shrink-0">
+          {preview && counterpartId && (
+            <Link
+              to="/friends/$friendId"
+              params={{ friendId: counterpartId }}
+              search={{ date: preview.shift.shiftDate }}
+              data-testid="chat-shift-preview"
+              className="pressable mx-(--chat-inset) mt-2 mb-1 block rounded-card focus-visible:outline-offset-2"
+            >
+              <CompactShiftPreview preview={preview} now={now} />
+            </Link>
+          )}
+        </Collapse>
 
         <MessageList
           messages={model.messages}
@@ -354,7 +363,7 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
         stage={async (recipient, threadId) => stagedSnapshots.set(viewer.id, threadId, forwardedSnapshot(forwarding!, viewer.id, recipient.canSeeOwnerEarnings))}
       />
 
-      {gallery !== null && <Gallery items={galleryItems} start={gallery} onClose={() => setGallery(null)} />}
+      <AnimatePresence>{gallery !== null && <Gallery key="gallery" items={galleryItems} start={gallery} onClose={() => setGallery(null)} />}</AnimatePresence>
 
       <Sheet
         open={report !== null}
@@ -387,7 +396,7 @@ function ExternalRow({ href, label }: { href: string; label: string }) {
       href={href}
       target={href.startsWith("mailto:") ? undefined : "_blank"}
       rel="noopener noreferrer"
-      className="flex min-h-12 w-full items-center px-4 py-2.5 text-body text-link transition-colors hover:bg-surface-2/60"
+      className="flex min-h-12 w-full items-center px-4 py-2.5 text-body text-link transition-colors hover:bg-surface-2/60 active:bg-surface-2"
     >
       {label}
     </a>
@@ -425,24 +434,32 @@ function ThreadHeader({
         to="/friends"
         onClick={back}
         aria-label={t("common.back")}
-        className={cn("relative grid size-10 shrink-0 place-items-center rounded-full text-link before:absolute before:-inset-0.5 before:content-['']", variant === "pane" && "md:hidden")}
+        className={cn(
+          "relative grid size-10 shrink-0 place-items-center rounded-full text-link before:absolute before:-inset-0.5 before:content-[''] hover:bg-surface-2",
+          PRESS_LINK,
+          variant === "pane" && "md:hidden",
+        )}
       >
         <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
       </Link>
+      {/* The person's place, held at their size while the thread loads, so they fade in without moving anything. */}
       {loading ? (
-        <Spinner className="ms-2 size-5" />
+        <span className="flex min-h-11 items-center gap-2.5" role="status" aria-label={t("friends.chat.loading")}>
+          <Skeleton className="size-9 rounded-full" />
+          <Skeleton className="h-4 w-20 rounded-full" />
+        </span>
       ) : counterpartId ? (
         <Link
           to="/friends/$friendId"
           params={{ friendId: counterpartId }}
           search={{ profile: true }}
           aria-label={`${firstName(name)}, ${t("friends.accessibility.viewProfile")}`}
-          className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-full pe-3"
+          className={cn("flex min-h-11 min-w-0 animate-fade-in items-center gap-2.5 rounded-full pe-3", PRESS_LINK)}
         >
           {person}
         </Link>
       ) : (
-        name && <div className="flex min-w-0 items-center gap-2.5">{person}</div>
+        name && <div className="flex min-w-0 animate-fade-in items-center gap-2.5">{person}</div>
       )}
       <div className="ms-auto flex items-center">{menu}</div>
     </header>

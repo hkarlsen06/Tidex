@@ -1,8 +1,9 @@
 import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
 import { CalendarDays, CalendarMinus, ChevronLeft, ChevronRight, Clock, List } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { BottomDock } from "@/app/BottomDock";
+import { PRESS } from "@/features/chat/press";
 import { MonthPager } from "@/features/month/MonthPager";
 import { createMonthStore, useSharedMonth } from "@/features/month/store";
 import { CELL_MODE_KEY, CELL_MODES, type CellMode, useStoredChoice, VIEW_MODE_KEY, VIEW_MODES, type ViewMode } from "@/features/schedule/prefs";
@@ -12,16 +13,18 @@ import { useUserSettings } from "@/data/settings";
 import { PAYROLL_REVISION } from "@/data/writes";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
 import { DEFAULT_CURRENCY } from "@/ui/currency";
 import { formatAmount, formatEmptyMoney, formatMoney } from "@/ui/format";
 import { JobBadge } from "@/ui/JobColor";
 import { Money } from "@/ui/Money";
 import { SegmentedControl } from "@/ui/SegmentedControl";
 import { Sheet } from "@/ui/Sheet";
-import { Spinner } from "@/ui/Spinner";
+import { Skeleton } from "@/ui/Skeleton";
 import { useIsWide } from "@/ui/useMediaQuery";
-import { formatLongDate } from "@/features/shifts/dates";
+import { formatLongDate, monthGridDays } from "@/features/shifts/dates";
 import { formatTimeRange } from "@/features/shifts/format";
+import { MonthSlide } from "@/features/shifts/MonthSlide";
 import { earningsOf } from "./calendar";
 import { FriendCalendar, MoneySum } from "./FriendCalendar";
 import { FriendShiftSheet, type TimeDisplay } from "./FriendShiftSheet";
@@ -152,20 +155,21 @@ export function FriendSchedule({ friend, start, highlight }: { friend: Friend; s
     return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, g]) => ({ key, ...g }));
   }, [shown]);
 
+  // While another month loads, the last one stays, dimmed once the wait is long enough to notice,
+  // instead of a spinner; the new month then slides in. Only the first load shows placeholders.
+  const monthIndex = ym.year * 12 + ym.month;
+  const held = useRef<{ view: ViewMode; body: ReactNode } | null>(null);
+  const holding = loading && current !== null && held.current?.view === viewMode;
+
   let body;
   if (current === null) {
     body = <p className="py-10 text-center text-subheadline text-text-2">{t("sharing.error.noShareAccess")}</p>;
-  } else if (loading && all.length === 0) {
-    body = (
-      <div className="flex flex-col items-center gap-3 py-12 text-subheadline text-text-2">
-        <Spinner className="size-6" />
-        {t("sharing.loadingShifts")}
-      </div>
-    );
+  } else if (loading) {
+    body = holding ? held.current!.body : <ScheduleSkeleton calendar={calendar} year={ym.year} month={ym.month} showEarnings={showEarnings} />;
   } else if (calendar) {
+    // Not keyed by month: the grid slides to a new month itself, and the selection clears.
     body = (
       <FriendCalendar
-        key={`${ym.year}-${ym.month}`}
         year={ym.year}
         month={ym.month}
         shown={shown}
@@ -183,46 +187,49 @@ export function FriendSchedule({ friend, start, highlight }: { friend: Friend; s
         highlighted={lit}
       />
     );
-  } else if (shown.length === 0) {
-    body = (
-      <div className="flex flex-col items-center gap-3 py-12 text-center">
-        <CalendarMinus className="size-12 text-text-3" strokeWidth={1.5} aria-hidden />
-        <p className="text-body font-medium text-text">{t("shifts.empty.noShiftsThisMonth")}</p>
-      </div>
-    );
   } else {
     body = (
-      <div className="flex flex-col gap-5">
-        {timeNode}
-        {weeks.map(({ key, week, shifts }) => {
-          const totals = earningsOf(shifts, currencyOf).map((e) => ({ currency: e.currency, amount: e.net }));
-          // Hidden earnings keep the placeholder; shared ones show once the pay engine priced them.
-          const totalText = !showEarnings ? formatEmptyMoney(currency) : totals.map((a) => formatMoney(a.amount, a.currency)).join(" + ");
-          return (
-            <section key={key} aria-label={totalText ? t("shifts.accessibility.weekTotal", `${t("shifts.weekLabel")} ${week}`, totalText) : `${t("shifts.weekLabel")} ${week}`}>
-              <h3 className="mb-2 flex items-baseline justify-between px-1">
-                <span className="text-footnote text-text-2">
-                  {t("shifts.weekLabel")} <span className="font-semibold text-text">{week}</span>
-                </span>
-                {!showEarnings ? (
-                  <span className="tabular text-footnote font-semibold text-text-3">{totalText}</span>
-                ) : totals.length > 0 ? (
-                  <MoneySum amounts={totals} className="text-footnote font-semibold text-text" />
-                ) : null}
-              </h3>
-              <ul className="flex flex-col gap-2">
-                {shifts.map((shift) => (
-                  <ShiftRow key={shift.id} shift={shift} showEarnings={showEarnings} currency={currencyOf(shift)} job={jobOf(shift)} lit={lit.has(shift.shiftDate)} onOpen={() => setOpenId(shift.id)} />
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-      </div>
+      <MonthSlide month={monthIndex} id={`${monthIndex}-${shown.length === 0 ? "empty" : "list"}`}>
+        {shown.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 py-12 text-center">
+            <CalendarMinus className="size-12 text-text-3" strokeWidth={1.5} aria-hidden />
+            <p className="text-body font-medium text-text">{t("shifts.empty.noShiftsThisMonth")}</p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-5">
+            {timeNode}
+            {weeks.map(({ key, week, shifts }) => {
+              const totals = earningsOf(shifts, currencyOf).map((e) => ({ currency: e.currency, amount: e.net }));
+              // Hidden earnings keep the placeholder; shared ones show once the pay engine priced them.
+              const totalText = !showEarnings ? formatEmptyMoney(currency) : totals.map((a) => formatMoney(a.amount, a.currency)).join(" + ");
+              return (
+                <section key={key} aria-label={totalText ? t("shifts.accessibility.weekTotal", `${t("shifts.weekLabel")} ${week}`, totalText) : `${t("shifts.weekLabel")} ${week}`}>
+                  <h3 className="mb-2 flex items-baseline justify-between px-1">
+                    <span className="text-footnote text-text-2">
+                      {t("shifts.weekLabel")} <span className="font-semibold text-text">{week}</span>
+                    </span>
+                    {!showEarnings ? (
+                      <span className="tabular text-footnote font-semibold text-text-3">{totalText}</span>
+                    ) : totals.length > 0 ? (
+                      <MoneySum amounts={totals} className="text-footnote font-semibold text-text" />
+                    ) : null}
+                  </h3>
+                  <ul className="flex flex-col gap-2">
+                    {shifts.map((shift) => (
+                      <ShiftRow key={shift.id} shift={shift} showEarnings={showEarnings} currency={currencyOf(shift)} job={jobOf(shift)} lit={lit.has(shift.shiftDate)} onOpen={() => setOpenId(shift.id)} />
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
+        )}
+      </MonthSlide>
     );
   }
+  if (!loading && current) held.current = { view: viewMode, body };
 
-  const arrow = "grid size-11 place-items-center rounded-full text-link hover:bg-surface-2";
+  const arrow = cn("grid size-11 place-items-center rounded-full text-link hover:bg-surface-2", PRESS);
   const toggleView = () => setViewMode(calendar ? "list" : "calendar");
   // Its own glass at the trailing edge, as Add sits over the month on the add screen.
   const superimposeToggle = calendar && current && (
@@ -231,9 +238,16 @@ export function FriendSchedule({ friend, start, highlight }: { friend: Friend; s
       aria-pressed={superimposing}
       onClick={() => setSuperimposing((on) => !on)}
       data-testid="superimpose-toggle"
-      className={cn("glass-floating flex h-[50px] items-center self-end rounded-full px-4 text-subheadline font-medium", superimposing ? "text-link" : "text-text")}
+      className={cn("glass-floating flex h-[50px] items-center rounded-full px-4 text-subheadline font-medium", PRESS, superimposing ? "text-link" : "text-text")}
     >
-      <span>{tx(superimposing ? "sharing.superimpose.hideMyShifts" : "sharing.superimpose.showMyShifts")}</span>
+      {/* Both labels share one cell, so the pill keeps the wider one's width and the words crossfade. */}
+      <span className="grid">
+        {([false, true] as const).map((hide) => (
+          <span key={String(hide)} className={cn("transition-[opacity,visibility] [grid-area:1/1]", hide !== superimposing && "invisible opacity-0")}>
+            {tx(hide ? "sharing.superimpose.hideMyShifts" : "sharing.superimpose.showMyShifts")}
+          </span>
+        ))}
+      </span>
     </button>
   );
   return (
@@ -256,12 +270,19 @@ export function FriendSchedule({ friend, start, highlight }: { friend: Friend; s
           </div>
         )}
       </div>
-      {body}
+      <MonthSlide month={monthIndex} id={`${viewMode}-${loading && !holding ? "loading" : "ready"}`}>
+        <div inert={holding || undefined} className={cn("transition-opacity duration-200", holding ? "opacity-50 delay-300" : "delay-0")}>
+          {body}
+        </div>
+      </MonthSlide>
       {docked ? (
         <>
           <div className="pb-dock" aria-hidden />
           <BottomDock>
-            {superimposeToggle}
+            {/* It comes with the calendar and goes with it, and the dock grows and shrinks around it. */}
+            <Collapse open={!!superimposeToggle} gap={8} className="self-end">
+              {superimposeToggle}
+            </Collapse>
             <div className="flex items-center gap-2">
               <ViewModeToggle view={viewMode} hasConflict={false} disabled={false} onToggle={toggleView} />
               <MonthPager store={store} className="min-w-0 flex-1" />
@@ -269,7 +290,9 @@ export function FriendSchedule({ friend, start, highlight }: { friend: Friend; s
           </BottomDock>
         </>
       ) : (
-        superimposeToggle && <div className="mt-4 flex justify-end">{superimposeToggle}</div>
+        <Collapse open={!!superimposeToggle}>
+          <div className="flex justify-end pt-4">{superimposeToggle}</div>
+        </Collapse>
       )}
       <FriendDaySheet
         shifts={day}
@@ -318,6 +341,40 @@ function TimeControlView({
         { value: "schedule", label: name ? t("sharing.time.friendTime", name) : t("sharing.time.theirTime") },
       ]}
     />
+  );
+}
+
+/** Placeholders the size of the calendar or the list, for the first load of a friend's schedule. */
+function ScheduleSkeleton({ calendar, year, month, showEarnings }: { calendar: boolean; year: number; month: number; showEarnings: boolean }) {
+  const label = t("sharing.loadingShifts");
+  if (!calendar) {
+    return (
+      <div role="status" aria-label={label} className="flex flex-col gap-2">
+        <Skeleton className="mx-1 mb-1 h-3.5 w-16 rounded-full" />
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} className="h-[72px] rounded-card" />
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div role="status" aria-label={label} className="flex flex-col gap-3">
+      {showEarnings && (
+        <>
+          <Skeleton className="h-[22px] w-28 rounded-full" />
+          <Skeleton className="h-10 rounded-full" />
+        </>
+      )}
+      <div className="max-md:-mx-2" aria-hidden>
+        {/* The weekday row's height, from an invisible letter at its size. */}
+        <div className="invisible pb-1 text-caption font-medium">M</div>
+        <div className="grid grid-cols-7 gap-1">
+          {monthGridDays(year, month).map(({ date }) => (
+            <Skeleton key={date} className="aspect-[1/1.08] rounded-sm" />
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -380,7 +437,14 @@ export function ShiftRow({
     <li>
       <Row
         onOpen={onOpen}
-        className={cn("flex min-h-11 w-full items-start gap-3 rounded-card bg-surface px-4 py-3 text-start", onOpen && "hover:bg-surface-2", (today || lit) && "ring-2 ring-brand", lit && "motion-safe:animate-pulse")}
+        className={cn(
+          "flex min-h-11 w-full items-start gap-3 rounded-card bg-surface px-4 py-3 text-start",
+          // A day a push named rings for a moment and the ring fades away, where today's stays.
+          "ring-2 transition-[scale,background-color,box-shadow] [transition-duration:250ms,200ms,700ms] [transition-timing-function:var(--ease-spring),var(--ease-out),var(--ease-out)]",
+          today || lit ? "ring-brand" : "ring-transparent",
+          // The press of a tappable card (the pressable utility), which can't share this transition list.
+          onOpen && "hover:bg-surface-2 active:scale-[0.98] active:[transition-duration:100ms,200ms,700ms] motion-reduce:active:scale-100",
+        )}
       >
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-1.5 text-body font-semibold text-text">

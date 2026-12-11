@@ -1,9 +1,12 @@
 import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import type { RecurringShiftRow } from "@/data/reads";
 import { MonthYearPicker } from "@/features/month/MonthPager";
 import { currentLocale, t, textDirection } from "@/i18n";
 import { Button, confirm, Sheet, SheetActions } from "@/ui";
+import { useRowMotion } from "./rowMotion";
+import { Swap } from "@/ui/Swap";
 import { formatDate } from "./dates";
 import { AnchorCalendar, EndConditionPicker, RepeatIntervalPicker, WeekdayChipBar } from "./RecurringPatternControls";
 import { type PatternForm, formFromPattern, patternChanges, rebasePatternChanges } from "./recurringEdit";
@@ -40,7 +43,7 @@ function MonthHeader({ year, month, onStep, onGoTo }: { year: number; month: num
         type="button"
         aria-haspopup="dialog"
         onClick={() => setPicking(true)}
-        className="min-h-11 rounded-md px-3 text-callout font-semibold text-text capitalize hover:bg-surface-2"
+        className="pressable min-h-11 rounded-md px-3 text-callout font-semibold text-text capitalize hover:bg-surface-2"
       >
         {title}
       </button>
@@ -65,6 +68,7 @@ export function RecurringEditorSheet({
   const writes = useShiftWrites();
   const { today } = useClock();
   const [form, setForm] = useState<PatternForm | null>(null);
+  const exclusionMotion = useRowMotion(8);
   // The pattern as it was when the editor opened. Changes are taken against it, so a save keeps
   // what another device changed meanwhile.
   const [opened, setOpened] = useState<RecurringShiftRow | null>(null);
@@ -156,27 +160,37 @@ export function RecurringEditorSheet({
 
           {savedExclusions.length > 0 && (
             <Section title={t("recurring.exclusions.title")}>
-              {form.exclusions.length === 0 ? (
-                <p className="text-footnote text-text-3">{t("recurring.exclusions.none")}</p>
-              ) : (
-                <ul className="flex flex-col gap-2">
-                  {form.exclusions.map((date) => {
-                    const label = formatDate(date, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
-                    return (
-                      <li key={date} className="flex items-center gap-3 rounded-md bg-surface-2 py-1 ps-3 pe-1 text-subheadline text-text" data-testid="exclusion">
-                        <span className="flex-1">{label}</span>
-                        <Button
-                          variant="plain"
-                          aria-label={t("shifts.accessibility.restoreItem", label)}
-                          onClick={() => update({ exclusions: form.exclusions.filter((d) => d !== date) })}
-                        >
-                          {t("recurring.restoreDateButton")}
-                        </Button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
+              {/* A restored date closes its place, and the last one gives way to the note that none are left. */}
+              <Swap id={form.exclusions.length === 0 ? "none" : "dates"}>
+                {form.exclusions.length === 0 ? (
+                  <p className="text-footnote text-text-3">{t("recurring.exclusions.none")}</p>
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    <AnimatePresence initial={false}>
+                      {form.exclusions.map((date) => {
+                        const label = formatDate(date, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+                        return (
+                          <motion.li
+                            key={date}
+                            {...exclusionMotion}
+                          >
+                            <div className="flex items-center gap-3 rounded-md bg-surface-2 py-1 ps-3 pe-1 text-subheadline text-text" data-testid="exclusion">
+                              <span className="flex-1">{label}</span>
+                              <Button
+                                variant="plain"
+                                aria-label={t("shifts.accessibility.restoreItem", label)}
+                                onClick={() => update({ exclusions: form.exclusions.filter((d) => d !== date) })}
+                              >
+                                {t("recurring.restoreDateButton")}
+                              </Button>
+                            </div>
+                          </motion.li>
+                        );
+                      })}
+                    </AnimatePresence>
+                  </ul>
+                )}
+              </Swap>
               <p className="text-footnote text-text-2">{t("recurring.exclusions.description")}</p>
             </Section>
           )}

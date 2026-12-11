@@ -1,12 +1,13 @@
 import { Check, Download, FileText, Share, Table } from "lucide-react";
 import { type ComponentProps, useState } from "react";
 import { currentLocale, t } from "@/i18n";
-import { ErrorBanner } from "@/ui/Banner";
 import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
 import { DateField } from "@/ui/DateTimeField";
 import { ListRow, ListSection } from "@/ui/List";
 import { Spinner } from "@/ui/Spinner";
-import { SettingsPage } from "@/features/settings/SettingsPage";
+import { SettingsError, SettingsPage } from "@/features/settings/SettingsPage";
+import { fadeHidden, SwapContent } from "@/features/stats/parts";
 import { shareFile } from "./deliver";
 import { type DateRange, isValidRange, PERIOD_PRESETS, type PeriodPreset, presetFor, presetLabel, presetRange, todayOf } from "./period";
 import { type ExportFormat, useShiftExport } from "./useShiftExport";
@@ -27,6 +28,7 @@ export function DataScreen({ initialRange }: { initialRange?: DateRange }) {
   const exporter = useShiftExport(range);
   const [shareError, setShareError] = useState<string | null>(null);
   const error = exporter.error ?? shareError;
+  const ready = exporter.ready;
 
   const dismissError = () => {
     exporter.clearError();
@@ -35,11 +37,7 @@ export function DataScreen({ initialRange }: { initialRange?: DateRange }) {
 
   return (
     <SettingsPage title={t("data.title")}>
-      {error && (
-        <ErrorBanner onDismiss={dismissError} className="mb-4">
-          {error}
-        </ErrorBanner>
-      )}
+      <SettingsError error={error} onDismiss={dismissError} />
 
       <ListSection header={t("data.export.periodLabel")}>
         <div role="radiogroup" aria-label={t("data.export.periodLabel")} className="grouped-separators">
@@ -53,16 +51,23 @@ export function DataScreen({ initialRange }: { initialRange?: DateRange }) {
               className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-start text-body text-text transition-colors hover:bg-surface-2/60 active:bg-surface-2 focus-visible:-outline-offset-2"
             >
               <span className="min-w-0 flex-1">{presetLabel(option, today, locale, t("data.export.customPeriod"))}</span>
-              <Check className={cn("size-5 shrink-0 text-link", preset !== option && "invisible")} aria-hidden />
+              <Check
+                className={cn(
+                  "size-5 shrink-0 text-link transition-[opacity,scale,visibility] duration-200 ease-spring",
+                  preset !== option && "invisible scale-50 opacity-0 duration-150 ease-in",
+                )}
+                aria-hidden
+              />
             </button>
           ))}
         </div>
-        {preset === "custom" && (
-          <>
+        {/* The dates open under the choices, so the sections below slide down instead of jumping. */}
+        <Collapse open={preset === "custom"}>
+          <SwapContent className="grouped-separators">
             <DateRow label={t("data.export.fromLabel")} value={custom.from} max={custom.to ?? undefined} onValueChange={(from) => setCustom((c) => ({ ...c, from }))} />
             <DateRow label={t("data.export.toLabel")} value={custom.to} min={custom.from ?? undefined} onValueChange={(to) => setCustom((c) => ({ ...c, to }))} />
-          </>
-        )}
+          </SwapContent>
+        </Collapse>
       </ListSection>
 
       <ListSection footer={t("data.export.about.description")}>
@@ -70,20 +75,24 @@ export function DataScreen({ initialRange }: { initialRange?: DateRange }) {
         <ExportRow format="csv" icon={Table} title={t("data.export.csv.title")} description={t("data.export.csv.description")} exporter={exporter} />
       </ListSection>
 
-      {exporter.ready && (
-        <ListSection header={t("data.export.readyToShare")}>
-          <ListRow
-            icon={Share}
-            title={<ActionTitle>{t("data.export.share")}</ActionTitle>}
-            subtitle={exporter.ready.name}
-            onClick={() => {
-              const file = exporter.ready!;
-              setShareError(null);
-              shareFile(file).catch(() => setShareError(t("data.export.error.failed")));
-            }}
-          />
-        </ListSection>
-      )}
+      {/* A new export clears the file, so the row folds away and can't hand over the old one meanwhile. */}
+      <Collapse open={ready !== null} className="flow-root">
+        <SwapContent>
+          {ready && (
+            <ListSection header={t("data.export.readyToShare")}>
+              <ListRow
+                icon={Share}
+                title={<ActionTitle>{t("data.export.share")}</ActionTitle>}
+                subtitle={ready.name}
+                onClick={() => {
+                  setShareError(null);
+                  shareFile(ready).catch(() => setShareError(t("data.export.error.failed")));
+                }}
+              />
+            </ListSection>
+          )}
+        </SwapContent>
+      </Collapse>
     </SettingsPage>
   );
 }
@@ -102,14 +111,26 @@ function ExportRow({
   exporter: ReturnType<typeof useShiftExport>;
 }) {
   const loading = exporter.busy === format;
+  const syncing = loading && exporter.syncing;
   return (
     <ListRow
       icon={icon}
       title={<ActionTitle>{title}</ActionTitle>}
-      subtitle={loading && exporter.syncing ? t("data.export.syncing") : description}
+      subtitle={
+        // Both texts share one cell and crossfade, so the row keeps the taller one's height.
+        <span className="grid *:[grid-area:1/1]">
+          <span className={fadeHidden(syncing)}>{description}</span>
+          <span className={fadeHidden(!syncing)}>{t("data.export.syncing")}</span>
+        </span>
+      }
       disabled={!exporter.canExport}
       onClick={() => void exporter.run(format)}
-      trailing={loading ? <Spinner className="text-text-2" label={title} /> : <Download className="size-5 shrink-0 text-link" aria-hidden />}
+      trailing={
+        <span className="grid size-5 shrink-0 *:[grid-area:1/1]">
+          <Download className={cn("size-5 text-link", fadeHidden(loading))} aria-hidden />
+          {loading && <Spinner className="animate-fade-in text-text-2" label={title} />}
+        </span>
+      }
     />
   );
 }

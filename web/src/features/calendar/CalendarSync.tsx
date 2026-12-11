@@ -1,12 +1,16 @@
 import { api } from "@convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import { Briefcase, Calendar, CalendarClock, CalendarPlus, Check, CircleStop, Copy, Link, RefreshCw } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { retryConnection, useAfter } from "@/data/connection";
 import { errorCode, errorMessage } from "@/data/errors";
+import { FadeText, fadeHidden, SwapContent } from "@/features/stats/parts";
 import { currentLocale, type MessageKey, t } from "@/i18n";
 import { confirm, ErrorBanner, ListRow, ListSection, Page, PageHeader, RowChevron, Spinner, toast } from "@/ui";
+import { AutoHeight } from "@/ui/AutoHeight";
 import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
+import { Swap } from "@/ui/Swap";
 import { googleCalendarUrl, feedUrl, outlookComUrl, outlookWorkUrl, webcalFeedUrl } from "./feedUrls";
 
 type Mode = "events_only" | "shifts_only" | "shifts_and_events";
@@ -27,8 +31,21 @@ function calendarError(error: unknown): string {
 }
 
 /** The rows have a 20 px leading icon, so their separators start at the text, 3 rem in. */
-const rowClass =
-  "flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-start [--row-text-inset:3rem] transition-colors hover:bg-surface-2/60 active:bg-surface-2 focus-visible:-outline-offset-2";
+const ICON_INSET = "[--row-text-inset:3rem]";
+const rowClass = cn(
+  "flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-start transition-[background-color,opacity] hover:bg-surface-2/60 active:bg-surface-2 focus-visible:-outline-offset-2",
+  ICON_INSET,
+);
+
+/** A row's trailing mark, with a spinner in its place while the row's request runs. */
+function Trailing({ busy, children }: { busy: boolean; children?: ReactNode }) {
+  return (
+    <span className="grid size-5 shrink-0 *:[grid-area:1/1]">
+      <span className={cn("grid place-items-center", fadeHidden(busy))}>{children}</span>
+      {busy && <Spinner className="animate-fade-in text-text-2" label={t("common.loading")} />}
+    </span>
+  );
+}
 
 function ExternalRow({ href, title, external }: { href: string; title: string; external?: boolean }) {
   return (
@@ -40,7 +57,7 @@ function ExternalRow({ href, title, external }: { href: string; title: string; e
   );
 }
 
-function ModePicker({ value, disabled, onChange }: { value: Mode; disabled: boolean; onChange: (mode: Mode) => void }) {
+function ModePicker({ value, pending, disabled, onChange }: { value: Mode; pending: Mode | null; disabled: boolean; onChange: (mode: Mode) => void }) {
   return (
     <div role="radiogroup" aria-label={t("calendar.subscription.include.label")} className="grouped-separators">
       {MODES.map(({ value: mode, icon: Icon, label }) => (
@@ -55,7 +72,12 @@ function ModePicker({ value, disabled, onChange }: { value: Mode; disabled: bool
         >
           <Icon className="size-5 shrink-0 text-link" aria-hidden />
           <span className="min-w-0 flex-1 text-body text-text">{t(label)}</span>
-          {mode === value && <Check className="size-5 shrink-0 text-link" aria-hidden />}
+          <Trailing busy={mode === pending}>
+            <Check
+              className={cn("size-5 text-link transition-[opacity,scale,visibility] duration-200 ease-spring", mode !== value && "invisible scale-50 opacity-0 duration-150 ease-in")}
+              aria-hidden
+            />
+          </Trailing>
         </button>
       ))}
     </div>
@@ -64,9 +86,17 @@ function ModePicker({ value, disabled, onChange }: { value: Mode; disabled: bool
 
 function NewLink({ rawToken }: { rawToken: string }) {
   const url = feedUrl(rawToken);
+  // A check beside Copy for a moment confirms the copy where the tap was.
+  const [copiedAt, setCopiedAt] = useState(0);
+  useEffect(() => {
+    if (!copiedAt) return;
+    const timer = window.setTimeout(() => setCopiedAt(0), 1500);
+    return () => window.clearTimeout(timer);
+  }, [copiedAt]);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
+      setCopiedAt(Date.now());
       toast.success(t("settings.accessibility.copied"));
     } catch {
       toast.error(t("common.error.generic"));
@@ -80,7 +110,12 @@ function NewLink({ rawToken }: { rawToken: string }) {
             {url}
           </code>
         </div>
-        <ListRow icon={Copy} title={t("calendar.subscription.copy_link.button")} onClick={copy} />
+        <ListRow
+          icon={Copy}
+          title={t("calendar.subscription.copy_link.button")}
+          onClick={copy}
+          trailing={<Check className={cn("size-5 shrink-0 text-success transition-[opacity,scale] duration-200 ease-spring", !copiedAt && "scale-50 opacity-0 duration-150 ease-in")} aria-hidden />}
+        />
       </ListSection>
       <ListSection footer={t("calendar.subscription.fallback.description")}>
         <ExternalRow href={webcalFeedUrl(rawToken)} title={t("web.calendarSync.addApple")} />
@@ -101,20 +136,22 @@ export function CalendarSync() {
 
   const [setupMode, setSetupMode] = useState<Mode>("shifts_and_events");
   const [revealed, setRevealed] = useState<RevealedLink | null>(null);
-  const [busy, setBusy] = useState(false);
+  /** The request that runs, named by the row that started it, so that row shows the spinner. */
+  const [pending, setPending] = useState<Mode | "create" | "rotate" | "stop" | null>(null);
+  const busy = pending !== null;
   const [error, setError] = useState<string | null>(null);
 
   /** Runs one request at a time, like the iOS screen, and shows a failure in the banner. */
-  const run = async (action: () => Promise<void>) => {
+  const run = async (row: NonNullable<typeof pending>, action: () => Promise<void>) => {
     if (busy) return;
-    setBusy(true);
+    setPending(row);
     setError(null);
     try {
       await action();
     } catch (failure) {
       setError(calendarError(failure));
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   };
 
@@ -129,7 +166,7 @@ export function CalendarSync() {
       setSetupMode(next);
       return;
     }
-    void run(async () => void (await setContentMode({ content_mode: next })));
+    void run(next, async () => void (await setContentMode({ content_mode: next })));
   };
 
   const rotateLink = async () => {
@@ -139,7 +176,7 @@ export function CalendarSync() {
       confirmLabel: t("calendar.subscription.rotate.button"),
       destructive: true,
     });
-    if (confirmed) void run(async () => reveal(await rotate({})));
+    if (confirmed) void run("rotate", async () => reveal(await rotate({})));
   };
 
   const stopSyncing = async () => {
@@ -150,7 +187,7 @@ export function CalendarSync() {
       destructive: true,
     });
     if (!confirmed) return;
-    void run(async () => {
+    void run("stop", async () => {
       await disable({});
       setRevealed(null);
     });
@@ -165,14 +202,17 @@ export function CalendarSync() {
     setAttempt((n) => n + 1);
   };
 
+  let state: "failed" | "loading" | "ready";
   let body: ReactNode;
   if (status === undefined && loadFailed) {
+    state = "failed";
     body = (
       <ListSection footer={t("common.error.loadFailed")}>
         <ListRow icon={RefreshCw} title={t("common.retry")} onClick={retryLoad} />
       </ListSection>
     );
   } else if (status === undefined) {
+    state = "loading";
     body = (
       <div className="flex items-center gap-3 rounded-lg bg-surface px-4 py-3 text-text-2" role="status">
         <Spinner />
@@ -180,21 +220,33 @@ export function CalendarSync() {
       </div>
     );
   } else {
+    state = "ready";
+    const pendingMode = pending === null || pending === "create" || pending === "rotate" || pending === "stop" ? null : pending;
+    // Rows and sections fold in and out as the link is made, shown, replaced or switched off.
     body = (
       <>
-        <ListSection
-          header={t("calendar.subscription.include.label")}
-          footer={t(isActive ? "calendar.subscription.active.description" : "calendar.subscription.inactive.description")}
-        >
-          <ModePicker value={mode} disabled={busy} onChange={changeMode} />
-        </ListSection>
+        <AutoHeight>
+          <ListSection
+            header={t("calendar.subscription.include.label")}
+            footer={
+              <FadeText id={isActive ? "active" : "inactive"}>
+                {t(isActive ? "calendar.subscription.active.description" : "calendar.subscription.inactive.description")}
+              </FadeText>
+            }
+          >
+            <ModePicker value={mode} pending={pendingMode} disabled={busy} onChange={changeMode} />
+          </ListSection>
+        </AutoHeight>
 
-        {shown && <NewLink rawToken={shown.rawToken} />}
+        <Collapse open={shown !== null} className="flow-root">
+          <SwapContent>{shown && <NewLink rawToken={shown.rawToken} />}</SwapContent>
+        </Collapse>
 
-        <ListSection footer={isActive && !shown ? t("web.calendarSync.currentLink.hidden") : undefined}>
-          {isActive ? (
-            <>
-              {!shown && (
+        {/* The section's footer is drawn here so it can fold away with the row it explains. */}
+        <div className="mb-6">
+          <ListSection className="mb-0">
+            <Collapse open={isActive && !shown} className={cn(ICON_INSET, "*:rounded-[inherit]")}>
+              {isActive && (
                 <ListRow
                   icon={Link}
                   iconClassName="text-text-2"
@@ -206,32 +258,64 @@ export function CalendarSync() {
                   }
                 />
               )}
-              <ListRow icon={RefreshCw} title={t("calendar.subscription.rotate.button")} onClick={rotateLink} disabled={busy} />
-            </>
-          ) : (
-            <ListRow
-              icon={CalendarPlus}
-              title={t("calendar.subscription.setup.button")}
-              onClick={() => void run(async () => reveal(await create({ content_mode: setupMode })))}
-              disabled={busy}
-            />
-          )}
-        </ListSection>
-
-        {isActive && (
-          <ListSection>
-            <ListRow destructive icon={CircleStop} title={t("calendar.subscription.disable.button")} onClick={stopSyncing} disabled={busy} />
+            </Collapse>
+            <Collapse open={isActive} className={cn(ICON_INSET, "*:rounded-[inherit]")}>
+              <SwapContent className="*:rounded-[inherit]">
+                <ListRow
+                  icon={RefreshCw}
+                  title={t("calendar.subscription.rotate.button")}
+                  onClick={rotateLink}
+                  disabled={busy}
+                  trailing={<Trailing busy={pending === "rotate"} />}
+                />
+              </SwapContent>
+            </Collapse>
+            <Collapse open={!isActive} className={cn(ICON_INSET, "*:rounded-[inherit]")}>
+              <SwapContent className="*:rounded-[inherit]">
+                <ListRow
+                  icon={CalendarPlus}
+                  title={t("calendar.subscription.setup.button")}
+                  onClick={() => void run("create", async () => reveal(await create({ content_mode: setupMode })))}
+                  disabled={busy}
+                  trailing={<Trailing busy={pending === "create"} />}
+                />
+              </SwapContent>
+            </Collapse>
           </ListSection>
-        )}
+          <Collapse open={isActive && !shown}>
+            <p className="px-4 pt-1.5 text-footnote text-text-3">{t("web.calendarSync.currentLink.hidden")}</p>
+          </Collapse>
+        </div>
+
+        <Collapse open={isActive} className="flow-root">
+          <SwapContent>
+            <ListSection>
+              <ListRow
+                destructive
+                icon={CircleStop}
+                title={t("calendar.subscription.disable.button")}
+                onClick={stopSyncing}
+                disabled={busy}
+                trailing={<Trailing busy={pending === "stop"} />}
+              />
+            </ListSection>
+          </SwapContent>
+        </Collapse>
       </>
     );
   }
 
   return (
     <Page width="content">
-      <PageHeader title={t("calendar.subscription.title")} back={{ to: "/settings" }} actions={busy ? <Spinner label={t("common.loading")} /> : undefined} />
-      {error && <ErrorBanner className="mb-6" onDismiss={() => setError(null)}>{error}</ErrorBanner>}
-      {body}
+      <PageHeader title={t("calendar.subscription.title")} back={{ to: "/settings" }} />
+      <Collapse open={error !== null}>
+        <div className="pb-6">
+          <ErrorBanner onDismiss={() => setError(null)}>{error}</ErrorBanner>
+        </div>
+      </Collapse>
+      <Swap id={state}>
+        <SwapContent>{body}</SwapContent>
+      </Swap>
     </Page>
   );
 }

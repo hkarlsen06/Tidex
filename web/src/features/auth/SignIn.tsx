@@ -7,11 +7,13 @@ import { signupTerms } from "@/app/storage";
 import { ErrorBanner, SuccessBanner } from "@/ui/Banner";
 import { Button } from "@/ui/Button";
 import { LoadingOverlay } from "@/ui/LoadingOverlay";
+import { Swap } from "@/ui/Swap";
 import { useFunnel } from "@/features/onboarding/useFunnel";
 import { PasswordToggle } from "./PasswordToggle";
 import { clerkCode, clerkMessage, finalizeNavigate, isWrongCode, looksLikeEmail, stopIfOffline } from "./clerkErrors";
 import {
   AuthHero,
+  AuthScreen,
   PreAuthBackButton,
   CodeInput,
   CredentialGroup,
@@ -21,8 +23,8 @@ import {
   footerLink,
   OAuthButtons,
   OrSeparator,
+  MessageSlot,
   RevealEmailButton,
-  useMessageInView,
   useStepStartsAtTop,
 } from "./components";
 import { authDraft, authNotice } from "./draft";
@@ -164,9 +166,8 @@ export function SignIn() {
     }
   };
 
-  const messagesRef = useMessageInView(prompt ?? error ?? success);
   const messages = (
-    <div ref={messagesRef} className="flex flex-col gap-6 empty:hidden">
+    <MessageSlot message={prompt ?? error ?? success}>
       {prompt && (
         <div role="alert" className="rounded-md border border-danger/30 bg-danger/15 p-4">
           <div className="flex items-start gap-3">
@@ -176,7 +177,7 @@ export function SignIn() {
               type="button"
               onClick={() => setPrompt(null)}
               aria-label={t("common.dismiss")}
-              className="-m-3 grid size-11 shrink-0 place-items-center text-text-3"
+              className="-m-3 grid size-11 shrink-0 place-items-center text-text-3 transition-colors hover:text-text"
             >
               <X className="size-4" aria-hidden />
             </button>
@@ -188,107 +189,116 @@ export function SignIn() {
       )}
       {error && <ErrorBanner onDismiss={() => setError(null)}>{error}</ErrorBanner>}
       {success && <SuccessBanner onDismiss={() => setSuccess(null)}>{success}</SuccessBanner>}
-    </div>
+    </MessageSlot>
   );
 
-  if (step === "code") {
-    return (
-      <div className="flex flex-col gap-6">
-        <LoadingOverlay loading={loading} />
-        <div className="text-center">
-          <h1 className="text-title3 font-semibold text-text">{t("otp.title")}</h1>
-          <p className="mt-2 text-body text-text-2">{t("otp.subtitle", email.trim())}</p>
-        </div>
-        {messages}
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void verify();
-          }}
-        >
-          <CodeInput value={code} onChange={setCode} onComplete={(v) => void verify(v)} invalid={!!codeError} disabled={loading} />
-          <FieldError field="code">{codeError}</FieldError>
-          <Button type="submit" block disabled={loading || code.length < 6}>
-            {t("otp.submitButton")}
-          </Button>
-        </form>
-        <div className="flex flex-col items-center">
-          <Button variant="plain" disabled={loading} onClick={resend}>
-            {t("otp.resendCode")}
-          </Button>
-          <Button
-            variant="plain"
-            onClick={() => {
-              setStep("input");
-              setCode("");
-              setCodeError(null);
-              clearMessages();
-            }}
-          >
-            <ChevronLeft className="size-4 rtl:-scale-x-100" aria-hidden />
-            {t("otp.backToLogin")}
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-6">
+    <AuthScreen>
       <LoadingOverlay loading={loading} />
-      <PreAuthBackButton />
-      <AuthHero title="login.title" />
-      {messages}
-      <div className="flex flex-col gap-4">
-        <OAuthButtons onSelect={oauth} disabled={loading} />
-        <OrSeparator />
-        {showEmailForm ? (
-          <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
-            <CredentialGroup>
-              <CredentialInput
-                type="email"
-                name="email"
-                autoComplete="username"
-                inputMode="email"
-                autoCapitalize="none"
-                spellCheck={false}
-                placeholder={t("signup.email.placeholder")}
-                aria-label={t("signup.email.reveal")}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                invalid={!!fieldErrors.email}
-                autoFocus={!email}
-              />
-              <CredentialInput
-                type={showPassword ? "text" : "password"}
-                name="password"
-                autoComplete="current-password"
-                placeholder={t("login.passwordPlaceholder")}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                invalid={!!fieldErrors.password}
-                trailing={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
-              />
-            </CredentialGroup>
-            <FieldError field="email">{fieldErrors.email}</FieldError>
-            <FieldError field="password">{fieldErrors.password}</FieldError>
-            <Button type="submit" block disabled={loading}>
-              {t("login.submitButton")}
-            </Button>
-          </form>
+      {/* The code step replaces the form as a new screen, so the two crossfade. */}
+      <Swap id={step}>
+        {step === "code" ? (
+          <div className="flex flex-col gap-6">
+            <div className="text-center">
+              <h1 className="text-title3 font-semibold text-text">{t("otp.title")}</h1>
+              <p className="mt-2 text-body text-text-2">{t("otp.subtitle", email.trim())}</p>
+            </div>
+            {messages}
+            <form
+              className="flex flex-col gap-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void verify();
+              }}
+            >
+              <div className="flex flex-col gap-1.5">
+                <CodeInput value={code} onChange={setCode} onComplete={(v) => void verify(v)} invalid={!!codeError} disabled={loading} />
+                <FieldError field="code">{codeError}</FieldError>
+              </div>
+              <Button type="submit" block disabled={loading || code.length < 6}>
+                {t("otp.submitButton")}
+              </Button>
+            </form>
+            <div className="flex flex-col items-center">
+              <Button variant="plain" disabled={loading} onClick={resend}>
+                {t("otp.resendCode")}
+              </Button>
+              <Button
+                variant="plain"
+                onClick={() => {
+                  setStep("input");
+                  setCode("");
+                  setCodeError(null);
+                  clearMessages();
+                }}
+              >
+                <ChevronLeft className="size-4 rtl:-scale-x-100" aria-hidden />
+                {t("otp.backToLogin")}
+              </Button>
+            </div>
+          </div>
         ) : (
-          <RevealEmailButton onClick={() => setShowEmailForm(true)} />
+          <div className="flex flex-col gap-6">
+            <PreAuthBackButton />
+            <AuthHero title="login.title" />
+            {messages}
+            <div className="flex flex-col gap-4">
+              <OAuthButtons onSelect={oauth} disabled={loading} />
+              <OrSeparator />
+              {/* The button opens the form in its place; everything under it slides down. */}
+              <Swap id={showEmailForm ? "form" : "reveal"}>
+                {showEmailForm ? (
+                  <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
+                    <div className="flex flex-col gap-1.5">
+                      <CredentialGroup>
+                        <CredentialInput
+                          type="email"
+                          name="email"
+                          autoComplete="username"
+                          inputMode="email"
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          placeholder={t("signup.email.placeholder")}
+                          aria-label={t("signup.email.reveal")}
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          invalid={!!fieldErrors.email}
+                          autoFocus={!email}
+                        />
+                        <CredentialInput
+                          type={showPassword ? "text" : "password"}
+                          name="password"
+                          autoComplete="current-password"
+                          placeholder={t("login.passwordPlaceholder")}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          invalid={!!fieldErrors.password}
+                          trailing={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
+                        />
+                      </CredentialGroup>
+                      <FieldError field="email">{fieldErrors.email}</FieldError>
+                      <FieldError field="password">{fieldErrors.password}</FieldError>
+                    </div>
+                    <Button type="submit" block disabled={loading}>
+                      {t("login.submitButton")}
+                    </Button>
+                  </form>
+                ) : (
+                  <RevealEmailButton onClick={() => setShowEmailForm(true)} />
+                )}
+              </Swap>
+            </div>
+            <FooterLinks>
+              <Link to="/sign-up" className={footerLink}>
+                {t("login.createAccount")}
+              </Link>
+              <Link to="/reset-password" className={footerLink}>
+                {t("login.forgotPassword")}
+              </Link>
+            </FooterLinks>
+          </div>
         )}
-      </div>
-      <FooterLinks>
-        <Link to="/sign-up" className={footerLink}>
-          {t("login.createAccount")}
-        </Link>
-        <Link to="/reset-password" className={footerLink}>
-          {t("login.forgotPassword")}
-        </Link>
-      </FooterLinks>
-    </div>
+      </Swap>
+    </AuthScreen>
   );
 }

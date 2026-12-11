@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
 
 /** A titled group of rows on a rounded surface, with a line between rows (PaySettingsSection.swift). */
 export function PaySettingsSection({
@@ -17,7 +18,9 @@ export function PaySettingsSection({
     <section className={cn("flex w-full flex-col gap-1.5", className)}>
       {title && <h2 className="px-4 text-footnote font-medium text-text-2">{title}</h2>}
       <div className="grouped-separators overflow-hidden rounded-lg bg-surface">{children}</div>
-      {footer && <p className="px-4 text-footnote text-text-2">{footer}</p>}
+      <Collapse open={!!footer} gap={6}>
+        {footer && <p className="px-4 text-footnote text-text-2">{footer}</p>}
+      </Collapse>
     </section>
   );
 }

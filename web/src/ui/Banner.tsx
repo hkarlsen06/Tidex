@@ -20,13 +20,17 @@ export type BannerProps = {
   className?: string;
 };
 
-/** Inline message under a form or above a list (ErrorBanner / SuccessBanner on iOS). */
+/**
+ * Inline message under a form or above a list (ErrorBanner / SuccessBanner on iOS). It rises in as
+ * it appears. A banner that comes and goes among other content goes in a Collapse, which gives it
+ * room and takes it back.
+ */
 export function Banner({ tone = "error", children, onDismiss, action, className }: BannerProps) {
   const { box, icon: Icon } = tones[tone];
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={cn("flex items-start gap-3 rounded-md px-4 py-3 text-subheadline", box, className)}
+      className={cn("flex animate-rise-in items-start gap-3 rounded-md px-4 py-3 text-subheadline", box, className)}
     >
       <Icon className="mt-0.5 size-5 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1 text-pretty text-text">
@@ -38,7 +42,7 @@ export function Banner({ tone = "error", children, onDismiss, action, className 
           type="button"
           onClick={onDismiss}
           aria-label={t("common.dismiss")}
-          className="relative -m-1.5 grid size-8 shrink-0 place-items-center rounded-full text-text-3 transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:text-text"
+          className="relative -m-1.5 grid size-8 shrink-0 place-items-center rounded-full text-text-3 transition-[color,scale] duration-200 ease-spring before:absolute before:-inset-1.5 before:content-[''] hover:text-text active:scale-90 active:duration-100 active:ease-out motion-reduce:active:scale-100"
         >
           <X className="size-4" aria-hidden />
         </button>

@@ -1,11 +1,13 @@
 import { api } from "@convex/_generated/api";
 import { useQuery } from "convex/react";
 import { Check, CircleAlert, CircleCheck } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { memo } from "react";
 import { t } from "@/i18n";
 import { Avatar } from "@/ui/Avatar";
 import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
+import { fade, spring } from "@/ui/motion";
 import { Spinner } from "@/ui/Spinner";
 import { AttachmentImage } from "./AttachmentImage";
 import { chatInitials, firstName, menuTime, type PreviewKind, previewText } from "./format";
@@ -14,6 +16,7 @@ import { Linkified } from "./Linkified";
 import type { ShiftSnapshot } from "./snapshot";
 import { SnapshotCard } from "./SnapshotCard";
 import { MenuArea, type MenuTarget, MoreButton, useOpenMenu } from "./MessageMenu";
+import { TypingDots } from "./TypingDots";
 import type { ChatAttachment, ChatMessage } from "./useChatThread";
 import type { Message, Reaction } from "./useThreadMessages";
 
@@ -41,27 +44,41 @@ function corners(position: GroupPosition, mine: boolean) {
   );
 }
 
+/** A reaction pops in where it lands and shrinks away when it is taken back. */
+const pop = {
+  initial: { opacity: 0, scale: 0.4 },
+  animate: { opacity: 1, scale: 1, transition: { default: spring.emphasis, opacity: fade.in } },
+  exit: { opacity: 0, scale: 0.4, transition: fade.out },
+} as const;
+
 function ReactionStrip({ reactions, mine, onOpen }: { reactions: Reaction[]; mine: boolean; onOpen?: (anchor: HTMLElement) => void }) {
-  if (reactions.length === 0) return null;
   const summary = reactions.map((r) => (r.count > 1 ? `${r.emoji} ${r.count}` : r.emoji)).join(", ");
   return (
-    <button
-      type="button"
-      disabled={!onOpen}
-      onClick={(event) => onOpen?.(event.currentTarget)}
-      aria-label={t("friends.accessibility.reactions", summary)}
-      className={cn(
-        "absolute -top-3 z-[2] flex items-center gap-1.5 rounded-full px-0.5 whitespace-nowrap",
-        mine ? "end-[calc(100%-12px)]" : "-end-3",
+    <AnimatePresence initial={false}>
+      {reactions.length > 0 && (
+        <motion.button
+          key="reactions"
+          {...pop}
+          type="button"
+          disabled={!onOpen}
+          onClick={(event) => onOpen?.(event.currentTarget)}
+          aria-label={t("friends.accessibility.reactions", summary)}
+          className={cn(
+            "absolute -top-3 z-[2] flex items-center gap-1.5 rounded-full px-0.5 whitespace-nowrap",
+            mine ? "end-[calc(100%-12px)]" : "-end-3",
+          )}
+        >
+          <AnimatePresence initial={false} mode="popLayout">
+            {reactions.map((r) => (
+              <motion.span key={r.emoji} {...pop} layout="position" className="flex items-center gap-1 px-0.5" data-testid="reaction">
+                <span className="text-[22px] leading-none drop-shadow-sm">{r.emoji}</span>
+                {r.count > 1 && <span className="text-caption text-text-2 tabular">{r.count}</span>}
+              </motion.span>
+            ))}
+          </AnimatePresence>
+        </motion.button>
       )}
-    >
-      {reactions.map((r) => (
-        <span key={r.emoji} className="flex items-center gap-1 px-0.5" data-testid="reaction">
-          <span className="text-[22px] leading-none drop-shadow-sm">{r.emoji}</span>
-          {r.count > 1 && <span className="text-caption text-text-2 tabular">{r.count}</span>}
-        </span>
-      ))}
-    </button>
+    </AnimatePresence>
   );
 }
 
@@ -129,42 +146,45 @@ function QuotedPreview({
   );
 }
 
-function StatusLine({ status, edited, mine, onRetry }: { status: RowStatus; edited: boolean; mine: boolean; onRetry: () => void }) {
-  if (!status && !edited) return null;
+/** Status and "Edited" under the last block. It opens and closes, so the rows below glide as "Sent" moves to the newest message. */
+function StatusLine({ status, edited, mine, joins, onRetry }: { status: RowStatus; edited: boolean; mine: boolean; joins: boolean; onRetry: () => void }) {
   const editedLabel = edited ? <span>{t("friends.chat.edited")}</span> : null;
   return (
-    <div className={cn("flex items-center gap-1 px-1 text-caption2 text-text-3", mine ? "justify-end" : "justify-start")}>
-      {!mine && editedLabel}
-      {status === "sending" && (
-        <span className="flex items-center gap-[3px]">
-          <Spinner className="size-3" />
-          {t("friends.chat.status.sending")}
-          {!navigator.onLine && <span> · {t("friends.chat.waitingForNetwork")}</span>}
-        </span>
-      )}
-      {status === "delivered" && (
-        <span className="flex items-center gap-[3px]">
-          <Check className="size-3" strokeWidth={2.5} aria-hidden />
-          {t("friends.chat.status.delivered")}
-        </span>
-      )}
-      {status === "read" && (
-        <span className="flex items-center gap-[3px]">
-          <CircleCheck className="size-3 fill-link text-surface" aria-hidden />
-          {t("friends.chat.status.read")}
-        </span>
-      )}
-      {status === "failed" && (
-        <span className="flex items-center gap-1 text-danger">
-          <CircleAlert className="size-3" aria-hidden />
-          {t("friends.chat.status.failed")}
-          <button type="button" onClick={onRetry} className="min-h-8 px-1 font-semibold text-link">
-            {t("common.retry")}
-          </button>
-        </span>
-      )}
-      {mine && editedLabel}
-    </div>
+    <Collapse open={status !== null || edited} gap={3}>
+      {/* The space under the line belongs to it, so it closes with the line. */}
+      <div className={cn("flex items-center gap-1 px-1 text-caption2 text-text-3", mine ? "justify-end" : "justify-start", joins ? "pb-1" : "pb-0.5")}>
+        {!mine && editedLabel}
+        {status === "sending" && (
+          <span className="flex animate-fade-in items-center gap-[3px]">
+            <Spinner className="size-3" />
+            {t("friends.chat.status.sending")}
+            {!navigator.onLine && <span> · {t("friends.chat.waitingForNetwork")}</span>}
+          </span>
+        )}
+        {status === "delivered" && (
+          <span className="flex animate-fade-in items-center gap-[3px]">
+            <Check className="size-3" strokeWidth={2.5} aria-hidden />
+            {t("friends.chat.status.delivered")}
+          </span>
+        )}
+        {status === "read" && (
+          <span className="flex animate-fade-in items-center gap-[3px]">
+            <CircleCheck className="size-3 fill-link text-surface" aria-hidden />
+            {t("friends.chat.status.read")}
+          </span>
+        )}
+        {status === "failed" && (
+          <span className="flex animate-fade-in items-center gap-1 text-danger">
+            <CircleAlert className="size-3" aria-hidden />
+            {t("friends.chat.status.failed")}
+            <button type="button" onClick={onRetry} className="min-h-8 rounded-full px-1 font-semibold text-link transition-opacity active:opacity-60">
+              {t("common.retry")}
+            </button>
+          </span>
+        )}
+        {mine && editedLabel}
+      </div>
+    </Collapse>
   );
 }
 
@@ -237,11 +257,12 @@ export const MessageRow = memo(function MessageRow({
       data-message-key={message.key}
       data-message-id={message.id ?? undefined}
       className={cn(
-        "group/row flex w-full gap-2 px-(--chat-inset) transition-colors duration-300",
+        "group/row flex w-full gap-2 px-(--chat-inset) transition-colors",
         mine ? "flex-row-reverse" : "flex-row",
         joinsPrevious(position) ? "pt-0.5" : "pt-1",
-        status || message.edited_at ? "pb-1.5" : joinsNext(position) ? "pb-0.5" : "pb-1",
-        highlighted && "bg-brand/12",
+        joinsNext(position) ? "pb-0.5" : "pb-1",
+        // The tint comes up at once and fades out slowly, so the eye finds the row and then lets go.
+        highlighted ? "bg-brand/12 duration-150" : "duration-700",
       )}
     >
       {!mine && (
@@ -312,7 +333,7 @@ export const MessageRow = memo(function MessageRow({
               <div
                 title={time}
                 className={cn(
-                  "relative min-w-0 px-4 py-3 text-body break-words whitespace-pre-wrap",
+                  "relative min-w-0 px-4 py-3 text-body break-words whitespace-pre-wrap transition-[border-radius] duration-200",
                   corners(payloadPosition(count - 1), mine),
                   mine ? "bg-brand text-on-brand" : "bg-surface text-text",
                   fallback && "italic opacity-80",
@@ -334,7 +355,13 @@ export const MessageRow = memo(function MessageRow({
             className="opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100"
           />
         </div>
-        <StatusLine status={status} edited={message.edited_at !== null} mine={mine} onRetry={() => message.client_id && onRetry(message.client_id)} />
+        <StatusLine
+          status={status}
+          edited={message.edited_at !== null}
+          mine={mine}
+          joins={joinsNext(position)}
+          onRetry={() => message.client_id && onRetry(message.client_id)}
+        />
       </div>
     </div>
   );
@@ -342,21 +369,11 @@ export const MessageRow = memo(function MessageRow({
 
 /** The other person typing: three dots in an incoming bubble (FriendsChatTypingRow). */
 export function TypingRow({ joins, name, avatar }: { joins: boolean; name: string; avatar: string | null }) {
-  // MotionConfig stops the scale only; the looping fade would keep going without this.
-  const still = useReducedMotion();
   return (
     <div className="flex w-full gap-2 px-(--chat-inset) pt-1 pb-2" role="status" aria-label={t("friends.accessibility.typing", firstName(name))}>
       <div className="w-7 shrink-0 pt-0.5">{!joins && <Avatar src={avatar} name={chatInitials(name)} size={28} decorative />}</div>
-      <div className={cn("flex items-center gap-[5px] bg-surface px-4 py-3.5", corners(joins ? "trailing" : "standalone", false))} data-testid="typing-indicator">
-        {[0, 1, 2].map((i) => (
-          <motion.span
-            key={i}
-            className="size-[7px] rounded-full bg-text-3"
-            initial={still ? false : { scale: 0.5, opacity: 0.4 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={still ? { duration: 0 } : { duration: 0.5, delay: i * 0.15, repeat: Infinity, repeatType: "reverse", ease: "easeInOut" }}
-          />
-        ))}
+      <div className={cn("flex items-center bg-surface px-4 py-3.5", corners(joins ? "trailing" : "standalone", false))} data-testid="typing-indicator">
+        <TypingDots className="gap-[5px]" dotClassName="size-[7px]" />
       </div>
     </div>
   );

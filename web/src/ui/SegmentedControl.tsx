@@ -26,12 +26,13 @@ export function SegmentedControl<T extends string>({
       aria-label={ariaLabel}
       className={cn("relative isolate flex w-full rounded-full border-0 bg-surface-2 p-0.5", className)}
     >
-      <SegmentedControlIndicator className="absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) -z-10 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-full border-0 bg-surface shadow-subtle transition-[left,width] duration-200 ease-spring not-data-visible:hidden data-[activation-direction=none]:transition-none" />
+      {/* It slides by translate, which the compositor runs, and springs like the tab bar's highlight. */}
+      <SegmentedControlIndicator className="absolute top-(--segmented-control-indicator-top) left-0 -z-10 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) translate-x-(--segmented-control-indicator-left) rounded-full border-0 bg-surface shadow-subtle [transition:translate_var(--spring-page),width_var(--spring-size)] not-data-visible:hidden data-[activation-direction=none]:transition-none" />
       {options.map((o) => (
         <SegmentedControlItem
           key={o.value}
           value={o.value}
-          className="relative min-h-9 flex-1 rounded-full px-3 text-subheadline font-medium text-text-2 before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] focus-visible:outline-offset-0 data-checked:font-semibold data-checked:text-text"
+          className="relative min-h-9 flex-1 rounded-full px-3 text-subheadline font-medium text-text-2 transition-[color,opacity] before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] focus-visible:outline-offset-0 not-data-checked:active:opacity-60 not-data-checked:active:duration-100 data-checked:font-semibold data-checked:text-text"
         >
           {o.label}
         </SegmentedControlItem>

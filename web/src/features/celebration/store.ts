@@ -58,7 +58,7 @@ function write(key: string, value: string) {
 
 export const readCelebrationState = read;
 
-/** Applies an evaluation: a baseline is saved at once; a sheet saves its baseline when it closes. */
+/** Applies an evaluation: a baseline is saved at once; a sheet saves its baseline as it starts to close. */
 export function applyCelebrationResult(result: CelebrationResult, key: string) {
   if (isCelebrationBusy()) return;
   if (result.kind === "store") {
@@ -93,15 +93,19 @@ export function celebratePaydayIfNeeded(input: {
   set({ phase: "showing", data: paydayCelebration(input.amount, input.currency), pendingSave: null });
 }
 
-/** The sheet started closing (Continue, Escape, a tap outside or a swipe). */
+/**
+ * The sheet started closing (Continue, Escape, a tap outside or a swipe). Its baseline is saved
+ * now, so a reload while it slides out doesn't show it again.
+ */
 export function beginDismissCelebration() {
-  if (presentation.phase === "showing") set({ ...presentation, phase: "dismissing" });
+  if (presentation.phase !== "showing") return;
+  if (presentation.pendingSave) write(presentation.pendingSave.key, JSON.stringify(presentation.pendingSave.state));
+  set({ ...presentation, phase: "dismissing", pendingSave: null });
 }
 
-/** The sheet has closed: save its baseline and look again. */
+/** The sheet has closed: look again. */
 export function finishDismissCelebration() {
   if (presentation.phase === "idle") return;
-  if (presentation.pendingSave) write(presentation.pendingSave.key, JSON.stringify(presentation.pendingSave.state));
   set({ phase: "idle" });
   afterDismiss?.();
 }

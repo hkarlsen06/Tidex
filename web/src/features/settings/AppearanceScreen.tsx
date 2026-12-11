@@ -1,18 +1,49 @@
+import { Check } from "lucide-react";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { type ThemePreference, setThemePreference, useTheme } from "@/app/theme";
 import { useSettingsWrites, useUserSettings, type SettingsChanges } from "@/data/settings";
 import { t } from "@/i18n";
-import { ErrorBanner } from "@/ui/Banner";
 import { cn } from "@/ui/cn";
 import { ListSection, ToggleRow } from "@/ui/List";
 import { Select, type SelectOption } from "@/ui/Select";
 import { SegmentedControl } from "@/ui/SegmentedControl";
-import { SettingsPage } from "./SettingsPage";
+import { SettingsError, SettingsPage } from "./SettingsPage";
 
 type CalendarColors = "workplace" | "monochrome";
 type StartupTab = "home" | "shifts" | "stats" | "sharing";
 const TABS: StartupTab[] = ["home", "shifts", "stats", "sharing"];
 const TAB_LABEL = { home: "tabs.home", shifts: "tabs.shifts", stats: "tabs.stats", sharing: "tabs.sharing" } as const;
+
+/** Switches the theme with the whole screen crossfading to the new colours, instead of every colour flipping in one frame. */
+function switchTheme(next: ThemePreference) {
+  const apply = () => flushSync(() => setThemePreference(next));
+  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) apply();
+  else document.startViewTransition(apply);
+}
+
+/**
+ * One of a few texts in one place, such as a footer that describes the current choice. They lie on
+ * top of each other, so the place keeps the height of the longest and nothing below it moves when
+ * the choice changes, and the change crossfades.
+ */
+function OneOf({ texts, current }: { texts: readonly string[]; current: string }) {
+  return (
+    <span className="grid">
+      {texts.map((text) => (
+        <span
+          key={text}
+          className={cn(
+            "col-start-1 row-start-1 transition-[opacity,visibility] duration-200",
+            text === current ? "visible opacity-100" : "invisible opacity-0",
+          )}
+        >
+          {text}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 const THEMES: { value: ThemePreference; label: "appearance.theme.system" | "appearance.theme.light" | "appearance.theme.dark" }[] = [
   { value: "system", label: "appearance.theme.system" },
@@ -39,22 +70,25 @@ export function AppearanceScreen() {
   const clockButtons = settings?.show_dashboard_clock_buttons ?? true;
   const loading = settings === undefined;
 
+  const themeFooters = [
+    t("appearance.info.systemActive", t("appearance.info.light")),
+    t("appearance.info.systemActive", t("appearance.info.dark")),
+    t("appearance.info.lightActive"),
+    t("appearance.info.darkActive"),
+  ];
   const themeFooter =
     preference === "system"
       ? t("appearance.info.systemActive", t(resolved === "dark" ? "appearance.info.dark" : "appearance.info.light"))
       : t(preference === "dark" ? "appearance.info.darkActive" : "appearance.info.lightActive");
+  const colorFooters = { workplace: t("appearance.calendarContentColor.workplaceDescription"), monochrome: t("appearance.calendarContentColor.monochromeDescription") };
   const tabOptions: SelectOption<StartupTab>[] = TABS.map((tab) => ({ value: tab, label: t(TAB_LABEL[tab]) }));
 
   return (
     <SettingsPage title={t("appearance.title")}>
-      {error && (
-        <ErrorBanner onDismiss={() => setError(null)} className="mb-4">
-          {error}
-        </ErrorBanner>
-      )}
+      <SettingsError error={error} onDismiss={() => setError(null)} />
 
       {/* On a card like the iOS Section, so the Dark preview doesn't sink into a dark page. */}
-      <ListSection header={t("appearance.theme.sectionTitle")} footer={themeFooter}>
+      <ListSection header={t("appearance.theme.sectionTitle")} footer={<OneOf texts={themeFooters} current={themeFooter} />}>
         <div role="radiogroup" aria-label={t("appearance.theme.sectionTitle")} className="grid grid-cols-3 gap-3 p-3">
           {THEMES.map((theme) => (
             <ThemeTile
@@ -64,7 +98,7 @@ export function AppearanceScreen() {
               selected={preference === theme.value}
               disabled={loading}
               onSelect={() => {
-                setThemePreference(theme.value);
+                switchTheme(theme.value);
                 void save({ theme: theme.value });
               }}
             />
@@ -74,7 +108,7 @@ export function AppearanceScreen() {
 
       <ListSection
         header={t("appearance.calendarContentColor.sectionTitle")}
-        footer={t(colors === "workplace" ? "appearance.calendarContentColor.workplaceDescription" : "appearance.calendarContentColor.monochromeDescription")}
+        footer={<OneOf texts={Object.values(colorFooters)} current={colorFooters[colors]} />}
       >
         <div className="p-3">
           <SegmentedControl<CalendarColors>
@@ -153,12 +187,12 @@ function ThemeTile({
       aria-checked={selected}
       disabled={disabled}
       onClick={onSelect}
-      className="flex min-h-11 flex-col items-center gap-2 rounded-md text-subheadline text-text disabled:opacity-50"
+      className="group pressable flex min-h-11 flex-col items-center gap-2 rounded-md text-subheadline font-medium text-text disabled:opacity-50"
     >
       <span
         className={cn(
           "relative block h-20 w-full overflow-hidden rounded-md border-2 transition-colors",
-          selected ? "border-brand" : "border-separator",
+          selected ? "border-brand" : "border-separator group-enabled:group-hover:border-text-3",
         )}
         aria-hidden
       >
@@ -171,7 +205,19 @@ function ThemeTile({
           half(theme)
         )}
       </span>
-      <span className={selected ? "font-semibold" : undefined}>{label}</span>
+      <span>{label}</span>
+      {/* The selection mark under the label, as on iOS: an empty ring, or the ring filled with a check. */}
+      <span className="relative grid size-5 place-items-center" aria-hidden>
+        <span className={cn("absolute inset-0 rounded-full border-[1.5px] transition-colors", selected ? "border-brand" : "border-text-3")} />
+        <span
+          className={cn(
+            "grid size-5 place-items-center rounded-full bg-brand text-on-brand transition-[scale,opacity] duration-250 ease-spring",
+            selected ? "scale-100 opacity-100" : "scale-50 opacity-0",
+          )}
+        >
+          <Check className="size-3" strokeWidth={3.5} />
+        </span>
+      </span>
     </button>
   );
 }

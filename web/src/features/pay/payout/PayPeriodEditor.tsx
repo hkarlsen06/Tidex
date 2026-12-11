@@ -2,6 +2,7 @@ import { addDays, CALENDAR_MONTH_PERIOD, daysBetween, isoWeekday } from "@payrol
 import { useState } from "react";
 import { t } from "@/i18n";
 import { DateField } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
 import { adjustedPayout, canPayInEndMonth, samePeriod, type PayWindow, type StoredPayPeriod } from "../model/schedule";
 import { PaySettingsSection } from "../settings/PaySettingsSection";
 import { DayOfMonthGrid } from "./DayOfMonthGrid";
@@ -89,8 +90,8 @@ export function PayPeriodEditor({
         </PayChoiceGroup>
       </PaySettingsSection>
 
-      {kind === "customMonthly" && (
-        <>
+      <Collapse open={kind === "customMonthly"} gap={24}>
+        <div className="flex flex-col gap-6">
           <PaySettingsSection title={t("settings.pay.period.startDay")}>
             <DayOfMonthGrid
               value={startDay}
@@ -101,7 +102,7 @@ export function PayPeriodEditor({
             />
           </PaySettingsSection>
           {/* A payday on or before the period's last day is always paid the month after. */}
-          {canPayInEndMonth(startDay, payrollDay) && (
+          <Collapse open={canPayInEndMonth(startDay, payrollDay)} gap={24}>
             <PaySettingsSection title={t("settings.pay.period.payoutMonth")}>
               <PayChoiceGroup label={t("settings.pay.period.payoutMonth")}>
                 <PayChoiceRow
@@ -116,11 +117,11 @@ export function PayPeriodEditor({
                 />
               </PayChoiceGroup>
             </PaySettingsSection>
-          )}
-        </>
-      )}
+          </Collapse>
+        </div>
+      </Collapse>
 
-      {kind === "biweekly" && (
+      <Collapse open={kind === "biweekly"} gap={24}>
         <PaySettingsSection>
           <div className="p-3">
             <DateField
@@ -141,7 +142,7 @@ export function PayPeriodEditor({
             />
           </div>
         </PaySettingsSection>
-      )}
+      </Collapse>
 
       {example && (
         <p className="-mt-4.5 px-4 text-footnote text-text-2" data-testid="pay-period-example">

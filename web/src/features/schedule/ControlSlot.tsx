@@ -1,14 +1,19 @@
 import { type LucideIcon, Copy, Info, Move, Pencil, SquareCheckBig, Trash2, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { motion, useIsPresent } from "motion/react";
+import { type ReactNode, useRef } from "react";
 import type { PricedShift } from "@/features/shifts/pricing";
 import { t } from "@/i18n";
 import { cn, SegmentedControl, Spinner } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
+import { fade } from "@/ui/motion";
+import { Swap } from "@/ui/Swap";
 import type { DayOperation } from "./useScheduleActions";
 import { deletionSummary, type SlotContent } from "./interaction";
 import type { CellMode } from "./prefs";
 
 const capsule = "glass-floating flex w-full items-center gap-1 rounded-full p-1";
-const button = "flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-3 text-subheadline font-semibold transition-colors disabled:opacity-40";
+const button =
+  "flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-3 text-subheadline font-semibold transition-[scale,opacity,background-color,color] duration-200 ease-spring enabled:active:scale-[0.96] enabled:active:duration-100 enabled:active:ease-out disabled:opacity-40 motion-reduce:enabled:active:scale-100";
 const fill = "bg-surface dark:bg-white/10";
 const plain = `${fill} text-text`;
 const danger = "bg-danger/10 text-danger";
@@ -27,8 +32,39 @@ type Props = {
   onFinishCopy: () => void;
 };
 
-/** The one place above the month picker (below the grid when side by side) whose content follows what the screen is doing: actionBar on iOS. */
-export function ControlSlot({ content, cellMode, onCellMode, selectedShifts, copyConflicts, busy, onDayAction, onCancel, onDelete, onFinishCopy }: Props) {
+/**
+ * The one place above the month picker (below the grid when side by side) whose content follows what
+ * the screen is doing: actionBar on iOS. It opens and closes as it gains and loses content, the Times
+ * and Earnings switch and the bar crossfade, and the bar keeps its capsule while new content fades in.
+ */
+export function ControlSlot(props: Props) {
+  const { content } = props;
+  const bar = content.kind !== "cell-mode";
+  return (
+    // 8 px is the dock's gap under the slot.
+    <Collapse open={content.kind !== "none"} gap={8}>
+      <Swap id={bar ? "bar" : "cell-mode"}>
+        <Arriving>{bar ? <SlotBar {...props} /> : <CellModeSwitch {...props} />}</Arriving>
+      </Swap>
+    </Collapse>
+  );
+}
+
+function CellModeSwitch({ cellMode, onCellMode }: Props) {
+  return (
+    <SegmentedControl
+      value={cellMode}
+      onValueChange={onCellMode}
+      aria-label={t("shifts.calendar.toggle.hours")}
+      options={[
+        { value: "hours", label: t("shifts.calendar.toggle.hours") },
+        { value: "money", label: t("shifts.calendar.toggle.earnings") },
+      ]}
+    />
+  );
+}
+
+function SlotBar({ content, selectedShifts, copyConflicts, busy, onDayAction, onCancel, onDelete, onFinishCopy }: Props) {
   const cancel = (
     <button type="button" className={cn(button, plain, "px-4")} onClick={onCancel} disabled={busy}>
       {t("common.cancel")}
@@ -37,29 +73,18 @@ export function ControlSlot({ content, cellMode, onCellMode, selectedShifts, cop
 
   switch (content.kind) {
     case "none":
-      return null;
     case "cell-mode":
-      return (
-        <SegmentedControl
-          value={cellMode}
-          onValueChange={onCellMode}
-          aria-label={t("shifts.calendar.toggle.hours")}
-          options={[
-            { value: "hours", label: t("shifts.calendar.toggle.hours") },
-            { value: "money", label: t("shifts.calendar.toggle.earnings") },
-          ]}
-        />
-      );
+      return null;
     case "choose-dates":
       return (
-        <Bar label={t("shifts.accessibility.toggleSelection")}>
+        <Bar kind="choose-dates" label={t("shifts.accessibility.toggleSelection")}>
           <Status icon={SquareCheckBig}>{t("shifts.chooseDates")}</Status>
           {cancel}
         </Bar>
       );
     case "copy":
       return (
-        <Bar label={t("common.copy")}>
+        <Bar kind="copy" label={t("common.copy")}>
           <Status icon={Copy} busy={busy}>
             {busy ? t("shifts.copying") : content.targets === 0 ? t("shifts.chooseDates") : t("preview.shiftsCount", content.targets)}
             {copyConflicts > 0 && <span className="block text-caption text-warning">{t("preview.conflictWarningPlural", copyConflicts)}</span>}
@@ -77,7 +102,7 @@ export function ControlSlot({ content, cellMode, onCellMode, selectedShifts, cop
       );
     case "move":
       return (
-        <Bar label={t("shifts.move")}>
+        <Bar kind="move" label={t("shifts.move")}>
           <Status icon={Move} busy={busy} tone="text-warning">
             {busy ? t("shifts.moving") : t("shifts.selectMoveTarget")}
           </Status>
@@ -86,7 +111,7 @@ export function ControlSlot({ content, cellMode, onCellMode, selectedShifts, cop
       );
     case "days":
       return (
-        <Bar label={t("common.accessibility.selectedCount", content.count)}>
+        <Bar kind="days" label={t("common.accessibility.selectedCount", content.count)}>
           <button type="button" className={cn(button, danger, "flex-1")} disabled={busy} onClick={onDelete}>
             {busy ? <Spinner className="size-4" /> : <Trash2 className="size-5" aria-hidden />}
             {t("shifts.actions.delete")}
@@ -101,7 +126,7 @@ export function ControlSlot({ content, cellMode, onCellMode, selectedShifts, cop
       const summary = deletionSummary(selectedShifts);
       const onlyOccurrences = selectedShifts.length > 0 && summary.occurrences === selectedShifts.length;
       return (
-        <Bar label={t("common.accessibility.selectedCount", 1)}>
+        <Bar kind="day" label={t("common.accessibility.selectedCount", 1)}>
           <IconAction icon={Pencil} label={t("shifts.editButton")} className={plain} onClick={() => onDayAction(content.date, "edit")} />
           <IconAction icon={Copy} label={t("common.copy")} className={cn(fill, "text-link")} onClick={() => onDayAction(content.date, "copy")} />
           {!onlyOccurrences && <IconAction icon={Move} label={t("shifts.move")} className={cn(fill, "text-warning")} onClick={() => onDayAction(content.date, "move")} />}
@@ -115,9 +140,34 @@ export function ControlSlot({ content, cellMode, onCellMode, selectedShifts, cop
   }
 }
 
-function Bar({ label, children }: { label: string; children: ReactNode }) {
+function Bar({ kind, label, children }: { kind: SlotContent["kind"]; label: string; children: ReactNode }) {
+  // The capsule stays while its content changes: the first content shows as it is, and each later one
+  // fades in as the last goes at once, so the bar never holds two copies of a button such as Delete.
+  const first = useRef(kind);
+  const changed = useRef(false);
+  if (kind !== first.current) changed.current = true;
   return (
     <div className={capsule} data-testid="selection-bar" role="region" aria-label={label}>
+      <motion.div
+        key={kind}
+        className="flex min-w-0 flex-1 items-center gap-1"
+        initial={changed.current ? { opacity: 0 } : false}
+        animate={{ opacity: 1, transition: fade.in }}
+      >
+        {children}
+      </motion.div>
+    </div>
+  );
+}
+
+/**
+ * A Swap's content, which can't be pressed, focused or read once it is on its way out, as it lies
+ * over the content arriving in its place for a moment.
+ */
+function Arriving({ className, children }: { className?: string; children: ReactNode }) {
+  const present = useIsPresent();
+  return (
+    <div className={className} inert={!present} aria-hidden={present ? undefined : true}>
       {children}
     </div>
   );

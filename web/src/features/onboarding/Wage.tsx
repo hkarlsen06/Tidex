@@ -1,6 +1,7 @@
 import { WageEditorWageSection } from "@/features/pay/editor/WageEditorWageSection";
 import { canSaveDraft, type WageDraft } from "@/features/pay/model/draft";
 import { t } from "@/i18n";
+import { Collapse } from "@/ui/Collapse";
 import { BackButton, CurrencyField, OnboardingButton, ScreenHeader } from "./parts";
 
 /** What keeps Continue off while the agreement's rates are not there (tariffContinueHint). */
@@ -43,17 +44,21 @@ export function WageScreen({
         title={draft.canUseTariff ? t("onboarding.wage.title") : t("onboarding.wage.simpleTitle")}
         subtitle={t("onboarding.wage.subtitle")}
       />
-      {draft.canUseTariff && <p className="text-footnote text-text-2">{t("onboarding.wage.typeHelper")}</p>}
+      <Collapse open={draft.canUseTariff} gap={24}>
+        <p className="text-footnote text-text-2">{t("onboarding.wage.typeHelper")}</p>
+      </Collapse>
       <div className="flex flex-col gap-5">
-        {!onAgreement && <CurrencyField value={currency} onChange={onCurrency} />}
+        <Collapse open={!onAgreement} gap={20}>
+          <CurrencyField value={currency} onChange={onCurrency} />
+        </Collapse>
         <WageEditorWageSection draft={draft} onChange={setDraft} date={today} currency={onAgreement ? "kr" : currency} />
       </div>
       <div className="flex flex-col gap-2">
-        {hint && (
+        <Collapse open={hint !== null} gap={8}>
           <p className="text-center text-footnote text-text-2" aria-live="polite">
             {hint}
           </p>
-        )}
+        </Collapse>
         <OnboardingButton disabled={!ready || !canSaveDraft(draft)} onClick={onContinue} data-testid="onboarding.wage.continue">
           {t("common.continue")}
         </OnboardingButton>

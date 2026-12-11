@@ -1,10 +1,13 @@
 import { type CustomPauseWindows, normalizeCustomPauseWindows } from "@payroll";
+import { AnimatePresence, motion } from "motion/react";
 import { CirclePause, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { newId } from "@/data/ids";
 import { t } from "@/i18n";
 import { Button, Sheet, SheetActions, TimeField } from "@/ui";
 import { clockMinutes } from "@/features/shifts/time";
+import { Collapse } from "@/ui/Collapse";
+import { useRowMotion } from "@/features/shifts/rowMotion";
 import { type PauseDraft, pauseMinutes, validatePauseDrafts } from "./pauseWindows";
 
 const reasonKeys = {
@@ -40,6 +43,7 @@ export function PauseWindowsEditorSheet({
       end: window.end === "24:00" ? "00:00" : window.end,
     }));
   const [drafts, setDrafts] = useState<PauseDraft[]>(initial);
+  const rowMotion = useRowMotion(16);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
@@ -64,44 +68,51 @@ export function PauseWindowsEditorSheet({
         </SheetActions>
       }
     >
+      {/* Windows, the empty card and the message open and close their place, so the rest slides. */}
       <div className="flex flex-col gap-4">
-        {drafts.length === 0 ? (
+        <Collapse open={drafts.length === 0} gap={16}>
           <div className="flex flex-col items-center gap-3 rounded-lg bg-surface p-6 text-center">
             <CirclePause className="size-7 text-text-3" aria-hidden />
             <p className="text-body text-text-2">{t("shifts.pause.editor.emptyState")}</p>
           </div>
-        ) : (
-          drafts.map((draft) => (
-            <div key={draft.key} className="flex flex-col gap-3 rounded-lg bg-surface p-4" data-testid="pause-window">
-              <div className="flex justify-end">
-                <Button
-                  variant="icon"
-                  className="text-danger"
-                  aria-label={t(
-                    "shifts.accessibility.deleteItem",
-                    draft.start && draft.end ? t("calendar.accessibility.timeRange", draft.start, draft.end) : t("settings.pay.editor.breakTitle"),
-                  )}
-                  onClick={() => setDrafts((all) => all.filter((d) => d.key !== draft.key))}
-                >
-                  <Trash2 className="size-5" aria-hidden />
-                </Button>
+        </Collapse>
+        <AnimatePresence initial={false}>
+          {drafts.map((draft) => (
+            <motion.div
+              key={draft.key}
+              {...rowMotion}
+            >
+              <div className="flex flex-col gap-3 rounded-lg bg-surface p-4" data-testid="pause-window">
+                <div className="flex justify-end">
+                  <Button
+                    variant="icon"
+                    className="text-danger"
+                    aria-label={t(
+                      "shifts.accessibility.deleteItem",
+                      draft.start && draft.end ? t("calendar.accessibility.timeRange", draft.start, draft.end) : t("settings.pay.editor.breakTitle"),
+                    )}
+                    onClick={() => setDrafts((all) => all.filter((d) => d.key !== draft.key))}
+                  >
+                    <Trash2 className="size-5" aria-hidden />
+                  </Button>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <TimeField label={t("common.start")} value={draft.start} onValueChange={(start) => change(draft.key, { start })} />
+                  <TimeField label={t("common.end")} value={draft.end} onValueChange={(end) => change(draft.key, { end })} />
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-footnote text-text-3">{t("shifts.pause.editor.durationLabel")}</span>
+                  <span className="text-body font-medium text-text tabular">
+                    {draft.start && draft.end ? `${pauseMinutes(draft.start, draft.end)} ${t("common.min.short")}` : "—"}
+                  </span>
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <TimeField label={t("common.start")} value={draft.start} onValueChange={(start) => change(draft.key, { start })} />
-                <TimeField label={t("common.end")} value={draft.end} onValueChange={(end) => change(draft.key, { end })} />
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-footnote text-text-3">{t("shifts.pause.editor.durationLabel")}</span>
-                <span className="text-body font-medium text-text tabular">
-                  {draft.start && draft.end ? `${pauseMinutes(draft.start, draft.end)} ${t("common.min.short")}` : "—"}
-                </span>
-              </div>
-            </div>
-          ))
-        )}
+            </motion.div>
+          ))}
+        </AnimatePresence>
         <button
           type="button"
-          className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand/10 text-callout font-semibold text-link"
+          className="pressable flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand/10 text-callout font-semibold text-link hover:bg-brand/15"
           onClick={() => {
             const start = shift.start.slice(0, 5) || "12:00";
             setDrafts((all) => [...all, { key: newId(), start, end: plusMinutes(start, 30) }]);
@@ -110,11 +121,11 @@ export function PauseWindowsEditorSheet({
           <Plus className="size-5" aria-hidden />
           {t("shifts.pause.editor.addWindow")}
         </button>
-        {message && (
+        <Collapse open={message !== null} gap={16}>
           <p className="text-footnote text-danger" role="alert">
             {message}
           </p>
-        )}
+        </Collapse>
       </div>
     </Sheet>
   );

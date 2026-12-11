@@ -4,7 +4,7 @@ import { Banknote, Circle, CircleCheck, Diff, PartyPopper } from "lucide-react";
 import type { ReactNode } from "react";
 import { t } from "@/i18n";
 import { cn, formatMoney, Money } from "@/ui";
-import { PAYOUT_SLOT, PlaceholderBar, ProgressBar, ShiftCardLayout, WorkplaceName } from "./CardParts";
+import { FadeKey, PAYOUT_SLOT, PlaceholderBar, ProgressBar, ShiftCardLayout, WorkplaceName } from "./CardParts";
 import { dateParts, relativeText } from "./format";
 import { type HomePayout, midnight, type PayoutContext, payoutAmount, relativeCountdown } from "./model";
 import { popupPanel } from "@/ui/popup";
@@ -113,10 +113,13 @@ export function PayoutCard({
         }}
         className={cn(
           "relative z-10 inline-flex min-h-8 items-center gap-1.5 rounded-full px-2 py-1.5 text-subheadline font-medium",
+          "transition-[scale,color,background-color] duration-200 ease-spring active:scale-[0.97] active:duration-100 active:ease-out motion-reduce:active:scale-100",
           markedReceived ? "bg-success/12 text-success" : "bg-brand/12 text-link",
         )}
       >
-        {markedReceived ? <CircleCheck className="size-4" aria-hidden /> : <Circle className="size-4" aria-hidden />}
+        <FadeKey id={markedReceived ? "received" : "open"} inline className="flex">
+          {markedReceived ? <CircleCheck className="size-4" aria-hidden /> : <Circle className="size-4" aria-hidden />}
+        </FadeKey>
         {t(markedReceived ? "dashboard.payroll.markedReceived" : "dashboard.payroll.markReceived")}
       </button>
     );
@@ -127,8 +130,10 @@ export function PayoutCard({
     trailingBottom = <span className="text-subheadline text-text-3 tabular-nums">{text}</span>;
   }
 
+  const trailingKind = !showPayout ? "placeholder" : context.showsReceivedToggle ? "toggle" : "countdown";
   const card = (
-    <div className="relative rounded-card">
+    // The card sinks while its own button is pressed, not while the received pill is.
+    <div className="relative rounded-card transition-[scale] duration-250 ease-spring has-[>button:active]:scale-[0.98] has-[>button:active]:duration-100 has-[>button:active]:ease-out motion-reduce:has-[>button:active]:scale-100">
       <button
         type="button"
         onClick={onOpen}
@@ -148,29 +153,40 @@ export function PayoutCard({
         </span>
       </button>
       <div className="pointer-events-none relative [&_button]:pointer-events-auto">
-        <ShiftCardLayout leadingTop={label} leadingBottom={dateLine} trailingTop={amountNode} trailingBottom={trailingBottom} />
+        <ShiftCardLayout
+          leadingTop={label}
+          leadingBottom={dateLine}
+          trailingTop={<FadeKey id={showPayout ? "amount" : "placeholder"}>{amountNode}</FadeKey>}
+          trailingBottom={<FadeKey id={trailingKind}>{trailingBottom}</FadeKey>}
+        />
       </div>
-      {context.progress !== null && <ProgressBar value={context.progress} />}
+      {/* As on iOS, a payout marked received or a month without progress empties the bar rather than dropping it. */}
+      <ProgressBar value={context.progress ?? 0} />
     </div>
   );
 
-  if (!context.canSetReceived) return <div className={PAYOUT_SLOT}>{card}</div>;
+  // Payday's card sits in a menu trigger, so the card is a new one when a month change crosses
+  // payday, and it fades in like the other cards' parts.
   return (
-    <div className={PAYOUT_SLOT}>
-      <Menu>
-        <MenuContextTrigger>{card}</MenuContextTrigger>
-        <MenuContent className={cn(popupPanel, "min-w-64")}>
-          <MenuItem className={menuItem} onSelect={() => onSetReceived(true)}>
-            <MenuItemIcon>{markedReceived ? <CircleCheck className="size-5 text-link" aria-hidden /> : <Circle className="size-5 text-link" aria-hidden />}</MenuItemIcon>
-            {t("dashboard.payroll.status.received")}
-          </MenuItem>
-          <MenuItem className={menuItem} onSelect={() => onSetReceived(false)}>
-            <MenuItemIcon>{markedReceived ? <Circle className="size-5 text-link" aria-hidden /> : <CircleCheck className="size-5 text-link" aria-hidden />}</MenuItemIcon>
-            {t("dashboard.payroll.status.notReceived")}
-          </MenuItem>
-        </MenuContent>
-      </Menu>
-    </div>
+    <FadeKey id={context.canSetReceived ? "payday" : "plain"} className={PAYOUT_SLOT}>
+      {context.canSetReceived ? (
+        <Menu>
+          <MenuContextTrigger>{card}</MenuContextTrigger>
+          <MenuContent className={cn(popupPanel, "min-w-64")}>
+            <MenuItem className={menuItem} onSelect={() => onSetReceived(true)}>
+              <MenuItemIcon>{markedReceived ? <CircleCheck className="size-5 text-link" aria-hidden /> : <Circle className="size-5 text-link" aria-hidden />}</MenuItemIcon>
+              {t("dashboard.payroll.status.received")}
+            </MenuItem>
+            <MenuItem className={menuItem} onSelect={() => onSetReceived(false)}>
+              <MenuItemIcon>{markedReceived ? <Circle className="size-5 text-link" aria-hidden /> : <CircleCheck className="size-5 text-link" aria-hidden />}</MenuItemIcon>
+              {t("dashboard.payroll.status.notReceived")}
+            </MenuItem>
+          </MenuContent>
+        </Menu>
+      ) : (
+        card
+      )}
+    </FadeKey>
   );
 }
 

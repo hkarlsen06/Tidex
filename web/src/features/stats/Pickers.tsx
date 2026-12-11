@@ -1,9 +1,10 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useRef } from "react";
 import { currentYearMonth, sharedMonth, useSharedMonth } from "@/features/month/store";
 import { t, textDirection } from "@/i18n";
 import { Button, cn } from "@/ui";
+import { fade, spring } from "@/ui/motion";
 import { type StatsPeriod, statsPrefs } from "./prefs";
 
 const PILL = "glass-floating isolate flex h-[50px] items-center rounded-full";
@@ -36,15 +37,15 @@ export function PeriodPicker({ period }: { period: StatsPeriod }) {
             tabIndex={selected ? 0 : -1}
             onClick={() => statsPrefs.setPeriod(option.value)}
             className={cn(
-              "relative h-full min-w-11 rounded-full px-3.5 text-subheadline font-semibold whitespace-nowrap",
-              selected ? "text-link" : "text-text-2",
+              "relative h-full min-w-11 rounded-full px-3.5 text-subheadline font-semibold whitespace-nowrap transition-[scale,color,background-color] duration-200 ease-spring active:scale-[0.97] active:duration-100 active:ease-out motion-reduce:active:scale-100",
+              selected ? "text-link" : "text-text-2 hover:bg-text/6 hover:text-text",
             )}
           >
             {selected && (
               <motion.span
                 layoutId="stats-period-selection"
                 className="absolute inset-0 -z-10 rounded-full bg-brand/12"
-                transition={{ type: "spring", duration: 0.25, bounce: 0.2 }}
+                transition={spring.page}
               />
             )}
             {option.label}
@@ -55,15 +56,23 @@ export function PeriodPicker({ period }: { period: StatsPeriod }) {
   );
 }
 
+const slide = {
+  enter: (offset: number) => ({ opacity: 0, x: offset }),
+  center: { opacity: 1, x: 0, transition: { x: spring.page, opacity: fade.in } },
+  exit: (offset: number) => ({ opacity: 0, x: -offset, transition: { x: spring.page, opacity: fade.out } }),
+};
+
 const LONG_PRESS_MS = 350;
 const SWIPE_PX = 30;
 
 /** The year, shown where the month picker is while Stats shows a year. Changing year keeps the month. */
 export function YearPicker({ className }: { className?: string }) {
-  const { year, month } = useSharedMonth();
+  const { year, month, direction } = useSharedMonth();
   const press = useRef<{ x: number; y: number; timer: number; handled: boolean } | null>(null);
   const rtl = textDirection() === "rtl";
   const [Back, Forward] = rtl ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
+  // The year slides in from the side it came from, as the month does in MonthPager.
+  const offset = (direction === "previous" ? -1 : 1) * (rtl ? -1 : 1) * 24;
   const currentYear = currentYearMonth().year;
   const goTo = (target: number) => sharedMonth.goTo(target, month);
 
@@ -111,9 +120,14 @@ export function YearPicker({ className }: { className?: string }) {
         onPointerUp={onPointerUp}
         onPointerCancel={() => press.current && window.clearTimeout(press.current.timer)}
         onPointerLeave={() => press.current && window.clearTimeout(press.current.timer)}
-        className="flex h-full min-w-0 flex-1 touch-pan-y items-center justify-center rounded-full text-body font-medium tabular-nums text-text select-none"
+        className="relative flex h-full min-w-0 flex-1 touch-pan-y items-center justify-center overflow-hidden rounded-full text-body font-medium tabular-nums text-text select-none"
       >
-        {year}
+        {/* `custom` hands the leaving year the latest direction, so a reversal sends it the right way. */}
+        <AnimatePresence initial={false} mode="popLayout" custom={offset}>
+          <motion.span key={year} custom={offset} variants={slide} initial="enter" animate="center" exit="exit">
+            {year}
+          </motion.span>
+        </AnimatePresence>
       </div>
       <Button variant="icon" aria-label={t("common.nextYear")} onClick={() => goTo(year + 1)}>
         <Forward className="size-5 text-link" aria-hidden />

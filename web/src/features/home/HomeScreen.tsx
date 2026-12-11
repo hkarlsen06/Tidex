@@ -1,5 +1,6 @@
 import { type PricedShift, payoutTotalsByCurrency } from "@payroll";
 import { TriangleAlert } from "lucide-react";
+import { motion } from "motion/react";
 import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { BottomDock } from "@/app/BottomDock";
 import { type JobRow, useEvents } from "@/data/reads";
@@ -16,8 +17,9 @@ import { ShiftDetailsSheet } from "@/features/schedule/details/ShiftDetailsSheet
 import { useMonthSwipe } from "@/features/month/useMonthSwipe";
 import { useSharedMonth } from "@/features/month/store";
 import { t } from "@/i18n";
-import { LogoMark, Page, PageHeader, toast, useIsWide } from "@/ui";
-import { FEATURED_SLOT } from "./CardParts";
+import { cn, LogoMark, Page, PageHeader, toast, useIsWide } from "@/ui";
+import { fade } from "@/ui/motion";
+import { FadeKey, FEATURED_SLOT } from "./CardParts";
 import { ClockButtons, ClockOutReviewSheet, clockErrorText, JobChooserSheet } from "./clock/ClockSheets";
 import type { ClockOutReview } from "./clock/endSession";
 import type { ClockSession } from "./clock/session";
@@ -77,17 +79,32 @@ export function HomeScreen() {
 function HomeContent() {
   const rows = usePayrollRows();
   const timeZone = useMemo(browserTimeZone, []);
-  if (rows && needsWorkSetup(rows.jobs, rows.snapshots)) return <WorkSetupPlaceholder friends />;
+  // What replaces the loading cards fades in over where they were, as on iOS.
+  const [cold] = useState(() => !rows);
+  if (rows && needsWorkSetup(rows.jobs, rows.snapshots)) {
+    return (
+      <motion.div initial={cold ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={fade.in}>
+        <WorkSetupPlaceholder friends />
+      </motion.div>
+    );
+  }
   return <Dashboard rows={rows} timeZone={timeZone} />;
 }
 
 /** The centred card column; the bottom padding keeps it clear of the floating month pager. */
-function Column({ children, label }: { children: ReactNode; label?: string }) {
+function Column({ children, label, reveal = false, className }: { children: ReactNode; label?: string; reveal?: boolean; className?: string }) {
   return (
     <div className="flex flex-1 flex-col justify-center px-6 pt-4 pb-dock sm:px-10 md:pb-10">
-      <div className="mx-auto flex w-full max-w-[500px] flex-col gap-6" aria-label={label} role={label ? "group" : undefined}>
+      <motion.div
+        className={cn("mx-auto flex w-full max-w-[500px] flex-col gap-6", className)}
+        aria-label={label}
+        role={label ? "group" : undefined}
+        initial={reveal ? { opacity: 0 } : false}
+        animate={{ opacity: 1 }}
+        transition={fade.in}
+      >
         {children}
-      </div>
+      </motion.div>
     </div>
   );
 }
@@ -100,10 +117,12 @@ function Dashboard({ rows, timeZone }: { rows: PayrollRows | undefined; timeZone
   // Totals and the payout only move when a shift ends or a day turns; the featured slot ticks itself.
   const coarseNow = useNow(30_000);
   const data = useHomeData(rows, displayYM, coarseNow, timeZone);
+  const [cold] = useState(() => !rows || !data);
 
   if (!rows || !data) {
     return (
-      <Column label={t("common.loading")}>
+      // One pulse for the whole skeleton, like iOS's shimmer, so loading reads apart from an empty month.
+      <Column label={t("common.loading")} className="animate-pulse motion-reduce:animate-none">
         <div aria-hidden className="contents">
           <TotalCard total={null} year={year} month={month} />
           {showClock && <ClockButtons canClockIn={false} canClockOut={false} onClockIn={() => {}} onClockOut={() => {}} skeleton />}
@@ -115,20 +134,42 @@ function Dashboard({ rows, timeZone }: { rows: PayrollRows | undefined; timeZone
       </Column>
     );
   }
-  return <LoadedDashboard rows={rows} data={data} timeZone={timeZone} showClock={showClock} />;
+  return <LoadedDashboard rows={rows} data={data} timeZone={timeZone} showClock={showClock} reveal={cold} />;
 }
 
 type PendingClockAction =
   | { kind: "clockIn"; jobId: string }
   | { kind: "commit"; jobId: string; review: ClockOutReview };
 
-function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRows; data: HomeData; timeZone: string; showClock: boolean }) {
+function LoadedDashboard({
+  rows,
+  data,
+  timeZone,
+  showClock,
+  reveal,
+}: {
+  rows: PayrollRows;
+  data: HomeData;
+  timeZone: string;
+  showClock: boolean;
+  /** Fade in, because the loading cards were on screen first. */
+  reveal: boolean;
+}) {
   const viewer = useViewer();
   const now = useNow(1000);
   const clock = useClock({ shifts: rows.shifts, recurring: rows.recurring, displayedMonthShifts: data.monthShifts, timeZone, now });
   const jobs = useMemo(() => clockJobs(rows.jobs), [rows.jobs]);
   const [chooserOpen, setChooserOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
+  // The review stays rendered after it closes, so it slides away with its last session; each
+  // opening mounts a fresh one with new times.
+  const [reviewOpenings, setReviewOpenings] = useState(0);
+  const reviewSession = useRef<ClockSession | null>(null);
+  if (reviewOpen && clock.session) reviewSession.current = clock.session;
+  const openReview = () => {
+    setReviewOpenings((n) => n + 1);
+    setReviewOpen(true);
+  };
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [shiftId, setShiftId] = useState<string | null>(null);
   const [eventId, setEventId] = useState<string | null>(null);
@@ -183,6 +224,9 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
   // A job without a wage gets its pay set up first, then the clock action goes on, as on iOS.
   const [paySetup, setPaySetup] = useState<PendingClockAction | null>(null);
   const [resume, setResume] = useState<PendingClockAction | null>(null);
+  // The setup stays rendered with its job after it closes, so it slides away.
+  const paySetupJob = useRef<string | null>(null);
+  if (paySetup) paySetupJob.current = paySetup.jobId;
 
   /** Clock in on a job, setting up a job without a wage first. */
   const clockInOn = (jobId: string) => {
@@ -201,7 +245,7 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
 
   const onClockOut = () => {
     if (!clock.canClockOut) return;
-    if (clock.active.kind === "temporary") setReviewOpen(true);
+    if (clock.active.kind === "temporary") openReview();
     else void endNow();
   };
 
@@ -253,7 +297,7 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
 
   return (
     <>
-      <Column>
+      <Column reveal={reveal}>
         <div {...swipe} className="contents">
           <TotalCard total={data.total} year={data.displayYM.year} month={data.displayYM.month} />
         </div>
@@ -271,7 +315,7 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
             timeZone={timeZone}
           />
           <FeaturedSlot rows={rows} data={data} clockSession={clock.active.kind === "temporary" ? clock.active.session : null} now={now} timeZone={timeZone} 
-            onOpenReview={() => setReviewOpen(true)}
+            onOpenReview={openReview}
             onOpenShift={setShiftId}
             onOpenShiftActions={setActionsShiftId}
             onOpenEvent={setEventId}
@@ -291,9 +335,11 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
           clockInOn(jobId);
         }}
       />
-      {reviewOpen && clock.session && (
+      {reviewSession.current && (
         <ClockOutReviewSheet
-          session={clock.session}
+          key={reviewOpenings}
+          open={reviewOpen && !!clock.session}
+          session={reviewSession.current}
           jobs={jobs}
           timeZone={timeZone}
           onOpenChange={setReviewOpen}
@@ -318,10 +364,10 @@ function LoadedDashboard({ rows, data, timeZone, showClock }: { rows: PayrollRow
           if (actionsShiftId && !clock.busy) void endNow(actionsShiftId);
         }}
       />
-      {paySetup && (
+      {paySetupJob.current && (
         <JobPaySetupSheet
-          jobId={paySetup.jobId}
-          open
+          jobId={paySetupJob.current}
+          open={paySetup !== null}
           onOpenChange={(open) => !open && setPaySetup(null)}
           onDone={() => {
             setResume(paySetup);
@@ -439,7 +485,13 @@ function FeaturedSlot({
   } else {
     content = <EmptyShiftCard />;
   }
-  return <div className={FEATURED_SLOT}>{content}</div>;
+  // A month that brings another kind of card fades it in; the same kind only updates, so its amount rolls.
+  const kind = clockSession ? "clock" : (data.featured?.kind ?? (data.hasAnyShifts ? "empty" : "first"));
+  return (
+    <FadeKey id={kind} className={FEATURED_SLOT}>
+      {content}
+    </FadeKey>
+  );
 }
 
 /** While clocked in, the tab title shows the time on the clock so another tab can see it. */
@@ -470,7 +522,7 @@ function HomeError({ onRetry }: { onRetry: () => void }) {
       <TriangleAlert className="size-12 text-warning" aria-hidden />
       <p className="text-body font-medium text-text">{t("dashboard.loadError")}</p>
       <p className="text-subheadline text-text-2">{t("common.error.loadFailed")}</p>
-      <button type="button" onClick={onRetry} className="rounded-lg bg-brand/10 px-5 py-3 text-subheadline font-medium text-link">
+      <button type="button" onClick={onRetry} className="pressable rounded-lg bg-brand/10 px-5 py-3 text-subheadline font-medium text-link hover:bg-brand/15">
         {t("common.retry")}
       </button>
     </div>

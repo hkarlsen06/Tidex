@@ -13,6 +13,8 @@ import type { JobRow, PayrollAdjustmentRow } from "@/data/reads";
 import { t } from "@/i18n";
 import { PayrollAdjustmentFormSheet, type PayrollAdjustmentFormContext } from "@/features/payroll";
 import { Button, cn, formatMoney, Money, RowChevron, Sheet } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
+import { Swap } from "@/ui/Swap";
 import { WorkplaceName } from "./CardParts";
 import { dayMonth, hoursText, monthYear } from "./format";
 import { breakdownShifts, type HomePayout, isCalendarMonth, type PayoutLabel, payoutAmount, samePayout } from "./model";
@@ -179,38 +181,43 @@ export function PayoutDetailsSheet({
     <>
       <Sheet open={open} onOpenChange={onOpenChange} size="lg" title={t("dashboard.payrollDetails.title")}>
         <div className="flex flex-col gap-3 pt-2">
-          {canShowPrevious && !showPrevious && (
-            <Button variant="plain" className="-mt-1 self-start" onClick={() => setShowPrevious(true)}>
+          <Collapse open={canShowPrevious && !showPrevious} gap={12} className="flex">
+            <Button variant="plain" className="-mt-1" onClick={() => setShowPrevious(true)}>
               {t("dashboard.seePreviousPayout")}
             </Button>
-          )}
-          {sections.map((section, index) => (
-            <div key={section.key} className="flex flex-col gap-3">
-              {index > 0 && <hr className="my-2 border-t-2 border-separator" />}
-              <SectionView section={section} expanded={expanded} toggle={toggle} onAdd={() => openForm(section)} onEdit={(a) => openForm(section, a)} onClose={() => onOpenChange(false)} />
-            </div>
-          ))}
-          {sections.length > 1 && (
-            <>
-              <hr className="my-2 border-t-2 border-separator" />
-              {totals.map((total) => (
-                <div key={total.currency} className="flex flex-col gap-3" data-testid="payout-total">
-                  {(total.tax ?? 0) > 0 && (
-                    <>
-                      <Row label={t("dashboard.payrollDetails.totalGross")} value={money(total.gross, total.currency)} />
-                      <Row label={t("dashboard.payrollDetails.totalTax")} value={negative(total.tax ?? 0, total.currency)} />
-                    </>
-                  )}
-                  <Highlight label={total.label} amount={payoutAmount(total)} currency={total.currency} />
+          </Collapse>
+          {/* The previous payout crossfades in where this one was, and the sheet glides to its height. */}
+          <Swap id={shown === payout ? "current" : "previous"}>
+            <div className="flex flex-col gap-3">
+              {sections.map((section, index) => (
+                <div key={section.key} className="flex flex-col gap-3">
+                  {index > 0 && <hr className="my-2 border-t-2 border-separator" />}
+                  <SectionView section={section} expanded={expanded} toggle={toggle} onAdd={() => openForm(section)} onEdit={(a) => openForm(section, a)} onClose={() => onOpenChange(false)} />
                 </div>
               ))}
-              {totals.some((total) => total.mixedBasis) && <p className="text-footnote text-text-2">{t("dashboard.payrollDetails.mixedBasisNote")}</p>}
-            </>
-          )}
+              {sections.length > 1 && (
+                <>
+                  <hr className="my-2 border-t-2 border-separator" />
+                  {totals.map((total) => (
+                    <div key={total.currency} className="flex flex-col gap-3" data-testid="payout-total">
+                      {(total.tax ?? 0) > 0 && (
+                        <>
+                          <Row label={t("dashboard.payrollDetails.totalGross")} value={money(total.gross, total.currency)} />
+                          <Row label={t("dashboard.payrollDetails.totalTax")} value={negative(total.tax ?? 0, total.currency)} />
+                        </>
+                      )}
+                      <Highlight label={total.label} amount={payoutAmount(total)} currency={total.currency} />
+                    </div>
+                  ))}
+                  {totals.some((total) => total.mixedBasis) && <p className="text-footnote text-text-2">{t("dashboard.payrollDetails.mixedBasisNote")}</p>}
+                </>
+              )}
+            </div>
+          </Swap>
           <p className="mt-3 text-footnote text-text-2">{t("dashboard.payrollDetails.estimateHelp")}</p>
         </div>
       </Sheet>
-      {form && <PayrollAdjustmentFormSheet open onOpenChange={(next) => !next && setForm(null)} context={form} />}
+      <PayrollAdjustmentFormSheet open={form !== null} onOpenChange={(next) => !next && setForm(null)} context={form} />
     </>
   );
 }
@@ -273,7 +280,9 @@ function ExpandRow({
       ) : (
         <div className="flex items-baseline justify-between gap-3" data-testid={testId}>{content}</div>
       )}
-      {open && children}
+      <Collapse open={open} gap={8}>
+        <div className="flex flex-col gap-2">{children}</div>
+      </Collapse>
     </div>
   );
 }
@@ -490,7 +499,7 @@ function AdjustmentGroup({
         <button
           type="button"
           onClick={onAdd}
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-brand/10 py-2 text-callout font-medium text-text-2 hover:bg-brand/15"
+          className="pressable flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-brand/10 py-2 text-callout font-medium text-text-2 hover:bg-brand/15"
         >
           <Plus className="size-3.5" aria-hidden />
           {t("dashboard.payrollDetails.addAdjustment")}
@@ -513,7 +522,7 @@ function AdjustmentCard({ adjustment, currency, onEdit }: { adjustment: PayrollA
         onClick={onEdit}
         title={t("dashboard.payrollDetails.editAdjustment")}
         data-testid="payout-details-adjustment"
-        className="flex w-full flex-col gap-1 rounded-lg bg-surface-2/40 p-3 text-start hover:bg-surface-2/70"
+        className="pressable flex w-full flex-col gap-1 rounded-lg bg-surface-2/40 p-3 text-start hover:bg-surface-2/70"
       >
         <span className="flex items-baseline justify-between gap-3">
           <span className="min-w-0 truncate text-callout font-semibold text-text">{t(CATEGORY_LABELS[adjustment.category])}</span>

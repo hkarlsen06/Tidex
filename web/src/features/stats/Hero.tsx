@@ -1,11 +1,17 @@
 import { ArrowDownRight, ArrowUpRight, Info, Minus } from "lucide-react";
 import { AnimateNumber } from "motion-plus/react";
-import { currentLanguage, t, tx } from "@/i18n";
+import { type ReactNode, useRef } from "react";
+import { currentLanguage, currentLocale, t, tx } from "@/i18n";
 import { cn, currencyOption, Money } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
 import { MixedCurrencyPopover } from "@/features/home/MixedCurrencyPopover";
 import { count, hours, money, monthName, percentText, roundHalfAway, sentenceCase } from "./format";
 import type { Hero as HeroData, Metrics } from "./lattice";
 import { previousMonthOf } from "./lattice";
+import { FadeText, fadeHidden } from "./parts";
+
+/** How the hero's numbers roll to a new value, the same as Money's. */
+const ROLL = { y: { type: "spring", visualDuration: 0.8, bounce: 0, delay: 0.05 } } as const;
 
 /** The period's pay with its caption, qualifier and change, and the metric strip under it. */
 export function Hero({ hero, metrics, currency }: { hero: HeroData; metrics: Metrics; currency: string }) {
@@ -57,36 +63,51 @@ export function Hero({ hero, metrics, currency }: { hero: HeroData; metrics: Met
         ? tx("stats.hero.changeSameTime", percentText(hero.change.value), previousName)
         : null;
   const accessibleSummary = `${caption}, ${money(hero.amount, currency)}, ${qualifierText}${hasOther ? `, ${chipText}` : ""}`;
+  // A change line that goes away fades out with its last words instead of the next period's.
+  const shownChange = useRef<{ id: string; node: ReactNode }>({ id: "", node: null });
+  if (hasChange) {
+    shownChange.current = {
+      id: `${hero.change.kind}:${whole}:${previousName}`,
+      node: (
+        <span className="flex items-center justify-center gap-1">
+          <ChangeIcon className={cn("size-3.5", gain ? "text-success" : "text-text-2")} aria-hidden />
+          <span className={cn("[&_strong]:font-semibold", gain ? "[&_strong]:text-success" : "[&_strong]:text-text-2")}>{changeNode}</span>
+        </span>
+      ),
+    };
+  }
 
   return (
     <section className="pt-6" data-testid="stats-hero">
       <div className="flex flex-col items-center text-center">
         <p className="sr-only" data-testid="stats-hero-summary">{accessibleSummary}</p>
         <p aria-hidden className="mb-2 text-subheadline font-medium text-text-2">
-          {caption}
+          <FadeText id={caption}>{caption}</FadeText>
         </p>
         <HeroAmount amount={hero.amount} currency={currency} muted={isEmpty} />
         <p aria-hidden className="mt-2 flex min-h-[1.35em] flex-wrap items-center justify-center gap-x-2 text-subheadline text-text-2 tabular-nums" data-testid="stats-qualifier">
-          <span>{qualifier}</span>
+          <FadeText id={qualifierText}>{qualifier}</FadeText>
         </p>
-        {hasOther && (
-          <MixedCurrencyPopover
-            entries={hero.breakdown}
-            aria-label={`${t("stats.currencyBreakdown.show")}: ${chipText}`}
-            className="-mb-2 mt-1 inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-subheadline font-medium text-link tabular-nums"
-            data-testid="stats-currency-chip"
-          >
-            {chipText}
-            <Info className="size-4" aria-hidden />
-          </MixedCurrencyPopover>
-        )}
+        {/* The chip comes and goes with the job filter, so the lines under it slide instead of jumping. */}
+        <Collapse open={hasOther} className="flow-root">
+          {hasOther && (
+            <MixedCurrencyPopover
+              entries={hero.breakdown}
+              aria-label={`${t("stats.currencyBreakdown.show")}: ${chipText}`}
+              className="-mb-2 mt-1 inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-subheadline font-medium text-link tabular-nums transition-colors hover:bg-brand/10 active:bg-brand/15"
+              data-testid="stats-currency-chip"
+            >
+              {chipText}
+              <Info className="size-4" aria-hidden />
+            </MixedCurrencyPopover>
+          )}
+        </Collapse>
         <p
           aria-hidden={!hasChange}
-          className={cn("mt-2 flex min-h-[1.35em] items-center justify-center gap-1 text-subheadline text-text-2 tabular-nums", !hasChange && "invisible")}
+          className={cn("mt-2 flex min-h-[1.35em] items-center justify-center text-subheadline text-text-2 tabular-nums", fadeHidden(!hasChange))}
           data-testid="stats-change"
         >
-          <ChangeIcon className={cn("size-3.5", gain ? "text-success" : "text-text-2")} aria-hidden />
-          <span className={cn("[&_strong]:font-semibold", gain ? "[&_strong]:text-success" : "[&_strong]:text-text-2")}>{changeNode}</span>
+          <FadeText id={shownChange.current.id}>{shownChange.current.node}</FadeText>
         </p>
       </div>
       <MetricStrip metrics={metrics} currency={currency} isEmpty={isEmpty} />
@@ -99,13 +120,16 @@ function HeroAmount({ amount, currency, muted }: { amount: number; currency: str
   const { value, display } = currencyOption(currency);
   const unit = <span className="text-[0.45em] font-medium text-text-3">{value}</span>;
   return (
-    <p aria-hidden className={cn("tabular inline-flex items-baseline gap-[0.15em] whitespace-nowrap text-[clamp(2.75rem,15vw,4.5rem)] leading-none font-medium", muted ? "text-text-3" : "text-text")} data-testid="stats-amount">
+    <p
+      aria-hidden
+      className={cn(
+        "tabular inline-flex items-baseline gap-[0.15em] whitespace-nowrap text-[clamp(2.75rem,15vw,4.5rem)] leading-none font-medium transition-colors",
+        muted ? "text-text-3" : "text-text",
+      )}
+      data-testid="stats-amount"
+    >
       {display === "prefix" && unit}
-      <AnimateNumber
-        locales={currentLanguage()}
-        format={{ maximumFractionDigits: 0, roundingMode: "halfEven" }}
-        transition={{ y: { type: "spring", visualDuration: 0.8, bounce: 0, delay: 0.05 } }}
-      >
+      <AnimateNumber locales={currentLanguage()} format={{ maximumFractionDigits: 0, roundingMode: "halfEven" }} transition={ROLL}>
         {amount}
       </AnimateNumber>
       {display === "suffix" && unit}
@@ -114,16 +138,20 @@ function HeroAmount({ amount, currency, muted }: { amount: number; currency: str
 }
 
 function MetricStrip({ metrics, currency, isEmpty }: { metrics: Metrics; currency: string; isEmpty: boolean }) {
-  const valueClass = cn("text-title2 font-semibold tabular-nums", isEmpty ? "text-text-3" : "text-text");
+  const valueClass = cn("text-title2 font-semibold tabular-nums transition-colors", isEmpty ? "text-text-3" : "text-text");
   return (
     <dl className="mt-10 grid grid-cols-3 gap-4 text-center" data-testid="stats-metrics">
       <div className="flex flex-col-reverse">
         <dt className="text-footnote text-text-3">{t("stats.hours")}</dt>
-        <dd className={valueClass}>{hours(metrics.hours)}</dd>
+        <dd className={valueClass}>
+          <RollingCount value={metrics.hours} text={hours(metrics.hours)} fractionDigits={1} />
+        </dd>
       </div>
       <div className="flex flex-col-reverse">
         <dt className="text-footnote text-text-3">{t("stats.shifts")}</dt>
-        <dd className={valueClass}>{count(metrics.shifts)}</dd>
+        <dd className={valueClass}>
+          <RollingCount value={metrics.shifts} text={count(metrics.shifts)} fractionDigits={0} />
+        </dd>
       </div>
       <div className="flex flex-col-reverse">
         <dt className="text-footnote text-text-3">{sentenceCase(t("common.perHour"))}</dt>
@@ -132,5 +160,16 @@ function MetricStrip({ metrics, currency, isEmpty }: { metrics: Metrics; currenc
         </dd>
       </div>
     </dl>
+  );
+}
+
+/** A count that rolls to its new value like the pay beside it (numericText on iOS). Screen readers get `text`. */
+function RollingCount({ value, text, fractionDigits }: { value: number; text: string; fractionDigits: number }) {
+  return (
+    <span className="tabular inline-flex" role="text" aria-label={text}>
+      <AnimateNumber aria-hidden locales={currentLocale()} format={{ maximumFractionDigits: fractionDigits }} transition={ROLL}>
+        {value}
+      </AnimateNumber>
+    </span>
   );
 }

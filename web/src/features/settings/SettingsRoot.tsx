@@ -17,7 +17,7 @@ import { t } from "@/i18n";
 import { useUserSettings } from "@/data/settings";
 import { useViewer } from "@/data/viewer";
 import { Avatar } from "@/ui/Avatar";
-import { ListRow, ListSection } from "@/ui/List";
+import { ListRow, ListSection, RowChevron } from "@/ui/List";
 import { Page } from "@/ui/Page";
 import { PageHeader } from "@/ui/PageHeader";
 import { ConnectAIPromoCard } from "./ConnectAIPromoCard";
@@ -41,7 +41,7 @@ export function SettingsRoot() {
 
       <Link
         to="/settings/profile"
-        className="mb-6 flex items-center gap-4 rounded-lg bg-surface px-4 py-3 transition-colors hover:bg-surface-2/60"
+        className="pressable mb-6 flex items-center gap-4 rounded-lg bg-surface px-4 py-3 hover:bg-surface-2/60 active:bg-surface-2"
       >
         <span className="sr-only">{t("profile.title")}: </span>
         <Avatar src={settings?.profile_picture_url ?? viewer.avatar_url} name={viewer.displayName} size={64} decorative />
@@ -49,6 +49,7 @@ export function SettingsRoot() {
           <span className="line-clamp-2 block text-title2 font-bold text-text">{viewer.displayName}</span>
           {viewer.email && <span className="block truncate text-footnote text-text-2">{viewer.email}</span>}
         </span>
+        <RowChevron />
       </Link>
 
       <ConnectAIPromoCard listings={listings} />

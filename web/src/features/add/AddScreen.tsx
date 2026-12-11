@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
+import { type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useNotificationPreferences, useRecurringShifts, useShifts } from "@/data/reads";
 import { useViewer } from "@/data/viewer";
 import { useNeedsWorkSetup } from "@/features/home/useHomeData";
@@ -17,10 +18,14 @@ import { storedEndTime } from "@/features/shifts/time";
 import { MAX_TIME_CHIPS } from "@/features/shifts/timeInput";
 import type { AddLink } from "@/features/schedule/linkSearch";
 import { t } from "@/i18n";
-import { Banner, Button, confirm, DEFAULT_CURRENCY, Page, Sheet, SkeletonRows, toast, useIsWide } from "@/ui";
+import { Banner, Button, confirm, DEFAULT_CURRENCY, Page, Sheet, toast, useIsWide } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
+import { fade } from "@/ui/motion";
+import { Swap } from "@/ui/Swap";
 import { BottomDock } from "@/app/BottomDock";
 import { AddBar } from "./AddBar";
 import { AddHeader } from "./AddHeader";
+import { AddSkeleton } from "./AddSkeleton";
 import { clearDraft, DRAFT_SAVE_DELAY_MS, loadDraft, saveDraft } from "./draftStorage";
 import { JobPickerSheet } from "./JobPickerSheet";
 import { eventDays, effectiveJobId, emptyDraft, formReducer, hasContent, idsForRows, initialState, submitBlockers } from "./model";
@@ -31,6 +36,7 @@ import { RecurringPreviewSheet } from "./RecurringPreviewSheet";
 import { SingleMode } from "./SingleMode";
 import { usePaymentSuggestion } from "./paymentSuggestion";
 import { useAddData, useAddPricing } from "./useAddData";
+import { useLastNonNull } from "./useLastNonNull";
 
 type PendingSetup = { jobId: string; then: "pick" | "add" };
 
@@ -281,56 +287,73 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resume, data]);
 
-  // Until the jobs load, a form that may give way to the placeholder would only flash.
-  if (needsWorkSetup !== false) {
-    return (
-      <Page width="wide">
-        <AddHeader />
-        {needsWorkSetup && <WorkSetupPlaceholder />}
-      </Page>
-    );
-  }
+  // A skeleton until the jobs and shifts load, since a form that may give way to the placeholder would only flash.
+  const body = needsWorkSetup === true ? "setup" : needsWorkSetup === false && data ? "form" : "loading";
+  // A form that is there on the first paint shows at once; one that comes after loading fades in, and its bar with it.
+  const formAtFirstPaint = useRef(body === "form");
+  const shownSetup = useLastNonNull(paySetup);
+  const shownPreview = useLastNonNull(
+    preview && draft.start && draft.end ? { preview, start: draft.start, end: storedEndTime(draft.end, draft.start), indefinite: draft.endCondition === null } : null,
+  );
 
   const modeProps = { draft, dispatch, year, month, today };
   const bar = (
-    <AddBar
-      jobs={draft.mode === "events" ? [] : jobs}
-      job={job}
-      onPickJob={() => setPickingJob(true)}
-      onAdd={() => void add()}
-      addDisabled={blockers.length > 0}
-      busy={busy && !previewing}
-      hasContent={content}
-      onClear={() => void clear()}
-      docked={!wide}
-    />
+    <motion.div initial={formAtFirstPaint.current ? false : { opacity: 0 }} animate={{ opacity: 1, transition: fade.in }}>
+      <AddBar
+        jobs={draft.mode === "events" ? [] : jobs}
+        job={job}
+        onPickJob={() => setPickingJob(true)}
+        onAdd={() => void add()}
+        addDisabled={blockers.length > 0}
+        busy={busy && !previewing}
+        hasContent={content}
+        onClear={() => void clear()}
+        docked={!wide}
+      />
+    </motion.div>
   );
   return (
     <Page width="wide">
-      <AddHeader mode={draft.mode} onModeChange={(mode) => dispatch({ type: "mode", mode })} trailing={wide && <MonthPager className="w-72" />} />
-      {failure && (
-        <Banner
-          tone="error"
-          onDismiss={() => setFailure(null)}
-          action={
-            <Button variant="secondary" onClick={() => void add()} disabled={busy}>
-              {t("common.retry")}
-            </Button>
-          }
-          className={`${MODE_WIDTH} mb-4`}
-        >
-          <span data-testid="submit-error" className="whitespace-pre-line">
-            {failure.partial ? `${t("addShift.single.partialSave")}\n${failure.message}` : failure.message}
-          </span>
-        </Banner>
-      )}
-      {!data ? (
-        <SkeletonRows rows={4} />
-      ) : (
+      <AddHeader
+        mode={needsWorkSetup === false ? draft.mode : undefined}
+        onModeChange={(mode) => dispatch({ type: "mode", mode })}
+        trailing={wide && needsWorkSetup !== true && <MonthPager className="w-72" />}
+      />
+      <Collapse open={failure !== null}>
+        {failure && (
+          <div className="pb-4">
+            <Banner
+              tone="error"
+              onDismiss={() => setFailure(null)}
+              action={
+                <Button variant="secondary" onClick={() => void add()} disabled={busy}>
+                  {t("common.retry")}
+                </Button>
+              }
+              className={MODE_WIDTH}
+            >
+              <span data-testid="submit-error" className="whitespace-pre-line">
+                {failure.partial ? `${t("addShift.single.partialSave")}\n${failure.message}` : failure.message}
+              </span>
+            </Banner>
+          </div>
+        )}
+      </Collapse>
+      <Swap id={body}>
+        {body === "setup" && <WorkSetupPlaceholder />}
+        {body === "loading" && <AddSkeleton year={year} month={month} />}
+        {body === "form" && data && (
+          <AnimatePresence mode="wait" initial={false}>
+            <ModePanel key={draft.mode}>
+              {draft.mode === "single" && <SingleMode {...modeProps} data={data} pricing={pricing} currency={currency} payment={payment} onProposePayment={proposePayment} />}
+              {draft.mode === "recurring" && <RecurringMode {...modeProps} data={data} pricing={pricing} currency={currency} />}
+              {draft.mode === "events" && <EventsMode {...modeProps} chips={data.pairs.slice(0, MAX_TIME_CHIPS)} />}
+            </ModePanel>
+          </AnimatePresence>
+        )}
+      </Swap>
+      {body === "form" && data && (
         <>
-          {draft.mode === "single" && <SingleMode {...modeProps} data={data} pricing={pricing} currency={currency} payment={payment} onProposePayment={proposePayment} />}
-          {draft.mode === "recurring" && <RecurringMode {...modeProps} data={data} pricing={pricing} currency={currency} />}
-          {draft.mode === "events" && <EventsMode {...modeProps} chips={data.pairs.slice(0, MAX_TIME_CHIPS)} />}
           {wide ? (
             bar
           ) : (
@@ -353,10 +376,10 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
             }}
           />
           <AddJobSheet open={addingJob} onOpenChange={setAddingJob} onDone={(id) => setResume({ jobId: id, then: "pick" })} />
-          {paySetup && (
+          {shownSetup && (
             <JobPaySetupSheet
-              jobId={paySetup.jobId}
-              open
+              jobId={shownSetup.jobId}
+              open={paySetup !== null}
               onOpenChange={(open) => !open && setPaySetup(null)}
               onDone={() => {
                 setResume(paySetup);
@@ -364,14 +387,11 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
               }}
             />
           )}
-          {preview && draft.start && draft.end && (
+          {shownPreview && (
             <RecurringPreviewSheet
-              open={previewing}
+              open={previewing && preview !== null}
               onOpenChange={setPreviewing}
-              preview={preview}
-              start={draft.start}
-              end={storedEndTime(draft.end, draft.start)}
-              indefinite={draft.endCondition === null}
+              {...shownPreview}
               saving={busy}
               onConfirm={() => void confirmRecurring()}
             />
@@ -391,15 +411,27 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
           ))}
         </ul>
       </Sheet>
-      {paying && (
-        <PayrollAdjustmentFormSheet
-          open
-          onOpenChange={(open) => !open && setPaying(null)}
-          context={paying}
-          onSaved={() => finish(paying.payoutDate)}
-        />
-      )}
+      <PayrollAdjustmentFormSheet
+        open={paying !== null}
+        onOpenChange={(open) => !open && setPaying(null)}
+        context={paying}
+        onSaved={() => paying && finish(paying.payoutDate)}
+      />
       {writes.sheets}
     </Page>
+  );
+}
+
+/**
+ * One mode's form. A switch fades the old form out before the new one fades in, since two
+ * different layouts crossfading over each other read as clutter. The leaving form is inert and
+ * hidden from assistive tech, so neither a tap nor a screen reader finds it.
+ */
+function ModePanel({ children }: { children: ReactNode }) {
+  const present = useIsPresent();
+  return (
+    <motion.div inert={!present} aria-hidden={!present || undefined} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: fade.in }} exit={{ opacity: 0, transition: fade.out }}>
+      {children}
+    </motion.div>
   );
 }

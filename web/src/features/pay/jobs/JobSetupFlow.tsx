@@ -1,17 +1,22 @@
 // Ports of Components/AddJobSheet.swift and Components/JobPaySetupSheet.swift. Both walk the same
 // pay steps the iOS onboarding screens do: wage, supplements (custom wage only), deductions.
 import { Building2, ChevronLeft } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import type { JobRow } from "@/data/reads";
 import { CurrencyField } from "@/features/onboarding/parts";
 import { t } from "@/i18n";
-import { Button, DEFAULT_JOB_COLOR, ErrorBanner, JOB_COLORS, ListRow, ListSection, Sheet, Spinner, TextField, ToggleRow } from "@/ui";
+import { Button, DEFAULT_JOB_COLOR, ErrorBanner, JOB_COLORS, ListRow, ListSection, Sheet, TextField, ToggleRow } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
+import { fade, spring } from "@/ui/motion";
+import { Swap } from "@/ui/Swap";
 import { type BaselineInput, useJobActions } from "../data/useJobActions";
 import { todayISO as todayISOForFlow, usePayData } from "../data/usePayData";
 import { canSaveDraft, createDraft, draftSettings, offersAgreements, type WageDraft } from "../model/draft";
 import { DISABLED_OVERTIME } from "../model/overtime";
 import { AddJobPayDetailsCard, DayOfMonthGrid } from "../payout";
 import { HalfTaxMonthPicker, SupplementsEditorSection, TaxDeductionSection } from "../sections";
+import { useOpenGeneration } from "../sections/controls";
 import { WageEditorWageSection } from "../editor/WageEditorWageSection";
 
 type Step = "details" | "schedule" | "wage" | "supplements" | "deductions";
@@ -53,7 +58,7 @@ export function ColorGrid({ value, onChange }: { value: string; onChange(hex: st
           className="relative grid size-8 place-items-center rounded-full before:absolute before:-inset-1.5 before:content-['']"
         >
           <span
-            className="size-8 rounded-full ring-offset-2 ring-offset-surface aria-checked:ring-2"
+            className="size-8 rounded-full ring-offset-2 ring-offset-surface transition-shadow duration-200 aria-checked:ring-2"
             style={{ background: color.hex, boxShadow: value.toUpperCase() === color.hex ? `0 0 0 2px var(--color-surface), 0 0 0 4px ${color.hex}` : undefined }}
           />
         </button>
@@ -101,6 +106,18 @@ function PaySteps({ step, draft, setDraft, currency, today }: { step: Step; draf
   );
 }
 
+/** The step's title. A new step's title fades in with its content; the one the sheet opens on doesn't. */
+function StepTitle({ step }: { step: Step }) {
+  const [opening] = useState(step);
+  const [moved, setMoved] = useState(false);
+  if (step !== opening && !moved) setMoved(true);
+  return (
+    <span key={step} className={moved ? "block animate-fade-in" : undefined}>
+      {stepTitle(step)}
+    </span>
+  );
+}
+
 const stepTitle = (step: Step): string => {
   switch (step) {
     case "details":
@@ -134,16 +151,29 @@ const previousPayStep = (step: Step, draft: WageDraft, first: Step): Step => {
 };
 
 function FlowFooter({ step, first, canContinue, saving, last, onBack, onContinue }: { step: Step; first: Step; canContinue: boolean; saving: boolean; last: boolean; onBack(): void; onContinue(): void }) {
+  const size = useReducedMotion() ? { duration: 0 } : spring.size;
+  // Closed, Back takes back the row's gap, so Continue grows into the whole row as Back narrows away.
+  const closed = { width: 0, marginInlineEnd: -8, opacity: 0, overflow: "hidden" };
   return (
     <div className="flex gap-2">
-      {step !== first && (
-        <Button variant="secondary" disabled={saving} onClick={onBack}>
-          <ChevronLeft className="size-4 rtl:-scale-x-100" aria-hidden />
-          {t("common.back")}
-        </Button>
-      )}
-      <Button className="flex-1" disabled={!canContinue || saving} onClick={onContinue}>
-        {saving ? <Spinner /> : last ? t("common.save") : t("common.continue")}
+      <AnimatePresence initial={false}>
+        {step !== first && (
+          <motion.div
+            key="back"
+            className="shrink-0"
+            initial={closed}
+            animate={{ width: "auto", marginInlineEnd: 0, opacity: 1, transition: { default: size, opacity: fade.in }, transitionEnd: { overflow: "visible" } }}
+            exit={{ ...closed, transition: { default: size, opacity: fade.out } }}
+          >
+            <Button variant="secondary" disabled={saving} onClick={onBack}>
+              <ChevronLeft className="size-4 rtl:-scale-x-100" aria-hidden />
+              {t("common.back")}
+            </Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <Button className="flex-1" disabled={!canContinue} loading={saving} onClick={onContinue}>
+        {last ? t("common.save") : t("common.continue")}
       </Button>
     </div>
   );
@@ -155,8 +185,10 @@ function FlowFooter({ step, first, canContinue, saving, last, onBack, onContinue
  */
 export function AddJobSheet({ open, onOpenChange, onDone }: { open: boolean; onOpenChange(open: boolean): void; onDone?(jobId: string): void }) {
   const data = usePayData();
-  if (!open || !data) return null;
-  return <AddJobFlow open={open} onOpenChange={onOpenChange} onDone={onDone} initial={data.newJob} activeJobs={data.activeJobs} />;
+  // The flow stays rendered while it closes, and each opening starts it over.
+  const generation = useOpenGeneration(open);
+  if (!data || (generation === 0 && !open)) return null;
+  return <AddJobFlow key={generation} open={open} onOpenChange={onOpenChange} onDone={onDone} initial={data.newJob} activeJobs={data.activeJobs} />;
 }
 
 function AddJobFlow({ open, onOpenChange, onDone, initial, activeJobs }: { open: boolean; onOpenChange(open: boolean): void; onDone?(jobId: string): void; initial: { currency: string; payrollDay: number }; activeJobs: JobRow[] }) {
@@ -231,7 +263,7 @@ function AddJobFlow({ open, onOpenChange, onDone, initial, activeJobs }: { open:
       open={open}
       onOpenChange={(o) => !saving && onOpenChange(o)}
       dismissible={!saving}
-      title={stepTitle(step)}
+      title={<StepTitle step={step} />}
       size="lg"
       footer={
         <FlowFooter
@@ -246,35 +278,39 @@ function AddJobFlow({ open, onOpenChange, onDone, initial, activeJobs }: { open:
       }
     >
       <div className="flex flex-col gap-4 pt-2">
-        {step === "details" ? (
-          <>
-            <div className="grid size-14 place-items-center self-center rounded-full" style={{ background: `${color}22`, color }}>
-              <Building2 className="size-7" aria-hidden />
-            </div>
-            <Card>
-              <TextField
-                label={t("settings.pay.add_job.name")}
-                placeholder={t("onboarding.jobBasics.namePlaceholder")}
-                value={name}
-                maxLength={100}
-                autoCapitalize="words"
-                onChange={(e) => setName(e.target.value)}
-              />
-            </Card>
-            <Card title={t("settings.pay.add_job.color_label")}>
-              <ColorGrid value={color} onChange={setColor} />
-            </Card>
-            <AddJobPayDetailsCard payrollDay={payrollDay} onChange={setPayrollDay} />
-            {job === null && (
+        <Swap id={step} resize={false}>
+          {step === "details" ? (
+            <div className="flex flex-col gap-4">
+              <div className="grid size-14 place-items-center self-center rounded-full transition-colors duration-200" style={{ background: `${color}22`, color }}>
+                <Building2 className="size-7" aria-hidden />
+              </div>
               <Card>
-                <CurrencyField value={currency} onChange={chooseCurrency} />
+                <TextField
+                  label={t("settings.pay.add_job.name")}
+                  placeholder={t("onboarding.jobBasics.namePlaceholder")}
+                  value={name}
+                  maxLength={100}
+                  autoCapitalize="words"
+                  onChange={(e) => setName(e.target.value)}
+                />
               </Card>
-            )}
-          </>
-        ) : (
-          <PaySteps step={step} draft={draft} setDraft={setDraft} currency={resolvedCurrency(draft, currency)} today={today} />
-        )}
-        {error && <ErrorBanner>{error}</ErrorBanner>}
+              <Card title={t("settings.pay.add_job.color_label")}>
+                <ColorGrid value={color} onChange={setColor} />
+              </Card>
+              <AddJobPayDetailsCard payrollDay={payrollDay} onChange={setPayrollDay} />
+              {job === null && (
+                <Card>
+                  <CurrencyField value={currency} onChange={chooseCurrency} />
+                </Card>
+              )}
+            </div>
+          ) : (
+            <PaySteps step={step} draft={draft} setDraft={setDraft} currency={resolvedCurrency(draft, currency)} today={today} />
+          )}
+        </Swap>
+        <Collapse open={!!error} gap={16}>
+          {error && <ErrorBanner>{error}</ErrorBanner>}
+        </Collapse>
       </div>
     </Sheet>
   );
@@ -287,9 +323,12 @@ function AddJobFlow({ open, onOpenChange, onDone, initial, activeJobs }: { open:
 export function JobPaySetupSheet({ jobId, open, onOpenChange, onDone }: { jobId: string; open: boolean; onOpenChange(open: boolean): void; onDone?(): void }) {
   const data = usePayData();
   const job = data?.jobs.find((j) => j.id === jobId);
-  if (!open || !data || !job) return null;
+  // The flow stays rendered while it closes, and each opening starts it over.
+  const generation = useOpenGeneration(open);
+  if (!data || !job || (generation === 0 && !open)) return null;
   return (
     <PaySetupFlow
+      key={generation}
       job={job}
       hasBaseline={data.isConfigured(job.id)}
       initialCurrency={job.currency || data.defaultCurrency}
@@ -345,7 +384,7 @@ function PaySetupFlow({ job, hasBaseline, initialCurrency, open, onOpenChange, o
       open={open}
       onOpenChange={(o) => !saving && onOpenChange(o)}
       dismissible={!saving}
-      title={stepTitle(step)}
+      title={<StepTitle step={step} />}
       description={step === "schedule" ? job.name : undefined}
       size="lg"
       footer={
@@ -361,22 +400,26 @@ function PaySetupFlow({ job, hasBaseline, initialCurrency, open, onOpenChange, o
       }
     >
       <div className="flex flex-col gap-4 pt-2">
-        {step === "schedule" ? (
-          <>
-            <Card title={t("settings.pay.add_job.payroll_day")}>
-              <DayOfMonthGrid value={payrollDay} onChange={setPayrollDay} />
-            </Card>
-            <Card>
-              <HalfTaxMonthPicker value={halfTaxMonth} onChange={setHalfTaxMonth} />
-            </Card>
-            <ListSection className="mb-0">
-              <ListRow title={t("settings.pay.global.currency")} value={currency} />
-            </ListSection>
-          </>
-        ) : (
-          <PaySteps step={step} draft={draft} setDraft={setDraft} currency={resolvedCurrency(draft, currency)} today={today} />
-        )}
-        {error && <ErrorBanner>{error}</ErrorBanner>}
+        <Swap id={step} resize={false}>
+          {step === "schedule" ? (
+            <div className="flex flex-col gap-4">
+              <Card title={t("settings.pay.add_job.payroll_day")}>
+                <DayOfMonthGrid value={payrollDay} onChange={setPayrollDay} />
+              </Card>
+              <Card>
+                <HalfTaxMonthPicker value={halfTaxMonth} onChange={setHalfTaxMonth} />
+              </Card>
+              <ListSection className="mb-0">
+                <ListRow title={t("settings.pay.global.currency")} value={currency} />
+              </ListSection>
+            </div>
+          ) : (
+            <PaySteps step={step} draft={draft} setDraft={setDraft} currency={resolvedCurrency(draft, currency)} today={today} />
+          )}
+        </Swap>
+        <Collapse open={!!error} gap={16}>
+          {error && <ErrorBanner>{error}</ErrorBanner>}
+        </Collapse>
       </div>
     </Sheet>
   );

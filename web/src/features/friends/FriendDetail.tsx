@@ -6,7 +6,10 @@ import { useOffline } from "@/data/connection";
 import { errorMessage } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
 import { closeNotifications } from "@/features/push";
+import { PRESS } from "@/features/chat/press";
 import { Avatar } from "@/ui/Avatar";
+import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
 import { confirm } from "@/ui/Confirm";
 import { ListRow, ListSection, ToggleRow } from "@/ui/List";
 import { Sheet } from "@/ui/Sheet";
@@ -106,7 +109,7 @@ const avatarName = (friend: Friend) => friend.firstName ?? friend.username ?? fr
 function BackLink() {
   const back = useBackToList();
   return (
-    <Link to="/friends" onClick={back} className="-ms-2 inline-flex min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link md:hidden">
+    <Link to="/friends" onClick={back} className="-ms-2 inline-flex min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link transition-opacity active:opacity-60 md:hidden">
       <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
       {t("tabs.sharing")}
     </Link>
@@ -121,7 +124,7 @@ function ProfileButton({ friend, onClick }: { friend: Friend; onClick: () => voi
       type="button"
       onClick={onClick}
       aria-label={`${first}, ${t("friends.accessibility.viewProfile")}`}
-      className="glass-floating ms-auto inline-flex min-h-11 max-w-[60%] items-center gap-2 rounded-full ps-4 pe-1.5 text-subheadline font-semibold text-text transition-transform duration-100 active:scale-[0.97] motion-reduce:active:scale-100"
+      className={cn("glass-floating ms-auto inline-flex min-h-11 max-w-[60%] items-center gap-2 rounded-full ps-4 pe-1.5 text-subheadline font-semibold text-text", PRESS)}
     >
       <span className="truncate">{first}</span>
       <Avatar src={avatarUrl(friend)} name={avatarName(friend)} size={32} decorative />
@@ -228,11 +231,11 @@ function FriendSettings({ friend, connection, message }: { friend: Friend; conne
 
   return (
     <>
-      {offline && (
-        <p className="mb-4 px-4 text-footnote text-text-2" role="status">
+      <Collapse open={offline}>
+        <p className="px-4 pb-4 text-footnote text-text-2" role="status">
           {t("sharing.offline.actionsUnavailable")}
         </p>
-      )}
+      </Collapse>
       <ListSection header={t("sharing.notifications.title")}>
         {connection !== "outgoing" && (
           <ToggleRow

@@ -1,17 +1,21 @@
 import { api } from "@convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import { Check, Search } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { useAfter, useOffline } from "@/data/connection";
 import { errorMessage } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
 import { t } from "@/i18n";
+import { AutoHeight } from "@/ui/AutoHeight";
 import { Button } from "@/ui/Button";
 import { ErrorBanner } from "@/ui/Banner";
 import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
 import { ListRow, ListSection } from "@/ui/List";
 import { Sheet } from "@/ui/Sheet";
 import { Spinner } from "@/ui/Spinner";
+import { useRowMotion } from "../rowMotion";
 import { deviceZone, offsetsDiffer, scheduleZones, zoneLabel } from "../timeZones";
 
 /** The zone is read over the live connection, which has no error to report, so a long wait stands for one. */
@@ -29,6 +33,7 @@ export function TimeZoneSection() {
   const loadFailed = useAfter(zone === undefined, LOAD_FAILED_MS);
   const editable = !viewer.is_impersonating && !offline;
   const device = deviceZone();
+  const rowMotion = useRowMotion();
 
   const choose = async (next: string) => {
     setSaving(true);
@@ -57,18 +62,32 @@ export function TimeZoneSection() {
           </>
         }
       >
-        <ListRow
-          title={t("profile.scheduleTimeZone.title")}
-          value={zone === undefined ? <Spinner className="size-4" label={t("common.loading")} /> : zone === null ? t("profile.scheduleTimeZone.notSet") : zoneLabel(zone)}
-          chevron
-          onClick={() => setOpen(true)}
-          disabled={!editable || zone === undefined}
-        />
-        {showDevice && (
-          <ListRow title={<span className="text-link">{t("profile.scheduleTimeZone.useDevice")}</span>} onClick={() => void choose(device)} disabled={saving} />
+        {/* On a phone the title can wrap once the zone's name loads, so the row glides to its height. */}
+        <AutoHeight>
+          <ListRow
+            title={t("profile.scheduleTimeZone.title")}
+            value={zone === undefined ? <Spinner className="size-4" label={t("common.loading")} /> : zone === null ? t("profile.scheduleTimeZone.notSet") : zoneLabel(zone)}
+            chevron
+            onClick={() => setOpen(true)}
+            disabled={!editable || zone === undefined}
+          />
+        </AutoHeight>
+        {/* Mounted once the zone loads, so a row that loads with the page doesn't slide in. */}
+        {zone !== undefined && (
+          <AnimatePresence initial={false}>
+            {showDevice && (
+              <motion.div key="device" {...rowMotion}>
+                <ListRow title={<span className="text-link">{t("profile.scheduleTimeZone.useDevice")}</span>} onClick={() => void choose(device)} disabled={saving} />
+              </motion.div>
+            )}
+          </AnimatePresence>
         )}
       </ListSection>
-      {error && !open && <ErrorBanner onDismiss={() => setError(null)} className="mb-6">{error}</ErrorBanner>}
+      <Collapse open={error !== null && !open}>
+        <div className="pb-6">
+          <ErrorBanner onDismiss={() => setError(null)}>{error}</ErrorBanner>
+        </div>
+      </Collapse>
       <ZoneSheet open={open} onOpenChange={setOpen} current={zone ?? null} saving={saving} error={error} onChoose={choose} />
     </>
   );
@@ -101,7 +120,9 @@ function ZoneSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title={t("profile.scheduleTimeZone.title")} size="md">
       <div className="flex flex-col gap-3 pt-1">
-        {error && <ErrorBanner>{error}</ErrorBanner>}
+        <Collapse open={error !== null} gap={12}>
+          <ErrorBanner>{error}</ErrorBanner>
+        </Collapse>
         <label className="flex min-h-11 items-center gap-2 rounded-lg bg-surface-2 px-3 text-body text-text focus-ring-within">
           <Search className="size-4 shrink-0 text-text-3" aria-hidden />
           <input

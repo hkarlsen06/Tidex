@@ -1,7 +1,7 @@
 import { type PricedShift, shiftGrossPay, shiftNetPay } from "@payroll";
 import { Link } from "@tanstack/react-router";
 import { Calendar, Clock, Plus, Star } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import type { EventRow } from "@/data/reads";
 import { currentLocale, t } from "@/i18n";
@@ -115,7 +115,7 @@ export function FeaturedShiftCard({
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="relative block w-full rounded-card text-start focus-visible:-outline-offset-2"
+      className="pressable relative block w-full rounded-card text-start focus-visible:-outline-offset-2"
     >
       {body}
     </button>
@@ -162,7 +162,7 @@ export function FeaturedEventCard({
   return (
     <div className="flex flex-col items-center gap-3">
       {onClick ? (
-        <button type="button" onClick={onClick} className="block w-full rounded-card text-start">
+        <button type="button" onClick={onClick} className="pressable block w-full rounded-card text-start">
           {card}
         </button>
       ) : (
@@ -189,7 +189,6 @@ export function FeaturedEventCard({
  * (EmptyShiftCard). The whole card opens Add.
  */
 export function EmptyShiftCard({ loading = false }: { loading?: boolean }) {
-  const reduce = useReducedMotion();
   const ghost = (
     <ShiftCardLayout
       leadingTop={<PlaceholderBar width={140} height={20} strong className="rounded-[5px]" />}
@@ -200,7 +199,7 @@ export function EmptyShiftCard({ loading = false }: { loading?: boolean }) {
   );
   if (loading) {
     return (
-      <div aria-hidden className={cn(FEATURED_SLOT, "animate-pulse motion-reduce:animate-none")}>
+      <div aria-hidden className={FEATURED_SLOT}>
         {ghost}
       </div>
     );
@@ -212,13 +211,11 @@ export function EmptyShiftCard({ loading = false }: { loading?: boolean }) {
           {ghost}
         </div>
         <span className="absolute inset-0 grid place-items-center">
-          <motion.span
-            whileTap={reduce ? undefined : { scale: 0.97 }}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand px-6 text-subheadline font-semibold text-on-brand shadow-[0_0_0_8px_var(--tx-background)]"
-          >
+          {/* The whole card is the link, so a press anywhere on it sinks the button, as Button does. The ring cuts the ghost like iOS's mask. */}
+          <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand px-6 text-subheadline font-semibold text-on-brand shadow-[0_0_0_8px_var(--tx-background)] transition-[scale,opacity] duration-200 ease-spring group-active:scale-[0.97] group-active:opacity-90 group-active:duration-100 group-active:ease-out motion-reduce:group-active:scale-100">
             <Plus className="size-4" strokeWidth={2.5} aria-hidden />
             {t("dashboard.addShiftButton")}
-          </motion.span>
+          </span>
         </span>
       </Link>
     </div>

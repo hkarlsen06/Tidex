@@ -22,7 +22,7 @@ export function BottomDock({ children }: { children: ReactNode }) {
     };
   }, []);
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[var(--dock-bottom)] z-30 flex justify-center max-md:inset-x-[var(--tab-bar-inset)] max-md:mx-auto max-md:max-w-[var(--tab-bar-max-w)] md:start-60 md:px-6 lg:start-66">
+    <div data-dock className="pointer-events-none fixed inset-x-0 bottom-[var(--dock-bottom)] z-30 flex justify-center max-md:inset-x-[var(--tab-bar-inset)] max-md:mx-auto max-md:max-w-[var(--tab-bar-max-w)] md:start-60 md:px-6 lg:start-66">
       <div ref={ref} className="pointer-events-auto flex w-full flex-col gap-2 md:max-w-md">
         {children}
       </div>

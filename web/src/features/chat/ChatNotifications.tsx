@@ -8,9 +8,12 @@ import { useViewer } from "@/data/viewer";
 import { useWorkerMessages } from "@/features/push";
 import { t } from "@/i18n";
 import { Avatar } from "@/ui/Avatar";
+import { cn } from "@/ui/cn";
+import { fade, RISE, spring } from "@/ui/motion";
 import { chatInitials, type PreviewKind, previewText } from "./format";
 import { type ThreadSummary, useInbox } from "./inbox";
 import { isThreadOpen } from "./presence";
+import { PRESS } from "./press";
 import { useTypingChanges } from "./typing";
 
 const SHOW_MS = 6000;
@@ -120,6 +123,13 @@ export function ChatNotifications() {
     if (toast?.threadId && isThreadOpen(toast.threadId)) setToast(null);
   }, [pathname, toast]);
 
+  // The toast that brought the banner in. A newer one only changes what the banner says, with a fade, so
+  // there is never a second banner on screen, even for a moment.
+  const opener = useRef<number | null>(null);
+  if (!toast) opener.current = null;
+  else opener.current ??= toast.id;
+  const replaced = toast !== null && toast.id !== opener.current;
+
   return (
     <div className="pointer-events-none fixed inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-[60] [view-transition-name:chat-banner] flex justify-center px-4 md:ps-[calc(15rem+1rem)] lg:ps-[calc(16.5rem+1rem)]">
       <AnimatePresence>
@@ -128,10 +138,9 @@ export function ChatNotifications() {
             key="chat-toast"
             role="status"
             aria-live="polite"
-            initial={{ opacity: 0, y: -16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -16 }}
-            transition={{ type: "spring", duration: 0.35, bounce: 0.15 }}
+            initial={{ opacity: 0, y: -RISE }}
+            animate={{ opacity: 1, y: 0, transition: { default: spring.page, opacity: fade.in } }}
+            exit={{ opacity: 0, y: -RISE, transition: fade.out }}
             className="pointer-events-auto flex w-full max-w-[500px] items-center gap-3 rounded-card border border-separator bg-surface/98 py-2 ps-3 pe-1 shadow-floating"
             data-testid="chat-toast"
           >
@@ -142,19 +151,21 @@ export function ChatNotifications() {
                 setToast(null);
                 if (threadId) void navigate({ to: "/friends/chat/$threadId", params: { threadId } });
               }}
-              className="flex min-w-0 flex-1 items-center gap-3 py-1 text-start"
+              className="pressable flex min-w-0 flex-1 items-center gap-3 rounded-lg py-1 text-start"
             >
-              <Avatar src={toast.avatar} name={chatInitials(toast.name)} size={44} decorative />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-body font-medium text-text">{toast.name}</span>
-                <span className="line-clamp-2 text-subheadline text-text-2">{toast.preview}</span>
+              <span key={toast.id} className={cn("flex min-w-0 flex-1 items-center gap-3", replaced && "animate-fade-in")}>
+                <Avatar src={toast.avatar} name={chatInitials(toast.name)} size={44} decorative />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-body font-medium text-text">{toast.name}</span>
+                  <span className="line-clamp-2 text-subheadline text-text-2">{toast.preview}</span>
+                </span>
               </span>
             </button>
             <button
               type="button"
               onClick={() => setToast(null)}
               aria-label={t("common.dismiss")}
-              className="grid size-11 shrink-0 place-items-center rounded-full text-text-3 hover:bg-surface-2"
+              className={cn("grid size-11 shrink-0 place-items-center rounded-full text-text-3 hover:bg-surface-2 hover:text-text-2", PRESS)}
             >
               <X className="size-4" aria-hidden />
             </button>

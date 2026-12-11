@@ -6,6 +6,7 @@ import { currentLanguage, t } from "@/i18n";
 import { errorMessage } from "@/data/errors";
 import { ErrorBanner } from "@/ui/Banner";
 import { Button } from "@/ui/Button";
+import { Collapse } from "@/ui/Collapse";
 import { RowChevron } from "@/ui/List";
 import { useSignOut } from "../session";
 import { legalUrl } from "../terms";
@@ -51,7 +52,13 @@ export function AcceptTerms({ isUpdate }: { isUpdate: boolean }) {
           {t(isUpdate ? "acceptTerms.updated.explanation" : "acceptTerms.explanation")}
         </p>
 
-        {error && <ErrorBanner className="mt-6 w-full text-start" onDismiss={() => setError(null)}>{error}</ErrorBanner>}
+        <Collapse open={error !== null} className="w-full">
+          {error && (
+            <ErrorBanner className="mt-6 w-full text-start" onDismiss={() => setError(null)}>
+              {error}
+            </ErrorBanner>
+          )}
+        </Collapse>
 
         <div className="grouped-separators mt-6 w-full overflow-hidden rounded-lg bg-surface text-start">
           {links.map(({ href, label, icon: Icon }) => (
@@ -61,7 +68,7 @@ export function AcceptTerms({ isUpdate }: { isUpdate: boolean }) {
               target="_blank"
               rel="noreferrer"
               aria-disabled={busy !== null || undefined}
-              className="flex min-h-12 items-center gap-3 px-4 py-3 [--row-text-inset:3rem] hover:bg-surface-2/60 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+              className="flex min-h-12 items-center gap-3 px-4 py-3 [--row-text-inset:3rem] transition-[background-color,opacity] hover:bg-surface-2/60 active:bg-surface-2 aria-disabled:pointer-events-none aria-disabled:opacity-50"
             >
               <Icon className="size-5 text-link" aria-hidden />
               <span className="flex-1 text-body text-text">{label}</span>

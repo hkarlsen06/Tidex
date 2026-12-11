@@ -1,40 +1,36 @@
 import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { t } from "@/i18n";
-import { Sheet, Spinner } from "@/ui";
+import { cn, Sheet, Spinner } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
 import { shareImage } from "./shareCard";
 
 type Rendered = { earnings: Blob | null; hidden: Blob } | "failed" | null;
 
-const rowClass = "flex min-h-14 w-full items-center gap-3 rounded-lg bg-surface px-5 py-3 text-start hover:bg-surface-2/60 disabled:opacity-50";
+/** A tappable option row of the share sheets. */
+export const shareRow =
+  "pressable flex min-h-14 w-full items-center gap-3 rounded-lg bg-surface px-5 py-3 text-start hover:bg-[color-mix(in_srgb,var(--color-surface-2)_60%,var(--color-surface))] disabled:opacity-50";
 
-/**
- * ShareOptionsSheet and CalendarShareOptionsSheet: a card as an image, with the earnings or
- * without them. Both are drawn when the sheet opens, so a tap can hand the file to the share
- * sheet while it still counts as the person's own gesture. `render` must change identity when
- * what it draws does. `withEarnings` false leaves the earnings option out.
- */
-export function ShareImageSheet({
-  open,
-  onOpenChange,
-  title,
-  filename,
-  render,
-  withEarnings = true,
-  testId,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+type OptionsProps = {
   title: string;
   filename: string;
   render: (includeEarnings: boolean) => Promise<Blob>;
   withEarnings?: boolean;
   testId: string;
-}) {
+  /** Called once the image went to the share sheet or downloaded. */
+  onShared: () => void;
+};
+
+/**
+ * ShareOptionsSheet and CalendarShareOptionsSheet's content: a card as an image, with the earnings
+ * or without them. Both are drawn when it shows, so a tap can hand the file to the share sheet while
+ * it still counts as the person's own gesture. `render` must change identity when what it draws
+ * does. `withEarnings` false leaves the earnings option out.
+ */
+export function ShareImageOptions({ title, filename, render, withEarnings = true, testId, onShared }: OptionsProps) {
   const [rendered, setRendered] = useState<Rendered>(null);
 
   useEffect(() => {
-    if (!open) return;
     let current = true;
     setRendered(null);
     Promise.all([withEarnings ? render(true) : null, render(false)]).then(
@@ -44,29 +40,44 @@ export function ShareImageSheet({
     return () => {
       current = false;
     };
-  }, [open, render, withEarnings]);
+  }, [render, withEarnings]);
 
   const ready = rendered !== null && rendered !== "failed" ? rendered : null;
   const share = async (blob: Blob) => {
-    if (await shareImage(blob, filename, title)) onOpenChange(false);
+    if (await shareImage(blob, filename, title)) onShared();
   };
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} size="sm" title={title}>
-      <div className="flex flex-col gap-3 pb-2" data-testid={testId}>
-        {withEarnings && (
-          <button type="button" className={rowClass} disabled={!ready?.earnings} onClick={() => ready?.earnings && void share(ready.earnings)}>
-            <Eye className="size-6 shrink-0 text-text-2" aria-hidden />
-            <span className="flex-1 text-body font-medium text-text">{t("shifts.shareShowEarnings")}</span>
-            {rendered === null && <Spinner />}
-          </button>
-        )}
-        <button type="button" className={rowClass} disabled={!ready} onClick={() => ready && void share(ready.hidden)}>
-          <EyeOff className="size-6 shrink-0 text-text-2" aria-hidden />
-          <span className="flex-1 text-body font-medium text-text">{t("shifts.shareHideEarnings")}</span>
+    <div className="flex flex-col gap-3 pb-2" data-testid={testId}>
+      {withEarnings && (
+        <button type="button" className={shareRow} disabled={!ready?.earnings} onClick={() => ready?.earnings && void share(ready.earnings)}>
+          <Eye className="size-6 shrink-0 text-text-2" aria-hidden />
+          <span className="flex-1 text-body font-medium text-text">{t("shifts.shareShowEarnings")}</span>
+          {/* The spinner keeps its place and fades, so the row doesn't change as the images finish. */}
+          <Spinner className={cn("transition-opacity duration-200", rendered !== null && "opacity-0")} />
         </button>
-        {rendered === "failed" && <p className="text-footnote text-danger">{t("common.error.generic")}</p>}
-      </div>
+      )}
+      <button type="button" className={shareRow} disabled={!ready} onClick={() => ready && void share(ready.hidden)}>
+        <EyeOff className="size-6 shrink-0 text-text-2" aria-hidden />
+        <span className="flex-1 text-body font-medium text-text">{t("shifts.shareHideEarnings")}</span>
+      </button>
+      <Collapse open={rendered === "failed"} gap={12}>
+        <p className="text-footnote text-danger">{t("common.error.generic")}</p>
+      </Collapse>
+    </div>
+  );
+}
+
+/** The image options as a sheet of their own. */
+export function ShareImageSheet({
+  open,
+  onOpenChange,
+  title,
+  ...options
+}: Omit<OptionsProps, "onShared"> & { open: boolean; onOpenChange: (open: boolean) => void }) {
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange} size="sm" title={title}>
+      {open && <ShareImageOptions title={title} {...options} onShared={() => onOpenChange(false)} />}
     </Sheet>
   );
 }

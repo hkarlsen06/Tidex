@@ -4,6 +4,8 @@ import type { JobRow } from "@/data/reads";
 import { t } from "@/i18n";
 import { cn, JobColorDot, Sheet } from "@/ui";
 
+const row = "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start transition-colors hover:bg-surface-2/60 active:bg-surface-2";
+
 /** JobChooserSheet: the active jobs, with the default and unfinished pay setup marked, and the way on to adding a job or the pay settings. */
 export function JobPickerSheet({
   open,
@@ -36,7 +38,7 @@ export function JobPickerSheet({
               type="button"
               aria-pressed={job.id === selectedId}
               onClick={() => onSelect(job)}
-              className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start hover:bg-surface-2/60"
+              className={row}
             >
               <JobColorDot color={job.color} />
               <span className="min-w-0 flex-1 truncate text-body text-text">{job.name}</span>
@@ -47,13 +49,13 @@ export function JobPickerSheet({
           </li>
         ))}
         <li>
-          <button type="button" onClick={onAddJob} className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start hover:bg-surface-2/60">
+          <button type="button" onClick={onAddJob} className={row}>
             <PlusCircle className="size-5 shrink-0 text-link" aria-hidden />
             <span className="min-w-0 flex-1 truncate text-body text-link">{t("settings.pay.add_job.cta")}</span>
           </button>
         </li>
         <li>
-          <button type="button" onClick={toJobs} className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start hover:bg-surface-2/60">
+          <button type="button" onClick={toJobs} className={row}>
             <Settings className="size-5 shrink-0 text-text-2" aria-hidden />
             <span className="min-w-0 flex-1 truncate text-body text-text">{t("settings.menu.pay.label")}</span>
           </button>

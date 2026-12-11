@@ -3,8 +3,9 @@ import { useState } from "react";
 import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
-import { Sheet, SheetActions } from "@/ui/Sheet";
+import { SheetActions } from "@/ui/Sheet";
 import { itemAccessibilityId, itemTitleKey, type PayChangeItem } from "../model/changeItems";
+import { PaySheet } from "../PaySheet";
 import { useOpenGeneration } from "../sections/controls";
 import { PaySettingsSection } from "./PaySettingsSection";
 
@@ -28,7 +29,7 @@ export function PayChangeChecklistSheet({ open, items, onContinue, onCancel }: P
     setTicked({ generation, items: next });
   };
   return (
-    <Sheet
+    <PaySheet
       open={open}
       onOpenChange={(next) => !next && onCancel()}
       title={t("settings.pay.addChange.question")}
@@ -60,6 +61,6 @@ export function PayChangeChecklistSheet({ open, items, onContinue, onCancel }: P
           );
         })}
       </PaySettingsSection>
-    </Sheet>
+    </PaySheet>
   );
 }

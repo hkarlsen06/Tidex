@@ -1,5 +1,8 @@
 import { ArrowUpRight, ChevronRight } from "lucide-react";
+import { useState } from "react";
 import { currentLocale, t } from "@/i18n";
+import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
 import type { OvertimeConfig, TariffVersion } from "../model/types";
 import { coverageNote } from "./catalogue";
 
@@ -8,27 +11,35 @@ export function TariffSourceDetails({ version }: { version: TariffVersion }) {
   const note = coverageNote(version);
   const published = formatIsoDate(version.legal_effective_date ?? version.effective_date);
   const source = httpsUrl(version.source_url);
+  const [open, setOpen] = useState(false);
   return (
-    <details className="group w-full" data-testid="tariff.source-details">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-footnote text-link [&::-webkit-details-marker]:hidden">
-        <ChevronRight className="size-3.5 transition-transform group-open:rotate-90 rtl:-scale-x-100" aria-hidden />
+    <div className="w-full" data-testid="tariff.source-details">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="flex min-h-11 items-center gap-1 text-start text-footnote text-link"
+      >
+        <ChevronRight className={cn("size-3.5 transition-transform rtl:-scale-x-100", open && "rotate-90")} aria-hidden />
         {t("tariff.aboutAgreement")}
-      </summary>
-      <div className="flex flex-col gap-2 pt-1 pb-2">
-        {note && <p className="text-footnote text-text-2">{note}</p>}
-        {published && (
-          <p className="text-footnote text-text-2">
-            {t("tariff.publishedDate")} {published}
-          </p>
-        )}
-        {source && (
-          <a href={source} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 text-footnote text-link">
-            {t("tariff.source")}
-            <ArrowUpRight className="size-3.5" aria-hidden />
-          </a>
-        )}
-      </div>
-    </details>
+      </button>
+      <Collapse open={open}>
+        <div className="flex flex-col gap-2 pt-1 pb-2">
+          {note && <p className="text-footnote text-text-2">{note}</p>}
+          {published && (
+            <p className="text-footnote text-text-2">
+              {t("tariff.publishedDate")} {published}
+            </p>
+          )}
+          {source && (
+            <a href={source} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 text-footnote text-link">
+              {t("tariff.source")}
+              <ArrowUpRight className="size-3.5" aria-hidden />
+            </a>
+          )}
+        </div>
+      </Collapse>
+    </div>
   );
 }
 

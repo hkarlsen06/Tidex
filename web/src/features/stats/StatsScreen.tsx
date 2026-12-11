@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/react/select";
 import { CalendarPlus, Check, ChevronDown, CircleAlert } from "lucide-react";
-import { useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BottomDock } from "@/app/BottomDock";
 import { WorkSetupPlaceholder } from "@/features/home/WorkSetupPlaceholder";
@@ -9,10 +9,15 @@ import { useTabReselect } from "@/app/tabReselect";
 import { MonthPager } from "@/features/month/MonthPager";
 import { sharedMonth, useSharedMonth } from "@/features/month/store";
 import { t, textDirection } from "@/i18n";
-import { Button, buttonClass, cn, EmptyState, Page, PageHeader, Skeleton, useIsSplit, useIsWide } from "@/ui";
+import { Button, buttonClass, cn, EmptyState, Page, PageHeader, useIsSplit, useIsWide } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
+import { fade } from "@/ui/motion";
+import { popupPanel } from "@/ui/popup";
+import { Swap } from "@/ui/Swap";
 import { money, monthName } from "./format";
 import { PeriodPicker, YearPicker } from "./Pickers";
 import { type StatsPeriod, statsPrefs, useStatsPrefs } from "./prefs";
+import { SwapContent } from "./parts";
 import { StatsContent } from "./StatsContent";
 import { type StatsModel, useStatsModel } from "./useStatsModel";
 
@@ -93,15 +98,36 @@ export function StatsScreen() {
       <div className={cn("min-w-0 flex-1 [&>div]:max-w-none", wide && "max-w-sm")}>{period === "year" ? <YearPicker /> : <MonthPager className="w-full" />}</div>
     </div>
   );
-  const controls = showControls ? wide ? <div className="pb-4">{row}</div> : <BottomDock>{row}</BottomDock> : null;
+  // A filter that arrives with the data fades in; one that was there on arrival stays still.
+  const [filterOnArrival] = useState(jobs.length > 1);
+  const filter =
+    jobs.length > 1 && model.kind !== "setup" ? (
+      <JobFilter jobs={jobs} jobId={jobId} fadeIn={!filterOnArrival} />
+    ) : undefined;
 
   return (
     <Page width="wide">
-      <PageHeader title={t("tabs.stats")} actions={jobs.length > 1 && model.kind !== "setup" ? <JobFilter jobs={jobs} jobId={jobId} /> : undefined} />
+      <PageHeader title={t("tabs.stats")} actions={filter} />
       <p className="sr-only" aria-live="polite" data-testid="stats-announcement">
         {announcement}
       </p>
-      {!split && controls}
+      {/* The pickers leave with the page they control, when it gives way to setup, a first shift or an error. */}
+      {!split &&
+        (wide ? (
+          <Collapse open={showControls}>
+            <div className="pb-4">{row}</div>
+          </Collapse>
+        ) : (
+          <AnimatePresence initial={false}>
+            {showControls && (
+              <BottomDock key="dock">
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1, transition: fade.in }} exit={{ opacity: 0, transition: fade.out }}>
+                  {row}
+                </motion.div>
+              </BottomDock>
+            )}
+          </AnimatePresence>
+        ))}
       <div
         className="mx-auto w-full max-w-[560px] lg:max-w-none"
         style={{ touchAction: "pan-y" }}
@@ -109,7 +135,12 @@ export function StatsScreen() {
         onPointerUp={onPointerUp}
         onPointerCancel={() => (swipe.current = null)}
       >
-        <Body model={model} year={year} month={month} controls={split ? controls : null} onScrubbingChange={setScrubbing} />
+        {/* Loading and loaded are one page, which swaps its placeholders for figures in place. */}
+        <Swap id={model.kind === "loading" ? "ready" : model.kind} resize={false}>
+          <SwapContent>
+            <Body model={model} period={period} year={year} month={month} controls={split && showControls ? <div className="pb-4">{row}</div> : null} onScrubbingChange={setScrubbing} />
+          </SwapContent>
+        </Swap>
       </div>
       <div className="pb-dock md:hidden" aria-hidden />
     </Page>
@@ -118,25 +149,20 @@ export function StatsScreen() {
 
 function Body({
   model,
+  period,
   year,
   month,
   controls,
   onScrubbingChange,
 }: {
   model: StatsModel;
+  period: StatsPeriod;
   year: number;
   month: number;
   controls: React.ReactNode;
   onScrubbingChange: (scrubbing: boolean) => void;
 }) {
   switch (model.kind) {
-    case "loading":
-      return (
-        <>
-          {controls}
-          <StatsSkeleton />
-        </>
-      );
     case "setup":
       return <WorkSetupPlaceholder />;
     case "firstShift":
@@ -162,11 +188,13 @@ function Body({
           }
         />
       );
+    case "loading":
     case "ready":
       return (
         <StatsContent
-          page={model.page}
-          currency={model.currency}
+          page={model.kind === "ready" ? model.page : null}
+          period={period}
+          currency={model.kind === "ready" ? model.currency : ""}
           year={year}
           month={month}
           controls={controls}
@@ -185,7 +213,7 @@ function Body({
  * The job filter (jobFilterMenu): the chosen job as a tinted label with a chevron, like the iOS
  * toolbar menu, so the header holds no form box above the round period pickers.
  */
-function JobFilter({ jobs, jobId }: { jobs: { id: string; name: string }[]; jobId: string | null }) {
+function JobFilter({ jobs, jobId, fadeIn }: { jobs: { id: string; name: string }[]; jobId: string | null; fadeIn: boolean }) {
   const value = jobId ?? ALL_JOBS;
   const options = [{ value: ALL_JOBS, label: t("jobs.filterAll") }, ...jobs.map((job) => ({ value: job.id, label: job.name }))];
   return (
@@ -197,17 +225,21 @@ function JobFilter({ jobs, jobId }: { jobs: { id: string; name: string }[]; jobI
     >
       <SelectTrigger
         aria-label={t("jobs.filterTitle")}
-        className="-me-3 inline-flex h-auto min-h-11 max-w-[45vw] min-w-0 items-center gap-1 rounded-full border-0 bg-transparent px-3 text-subheadline font-semibold text-link transition-colors after:hidden hover:bg-brand/10"
+        className={cn(
+          "-me-3 inline-flex h-auto min-h-11 max-w-[45vw] min-w-0 items-center gap-1 rounded-full border-0 bg-transparent px-3 text-subheadline font-semibold text-link transition-colors after:hidden hover:bg-brand/10 active:bg-brand/15",
+          fadeIn && "animate-fade-in",
+        )}
       >
         <SelectValue className="truncate" />
         <ChevronDown className="size-4 shrink-0" aria-hidden />
       </SelectTrigger>
-      <SelectContent align="end" className="min-w-48 rounded-lg border border-separator bg-surface p-1 shadow-floating">
+      {/* Glass as a menu over the page; opaque as a phone sheet, where the page would show through. */}
+      <SelectContent align="end" className={cn(popupPanel, "min-w-48 data-[presentation=sheet]:bg-surface")}>
         {options.map((o) => (
           <SelectItem
             key={o.value}
             value={o.value}
-            className="flex min-h-11 cursor-default items-center gap-2 rounded-md px-3 text-body text-text data-highlighted:bg-surface-2"
+            className="flex min-h-11 cursor-default items-center gap-2 rounded-md px-3 text-body text-text transition-colors duration-100 data-highlighted:bg-text/6 active:bg-text/10"
           >
             <span className="flex-1">{o.label}</span>
             {o.value === value && <Check className="size-4 text-link" aria-hidden />}
@@ -215,21 +247,5 @@ function JobFilter({ jobs, jobId }: { jobs: { id: string; name: string }[]; jobI
         ))}
       </SelectContent>
     </Select>
-  );
-}
-
-function StatsSkeleton() {
-  return (
-    <div role="status" aria-label={t("web.stats.loading")} className="flex flex-col items-center gap-3 pt-8">
-      <Skeleton className="h-4 w-40" />
-      <Skeleton className="h-16 w-64" />
-      <Skeleton className="h-4 w-52" />
-      <div className="mt-8 grid w-full grid-cols-3 gap-4">
-        <Skeleton className="h-12" />
-        <Skeleton className="h-12" />
-        <Skeleton className="h-12" />
-      </div>
-      <Skeleton className="mt-16 h-40 w-full" />
-    </div>
   );
 }

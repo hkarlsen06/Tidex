@@ -1,6 +1,9 @@
 import { Check } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { currentLocale, t } from "@/i18n";
+import { Collapse } from "@/ui/Collapse";
 import { NumberField } from "@/ui/Field";
+import { fade, spring } from "@/ui/motion";
 import { Toggle } from "@/ui/List";
 import { Slider } from "@/ui/Slider";
 import { Chip } from "./controls";
@@ -26,14 +29,14 @@ export function TaxDeductionSection({ enabled, percentage, onChange }: TaxDeduct
       </div>
       <p className="-mt-2 text-footnote text-text-2">{t("settings.pay.editor.taxDescription")}</p>
 
-      {enabled && (
-        <>
+      <Collapse open={enabled} gap={16}>
+        <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <span className="text-subheadline font-medium text-text-2">{t("settings.pay.editor.taxPercentage")}</span>
             <div className="grid grid-cols-5 gap-2">
               {QUICK_PERCENTAGES.map((value) => (
                 <Chip key={value} selected={percentage === value} onClick={() => onChange({ percentage: value })}>
-                  {percentage === value && <Check className="size-3.5" aria-hidden />}
+                  <AnimatePresence initial={false}>{percentage === value && <ChipCheck key="check" />}</AnimatePresence>
                   {`${value}%`}
                 </Chip>
               ))}
@@ -61,10 +64,27 @@ export function TaxDeductionSection({ enabled, percentage, onChange }: TaxDeduct
             </div>
           </div>
           <p className="text-footnote text-text-2">{t("settings.pay.editor.taxFlatRateHint")}</p>
-        </>
-      )}
+        </div>
+      </Collapse>
 
       <p className="text-footnote text-text-2">{t("settings.pay.review.dateExplanation")}</p>
     </section>
+  );
+}
+
+/** Opens its own width, so the chip's label slides over to make room instead of jumping. */
+function ChipCheck() {
+  const size = useReducedMotion() ? { duration: 0 } : spring.size;
+  // Closed, it also takes back the chip's gap.
+  const closed = { width: 0, marginInlineEnd: -4, opacity: 0 };
+  return (
+    <motion.span
+      className="flex shrink-0 overflow-hidden"
+      initial={closed}
+      animate={{ width: "auto", marginInlineEnd: 0, opacity: 1, transition: { default: size, opacity: fade.in } }}
+      exit={{ ...closed, transition: { default: size, opacity: fade.out } }}
+    >
+      <Check className="size-3.5 shrink-0" aria-hidden />
+    </motion.span>
   );
 }

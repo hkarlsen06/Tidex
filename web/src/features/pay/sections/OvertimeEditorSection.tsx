@@ -1,8 +1,10 @@
 import { ChevronDown, Plus, TriangleAlert } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { overtimeHourlyPay, overtimePremiumBase } from "@payroll";
 import { currentLanguage, currentLocale, t } from "@/i18n";
 import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
 import { parseDecimal } from "@/ui/Field";
 import { ListRow, Toggle, ToggleRow } from "@/ui/List";
 import { PaySettingsSection } from "../settings/PaySettingsSection";
@@ -29,6 +31,7 @@ import {
 } from "../model/overtime";
 import type { OvertimeDraft, OvertimeRuleDraft } from "../model/types";
 import { weekdayName } from "../model/weekdays";
+import { useRowMotion } from "../rowMotion";
 import { perHour } from "./controls";
 import { OvertimeRateSheet } from "./OvertimeRateSheet";
 import { overtimeDays, overtimePercent, overtimeRateSubtitle, overtimeRateTitle, overtimeTimes } from "./overtimeText";
@@ -54,6 +57,7 @@ function fallbackRate(rule: OvertimeRuleDraft): OvertimeRate {
 /** Port of WageOvertimeEditorSection.swift, OvertimeRateRows.swift and the rate list rules in OvertimeRates.swift. */
 export function OvertimeEditorSection({ value, onChange, currency, hourlyWage }: OvertimeEditorSectionProps) {
   const [sheet, setSheet] = useState<{ open: boolean; row: OvertimeRow | null }>({ open: false, row: null });
+  const rowMotion = useRowMotion();
   const patch = (next: Partial<OvertimeDraft>) => onChange({ ...value, ...next });
 
   // The hours field keeps the person's text while typing, which the draft can only hold as 0 when empty.
@@ -107,7 +111,7 @@ export function OvertimeEditorSection({ value, onChange, currency, hourlyWage }:
         <Toggle checked={value.enabled} onCheckedChange={setEnabled} aria-label={t("settings.pay.editor.overtime.title")} />
       </div>
 
-      {value.enabled && (
+      <Collapse open={value.enabled} gap={16}>
         <div className="flex flex-col gap-6">
           <PaySettingsSection footer={t("settings.pay.editor.overtime.weekFooter")}>
             <div className="flex min-h-13 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-1.5">
@@ -135,24 +139,29 @@ export function OvertimeEditorSection({ value, onChange, currency, hourlyWage }:
 
           <div className="flex flex-col gap-2">
             <PaySettingsSection title={t("settings.pay.editor.overtime.ratesTitle")} footer={ratesFooter}>
-              {rows.map((row) => (
-                <ListRow
-                  key={rowId(row)}
-                  title={row.rate ? overtimeRateTitle(row.rate) : overtimeDays(row.rule.days)}
-                  subtitle={row.rate ? overtimeRateSubtitle(row.rate) : `${row.rule.from}–${row.rule.to}`}
-                  trailing={<RateFigures percent={row.rule.percent} pay={hourlyPay(row.rule.percent)} />}
-                  chevron
-                  onClick={() => setSheet({ open: true, row })}
-                />
-              ))}
+              <AnimatePresence initial={false}>
+                {rows.map((row) => (
+                  <motion.div key={rowId(row)} {...rowMotion}>
+                    <ListRow
+                      title={row.rate ? overtimeRateTitle(row.rate) : overtimeDays(row.rule.days)}
+                      subtitle={row.rate ? overtimeRateSubtitle(row.rate) : `${row.rule.from}–${row.rule.to}`}
+                      trailing={<RateFigures percent={row.rule.percent} pay={hourlyPay(row.rule.percent)} />}
+                      chevron
+                      onClick={() => setSheet({ open: true, row })}
+                    />
+                  </motion.div>
+                ))}
+              </AnimatePresence>
               <ListRow icon={Plus} title={t("settings.pay.editor.overtime.addRate")} onClick={() => setSheet({ open: true, row: null })} />
             </PaySettingsSection>
-            {problemText && (
-              <p role="status" className="flex items-start gap-2 px-4 text-footnote text-warning">
-                <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-                {problemText}
-              </p>
-            )}
+            <Collapse open={problemText !== null} gap={8}>
+              {problemText && (
+                <p role="status" className="flex items-start gap-2 px-4 text-footnote text-warning">
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  {problemText}
+                </p>
+              )}
+            </Collapse>
           </div>
 
           {value.retainedSupplements == null ? (
@@ -167,15 +176,15 @@ export function OvertimeEditorSection({ value, onChange, currency, hourlyWage }:
             <p className="px-4 text-footnote text-text-2">{t("settings.pay.editor.overtime.agreementSupplements")}</p>
           )}
 
-          {calendarRules.length > 0 && (
+          <Collapse open={calendarRules.length > 0} gap={24}>
             <PaySettingsSection title={t("settings.pay.editor.overtime.agreementDates")} footer={t("settings.pay.editor.overtime.agreementDatesFooter")}>
               {calendarRules.map((rule) => (
                 <CalendarRow key={rule.id} rule={rule} pay={hourlyPay(rule.percent)} />
               ))}
             </PaySettingsSection>
-          )}
+          </Collapse>
         </div>
-      )}
+      </Collapse>
 
       <OvertimeRateSheet
         open={sheet.open}
@@ -230,21 +239,23 @@ function CalendarRow({ rule, pay }: { rule: OvertimeRuleDraft; pay: string | nul
   const subtitle = rule.dates != null ? time : t("settings.pay.editor.overtime.exceptDates", time);
   const list = shown.map((d) => formatDate(d, true)).join(", ");
   return (
-    <button
-      type="button"
-      aria-expanded={expanded}
-      onClick={() => setExpanded((e) => !e)}
-      className="flex min-h-12 w-full flex-col gap-1 px-4 py-2.5 text-start transition-colors hover:bg-surface-2/60 focus-visible:-outline-offset-2"
-    >
-      <span className="flex w-full items-center gap-3">
+    <div className="transition-colors has-[button:hover]:bg-surface-2/60">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => setExpanded((e) => !e)}
+        className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-start focus-visible:-outline-offset-2"
+      >
         <span className="min-w-0 flex-1">
           <span className="block text-body text-text">{title}</span>
           <span className="mt-0.5 block text-footnote text-text-2">{subtitle}</span>
         </span>
         <RateFigures percent={rule.percent} pay={pay} />
         <ChevronDown className={cn("size-4 shrink-0 text-text-3 transition-transform", expanded && "rotate-180")} aria-hidden />
-      </span>
-      {expanded && <span className="text-footnote text-text-2">{rule.dates == null ? t("settings.pay.editor.overtime.notOn", list) : list}</span>}
-    </button>
+      </button>
+      <Collapse open={expanded}>
+        <p className="px-4 pb-2.5 text-footnote text-text-2">{rule.dates == null ? t("settings.pay.editor.overtime.notOn", list) : list}</p>
+      </Collapse>
+    </div>
   );
 }

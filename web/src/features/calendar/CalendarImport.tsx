@@ -2,6 +2,7 @@ import { api } from "@convex/_generated/api";
 import { Link } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
 import { CircleCheck, FileUp, RefreshCw } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useRef, useState } from "react";
 import { newId } from "@/data/ids";
 import { errorCode, errorMessage } from "@/data/errors";
@@ -11,8 +12,13 @@ import { PAYROLL_REVISION } from "@/data/writes";
 import { celebrateFirstShift, isFirstShiftSave } from "@/features/celebration";
 import { useFunnel } from "@/features/onboarding/useFunnel";
 import { formatClock } from "@/features/shifts/format";
+import { FadeText, SwapContent } from "@/features/stats/parts";
 import { currentLocale, t } from "@/i18n";
 import { Button, buttonClass, EmptyState, ErrorBanner, ListRow, ListSection, Page, PageHeader, Select, SkeletonRows, WarningBanner } from "@/ui";
+import { AutoHeight } from "@/ui/AutoHeight";
+import { Collapse } from "@/ui/Collapse";
+import { fade, spring } from "@/ui/motion";
+import { Swap } from "@/ui/Swap";
 import { type CalendarImportShift, decodeICS, shiftsFromICS } from "./ics";
 
 /** The server takes at most this many rows in one `userShifts:insertMany`. */
@@ -112,22 +118,33 @@ export function CalendarImport() {
     }
   };
 
+  const title = t(file === null && added === null ? "web.calendarImport.chooseFile" : "web.calendarImport.chooseAnother");
   const pickFile = (
     <ListRow
       icon={file === null && added === null ? FileUp : RefreshCw}
-      title={t(file === null && added === null ? "web.calendarImport.chooseFile" : "web.calendarImport.chooseAnother")}
-      subtitle={file?.name}
+      title={<FadeText id={title}>{title}</FadeText>}
+      subtitle={
+        file && (
+          <span key={file.name} className="block animate-fade-in">
+            {file.name}
+          </span>
+        )
+      }
       onClick={() => input.current?.click()}
       disabled={importing}
     />
   );
 
+  let state: "loading" | "noJob" | "done" | "form";
   let body;
   if (jobs === undefined || snapshots === undefined || shifts === undefined) {
-    body = <SkeletonRows rows={3} />;
+    state = "loading";
+    body = <SkeletonRows rows={1} />;
   } else if (eligibleJobs.length === 0) {
+    state = "noJob";
     body = <WarningBanner>{t("addShift.error.paySetupRequired")}</WarningBanner>;
   } else if (added !== null) {
+    state = "done";
     body = (
       <>
         <EmptyState
@@ -139,58 +156,88 @@ export function CalendarImport() {
               {t("web.calendarImport.done.viewSchedule")}
             </Link>
           }
+          // The check lands with a small pop as the result fades in.
+          className="[&>svg]:animate-pop-in"
         />
         <ListSection>{pickFile}</ListSection>
       </>
     );
   } else {
+    state = "form";
     body = (
       <>
-        <ListSection footer={file === null ? t("web.calendarImport.intro") : undefined}>{pickFile}</ListSection>
+        {/* The section's footer, drawn here so it can fold away once a file is chosen. */}
+        <div className="mb-6">
+          {/* The row gains the file's name as a second line; the section glides to fit it. */}
+          <AutoHeight>
+            <ListSection className="mb-0">{pickFile}</ListSection>
+          </AutoHeight>
+          <Collapse open={file === null}>
+            <p className="px-4 pt-1.5 text-footnote text-text-3">{t("web.calendarImport.intro")}</p>
+          </Collapse>
+        </div>
 
-        {file !== null && (
-          <>
-            {eligibleJobs.length > 1 && (
-              <ListSection>
-                {/* A menu Picker row, as in iOS's Form: the label at the start, the choice at the end. */}
-                <div className="flex min-h-12 items-center gap-3 py-1.5 ps-4 pe-3">
-                  <span className="min-w-0 flex-1 text-body text-text" aria-hidden>
-                    {t("jobs.filterTitle")}
-                  </span>
-                  <Select
-                    label={t("jobs.filterTitle")}
-                    hideLabel
-                    look="compact"
-                    className="min-w-0 max-w-[60%]"
-                    value={job?.id ?? null}
-                    onValueChange={setPickedJobId}
-                    options={eligibleJobs.map((j) => ({ value: j.id, label: j.name }))}
-                  />
-                </div>
-              </ListSection>
+        <Collapse open={file !== null}>
+          <SwapContent>
+            {file !== null && (
+              <>
+                {eligibleJobs.length > 1 && (
+                  <ListSection>
+                    {/* A menu Picker row, as in iOS's Form: the label at the start, the choice at the end. */}
+                    <div className="flex min-h-12 items-center gap-3 py-1.5 ps-4 pe-3">
+                      <span className="min-w-0 flex-1 text-body text-text" aria-hidden>
+                        {t("jobs.filterTitle")}
+                      </span>
+                      <Select
+                        label={t("jobs.filterTitle")}
+                        hideLabel
+                        look="compact"
+                        className="min-w-0 max-w-[60%]"
+                        value={job?.id ?? null}
+                        onValueChange={setPickedJobId}
+                        options={eligibleJobs.map((j) => ({ value: j.id, label: j.name }))}
+                      />
+                    </div>
+                  </ListSection>
+                )}
+                <ListSection
+                  header={t("calendarImport.shiftsHeader")}
+                  footer={duplicateCount > 0 ? t("calendarImport.duplicatesSkipped", duplicateCount) : undefined}
+                >
+                  {newShifts.length === 0 && <p className="px-4 py-3 text-body text-text-2">{t("calendarImport.nothingNew")}</p>}
+                  {/* Another job skips other duplicates, so its rows fold in and out instead of jumping. */}
+                  <AnimatePresence initial={false}>
+                    {newShifts.map((shift) => (
+                      <motion.div
+                        key={shift.id}
+                        className="overflow-hidden"
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto", transition: { default: spring.size, opacity: fade.in } }}
+                        exit={{ opacity: 0, height: 0, transition: { default: spring.size, opacity: fade.out } }}
+                      >
+                        <div className="px-4 py-2.5" data-testid="import-shift">
+                          <div className="text-body font-medium text-text">{dateLabel(shift)}</div>
+                          {/* One line, as on iOS: a long title truncates instead of wrapping under the time. */}
+                          <div className="flex gap-x-2 text-subheadline text-text-2">
+                            <span className="shrink-0 tabular-nums">{timeLabel(shift)}</span>
+                            {shift.title && <span className="min-w-0 truncate">{shift.title}</span>}
+                          </div>
+                        </div>
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
+                </ListSection>
+                <Collapse open={newShifts.length > 0}>
+                  <SwapContent>
+                    <Button block loading={importing} disabled={!job} onClick={importShifts} className="tabular-nums">
+                      {t("calendarImport.importButton", newShifts.length)}
+                    </Button>
+                  </SwapContent>
+                </Collapse>
+              </>
             )}
-            <ListSection
-              header={t("calendarImport.shiftsHeader")}
-              footer={duplicateCount > 0 ? t("calendarImport.duplicatesSkipped", duplicateCount) : undefined}
-            >
-              {newShifts.length === 0 && <p className="px-4 py-3 text-body text-text-2">{t("calendarImport.nothingNew")}</p>}
-              {newShifts.map((shift) => (
-                <div key={shift.id} className="px-4 py-2.5" data-testid="import-shift">
-                  <div className="text-body font-medium text-text">{dateLabel(shift)}</div>
-                  <div className="flex flex-wrap gap-x-2 text-subheadline text-text-2">
-                    <span>{timeLabel(shift)}</span>
-                    {shift.title && <span className="min-w-0 truncate">{shift.title}</span>}
-                  </div>
-                </div>
-              ))}
-            </ListSection>
-            {newShifts.length > 0 && (
-              <Button block loading={importing} disabled={!job} onClick={importShifts}>
-                {t("calendarImport.importButton", newShifts.length)}
-              </Button>
-            )}
-          </>
-        )}
+          </SwapContent>
+        </Collapse>
       </>
     );
   }
@@ -198,13 +245,17 @@ export function CalendarImport() {
   return (
     <Page width="content">
       <PageHeader title={t("calendarImport.title")} back={{ to: "/settings" }} />
-      {error && (
-        <ErrorBanner className="mb-6" onDismiss={() => setError(null)}>
-          {error}
-          {partial && <p className="mt-1">{t("web.calendarImport.partial")}</p>}
-        </ErrorBanner>
-      )}
-      {body}
+      <Collapse open={error !== null}>
+        <div className="pb-6">
+          <ErrorBanner onDismiss={() => setError(null)}>
+            {error}
+            {partial && <p className="mt-1">{t("web.calendarImport.partial")}</p>}
+          </ErrorBanner>
+        </div>
+      </Collapse>
+      <Swap id={state}>
+        <SwapContent>{body}</SwapContent>
+      </Swap>
       <input
         ref={input}
         type="file"

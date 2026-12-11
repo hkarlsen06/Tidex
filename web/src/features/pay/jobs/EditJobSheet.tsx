@@ -3,26 +3,30 @@ import { useState } from "react";
 import type { JobRow } from "@/data/reads";
 import { t } from "@/i18n";
 import { Button, ErrorBanner, ListRow, ListSection, Sheet, SheetActions, TextField } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
+import { useOpenGeneration } from "../sections/controls";
 import { ColorGrid } from "./JobSetupFlow";
 
-/**
- * Name and colour. The currency shows without a picker: the server keeps a job's first currency
- * (`currency_immutable`), which iOS also enforces for jobs on agreement rates.
- */
-export function EditJobSheet({
-  job,
-  open,
-  usesTariff,
-  onSave,
-  onClose,
-}: {
+type EditJobSheetProps = {
   job: JobRow;
   open: boolean;
   usesTariff: boolean;
   /** Only the fields the person changed here, so a value another device saved meanwhile stays. */
   onSave(changes: { name?: string; color?: string }): Promise<string | null>;
   onClose(): void;
-}) {
+};
+
+/**
+ * Name and colour. The currency shows without a picker: the server keeps a job's first currency
+ * (`currency_immutable`), which iOS also enforces for jobs on agreement rates.
+ */
+export function EditJobSheet(props: EditJobSheetProps) {
+  // Each opening starts from the job as it is then.
+  const generation = useOpenGeneration(props.open);
+  return <EditJob key={generation} {...props} />;
+}
+
+function EditJob({ job, open, usesTariff, onSave, onClose }: EditJobSheetProps) {
   const [opening] = useState(() => ({ name: job.name, color: job.color ?? "#3B82F6" }));
   const [name, setName] = useState(opening.name);
   const [color, setColor] = useState(opening.color);
@@ -64,7 +68,9 @@ export function EditJobSheet({
         <ListSection footer={usesTariff ? t("settings.pay.currencyTariffWarning") : undefined} className="mb-0">
           <ListRow title={t("settings.pay.global.currency")} value={job.currency} />
         </ListSection>
-        {error && <ErrorBanner>{error}</ErrorBanner>}
+        <Collapse open={!!error} gap={16}>
+          {error && <ErrorBanner>{error}</ErrorBanner>}
+        </Collapse>
       </div>
     </Sheet>
   );

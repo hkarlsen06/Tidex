@@ -1,9 +1,10 @@
 import { Check } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { newId } from "@/data/ids";
 import { useWrites } from "@/data/writes";
 import { t } from "@/i18n";
 import { Button, cn, DateField, inputBox, ListSection, Select, TextField, ToggleRow, Sheet, SheetActions } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
 import {
   type AdjustmentForm,
   adjustmentColumns,
@@ -20,9 +21,12 @@ import {
 export type PayrollAdjustmentFormSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  context: PayrollAdjustmentFormContext;
+  /** May turn null as the sheet closes: it keeps showing the form it opened with until it is gone. */
+  context: PayrollAdjustmentFormContext | null;
   onSaved?: () => void;
 };
+
+type FormProps = Omit<PayrollAdjustmentFormSheetProps, "context"> & { context: PayrollAdjustmentFormContext };
 
 const NO_JOB = "__none";
 const NOTE_MAX = 1000;
@@ -63,13 +67,21 @@ function parseAmount(text: string): number | null {
 
 const textArea = cn(inputBox, "items-start py-3");
 
-/** Mounted only while open, so every opening starts from the context's values. */
-export function PayrollAdjustmentFormSheet(props: PayrollAdjustmentFormSheetProps) {
-  if (!props.open) return null;
-  return <Form {...props} />;
+/**
+ * Every opening starts a new form from the context's values. A closed form stays mounted, so the
+ * sheet can slide away with what it showed.
+ */
+export function PayrollAdjustmentFormSheet({ context, ...props }: PayrollAdjustmentFormSheetProps) {
+  const open = props.open && context !== null;
+  const [opening, setOpening] = useState({ count: 0, wasOpen: false });
+  if (open !== opening.wasOpen) setOpening({ count: opening.count + (open ? 1 : 0), wasOpen: open });
+  const last = useRef(context);
+  if (context) last.current = context;
+  if (!last.current) return null;
+  return <Form key={opening.count} {...props} open={open} context={last.current} />;
 }
 
-function Form({ onOpenChange, context, onSaved }: PayrollAdjustmentFormSheetProps) {
+function Form({ open, onOpenChange, context, onSaved }: FormProps) {
   const { adjustment } = context;
   const writes = useWrites("payroll_adjustments");
 
@@ -128,7 +140,7 @@ function Form({ onOpenChange, context, onSaved }: PayrollAdjustmentFormSheetProp
 
   return (
     <Sheet
-      open
+      open={open}
       onOpenChange={(next) => !saving && onOpenChange(next)}
       dismissible={!saving}
       size="md"
@@ -172,7 +184,7 @@ function Form({ onOpenChange, context, onSaved }: PayrollAdjustmentFormSheetProp
             autoComplete="off"
             value={amountText}
             onChange={(event) => edit({ amountText: sanitizeAmount(event.target.value) })}
-            trailing={amountText ? <span className="shrink-0 font-medium text-text-2">{currency}</span> : undefined}
+            trailing={amountText ? <span className="shrink-0 animate-fade-in font-medium text-text-2">{currency}</span> : undefined}
             className="tabular"
           />
         </div>
@@ -230,8 +242,8 @@ function Form({ onOpenChange, context, onSaved }: PayrollAdjustmentFormSheetProp
         <ListSection footer={t("dashboard.payrollDetails.adjustmentEarnedRangeHelp")}>
           <ToggleRow title={t("dashboard.payrollDetails.adjustmentUseEarnedRange")} checked={useEarnedRange} onCheckedChange={(next) => edit({ useEarnedRange: next })} />
         </ListSection>
-        {useEarnedRange && (
-          <div className="mb-6 grid gap-3 sm:grid-cols-2">
+        <Collapse open={useEarnedRange}>
+          <div className="grid gap-3 pb-6 sm:grid-cols-2">
             <DateField
               label={t("dashboard.payrollDetails.adjustmentEarnedFrom")}
               value={earnedFrom}
@@ -239,7 +251,7 @@ function Form({ onOpenChange, context, onSaved }: PayrollAdjustmentFormSheetProp
             />
             <DateField label={t("dashboard.payrollDetails.adjustmentEarnedTo")} value={earnedTo} onValueChange={(next) => edit({ earnedTo: next })} min={earnedFrom ?? undefined} />
           </div>
-        )}
+        </Collapse>
 
         <div className="mb-6">
           <label className="sr-only" htmlFor="payroll-adjustment-note">
@@ -258,11 +270,11 @@ function Form({ onOpenChange, context, onSaved }: PayrollAdjustmentFormSheetProp
           </div>
         </div>
 
-        {failed && (
-          <p role="alert" className="mb-6 text-subheadline text-danger">
+        <Collapse open={failed}>
+          <p role="alert" className="pb-6 text-subheadline text-danger">
             {t("dashboard.payrollDetails.adjustmentSaveFailed")}
           </p>
-        )}
+        </Collapse>
 
         {adjustment && (
           <Button variant="plain" onClick={remove} disabled={saving} className="self-center text-danger">
@@ -286,7 +298,14 @@ function ChoiceRow({ title, help, selected, onSelect }: { title: ReactNode; help
         <span className="block text-body font-medium text-text">{title}</span>
         {help && <span className="mt-0.5 block text-footnote text-text-2">{help}</span>}
       </span>
-      {selected && <Check className="size-5 shrink-0 text-text-2" aria-hidden />}
+      {/* Always in place, so choosing a row doesn't rewrap its text to make room for the check. */}
+      <Check
+        className={cn(
+          "size-5 shrink-0 text-text-2 transition-[opacity,scale]",
+          selected ? "scale-100 opacity-100 duration-200 ease-out" : "scale-75 opacity-0 duration-150 ease-in",
+        )}
+        aria-hidden
+      />
     </button>
   );
 }

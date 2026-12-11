@@ -10,7 +10,9 @@ import { useMonthSwipe } from "@/features/month/useMonthSwipe";
 import { AddShiftButton, MonthPager } from "@/features/month/MonthPager";
 import { monthBounds, sharedMonth, useSharedMonth } from "@/features/month/store";
 import { currentLocale, t } from "@/i18n";
-import { Button, cn, contrastText, Page, PageHeader, parseJobColor, SkeletonRows, useIsSplit } from "@/ui";
+import { monthGridDays } from "@/features/shifts/dates";
+import { Button, cn, contrastText, Page, PageHeader, parseJobColor, Skeleton, useIsSplit } from "@/ui";
+import { Collapse } from "@/ui/Collapse";
 import { CalendarGrid, workplaceColors } from "./CalendarGrid";
 import { ControlSlot } from "./ControlSlot";
 import { NO_PREVIEW, useCopyPreview } from "./copyPreview";
@@ -52,7 +54,7 @@ function ScheduleError({ onRetry }: { onRetry: () => void }) {
   return (
     <Page>
       <PageHeader title={t("tabs.shifts")} />
-      <div role="alert" className="mx-auto flex max-w-sm flex-col items-center gap-3 px-6 py-12 text-center">
+      <div role="alert" className="mx-auto flex max-w-sm animate-rise-in flex-col items-center gap-3 px-6 py-12 text-center">
         <TriangleAlert className="size-12 text-warning" aria-hidden />
         <p className="text-body font-medium text-text">{t("shifts.loadError")}</p>
         <p className="text-subheadline text-text-2">{t("common.error.loadFailed")}</p>
@@ -79,15 +81,51 @@ class ScheduleErrorBoundary extends Component<{ children: ReactNode; onRetry: ()
 
 /**
  * A side-by-side pane that scrolls on its own, to the window's bottom edge. The 8 px it reaches past
- * its column on each side keeps the rings of today, a selection and focus from being cut off.
+ * its column on each side keeps the rings of today, a selection and focus from being cut off. Content
+ * scrolling past its top and bottom fades out over that padding instead of being cut off at a hard edge.
  */
-const pane = "-mx-2 -mt-2 overflow-y-auto px-2 pt-2 pb-8";
+const pane =
+  "-mx-2 -mt-2 overflow-y-auto px-2 pt-2 pb-8 [mask-image:linear-gradient(to_bottom,transparent,black_0.5rem,black_calc(100%-1.5rem),transparent)]";
+
+/** The grid of two panes side by side. The calendar gives up width first near 1024 px: a list row with its menu, a Today chip and an excluded note needs about 22rem. */
+const splitGrid = "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(22rem,1fr)] grid-rows-1 gap-8";
+
+/** The screen's shape while the month loads, so the calendar, the list or both take their place without a jump. */
+function ScheduleSkeleton({ weeks, calendar, list, split }: { weeks: number; calendar: boolean; list: boolean; split: boolean }) {
+  return (
+    <div role="status" aria-label={t("common.loading")} className={cn(split && splitGrid)}>
+      {calendar && (
+        <div aria-hidden>
+          <Skeleton className="mb-2 h-7 w-28" />
+          <div className="max-md:-mx-2">
+            <div className="pb-1 text-caption">&nbsp;</div>
+            <div className="grid grid-cols-7 gap-1">
+              {Array.from({ length: weeks * 7 }, (_, i) => (
+                <Skeleton key={i} className="aspect-[1/1.08] rounded-sm" />
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+      {list && (
+        <div aria-hidden className="flex flex-col gap-2 pt-4">
+          <Skeleton className="mx-1 mb-1 h-5 w-20" />
+          {Array.from({ length: 5 }, (_, i) => (
+            <Skeleton key={i} className="h-[4.25rem] rounded-card" />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function ScheduleContent({ link }: { link: ScheduleLink }) {
   const { year, month, isCurrent } = useSharedMonth();
   const needsWorkSetup = useNeedsWorkSetup();
   const settings = useUserSettings();
   const data = useScheduleData(year, month);
+  // Content that takes the skeleton's place fades in; content that was there from the start doesn't.
+  const [fadesIn] = useState(() => needsWorkSetup !== false || !data);
   const a = useScheduleActions(data);
   const newlyAdded = useNewlyAddedDates();
   const highlightedShiftIds = useHighlightedShiftIds();
@@ -154,6 +192,14 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
   const monthHasConflict = data?.days.some((day) => day.inMonth && data.summaries.get(day.date)?.hasConflict) ?? false;
   const showCalendar = split || view === "calendar";
   const showList = split || view === "list";
+  // On a narrow screen the view that takes over fades in, though not when the page first shows.
+  const shownView = useRef(view);
+  const [viewChanged, setViewChanged] = useState(false);
+  if (shownView.current !== view) {
+    shownView.current = view;
+    if (!viewChanged) setViewChanged(true);
+  }
+  const viewEnters = viewChanged && !split && "animate-fade-in";
 
   // Tapping the Shifts tab again scrolls a list to the top, and the next tap goes to today (handleTabReselection).
   const topDone = useRef(false);
@@ -262,12 +308,20 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
   const idle = interaction.kind === "idle";
   const showTip = selectionTip === "new" && idle && monthShifts.length > 0;
 
-  // Until the jobs load, a form that may give way to the placeholder would only flash.
+  const skeleton = <ScheduleSkeleton weeks={monthGridDays(year, month).length / 7} calendar={showCalendar} list={showList} split={split} />;
+
+  // Until the jobs load, the skeleton stands in for both the screen and the placeholder that may replace it.
   if (needsWorkSetup !== false) {
     return (
       <Page>
         <PageHeader title={t("tabs.shifts")} />
-        {needsWorkSetup && <WorkSetupPlaceholder />}
+        {needsWorkSetup ? (
+          <div className="animate-fade-in">
+            <WorkSetupPlaceholder />
+          </div>
+        ) : (
+          skeleton
+        )}
       </Page>
     );
   }
@@ -279,11 +333,12 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
         title={t("tabs.shifts")}
         actions={
           <>
-            {showCalendar && (
-              <Button variant="icon" aria-label={t("shifts.shareMonthTitle")} disabled={picking || !data} onClick={shareMonth}>
+            {/* The list has no Share, as on iOS. It keeps its place there, so the button beside it stays put. */}
+            <span className={cn("transition-[opacity,visibility]", showCalendar ? "duration-200 ease-out" : "invisible opacity-0 duration-150 ease-in")}>
+              <Button variant="icon" aria-label={t("shifts.shareMonthTitle")} disabled={picking || !data || !showCalendar} onClick={shareMonth}>
                 <Share className="size-6" aria-hidden />
               </Button>
-            )}
+            </span>
             <Button
               variant="icon"
               aria-label={t("shifts.accessibility.toggleSelection")}
@@ -301,12 +356,12 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
       />
 
       {!data ? (
-        <SkeletonRows rows={5} />
+        skeleton
       ) : (
-        // The panes split evenly, as on iPad. Near 1024 px the calendar gives up width first: a list row with its menu, a Today chip and an excluded note needs about 22rem.
-        <div className={cn(split && "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(22rem,1fr)] grid-rows-1 gap-8")}>
+        // The panes split evenly, as on iPad.
+        <div className={cn(split && splitGrid, fadesIn && "animate-fade-in")}>
           {showCalendar && (
-            <section aria-label={t("shifts.viewMode.showCalendar")} className={cn(split && pane)}>
+            <section aria-label={t("shifts.viewMode.showCalendar")} className={cn(split && pane, viewEnters)}>
               {totals && <MonthHeader totals={totals} />}
               <div {...swipe}>
                 <CalendarGrid
@@ -324,17 +379,24 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
                 />
               </div>
               {split && <div className="mt-3">{slot}</div>}
-              {showTip && <SelectionTip onDismiss={() => setSelectionTip("dismissed")} />}
-              {isCurrent && idle && !showTip && <NextShiftCard shifts={monthAll} onOpen={(shift) => a.setShiftId(shift.shift.id)} />}
-              {!data.hasAnyShift && !split && (
-                <div className="mt-6">
+              {/* The tip, the next shift and the first-shift prompt make room as they come and go, so nothing under them jumps. */}
+              <Collapse open={showTip}>
+                <div className="pt-4">
+                  <SelectionTip onDismiss={() => setSelectionTip("dismissed")} />
+                </div>
+              </Collapse>
+              <Collapse open={isCurrent && idle && !showTip}>
+                <NextShiftCard shifts={monthAll} onOpen={(shift) => a.setShiftId(shift.shift.id)} />
+              </Collapse>
+              <Collapse open={!data.hasAnyShift && !split}>
+                <div className="pt-6">
                   <FirstShiftPrompt />
                 </div>
-              )}
+              </Collapse>
             </section>
           )}
           {showList && (
-            <section ref={listPane} aria-label={t("shifts.viewMode.showList")} className={cn(split && pane)}>
+            <section ref={listPane} aria-label={t("shifts.viewMode.showList")} className={cn(split && pane, viewEnters)}>
               {data.activeJobs.length > 1 && (
                 <div className="flex flex-col gap-1.5 pb-1" role="group" aria-label={t("jobs.filterTitle")}>
                   <span className="flex items-center gap-1 text-footnote font-medium text-text-2">
@@ -354,7 +416,7 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
                           onClick={() => setJobFilter(job.id)}
                           style={hex ? { background: hex, color: contrastText(hex) } : undefined}
                           className={cn(
-                            "h-8 max-w-48 shrink-0 truncate rounded-full px-3 text-footnote font-semibold",
+                            "pressable h-8 max-w-48 shrink-0 truncate rounded-full px-3 text-footnote font-semibold",
                             hex ? (selected ? "ring-2 ring-text" : "") : selected ? "bg-brand text-on-brand" : "bg-surface-2 text-text",
                           )}
                         >
@@ -372,7 +434,8 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
                 isCurrentMonth={isCurrent}
                 isFutureMonth={isFutureMonth}
                 nextShiftId={nextShiftId}
-                monthKey={`${year}-${month}`}
+                monthKey={year * 12 + month}
+                jobFilter={activeFilter}
                 onAdd={() => a.addOn(isCurrent ? data.clock.today : monthRange.start)}
                 highlighted={newlyAdded}
                 highlightedShiftIds={highlightedShiftIds}

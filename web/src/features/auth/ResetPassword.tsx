@@ -6,8 +6,9 @@ import { t } from "@/i18n";
 import { ErrorBanner, SuccessBanner } from "@/ui/Banner";
 import { Button } from "@/ui/Button";
 import { LoadingOverlay } from "@/ui/LoadingOverlay";
+import { Swap } from "@/ui/Swap";
 import { clerkCode, clerkMessage, finalizeNavigate, isWrongCode, looksLikeEmail, stopIfOffline } from "./clerkErrors";
-import { CodeInput, CredentialGroup, CredentialInput, FieldError, FooterLinks, footerLink, useStepStartsAtTop } from "./components";
+import { CodeInput, CredentialGroup, CredentialInput, FieldError, FooterLinks, footerLink, MessageSlot, useStepStartsAtTop } from "./components";
 import { authDraft } from "./draft";
 import { PasswordToggle } from "./PasswordToggle";
 
@@ -140,108 +141,118 @@ export function ResetPassword() {
         </div>
         <p className="text-headline font-semibold text-text-2">Tidex</p>
       </div>
-      {error && <ErrorBanner onDismiss={() => setError(null)}>{error}</ErrorBanner>}
-      {success && <SuccessBanner onDismiss={() => setSuccess(null)}>{success}</SuccessBanner>}
+      <MessageSlot message={error ?? success}>
+        {error && <ErrorBanner onDismiss={() => setError(null)}>{error}</ErrorBanner>}
+        {success && <SuccessBanner onDismiss={() => setSuccess(null)}>{success}</SuccessBanner>}
+      </MessageSlot>
 
-      {step === "email" && (
-        <form className="flex flex-col gap-4" onSubmit={sendCode} noValidate>
-          <div className="text-center">
-            <h1 className="text-title3 font-semibold text-text">{t("resetPassword.title")}</h1>
-            <p className="mt-2 text-body text-text-2">{t("resetPassword.emailSubtitle")}</p>
+      {/* Each step replaces the last under the same header, so they crossfade. */}
+      <Swap id={step}>
+        {step === "email" && (
+          <div className="flex flex-col gap-6">
+            <form className="flex flex-col gap-4" onSubmit={sendCode} noValidate>
+              <div className="text-center">
+                <h1 className="text-title3 font-semibold text-text">{t("resetPassword.title")}</h1>
+                <p className="mt-2 text-body text-text-2">{t("resetPassword.emailSubtitle")}</p>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <CredentialGroup>
+                  <CredentialInput
+                    type="email"
+                    name="email"
+                    autoComplete="username"
+                    inputMode="email"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    placeholder={t("signup.email.placeholder")}
+                    aria-label={t("signup.email.reveal")}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    invalid={!!fieldError}
+                    autoFocus
+                  />
+                </CredentialGroup>
+                <FieldError field="email">{fieldError}</FieldError>
+              </div>
+              <p className="text-center text-footnote text-text-3">{t("resetPassword.codeHint")}</p>
+              <Button type="submit" block disabled={loading}>
+                {t("resetPassword.submitButton")}
+              </Button>
+            </form>
+            <FooterLinks>
+              <Link to="/sign-in" className={footerLink}>
+                {t("resetPassword.backToLogin")}
+              </Link>
+            </FooterLinks>
           </div>
-          <CredentialGroup>
-            <CredentialInput
-              type="email"
-              name="email"
-              autoComplete="username"
-              inputMode="email"
-              autoCapitalize="none"
-              spellCheck={false}
-              placeholder={t("signup.email.placeholder")}
-              aria-label={t("signup.email.reveal")}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              invalid={!!fieldError}
-              autoFocus
-            />
-          </CredentialGroup>
-          <FieldError field="email">{fieldError}</FieldError>
-          <p className="text-center text-footnote text-text-3">{t("resetPassword.codeHint")}</p>
-          <Button type="submit" block disabled={loading}>
-            {t("resetPassword.submitButton")}
-          </Button>
-        </form>
-      )}
+        )}
 
-      {step === "code" && (
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void verify();
-          }}
-        >
-          <div className="text-center">
-            <h1 className="text-title3 font-semibold text-text">{t("otp.title")}</h1>
-            <p className="mt-2 text-body text-text-2">{t("otp.subtitle", email.trim())}</p>
-          </div>
-          <CodeInput value={code} onChange={setCode} onComplete={(v) => void verify(v)} invalid={!!fieldError} disabled={loading} />
-          <FieldError field="code">{fieldError}</FieldError>
-          <Button type="submit" block disabled={loading || code.length < 6}>
-            {t("otp.submitButton")}
-          </Button>
-          <Button variant="plain" disabled={loading} onClick={resend} className="self-center">
-            {t("otp.resendCode")}
-          </Button>
-          {backButton}
-        </form>
-      )}
+        {step === "code" && (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void verify();
+            }}
+          >
+            <div className="text-center">
+              <h1 className="text-title3 font-semibold text-text">{t("otp.title")}</h1>
+              <p className="mt-2 text-body text-text-2">{t("otp.subtitle", email.trim())}</p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <CodeInput value={code} onChange={setCode} onComplete={(v) => void verify(v)} invalid={!!fieldError} disabled={loading} />
+              <FieldError field="code">{fieldError}</FieldError>
+            </div>
+            <Button type="submit" block disabled={loading || code.length < 6}>
+              {t("otp.submitButton")}
+            </Button>
+            <Button variant="plain" disabled={loading} onClick={resend} className="self-center">
+              {t("otp.resendCode")}
+            </Button>
+            {backButton}
+          </form>
+        )}
 
-      {step === "newPassword" && (
-        <form className="flex flex-col gap-4" onSubmit={submitPassword} noValidate>
-          <div className="text-center">
-            <h1 className="text-title3 font-semibold text-text">{t("resetPassword.newPassword.title")}</h1>
-            <p className="mt-2 text-body text-text-2">{t("resetPassword.newPassword.subtitle")}</p>
-          </div>
-          <CredentialGroup>
-            <CredentialInput
-              type={showPassword ? "text" : "password"}
-              name="new-password"
-              autoComplete="new-password"
-              placeholder={t("resetPassword.newPasswordPlaceholder")}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              invalid={!!fieldError}
-              autoFocus
-              trailing={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
-            />
-            <CredentialInput
-              type={showPassword ? "text" : "password"}
-              name="confirm-password"
-              autoComplete="new-password"
-              placeholder={t("resetPassword.confirmPasswordPlaceholder")}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              invalid={!!confirmError}
-            />
-          </CredentialGroup>
-          <FieldError field="new-password">{fieldError}</FieldError>
-          <FieldError field="confirm-password">{confirmError}</FieldError>
-          <p className="text-center text-footnote text-text-3">{t("resetPassword.passwordHint")}</p>
-          <Button type="submit" block disabled={loading}>
-            {t("resetPassword.updatePasswordButton")}
-          </Button>
-          {backButton}
-        </form>
-      )}
-
-      {step === "email" && (
-        <FooterLinks>
-          <Link to="/sign-in" className={footerLink}>
-            {t("resetPassword.backToLogin")}
-          </Link>
-        </FooterLinks>
-      )}
+        {step === "newPassword" && (
+          <form className="flex flex-col gap-4" onSubmit={submitPassword} noValidate>
+            <div className="text-center">
+              <h1 className="text-title3 font-semibold text-text">{t("resetPassword.newPassword.title")}</h1>
+              <p className="mt-2 text-body text-text-2">{t("resetPassword.newPassword.subtitle")}</p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <CredentialGroup>
+                <CredentialInput
+                  type={showPassword ? "text" : "password"}
+                  name="new-password"
+                  autoComplete="new-password"
+                  placeholder={t("resetPassword.newPasswordPlaceholder")}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  invalid={!!fieldError}
+                  autoFocus
+                  trailing={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
+                />
+                <CredentialInput
+                  type={showPassword ? "text" : "password"}
+                  name="confirm-password"
+                  autoComplete="new-password"
+                  placeholder={t("resetPassword.confirmPasswordPlaceholder")}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  invalid={!!confirmError}
+                />
+              </CredentialGroup>
+              <FieldError field="new-password">{fieldError}</FieldError>
+              <FieldError field="confirm-password">{confirmError}</FieldError>
+            </div>
+            <p className="text-center text-footnote text-text-3">{t("resetPassword.passwordHint")}</p>
+            <Button type="submit" block disabled={loading}>
+              {t("resetPassword.updatePasswordButton")}
+            </Button>
+            {backButton}
+          </form>
+        )}
+      </Swap>
     </div>
   );
 }

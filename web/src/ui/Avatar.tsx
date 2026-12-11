@@ -31,7 +31,7 @@ export function Avatar({
       className={cn("relative inline-grid shrink-0 place-items-center overflow-hidden rounded-full bg-surface-2 text-text-2", className)}
       style={{ width: size, height: size, fontSize: Math.max(10, size * 0.38) }}
     >
-      {src && <AvatarImage src={src} alt="" className="size-full object-cover" referrerPolicy="no-referrer" />}
+      {src && <AvatarImage key={src} src={src} alt="" className="size-full animate-fade-in object-cover" referrerPolicy="no-referrer" />}
       {/* Drawn as generated content: initials inside a labelled link or button are a picture, not
           words a speech-input user would say to press it (2.5.3). */}
       <AvatarFallback delay={src ? 300 : undefined} data-initials={initials(name)} className="font-semibold before:content-[attr(data-initials)]" />

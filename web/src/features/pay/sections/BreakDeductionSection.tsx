@@ -2,6 +2,7 @@ import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { currentLocale, t } from "@/i18n";
 import { cn } from "@/ui/cn";
+import { Collapse } from "@/ui/Collapse";
 import { Toggle } from "@/ui/List";
 import type { BreakMethod } from "../model/types";
 import { Stepper } from "./controls";
@@ -43,15 +44,15 @@ export function BreakDeductionSection({ enabled, method, thresholdHours, deducti
       </div>
       <p className="-mt-2 text-footnote text-text-2">{t("settings.pay.editor.breakDescription")}</p>
 
-      {enabled && (
-        <>
+      <Collapse open={enabled} gap={16}>
+        <div className="flex flex-col gap-4">
           <p className="text-footnote text-text-2">{t("settings.pay.review.breakSummary", formatDeduction(deductionMinutes), formatThreshold(thresholdHours))}</p>
           <div className="flex flex-col">
             <button
               type="button"
               aria-expanded={advanced}
               onClick={() => setAdvanced((a) => !a)}
-              className="flex min-h-12 items-center gap-2 rounded-lg bg-surface-2 px-3 py-2 text-start"
+              className="flex min-h-12 items-center gap-2 rounded-lg bg-surface-2 px-3 py-2 text-start transition-colors hover:bg-surface-2/70 active:bg-surface-2/60"
             >
               <span className="min-w-0 flex-1">
                 <span className="block text-subheadline font-medium text-text">{t("settings.pay.editor.breakAdvanced")}</span>
@@ -59,7 +60,7 @@ export function BreakDeductionSection({ enabled, method, thresholdHours, deducti
               </span>
               <ChevronDown className={cn("size-4 shrink-0 text-text-3 transition-transform", advanced && "rotate-180")} aria-hidden />
             </button>
-            {advanced && (
+            <Collapse open={advanced}>
               <div className="flex flex-col gap-3 pt-3">
                 <StepperField
                   label={t("settings.pay.editor.breakThreshold")}
@@ -90,14 +91,14 @@ export function BreakDeductionSection({ enabled, method, thresholdHours, deducti
                         role="radio"
                         aria-checked={selected}
                         onClick={() => onChange({ method: option.value })}
-                        className={cn("flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-start", selected && "bg-brand/10")}
+                        className={cn("flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-start transition-colors", selected ? "bg-brand/10" : "hover:bg-surface-2/60")}
                       >
                         <span className="min-w-0 flex-1">
                           <span className={cn("block text-subheadline text-text", selected && "font-semibold")}>{t(option.title)}</span>
                           <span className="block text-caption text-text-2">{t(option.description)}</span>
                         </span>
-                        <span aria-hidden className={cn("grid size-5 shrink-0 place-items-center rounded-full border", selected ? "border-link" : "border-border")}>
-                          {selected && <span className="size-2.5 rounded-full bg-link" />}
+                        <span aria-hidden className={cn("grid size-5 shrink-0 place-items-center rounded-full border transition-colors", selected ? "border-link" : "border-border")}>
+                          <span className={cn("size-2.5 rounded-full bg-link transition-[scale,opacity]", selected ? "scale-100" : "scale-0 opacity-0")} />
                         </span>
                       </button>
                     );
@@ -105,10 +106,10 @@ export function BreakDeductionSection({ enabled, method, thresholdHours, deducti
                 </div>
                 <p className="text-footnote text-text-2">{t("settings.pay.editor.breakMethodGuidance")}</p>
               </div>
-            )}
+            </Collapse>
           </div>
-        </>
-      )}
+        </div>
+      </Collapse>
     </section>
   );
 }
