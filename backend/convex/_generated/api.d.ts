@@ -23,7 +23,6 @@ import type * as http from "../http.js";
 import type * as impersonation from "../impersonation.js";
 import type * as jobs from "../jobs.js";
 import type * as lib_auth from "../lib/auth.js";
-import type * as lib_bearer from "../lib/bearer.js";
 import type * as lib_calendarFeed_date from "../lib/calendarFeed/date.js";
 import type * as lib_calendarFeed_ics from "../lib/calendarFeed/ics.js";
 import type * as lib_calendarFeed_locale from "../lib/calendarFeed/locale.js";
@@ -151,7 +150,6 @@ declare const fullApi: ApiFromModules<{
   impersonation: typeof impersonation;
   jobs: typeof jobs;
   "lib/auth": typeof lib_auth;
-  "lib/bearer": typeof lib_bearer;
   "lib/calendarFeed/date": typeof lib_calendarFeed_date;
   "lib/calendarFeed/ics": typeof lib_calendarFeed_ics;
   "lib/calendarFeed/locale": typeof lib_calendarFeed_locale;

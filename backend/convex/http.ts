@@ -2,7 +2,6 @@ import { httpRouter } from "convex/server";
 import { ConvexError } from "convex/values";
 import { internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
-import { bearerMatches } from "./lib/bearer";
 import { createFeedWindow } from "./lib/calendarFeed/date";
 import { buildICalendarFeed } from "./lib/calendarFeed/ics";
 import { normalizeCalendarFeedLocale } from "./lib/calendarFeed/locale";
@@ -36,25 +35,6 @@ http.route({
   handler: httpAction(async (ctx) =>
     Response.json(await ctx.runQuery(internal.monitoring.health, {}), { headers: { "Cache-Control": "no-store" } }),
   ),
-});
-
-/**
- * GET /uptime/devices with `Authorization: Bearer <UPTIME_DEVICES_TOKEN>`. The uptime alert
- * relay on depressed-louis reads Hjalmar's iPhone registrations here every minute.
- */
-http.route({
-  path: "/uptime/devices",
-  method: "GET",
-  handler: httpAction(async (ctx, request) => {
-    const token = process.env.UPTIME_DEVICES_TOKEN;
-    if (!token) return new Response("Not configured", { status: 503 });
-    if (!(await bearerMatches(token, request.headers.get("Authorization")))) {
-      return new Response("Unauthorized", { status: 401 });
-    }
-    return Response.json(await ctx.runQuery(internal.monitoring.uptimeDevices, {}), {
-      headers: { "Cache-Control": "no-store" },
-    });
-  }),
 });
 
 /**
