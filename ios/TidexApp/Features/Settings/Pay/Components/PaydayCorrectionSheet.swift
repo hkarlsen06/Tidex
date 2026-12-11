@@ -45,7 +45,7 @@ struct PaydayCorrectionSheet: View {
           }
         }
         .padding(.vertical, Spacing.md)
-        .contentMargins(for: .container, edges: .horizontal)
+        .tidexContainerMargins()
         .adaptiveContentWidth()
       }
       .background(Color.tidexBackground)

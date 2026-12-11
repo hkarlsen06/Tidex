@@ -419,7 +419,7 @@ struct StatsView: View {  // swiftlint:disable:this explicit_acl explicit_top_le
     }
     .frame(maxWidth: AdaptiveMaxWidth.tabContent)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .contentMargins(for: .container, edges: .horizontal)
+    .tidexContainerMargins()
     .padding(.vertical)
     .announcesToVoiceOver(message)
   }

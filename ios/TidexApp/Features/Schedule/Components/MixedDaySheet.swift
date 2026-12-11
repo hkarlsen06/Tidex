@@ -47,7 +47,7 @@ struct MixedDaySheet: View {
           }
         }
         .padding(.vertical, Spacing.mlg)
-        .contentMargins(for: .container, edges: .horizontal)
+        .tidexContainerMargins()
         .measureSheetContentHeight { measuredContentHeight = $0 }
       }
       .background(Color.tidexBackground)

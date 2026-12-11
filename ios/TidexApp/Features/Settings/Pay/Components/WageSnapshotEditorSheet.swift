@@ -164,7 +164,7 @@ struct WageSnapshotEditorSheet: View {
 
           if let saveError {
             PayEditorErrorBanner(message: saveError)
-              .contentMargins(for: .container, edges: .horizontal)
+              .tidexContainerMargins()
           }
         }
         .padding(.vertical, Spacing.lg)
@@ -284,17 +284,17 @@ extension WageSnapshotEditorSheet {
 
       ForEach(visibleSections, id: \.self) { section in
         Divider()
-          .contentMargins(for: .container, edges: .horizontal)
+          .tidexContainerMargins()
         sectionEditor(section)
       }
     }
     if !payout.isEmpty {
       if !changesOnlyPayout {
         Divider()
-          .contentMargins(for: .container, edges: .horizontal)
+          .tidexContainerMargins()
       }
       PayoutChangeSection(draft: $payout)
-        .contentMargins(for: .container, edges: .horizontal)
+        .tidexContainerMargins()
     }
   }
 
@@ -314,14 +314,14 @@ extension WageSnapshotEditorSheet {
     switch section {
     case .wage:
       WageEditorWageSection(draft: $draft, date: date, currency: userCurrency)
-        .contentMargins(for: .container, edges: .horizontal)
+        .tidexContainerMargins()
     case .supplements:
       supplementsSection
     case .overtime:
       OvertimeEditorSection(draft: $draft, currency: userCurrency)
     case .tax:
       TaxDeductionSection(enabled: $draft.taxEnabled, percentage: $draft.taxPercentage)
-        .contentMargins(for: .container, edges: .horizontal)
+        .tidexContainerMargins()
       if halfTaxMonth != nil, draft.taxEnabled {
         halfTaxMonthGroup
       }
@@ -332,7 +332,7 @@ extension WageSnapshotEditorSheet {
         thresholdHours: $draft.breakThresholdHours,
         deductionMinutes: $draft.breakDeductionMinutes
       )
-      .contentMargins(for: .container, edges: .horizontal)
+      .tidexContainerMargins()
     }
   }
 
@@ -358,7 +358,7 @@ extension WageSnapshotEditorSheet {
     PaySettingsSection(title: nil, footer: Text(.settingsPayEditorHalfTaxYearly)) {
       HalfTaxMonthPicker(selection: $selectedHalfTaxMonth)
     }
-    .contentMargins(for: .container, edges: .horizontal)
+    .tidexContainerMargins()
   }
 
   private var laterTaxOverride: WageChangePlanner.TaxOverride? {

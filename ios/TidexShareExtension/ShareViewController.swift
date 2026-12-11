@@ -209,7 +209,7 @@ private struct ShareRootView: View {
           )
         }
       }
-      .contentMargins(for: .container, edges: .horizontal)
+      .shareContainerMargins()
       .padding(.top, 16)
       .padding(.bottom, 12)
     }
@@ -371,6 +371,18 @@ extension NSItemProvider {
 
         continuation.resume(returning: data)
       }
+    }
+  }
+}
+
+extension View {
+  /// The system container margin from iOS 27.1, and the 16pt iPhone margin on iOS 26.
+  @ViewBuilder
+  fileprivate func shareContainerMargins() -> some View {
+    if #available(iOS 27.1, *) {
+      contentMargins(for: .container, edges: .horizontal)
+    } else {
+      padding(.horizontal, 16)
     }
   }
 }

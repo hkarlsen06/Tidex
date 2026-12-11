@@ -5,6 +5,7 @@ import LinkPresentation
 
 // The messages schema requires these types for the message that SendFriendMessageIntent returns.
 
+@available(iOS 27, *)
 @AppEntity(schema: .messages.message)
 struct SentMessageEntity {
   static let defaultQuery = SentMessageQuery()
@@ -51,6 +52,7 @@ struct SentMessageEntity {
 }
 
 /// Sent messages live in the chat, so Siri can't look them up again by ID.
+@available(iOS 27, *)
 struct SentMessageQuery: EntityQuery {
   func entities(for identifiers: [SentMessageEntity.ID]) -> [SentMessageEntity] {
     []
@@ -58,6 +60,7 @@ struct SentMessageQuery: EntityQuery {
 }
 
 /// A direct chat. Its ID is the friend's user ID, because a friend has one direct chat.
+@available(iOS 27, *)
 @AppEntity(schema: .messages.conversation)
 struct AssistantConversationEntity {
   static let defaultQuery = AssistantConversationQuery()
@@ -85,6 +88,7 @@ struct AssistantConversationEntity {
   }
 }
 
+@available(iOS 27, *)
 struct AssistantConversationQuery: EntityQuery {
   @MainActor
   func entities(for identifiers: [AssistantConversationEntity.ID]) async throws
@@ -98,6 +102,7 @@ struct AssistantConversationQuery: EntityQuery {
 }
 
 /// Tidex messages have no custom attachments. The schema requires the type.
+@available(iOS 27, *)
 @AppEntity(schema: .messages.customAttachment)
 struct AssistantMessageAttachmentEntity {
   static let defaultQuery = AssistantMessageAttachmentQuery()
@@ -111,6 +116,7 @@ struct AssistantMessageAttachmentEntity {
   }
 }
 
+@available(iOS 27, *)
 struct AssistantMessageAttachmentQuery: EntityQuery {
   func entities(for identifiers: [AssistantMessageAttachmentEntity.ID])
     -> [AssistantMessageAttachmentEntity]
@@ -119,6 +125,7 @@ struct AssistantMessageAttachmentQuery: EntityQuery {
   }
 }
 
+@available(iOS 27, *)
 @AppEnum(schema: .messages.messageType)
 enum AssistantMessageType: String {
   case unspecified
@@ -130,6 +137,7 @@ enum AssistantMessageType: String {
 
 // The schema leaves the cases below to the app. Tidex sets none of them.
 
+@available(iOS 27, *)
 @AppEnum(schema: .messages.messageAttribute)
 enum AssistantMessageAttribute: String {
   case reply
@@ -139,6 +147,7 @@ enum AssistantMessageAttribute: String {
   ]
 }
 
+@available(iOS 27, *)
 @AppEnum(schema: .messages.conversationAttribute)
 enum AssistantConversationAttribute: String {
   case muted
@@ -148,6 +157,7 @@ enum AssistantConversationAttribute: String {
   ]
 }
 
+@available(iOS 27, *)
 @AppEnum(schema: .messages.messageEffect)
 enum AssistantMessageEffect: String {
   case standard
@@ -157,6 +167,7 @@ enum AssistantMessageEffect: String {
   ]
 }
 
+@available(iOS 27, *)
 @AppEnum(schema: .messages.customReaction)
 enum AssistantMessageTapback: String {
   case heart
@@ -166,6 +177,7 @@ enum AssistantMessageTapback: String {
   ]
 }
 
+@available(iOS 27, *)
 @UnionValue
 enum AssistantMessageReaction {
   case customReaction(AssistantMessageTapback)

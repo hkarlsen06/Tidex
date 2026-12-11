@@ -78,7 +78,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
             .foregroundStyle(Color.tidexTextSecondary)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .contentMargins(for: .container, edges: .horizontal)
+        .tidexContainerMargins()
         .padding(.top, Spacing.lg)
         .padding(.bottom, Spacing.xxl)
         .adaptiveContentWidth()
@@ -985,7 +985,7 @@ private struct PayrollAdjustmentCuratedSheet: View {
             }
           }
         }
-        .contentMargins(for: .container, edges: .horizontal)
+        .tidexContainerMargins()
         .padding(.top, Spacing.lg)
         .padding(.bottom, Spacing.xxl)
       }

@@ -181,7 +181,7 @@ struct RecurringShiftEditorSheet: View {
         }
       }
       .frame(maxWidth: AdaptiveMaxWidth.tabContent)
-      .contentMargins(for: .container, edges: .horizontal)
+      .tidexContainerMargins()
       .padding(.top, Spacing.md)
       .padding(.bottom, Spacing.bottomScrollMargin)  // Clears the month picker
       .frame(maxWidth: .infinity)

@@ -38,7 +38,7 @@ struct AddShiftBottomControls: View {
       }
     }
     .frame(maxWidth: AdaptiveMaxWidth.tabContent)
-    .contentMargins(for: .container, edges: .horizontal)
+    .tidexContainerMargins()
     .padding(.bottom, MonthPickerLayout.bottomPadding)
   }
 

@@ -28,7 +28,7 @@ struct PaySetupSheet: View {
           content
           changeButton
         }
-        .contentMargins(for: .container, edges: .horizontal)
+        .tidexContainerMargins()
         .padding(.vertical, Spacing.lg)
         .adaptiveContentWidth()
       }

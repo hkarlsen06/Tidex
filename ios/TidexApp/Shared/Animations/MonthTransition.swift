@@ -244,7 +244,7 @@ struct MonthYearPickerSheet: View {
         monthGrid
         thisMonthButton
       }
-      .contentMargins(for: .container, edges: .horizontal)
+      .tidexContainerMargins()
       .padding(.top, Spacing.xl)
       .padding(.bottom, Spacing.md)
       .frame(maxWidth: .infinity, alignment: .top)

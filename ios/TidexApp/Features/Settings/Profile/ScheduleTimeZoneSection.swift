@@ -80,7 +80,7 @@ struct ScheduleTimeZoneSection: View {
     .safeAreaInset(edge: .top) {
       if let error = viewModel.errorMessage {
         ErrorBanner(message: error, onDismiss: { viewModel.errorMessage = nil })
-          .contentMargins(for: .container, edges: .horizontal)
+          .tidexContainerMargins()
       }
     }
   }

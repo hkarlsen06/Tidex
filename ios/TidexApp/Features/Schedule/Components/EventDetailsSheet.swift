@@ -234,7 +234,7 @@ struct EventDetailsSheet: View {
         }
       }
       .padding(.vertical, Spacing.mlg)
-      .contentMargins(for: .container, edges: .horizontal)
+      .tidexContainerMargins()
       .adaptiveContentWidth()
     }
   }

@@ -51,7 +51,7 @@ struct EventAllDayReminderPickerSheet: View {
           .background(Color.tidexSurfacePrimary)
           .clipShape(.rect(cornerRadius: CornerRadius.lg))
         }
-        .contentMargins(for: .container, edges: .horizontal)
+        .tidexContainerMargins()
 
         previewLabel
 
@@ -104,7 +104,7 @@ struct EventAllDayReminderPickerSheet: View {
     .padding(Spacing.sm)
     .background(Color.tidexSurfaceSecondary)
     .clipShape(.rect(cornerRadius: CornerRadius.sm))
-    .contentMargins(for: .container, edges: .horizontal)
+    .tidexContainerMargins()
   }
 
   @ViewBuilder

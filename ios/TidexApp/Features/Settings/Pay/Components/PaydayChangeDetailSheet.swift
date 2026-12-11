@@ -20,7 +20,7 @@ struct PaydayChangeDetailSheet: View {
             removeButton
           }
         }
-        .contentMargins(for: .container, edges: .horizontal)
+        .tidexContainerMargins()
         .padding(.vertical, Spacing.lg)
         .adaptiveContentWidth()
       }

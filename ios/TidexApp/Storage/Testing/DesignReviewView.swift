@@ -101,7 +101,7 @@
                 presetRanges: [TimeRangeCount(startTime: "09:00", endTime: "17:00", count: 1)]
               )
               .padding(.vertical, Spacing.mlg)
-              .contentMargins(for: .container, edges: .horizontal)
+              .tidexContainerMargins()
             }
             .background(Color.tidexBackground)
             .toolbar {
@@ -178,7 +178,7 @@
                 }
               }
               .padding(.vertical, Spacing.mlg)
-              .contentMargins(for: .container, edges: .horizontal)
+              .tidexContainerMargins()
             }
             .background(Color.tidexBackground)
             .navigationTitle(month.formatted(.dateTime.month(.wide).year()))

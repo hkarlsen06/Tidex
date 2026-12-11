@@ -303,7 +303,7 @@ struct SendAttachmentToChatSheet: View {
           .ignoresSafeArea()
 
         content
-          .contentMargins(for: .container, edges: .horizontal)
+          .tidexContainerMargins()
           .padding(.vertical, Spacing.md)
       }
       .navigationTitle(String(localized: .friendsChatSendToChat))

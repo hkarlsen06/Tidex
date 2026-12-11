@@ -286,7 +286,7 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
           .frame(height: 100)
       }
       .padding(.vertical, Spacing.mlg)
-      .contentMargins(for: .container, edges: .horizontal)
+      .tidexContainerMargins()
     }
   }
 

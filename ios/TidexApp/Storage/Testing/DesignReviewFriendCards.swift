@@ -184,7 +184,7 @@
               convertedAtUTCHour: nil)
             card("Terese Caroline Roysdatter", minutesAgo: 60, state: .outgoingSent)
           }
-          .contentMargins(for: .container, edges: .horizontal)
+          .tidexContainerMargins()
           .adaptiveMaxWidth(AdaptiveMaxWidth.tabContent)
         }
         .background(Color.tidexBackground)

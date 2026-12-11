@@ -139,7 +139,7 @@ struct CustomPauseWindowsEditorSheet: View {
             .frame(height: 80)
         }
         .padding(.vertical, Spacing.mlg)
-        .contentMargins(for: .container, edges: .horizontal)
+        .tidexContainerMargins()
       }
       .background(Color.tidexBackground)
       .navigationTitle(String(localized: .settingsPayEditorBreakTitle))

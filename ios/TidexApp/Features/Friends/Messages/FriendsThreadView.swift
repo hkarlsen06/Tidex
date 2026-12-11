@@ -816,7 +816,7 @@ struct FriendsThreadView: View {
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .contentMargins(for: .container, edges: .horizontal)
+      .tidexContainerMargins()
       .padding(.top, Spacing.xxs)
       .padding(.bottom, Spacing.xxs)
       .frame(maxWidth: .infinity)

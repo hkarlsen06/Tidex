@@ -136,7 +136,7 @@ struct CurrencyPickerSheet: View {
           .accessibilityAddTraits(.isHeader)
         Spacer()
       }
-      .contentMargins(for: .container, edges: .horizontal)
+      .tidexContainerMargins()
       .padding(.vertical, Spacing.xs)
       .background(Color.tidexBackground)
     }
@@ -165,7 +165,7 @@ private struct CurrencyRow: View {
         }
       }
       .contentShape(Rectangle())
-      .contentMargins(for: .container, edges: .horizontal)
+      .tidexContainerMargins()
       .padding(.vertical, Spacing.sm)
       .background(isSelected ? Color.tidexBrandPrimary.opacity(0.08) : Color.clear)
     }

@@ -484,7 +484,7 @@ extension ShiftsView {
           onAddShift: { openAddShift() }
         )
         .frame(maxWidth: AdaptiveMaxWidth.tabContent)
-        .contentMargins(for: .container, edges: .horizontal)
+        .tidexContainerMargins()
         .padding(.top, Spacing.xxl)
         // Add bottom padding for floating MonthPicker
         .padding(.bottom, MonthPickerLayout.totalBottomInset + Spacing.md)

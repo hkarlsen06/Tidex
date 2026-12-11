@@ -58,7 +58,7 @@ struct OvertimeRateSheet: View {
           if let onDelete { deleteGroup(onDelete) }
         }
         .padding(.vertical, Spacing.md)
-        .contentMargins(for: .container, edges: .horizontal)
+        .tidexContainerMargins()
         .adaptiveContentWidth()
       }
       .scrollDismissesKeyboard(.interactively)

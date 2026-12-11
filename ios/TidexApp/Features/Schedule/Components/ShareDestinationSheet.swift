@@ -22,7 +22,7 @@ struct ShareOptionsSheet: View {
           shareLinkRow(
             image: hiddenEarningsImage, systemImage: "eye.slash", label: .shiftsShareHideEarnings)
         }
-        .contentMargins(for: .container, edges: .horizontal)
+        .tidexContainerMargins()
       }
       .frame(maxWidth: .infinity)
     }
@@ -127,7 +127,7 @@ struct ShareDestinationSheet: View {
           }
           .buttonStyle(.plain)
         }
-        .contentMargins(for: .container, edges: .horizontal)
+        .tidexContainerMargins()
       }
       .frame(maxWidth: .infinity)
     }

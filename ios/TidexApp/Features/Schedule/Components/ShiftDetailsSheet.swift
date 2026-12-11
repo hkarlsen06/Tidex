@@ -685,7 +685,7 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
         }
       }
       .padding(.vertical, Spacing.mlg)
-      .contentMargins(for: .container, edges: .horizontal)
+      .tidexContainerMargins()
       .adaptiveContentWidth()
     }
   }
