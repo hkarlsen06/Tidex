@@ -123,12 +123,22 @@ struct ProfileAvatarImage: View {
       Circle()
         .fill(Color.tidexBlue.opacity(0.2))
 
-      Text(initials)
-        .font(.tidexLargeTitle)
-        .foregroundStyle(Color.tidexBlueText)
-        .lineLimit(1)
-        .minimumScaleFactor(0.5)
-        .padding(Spacing.xs)
+      Group {
+        if initials.isEmpty {
+          Image(systemName: "person.fill")
+            .resizable()
+            .scaledToFit()
+            .padding(Spacing.md)
+            .accessibilityHidden(true)
+        } else {
+          Text(initials)
+            .font(.tidexLargeTitle)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+        }
+      }
+      .foregroundStyle(Color.tidexBlueText)
+      .padding(Spacing.xs)
     }
   }
 }

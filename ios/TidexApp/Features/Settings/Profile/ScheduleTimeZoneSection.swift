@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ScheduleTimeZoneSection: View {
   @Bindable var viewModel: ProfileSettingsViewModel
+  @Environment(\.refresh) private var refresh
   @State private var search = ""
 
   private var zones: [String] {
@@ -14,16 +15,7 @@ struct ScheduleTimeZoneSection: View {
 
   var body: some View {
     Section {
-      NavigationLink {
-        zonePicker
-      } label: {
-        TidexValueRow {
-          Text(.profileScheduleTimeZoneTitle)
-        } value: {
-          zoneValue
-        }
-      }
-      .disabled(!viewModel.canEditScheduleTimeZone)
+      zoneControl
 
       if viewModel.scheduleZoneDiffersFromDevice {
         Text(.profileScheduleTimeZoneDifferent)
@@ -42,6 +34,35 @@ struct ScheduleTimeZoneSection: View {
       }
     } footer: {
       Text(.profileScheduleTimeZoneDescription)
+    }
+  }
+
+  @ViewBuilder
+  private var zoneControl: some View {
+    if case .loaded = viewModel.scheduleTimeZoneLoadState {
+      NavigationLink {
+        zonePicker
+      } label: {
+        zoneRow
+      }
+      .disabled(!viewModel.canEditScheduleTimeZone)
+    } else {
+      zoneRow
+        .accessibilityElement(children: .combine)
+      if case .failed = viewModel.scheduleTimeZoneLoadState, let refresh {
+        Button(.commonRetry) {
+          Task { await refresh() }
+        }
+        .disabled(viewModel.isLoading)
+      }
+    }
+  }
+
+  private var zoneRow: some View {
+    TidexValueRow {
+      Text(.profileScheduleTimeZoneTitle)
+    } value: {
+      zoneValue
     }
   }
 

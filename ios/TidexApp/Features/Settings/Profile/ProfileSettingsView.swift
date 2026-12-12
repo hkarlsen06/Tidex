@@ -285,7 +285,7 @@ extension ProfileSettingsView {
       ProfileValueRow(
         title: String(localized: .profilePersonalInfoEmailLabel),
         value: viewModel.email,
-        placeholder: "",
+        placeholder: viewModel.isLoading ? String(localized: .commonLoading) : "—",
         isSaving: false,
         action: viewModel.canChangeEmail ? { viewModel.showEmailChangeSheet = true } : nil
       )
