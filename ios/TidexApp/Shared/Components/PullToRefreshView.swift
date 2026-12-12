@@ -49,7 +49,7 @@ struct PullToRefreshContainer<Content: View>: View {
           .frame(maxWidth: .infinity, alignment: .top)
           // +1 ensures the host is treated as scrollable, so `.refreshable` can trigger
           // even when the visible content would otherwise exactly match viewport height.
-          .frame(minHeight: geometry.size.height + 1, alignment: alignment)
+          .frame(minHeight: geometry.size.height.layoutLength() + 1, alignment: alignment)
       }
       // Required for non-scrollable/fixed-height surfaces so pull-to-refresh can arm.
       .scrollBounceBehavior(.always, axes: .vertical)

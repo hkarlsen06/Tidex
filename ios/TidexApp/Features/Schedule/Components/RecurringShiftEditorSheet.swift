@@ -132,7 +132,8 @@ struct RecurringShiftEditorSheet: View {
     NavigationStack {
       GeometryReader { geometry in
         scrollContent(
-          availableHeight: geometry.size.height - (MonthPickerLayout.totalBottomInset))
+          availableHeight: (geometry.size.height - MonthPickerLayout.totalBottomInset)
+            .layoutLength())
       }
       .background(Color.tidexBackground)
       .navigationTitle(String(localized: .recurringEditTitle))

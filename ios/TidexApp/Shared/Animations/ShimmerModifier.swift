@@ -42,13 +42,14 @@ private struct ShimmerBand: View {
 
   var body: some View {
     GeometryReader { geometry in
+      let width = geometry.size.width.layoutLength()
       LinearGradient(
         colors: [.clear, Color.tidexTextOnBrand.opacity(0.35), .clear],
         startPoint: .leading,
         endPoint: .trailing
       )
-      .frame(width: geometry.size.width * 0.6)
-      .offset(x: phase * geometry.size.width)
+      .frame(width: width * 0.6)
+      .offset(x: phase * width)
       .blendMode(.overlay)
     }
     .onAppear {

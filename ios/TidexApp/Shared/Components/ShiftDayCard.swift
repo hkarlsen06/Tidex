@@ -131,20 +131,21 @@ private struct ShiftDayTrack: View {
   var body: some View {
     VStack(spacing: Spacing.xs) {
       GeometryReader { geo in
-        let width = min(
-          geo.size.width,
-          max(trackHeight, geo.size.width * (bar.span.upperBound - bar.span.lowerBound)))
+        let totalWidth = geo.size.width.layoutLength()
+        let spanWidth = totalWidth * (bar.span.upperBound - bar.span.lowerBound)
+        let width = min(totalWidth, max(trackHeight, spanWidth))
+        let start = min(totalWidth - width, totalWidth * bar.span.lowerBound)
         Capsule()
           .fill(Color.tidexTextMuted.opacity(0.18))
           .overlay(alignment: .leading) {
             Capsule()
               .fill(accent)
               .frame(width: width)
-              .offset(x: min(geo.size.width - width, geo.size.width * bar.span.lowerBound))
+              .offset(x: start)
           }
           .overlay(alignment: .leading) {
             if let now = bar.now {
-              nowLine.offset(x: geo.size.width * now - 3.5)
+              nowLine.offset(x: totalWidth * now - 3.5)
             }
           }
           .compositingGroup()

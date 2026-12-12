@@ -153,7 +153,8 @@ struct FeaturedShiftCard: View {  // swiftlint:disable:this explicit_acl explici
             .foregroundStyle(Color.tidexTextMuted)
             .contentTransition(reduceMotion ? .identity : .numericText())
         }
-        .animation(reduceMotion ? nil : .spring(duration: 0.8, bounce: 0), value: dateParts.dayMonth)  // swiftlint:disable:this line_length no_magic_numbers
+        .animation(
+          reduceMotion ? nil : .spring(duration: 0.8, bounce: 0), value: dateParts.dayMonth)  // swiftlint:disable:this line_length no_magic_numbers
       } leadingBottom: {
         // Row 2: Time range
         timeRangeLabel
@@ -203,25 +204,12 @@ struct FeaturedShiftCard: View {  // swiftlint:disable:this explicit_acl explici
       .frame(minHeight: usesFixedCardHeight ? ShiftCardMetrics.regularCardMinHeight : nil)
       .background(cardFillColor)
       .overlay(alignment: .leading) {
-        // Progress bar overlay - fills from left based on progress (for active shifts)
-        // Uses Rectangle instead of RoundedRectangle so small widths don't overflow
-        // The clipShape on the parent handles the rounded corners
         if hasProgress(displayedProgress) {
-          GeometryReader { geometry in
-            if surfaceStyle == .flat {
-              Rectangle()
-                .fill(Color.tidexBlue)
-                .frame(
-                  width: geometry.size.width * (animatedProgress / 100),
-                  height: 3  // swiftlint:disable:this no_magic_numbers
-                )
-                .frame(maxHeight: .infinity, alignment: .bottom)
-            } else {
-              Rectangle()
-                .fill(Color.tidexBlue.opacity(0.1))  // swiftlint:disable:this no_magic_numbers
-                .frame(width: geometry.size.width * (animatedProgress / 100))
-            }
-          }
+          ShiftCardProgress(percentage: animatedProgress)
+            .fill(Color.tidexBlue.opacity(surfaceStyle == .flat ? 1 : 0.1))  // swiftlint:disable:this no_magic_numbers
+            .frame(height: surfaceStyle == .flat ? 3 : nil)  // swiftlint:disable:this no_magic_numbers
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .allowsHitTesting(false)
         }
       }
       .overlay {

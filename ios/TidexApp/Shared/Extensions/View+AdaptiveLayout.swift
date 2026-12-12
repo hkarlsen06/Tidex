@@ -27,6 +27,13 @@ enum AdaptiveMaxWidth {
   static let tabContent: CGFloat = 500
 }
 
+extension CGFloat {
+  /// A disappearing view can receive an empty or unbounded proposal before its last layout.
+  nonisolated func layoutLength(fallback: CGFloat = 0) -> CGFloat {
+    isFinite ? Swift.max(self, 0) : fallback
+  }
+}
+
 // MARK: - View Modifier for Adaptive Max Width
 
 /// Constrains content width with proper centering (non-GeometryReader version)

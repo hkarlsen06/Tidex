@@ -13,16 +13,17 @@ struct CalendarPageLayout<Content: View, EmptyContent: View>: View {
 
   var body: some View {
     GeometryReader { geometry in
+      let height = geometry.size.height.layoutLength()
       let isWide = geometry.size.width >= 700
       let pinsControls = !isWide && pinsControlsToBottom
       let calendarWidth =
         isWide
-        ? min(AdaptiveMaxWidth.tabContent, max(350, geometry.size.height * 0.7))
+        ? min(AdaptiveMaxWidth.tabContent, max(350, height * 0.7))
         : AdaptiveMaxWidth.tabContent
 
       let page = ScrollView {
         self.page(isWide: isWide, pinsControls: pinsControls, calendarWidth: calendarWidth)
-          .frame(minHeight: geometry.size.height + (onRefresh == nil ? 0 : 1))
+          .frame(minHeight: height + (onRefresh == nil ? 0 : 1))
           // Inside the scroll view, the swipe attaches to it and sees a drag anywhere on the page.
           .monthSwipeGesture(onSwipeLeft: onSwipeLeft, onSwipeRight: onSwipeRight)
       }

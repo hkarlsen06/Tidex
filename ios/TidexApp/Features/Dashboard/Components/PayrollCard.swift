@@ -171,15 +171,10 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
     .padding(.vertical, ShiftCardMetrics.verticalPadding)
     .frame(minHeight: usesFixedCardHeight ? ShiftCardMetrics.regularCardMinHeight : nil)
     .overlay(alignment: .leading) {
-      // Progress bar overlay - fills from left based on progress
-      // Uses Rectangle instead of RoundedRectangle so small widths don't overflow
-      // The clipShape on the parent handles the rounded corners
       if isElevated {
-        GeometryReader { geometry in
-          Rectangle()
-            .fill(progressFillColor)
-            .frame(width: geometry.size.width * (animatedProgress / 100))
-        }
+        ShiftCardProgress(percentage: animatedProgress)
+          .fill(progressFillColor)
+          .allowsHitTesting(false)
       }
     }
     .tidexRowSurface(
@@ -194,15 +189,10 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
           .allowsHitTesting(false)
       }
       if !isElevated, !isLoading, hasProgress {
-        GeometryReader { geometry in
-          Rectangle()
-            .fill(Color.tidexBlue)
-            .frame(
-              width: geometry.size.width * (animatedProgress / 100),
-              height: 3  // swiftlint:disable:this no_magic_numbers
-            )
-            .frame(maxHeight: .infinity, alignment: .bottom)
-        }
+        ShiftCardProgress(percentage: animatedProgress)
+          .fill(Color.tidexBlue)
+          .frame(height: 3)  // swiftlint:disable:this no_magic_numbers
+          .allowsHitTesting(false)
       }
     }
     .shimmer(isActive: isLoading && showsLoadingShimmer)

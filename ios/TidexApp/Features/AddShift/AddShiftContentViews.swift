@@ -214,9 +214,9 @@ struct AddShiftScreenContent: View {
           viewModel: viewModel,
           focusedTimeField: $focusedTimeField,
           scrollProxy: scrollProxy,
-          availableWidth: geometry.size.width,
+          availableWidth: geometry.size.width.layoutLength(),
           // The reader's size already excludes the safe areas, though it still reports them.
-          availableHeight: geometry.size.height
+          availableHeight: geometry.size.height.layoutLength()
         )
         .onTapGesture(perform: onBackgroundTap)
       }

@@ -9,6 +9,25 @@ enum ShiftCardMetrics {
   static let regularCardMinHeight: CGFloat = 89
 }
 
+/// Draw a fraction of the card so the progress animation never changes its layout.
+struct ShiftCardProgress: Shape {
+  var percentage: Double
+
+  nonisolated var animatableData: Double {
+    get { percentage }
+    set { percentage = newValue }
+  }
+
+  func path(in rect: CGRect) -> Path {
+    guard percentage.isFinite, percentage > 0, rect.width.isFinite, rect.width > 0 else {
+      return Path()
+    }
+    var fill = rect
+    fill.size.width *= CGFloat(min(percentage / 100, 1))
+    return Path(fill)
+  }
+}
+
 /// Shared two-row card layout used by feature-specific cards.
 /// Each row is its own HStack so left/right items align per-row regardless of font size.
 ///
