@@ -4,7 +4,9 @@ import { Banknote, Circle, CircleCheck, Diff, PartyPopper } from "lucide-react";
 import type { ReactNode } from "react";
 import { t } from "@/i18n";
 import { cn, formatMoney, Money } from "@/ui";
-import { FadeKey, PAYOUT_SLOT, PlaceholderBar, ProgressBar, ShiftCardLayout, WorkplaceName } from "./CardParts";
+import { FittedNumber } from "@/ui/FittedNumber";
+import { WorkplaceHeading } from "@/ui/JobColor";
+import { DateLine, FadeKey, PAYOUT_SLOT, PlaceholderBar, ProgressBar, ShiftCardLayout } from "./CardParts";
 import { dateParts, relativeText } from "./format";
 import { type HomePayout, midnight, type PayoutContext, payoutAmount, relativeCountdown } from "./model";
 import { popupPanel } from "@/ui/popup";
@@ -65,13 +67,13 @@ export function PayoutCard({
 
   const label =
     badges.length > 0 ? (
-      <span className="flex min-w-0 flex-wrap gap-0.5">
+      <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-body font-medium">
         {badges.map((b) => (
-          <WorkplaceName key={b.id} name={b.name} color={b.color} />
+          <WorkplaceHeading key={b.id} name={b.name} color={b.color} />
         ))}
       </span>
     ) : (
-      <span className="truncate text-body font-medium text-text">{t(LABELS[context.label])}</span>
+      <span className="text-body font-medium text-balance wrap-anywhere text-text">{t(LABELS[context.label])}</span>
     );
 
   const dateLine = isToday ? (
@@ -81,21 +83,21 @@ export function PayoutCard({
       <PartyPopper className="size-3.5" aria-hidden />
     </span>
   ) : (
-    <span className="flex min-w-0 items-center gap-1 text-subheadline font-medium text-text-2">
+    <span className="flex min-w-0 flex-1 items-center gap-1 text-text-2">
       <Banknote className="size-4 shrink-0" aria-hidden />
-      <span className="truncate">{weekday}</span>
-      <span aria-hidden className="text-text-3">·</span>
-      <span className="shrink-0 text-text-3">{dayMonth}</span>
+      <DateLine date={payout.payoutDate} muted />
     </span>
   );
 
   const amountNode = showPayout ? (
     <span className="flex min-w-0 flex-wrap items-baseline justify-end gap-x-1.5 gap-y-1">
-      <Money amount={amount} currency={primary.currency} className="text-title3 font-semibold text-text" />
+      <FittedNumber align="end" className="text-title3 font-semibold text-text">
+        <Money amount={amount} currency={primary.currency} />
+        {payout.hasPayrollAdjustments && (
+          <Diff className="ms-1.5 size-3.5 self-center text-text-2" role="img" aria-label={t("dashboard.payrollCard.includesAdjustments")} />
+        )}
+      </FittedNumber>
       {otherCurrencies && <span className="text-footnote font-medium text-text-2 tabular-nums">{otherCurrencies}</span>}
-      {payout.hasPayrollAdjustments && (
-        <Diff className="size-3.5 self-center text-text-2" role="img" aria-label={t("dashboard.payrollCard.includesAdjustments")} />
-      )}
     </span>
   ) : (
     <span aria-hidden className="text-title3 font-medium text-text-3">–</span>

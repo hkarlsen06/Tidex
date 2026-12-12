@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import type { EventRow } from "@/data/reads";
 import { currentLocale, t } from "@/i18n";
 import { buttonClass, cn, Money } from "@/ui";
+import { FittedNumber } from "@/ui/FittedNumber";
 import { CountdownBadge, DateLine, FEATURED_SLOT, PlaceholderBar, ProgressBar, ShiftCardLayout } from "./CardParts";
 import { formatDate } from "@/features/shifts/dates";
 import type { CarriedShift } from "@/features/onboarding/storage";
@@ -86,10 +87,10 @@ export function FeaturedShiftCard({
         </span>
       }
       trailingTop={
-        <span className={cn("flex items-baseline text-title3 font-semibold", highlight ? "text-link" : "text-text")}>
+        <FittedNumber align="end" className={cn("text-title3 font-semibold", highlight ? "text-link" : "text-text")}>
           {highlight && <span aria-hidden>+</span>}
           <Money amount={shiftDisplayAmount(shift)} currency={currency} />
-        </span>
+        </FittedNumber>
       }
       trailingBottom={
         footer?.kind === "best" ? (
@@ -155,7 +156,7 @@ export function FeaturedEventCard({
           </span>
         </span>
       }
-      trailingTop={<span className="line-clamp-2 max-w-[170px] text-end wrap-anywhere text-title3 font-semibold tracking-tight text-text">{event.note}</span>}
+      trailingTop={<span dir="auto" className="line-clamp-2 max-w-[170px] text-end wrap-anywhere text-title3 font-semibold tracking-tight text-text">{event.note}</span>}
       trailingBottom={continuing ? <span className="max-w-[170px] truncate text-caption2 text-text-3">{range}</span> : undefined}
     />
   );

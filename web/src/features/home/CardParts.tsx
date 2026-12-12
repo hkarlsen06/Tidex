@@ -1,6 +1,8 @@
 import { motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { cn, JobBadge } from "@/ui";
+import { TEXT_SIZE, withDefaults } from "@/ui/cn";
+import { useFirstFit } from "@/ui/useFirstFit";
 import { fade } from "@/ui/motion";
 import { dateParts } from "./format";
 
@@ -34,8 +36,8 @@ export function FadeKey({ id, inline = false, className, children }: { id: strin
 }
 
 /**
- * Two rows: a leading column and a trailing column that keeps its width. Without trailing
- * bottom content the amount centres against the leading column.
+ * Keep the title and amount on one baseline. A long countdown can wrap under the amount.
+ * Without a countdown, the amount centres against both rows.
  */
 export function ShiftCardLayout({
   leadingTop,
@@ -48,16 +50,23 @@ export function ShiftCardLayout({
   trailingTop: ReactNode;
   trailingBottom?: ReactNode;
 }) {
+  const row = "grid grid-cols-[minmax(0,1fr)_fit-content(52%)] gap-x-2.5";
+  const trailing = "flex min-w-0 justify-end text-end text-balance wrap-anywhere [&>*]:min-w-0";
   return (
-    <div className="flex min-h-[5.5625rem] flex-wrap items-center gap-x-3 gap-y-2 py-3.5">
-      <div className="flex min-w-0 flex-[1_1_8rem] flex-col justify-center gap-1">
-        <div className="flex min-w-0 items-baseline">{leadingTop}</div>
-        <div className="flex min-w-0 items-center">{leadingBottom}</div>
+    <div className="grid min-h-[5.5625rem] content-center gap-y-1 py-3.5">
+      <div className={cn(row, trailingBottom ? "items-baseline" : "items-center")}>
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex min-w-0">{leadingTop}</div>
+          {!trailingBottom && <div className="flex min-w-0">{leadingBottom}</div>}
+        </div>
+        <div className={trailing}>{trailingTop}</div>
       </div>
-      <div className="ms-auto flex min-w-0 max-w-full flex-col items-end justify-center gap-1 text-end wrap-anywhere">
-        <div className="flex max-w-full items-baseline">{trailingTop}</div>
-        {trailingBottom && <div className="flex max-w-full items-center">{trailingBottom}</div>}
-      </div>
+      {trailingBottom && (
+        <div className={cn(row, "items-center")}>
+          <div className="flex min-w-0">{leadingBottom}</div>
+          <div className={trailing}>{trailingBottom}</div>
+        </div>
+      )}
     </div>
   );
 }
@@ -74,21 +83,35 @@ export function PlaceholderBar({ width, height, strong, className }: { width: nu
 }
 
 /** "Friday · 4 Dec". */
-export function DateLine({ date, className }: { date: string; className?: string }) {
-  const { weekday, dayMonth } = dateParts(date);
-  return (
-    <span className={cn("tabular flex min-w-0 items-baseline gap-1 text-body font-medium", className)}>
-      <span className="truncate text-text">{weekday}</span>
-      <span aria-hidden className="text-text-3">·</span>
-      <span className="shrink-0 text-text-3">{dayMonth}</span>
+export function DateLine({ date, muted = false }: { date: string; muted?: boolean }) {
+  const { weekday, shortWeekday, dayMonth } = dateParts(date);
+  const box = useRef<HTMLTimeElement>(null);
+  const meter = useRef<HTMLSpanElement>(null);
+  const labels = [weekday, shortWeekday, ""];
+  const fit = useFirstFit(box, meter, weekday + dayMonth);
+  const line = (day: string) => (
+    <span className="flex w-max items-baseline gap-1">
+      {day && <>{day}<span aria-hidden className="text-text-3">·</span></>}
+      <span className="text-text-3">{dayMonth}</span>
     </span>
+  );
+  return (
+    <time ref={box} dateTime={date} className={cn("relative min-w-0 flex-1 overflow-clip font-medium whitespace-nowrap", muted ? "text-subheadline text-text-2" : "text-body text-text")}>
+      {line(labels[fit]!)}
+      <span ref={meter} aria-hidden className="invisible absolute start-0 top-0">
+        {labels.map((day, i) => <span key={i} className="block w-max">{line(day)}</span>)}
+      </span>
+    </time>
   );
 }
 
 /** A job name on its colour, blue when it has none (WorkplaceNameText). */
 export function WorkplaceName({ name, color, className }: { name: string; color: string | null | undefined; className?: string }) {
   return (
-    <JobBadge color={color ?? "#2563EB"} className={cn("max-w-full truncate px-2 py-px text-body font-medium", className)}>
+    <JobBadge
+      color={color ?? "#2563EB"}
+      className={withDefaults("max-w-full truncate py-px text-body font-medium", className, [TEXT_SIZE, /^max-w-/, /^py-/, /^(truncate|whitespace-)/])}
+    >
       {name}
     </JobBadge>
   );

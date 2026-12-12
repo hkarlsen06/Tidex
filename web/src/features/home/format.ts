@@ -23,6 +23,7 @@ const sentenceCase = (text: string) => text.charAt(0).toLocaleUpperCase(currentL
 export function dateParts(iso: string) {
   return {
     weekday: sentenceCase(dateFormat({ weekday: "long" }).format(utc(iso))),
+    shortWeekday: sentenceCase(dateFormat({ weekday: "short" }).format(utc(iso))),
     dayMonth: dateFormat({ day: "numeric", month: "short" }).format(utc(iso)),
   };
 }

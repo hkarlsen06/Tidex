@@ -1,17 +1,12 @@
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { t } from "@/i18n";
-import { JOB_BADGE_FALLBACK, JobBadge, parseJobColor } from "@/ui/JobColor";
+import { WorkplaceHeading } from "@/ui/JobColor";
 
 // PaySettingsJobHeader.swift. On iOS the screen's own title sits small in the navigation bar, so the
 // job's name is the big title. The web page has no such bar, so the name is the page heading.
 
-/** The job's name on its color, sized as the page title. */
 export function PaySettingsJobTitle({ name, color }: { name: string; color: string | null | undefined }) {
-  return (
-    <JobBadge color={parseJobColor(color) ?? JOB_BADGE_FALLBACK} className="max-w-full text-title text-balance wrap-anywhere">
-      {name}
-    </JobBadge>
-  );
+  return <WorkplaceHeading name={name} color={color} className="text-title font-semibold" />;
 }
 
 /** The status line under the title for the default or unfinished job, or null for any other job. */

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { MessageKey } from "@/i18n";
-import { cn } from "./cn";
+import { cn, TEXT_SIZE, withDefaults } from "./cn";
 
 /** WorkplaceColor.curatedHexPalette (WorkplaceNameText.swift), in display order, with the swatch names. */
 export const JOB_COLORS: readonly { hex: string; name: MessageKey }[] = [
@@ -62,10 +62,17 @@ export function JobColorDot({ color, className }: { color: string | null | undef
   return <span aria-hidden className={cn("inline-block size-2.5 shrink-0 rounded-full", className)} style={{ background: hex }} />;
 }
 
-/**
- * A badge's type and padding. `cn` doesn't merge classes, so a `className` that sets these too
- * loses or wins by stylesheet order; pick a size instead.
- */
+export function WorkplaceHeading({ name, color, className }: { name: string; color: string | null | undefined; className?: string }) {
+  return (
+    <span className={cn("inline-flex min-w-0 max-w-full items-start gap-2 text-text", className)}>
+      <JobColorDot color={parseJobColor(color) ?? JOB_BADGE_FALLBACK} className="mt-[calc(0.5lh-0.3125rem)] ring-1 ring-text/25 ring-inset" />
+      <bdi className="min-w-0 wrap-anywhere">{name}</bdi>
+    </span>
+  );
+}
+
+const BADGE_OVERRIDES = [TEXT_SIZE, /^font-/, /^px-/, /^py-/, /^rounded-/, /^leading-/];
+
 const BADGE_SIZES = {
   regular: "py-1.5 text-subheadline font-semibold",
   /** The shift details header (ShiftDetailsSheet+Sections): footnote medium. */
@@ -87,10 +94,11 @@ export function JobBadge({
   className?: string;
 }) {
   const hex = parseJobColor(color);
-  if (!hex) return <span className={cn("font-medium text-text", className)}>{children}</span>;
+  if (!hex) return <span dir="auto" className={withDefaults("font-medium text-text", className, BADGE_OVERRIDES)}>{children}</span>;
   return (
     <span
-      className={cn("inline-block rounded-sm px-2 leading-tight break-words", BADGE_SIZES[size], className)}
+      dir="auto"
+      className={withDefaults(cn("inline-block rounded-sm px-2 leading-tight wrap-anywhere", BADGE_SIZES[size]), className, BADGE_OVERRIDES)}
       style={{ background: hex, color: contrastText(hex) }}
     >
       {children}

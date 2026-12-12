@@ -34,7 +34,7 @@ export function ClockButtons({
       // DashboardClockButtonStyle: a press sinks it to 0.98, and a release springs it back, as Button does.
       className={cn(
         "press-control flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-subheadline font-medium text-balance wrap-anywhere @max-[19rem]:text-footnote",
-        enabled ? "bg-surface text-text shadow-subtle hover:bg-brand/10 hover:text-link" : "bg-surface/60 text-text-3",
+        enabled ? "bg-brand/8 text-link ring-1 ring-brand/25 ring-inset hover:bg-brand/12 active:bg-brand/16" : "bg-surface text-text-3",
       )}
     >
       <Icon className="size-3 shrink-0 fill-current" aria-hidden />
