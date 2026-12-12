@@ -37,13 +37,14 @@ struct StatsEmploymentInfoButton: View {
     } label: {
       Image(systemName: "info.circle")
         .font(.tidexBody)
-        .foregroundStyle(Color.tidexTextMuted)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .foregroundStyle(Color.tidexBlueText)
         // 44pt hit area that doesn't add height to the caption.
         .padding(Spacing.md)
         .contentShape(Rectangle())
         .padding(-Spacing.md)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityLabel(Text(.statsAccessibilityEmploymentInfo))
     .popover(isPresented: popoverBinding) {
       Text(message)

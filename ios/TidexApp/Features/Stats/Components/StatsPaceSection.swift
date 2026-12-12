@@ -6,6 +6,7 @@ struct StatsPaceSection: View {
 
   @Environment(\.userCurrency) private var currency
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var scrub: Scrub = .idle
   @State private var voiceOverDay: Int?
 
@@ -56,11 +57,13 @@ struct StatsPaceSection: View {
         StatsPaceLine(series: series, yMax: pace.yMax)
           .opacity(isAlone && series.role == .previous ? 0 : 1)
           .transition(
-            .asymmetric(
-              insertion: .modifier(
-                active: StatsPaceReveal(progress: 0.001), identity: StatsPaceReveal(progress: 1)),
-              removal: .opacity
-            ))
+            reduceMotion
+              ? .identity
+              : .asymmetric(
+                insertion: .modifier(
+                  active: StatsPaceReveal(progress: 0.001), identity: StatsPaceReveal(progress: 1)),
+                removal: .opacity
+              ))
       }
       todayMarker(geometry)
       scrubLine(geometry)

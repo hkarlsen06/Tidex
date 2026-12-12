@@ -38,16 +38,18 @@ struct StatsHero: View {
         .foregroundStyle(Color.tidexTextSecondary)
         .padding(.bottom, Spacing.xs)
       Text(amount)
+        .monospacedDigit()
         .contentTransition(reduceMotion ? .identity : .numericText(value: hero.amount))
         .statsSlot(lines: isAccessibilitySize ? 2 : 1, alignment: .center)
         .font(isAccessibilitySize ? .tidexAmountLarge : .tidexHeroAmount)
         .foregroundStyle(isEmpty ? Color.tidexTextMuted : Color.tidexTextPrimary)
-      HStack(spacing: hasOtherCurrencies ? Spacing.xs : 0) {
+      qualifierLayout {
         Text(qualifier)
           .monospacedDigit()
-        currencyChip
+          .lineLimit(isAccessibilitySize ? 2 : 1)
+        if hasOtherCurrencies { currencyChip }
       }
-      .statsSlot(lines: isAccessibilitySize ? 2 : 1, alignment: .center)
+      .statsSlot(lines: isAccessibilitySize ? 3 : 1, alignment: .center)
       .font(.tidexSubheadline)
       .foregroundStyle(Color.tidexTextSecondary)
       .padding(.top, Spacing.xs)
@@ -85,8 +87,12 @@ struct StatsHero: View {
     .accessibilityIdentifier("stats.hero.change")
   }
 
-  /// Kept in place with no width when the month has one currency, so the qualifier line
-  /// never depends on whether the chip is there.
+  private var qualifierLayout: AnyLayout {
+    isAccessibilitySize
+      ? AnyLayout(VStackLayout(spacing: 0))
+      : AnyLayout(HStackLayout(spacing: Spacing.xs))
+  }
+
   private var currencyChip: some View {
     Button {
       Haptics.play(.selection)
@@ -96,17 +102,19 @@ struct StatsHero: View {
         Text(chipText)
           .monospacedDigit()
         Image(systemName: "info.circle")
+          .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
           .accessibilityHidden(true)
       }
       .font(.tidexLabel)
       .foregroundStyle(Color.tidexBlueText)
+      .lineLimit(1)
+      .minimumScaleFactor(0.65)
+      .padding(.vertical, Spacing.md)
       .contentShape(Rectangle())
+      .padding(.vertical, -Spacing.md)
     }
-    .buttonStyle(.plain)
-    .fixedSize()
-    .frame(maxWidth: hasOtherCurrencies ? nil : 0, alignment: .trailing)
-    .opacity(hasOtherCurrencies ? 1 : 0)
-    .disabled(!hasOtherCurrencies)
+    .buttonStyle(TidexPressStyle())
+    .layoutPriority(1)
     .accessibilityHidden(true)
     .popover(isPresented: $isBreakdownShown) {
       // The slot's one-line limit would otherwise reach the popover's text.
@@ -269,9 +277,13 @@ private struct StatsMetricStrip: View {
       if dynamicTypeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: Spacing.md) {
           ForEach(items) { item in
-            HStack(alignment: .firstTextBaseline) {
-              label(item, alignment: .leading)
-              value(item, alignment: .trailing)
+            TidexValueRow {
+              Text(item.label)
+                .font(.tidexFootnote)
+                .foregroundStyle(Color.tidexTextMuted)
+            } value: {
+              metricValue(item)
+                .font(.tidexTitle)
             }
             .accessibilityElement(children: .combine)
           }
@@ -290,26 +302,22 @@ private struct StatsMetricStrip: View {
 
   private func column(_ item: Item) -> some View {
     VStack(spacing: Spacing.xxxs) {
-      value(item, alignment: .center)
-      label(item, alignment: .center)
+      metricValue(item)
+        .statsSlot(alignment: .center)
+        .font(.tidexLargeTitle)
+      Text(item.label)
+        .statsSlot(alignment: .center)
+        .font(.tidexFootnote)
+        .foregroundStyle(Color.tidexTextMuted)
     }
     .frame(maxWidth: .infinity)
     .accessibilityElement(children: .combine)
   }
 
-  private func label(_ item: Item, alignment: HorizontalAlignment) -> some View {
-    Text(item.label)
-      .statsSlot(alignment: alignment)
-      .font(.tidexFootnote)
-      .foregroundStyle(Color.tidexTextMuted)
-  }
-
-  private func value(_ item: Item, alignment: HorizontalAlignment) -> some View {
+  private func metricValue(_ item: Item) -> some View {
     Text(item.value)
       .contentTransition(reduceMotion ? .identity : .numericText(value: item.number))
       .monospacedDigit()
-      .statsSlot(alignment: alignment)
-      .font(.tidexLargeTitle)
       .foregroundStyle(isEmpty ? Color.tidexTextMuted : Color.tidexTextPrimary)
   }
 }

@@ -45,7 +45,6 @@ struct StatsYearSection: View {
       Text(.statsLegendPay)
         .fontWeight(.regular)
     }
-    .fixedSize()
     .opacity(hasPay ? 1 : 0)
     .accessibilityHidden(!hasPay)
   }
@@ -63,7 +62,6 @@ struct StatsYearSection: View {
       .fontWeight(.regular)
       .monospacedDigit()
     }
-    .fixedSize()
     .opacity(year.perPaidMonth == nil ? 0 : 1)
     .accessibilityHidden(year.perPaidMonth == nil)
   }
@@ -171,7 +169,7 @@ struct StatsYearSection: View {
           Color.clear
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(StatsChartButtonStyle())
         .accessibilityLabel(
           Text(StatsFormat.monthName(FocusMonth(year: year.year, month: month.id)))
         )

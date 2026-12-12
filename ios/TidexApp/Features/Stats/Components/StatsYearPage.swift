@@ -10,7 +10,7 @@ struct StatsMonthsSection: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      StatsSectionHeader(title: .statsMonthsTitle, sentence: headline) { legend }
+      StatsSectionHeader(title: .statsMonthsTitle, sentence: headline, hasLegend: true) { legend }
       VStack(spacing: 0) {
         ForEach(months.rows) { row in
           StatsMonthRow(
@@ -47,7 +47,6 @@ struct StatsMonthsSection: View {
     }
     .fontWeight(.regular)
     .monospacedDigit()
-    .fixedSize()
   }
 
   private var headline: AttributedString {
@@ -85,7 +84,7 @@ struct StatsMonthsSection: View {
 
 private struct StatsMonthRow: View {
   static let monthColumnWidth: CGFloat = 52
-  static let totalColumnWidth: CGFloat = 75
+  static let totalColumnWidth: CGFloat = 92
   private static let barHeight: CGFloat = 12
   private static let tickHeight: CGFloat = 22
 
@@ -96,6 +95,7 @@ private struct StatsMonthRow: View {
   let onSelect: (Int) -> Void
 
   @Environment(\.userCurrency) private var currency
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   private var month: FocusMonth { FocusMonth(year: year, month: row.id) }
 
@@ -106,32 +106,51 @@ private struct StatsMonthRow: View {
     Button {
       onSelect(row.id)
     } label: {
-      HStack(spacing: Spacing.sm) {
-        monthName
-        GeometryReader { proxy in
-          bar(width: proxy.size.width)
+      Group {
+        if dynamicTypeSize.isAccessibilitySize {
+          VStack(alignment: .leading, spacing: Spacing.xxs) {
+            TidexValueRow {
+              monthName
+            } value: {
+              total
+            }
+            monthBar
+          }
+        } else {
+          HStack(spacing: Spacing.sm) {
+            monthName
+              .frame(width: Self.monthColumnWidth, alignment: .leading)
+            monthBar
+            total
+              .frame(width: Self.totalColumnWidth, alignment: .trailing)
+          }
         }
-        total
-          .frame(width: Self.totalColumnWidth, alignment: .trailing)
       }
-      .frame(height: StatsRhythm.row)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(StatsChartButtonStyle())
     .accessibilityLabel(Text(StatsFormat.monthName(month)))
     .accessibilityValue(Text(accessibilityValue))
     .accessibilityIdentifier("stats.yearpage.month.\(row.id)")
   }
 
+  private var monthBar: some View {
+    GeometryReader { proxy in
+      bar(width: proxy.size.width)
+    }
+    .frame(height: StatsRhythm.row)
+  }
+
   private var monthName: some View {
-    Text(StatsFormat.shortMonthName(month).sentenceCased())
+    let name =
+      dynamicTypeSize.isAccessibilitySize
+      ? StatsFormat.monthName(month) : StatsFormat.shortMonthName(month)
+    return Text(name.sentenceCased())
       .font(row.isCurrent ? .tidexCaptionStrong : .tidexCaptionRegular)
       .foregroundStyle(row.isCurrent ? Color.tidexBlueText : Color.tidexTextSecondary)
       .lineLimit(1)
       .minimumScaleFactor(0.6)
-      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
       .padding(.leading, Spacing.sm)
-      .frame(width: Self.monthColumnWidth, alignment: .leading)
       .background(alignment: .leading) {
         Capsule()
           .fill(Color.tidexBlue)
@@ -184,7 +203,6 @@ private struct StatsMonthRow: View {
     }
     .font(.tidexFootnote)
     .foregroundStyle(totalColor)
-    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
   }
 
   private var totalColor: Color {

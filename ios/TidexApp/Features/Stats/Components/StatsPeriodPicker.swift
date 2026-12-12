@@ -14,7 +14,8 @@ struct StatsPeriodPicker: View {
       segment(.month, title: .commonMonth)
       segment(.year, title: .commonYear)
     }
-    .padding(Spacing.xxs)
+    .padding(.horizontal, Spacing.xxs)
+    .padding(.vertical, Spacing.xxxs / 2)
     .frame(height: MonthPickerLayout.height)
     // Like the tab bar, the control stops growing at the largest standard text size and shows
     // its words in the large content viewer instead.
@@ -31,7 +32,7 @@ struct StatsPeriodPicker: View {
   private func segment(_ value: StatsPeriod, title: LocalizedStringResource) -> some View {
     let isSelected: Bool = period == value
     return Button {
-      withAnimation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.8)) {
+      MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
         period = value
       }
     } label: {
@@ -41,7 +42,7 @@ struct StatsPeriodPicker: View {
         .lineLimit(1)
         .minimumScaleFactor(0.7)  // swiftlint:disable:this no_magic_numbers
         .padding(.horizontal, Spacing.sm)
-        .frame(maxHeight: .infinity)
+        .frame(minWidth: 44, maxHeight: .infinity)
         .background {
           if isSelected {
             Capsule()

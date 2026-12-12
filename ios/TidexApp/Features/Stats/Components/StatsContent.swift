@@ -141,49 +141,38 @@ private struct StatsActionRow: View {
   var isBusy: Bool = false
   let action: () -> Void
 
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
   var body: some View {
     Button(action: action) {
       HStack(spacing: Spacing.sm) {
-        labels
-        ZStack {
-          ProgressView()
-            .opacity(isBusy ? 1 : 0)
-          Image(systemName: systemImage)
-            .font(.tidexBody)
-            .opacity(isBusy ? 0 : 1)
+        TidexValueRow {
+          Text(title)
+            .font(.tidexBodyMedium)
+        } value: {
+          if !detail.isEmpty {
+            Text(detail)
+              .font(.tidexSubheadline)
+              .foregroundStyle(Color.tidexTextSecondary)
+          }
         }
-        .accessibilityHidden(true)
+        .multilineTextAlignment(.leading)
+        Image(systemName: systemImage)
+          .font(.tidexBody)
+          .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+          .frame(minWidth: Spacing.iconSize, minHeight: Spacing.iconSize)
+          .tidexBusyLabel(isBusy, tint: .tidexBlueText)
+          .accessibilityHidden(true)
       }
       .foregroundStyle(Color.tidexBlueText)
       .padding(.vertical, Spacing.mlg)
       .overlay(alignment: .top) { StatsHairline() }
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .disabled(isBusy)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(title))
-    .accessibilityValue(Text(detail))
+    .accessibilityValue(isBusy ? Text(.commonLoading) : Text(detail))
     .accessibilityAddTraits(.isButton)
-  }
-
-  /// Side by side, or stacked at accessibility sizes where both don't fit on a line.
-  private var labels: some View {
-    let layout =
-      dynamicTypeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.micro))
-      : AnyLayout(HStackLayout(spacing: Spacing.sm))
-    return layout {
-      Text(title)
-        .font(.tidexBodyMedium)
-        .frame(maxWidth: .infinity, alignment: .leading)
-      Text(detail)
-        .font(.tidexSubheadline)
-        .foregroundStyle(Color.tidexTextSecondary)
-        .lineLimit(1)
-    }
   }
 }
 

@@ -163,6 +163,7 @@ enum StatsRhythm {
 struct StatsSectionHeader<Trailing: View>: View {
   let title: Text
   let sentence: AttributedString
+  let hasLegend: Bool
   let trailing: Trailing
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -170,9 +171,11 @@ struct StatsSectionHeader<Trailing: View>: View {
   init(
     title: LocalizedStringResource,
     sentence: AttributedString,
+    hasLegend: Bool = false,
     @ViewBuilder trailing: () -> Trailing
   ) {
     self.title = Text(title)
+    self.hasLegend = hasLegend
     self.sentence = sentence
     self.trailing = trailing()
   }
@@ -180,13 +183,20 @@ struct StatsSectionHeader<Trailing: View>: View {
   /// A title that needs no translation, such as a year.
   init(verbatimTitle: String, sentence: AttributedString, @ViewBuilder trailing: () -> Trailing) {
     self.title = Text(verbatim: verbatimTitle)
+    self.hasLegend = true
     self.sentence = sentence
     self.trailing = trailing()
   }
 
+  private var headerLayout: AnyLayout {
+    hasLegend && dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
+      : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.xs))
+  }
+
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
-      HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+      headerLayout {
         title
           .tracking(1.4)
           .textCase(.uppercase)
@@ -195,11 +205,13 @@ struct StatsSectionHeader<Trailing: View>: View {
           .accessibilityAddTraits(.isHeader)
         trailing
       }
-      .statsSlot()
+      .lineLimit(1)
+      .minimumScaleFactor(0.6)
       .font(.tidexCaption)
       .foregroundStyle(Color.tidexTextMuted)
 
       Text(sentence)
+        .monospacedDigit()
         .statsSlot(lines: dynamicTypeSize.isAccessibilitySize ? 2 : 1)
         .font(.tidexTitle)
         .foregroundStyle(Color.tidexTextPrimary)
@@ -249,5 +261,22 @@ struct StatsHairline: View {
       .fill(Color.tidexSeparator)
       .frame(height: 1)
       .accessibilityHidden(true)
+  }
+}
+
+/// Highlight a chart target without moving its marks out of alignment with the axes.
+struct StatsChartButtonStyle: ButtonStyle {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.isEnabled) private var isEnabled
+
+  func makeBody(configuration: Configuration) -> some View {
+    let pressed = isEnabled && configuration.isPressed
+    configuration.label
+      .background(
+        Color.tidexBlue.opacity(pressed ? 0.12 : 0),
+        in: .rect(cornerRadius: CornerRadius.sm)
+      )
+      .motionAnimation(.affordance, value: pressed, reduceMotion: reduceMotion)
+      .hoverEffect(.highlight, isEnabled: isEnabled)
   }
 }

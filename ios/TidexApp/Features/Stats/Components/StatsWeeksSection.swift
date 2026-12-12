@@ -11,11 +11,15 @@ struct StatsWeeksSection: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      StatsSectionHeader(title: .statsWeeksTitle, sentence: headline) { legend }
-      weekdayHeader
-        .padding(.top, StatsRhythm.headerToBody)
-        .padding(.bottom, Spacing.xs)
-      grid
+      StatsSectionHeader(title: .statsWeeksTitle, sentence: headline, hasLegend: true) { legend }
+      ViewThatFits(in: .horizontal) {
+        if !isStacked {
+          calendar(stacked: false)
+            .frame(minWidth: StatsWeekRow.inlineWidth)
+        }
+        calendar(stacked: true)
+      }
+      .padding(.top, StatsRhythm.headerToBody)
       Text(readout)
         .monospacedDigit()
         .statsSlot(lines: isStacked ? 2 : 1)
@@ -43,10 +47,16 @@ struct StatsWeeksSection: View {
       Text(.statsWeeksScheduled)
     }
     .fontWeight(.regular)
-    .fixedSize()
   }
 
-  private var weekdayHeader: some View {
+  private func calendar(stacked: Bool) -> some View {
+    VStack(spacing: Spacing.xs) {
+      weekdayHeader(stacked: stacked)
+      grid(stacked: stacked)
+    }
+  }
+
+  private func weekdayHeader(stacked: Bool) -> some View {
     HStack(spacing: 0) {
       Text(.statsWeeksWeekColumn)
         .frame(width: StatsWeekRow.weekColumnWidth - Spacing.xs, alignment: .trailing)
@@ -56,8 +66,8 @@ struct StatsWeeksSection: View {
           .frame(maxWidth: .infinity)
       }
       Text(.statsWeeksTotalColumn)
-        .frame(width: isStacked ? 0 : StatsWeekRow.totalColumnWidth, alignment: .trailing)
-        .opacity(isStacked ? 0 : 1)
+        .frame(width: stacked ? 0 : StatsWeekRow.totalColumnWidth, alignment: .trailing)
+        .opacity(stacked ? 0 : 1)
     }
     .statsSlot()
     .font(.tidexMicro.weight(.medium))
@@ -66,10 +76,10 @@ struct StatsWeeksSection: View {
     .accessibilityHidden(true)
   }
 
-  private var grid: some View {
+  private func grid(stacked: Bool) -> some View {
     VStack(spacing: 0) {
       ForEach(weeks.rows) { row in
-        StatsWeekRow(row: row, pinnedDay: pinnedDay, isStacked: isStacked, onTapDay: togglePin)
+        StatsWeekRow(row: row, pinnedDay: pinnedDay, isStacked: stacked, onTapDay: togglePin)
       }
     }
     .accessibilityElement(children: .contain)
@@ -169,7 +179,9 @@ struct StatsWeeksSection: View {
 
 private struct StatsWeekRow: View {
   static let weekColumnWidth: CGFloat = 34
-  static let totalColumnWidth: CGFloat = 75
+  static let totalColumnWidth: CGFloat = 82
+  static let inlineWidth: CGFloat =
+    weekColumnWidth + 7 * StatsDayMark.selectionDiameter + totalColumnWidth
 
   let row: StatsLattice.WeekRow
   let pinnedDay: Int?
@@ -237,7 +249,6 @@ private struct StatsWeekRow: View {
     }
     .font(.tidexFootnote)
     .foregroundStyle(totalColor)
-    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
   }
 
   private var totalText: String {
@@ -273,11 +284,26 @@ private struct StatsWeekRow: View {
 /// A day's mark. Every layer is always present and only changes size or opacity, so a month
 /// change animates the marks in place.
 private struct StatsDayMark: View {
+  static let selectionDiameter: CGFloat = 33
+
   let cell: StatsLattice.DayCell
   let isPinned: Bool
   let onTap: (Int) -> Void
 
   var body: some View {
+    Button {
+      if let day = cell.dayStats?.day { onTap(day) }
+    } label: {
+      marks
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+    }
+    .disabled(cell.dayStats == nil)
+    .buttonStyle(StatsChartButtonStyle())
+    .accessibilityAddTraits(isPinned ? .isSelected : [])
+  }
+
+  private var marks: some View {
     ZStack {
       Circle()
         .fill(Color.tidexTextMuted)
@@ -297,21 +323,13 @@ private struct StatsDayMark: View {
         .opacity(hasOtherCurrency ? 1 : 0)
       Circle()
         .stroke(Color.tidexTextPrimary.opacity(0.7), lineWidth: 1.5)
-        .frame(width: 33, height: 33)
-        .opacity(cell.isToday ? 1 : 0)
+        .frame(width: Self.selectionDiameter, height: Self.selectionDiameter)
+        .opacity(cell.isToday && !isPinned ? 1 : 0)
       Circle()
-        .stroke(Color.tidexBlueText, lineWidth: 1.5)
-        .frame(width: 33, height: 33)
-        .opacity(isPinned && !cell.isToday ? 1 : 0)
+        .stroke(Color.tidexBlueText, lineWidth: 2)
+        .frame(width: Self.selectionDiameter, height: Self.selectionDiameter)
+        .opacity(isPinned ? 1 : 0)
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .contentShape(Rectangle())
-    .onTapGesture {
-      if let day = cell.dayStats?.day {
-        onTap(day)
-      }
-    }
-    .accessibilityAddTraits(.isButton)
   }
 
   private var mark: StatsLattice.DayMark {
