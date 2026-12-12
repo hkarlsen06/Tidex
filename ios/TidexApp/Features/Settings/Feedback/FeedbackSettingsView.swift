@@ -113,14 +113,18 @@ struct FeedbackSettingsView: View {
 
   private var submitSection: some View {
     Section {
-      SettingsFormButton(
-        title: .feedbackSubmit,
-        busyTitle: .feedbackSending,
-        isBusy: viewModel.isSubmitting,
-        isEnabled: viewModel.canSubmit
-      ) {
-        Task { await viewModel.submitFeedback() }
-      }
+      PrimaryButton(
+        title: String(localized: .feedbackSubmit),
+        action: { Task { await viewModel.submitFeedback() } },
+        isLoading: viewModel.isSubmitting,
+        isDisabled: !viewModel.canSubmit
+      )
+      .accessibilityValue(viewModel.isSubmitting ? Text(.feedbackSending) : Text(verbatim: ""))
+      .listRowInsets(
+        EdgeInsets(top: Spacing.xxs, leading: Spacing.xs, bottom: Spacing.xxs, trailing: Spacing.xs)
+      )
+      .listRowSeparator(.hidden)
+      .listRowBackground(Color.clear)
     }
   }
 
