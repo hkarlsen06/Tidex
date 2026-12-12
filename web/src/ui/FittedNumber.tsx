@@ -2,7 +2,15 @@ import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { cn } from "./cn";
 
 /** Keeps a total on one line and reserves the same height as the digits change. */
-export function FittedNumber({ children, className }: { children: ReactNode; className?: string }) {
+export function FittedNumber({
+  children,
+  className,
+  align = "center",
+}: {
+  children: ReactNode;
+  className?: string;
+  align?: "center" | "end";
+}) {
   const slot = useRef<HTMLSpanElement>(null);
   const number = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
@@ -23,8 +31,8 @@ export function FittedNumber({ children, className }: { children: ReactNode; cla
   }, []);
 
   return (
-    <span ref={slot} className={cn("flex w-full min-w-0 items-center justify-center overflow-clip", className)}>
-      <span ref={number} className="inline-flex w-max shrink-0 items-baseline whitespace-nowrap">{children}</span>
+    <span ref={slot} className={cn("flex w-full min-w-0 items-center overflow-clip", align === "end" ? "justify-end" : "justify-center", className)}>
+      <span ref={number} className={cn("inline-flex w-max shrink-0 items-baseline whitespace-nowrap", align === "end" && "origin-right rtl:origin-left")}>{children}</span>
     </span>
   );
 }

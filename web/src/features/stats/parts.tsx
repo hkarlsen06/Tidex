@@ -1,8 +1,9 @@
-import { Info } from "lucide-react";
+import { Info, Star } from "lucide-react";
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { type ReactNode, useId, useState } from "react";
 import { currentLocale, t, tx } from "@/i18n";
 import { cn, Sheet } from "@/ui";
+import { FittedNumber } from "@/ui/FittedNumber";
 import { fade } from "@/ui/motion";
 import { compact, monthLetters, percent, shortMonthName } from "./format";
 import type { Employment, EmploymentAverage } from "./lattice";
@@ -15,6 +16,15 @@ export const SECTION_GAP = "mt-12 sm:mt-14";
 export const SECTION_PAD = "pt-10 sm:pt-14";
 export const HEADER_TO_BODY = "mt-5 sm:mt-7";
 export const ROW_HEIGHT = 48;
+
+export function RowTotal({ best, children }: { best: boolean; children: ReactNode }) {
+  return (
+    <FittedNumber align="end" className={cn("text-footnote tabular-nums", best && "font-semibold")}>
+      {best && <Star className="me-0.5 size-2.5 self-center fill-current" aria-hidden />}
+      {children}
+    </FittedNumber>
+  );
+}
 
 /** Hides something in place, keeping its space: it fades out in 150 ms and back in over 200 ms. */
 export const fadeHidden = (hidden: boolean) =>

@@ -1,10 +1,10 @@
 import { ArrowDownRight, ArrowUpRight, Info, Minus } from "lucide-react";
-import { useReducedMotion } from "motion/react";
 import { AnimateNumber } from "motion-plus/react";
 import { type ReactNode, useRef } from "react";
 import { currentLanguage, currentLocale, t, tx } from "@/i18n";
 import { cn, currencyOption, formatAmount, Money } from "@/ui";
 import { FittedNumber } from "@/ui/FittedNumber";
+import { useRollingNumbers } from "@/ui/motion";
 import { Collapse } from "@/ui/Collapse";
 import { MixedCurrencyPopover } from "@/features/home/MixedCurrencyPopover";
 import { count, hours, money, monthName, percentText, roundHalfAway, sentenceCase } from "./format";
@@ -119,7 +119,7 @@ export function Hero({ hero, metrics, currency }: { hero: HeroData; metrics: Met
 
 /** The amount in the screen's currency: a muted, smaller symbol beside the rolling number. */
 function HeroAmount({ amount, currency, muted }: { amount: number; currency: string; muted: boolean }) {
-  const reduce = useReducedMotion();
+  const canRoll = useRollingNumbers(currentLanguage());
   const { value, display } = currencyOption(currency);
   const unit = <span className="text-[0.45em] font-medium text-text-3">{value}</span>;
   return (
@@ -134,7 +134,7 @@ function HeroAmount({ amount, currency, muted }: { amount: number; currency: str
       <FittedNumber className="h-[1.3em]">
         <span className="inline-flex items-baseline gap-[0.15em]">
           {display === "prefix" && unit}
-          {reduce ? formatAmount(amount) : (
+          {!canRoll ? formatAmount(amount) : (
             <AnimateNumber locales={currentLanguage()} format={{ maximumFractionDigits: 0, roundingMode: "halfEven" }} transition={ROLL}>
               {amount}
             </AnimateNumber>
@@ -151,19 +151,19 @@ function MetricStrip({ metrics, currency, isEmpty }: { metrics: Metrics; currenc
   return (
     <dl className="mt-6 grid w-full grid-cols-3 gap-2 text-center sm:mt-8 sm:gap-4" data-testid="stats-metrics">
       <div className="flex min-w-0 flex-col-reverse justify-end gap-0.5">
-        <dt className="text-footnote text-text-3">{t("stats.hours")}</dt>
+        <dt className="text-footnote text-balance wrap-anywhere text-text-3">{t("stats.hours")}</dt>
         <dd className={valueClass}>
           <FittedNumber><RollingCount value={metrics.hours} text={hours(metrics.hours)} fractionDigits={1} /></FittedNumber>
         </dd>
       </div>
       <div className="flex min-w-0 flex-col-reverse justify-end gap-0.5">
-        <dt className="text-footnote text-text-3">{t("stats.shifts")}</dt>
+        <dt className="text-footnote text-balance wrap-anywhere text-text-3">{t("stats.shifts")}</dt>
         <dd className={valueClass}>
           <FittedNumber><RollingCount value={metrics.shifts} text={count(metrics.shifts)} fractionDigits={0} /></FittedNumber>
         </dd>
       </div>
       <div className="flex min-w-0 flex-col-reverse justify-end gap-0.5">
-        <dt className="text-footnote text-text-3">{sentenceCase(t("common.perHour"))}</dt>
+        <dt className="text-footnote text-balance wrap-anywhere text-text-3">{sentenceCase(t("common.perHour"))}</dt>
         <dd className={valueClass}>
           <FittedNumber>{metrics.perHour === null ? "–" : <Money amount={metrics.perHour} currency={currency} />}</FittedNumber>
         </dd>
@@ -174,7 +174,7 @@ function MetricStrip({ metrics, currency, isEmpty }: { metrics: Metrics; currenc
 
 /** A count that rolls to its new value like the pay beside it (numericText on iOS). Screen readers get `text`. */
 function RollingCount({ value, text, fractionDigits }: { value: number; text: string; fractionDigits: number }) {
-  if (useReducedMotion()) return <span className="tabular">{text}</span>;
+  if (!useRollingNumbers(currentLocale())) return <span className="tabular">{text}</span>;
   return (
     <span className="tabular inline-flex" role="text" aria-label={text}>
       <AnimateNumber aria-hidden locales={currentLocale()} format={{ maximumFractionDigits: fractionDigits }} transition={ROLL}>

@@ -1,10 +1,9 @@
-import { Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import { currentLocale, t } from "@/i18n";
 import { cn } from "@/ui";
 import { hours, money, monthName, weekdayAndDate, weekdayLetters, weekNumber } from "./format";
 import type { DayCell, DayMark, WeekRow, Weeks, WeeksHeadline } from "./lattice";
-import { FadeText, HEADER_TO_BODY, ROW_HEIGHT, SectionHeader } from "./parts";
+import { FadeText, HEADER_TO_BODY, ROW_HEIGHT, RowTotal, SectionHeader } from "./parts";
 import type { DayStats } from "./types";
 
 /** The month as six ISO weeks of seven days, each day marked by what it pays. */
@@ -45,7 +44,7 @@ export function WeeksGrid({ weeks, currency }: { weeks: Weeks; currency: string 
   );
 
   return (
-    <section data-testid="stats-weeks">
+    <section className="@container" data-testid="stats-weeks">
       <SectionHeader title={t("stats.weeks.title")} sentence={headline} sentenceKey={`${monthKey}:${JSON.stringify(weeks.headline)}`} trailing={<Legend />} />
       <table className={cn(HEADER_TO_BODY, "w-full table-fixed border-collapse")} data-testid="stats-weeks-grid">
         <caption className="sr-only">{`${t("stats.weeks.title")}: ${typeof headline === "string" ? headline : monthLabel}`}</caption>
@@ -54,11 +53,11 @@ export function WeeksGrid({ weeks, currency }: { weeks: Weeks; currency: string 
           {letters.map((_, i) => (
             <col key={i} />
           ))}
-          <col style={{ width: 75 }} />
+          <col className="w-[clamp(84px,30cqi,124px)]" />
         </colgroup>
         <thead>
           <tr className="text-caption2 font-medium text-text-3">
-            <th scope="col" className="pe-1 text-end font-medium">
+            <th scope="col" className="pe-1 text-end font-medium wrap-anywhere">
               {t("stats.weeks.weekColumn")}
             </th>
             {letters.map((letter, i) => (
@@ -153,11 +152,8 @@ function Row({
           <DayButton cell={cell} pinned={pinned} onTap={onTap} label={dayLabel} />
         </td>
       ))}
-      <td aria-hidden className={cn("text-end text-footnote tabular-nums", totalColor)}>
-        <span className="inline-flex items-center gap-0.5">
-          <Star className={cn("size-2.5 fill-current", !row.isBest && "opacity-0")} aria-hidden />
-          <span className={row.isBest ? "font-semibold" : undefined}>{hasDays ? (row.total > 0 ? pay(row.total) : "–") : ""}</span>
-        </span>
+      <td aria-hidden className={totalColor}>
+        <RowTotal best={row.isBest}>{hasDays ? (row.total > 0 ? pay(row.total) : "–") : ""}</RowTotal>
       </td>
     </tr>
   );

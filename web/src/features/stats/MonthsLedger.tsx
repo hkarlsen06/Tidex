@@ -1,14 +1,12 @@
-import { Star } from "lucide-react";
 import { useRef } from "react";
 import { t } from "@/i18n";
 import { cn } from "@/ui";
 import { hours, money, monthName, sentenceCase, shortMonthName } from "./format";
 import { useTweened, useWidth } from "./motion";
-import { ChartTable, HEADER_TO_BODY, ROW_HEIGHT, SectionHeader } from "./parts";
+import { ChartTable, HEADER_TO_BODY, ROW_HEIGHT, RowTotal, SectionHeader } from "./parts";
 import type { MonthRow, Months, MonthsHeadline } from "./yearLattice";
 
 const MONTH_COLUMN = 52;
-const TOTAL_COLUMN = 75;
 const GAP = 12;
 const BAR_HEIGHT = 12;
 const TICK_HEIGHT = 22;
@@ -17,10 +15,11 @@ const TICK_HEIGHT = 22;
 export function MonthsLedger({ months, currency, onSelectMonth }: { months: Months; currency: string; onSelectMonth: (month: number) => void }) {
   const frame = useRef<HTMLDivElement>(null);
   const width = useWidth(frame);
-  const barWidth = Math.max(width - MONTH_COLUMN - TOTAL_COLUMN - GAP * 2, 0);
+  const totalWidth = Math.min(124, Math.max(84, width * 0.3));
+  const barWidth = Math.max(width - MONTH_COLUMN - totalWidth - GAP * 2, 0);
   const share = (amount: number) => (months.yMax > 0 ? Math.min(amount / months.yMax, 1) : 0);
-  const lengths = useTweened(months.rows.map((row) => share(row.earnings) * barWidth));
-  const ticks = useTweened(months.rows.map((row) => share(row.previousEarnings) * barWidth));
+  const lengths = useTweened(months.rows.map((row) => share(row.earnings)));
+  const ticks = useTweened(months.rows.map((row) => share(row.previousEarnings)));
   const pay = (amount: number) => money(amount, currency);
   const previousYear = months.year - 1;
   const title = t("stats.charts.yearlyIncome.title", String(months.year));
@@ -50,8 +49,8 @@ export function MonthsLedger({ months, currency, onSelectMonth }: { months: Mont
             key={row.id}
             row={row}
             year={months.year}
-            length={lengths[index] ?? 0}
-            tick={ticks[index] ?? 0}
+            length={(lengths[index] ?? 0) * barWidth}
+            tick={(ticks[index] ?? 0) * barWidth}
             barWidth={barWidth}
             hasPreviousYear={months.hasPreviousYear}
             pay={pay}
@@ -130,13 +129,13 @@ function Row({
     >
       <span
         aria-hidden
-        className={cn("relative truncate ps-2 text-caption", row.isCurrent ? "font-semibold text-link" : "text-text-2")}
+        className={cn("relative shrink-0 truncate ps-2 text-caption", row.isCurrent ? "font-semibold text-link" : "text-text-2")}
         style={{ width: MONTH_COLUMN }}
       >
-        {row.isCurrent && <span className="absolute inset-y-[15px] start-0 w-[3px] rounded-full bg-brand" />}
+        {row.isCurrent && <span className="absolute inset-y-px start-0 w-[3px] rounded-full bg-link" />}
         {sentenceCase(shortMonthName(month))}
       </span>
-      <svg aria-hidden width={barWidth} height={ROW_HEIGHT} viewBox={`0 0 ${barWidth} ${ROW_HEIGHT}`} className="shrink-0 overflow-visible">
+      <svg aria-hidden width={barWidth} height={ROW_HEIGHT} viewBox={`0 0 ${barWidth} ${ROW_HEIGHT}`} className="shrink-0 overflow-visible rtl:-scale-x-100">
         <circle cx="2" cy={ROW_HEIGHT / 2} r="2" className={cn("fill-text-3", fade)} opacity={hasPay ? 0 : 0.82} />
         <rect x="0" y={(ROW_HEIGHT - BAR_HEIGHT) / 2} width={barLength} height={BAR_HEIGHT} rx="3" className={cn("fill-brand", fade)} opacity={outline ? 0 : 1} />
         <rect
@@ -153,9 +152,8 @@ function Row({
         />
         <rect x={tick - 1} y={(ROW_HEIGHT - TICK_HEIGHT) / 2} width="2" height={TICK_HEIGHT} rx="1" className={cn("fill-text-3", fade)} opacity={row.previousEarnings > 0 ? 1 : 0} />
       </svg>
-      <span aria-hidden className={cn("flex items-center justify-end gap-0.5 text-footnote tabular-nums", totalColor)} style={{ width: TOTAL_COLUMN }}>
-        <Star className={cn("size-2.5 shrink-0 fill-current", !row.isBest && "opacity-0")} aria-hidden />
-        <span className={cn("truncate", row.isBest && "font-semibold")}>{hasPay ? pay(row.earnings) : "–"}</span>
+      <span aria-hidden className={cn("min-w-0 flex-1", totalColor)}>
+        <RowTotal best={row.isBest}>{hasPay ? pay(row.earnings) : "–"}</RowTotal>
       </span>
     </button>
   );

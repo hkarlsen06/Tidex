@@ -1,4 +1,4 @@
-import type { Transition } from "motion/react";
+import { useReducedMotion, type Transition } from "motion/react";
 
 /*
  * MotionTokens.swift for motion/react. app.css has the same values for CSS: the eases as Tailwind
@@ -33,3 +33,16 @@ export const fade = {
 
 /** How far content rises as it fades in, in px. */
 export const RISE = 8;
+
+const latinDigits = new Map<string, boolean>();
+
+/** The rolling counter parses individual digits as 0–9. Other numbering systems use native text. */
+export function useRollingNumbers(locale: string) {
+  const reduce = useReducedMotion();
+  let supported = latinDigits.get(locale);
+  if (supported === undefined) {
+    supported = new Intl.NumberFormat(locale).resolvedOptions().numberingSystem === "latn";
+    latinDigits.set(locale, supported);
+  }
+  return supported && !reduce;
+}

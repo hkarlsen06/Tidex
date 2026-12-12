@@ -1,9 +1,9 @@
-import { useReducedMotion } from "motion/react";
 import { AnimateNumber } from "motion-plus/react";
 import { currentLanguage } from "@/i18n";
 import { cn } from "./cn";
 import { currencyOption } from "./currency";
 import { formatMoney } from "./format";
+import { useRollingNumbers } from "./motion";
 
 /**
  * A pay figure that rolls to its new value. Screen readers and copy get the formatted
@@ -22,9 +22,9 @@ export function Money({
   animate?: boolean;
   className?: string;
 }) {
-  const reduce = useReducedMotion() ?? false;
+  const canRoll = useRollingNumbers(currentLanguage());
   const label = formatMoney(amount, currency, { decimals });
-  if (!animate || reduce) return <span className={cn("tabular", className)}>{label}</span>;
+  if (!animate || !canRoll) return <span className={cn("tabular", className)}>{label}</span>;
   const { value, display } = currencyOption(currency);
   const digits = decimals ? 2 : 0;
   return (

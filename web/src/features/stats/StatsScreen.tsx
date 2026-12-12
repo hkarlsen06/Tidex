@@ -93,7 +93,7 @@ export function StatsScreen() {
 
   // Side by side, the controls head the left column, as the view switch does on Schedule.
   const row = (
-    <div ref={controlsRef} className="flex flex-wrap items-center gap-2">
+    <div ref={controlsRef} className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
       <PeriodPicker period={period} />
       <div className={cn("min-w-[9.75rem] flex-1 [&>div]:max-w-none", wide && "max-w-sm")}>{period === "year" ? <YearPicker /> : <MonthPager className="w-full" />}</div>
     </div>

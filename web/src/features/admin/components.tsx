@@ -8,7 +8,7 @@ import { Avatar } from "@/ui/Avatar";
 import { ErrorBanner } from "@/ui/Banner";
 import { Collapse } from "@/ui/Collapse";
 import { FieldShell, inputBox, TextField } from "@/ui/Field";
-import { ease, fade, spring } from "@/ui/motion";
+import { ease, fade, spring, useRollingNumbers } from "@/ui/motion";
 import { Skeleton, SkeletonRows } from "@/ui/Skeleton";
 import { Swap } from "@/ui/Swap";
 import { useMediaQuery } from "@/ui/useMediaQuery";
@@ -113,8 +113,7 @@ export function StatTile({
 
 /** A count that rolls to its new value, as a refresh changes it. Screen readers get the plain number. */
 export function RollingNumber({ value }: { value: number }) {
-  const reduced = useReducedMotion();
-  if (reduced) return <span className="tabular">{number(value)}</span>;
+  if (!useRollingNumbers("en")) return <span className="tabular">{number(value)}</span>;
   return (
     <span className="inline-flex tabular">
       <span className="sr-only">{number(value)}</span>
