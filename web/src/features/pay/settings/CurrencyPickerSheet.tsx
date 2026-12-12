@@ -1,7 +1,8 @@
 import { Check } from "lucide-react";
+import { useState } from "react";
 import { t } from "@/i18n";
 import { cn } from "@/ui/cn";
-import { CURRENCY_GROUPS } from "@/ui/currency";
+import { CURRENCY_GROUPS, currencyOption } from "@/ui/currency";
 import { radioFocus } from "@/ui/radioNavigation";
 import { Sheet } from "@/ui/Sheet";
 
@@ -31,6 +32,8 @@ export function CurrencyPickerSheet({ open, value, onSelect, onClose }: Currency
 }
 
 export function CurrencyOptions({ title, value, onSelect }: Pick<CurrencyPickerSheetProps, "value" | "onSelect"> & { title: string }) {
+  const [focused, setFocused] = useState<string>();
+  const tabStop = focused ?? currencyOption(value).value;
   return (
     <div role="radiogroup" aria-label={title} onKeyDown={radioFocus} className="flex flex-col gap-4 pt-2">
       {CURRENCY_GROUPS.map((group) => (
@@ -45,6 +48,8 @@ export function CurrencyOptions({ title, value, onSelect }: Pick<CurrencyPickerS
                   type="button"
                   role="radio"
                   aria-checked={selected}
+                  tabIndex={option.value === tabStop ? 0 : -1}
+                  onFocus={() => setFocused(option.value)}
                   onClick={() => onSelect(option.value)}
                   className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-start text-body text-text row-interactive aria-checked:bg-brand/10"
                 >

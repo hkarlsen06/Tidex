@@ -197,8 +197,8 @@ function DayButton({ cell, focusItem, pinned, onTap, label }: { cell: DayCell; f
         className={cn("stroke-text-2", MOTION)}
         style={asStyle({ transform: `translate(${hasMark ? 11 : 0}px, ${hasMark ? -11 : 0}px) scale(${diamond / 12})`, opacity: hasOther ? 1 : 0 })}
       />
-      <circle r="16.5" fill="none" strokeWidth="1.5" className={cn("stroke-text", MOTION)} style={asStyle({ opacity: isToday ? 0.7 : 0 })} />
-      <circle r="16.5" fill="none" strokeWidth="1.5" className={cn("stroke-link", MOTION)} style={asStyle({ opacity: isPinned && !isToday ? 1 : 0 })} />
+      <circle r="16.5" fill="none" strokeWidth="1.5" className={cn("stroke-text", MOTION)} style={asStyle({ opacity: isToday && !isPinned ? 0.7 : 0 })} />
+      <circle r="16.5" fill="none" strokeWidth="2" className={cn("stroke-link", MOTION)} style={asStyle({ opacity: isPinned ? 1 : 0 })} />
     </svg>
   );
   if (stats === null) return <div aria-hidden style={{ height: ROW_HEIGHT }}>{marks}</div>;

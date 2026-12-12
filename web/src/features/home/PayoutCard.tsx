@@ -54,6 +54,7 @@ export function PayoutCard({
       : others.length === 1
         ? t("stats.hero.otherCurrency", formatMoney(payoutAmount(others[0]), others[0].currency))
         : t("stats.hero.otherCurrencies", others.length);
+  const showAmount = payout.hasPayrollAdjustments || totals.some((total) => total.gross !== 0);
   const showPayout = totals.some((total) => total.gross > 0);
   const badges =
     payout.jobName !== null
@@ -89,7 +90,7 @@ export function PayoutCard({
     </span>
   );
 
-  const amountNode = showPayout ? (
+  const amountNode = showAmount ? (
     <span className="flex min-w-0 flex-wrap items-baseline justify-end gap-x-1.5 gap-y-1">
       <FittedNumber align="end" className="text-title3 font-semibold text-text">
         <Money amount={amount} currency={primary.currency} />
@@ -146,8 +147,9 @@ export function PayoutCard({
           {[
             badges.length ? badges.map((b) => b.name).join(", ") : t(LABELS[context.label]),
             isToday ? t("dashboard.today") : `${weekday} ${dayMonth}`,
-            showPayout ? formatMoney(amount, primary.currency) : undefined,
-            showPayout ? otherCurrencies : undefined,
+            showAmount ? formatMoney(amount, primary.currency) : undefined,
+            showAmount ? otherCurrencies : undefined,
+            payout.hasPayrollAdjustments ? t("dashboard.payrollCard.includesAdjustments") : undefined,
           ]
             .filter(Boolean)
             .join(", ")}
@@ -157,7 +159,7 @@ export function PayoutCard({
         <ShiftCardLayout
           leadingTop={label}
           leadingBottom={dateLine}
-          trailingTop={<FadeKey id={showPayout ? "amount" : "placeholder"}>{amountNode}</FadeKey>}
+          trailingTop={<FadeKey id={showAmount ? "amount" : "placeholder"}>{amountNode}</FadeKey>}
           trailingBottom={trailingBottom && <FadeKey id={trailingKind}>{trailingBottom}</FadeKey>}
         />
       </div>
