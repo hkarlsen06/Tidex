@@ -23,42 +23,19 @@ struct PrimaryButton: View {
     } label: {
       Text(title)
         .font(.tidexButton)
-        .opacity(isLoading ? 0 : 1)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, Spacing.sm)
-        .frame(minHeight: Spacing.buttonHeight)
-        .overlay {
-          if isLoading {
-            ProgressView()
-              .tint(.tidexTextOnBrand)
-              .accessibilityHidden(true)
-          }
-        }
+        .tidexActionLabel()
+        .tidexBusyLabel(isLoading)
         .background(
-          isDisabled
-            ? Color.tidexBrandPrimary.opacity(0.5)
-            : Color.tidexBrandPrimary
+          Color.tidexBrandPrimary.opacity(isDisabled && !isLoading ? 0.5 : 1), in: Capsule()
         )
         .foregroundStyle(Color.tidexTextOnBrand)
-        .clipShape(Capsule())
     }
-    .buttonStyle(SnappyPrimaryButtonStyle(reduceMotion: reduceMotion))
+    .buttonStyle(TidexPressStyle())
     .accessibilityLabel(title)
     .accessibilityValue(isLoading ? Text(.commonLoading) : Text(verbatim: ""))
     .disabled(isDisabled || isLoading)
-    .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: isLoading)
-  }
-}
-
-/// Snappy button style with scale and opacity feedback
-private struct SnappyPrimaryButtonStyle: ButtonStyle {
-  let reduceMotion: Bool
-
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .scaleEffect(reduceMotion ? 1.0 : (configuration.isPressed ? 0.97 : 1.0))
-      .opacity(configuration.isPressed ? 0.9 : 1.0)
-      .animation(reduceMotion ? nil : .easeOut(duration: 0.1), value: configuration.isPressed)
+    .motionAnimation(.affordance, value: isLoading, reduceMotion: reduceMotion)
+    .motionAnimation(.affordance, value: isDisabled, reduceMotion: reduceMotion)
   }
 }
 
