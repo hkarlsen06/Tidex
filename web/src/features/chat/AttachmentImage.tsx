@@ -1,6 +1,7 @@
 import { api } from "@convex/_generated/api";
 import { useAction } from "convex/react";
 import { ImageOff, LoaderCircle, RotateCw } from "lucide-react";
+import { useIsPresent } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { cn } from "@/ui/cn";
@@ -10,7 +11,8 @@ import { acquire } from "./attachmentCache";
  * A chat image's blob URL: undefined while loading, null when this user may not read it.
  * `retry` asks again after a failed fetch.
  */
-export function useAttachmentUrl(attachmentId: string | null) {
+export function useAttachmentUrl(id: string | null, localSrc?: string) {
+  const attachmentId = localSrc ? null : id;
   const fetchBytes = useAction(api.messages.attachmentBytes);
   const fetchRef = useRef(fetchBytes);
   fetchRef.current = fetchBytes;
@@ -37,7 +39,7 @@ export function useAttachmentUrl(attachmentId: string | null) {
 
   const current = result.id === attachmentId && attachmentId !== null;
   return {
-    url: current ? result.url : undefined,
+    url: localSrc ?? (current ? result.url : undefined),
     failed: current && result.failed,
     retry: () => {
       setResult({ id: attachmentId, url: undefined, failed: false });
@@ -46,29 +48,28 @@ export function useAttachmentUrl(attachmentId: string | null) {
   };
 }
 
-/**
- * A chat image: a placeholder while it loads, and a retry button when it fails, like
- * FriendsChatImageLoader's didFail state. `src` skips the lookup for a pending local image.
- */
-export function AttachmentImage({
-  attachmentId,
-  src: localSrc,
-  className,
-  open,
-  fit = "cover",
-}: {
-  attachmentId: string | null;
-  src?: string;
+type ImageProps = {
   className?: string;
   open?: { label: string; onClick: () => void };
   fit?: "cover" | "contain";
+};
+
+export function AttachmentImage({ attachmentId, src, ...props }: ImageProps & { attachmentId: string | null; src?: string }) {
+  const source = useAttachmentUrl(attachmentId, src);
+  return <AttachmentView source={source} {...props} />;
+}
+
+/** The gallery shares this source with Save so both recover together after a retry. */
+export function AttachmentView({ source, className, open, fit = "cover", onRetry }: ImageProps & {
+  source: ReturnType<typeof useAttachmentUrl>;
+  onRetry?: () => void;
 }) {
-  const remote = useAttachmentUrl(localSrc ? null : attachmentId);
-  const src = localSrc ?? remote.url ?? undefined;
+  const present = useIsPresent();
+  const src = source.url ?? undefined;
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
-  const missing = !localSrc && remote.url === null;
-  const failedFetch = !localSrc && remote.failed;
+  const missing = source.url === null;
+  const failedFetch = source.failed;
 
   const image = src && state !== "failed" && (
     <img
@@ -86,7 +87,7 @@ export function AttachmentImage({
     />
   );
   return (
-    <span className={cn("relative block overflow-hidden", fit === "cover" && "bg-surface-2", className)}>
+    <span inert={!present} className={cn("relative block overflow-hidden", fit === "cover" && "bg-surface-2", className)}>
       {open && !missing && !failedFetch && state !== "failed" ? (
         <button
           type="button"
@@ -116,9 +117,10 @@ export function AttachmentImage({
               aria-label={t("common.retry")}
               onClick={(event) => {
                 event.stopPropagation();
+                onRetry?.();
                 setState("loading");
                 setAttempt((n) => n + 1);
-                if (failedFetch) remote.retry();
+                if (failedFetch) source.retry();
               }}
               className="press-control relative z-[2] grid size-11 max-h-full max-w-full place-items-center rounded-full bg-surface text-text-2 hover:text-text focus-visible:-outline-offset-2"
             >
