@@ -5,6 +5,7 @@ import { PAY_PERIOD_HISTORY_LIMIT, PAYDAY_HISTORY_LIMIT, type PayWindow } from "
 import { t } from "@/i18n";
 import { ErrorBanner } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
+import { useRowMotion } from "@/ui/rowMotion";
 import {
   chooseWindow,
   earlierWindows,
@@ -19,7 +20,6 @@ import {
   upcomingWindows,
 } from "../model/payout";
 import { adjustedPayout } from "../model/schedule";
-import { useRowMotion } from "../rowMotion";
 import { PaySettingsSection } from "../settings/PaySettingsSection";
 import { DayOfMonthGrid } from "./DayOfMonthGrid";
 import { formatLongDate, formatWindow } from "./format";
@@ -53,23 +53,27 @@ export function PayoutChangeSection({
    * period changes every choice, so the rows keep their places and only a row added or taken away
    * at the end moves.
    */
-  const rows = (windows: PayWindow[]) => (
-    <AnimatePresence initial={false}>
-      {windows.map((window, index) => {
-        const first = firstWindowStartingWith(draft, window);
-        return (
-          <motion.div key={index} {...rowMotion}>
-            <PayChoiceRow
-              title={formatWindow(first, today)}
-              subtitle={t("settings.pay.current.paidOn", formatLongDate(adjustedPayout(first), today))}
-              selected={draft.payday.windowStart === window.start}
-              onSelect={() => onChange(chooseWindow(draft, window))}
-            />
-          </motion.div>
-        );
-      })}
-    </AnimatePresence>
-  );
+  const rows = (windows: PayWindow[]) => {
+    const selected = windows.findIndex((window) => window.start === draft.payday.windowStart);
+    return (
+      <AnimatePresence initial={false}>
+        {windows.map((window, index) => {
+          const first = firstWindowStartingWith(draft, window);
+          return (
+            <motion.div key={index} {...rowMotion}>
+              <PayChoiceRow
+                title={formatWindow(first, today)}
+                subtitle={t("settings.pay.current.paidOn", formatLongDate(adjustedPayout(first), today))}
+                selected={index === selected}
+                focusable={index === Math.max(0, selected)}
+                onSelect={() => onChange(chooseWindow(draft, window))}
+              />
+            </motion.div>
+          );
+        })}
+      </AnimatePresence>
+    );
+  };
 
   return (
     <div>
@@ -102,7 +106,7 @@ export function PayoutChangeSection({
             <button
               type="button"
               onClick={() => setShowsEarlier(true)}
-              className="flex min-h-13 w-full items-center justify-between gap-3 px-4 text-start text-body text-link transition-colors hover:bg-surface-2/60 active:bg-surface-2"
+              className="flex min-h-13 w-full items-center justify-between gap-3 px-4 py-2 text-start text-body text-link row-interactive"
             >
               {t("settings.pay.payout.earlierPeriods")}
               <ChevronDown className="size-4 text-text-3" aria-hidden />

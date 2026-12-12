@@ -129,13 +129,13 @@ export function clearTariffCache() {
  * Every tariff type. `types` is undefined until the first copy arrives; `error` is true
  * only when the fetch failed and there is no saved copy to show.
  */
-export function useTariffTypes(enabled = true): { types: TariffType[] | undefined; error: boolean } {
+export function useTariffTypes(enabled = true): { types: TariffType[] | undefined; error: boolean; retry(): Promise<void> } {
   const client = useConvex();
   const state = useSyncExternalStore(subscribe, current);
   useEffect(() => {
     if (enabled) void loadTypes(client);
   }, [client, enabled]);
-  return { types: state.types?.value, error: state.typesFailed };
+  return { types: state.types?.value, error: state.typesFailed, retry: () => loadTypes(client, true) };
 }
 
 /** All versions of one type, newest first. Pass null to skip. */

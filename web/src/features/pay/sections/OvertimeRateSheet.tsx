@@ -97,7 +97,7 @@ function Editor({ open, initial, pay, premiumBase, onSave, onDelete, onCancel }:
     >
       <div className="flex flex-col gap-6 pt-2">
         <Group footer={percentFooter || undefined}>
-          <div className="flex items-center justify-between gap-3 rounded-lg bg-surface px-4 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg bg-surface px-4 py-2">
             <span className="text-body text-text" aria-hidden>
               {t("settings.pay.editor.overtime.rate.extra")}
             </span>
@@ -106,7 +106,7 @@ function Editor({ open, initial, pay, premiumBase, onSave, onDelete, onCancel }:
               hideLabel
               value={percent}
               onValueChange={setPercent}
-              className="w-36"
+              className="ms-auto w-36 tabular"
               leading={<span className="shrink-0 text-text-2" aria-hidden>+</span>}
               trailing={<span className="shrink-0 text-text-2" aria-hidden>%</span>}
             />
@@ -140,7 +140,7 @@ function Editor({ open, initial, pay, premiumBase, onSave, onDelete, onCancel }:
               onCheckedChange={(on) => setRate({ ...rate, start: on ? 0 : 18 * 60, end: DAY_MINUTES })}
             />
             <Collapse open={!allDay}>
-              <div className="grid grid-cols-2 gap-3 px-4 py-3">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3 px-4 py-3">
                 <TimeField label={t("common.start")} value={timeValue(rate.start)} onValueChange={setStart} />
                 <TimeField label={t("common.end")} value={timeValue(rate.end)} onValueChange={setEnd} />
               </div>
@@ -159,7 +159,7 @@ function Editor({ open, initial, pay, premiumBase, onSave, onDelete, onCancel }:
 
         {onDelete && (
           <ListSection className="mb-0">
-            <button type="button" onClick={onDelete} className="flex min-h-12 w-full items-center px-4 text-start text-body text-danger transition-colors hover:bg-surface-2/60 active:bg-surface-2">
+            <button type="button" onClick={onDelete} className="flex min-h-12 w-full items-center px-4 text-start text-body text-danger row-interactive">
               {t("settings.pay.editor.overtime.rate.delete")}
             </button>
           </ListSection>

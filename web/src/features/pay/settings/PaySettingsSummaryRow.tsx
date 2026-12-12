@@ -30,13 +30,18 @@ export function PaySettingsSummaryRow({
   // A subtitle wraps before the value does. Without one, the value wraps before the name does.
   const content = (
     <>
-      <span className={cn("min-w-0", subtitle ? "flex-1" : "max-w-3/5 shrink-0")}>
-        <span className="block text-body text-text">{title}</span>
-        {subtitle && <span className="mt-0.5 block text-footnote text-text-2">{subtitle}</span>}
+      <span className="flex min-w-0 flex-1 items-center gap-3 @max-[19rem]/pay:flex-col @max-[19rem]/pay:items-start @max-[19rem]/pay:gap-1">
+        <span className={cn("min-w-0", subtitle ? "flex-1" : "@[19rem]/pay:max-w-3/5 @[19rem]/pay:shrink-0")}>
+          <span className="block text-body text-text">{title}</span>
+          {subtitle && <span className="mt-0.5 block text-footnote tabular text-text-2">{subtitle}</span>}
+        </span>
+        <motion.span
+          {...recenter}
+          className={cn("min-w-0 text-body text-balance text-text-2 tabular @[19rem]/pay:text-end", subtitle ? "@[19rem]/pay:max-w-3/5 @[19rem]/pay:shrink-0" : "@[19rem]/pay:flex-1")}
+        >
+          {value}
+        </motion.span>
       </span>
-      <motion.span {...recenter} className={cn("text-body text-balance text-text-2 tabular text-end", subtitle ? "max-w-3/5 shrink-0" : "min-w-0 flex-1")}>
-        {value}
-      </motion.span>
       {onClick &&
         (resizes ? (
           <motion.span {...recenter} className="flex shrink-0">
@@ -69,7 +74,7 @@ export function PaySettingsSummaryRow({
       type="button"
       onClick={onClick}
       data-testid={testId}
-      className={cn(box, "transition-colors hover:bg-surface-2/60 active:bg-surface-2 focus-visible:-outline-offset-2")}
+      className={cn(box, "row-interactive")}
     >
       {inner}
     </button>

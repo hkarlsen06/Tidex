@@ -122,17 +122,17 @@ export function CurrentPayCard({ date, onDateChange, snapshots, currency, schedu
       />
       {/* The label and the field share a line only on wider screens. On a phone the field takes its own
           full-width line, so picking a date, which adds Today, doesn't move the row around. */}
-      <div className="flex flex-col gap-2 px-4 py-3 sm:min-h-13 sm:flex-row sm:items-center sm:gap-3 sm:py-1.5">
+      <div className="flex flex-col gap-2 px-4 py-3 @[29rem]/pay:min-h-13 @[29rem]/pay:flex-row @[29rem]/pay:items-center @[29rem]/pay:gap-3 @[29rem]/pay:py-1.5">
         <span className="text-body text-text" aria-hidden>
           {t("settings.pay.current.checkDate")}
         </span>
-        <div className="flex items-center gap-2 sm:ms-auto" data-testid="pay-settings.work-date">
+        <div className="flex shrink-0 items-center gap-2 @[29rem]/pay:ms-auto" data-testid="pay-settings.work-date">
           <DateField
             label={t("settings.pay.current.checkDate")}
             hideLabel
             value={date}
             onValueChange={(next) => next && onDateChange(next)}
-            className="flex-1 sm:flex-none"
+            className="flex-1 @[29rem]/pay:flex-none"
           />
           {/* Today opens its own width, so the field next to it narrows instead of jumping. */}
           <AnimatePresence initial={false}>

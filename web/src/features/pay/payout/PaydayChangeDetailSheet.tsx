@@ -50,15 +50,16 @@ export function PaydayChangeDetailSheet({ open, change, schedule, through, onEdi
           <Pencil className="size-4" aria-hidden />
           {t("settings.pay.entry.correct")}
         </Button>
-        <button
-          type="button"
+        <Button
+          variant="plain"
+          block
           onClick={remove}
-          disabled={removing}
-          className="pressable inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full text-callout font-semibold text-danger hover:bg-danger/10 disabled:opacity-50"
+          loading={removing}
+          className="text-danger"
         >
           <Trash2 className="size-4" aria-hidden />
           {t("settings.pay.payday.remove")}
-        </button>
+        </Button>
       </div>
     </PaySheet>
   );

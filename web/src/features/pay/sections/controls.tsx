@@ -44,8 +44,8 @@ export function Chip({
       onClick={onClick}
       {...aria}
       className={cn(
-        "inline-flex min-h-11 items-center justify-center gap-1 rounded-full px-4 text-subheadline tabular transition-colors",
-        selected ? "bg-brand font-semibold text-on-brand" : "bg-surface-2 text-text-2 hover:bg-surface-2/80",
+        "press-control inline-flex min-h-11 items-center justify-center gap-1 rounded-full px-2 text-subheadline font-medium tabular",
+        selected ? "bg-brand text-on-brand" : "bg-surface-2 text-text-2 hover:bg-text/10 hover:text-text",
         className,
       )}
     >
@@ -67,13 +67,13 @@ export function DayPicker({ days, onChange }: { days: readonly number[]; onChang
             aria-label={weekdayName(day)}
             aria-pressed={selected}
             onClick={() => onChange(selected ? days.filter((d) => d !== day) : [...days, day].sort((a, b) => a - b))}
-            className="grid size-11 place-items-center justify-self-center"
+            className="group press-control grid min-h-11 w-full max-w-11 place-items-center justify-self-center rounded-full focus-visible:outline-offset-0"
           >
             <span
               aria-hidden
               className={cn(
-                "grid size-10 place-items-center rounded-full text-subheadline transition-colors",
-                selected ? "bg-brand font-semibold text-on-brand" : "bg-surface-2 text-text-2",
+                "grid aspect-square w-[calc(100%-4px)] max-w-10 place-items-center rounded-full text-subheadline font-medium transition-colors",
+                selected ? "bg-brand text-on-brand" : "bg-surface-2 text-text-2 group-hover:bg-text/10 group-hover:text-text",
               )}
             >
               {weekdayInitial(day)}
@@ -104,7 +104,7 @@ export function Stepper({
   incrementLabel: string;
 }) {
   const clamp = (n: number) => Math.min(max, Math.max(min, Math.round(n / step) * step));
-  const button = "grid size-11 place-items-center text-text transition-colors enabled:active:bg-border/40 disabled:text-text-3";
+  const button = "grid size-11 place-items-center text-text transition-colors enabled:hover:bg-text/5 enabled:active:bg-text/15 focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:text-text-3";
   return (
     <div className="inline-flex shrink-0 divide-x divide-separator overflow-hidden rounded-lg bg-surface">
       <button type="button" aria-label={decrementLabel} disabled={value <= min} onClick={() => onChange(clamp(value - step))} className={button}>

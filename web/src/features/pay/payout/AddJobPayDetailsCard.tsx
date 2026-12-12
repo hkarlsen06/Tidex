@@ -37,8 +37,8 @@ export function AddJobPayDetailsCard({ payrollDay, onChange }: { payrollDay: num
                 onChange(day);
               }}
               className={cn(
-                "min-h-11 truncate rounded-lg px-2 text-body tabular transition-colors",
-                selected ? "bg-brand font-semibold text-on-brand" : "bg-surface-2 font-medium text-text-2",
+                "press-control min-h-11 min-w-0 rounded-lg px-2 py-1 text-body font-medium text-balance wrap-anywhere tabular",
+                selected ? "bg-brand text-on-brand" : "bg-surface-2 text-text-2 hover:bg-text/10 hover:text-text",
               )}
             >
               <span aria-hidden>{dayText(day)}</span>
@@ -58,7 +58,7 @@ export function AddJobPayDetailsCard({ payrollDay, onChange }: { payrollDay: num
           onChange={(e) => setText(e.target.value.replace(/\D/g, "").slice(0, 2))}
           onBlur={apply}
           onKeyDown={(e) => e.key === "Enter" && apply()}
-          className="text-center"
+          className="tabular [&_input]:text-center"
         />
       ) : (
         <button
@@ -69,8 +69,8 @@ export function AddJobPayDetailsCard({ payrollDay, onChange }: { payrollDay: num
             setTyping(true);
           }}
           className={cn(
-            "inline-flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 text-subheadline transition-colors",
-            custom ? "bg-brand font-semibold text-on-brand" : "bg-surface-2 font-medium text-text-2",
+            "press-control inline-flex min-h-12 items-center justify-center gap-1 rounded-lg px-2 text-subheadline font-medium tabular",
+            custom ? "bg-brand text-on-brand" : "bg-surface-2 text-text-2 hover:bg-text/10 hover:text-text",
           )}
         >
           <Pencil className="size-3.5" aria-hidden />

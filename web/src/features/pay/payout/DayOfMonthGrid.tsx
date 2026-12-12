@@ -40,11 +40,11 @@ export function DayOfMonthGrid({
         onClick={() => onChange(day)}
         style={span ? { gridColumn: `span ${span}` } : undefined}
         className={cn(
-          "grid min-h-11 place-items-center rounded-lg px-1 text-body tabular transition-colors disabled:opacity-30",
-          selected ? "bg-brand font-semibold text-on-brand" : "text-text hover:bg-surface-2/60",
+          "press-control grid min-h-11 min-w-0 place-items-center rounded-lg px-1 py-1 text-body tabular focus-visible:outline-offset-0 disabled:cursor-not-allowed disabled:opacity-40",
+          selected ? "bg-brand font-semibold text-on-brand" : "text-text enabled:hover:bg-surface-2",
         )}
       >
-        <span aria-hidden className="truncate">
+        <span aria-hidden className="max-w-full text-balance">
           {title}
         </span>
       </button>

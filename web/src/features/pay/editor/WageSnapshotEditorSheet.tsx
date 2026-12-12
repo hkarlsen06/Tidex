@@ -170,7 +170,7 @@ export function WageSnapshotEditorSheet(props: Props) {
       size="lg"
       footer={
         <SheetActions onCancel={onCancel} cancelDisabled={saving}>
-          <Button disabled={!canSave || saving} onClick={() => void save()}>
+          <Button disabled={!canSave} loading={saving} onClick={() => void save()}>
             {t("common.save")}
           </Button>
         </SheetActions>

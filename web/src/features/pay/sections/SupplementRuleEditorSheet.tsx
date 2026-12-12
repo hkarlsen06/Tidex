@@ -23,6 +23,11 @@ const FIXED_QUICK_VALUES: Record<WageTier, number[]> = {
 const FIXED_MAX: Record<WageTier, number> = { high: 200, medium: 50, low: 500, veryLow: 2000, ultraLow: 20000 };
 const PERCENT_QUICK_VALUES = [25, 50, 100, 150];
 const PERCENT_MAX = 200;
+const DAY_PRESETS = [
+  { label: "onboarding.supplements.weekdays", days: [1, 2, 3, 4, 5] },
+  { label: "onboarding.supplements.weekend", days: [6, 7] },
+  { label: "onboarding.supplements.allDays", days: [1, 2, 3, 4, 5, 6, 7] },
+] as const;
 
 const valueRange = (type: SupplementRuleDraft["type"], tier: WageTier) => ({ min: 1, max: type === "fixed" ? FIXED_MAX[tier] : PERCENT_MAX });
 
@@ -76,21 +81,21 @@ function Editor({ open, rule, currency, onSave, onCancel }: SupplementRuleEditor
       <div className="flex flex-col gap-6 pt-2">
         <Group title={t("onboarding.supplements.daysLabel")}>
           <DayPicker days={draft.days} onChange={(days) => patch({ days })} />
-          <div className="flex flex-wrap gap-2">
-            <Chip selected={false} onClick={() => patch({ days: [1, 2, 3, 4, 5] })}>
-              {t("onboarding.supplements.weekdays")}
-            </Chip>
-            <Chip selected={false} onClick={() => patch({ days: [6, 7] })}>
-              {t("onboarding.supplements.weekend")}
-            </Chip>
-            <Chip selected={false} onClick={() => patch({ days: [1, 2, 3, 4, 5, 6, 7] })}>
-              {t("onboarding.supplements.allDays")}
-            </Chip>
+          <div className="flex flex-wrap gap-2 *:flex-auto">
+            {DAY_PRESETS.map(({ label, days }) => (
+              <Chip
+                key={label}
+                selected={draft.days.length === days.length && days.every((day) => draft.days.includes(day))}
+                onClick={() => patch({ days: [...days] })}
+              >
+                {t(label)}
+              </Chip>
+            ))}
           </div>
         </Group>
 
         <Group title={t("onboarding.supplements.timeLabel")}>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
             <TimeField label={t("onboarding.supplements.from")} value={draft.fromTime || null} onValueChange={(v) => patch({ fromTime: v ?? "" })} />
             <TimeField label={t("onboarding.supplements.to")} value={draft.toTime || null} onValueChange={(v) => patch({ toTime: v ?? "" })} />
           </div>
@@ -104,7 +109,7 @@ function Editor({ open, rule, currency, onSave, onCancel }: SupplementRuleEditor
         </Group>
 
         <Group title={t("onboarding.supplements.valueLabel")}>
-          <div className={cn("grid gap-2", quickValues.length === 5 ? "grid-cols-5" : "grid-cols-4")}>
+          <div className="flex flex-wrap gap-1.5 *:flex-auto">
             {quickValues.map((value) => (
               <Chip key={value} selected={amount === value} onClick={() => setAmount(value)}>
                 {draft.type === "fixed" ? `+${value}` : `${value}%`}
@@ -118,7 +123,7 @@ function Editor({ open, rule, currency, onSave, onCancel }: SupplementRuleEditor
               value={amount}
               onValueChange={setAmount}
               onBlur={() => setAmount((a) => (a === null ? draft.value : clampAmount(a)))}
-              className="w-36"
+              className="w-40 tabular"
               trailing={<span className="shrink-0 text-text-2">{draft.type === "fixed" ? hourSuffix : "%"}</span>}
             />
             <Slider
@@ -155,8 +160,8 @@ function TypeButton({ selected, title, subtitle, onClick }: { selected: boolean;
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-3 py-2 transition-colors",
-        selected ? "border-brand bg-brand/10" : "border-transparent bg-surface-2",
+        "press-control flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-3 py-2 wrap-anywhere",
+        selected ? "border-link bg-brand/10" : "border-transparent bg-surface-2 hover:border-border",
       )}
     >
       <span className={cn("text-subheadline", selected ? "font-semibold text-text" : "text-text-2")}>{title}</span>

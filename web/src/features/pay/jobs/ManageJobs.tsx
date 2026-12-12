@@ -10,15 +10,15 @@ import { Button, confirm, ErrorBanner, JOB_BADGE_FALLBACK, JobBadge, parseJobCol
 import { cn } from "@/ui/cn";
 import { AutoHeight } from "@/ui/AutoHeight";
 import { Collapse } from "@/ui/Collapse";
-import { fade, spring } from "@/ui/motion";
+import { spring } from "@/ui/motion";
 import { SkeletonRows } from "@/ui/Skeleton";
 import { Swap } from "@/ui/Swap";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { type DeletionPreview, useJobActions } from "../data/useJobActions";
 import { type PayData, usePayData } from "../data/usePayData";
-import { useRowMotion } from "../rowMotion";
 import { AddJobSheet, JobPaySetupSheet } from "./JobSetupFlow";
 import { popupPanel } from "@/ui/popup";
+import { useRowMotion } from "@/ui/rowMotion";
 
 // No colour here: a row is text-text or text-danger, and with both classes the stylesheet order would pick one.
 const menuItem = "flex min-h-11 items-center gap-3 rounded-lg px-3 text-body outline-none data-highlighted:bg-text/6 data-disabled:opacity-40";
@@ -26,7 +26,7 @@ const menuItem = "flex min-h-11 items-center gap-3 rounded-lg px-3 text-body out
 /** The default and "Setup required" badges (JobStatusBadges). */
 export function JobStatusBadges({ isDefault, requiresPaySetup }: { isDefault: boolean; requiresPaySetup: boolean }) {
   return (
-    <span className="flex shrink-0 items-center gap-1.5">
+    <span className="flex flex-wrap items-center justify-end gap-1 text-end wrap-anywhere">
       {isDefault && (
         <span className="rounded-full bg-brand/12 px-2 py-0.5 text-caption font-semibold text-link">{t("settings.pay.choose_job.default_badge")}</span>
       )}
@@ -37,16 +37,13 @@ export function JobStatusBadges({ isDefault, requiresPaySetup }: { isDefault: bo
   );
 }
 
-const swapFade = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1, transition: fade.in },
-  exit: { opacity: 0, transition: fade.out },
-} as const;
+const reorderButton = "press-control grid size-11 place-items-center rounded-full text-link enabled:hover:bg-surface-2 focus-visible:-outline-offset-2 disabled:opacity-40";
+const actionsButton = "press-control grid size-11 shrink-0 place-items-center rounded-full text-text-2 enabled:hover:bg-surface-2 focus-visible:-outline-offset-2 data-[open]:bg-surface-2 disabled:opacity-50";
 
 function JobName({ job }: { job: JobRow }) {
   return (
-    <JobBadge color={parseJobColor(job.color) ?? JOB_BADGE_FALLBACK} className="line-clamp-2 min-w-0 text-body">
-      {job.name}
+    <JobBadge color={parseJobColor(job.color) ?? JOB_BADGE_FALLBACK} className="min-w-0 max-w-full text-body">
+      <span className="line-clamp-2 wrap-anywhere">{job.name}</span>
     </JobBadge>
   );
 }
@@ -55,7 +52,7 @@ export function ManageJobs() {
   const data = usePayData();
   return (
     <SettingsPage title={t("settings.pay.manage_jobs.title")}>
-      <Swap id={data ? "jobs" : "loading"}>{data ? <JobsList data={data} /> : <SkeletonRows rows={3} />}</Swap>
+      <Swap id={data ? "jobs" : "loading"}>{data ? <JobsList data={data} /> : <SkeletonRows variant="value" />}</Swap>
     </SettingsPage>
   );
 }
@@ -160,11 +157,11 @@ function JobsList({ data }: { data: PayData }) {
       </Collapse>
 
       <section className="mb-6">
-        <ul className="grouped-separators overflow-hidden rounded-lg bg-surface">
+        <ul className="grouped-separators overflow-hidden rounded-lg bg-surface shadow-subtle">
           <AnimatePresence initial={false}>
             {activeJobs.length === 0 && (
               <motion.li key="empty" {...rowMotion}>
-                <p className="px-4 py-3 text-footnote text-text-2">{t("settings.pay.chooseJob.empty")}</p>
+                <p className="px-4 py-5 text-subheadline text-pretty text-text-2">{t("settings.pay.chooseJob.empty")}</p>
               </motion.li>
             )}
             {activeJobs.map((job, index) => {
@@ -177,24 +174,19 @@ function JobsList({ data }: { data: PayData }) {
                     <button
                       type="button"
                       onClick={() => openJob(job)}
+                      aria-busy={busyJobId === job.id || undefined}
                       className={cn(
-                        "flex min-h-14 min-w-0 flex-1 items-center gap-2 ps-4 text-start [transition:background-color_150ms_var(--ease-out),padding-inline-end_var(--spring-size)] hover:bg-surface-2/60 active:bg-surface-2 focus-visible:-outline-offset-2",
+                        "row-interactive flex min-h-14 min-w-0 flex-1 items-center gap-2 py-2 ps-4 text-start [transition:background-color_150ms_var(--ease-out),padding-inline-end_var(--spring-size)]",
                         slot === 0 && "pe-3",
                       )}
                     >
                       <JobName job={job} />
                       <span className="flex-1" />
-                      {/* One cell, so the spinner and the badges crossfade in place. */}
-                      <span className="grid shrink-0 justify-items-end">
-                        <AnimatePresence initial={false}>
-                          <motion.span key={busyJobId === job.id ? "busy" : "badges"} className="col-start-1 row-start-1 flex items-center" {...swapFade}>
-                            {busyJobId === job.id ? (
-                              <Spinner />
-                            ) : (
-                              <JobStatusBadges isDefault={job.id === defaultJob?.id} requiresPaySetup={!isConfigured(job.id)} />
-                            )}
-                          </motion.span>
-                        </AnimatePresence>
+                      <span className="grid min-w-5 max-w-[48%] shrink-0 items-center justify-items-end *:[grid-area:1/1]">
+                        <span className={cn("min-w-0 transition-opacity", busyJobId === job.id && "opacity-0")}>
+                          <JobStatusBadges isDefault={job.id === defaultJob?.id} requiresPaySetup={!isConfigured(job.id)} />
+                        </span>
+                        {busyJobId === job.id && <Spinner className="text-text-2" />}
                       </span>
                       <RowChevron />
                     </button>
@@ -211,7 +203,7 @@ function JobsList({ data }: { data: PayData }) {
                             disabled={index === 0 || busyJobId !== null}
                             onClick={() => move(index, -1)}
                             aria-label={t("web.jobs.moveUp", job.name)}
-                            className="grid size-11 place-items-center rounded-full text-link transition-[background-color,opacity] hover:bg-surface-2 active:bg-surface-2 focus-visible:-outline-offset-2 disabled:opacity-30 disabled:hover:bg-transparent"
+                            className={reorderButton}
                           >
                             <ArrowUp className="size-5" aria-hidden />
                           </button>
@@ -220,7 +212,7 @@ function JobsList({ data }: { data: PayData }) {
                             disabled={index === activeJobs.length - 1 || busyJobId !== null}
                             onClick={() => move(index, 1)}
                             aria-label={t("web.jobs.moveDown", job.name)}
-                            className="grid size-11 place-items-center rounded-full text-link transition-[background-color,opacity] hover:bg-surface-2 active:bg-surface-2 focus-visible:-outline-offset-2 disabled:opacity-30 disabled:hover:bg-transparent"
+                            className={reorderButton}
                           >
                             <ArrowDown className="size-5" aria-hidden />
                           </button>
@@ -231,10 +223,7 @@ function JobsList({ data }: { data: PayData }) {
                             <MenuTrigger
                               aria-label={t("web.jobs.actions", job.name)}
                               disabled={busyJobId !== null}
-                              className={cn(
-                                "grid size-11 shrink-0 place-items-center rounded-full text-text-2 transition-colors hover:bg-surface-2 active:bg-surface-2 focus-visible:-outline-offset-2 data-[open]:bg-surface-2",
-                                toggledReorder && "animate-fade-in",
-                              )}
+                              className={cn(actionsButton, toggledReorder && "animate-fade-in")}
                             >
                               <MoreHorizontal className="size-5" aria-hidden />
                             </MenuTrigger>
@@ -263,7 +252,7 @@ function JobsList({ data }: { data: PayData }) {
             <button
               type="button"
               onClick={() => setAdding(true)}
-              className="flex min-h-12 w-full items-center gap-3 px-4 text-body font-medium text-link transition-colors hover:bg-surface-2/60 active:bg-surface-2 focus-visible:-outline-offset-2"
+              className="flex min-h-12 w-full items-center gap-3 px-4 text-body font-medium text-link row-interactive"
             >
               <PlusCircle className="size-5" aria-hidden />
               {t("settings.pay.add_job.cta")}
@@ -279,12 +268,12 @@ function JobsList({ data }: { data: PayData }) {
 
       <Collapse open={archivedJobs.length > 0}>
         <div className="pb-6">
-          <section className="overflow-hidden rounded-lg bg-surface">
+          <section className="overflow-hidden rounded-lg bg-surface shadow-subtle">
             <button
               type="button"
               aria-expanded={showArchived}
               onClick={() => setShowArchived((s) => !s)}
-              className="flex min-h-12 w-full items-center gap-3 px-4 text-start text-body font-medium text-text-2 transition-colors hover:bg-surface-2/60 active:bg-surface-2 focus-visible:-outline-offset-2"
+              className="flex min-h-12 w-full items-center gap-3 px-4 text-start text-body font-medium text-text-2 row-interactive"
             >
               <Archive className="size-5 text-text-3" aria-hidden />
               <span className="flex-1">{t("settings.pay.manage_jobs.archived_title")}</span>
@@ -296,7 +285,7 @@ function JobsList({ data }: { data: PayData }) {
                 <AnimatePresence initial={false}>
                   {archivedJobs.map((job) => (
                     <motion.li key={job.id} {...rowMotion}>
-                      <div className="flex min-h-12 items-center gap-2 ps-4 pe-1">
+                      <div className="flex min-h-12 items-center gap-2 py-1.5 ps-4 pe-1">
                         <JobName job={job} />
                         <span className="flex-1" />
                         {busyJobId === job.id && <Spinner />}
@@ -304,7 +293,7 @@ function JobsList({ data }: { data: PayData }) {
                           <MenuTrigger
                             aria-label={t("web.jobs.actions", job.name)}
                             disabled={busyJobId !== null}
-                            className="grid size-11 shrink-0 place-items-center rounded-full text-text-2 transition-colors hover:bg-surface-2 active:bg-surface-2 focus-visible:-outline-offset-2 data-[open]:bg-surface-2"
+                            className={actionsButton}
                           >
                             <MoreHorizontal className="size-5" aria-hidden />
                           </MenuTrigger>

@@ -53,7 +53,7 @@ export function PayChangeChecklistSheet({ open, items, onContinue, onCancel }: P
               aria-checked={isChecked}
               onClick={() => toggle(item)}
               data-testid={`pay-change.${itemAccessibilityId[item]}`}
-              className="flex min-h-13 w-full items-center gap-3 px-4 py-2 text-start transition-colors hover:bg-surface-2/60 active:bg-surface-2 focus-visible:-outline-offset-2"
+              className="row-interactive flex min-h-13 w-full items-center gap-3 px-4 py-2 text-start aria-checked:bg-brand/8"
             >
               <Icon className={cn("size-6 shrink-0", isChecked ? "text-link" : "text-text-2")} aria-hidden />
               <span className="text-body text-text">{t(itemTitleKey[item])}</span>

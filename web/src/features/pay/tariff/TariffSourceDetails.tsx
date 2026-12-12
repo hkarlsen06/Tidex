@@ -18,7 +18,7 @@ export function TariffSourceDetails({ version }: { version: TariffVersion }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex min-h-11 items-center gap-1 text-start text-footnote text-link"
+        className="press-control flex min-h-11 items-center gap-1 rounded-sm text-start text-footnote font-medium text-link hover:underline"
       >
         <ChevronRight className={cn("size-3.5 transition-transform rtl:-scale-x-100", open && "rotate-90")} aria-hidden />
         {t("tariff.aboutAgreement")}
@@ -27,12 +27,12 @@ export function TariffSourceDetails({ version }: { version: TariffVersion }) {
         <div className="flex flex-col gap-2 pt-1 pb-2">
           {note && <p className="text-footnote text-text-2">{note}</p>}
           {published && (
-            <p className="text-footnote text-text-2">
+            <p className="text-footnote tabular text-text-2">
               {t("tariff.publishedDate")} {published}
             </p>
           )}
           {source && (
-            <a href={source} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 text-footnote text-link">
+            <a href={source} target="_blank" rel="noopener noreferrer" className="press-control inline-flex min-h-11 items-center gap-1 self-start rounded-sm text-footnote font-medium text-link hover:underline">
               {t("tariff.source")}
               <ArrowUpRight className="size-3.5" aria-hidden />
             </a>

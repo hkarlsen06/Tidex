@@ -6,7 +6,7 @@ import { type JobRow, useShifts, type WageSnapshotRow } from "@/data/reads";
 import { t } from "@/i18n";
 import { Button, confirm, ErrorBanner, Page, PageHeader } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
-import { SkeletonRows } from "@/ui/Skeleton";
+import { Skeleton, SkeletonRows } from "@/ui/Skeleton";
 import { Swap } from "@/ui/Swap";
 import { useJobActions } from "../data/useJobActions";
 import { jobSchedule, type PayData, todayISO, usePayData } from "../data/usePayData";
@@ -78,18 +78,32 @@ export function PaySettingsPage({ jobId, workDate }: { jobId: string; workDate?:
       {/* Opened from a shift or payout, Back returns there, as closing PaySettingsSheet does. A dated
           link opened in a new tab has nothing to return to, so Back goes to the jobs list. */}
       <PageHeader
-        title={shown ? <PaySettingsJobTitle name={shown.name} color={shown.color} /> : data ? t("settings.pay.title") : ""}
+        title={
+          shown ? (
+            <PaySettingsJobTitle name={shown.name} color={shown.color} />
+          ) : data ? (
+            t("settings.pay.title")
+          ) : (
+            <span className="block h-11 w-40 animate-pulse rounded-lg bg-surface-2 motion-reduce:animate-none">
+              <span className="sr-only">{t("settings.pay.title")}</span>
+            </span>
+          )
+        }
         subtitle={shown && data && paySettingsJobStatus(shown.is_default, data.isConfigured(shown.id))}
         back={{ to: "/settings/jobs" }}
         onBack={workDate && canGoBack ? () => router.history.back() : undefined}
       />
       <Swap id={!data ? "loading" : !shown ? "unavailable" : shown.id}>
         {!data ? (
-          <SkeletonRows rows={4} />
+          <div className="space-y-3 pt-3">
+            <Skeleton className="ms-4 h-4 w-24" />
+            <SkeletonRows variant="value" rows={8} />
+            <Skeleton className="h-12 rounded-full" />
+          </div>
         ) : !shown ? (
-          <div className="flex flex-col items-start gap-3 rounded-lg bg-surface p-4">
+          <div className="flex flex-col items-start gap-3 rounded-2xl bg-surface p-4 shadow-subtle">
             <p className="text-body text-text-2">{t("settings.pay.chooseJob.unavailable")}</p>
-            <Link to="/settings/jobs" className="text-body font-medium text-link">
+            <Link to="/settings/jobs" className="press-control inline-flex min-h-11 items-center rounded-sm text-body font-medium text-link hover:underline">
               {t("settings.pay.manage_jobs.title")}
             </Link>
           </div>
@@ -277,7 +291,7 @@ function JobPaySettings({ job, data, workDate }: { job: JobRow; data: PayData; w
             />
           </div>
         ) : (
-          <section className="flex flex-col items-start gap-2 rounded-lg bg-surface p-4">
+          <section className="flex flex-col items-start gap-2 rounded-2xl bg-surface p-4 shadow-subtle">
             <CircleAlert className="size-7 text-warning" aria-hidden />
             <h2 className="text-title3 font-semibold text-text">{t("settings.pay.setup.finishTitle")}</h2>
             <p className="text-subheadline text-text-2">{t("settings.pay.setup.finishDescription")}</p>
@@ -397,7 +411,7 @@ function JobActionRow({ icon, disabled, onClick, children }: { icon: ReactNode; 
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="flex min-h-13 w-full items-center gap-3 px-4 text-start text-body font-medium text-link transition-[background-color,opacity] hover:bg-surface-2/60 active:bg-surface-2 disabled:opacity-45 disabled:hover:bg-transparent disabled:active:bg-transparent"
+      className="row-interactive flex min-h-13 w-full items-center gap-3 px-4 py-2 text-start text-body font-medium text-link [--row-text-inset:3rem] disabled:opacity-50 disabled:hover:bg-transparent [&>svg]:shrink-0"
     >
       {icon}
       {children}

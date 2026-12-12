@@ -1,4 +1,4 @@
-import { Keyboard } from "lucide-react";
+import { Check, Keyboard } from "lucide-react";
 import { useRef, useState } from "react";
 import { currentLocale, t } from "@/i18n";
 import { cn, currencyOption, formatMoney, Slider, WAGE_TIERS } from "@/ui";
@@ -16,6 +16,7 @@ export function RateSlider({ value, onChange, currency }: { value: number; onCha
   const { value: symbol, display, tier } = currencyOption(currency);
   const { min, max } = WAGE_TIERS[tier];
   const [typing, setTyping] = useState<string | null>(null);
+  const keyboard = useRef<HTMLButtonElement>(null);
   const cancelled = useRef(false);
   const label = t("onboarding.slider.label");
   const amount = displayRate(value);
@@ -34,13 +35,14 @@ export function RateSlider({ value, onChange, currency }: { value: number; onCha
   };
 
   const symbolText = <span className="text-body font-medium text-text-2">{symbol}</span>;
+  const valueStyle = "h-11 w-[9ch] rounded-md px-1 text-center text-title2 font-semibold tabular";
   const rate =
     typing === null ? (
       <button
         type="button"
         onClick={startTyping}
         aria-label={`${label}, ${spoken}`}
-        className="tabular rounded-sm bg-brand/10 px-1 py-0.5 text-title2 font-semibold text-link"
+        className={cn(valueStyle, "press-control bg-surface text-link shadow-subtle hover:shadow-card")}
       >
         {amount}
       </button>
@@ -49,40 +51,49 @@ export function RateSlider({ value, onChange, currency }: { value: number; onCha
         // eslint-disable-next-line jsx-a11y/no-autofocus
         autoFocus
         inputMode="decimal"
+        enterKeyHint="done"
         autoComplete="off"
         aria-label={label}
         value={typing}
         onChange={(e) => setTyping(e.target.value)}
         onBlur={finishTyping}
         onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur();
-          if (e.key === "Escape") {
-            cancelled.current = true;
-            e.currentTarget.blur();
+          if (e.key === "Enter" || e.key === "Escape") {
+            e.preventDefault();
+            if (e.key === "Escape") cancelled.current = true;
+            keyboard.current?.focus({ preventScroll: true });
           }
         }}
-        className="tabular w-28 rounded-sm border-2 border-brand bg-brand/15 px-1 py-0.5 text-title2 font-semibold text-link outline-none"
+        className={cn(valueStyle, "bg-surface text-text outline-2 -outline-offset-2 outline-focus")}
       />
     );
 
   return (
-    <div className="flex flex-col gap-4 rounded-lg bg-surface-2 p-4">
-      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-        {display === "prefix" && symbolText}
-        {rate}
-        {display === "suffix" && symbolText}
-        <span className="text-subheadline text-text-3">{t("common.perHour")}</span>
-        {typing === null && (
-          <button
-            type="button"
-            onClick={startTyping}
-            data-testid="wage.type-rate"
-            className={cn("ms-auto inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand/10 px-3 text-subheadline text-link")}
-          >
-            <Keyboard className="size-4" aria-hidden />
-            {t("onboarding.wage.typeRate")}
-          </button>
-        )}
+    <div className="flex flex-col gap-2 rounded-lg bg-surface-2 p-4">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+          {display === "prefix" && symbolText}
+          {rate}
+          {display === "suffix" && symbolText}
+          <span className="text-footnote text-text-2">{t("common.perHour")}</span>
+        </div>
+        <button
+          type="button"
+          ref={keyboard}
+          onPointerDown={(event) => {
+            // Keep focus on the input until the click, so blurring it cannot turn Done back into Type it mid-press.
+            if (typing !== null) event.preventDefault();
+          }}
+          onClick={typing === null ? startTyping : finishTyping}
+          data-testid="wage.type-rate"
+          className="press-control ms-auto inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-subheadline font-medium text-link hover:bg-surface"
+        >
+          {typing === null ? <Keyboard className="size-4 shrink-0" aria-hidden /> : <Check className="size-4 shrink-0" aria-hidden />}
+          <span className="grid *:[grid-area:1/1]">
+            <span className={typing !== null ? "invisible" : undefined}>{t("onboarding.wage.typeRate")}</span>
+            <span className={typing === null ? "invisible" : undefined}>{t("common.done")}</span>
+          </span>
+        </button>
       </div>
       <Slider
         min={min}
@@ -93,7 +104,7 @@ export function RateSlider({ value, onChange, currency }: { value: number; onCha
         aria-label={label}
         aria-valuetext={spoken}
       />
-      <div className="flex justify-between text-caption text-text-3">
+      <div className="flex justify-between gap-2 text-footnote tabular text-text-2">
         <span>{formatMoney(min, currency)}</span>
         <span>{formatMoney(max, currency)}</span>
       </div>

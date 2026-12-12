@@ -1,6 +1,6 @@
 // Ports of Components/AddJobSheet.swift and Components/JobPaySetupSheet.swift. Both walk the same
 // pay steps the iOS onboarding screens do: wage, supplements (custom wage only), deductions.
-import { Building2, ChevronLeft } from "lucide-react";
+import { Building2, Check, ChevronLeft } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import type { JobRow } from "@/data/reads";
@@ -8,7 +8,9 @@ import { CurrencyField } from "@/features/onboarding/parts";
 import { t } from "@/i18n";
 import { Button, DEFAULT_JOB_COLOR, ErrorBanner, JOB_COLORS, ListRow, ListSection, Sheet, TextField, ToggleRow } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
+import { contrastText } from "@/ui/JobColor";
 import { fade, spring } from "@/ui/motion";
+import { radioNavigation } from "@/ui/radioNavigation";
 import { Swap } from "@/ui/Swap";
 import { type BaselineInput, useJobActions } from "../data/useJobActions";
 import { todayISO as todayISOForFlow, usePayData } from "../data/usePayData";
@@ -44,25 +46,35 @@ export function baselineInput(draft: WageDraft): BaselineInput {
 const resolvedCurrency = (draft: WageDraft, currency: string) => (draft.canUseTariff && draft.usePreset ? "kr" : currency);
 
 export function ColorGrid({ value, onChange }: { value: string; onChange(hex: string): void }) {
+  const selected = JOB_COLORS.findIndex((color) => color.hex === value.toUpperCase());
   return (
-    // Each swatch's 44 px target reaches 6 px past its ink, so the first and last swatch sit on the column's edges.
-    <div role="radiogroup" aria-label={t("settings.pay.add_job.color_label")} className="grid grid-cols-[repeat(8,auto)] justify-between gap-y-5">
-      {JOB_COLORS.map((color) => (
-        <button
-          key={color.hex}
-          type="button"
-          role="radio"
-          aria-checked={value.toUpperCase() === color.hex}
-          aria-label={t(color.name)}
-          onClick={() => onChange(color.hex)}
-          className="relative grid size-8 place-items-center rounded-full before:absolute before:-inset-1.5 before:content-['']"
-        >
-          <span
-            className="size-8 rounded-full ring-offset-2 ring-offset-surface transition-shadow duration-200 aria-checked:ring-2"
-            style={{ background: color.hex, boxShadow: value.toUpperCase() === color.hex ? `0 0 0 2px var(--color-surface), 0 0 0 4px ${color.hex}` : undefined }}
-          />
-        </button>
-      ))}
+    <div className="@container">
+      <div
+        role="radiogroup"
+        aria-label={t("settings.pay.add_job.color_label")}
+        onKeyDown={radioNavigation}
+        className="grid grid-cols-4 justify-items-center gap-y-1 @[16.5rem]:grid-cols-6 @[22rem]:grid-cols-8"
+      >
+        {JOB_COLORS.map((color, index) => (
+          <button
+            key={color.hex}
+            type="button"
+            role="radio"
+            aria-checked={selected === index}
+            aria-label={t(color.name)}
+            tabIndex={index === Math.max(0, selected) ? 0 : -1}
+            onClick={() => onChange(color.hex)}
+            className="press-control group grid size-11 place-items-center rounded-full hover:bg-text/8 focus-visible:outline-offset-0 active:bg-text/12"
+          >
+            <span
+              className="grid size-8 place-items-center rounded-full ring-current ring-offset-2 ring-offset-background transition-shadow group-aria-checked:ring-2"
+              style={{ background: color.hex, color: color.hex }}
+            >
+              <Check className="size-5 opacity-0 transition-opacity group-aria-checked:opacity-100" strokeWidth={3} color={contrastText(color.hex)} aria-hidden />
+            </span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

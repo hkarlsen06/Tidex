@@ -31,9 +31,9 @@ export function TaxDeductionSection({ enabled, percentage, onChange }: TaxDeduct
 
       <Collapse open={enabled} gap={16}>
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
+          <div className="@container flex flex-col gap-2">
             <span className="text-subheadline font-medium text-text-2">{t("settings.pay.editor.taxPercentage")}</span>
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-5 gap-1 @[21rem]:gap-2">
               {QUICK_PERCENTAGES.map((value) => (
                 <Chip key={value} selected={percentage === value} onClick={() => onChange({ percentage: value })}>
                   <AnimatePresence initial={false}>{percentage === value && <ChipCheck key="check" />}</AnimatePresence>
@@ -79,7 +79,7 @@ function ChipCheck() {
   const closed = { width: 0, marginInlineEnd: -4, opacity: 0 };
   return (
     <motion.span
-      className="flex shrink-0 overflow-hidden"
+      className="hidden shrink-0 overflow-hidden @[23rem]:flex"
       initial={closed}
       animate={{ width: "auto", marginInlineEnd: 0, opacity: 1, transition: { default: size, opacity: fade.in } }}
       exit={{ ...closed, transition: { default: size, opacity: fade.out } }}

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { t } from "@/i18n";
 import { Button, ErrorBanner, ListRow, SheetActions } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
+import { useRowMotion } from "@/ui/rowMotion";
 import {
   createPaydayDraft,
   fixedStretch,
@@ -13,7 +14,6 @@ import {
 } from "../model/payout";
 import { PaySheet } from "../PaySheet";
 import type { PaydayTimeline, PaydayTimelineChange, PayPeriods } from "../model/schedule";
-import { useRowMotion } from "../rowMotion";
 import { useOpenGeneration } from "../sections/controls";
 import { PaySettingsSection } from "../settings/PaySettingsSection";
 import { DayOfMonthGrid } from "./DayOfMonthGrid";

@@ -8,7 +8,7 @@ import { JOB_BADGE_FALLBACK, JobBadge, parseJobColor } from "@/ui/JobColor";
 /** The job's name on its color, sized as the page title. */
 export function PaySettingsJobTitle({ name, color }: { name: string; color: string | null | undefined }) {
   return (
-    <JobBadge color={parseJobColor(color) ?? JOB_BADGE_FALLBACK} className="text-title text-balance">
+    <JobBadge color={parseJobColor(color) ?? JOB_BADGE_FALLBACK} className="max-w-full text-title text-balance wrap-anywhere">
       {name}
     </JobBadge>
   );

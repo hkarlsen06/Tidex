@@ -7,6 +7,7 @@ import { cn } from "@/ui/cn";
 import { Collapse } from "@/ui/Collapse";
 import { parseDecimal } from "@/ui/Field";
 import { ListRow, Toggle, ToggleRow } from "@/ui/List";
+import { useRowMotion } from "@/ui/rowMotion";
 import { PaySettingsSection } from "../settings/PaySettingsSection";
 import {
   DAY_MINUTES,
@@ -31,7 +32,6 @@ import {
 } from "../model/overtime";
 import type { OvertimeDraft, OvertimeRuleDraft } from "../model/types";
 import { weekdayName } from "../model/weekdays";
-import { useRowMotion } from "../rowMotion";
 import { perHour } from "./controls";
 import { OvertimeRateSheet } from "./OvertimeRateSheet";
 import { overtimeDays, overtimePercent, overtimeRateSubtitle, overtimeRateTitle, overtimeTimes } from "./overtimeText";
@@ -214,7 +214,7 @@ export function OvertimeEditorSection({ value, onChange, currency, hourlyWage }:
 /** The percentage and, when the wage is known, what an overtime hour pays. */
 function RateFigures({ percent, pay }: { percent: number; pay: string | null }) {
   return (
-    <span className="flex shrink-0 flex-col items-end tabular">
+    <span className="flex max-w-[45%] shrink-0 flex-col items-end text-end wrap-anywhere tabular">
       <span className="text-body font-medium text-link">{overtimePercent(percent)}</span>
       {pay && <span className="text-footnote text-text-2">{pay}</span>}
     </span>
@@ -239,14 +239,14 @@ function CalendarRow({ rule, pay }: { rule: OvertimeRuleDraft; pay: string | nul
   const subtitle = rule.dates != null ? time : t("settings.pay.editor.overtime.exceptDates", time);
   const list = shown.map((d) => formatDate(d, true)).join(", ");
   return (
-    <div className="transition-colors has-[button:hover]:bg-surface-2/60">
+    <div>
       <button
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded((e) => !e)}
-        className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-start focus-visible:-outline-offset-2"
+        className="row-interactive flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-start"
       >
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 flex-1 wrap-anywhere tabular">
           <span className="block text-body text-text">{title}</span>
           <span className="mt-0.5 block text-footnote text-text-2">{subtitle}</span>
         </span>
@@ -254,7 +254,7 @@ function CalendarRow({ rule, pay }: { rule: OvertimeRuleDraft; pay: string | nul
         <ChevronDown className={cn("size-4 shrink-0 text-text-3 transition-transform", expanded && "rotate-180")} aria-hidden />
       </button>
       <Collapse open={expanded}>
-        <p className="px-4 pb-2.5 text-footnote text-text-2">{rule.dates == null ? t("settings.pay.editor.overtime.notOn", list) : list}</p>
+        <p className="px-4 pb-2.5 text-footnote text-text-2 tabular">{rule.dates == null ? t("settings.pay.editor.overtime.notOn", list) : list}</p>
       </Collapse>
     </div>
   );

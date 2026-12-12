@@ -1,8 +1,9 @@
 // Port of Features/Settings/Pay/Components/WageEditorWageSection.swift.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
-import { Button, Spinner } from "@/ui";
+import { Button, ErrorBanner, Spinner } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
+import { SkeletonRows } from "@/ui/Skeleton";
 import { applyTariffOvertimeDefault, overtimeConfig, type WageDraft } from "../model/draft";
 import {
   canPreserveCategory,
@@ -18,7 +19,16 @@ import {
 export type DraftUpdate = (update: (draft: WageDraft) => WageDraft) => void;
 
 export function WageEditorWageSection({ draft, onChange, date, currency }: { draft: WageDraft; onChange: DraftUpdate; date: string; currency: string }) {
-  const { types } = useTariffTypes(draft.canUseTariff);
+  const { types, error: typesFailed, retry } = useTariffTypes(draft.canUseTariff);
+  const [retrying, setRetrying] = useState(false);
+  const retryTypes = async () => {
+    setRetrying(true);
+    try {
+      await retry();
+    } finally {
+      setRetrying(false);
+    }
+  };
   const lookup = useTariffVersionForDate(draft.canUseTariff ? draft.tariffTypeId : null, date);
   // A newly picked agreement brings its own overtime rules once its rates load.
   const applyOvertime = useRef(false);
@@ -57,6 +67,23 @@ export function WageEditorWageSection({ draft, onChange, date, currency }: { dra
       footer={
         onAgreementRates ? (
           <div className="flex flex-col gap-2">
+            <Collapse open={!types?.length} gap={8}>
+              {typesFailed ? (
+                <ErrorBanner
+                  action={
+                    <Button variant="secondary" loading={retrying} onClick={retryTypes}>
+                      {t("common.retry")}
+                    </Button>
+                  }
+                >
+                  {t("common.error.loadFailed")}
+                </ErrorBanner>
+              ) : types ? (
+                <p role="status" className="text-subheadline text-text-2">{t("tariff.noAgreements")}</p>
+              ) : (
+                <SkeletonRows variant="value" rows={1} />
+              )}
+            </Collapse>
             <Collapse open={!!types && types.length > 0} gap={8}>
               {types && types.length > 0 && (
                 <TariffSetupSelector
@@ -79,7 +106,7 @@ export function WageEditorWageSection({ draft, onChange, date, currency }: { dra
               )}
             </Collapse>
             <Collapse open={draft.isLoadingTariff} gap={8}>
-              <Spinner />
+              <Spinner label={t("onboarding.wage.tariffLoadingRates")} className="mx-auto text-text-2" />
             </Collapse>
             <Collapse open={draft.usesSavedTariffRates} gap={8}>
               <div className="flex flex-col gap-2">
@@ -98,7 +125,7 @@ export function WageEditorWageSection({ draft, onChange, date, currency }: { dra
               gap={8}
             >
               <div className="flex flex-col gap-2">
-                <p className="text-footnote text-warning">{t("settings.pay.editor.tariffUnavailable")}</p>
+                <p role="status" className="text-footnote text-warning">{t("settings.pay.editor.tariffUnavailable")}</p>
                 <Button variant="secondary" onClick={lookup.retry}>
                   {t("common.retry")}
                 </Button>

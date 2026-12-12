@@ -4,6 +4,7 @@ import { currentLocale, t } from "@/i18n";
 import { cn } from "@/ui/cn";
 import { Collapse } from "@/ui/Collapse";
 import { Toggle } from "@/ui/List";
+import { radioNavigation } from "@/ui/radioNavigation";
 import type { BreakMethod } from "../model/types";
 import { Stepper } from "./controls";
 
@@ -46,13 +47,13 @@ export function BreakDeductionSection({ enabled, method, thresholdHours, deducti
 
       <Collapse open={enabled} gap={16}>
         <div className="flex flex-col gap-4">
-          <p className="text-footnote text-text-2">{t("settings.pay.review.breakSummary", formatDeduction(deductionMinutes), formatThreshold(thresholdHours))}</p>
+          <p className="text-footnote tabular text-text-2">{t("settings.pay.review.breakSummary", formatDeduction(deductionMinutes), formatThreshold(thresholdHours))}</p>
           <div className="flex flex-col">
             <button
               type="button"
               aria-expanded={advanced}
               onClick={() => setAdvanced((a) => !a)}
-              className="flex min-h-12 items-center gap-2 rounded-lg bg-surface-2 px-3 py-2 text-start transition-colors hover:bg-surface-2/70 active:bg-surface-2/60"
+              className="press-control flex min-h-12 items-center gap-2 rounded-lg bg-surface-2 px-3 py-2 text-start wrap-anywhere hover:bg-text/10 active:bg-text/15"
             >
               <span className="min-w-0 flex-1">
                 <span className="block text-subheadline font-medium text-text">{t("settings.pay.editor.breakAdvanced")}</span>
@@ -80,7 +81,7 @@ export function BreakDeductionSection({ enabled, method, thresholdHours, deducti
                   step={5}
                   onChange={(next) => onChange({ deductionMinutes: next })}
                 />
-                <div role="radiogroup" aria-label={t("settings.pay.editor.breakMethod")} className="flex flex-col gap-1">
+                <div role="radiogroup" onKeyDown={radioNavigation} aria-label={t("settings.pay.editor.breakMethod")} className="flex flex-col gap-1">
                   <span className="text-subheadline font-medium text-text-2">{t("settings.pay.editor.breakMethod")}</span>
                   {METHODS.map((option) => {
                     const selected = shownMethod === option.value;
@@ -90,8 +91,9 @@ export function BreakDeductionSection({ enabled, method, thresholdHours, deducti
                         type="button"
                         role="radio"
                         aria-checked={selected}
+                        tabIndex={selected ? 0 : -1}
                         onClick={() => onChange({ method: option.value })}
-                        className={cn("flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-start transition-colors", selected ? "bg-brand/10" : "hover:bg-surface-2/60")}
+                        className={cn("flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-start transition-colors active:bg-brand/15", selected ? "bg-brand/10" : "hover:bg-surface-2/60")}
                       >
                         <span className="min-w-0 flex-1">
                           <span className={cn("block text-subheadline text-text", selected && "font-semibold")}>{t(option.title)}</span>

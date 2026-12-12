@@ -53,7 +53,7 @@ function EditJob({ job, open, usesTariff, onSave, onClose }: EditJobSheetProps) 
       title={t("settings.pay.edit_job.title")}
       footer={
         <SheetActions onCancel={onClose} cancelDisabled={saving}>
-          <Button disabled={saving || !name.trim()} onClick={() => void save()}>
+          <Button disabled={!name.trim()} loading={saving} onClick={() => void save()}>
             {t("common.save")}
           </Button>
         </SheetActions>

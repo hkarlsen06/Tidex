@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { t } from "@/i18n";
 import { ListSection, Select, Sheet, TextField } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
-import { useRowMotion } from "../rowMotion";
+import { useRowMotion } from "@/ui/rowMotion";
 import type { TariffType } from "../model/types";
 import { isNorwegian } from "./catalogue";
 import { ChoiceField, matchesSearch } from "./ChoiceField";
@@ -174,7 +174,7 @@ function TariffAgreementSheet({
         autoComplete="off"
         className="mb-4"
       />
-      {filtered.length === 0 && <p className="py-3 text-body text-text-2">{t("tariff.noAgreements")}</p>}
+      {filtered.length === 0 && <p role="status" className="rounded-lg bg-surface p-4 text-center text-subheadline text-text-2">{t("tariff.noAgreements")}</p>}
       {sections.map((section) => (
         <ListSection key={section.header} header={section.header}>
           {section.families.map((family) => (
@@ -205,7 +205,7 @@ function AgreementRow({ family, name, selected, onPick }: { family: TariffFamily
       aria-labelledby={nameId}
       aria-current={selected ? "true" : undefined}
       data-testid={`tariff.family.${family.id}`}
-      className="flex min-h-11 w-full items-center gap-2 px-4 py-2 text-start transition-colors hover:bg-surface-2/60 active:bg-surface-2"
+      className="row-interactive flex min-h-12 w-full items-center gap-2 px-4 py-2 text-start wrap-anywhere aria-[current]:bg-brand/8"
     >
       <span id={nameId} className="min-w-0 flex-1 text-body text-text">
         {name}

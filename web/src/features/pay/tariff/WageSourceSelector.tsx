@@ -89,9 +89,9 @@ function SourceTile({ icon: Icon, title, selected, onSelect }: { icon: LucideIco
       onClick={onSelect}
       aria-pressed={selected}
       className={cn(
-        // The selection outline is an inset shadow, which `pressable` fades along with the fill.
-        "pressable flex min-h-18 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2.5 py-2.5",
-        selected ? "bg-brand/8 shadow-[inset_0_0_0_2px_var(--color-link)]" : "bg-surface-2 shadow-[inset_0_0_0_2px_transparent]",
+        // The inset shadow leaves space for the keyboard focus ring outside the selection.
+        "press-control flex min-h-18 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2.5 py-2.5 wrap-anywhere",
+        selected ? "bg-brand/8 shadow-[inset_0_0_0_2px_var(--tx-link)]" : "bg-surface-2 hover:shadow-[inset_0_0_0_1px_var(--tx-border)]",
       )}
     >
       <Icon className={cn("size-5 transition-colors", selected ? "text-link" : "text-text-3")} aria-hidden />

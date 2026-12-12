@@ -7,10 +7,10 @@ import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
 import { RowChevron } from "@/ui/List";
 import { fade } from "@/ui/motion";
+import { useRowMotion } from "@/ui/rowMotion";
 import type { PaydayTimelineChange } from "../model/schedule";
 import { isBaseline, otherChangesOf, wageChangeOf, type EntryType, type PayHistoryItem, type WageTimelineEntry } from "../model/timeline";
 import { formatDate, paydayText } from "../payout/format";
-import { useRowMotion } from "../rowMotion";
 import { PaySettingsSection } from "./PaySettingsSection";
 import { paySettingsSummary } from "./PaySettingsSummary";
 
@@ -99,7 +99,7 @@ function HistoryRow({
       type="button"
       onClick={onClick}
       data-testid={`pay-history.period.${id}`}
-      className="flex min-h-13 w-full items-center gap-3 px-4 py-3 text-start transition-colors hover:bg-surface-2/60 active:bg-surface-2 focus-visible:-outline-offset-2"
+      className="row-interactive flex min-h-13 w-full items-center gap-3 px-4 py-3 text-start tabular"
     >
       <span className="min-w-0 flex-1">
         <span className="block text-footnote font-medium text-text-2">{title}</span>
@@ -107,7 +107,7 @@ function HistoryRow({
         {details.length > 0 && <span className="block text-footnote text-text-2">{details.join(" · ")}</span>}
       </span>
       {/* A row that becomes the current one, or stops being it, fades its marker. */}
-      <AnimatePresence initial={false}>
+      <AnimatePresence initial={false} mode="wait">
         {type === "current" && (
           <Marker key="current" className="bg-brand/10 text-link">
             {t("settings.pay.history.current")}
@@ -131,7 +131,7 @@ function Marker({ className, children }: { className: string; children: string }
       initial={{ opacity: 0 }}
       animate={{ opacity: 1, transition: reduce ? { duration: 0 } : fade.in }}
       exit={{ opacity: 0, transition: reduce ? { duration: 0 } : fade.out }}
-      className={cn("shrink-0 rounded-full px-2 py-0.5 text-footnote font-semibold", className)}
+      className={cn("max-w-2/5 shrink-0 rounded-full px-2 py-0.5 text-center text-footnote font-semibold", className)}
     >
       {children}
     </motion.span>

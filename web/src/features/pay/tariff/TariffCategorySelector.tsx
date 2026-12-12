@@ -67,6 +67,7 @@ export function TariffCategorySelector({
           className="mb-4"
         />
         <ListSection>
+          {shown.length === 0 && <p role="status" className="px-4 py-4 text-center text-subheadline text-text-2">{t("web.search.noResults")}</p>}
           {shown.map((l) => (
             <CategoryRow
               key={l.level}
@@ -97,7 +98,7 @@ function CategoryRow({ level, rate, selected, onPick }: { level: TariffLevel; ra
       aria-describedby={rateId}
       aria-current={selected ? "true" : undefined}
       data-testid={`tariff.category.${level.level}`}
-      className="flex min-h-11 w-full items-center gap-2 px-4 py-2 text-start transition-colors hover:bg-surface-2/60 active:bg-surface-2"
+      className="row-interactive flex min-h-12 w-full items-center gap-2 px-4 py-2 text-start wrap-anywhere aria-[current]:bg-brand/8"
     >
       <span className="min-w-0 flex-1">
         <span id={nameId} className="block text-body font-medium text-text">
