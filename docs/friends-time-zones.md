@@ -57,7 +57,7 @@ The November 10 UI review replaced the first presentation. The rules below are t
 - Keep the metadata cache keyed by viewer and owner. Reuse the existing UserDefaults approach for derived metadata rather than alter the SwiftData schema for a cache field. Views consume joined preview data. Clear it on sign-out and reconcile removed shares.
 - Preserve the zone through both App Group cache writers. Optional JSON fields must decode older caches safely. Unknown zones remain unknown.
 - Leave stored shift dates, clock times, recurring anchors and payroll inputs unchanged. Payroll keeps its existing parser. The owner's own app, widgets, reminders and Live Activities retain device-local behavior. The fixed zone controls how other people see the owner's shifts. Keep compatibility with existing app versions.
-- Deploy the additive backend change before shipping a client that relies on it. Production deployment requires Hjalmar's approval after the change and checks are concrete.
+- Deploy the additive backend change before shipping a client that relies on it.
 
 ## Verification
 

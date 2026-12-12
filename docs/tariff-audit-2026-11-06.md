@@ -150,7 +150,7 @@ Before changing existing jobs, generate a dry-run diff with old/new rates, dates
 
 Keep the existing query response usable by older iOS builds. Serve richer rules only to clients that can calculate them, or keep new variants unavailable there. A server-only data patch cannot fix an old client that drops UB during overtime.
 
-Production deployment requires approval under the repository's deployment rule. Prepare code, checks, exact data diff, rollback, and historical-impact report before that approval step.
+Before deployment, prepare the code, checks, exact data diff, rollback and historical impact report.
 
 ### 5. Add agreements in small releases
 

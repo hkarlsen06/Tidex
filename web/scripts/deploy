@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds with .env.production and uploads to the Cloudflare Pages project tidex-app.
-# Production deploy: run only when asked to. Wrangler names a deploy after the current Git
+# Wrangler names each deployment after the current Git
 # branch, and only `main` (the project's production branch) serves app.tidex.no.
 set -eu
 cd "$(dirname "$0")/.."

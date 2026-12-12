@@ -72,7 +72,7 @@ bun backend/scripts/tariffs.ts impact \
 
 The query paginates active jobs and emits only aggregate counts. It compares the applicable saved rate with the reviewed category. A higher saved wage is not an error. Custom pay and an unknown category are not automatically mapped to the minimum.
 
-Production deployment and correction writes require approval under the repository deployment rule. Read-only inventory is permitted. No production wage inventory or correction was run during this implementation.
+Production wage corrections require approval. Read-only inventory is permitted. No production wage inventory or correction was run during this implementation.
 
 ## Prepare a future snapshot correction
 

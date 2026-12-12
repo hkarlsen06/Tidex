@@ -29,4 +29,4 @@ The web app at https://app.tidex.no, for Android users and desktop browsers. It 
 
 ## Deploy
 
-Deploys wait until Hjalmar asks for them. A push to `main` does not deploy the web app. Deploy the backend first (`cd backend && bun run deploy`), then run `./scripts/deploy`, which builds with `.env.production` and uploads `dist/` to the Cloudflare Pages project `tidex-app` with `wrangler pages deploy`. `tidex-app` is a classic Pages project with the custom domain `app.tidex.no`; don't recreate it, because current Wrangler creates a Worker unless told otherwise.
+A push to `main` does not deploy the web app. Deploy the backend first (`cd backend && bun run deploy`), then run `./scripts/deploy`, which builds with `.env.production` and uploads `dist/` to the Cloudflare Pages project `tidex-app` with `wrangler pages deploy`. `tidex-app` is a classic Pages project with the custom domain `app.tidex.no`; don't recreate it, because current Wrangler creates a Worker unless told otherwise.
