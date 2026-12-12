@@ -252,12 +252,12 @@ extension ShiftsView {
       Label(title, systemImage: iconName)
     } description: {
       Text(subtitle)
+        .foregroundStyle(Color.tidexTextSecondary)
     } actions: {
       Button(action: onAddShift) {
         Label(String(localized: .shiftsEmptyAddShift), systemImage: "plus")
       }
-      .buttonStyle(.borderedProminent)
-      .tint(.tidexBlue)
+      .tidexEmptyStateAction()
       .accessibilityIdentifier("schedule-empty.add-shift")
     }
   }

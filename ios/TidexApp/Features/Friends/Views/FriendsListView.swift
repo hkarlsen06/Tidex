@@ -314,11 +314,11 @@ struct SharerListView: View {
       Label(String(localized: .sharingErrorLoadFriends), systemImage: "wifi.exclamationmark")
     } description: {
       Text(message)
+        .foregroundStyle(Color.tidexTextSecondary)
     } actions: {
       if let onRetry {
         Button(String(localized: .commonRetry), action: onRetry)
-          .buttonStyle(.borderedProminent)
-          .tint(.tidexBlue)
+          .tidexEmptyStateAction()
       }
     }
     .announcesToVoiceOver(message)

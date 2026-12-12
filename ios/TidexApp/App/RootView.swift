@@ -54,6 +54,7 @@ struct RootView: View {
             )
           } description: {
             Text(.storageUnavailableMessage)
+              .foregroundStyle(Color.tidexTextSecondary)
           }
           .foregroundStyle(Color.tidexTextPrimary)
         }
@@ -122,8 +123,7 @@ private struct RootContent: View {
               Button(String(localized: .commonRetry)) {
                 Task { await coordinator.checkSession() }
               }
-              .buttonStyle(.borderedProminent)
-              .tint(.tidexBlue)
+              .tidexEmptyStateAction()
             }
 
           case .unauthenticated:

@@ -347,13 +347,12 @@ struct SendAttachmentToChatSheet: View {
         Label(String(localized: .commonErrorLoadFailed), systemImage: "wifi.exclamationmark")
       } description: {
         Text(message)
+          .foregroundStyle(Color.tidexTextSecondary)
       } actions: {
         Button(String(localized: .commonRetry)) {
           Task { await viewModel.load() }
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
-        .tint(.tidexBlue)
+        .tidexEmptyStateAction()
       }
       .announcesToVoiceOver(message)
 
@@ -362,6 +361,7 @@ struct SendAttachmentToChatSheet: View {
         Label(.friendsChatSendToChatEmptyTitle, systemImage: "person.2.slash")
       } description: {
         Text(.friendsChatSendToChatEmptyMessage)
+          .foregroundStyle(Color.tidexTextSecondary)
       }
 
     case .loaded(let recipients):

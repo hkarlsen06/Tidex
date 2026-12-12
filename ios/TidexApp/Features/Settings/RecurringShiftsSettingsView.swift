@@ -43,6 +43,7 @@ struct RecurringShiftsSettingsView: View {
           Label(String(localized: .settingsRecurringShiftsEmptyTitle), systemImage: "repeat")
         } description: {
           Text(.settingsRecurringShiftsEmptyDescription)
+            .foregroundStyle(Color.tidexTextSecondary)
         }
       }
     }

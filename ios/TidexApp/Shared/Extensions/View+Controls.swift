@@ -11,6 +11,13 @@ extension View {
     modifier(TidexPressFeedback(isPressed: isPressed))
   }
 
+  func tidexEmptyStateAction() -> some View {
+    buttonStyle(.borderedProminent)
+      .controlSize(.large)
+      .tint(.tidexBrandPrimary)
+      .multilineTextAlignment(.center)
+  }
+
   func tidexActionLabel() -> some View {
     multilineTextAlignment(.center)
       .fixedSize(horizontal: false, vertical: true)

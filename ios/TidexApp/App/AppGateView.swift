@@ -19,26 +19,30 @@ struct AppGateView: View {
         Label(String(localized: .appGateMaintenanceTitle), systemImage: "wrench.and.screwdriver")
       }
     } description: {
-      switch block {
-      case .updateRequired:
-        Text(.appGateUpdateMessage)
-      case .maintenance(let message?):
-        Text(verbatim: message)
-      case .maintenance(nil):
-        Text(.appGateMaintenanceMessage)
+      Group {
+        switch block {
+        case .updateRequired:
+          Text(.appGateUpdateMessage)
+        case .maintenance(let message?):
+          Text(verbatim: message)
+        case .maintenance(nil):
+          Text(.appGateMaintenanceMessage)
+        }
       }
+      .foregroundStyle(Color.tidexTextSecondary)
+      .fixedSize(horizontal: false, vertical: true)
     } actions: {
       switch block {
       case .updateRequired:
         Button(String(localized: .appGateUpdateButton)) {
           openURL(APIConfiguration.appStoreURL)
         }
-        .buttonStyle(.borderedProminent)
-        .tint(.tidexBlue)
+        .tidexEmptyStateAction()
       case .maintenance:
         Button {
+          guard !isRetrying else { return }
+          isRetrying = true
           Task {
-            isRetrying = true
             await onRetry()
             isRetrying = false
           }
@@ -48,8 +52,7 @@ struct AppGateView: View {
         }
         .accessibilityLabel(Text(.commonRetry))
         .accessibilityValue(isRetrying ? Text(.commonLoading) : Text(verbatim: ""))
-        .buttonStyle(.borderedProminent)
-        .tint(.tidexBlue)
+        .tidexEmptyStateAction()
         .disabled(isRetrying)
       }
     }

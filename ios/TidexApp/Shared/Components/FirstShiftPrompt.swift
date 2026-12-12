@@ -63,12 +63,12 @@ internal struct FirstShiftEmptyState: View {
       }
     } description: {
       Text(.firstShiftPromptMessage)
+        .foregroundStyle(Color.tidexTextSecondary)
     } actions: {
       Button(action: onAddShift) {
         Label(String(localized: .shiftsEmptyAddShift), systemImage: "plus")
       }
-      .buttonStyle(.borderedProminent)
-      .tint(.tidexBlue)
+      .tidexEmptyStateAction()
       .accessibilityIdentifier("first-shift-empty.add-shift")
     }
   }

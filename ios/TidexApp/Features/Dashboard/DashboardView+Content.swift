@@ -753,9 +753,7 @@ extension DashboardView {
       Button(String(localized: .commonRetry)) {
         Task { await viewModel.loadDashboard() }
       }
-      .buttonStyle(.borderedProminent)
-      .tint(.tidexBlue)
-      .controlSize(.large)
+      .tidexEmptyStateAction()
     }
     .padding(.bottom, MonthPickerLayout.totalBottomInset)
     .announcesToVoiceOver(String(localized: .dashboardLoadError))
