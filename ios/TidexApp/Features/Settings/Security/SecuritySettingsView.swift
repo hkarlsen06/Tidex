@@ -93,13 +93,6 @@ struct SecuritySettingsView: View {  // swiftlint:disable:this explicit_acl expl
     }
   }
 
-  private var disclosureChevron: some View {
-    Image(systemName: "chevron.forward")
-      .font(.tidexCaptionRegular)
-      .foregroundStyle(Color.tidexTextMuted)
-      .accessibilityHidden(true)
-  }
-
   /// Text and the trailing control share a line at normal sizes and stack at accessibility sizes.
   private var rowLayout: AnyLayout {
     dynamicTypeSize.isAccessibilitySize
@@ -127,13 +120,14 @@ struct SecuritySettingsView: View {  // swiftlint:disable:this explicit_acl expl
             Spacer(minLength: Spacing.sm)
           }
 
-          if !viewModel.hasPassword {
-            Text(.securityPasswordSet)
-              .font(.tidexLabel)
-              .foregroundStyle(Color.tidexBlueText)
+          HStack(spacing: Spacing.xs) {
+            if !viewModel.hasPassword {
+              Text(.securityPasswordSet)
+                .font(.tidexLabel)
+                .foregroundStyle(Color.tidexBlueText)
+            }
+            ProfileDisclosureChevron()
           }
-
-          disclosureChevron
         }
         .contentShape(Rectangle())
       }
@@ -220,17 +214,17 @@ struct SecuritySettingsView: View {  // swiftlint:disable:this explicit_acl expl
         Spacer(minLength: Spacing.sm)
       }
 
-      if isBusy {
-        ProgressView()
-          .controlSize(.small)
-      } else if isConnected {
+      if isConnected {
         Image(systemName: "checkmark.circle.fill")
           .foregroundStyle(Color.tidexSuccess)
+          .frame(minWidth: 20, minHeight: 20)
+          .tidexBusyLabel(isBusy, tint: .tidexBlueText)
           .accessibilityHidden(true)
       } else {
         Text(.securityConnectionsConnect)
           .font(.tidexLabel)
           .foregroundStyle(Color.tidexBlueText)
+          .tidexBusyLabel(isBusy, tint: .tidexBlueText)
       }
     }
     .contentShape(Rectangle())
@@ -250,36 +244,13 @@ struct SecuritySettingsView: View {  // swiftlint:disable:this explicit_acl expl
         content
       }
       .disabled(viewModel.isConnectingProvider || viewModel.isOfflineLimited)
+      .accessibilityValue(isBusy ? Text(.commonLoading) : Text(verbatim: ""))
       .accessibilityHint(
         isConnected ? Text(.settingsAccessibilityDisconnectHint) : Text(verbatim: ""))
     }
   }
 
   // MARK: - Sheet Helpers
-
-  /// Full-width action row at the bottom of a sheet form.
-  private func sheetActionSection(
-    title: String,
-    isLoading: Bool,
-    isEnabled: Bool,
-    action: @escaping () -> Void
-  ) -> some View {
-    Section {
-      Button(action: action) {
-        HStack(spacing: Spacing.xs) {
-          if isLoading {
-            ProgressView()
-              .controlSize(.small)
-          }
-
-          Text(title)
-            .font(.tidexBodyMedium)
-        }
-        .frame(maxWidth: .infinity)
-      }
-      .disabled(!isEnabled || isLoading)
-    }
-  }
 
   /// Footer text that switches to the current error when there is one.
   @ViewBuilder
@@ -309,6 +280,7 @@ struct SecuritySettingsView: View {  // swiftlint:disable:this explicit_acl expl
           text: $viewModel.currentPassword
         )
         .textContentType(.password)
+        .modifier(SettingsFormField())
       }
 
       SecureField(
@@ -318,12 +290,14 @@ struct SecuritySettingsView: View {  // swiftlint:disable:this explicit_acl expl
         text: $viewModel.newPassword
       )
       .textContentType(.newPassword)
+      .modifier(SettingsFormField())
 
       SecureField(
         String(localized: .securityPasswordConfirmPasswordLabel),
         text: $viewModel.confirmPassword
       )
       .textContentType(.newPassword)
+      .modifier(SettingsFormField())
     } footer: {
       sheetFooter("\(passwordInstructions) \(String(localized: .securityPasswordHint))")
     }
@@ -334,17 +308,14 @@ struct SecuritySettingsView: View {  // swiftlint:disable:this explicit_acl expl
       Group {
         passwordFieldsSection
 
-        sheetActionSection(
-          title: viewModel.isSettingPassword
-            ? String(localized: .securityPasswordSetting)
-            : viewModel.hasPassword
-              ? String(localized: .securityPasswordUpdate)
-              : String(localized: .securityPasswordSet),
-          isLoading: viewModel.isSettingPassword,
-          isEnabled: canSubmitPassword
-        ) {
-          Task {
-            await viewModel.setPassword()
+        Section {
+          SettingsFormButton(
+            title: viewModel.hasPassword ? .securityPasswordUpdate : .securityPasswordSet,
+            busyTitle: .securityPasswordSetting,
+            isBusy: viewModel.isSettingPassword,
+            isEnabled: canSubmitPassword
+          ) {
+            Task { await viewModel.setPassword() }
           }
         }
       }
@@ -371,7 +342,7 @@ struct SecuritySettingsView: View {  // swiftlint:disable:this explicit_acl expl
           }
         }
     }
-    .presentationDetents([.medium, .large])
+    .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
   }
 
   private var canSubmitPassword: Bool {

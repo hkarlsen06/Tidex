@@ -42,6 +42,7 @@ struct DataSettingsView: View {
       Picker(selection: $viewModel.selectedPreset) {
         ForEach(presets) { preset in
           Text(presetLabel(preset))
+            .monospacedDigit()
             .tag(Optional(preset))
         }
       } label: {
@@ -137,7 +138,8 @@ struct DataSettingsView: View {
     isLoading: Bool,
     action: @escaping () -> Void
   ) -> some View {
-    Button(action: action) {
+    let isSyncing = isLoading && viewModel.isSyncing
+    return Button(action: action) {
       HStack(spacing: Spacing.sm) {
         Label {
           VStack(alignment: .leading, spacing: Spacing.micro) {
@@ -145,9 +147,15 @@ struct DataSettingsView: View {
               .font(.tidexBodyMedium)
               .foregroundStyle(Color.tidexBlueText)
 
-            Text(
-              isLoading && viewModel.isSyncing ? String(localized: .dataExportSyncing) : description
-            )
+            ZStack(alignment: .leading) {
+              Text(description)
+                .opacity(isSyncing ? 0 : 1)
+                .accessibilityHidden(isSyncing)
+              Text(.dataExportSyncing)
+                .opacity(isSyncing ? 1 : 0)
+                .accessibilityHidden(!isSyncing)
+            }
+            .fixedSize(horizontal: false, vertical: true)
             .font(.tidexFootnote)
             .foregroundStyle(Color.tidexTextSecondary)
           }
@@ -158,17 +166,16 @@ struct DataSettingsView: View {
 
         Spacer(minLength: Spacing.xs)
 
-        if isLoading {
-          ProgressView()
-        } else {
-          Image(systemName: "square.and.arrow.down")
-            .foregroundStyle(Color.tidexBlueText)
-            .accessibilityHidden(true)
-        }
+        Image(systemName: "square.and.arrow.down")
+          .foregroundStyle(Color.tidexBlueText)
+          .frame(minWidth: 24, minHeight: 24)
+          .tidexBusyLabel(isLoading, tint: .tidexBlueText)
+          .accessibilityHidden(true)
       }
       .contentShape(Rectangle())
     }
     .disabled(!viewModel.canExport)
+    .accessibilityValue(isLoading && !isSyncing ? Text(.commonLoading) : Text(verbatim: ""))
   }
 
   // MARK: - Share Section
@@ -184,6 +191,8 @@ struct DataSettingsView: View {
 
             Text(url.lastPathComponent)
               .font(.tidexFootnote)
+              .monospacedDigit()
+              .fixedSize(horizontal: false, vertical: true)
               .foregroundStyle(Color.tidexTextSecondary)
           }
         } icon: {

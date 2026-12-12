@@ -29,9 +29,13 @@ struct SyncConflictsView: View {
     }
     .tidexListBackground()
     .overlay {
-      if !viewModel.isLoading, viewModel.rows.isEmpty {
-        ContentUnavailableView {
-          Label(String(localized: .syncConflictsEmpty), systemImage: "checkmark.circle")
+      if viewModel.rows.isEmpty, viewModel.errorMessage == nil {
+        if viewModel.isLoading || viewModel.resolvingId != nil {
+          ProgressView().accessibilityLabel(Text(.commonLoading))
+        } else {
+          ContentUnavailableView {
+            Label(String(localized: .syncConflictsEmpty), systemImage: "checkmark.circle")
+          }
         }
       }
     }
@@ -57,24 +61,7 @@ struct SyncConflictsView: View {
 
   private func conflictSection(_ row: SyncConflictRow) -> some View {
     Section {
-      VStack(alignment: .leading, spacing: Spacing.xxs) {
-        Text(verbatim: row.title)
-          .font(.tidexBodyMedium)
-          .foregroundStyle(Color.tidexTextPrimary)
-
-        if let detail = row.detail {
-          Text(verbatim: detail)
-            .font(.tidexFootnote)
-            .foregroundStyle(Color.tidexTextSecondary)
-        }
-
-        if !row.hasServerVersion {
-          Text(.syncConflictsRejected)
-            .font(.tidexFootnote)
-            .foregroundStyle(Color.tidexTextSecondary)
-        }
-      }
-      .padding(.vertical, Spacing.xxxs)
+      conflictDetails(row)
 
       Button(keepLabel(for: row)) {
         resolve(row, .keepLocal)
@@ -85,7 +72,37 @@ struct SyncConflictsView: View {
       }
     }
     .disabled(viewModel.resolvingId != nil)
-    .tint(.tidexBlue)
+    .tint(.tidexBlueText)
+  }
+
+  private func conflictDetails(_ row: SyncConflictRow) -> some View {
+    VStack(alignment: .leading, spacing: Spacing.xxs) {
+      Text(verbatim: row.title)
+        .font(.tidexBodyMedium)
+        .foregroundStyle(Color.tidexTextPrimary)
+
+      if let detail = row.detail {
+        Text(verbatim: detail)
+          .font(.tidexFootnote)
+          .foregroundStyle(Color.tidexTextSecondary)
+      }
+
+      if !row.hasServerVersion {
+        Text(.syncConflictsRejected)
+          .font(.tidexFootnote)
+          .foregroundStyle(Color.tidexTextSecondary)
+      }
+    }
+    .monospacedDigit()
+    .fixedSize(horizontal: false, vertical: true)
+    .padding(.vertical, Spacing.xxxs)
+    .padding(.trailing, Spacing.lg)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .overlay(alignment: .trailing) {
+      if viewModel.resolvingId == row.id {
+        ProgressView().accessibilityLabel(Text(.commonLoading))
+      }
+    }
   }
 
   private func keepLabel(for row: SyncConflictRow) -> LocalizedStringResource {

@@ -24,7 +24,7 @@ struct ProfileEmailChangeSheet: View {
         }
       }
     }
-    .presentationDetents([.medium, .large])
+    .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
   }
 
   private var emailChangeForm: some View {
@@ -43,16 +43,12 @@ struct ProfileEmailChangeSheet: View {
           .textContentType(.emailAddress)
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
+          .accessibilityLabel(Text(.profileEmailChangeNewEmailLabel))
+          .modifier(SettingsFormField(hasError: viewModel.errorMessage != nil))
         } header: {
           Text(.profileEmailChangeNewEmailLabel)
         } footer: {
-          if let error = viewModel.errorMessage {
-            Text(error)
-              .foregroundStyle(Color.tidexError)
-              .announcesToVoiceOver(error)
-          } else {
-            Text(.profileEmailChangeCodeInstructions)
-          }
+          fieldFooter
         }
 
         Section {
@@ -65,36 +61,36 @@ struct ProfileEmailChangeSheet: View {
     .tidexListBackground()
   }
 
-  private var currentEmailRow: some View {
-    LabeledContent(String(localized: .profileEmailChangeCurrentEmailLabel)) {
-      Text(viewModel.email)
-        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-        .truncationMode(.middle)
+  @ViewBuilder
+  private var fieldFooter: some View {
+    if let error = viewModel.errorMessage {
+      Text(error)
+        .foregroundStyle(Color.tidexError)
+        .announcesToVoiceOver(error)
+    } else if !viewModel.awaitingEmailCode {
+      Text(.profileEmailChangeCodeInstructions)
     }
   }
 
-  private var emailChangeSendButton: some View {
-    Button {
-      Task {
-        await viewModel.initiateEmailChange()
-      }
-    } label: {
-      HStack(spacing: Spacing.xs) {
-        if viewModel.isChangingEmail {
-          ProgressView()
-            .controlSize(.small)
-        }
-
-        Text(
-          viewModel.isChangingEmail
-            ? String(localized: .profileEmailChangeSending)
-            : String(localized: .profileEmailChangeSendConfirmation)
-        )
-        .font(.tidexBodyMedium)
-      }
-      .frame(maxWidth: .infinity)
+  private var currentEmailRow: some View {
+    TidexValueRow {
+      Text(.profileEmailChangeCurrentEmailLabel)
+    } value: {
+      Text(viewModel.email)
+        .foregroundStyle(Color.tidexTextSecondary)
     }
-    .disabled(viewModel.newEmail.isEmpty || viewModel.isChangingEmail)
+    .accessibilityElement(children: .combine)
+  }
+
+  private var emailChangeSendButton: some View {
+    SettingsFormButton(
+      title: .profileEmailChangeSendConfirmation,
+      busyTitle: .profileEmailChangeSending,
+      isBusy: viewModel.isChangingEmail,
+      isEnabled: !viewModel.newEmail.isEmpty
+    ) {
+      Task { await viewModel.initiateEmailChange() }
+    }
   }
 
   private var emailCodeForm: some View {
@@ -107,34 +103,23 @@ struct ProfileEmailChangeSheet: View {
           )
           .keyboardType(.numberPad)
           .textContentType(.oneTimeCode)
+          .monospacedDigit()
+          .accessibilityLabel(Text(.profileEmailChangeCodePlaceholder))
+          .modifier(SettingsFormField(hasError: viewModel.errorMessage != nil))
         } header: {
           Text(String(localized: .otpSubtitle(viewModel.newEmail)))
         } footer: {
-          if let error = viewModel.errorMessage {
-            Text(error)
-              .foregroundStyle(Color.tidexError)
-              .announcesToVoiceOver(error)
-          }
+          fieldFooter
         }
 
         Section {
-          Button {
-            Task {
-              await viewModel.confirmEmailChange()
-            }
-          } label: {
-            HStack(spacing: Spacing.xs) {
-              if viewModel.isChangingEmail {
-                ProgressView()
-                  .controlSize(.small)
-              }
-
-              Text(.otpSubmitButton)
-                .font(.tidexBodyMedium)
-            }
-            .frame(maxWidth: .infinity)
+          SettingsFormButton(
+            title: .otpSubmitButton,
+            isBusy: viewModel.isChangingEmail,
+            isEnabled: !viewModel.emailCode.isEmpty
+          ) {
+            Task { await viewModel.confirmEmailChange() }
           }
-          .disabled(viewModel.emailCode.isEmpty || viewModel.isChangingEmail)
         }
       }
       .listRowBackground(Color.tidexSurfacePrimary)

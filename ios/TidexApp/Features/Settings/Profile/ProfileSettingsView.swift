@@ -9,7 +9,6 @@ private let logger = Logger(subsystem: "no.tidex.app", category: "ProfileSetting
 struct ProfileSettingsView: View {
   @Environment(AppCoordinator.self) private var coordinator
   @Environment(\.dismiss) private var dismiss
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @State private var viewModel: ProfileSettingsViewModel
 
   private let onOpenSecurity: () -> Void
@@ -231,16 +230,16 @@ extension ProfileSettingsView {
       .foregroundStyle(
         viewModel.displayName.isEmpty ? Color.tidexTextMuted : Color.tidexTextPrimary
       )
-      .multilineTextAlignment(.center)
-      .lineLimit(2)
+      .accessibilityAddTraits(.isHeader)
 
       if !viewModel.username.isEmpty {
         Text(usernameDisplayText)
           .font(.tidexSubheadline)
           .foregroundStyle(Color.tidexTextSecondary)
-          .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
       }
     }
+    .multilineTextAlignment(.center)
+    .fixedSize(horizontal: false, vertical: true)
   }
 
   private var profileHeaderSection: some View {

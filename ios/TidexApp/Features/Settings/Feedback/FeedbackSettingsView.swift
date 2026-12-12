@@ -4,6 +4,7 @@ import SwiftUI
 /// Allows users to submit feedback and view their feedback history with responses
 struct FeedbackSettingsView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @State private var viewModel = FeedbackSettingsViewModel()
 
   var body: some View {
@@ -24,6 +25,11 @@ struct FeedbackSettingsView: View {
 
         if !viewModel.feedbackHistory.isEmpty {
           feedbackHistorySection
+        } else if viewModel.isLoading {
+          ProgressView()
+            .accessibilityLabel(Text(.commonLoading))
+            .frame(maxWidth: .infinity)
+            .listRowBackground(Color.clear)
         }
       }
       .listRowBackground(Color.tidexSurfacePrimary)
@@ -71,16 +77,19 @@ struct FeedbackSettingsView: View {
       )
       .lineLimit(6...)
       .accessibilityLabel(Text(.feedbackTitle))
-      .font(.tidexBody)
-      .foregroundStyle(Color.tidexTextPrimary)
+      .modifier(SettingsFormField(hasError: viewModel.isOverLimit))
       .disabled(viewModel.isSubmitting)
     } footer: {
-      HStack {
+      let layout =
+        dynamicTypeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
+        : AnyLayout(HStackLayout(spacing: Spacing.xs))
+      layout {
         if viewModel.isOfflineUnavailable {
           Text(.feedbackOfflineSubmitUnavailable)
         }
 
-        Spacer()
+        if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
 
         HStack(spacing: Spacing.xxs) {
           if viewModel.isOverLimit {
@@ -90,6 +99,7 @@ struct FeedbackSettingsView: View {
           Text(viewModel.characterCountText)
             .monospacedDigit()
         }
+        .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
         .foregroundStyle(viewModel.isOverLimit ? Color.tidexError : Color.tidexTextMuted)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
@@ -103,23 +113,14 @@ struct FeedbackSettingsView: View {
 
   private var submitSection: some View {
     Section {
-      Button {
-        Task {
-          await viewModel.submitFeedback()
-        }
-      } label: {
-        HStack(spacing: Spacing.xs) {
-          Text(viewModel.isSubmitting ? .feedbackSending : .feedbackSubmit)
-            .font(.tidexButton)
-            .foregroundStyle(viewModel.canSubmit ? Color.tidexBlueText : Color.tidexTextMuted)
-
-          if viewModel.isSubmitting {
-            ProgressView()
-          }
-        }
-        .frame(maxWidth: .infinity)
+      SettingsFormButton(
+        title: .feedbackSubmit,
+        busyTitle: .feedbackSending,
+        isBusy: viewModel.isSubmitting,
+        isEnabled: viewModel.canSubmit
+      ) {
+        Task { await viewModel.submitFeedback() }
       }
-      .disabled(!viewModel.canSubmit)
     }
   }
 
@@ -132,7 +133,7 @@ struct FeedbackSettingsView: View {
           isExpanded: Binding(
             get: { viewModel.expandedItemId == item.id },
             set: { _ in
-              withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+              MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
                 viewModel.toggleExpanded(item.id)
               }
             }
@@ -166,7 +167,7 @@ struct FeedbackSettingsView: View {
       Text(item.message)
         .font(.tidexSubheadline)
         .foregroundStyle(Color.tidexTextPrimary)
-        .lineLimit(1)
+        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
     }
   }
 
@@ -175,6 +176,7 @@ struct FeedbackSettingsView: View {
       "\(String(localized: .feedbackHistorySubmittedOn)) \(item.formattedDate(locale: Locale.current))"
     )
     .font(.tidexCaptionRegular)
+    .monospacedDigit()
     .foregroundStyle(Color.tidexTextMuted)
   }
 

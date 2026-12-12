@@ -30,6 +30,21 @@ struct ProfileAvatarButton: View {
     return String(localized: .profilePersonalInfoUploadImage)
   }
 
+  private var cameraBadge: some View {
+    Image(systemName: "camera.fill")
+      .accessibilityHidden(true)
+      .font(.system(size: ProfileAvatarLayout.cameraIconSize, weight: .semibold))
+      .foregroundStyle(Color.tidexTextOnBrand)
+      .frame(
+        width: ProfileAvatarLayout.cameraBadgeSize,
+        height: ProfileAvatarLayout.cameraBadgeSize
+      )
+      .background(Color.tidexBlue, in: Circle())
+      .overlay(Circle().stroke(Color.tidexBackground, lineWidth: 3))
+      .offset(
+        x: ProfileAvatarLayout.cameraBadgeOffset, y: ProfileAvatarLayout.cameraBadgeOffset)
+  }
+
   var body: some View {
     Button {
       onTap()
@@ -43,31 +58,21 @@ struct ProfileAvatarButton: View {
         .overlay {
           if viewModel.isUploadingAvatar {
             Circle()
-              .fill(Color.black.opacity(0.45))
+              .fill(Color.tidexDarkBackgroundColor.opacity(0.68))
 
             ProgressView()
-              .tint(.white)
+              .tint(.tidexTextOnBrand)
+              .accessibilityHidden(true)
           }
         }
 
         if !viewModel.isUploadingAvatar, !viewModel.isOfflineProfileFallback {
-          Image(systemName: "camera.fill")
-            .accessibilityHidden(true)
-            .font(.system(size: ProfileAvatarLayout.cameraIconSize, weight: .semibold))
-            .foregroundStyle(Color.tidexTextOnBrand)
-            .frame(
-              width: ProfileAvatarLayout.cameraBadgeSize,
-              height: ProfileAvatarLayout.cameraBadgeSize
-            )
-            .background(Color.tidexBlue, in: Circle())
-            .overlay(Circle().stroke(Color.tidexBackground, lineWidth: 3))
-            .offset(
-              x: ProfileAvatarLayout.cameraBadgeOffset, y: ProfileAvatarLayout.cameraBadgeOffset)
+          cameraBadge
         }
       }
       .contentShape(Circle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .disabled(isDisabled)
     .accessibilityLabel(Text(.profilePersonalInfoProfilePicture))
     .accessibilityHint(Text(uploadButtonText))

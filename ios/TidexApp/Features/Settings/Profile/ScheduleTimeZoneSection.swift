@@ -17,21 +17,10 @@ struct ScheduleTimeZoneSection: View {
       NavigationLink {
         zonePicker
       } label: {
-        LabeledContent {
-          switch viewModel.scheduleTimeZoneLoadState {
-          case .loading:
-            ProgressView()
-          case .failed:
-            Text(.commonErrorLoadFailed)
-          case .loaded(let zone):
-            if let zone {
-              Text(verbatim: zone.replacingOccurrences(of: "_", with: " "))
-            } else {
-              Text(.profileScheduleTimeZoneNotSet)
-            }
-          }
-        } label: {
+        TidexValueRow {
           Text(.profileScheduleTimeZoneTitle)
+        } value: {
+          zoneValue
         }
       }
       .disabled(!viewModel.canEditScheduleTimeZone)
@@ -56,6 +45,26 @@ struct ScheduleTimeZoneSection: View {
     }
   }
 
+  @ViewBuilder
+  private var zoneValue: some View {
+    switch viewModel.scheduleTimeZoneLoadState {
+    case .loading:
+      ProgressView().accessibilityLabel(Text(.commonLoading))
+    case .failed:
+      Text(.commonErrorLoadFailed)
+        .foregroundStyle(Color.tidexError)
+    case .loaded(let zone):
+      Group {
+        if let zone {
+          Text(verbatim: zone.replacingOccurrences(of: "_", with: " "))
+        } else {
+          Text(.profileScheduleTimeZoneNotSet)
+        }
+      }
+      .foregroundStyle(Color.tidexTextSecondary)
+    }
+  }
+
   private var zonePicker: some View {
     List(zones, id: \.self) { zone in
       Button {
@@ -65,7 +74,9 @@ struct ScheduleTimeZoneSection: View {
           Text(verbatim: zone.replacingOccurrences(of: "_", with: " "))
           Spacer()
           if zone == viewModel.scheduleTimeZone {
-            Image(systemName: "checkmark").accessibilityHidden(true)
+            Image(systemName: "checkmark")
+              .foregroundStyle(Color.tidexBlueText)
+              .accessibilityHidden(true)
           }
         }
         .foregroundStyle(Color.tidexTextPrimary)

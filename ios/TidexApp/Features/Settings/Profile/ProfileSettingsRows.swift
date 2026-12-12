@@ -13,8 +13,6 @@ struct ProfileDisclosureChevron: View {
 /// A title with its current value on the trailing side.
 /// Rows without an action show a lock instead of a chevron.
 struct ProfileValueRow: View {
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
   let title: String
   let value: String
   let placeholder: String
@@ -30,6 +28,7 @@ struct ProfileValueRow: View {
       if let action {
         Button(action: action) { content }
           .disabled(isSaving)
+          .accessibilityValue(isSaving ? Text(.commonLoading) : Text(verbatim: ""))
       } else {
         content
           .accessibilityElement(children: .combine)
@@ -37,58 +36,32 @@ struct ProfileValueRow: View {
     }
   }
 
-  private var titleText: some View {
-    Text(title)
-      .foregroundStyle(Color.tidexTextPrimary)
-  }
+  private var rowContent: some View {
+    HStack(spacing: Spacing.xs) {
+      TidexValueRow {
+        Text(title)
+          .foregroundStyle(Color.tidexTextPrimary)
+      } value: {
+        Text(value.isEmpty ? placeholder : value)
+          .foregroundStyle(value.isEmpty ? Color.tidexTextMuted : Color.tidexTextSecondary)
+          .multilineTextAlignment(.leading)
+      }
 
-  /// Long values such as an email address stay on one line at normal sizes and wrap at accessibility sizes.
-  private var valueText: some View {
-    Text(value.isEmpty ? placeholder : value)
-      .foregroundStyle(value.isEmpty ? Color.tidexTextMuted : Color.tidexTextSecondary)
-      .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-      .truncationMode(.middle)
+      trailingIndicator
+        .frame(minWidth: 20, minHeight: 20)
+        .tidexBusyLabel(isSaving, tint: .tidexBlueText)
+    }
   }
 
   @ViewBuilder
   private var trailingIndicator: some View {
-    if isSaving {
-      ProgressView()
-        .controlSize(.small)
-    } else if action != nil {
+    if action != nil {
       ProfileDisclosureChevron()
     } else {
       Image(systemName: "lock.fill")
         .font(.tidexCaptionRegular)
         .foregroundStyle(Color.tidexTextMuted)
         .accessibilityHidden(true)
-    }
-  }
-
-  @ViewBuilder
-  private var rowContent: some View {
-    if dynamicTypeSize.isAccessibilitySize {
-      VStack(alignment: .leading, spacing: Spacing.xxs) {
-        titleText
-
-        HStack(spacing: Spacing.sm) {
-          valueText
-
-          Spacer(minLength: Spacing.sm)
-
-          trailingIndicator
-        }
-      }
-    } else {
-      HStack(spacing: Spacing.sm) {
-        titleText
-
-        Spacer(minLength: Spacing.sm)
-
-        valueText
-
-        trailingIndicator
-      }
     }
   }
 }
@@ -137,10 +110,6 @@ struct ProfileAvatarImage: View {
         },
         placeholder: {
           initialAvatar
-            .overlay(
-              ProgressView()
-                .progressViewStyle(CircularProgressViewStyle(tint: .tidexTextOnBrand))
-            )
         }
       )
       .clipShape(Circle())
@@ -157,6 +126,9 @@ struct ProfileAvatarImage: View {
       Text(initials)
         .font(.tidexLargeTitle)
         .foregroundStyle(Color.tidexBlueText)
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+        .padding(Spacing.xs)
     }
   }
 }
@@ -218,17 +190,14 @@ struct ProfileDangerZoneSection: View {
   var body: some View {
     Section {
       Button(role: .destructive, action: onDelete) {
-        HStack(spacing: Spacing.xs) {
-          if isDeleting {
-            ProgressView()
-              .controlSize(.small)
-          }
-
-          Text(.profileDangerZoneDeleteAccountButton)
-        }
-        .frame(maxWidth: .infinity)
+        Text(.profileDangerZoneDeleteAccountButton)
+          .multilineTextAlignment(.center)
+          .frame(maxWidth: .infinity, minHeight: 44)
+          .tidexBusyLabel(isDeleting, tint: .tidexError)
       }
       .disabled(isDeleting)
+      .accessibilityLabel(Text(.profileDangerZoneDeleteAccountButton))
+      .accessibilityValue(isDeleting ? Text(.commonLoading) : Text(verbatim: ""))
     } footer: {
       Text(.profileDangerZoneDeleteAccountDescription)
     }
