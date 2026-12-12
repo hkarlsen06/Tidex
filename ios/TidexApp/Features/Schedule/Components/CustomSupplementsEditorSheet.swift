@@ -281,13 +281,11 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
         if hadCustomSupplements {
           resetButton
         }
-
-        Spacer()
-          .frame(height: 100)
       }
       .padding(.vertical, Spacing.mlg)
       .tidexContainerMargins()
     }
+    .scrollBounceBehavior(.basedOnSize)
   }
 
   @ToolbarContentBuilder
@@ -437,11 +435,10 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
         Text(.supplementsHolidayAdd)
           .font(.tidexLabel)
           .foregroundStyle(Color.tidexBlueText)
-          .frame(maxWidth: .infinity, minHeight: 44)
-          .background(Color.tidexBlue.opacity(0.08))
-          .clipShape(Capsule())
+          .tidexActionLabel()
+          .background(Color.tidexBlue.opacity(0.08), in: Capsule())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
     }
     .padding(Spacing.md)
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -458,19 +455,16 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
       HStack(spacing: Spacing.xs) {
         Image(systemName: "plus.circle.fill")
           .font(.tidexBody)
-          .foregroundStyle(Color.tidexTextPrimary)
+          .foregroundStyle(Color.tidexBlueText)
+          .accessibilityHidden(true)
         Text(.supplementsAddRule)
           .font(.tidexLabel)
           .foregroundStyle(Color.tidexBlueText)
       }
-      .frame(maxWidth: .infinity)
-      .padding(.vertical, Spacing.sm)
-      .background(
-        RoundedRectangle(cornerRadius: CornerRadius.lg)
-          .stroke(Color.tidexBlue, style: StrokeStyle(lineWidth: 1.5, dash: [6]))
-      )
+      .tidexActionLabel()
+      .background(Color.tidexBlue.opacity(0.08), in: Capsule())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
   }
 
   @ViewBuilder
@@ -482,13 +476,14 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
       HStack(spacing: Spacing.xs) {
         Image(systemName: "arrow.counterclockwise")
           .font(.tidexSubheadline)
+          .accessibilityHidden(true)
         Text(.supplementsResetToStandard)
           .font(.tidexLabel)
       }
       .foregroundStyle(Color.tidexTextSecondary)
-      .padding(.vertical, Spacing.sm)
+      .tidexActionLabel()
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
   }
 
   // MARK: - Actions

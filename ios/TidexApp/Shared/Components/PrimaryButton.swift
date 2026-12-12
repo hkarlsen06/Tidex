@@ -39,6 +39,24 @@ struct PrimaryButton: View {
   }
 }
 
+struct TidexSaveButton: View {
+  let isSaving: Bool
+  let canSave: Bool
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Text(.commonSave)
+        .font(.tidexButton)
+        .foregroundStyle(canSave ? Color.tidexBlueText : Color.tidexTextMuted)
+        .tidexBusyLabel(isSaving, tint: .tidexBlueText)
+    }
+    .disabled(isSaving || !canSave)
+    .accessibilityLabel(Text(.commonSave))
+    .accessibilityValue(isSaving ? Text(.commonLoading) : Text(verbatim: ""))
+  }
+}
+
 #Preview {
   VStack(spacing: Spacing.md) {
     PrimaryButton(title: "Log in", action: {})

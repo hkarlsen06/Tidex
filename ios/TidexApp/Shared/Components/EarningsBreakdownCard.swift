@@ -21,27 +21,45 @@ struct EarningsBreakdownCard<Content: View>: View {
   }
 }
 
-/// Keep amounts together, moving them below the label when the pair won't fit on one line.
-struct EarningsValueRow<Label: View, Amount: View>: View {
-  @ViewBuilder let label: Label
-  @ViewBuilder let amount: Amount
+struct EarningsDisclosureRow: View {
+  let title: Text
+  let amount: String
+  let isExpanded: Bool?
+  var amountColor: Color = .tidexTextPrimary
+  var isCustomized = false
 
   var body: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(alignment: .firstTextBaseline, spacing: 0) {
-        label
-        Spacer(minLength: Spacing.sm)
-        amount
+    TidexValueRow {
+      HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+        title
+          .font(.tidexSubheadline)
+          .foregroundStyle(Color.tidexTextSecondary)
+          .multilineTextAlignment(.leading)
+        if let isExpanded {
+          Image(systemName: "chevron.down")
+            .font(.tidexFootnote)
+            .foregroundStyle(Color.tidexTextMuted)
+            .rotationEffect(.degrees(isExpanded ? 180 : 0))
+            .accessibilityHidden(true)
+        }
+        if isCustomized {
+          Text(.shiftsCustomized)
+            .font(.tidexMicro)
+            .foregroundStyle(Color.tidexBlueText)
+            .padding(.horizontal, Spacing.xs)
+            .padding(.vertical, Spacing.xxs)
+            .background(Color.tidexBlue.opacity(0.08), in: Capsule())
+        }
       }
-
-      VStack(alignment: .leading, spacing: Spacing.xxs) {
-        label
-        amount
-      }
-      .fixedSize(horizontal: false, vertical: true)
+    } value: {
+      Text(amount)
+        .font(.tidexLabel)
+        .foregroundStyle(amountColor)
     }
-    .monospacedDigit()
-    .frame(maxWidth: .infinity, alignment: .leading)
+    .frame(minHeight: isExpanded == nil ? nil : 44)
+    .contentShape(Rectangle())
+    .padding(.vertical, isExpanded == nil ? 0 : -Spacing.xs)
+    .accessibilityElement(children: .combine)
   }
 }
 
@@ -53,11 +71,11 @@ extension EarningsBreakdownCard {
     var isHighlighted: Bool = false
 
     var body: some View {
-      EarningsValueRow {
+      TidexValueRow {
         Text(label)
           .font(isHighlighted ? .tidexLabel : .tidexSubheadline)
           .foregroundStyle(isHighlighted ? Color.tidexTextPrimary : Color.tidexTextSecondary)
-      } amount: {
+      } value: {
         Text(value)
           .font(isHighlighted ? .tidexTitle2 : .tidexLabel)
           .foregroundStyle(valueColor)
@@ -94,12 +112,12 @@ struct EarningsBreakdownDetailLine: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
-      EarningsValueRow {
+      TidexValueRow {
         Text(title)
           .font(.tidexSubheadline)
           .foregroundStyle(Color.tidexTextSecondary)
           .environment(\.layoutDirection, forcesLeftToRight ? .leftToRight : layoutDirection)
-      } amount: {
+      } value: {
         Text(amount)
           .font(.tidexSubheadline)
           .foregroundStyle(valueColor)

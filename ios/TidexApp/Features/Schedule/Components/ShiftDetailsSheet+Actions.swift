@@ -36,17 +36,16 @@ extension ShiftDetailsSheet {
       HStack(spacing: Spacing.xxxs) {
         Image(systemName: systemImage)
           .font(.tidexFootnote)
-          .foregroundStyle(Color.tidexTextPrimary)
+          .foregroundStyle(Color.tidexBlueText)
+          .accessibilityHidden(true)
         Text(title)
           .font(.tidexLabel)
           .foregroundStyle(Color.tidexBlueText)
       }
-      .padding(.vertical, Spacing.xs)
-      .frame(maxWidth: .infinity)
-      .background(Color.tidexBlue.opacity(0.08))
-      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
+      .tidexActionLabel()
+      .background(Color.tidexBlue.opacity(0.08), in: Capsule())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
   }
 
   var stopRecurringButton: some View {
@@ -101,13 +100,11 @@ extension ShiftDetailsSheet {
       if canExpand {
         Button {
           impactHaptic.impactOccurred()
-          withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
-            isBreakDeductionExpanded.toggle()
-          }
+          toggleBreakDeduction()
         } label: {
           breakDeductionTotalRow(breakdown, showsChevron: true)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TidexPressStyle())
         .accessibilityLabel(breakDeductionLabel)
         .accessibilityValue(
           expansionValue(
@@ -120,9 +117,7 @@ extension ShiftDetailsSheet {
 
       if canExpand, isBreakDeductionExpanded {
         VStack(spacing: Spacing.xs) {
-          ForEach(breakdown.parts) { part in
-            breakDeductionPartView(part)
-          }
+          ForEach(breakdown.parts) { part in breakDeductionPartView(part) }
 
           Text(breakDeductionExplanation)
             .font(.tidexCaptionRegular)
@@ -132,6 +127,12 @@ extension ShiftDetailsSheet {
         }
         .padding(.top, Spacing.xxxs)
       }
+    }
+  }
+
+  private func toggleBreakDeduction() {
+    MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
+      isBreakDeductionExpanded.toggle()
     }
   }
 
@@ -186,25 +187,10 @@ extension ShiftDetailsSheet {
     _ breakdown: BreakDeductionBreakdown,
     showsChevron: Bool
   ) -> some View {
-    HStack(spacing: Spacing.xs) {
-      Text(breakDeductionLabel)
-        .font(.tidexSubheadline)
-        .foregroundStyle(Color.tidexTextSecondary)
-
-      if showsChevron {
-        Image(systemName: "chevron.down")
-          .font(.tidexFootnote)
-          .foregroundStyle(Color.tidexTextMuted)
-          .rotationEffect(.degrees(isBreakDeductionExpanded ? 180 : 0))
-      }
-
-      Spacer()
-
-      Text("−\(formatCurrency(breakdown.totalAmount))")
-        .font(.tidexLabel)
-        .foregroundStyle(Color.tidexError)
-    }
-    .contentShape(Rectangle())
+    EarningsDisclosureRow(
+      title: Text(breakDeductionLabel), amount: "−\(formatCurrency(breakdown.totalAmount))",
+      isExpanded: showsChevron ? isBreakDeductionExpanded : nil, amountColor: .tidexError
+    )
   }
 
   @ViewBuilder
@@ -239,13 +225,11 @@ extension ShiftDetailsSheet {
         forcesLeftToRight: true
       )
     } else {
-      HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+      TidexValueRow {
         Text(.shiftsBreakDeductionPartSupplement)
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexTextMuted)
-
-        Spacer()
-
+      } value: {
         Text("\(formatHoursValue(part.hours)) / −\(formatCurrency(part.amount))")
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexTextSecondary)
@@ -262,13 +246,13 @@ extension ShiftDetailsSheet {
       if canExpand {
         Button {
           impactHaptic.impactOccurred()
-          withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
+          MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
             isSupplementBreakdownExpanded.toggle()
           }
         } label: {
           supplementTotalRow(showsChevron: true)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TidexPressStyle())
         .accessibilityLabel(Text(.shiftsTotalSupplement))
         .accessibilityValue(
           expansionValue(
@@ -288,40 +272,11 @@ extension ShiftDetailsSheet {
   }
 
   private func supplementTotalRow(showsChevron: Bool) -> some View {
-    HStack(spacing: Spacing.xs) {
-      HStack(spacing: Spacing.xs) {
-        Text(.shiftsTotalSupplement)
-          .font(.tidexSubheadline)
-          .foregroundStyle(Color.tidexTextSecondary)
-
-        if showsChevron {
-          Image(systemName: "chevron.down")
-            .font(.tidexFootnote)
-            .foregroundStyle(Color.tidexTextMuted)
-            .rotationEffect(.degrees(isSupplementBreakdownExpanded ? 180 : 0))
-            .accessibilityHidden(true)
-        }
-
-        if hasCustomSupplements {
-          Text(.shiftsCustomized)
-            .font(.tidexMicro)
-            .foregroundStyle(Color.tidexBlueText)
-            .padding(.horizontal, Spacing.xs)
-            .padding(.vertical, 3)
-            .background(
-              Capsule()
-                .fill(Color.tidexBlue.opacity(0.15))
-            )
-        }
-      }
-
-      Spacer()
-
-      Text(formatCurrency(displayedSupplementPay))
-        .font(.tidexLabel)
-        .foregroundStyle(Color.tidexTextPrimary)
-    }
-    .contentShape(Rectangle())
+    EarningsDisclosureRow(
+      title: Text(.shiftsTotalSupplement), amount: formatCurrency(displayedSupplementPay),
+      isExpanded: showsChevron ? isSupplementBreakdownExpanded : nil,
+      isCustomized: hasCustomSupplements
+    )
   }
 
   /// Overtime breakdown showing periods where weekly overtime applied.
@@ -333,13 +288,13 @@ extension ShiftDetailsSheet {
       if canExpand {
         Button {
           impactHaptic.impactOccurred()
-          withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
+          MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
             isOvertimeBreakdownExpanded.toggle()
           }
         } label: {
           overtimeTotalRow(showsChevron: true)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TidexPressStyle())
         .accessibilityLabel(Text(.shiftsOvertimeLabel))
         .accessibilityValue(
           expansionValue(
@@ -359,28 +314,10 @@ extension ShiftDetailsSheet {
   }
 
   private func overtimeTotalRow(showsChevron: Bool) -> some View {
-    HStack(spacing: Spacing.xs) {
-      HStack(spacing: Spacing.xs) {
-        Text(.shiftsOvertimeLabel)
-          .font(.tidexSubheadline)
-          .foregroundStyle(Color.tidexTextSecondary)
-
-        if showsChevron {
-          Image(systemName: "chevron.down")
-            .font(.tidexFootnote)
-            .foregroundStyle(Color.tidexTextMuted)
-            .rotationEffect(.degrees(isOvertimeBreakdownExpanded ? 180 : 0))
-            .accessibilityHidden(true)
-        }
-      }
-
-      Spacer()
-
-      Text(formatCurrency(displayedOvertimePay))
-        .font(.tidexLabel)
-        .foregroundStyle(Color.tidexTextPrimary)
-    }
-    .contentShape(Rectangle())
+    EarningsDisclosureRow(
+      title: Text(.shiftsOvertimeLabel), amount: formatCurrency(displayedOvertimePay),
+      isExpanded: showsChevron ? isOvertimeBreakdownExpanded : nil
+    )
   }
 
   /// A single supplement segment row showing time range, hours × rate, and amount

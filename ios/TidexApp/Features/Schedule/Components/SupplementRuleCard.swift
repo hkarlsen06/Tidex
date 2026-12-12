@@ -127,6 +127,8 @@ struct ShiftSupplementRuleCard: View {
   let onEdit: () -> Void
   let onDelete: () -> Void
 
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
   /// Currency configuration for display
   private var currencyConfig: CurrencyOption {
     CurrencyConfig.get(currency)
@@ -153,90 +155,71 @@ struct ShiftSupplementRuleCard: View {
   }
 
   var body: some View {
-    HStack(spacing: Spacing.sm) {
-      // Badge and content
+    let layout =
+      dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
+      : AnyLayout(HStackLayout(spacing: Spacing.sm))
+    layout {
       VStack(alignment: .leading, spacing: Spacing.xs) {
-        // Badge
-        HStack(spacing: Spacing.xs) {
-          Text(badgeTitle)
-            .font(.tidexMicro)
-            .foregroundStyle(rule.isCustom ? Color.tidexBlueText : Color.tidexTextSecondary)
-            .padding(.horizontal, Spacing.xs)
-            .padding(.vertical, 3)
-            .background(
-              Capsule()
-                .fill(
-                  rule.isCustom
-                    ? Color.tidexBlue.opacity(0.15)
-                    : Color.tidexSurfaceSecondary)
-            )
-
-          if rule.combination.isAddsOnTop {
-            SupplementOnTopTag()
-          }
-
-          Spacer()
-        }
-
-        // Time range
-        HStack(spacing: Spacing.xxs) {
-          Text(rule.from)
-            .font(.tidexBodyMedium)
-            .foregroundStyle(Color.tidexTextPrimary)
-
-          Text("–")
-            .font(.tidexBody)
-            .foregroundStyle(Color.tidexTextMuted)
-
-          Text(rule.to)
-            .font(.tidexBodyMedium)
-            .foregroundStyle(Color.tidexTextPrimary)
-        }
-
-        // Value
+        badges
+        Text(verbatim: "\(rule.from) – \(rule.to)")
+          .font(.tidexBodyMedium)
+          .foregroundStyle(Color.tidexTextPrimary)
+          .environment(\.layoutDirection, .leftToRight)
         Text(rule.formattedValue(currency: currency))
           .font(.tidexSubheadline)
           .foregroundStyle(Color.tidexTextSecondary)
       }
+      .monospacedDigit()
+      .frame(maxWidth: .infinity, alignment: .leading)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(verbatim: ruleDescription))
 
-      Spacer()
-
-      // Actions
       HStack(spacing: Spacing.xs) {
-        // Edit button
         Button(action: onEdit) {
-          Image(systemName: "pencil")
-            .font(.tidexLabel)
-            .foregroundStyle(Color.tidexTextPrimary)
-            .frame(minWidth: 36, minHeight: 36)
-            .background(Color.tidexBlue.opacity(0.1))
-            .clipShape(Circle())
-            .contentShape(Rectangle())
-            .frame(minWidth: 44, minHeight: 44)
+          actionIcon("pencil", color: .tidexBlueText)
         }
-        .buttonStyle(.plain)
         .accessibilityLabel(Text(.shiftsAccessibilityEditItem(timeRangeDescription)))
 
-        // Delete button
         Button(action: onDelete) {
-          Image(systemName: "trash")
-            .font(.tidexLabel)
-            .foregroundStyle(Color.tidexError)
-            .frame(minWidth: 36, minHeight: 36)
-            .background(Color.tidexError.opacity(0.1))
-            .clipShape(Circle())
-            .contentShape(Rectangle())
-            .frame(minWidth: 44, minHeight: 44)
+          actionIcon("trash", color: .tidexError)
         }
-        .buttonStyle(.plain)
         .accessibilityLabel(Text(.shiftsAccessibilityDeleteItem(timeRangeDescription)))
       }
+      .buttonStyle(TidexPressStyle())
     }
     .padding(Spacing.md)
-    .background(Color.tidexSurfacePrimary)
-    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
+    .tidexRowSurface(cornerRadius: CornerRadius.lg)
+  }
+
+  private var badges: some View {
+    let layout =
+      dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
+      : AnyLayout(HStackLayout(spacing: Spacing.xs))
+    return layout {
+      Text(badgeTitle)
+        .font(.tidexMicro)
+        .foregroundStyle(rule.isCustom ? Color.tidexBlueText : Color.tidexTextSecondary)
+        .padding(.horizontal, Spacing.xs)
+        .padding(.vertical, Spacing.xxs)
+        .background(
+          rule.isCustom ? Color.tidexBlue.opacity(0.08) : Color.tidexSurfaceSecondary, in: Capsule()
+        )
+      if rule.combination.isAddsOnTop { SupplementOnTopTag() }
+    }
+  }
+
+  private func actionIcon(_ name: String, color: Color) -> some View {
+    Image(systemName: name)
+      .font(.tidexLabel)
+      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+      .foregroundStyle(color)
+      .frame(minWidth: 36, minHeight: 36)
+      .background(color.opacity(0.08), in: Circle())
+      .frame(minWidth: 44, minHeight: 44)
+      .contentShape(Rectangle())
+      .accessibilityHidden(true)
   }
 }
 
@@ -256,6 +239,7 @@ struct SupplementRuleEditorSheet: View {
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @ScaledMetric(relativeTo: .subheadline) private var quickChoiceWidth: CGFloat = 96
   @State private var fromTime = Date()  // swiftlint:disable:this explicit_type_interface
   @State private var toTime = Date()  // swiftlint:disable:this explicit_type_interface
   @State private var supplementType: CustomSupplementRuleWithId.SupplementType = .fixed
@@ -358,21 +342,17 @@ struct SupplementRuleEditorSheet: View {
     NavigationStack {
       ScrollView {
         VStack(spacing: Spacing.lg) {
-          // Time section
           timeSection
-
-          // Type section
           typeSection
-
-          // Value section
           valueSection
 
-          if showsAddOnSwitch {
-            SupplementAddOnToggle(isOn: $addsOnTop)
-          }
+          if showsAddOnSwitch { SupplementAddOnToggle(isOn: $addsOnTop) }
         }
-        .padding(Spacing.lg)
+        .padding(.vertical, Spacing.lg)
+        .tidexContainerMargins()
       }
+      .scrollDismissesKeyboard(.interactively)
+      .scrollBounceBehavior(.basedOnSize)
       .background(Color.tidexBackground)
       .navigationTitle(
         isEditing
@@ -382,16 +362,12 @@ struct SupplementRuleEditorSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: .commonCancel)) {
-            onCancel()
-          }
+          Button(String(localized: .commonCancel), action: onCancel)
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button(String(localized: .commonSave)) {
-            saveRule()
-          }
-          .fontWeight(.semibold)
-          .disabled(!canSave)
+          Button(String(localized: .commonSave), action: saveRule)
+            .fontWeight(.semibold)
+            .disabled(!canSave)
         }
       }
     }
@@ -407,45 +383,29 @@ struct SupplementRuleEditorSheet: View {
         .foregroundStyle(Color.tidexTextSecondary)
 
       stackedAtAccessibilitySizes(spacing: Spacing.md) {
-        // From time
-        VStack(alignment: .leading, spacing: Spacing.xxs) {
-          Text(.onboardingSupplementsFrom)
-            .font(.tidexCaptionRegular)
-            .foregroundStyle(Color.tidexTextMuted)
-
-          DatePicker(
-            String(localized: .onboardingSupplementsFrom),
-            selection: $fromTime,
-            displayedComponents: .hourAndMinute
-          )
-          .datePickerStyle(.compact)
-          .labelsHidden()
-        }
-        .frame(maxWidth: .infinity)
-        .padding(Spacing.sm)
-        .background(Color.tidexSurfaceSecondary)
-        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous))
-
-        // To time
-        VStack(alignment: .leading, spacing: Spacing.xxs) {
-          Text(.onboardingSupplementsTo)
-            .font(.tidexCaptionRegular)
-            .foregroundStyle(Color.tidexTextMuted)
-
-          DatePicker(
-            String(localized: .onboardingSupplementsTo),
-            selection: $toTime,
-            displayedComponents: .hourAndMinute
-          )
-          .datePickerStyle(.compact)
-          .labelsHidden()
-        }
-        .frame(maxWidth: .infinity)
-        .padding(Spacing.sm)
-        .background(Color.tidexSurfaceSecondary)
-        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous))
+        timeControl(.onboardingSupplementsFrom, selection: $fromTime)
+        timeControl(.onboardingSupplementsTo, selection: $toTime)
       }
     }
+  }
+
+  private func timeControl(_ label: LocalizedStringResource, selection: Binding<Date>) -> some View
+  {
+    VStack(alignment: .leading, spacing: Spacing.xxs) {
+      Text(label)
+        .font(.tidexCaptionRegular)
+        .foregroundStyle(Color.tidexTextMuted)
+        .accessibilityHidden(true)
+      DatePicker(
+        String(localized: label), selection: selection, displayedComponents: .hourAndMinute
+      )
+      .datePickerStyle(.compact)
+      .labelsHidden()
+      .tint(.tidexBlueText)
+    }
+    .frame(maxWidth: .infinity)
+    .padding(Spacing.sm)
+    .background(Color.tidexSurfaceSecondary, in: .rect(cornerRadius: CornerRadius.md))
   }
 
   // MARK: - Type Section
@@ -488,7 +448,8 @@ struct SupplementRuleEditorSheet: View {
     } label: {
       VStack(spacing: Spacing.xxs) {
         Text(title)
-          .font(supplementType == type ? .tidexLabelStrong : .tidexLabel)
+          .font(.tidexLabelStrong)
+          .multilineTextAlignment(.center)
           .foregroundStyle(
             supplementType == type ? Color.tidexTextPrimary : Color.tidexTextSecondary)
 
@@ -496,8 +457,8 @@ struct SupplementRuleEditorSheet: View {
           .font(.tidexCaptionRegular)
           .foregroundStyle(Color.tidexTextMuted)
       }
-      .frame(maxWidth: .infinity)
-      .frame(minHeight: 64)
+      .padding(Spacing.xs)
+      .frame(maxWidth: .infinity, minHeight: 64)
       .background(
         supplementType == type
           ? Color.tidexBrandPrimary.opacity(0.08) : Color.tidexSurfaceSecondary
@@ -505,12 +466,12 @@ struct SupplementRuleEditorSheet: View {
       .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
       .overlay(
         RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous)
-          .stroke(
-            supplementType == type ? Color.tidexBrandPrimary : Color.tidexBorder,
+          .strokeBorder(
+            supplementType == type ? Color.tidexBlueText : Color.tidexBorder,
             lineWidth: supplementType == type ? 2 : 1)
       )
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityAddTraits(supplementType == type ? .isSelected : [])
   }
 
@@ -546,7 +507,7 @@ struct SupplementRuleEditorSheet: View {
             }
           }
         )
-        .tint(.tidexTextPrimary)
+        .tint(.tidexBlueText)
         .accessibilityLabel(Text(.onboardingSupplementsValueLabel))
         .accessibilityValue(Text(verbatim: spokenValue(value)))
       }
@@ -557,23 +518,21 @@ struct SupplementRuleEditorSheet: View {
   }
 
   private var quickValueButtons: some View {
-    Group {
-      if dynamicTypeSize.isAccessibilitySize {
-        LazyVGrid(
-          columns: [GridItem(.adaptive(minimum: 96), spacing: Spacing.xs)],
-          alignment: .leading, spacing: Spacing.xs
-        ) {
-          ForEach(quickValues, id: \.self) { quickValue in
-            quickValueButton(quickValue)
-          }
-        }
-      } else {
-        HStack(spacing: Spacing.xs) {
-          ForEach(quickValues, id: \.self) { quickValue in
-            quickValueButton(quickValue)
-          }
-        }
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.xs) { quickChoices }
+
+      LazyVGrid(
+        columns: [GridItem(.adaptive(minimum: quickChoiceWidth), spacing: Spacing.xs)],
+        alignment: .leading, spacing: Spacing.xs
+      ) {
+        quickChoices
       }
+    }
+  }
+
+  private var quickChoices: some View {
+    ForEach(quickValues, id: \.self) { quickValue in
+      quickValueButton(quickValue)
     }
   }
 
@@ -591,7 +550,10 @@ struct SupplementRuleEditorSheet: View {
       }
     } label: {
       Text(quickValueTitle(quickValue))
-        .font(value == quickValue ? .tidexLabelStrong : .tidexLabel)
+        .font(.tidexLabelStrong)
+        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
         .foregroundStyle(value == quickValue ? Color.tidexTextOnBrand : Color.tidexTextSecondary)
         .padding(.horizontal, Spacing.sm)
         .padding(.vertical, Spacing.xs)
@@ -601,10 +563,12 @@ struct SupplementRuleEditorSheet: View {
         .clipShape(Capsule())
         .overlay(
           Capsule()
-            .stroke(value == quickValue ? Color.clear : Color.tidexBorder, lineWidth: 1)
+            .strokeBorder(value == quickValue ? Color.clear : Color.tidexBorder, lineWidth: 1)
         )
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityLabel(Text(verbatim: spokenValue(quickValue)))
     .accessibilityInputLabels([Text(verbatim: quickValueTitle(quickValue))])
     .accessibilityAddTraits(value == quickValue ? .isSelected : [])
@@ -634,15 +598,13 @@ struct SupplementRuleEditorSheet: View {
       .multilineTextAlignment(.leading)
       .focused($isValueInputFocused)
       .onAppear { isValueInputFocused = true }
-      .frame(minWidth: 80)
+      .monospacedDigit()
+      .frame(minWidth: 80, minHeight: 44)
       .padding(.horizontal, Spacing.xxs)
       .padding(.vertical, Spacing.micro)
-      .background(Color.tidexBlue.opacity(0.15))
+      .background(Color.tidexSurfacePrimary)
       .clipShape(RoundedRectangle(cornerRadius: CornerRadius.xs, style: .continuous))
-      .overlay(
-        RoundedRectangle(cornerRadius: CornerRadius.xs, style: .continuous)
-          .stroke(Color.tidexBlue, lineWidth: 2)
-      )
+      .tidexFieldOutline(isFocused: isValueInputFocused, cornerRadius: CornerRadius.xs)
       .onChange(of: isValueInputFocused) { _, focused in
         if !focused {
           applyValueInput()
@@ -670,13 +632,15 @@ struct SupplementRuleEditorSheet: View {
       Text(formatValueWithDecimals(value))
         .font(.tidexLargeTitle)
         .foregroundStyle(Color.tidexBlueText)
+        .monospacedDigit()
         .contentTransition(reduceMotion ? .identity : .numericText())
+        .frame(minWidth: 80, minHeight: 44)
         .padding(.horizontal, Spacing.xxs)
         .padding(.vertical, Spacing.micro)
         .background(Color.tidexBlue.opacity(0.08))
         .clipShape(RoundedRectangle(cornerRadius: CornerRadius.xs, style: .continuous))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityLabel(Text(.onboardingSupplementsValueLabel))
     .accessibilityValue(Text(verbatim: spokenValue(value)))
 

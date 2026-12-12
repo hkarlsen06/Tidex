@@ -17,14 +17,14 @@ struct MixedCurrencyBreakdownPopover: View {
         ForEach(entries.indices, id: \.self) { index in
           let entry = entries[index]
 
-          EarningsValueRow {
+          TidexValueRow {
             Text(entry.jobName)
               .font(.tidexSubheadline)
               .foregroundStyle(Color.tidexTextSecondary)
               .lineLimit(nil)
               .multilineTextAlignment(.leading)
               .fixedSize(horizontal: false, vertical: true)
-          } amount: {
+          } value: {
             Text(CurrencyConfig.format(entry.displayAmount, currency: entry.currency))
               .font(.tidexLabelStrong)
               .foregroundStyle(Color.tidexTextPrimary)

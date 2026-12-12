@@ -87,22 +87,17 @@ struct DetailSheetActionButton: View {
           Image(systemName: systemImage)
             .font(.tidexLabel)
             .foregroundStyle(style.iconForegroundColor)
+            .accessibilityHidden(true)
         }
 
         Text(title)
-          .font(.tidexLabelStrong)
+          .font(.tidexButton)
           .foregroundStyle(style.foregroundColor)
-          .multilineTextAlignment(.leading)
       }
-      .frame(maxWidth: .infinity)
-      .padding(.vertical, Spacing.sm)
-      .background(style.backgroundColor)
-      .overlay(
-        Capsule()
-          .stroke(style.borderColor, lineWidth: 1)
-      )
-      .clipShape(Capsule())
+      .tidexActionLabel()
+      .background(style.backgroundColor, in: Capsule())
+      .overlay { Capsule().strokeBorder(style.borderColor, lineWidth: 1) }
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
   }
 }

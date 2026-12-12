@@ -116,34 +116,35 @@ struct ClockOutReviewSheet: View {
               Button {
                 showJobChooser = true
               } label: {
-                HStack(spacing: Spacing.sm) {
+                TidexValueRow {
                   Text(.settingsPayChooseJobTitle)
                     .font(.tidexSubheadline)
                     .foregroundStyle(Color.tidexTextSecondary)
+                } value: {
+                  HStack(spacing: Spacing.xs) {
+                    if let selectedJob {
+                      WorkplaceNameText(
+                        name: selectedJob.name,
+                        colorHex: selectedJob.color,
+                        font: .tidexFootnoteMedium,
+                        fallbackBadgeColor: .tidexBlue,
+                        lineLimit: dynamicTypeSize.isAccessibilitySize ? nil : 1,
+                        badgeHorizontalPadding: Spacing.xs,
+                        badgeVerticalPadding: 2  // swiftlint:disable:this no_magic_numbers
+                      )
+                      .truncationMode(.tail)
+                    }
 
-                  Spacer(minLength: Spacing.sm)
-
-                  if let selectedJob {
-                    WorkplaceNameText(
-                      name: selectedJob.name,
-                      colorHex: selectedJob.color,
-                      font: .tidexMonoCaption,
-                      fallbackBadgeColor: .tidexBlue,
-                      lineLimit: dynamicTypeSize.isAccessibilitySize ? nil : 1,
-                      badgeHorizontalPadding: Spacing.xs,
-                      badgeVerticalPadding: 2  // swiftlint:disable:this no_magic_numbers
-                    )
-                    .truncationMode(.tail)
+                    Image(systemName: "chevron.up.chevron.down")
+                      .font(.tidexMicro)
+                      .foregroundStyle(Color.tidexTextMuted)
+                      .accessibilityHidden(true)
                   }
-
-                  Image(systemName: "chevron.up.chevron.down")
-                    .font(.tidexMicro)
-                    .foregroundStyle(Color.tidexTextMuted)
-                    .accessibilityHidden(true)
                 }
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
               }
-              .buttonStyle(.plain)
+              .buttonStyle(TidexPressStyle())
             }
           }
           .padding(Spacing.md)
@@ -165,10 +166,7 @@ struct ClockOutReviewSheet: View {
           }
 
           if let errorMessage {
-            Text(errorMessage)
-              .font(.tidexFootnote)
-              .foregroundStyle(Color.tidexError)
-              .announcesToVoiceOver(errorMessage)
+            ErrorBanner(message: errorMessage)
           }
         }
         .tidexContainerMargins()
@@ -185,12 +183,9 @@ struct ClockOutReviewSheet: View {
           .disabled(isWorking)
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button(String(localized: .commonSave)) {
-            Task {
-              await save()
-            }
+          TidexSaveButton(isSaving: isSaving, canSave: isValidRange && !isDiscarding) {
+            Task { await save() }
           }
-          .disabled(isWorking || !isValidRange)
         }
       }
       .safeAreaInset(edge: .bottom) {
@@ -202,10 +197,12 @@ struct ClockOutReviewSheet: View {
           Label(String(localized: .dashboardClockOutDiscardShift), systemImage: "trash")
             .font(.tidexLabel)
             .foregroundStyle(Color.tidexError)
-            .frame(maxWidth: .infinity, minHeight: 44)  // swiftlint:disable:this no_magic_numbers
-            .contentShape(Rectangle())
+            .tidexActionLabel()
+            .tidexBusyLabel(isDiscarding, tint: .tidexError)
         }
-        .buttonStyle(.plain)
+        .accessibilityLabel(Text(.dashboardClockOutDiscardShift))
+        .accessibilityValue(isDiscarding ? Text(.commonLoading) : Text(verbatim: ""))
+        .buttonStyle(TidexPressStyle())
         .tidexContainerMargins()
         .disabled(isWorking)
       }

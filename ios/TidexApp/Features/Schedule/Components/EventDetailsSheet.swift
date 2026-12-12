@@ -220,7 +220,7 @@ struct EventDetailsSheet: View {
         }
 
         if let errorMessage {
-          errorBanner(message: errorMessage)
+          ErrorBanner(message: errorMessage)
         }
 
         if !isEditing, onUpdate != nil {
@@ -264,12 +264,7 @@ struct EventDetailsSheet: View {
 
     ToolbarItem(placement: .topBarTrailing) {
       if isEditing {
-        Button(String(localized: .commonSave)) {
-          triggerSave()
-        }
-        .font(.tidexButton)
-        .foregroundStyle(canSave ? Color.tidexBlueText : Color.tidexTextMuted)
-        .disabled(!canSave || isSaving)
+        TidexSaveButton(isSaving: isSaving, canSave: canSave, action: triggerSave)
       } else {
         Button(String(localized: .commonDone)) {
           dismiss()
@@ -354,7 +349,7 @@ struct EventDetailsSheet: View {
       )
       .contentShape(RoundedRectangle(cornerRadius: CornerRadius.xxl))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
   }
 
   private func headerLine(systemImage: String, text: String) -> some View {
@@ -366,6 +361,7 @@ struct EventDetailsSheet: View {
         .accessibilityHidden(true)
 
       Text(text)
+        .monospacedDigit()
         .font(.tidexBodyMedium)
         .foregroundStyle(Color.tidexTextPrimary)
         .fixedSize(horizontal: false, vertical: true)
@@ -405,7 +401,7 @@ struct EventDetailsSheet: View {
       )
       .contentShape(RoundedRectangle(cornerRadius: CornerRadius.xxl))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
   }
 
   private var editorContent: some View {
@@ -571,19 +567,6 @@ struct EventDetailsSheet: View {
 
     let format = Date.FormatStyle.dateTime.day().month(.abbreviated).calendar(.gregorian)
     return "\(eventStartDate.formatted(format)) - \(eventEndDate.formatted(format))"
-  }
-
-  private func errorBanner(message: String) -> some View {
-    Text(message)
-      .font(.tidexSubheadline)
-      .foregroundStyle(Color.tidexError)
-      .announcesToVoiceOver(message)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(Spacing.md)
-      .background(
-        RoundedRectangle(cornerRadius: CornerRadius.xxl)
-          .fill(Color.tidexError.opacity(0.08))
-      )
   }
 
   private func beginEditing() {

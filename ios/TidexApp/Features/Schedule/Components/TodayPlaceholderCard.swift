@@ -1,7 +1,6 @@
 import SwiftUI
 
 /// Shows today's date when no shifts exist for today
-/// Visually matches ShiftRowCard styling but shows a placeholder skeleton bar for earnings
 /// Tapping navigates to add shift with today's date pre-selected
 struct TodayPlaceholderCard: View {
   /// Callback when the card is tapped
@@ -47,7 +46,7 @@ struct TodayPlaceholderCard: View {
       HStack(spacing: Spacing.xxs) {
         Text(dateParts.weekday)
           .font(.tidexBodyMedium)
-          .foregroundStyle(Color.tidexTextMuted)
+          .foregroundStyle(Color.tidexTextPrimary)
         Text("·")
           .foregroundStyle(Color.tidexTextMuted)
         Text(dateParts.dayMonth)
@@ -55,22 +54,20 @@ struct TodayPlaceholderCard: View {
           .foregroundStyle(Color.tidexTextMuted)
       }
     } leadingBottom: {
-      EmptyView()
+      Text(.commonToday)
+        .font(.tidexSubheadline)
+        .foregroundStyle(Color.tidexTextSecondary)
     } trailingTop: {
-      // Placeholder earnings bar (right side)
-      RoundedRectangle(cornerRadius: CornerRadius.xs)
-        .fill(Color.tidexTextMuted.opacity(0.3))
-        .frame(width: 80, height: 20)
+      Label(.shiftsEmptyAddShift, systemImage: "plus")
+        .font(.tidexLabelStrong)
+        .foregroundStyle(Color.tidexBlueText)
     } trailingBottom: {
       EmptyView()
     }
     .padding(.horizontal, Spacing.mlg)
     .padding(.vertical, ShiftCardMetrics.verticalPadding)
     .frame(minHeight: usesFixedCardHeight ? ShiftCardMetrics.regularCardMinHeight : nil)
-    .background(
-      RoundedRectangle(cornerRadius: CornerRadius.card)
-        .fill(Color.tidexSurfacePrimary)
-    )
+    .tidexRowSurface(cornerRadius: CornerRadius.card)
     .overlay(
       // Blue ring to highlight as today's marker
       RoundedRectangle(cornerRadius: CornerRadius.card)

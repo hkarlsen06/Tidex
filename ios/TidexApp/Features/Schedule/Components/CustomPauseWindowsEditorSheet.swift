@@ -119,48 +119,33 @@ struct CustomPauseWindowsEditorSheet: View {
     NavigationStack {
       ScrollView {
         VStack(spacing: Spacing.mlg) {
-          if drafts.isEmpty {
-            emptyState
-          } else {
-            draftsList
-          }
+          if drafts.isEmpty { emptyState } else { draftsList }
 
           addButton
 
           if let validationMessage {
-            Text(validationMessage)
-              .font(.tidexFootnote)
-              .foregroundStyle(Color.tidexError)
-              .frame(maxWidth: .infinity, alignment: .leading)
-              .announcesToVoiceOver(validationMessage)
+            ErrorBanner(message: validationMessage)
           }
-
-          Spacer()
-            .frame(height: 80)
         }
         .padding(.vertical, Spacing.mlg)
         .tidexContainerMargins()
       }
+      .scrollDismissesKeyboard(.interactively)
+      .scrollBounceBehavior(.basedOnSize)
       .background(Color.tidexBackground)
       .navigationTitle(String(localized: .settingsPayEditorBreakTitle))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: .commonCancel)) {
-            onCancel()
-          }
+          Button(String(localized: .commonCancel), action: onCancel)
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button(String(localized: .commonSave)) {
-            saveChanges()
-          }
-          .fontWeight(.semibold)
-          .disabled(!canSave)
+          Button(String(localized: .commonSave), action: saveChanges)
+            .fontWeight(.semibold)
+            .disabled(!canSave)
         }
       }
-      .onAppear {
-        initializeDrafts()
-      }
+      .onAppear(perform: initializeDrafts)
     }
   }
 
@@ -196,48 +181,44 @@ struct CustomPauseWindowsEditorSheet: View {
     VStack(spacing: Spacing.md) {
       ForEach($drafts) { $draft in
         VStack(spacing: Spacing.md) {
-          HStack {
-            Spacer()
-            Button(role: .destructive) {
-              deleteDraft(id: draft.id)
-            } label: {
-              Image(systemName: "trash")
-                .font(.tidexFootnote)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(Color.tidexError)
-            .accessibilityLabel(Text(.shiftsAccessibilityDeleteItem(pauseDescription(draft))))
-          }
-
-          PauseWindowTimeInputs(
-            startTime: $draft.startTime,
-            endTime: $draft.endTime
-          )
-
-          HStack {
-            Text(.shiftsPauseEditorDurationLabel)
-              .font(.tidexFootnote)
-              .foregroundStyle(Color.tidexTextMuted)
-
-            Spacer()
-
-            Group {
-              if let durationMinutes = draft.durationMinutes {
-                Text("\(durationMinutes) \(String(localized: .commonMinutesShort))")
-              } else {
-                Text("—")
-              }
-            }
-            .font(.tidexBodyMedium)
-            .foregroundStyle(Color.tidexTextPrimary)
-          }
+          draftHeader(draft)
+          PauseWindowTimeInputs(startTime: $draft.startTime, endTime: $draft.endTime)
         }
         .padding(Spacing.md)
-        .background(Color.tidexSurfacePrimary)
-        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.xxl, style: .continuous))
+        .tidexRowSurface(cornerRadius: CornerRadius.xxl)
       }
+    }
+  }
+
+  private func draftHeader(_ draft: PauseWindowDraft) -> some View {
+    HStack(spacing: Spacing.xs) {
+      TidexValueRow {
+        Text(.shiftsPauseEditorDurationLabel)
+          .font(.tidexSubheadline)
+          .foregroundStyle(Color.tidexTextSecondary)
+      } value: {
+        Group {
+          if let durationMinutes = draft.durationMinutes {
+            Text("\(durationMinutes) \(String(localized: .commonMinutesShort))")
+          } else {
+            Text("—")
+          }
+        }
+        .font(.tidexBodyMedium)
+        .foregroundStyle(Color.tidexTextPrimary)
+      }
+      .accessibilityElement(children: .combine)
+      Button(role: .destructive) {
+        deleteDraft(id: draft.id)
+      } label: {
+        Image(systemName: "trash")
+          .font(.tidexLabel)
+          .frame(minWidth: 44, minHeight: 44)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(TidexPressStyle())
+      .foregroundStyle(Color.tidexError)
+      .accessibilityLabel(Text(.shiftsAccessibilityDeleteItem(pauseDescription(draft))))
     }
   }
 
@@ -249,16 +230,15 @@ struct CustomPauseWindowsEditorSheet: View {
       HStack(spacing: Spacing.xs) {
         Image(systemName: "plus")
           .foregroundStyle(Color.tidexBlueText)
+          .accessibilityHidden(true)
         Text(.shiftsPauseEditorAddWindow)
           .foregroundStyle(Color.tidexBlueText)
       }
-      .font(.tidexLabelStrong)
-      .frame(maxWidth: .infinity)
-      .padding(.vertical, Spacing.md)
-      .background(Color.tidexBlue.opacity(0.08))
-      .clipShape(Capsule())
+      .font(.tidexButton)
+      .tidexActionLabel()
+      .background(Color.tidexBlue.opacity(0.08), in: Capsule())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
   }
 
   private func initializeDrafts() {
@@ -293,7 +273,7 @@ private struct PauseWindowTimeInputs: View {
   @Binding var endTime: Date?
 
   @State private var focusController = TimeInputFocusController()
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @ScaledMetric(relativeTo: .body) private var fieldWidth: CGFloat = 156
 
   private var startLabel: String {
     String(localized: .commonStart)
@@ -303,14 +283,8 @@ private struct PauseWindowTimeInputs: View {
     String(localized: .commonEnd)
   }
 
-  /// The two inputs stack at accessibility text sizes, where two columns can't fit.
-  private var layout: AnyLayout {
-    dynamicTypeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(spacing: Spacing.sm)) : AnyLayout(HStackLayout(spacing: Spacing.sm))
-  }
-
   var body: some View {
-    layout {
+    TimeInputsLayout(fieldWidth: fieldWidth) {
       NumericTimeInput(
         time: $startTime,
         label: startLabel,

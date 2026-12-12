@@ -40,6 +40,7 @@ internal struct WeekHeaderView: View {
         .font(.tidexLabelStrong)
         .foregroundStyle(Color.tidexTextPrimary)
     }
+    .monospacedDigit()
     .padding(.horizontal, Spacing.xxs)
     .padding(.vertical, Spacing.xs)
     .accessibilityElement(children: .ignore)

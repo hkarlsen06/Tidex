@@ -89,6 +89,7 @@ struct ShiftRowCard: View {
     // Button adds its own gesture recognizer that conflicts with the List row's .swipeActions
     cardContent
       .contentShape(RoundedRectangle(cornerRadius: CornerRadius.card))
+      .hoverEffect(.highlight, isEnabled: onTap != nil)
       .onTapGesture {
         onTap?()
       }
@@ -239,8 +240,9 @@ struct ShiftRowCard: View {
     Text(timeRangeText)
       .font(.tidexSubheadline)
       .foregroundStyle(Color.tidexTextPrimary)
-      .lineLimit(1)
-      .fixedSize(horizontal: true, vertical: false)
+      .lineLimit(usesFixedCardHeight ? 1 : nil)
+      .minimumScaleFactor(usesFixedCardHeight ? 0.85 : 1)
+      .fixedSize(horizontal: false, vertical: true)
       .environment(\.layoutDirection, .leftToRight)
   }
 

@@ -59,6 +59,6 @@ struct NextShiftDayCard: View {
         interval: next.interval, zone: .current, now: now, topPadding: topPadding,
         showsBar: showsBar)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
   }
 }

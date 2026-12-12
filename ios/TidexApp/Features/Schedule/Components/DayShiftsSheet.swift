@@ -83,43 +83,22 @@ struct DayShiftsSheet: View {
     let layout =
       dynamicTypeSize.isAccessibilitySize
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.md))
-      : AnyLayout(HStackLayout(spacing: Spacing.lg))
+      : AnyLayout(HStackLayout(spacing: Spacing.sm))
     return layout {
-      // Total hours
-      VStack(spacing: Spacing.xxs) {
-        Text(formattedHours(totalHours))
-          .font(.tidexLargeTitle)
-          .foregroundStyle(Color.tidexTextPrimary)
-        Text(.shiftsDaySheetHours)
-          .font(.tidexFootnote)
-          .foregroundStyle(Color.tidexTextSecondary)
-      }
-
-      // Divider
+      summaryValue(.shiftsDaySheetHours, value: formattedHours(totalHours))
       if !dynamicTypeSize.isAccessibilitySize {
         Rectangle()
-          .fill(Color.tidexBorder)
+          .fill(Color.tidexSeparator)
           .frame(width: 1, height: 40)
           .accessibilityHidden(true)
       }
-
-      // Total earnings
-      VStack(spacing: Spacing.xxs) {
-        Text(formatCurrency(totalEarnings))
-          .font(.tidexLargeTitle)
-          .foregroundStyle(Color.tidexTextPrimary)
-        Text(.shiftsDaySheetEarnings)
-          .font(.tidexFootnote)
-          .foregroundStyle(Color.tidexTextSecondary)
-      }
-
-      if !dynamicTypeSize.isAccessibilitySize {
-        Spacer()
-      }
+      summaryValue(.shiftsDaySheetEarnings, value: formatCurrency(totalEarnings))
+      if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
 
       // Shift count badge
       Text("\(shifts.count)")
         .font(.tidexLabelStrong)
+        .accessibilityLabel(Text(.commonShiftCount(shifts.count)))
         .foregroundStyle(Color.tidexBlueText)
         .padding(.horizontal, Spacing.sm)
         .padding(.vertical, Spacing.xxxs)
@@ -128,11 +107,28 @@ struct DayShiftsSheet: View {
             .fill(Color.tidexBlue.opacity(0.1))
         )
     }
+    .monospacedDigit()
     .padding(Spacing.md)
     .background(
       RoundedRectangle(cornerRadius: CornerRadius.xxl)
         .fill(Color.tidexSurfaceSecondary)
     )
+  }
+
+  private func summaryValue(_ title: LocalizedStringResource, value: String) -> some View {
+    VStack(
+      alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .center, spacing: Spacing.xxs
+    ) {
+      Text(value)
+        .font(.tidexLargeTitle)
+        .foregroundStyle(Color.tidexTextPrimary)
+        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+        .minimumScaleFactor(0.75)
+      Text(title)
+        .font(.tidexFootnote)
+        .foregroundStyle(Color.tidexTextSecondary)
+    }
+    .accessibilityElement(children: .combine)
   }
 
   // MARK: - Shift Card
@@ -143,36 +139,22 @@ struct DayShiftsSheet: View {
       onShiftTapped(shift)
     } label: {
       HStack(spacing: Spacing.sm) {
-        // Time range
-        VStack(alignment: .leading, spacing: Spacing.micro) {
-          Text(formatTimeRange(shift))
-            .font(.tidexBodyMedium)
-            .foregroundStyle(Color.tidexTextPrimary)
-            .environment(\.layoutDirection, .leftToRight)
+        TidexValueRow {
+          VStack(alignment: .leading, spacing: Spacing.micro) {
+            Text(formatTimeRange(shift))
+              .font(.tidexBodyMedium)
+              .foregroundStyle(Color.tidexTextPrimary)
+              .environment(\.layoutDirection, .leftToRight)
 
-          Text(formattedHours(shift.paidHours))
-            .font(.tidexSubheadline)
-            .foregroundStyle(Color.tidexTextSecondary)
-        }
-
-        Spacer()
-
-        // Earnings
-        VStack(alignment: .trailing, spacing: Spacing.micro) {
-          let displayAmount = shift.taxEnabled ? shift.netPay : shift.grossPay
-          Text(formatCurrency(displayAmount))
-            .font(.tidexHeadline)
-            .foregroundStyle(Color.tidexTextPrimary)
-
-          if shift.taxEnabled, shift.taxAmount > 0 {
-            Text("-\(formatCurrency(shift.taxAmount))")
-              .font(.tidexFootnote)
-              .foregroundStyle(Color.tidexTextMuted)
+            Text(formattedHours(shift.paidHours))
+              .font(.tidexSubheadline)
+              .foregroundStyle(Color.tidexTextSecondary)
           }
+        } value: {
+          shiftAmount(shift)
         }
-
-        // Chevron
-        Image(systemName: "chevron.right")
+        Image(systemName: "chevron.forward")
+          .accessibilityHidden(true)
           .font(.tidexLabelStrong)
           .foregroundStyle(Color.tidexTextMuted)
       }
@@ -182,7 +164,23 @@ struct DayShiftsSheet: View {
           .fill(Color.tidexSurfacePrimary)
       )
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
+  }
+
+  private func shiftAmount(_ shift: ShiftWithComputations) -> some View {
+    VStack(
+      alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing, spacing: Spacing.micro
+    ) {
+      let displayAmount = shift.taxEnabled ? shift.netPay : shift.grossPay
+      Text(formatCurrency(displayAmount))
+        .font(.tidexHeadline)
+        .foregroundStyle(Color.tidexTextPrimary)
+      if shift.taxEnabled, shift.taxAmount > 0 {
+        Text("−\(formatCurrency(shift.taxAmount))")
+          .font(.tidexFootnote)
+          .foregroundStyle(Color.tidexTextMuted)
+      }
+    }
   }
 
   // MARK: - Formatting

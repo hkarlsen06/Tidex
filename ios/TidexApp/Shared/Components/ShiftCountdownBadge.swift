@@ -16,46 +16,31 @@ struct ShiftCountdownBadge: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    if let finalCountdownSeconds, status == .active, finalCountdownSeconds > 0 {
-      Text("\(finalCountdownSeconds)")
-        .font(.tidexBodyMedium)
-        .monospacedDigit()
-        .frame(minWidth: 40)
-        .padding(.horizontal, Spacing.xs)
-        .padding(.vertical, Spacing.xxs)
-        .background(
-          RoundedRectangle(cornerRadius: CornerRadius.sm)
-            .fill(Color.tidexSuccess.opacity(0.2))
-        )
-        .foregroundStyle(Color.tidexSuccess)
-        .contentTransition(reduceMotion ? .identity : .numericText())
-        .animation(reduceMotion ? nil : .default, value: finalCountdownSeconds)
-    } else {
-      Text(text)
-        .font(.tidexCaption)
-        .monospacedDigit()
-        .padding(.horizontal, Spacing.xs)
-        .padding(.vertical, Spacing.xxs)
-        .background(
-          RoundedRectangle(cornerRadius: CornerRadius.sm)
-            .fill(backgroundColor)
-        )
-        .foregroundStyle(textColor)
-        .contentTransition(reduceMotion ? .identity : .numericText())
-        .animation(reduceMotion ? nil : .default, value: text)
-    }
+    let finalSeconds = finalCountdownSeconds.flatMap { status == .active && $0 > 0 ? $0 : nil }
+    let label = finalSeconds.map { String($0) } ?? text
+    Text(verbatim: label)
+      .font(.tidexCaptionStrong)
+      .monospacedDigit()
+      .frame(minWidth: finalSeconds == nil ? nil : 40)
+      .padding(.horizontal, Spacing.xs)
+      .padding(.vertical, Spacing.xxs)
+      .background(backgroundColor, in: .rect(cornerRadius: CornerRadius.sm))
+      .foregroundStyle(textColor)
+      .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
+      .motionAnimation(.feedback, value: label, reduceMotion: reduceMotion)
+      .accessibilityAddTraits(.updatesFrequently)
   }
 
   private var backgroundColor: Color {
     switch status {
     case .active:
-      return Color.tidexSuccess.opacity(0.15)
+      return Color.tidexSuccess.opacity(0.08)
 
     case .upcoming:
-      return Color.tidexBlue.opacity(0.15)
+      return Color.tidexBlue.opacity(0.08)
 
     case .past:
-      return Color.tidexTextMuted.opacity(0.15)
+      return .tidexSurfaceSecondary
     }
   }
 

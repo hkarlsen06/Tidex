@@ -677,7 +677,7 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
         }
 
         if let error = errorMessage {
-          errorBanner(message: error)
+          ErrorBanner(message: error)
         }
 
         if !isEditing {
@@ -795,13 +795,7 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     }
     ToolbarItem(placement: .topBarTrailing) {
       if isEditing {
-        Button(String(localized: .commonSave)) {
-          saveChanges()
-        }
-        .font(.tidexButton)
-        .foregroundStyle(Color.tidexBlueText)
-        .disabled(isSaving || !hasChanges)
-        .opacity(isSaving || !hasChanges ? 0.5 : 1)
+        TidexSaveButton(isSaving: isSaving, canSave: hasChanges, action: saveChanges)
       } else {
         Button(String(localized: .commonDone)) {
           dismiss()

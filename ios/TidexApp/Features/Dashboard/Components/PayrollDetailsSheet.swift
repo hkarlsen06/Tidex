@@ -378,7 +378,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
         .frame(minHeight: 44)
         .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
       .foregroundStyle(Color.tidexBlueText)
       .accessibilityIdentifier("payroll-details.pay-settings")
     }
@@ -395,7 +395,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
       let isExpanded = expandedAdjustmentSectionIds.contains(sectionId)  // swiftlint:disable:this explicit_type_interface line_length
 
       Button {
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {  // swiftlint:disable:this no_magic_numbers
+        MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
           if isExpanded {
             expandedAdjustmentSectionIds.remove(sectionId)
           } else {
@@ -410,7 +410,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
           isExpanded: isExpanded
         )
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
       .accessibilityValue(expansionValue(isExpanded))
 
       if isExpanded {
@@ -443,13 +443,11 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
               Text(.dashboardPayrollDetailsAddAdjustment)
                 .font(.tidexLabel)
             }
-            .foregroundStyle(Color.tidexTextSecondary)
-            .padding(.vertical, Spacing.xs)
-            .frame(maxWidth: .infinity)
-            .background(Color.tidexBlue.opacity(0.08))  // swiftlint:disable:this no_magic_numbers
-            .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
+            .foregroundStyle(Color.tidexBlueText)
+            .tidexActionLabel()
+            .background(Color.tidexBlue.opacity(0.08), in: Capsule())
           }
-          .buttonStyle(.plain)
+          .buttonStyle(TidexPressStyle())
         }
       }
     }
@@ -489,25 +487,11 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
       ? .dashboardPayrollDetailsAdjustments
       : kind == .taxable
         ? .dashboardPayrollDetailsAdjustmentsBeforeTax : .dashboardPayrollDetailsAdjustmentsAfterTax
-    return HStack(spacing: Spacing.xs) {
-      Text(label)
-        .font(.tidexSubheadline)
-        .foregroundStyle(Color.tidexTextSecondary)
-
-      Image(systemName: "chevron.down")
-        .font(.tidexFootnote)
-        .foregroundStyle(Color.tidexTextMuted)
-        .rotationEffect(.degrees(isExpanded ? 180 : 0))  // swiftlint:disable:this no_magic_numbers
-        .accessibilityHidden(true)
-
-      Spacer()
-
-      Text(total == 0 ? "–" : formatSignedCurrency(total, currency: breakdown.currency))
-        .font(.tidexLabel)
-        .foregroundStyle(Color.tidexTextPrimary)
-    }
-    .contentShape(Rectangle())
-    .accessibilityElement(children: .combine)
+    return EarningsDisclosureRow(
+      title: Text(label),
+      amount: total == 0 ? "–" : formatSignedCurrency(total, currency: breakdown.currency),
+      isExpanded: isExpanded
+    )
   }
 
   private func supplementBreakdownSection(_ breakdown: PayrollCardJobBreakdown) -> some View {
@@ -518,7 +502,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
 
       if canExpand {
         Button {
-          withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {  // swiftlint:disable:this no_magic_numbers
+          MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
             if isExpanded {
               expandedSupplementJobIds.remove(breakdown.id)
             } else {
@@ -528,7 +512,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
         } label: {
           supplementTotalRow(breakdown, showsChevron: true, isExpanded: isExpanded)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TidexPressStyle())
         .accessibilityValue(expansionValue(isExpanded))
         .accessibilityIdentifier("payroll-details.supplements")
       } else {
@@ -548,30 +532,14 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
     showsChevron: Bool,
     isExpanded: Bool
   ) -> some View {
-    HStack(spacing: Spacing.xs) {
-      Text(
+    EarningsDisclosureRow(
+      title: Text(
         breakdown.supplementBreakdowns.contains(where: \.isOvertime)
           ? .shiftsSupplementsAndOvertime : .shiftsTotalSupplement
-      )
-      .font(.tidexSubheadline)
-      .foregroundStyle(Color.tidexTextSecondary)
-
-      if showsChevron {
-        Image(systemName: "chevron.down")
-          .font(.tidexFootnote)
-          .foregroundStyle(Color.tidexTextMuted)
-          .rotationEffect(.degrees(isExpanded ? 180 : 0))  // swiftlint:disable:this no_magic_numbers
-          .accessibilityHidden(true)
-      }
-
-      Spacer()
-
-      Text(formatSignedCurrency(breakdown.supplementPay, currency: breakdown.currency))
-        .font(.tidexLabel)
-        .foregroundStyle(Color.tidexTextPrimary)
-    }
-    .contentShape(Rectangle())
-    .accessibilityElement(children: .combine)
+      ),
+      amount: formatSignedCurrency(breakdown.supplementPay, currency: breakdown.currency),
+      isExpanded: showsChevron ? isExpanded : nil
+    )
   }
 
   private func supplementBreakdownCard(
@@ -596,7 +564,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
 
       if canExpand {
         Button {
-          withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {  // swiftlint:disable:this no_magic_numbers
+          MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
             if isExpanded {
               expandedPostDeductionJobIds.remove(breakdown.id)
             } else {
@@ -606,7 +574,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
         } label: {
           postDeductionTotalRow(breakdown, showsChevron: true, isExpanded: isExpanded)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TidexPressStyle())
         .accessibilityValue(expansionValue(isExpanded))
       } else {
         postDeductionTotalRow(breakdown, showsChevron: false, isExpanded: false)
@@ -625,27 +593,11 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
     showsChevron: Bool,
     isExpanded: Bool
   ) -> some View {
-    HStack(spacing: Spacing.xs) {
-      Text(.shiftsBreakDeduction)
-        .font(.tidexSubheadline)
-        .foregroundStyle(Color.tidexTextSecondary)
-
-      if showsChevron {
-        Image(systemName: "chevron.down")
-          .font(.tidexFootnote)
-          .foregroundStyle(Color.tidexTextMuted)
-          .rotationEffect(.degrees(isExpanded ? 180 : 0))  // swiftlint:disable:this no_magic_numbers
-          .accessibilityHidden(true)
-      }
-
-      Spacer()
-
-      Text("−\(formatCurrency(breakdown.postDeductions, currency: breakdown.currency))")
-        .font(.tidexLabel)
-        .foregroundStyle(Color.tidexTextPrimary)
-    }
-    .contentShape(Rectangle())
-    .accessibilityElement(children: .combine)
+    EarningsDisclosureRow(
+      title: Text(.shiftsBreakDeduction),
+      amount: "−\(formatCurrency(breakdown.postDeductions, currency: breakdown.currency))",
+      isExpanded: showsChevron ? isExpanded : nil
+    )
   }
 
   @ViewBuilder
@@ -720,6 +672,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
               .lineLimit(isLargeText ? nil : 1)
               .layoutPriority(1)
           }
+          .monospacedDigit()
           .frame(maxWidth: .infinity, alignment: .leading)
 
           Text(adjustment.description)
@@ -731,7 +684,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
         }
         .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
       .accessibilityHint(Text(.dashboardPayrollDetailsEditAdjustment))
 
       curatedAdjustmentLink(adjustment)
@@ -758,7 +711,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
         } label: {
           curatedAdjustmentText(text)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TidexPressStyle())
       } else if let linkText, let url = URL(string: linkText) {
         Link(destination: url) {
           curatedAdjustmentText(text)
@@ -875,11 +828,11 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
 
   /// Brutto sits between line items and the total, so its label reads in primary color.
   private func subtotalRow(label: String, value: String) -> some View {
-    HStack {
+    TidexValueRow {
       Text(label)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextPrimary)
-      Spacer()
+    } value: {
       Text(value)
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextPrimary)
@@ -1093,6 +1046,7 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
               )
               .accessibilityIdentifier("payroll-adjustment.amount")
               .keyboardType(.numbersAndPunctuation)
+              .monospacedDigit()
               .focused($focusedField, equals: .amount)
               .onChange(of: amountText) { _, newValue in
                 let sanitized = sanitizedAmountText(newValue)  // swiftlint:disable:this explicit_type_interface
@@ -1324,7 +1278,7 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
       }
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityAddTraits(category == option ? .isSelected : [])
   }
 
@@ -1373,7 +1327,7 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
       }
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityAddTraits(taxTreatment == option ? .isSelected : [])
   }
 

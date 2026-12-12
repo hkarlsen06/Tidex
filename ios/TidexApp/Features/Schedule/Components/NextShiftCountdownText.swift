@@ -59,6 +59,7 @@ internal struct NextShiftCountdownText: View {
     ) { context in
       Text(countdownText(at: context.date))
         .font(.tidexCaptionRegular)
+        .monospacedDigit()
         .foregroundStyle(Color.tidexTextMuted)
         .accessibilityAddTraits(.updatesFrequently)
     }

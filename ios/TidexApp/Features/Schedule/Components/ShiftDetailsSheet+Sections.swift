@@ -25,25 +25,7 @@ extension ShiftDetailsSheet {
 
   private var headerTimeSummary: some View {
     VStack(alignment: .leading, spacing: Spacing.xxs) {
-      HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
-        Text(formattedDate)
-          .font(.tidexSubheadline)
-          .foregroundStyle(Color.tidexTextSecondary)
-
-        Spacer(minLength: 0)
-
-        // Job badge (only shown when user has multiple jobs)
-        if let jobName, !jobName.isEmpty {
-          WorkplaceNameText(
-            name: jobName,
-            colorHex: jobColorHex,
-            font: .tidexFootnoteMedium,
-            fallbackBadgeColor: .tidexBlue,
-            lineLimit: dynamicTypeSize.isAccessibilitySize ? nil : 1,
-            maxTextWidth: dynamicTypeSize.isAccessibilitySize ? nil : 160
-          )
-        }
-      }
+      dateAndWorkplace
 
       Text(formattedTimeRange)
         .font(.tidexAmountLarge)
@@ -66,46 +48,51 @@ extension ShiftDetailsSheet {
         otherClockRow(sharedTime)
       }
     }
+    .monospacedDigit()
     .accessibilityElement(children: .combine)
   }
 
-  /// The same shift on the clock the header doesn't lead with. The value drops under its label
-  /// when the two don't fit on one line.
-  private func otherClockRow(_ sharedTime: SharedShiftTimeContext) -> some View {
-    let label = Text(
-      sharedTime.display == .viewer ? .friendTime(sharedTime.friendName) : .sharingTimeYourTime
-    )
-    .foregroundStyle(Color.tidexTextSecondary)
-    let value = Text(sharedTime.otherTimeRange())
-      .foregroundStyle(Color.tidexTextPrimary)
-      .environment(\.layoutDirection, .leftToRight)
-
-    return ViewThatFits(in: .horizontal) {
-      HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
-        label
-        Spacer(minLength: Spacing.xs)
-        value
-      }
-      VStack(alignment: .leading, spacing: Spacing.micro) {
-        label
-        value
+  private var dateAndWorkplace: some View {
+    TidexValueRow {
+      Text(formattedDate)
+        .font(.tidexSubheadline)
+        .foregroundStyle(Color.tidexTextSecondary)
+    } value: {
+      if let jobName, !jobName.isEmpty {
+        WorkplaceNameText(
+          name: jobName,
+          colorHex: jobColorHex,
+          font: .tidexFootnoteMedium,
+          fallbackBadgeColor: .tidexBlue,
+          lineLimit: dynamicTypeSize.isAccessibilitySize ? nil : 2
+        )
       }
     }
+  }
+
+  private func otherClockRow(_ sharedTime: SharedShiftTimeContext) -> some View {
+    TidexValueRow {
+      Text(
+        sharedTime.display == .viewer ? .friendTime(sharedTime.friendName) : .sharingTimeYourTime
+      )
+      .foregroundStyle(Color.tidexTextSecondary)
+    } value: {
+      Text(sharedTime.otherTimeRange())
+        .foregroundStyle(Color.tidexTextPrimary)
+        .environment(\.layoutDirection, .leftToRight)
+    }
     .font(.tidexFootnote)
-    .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.top, Spacing.xs)
     .overlay(alignment: .top) { Divider() }
     .padding(.top, Spacing.xxs)
   }
 
   private var headerPaySummary: some View {
-    HStack(alignment: .firstTextBaseline) {
+    TidexValueRow {
       Text(headlinePayLabel)
         .font(.tidexSubheadline)
         .foregroundStyle(Color.tidexTextSecondary)
-
-      Spacer()
-
+    } value: {
       Text(formatCurrency(headlinePay))
         .font(.tidexLargeTitle)
         .foregroundStyle(Color.tidexTextPrimary)
@@ -249,7 +236,7 @@ extension ShiftDetailsSheet {
       Button(action: action) {
         detailRowContent(item)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
     } else {
       detailRowContent(item)
         .accessibilityElement(children: .combine)
@@ -260,31 +247,12 @@ extension ShiftDetailsSheet {
     HStack(spacing: Spacing.sm) {
       Image(systemName: item.systemImage)
         .font(.tidexBody)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .foregroundStyle(Color.tidexTextSecondary)
         .frame(width: Spacing.iconSize)
         .accessibilityHidden(true)
 
-      VStack(alignment: .leading, spacing: Spacing.micro) {
-        Text(item.title)
-          .font(.tidexBodyMedium)
-          .foregroundStyle(item.titleColor)
-          .multilineTextAlignment(.leading)
-
-        if let subtitle = item.subtitle {
-          Text(subtitle)
-            .font(.tidexFootnote)
-            .foregroundStyle(Color.tidexTextSecondary)
-            .multilineTextAlignment(.leading)
-        }
-      }
-
-      Spacer(minLength: Spacing.xs)
-
-      if let value = item.value {
-        Text(value)
-          .font(.tidexSubheadline)
-          .foregroundStyle(Color.tidexTextSecondary)
-      }
+      detailLabels(item)
 
       if item.action != nil {
         Image(systemName: "chevron.right")
@@ -300,24 +268,38 @@ extension ShiftDetailsSheet {
     .contentShape(Rectangle())
   }
 
+  private func detailLabels(_ item: DetailRowItem) -> some View {
+    TidexValueRow {
+      VStack(alignment: .leading, spacing: Spacing.micro) {
+        Text(item.title)
+          .font(.tidexBodyMedium)
+          .foregroundStyle(item.titleColor)
+        if let subtitle = item.subtitle {
+          Text(subtitle)
+            .font(.tidexFootnote)
+            .foregroundStyle(Color.tidexTextSecondary)
+        }
+      }
+    } value: {
+      if let value = item.value {
+        Text(value)
+          .font(.tidexSubheadline)
+          .foregroundStyle(Color.tidexTextSecondary)
+      }
+    }
+    .multilineTextAlignment(.leading)
+  }
+
   // MARK: - Editable Time Section
 
   var editableTimeSection: some View {
     VStack(spacing: Spacing.md) {
-      // Date picker row
-      HStack {
-        Text(.shiftsDate)
-          .font(.tidexSubheadline)
-          .foregroundStyle(Color.tidexTextSecondary)
-        Spacer()
-        DatePicker(
-          String(localized: .shiftsDate),
-          selection: $editedDate,
-          displayedComponents: .date
-        )
-        .labelsHidden()
-        .tint(.tidexTextPrimary)
-      }
+      DatePicker(
+        String(localized: .shiftsDate), selection: $editedDate, displayedComponents: .date
+      )
+      .font(.tidexSubheadline)
+      .foregroundStyle(Color.tidexTextSecondary)
+      .tint(.tidexBlueText)
 
       Divider()
 
@@ -328,32 +310,12 @@ extension ShiftDetailsSheet {
         focusedFieldBinding: $focusedTimeField
       )
 
-      // Info about cross-midnight shifts
       if isCrossMidnightShift {
-        HStack(spacing: Spacing.xs) {
-          Image(systemName: "moon.fill")
-            .font(.tidexCaption)
-            .foregroundStyle(Color.tidexTextSecondary)
-          Text(.shiftsCrossMidnightInfo)
-            .font(.tidexFootnote)
-            .foregroundStyle(Color.tidexTextSecondary)
-          Spacer()
-        }
-        .padding(.top, Spacing.xxs)
+        editHint(.shiftsCrossMidnightInfo, systemImage: "moon.fill")
       }
 
-      // Virtual shift info (will be converted to regular shift)
       if isVirtualShift {
-        HStack(spacing: Spacing.xs) {
-          Image(systemName: "info.circle")
-            .font(.tidexSubheadline)
-            .foregroundStyle(Color.tidexTextSecondary)
-          Text(.shiftsVirtualConversionInfo)
-            .font(.tidexFootnote)
-            .foregroundStyle(Color.tidexTextSecondary)
-          Spacer()
-        }
-        .padding(.top, Spacing.xxs)
+        editHint(.shiftsVirtualConversionInfo, systemImage: "info.circle")
       }
     }
     .padding(Spacing.md)
@@ -361,6 +323,14 @@ extension ShiftDetailsSheet {
       RoundedRectangle(cornerRadius: CornerRadius.xxl)
         .fill(Color.tidexSurfacePrimary)
     )
+  }
+
+  private func editHint(_ text: LocalizedStringResource, systemImage: String) -> some View {
+    Label(text, systemImage: systemImage)
+      .font(.tidexFootnote)
+      .foregroundStyle(Color.tidexTextSecondary)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .fixedSize(horizontal: false, vertical: true)
   }
 
   var noteEditorSection: some View {
@@ -407,27 +377,6 @@ extension ShiftDetailsSheet {
     return endStr <= startStr && endStr != "00:00"
   }
 
-  // MARK: - Error Banner
-
-  @ViewBuilder
-  func errorBanner(message: String) -> some View {
-    HStack(spacing: Spacing.xs) {
-      Image(systemName: "exclamationmark.triangle.fill")
-        .font(.tidexSubheadline)
-        .foregroundStyle(Color.tidexError)
-        .accessibilityHidden(true)
-      Text(message)
-        .font(.tidexSubheadline)
-        .foregroundStyle(Color.tidexError)
-      Spacer()
-    }
-    .announcesToVoiceOver(message)
-    .padding(Spacing.sm)
-    .background(
-      RoundedRectangle(cornerRadius: CornerRadius.lg)
-        .fill(Color.tidexError.opacity(0.1))
-    )
-  }
 }
 
 extension ShiftDetailsSheet {

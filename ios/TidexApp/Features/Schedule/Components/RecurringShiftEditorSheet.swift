@@ -207,13 +207,7 @@ struct RecurringShiftEditorSheet: View {
       .foregroundStyle(Color.tidexTextSecondary)
     }
     ToolbarItem(placement: .topBarTrailing) {
-      Button(String(localized: .commonSave)) {
-        saveChanges()
-      }
-      .font(.tidexButton)
-      .foregroundStyle(Color.tidexBlueText)
-      .disabled(isSaving || !hasChanges || !canSave)
-      .opacity(isSaving || !hasChanges || !canSave ? 0.5 : 1)
+      TidexSaveButton(isSaving: isSaving, canSave: hasChanges && canSave, action: saveChanges)
     }
   }
 
@@ -309,8 +303,10 @@ struct RecurringShiftEditorSheet: View {
           .padding(.vertical, Spacing.xxxs)
           .background(Color.tidexBlue.opacity(0.12))
           .clipShape(Capsule())
+          .frame(minHeight: 44)
+          .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
       .accessibilityLabel(
         Text(.shiftsAccessibilityRestoreItem(formattedExclusionDate(dateISO)))
       )
@@ -327,12 +323,10 @@ struct RecurringShiftEditorSheet: View {
       Label(.recurringEditorDeleteButton, systemImage: "trash")
         .font(.tidexLabelStrong)
         .foregroundStyle(Color.tidexError)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, Spacing.sm)
-        .background(Color.tidexError.opacity(0.1))
-        .clipShape(Capsule())
+        .tidexActionLabel()
+        .background(Color.tidexError.opacity(0.08), in: Capsule())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
   }
 
   // MARK: - Helpers

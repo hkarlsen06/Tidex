@@ -69,6 +69,7 @@ struct EventRowCard: View {
   var body: some View {
     content
       .contentShape(RoundedRectangle(cornerRadius: CornerRadius.card))
+      .hoverEffect(.highlight, isEnabled: onTap != nil)
       .onTapGesture {
         onTap?()
       }
@@ -118,21 +119,24 @@ struct EventRowCard: View {
     } trailingTop: {
       Text(event.note)
         .font(.tidexTitle)
-        .tracking(-0.5)
         .foregroundStyle(Color.tidexTextPrimary)
-        .multilineTextAlignment(.trailing)
+        .multilineTextAlignment(usesFixedCardHeight ? .trailing : .leading)
         .lineLimit(usesFixedCardHeight ? 2 : nil)
         .truncationMode(.tail)
         .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: usesFixedCardHeight ? 170 : .infinity, alignment: .trailing)
+        .frame(
+          maxWidth: usesFixedCardHeight ? 170 : .infinity,
+          alignment: usesFixedCardHeight ? .trailing : .leading)
     } trailingBottom: {
       if isContinuingFromPreviousDay {
         Text(dateRangeText)
           .font(.tidexMicro)
           .foregroundStyle(Color.tidexTextMuted)
-          .multilineTextAlignment(.trailing)
+          .multilineTextAlignment(usesFixedCardHeight ? .trailing : .leading)
           .lineLimit(usesFixedCardHeight ? 1 : nil)
-          .frame(maxWidth: usesFixedCardHeight ? 170 : .infinity, alignment: .trailing)
+          .frame(
+            maxWidth: usesFixedCardHeight ? 170 : .infinity,
+            alignment: usesFixedCardHeight ? .trailing : .leading)
       }
     }
     .padding(.horizontal, isElevated ? Spacing.mlg : 0)
@@ -167,8 +171,9 @@ struct EventRowCard: View {
     Text(subtitleText)
       .font(.tidexSubheadline)
       .foregroundStyle(Color.tidexTextPrimary)
-      .lineLimit(1)
-      .fixedSize(horizontal: true, vertical: false)
+      .lineLimit(usesFixedCardHeight ? 1 : nil)
+      .minimumScaleFactor(usesFixedCardHeight ? 0.85 : 1)
+      .fixedSize(horizontal: false, vertical: true)
       .environment(\.layoutDirection, .leftToRight)
   }
 
