@@ -17,6 +17,7 @@ T3 = Path.home() / ".t3"
 PROJECT = T3 / "scratch"
 STATE = Path.home() / ".local/state/uptime-investigations"
 MODEL = "gpt-6.3-astra"
+DRILL = "Status page drill"
 MONITORS = {
     4: "Paeonia website", 5: "Paeonia API", 6: "Paeonia media",
     7: "Tidex website", 8: "Tidex services", 9: "Tidex calendar", 10: "Tidex sign-in",
@@ -26,7 +27,7 @@ KNOWN = {
     "Tidex sign-in", "Tidex keys", "Tidex web app", "Tidex launch settings",
     "missing host heartbeat", "missing network heartbeat", "server network checks",
     "server host checks", "home alert delivery or recipient refresh",
-    "home relay unavailable", "server alert mail delivery",
+    "home relay unavailable", "server alert mail delivery", DRILL,
 }
 
 
@@ -76,13 +77,34 @@ def cli(*args):
     return json.loads(process.stdout)
 
 
-def dispatch(event):
-    # If T3 accepted a start but the caller lost its reply, recover the receipt first.
-    title = "Network investigation · " + event["id"]
-    for thread in cli("list", "--project", str(PROJECT)):
-        if thread["title"] == title:
-            return thread
-    message = (
+def instructions(event):
+    command = f"python3 -B /srv/uptime/operator/announce.py {event['id']} "
+    publishing = (
+        "The owner explicitly authorizes you to publish updates on the public status pages and RSS. "
+        f"Run {command}PRODUCT STAGE --title 'Short title' with your message on stdin. "
+        "Use a quoted heredoc. PRODUCT is tidex or paeonia. Use the same command without --title "
+        "for each follow-up. Write concise plain language in English and Norwegian separated by a blank line. "
+        "Share only confirmed user impact, actions and next steps. Never publish logs, personal data, "
+        "internal names, credentials or speculative causes. Verify your posts in the events array at "
+        "https://status.PRODUCT.no/availability.json after the next export (every 30 seconds). "
+    )
+    if event["checks"] == [DRILL]:
+        return (
+            "This is the owner's live end-to-end status drill. Only the disposable local test service "
+            "is in scope. Never change production, monitors, or real incidents. "
+            "Check curl --unix-socket /srv/uptime/data/relay/status-drill.sock -s -i http://localhost/health. "
+            "If the test socket is gone, report that and stop. "
+            + publishing +
+            "For BOTH products post investigating immediately, explaining this is a simulation with no "
+            "customer impact. Inspect /srv/uptime/scripts/outage_drill.py and post identified on both. "
+            "Wait for those posts to appear publicly. Repair only the drill by removing exactly "
+            "/srv/uptime/data/relay/status-drill.fault. Verify HTTP 200, post monitoring on both, "
+            "then verify the next /srv/uptime/data/relay/network-watch.json has cleared Status page drill "
+            "from active. Post resolved on both, verify all four entries per page and return their links. "
+            "The helper adds [TEST] to titles and messages automatically. Keep all test posts for the owner. "
+            "Do not stop the drill service or send other notifications."
+        )
+    return (
         "An automatic Paeonia and Tidex watchdog investigation was requested by the owner. "
         f"At {event['at']} the confirmed checks were {', '.join(event['checks'])}. "
         "You have full access. Investigate promptly and proactively repair the underlying fault "
@@ -94,9 +116,24 @@ def dispatch(event):
         "sudo -n journalctl -u backend-network -u supabase-watchdog, /srv/backup, the "
         "two down-south-tunnel instances, Docker, public Caddy and caddy-private. "
         "Keep SSH and admin access private and preserve the two independent IP paths. "
-        "Leave public incident announcements to the owner."
+        + publishing +
+        "Check for a matching ongoing incident with python3 -B /srv/uptime/operator/announce.py --list. "
+        "For the same ongoing incident use --existing UUID on every post instead of starting another. "
+        "For each affected app post investigating promptly on evidence of user-facing trouble. "
+        "Keep internal-only alerts private. Post identified when you confirm a cause, post progress "
+        "at material changes and at least every 15 minutes during an ongoing investigation, monitoring "
+        "after a fix and resolved only after fresh checks confirm recovery. If publishing is down, "
+        "keep repairing and catch up when it returns. Report any unposted updates to the owner."
     )
-    return cli("start", "--provider", "codex", "--model", MODEL, "--title", title, str(PROJECT), message)
+
+
+def dispatch(event):
+    # If T3 accepted a start but the caller lost its reply, recover the receipt first.
+    title = "Network investigation · " + event["id"]
+    for thread in cli("list", "--project", str(PROJECT)):
+        if thread["title"] == title:
+            return thread
+    return cli("start", "--provider", "codex", "--model", MODEL, "--title", title, str(PROJECT), instructions(event))
 
 
 def save(state):
@@ -124,9 +161,12 @@ def update(problems, now, counters=None):
         if count > seen.get(source, 0):
             changed.add(f"server {source} checks")
         seen[source] = count
-    if changed:
+    # A simultaneous real outage always gets its own production investigation.
+    for group in (changed - {DRILL}, changed & {DRILL}):
+        if not group:
+            continue
         at = datetime.fromtimestamp(now, timezone.utc).isoformat(timespec="seconds")
-        pending.append({"id": uuid.uuid4().hex[:12], "at": at, "checks": sorted(changed)})
+        pending.append({"id": uuid.uuid4().hex[:12], "at": at, "checks": sorted(group)})
     state.update(time=now, previous=sorted(problems), active=sorted(current))
     save(state)
     if pending:

@@ -15,6 +15,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "operator"))
 import publish
+import announce
 import status_snapshot as snapshot
 
 
@@ -45,6 +46,30 @@ class Publishing(unittest.TestCase):
         self.assertEqual(len(entries), 4)
         self.assertEqual(len({entry.findtext("guid") for entry in entries}), 4)
         self.assertIn("Resolved", entries[0].findtext("title"))
+
+    def test_drill_announcements_are_separate_and_safe_to_retry(self):
+        test = dict(id="123456789abc", checks=["Status page drill"])
+        real = dict(id="abcdef123456", checks=["Tidex web app"])
+        for slug in ("tidex", "paeonia"):
+            for stage in ("investigating", "identified", "monitoring", "resolved"):
+                for retry in range(2):
+                    link = announce.write(self.db, test, slug, stage, "Service check", stage)
+            incident, = snapshot.notices(self.db, slug)
+            self.assertEqual(link, f"https://status.{slug}.no/#incident-" + incident["id"])
+            self.assertEqual(incident["title"], "[TEST] Service check")
+            self.assertEqual(len(incident["items"]), 4)
+            self.assertTrue(all(i["body"].startswith("[TEST] ") for i in incident["items"]))
+        with self.assertRaises(ValueError):
+            announce.write(self.db, real, "paeonia", "investigating", None, "Update", incident["id"])
+        with self.assertRaises(ValueError):
+            announce.write(self.db, real, "tidex", "investigating", "[TEST] No", "Text")
+        first = announce.write(self.db, real, "tidex", "investigating", "Web app", "Checking")
+        uid = first.split("#incident-")[1]
+        with self.assertRaises(ValueError):
+            announce.write(self.db, test, "tidex", "identified", None, "Update", uid)
+        self.assertEqual(announce.write(self.db, real, "tidex", "monitoring", None, "Fixed", uid), first)
+        self.assertEqual(announce.write(self.db, real, "tidex", "investigating", "Web app", "Checking"), first)
+        self.assertEqual(snapshot.notices(self.db, "tidex")[0]["items"][0]["stage"], "monitoring")
 
     def test_publish_without_kuma(self):
         publish.append(self.db, self.item)

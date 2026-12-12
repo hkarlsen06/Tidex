@@ -30,6 +30,17 @@ class Investigations(unittest.TestCase):
             app.update(errors, 1090)
             self.assertEqual(send.call_count, 2)
 
+    def test_drill_never_changes_the_real_investigation(self):
+        with patch.object(app, "cli", side_effect=[[], {"threadId": "a"}, [], {"threadId": "b"}]) as run:
+            for i in range(3):
+                app.update({app.DRILL, "Tidex sign-in"}, 1000 + i)
+        real, drill = [c.args[-1] for c in run.call_args_list if c.args[0] == "start"]
+        self.assertIn("Tidex sign-in", real)
+        self.assertIn("announce.py", real)
+        self.assertNotIn("status-drill", real)
+        self.assertIn("status-drill.fault", drill)
+        self.assertNotIn("ssh down-south", drill)
+
     def test_lost_reply_recovers_original_thread_without_replay(self):
         with patch.object(app, "cli", side_effect=[[], TimeoutError()]) as run:
             with self.assertRaises(TimeoutError):

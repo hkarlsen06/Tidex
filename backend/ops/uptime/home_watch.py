@@ -21,6 +21,18 @@ for app in ("tidex", "paeonia"):
     PUBLIC[app.capitalize() + " keys"] = f"clerk.{app}.no/.well-known/jwks.json"
 LOCAL = "http://127.0.0.1:8091"
 STATE = Path("/state/network-watch.json")
+DRILL = "Status page drill"
+
+
+def drill_failed():
+    socket = STATE.parent / "status-drill.sock"
+    if not socket.is_socket():
+        return False
+    try:
+        with httpx.Client(transport=httpx.HTTPTransport(uds=str(socket)), timeout=2) as client:
+            return client.get("http://localhost/health").status_code == 503
+    except httpx.HTTPError:
+        return False
 
 
 def validate(path, response):
@@ -97,6 +109,7 @@ def observe(problems, now, available, counters=None, sync=None):
             current.update(active & {f"server {source} checks", "server alert mail delivery"})
     pending = state.get("pending", [])
     for title, labels in (("Network problem", current - active), ("Network recovered", active - current)):
+        labels.discard(DRILL)
         if labels:
             pending.append({"id": str(uuid.uuid4()), "thread": "uptime-network",
                             "title": title, "body": ", ".join(sorted(labels))})
@@ -124,10 +137,12 @@ def main():
         available = health.get("device_count", 0) > 0
     except (httpx.HTTPError, TypeError, AttributeError, ValueError):
         problems.add("home relay unavailable")
+    if drill_failed():
+        problems.add(DRILL)
     print(f"{len(PUBLIC)} public probes and private heartbeat. Problems: {sorted(problems)}")
     if sys.argv[1:] != ["--dry-run"]:
         observe(problems, time.time(), available, counters, sync)
-    return int(bool(problems))
+    return int(bool(problems - {DRILL}))
 
 
 if __name__ == "__main__":

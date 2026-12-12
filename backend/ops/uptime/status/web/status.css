@@ -492,8 +492,12 @@ footer,
   overflow-wrap: anywhere;
   scroll-margin: 18px;
 }
-#active .event {
+#active .event:not(.drill) {
   border-left: 4px solid var(--warn);
+}
+.drill .meta,
+.drill .update {
+  --tone: var(--brand);
 }
 .event summary {
   cursor: pointer;

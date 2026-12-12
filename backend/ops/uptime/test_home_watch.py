@@ -8,6 +8,15 @@ import home_watch as watch
 
 
 class HomeWatch(unittest.TestCase):
+    def test_drill_debounces_without_sending_real_notifications(self):
+        with tempfile.TemporaryDirectory() as root, patch.object(watch, "STATE", Path(root)/"state.json"), patch.object(watch, "send") as send:
+            for stamp in (1000, 1045):
+                watch.observe({watch.DRILL, "Tidex web app"}, stamp, True)
+                active = json.loads(watch.STATE.read_text())["active"]
+                self.assertEqual(watch.DRILL in active, stamp == 1045)
+            watch.observe(set(), 1090, True)
+            self.assertEqual([c.args[0]["body"] for c in send.call_args_list], ["Tidex web app"] * 2)
+
     def test_stale_or_failed_pulse_and_delivery(self):
         health = {"ok": True, "watchdog": {"host": {"checked": 1000}, "network": {"checked": 1000}}}
         self.assertEqual(watch.private(health, 1010), set())

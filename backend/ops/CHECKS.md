@@ -20,8 +20,12 @@ On depressed-louis the user timer `uptime-investigate.timer` reads the home watc
 
 Run `python3 /srv/uptime/scripts/investigate.py --check` as the T3 service owner to check the sources without opening a thread. The queue and the last 100 receipts are in `~/.local/state/uptime-investigations/events.json`. Pause new investigations with `systemctl --user stop uptime-investigate.timer`. This leaves monitoring and notifications running.
 
+For problems that affect customers the agent posts progress and recovery to each affected status page and its RSS feed. It uses `operator/announce.py` on depressed-louis and the incident desk's validation. The owner can add updates in the desk. Internal alerts stay private.
+
+To run a live drill, start `python3 -B /srv/uptime/scripts/outage_drill.py` as the T3 service owner. **This publishes test messages on both public pages and feeds.** The private HTTP service returns 503 until the agent clears its fault. The normal timers confirm the outage and start a separate investigation. Only the drill skips push notifications. The service exits after 15 minutes or three minutes after repair. Test posts stay visible for review.
+
 ## Installing the home monitor
 
 The existing relay runs from `/srv/uptime/relay.py`. Apply `uptime/relay.patch` once to the original installation. Run `uptime/verify_relay.py` inside the candidate image with networking disabled before replacing the relay container. If the Tidex device query fails, the exporter keeps sending the independent checks. The relay retains the previous devices and their original verification time.
 
-Install `home_watch.py`, `sync_history.py` and `investigate.py` in `/srv/uptime/scripts`. The network timer runs as a system unit. Install the investigation timer under the T3 service owner’s user manager. Keep the public data directory separate from the relay’s private state.
+Install `home_watch.py`, `sync_history.py`, `investigate.py` and `outage_drill.py` in `/srv/uptime/scripts`. Install `status/operator/announce.py` beside `/srv/uptime/operator/publish.py`. The network timer runs as a system unit. Install the investigation timer under the T3 service owner's user manager. Keep the public data directory separate from the relay's private state.

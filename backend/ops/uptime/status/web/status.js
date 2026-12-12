@@ -286,6 +286,7 @@ function row(s) {
   el.append(button, strip(s, range), scale, panel);
   return el;
 }
+const isDrill = (event) => String(event.title).startsWith("[TEST] ");
 function incident(e, pinned) {
   const phases = {
     investigating: t("Investigating", "Undersøker"),
@@ -294,7 +295,8 @@ function incident(e, pinned) {
     resolved: t("Resolved", "Løst"),
     maintenance: t("Maintenance", "Vedlikehold"),
   };
-  const card = make("details", "event"),
+  const drill = isDrill(e);
+  const card = make("details", drill ? "event drill" : "event"),
     summary = make("summary");
   card.id = "incident-" + e.id;
   card.open = pinned || location.hash === "#" + card.id || document.getElementById(card.id)?.open;
@@ -307,6 +309,9 @@ function incident(e, pinned) {
   }
   const title = make("div");
   title.append(make("h3", null, e.title), meta(e.items[0]));
+  if (drill) {
+    title.append(make("p", "meta", t("This drill does not affect service.", "Øvelsen påvirker ikke tjenesten.")));
+  }
   summary.append(title, icon("chevron"));
   card.append(summary);
   e.items.forEach((item, i) => {
@@ -332,7 +337,8 @@ function render() {
     return;
   }
   const active = current.events.filter((e) => e.items[0].stage !== "resolved");
-  banner(active);
+  banner(active.filter((e) => !isDrill(e)));
+  active.sort((a, b) => isDrill(a) - isDrill(b));
   $("active").hidden = !active.length;
   $("active").replaceChildren(...active.map((e) => incident(e, true)));
   $("monitors").hidden = $("events").hidden = false;
