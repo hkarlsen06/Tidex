@@ -1,0 +1,8 @@
+[Unit]
+Description=Collect local watchdog changes for T3
+[Timer]
+OnStartupSec=3min
+OnUnitInactiveSec=20s
+AccuracySec=1s
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,7 @@
+[Unit]
+Description=Check Tidex and Paeonia backends and backups
+[Service]
+Type=oneshot
+User=root
+TimeoutStartSec=180
+ExecStart=/srv/backup/watchdog.sh

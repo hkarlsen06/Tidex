@@ -1,10 +1,8 @@
 #!/bin/bash
-# Production backend watchdog for one-s. Runs every 5 min from systemd.
-# Checks each project's public health, container health, backup freshness,
-# and disk usage. Sends one alert email per new problem and one when it clears.
-# Alert transport: /srv/backup/alert.env (SMTP_HOST, SMTP_PORT, SMTP_USER,
-# SMTP_PASS, ALERT_FROM, ALERT_TO). Without it, problems are only logged.
+# The separate network timer checks Clerk, R2 and recent request latency.
+# Watchdog problems and recoveries go into the durable mail queue.
 set -u
+umask 077
 STATE=/var/tmp/supabase-watchdog.state
 touch "$STATE"
 declare -a PROBLEMS=()
@@ -27,19 +25,13 @@ check_legacy_bridge() {
 }
 
 check_legacy_bridge
-if ! health=$(python3 /srv/tidex/healthcheck.py --legacy-refresh 2>&1); then
+if ! health=$(timeout 45 python3 /srv/tidex/healthcheck.py --legacy-refresh 2>&1); then
   PROBLEMS+=("${health:-tidex: production healthcheck failed without a diagnostic}")
 fi
 # Paeonia: self-hosted Convex in /srv/paeonia/convex. Backups by paeonia-backup.sh.
 code=$(curl -s -m 15 -o /dev/null -w "%{http_code}" https://api.paeonia.no/version)
 [ "$code" = "200" ] || PROBLEMS+=("paeonia: api.paeonia.no/version returned $code")
 docker ps --format '{{.Names}} {{.Status}}' | grep -q '^convex-backend-1 Up .*(healthy)' || PROBLEMS+=("paeonia: convex-backend-1 is not healthy")
-# Cloudflare R2 reachability from inside convex-backend-1 over both IPv4 and IPv6.
-# Files, modules, search indexes and exports live on R2; an unauthenticated root request returns 400.
-for family in 4 6; do
-  r2_code=$(docker exec convex-backend-1 curl "-$family" -s -m 10 -o /dev/null -w "%{http_code}" https://ffdf1ff5874475b8eaf9f691e42f27ce.eu.r2.cloudflarestorage.com/ 2>/dev/null || echo "000")
-  [[ "$r2_code" =~ ^[24][0-9][0-9]$ ]] || PROBLEMS+=("paeonia: R2 endpoint over IPv${family} from convex-backend-1 returned $r2_code")
-done
 latest=$(ls -t /srv/paeonia/backups/export-[0-9]*.zip 2>/dev/null | head -1)
 if [ -z "$latest" ] || [ $(( $(date +%s) - $(stat -c %Y "$latest") )) -gt $((26*3600)) ]; then
   PROBLEMS+=("paeonia: nightly backup older than 26h")
@@ -49,6 +41,79 @@ if [ -z "$latest" ] || [ $(( $(date +%s) - $(stat -c %Y "$latest") )) -gt $((3*3
   PROBLEMS+=("paeonia: hourly backup older than 3h")
 fi
 
+# Paeonia: what waits for the operator and nothing in the app finishes by itself. Reports (the
+# privacy policy promises an answer within three working days, and a report keeps its copy of the
+# reported content until it is resolved), correction requests, and account deletions and PostHog
+# deletes that ran out of tries. `convex run admin:operator_inbox` lists their ids, and backend/AGENTS.md in the repo
+# names the command that clears each. A line names its newest item, so every new one sends an email.
+INBOX=$(cd /srv/paeonia/cli && CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3210 \
+  CONVEX_SELF_HOSTED_ADMIN_KEY="$(cat /srv/paeonia/convex/admin-key)" \
+  timeout 60 ./node_modules/.bin/convex run admin:operator_inbox 2>/dev/null)
+INBOX_LINES=$(printf '%s' "$INBOX" | python3 -c '
+import json, sys
+inbox = json.load(sys.stdin)
+words = {
+    "reports": "report(s) wait for an answer",
+    "correction_requests": "correction request(s) wait for an answer",
+    "account_deletions": "account deletion(s) ran out of tries and need a retry",
+    "analytics_deletions": "PostHog delete(s) ran out of tries and need analytics:retry_analytics_deletions",
+}
+for key, what in words.items():
+    part = inbox[key]
+    if part["count"] > 0:
+        print("paeonia: %d %s, oldest %s, newest %s" % (part["count"], what, part["oldest"][:16], part["newest"][:16]))
+print("asked")
+' 2>/dev/null)
+if [ -z "$INBOX_LINES" ]; then
+  # A backend that is down is reported above. This is a backend that answers but cannot be asked.
+  [ "$code" = "200" ] && PROBLEMS+=("paeonia: could not ask what waits for the operator (convex run admin:operator_inbox)")
+else
+  while IFS= read -r line; do
+    [ "$line" = asked ] || PROBLEMS+=("$line")
+  done <<<"$INBOX_LINES"
+fi
+
+# Paeonia operational checks
+# Function timeouts never reach docker logs. Convex writes them only to its function log, the
+# stream behind `npx convex logs`, which keeps the latest entries in memory. On 2026-11-25 every
+# function timed out for a minute while the docker logs stayed clean. The line names the functions.
+FUNCTION_TIMEOUTS=$(curl -s -m 10 -H @<(printf 'Authorization: Convex %s\n' "$(cat /srv/paeonia/convex/admin-key)") \
+  "http://127.0.0.1:3210/api/stream_function_logs?cursor=0" | python3 -c '
+import json, re, sys, time
+since = time.time() - 360
+names = {}
+for entry in json.load(sys.stdin)["entries"]:
+    error = str(entry.get("error") or "")
+    if entry.get("timestamp", 0) >= since and re.search(r"timed out|time out|Too many concurrent", error):
+        names[entry.get("identifier", "?")] = names.get(entry.get("identifier", "?"), 0) + 1
+if names:
+    top = sorted(names, key=lambda name: (-names[name], name))
+    shown = ", ".join(top[:3]) + (" and %d more" % (len(top) - 3) if len(top) > 3 else "")
+    print("%d %s" % (sum(names.values()), shown))
+print("asked")
+' 2>/dev/null)
+if [ -z "$FUNCTION_TIMEOUTS" ]; then
+  [ "$code" = "200" ] && PROBLEMS+=("paeonia: could not read the Convex function log (/api/stream_function_logs)")
+elif [ "$FUNCTION_TIMEOUTS" != asked ]; then
+  read -r TIMEOUT_COUNT TIMEOUT_NAMES <<<"$(head -1 <<<"$FUNCTION_TIMEOUTS")"
+  echo "paeonia function timeouts in the last 6 minutes: $TIMEOUT_COUNT ($TIMEOUT_NAMES)"
+  PROBLEMS+=("paeonia: Convex functions timed out in the last few minutes: $TIMEOUT_NAMES (npx convex logs shows each)")
+fi
+
+# Paeonia's documents live in the postgres service of the same compose stack (since 2026-11-25).
+docker ps --format '{{.Names}} {{.Status}}' | grep -q '^convex-postgres-1 Up .*(healthy)' \
+  || PROBLEMS+=("paeonia: convex-postgres-1 is not healthy")
+# Storage errors that do not heal by themselves: retention or a worker reading behind the retention
+# window (convex-backend issues #358 and #557), a commit whose outcome is unknown after the Postgres
+# connection dropped (#487, the backend restarts), and a second backend taking the lease.
+docker logs --since 6m convex-backend-1 2>&1 \
+  | grep -q -E "out_of_retention|Write failed. Unsure if transaction committed|Lease Lost" \
+  && PROBLEMS+=("paeonia: convex-backend-1 logged a storage error in the last few minutes (out_of_retention, an unsure write or a lost lease)")
+# A server process killed (often by the 1 GB memory limit) or a crash restart recovers on its own
+# between runs, so the Postgres log is the only trace.
+docker logs --since 6m convex-postgres-1 2>&1 \
+  | grep -q -E "terminated by signal|out of memory|not properly shut down" \
+  && PROBLEMS+=("paeonia: convex-postgres-1 lost a process or crashed in the last few minutes (docker logs convex-postgres-1)")
 # Paeonia capacity: warn before memory pressure and when tasks stall on it.
 MEMORY_STATE=/run/supabase-watchdog-paeonia-memory.state
 MEMORY_EVENTS_STATE=/run/supabase-watchdog-paeonia-memory-events.state
@@ -155,18 +220,10 @@ if [ "$OOM_KILLED" -eq 1 ] || { [ -n "$ID" ] && journalctl -k --since "-6min" -q
 fi
 docker logs --since 6m convex-backend-1 2>&1 | grep -q -E "Too many concurrent requests|SystemTimeout|Query execution time out" \
   && PROBLEMS+=("paeonia: convex-backend-1 turned away or timed out requests in the last few minutes")
-
 # Tidex Convex in /srv/tidex/convex. Backups by tidex-convex-backup.sh.
 code=$(curl -s -m 15 -o /dev/null -w "%{http_code}" https://convex.tidex.no/version)
 [ "$code" = "200" ] || PROBLEMS+=("tidex-convex: convex.tidex.no/version returned $code")
 docker ps --format '{{.Names}} {{.Status}}' | grep -q '^tidex-convex-backend-1 Up .*(healthy)' || PROBLEMS+=("tidex-convex: tidex-convex-backend-1 is not healthy")
-# Clerk OIDC JWKS reachability from inside the container over both IPv4 and IPv6.
-# Health and admin-key probes bypass OIDC verification, so a Cloudflare/Clerk route flap
-# would otherwise stall user queries without tripping the checks above.
-for family in 4 6; do
-  jwks_code=$(docker exec tidex-convex-backend-1 curl "-$family" -s -m 10 -o /dev/null -w "%{http_code}" https://clerk.tidex.no/.well-known/jwks.json 2>/dev/null || echo "000")
-  [ "$jwks_code" = "200" ] || PROBLEMS+=("tidex-convex: clerk.tidex.no JWKS over IPv${family} from tidex-convex-backend-1 returned $jwks_code")
-done
 latest=$(ls -t /srv/tidex/convex-backups/export-[0-9]*.zip 2>/dev/null | head -1)
 if [ -z "$latest" ] || [ $(( $(date +%s) - $(stat -c %Y "$latest") )) -gt $((26*3600)) ]; then
   PROBLEMS+=("tidex-convex: nightly backup older than 26h")
@@ -176,23 +233,41 @@ if [ -z "$latest" ] || [ $(( $(date +%s) - $(stat -c %Y "$latest") )) -gt $((3*3
   PROBLEMS+=("tidex-convex: hourly backup older than 3h")
 fi
 USE=$(df --output=pcent / | tail -1 | tr -dc '0-9')
-[ "$USE" -ge 85 ] && PROBLEMS+=("one-s: root disk at ${USE}%")
+[ "$USE" -ge 85 ] && PROBLEMS+=("down-south: root disk at ${USE}%")
 MEMFREE=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)
-[ "$MEMFREE" -lt 512 ] && PROBLEMS+=("one-s: only ${MEMFREE} MB memory available")
+[ "$MEMFREE" -lt 512 ] && PROBLEMS+=("down-south: only ${MEMFREE} MB memory available")
+
+if ! offsite=$(
+  set -a
+  source /srv/backup/one-s-backup-crypt.env || exit 1
+  exec /usr/bin/python3 /srv/backup/offsite_watch.py
+); then
+  PROBLEMS+=("${offsite:-could not check encrypted offsite backups}")
+fi
+
+# An edge certificate can stay valid while the loopback certificate breaks the tunnel.
+for origin in api.paeonia.no actions.paeonia.no convex.tidex.no actions.tidex.no api.tidex.no identity.tidex.no; do
+  if ! (set -o pipefail
+    timeout 4 openssl s_client -connect 127.0.0.1:443 -servername "$origin" -verify_hostname "$origin" \
+      -verify_return_error </dev/null 2>/dev/null | openssl x509 -noout -checkend 1209600 >/dev/null 2>&1
+  ); then
+    PROBLEMS+=("down-south: $origin origin certificate failed verification or expires in 14 days")
+  fi
+done
+
+# Public firewall (/etc/one-s-guard.nft): web from Cloudflare only, no other TCP from the internet.
+nft list table inet one_s_guard >/dev/null 2>&1 \
+  || PROBLEMS+=("down-south: the public firewall is not loaded (sudo systemctl restart one-s-guard)")
+# Logins from outside the tailnet, changed keys and secrets, new accounts, new public
+# ports and unannounced snapshot exports. It sends its own email for each new event.
+/srv/backup/security-watch.py \
+  || PROBLEMS+=("down-south: security-watch.py failed (run it as root to see why)")
 
 CURRENT=$(printf '%s\n' "${PROBLEMS[@]:-}" | grep -v '^$' | sort)
-PREVIOUS=$(sort "$STATE")
-send_mail() {  # subject body
-  [ -f /srv/backup/alert.env ] || { echo "ALERT (no transport): $1"; return; }
-  source /srv/backup/alert.env
-  printf 'From: %s\nTo: %s\nSubject: %s\nDate: %s\n\n%s\n' "$ALERT_FROM" "$ALERT_TO" "$1" "$(date -R)" "$2" \
-    | curl -s -m 60 --url "smtps://$SMTP_HOST:$SMTP_PORT" --user "$SMTP_USER:$SMTP_PASS" \
-        --mail-from "$ALERT_FROM" --mail-rcpt "$ALERT_TO" -T - || echo "alert mail failed"
-}
-NEW=$(comm -13 <(echo "$PREVIOUS") <(echo "$CURRENT") | grep -v '^$')
-CLEARED=$(comm -23 <(echo "$PREVIOUS") <(echo "$CURRENT") | grep -v '^$')
-[ -n "$NEW" ] && send_mail "[one-s] Backend watchdog: PROBLEM" "$NEW"
-[ -n "$CLEARED" ] && send_mail "[one-s] Backend watchdog: recovered" "$CLEARED"
-echo "$CURRENT" > "$STATE"
+if ! /usr/bin/python3 /srv/backup/watchdog_alerts.py host <<<"$CURRENT"; then
+  echo "Could not save the watchdog observation" >&2
+  exit 1
+fi
+printf '%s\n' "$CURRENT" > "$STATE"
 if [ -n "$CURRENT" ]; then echo "PROBLEMS:"; echo "$CURRENT"; exit 1; fi
 echo "all checks passed $(date -Is)"

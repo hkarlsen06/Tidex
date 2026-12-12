@@ -1,0 +1,3 @@
+#!/bin/sh
+# Success means the alert is on disk. The sender retries until SMTP accepts it.
+exec /usr/bin/python3 /srv/backup/watchdog_alerts.py enqueue "${1:?expected subject}"

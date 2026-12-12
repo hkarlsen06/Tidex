@@ -9,8 +9,15 @@ Agents may access production directly with `ssh down-south` (`one-s` in `~/.ssh/
 `HostKeyAlias 45.88.202.72`, which is the name the host key is stored under in
 `known_hosts`. Connecting to the raw Tailscale IP (`100.121.85.42`) skips both
 settings and fails with "Permission denied" or "Host key verification failed".
-`administrator` is not in the `docker` group, so every `docker` command needs
-`sudo` (passwordless).
+Use passwordless `sudo` for stack operations.
+
+Both production APIs use one Cloudflare tunnel with independent IPv4 and IPv6
+connections. Restart `down-south-tunnel@4` and `down-south-tunnel@6` one at a
+time. Check `/ready` on loopback ports 20244 and 20246 before proceeding.
+Public Caddy accepts tunnel traffic over HTTPS on loopback. Only
+`caddy-private` waits for Tailscale. Envoy listens on loopback port 8000.
+The two host DNS caches resolve public names independently of MagicDNS.
+Keep Tailscale DNS management off. See `/srv/backup/network-restore.md` for recovery.
 
 The Tidex stack is at `/srv/tidex/tidex-sb`. Use `sudo docker compose` there to
 inspect logs and services or make task-authorized service changes, and use
@@ -25,7 +32,8 @@ routing and the retained GoTrue route. Success is silent. The source is
 `backend/ops/healthcheck.py`; the wrapper is `supabase/ops/auth-smoke.sh`.
 It needs root access to read the legacy API key.
 
-The host watchdog runs every five minutes and emails failures. Its source is
+For the 45-second checks and alert queue, see [network checks](../../backend/ops/CHECKS.md).
+The host watchdog runs every five minutes and queues failures for email. Its source is
 `backend/ops/one-s-watchdog.sh`, deployed as `/srv/backup/watchdog.sh`.
 It checks the three retained Supabase containers, both production Convex
 backends, backup freshness and host capacity. Update its explicit service
@@ -53,7 +61,7 @@ gitignored `backend/.env.production`.
 
 For hosted Convex runtime upgrades, allocator changes, or rollback, read
 [the runtime upgrade procedure](../../backend/ops/convex-runtime/README.md). Production
-uses the pinned November 12, 2026 release with packaged jemalloc. Keep its build
+uses the pinned November 30, 2026 release with packaged jemalloc. Keep its build
 source and image manifest in recovery config archives.
 
 The dev deployment runs on the Mac under colima, from `backend/dev/compose.yml`

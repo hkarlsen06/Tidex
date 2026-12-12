@@ -1,0 +1,8 @@
+[Unit]
+Description=Start a T3 investigation for new Paeonia and Tidex outages
+After=t3code.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /srv/uptime/scripts/investigate.py
+TimeoutStartSec=80
+UMask=0077

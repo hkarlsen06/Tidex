@@ -1,0 +1,8 @@
+[Unit]
+Description=Check both apps and the server watchdog from home
+After=docker.service
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -ec 'exec /usr/bin/docker exec -i uptime-relay-1 python - < /srv/uptime/scripts/home_watch.py'
+ExecStopPost=/usr/sbin/runuser -u administrator -- /usr/bin/python3 /srv/uptime/scripts/sync_history.py
+TimeoutStartSec=35

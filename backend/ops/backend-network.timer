@@ -1,0 +1,8 @@
+[Unit]
+Description=Check app network health
+[Timer]
+OnBootSec=90s
+OnUnitActiveSec=45s
+AccuracySec=1s
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+import json
+from pathlib import Path
+import sys
+import sqlite3
+import urllib.request
+
+if len(sys.argv) != 1:
+    raise SystemExit("Arguments are not accepted")
+# Preserve the independent heartbeat when the Tidex API is down. A missing
+# snapshot must never look like a successful refresh with zero devices.
+try:
+    key = Path("/srv/tidex/convex/admin-key").read_text().strip()
+    request = urllib.request.Request(
+        "http://127.0.0.1:3220/api/query",
+        data=json.dumps({"path": "monitoring:uptimeDevices", "format": "json", "args": {}}).encode(),
+        headers={"Content-Type": "application/json", "Authorization": "Convex " + key},
+    )
+    with urllib.request.urlopen(request, timeout=6) as response:
+        result = json.load(response)
+    if result.get("status") != "success":
+        raise ValueError("Convex device query failed")
+    snapshot = result["value"]
+except (OSError, KeyError, TypeError, ValueError):
+    snapshot = {"devices_unavailable": True}
+try:
+    db = sqlite3.connect("file:/var/lib/backend-watchdog/queue.sqlite?mode=ro", uri=True, timeout=1)
+    db.execute("BEGIN")
+    snapshot["watchdog"] = {
+        source: {"checked": checked, "healthy": healthy, "active": bool(json.loads(active))}
+        for source, checked, healthy, active in db.execute("SELECT source,checked,healthy,active FROM checks")
+    }
+    snapshot["watchdog"]["mail_since"] = db.execute("SELECT min(created) FROM mail").fetchone()[0]
+    snapshot["watchdog"]["incidents"] = dict(db.execute("SELECT source,serial FROM incidents"))
+    snapshot["watchdog"]["sync"] = db.execute(
+        "SELECT stamp,paeonia,tidex FROM auth_history ORDER BY stamp DESC LIMIT 22").fetchall()
+    db.close()
+except (sqlite3.Error, ValueError):
+    snapshot["watchdog"] = {}
+print(json.dumps(snapshot))

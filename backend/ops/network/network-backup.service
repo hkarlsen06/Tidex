@@ -1,0 +1,17 @@
+[Unit]
+Description=Encrypted network recovery snapshot
+After=network-online.target
+Wants=network-online.target
+OnFailure=backup-failed@%N.service
+
+[Service]
+Type=oneshot
+ExecStart=/srv/backup/network-backup.sh
+UMask=0077
+TimeoutStartSec=5min
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectHome=read-only
+ProtectSystem=strict
+ReadWritePaths=/srv/backups /run
+Environment=HOME=/root

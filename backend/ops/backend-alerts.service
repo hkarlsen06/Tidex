@@ -1,0 +1,8 @@
+[Unit]
+Description=Retry pending backend alerts
+After=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/bin/bash -ec 'set -a; source /srv/backup/alert.env; exec /usr/bin/python3 /srv/backup/watchdog_alerts.py flush'
+TimeoutStartSec=25
+UMask=0077

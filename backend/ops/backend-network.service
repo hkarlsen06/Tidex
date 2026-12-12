@@ -1,0 +1,8 @@
+[Unit]
+Description=Check app dependencies over both IP families
+After=docker.service network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /srv/backup/network_watch.py
+TimeoutStartSec=35
+UMask=0077
