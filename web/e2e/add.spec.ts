@@ -192,7 +192,7 @@ test("events: a timed event with a reminder, then an all-day range with one", as
     notification_minutes_array: [60],
   });
   await expect(page).toHaveURL(/\/schedule/);
-  await page.getByRole("link", { name: "Add shift", exact: true }).click();
+  await page.getByTestId("month-add-shift").and(page.getByRole("link", { name: "Add shift", exact: true })).click();
   await mode(page, "Events");
   await page.getByLabel("Event", { exact: true }).fill("Conference");
   await page.locator("label").filter({ hasText: "All day" }).click();
