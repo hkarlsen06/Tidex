@@ -134,13 +134,17 @@ struct SettingsView: View {
     #endif
   }
 
-  /// Compute user initials from display name for avatar fallback
+  private var profileName: String {
+    let name = coordinator.userDisplayName.trimmingCharacters(in: .whitespacesAndNewlines)
+    return name == "User" && profileEmail?.isEmpty != false ? "" : name
+  }
+
   private var userInitials: String {
-    let components = coordinator.userDisplayName.split(separator: " ")
-    if components.count >= 2 {
-      return String(components[0].prefix(1) + components[1].prefix(1)).uppercased()
-    }
-    return String(coordinator.userDisplayName.prefix(1)).uppercased()
+    profileName.split(whereSeparator: \.isWhitespace)
+      .prefix(2)
+      .compactMap(\.first)
+      .map { String($0).uppercased() }
+      .joined()
   }
 
   init(
@@ -351,14 +355,10 @@ extension SettingsView {
       : AnyLayout(HStackLayout(spacing: Spacing.md))
     return NavigationLink(value: SettingsDestination.profile) {
       layout {
-        AvatarView(
-          url: coordinator.userAvatarUrl,
-          initials: userInitials,
-          size: profileAvatarSize
-        )
+        profileAvatar
 
         VStack(alignment: .leading, spacing: Spacing.xxs) {
-          Text(coordinator.userDisplayName)
+          Text(profileName.isEmpty ? String(localized: .tabsProfile) : profileName)
             .font(.tidexTitle)
             .foregroundStyle(Color.tidexTextPrimary)
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
@@ -376,6 +376,23 @@ extension SettingsView {
       .padding(.vertical, Spacing.xs)
     }
     .accessibilityIdentifier("settings.profile-card")
+  }
+
+  private var profileAvatar: some View {
+    let initials = userInitials
+    return AvatarView(
+      url: coordinator.userAvatarUrl, initials: initials, size: profileAvatarSize
+    )
+    .overlay {
+      if initials.isEmpty, coordinator.userAvatarUrl?.isEmpty != false {
+        Image(systemName: "person.fill")
+          .resizable()
+          .scaledToFit()
+          .padding(Spacing.md)
+          .foregroundStyle(Color.tidexBlueText)
+          .accessibilityHidden(true)
+      }
+    }
   }
 
   private var accountSection: some View {
