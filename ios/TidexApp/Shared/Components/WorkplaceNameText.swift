@@ -108,6 +108,42 @@ struct WorkplaceNameText: View {
   }
 }
 
+/// A workplace title keeps the chosen color in the dot and uses primary text on either surface.
+struct WorkplaceHeading: View {
+  let name: String
+  let colorHex: String?
+  var font: Font = .tidexBodyMedium
+  var lineLimit: Int = 2
+
+  @Environment(\.displayScale) private var displayScale
+
+  private var workplaceColor: Color {
+    WorkplaceColor.hexToUIColor(colorHex).map { Color(uiColor: $0) } ?? .tidexBlue
+  }
+
+  var body: some View {
+    HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+      // Match the first line's metrics so the dot stays beside it when the name wraps.
+      Text(verbatim: " ")
+        .font(font)
+        .fixedSize()
+        .frame(width: Spacing.xsm)
+        .overlay {
+          Circle()
+            .fill(workplaceColor)
+            .overlay {
+              Circle().strokeBorder(Color.tidexBorder, lineWidth: 1 / max(displayScale, 1))
+            }
+            .frame(width: Spacing.xsm, height: Spacing.xsm)
+        }
+        .accessibilityHidden(true)
+
+      WorkplaceNameText(name: name, colorHex: nil, font: font, lineLimit: lineLimit)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+  }
+}
+
 /// Grid of the curated workplace colors. The selected swatch gets a ring and a check mark.
 struct WorkplaceColorGrid: View {
   let selectedHex: String?

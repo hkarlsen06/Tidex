@@ -10,17 +10,8 @@ struct PaySettingsJobHeader: View {
   var body: some View {
     if let name {
       VStack(alignment: .leading, spacing: Spacing.xs) {
-        WorkplaceNameText(
-          name: name,
-          colorHex: colorHex,
-          font: .tidexScreenTitle,
-          fallbackBadgeColor: .tidexBlue,
-          lineLimit: 2,
-          maxTextAlignment: .leading,
-          badgeCornerRadius: CornerRadius.md,
-          badgeHorizontalPadding: Spacing.sm
-        )
-        .multilineTextAlignment(.leading)
+        WorkplaceHeading(name: name, colorHex: colorHex, font: .tidexScreenTitle)
+          .accessibilityAddTraits(.isHeader)
 
         if isDefault {
           Label {

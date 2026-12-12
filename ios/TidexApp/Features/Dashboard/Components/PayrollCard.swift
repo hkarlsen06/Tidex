@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Card displaying previous month's earnings and payroll information
 /// Design matches NextPayrollCard from the Next.js app
-struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_level_acl type_body_length
+struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_level_acl
   let payrollDate: Date  // swiftlint:disable:this explicit_acl
   let label: String  // swiftlint:disable:this explicit_acl
   var labelColorHex: String?  // swiftlint:disable:this explicit_acl
@@ -260,37 +260,27 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
 
   @ViewBuilder
   private var payrollLabelContent: some View {
-    if workplaceBadges.isEmpty {
-      WorkplaceNameText(
-        name: label,
-        colorHex: labelColorHex,
-        font: labelIsWorkplace ? .tidexCaptionRegular : .tidexBodyMedium,
-        fallbackBadgeColor: labelIsWorkplace ? .tidexBlue : nil,
-        lineLimit: dynamicTypeSize.isAccessibilitySize ? nil : 1,
-        badgeHorizontalPadding: Spacing.xs,
-        badgeVerticalPadding: labelIsWorkplace ? 1 : Spacing.xxxs
-      )
-    } else {
+    if !workplaceBadges.isEmpty {
       ViewThatFits(in: .horizontal) {
         if !dynamicTypeSize.isAccessibilitySize {
-          HStack(spacing: Spacing.xxs) { badges }
+          HStack(spacing: Spacing.sm) { workplaceHeadings }
         }
-        VStack(alignment: .leading, spacing: Spacing.xxs) { badges }
+        VStack(alignment: .leading, spacing: Spacing.xxs) { workplaceHeadings }
       }
+    } else if labelIsWorkplace {
+      WorkplaceHeading(
+        name: label, colorHex: labelColorHex, font: .tidexCaptionRegular, lineLimit: 1)
+    } else {
+      Text(label)
+        .font(.tidexBodyMedium)
+        .foregroundStyle(Color.tidexTextPrimary)
+        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
     }
   }
 
-  private var badges: some View {
+  private var workplaceHeadings: some View {
     ForEach(workplaceBadges) { badge in
-      WorkplaceNameText(
-        name: badge.title,
-        colorHex: badge.colorHex,
-        font: .tidexBodyMedium,
-        fallbackBadgeColor: .tidexBlue,
-        lineLimit: dynamicTypeSize.isAccessibilitySize ? nil : 2,
-        badgeHorizontalPadding: Spacing.xs,
-        badgeVerticalPadding: 1
-      )
+      WorkplaceHeading(name: badge.title, colorHex: badge.colorHex)
     }
   }
 }
