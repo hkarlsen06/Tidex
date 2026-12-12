@@ -88,7 +88,7 @@ const pane =
   "-mx-2 -mt-2 overflow-y-auto px-2 pt-2 pb-8 [mask-image:linear-gradient(to_bottom,transparent,black_0.5rem,black_calc(100%-1.5rem),transparent)]";
 
 /** The grid of two panes side by side. The calendar gives up width first near 1024 px: a list row with its menu, a Today chip and an excluded note needs about 22rem. */
-const splitGrid = "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(22rem,1fr)] grid-rows-1 gap-8";
+const splitGrid = "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(22rem,1fr)] grid-rows-1 gap-6 xl:gap-8";
 
 /** The screen's shape while the month loads, so the calendar, the list or both take their place without a jump. */
 function ScheduleSkeleton({ weeks, calendar, list, split }: { weeks: number; calendar: boolean; list: boolean; split: boolean }) {
@@ -101,7 +101,7 @@ function ScheduleSkeleton({ weeks, calendar, list, split }: { weeks: number; cal
             <div className="pb-1 text-caption">&nbsp;</div>
             <div className="grid grid-cols-7 gap-1">
               {Array.from({ length: weeks * 7 }, (_, i) => (
-                <Skeleton key={i} className="aspect-[1/1.08] rounded-sm" />
+                <Skeleton key={i} className="cal-cell rounded-sm" />
               ))}
             </div>
           </div>
@@ -328,7 +328,7 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
 
   return (
     // Side by side, the page stays put under its title and each pane scrolls on its own, like the iPad layout.
-    <Page className="lg:flex lg:h-[calc(100dvh-var(--banner-h,0px))] lg:flex-col lg:pb-0">
+    <Page className="lg:flex lg:h-[calc(100dvh-var(--banner-h,0px))] lg:flex-col lg:pb-0 lg:max-xl:px-6">
       <PageHeader
         title={t("tabs.shifts")}
         actions={

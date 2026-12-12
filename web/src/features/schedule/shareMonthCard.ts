@@ -2,7 +2,7 @@ import { t, textDirection } from "@/i18n";
 import { monthName } from "@/features/month/MonthPager";
 import type { GridDay } from "@/features/shifts/dates";
 import { formatClock } from "@/features/shifts/format";
-import { WEEKDAY_KEYS } from "@/features/shifts/MultiDateCalendar";
+import { WEEKDAY_KEYS } from "@/features/shifts/WeekdayHeader";
 import { formatMoney } from "@/ui";
 import { palette } from "./details/shareCard";
 import type { HeaderTotals } from "./headerTotals";

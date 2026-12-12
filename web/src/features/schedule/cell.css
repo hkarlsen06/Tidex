@@ -2,16 +2,21 @@
    from its own width and height in container query units, with no measuring in script. */
 .cal-cell {
   container-type: size;
+  width: 100%;
+  min-height: 52px;
   aspect-ratio: 1 / 1.08;
+  @media (min-width: 64rem) {
+    min-height: 56px;
+  }
 }
 
 /* The shift times and amounts fill the tile (metricFontSize): 40% of the width left after the 4 px
    insets, or 90% of a line's share of the height below the 18 px top row, whichever is less, and never
-   under 9 px. Lines overlap by 3 px, as the stacked metrics do on iOS. --em is the text's width in em,
+   under 9 px. Lines overlap by 1 px, as the stacked metrics do on iOS. --em is the text's width in em,
    which keeps it inside the tile where iOS would shrink it. */
 .cal-metric {
   --usable: calc(100cqw - 8px);
-  --line: calc((100cqh - 18px - var(--bottom, 0px) + (var(--lines) - 1) * 3px) / var(--lines) * 0.9);
+  --line: calc((100cqh - 18px - var(--bottom, 0px) + (var(--lines) - 1) * 1px) / var(--lines) * 0.9);
   font-size: calc(max(9px, min(var(--usable) * 0.4, var(--line), var(--usable) / var(--em))) * var(--scale, 1));
   line-height: 1.19;
 }

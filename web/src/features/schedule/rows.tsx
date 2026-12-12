@@ -15,7 +15,7 @@ const card =
 const plainTone = "[--row-bg:var(--color-surface)] hover:[--row-bg:color-mix(in_srgb,var(--color-surface-2)_60%,var(--color-surface))]";
 // The warning tint as a solid colour, the same as bg-warning/10 over the page.
 const conflictTone =
-  "border-warning/50 [--row-bg:color-mix(in_srgb,var(--color-warning)_10%,var(--color-background))] hover:[--row-bg:color-mix(in_srgb,var(--color-warning)_16%,var(--color-background))]";
+  "border-warning/50 [--tx-text-3:var(--tx-text-2)] [--row-bg:color-mix(in_srgb,var(--color-warning)_10%,var(--color-background))] hover:border-warning/80 hover:[--row-bg:color-mix(in_srgb,var(--color-warning)_10%,var(--color-surface))]";
 // Two columns: date and time on the left, amount and the line under it on the right. Neither column
 // shrinks below its unbreakable content (the time, the one-line amount), so the Today chip and the
 // right-hand label wrap instead of covering anything.
@@ -39,7 +39,7 @@ function DateLine({ date, today }: { date: string; today: boolean }) {
       <span className="text-text">{formatDate(date, { weekday: "short" })}</span>
       <span aria-hidden className="text-text-3">·</span>
       <span className="text-text-3">{formatDate(date, { day: "numeric", month: "short" })}</span>
-      {today && <span className="rounded-full bg-brand/12 px-2 py-0.5 text-caption2 font-medium text-link">{t("common.today")}</span>}
+      {today && <span className="rounded-full bg-brand/10 px-2 py-0.5 text-caption2 font-medium text-link">{t("common.today")}</span>}
     </span>
   );
 }

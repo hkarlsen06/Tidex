@@ -58,7 +58,7 @@ function useFirstFit(button: React.RefObject<HTMLElement | null>, meter: React.R
     const labels = meter.current;
     if (!box || !labels) return;
     const choose = () => {
-      const widths = [...labels.children].map((label) => label.getBoundingClientRect().width);
+      const widths = [...labels.children].map((label) => (label as HTMLElement).offsetWidth);
       const fit = widths.findIndex((width) => width <= box.clientWidth - LABEL_GUTTER_PX);
       setIndex(fit === -1 ? widths.length - 1 : fit);
     };

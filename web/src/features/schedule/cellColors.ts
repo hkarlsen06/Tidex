@@ -19,7 +19,7 @@ export const TILE_TOKENS: Record<"light" | "dark", Record<"page" | "surface" | "
 
 type Theme = keyof typeof TILE_TOKENS;
 
-/** The tiles that carry job-coloured text: the plain one, today's blue 20% and the conflict's warning 15%. */
+/** Check the strongest hover tints used for today and conflicting shifts along with the plain tile. */
 function tiles(theme: Theme): string[] {
   const t = TILE_TOKENS[theme];
   return [t.surface, hex(over(rgb(t.brand), 0.2, rgb(t.page))), hex(over(rgb(t.warning), 0.15, rgb(t.page)))];

@@ -369,7 +369,7 @@ function ScheduleSkeleton({ calendar, year, month, showEarnings }: { calendar: b
         <div className="invisible pb-1 text-caption font-medium">M</div>
         <div className="grid grid-cols-7 gap-1">
           {monthGridDays(year, month).map(({ date }) => (
-            <Skeleton key={date} className="aspect-[1/1.08] rounded-sm" />
+            <Skeleton key={date} className="cal-cell rounded-sm" />
           ))}
         </div>
       </div>

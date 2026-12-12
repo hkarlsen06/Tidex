@@ -5,7 +5,7 @@ import { useState } from "react";
 import { newId } from "@/data/ids";
 import { useWageSnapshots } from "@/data/reads";
 import { currentLocale, t } from "@/i18n";
-import { Button, confirm, currencyOption, MoneyField, NumberField, SegmentedControl, Sheet, SheetActions, TimeField, Toggle } from "@/ui";
+import { Button, confirm, currencyOption, ListSection, MoneyField, NumberField, SegmentedControl, Sheet, SheetActions, TimeField, ToggleRow } from "@/ui";
 import { clock } from "@/features/shifts/time";
 import { Collapse } from "@/ui/Collapse";
 import { useRowMotion } from "@/ui/rowMotion";
@@ -303,13 +303,13 @@ function RuleEditorSheet({
           />
         )}
         {showsAddOn && (
-          <div className="flex flex-col gap-1">
-            <label className="flex min-h-11 items-center justify-between gap-3 rounded-lg bg-surface px-4">
-              <span className="text-body text-text">{t("supplements.addOnTop.label")}</span>
-              <Toggle checked={form.addsOnTop} onCheckedChange={(addsOnTop) => setForm({ ...form, addsOnTop })} aria-label={t("supplements.addOnTop.label")} />
-            </label>
-            <p className="px-4 text-footnote text-text-3">{t("supplements.addOnTop.footnote")}</p>
-          </div>
+          <ListSection className="mb-0" footer={t("supplements.addOnTop.footnote")}>
+            <ToggleRow
+              title={t("supplements.addOnTop.label")}
+              checked={form.addsOnTop}
+              onCheckedChange={(addsOnTop) => setForm({ ...form, addsOnTop })}
+            />
+          </ListSection>
         )}
       </div>
     </Sheet>

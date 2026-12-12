@@ -1,5 +1,5 @@
 import { monthGridDays } from "@/features/shifts/dates";
-import { WEEKDAY_KEYS } from "@/features/shifts/MultiDateCalendar";
+import { WeekdayHeader } from "@/features/shifts/WeekdayHeader";
 import { MAX_TIME_CHIPS } from "@/features/shifts/timeInput";
 import { t } from "@/i18n";
 import { Skeleton } from "@/ui";
@@ -16,11 +16,7 @@ export function AddSkeleton({ year, month }: { year: number; month: number }) {
         <div className="flex min-h-9 items-center px-1 pb-2">
           <Skeleton className="h-5 w-28" />
         </div>
-        <div className="mb-1 grid grid-cols-7 gap-1 text-center text-caption font-semibold text-text-3">
-          {WEEKDAY_KEYS.map((key) => (
-            <span key={key}>{t(key)}</span>
-          ))}
-        </div>
+        <WeekdayHeader compact />
         <div className="grid grid-cols-7 gap-1">
           {monthGridDays(year, month).map(({ date, inMonth }) => (
             <span key={date} className={inMonth ? "min-h-14 rounded-md bg-surface" : "min-h-14"} />

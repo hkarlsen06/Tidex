@@ -10,7 +10,7 @@ import { AddJobSheet, JobPaySetupSheet } from "@/features/pay";
 import { PayrollAdjustmentFormSheet, type PayrollAdjustmentFormContext } from "@/features/payroll";
 import { askForNotifications, wantsShiftReminders } from "@/features/push";
 import { MonthPager } from "@/features/month/MonthPager";
-import { monthBounds, sharedMonth, useSharedMonth } from "@/features/month/store";
+import { sharedMonth, useSharedMonth } from "@/features/month/store";
 import { useClock } from "@/features/shifts/pricing";
 import { previewRecurring } from "@/features/shifts/projection";
 import { useShiftWrites } from "@/features/shifts/useShiftWrites";

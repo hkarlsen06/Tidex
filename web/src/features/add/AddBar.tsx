@@ -96,7 +96,7 @@ export function AddBar({
           <button
             type="button"
             className={cn(
-              "press-control glass-floating relative flex min-h-[50px] min-w-0 flex-1 items-center justify-center rounded-full px-3 py-2 text-callout font-semibold text-balance wrap-anywhere hover:bg-surface-2 aria-busy:cursor-progress",
+              "press-control glass-floating relative flex min-h-[50px] min-w-[min(8.5rem,55%)] flex-1 items-center justify-center rounded-full px-2 py-2 text-callout font-semibold text-balance wrap-anywhere hover:bg-surface-2 aria-busy:cursor-progress",
               addDisabled ? "text-text-3" : "text-link",
             )}
             aria-disabled={addDisabled || undefined}
@@ -105,7 +105,7 @@ export function AddBar({
             onClick={onAdd}
             data-testid="add-submit"
           >
-            <span className={cn("flex items-center gap-2 transition-opacity", busy && "opacity-0")}>
+            <span className={cn("flex min-w-0 items-center gap-1 transition-opacity sm:gap-2", busy && "opacity-0")}>
               <Plus className="size-5 shrink-0" aria-hidden />
               {t("addShift.submitButton")}
             </span>

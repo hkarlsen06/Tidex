@@ -11,17 +11,7 @@ import { formatDate, isoWeekNumber, monthGridDays, weekdayIndex } from "./dates"
 import { type Drag, dragSelection, startDrag } from "./dragSelection";
 import { formatClock } from "./format";
 import { MonthSlide } from "./MonthSlide";
-
-/** CalendarWeekdayHeader's two-letter names, Monday first. */
-export const WEEKDAY_KEYS = [
-  "calendar.weekday.monday",
-  "calendar.weekday.tuesday",
-  "calendar.weekday.wednesday",
-  "calendar.weekday.thursday",
-  "calendar.weekday.friday",
-  "calendar.weekday.saturday",
-  "calendar.weekday.sunday",
-] as const;
+import { WeekdayHeader } from "./WeekdayHeader";
 
 const LONG_PRESS_MS = 300;
 const SCROLL_SLOP_PX = 10;
@@ -193,11 +183,7 @@ export function MultiDateCalendar({
 
   return (
     <div className={cn("w-full select-none", className)}>
-      <div className="mb-1 grid grid-cols-7 gap-1 text-center text-caption font-semibold text-text-3" aria-hidden>
-        {WEEKDAY_KEYS.map((key) => (
-          <span key={key}>{t(key)}</span>
-        ))}
-      </div>
+      <WeekdayHeader compact />
       {/* A new month slides in, clipped 4 px outside the grid so focus rings at its edges stay whole,
           and the grid glides between five and six weeks. */}
       <div

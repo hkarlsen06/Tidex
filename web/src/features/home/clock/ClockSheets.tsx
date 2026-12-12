@@ -33,7 +33,7 @@ export function ClockButtons({
       onClick={onClick}
       // DashboardClockButtonStyle: a press sinks it to 0.98, and a release springs it back, as Button does.
       className={cn(
-        "pressable flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-3 py-1.5 text-subheadline font-medium text-balance wrap-anywhere",
+        "press-control flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-subheadline font-medium text-balance wrap-anywhere @max-[19rem]:text-footnote",
         enabled ? "bg-surface text-text shadow-subtle hover:bg-brand/10 hover:text-link" : "bg-surface/60 text-text-3",
       )}
     >
@@ -42,7 +42,7 @@ export function ClockButtons({
     </button>
   );
   return (
-    <div className="flex gap-3" aria-hidden={skeleton || undefined}>
+    <div className="@container grid grid-cols-[repeat(auto-fit,minmax(min(7.5rem,100%),1fr))] gap-2.5" aria-hidden={skeleton || undefined}>
       {button(t("dashboard.clockIn"), Play, canClockIn && !skeleton, onClockIn)}
       {button(t("dashboard.clockOut"), Square, canClockOut && !skeleton, onClockOut)}
     </div>

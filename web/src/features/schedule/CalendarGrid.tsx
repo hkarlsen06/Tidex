@@ -1,9 +1,10 @@
 import { AlertTriangle, CirclePlus, CircleUserRound, Crosshair, User, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { currentLocale, t } from "@/i18n";
+import { t } from "@/i18n";
 import { formatDate, type GridDay, isoWeekNumber, weekdayIndex } from "@/features/shifts/dates";
 import { formatClock } from "@/features/shifts/format";
 import { MonthSlide } from "@/features/shifts/MonthSlide";
+import { WeekdayHeader } from "@/features/shifts/WeekdayHeader";
 import { cn, formatAmount, formatMoney, parseJobColor } from "@/ui";
 import { AutoHeight } from "@/ui/AutoHeight";
 import { emWidth, legibleJobColor } from "./cellColors";
@@ -15,11 +16,6 @@ import type { CellMode } from "./prefs";
 
 const LONG_PRESS_MS = 380;
 const MOVE_TOLERANCE_PX = 10;
-
-const weekdayNames = (style: "short" | "narrow") => {
-  const format = new Intl.DateTimeFormat(currentLocale(), { weekday: style, timeZone: "UTC" });
-  return Array.from({ length: 7 }, (_, i) => format.format(new Date(Date.UTC(2024, 0, 1 + i))));
-};
 
 const cellDate = (element: Element | null) => element?.closest<HTMLElement>("[data-date]")?.dataset.date ?? null;
 
@@ -76,7 +72,6 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
   const grid = useRef<HTMLDivElement>(null);
   const press = useRef<{ x: number; y: number; timer: number; sweeping: boolean; swept: string[] } | null>(null);
   const suppressClick = useRef(false);
-  const names = weekdayNames("short");
   const selected = interaction.kind === "selecting" ? interaction.dates : [];
   const targets = interaction.kind === "copying" ? interaction.targets : [];
   const sourceDate = interaction.kind === "copying" || interaction.kind === "moving" ? interaction.source.shift.shift_date : null;
@@ -141,11 +136,7 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
 
   return (
     <div className="select-none max-md:-mx-2" data-testid="calendar">
-      <div className="grid grid-cols-7 gap-1 pb-1 text-center text-caption font-medium text-text-3" aria-hidden>
-        {names.map((name) => (
-          <span key={name}>{name}</span>
-        ))}
-      </div>
+      <WeekdayHeader />
       {/* A new month slides in, clipped 4 px outside the grid so focus rings at its edges stay whole,
           and the grid glides between five and six weeks. */}
       <div
@@ -178,8 +169,8 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
               const tile = isNew
                 ? highlightTone === "purple" ? "bg-purple/20" : "bg-success/20"
                 : picked ? (isToday ? "bg-brand/20" : "bg-surface")
-                : warned ? "bg-warning/15 group-hover:bg-warning/20"
-                : isToday ? "bg-brand/20 group-hover:bg-brand/25"
+                : warned ? "bg-warning/10 group-hover:bg-warning/15"
+                : isToday ? "bg-brand/15 group-hover:bg-brand/20"
                 : "bg-surface group-hover:bg-surface-2";
               const outline = isNew ? (highlightTone === "purple" ? "border-[2.5px] border-purple" : "border-[2.5px] border-success") : picked ? cn("border-2", conflict ? "border-warning" : "border-brand") : isSource ? "border-2 border-dashed border-brand" : null;
               const week = weekdayIndex(date) === 1 ? isoWeekNumber(date) : null;
@@ -372,19 +363,19 @@ function CellContent({
   const start = colorOf(summary.openJobId);
   const end = colorOf(summary.closeJobId) ?? start;
   if (mode === "money") {
-    if (summary.net.length === 0) return <Metric lines={1} text="–" tone="text-text-3" />;
+    if (summary.net.length === 0) return <Metric lines={1} text="–" tone="text-text-2" />;
     // The cell adds every currency together, as iOS does; the header and list keep them apart.
     const { net, gross } = printedPay(summary);
     return (
-      <span className="flex flex-col items-center [&>:not(:first-child)]:-mt-[3px]">
+      <span className="flex flex-col items-center [&>:not(:first-child)]:-mt-px">
         <Metric lines={gross ? 2 : 1} text={net} tone={muted("text-text")} job={start} />{" "}
-        {gross && <Metric lines={2} text={gross} tone="text-text-3" job={start} small />}
+        {gross && <Metric lines={2} text={gross} tone="text-text-2" job={start} small />}
       </span>
     );
   }
   const closes = formatClock(summary.closes!);
   return (
-    <span className="flex flex-col items-center [&>:not(:first-child)]:-mt-[3px]">
+    <span className="flex flex-col items-center [&>:not(:first-child)]:-mt-px">
       <Metric lines={2} text={formatClock(summary.opens!)} tone={muted("text-text")} job={start} />{" "}
       <Metric lines={2} text={closes + (summary.closesNextDay ? "+1" : "")} tone={muted("text-text")} job={end}>
         {closes}

@@ -27,7 +27,7 @@ export function SkipLink() {
   return (
     <a
       href="#main"
-      className="fixed start-2 top-2 z-50 -translate-y-20 rounded-full bg-brand px-4 py-2 text-subheadline font-semibold text-on-brand transition-[translate] duration-200 ease-spring [html[data-input=keyboard]_&:focus-visible]:translate-y-0"
+      className="pointer-events-none fixed start-2 top-2 z-50 max-w-[calc(100%-1rem)] -translate-y-full rounded-full bg-brand px-4 py-2 text-subheadline font-semibold text-on-brand opacity-0 transition-[translate,opacity] duration-150 ease-out [html[data-input=keyboard]_&:focus-visible]:pointer-events-auto [html[data-input=keyboard]_&:focus-visible]:translate-y-0 [html[data-input=keyboard]_&:focus-visible]:opacity-100"
     >
       {t("web.a11y.skipToContent")}
     </a>

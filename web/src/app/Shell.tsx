@@ -193,7 +193,7 @@ export function Shell() {
         aria-label={t("web.a11y.mainNavigation")}
         className="glass-floating fixed inset-x-[var(--tab-bar-inset)] [view-transition-name:tab-bar] bottom-[var(--tab-bar-bottom)] z-40 mx-auto h-[var(--tab-bar-h)] max-w-[var(--tab-bar-max-w)] rounded-full p-1 md:hidden"
       >
-        <ul className="isolate grid h-full auto-cols-fr grid-flow-col">
+        <ul className="@container/tabs isolate grid h-full auto-cols-fr grid-flow-col">
           {TABS.map((tab) => (
             <li key={tab.id} className="min-w-0">
               <Link
@@ -203,7 +203,7 @@ export function Shell() {
                 onClick={() => reselect(tab)}
                 // Switching tabs doesn't slide on iOS. Tapping the open tab pops back to its first screen.
                 viewTransition={isOpen(tab, pathname) ? undefined : false}
-                className="press-control relative flex h-full min-h-11 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-text-3 hover:bg-text/5 hover:text-text focus-visible:-outline-offset-2 data-[status=active]:text-link"
+                className="press-control relative flex h-full min-h-11 flex-col items-center justify-center gap-0.5 rounded-full px-px text-text-3 hover:bg-text/5 @min-[19rem]/tabs:px-0.5 @min-[21rem]/tabs:px-1 hover:text-text focus-visible:-outline-offset-2 data-[status=active]:text-link"
               >
                 {/* One highlight that slides to the open tab, as on iOS. */}
                 {isOpen(tab, pathname) && (
@@ -215,8 +215,7 @@ export function Shell() {
                   />
                 )}
                 <TabIcon id={tab.id} slot={26} size={24} />
-                {/* iOS sets tab labels at 10 pt, which leaves room inside the highlight for the longest. */}
-                <span className="max-w-full truncate text-[0.625rem] leading-tight font-medium">{label(tab.id, tab.label)}</span>
+                <span className="max-w-full truncate text-[0.625rem] leading-tight font-medium @max-[19rem]/tabs:text-[0.6rem] @max-[21rem]/tabs:tracking-tight">{label(tab.id, tab.label)}</span>
                 <Badge count={badges[tab.id]} />
               </Link>
             </li>

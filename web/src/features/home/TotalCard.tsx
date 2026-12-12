@@ -1,4 +1,4 @@
-import { earnedSoFar, type JobCurrencyAggregateEntry } from "@payroll";
+import { earnedSoFar } from "@payroll";
 import { ChartLine, Info, TrendingDown, TrendingUp } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { t } from "@/i18n";
