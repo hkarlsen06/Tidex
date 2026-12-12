@@ -1032,7 +1032,8 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
         Group {  // swiftlint:disable:this closure_body_length
           Section {
             TextField(
-              String(localized: .dashboardPayrollDetailsAdjustmentDescriptionPlaceholder),
+              tidexPrompt: String(
+                localized: .dashboardPayrollDetailsAdjustmentDescriptionPlaceholder),
               text: $descriptionText,
               axis: .vertical
             )
@@ -1042,7 +1043,8 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
 
             HStack(spacing: Spacing.sm) {
               TextField(
-                String(localized: .dashboardPayrollDetailsAdjustmentAmount), text: $amountText
+                tidexPrompt: String(localized: .dashboardPayrollDetailsAdjustmentAmount),
+                text: $amountText
               )
               .accessibilityIdentifier("payroll-adjustment.amount")
               .keyboardType(.numbersAndPunctuation)
@@ -1121,7 +1123,7 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
 
           Section {
             TextField(
-              String(localized: .dashboardPayrollDetailsAdjustmentNote),
+              tidexPrompt: String(localized: .dashboardPayrollDetailsAdjustmentNote),
               text: $note,
               axis: .vertical
             )

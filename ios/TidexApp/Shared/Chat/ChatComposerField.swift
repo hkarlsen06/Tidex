@@ -115,7 +115,7 @@ struct ChatComposerField<LeadingAccessory: View>: View {
   private var composerField: some View {
     HStack(alignment: .bottom, spacing: Spacing.xs) {
       TextField(
-        placeholder,
+        tidexPrompt: placeholder,
         text: $text,
         axis: .vertical
       )

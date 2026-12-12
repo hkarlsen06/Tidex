@@ -24,7 +24,7 @@ struct EventContent: View {
         .foregroundStyle(Color.tidexTextPrimary)
 
       TextField(
-        String(localized: .addShiftSubmitRequirementsEventNote),
+        tidexPrompt: String(localized: .addShiftSubmitRequirementsEventNote),
         text: $viewModel.eventNote,
         axis: .vertical
       )

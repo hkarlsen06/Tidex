@@ -347,7 +347,7 @@ extension ShiftDetailsSheet {
       }
 
       TextField(
-        String(localized: .shiftsDetailsNotePlaceholder),
+        tidexPrompt: String(localized: .shiftsDetailsNotePlaceholder),
         text: noteBinding,
         axis: .vertical
       )

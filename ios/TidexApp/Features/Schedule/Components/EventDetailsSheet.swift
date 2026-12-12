@@ -421,7 +421,7 @@ struct EventDetailsSheet: View {
         .foregroundStyle(Color.tidexTextMuted)
 
       TextField(
-        String(localized: .addShiftSubmitRequirementsEventNote),
+        tidexPrompt: String(localized: .addShiftSubmitRequirementsEventNote),
         text: $editedNote,
         axis: .vertical
       )

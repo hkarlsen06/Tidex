@@ -207,7 +207,7 @@ internal struct CalendarImportView: View {
 
   private var linkSection: some View {
     Section {
-      TextField(String(localized: .calendarImportLinkPlaceholder), text: $model.link)
+      TextField(tidexPrompt: String(localized: .calendarImportLinkPlaceholder), text: $model.link)
         .keyboardType(.URL)
         .textContentType(.URL)
         .textInputAutocapitalization(.never)

@@ -121,7 +121,7 @@ struct AddFriendSheet: View {
   private var addFriendSection: some View {
     Section {
       TextField(
-        String(localized: .sharingEmailOrUsername),
+        tidexPrompt: String(localized: .sharingEmailOrUsername),
         text: $viewModel.addIdentifier
       )
       .accessibilityLabel(Text(.sharingEmailOrUsername))
