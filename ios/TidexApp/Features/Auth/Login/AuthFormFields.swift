@@ -12,7 +12,7 @@ struct NativeTextField: View {
   @FocusState private var isFocused: Bool
 
   var body: some View {
-    TextField(placeholder, text: $text)
+    TextField(tidexPrompt: placeholder, text: $text)
       .keyboardType(keyboardType)
       .textContentType(textContentType)
       .textInputAutocapitalization(capitalization)
@@ -39,10 +39,10 @@ struct NativeSecureField: View {
       Group {
         switch mode {
         case .secure:
-          SecureField(placeholder, text: $text)
+          SecureField(tidexPrompt: placeholder, text: $text)
             .focused($focusedMode, equals: .secure)
         case .visible:
-          TextField(placeholder, text: $text)
+          TextField(tidexPrompt: placeholder, text: $text)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .focused($focusedMode, equals: .visible)

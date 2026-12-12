@@ -60,7 +60,7 @@ struct AddJobPayDetailsCard: View {
   }
 
   private var paydayTextField: some View {
-    TextField("", text: $paydayInputText, prompt: Text(.settingsPayAddJobPayrollDay))
+    TextField(tidexPrompt: String(localized: .settingsPayAddJobPayrollDay), text: $paydayInputText)
       .accessibilityLabel(Text(.settingsPayAddJobPayrollDay))
       .font(.tidexButton)
       .foregroundStyle(Color.tidexBlueText)

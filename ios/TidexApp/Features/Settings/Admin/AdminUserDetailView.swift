@@ -179,7 +179,7 @@ struct AdminUserDetailView: View {
 
   private var impersonationSection: some View {
     Section {
-      TextField("Reason", text: $impersonationReason, axis: .vertical)
+      TextField(tidexPrompt: "Reason", text: $impersonationReason, axis: .vertical)
         .textInputAutocapitalization(.sentences)
         .modifier(SettingsFormField())
       Button("Impersonate", systemImage: "person.crop.circle.badge.questionmark") {

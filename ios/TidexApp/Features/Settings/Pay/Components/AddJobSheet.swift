@@ -204,7 +204,7 @@ extension AddJobSheet {
 
   /// Return closes the keyboard so the color and payday cards show before Continue does.
   private func nameField(text: Binding<String>) -> some View {
-    TextField("", text: text, prompt: Text(.onboardingJobBasicsNamePlaceholder))
+    TextField(tidexPrompt: String(localized: .onboardingJobBasicsNamePlaceholder), text: text)
       .accessibilityLabel(Text(.settingsPayAddJobName))
       .textInputAutocapitalization(.words)
       .submitLabel(.done)

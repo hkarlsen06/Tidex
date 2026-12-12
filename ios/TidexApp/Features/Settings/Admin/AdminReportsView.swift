@@ -198,7 +198,7 @@ private struct AdminReportDetailView: View {
           Picker("Status", selection: $status) {
             ForEach(AdminReportStatus.allCases) { Text($0.title).tag($0) }
           }
-          TextField("Reviewer notes", text: $notes, axis: .vertical)
+          TextField(tidexPrompt: "Reviewer notes", text: $notes, axis: .vertical)
             .lineLimit(3...10)
             .modifier(SettingsFormField())
         }

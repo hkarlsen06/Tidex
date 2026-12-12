@@ -71,7 +71,7 @@ struct FeedbackSettingsView: View {
   private var feedbackFormSection: some View {
     Section {
       TextField(
-        String(localized: .feedbackPlaceholder),
+        tidexPrompt: String(localized: .feedbackPlaceholder),
         text: $viewModel.message,
         axis: .vertical
       )

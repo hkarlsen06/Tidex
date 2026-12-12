@@ -276,7 +276,7 @@ struct SecuritySettingsView: View {  // swiftlint:disable:this explicit_acl expl
     Section {
       if viewModel.hasPassword {
         SecureField(
-          String(localized: .securityPasswordCurrentPasswordLabel),
+          tidexPrompt: String(localized: .securityPasswordCurrentPasswordLabel),
           text: $viewModel.currentPassword
         )
         .textContentType(.password)
@@ -284,7 +284,7 @@ struct SecuritySettingsView: View {  // swiftlint:disable:this explicit_acl expl
       }
 
       SecureField(
-        viewModel.hasPassword
+        tidexPrompt: viewModel.hasPassword
           ? String(localized: .securityPasswordNewPasswordLabel)
           : String(localized: .securityPasswordPasswordLabel),
         text: $viewModel.newPassword
@@ -293,7 +293,7 @@ struct SecuritySettingsView: View {  // swiftlint:disable:this explicit_acl expl
       .modifier(SettingsFormField())
 
       SecureField(
-        String(localized: .securityPasswordConfirmPasswordLabel),
+        tidexPrompt: String(localized: .securityPasswordConfirmPasswordLabel),
         text: $viewModel.confirmPassword
       )
       .textContentType(.newPassword)

@@ -76,7 +76,7 @@ struct EditWorkplaceSheet: View {
     Form {
       Group {
         Section {
-          TextField(String(localized: .settingsPayAddJobName), text: $name)
+          TextField(tidexPrompt: String(localized: .settingsPayAddJobName), text: $name)
             .textInputAutocapitalization(.words)
             .accessibilityLabel(Text(.settingsPayAddJobName))
             .modifier(SettingsFormField())

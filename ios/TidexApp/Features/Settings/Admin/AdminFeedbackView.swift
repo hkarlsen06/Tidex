@@ -176,7 +176,7 @@ private struct AdminFeedbackDetailView: View {
 
   private var replySection: some View {
     Section {
-      TextField("Write a reply", text: $reply, axis: .vertical)
+      TextField(tidexPrompt: "Write a reply", text: $reply, axis: .vertical)
         .lineLimit(4...12)
         .modifier(SettingsFormField())
     } header: {

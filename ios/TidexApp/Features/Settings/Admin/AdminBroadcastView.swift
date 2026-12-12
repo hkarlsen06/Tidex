@@ -223,12 +223,12 @@ struct AdminBroadcastView: View {
   ) -> some View {
     let isRequired: Bool = draft.requiredLanguages.contains(language)
     return Section {
-      TextField("Title", text: title)
+      TextField(tidexPrompt: "Title", text: title)
         .modifier(SettingsFormField())
-      TextField("Message", text: body, axis: .vertical)
+      TextField(tidexPrompt: "Message", text: body, axis: .vertical)
         .lineLimit(2...6)
         .modifier(SettingsFormField())
-      TextField("Deep link, e.g. tidex://shifts (optional)", text: deeplink)
+      TextField(tidexPrompt: "Deep link, e.g. tidex://shifts (optional)", text: deeplink)
         .font(.tidexMonoCaptionRegular)
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)

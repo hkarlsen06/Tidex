@@ -36,7 +36,7 @@ struct ProfileEmailChangeSheet: View {
 
         Section {
           TextField(
-            String(localized: .profileEmailChangeNewEmailPlaceholder),
+            tidexPrompt: String(localized: .profileEmailChangeNewEmailPlaceholder),
             text: $viewModel.newEmail
           )
           .keyboardType(.emailAddress)
@@ -98,7 +98,7 @@ struct ProfileEmailChangeSheet: View {
       Group {
         Section {
           TextField(
-            String(localized: .profileEmailChangeCodePlaceholder),
+            tidexPrompt: String(localized: .profileEmailChangeCodePlaceholder),
             text: $viewModel.emailCode
           )
           .keyboardType(.numberPad)
