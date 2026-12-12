@@ -747,7 +747,12 @@ private struct FriendsThreadComposerAttachmentDrawer: View {
   let onOpenShiftCalendar: () -> Void
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.verticalSizeClass) private var verticalSizeClass
   @ScaledMetric(relativeTo: .body) private var actionIconSize: CGFloat = 20
+
+  private var usesActionRows: Bool {
+    dynamicTypeSize >= .xxLarge && verticalSizeClass != .compact
+  }
 
   private var hasShiftSnapshotAttachment: Bool {
     stagedAttachments.hasShiftSnapshot
@@ -776,10 +781,8 @@ private struct FriendsThreadComposerAttachmentDrawer: View {
   }
 
   private var actionButtons: some View {
-    // At accessibility sizes the tiles become full-width rows so the labels
-    // keep their width and the drawer stays short enough to fit on screen.
     let layout =
-      dynamicTypeSize.isAccessibilitySize
+      usesActionRows
       ? AnyLayout(VStackLayout(spacing: Spacing.xs))
       : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.xs))
 
@@ -831,7 +834,7 @@ private struct FriendsThreadComposerAttachmentDrawer: View {
     .disabled(isProcessingAttachment || !canUsePhotoPicker)
     .opacity(isProcessingAttachment || !canUsePhotoPicker ? 0.55 : 1)
     .frame(maxWidth: .infinity)
-    .frame(height: Layout.previewHeight)
+    .frame(height: verticalSizeClass == .compact || usesActionRows ? 96 : Layout.previewHeight)
     .clipShape(
       RoundedRectangle(cornerRadius: Layout.panelCornerRadius - Spacing.sm, style: .continuous)
     )
@@ -852,7 +855,7 @@ private struct FriendsThreadComposerAttachmentDrawer: View {
     let tileShape = RoundedRectangle(
       cornerRadius: Layout.panelCornerRadius - Spacing.sm, style: .continuous)
 
-    let isRow = dynamicTypeSize.isAccessibilitySize
+    let isRow = usesActionRows
     let contentLayout =
       isRow
       ? AnyLayout(HStackLayout(spacing: Spacing.xs))
@@ -867,8 +870,8 @@ private struct FriendsThreadComposerAttachmentDrawer: View {
         Text(title)
           .font(.tidexFootnote)
           .multilineTextAlignment(isRow ? .leading : .center)
-          .lineLimit(isRow ? 1 : 2)
-          .minimumScaleFactor(isRow ? 0.8 : 1)
+          .lineLimit(2)
+          .minimumScaleFactor(0.85)
       }
       .foregroundStyle(
         isUnavailable
@@ -888,7 +891,7 @@ private struct FriendsThreadComposerAttachmentDrawer: View {
       )
       .contentShape(tileShape)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .disabled(isUnavailable)
     .accessibilityAddTraits(isActive ? .isSelected : [])
   }
@@ -939,22 +942,14 @@ private struct FriendsThreadComposerIndexedImageAttachment: Identifiable {
 }
 
 private struct FriendsThreadComposerImageAttachmentsCard: View {
-  private enum Layout {
-    static let maxTileSize: CGFloat = 88
-  }
-
   let attachments: [FriendsThreadComposerIndexedImageAttachment]
   let onRemove: (Int) -> Void
-  @State private var availableWidth: CGFloat = 0
 
   var body: some View {
-    let tileSize = resolvedTileSize(for: availableWidth)
-
-    HStack(spacing: Spacing.sm) {
+    HStack(spacing: Spacing.xs) {
       ForEach(Array(attachments.enumerated()), id: \.element.id) { position, attachment in
         FriendsThreadComposerImageThumbnail(
           image: attachment.image,
-          sideLength: tileSize,
           position: position + 1,
           total: attachments.count,
           onRemove: { onRemove(attachment.index) }
@@ -962,28 +957,13 @@ private struct FriendsThreadComposerImageAttachmentsCard: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.width
-    } action: {
-      availableWidth = $0
-    }
   }
-
-  private func resolvedTileSize(for availableWidth: CGFloat) -> CGFloat {
-    guard !attachments.isEmpty else { return Layout.maxTileSize }
-
-    let spacing = Spacing.sm * CGFloat(max(attachments.count - 1, 0))
-    let rawTileSize = (availableWidth - spacing) / CGFloat(attachments.count)
-    return min(Layout.maxTileSize, max(56, floor(rawTileSize)))
-  }
-
 }
 
 private struct FriendsThreadComposerImageThumbnail: View {
   @ScaledMetric(relativeTo: .caption2) private var removeIconSize: CGFloat = 10
 
   let image: ImageAttachment
-  let sideLength: CGFloat
   let position: Int
   let total: Int
   let onRemove: () -> Void
@@ -998,45 +978,34 @@ private struct FriendsThreadComposerImageThumbnail: View {
   }
 
   var body: some View {
-    ZStack(alignment: .topLeading) {
-      thumbnailContent
-
-      VStack {
-        HStack {
-          Spacer(minLength: 0)
-
-          removeButton
-        }
-
-        Spacer(minLength: 0)
+    let shape = RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous)
+    shape
+      .fill(Color.tidexSurfaceSecondary)
+      .aspectRatio(1, contentMode: .fit)
+      .frame(maxWidth: 88)
+      .overlay { thumbnailContent }
+      .clipShape(shape)
+      .overlay {
+        shape.strokeBorder(Color.tidexSeparator)
+          .allowsHitTesting(false)
       }
-      .padding(6)
-
-      RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous)
-        .stroke(Color.tidexBorder, lineWidth: 1)
-
-    }
-    .frame(width: sideLength, height: sideLength)
+      .overlay(alignment: .topTrailing) { removeButton }
   }
 
   private var removeButton: some View {
     Button(action: onRemove) {
       Image(systemName: "xmark")
         .font(.system(size: removeIconSize, weight: .bold))
-        .foregroundStyle(Color.white)
+        .foregroundStyle(Color.tidexTextOnBrand)
         .frame(minWidth: 24, minHeight: 24)
-        .background(
-          Circle()
-            .fill(Color.black.opacity(0.46))
-        )
-        .overlay(
-          Circle()
-            .stroke(Color.white.opacity(0.16), lineWidth: 1)
-        )
-        // The visible circle stays 24pt. The tap area is 44pt.
-        .contentShape(Rectangle().inset(by: -10))
+        .background(Color.tidexDarkBackgroundColor.opacity(0.68), in: Circle())
+        .overlay {
+          Circle().strokeBorder(Color.tidexTextOnBrand.opacity(0.24))
+        }
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityLabel(
       FriendsChatMessageAccessibility.join([
         String(localized: .friendsChatComposerRemoveAttachment), photoLabel,
@@ -1050,20 +1019,13 @@ private struct FriendsThreadComposerImageThumbnail: View {
       Image(uiImage: uiImage)
         .resizable()
         .scaledToFill()
-        .frame(width: sideLength, height: sideLength)
-        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
         .accessibilityLabel(photoLabel)
         .accessibilityAddTraits(.isImage)
     } else {
-      RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous)
-        .fill(Color.tidexSurfaceSecondary)
-        .frame(width: sideLength, height: sideLength)
-        .overlay {
-          Image(systemName: "photo")
-            .font(.tidexTitle2)
-            .foregroundStyle(Color.tidexTextMuted)
-            .accessibilityLabel(photoLabel)
-        }
+      Image(systemName: "photo")
+        .font(.tidexTitle2)
+        .foregroundStyle(Color.tidexTextMuted)
+        .accessibilityLabel(photoLabel)
     }
   }
 }
@@ -1083,8 +1045,6 @@ private struct FriendsThreadComposerReplyBanner: View {
       FriendsChatReplyPreviewContent(
         preview: preview,
         isCurrentUser: false,
-        accentColor: .tidexBlueText,
-        textColor: .tidexTextMuted,
         snippetLineLimit: dynamicTypeSize.isAccessibilitySize ? 3 : 1,
         thumbnailSize: CGSize(width: 56, height: 56),
         hidesImageOnlySnippet: true
@@ -1097,19 +1057,18 @@ private struct FriendsThreadComposerReplyBanner: View {
       )
 
       Spacer(minLength: 0)
-    }
-    .padding(.horizontal, Spacing.sm)
-    .padding(.vertical, Spacing.xs)
-    .tidexGlass(shape: .rect(cornerRadius: CornerRadius.card))
-    .overlay(alignment: .topTrailing) {
+
       FriendsThreadComposerCloseButton(
         diameter: 28,
         accessibilityLabel: Text(.friendsAccessibilityCancelReply),
         action: onCancel
       )
       .accessibilityIdentifier(FriendsThreadComposerAccessibilityID.replyCancelButton)
-      .padding(Spacing.xs)
     }
+    .fixedSize(horizontal: false, vertical: true)
+    .padding(.leading, Spacing.sm)
+    .padding([.vertical, .trailing], Spacing.xs)
+    .tidexGlass(shape: .rect(cornerRadius: CornerRadius.card))
   }
 }
 

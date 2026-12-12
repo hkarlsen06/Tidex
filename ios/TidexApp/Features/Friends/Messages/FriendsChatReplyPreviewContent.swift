@@ -5,8 +5,6 @@ import UIKit
 struct FriendsChatDateSeparator: View {
   let date: Date
 
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
   var body: some View {
     HStack(spacing: Spacing.sm) {
       Rectangle()
@@ -16,7 +14,9 @@ struct FriendsChatDateSeparator: View {
       Text(separatorText)
         .font(.tidexMicro)
         .foregroundStyle(Color.tidexTextMuted)
-        .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
+        .monospacedDigit()
+        .fixedSize(horizontal: false, vertical: true)
+        .layoutPriority(1)
         .multilineTextAlignment(.center)
         .accessibilityAddTraits(.isHeader)
 
@@ -69,14 +69,12 @@ struct FriendsChatMessageReplyPreview: View {
     Button(action: onTap) {
       HStack(alignment: .top, spacing: Spacing.xs) {
         RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous)
-          .fill(accentColor)
+          .fill(Color.tidexBlueText)
           .frame(width: 3)
 
         FriendsChatReplyPreviewContent(
           preview: preview,
           isCurrentUser: isCurrentUser,
-          accentColor: accentColor,
-          textColor: textColor,
           snippetLineLimit: 2,
           thumbnailSize: CGSize(width: 56, height: 56),
           hidesImageOnlySnippet: true
@@ -85,16 +83,15 @@ struct FriendsChatMessageReplyPreview: View {
       .padding(.horizontal, Spacing.sm)
       .padding(.vertical, Spacing.xs)
       .fixedSize(horizontal: false, vertical: true)
-      .background(
+      .background(Color.tidexSurfaceSecondary, in: replyShape)
+      .overlay {
         replyShape
-          .fill(replyBackgroundColor)
-      )
-      .overlay(
-        replyShape
-          .stroke(borderColor, lineWidth: 1)
-      )
+          .strokeBorder(isHighlighted ? Color.tidexBlueText : Color.tidexSeparator)
+          .allowsHitTesting(false)
+      }
+      .contentShape(replyShape)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .frame(maxWidth: maxWidth, alignment: isCurrentUser ? .trailing : .leading)
     .accessibilityLabel(
       FriendsChatMessageAccessibility.join([
@@ -104,51 +101,18 @@ struct FriendsChatMessageReplyPreview: View {
     .accessibilityHint(Text(.friendsAccessibilityOpenRepliedMessage))
   }
 
-  private var replyBackgroundColor: Color {
-    if isCurrentUser {
-      return isHighlighted ? Color.black.opacity(0.24) : Color.black.opacity(0.18)
-    }
-    return isHighlighted ? Color.tidexBlue.opacity(0.08) : Color.tidexSurfaceSecondary.opacity(0.72)
-  }
-
-  private var textColor: Color {
-    if isCurrentUser {
-      return Color.tidexTextOnBrand
-    }
-    return .tidexTextMuted
-  }
-
-  private var accentColor: Color {
-    if isCurrentUser {
-      return Color.tidexTextOnBrand
-    }
-    return Color.tidexBlueText
-  }
-
-  private var borderColor: Color {
-    if isCurrentUser {
-      return isHighlighted ? Color.white.opacity(0.32) : Color.white.opacity(0.18)
-    }
-    return isHighlighted ? Color.tidexBlue.opacity(0.45) : Color.tidexBorder.opacity(0.4)
-  }
-
   private var replyShape: UnevenRoundedRectangle {
     FriendsChatMessageBubbleShapeResolver.shape(for: groupContext)
   }
 }
 
 struct FriendsChatReplyPreviewContent: View {
-  enum ImageLayout {
-    case thumbnailThenSnippet
-  }
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   let preview: FriendsChatReplyPreviewModel
   let isCurrentUser: Bool
-  let accentColor: Color
-  let textColor: Color
   let snippetLineLimit: Int
   let thumbnailSize: CGSize
-  var imageLayout: ImageLayout = .thumbnailThenSnippet
   var hidesImageOnlySnippet = false
 
   var body: some View {
@@ -162,31 +126,31 @@ struct FriendsChatReplyPreviewContent: View {
   }
 
   private var imageContent: some View {
-    switch imageLayout {
-    case .thumbnailThenSnippet:
-      VStack(alignment: .leading, spacing: 3) {
-        senderNameLabel
+    let layout =
+      dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.xs))
 
-        HStack(alignment: .top, spacing: Spacing.xs) {
-          imageThumbnails
-
-          if let snippetText {
-            snippetLabel(snippetText)
-          }
+    return VStack(alignment: .leading, spacing: Spacing.xxs) {
+      senderNameLabel
+      layout {
+        imageThumbnails
+        if let snippetText {
+          snippetLabel(snippetText)
         }
       }
     }
   }
 
   private var textOnlyContent: some View {
-    VStack(alignment: .leading, spacing: 3) {
+    VStack(alignment: .leading, spacing: Spacing.xxs) {
       senderNameLabel
 
       HStack(alignment: .firstTextBaseline, spacing: Spacing.xxxs) {
         if let iconSystemName = preview.iconPreviewKind?.friendsChatReplyIconSystemName {
           Image(systemName: iconSystemName)
             .font(.tidexCaptionRegular)
-            .foregroundStyle(textColor)
+            .foregroundStyle(Color.tidexTextSecondary)
             .accessibilityHidden(true)
         }
 
@@ -198,7 +162,8 @@ struct FriendsChatReplyPreviewContent: View {
   private var senderNameLabel: some View {
     Text(preview.senderName)
       .font(.tidexCaptionStrong)
-      .foregroundStyle(accentColor)
+      .foregroundStyle(Color.tidexBlueText)
+      .lineLimit(1)
   }
 
   private var snippetText: String? {
@@ -212,7 +177,7 @@ struct FriendsChatReplyPreviewContent: View {
   private func snippetLabel(_ text: String) -> some View {
     Text(text)
       .font(.tidexFootnote)
-      .foregroundStyle(textColor)
+      .foregroundStyle(Color.tidexTextSecondary)
       .multilineTextAlignment(.leading)
       .lineLimit(snippetLineLimit)
   }
@@ -243,11 +208,14 @@ struct FriendsChatReplyPreviewContent: View {
         .overlay {
           if overflowImageCount > 0, index == displayedImageAttachments.count - 1 {
             RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous)
-              .fill(Color.black.opacity(0.45))
+              .fill(Color.tidexDarkBackgroundColor.opacity(0.68))
               .overlay {
                 Text("+\(overflowImageCount)")
                   .font(.tidexCaptionStrong)
-                  .foregroundStyle(Color.white)
+                  .foregroundStyle(Color.tidexTextOnBrand)
+                  .monospacedDigit()
+                  .lineLimit(1)
+                  .minimumScaleFactor(0.5)
               }
           }
         }

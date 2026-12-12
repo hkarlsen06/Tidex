@@ -8,17 +8,6 @@ struct SharedShiftRow: View {
   let currency: String
 
   @Environment(\.layoutDirection) private var layoutDirection
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-  private var isStacked: Bool {
-    dynamicTypeSize.isAccessibilitySize
-  }
-
-  // MARK: - Computed Properties
-
-  private var formattedHours: String {
-    ShiftCardFormatter.formattedHours(shift.paidHours, locale: Locale.appLocale)
-  }
 
   private var dateParts: ShiftCardDateParts {
     ShiftCardFormatter.dateParts(for: shift.shiftDate)
@@ -27,53 +16,22 @@ struct SharedShiftRow: View {
   // MARK: - Body
 
   var body: some View {
-    // Date, times and amount stack at accessibility sizes, where fixed-width rows would clip.
-    let layout =
-      isStacked
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
-      : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.md))
-
-    layout {
-      // Left side: date and time info
-      VStack(alignment: .leading, spacing: Spacing.xxs) {
-        // Day name and date
-        HStack(spacing: Spacing.xxs) {
-          Text(dateParts.weekday)
-            .font(.tidexBodyMedium)
-            .foregroundStyle(Color.tidexTextPrimary)
-          Text("·")
-            .foregroundStyle(Color.tidexTextMuted)
-            .accessibilityHidden(true)
-          Text(dateParts.dayMonth)
-            .font(.tidexBodyMedium)
-            .foregroundStyle(Color.tidexTextMuted)
-        }
-        .fixedSize(horizontal: !isStacked, vertical: false)
-
-        // Time range and hours
-        HStack(spacing: Spacing.xs) {
-          if isRTL {
-            timeRangeLabel
-          } else {
-            timeRangeLabel
-          }
-        }
-        .environment(\.layoutDirection, .leftToRight)
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.sm) {
+        dateAndTime
+        Spacer(minLength: 0)
+        earnings(alignment: .trailing)
       }
 
-      if !isStacked {
-        Spacer()
-      }
-
-      // Right side: earnings or hidden indicator
-      if showEarnings {
-        earningsView
-      } else {
-        hiddenEarningsIndicator
+      VStack(alignment: .leading, spacing: Spacing.xs) {
+        dateAndTime
+        earnings(alignment: .leading)
       }
     }
-    .padding(.horizontal, Spacing.mlg)
-    .padding(.vertical, Spacing.mlg)
+    .fixedSize(horizontal: false, vertical: true)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .monospacedDigit()
+    .padding(Spacing.md)
     .accessibilityElement(children: .combine)
     .background(
       RoundedRectangle(cornerRadius: CornerRadius.card)
@@ -88,32 +46,43 @@ struct SharedShiftRow: View {
     )
   }
 
-  @ViewBuilder
-  private var earningsView: some View {
-    VStack(alignment: isStacked ? .leading : .trailing, spacing: Spacing.micro) {
-      let displayAmount = shift.taxEnabled ? shift.netPay : shift.grossPay
-      Text(formatCurrency(displayAmount))
-        .font(.tidexTitle)
-        .tracking(-0.5)
-        .foregroundStyle(Color.tidexTextPrimary)
-        .lineLimit(isStacked ? nil : 1)
-        .fixedSize(horizontal: !isStacked, vertical: false)
-
-      // Show gross - tax breakdown if tax enabled
-      if shift.taxEnabled, shift.taxAmount > 0 {
-        HStack(spacing: Spacing.xxs) {
-          Text(formatPlainAmount(shift.grossPay))
-          Text("−")
-          Text(formatPlainAmount(shift.taxAmount))
-        }
-        .font(.tidexFootnote)
-        .foregroundStyle(Color.tidexTextMuted)
-        .lineLimit(isStacked ? nil : 1)
-        .fixedSize(horizontal: !isStacked, vertical: false)
+  private var dateAndTime: some View {
+    VStack(alignment: .leading, spacing: Spacing.xxs) {
+      HStack(spacing: Spacing.xxs) {
+        Text(dateParts.weekday)
+          .foregroundStyle(Color.tidexTextPrimary)
+        Text("·")
+          .accessibilityHidden(true)
+        Text(dateParts.dayMonth)
       }
+      .font(.tidexBodyMedium)
+      .foregroundStyle(Color.tidexTextMuted)
+
+      timeRangeLabel
+        .environment(\.layoutDirection, .leftToRight)
     }
-    .fixedSize(horizontal: !isStacked, vertical: false)
-    .layoutPriority(2)
+  }
+
+  @ViewBuilder
+  private func earnings(alignment: HorizontalAlignment) -> some View {
+    if showEarnings {
+      VStack(alignment: alignment, spacing: Spacing.micro) {
+        let displayAmount = shift.taxEnabled ? shift.netPay : shift.grossPay
+        Text(formatCurrency(displayAmount))
+          .font(.tidexTitle)
+          .tracking(-0.5)
+          .foregroundStyle(Color.tidexTextPrimary)
+        if shift.taxEnabled, shift.taxAmount > 0 {
+          Text(
+            verbatim: "\(formatPlainAmount(shift.grossPay)) − \(formatPlainAmount(shift.taxAmount))"
+          )
+          .font(.tidexFootnote)
+          .foregroundStyle(Color.tidexTextMuted)
+        }
+      }
+    } else {
+      hiddenEarningsIndicator
+    }
   }
 
   private var hiddenEarningsIndicator: some View {
@@ -165,9 +134,6 @@ struct SharedShiftRow: View {
     Text(timeRangeText)
       .font(.tidexSubheadline)
       .foregroundStyle(Color.tidexTextPrimary)
-      .lineLimit(isStacked ? nil : 1)
-      .minimumScaleFactor(isStacked ? 1 : 0.85)
-      .environment(\.layoutDirection, .leftToRight)
   }
 
   private var clockIcon: some View {
