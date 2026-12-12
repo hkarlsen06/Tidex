@@ -544,7 +544,7 @@ extension FriendCard {
       .buttonStyle(TidexPressStyle())
       .disabled(isSharingBack)
       .accessibilityValue(isSharingBack ? Text(.commonLoading) : Text(verbatim: ""))
-      .accessibilityLabel("\(title), \(sharer.displayName)")
+      .accessibilityLabel(FriendsChatMessageAccessibility.join([title, sharer.displayName]))
       .accessibilityInputLabels([title])
     }
     .padding(.top, Spacing.sm)

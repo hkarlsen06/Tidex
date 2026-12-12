@@ -294,7 +294,7 @@ private struct HiddenAndBlockedPeopleView: View {
     .buttonStyle(.borderless)
     .tint(.tidexBlueText)
     .disabled(isDisabled)
-    .accessibilityLabel("\(actionTitle), \(friend.displayName)")
+    .accessibilityLabel(FriendsChatMessageAccessibility.join([actionTitle, friend.displayName]))
     .accessibilityInputLabels([actionTitle])
     .accessibilityValue(isBusy ? Text(.commonLoading) : Text(verbatim: ""))
 
