@@ -4,7 +4,7 @@ import { errorMessage } from "@/data/errors";
 import { useJobs, useRecurringShifts, useShifts, useWageSnapshots } from "@/data/reads";
 import { useUserSettings } from "@/data/settings";
 import { useViewer } from "@/data/viewer";
-import { currentLocale, t } from "@/i18n";
+import { currentLocale } from "@/i18n";
 import { buildCsv } from "./csv";
 import { type DateRange, exportFilename, isValidRange } from "./period";
 import { buildShiftReport } from "./report";

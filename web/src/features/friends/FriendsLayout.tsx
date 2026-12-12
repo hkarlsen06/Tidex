@@ -58,8 +58,20 @@ function Panes() {
   return (
     <div className="grid grid-cols-[clamp(20rem,34%,26rem)_minmax(0,1fr)]">
       {/* A stable gutter, so a list that grows past the screen doesn't narrow its cards. */}
-      <div className="h-[calc(100dvh-var(--banner-h,0px))] scroll-py-3 overflow-y-auto overscroll-contain border-e border-separator [scrollbar-gutter:stable]">{list}</div>
-      <div className="h-[calc(100dvh-var(--banner-h,0px))] min-w-0 scroll-py-3 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
+      <div
+        className={cn(
+          "peer h-[calc(100dvh-var(--banner-h,0px))] scroll-py-3 overflow-y-auto overscroll-contain border-e border-separator [scrollbar-gutter:stable]",
+          atList && "has-[[data-friends-empty]]:col-span-full has-[[data-friends-empty]]:border-e-0",
+        )}
+      >
+        {list}
+      </div>
+      <div
+        className={cn(
+          "h-[calc(100dvh-var(--banner-h,0px))] min-w-0 scroll-py-3 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]",
+          atList && "peer-has-[[data-friends-empty]]:hidden",
+        )}
+      >
         <div key={pathname} className={cn(arrived && "animate-fade-in")}>
           <Outlet />
         </div>
@@ -91,7 +103,8 @@ export function FriendsLayout() {
 /** /friends: the list on phones; on wide screens the list is beside this, so ask for a pick. */
 export function FriendsIndex() {
   const wide = useIsSplit();
-  if (!wide) return null;
+  const { bootstrap, failed } = useFriendsState();
+  if (!wide || !bootstrap || failed) return null;
   return (
     <div className="grid h-[calc(100dvh-var(--banner-h,0px))] place-items-center px-8 text-center">
       <EmptyState icon={Users} title={t("web.friends.selectFriend")} />

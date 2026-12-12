@@ -138,7 +138,7 @@ function ProfileTitle({ friend }: { friend: Friend }) {
       <Avatar src={avatarUrl(friend)} name={avatarName(friend)} size={48} decorative />
       <span className="min-w-0">
         <span className="block wrap-anywhere">{displayName(friend)}</span>
-        {contact && <span className="block text-subheadline font-normal wrap-anywhere text-text-3">{contact}</span>}
+        {contact && <span className="block text-subheadline font-normal break-all text-text-3">{contact}</span>}
       </span>
     </span>
   );

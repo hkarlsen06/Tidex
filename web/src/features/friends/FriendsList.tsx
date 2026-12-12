@@ -110,7 +110,7 @@ function Cards({
     // hold the page short and clip the cards below the fold while it moves.
     <Swap id={state} resize={false}>
       {state === "failed" ? (
-        <div role="alert">
+        <div role="alert" data-friends-empty>
           <EmptyState
             icon={WifiOff}
             title={t("sharing.error.loadFriends")}
@@ -121,18 +121,20 @@ function Cards({
       ) : !visible ? (
         <LoadingCards />
       ) : visible.length === 0 ? (
-        <EmptyState
-          icon={Users}
-          title={t("sharing.empty.title")}
-          message={t("sharing.empty.body")}
-          action={
-            <>
-              <Button block onClick={() => void shareInvite(viewer.id)}>{t("sharing.invite.action")}</Button>
-              <Button variant="plain" className="mt-2" onClick={onAdd}>{t("sharing.addByIdentifier")}</Button>
-              <p className="mt-4 text-footnote text-text-3">{t("sharing.empty.gotLink")}</p>
-            </>
-          }
-        />
+        <div data-friends-empty>
+          <EmptyState
+            icon={Users}
+            title={t("sharing.empty.title")}
+            message={t("sharing.empty.body")}
+            action={
+              <>
+                <Button block onClick={() => void shareInvite(viewer.id)}>{t("sharing.invite.action")}</Button>
+                <Button variant="plain" className="mt-2" onClick={onAdd}>{t("sharing.addByIdentifier")}</Button>
+                <p className="mt-4 text-footnote text-text-3">{t("sharing.empty.gotLink")}</p>
+              </>
+            }
+          />
+        </div>
       ) : (
         <ul className="flex flex-col gap-3" aria-label={t("tabs.sharing")}>
           <AnimatePresence initial={false}>

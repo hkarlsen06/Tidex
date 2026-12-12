@@ -2,7 +2,6 @@ import { useUser } from "@clerk/react";
 import { Check, KeyRound, WifiOff } from "lucide-react";
 import { type ComponentType, useState } from "react";
 import { AppleLogo, GoogleLogo } from "@/features/auth/components";
-import { clerkMessage } from "@/features/auth/clerkErrors";
 import { useOffline } from "@/data/connection";
 import { t } from "@/i18n";
 import { Collapse } from "@/ui/Collapse";
