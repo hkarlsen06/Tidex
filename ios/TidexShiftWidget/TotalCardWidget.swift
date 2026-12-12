@@ -36,7 +36,7 @@ struct TotalCardWidgetEntry: TimelineEntry {
     URL(string: "tidex://dashboard")
   }
 
-  // MARK: - Computed Properties (matching TotalCard.swift exactly)
+  // MARK: - Display values
 
   /// Main display value (projected total)
   var mainDisplayValue: Double {
@@ -53,14 +53,13 @@ struct TotalCardWidgetEntry: TimelineEntry {
     plannedCount > 0 && mainDisplayValue != earnedToDateValue
   }
 
-  /// Whether to show dashes (no data)
-  var showDashes: Bool {
-    !hasData || mainDisplayValue == 0
+  var hasAmount: Bool {
+    hasData && !currencySymbol.isEmpty
   }
 
   /// Whether there's a meaningful percentage change
   var hasChange: Bool {
-    percentageChange != nil && percentageChange != 0
+    (percentageChange ?? 0).rounded() != 0
   }
 
   /// Whether the change is positive
@@ -68,14 +67,9 @@ struct TotalCardWidgetEntry: TimelineEntry {
     (percentageChange ?? 0) >= 0
   }
 
-  /// Absolute percentage value for display
-  var displayPercentage: Double {
-    abs(percentageChange ?? 0)
-  }
-
-  /// Whether to show a dash instead of percentage
-  var showPercentageDash: Bool {
-    percentageChange == nil || percentageChange == 0
+  var formattedPercentage: String? {
+    guard hasAmount, let percentageChange else { return nil }
+    return (abs(percentageChange) / 100).formatted(.percent.precision(.fractionLength(0)))
   }
 
   // MARK: - Factory Methods
@@ -188,7 +182,7 @@ struct TotalCardWidgetProvider: TimelineProvider {
   }
 }
 
-// MARK: - Widget View (matches TotalCard.swift layout exactly)
+// MARK: - Widget View
 
 struct TotalCardWidgetView: View {
   let entry: TotalCardWidgetEntry
@@ -255,10 +249,11 @@ struct TotalCardWidgetView: View {
     String(localized: .widgetBeforeTax)
   }
 
-  // MARK: - Subtitle Logic (matching TotalCard.swift exactly)
+  // MARK: - Subtitle
 
   private var subtitleText: String? {
-    if entry.showDashes { return nil }
+    guard entry.hasData else { return nil }
+    guard entry.hasAmount else { return String(localized: .widgetShiftsCount(entry.shiftCount)) }
 
     // Has future shifts AND real earned amount
     let hasRealEarned = entry.hasFutureShifts && entry.earnedToDateValue > 0
@@ -280,40 +275,29 @@ struct TotalCardWidgetView: View {
       return String(localized: .widgetShiftsPlannedCount(entry.plannedCount))
     }
 
-    // Fallback: shift count
-    if entry.shiftCount > 0 {
-      return String(localized: .widgetShiftsCount(entry.shiftCount))
-    }
-
-    return nil
+    return String(
+      localized: entry.shiftCount > 0 ? .widgetShiftsCount(entry.shiftCount) : .widgetNoShifts)
   }
 
   // MARK: - Body
 
   var body: some View {
     ZStack {
-      // Background
       backgroundColor
+      HStack(spacing: 12) {
+        leftColumn.frame(maxWidth: .infinity)
+        if entry.hasData {
+          Rectangle()
+            .fill(separatorColor)
+            .frame(width: 1)
+            .padding(.vertical, 12)
 
-      // Two-column layout
-      HStack(spacing: 0) {
-        // Left column: Total amount (larger)
-        leftColumn
-          .frame(maxWidth: .infinity)
-
-        // Vertical separator
-        Rectangle()
-          .fill(separatorColor)
-          .frame(width: 1)
-          .padding(.vertical, 20)
-
-        // Right column: Stats (smaller)
-        rightColumn
-          .frame(width: 100)
+          rightColumn.frame(width: 98, alignment: .leading)
+        }
       }
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .padding(.horizontal, 20)
-      .padding(.vertical, 12)
+      .monospacedDigit()
+      .padding(.horizontal, 16)
+      .padding(.vertical, 8)
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(verbatim: accessibilitySummary))
@@ -322,11 +306,10 @@ struct TotalCardWidgetView: View {
   /// One spoken summary of the amount, the change and the stats, so a lone "5" or "64" has a label.
   private var accessibilitySummary: String {
     let title = String(localized: .widgetNameMonthlyTotal)
-    guard !entry.showDashes else { return title }
+    guard entry.hasData else { return title }
 
     var change: String?
-    if !entry.showPercentageDash {
-      let percent = (entry.displayPercentage / 100).formatted(.percent.precision(.fractionLength(0)))
+    if let percent = entry.formattedPercentage {
       if entry.hasChange {
         change = String(
           localized: entry.isPositive
@@ -335,104 +318,78 @@ struct TotalCardWidgetView: View {
         change = percent
       }
     }
+    let shifts = String(localized: .widgetShiftsCount(entry.shiftCount))
     let done = "\(entry.shiftCount - entry.plannedCount) \(String(localized: .widgetDone))"
-    let hours =
-      entry.totalHours > 0 ? "\(formattedHours) \(String(localized: .widgetHours))" : nil
+    let hours = "\(formattedHours) \(String(localized: .widgetHours))"
     return WidgetAccessibility.join([
-      title, formatCurrency(entry.mainDisplayValue), change, subtitleText,
-      String(localized: .widgetShiftsCount(entry.shiftCount)), done, hours,
+      title, entry.hasAmount ? formatCurrency(entry.mainDisplayValue) : nil, change,
+      subtitleText, entry.shiftCount == 0 || shifts == subtitleText ? nil : shifts, done, hours,
     ])
   }
 
-  // MARK: - Left Column (Total)
-
   private var leftColumn: some View {
     VStack(spacing: 4) {
-      Spacer()
-
-      // Top: percentage indicator
       percentageIndicator
+      Text(verbatim: entry.hasAmount ? formatCurrency(entry.mainDisplayValue) : "—")
+        .font(.system(size: 56, weight: .semibold))
+        .foregroundStyle(entry.hasAmount ? accentColor : mutedTextColor)
+        .lineLimit(1)
+        .minimumScaleFactor(0.32)
 
-      // Center: Main amount
-      mainAmountDisplay
-
-      // Bottom: subtitle
-      subtitleView
-
-      Spacer()
+      if let subtitleText {
+        Text(subtitleText)
+          .font(.system(size: 15))
+          .foregroundStyle(secondaryTextColor)
+          .lineLimit(2)
+          .minimumScaleFactor(0.75)
+      }
     }
-    .padding(.trailing, 16)
+    .multilineTextAlignment(.center)
   }
 
-  // MARK: - Right Column (Stats)
-
   private var rightColumn: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Spacer()
-
-      // Stat 1: Shifts this month
+    VStack(alignment: .leading, spacing: 8) {
       statRow(
         icon: "calendar",
-        value: "\(entry.shiftCount)",
+        value: entry.shiftCount.formatted(),
         label: String(localized: .widgetShifts)
       )
-
-      // Stat 2: Completed shifts
       statRow(
         icon: "checkmark.circle",
-        value: "\(entry.shiftCount - entry.plannedCount)",
+        value: (entry.shiftCount - entry.plannedCount).formatted(),
         label: String(localized: .widgetDone)
       )
-
-      // Stat 3: Hours worked
       statRow(
         icon: "clock",
         value: formattedHours,
         label: String(localized: .widgetHours)
       )
-
-      Spacer()
     }
-    .padding(.leading, 16)
   }
 
   /// Total hours in the user's locale with up to two decimals (e.g., "64" or "37,5")
   private var formattedHours: String {
-    guard entry.totalHours > 0 else { return "—" }
-    return entry.totalHours.formatted(.number.precision(.fractionLength(0...2)))
+    entry.totalHours.formatted(.number.precision(.fractionLength(0...2)))
   }
 
   private func statRow(icon: String, value: String, label: String) -> some View {
     HStack(spacing: 8) {
       Image(systemName: icon)
-        .font(.system(size: 24, weight: .medium))
+        .font(.system(size: 20, weight: .medium))
         .foregroundStyle(accentColor)
-        .frame(width: 24)
+        .frame(width: 22)
+        .accessibilityHidden(true)
 
-      VStack(alignment: .leading, spacing: -2) {
+      VStack(alignment: .leading, spacing: 0) {
         Text(value)
           .font(.system(size: 16, weight: .semibold))
           .foregroundStyle(primaryTextColor)
         Text(label)
-          .font(.system(size: 11, weight: .regular))
+          .font(.system(size: 11, weight: .medium))
           .foregroundStyle(secondaryTextColor)
       }
-    }
-  }
-
-  @ViewBuilder
-  private var subtitleView: some View {
-    if entry.showDashes {
-      RoundedRectangle(cornerRadius: 6)
-        .fill(mutedTextColor.opacity(0.3))
-        .frame(width: 100, height: 14)
-    } else if let subtitle = subtitleText {
-      Text(subtitle)
-        .font(.system(size: 15, weight: .regular))
-        .foregroundStyle(secondaryTextColor)
-    } else {
-      Color.clear
-        .frame(height: 18)
+      .lineLimit(1)
+      .minimumScaleFactor(0.72)
     }
   }
 
@@ -456,41 +413,27 @@ struct TotalCardWidgetView: View {
     }
   }
 
-  // MARK: - Subviews (matching TotalCard.swift)
-
   @ViewBuilder
   private var percentageIndicator: some View {
-    HStack(spacing: 4) {
-      if entry.hasChange {
-        Image(systemName: entry.isPositive ? "arrow.up" : "arrow.down")
-          .font(.system(size: 16, weight: .semibold))
-      }
-      if entry.showPercentageDash {
-        Text("—")
+    if let percentage = entry.formattedPercentage {
+      HStack(spacing: 4) {
+        if entry.hasChange {
+          Image(systemName: entry.isPositive ? "arrow.up" : "arrow.down")
+            .font(.system(size: 16, weight: .semibold))
+            .accessibilityHidden(true)
+        }
+        Text(percentage)
           .font(.system(size: 18, weight: .semibold))
-      } else {
-        Text((entry.displayPercentage / 100).formatted(.percent.precision(.fractionLength(0))))
-          .font(.system(size: 18, weight: .semibold))
+          .lineLimit(1)
+          .minimumScaleFactor(0.7)
       }
-    }
-    .foregroundStyle(
-      entry.hasChange ? (entry.isPositive ? accentColor : secondaryTextColor) : mutedTextColor)
-  }
-
-  @ViewBuilder
-  private var mainAmountDisplay: some View {
-    if entry.showDashes {
-      // Skeleton placeholder matching the height of the large text
-      RoundedRectangle(cornerRadius: 10)
-        .fill(accentColor.opacity(0.3))
-        .frame(width: 140, height: 44)
+      .foregroundStyle(entry.hasChange && entry.isPositive ? accentColor : secondaryTextColor)
     } else {
-      // Large amount display - sized for two-column layout
-      Text(formatCurrency(entry.mainDisplayValue))
-        .font(.system(size: 56, weight: .bold))
-        .foregroundStyle(accentColor)
-        .minimumScaleFactor(0.4)
+      Text(.widgetNameMonthlyTotal)
+        .font(.system(size: 15, weight: .medium))
         .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .foregroundStyle(secondaryTextColor)
     }
   }
 
@@ -599,7 +542,11 @@ struct TotalCardWidget: Widget {
           yearMonth: "2026-02",
           hasData: true
         ),
-        // Case 5: Zero earnings (shows dashes)
+        TotalCardWidgetEntry(
+          date: Date(), gross: 0, net: nil, completedGross: 0, completedNet: nil, shiftCount: 0,
+          plannedCount: 0, totalHours: 0, percentageChange: 0, taxEnabled: false,
+          currencySymbol: "kr", yearMonth: "2026-02", hasData: true
+        ),
         TotalCardWidgetEntry.empty(),
       ]
     }
