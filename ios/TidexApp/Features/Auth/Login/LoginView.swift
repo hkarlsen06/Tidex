@@ -6,6 +6,7 @@ struct LoginView: View {
   @Bindable var viewModel: LoginViewModel
   let currency: String
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   private enum ScrollTarget {
     case bottom
@@ -63,7 +64,7 @@ struct LoginView: View {
 
           entranceColumn(scrollProxy: scrollProxy)
             .frame(maxWidth: 420)
-            .padding(.horizontal, Spacing.xl)
+            .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? Spacing.md : Spacing.xl)
             .padding(.bottom, Spacing.lg)
             .frame(maxWidth: .infinity)
 

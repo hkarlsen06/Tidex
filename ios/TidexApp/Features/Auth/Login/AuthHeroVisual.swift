@@ -3,6 +3,7 @@ import SwiftUI
 // MARK: - Shared Auth Hero Visual
 
 struct AuthHeroVisual: View {
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   let title: LocalizedStringResource
   let currency: String
   var subtitle: LocalizedStringResource?
@@ -15,11 +16,11 @@ struct AuthHeroVisual: View {
         .frame(width: Spacing.huge, height: Spacing.huge)
         .accessibilityHidden(true)
 
-      PaycheckPreview(currency: currency)
+      PaycheckPreview(currency: currency, compact: dynamicTypeSize.isAccessibilitySize)
 
       VStack(spacing: Spacing.xs) {
         Text(title)
-          .font(.tidexScreenTitle)
+          .font(.title.weight(.semibold))
           .foregroundStyle(Color.tidexTextPrimary)
           .accessibilityAddTraits(.isHeader)
 
@@ -40,6 +41,7 @@ struct PaycheckPreview: View {
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let currency: String
+  var compact = false
 
   private var amount: String {
     let hourlyWage = OnboardingCurrencyResolver.defaultHourlyWage(for: currency)
@@ -49,20 +51,36 @@ struct PaycheckPreview: View {
   }
 
   var body: some View {
+    if compact {
+      amountLabel
+        .font(.tidexFootnoteMedium)
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityHidden(true)
+    } else {
+      payslip
+    }
+  }
+
+  private var amountLabel: some View {
+    Text(verbatim: amount)
+      .monospacedDigit()
+      .foregroundStyle(Color.tidexBlueText)
+      .contentTransition(.opacity)
+      .motionAnimation(.feedback, value: amount, reduceMotion: reduceMotion)
+  }
+
+  private var payslip: some View {
     let shape = RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous)
-    VStack(spacing: Spacing.sm) {
+    return VStack(spacing: Spacing.sm) {
       Capsule()
         .fill(Color.tidexTextMuted.opacity(0.2))
         .frame(width: 80, height: Spacing.xs)
 
-      Text(verbatim: amount)
+      amountLabel
         .font(.tidexAmountLarge)
-        .monospacedDigit()
-        .foregroundStyle(Color.tidexBlueText)
         .lineLimit(1)
         .minimumScaleFactor(0.65)
-        .contentTransition(.opacity)
-        .motionAnimation(.feedback, value: amount, reduceMotion: reduceMotion)
 
       Color.tidexSeparator.frame(height: 1)
 
@@ -96,9 +114,10 @@ struct PaycheckPreview: View {
   }
 }
 
-/// The chevron pill that leaves a pre-auth or auth screen for the previous page.
+/// Back stays in the same place between the demo and the account screens.
 struct PreAuthBackButton: View {
   let action: () -> Void
+  @ScaledMetric(relativeTo: .body) private var symbolSize: CGFloat = Spacing.iconSizeSmall
 
   var body: some View {
     Button {
@@ -106,13 +125,11 @@ struct PreAuthBackButton: View {
       action()
     } label: {
       Image(systemName: "chevron.backward")
-        .font(.footnote.weight(.semibold))
+        .font(.system(size: min(symbolSize, Spacing.iconSize), weight: .semibold))
         .foregroundStyle(Color.tidexTextSecondary)
         .accessibilityHidden(true)
-        .frame(width: 46, height: 34)
-        .background(Color.tidexSurfaceSecondary)
-        .clipShape(Capsule())
-        .frame(minHeight: 44)
+        .frame(width: 44, height: 44)
+        .background(Color.tidexSurfaceSecondary, in: Circle())
         .contentShape(Rectangle())
     }
     .buttonStyle(TidexPressStyle())

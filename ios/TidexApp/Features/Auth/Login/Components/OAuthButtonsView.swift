@@ -6,8 +6,6 @@ struct OAuthButtonsView: View {
   let onAppleTap: () -> Void
   var isLoading: Bool = false
 
-  @ScaledMetric(relativeTo: .body) private var iconFontSize: CGFloat = 19
-
   var body: some View {
     VStack(spacing: Spacing.sm) {
       OAuthProviderButton(
@@ -16,7 +14,9 @@ struct OAuthButtonsView: View {
         isLoading: isLoading
       ) {
         Image(systemName: "apple.logo")
-          .font(.system(size: iconFontSize, weight: .medium))
+          .resizable()
+          .scaledToFit()
+          .fontWeight(.medium)
       }
 
       OAuthProviderButton(
@@ -45,11 +45,13 @@ private struct OAuthProviderButton<Icon: View>: View {
       Haptics.play(.medium)
       action()
     } label: {
-      AuthMethodLabel(title: title, icon: icon)
-        .foregroundStyle(colorScheme == .dark ? Color.black : Color.white)
-        .background(colorScheme == .dark ? Color.white : Color.black, in: Capsule())
+      AuthMethodLabel(
+        title: title, fill: colorScheme == .dark ? .white : .black, icon: icon
+      )
+      .foregroundStyle(colorScheme == .dark ? Color.black : Color.white)
     }
     .buttonStyle(TidexPressStyle())
+    .accessibilityLabel(Text(verbatim: title))
     .disabled(isLoading)
     .opacity(isLoading ? 0.6 : 1)
   }
@@ -60,38 +62,68 @@ struct AuthEmailButton: View {
 
   var body: some View {
     Button(action: action) {
-      AuthMethodLabel(title: String(localized: .signupEmailReveal)) {
+      AuthMethodLabel(
+        title: String(localized: .signupEmailReveal), fill: .tidexSurfaceSecondary,
+        border: .tidexBorder
+      ) {
         Image(systemName: "envelope")
-          .font(.tidexBodyMedium)
-          .accessibilityHidden(true)
+          .resizable()
+          .scaledToFit()
+          .fontWeight(.medium)
       }
       .foregroundStyle(Color.tidexTextSecondary)
-      .background(Color.tidexSurfaceSecondary, in: Capsule())
-      .overlay { Capsule().strokeBorder(Color.tidexBorder, lineWidth: 1) }
     }
     .buttonStyle(TidexPressStyle())
+    .accessibilityLabel(Text(.signupEmailReveal))
   }
 }
 
 private struct AuthMethodLabel<Icon: View>: View {
   let title: String
+  let fill: Color
+  var border: Color = .clear
   @ViewBuilder let icon: () -> Icon
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 19
 
   var body: some View {
-    HStack(spacing: Spacing.sm) {
-      icon()
-        .frame(width: iconSize, height: iconSize)
-        .accessibilityHidden(true)
-      Text(title)
-        .font(.tidexButton)
-        .multilineTextAlignment(.leading)
-        .fixedSize(horizontal: false, vertical: true)
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.sm) {
+        methodIcon
+        Text(verbatim: title).fixedSize()
+      }
+      .padding(.horizontal, Spacing.lg)
+      .padding(.vertical, Spacing.sm)
+      .frame(
+        maxWidth: .infinity, minHeight: Spacing.buttonHeight,
+        alignment: dynamicTypeSize.isAccessibilitySize ? .center : .leading
+      )
+      .background(fill, in: Capsule())
+      .overlay { Capsule().strokeBorder(border) }
+      .contentShape(Capsule())
+
+      let shape = RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous)
+      VStack(spacing: Spacing.xs) {
+        methodIcon
+        Text(verbatim: title)
+          .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      .padding(Spacing.md)
+      .frame(maxWidth: .infinity)
+      .background(fill, in: shape)
+      .overlay { shape.strokeBorder(border) }
+      .contentShape(shape)
     }
-    .padding(.horizontal, Spacing.lg)
-    .padding(.vertical, Spacing.sm)
-    .frame(maxWidth: .infinity, minHeight: Spacing.buttonHeight, alignment: .leading)
-    .contentShape(Capsule())
+    .font(.tidexButton)
+    .fixedSize(horizontal: false, vertical: true)
+  }
+
+  private var methodIcon: some View {
+    let size = min(iconSize, Spacing.iconSizeLarge)
+    return icon()
+      .frame(width: size, height: size)
+      .accessibilityHidden(true)
   }
 }
 

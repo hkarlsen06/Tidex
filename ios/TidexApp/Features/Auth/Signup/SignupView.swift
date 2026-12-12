@@ -9,6 +9,7 @@ struct SignupView: View {
   var demoShift: PreAuthDemoShift?
   var onNavigateToLogin: (() -> Void)?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @State private var hasPlayedEntrance = false
 
   private enum ScrollTarget {
@@ -65,7 +66,7 @@ struct SignupView: View {
 
           entranceColumn(scrollProxy: scrollProxy)
             .frame(maxWidth: 420)
-            .padding(.horizontal, Spacing.xl)
+            .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? Spacing.md : Spacing.xl)
             .padding(.bottom, Spacing.lg)
             .frame(maxWidth: .infinity)
 
