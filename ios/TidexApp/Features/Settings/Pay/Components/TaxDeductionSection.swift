@@ -68,20 +68,27 @@ struct TaxDeductionSection: View {
     .sensoryFeedback(.impact(weight: .light), trigger: showingPercentageInput)
   }
 
+  @ViewBuilder
   private var quickPercentageGrid: some View {
-    LazyVGrid(
-      columns: [GridItem(.adaptive(minimum: presetMinimumWidth), spacing: Spacing.xs)],
-      spacing: Spacing.xs
-    ) {
-      ForEach([0, 20, 22, 25, 30], id: \.self) { value in
-        PayPresetButton(
-          title: "\(value)%",
-          isSelected: percentage == Double(value),
-          showsCheckmark: true
-        ) {
-          MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
-            percentage = Double(value)
-          }
+    if dynamicTypeSize >= .xxLarge {
+      LazyVGrid(
+        columns: [GridItem(.adaptive(minimum: presetMinimumWidth), spacing: Spacing.xs)],
+        spacing: Spacing.xs
+      ) { presets }
+    } else {
+      HStack(spacing: Spacing.xs) { presets }
+    }
+  }
+
+  private var presets: some View {
+    ForEach([0, 20, 22, 25, 30], id: \.self) { value in
+      PayPresetButton(
+        title: "\(value)%",
+        isSelected: percentage == Double(value),
+        showsCheckmark: true
+      ) {
+        MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
+          percentage = Double(value)
         }
       }
     }
@@ -105,9 +112,6 @@ struct TaxDeductionSection: View {
         .accessibilityLabel(Text(.settingsAccessibilityTaxPercentageSlider))
         .accessibilityValue(FormatterCache.percentagePoints(percentage))
     }
-    .padding(Spacing.sm)
-    .background(Color.tidexSurfaceSecondary)
-    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous))
   }
 
   private var sliderRowLayout: AnyLayout {

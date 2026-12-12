@@ -72,8 +72,7 @@ enum HourlyRateInputFormatter {
   }
 }
 
-/// Unified hourly rate slider for onboarding flows
-/// Supports compact (inline) and full (with label/helper) styles
+/// Hourly rate entry shared by onboarding and the pay editor.
 struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl explicit_top_level_acl type_body_length
   @Binding var value: Double
   var currency: String?  // Optional currency override (uses locale default if nil) // swiftlint:disable:this explicit_acl line_length type_contents_order
@@ -88,8 +87,9 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
   @ScaledMetric(relativeTo: .title) private var fullInputWidth: CGFloat = 148
 
   enum Style {
-    case compact  // Used inline in onboarding page 2
-    case full  // Used in personalization screen with label/helper
+    case compact
+    case full
+    case payEditor
   }
 
   var body: some View {
@@ -99,6 +99,9 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
 
     case .full:
       fullLayout
+
+    case .payEditor:
+      rateControls
     }
   }
 
@@ -187,22 +190,23 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
 
-      // Slider card
-      VStack(spacing: Spacing.md) {
-        fullValueRow
-
-        sliderControl
-
-        minMaxLabels(font: .tidexCaptionRegular)
-      }
-      .padding(Spacing.md)
-      .background(Color.tidexSurfaceSecondary)
-      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
+      rateControls
+        .padding(Spacing.md)
+        .background(Color.tidexSurfaceSecondary)
+        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
 
       // Helper text
       Text(.onboardingPersonalizeWageHelper)
         .font(.tidexFootnote)
         .foregroundStyle(Color.tidexTextMuted)
+    }
+  }
+
+  private var rateControls: some View {
+    VStack(spacing: style == .payEditor ? Spacing.xs : Spacing.md) {
+      fullValueRow
+      sliderControl
+      minMaxLabels(font: .tidexCaptionRegular)
     }
   }
 

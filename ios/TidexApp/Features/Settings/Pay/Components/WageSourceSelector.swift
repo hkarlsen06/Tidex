@@ -74,7 +74,6 @@ struct WageSourceSelector: View {
           .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
       }
 
-      if !usePreset || !showTariffOption { currentWageDisplay }
       if let selectorDetailsContent { selectorDetailsContent }
     }
     .motionAnimation(.feedback, value: usePreset, reduceMotion: reduceMotion)
@@ -96,51 +95,20 @@ struct WageSourceSelector: View {
 
   // MARK: - Custom Wage Slider
 
-  @ViewBuilder
   private var customWageSlider: some View {
-    OnboardingRateSlider(
-      value: $customWage,
-      currency: currency,
-      style: .full
-    )
-  }
+    VStack(alignment: .leading, spacing: Spacing.sm) {
+      OnboardingRateSlider(value: $customWage, currency: currency, style: .payEditor)
 
-  // MARK: - Current Wage Display
-
-  @ViewBuilder
-  private var currentWageDisplay: some View {
-    let currentWage =
-      (usePreset && showTariffOption)
-      ? wageRate(for: wageLevel)
-      : customWage
-
-    TidexValueRow {
-      Text(.settingsPayEditorCurrentWage)
-        .font(.tidexSubheadline)
-        .foregroundStyle(Color.tidexTextSecondary)
-    } value: {
-      Text(formatWage(currentWage))
-        .font(.tidexButton)
-        .foregroundStyle(Color.tidexTextPrimary)
-    }
-    .accessibilityElement(children: .combine)
-    .accessibilityIdentifier("pay-settings.hourly-wage")
-    .padding(Spacing.sm)
-    .background(Color.tidexBrandPrimary.opacity(0.08))
-    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
-  }
-
-  private func formatWage(_ wage: Double) -> String {
-    let formatted = CurrencyConfig.formatPlain(wage, includeDecimals: true)
-    let currencyConfig = CurrencyConfig.get(currency)
-    let perHour = String(localized: .commonPerHourShort)
-
-    switch currencyConfig.display {
-    case .prefix:
-      return "\(currency)\(formatted)\(perHour)"
-
-    case .suffix:
-      return "\(formatted) \(currency)\(perHour)"
+      TidexValueRow {
+        Text(.settingsPayEditorCurrentWage)
+      } value: {
+        Text(verbatim: PaySettingsSummary(currency: currency).perHour(customWage))
+          .fontWeight(.medium)
+      }
+      .font(.tidexFootnote)
+      .foregroundStyle(Color.tidexTextSecondary)
+      .accessibilityElement(children: .combine)
+      .accessibilityIdentifier("pay-settings.hourly-wage")
     }
   }
 }
