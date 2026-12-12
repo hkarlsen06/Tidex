@@ -5,15 +5,13 @@ struct WeekdayButtons: View {
   let selection: Set<Int>
   let toggle: (Int) -> Void
 
-  @ScaledMetric(relativeTo: .subheadline) private var circleSize: CGFloat = 40
+  @ScaledMetric(relativeTo: .subheadline) private var scaledCircleSize: CGFloat = 40
+
+  private var circleSize: CGFloat { min(64, scaledCircleSize) }
 
   var body: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: 0) { buttons }
-      LazyVGrid(
-        columns: [GridItem(.adaptive(minimum: max(64, circleSize)), spacing: Spacing.xs)],
-        alignment: .leading, spacing: Spacing.xs
-      ) { buttons }
+    WeekdayLayout(side: max(44, circleSize + Spacing.xxs)) {
+      buttons
     }
   }
 
@@ -25,6 +23,8 @@ struct WeekdayButtons: View {
       } label: {
         Text(OnboardingWeekday.initial(for: day))
           .font(isSelected ? .tidexLabelStrong : .tidexLabel)
+          .lineLimit(1)
+          .minimumScaleFactor(0.75)
           .foregroundStyle(isSelected ? Color.tidexTextOnBrand : Color.tidexTextSecondary)
           .frame(width: circleSize, height: circleSize)
           .background(
@@ -42,6 +42,45 @@ struct WeekdayButtons: View {
         OnboardingWeekday.name(for: day), OnboardingWeekday.initial(for: day),
       ])
       .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+  }
+}
+
+/// Give the sheet the full height of the week before it calculates its scroll range.
+private struct WeekdayLayout: Layout {
+  let side: CGFloat
+
+  private func columns(for width: CGFloat, count: Int) -> Int {
+    let fitting = max(1, Int(min(CGFloat(count), width / side)))
+    let rows = (count + fitting - 1) / fitting
+    return (count + rows - 1) / rows
+  }
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    guard !subviews.isEmpty else { return .zero }
+    let ideal = CGFloat(subviews.count) * side
+    let width = (proposal.width ?? ideal).layoutLength(fallback: ideal)
+    let columns = columns(for: width, count: subviews.count)
+    let rows = (subviews.count + columns - 1) / columns
+    let height = CGFloat(rows) * side + CGFloat(rows - 1) * Spacing.xxs
+    return CGSize(width: width, height: height)
+  }
+
+  func placeSubviews(
+    in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+  ) {
+    guard !subviews.isEmpty else { return }
+    let width = bounds.width.layoutLength(fallback: CGFloat(subviews.count) * side)
+    let columns = columns(for: width, count: subviews.count)
+    let cell = ProposedViewSize(width: width / CGFloat(columns), height: side)
+    for (index, subview) in subviews.enumerated() {
+      let row = index / columns
+      let rowCount = min(columns, subviews.count - row * columns)
+      let column = CGFloat(index % columns) + CGFloat(columns - rowCount) / 2
+      let center = CGPoint(
+        x: bounds.minX + (column + 0.5) * width / CGFloat(columns),
+        y: bounds.minY + side / 2 + CGFloat(row) * (side + Spacing.xxs))
+      subview.place(at: center, anchor: .center, proposal: cell)
     }
   }
 }

@@ -53,14 +53,23 @@ struct OvertimeRateSheet: View {
         VStack(spacing: Spacing.lg) {
           percentGroup
           whenGroup
-          if let onDelete { deleteGroup(onDelete) }
         }
         .padding(.vertical, Spacing.md)
         .tidexContainerMargins()
         .adaptiveContentWidth()
       }
       .scrollDismissesKeyboard(.interactively)
-      .background(Color.tidexBackground.ignoresSafeArea())
+      .scrollBounceBehavior(.basedOnSize)
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        if let onDelete, !isPercentFocused {
+          deleteGroup(onDelete)
+            .tidexContainerMargins()
+            .adaptiveContentWidth()
+            .padding(.vertical, Spacing.xs)
+            .background(TidexAppBackground())
+        }
+      }
+      .background(TidexAppBackground())
       .navigationTitle(
         initial == nil
           ? String(localized: .settingsPayEditorOvertimeRateNewTitle)
@@ -69,6 +78,7 @@ struct OvertimeRateSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { toolbar }
     }
+    .presentationContentInteraction(.scrolls)
   }
 
   private func deleteGroup(_ onDelete: @escaping () -> Void) -> some View {
@@ -77,11 +87,14 @@ struct OvertimeRateSheet: View {
         Text(.settingsPayEditorOvertimeRateDelete)
           .font(.tidexBody)
           .foregroundStyle(Color.tidexError)
+          .fixedSize(horizontal: false, vertical: true)
+          .multilineTextAlignment(.leading)
           .padding(.horizontal, Spacing.md)
+          .padding(.vertical, Spacing.xs)
           .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
           .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
       .accessibilityIdentifier("overtime-rate.delete")
     }
   }
@@ -98,11 +111,9 @@ struct OvertimeRateSheet: View {
         .accessibilityIdentifier("overtime-rate.done")
     }
     ToolbarItemGroup(placement: .keyboard) {
-      if isPercentFocused {
-        Spacer()
-        Button(String(localized: .commonDone)) { isPercentFocused = false }
-          .fontWeight(.semibold)
-      }
+      Spacer()
+      Button(String(localized: .commonDone)) { isPercentFocused = false }
+        .fontWeight(.semibold)
     }
   }
 
@@ -110,7 +121,7 @@ struct OvertimeRateSheet: View {
 
   private var percentGroup: some View {
     PaySettingsSection(title: nil, footer: payFooter.map { Text(verbatim: $0) }) {
-      PaySettingsRow(title: .settingsPayEditorOvertimeRateExtra) { percentField }
+      OvertimeInputRow(title: .settingsPayEditorOvertimeRateExtra) { percentField }
       PaySettingsRowDivider()
       quickPercentages
         .padding(Spacing.sm)
@@ -136,7 +147,7 @@ struct OvertimeRateSheet: View {
       .keyboardType(.decimalPad)
       .monospacedDigit()
       .focused($isPercentFocused)
-      .frame(width: percentWidth)
+      .frame(idealWidth: percentWidth, maxWidth: percentWidth)
       .padding(.horizontal, Spacing.xs)
       .frame(minHeight: 44)
       .background(Color.tidexSurfaceSecondary)
@@ -189,7 +200,7 @@ extension OvertimeRateSheet {
 
   private var whenGroup: some View {
     PaySettingsSection(title: .settingsPayEditorOvertimeRateWhen, footer: whenFooter) {
-      Picker(
+      let picker = Picker(
         String(localized: .settingsPayEditorOvertimeRateWhen),
         selection: Binding(
           get: { isHolidayRate },
@@ -200,7 +211,16 @@ extension OvertimeRateSheet {
         Text(.settingsPayEditorOvertimeRateDaysAndTimes).tag(false)
         Text(.settingsPayEditorOvertimePublicHolidays).tag(true)
       }
-      .pickerStyle(.segmented)
+      Group {
+        if dynamicTypeSize.isAccessibilitySize {
+          picker.pickerStyle(.menu)
+            .labelsHidden()
+            .tint(.tidexBlueText)
+            .frame(minHeight: 44)
+        } else {
+          picker.pickerStyle(.segmented)
+        }
+      }
       .padding(Spacing.sm)
       .accessibilityIdentifier("overtime-rate.kind")
 
@@ -311,6 +331,7 @@ extension OvertimeRateSheet {
     .tint(.tidexBrandPrimary)
     .padding(.horizontal, Spacing.md)
     .frame(minHeight: 52)
+    .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? Spacing.xs : 0)
     .accessibilityIdentifier(identifier)
   }
 

@@ -1,5 +1,32 @@
 import SwiftUI
 
+/// A single field keeps its focus when the row moves between one and two lines.
+struct OvertimeInputRow<Value: View>: View {
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  let title: LocalizedStringResource
+  @ViewBuilder let value: Value
+
+  var body: some View {
+    let stacked = dynamicTypeSize >= .xxLarge
+    let layout =
+      stacked
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
+      : AnyLayout(HStackLayout(spacing: Spacing.xs))
+    layout {
+      Text(title)
+        .font(.tidexBody)
+        .foregroundStyle(Color.tidexTextPrimary)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityHidden(true)
+      if !stacked { Spacer(minLength: 0) }
+      value
+    }
+    .padding(.horizontal, Spacing.md)
+    .padding(.vertical, stacked ? Spacing.sm : Spacing.xxs)
+    .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+  }
+}
+
 struct OvertimeRateRow: View {
   let title: String
   let subtitle: String

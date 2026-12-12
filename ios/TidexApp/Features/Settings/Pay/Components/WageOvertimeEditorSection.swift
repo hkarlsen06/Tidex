@@ -7,6 +7,7 @@ struct OvertimeEditorSection: View {
   let currency: String
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @ScaledMetric(relativeTo: .body) private var thresholdWidth: CGFloat = 56
   @FocusState private var isThresholdFocused: Bool
   @State private var editing: Editing?
@@ -67,47 +68,56 @@ struct OvertimeEditorSection: View {
 
   private var thresholdGroup: some View {
     PaySettingsSection(title: nil, footer: Text(.settingsPayEditorOvertimeWeekFooter)) {
-      PaySettingsRow(title: .settingsPayEditorOvertimeAfter) {
-        HStack(spacing: Spacing.xs) {
-          // A text field already reads as one, so the tap that focuses it adds no button trait.
-          // swiftlint:disable:next accessibility_trait_for_button
-          TextField(
-            "", value: $draft.overtimeThresholdHours,
-            format: .number.precision(.fractionLength(0...2)).locale(.appLocale)
-          )
-          .font(.tidexBodyMedium)
-          .foregroundStyle(Color.tidexBlueText)
-          .multilineTextAlignment(.trailing)
-          .keyboardType(.decimalPad)
-          .monospacedDigit()
-          .focused($isThresholdFocused)
-          .frame(width: thresholdWidth)
-          .padding(.horizontal, Spacing.xs)
-          .frame(minHeight: 44)
-          .background(Color.tidexSurfaceSecondary)
-          .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
-          .tidexFieldOutline(isFocused: isThresholdFocused, cornerRadius: CornerRadius.sm)
-          // The whole box focuses the field, not just the number inside it.
-          .contentShape(Rectangle())
-          .onTapGesture { isThresholdFocused = true }
-          .accessibilityLabel(Text(.settingsPayEditorOvertimeAfter))
-          .accessibilityIdentifier("pay-settings.overtime-threshold")
+      OvertimeInputRow(title: .settingsPayEditorOvertimeAfter) {
+        let layout =
+          dynamicTypeSize.isAccessibilitySize
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
+          : AnyLayout(HStackLayout(spacing: Spacing.xs))
+        layout {
+          thresholdField
 
           Text(.settingsPayEditorOvertimeHoursPerWeek)
             .font(.tidexBody)
             .foregroundStyle(Color.tidexTextSecondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
       }
     }
     .toolbar {
-      ToolbarItemGroup(placement: .keyboard) {
-        if isThresholdFocused {
+      if isThresholdFocused {
+        ToolbarItemGroup(placement: .keyboard) {
           Spacer()
           Button(String(localized: .commonDone)) { isThresholdFocused = false }
             .fontWeight(.semibold)
         }
       }
     }
+  }
+
+  private var thresholdField: some View {
+    // A text field already reads as one, so the tap that focuses it adds no button trait.
+    // swiftlint:disable:next accessibility_trait_for_button
+    TextField(
+      "", value: $draft.overtimeThresholdHours,
+      format: .number.precision(.fractionLength(0...2)).locale(.appLocale)
+    )
+    .font(.tidexBodyMedium)
+    .foregroundStyle(Color.tidexBlueText)
+    .multilineTextAlignment(.trailing)
+    .keyboardType(.decimalPad)
+    .monospacedDigit()
+    .focused($isThresholdFocused)
+    .frame(idealWidth: thresholdWidth, maxWidth: thresholdWidth)
+    .padding(.horizontal, Spacing.xs)
+    .frame(minHeight: 44)
+    .background(Color.tidexSurfaceSecondary)
+    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
+    .tidexFieldOutline(isFocused: isThresholdFocused, cornerRadius: CornerRadius.sm)
+    // The whole box focuses the field, not just the number inside it.
+    .contentShape(Rectangle())
+    .onTapGesture { isThresholdFocused = true }
+    .accessibilityLabel(Text(.settingsPayEditorOvertimeAfter))
+    .accessibilityIdentifier("pay-settings.overtime-threshold")
   }
 
   // MARK: - Rates
@@ -154,7 +164,7 @@ struct OvertimeEditorSection: View {
       .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityIdentifier("pay-settings.overtime-add-rate")
   }
 
