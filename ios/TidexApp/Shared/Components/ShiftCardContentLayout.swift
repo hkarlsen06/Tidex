@@ -30,7 +30,7 @@ struct ShiftCardContentLayout<
   private let trailingBottom: TrailingBottom
 
   init(
-    rowSpacing: CGFloat = 4,
+    rowSpacing: CGFloat = Spacing.xxs,
     centerTrailing: Bool = false,
     leadingLayoutPriority: Double = 0,
     trailingLayoutPriority: Double = 1,
@@ -54,26 +54,43 @@ struct ShiftCardContentLayout<
   }
 
   var body: some View {
-    if dynamicTypeSize.isAccessibilitySize {
-      VStack(alignment: .leading, spacing: Spacing.sm) {
-        VStack(alignment: .leading, spacing: rowSpacing) {
-          leadingTop
-          leadingBottom
+    Group {
+      if dynamicTypeSize.isAccessibilitySize {
+        stackedContent
+      } else {
+        ViewThatFits(in: .horizontal) {
+          inlineContent
+          stackedContent
         }
-        .fixedSize(horizontal: false, vertical: true)
-
-        VStack(alignment: .leading, spacing: rowSpacing) {
-          trailingTop
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-          trailingBottom
-        }
-        .fixedSize(horizontal: false, vertical: true)
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
-    } else if centerTrailing {
+    }
+    .monospacedDigit()
+  }
+
+  private var stackedContent: some View {
+    VStack(alignment: .leading, spacing: Spacing.sm) {
+      VStack(alignment: .leading, spacing: rowSpacing) {
+        leadingTop
+        leadingBottom
+      }
+      .fixedSize(horizontal: false, vertical: true)
+
+      VStack(alignment: .leading, spacing: rowSpacing) {
+        trailingTop
+          .lineLimit(trailingFixedHorizontal ? 1 : nil)
+          .minimumScaleFactor(trailingFixedHorizontal ? 0.65 : 1)
+        trailingBottom
+      }
+      .fixedSize(horizontal: false, vertical: true)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  @ViewBuilder
+  private var inlineContent: some View {
+    if centerTrailing {
       // Column-based: trailing content floats centered vertically
-      HStack(alignment: .center) {
+      HStack(alignment: .center, spacing: 0) {
         VStack(alignment: .leading, spacing: rowSpacing) {
           leadingTop
           leadingBottom
@@ -81,7 +98,7 @@ struct ShiftCardContentLayout<
         .lineLimit(1)
         .layoutPriority(leadingLayoutPriority)
 
-        Spacer(minLength: Spacing.xs)
+        Spacer(minLength: Spacing.sm)
 
         VStack(alignment: .trailing, spacing: rowSpacing) {
           trailingTop
@@ -93,20 +110,20 @@ struct ShiftCardContentLayout<
     } else {
       // Row-based: each row aligns left/right by baseline
       VStack(spacing: rowSpacing) {
-        HStack(alignment: topRowAlignment) {
+        HStack(alignment: topRowAlignment, spacing: 0) {
           leadingTop
             .lineLimit(1)
             .layoutPriority(leadingLayoutPriority)
-          Spacer(minLength: Spacing.xs)
+          Spacer(minLength: Spacing.sm)
           trailingTop
             .fixedSize(horizontal: trailingFixedHorizontal, vertical: false)
             .layoutPriority(trailingLayoutPriority)
         }
-        HStack(alignment: .firstTextBaseline) {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
           leadingBottom
             .lineLimit(1)
             .layoutPriority(leadingLayoutPriority)
-          Spacer(minLength: Spacing.xs)
+          Spacer(minLength: Spacing.sm)
           trailingBottom
             .fixedSize(horizontal: trailingFixedHorizontal, vertical: false)
             .layoutPriority(trailingLayoutPriority)

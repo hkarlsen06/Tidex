@@ -49,7 +49,7 @@ struct ShiftDayCard: View {
       RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous)
         .fill(Color.tidexSurfacePrimary)
     )
-    .padding(.horizontal, Spacing.md)
+    .tidexContainerMargins()
     .padding(.top, topPadding)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(
@@ -115,6 +115,7 @@ struct ShiftDayCard: View {
       .monospacedDigit()
       .foregroundStyle(Color.tidexTextPrimary)
       .lineLimit(1)
+      .minimumScaleFactor(0.65)
       .environment(\.layoutDirection, .leftToRight)
   }
 }
@@ -130,16 +131,16 @@ private struct ShiftDayTrack: View {
   var body: some View {
     VStack(spacing: Spacing.xs) {
       GeometryReader { geo in
+        let width = min(
+          geo.size.width,
+          max(trackHeight, geo.size.width * (bar.span.upperBound - bar.span.lowerBound)))
         Capsule()
           .fill(Color.tidexTextMuted.opacity(0.18))
           .overlay(alignment: .leading) {
             Capsule()
               .fill(accent)
-              .frame(
-                width: max(
-                  trackHeight, geo.size.width * (bar.span.upperBound - bar.span.lowerBound))
-              )
-              .offset(x: geo.size.width * bar.span.lowerBound)
+              .frame(width: width)
+              .offset(x: min(geo.size.width - width, geo.size.width * bar.span.lowerBound))
           }
           .overlay(alignment: .leading) {
             if let now = bar.now {

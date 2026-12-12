@@ -299,6 +299,7 @@ struct MonthYearPickerSheet: View {
       Image(systemName: icon)
         .font(.body.weight(.semibold))
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .accessibilityHidden(true)
         .foregroundStyle(Color.tidexBlueText)
         .frame(
           width: min(Spacing.buttonHeight, monthCellHeight - Spacing.xs),

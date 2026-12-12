@@ -13,18 +13,13 @@ import SwiftUI
 struct CurrencyCountUpText: View {
   let amount: Double
   let duration: Double
-  let animateOnAppear: Bool
   let animateChanges: Bool
-  /// Optional starting value to animate FROM (useful when view may be recreated)
-  let animateFrom: Double?
 
   @Environment(\.userCurrency) private var currency
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   /// Track the displayed amount for animation
-  @State private var displayedAmount: Double?
-  /// Track if this is the initial appear
-  @State private var hasAppeared = false
+  @State private var displayedAmount: Double
 
   init(
     amount: Double,
@@ -35,56 +30,28 @@ struct CurrencyCountUpText: View {
   ) {
     self.amount = amount
     self.duration = duration
-    self.animateOnAppear = animateOnAppear
     self.animateChanges = animateChanges
-    self.animateFrom = animateFrom
-  }
-
-  private var formattedText: String {
-    CurrencyConfig.format(displayedAmount ?? amount, currency: currency)
-  }
-
-  private func formattedText(for amount: Double) -> String {
-    CurrencyConfig.format(amount, currency: currency)
+    self._displayedAmount = State(initialValue: animateFrom ?? (animateOnAppear ? 0 : amount))
   }
 
   var body: some View {
-    Text(formattedText)
-      .contentTransition(reduceMotion ? .identity : .numericText(value: displayedAmount ?? amount))
+    let visibleAmount = reduceMotion ? amount : displayedAmount
+    Text(CurrencyConfig.format(visibleAmount, currency: currency))
+      .monospacedDigit()
+      .contentTransition(reduceMotion ? .identity : .numericText(value: visibleAmount))
       .accessibilityLabel(CurrencyConfig.format(amount, currency: currency))
       .onAppear {
-        if !hasAppeared {
-          hasAppeared = true
-          // Use animateFrom if provided (for recreated views), otherwise 0 or immediate
-          let startValue = animateFrom ?? (animateOnAppear ? 0 : amount)
-          if animateOnAppear || animateFrom != nil {
-            displayedAmount = startValue
-            // Only animate if we're not already at the target
-            if startValue != amount {
-              withAnimation(reduceMotion ? nil : .spring(duration: duration, bounce: 0).delay(0.05)) {
-                displayedAmount = amount
-              }
-            }
-          } else {
-            displayedAmount = amount
-          }
+        guard displayedAmount != amount else { return }
+        withAnimation(reduceMotion ? nil : .spring(duration: duration, bounce: 0)) {
+          displayedAmount = amount
         }
       }
       .onChange(of: amount) { _, newValue in
-        guard formattedText(for: displayedAmount ?? amount) != formattedText(for: newValue) else {
-          var transaction = Transaction()
-          transaction.animation = nil
-          withTransaction(transaction) {
-            displayedAmount = newValue
-          }
-          return
-        }
-
-        if animateChanges {
-          withAnimation(reduceMotion ? nil : .spring(duration: duration, bounce: 0)) {
-            displayedAmount = newValue
-          }
-        } else {
+        let changed =
+          CurrencyConfig.format(displayedAmount, currency: currency)
+          != CurrencyConfig.format(newValue, currency: currency)
+        let shouldAnimate = changed && animateChanges && !reduceMotion
+        withAnimation(shouldAnimate ? .spring(duration: duration, bounce: 0) : nil) {
           displayedAmount = newValue
         }
       }
@@ -97,7 +64,7 @@ struct CurrencyCountUpText: View {
   VStack(spacing: Spacing.lg) {
     CurrencyCountUpText(amount: 24_650)
       .font(.system(size: 48, weight: .bold))
-      .foregroundStyle(Color.tidexBlue)
+      .foregroundStyle(Color.tidexBlueText)
 
     CurrencyCountUpText(amount: 31_200)
       .font(.system(size: 48, weight: .bold))
@@ -110,7 +77,7 @@ struct CurrencyCountUpText: View {
 #Preview("Large Number") {
   CurrencyCountUpText(amount: 156_789)
     .font(.system(size: 72, weight: .bold))
-    .foregroundStyle(Color.tidexBlue)
+    .foregroundStyle(Color.tidexBlueText)
     .padding()
     .background(Color.tidexBackground)
 }
@@ -123,7 +90,7 @@ struct CurrencyCountUpText: View {
       VStack(spacing: Spacing.lg) {
         CurrencyCountUpText(amount: amount)
           .font(.system(size: 48, weight: .bold))
-          .foregroundStyle(Color.tidexBlue)
+          .foregroundStyle(Color.tidexBlueText)
 
         HStack(spacing: Spacing.md) {
           Button("-500") { amount = max(0, amount - 500) }

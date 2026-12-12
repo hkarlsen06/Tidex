@@ -17,23 +17,20 @@ struct MixedCurrencyBreakdownPopover: View {
         ForEach(entries.indices, id: \.self) { index in
           let entry = entries[index]
 
-          HStack(alignment: .top, spacing: Spacing.sm) {
+          EarningsValueRow {
             Text(entry.jobName)
-              .font(.tidexSubheadline)
-              .foregroundStyle(Color.tidexTextPrimary)
-              .lineLimit(nil)
-              .multilineTextAlignment(.leading)
-              .fixedSize(horizontal: false, vertical: true)
-
-            Spacer(minLength: Spacing.sm)
-
-            Text(CurrencyConfig.format(entry.displayAmount, currency: entry.currency))
               .font(.tidexSubheadline)
               .foregroundStyle(Color.tidexTextSecondary)
               .lineLimit(nil)
-              .multilineTextAlignment(.trailing)
+              .multilineTextAlignment(.leading)
               .fixedSize(horizontal: false, vertical: true)
+          } amount: {
+            Text(CurrencyConfig.format(entry.displayAmount, currency: entry.currency))
+              .font(.tidexLabelStrong)
+              .foregroundStyle(Color.tidexTextPrimary)
+              .lineLimit(nil)
           }
+          .accessibilityElement(children: .combine)
 
           if index < entries.count - 1 {
             Divider()
@@ -43,6 +40,7 @@ struct MixedCurrencyBreakdownPopover: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(Spacing.md)
     }
+    .scrollBounceBehavior(.basedOnSize)
     .frame(minWidth: 220, idealWidth: 280, maxWidth: 320, maxHeight: 260)
     .background(Color.tidexSurfacePrimary)
   }

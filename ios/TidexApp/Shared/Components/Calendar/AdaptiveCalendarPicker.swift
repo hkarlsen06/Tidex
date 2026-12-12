@@ -60,7 +60,7 @@ struct AdaptiveCalendarPicker<Value: Hashable>: View {
           RoundedRectangle(cornerRadius: CornerRadius.lg)
             .fill(isSelected ? Color.tidexGlassSurface : .clear))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 }

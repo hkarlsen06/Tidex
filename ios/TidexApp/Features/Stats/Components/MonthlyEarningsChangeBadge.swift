@@ -102,6 +102,7 @@ struct MonthlyEarningsChangeBadge: View {  // swiftlint:disable:this explicit_ac
 
       Text(.statsChangeVsPreviousMonth(MonthlyEarningsChange.percentText(percentageChange)))
         .font(.tidexFootnoteMedium)
+        .monospacedDigit()
         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
         .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.8)  // swiftlint:disable:this no_magic_numbers
     }

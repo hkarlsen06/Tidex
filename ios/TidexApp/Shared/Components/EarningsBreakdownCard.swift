@@ -21,6 +21,30 @@ struct EarningsBreakdownCard<Content: View>: View {
   }
 }
 
+/// Keep amounts together, moving them below the label when the pair won't fit on one line.
+struct EarningsValueRow<Label: View, Amount: View>: View {
+  @ViewBuilder let label: Label
+  @ViewBuilder let amount: Amount
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(alignment: .firstTextBaseline, spacing: 0) {
+        label
+        Spacer(minLength: Spacing.sm)
+        amount
+      }
+
+      VStack(alignment: .leading, spacing: Spacing.xxs) {
+        label
+        amount
+      }
+      .fixedSize(horizontal: false, vertical: true)
+    }
+    .monospacedDigit()
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
 extension EarningsBreakdownCard {
   struct Row: View {
     let label: String
@@ -29,13 +53,11 @@ extension EarningsBreakdownCard {
     var isHighlighted: Bool = false
 
     var body: some View {
-      HStack {
+      EarningsValueRow {
         Text(label)
           .font(isHighlighted ? .tidexLabel : .tidexSubheadline)
           .foregroundStyle(isHighlighted ? Color.tidexTextPrimary : Color.tidexTextSecondary)
-
-        Spacer()
-
+      } amount: {
         Text(value)
           .font(isHighlighted ? .tidexTitle2 : .tidexLabel)
           .foregroundStyle(valueColor)
@@ -72,17 +94,14 @@ struct EarningsBreakdownDetailLine: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
-      HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+      EarningsValueRow {
         Text(title)
           .font(.tidexSubheadline)
           .foregroundStyle(Color.tidexTextSecondary)
           .environment(\.layoutDirection, forcesLeftToRight ? .leftToRight : layoutDirection)
-
-        Spacer(minLength: Spacing.sm)
-
+      } amount: {
         Text(amount)
           .font(.tidexSubheadline)
-          .monospacedDigit()
           .foregroundStyle(valueColor)
       }
 

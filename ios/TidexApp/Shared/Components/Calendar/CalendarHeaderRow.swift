@@ -79,6 +79,9 @@ struct CalendarHeaderRow: View {
           .accessibilityHidden(true)
 
         primaryAmountText(totals.primary)
+          .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+          .minimumScaleFactor(0.75)
+          .layoutPriority(1)
 
         if !dynamicTypeSize.isAccessibilitySize {
           Spacer(minLength: Spacing.xs)
@@ -88,6 +91,7 @@ struct CalendarHeaderRow: View {
           secondaryAmountText(secondary, isAfterTax: totals.primaryIsAfterTax)
             .userCurrency(secondaryCurrency ?? userCurrency)
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+            .minimumScaleFactor(0.8)
         }
       }
       .padding(.horizontal, Spacing.xxs)
@@ -174,6 +178,7 @@ struct CalendarHeaderRow: View {
   private func selectionCountText(_ count: Int) -> some View {
     Text(verbatim: "(\(count))")
       .foregroundStyle(Color.tidexTextMuted)
+      .monospacedDigit()
       .accessibilityLabel(Text(.commonAccessibilitySelectedCount(count)))
   }
 
