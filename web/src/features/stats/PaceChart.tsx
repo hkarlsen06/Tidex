@@ -11,6 +11,7 @@ const TOP = 14;
 const GUTTER = 32;
 const TICK_DAYS = [1, 7, 14, 21, 28];
 const HOLD_MS = 200;
+const RESERVED = "grid max-w-full *:[grid-area:1/1] after:invisible after:[grid-area:1/1] after:content-[attr(data-reserve)]";
 const MARK_FADE = "transition-opacity duration-200 motion-reduce:transition-none";
 
 /** The month's cumulative pay against the month before, day by day. */
@@ -21,15 +22,18 @@ export function PaceChart({ pace, currency, onScrubbingChange }: { pace: Pace; c
   const [keyDay, setKeyDay] = useState<number | null>(null);
   const alone = pace.headline.kind === "alone";
   const isToday = pace.reference.kind === "today";
-  const readoutDay = scrub ?? keyDay ?? pace.reference.day;
-  const lineDay = scrub ?? keyDay;
+  const selected = scrub ?? keyDay;
+  const lineDay = selected === null ? null : Math.min(selected, pace.dayCount);
+  const readoutDay = lineDay ?? pace.reference.day;
   // The scrub line fades out where it was last drawn.
   const lastLineDay = useRef(lineDay ?? 1);
   if (lineDay !== null) lastLineDay.current = lineDay;
 
-  // The month changed, so the day a keyboard user was reading no longer exists.
   const monthKey = `${pace.month.year}-${pace.month.month}`;
-  useEffect(() => setKeyDay(null), [monthKey]);
+  useEffect(() => {
+    setKeyDay(null);
+    setScrub(null);
+  }, [monthKey]);
   useEffect(() => onScrubbingChange?.(scrub !== null), [scrub, onScrubbingChange]);
   useEffect(() => () => onScrubbingChange?.(false), [onScrubbingChange]);
 
@@ -61,8 +65,9 @@ export function PaceChart({ pace, currency, onScrubbingChange }: { pace: Pace; c
     return () => {
       element.removeEventListener("touchmove", block);
       window.clearTimeout(hold.current?.timer);
+      hold.current = null;
     };
-  }, []);
+  }, [monthKey]);
 
   function onPointerDown(event: React.PointerEvent) {
     if (event.pointerType === "mouse") {
@@ -93,13 +98,14 @@ export function PaceChart({ pace, currency, onScrubbingChange }: { pace: Pace; c
     setScrub(null);
   }
   function onKeyDown(event: React.KeyboardEvent) {
-    const current = keyDay ?? pace.reference.day;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[event.key];
-    if (step !== undefined) setKeyDay(Math.min(Math.max(current + step, 1), pace.dayCount));
+    if (step !== undefined) setKeyDay(Math.min(Math.max(readoutDay + step, 1), pace.dayCount));
     else if (event.key === "Home") setKeyDay(1);
     else if (event.key === "End") setKeyDay(pace.dayCount);
     else if (event.key === "Escape") setKeyDay(null);
     else return;
+    end();
     event.preventDefault();
   }
 
@@ -140,23 +146,28 @@ export function PaceChart({ pace, currency, onScrubbingChange }: { pace: Pace; c
     [pace, currency, alone],
   );
 
+  // Reserve the longest labels so the plot stays under the finger while scrubbing.
+  const fullDate = dayAndMonth(pace.month, pace.dayCount);
+  const widest = (index: number) => rows.reduce((best, row) => row[index]!.length > best.length ? row[index]! : best, "");
+
   return (
     <section data-testid="stats-pace">
       <SectionHeader title={t("stats.pace.title")} sentence={headline} sentenceKey={headline} />
       <div className={cn(HEADER_TO_BODY, "mb-3 flex min-h-[1.35em] flex-wrap items-center gap-x-2 gap-y-1 text-footnote text-text-2 tabular-nums")} aria-hidden>
-        <span className={cn("flex-1", fadeHidden(!showsDate))}>{shownDate.current}</span>
-        <Swatch focus />
-        <span>
-          {shortMonthName(pace.month)} <strong className="font-semibold text-text">{money(pace.focus.values[readoutDay - 1]!, currency)}</strong>
+        <span className={cn(RESERVED, "me-auto", fadeHidden(!showsDate))} data-reserve={isToday ? t("stats.pace.today", fullDate) : fullDate}>
+          <span>{shownDate.current}</span>
         </span>
-        {!alone && (
-          <>
-            <Swatch focus={false} />
-            <span>
-              {shortMonthName(pace.previousMonth)} <strong className="font-semibold text-text">{money(pace.previous.values[readoutDay - 1]!, currency)}</strong>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {series.map((line, index) => (
+            <span key={index} className="flex max-w-full items-center gap-1.5">
+              <Swatch focus={index === 0} />
+              <span>{shortMonthName(index === 0 ? pace.month : pace.previousMonth)}</span>
+              <strong className={cn(RESERVED, "text-start font-semibold text-text")} data-reserve={widest(index + 1)}>
+                <span>{money(line.values[readoutDay - 1]!, currency)}</span>
+              </strong>
             </span>
-          </>
-        )}
+          ))}
+        </div>
       </div>
       <div ref={frame} dir="ltr" className="relative">
         <div

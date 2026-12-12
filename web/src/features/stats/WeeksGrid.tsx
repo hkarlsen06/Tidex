@@ -85,7 +85,7 @@ export function WeeksGrid({ weeks, currency }: { weeks: Weeks; currency: string 
           ))}
         </tbody>
       </table>
-      <p className="mt-4 min-h-[1.35em] text-footnote text-text-2 tabular-nums" aria-live="polite" data-testid="stats-weeks-readout">
+      <p className="mt-4 min-h-[1.35em] text-footnote text-balance text-text-2 tabular-nums" aria-live="polite" data-testid="stats-weeks-readout">
         <FadeText id={readout}>{readout}</FadeText>
       </p>
     </section>

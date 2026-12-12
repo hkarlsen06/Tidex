@@ -52,8 +52,7 @@ export function YearSection({ year, currency, onSelectMonth }: { year: YearSlots
       <span className="[&_strong]:font-semibold [&_strong]:text-text">
         {tx("stats.year.employment", focusPercent, shortMonthName({ year: year.year, month: year.focus }))}
       </span>
-      {" · "}
-      {averageText(year.employment.average)}
+      <span>{averageText(year.employment.average)}</span>
     </>
   );
   const monthValue = (month: MonthSlot) => {
@@ -140,7 +139,7 @@ export function YearSection({ year, currency, onSelectMonth }: { year: YearSlots
 
       <div className="mt-5 flex items-center gap-2 text-footnote text-text-2 tabular-nums" data-testid="stats-employment-caption">
         <EmploymentSwatch />
-        <p className="min-w-0 flex-1">{employmentCaption}</p>
+        <p className="flex min-w-0 flex-1 flex-wrap gap-x-3 text-pretty">{employmentCaption}</p>
         <EmploymentInfoButton fullTimeHoursPerWeek={year.employment.fullTimeHoursPerWeek} />
       </div>
     </section>

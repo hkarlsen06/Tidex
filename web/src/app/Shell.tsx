@@ -187,7 +187,11 @@ export function Shell() {
       </main>
 
       {!pathname.startsWith("/friends/chat/") && (
-        <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(var(--dock-bottom)+var(--dock-h,0px)+1rem)] bg-linear-to-t from-background via-background/95 via-82% to-transparent md:hidden" />
+        <div
+          aria-hidden
+          className="pointer-events-none fixed inset-0 z-20 bg-linear-to-t from-background via-background/95 via-82% to-transparent bg-bottom bg-no-repeat md:hidden"
+          style={{ backgroundSize: "100% calc(var(--dock-bottom) + var(--dock-h, 0px) + 1rem)" }}
+        />
       )}
       <nav
         aria-label={t("web.a11y.mainNavigation")}
