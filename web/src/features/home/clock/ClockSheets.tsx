@@ -33,12 +33,11 @@ export function ClockButtons({
       onClick={onClick}
       // DashboardClockButtonStyle: a press sinks it to 0.98, and a release springs it back, as Button does.
       className={cn(
-        "flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-surface px-4 py-1 text-subheadline font-medium",
-        "transition-[scale,color] duration-200 ease-spring enabled:active:scale-[0.98] enabled:active:duration-100 enabled:active:ease-out motion-reduce:enabled:active:scale-100",
-        enabled ? "text-text" : "text-text-3",
+        "pressable flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-3 py-1.5 text-subheadline font-medium text-balance wrap-anywhere",
+        enabled ? "bg-surface text-text shadow-subtle hover:bg-brand/10 hover:text-link" : "bg-surface/60 text-text-3",
       )}
     >
-      <Icon className="size-3 fill-current" aria-hidden />
+      <Icon className="size-3 shrink-0 fill-current" aria-hidden />
       {label}
     </button>
   );

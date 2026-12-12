@@ -90,7 +90,7 @@ export function PayoutCard({
   );
 
   const amountNode = showPayout ? (
-    <span className="flex items-baseline gap-1.5">
+    <span className="flex min-w-0 flex-wrap items-baseline justify-end gap-x-1.5 gap-y-1">
       <Money amount={amount} currency={primary.currency} className="text-title3 font-semibold text-text" />
       {otherCurrencies && <span className="text-footnote font-medium text-text-2 tabular-nums">{otherCurrencies}</span>}
       {payout.hasPayrollAdjustments && (
@@ -98,11 +98,11 @@ export function PayoutCard({
       )}
     </span>
   ) : (
-    <PlaceholderBar width={112} height={24} strong className="rounded-xs" />
+    <span aria-hidden className="text-title3 font-medium text-text-3">–</span>
   );
 
   let trailingBottom: ReactNode;
-  if (!showPayout) trailingBottom = <PlaceholderBar width={84} height={17} />;
+  if (!showPayout) trailingBottom = null;
   else if (context.showsReceivedToggle) {
     trailingBottom = (
       <button
@@ -112,8 +112,7 @@ export function PayoutCard({
           onSetReceived(!markedReceived);
         }}
         className={cn(
-          "relative z-10 inline-flex min-h-8 items-center gap-1.5 rounded-full px-2 py-1.5 text-subheadline font-medium",
-          "transition-[scale,color,background-color] duration-200 ease-spring active:scale-[0.97] active:duration-100 active:ease-out motion-reduce:active:scale-100",
+          "press-control relative z-10 inline-flex min-h-8 items-center gap-1.5 rounded-full px-2 py-1.5 text-subheadline font-medium before:absolute before:inset-x-0 before:-inset-y-1.5 hover:underline hover:underline-offset-2",
           markedReceived ? "bg-success/12 text-success" : "bg-brand/12 text-link",
         )}
       >
@@ -139,7 +138,7 @@ export function PayoutCard({
         onClick={onOpen}
         aria-description={t("dashboard.payrollDetails.title")}
         data-testid="home-payroll-card"
-        className="absolute inset-0 z-0 rounded-card focus-visible:-outline-offset-2"
+        className="absolute -inset-x-3 inset-y-0 z-0 rounded-xl transition-colors hover:bg-surface/80 focus-visible:bg-surface/80"
       >
         <span className="sr-only">
           {[
@@ -157,7 +156,7 @@ export function PayoutCard({
           leadingTop={label}
           leadingBottom={dateLine}
           trailingTop={<FadeKey id={showPayout ? "amount" : "placeholder"}>{amountNode}</FadeKey>}
-          trailingBottom={<FadeKey id={trailingKind}>{trailingBottom}</FadeKey>}
+          trailingBottom={trailingBottom && <FadeKey id={trailingKind}>{trailingBottom}</FadeKey>}
         />
       </div>
       {/* As on iOS, a payout marked received or a month without progress empties the bar rather than dropping it. */}

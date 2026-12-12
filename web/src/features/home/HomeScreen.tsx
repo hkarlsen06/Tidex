@@ -55,7 +55,7 @@ export function HomeScreen() {
           />
         </Page>
       ) : (
-        <header className="flex h-14 items-center px-6">
+        <header className="flex h-14 items-center px-5 sm:px-6 [@media(max-height:700px)]:h-11">
           <h1 className="flex items-center" aria-label={t("tabs.home")}>
             <LogoMark />
           </h1>
@@ -94,9 +94,9 @@ function HomeContent() {
 /** The centred card column; the bottom padding keeps it clear of the floating month pager. */
 function Column({ children, label, reveal = false, className }: { children: ReactNode; label?: string; reveal?: boolean; className?: string }) {
   return (
-    <div className="flex flex-1 flex-col justify-center px-6 pt-4 pb-dock sm:px-10 md:pb-10">
+    <div className="flex flex-1 flex-col justify-center px-5 pt-3 pb-dock sm:px-10 md:pb-10 [@media(max-height:700px)]:pt-0">
       <motion.div
-        className={cn("mx-auto flex w-full max-w-[500px] flex-col gap-6", className)}
+        className={cn("mx-auto flex w-full min-w-0 max-w-[500px] flex-col gap-[clamp(0.75rem,3dvh,1.5rem)] [@media(max-height:700px)]:gap-3", className)}
         aria-label={label}
         role={label ? "group" : undefined}
         initial={reveal ? { opacity: 0 } : false}

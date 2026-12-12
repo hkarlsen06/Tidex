@@ -103,15 +103,15 @@ function TimeTextInput({ field, label, value, onValueChange, onAdvance, onRetrea
   return (
     <div
       className={cn(
-        "@container flex min-h-[3.75rem] flex-col justify-center gap-1 rounded-lg border bg-surface-2 px-3 py-2 transition-colors",
+        "@container flex min-h-[3.75rem] min-w-0 flex-col justify-center gap-1 rounded-lg border bg-surface-2 px-3 py-2 transition-[border-color,box-shadow,opacity]",
         // The focus ring is the border itself, thickened, so the box never draws a second ring around it.
-        invalid ? "border-danger" : focused ? "border-brand" : "border-transparent",
-        focused && (invalid ? "ring-1 ring-danger" : "ring-1 ring-brand"),
+        invalid ? "border-danger" : focused ? "border-focus" : "border-transparent hover:not-has-disabled:border-border",
+        focused && (invalid ? "ring-1 ring-danger" : "ring-1 ring-focus"),
         disabled && "opacity-60",
       )}
     >
       <div className="flex flex-col items-stretch gap-0.5 @min-[7.5rem]:flex-row @min-[7.5rem]:items-center @min-[7.5rem]:gap-3">
-        <label htmlFor={id} className="text-center text-caption font-semibold tracking-wide text-text-3 uppercase @min-[7.5rem]:text-start">
+        <label htmlFor={id} className="min-w-0 text-center text-caption font-semibold tracking-wide text-text-3 uppercase @min-[7.5rem]:text-start">
           {label}
         </label>
         <input
@@ -133,7 +133,7 @@ function TimeTextInput({ field, label, value, onValueChange, onAdvance, onRetrea
           aria-invalid={invalid || undefined}
           aria-describedby={invalid ? `${id}-error` : undefined}
           dir="ltr"
-          className="min-w-0 flex-1 bg-transparent text-center text-title3 font-medium tabular-nums text-text outline-none placeholder:text-text-3"
+          className="min-w-0 flex-1 bg-transparent text-center text-title3 font-medium tabular-nums text-text outline-none placeholder:text-text-3 @min-[7.5rem]:min-w-[5ch]"
         />
       </div>
       {/* The field grows to the message instead of jumping, and its neighbour in the row grows with it. */}
@@ -169,11 +169,11 @@ export function TimeRangeInput({ start, end, onChange, chips = [], disabled, cla
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       {chips.length > 0 && (
-        <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap">
+        <ul className="-m-1 flex snap-x gap-2 overflow-x-auto p-1 sm:flex-wrap">
           {chips.map((pair) => {
             const active = isPairActive(pair, start, end);
             return (
-              <li key={`${pair.start}-${pair.end}`} className="shrink-0">
+              <li key={`${pair.start}-${pair.end}`} className="shrink-0 snap-start">
                 <button
                   type="button"
                   disabled={disabled}
@@ -181,7 +181,7 @@ export function TimeRangeInput({ start, end, onChange, chips = [], disabled, cla
                   onClick={() => choose(pair)}
                   dir="ltr"
                   className={cn(
-                    "pressable min-h-11 rounded-sm px-2.5 text-footnote font-medium tabular-nums",
+                    "press-control min-h-11 rounded-md px-2.5 text-footnote font-medium tabular-nums disabled:opacity-50",
                     active ? "bg-brand text-on-brand" : "bg-brand/10 text-link hover:bg-brand/15",
                   )}
                 >

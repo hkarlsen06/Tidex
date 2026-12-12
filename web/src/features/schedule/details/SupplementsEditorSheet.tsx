@@ -8,7 +8,7 @@ import { currentLocale, t } from "@/i18n";
 import { Button, confirm, currencyOption, MoneyField, NumberField, SegmentedControl, Sheet, SheetActions, TimeField, Toggle } from "@/ui";
 import { clock } from "@/features/shifts/time";
 import { Collapse } from "@/ui/Collapse";
-import { useRowMotion } from "@/features/shifts/rowMotion";
+import { useRowMotion } from "@/ui/rowMotion";
 import { Swap } from "@/ui/Swap";
 import {
   applicableTariffRules,
@@ -279,7 +279,7 @@ function RuleEditorSheet({
       }
     >
       <div className="flex flex-col gap-4" data-testid="supplement-rule-editor">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="time-field-pair">
           <TimeField label={t("onboarding.supplements.from")} value={form.from} onValueChange={(from) => from && setForm({ ...form, from })} />
           <TimeField label={t("onboarding.supplements.to")} value={form.to} onValueChange={(to) => to && setForm({ ...form, to })} />
         </div>

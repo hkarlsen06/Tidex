@@ -1,9 +1,11 @@
+import { TriangleAlert } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useMemo, useRef } from "react";
 import { formatAmount } from "@/ui/format";
 import { t } from "@/i18n";
 import { cn } from "@/ui";
 import { AutoHeight } from "@/ui/AutoHeight";
+import { FittedNumber } from "@/ui/FittedNumber";
 import { fade, spring } from "@/ui/motion";
 import { formatDate, isoWeekNumber, monthGridDays, weekdayIndex } from "./dates";
 import { type Drag, dragSelection, startDrag } from "./dragSelection";
@@ -77,7 +79,7 @@ function Mark({ id, children }: { id: string | null; children: ReactNode }) {
       {id !== null && (
         <motion.span
           key={id}
-          className="mt-auto flex flex-col items-center"
+          className="mt-auto flex w-full min-w-0 flex-col items-center"
           initial={{ opacity: 0, scale: 0.6 }}
           animate={{ opacity: 1, scale: 1, transition: { default: spring.page, opacity: fade.in } }}
         >
@@ -123,7 +125,10 @@ export function MultiDateCalendar({
       if (drag.current && event.cancelable) event.preventDefault();
     };
     element.addEventListener("touchmove", block, { passive: false });
-    return () => element.removeEventListener("touchmove", block);
+    return () => {
+      element.removeEventListener("touchmove", block);
+      window.clearTimeout(press.current?.timer);
+    };
   }, []);
 
   const dateAt = (x: number, y: number) => {
@@ -152,7 +157,8 @@ export function MultiDateCalendar({
   };
 
   const onPointerDown = (event: ReactPointerEvent) => {
-    if (!onDragSelect || (event.pointerType === "mouse" && event.button !== 0)) return;
+    if (!onDragSelect || !event.isPrimary || event.button !== 0) return;
+    window.clearTimeout(press.current?.timer);
     const date = dateAt(event.clientX, event.clientY);
     if (!date) return;
     const touch = event.pointerType !== "mouse";
@@ -211,7 +217,7 @@ export function MultiDateCalendar({
             {days.map(({ date, inMonth: isInMonth }) => {
               if (!isInMonth) {
                 return (
-                  <span key={date} aria-hidden className="flex min-h-14 flex-col items-center px-1 pt-1.5 text-footnote text-text-3">
+                  <span key={date} aria-hidden className="flex min-h-14 min-w-0 flex-col items-center px-0.5 pt-1 text-footnote text-text-3">
                     <DayNumber date={date} />
                   </span>
                 );
@@ -229,6 +235,7 @@ export function MultiDateCalendar({
                   type="button"
                   data-date={date}
                   aria-pressed={isSelected}
+                  aria-current={date === today ? "date" : undefined}
                   aria-label={[
                     formatDate(date, { weekday: "long", day: "numeric", month: "long" }),
                     date === today ? t("common.today") : null,
@@ -244,14 +251,14 @@ export function MultiDateCalendar({
                   }}
                   // The tile is a layer of its own, so its fill and border fade while the day sinks on a press.
                   className={cn(
-                    "pressable group relative isolate flex min-h-14 touch-manipulation flex-col items-center rounded-md px-0.5 pt-1 pb-0.5 text-footnote",
+                    "pressable group relative isolate flex min-h-14 min-w-0 touch-manipulation flex-col items-center rounded-sm px-0.5 pt-1 pb-1 text-footnote focus-visible:outline-offset-1",
                     isSelected ? (conflict ? "text-warning" : "text-text") : isProjected ? (conflict ? "text-warning" : "text-link") : "text-text",
                   )}
                 >
                   <span
                     aria-hidden
                     className={cn(
-                      "absolute inset-0 -z-10 rounded-md border-2 transition-colors",
+                      "absolute inset-0 -z-10 rounded-sm border-2 transition-colors forced-colors:border",
                       isSelected
                         ? conflict
                           ? "border-warning bg-warning/15"
@@ -270,7 +277,9 @@ export function MultiDateCalendar({
                   <DayNumber date={date} className={cn("font-medium tabular", date === today && "text-link")} />
                   <Mark id={mark}>
                     {mark === "amount" ? (
-                      <span className={cn("text-[0.625rem] leading-tight font-semibold tabular", conflict ? "text-warning" : "text-link")}>{formatAmount(amount!)}</span>
+                      <FittedNumber className={cn("tabular text-[0.6875rem] leading-tight font-semibold", conflict ? "text-warning" : "text-link")}>
+                        {formatAmount(amount!)}
+                      </FittedNumber>
                     ) : mark === "check" ? (
                       <span aria-hidden className={cn("text-footnote font-bold", conflict ? "text-warning" : "text-link")}>
                         ✓
@@ -280,13 +289,13 @@ export function MultiDateCalendar({
                     )}
                   </Mark>
                   {mark === null && shift && (
-                    <span className="mt-auto flex flex-col text-[0.5625rem] leading-tight text-text-3 tabular" dir="ltr">
+                    <span className="mt-auto flex flex-col text-[clamp(0.625rem,2.8vw,0.75rem)] leading-[1.1] tabular text-text-2" dir="ltr">
                       <span>{shift.start}</span>
                       <span>{shift.end}</span>
                     </span>
                   )}
                   {conflict && (
-                    <span aria-hidden className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-warning" />
+                    <TriangleAlert aria-hidden className="absolute start-1/2 top-[45%] size-3 -translate-x-1/2 text-warning rtl:translate-x-1/2" />
                   )}
                 </button>
               );

@@ -13,10 +13,10 @@ import type { CellMode } from "./prefs";
 
 const capsule = "glass-floating flex w-full items-center gap-1 rounded-full p-1";
 const button =
-  "flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-3 text-subheadline font-semibold transition-[scale,opacity,background-color,color] duration-200 ease-spring enabled:active:scale-[0.96] enabled:active:duration-100 enabled:active:ease-out disabled:opacity-40 motion-reduce:enabled:active:scale-100";
-const fill = "bg-surface dark:bg-white/10";
+  "press-control flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-3 py-1 text-subheadline font-semibold text-balance wrap-anywhere disabled:opacity-50 aria-busy:cursor-progress [&>svg]:shrink-0";
+const fill = "bg-surface hover:bg-surface-2 dark:bg-white/10 dark:hover:bg-white/15";
 const plain = `${fill} text-text`;
-const danger = "bg-danger/10 text-danger";
+const danger = "bg-danger/10 text-danger hover:bg-danger/15";
 
 type Props = {
   content: SlotContent;
@@ -112,8 +112,8 @@ function SlotBar({ content, selectedShifts, copyConflicts, busy, onDayAction, on
     case "days":
       return (
         <Bar kind="days" label={t("common.accessibility.selectedCount", content.count)}>
-          <button type="button" className={cn(button, danger, "flex-1")} disabled={busy} onClick={onDelete}>
-            {busy ? <Spinner className="size-4" /> : <Trash2 className="size-5" aria-hidden />}
+          <button type="button" className={cn(button, danger, "flex-1")} disabled={busy} aria-busy={busy || undefined} onClick={onDelete}>
+            {busy ? <Spinner className="size-5" label={t("common.loading")} /> : <Trash2 className="size-5" aria-hidden />}
             {t("shifts.actions.delete")}
           </button>
           <button type="button" className={cn(button, plain, "flex-1")} disabled={busy} onClick={onCancel}>
@@ -131,8 +131,8 @@ function SlotBar({ content, selectedShifts, copyConflicts, busy, onDayAction, on
           <IconAction icon={Copy} label={t("common.copy")} className={cn(fill, "text-link")} onClick={() => onDayAction(content.date, "copy")} />
           {!onlyOccurrences && <IconAction icon={Move} label={t("shifts.move")} className={cn(fill, "text-warning")} onClick={() => onDayAction(content.date, "move")} />}
           <IconAction icon={Info} label={t("shifts.details")} className={cn(fill, "text-text-3")} onClick={() => onDayAction(content.date, "details")} />
-          <button type="button" aria-label={t("shifts.actions.delete")} title={t("shifts.actions.delete")} className={cn(button, danger, "flex-1")} disabled={busy} onClick={onDelete}>
-            {busy ? <Spinner className="size-4" /> : <Trash2 className="size-5" aria-hidden />}
+          <button type="button" aria-label={t("shifts.actions.delete")} title={t("shifts.actions.delete")} className={cn(button, danger, "flex-1")} disabled={busy} aria-busy={busy || undefined} onClick={onDelete}>
+            {busy ? <Spinner className="size-5" label={t("common.loading")} /> : <Trash2 className="size-5" aria-hidden />}
           </button>
         </Bar>
       );

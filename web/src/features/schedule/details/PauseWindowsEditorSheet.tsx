@@ -7,7 +7,7 @@ import { t } from "@/i18n";
 import { Button, Sheet, SheetActions, TimeField } from "@/ui";
 import { clockMinutes } from "@/features/shifts/time";
 import { Collapse } from "@/ui/Collapse";
-import { useRowMotion } from "@/features/shifts/rowMotion";
+import { useRowMotion } from "@/ui/rowMotion";
 import { type PauseDraft, pauseMinutes, validatePauseDrafts } from "./pauseWindows";
 
 const reasonKeys = {
@@ -96,7 +96,7 @@ export function PauseWindowsEditorSheet({
                     <Trash2 className="size-5" aria-hidden />
                   </Button>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="time-field-pair">
                   <TimeField label={t("common.start")} value={draft.start} onValueChange={(start) => change(draft.key, { start })} />
                   <TimeField label={t("common.end")} value={draft.end} onValueChange={(end) => change(draft.key, { end })} />
                 </div>

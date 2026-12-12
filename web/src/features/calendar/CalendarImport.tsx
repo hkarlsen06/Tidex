@@ -125,7 +125,7 @@ export function CalendarImport() {
       title={<FadeText id={title}>{title}</FadeText>}
       subtitle={
         file && (
-          <span key={file.name} className="block animate-fade-in">
+          <span key={file.name} className="block animate-fade-in wrap-anywhere">
             {file.name}
           </span>
         )
@@ -139,7 +139,7 @@ export function CalendarImport() {
   let body;
   if (jobs === undefined || snapshots === undefined || shifts === undefined) {
     state = "loading";
-    body = <SkeletonRows rows={1} />;
+    body = <SkeletonRows rows={1} variant="value" />;
   } else if (eligibleJobs.length === 0) {
     state = "noJob";
     body = <WarningBanner>{t("addShift.error.paySetupRequired")}</WarningBanner>;
@@ -218,9 +218,9 @@ export function CalendarImport() {
                         <div className="px-4 py-2.5" data-testid="import-shift">
                           <div className="text-body font-medium text-text">{dateLabel(shift)}</div>
                           {/* One line, as on iOS: a long title truncates instead of wrapping under the time. */}
-                          <div className="flex gap-x-2 text-subheadline text-text-2">
+                          <div className="flex flex-wrap gap-x-2 gap-y-1 text-subheadline text-text-2">
                             <span className="shrink-0 tabular-nums">{timeLabel(shift)}</span>
-                            {shift.title && <span className="min-w-0 truncate">{shift.title}</span>}
+                            {shift.title && <span className="line-clamp-2 min-w-0 wrap-anywhere">{shift.title}</span>}
                           </div>
                         </div>
                       </motion.div>

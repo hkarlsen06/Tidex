@@ -292,7 +292,7 @@ function ChoiceRow({ title, help, selected, onSelect }: { title: ReactNode; help
       type="button"
       aria-pressed={selected}
       onClick={onSelect}
-      className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-start transition-colors hover:bg-surface-2/60 active:bg-surface-2"
+      className="row-interactive flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-start wrap-anywhere"
     >
       <span className="min-w-0 flex-1">
         <span className="block text-body font-medium text-text">{title}</span>

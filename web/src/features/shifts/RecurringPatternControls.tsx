@@ -5,6 +5,7 @@ import { t } from "@/i18n";
 import { cn, DateField, Select, Slider } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
 import { fade, spring } from "@/ui/motion";
+import { radioNavigation } from "@/ui/radioNavigation";
 import { Swap } from "@/ui/Swap";
 import { addDays, formatDate } from "./dates";
 import { MultiDateCalendar, type MultiDateCalendarProps } from "./MultiDateCalendar";
@@ -50,7 +51,7 @@ export function WeekdayChipBar({ days, onRemove, className }: { days: SelectedDa
                       type="button"
                       onClick={() => onRemove(key)}
                       aria-label={t("shifts.accessibility.removeItem", weekday)}
-                      className="grid size-11 place-items-center rounded-full text-text-3 transition-[color,scale] duration-200 ease-spring hover:text-text active:scale-90 active:duration-100 active:ease-out motion-reduce:active:scale-100"
+                      className="press-control grid size-11 place-items-center rounded-full text-text-3 hover:bg-text/5 hover:text-text"
                     >
                       <X className="size-4" aria-hidden />
                     </button>
@@ -90,7 +91,7 @@ export function AnchorCalendar({ days, interval, endCondition, onToggleAnchor, y
         {...rest}
       />
       <Collapse open={anchors.size === 0} gap={12}>
-        <div className="flex flex-col items-center gap-1 rounded-lg bg-surface-2 p-5 text-center">
+        <div className="flex flex-col items-center gap-1.5 rounded-lg bg-surface-2 p-5 text-center text-balance">
           <CalendarPlus className="size-6 text-text-3" aria-hidden />
           <p className="text-subheadline text-text-2">{t("addShift.tapToSetAnchors")}</p>
           <p className="text-caption text-text-3">{t("addShift.oneAnchorPerWeekday")}</p>
@@ -156,19 +157,20 @@ export function EndConditionPicker({
   return (
     <fieldset className="flex flex-col gap-3">
       <legend className="mb-2 text-footnote font-semibold tracking-wide text-text-3 uppercase">{t("addShift.duration")}</legend>
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("addShift.duration")}>
+      <div className="flex flex-wrap gap-2" role="radiogroup" onKeyDown={radioNavigation} aria-label={t("addShift.duration")}>
         {DURATIONS.map((option) => (
           <button
             key={option.type}
             type="button"
             role="radio"
             aria-checked={type === option.type}
+            tabIndex={type === option.type ? 0 : -1}
             onClick={() => {
               setType(option.type);
               emit(option.type);
             }}
             className={cn(
-              "pressable min-h-11 rounded-full px-4 text-subheadline",
+              "press-control min-h-11 max-w-full rounded-full px-4 py-2 text-subheadline wrap-anywhere",
               type === option.type ? "bg-brand font-semibold text-on-brand" : "bg-surface-2 text-text-2 hover:bg-text/10",
             )}
           >
@@ -230,7 +232,7 @@ export function EndConditionPicker({
 function LabelledSlider({ label, text, min, max, value, onChange }: { label: string; text: string; min: number; max: number; value: number; onChange: (value: number) => void }) {
   return (
     <div className="flex flex-col gap-2 rounded-lg bg-surface-2 p-4">
-      <p className="text-callout font-semibold text-text" aria-live="polite">
+      <p className="tabular text-callout font-semibold text-text" aria-live="polite">
         {text}
       </p>
       <Slider

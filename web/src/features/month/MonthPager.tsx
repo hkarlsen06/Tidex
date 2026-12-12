@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { currentLocale, t, textDirection } from "@/i18n";
 import { Button, cn, Sheet } from "@/ui";
 import { fade, spring } from "@/ui/motion";
@@ -97,7 +97,8 @@ export function MonthPager({
   // The name is the text on the button, so a short label does not leave speech input guessing; the description keeps the full month.
   const abbreviated = fit > 0;
   const hint = t("common.accessibility.monthPickerHint");
-  const press = useRef<{ x: number; timer: number; handled: boolean } | null>(null);
+  const press = useRef<{ x: number; y: number; timer: number; handled: boolean } | null>(null);
+  useEffect(() => () => window.clearTimeout(press.current?.timer), []);
   const rtl = textDirection() === "rtl";
   const [Back, Forward] = rtl ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
   const offset = (direction === "previous" ? -1 : 1) * (rtl ? -1 : 1) * 24;
@@ -105,11 +106,13 @@ export function MonthPager({
   // The picker opens on click, not pointerup: on touch the click that follows a pointerup
   // would land on the freshly opened sheet's backdrop and close it.
   function onPointerDown(event: React.PointerEvent) {
+    if (!event.isPrimary || event.button !== 0) return;
+    window.clearTimeout(press.current?.timer);
     const timer = window.setTimeout(() => {
       if (press.current) press.current.handled = true;
       store.goToCurrent();
     }, LONG_PRESS_MS);
-    press.current = { x: event.clientX, timer, handled: false };
+    press.current = { x: event.clientX, y: event.clientY, timer, handled: false };
   }
 
   function onPointerUp(event: React.PointerEvent) {
@@ -117,7 +120,7 @@ export function MonthPager({
     if (!start) return;
     window.clearTimeout(start.timer);
     const dx = event.clientX - start.x;
-    if (!start.handled && Math.abs(dx) >= SWIPE_PX) {
+    if (!start.handled && Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(event.clientY - start.y)) {
       start.handled = true;
       if (rtl ? dx > 0 : dx < 0) store.goToNext();
       else store.goToPrevious();
@@ -128,8 +131,8 @@ export function MonthPager({
     if (press.current) window.clearTimeout(press.current.timer);
   }
 
-  function onClick() {
-    const handled = press.current?.handled ?? false;
+  function onClick(event: React.MouseEvent) {
+    const handled = event.detail !== 0 && press.current?.handled;
     press.current = null;
     if (!handled) setPickerOpen(true);
   }
@@ -148,7 +151,7 @@ export function MonthPager({
       <button
         type="button"
         ref={button}
-        className="relative flex h-full min-w-0 flex-1 touch-pan-y select-none items-center justify-center overflow-hidden transition-opacity duration-200 active:opacity-60 active:duration-100"
+        className="relative flex h-11 min-w-0 flex-1 touch-pan-y select-none items-center justify-center overflow-hidden rounded-full transition-[opacity,background-color] hover:bg-text/6 focus-visible:-outline-offset-2 active:opacity-60 active:duration-100"
         aria-haspopup="dialog"
         aria-label={`${shown.month} ${shown.year}`}
         aria-description={abbreviated ? `${labels[0]!.month} ${year}. ${hint}` : hint}
@@ -198,7 +201,7 @@ function MonthYear({ month, year }: { month: string; year: string }) {
 
 /** The round 50 px control beside the month pill, without a text colour: the + below and Schedule's view toggle. */
 export const roundControl =
-  "glass-floating grid size-[50px] shrink-0 place-items-center rounded-full transition-[scale,opacity] duration-200 ease-spring active:scale-[0.97] active:duration-100 active:ease-out motion-reduce:active:scale-100";
+  "press-control glass-floating grid size-[50px] shrink-0 place-items-center rounded-full hover:bg-surface-2 hover:text-link disabled:cursor-not-allowed";
 
 /** The + beside the month pill on Home and Schedule that opens Add, as in iOS MonthPickerControls. */
 export function AddShiftButton({ className }: { className?: string }) {
@@ -255,19 +258,19 @@ export function MonthYearPicker({
         <div className="flex items-center gap-2">
           <Button
             variant="icon"
-            className="bg-brand/10"
+            className="bg-brand/10 hover:bg-brand/15"
             aria-label={t("common.previousYear")}
             disabled={shownYear <= minYear}
             onClick={() => setShownYear((y) => y - 1)}
           >
             <Back className="size-5 text-link" aria-hidden />
           </Button>
-          <p className="flex-1 text-center text-title2 font-semibold tabular-nums text-text" aria-live="polite">
+          <p className="min-w-0 flex-1 text-center text-title2 font-semibold tabular-nums text-text" aria-live="polite">
             {shownYear}
           </p>
           <Button
             variant="icon"
-            className="bg-brand/10"
+            className="bg-brand/10 hover:bg-brand/15"
             aria-label={t("common.nextYear")}
             disabled={shownYear >= maxYear}
             onClick={() => setShownYear((y) => y + 1)}
@@ -287,7 +290,7 @@ export function MonthYearPicker({
                 aria-pressed={selected}
                 onClick={() => choose(shownYear, m)}
                 className={cn(
-                  "pressable min-h-12 rounded-xl text-callout font-medium",
+                  "pressable min-h-12 rounded-xl px-1.5 py-2 text-callout font-medium text-balance wrap-anywhere",
                   selected ? "bg-brand text-on-brand" : "bg-surface-2 text-text hover:bg-brand/10",
                   isToday && !selected && "ring-2 ring-inset ring-brand",
                 )}

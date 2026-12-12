@@ -28,9 +28,9 @@ export function AddSkeleton({ year, month }: { year: number; month: number }) {
         </div>
       </div>
       <div aria-hidden className="flex flex-col gap-2 self-start lg:pt-9">
-        <div className="flex gap-2 overflow-hidden pb-1 sm:flex-wrap">
+        <div className="flex gap-2 overflow-hidden sm:flex-wrap">
           {Array.from({ length: MAX_TIME_CHIPS }, (_, i) => (
-            <span key={i} className="h-11 w-[6.25rem] shrink-0 rounded-sm bg-surface-2" />
+            <span key={i} className="h-11 w-[6.25rem] shrink-0 rounded-md bg-surface-2" />
           ))}
         </div>
         <div className="grid grid-cols-2 gap-3">

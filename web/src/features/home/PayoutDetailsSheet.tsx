@@ -224,16 +224,16 @@ export function PayoutDetailsSheet({
 
 function Row({ label, value, strong, testId }: { label: ReactNode; value: ReactNode; strong?: boolean; testId?: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-3" data-testid={testId}>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 wrap-anywhere" data-testid={testId}>
       <span className={cn("min-w-0", strong ? "text-body font-medium text-text" : "text-subheadline text-text-2")}>{label}</span>
-      <span className="tabular shrink-0 text-body font-medium text-text">{value}</span>
+      <span className="tabular ms-auto max-w-full text-end text-body font-medium wrap-anywhere text-text">{value}</span>
     </div>
   );
 }
 
 function Highlight({ label, amount, currency }: { label: ReactNode; amount: number; currency: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 wrap-anywhere">
       <span className="text-body font-medium text-text">{label}</span>
       <Money amount={amount} currency={currency} className="text-title3 font-semibold text-text" />
     </div>
@@ -262,7 +262,7 @@ function ExpandRow({
         {label}
         {onToggle && <ChevronDown className={cn("size-3.5 shrink-0 text-text-3 transition-transform motion-reduce:transition-none", open && "rotate-180")} aria-hidden />}
       </span>
-      <span className="tabular shrink-0 text-body font-medium text-text">{value}</span>
+      <span className="tabular ms-auto max-w-full text-end text-body font-medium wrap-anywhere text-text">{value}</span>
     </>
   );
   return (
@@ -273,12 +273,12 @@ function ExpandRow({
           data-testid={testId}
           aria-expanded={open}
           onClick={onToggle}
-          className="flex min-h-9 w-full items-center justify-between gap-3 text-start"
+          className="row-interactive flex min-h-11 w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-sm text-start"
         >
           {content}
         </button>
       ) : (
-        <div className="flex items-baseline justify-between gap-3" data-testid={testId}>{content}</div>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 wrap-anywhere" data-testid={testId}>{content}</div>
       )}
       <Collapse open={open} gap={8}>
         <div className="flex flex-col gap-2">{children}</div>
@@ -524,11 +524,11 @@ function AdjustmentCard({ adjustment, currency, onEdit }: { adjustment: PayrollA
         data-testid="payout-details-adjustment"
         className="pressable flex w-full flex-col gap-1 rounded-lg bg-surface-2/40 p-3 text-start hover:bg-surface-2/70"
       >
-        <span className="flex items-baseline justify-between gap-3">
+        <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 wrap-anywhere">
           <span className="min-w-0 truncate text-callout font-semibold text-text">{t(CATEGORY_LABELS[adjustment.category])}</span>
           <span className="tabular shrink-0 text-callout font-semibold text-text">{money(adjustment.amount, currency)}</span>
         </span>
-        <span className="line-clamp-3 text-footnote text-text-2">{adjustment.description}</span>
+        <span className="line-clamp-3 text-footnote wrap-anywhere text-text-2">{adjustment.description}</span>
       </button>
       {curatedNote &&
         (curatedDescription ? (

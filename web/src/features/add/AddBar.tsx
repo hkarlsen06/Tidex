@@ -7,10 +7,6 @@ import { cn, JobColorDot, Spinner } from "@/ui";
 import { fade, spring } from "@/ui/motion";
 import { MODE_WIDTH } from "./modes";
 
-/** A press sinks the control in 100 ms and a release springs it back, as Button does. */
-const press =
-  "transition-[scale,color] duration-200 ease-spring enabled:active:scale-[0.97] enabled:active:duration-100 enabled:active:ease-out motion-reduce:enabled:active:scale-100";
-
 /**
  * As on iOS, the job fades in and out where it sits while Add, which fills the rest of the row,
  * slides and resizes over it. Its slot opens and closes sideways for that, and the end margin takes
@@ -67,14 +63,14 @@ export function AddBar({
   );
   return (
     <div className={cn("flex flex-col gap-2", !docked && cn(MODE_WIDTH, "mt-8"))}>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 items-stretch gap-2">
           {/* Without the month beside it, clearing the form sits in this row instead of a row of its own. */}
           {!docked && clear}
           <AnimatePresence initial={false}>
             {jobs.length > 0 && (
               <motion.div
                 key="job"
-                className="flex max-w-full min-w-0"
+                className="flex min-w-0 max-w-[52%]"
                 variants={slot}
                 transition={reduce ? { duration: 0 } : spring.size}
                 initial="closed"
@@ -87,7 +83,7 @@ export function AddBar({
                   onClick={onPickJob}
                   aria-label={job?.name ?? t("settings.pay.choose_job.title")}
                   data-testid="add-job-picker"
-                  className={cn("glass-floating flex h-[50px] shrink-0 items-center gap-2 rounded-full px-4 text-start", press)}
+                  className="press-control glass-floating flex min-h-[50px] min-w-0 items-center gap-1.5 rounded-full px-3 text-start hover:bg-surface-2 sm:gap-2 sm:px-4"
                 >
                   <JobColorDot color={job?.color} />
                   <span className="min-w-0 max-w-[140px] truncate text-callout font-semibold text-text">{job?.name ?? t("settings.pay.choose_job.title")}</span>
@@ -100,8 +96,7 @@ export function AddBar({
           <button
             type="button"
             className={cn(
-              "glass-floating relative flex h-[50px] min-w-32 flex-1 items-center justify-center rounded-full px-4 text-callout font-semibold",
-              press,
+              "press-control glass-floating relative flex min-h-[50px] min-w-0 flex-1 items-center justify-center rounded-full px-3 py-2 text-callout font-semibold text-balance wrap-anywhere hover:bg-surface-2 aria-busy:cursor-progress",
               addDisabled ? "text-text-3" : "text-link",
             )}
             aria-disabled={addDisabled || undefined}
@@ -111,7 +106,7 @@ export function AddBar({
             data-testid="add-submit"
           >
             <span className={cn("flex items-center gap-2 transition-opacity", busy && "opacity-0")}>
-              <Plus className="size-5" aria-hidden />
+              <Plus className="size-5 shrink-0" aria-hidden />
               {t("addShift.submitButton")}
             </span>
             {busy && (

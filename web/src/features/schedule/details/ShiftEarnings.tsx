@@ -12,9 +12,9 @@ const hoursText = (hours: number) =>
 
 function Row({ label, value, tone, children }: { label: ReactNode; value: string; tone?: "danger"; children?: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 py-2.5">
-      <span className="flex items-center gap-2 text-subheadline text-text-2">{label}</span>
-      <span className={cn("text-subheadline font-medium tabular", tone === "danger" ? "text-danger" : "text-text")}>{value}</span>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2.5">
+      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-subheadline wrap-anywhere text-text-2">{label}</span>
+      <span className={cn("ms-auto text-end text-subheadline font-medium tabular", tone === "danger" ? "text-danger" : "text-text")}>{value}</span>
       {children}
     </div>
   );
@@ -27,15 +27,15 @@ function Expandable({ label, value, tone, badge, children }: { label: string; va
       <button
         type="button"
         aria-expanded={open}
-        className="flex min-h-11 w-full items-center justify-between gap-3 text-start"
+        className="row-interactive flex min-h-11 w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-sm text-start"
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="flex items-center gap-2 text-subheadline text-text-2">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-subheadline wrap-anywhere text-text-2">
           {label}
           <ChevronDown className={cn("size-4 text-text-3 transition-transform duration-250 ease-spring motion-reduce:transition-none", open && "rotate-180")} aria-hidden />
           {badge}
         </span>
-        <span className={cn("text-subheadline font-medium tabular", tone === "danger" ? "text-danger" : "text-text")}>{value}</span>
+        <span className={cn("ms-auto text-end text-subheadline font-medium tabular", tone === "danger" ? "text-danger" : "text-text")}>{value}</span>
       </button>
       <Collapse open={open}>
         <div className="flex flex-col gap-2 pb-2">{children}</div>
@@ -83,7 +83,7 @@ export function ShiftEarnings({ priced, currency, customized }: { priced: Priced
   return (
     <div className="flex flex-col gap-3" data-testid="shift-earnings">
       {showsCard && (
-        <div className="divide-y divide-separator rounded-lg bg-surface px-4">
+        <div className="divide-y divide-separator rounded-lg bg-surface px-4 shadow-subtle">
           {breakdown.hasComponents && (
             <>
               <Row label={t("shifts.basePay")} value={money(breakdown.base)} />

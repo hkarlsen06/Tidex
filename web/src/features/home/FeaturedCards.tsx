@@ -79,7 +79,7 @@ export function FeaturedShiftCard({
     <ShiftCardLayout
       leadingTop={<DateLine date={shift.shift.shift_date} />}
       leadingBottom={
-        <span className="flex items-center gap-1 text-subheadline text-text">
+        <span className="tabular flex items-center gap-1 text-subheadline text-text">
           <Clock className="size-4 shrink-0 text-text-3" aria-hidden />
           {times}
           {live && !endSkeleton && <LiveDots />}
@@ -115,9 +115,9 @@ export function FeaturedShiftCard({
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="pressable relative block w-full rounded-card text-start focus-visible:-outline-offset-2"
+      className="pressable relative -mx-3 block w-[calc(100%+1.5rem)] rounded-xl px-3 text-start hover:bg-surface/80 focus-visible:bg-surface/80"
     >
-      {body}
+      <div className="relative">{body}</div>
     </button>
   );
 }
@@ -148,21 +148,21 @@ export function FeaturedEventCard({
     <ShiftCardLayout
       leadingTop={<DateLine date={coveredDate} />}
       leadingBottom={
-        <span className="flex min-w-0 items-center gap-1 text-subheadline text-text">
+        <span className="tabular flex min-w-0 items-center gap-1 text-subheadline text-text">
           <Icon className="size-3.5 shrink-0 text-text-3" aria-hidden />
           <span className="truncate" dir="ltr">
             {subtitle}
           </span>
         </span>
       }
-      trailingTop={<span className="line-clamp-2 max-w-[170px] text-end text-title3 font-semibold tracking-tight text-text">{event.note}</span>}
+      trailingTop={<span className="line-clamp-2 max-w-[170px] text-end wrap-anywhere text-title3 font-semibold tracking-tight text-text">{event.note}</span>}
       trailingBottom={continuing ? <span className="max-w-[170px] truncate text-caption2 text-text-3">{range}</span> : undefined}
     />
   );
   return (
     <div className="flex flex-col items-center gap-3">
       {onClick ? (
-        <button type="button" onClick={onClick} className="pressable block w-full rounded-card text-start">
+        <button type="button" onClick={onClick} className="pressable -mx-3 block w-[calc(100%+1.5rem)] rounded-xl px-3 text-start hover:bg-surface/80 focus-visible:bg-surface/80">
           {card}
         </button>
       ) : (
@@ -176,47 +176,30 @@ export function FeaturedEventCard({
           </span>
         ) : footer?.kind === "countdown" ? (
           <CountdownBadge text={footer.text} status={footer.status} finalSeconds={footer.finalSeconds} />
-        ) : (
-          <PlaceholderBar width={80} height={14} strong />
-        )}
+        ) : null}
       </div>
     </div>
   );
 }
 
-/**
- * The ghost of a shift card with "Add Shift" over it, for a month without shifts
- * (EmptyShiftCard). The whole card opens Add.
- */
 export function EmptyShiftCard({ loading = false }: { loading?: boolean }) {
-  const ghost = (
-    <ShiftCardLayout
-      leadingTop={<PlaceholderBar width={140} height={20} strong className="rounded-[5px]" />}
-      leadingBottom={<PlaceholderBar width={100} height={17} />}
-      trailingTop={<PlaceholderBar width={96} height={24} strong className="rounded-xs" />}
-      trailingBottom={<PlaceholderBar width={100} height={17} />}
-    />
-  );
   if (loading) {
     return (
       <div aria-hidden className={FEATURED_SLOT}>
-        {ghost}
+        <ShiftCardLayout
+          leadingTop={<PlaceholderBar width={140} height={20} strong className="rounded-[5px]" />}
+          leadingBottom={<PlaceholderBar width={100} height={17} />}
+          trailingTop={<PlaceholderBar width={96} height={24} strong className="rounded-xs" />}
+          trailingBottom={<PlaceholderBar width={100} height={17} />}
+        />
       </div>
     );
   }
   return (
-    <div className={FEATURED_SLOT}>
-      <Link to="/add" className="group relative block rounded-card focus-visible:-outline-offset-2">
-        <div aria-hidden className="opacity-35">
-          {ghost}
-        </div>
-        <span className="absolute inset-0 grid place-items-center">
-          {/* The whole card is the link, so a press anywhere on it sinks the button, as Button does. The ring cuts the ghost like iOS's mask. */}
-          <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand px-6 text-subheadline font-semibold text-on-brand shadow-[0_0_0_8px_var(--tx-background)] transition-[scale,opacity] duration-200 ease-spring group-active:scale-[0.97] group-active:opacity-90 group-active:duration-100 group-active:ease-out motion-reduce:group-active:scale-100">
-            <Plus className="size-4" strokeWidth={2.5} aria-hidden />
-            {t("dashboard.addShiftButton")}
-          </span>
-        </span>
+    <div className={cn(FEATURED_SLOT, "flex items-start justify-center pt-5")}>
+      <Link to="/add" className={buttonClass("primary")}>
+        <Plus className="size-5 shrink-0" aria-hidden />
+        {t("dashboard.addShiftButton")}
       </Link>
     </div>
   );

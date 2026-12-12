@@ -10,6 +10,7 @@ import { confirm, ErrorBanner, ListRow, ListSection, Page, PageHeader, RowChevro
 import { AutoHeight } from "@/ui/AutoHeight";
 import { cn } from "@/ui/cn";
 import { Collapse } from "@/ui/Collapse";
+import { radioNavigation } from "@/ui/radioNavigation";
 import { Swap } from "@/ui/Swap";
 import { googleCalendarUrl, feedUrl, outlookComUrl, outlookWorkUrl, webcalFeedUrl } from "./feedUrls";
 
@@ -33,7 +34,7 @@ function calendarError(error: unknown): string {
 /** The rows have a 20 px leading icon, so their separators start at the text, 3 rem in. */
 const ICON_INSET = "[--row-text-inset:3rem]";
 const rowClass = cn(
-  "flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-start transition-[background-color,opacity] hover:bg-surface-2/60 active:bg-surface-2 focus-visible:-outline-offset-2",
+  "row-interactive flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-start wrap-anywhere",
   ICON_INSET,
 );
 
@@ -59,13 +60,14 @@ function ExternalRow({ href, title, external }: { href: string; title: string; e
 
 function ModePicker({ value, pending, disabled, onChange }: { value: Mode; pending: Mode | null; disabled: boolean; onChange: (mode: Mode) => void }) {
   return (
-    <div role="radiogroup" aria-label={t("calendar.subscription.include.label")} className="grouped-separators">
+    <div role="radiogroup" onKeyDown={radioNavigation} aria-label={t("calendar.subscription.include.label")} className="grouped-separators">
       {MODES.map(({ value: mode, icon: Icon, label }) => (
         <button
           key={mode}
           type="button"
           role="radio"
           aria-checked={mode === value}
+          tabIndex={mode === value ? 0 : -1}
           disabled={disabled}
           onClick={() => mode !== value && onChange(mode)}
           className={cn(rowClass, "disabled:opacity-50")}
@@ -99,7 +101,7 @@ function NewLink({ rawToken }: { rawToken: string }) {
       setCopiedAt(Date.now());
       toast.success(t("settings.accessibility.copied"));
     } catch {
-      toast.error(t("common.error.generic"));
+      toast.error(t("web.copy.failed"));
     }
   };
   return (

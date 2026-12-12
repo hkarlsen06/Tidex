@@ -20,13 +20,13 @@ export function ShiftEditForm({
   onEditPauses: () => void;
 }) {
   const crossesMidnight = draft.start !== null && draft.end !== null && draft.end <= draft.start && draft.end !== "00:00";
-  const optionClass = "pressable flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-brand/8 text-subheadline font-medium text-link hover:bg-brand/12";
+  const optionClass = "press-control flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand/8 px-3 py-2 text-subheadline font-medium text-balance wrap-anywhere text-link hover:bg-brand/12 [&_svg]:shrink-0";
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 rounded-lg bg-surface p-4">
         <DateField label={t("shifts.date")} value={draft.date} onValueChange={(date) => date && onChange({ ...draft, date })} />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="time-field-pair">
           <TimeField label={t("common.start")} value={draft.start} onValueChange={(start) => onChange({ ...draft, start })} />
           <TimeField label={t("common.end")} value={draft.end} onValueChange={(end) => onChange({ ...draft, end })} />
         </div>

@@ -159,21 +159,21 @@ export function ShiftDetailsSheet({
   }
 
   const header = (
-    <div className="flex flex-col gap-3 rounded-lg bg-surface p-4" data-testid="shift-details-header">
-      <div className="flex items-baseline justify-between gap-2">
+    <div className="flex flex-col gap-2.5 rounded-2xl bg-surface p-4 shadow-subtle" data-testid="shift-details-header">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
         <p className="text-subheadline text-pretty text-text-2">
           {formatDate(row.shift_date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
         </p>
         {job && (
-          <JobBadge color={job.color ?? null} size="small" className="max-w-40 shrink-0 truncate">
+          <JobBadge color={job.color ?? null} size="small" className="max-w-full wrap-anywhere">
             {job.name}
           </JobBadge>
         )}
       </div>
-      <p className="text-title font-semibold text-text tabular" dir="ltr">
+      <p className="text-title font-semibold tracking-tight tabular text-text" dir="ltr">
         {formatTimeRange(row.start_time, row.end_time)}
       </p>
-      <p className="flex items-center gap-3 text-footnote text-text-2">
+      <p className="tabular flex flex-wrap items-center gap-x-3 gap-y-1 text-footnote text-text-2">
         <span>
           {new Intl.NumberFormat(currentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(shown.computed.paidHours)}{" "}
           {t("common.hours")}
@@ -185,16 +185,16 @@ export function ShiftDetailsSheet({
           </span>
         )}
       </p>
-      <div className="flex items-baseline justify-between border-t border-separator pt-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-separator pt-3">
         <span className="text-subheadline text-text-2">{breakdown.headline.net ? t("shifts.netPay") : t("shifts.grossPay")}</span>
-        <Money amount={breakdown.headline.amount} currency={currency} className="text-large-title font-bold text-text" />
+        <Money amount={breakdown.headline.amount} currency={currency} className="ms-auto text-large-title font-bold tracking-tight text-text" />
       </div>
     </div>
   );
 
   // Pulled in by half an icon button's padding, so the first icon sits under the sheet's title.
   const toolbar = (
-    <div className="-ms-3 flex items-center gap-1">
+    <div className="-ms-3 -me-3 -mb-3 flex items-center gap-1">
       <Button variant="icon" aria-label={t("shifts.editButton")} onClick={() => setDraft(draftFrom(row, note))}>
         <Pencil className="size-5" aria-hidden />
       </Button>
@@ -207,7 +207,7 @@ export function ShiftDetailsSheet({
       <Menu>
         <MenuTrigger
           aria-label={t("shifts.details.more")}
-          className="grid size-11 place-items-center rounded-full text-text-2 transition-[scale,background-color] duration-200 ease-spring hover:bg-surface-2 active:scale-[0.97] active:duration-100 active:ease-out data-open:bg-surface-2 motion-reduce:active:scale-100"
+          className="press-control grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface-2 data-open:bg-surface-2"
         >
           <Ellipsis className="size-5" aria-hidden />
         </MenuTrigger>
@@ -243,7 +243,7 @@ export function ShiftDetailsSheet({
         </MenuContent>
       </Menu>
       )}
-      <Button variant="icon" className="text-danger" aria-label={isOccurrence ? t("shifts.excludeButton") : t("shifts.deleteButton")} onClick={remove}>
+      <Button variant="icon" className="ms-auto text-danger hover:bg-danger/10" aria-label={isOccurrence ? t("shifts.excludeButton") : t("shifts.deleteButton")} onClick={remove}>
         {isOccurrence ? <CircleMinus className="size-5" aria-hidden /> : <Trash2 className="size-5" aria-hidden />}
       </Button>
     </div>

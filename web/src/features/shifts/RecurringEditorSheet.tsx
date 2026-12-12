@@ -5,7 +5,7 @@ import type { RecurringShiftRow } from "@/data/reads";
 import { MonthYearPicker } from "@/features/month/MonthPager";
 import { currentLocale, t, textDirection } from "@/i18n";
 import { Button, confirm, Sheet, SheetActions } from "@/ui";
-import { useRowMotion } from "./rowMotion";
+import { useRowMotion } from "@/ui/rowMotion";
 import { Swap } from "@/ui/Swap";
 import { formatDate } from "./dates";
 import { AnchorCalendar, EndConditionPicker, RepeatIntervalPicker, WeekdayChipBar } from "./RecurringPatternControls";

@@ -29,7 +29,7 @@ function ModeToggle({ mode, onChange }: { mode: AddMode; onChange: (mode: AddMod
       value={mode}
       onValueChange={(next) => next !== null && onChange(next as AddMode)}
       aria-label={t("tabs.add")}
-      className="glass-floating flex h-11 shrink-0 items-center rounded-full border-0 px-1"
+      className="glass-floating flex h-11 max-w-full items-center rounded-full border-0 px-1"
     >
       {MODES.map((value) => {
         const Icon = MODE_ICONS[value];
@@ -39,7 +39,7 @@ function ModeToggle({ mode, onChange }: { mode: AddMode; onChange: (mode: AddMod
             key={value}
             value={value}
             aria-label={label}
-            className="flex h-full min-w-11 flex-none items-center justify-center rounded-full px-2.5 text-text-2 transition-[scale,color] duration-200 ease-spring focus-visible:outline-offset-[-2px] active:scale-[0.97] active:duration-100 active:ease-out data-checked:text-link motion-reduce:active:scale-100"
+            className="press-control flex h-full min-w-11 flex-initial items-center justify-center rounded-full px-2.5 text-text-2 hover:bg-text/5 hover:text-text focus-visible:-outline-offset-2 data-checked:text-link"
           >
             <Icon className="size-[18px] shrink-0" strokeWidth={2.2} aria-hidden />
             {/* The name opens beside its icon and the toggle widens with it, as the old one closes. */}
@@ -52,7 +52,7 @@ function ModeToggle({ mode, onChange }: { mode: AddMode; onChange: (mode: AddMod
                   animate={{ width: "auto", opacity: 1, transition: { width, opacity: fade.in } }}
                   exit={{ width: 0, opacity: 0, transition: { width, opacity: fade.out } }}
                 >
-                  <span className="block ps-1 text-subheadline font-semibold whitespace-nowrap">{label}</span>
+                  <span className="block truncate ps-1 text-subheadline font-semibold">{label}</span>
                 </motion.span>
               )}
             </AnimatePresence>
@@ -73,7 +73,7 @@ export function AddHeader({ mode, onModeChange, trailing }: { mode?: AddMode; on
   const goesBack = useLocation({ select: (location) => backStaysInApp(location.state.__TSR_index ?? 0) });
   return (
     <header className={cn(MODE_WIDTH, "flex min-h-11 items-center gap-2 pt-4 pb-3")}>
-      <h1 className="sr-only">{t("tabs.add")}</h1>
+      <h1 className="sr-only lg:not-sr-only lg:text-large-title lg:font-bold lg:tracking-tight">{t("tabs.add")}</h1>
       <Link
         to="/"
         aria-label={t("common.back")}
@@ -86,16 +86,16 @@ export function AddHeader({ mode, onModeChange, trailing }: { mode?: AddMode; on
       >
         <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
       </Link>
-      <div className="ms-auto flex items-center gap-3">
+      <div className="ms-auto flex min-w-0 items-center gap-3">
         {/* They come and go as the screen learns whether there is a job to add to, so they fade instead of popping. */}
         <AnimatePresence initial={false}>
           {mode && onModeChange && (
-            <motion.div key="modes" initial={hidden} animate={shown} exit={hidden}>
+            <motion.div key="modes" className="min-w-0" initial={hidden} animate={shown} exit={hidden}>
               <ModeToggle mode={mode} onChange={onModeChange} />
             </motion.div>
           )}
           {trailing && (
-            <motion.div key="trailing" initial={hidden} animate={shown} exit={hidden}>
+            <motion.div key="trailing" className="min-w-[10rem]" initial={hidden} animate={shown} exit={hidden}>
               {trailing}
             </motion.div>
           )}

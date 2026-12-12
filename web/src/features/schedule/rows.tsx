@@ -11,7 +11,7 @@ import { cn, formatAmount, formatMoney, JOB_BADGE_FALLBACK, JobBadge, parseJobCo
 // The colour is a variable, so the actions that cover the card's end on hover can take it. A press on
 // the main button sinks the whole card, as iOS's ScaleButtonStyle does; one on an action leaves it.
 const card =
-  "relative flex w-full items-stretch rounded-card bg-(--row-bg) text-start transition-[scale,background-color,border-color] duration-250 ease-spring has-[>button:active]:scale-[0.98] has-[>button:active]:duration-100 has-[>button:active]:ease-out motion-reduce:has-[>button:active]:scale-100";
+  "relative flex w-full items-stretch rounded-card bg-(--row-bg) text-start shadow-subtle transition-[scale,background-color,border-color] duration-250 ease-spring has-[>button:active]:scale-[0.98] has-[>button:active]:duration-100 has-[>button:active]:ease-out motion-reduce:has-[>button:active]:scale-100";
 const plainTone = "[--row-bg:var(--color-surface)] hover:[--row-bg:color-mix(in_srgb,var(--color-surface-2)_60%,var(--color-surface))]";
 // The warning tint as a solid colour, the same as bg-warning/10 over the page.
 const conflictTone =
@@ -35,7 +35,7 @@ export type ShiftRowFlags = {
 /** The date column of a row: "Wed · 4 Dec" with a Today chip. */
 function DateLine({ date, today }: { date: string; today: boolean }) {
   return (
-    <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-body font-medium">
+    <span className="tabular flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-body font-medium">
       <span className="text-text">{formatDate(date, { weekday: "short" })}</span>
       <span aria-hidden className="text-text-3">·</span>
       <span className="text-text-3">{formatDate(date, { day: "numeric", month: "short" })}</span>
@@ -91,7 +91,7 @@ export function ShiftRow({ shift, flags, onOpen, actions, className }: { shift: 
             {flags.job.name}
           </JobBadge>
         ) : showBreakdown ? (
-          <span className="justify-self-end text-footnote text-text-3 tabular-nums">{formatAmount(shiftGrossPay(shift))} − {formatAmount(shiftTaxAmount(shift))}</span>
+          <span className="justify-self-end text-end text-footnote tabular-nums text-text-3">{formatAmount(shiftGrossPay(shift))} − {formatAmount(shiftTaxAmount(shift))}</span>
         ) : null}
         {flags.note && <span className="col-span-2 truncate text-footnote text-text-2">{flags.note}</span>}
       </button>
@@ -118,7 +118,7 @@ export function EventRow({ event, date, today, onOpen, actions, className }: { e
           </span>
         </span>
         <span className="flex min-w-0 max-w-[55%] flex-col items-end gap-1 text-end">
-          <span className="line-clamp-2 text-title3 font-semibold break-words text-text">{event.note}</span>
+          <span className="line-clamp-2 text-title3 font-semibold wrap-anywhere text-text">{event.note}</span>
           {continuing && span && <span className="text-caption2 text-text-3">{span}</span>}
         </span>
       </button>

@@ -3,7 +3,7 @@ import type { EventRow as EventData } from "@/data/reads";
 import { formatLongDate } from "@/features/shifts/dates";
 import type { PricedShift } from "@/features/shifts/pricing";
 import { Sheet } from "@/ui";
-import { useRowMotion } from "@/features/shifts/rowMotion";
+import { useRowMotion } from "@/ui/rowMotion";
 import type { DayItem } from "./model";
 import { EventRow, ShiftRow } from "./rows";
 import { type ScheduleData, shiftFlags } from "./useScheduleData";

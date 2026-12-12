@@ -4,7 +4,7 @@ import { useState } from "react";
 import { t } from "@/i18n";
 import { Button, cn, Select, Sheet, SheetActions, TimeField } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
-import { useRowMotion } from "./rowMotion";
+import { useRowMotion } from "@/ui/rowMotion";
 import { DEFAULT_REMINDER_ANCHOR, MAX_REMINDERS, MINUTES_PER_DAY, normalizeReminderMinutes, withReminder } from "./reminders";
 
 /** Reminders as events store them: minutes before the event, and for all-day events the time of day they fire. */
@@ -168,7 +168,7 @@ export function EventReminderEditor({
         {shown && (
           <div className="flex flex-col gap-4 pt-2">
             {allDay ? (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="time-field-pair">
                 <Select
                   label={t("common.accessibility.reminderDay")}
                   value={String(shown.daysBefore)}

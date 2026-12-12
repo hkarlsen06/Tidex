@@ -49,14 +49,14 @@ export function ShiftCardLayout({
   trailingBottom?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-[5.5625rem] items-stretch gap-2 py-4">
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
+    <div className="flex min-h-[5.5625rem] flex-wrap items-center gap-x-3 gap-y-2 py-3.5">
+      <div className="flex min-w-0 flex-[1_1_8rem] flex-col justify-center gap-1">
         <div className="flex min-w-0 items-baseline">{leadingTop}</div>
         <div className="flex min-w-0 items-center">{leadingBottom}</div>
       </div>
-      <div className={cn("flex shrink-0 flex-col items-end gap-1", trailingBottom ? "justify-center" : "justify-center")}>
-        <div className="flex items-baseline">{trailingTop}</div>
-        {trailingBottom && <div className="flex items-center">{trailingBottom}</div>}
+      <div className="ms-auto flex min-w-0 max-w-full flex-col items-end justify-center gap-1 text-end wrap-anywhere">
+        <div className="flex max-w-full items-baseline">{trailingTop}</div>
+        {trailingBottom && <div className="flex max-w-full items-center">{trailingBottom}</div>}
       </div>
     </div>
   );
@@ -67,7 +67,7 @@ export function PlaceholderBar({ width, height, strong, className }: { width: nu
   return (
     <span
       aria-hidden
-      className={cn("inline-block rounded-xxs bg-text-3", strong ? "opacity-30" : "opacity-20", className)}
+      className={cn("inline-block max-w-full rounded-xxs bg-text-3", strong ? "opacity-30" : "opacity-20", className)}
       style={{ width, height }}
     />
   );
@@ -77,7 +77,7 @@ export function PlaceholderBar({ width, height, strong, className }: { width: nu
 export function DateLine({ date, className }: { date: string; className?: string }) {
   const { weekday, dayMonth } = dateParts(date);
   return (
-    <span className={cn("flex min-w-0 items-baseline gap-1 text-body font-medium", className)}>
+    <span className={cn("tabular flex min-w-0 items-baseline gap-1 text-body font-medium", className)}>
       <span className="truncate text-text">{weekday}</span>
       <span aria-hidden className="text-text-3">·</span>
       <span className="shrink-0 text-text-3">{dayMonth}</span>
@@ -88,21 +88,21 @@ export function DateLine({ date, className }: { date: string; className?: string
 /** A job name on its colour, blue when it has none (WorkplaceNameText). */
 export function WorkplaceName({ name, color, className }: { name: string; color: string | null | undefined; className?: string }) {
   return (
-    <JobBadge color={color ?? "#2563EB"} className={cn("truncate px-2 py-px text-body font-medium", className)}>
+    <JobBadge color={color ?? "#2563EB"} className={cn("max-w-full truncate px-2 py-px text-body font-medium", className)}>
       {name}
     </JobBadge>
   );
 }
 
-/** The 3 px bar along a card's bottom edge, gliding linearly to its value. The flat cards leave it unclipped, so it starts square on the text line. */
+/** The elapsed part of a shift or pay period. Keep a track under it so a short bar has a visible end. */
 export function ProgressBar({ value }: { value: number }) {
   const reduce = useReducedMotion();
   return (
-    <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] overflow-hidden">
+    <span aria-hidden className={cn("pointer-events-none absolute inset-x-0 bottom-0 h-[3px] overflow-hidden rounded-full transition-colors", value > 0 && "bg-brand/12")}>
       <motion.span
-        className="block h-full bg-brand"
-        initial={{ width: 0 }}
-        animate={{ width: `${Math.min(Math.max(value, 0), 100)}%` }}
+        className="block h-full origin-left rounded-full bg-brand rtl:origin-right"
+        initial={{ scaleX: 0 }}
+        animate={{ scaleX: Math.min(Math.max(value, 0), 100) / 100 }}
         transition={reduce ? { duration: 0 } : { duration: 1, ease: "linear" }}
       />
     </span>

@@ -5,6 +5,7 @@ import { useViewer } from "@/data/viewer";
 import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
+import { FittedNumber } from "@/ui/FittedNumber";
 import { Money } from "@/ui/Money";
 import { Stagger, StaggerItem } from "@/ui/Reveal";
 import { Sheet } from "@/ui/Sheet";
@@ -240,13 +241,9 @@ function CelebrationBody({ data }: { data: CelebrationData }) {
 
   return (
     <div data-testid="celebration-sheet" className="flex flex-col items-center text-center">
-      {/* A taller fade at the top and bottom of the rolling digits, with the extra height taken back, so they fade out of the line instead of being cut off. */}
-      <Money
-        amount={amount}
-        currency={data.currency}
-        animate={!reduce}
-        className={cn("text-amount-display font-semibold text-link", !reduce && "-my-[0.15em] [--mask-height:0.3em]")}
-      />
+      <FittedNumber className="h-[1.3em] text-amount-display font-semibold text-link">
+        <Money amount={amount} currency={data.currency} animate={!reduce} className="[--mask-height:0.3em]" />
+      </FittedNumber>
       <p className="mt-2 text-subheadline text-text-2">{t(payday ? "celebration.payday.subtitle" : "celebration.soFarThisMonth")}</p>
       {/* As on iOS, the details rise in after the count-up while the sheet glides taller to fit them. */}
       {details && (

@@ -52,23 +52,23 @@ export function SingleMode({
             {t("addShift.single.timeScopeHint")}
           </p>
         </Collapse>
+        <TimeRangeInput start={draft.start} end={draft.end} onChange={({ start, end }) => dispatch({ type: "times", start, end })} chips={data.pairs.slice(0, MAX_TIME_CHIPS)} />
         <Collapse open={payment !== null} gap={12}>
           {payment && (
-            <div className="flex flex-col items-start gap-1 rounded-lg bg-surface p-4" data-testid="payment-suggestion">
+            <div className="flex flex-col items-start gap-1 rounded-lg bg-surface p-4" role="status" data-testid="payment-suggestion">
               <p className="text-callout font-semibold text-text">{t("addShift.payment.title")}</p>
               <p className="text-footnote text-text-2">{t(payment.reason)}</p>
               <button
                 type="button"
                 onClick={onProposePayment}
                 disabled={payment.gross === null}
-                className="-mx-1 min-h-11 px-1 text-callout font-medium text-link transition-opacity disabled:opacity-50"
+                className="press-control -mx-1 min-h-11 rounded-md px-1 text-start text-callout font-medium text-link underline-offset-2 hover:underline disabled:opacity-50"
               >
                 {t("addShift.payment.action")}
               </button>
             </div>
           )}
         </Collapse>
-        <TimeRangeInput start={draft.start} end={draft.end} onChange={({ start, end }) => dispatch({ type: "times", start, end })} chips={data.pairs.slice(0, MAX_TIME_CHIPS)} />
       </div>
     </div>
   );

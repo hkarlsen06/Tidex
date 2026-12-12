@@ -9,7 +9,7 @@ import { MonthSlide } from "@/features/shifts/MonthSlide";
 import type { PricedShift } from "@/features/shifts/pricing";
 import { Button, cn, EmptyState, formatMoney } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
-import { useRowMotion } from "@/features/shifts/rowMotion";
+import { useRowMotion } from "@/ui/rowMotion";
 import type { ListItem, WeekGroup } from "./model";
 import { NextShiftCountdown } from "./NextShiftCard";
 import { EventRow, ShiftRow } from "./rows";
@@ -29,7 +29,7 @@ export type RowActions = {
 };
 
 const iconButton =
-  "pointer-events-auto grid size-9 place-items-center rounded-full text-text-2 transition-[scale,background-color,color] duration-200 ease-spring hover:bg-surface-2 hover:text-text active:scale-90 active:duration-100 active:ease-out motion-reduce:active:scale-100";
+  "press-control pointer-events-auto grid size-10 place-items-center rounded-full text-text-2 hover:bg-text/8 hover:text-text focus-visible:-outline-offset-2";
 
 type Entry = { label: string; icon: ReactNode; run: () => void; destructive?: boolean };
 
@@ -81,9 +81,9 @@ function WeekHeader({ group, fallbackCurrency }: { group: WeekGroup; fallbackCur
   const label = `${t("shifts.weekLabel")} ${group.weekNumber}`;
   const total = (group.gross.length > 0 ? group.gross : [{ amount: 0, currency: fallbackCurrency }]).map((g) => formatMoney(g.amount, g.currency)).join(" + ");
   return (
-    <h3 className="flex items-center justify-between px-1 pt-4 pb-1 text-subheadline font-semibold" aria-label={t("shifts.accessibility.weekTotal", label, total)}>
+    <h3 className="tabular flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1 pt-4 pb-1 text-subheadline font-semibold" aria-label={t("shifts.accessibility.weekTotal", label, total)}>
       <span><span className="font-medium text-text-2">{t("shifts.weekLabel")}</span> <span className="text-text">{group.weekNumber}</span></span>
-      <span className="tabular-nums text-text" data-testid="week-total">{total}</span>
+      <span className="ms-auto text-end text-text" data-testid="week-total">{total}</span>
     </h3>
   );
 }
@@ -98,7 +98,10 @@ function TodayPlaceholder({ date, onAdd }: { date: string; onAdd: () => void }) 
       className="pressable flex min-h-[4.25rem] w-full items-center justify-between gap-3 rounded-card border-2 border-brand bg-surface px-4 py-2.5 text-start hover:bg-[color-mix(in_srgb,var(--color-surface-2)_60%,var(--color-surface))] focus-visible:outline-2 focus-visible:outline-offset-2"
     >
       <span className="text-body font-medium text-text-3">{formatDate(date, { weekday: "short" })} · {formatDate(date, { day: "numeric", month: "short" })}</span>
-      <span aria-hidden className="h-5 w-20 rounded-xs bg-text-3/30" />
+      <span className="inline-flex min-w-0 items-center gap-1 text-end text-subheadline font-semibold wrap-anywhere text-link">
+        <Plus className="size-4 shrink-0" aria-hidden />
+        {t("shifts.empty.addShift")}
+      </span>
     </button>
   );
 }

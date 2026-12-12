@@ -98,7 +98,8 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
   const monthIndex = Number(first.slice(0, 4)) * 12 + Number(first.slice(5, 7));
 
   function onPointerDown(event: React.PointerEvent) {
-    if (event.pointerType === "mouse" || picking) return;
+    if (event.pointerType === "mouse" || !event.isPrimary || picking) return;
+    window.clearTimeout(press.current?.timer);
     const date = cellDate(event.target as Element);
     if (!date || !selectable(date)) return;
     const state = { x: event.clientX, y: event.clientY, timer: 0, sweeping: false, swept: [date] };
@@ -140,7 +141,7 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
 
   return (
     <div className="select-none max-md:-mx-2" data-testid="calendar">
-      <div className="grid grid-cols-7 pb-1 text-center text-caption font-medium text-text-3" aria-hidden>
+      <div className="grid grid-cols-7 gap-1 pb-1 text-center text-caption font-medium text-text-3" aria-hidden>
         {names.map((name) => (
           <span key={name}>{name}</span>
         ))}
@@ -177,8 +178,8 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
               const tile = isNew
                 ? highlightTone === "purple" ? "bg-purple/20" : "bg-success/20"
                 : picked ? (isToday ? "bg-brand/20" : "bg-surface")
-                : warned ? "bg-warning/15"
-                : isToday ? "bg-brand/20"
+                : warned ? "bg-warning/15 group-hover:bg-warning/20"
+                : isToday ? "bg-brand/20 group-hover:bg-brand/25"
                 : "bg-surface group-hover:bg-surface-2";
               const outline = isNew ? (highlightTone === "purple" ? "border-[2.5px] border-purple" : "border-[2.5px] border-success") : picked ? cn("border-2", conflict ? "border-warning" : "border-brand") : isSource ? "border-2 border-dashed border-brand" : null;
               const week = weekdayIndex(date) === 1 ? isoWeekNumber(date) : null;
@@ -192,6 +193,7 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
                   data-selected={picked || undefined}
                   data-conflict={conflict || undefined}
                   data-new={isNew || undefined}
+                  aria-current={isToday ? "date" : undefined}
                   aria-pressed={interaction.kind === "selecting" || interaction.kind === "copying" ? picked : undefined}
                   aria-label={cellName(labelOf ? labelOf(date, isToday) : cellLabel(date, summary, isToday), week, printedText(Number(date.slice(8)), week, summary, mode, isTarget ? previewed : undefined, marker === "friend"))}
                   // Days of the neighbouring months are left to the pointer, as VoiceOver on iOS skips them.
@@ -201,7 +203,7 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
                     if (suppressClick.current) return;
                     onDay(date, event.metaKey || event.ctrlKey || event.shiftKey);
                   }}
-                  className="cal-cell pressable group relative flex min-w-0 touch-manipulation flex-col overflow-hidden rounded-sm focus-visible:outline-2 focus-visible:outline-offset-1"
+                  className="cal-cell pressable group relative isolate flex min-w-0 touch-manipulation flex-col overflow-hidden rounded-sm focus-visible:outline-2 focus-visible:outline-offset-1"
                 >
                   {/* Days outside the month fade as on iOS, but only the tile does: faded text can't reach 4.5:1. */}
                   <span aria-hidden className={cn("absolute inset-0 -z-10 rounded-sm transition-colors forced-colors:border", tile, !inMonth && "opacity-40")} />
