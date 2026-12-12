@@ -4,6 +4,7 @@ import SwiftUI
 
 struct PaySettingsView: View {
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var viewModel: PaySettingsViewModel
   @State private var showingEditJobSheet = false
   @State private var paySetupJob: Job?
@@ -17,19 +18,20 @@ struct PaySettingsView: View {
       ))
   }
 
+  private var showsPlaceholder: Bool { viewModel.isLoading && viewModel.snapshots.isEmpty }
+
   var body: some View {
     ZStack {
       Color.tidexBackground
         .ignoresSafeArea()
 
-      if viewModel.isLoading, viewModel.snapshots.isEmpty {
-        // Initial loading state
+      if showsPlaceholder {
         loadingView
       } else {
-        // Main content
         mainContent
       }
     }
+    .motionAnimation(.feedback, value: showsPlaceholder, reduceMotion: reduceMotion)
     .navigationTitle(String(localized: .settingsPayTitle))
     .navigationBarTitleDisplayMode(.inline)
     .sheet(item: $viewModel.presentedSheet) { sheet in
@@ -205,18 +207,31 @@ extension PaySettingsView {
     }
   }
 
-  // MARK: - Loading View
-
-  @ViewBuilder
   private var loadingView: some View {
-    VStack(spacing: Spacing.md) {
-      ProgressView()
-        .progressViewStyle(CircularProgressViewStyle(tint: .tidexBrandPrimary))
-
-      Text(.commonLoading)
-        .font(.tidexSubheadline)
-        .foregroundStyle(Color.tidexTextSecondary)
+    ScrollView {
+      PaySettingsSection(title: .settingsPayCurrentTitle) {
+        ForEach(0..<8, id: \.self) { index in
+          if index > 0 { PaySettingsRowDivider() }
+          HStack(spacing: Spacing.lg) {
+            Capsule().frame(maxWidth: index.isMultiple(of: 2) ? 112 : 84)
+            Spacer(minLength: 0)
+            Capsule().frame(maxWidth: index.isMultiple(of: 2) ? 64 : 100)
+          }
+          .frame(height: Spacing.sm)
+          .foregroundStyle(Color.tidexTextMuted.opacity(0.18))
+          .padding(.horizontal, Spacing.md)
+          .frame(minHeight: 52)
+        }
+      }
+      .redacted(reason: .placeholder)
+      .shimmer()
+      .tidexContainerMargins()
+      .padding(.vertical, Spacing.lg)
+      .adaptiveContentWidth()
     }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(.commonLoading))
+    .allowsHitTesting(false)
   }
 
   // MARK: - Main Content
@@ -294,15 +309,14 @@ extension PaySettingsView {
         paySetupJob = viewModel.selectedJob
       } label: {
         Text(.settingsPaySetupFinishButton)
-          .font(.tidexLabelStrong)
+          .font(.tidexButton)
           .foregroundStyle(Color.tidexTextOnBrand)
-          .frame(maxWidth: .infinity)
-          .padding(.vertical, Spacing.sm)
-          .background(Color.tidexBlue)
-          .clipShape(Capsule())
+          .tidexActionLabel()
+          .background(Color.tidexBlue, in: Capsule())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
       .disabled(viewModel.selectedJob == nil)
+      .opacity(viewModel.selectedJob == nil ? 0.5 : 1)
     }
     .padding(Spacing.md)
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -342,7 +356,7 @@ extension PaySettingsView {
         tint: .tidexBlueText
       )
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
   }
 
   private var setDefaultButton: some View {
@@ -359,7 +373,7 @@ extension PaySettingsView {
           && !viewModel.isProcessingJobAction
       )
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .disabled(!viewModel.canSetSelectedJobAsDefault || viewModel.isProcessingJobAction)
   }
 
@@ -374,7 +388,7 @@ extension PaySettingsView {
         isEnabled: viewModel.canArchiveSelectedJob && !viewModel.isProcessingJobAction
       )
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .disabled(!viewModel.canArchiveSelectedJob || viewModel.isProcessingJobAction)
   }
 
@@ -395,6 +409,7 @@ extension PaySettingsView {
         .font(.tidexBodyMedium)
         .foregroundStyle(tint)
         .frame(width: actionIconWidth)
+        .accessibilityHidden(true)
 
       Text(title)
         .font(.tidexBodyMedium)

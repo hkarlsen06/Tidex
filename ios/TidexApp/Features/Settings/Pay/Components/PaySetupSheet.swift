@@ -232,13 +232,12 @@ struct PaySetupSheet: View {
   private var changeButton: some View {
     Button(action: onChange) {
       Text(.settingsPaySetupChange)
-        .font(.tidexLabelStrong)
+        .font(.tidexButton)
         .foregroundStyle(Color.tidexTextOnBrand)
-        .frame(maxWidth: .infinity, minHeight: Spacing.buttonHeight)
+        .tidexActionLabel()
         .background(Color.tidexBlue, in: Capsule())
-        .contentShape(Capsule())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityIdentifier("pay-setup.change")
   }
 

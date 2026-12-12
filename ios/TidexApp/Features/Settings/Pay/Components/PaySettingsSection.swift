@@ -9,7 +9,7 @@ struct PaySettingsSection<Content: View>: View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
       if let title {
         Text(title)
-          .font(.tidexLabel)
+          .font(.tidexLabelStrong)
           .foregroundStyle(Color.tidexTextSecondary)
           .padding(.horizontal, Spacing.md)
           .accessibilityAddTraits(.isHeader)
@@ -18,6 +18,7 @@ struct PaySettingsSection<Content: View>: View {
       VStack(alignment: .leading, spacing: 0) {
         content
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
       .background(Color.tidexSurfacePrimary)
       .clipShape(RoundedRectangle(cornerRadius: CornerRadius.xxl, style: .continuous))
 

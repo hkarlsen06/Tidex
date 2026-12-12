@@ -6,13 +6,12 @@ struct AddPayChangeButton: View {
   var body: some View {
     Button(action: action) {
       Label(.settingsPayTimelineAddChange, systemImage: "plus")
-        .font(.tidexLabelStrong)
+        .font(.tidexButton)
         .foregroundStyle(Color.tidexTextOnBrand)
-        .frame(maxWidth: .infinity, minHeight: Spacing.buttonHeight)
+        .tidexActionLabel()
         .background(Color.tidexBlue, in: Capsule())
-        .contentShape(Capsule())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityIdentifier("pay-history.add-change")
     .accessibilityHint(Text(.settingsPayTimelineAddChangeHint))
   }
@@ -32,6 +31,7 @@ struct WageHistoryTimelineView: View {
         Text(.settingsPayTimelineEmpty)
           .font(.tidexSubheadline)
           .foregroundStyle(Color.tidexTextSecondary)
+          .multilineTextAlignment(.center)
           .frame(maxWidth: .infinity)
           .padding(Spacing.xl)
       } else {
@@ -103,9 +103,7 @@ private struct HistoryRow: View {
     Button(action: action) {
       HStack(spacing: Spacing.sm) {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
-          Text(title)
-            .font(.tidexLabel)
-            .foregroundStyle(Color.tidexTextSecondary)
+          dateAndMarker
 
           Text(rtlAdjusted(headline))
             .font(type == .past ? .tidexBodyMedium : .tidexHeadline)
@@ -116,15 +114,14 @@ private struct HistoryRow: View {
           if !details.isEmpty {
             Text(details.map(rtlAdjusted).joined(separator: " · "))
               .font(.tidexFootnote)
+              .monospacedDigit()
               .foregroundStyle(Color.tidexTextSecondary)
               .fixedSize(horizontal: false, vertical: true)
           }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
 
-        marker
-
-        Image(systemName: "chevron.right")
+        Image(systemName: "chevron.forward")
           .font(.tidexCaption)
           .foregroundStyle(Color.tidexTextMuted)
           .accessibilityHidden(true)
@@ -134,9 +131,30 @@ private struct HistoryRow: View {
       .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("pay-history.period.\(id)")
+  }
+
+  private var dateAndMarker: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.xs) {
+        dateLabel
+        Spacer(minLength: 0)
+        marker
+      }
+      VStack(alignment: .leading, spacing: Spacing.xxs) {
+        dateLabel
+        marker
+      }
+    }
+  }
+
+  private var dateLabel: some View {
+    Text(title)
+      .font(.tidexLabel)
+      .monospacedDigit()
+      .foregroundStyle(Color.tidexTextSecondary)
   }
 
   @ViewBuilder
@@ -158,7 +176,7 @@ private struct HistoryRow: View {
       .padding(.horizontal, Spacing.xs)
       .padding(.vertical, Spacing.micro)
       .background(color.opacity(0.12), in: Capsule())
-      .fixedSize()
+      .fixedSize(horizontal: false, vertical: true)
   }
 
   private func rtlAdjusted(_ description: String) -> String {

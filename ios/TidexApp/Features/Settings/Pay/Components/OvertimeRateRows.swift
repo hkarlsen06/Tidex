@@ -11,7 +11,7 @@ struct OvertimeRateRow: View {
     Button(action: action) {
       HStack(spacing: Spacing.sm) {
         OvertimeRowContent(title: title, subtitle: subtitle, percent: percent, pay: pay)
-        Image(systemName: "chevron.right")
+        Image(systemName: "chevron.forward")
           .font(.tidexCaption)
           .foregroundStyle(Color.tidexTextMuted)
           .accessibilityHidden(true)
@@ -21,7 +21,7 @@ struct OvertimeRateRow: View {
       .frame(minHeight: 52)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityElement(children: .combine)
   }
 }
@@ -32,11 +32,14 @@ struct OvertimeCalendarRow: View {
   let percent: String
   let pay: String
 
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var isExpanded = false
 
   var body: some View {
     Button {
-      isExpanded.toggle()
+      MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
+        isExpanded.toggle()
+      }
     } label: {
       VStack(alignment: .leading, spacing: Spacing.xs) {
         HStack(spacing: Spacing.sm) {
@@ -59,7 +62,7 @@ struct OvertimeCalendarRow: View {
       .frame(minHeight: 52)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityElement(children: .combine)
     .accessibilityValue(
       isExpanded ? Text(.settingsAccessibilityExpanded) : Text(.settingsAccessibilityCollapsed))
@@ -111,38 +114,44 @@ struct OvertimeRowContent: View {
   let percent: String
   let pay: String
 
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
   var body: some View {
-    let layout =
-      dynamicTypeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
-      : AnyLayout(HStackLayout(spacing: Spacing.sm))
-    layout {
-      VStack(alignment: .leading, spacing: Spacing.micro) {
-        Text(verbatim: title)
-          .font(.tidexBody)
-          .foregroundStyle(Color.tidexTextPrimary)
-        Text(verbatim: subtitle)
-          .font(.tidexFootnote)
-          .foregroundStyle(Color.tidexTextSecondary)
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.sm) {
+        descriptionLabel
+        Spacer(minLength: 0)
+        amounts(alignment: .trailing)
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
-
-      VStack(
-        alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing,
-        spacing: Spacing.micro
-      ) {
-        Text(verbatim: percent)
-          .font(.tidexBodyMedium)
-          .foregroundStyle(Color.tidexBlueText)
-        Text(verbatim: pay)
-          .font(.tidexFootnote)
-          .foregroundStyle(Color.tidexTextSecondary)
+      VStack(alignment: .leading, spacing: Spacing.xxs) {
+        descriptionLabel
+        amounts(alignment: .leading)
       }
-      .monospacedDigit()
-      .fixedSize()
     }
+    .fixedSize(horizontal: false, vertical: true)
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private var descriptionLabel: some View {
+    VStack(alignment: .leading, spacing: Spacing.micro) {
+      Text(verbatim: title)
+        .font(.tidexBody)
+        .foregroundStyle(Color.tidexTextPrimary)
+      Text(verbatim: subtitle)
+        .font(.tidexFootnote)
+        .monospacedDigit()
+        .foregroundStyle(Color.tidexTextSecondary)
+    }
+  }
+
+  private func amounts(alignment: HorizontalAlignment) -> some View {
+    VStack(alignment: alignment, spacing: Spacing.micro) {
+      Text(verbatim: percent)
+        .font(.tidexBodyMedium)
+        .foregroundStyle(Color.tidexBlueText)
+      Text(verbatim: pay)
+        .font(.tidexFootnote)
+        .foregroundStyle(Color.tidexTextSecondary)
+    }
+    .monospacedDigit()
   }
 }
 

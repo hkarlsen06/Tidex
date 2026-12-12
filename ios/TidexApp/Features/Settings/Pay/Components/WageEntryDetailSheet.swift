@@ -91,11 +91,10 @@ struct WageEntryDetailSheet: View {
         )
         .font(.tidexBodyMedium)
         .foregroundStyle(Color.tidexBlueText)
-        .frame(maxWidth: .infinity, minHeight: Spacing.buttonHeight)
+        .tidexActionLabel()
         .background(Color.tidexSurfacePrimary, in: Capsule())
-        .contentShape(Capsule())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
       .accessibilityIdentifier("pay-history.entry.correct")
 
       if !entry.snapshot.isBaseline {
@@ -103,10 +102,10 @@ struct WageEntryDetailSheet: View {
           Label(.settingsPayEditorDelete, systemImage: "trash")
             .font(.tidexBodyMedium)
             .foregroundStyle(Color.tidexError)
-            .frame(maxWidth: .infinity, minHeight: Spacing.buttonHeight)
+            .tidexActionLabel()
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TidexPressStyle())
         .accessibilityIdentifier("pay-history.entry.delete")
       }
 

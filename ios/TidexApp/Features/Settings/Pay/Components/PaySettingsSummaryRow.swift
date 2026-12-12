@@ -88,7 +88,8 @@ struct PaySettingsSummaryRow: View {
     self.init(title: Text(title), value: value, subtitle: subtitle, action: action)
   }
 
-  init(verbatim title: String, value: String, subtitle: String? = nil, action: (() -> Void)? = nil) {
+  init(verbatim title: String, value: String, subtitle: String? = nil, action: (() -> Void)? = nil)
+  {
     self.init(title: Text(verbatim: title), value: value, subtitle: subtitle, action: action)
   }
 
@@ -104,7 +105,7 @@ struct PaySettingsSummaryRow: View {
       Button(action: action) {
         HStack(spacing: Spacing.sm) {
           content
-          Image(systemName: "chevron.right")
+          Image(systemName: "chevron.forward")
             .font(.tidexCaption)
             .foregroundStyle(Color.tidexTextMuted)
             .accessibilityHidden(true)
@@ -112,7 +113,7 @@ struct PaySettingsSummaryRow: View {
         .padding(.horizontal, Spacing.md)
         .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
       .accessibilityElement(children: .combine)
     } else {
       HStack(spacing: Spacing.sm) { content }
@@ -122,42 +123,41 @@ struct PaySettingsSummaryRow: View {
   }
 
   private var content: some View {
-    HStack(spacing: Spacing.sm) {
-      if dynamicTypeSize.isAccessibilitySize {
+    VStack(alignment: .leading, spacing: Spacing.xxs) {
+      ViewThatFits(in: .horizontal) {
+        if !dynamicTypeSize.isAccessibilitySize {
+          HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+            label
+            Spacer(minLength: 0)
+            valueText
+          }
+        }
         VStack(alignment: .leading, spacing: Spacing.xxs) {
           label
           valueText
         }
-        Spacer(minLength: 0)
-      } else {
-        label
-        Spacer(minLength: Spacing.sm)
-        // A subtitle wraps before the value does.
-        valueText
-          .multilineTextAlignment(.trailing)
-          .layoutPriority(subtitle == nil ? 0 : 1)
       }
-    }
-    .padding(.vertical, Spacing.xs)
-    .frame(minHeight: 52)
-  }
-
-  private var label: some View {
-    VStack(alignment: .leading, spacing: Spacing.micro) {
-      title
-        .font(.tidexBody)
-        .foregroundStyle(Color.tidexTextPrimary)
       if let subtitle {
         Text(subtitle)
           .font(.tidexFootnote)
-          .foregroundStyle(Color.tidexTextSecondary)
+          .foregroundStyle(Color.tidexTextMuted)
+          .monospacedDigit()
       }
     }
+    .fixedSize(horizontal: false, vertical: true)
+    .padding(.vertical, Spacing.xs)
+    .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+  }
+
+  private var label: some View {
+    title
+      .font(.tidexBody)
+      .foregroundStyle(Color.tidexTextPrimary)
   }
 
   private var valueText: some View {
     Text(value)
-      .font(.tidexBody)
+      .font(.tidexBodyMedium)
       .foregroundStyle(Color.tidexTextSecondary)
       .monospacedDigit()
   }

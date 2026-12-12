@@ -6,6 +6,7 @@ struct PayChangeChecklistSheet: View {
   let onContinue: (Set<PayChangeItem>) -> Void
   let onCancel: () -> Void
 
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var checked: Set<PayChangeItem> = []
   @ScaledMetric(relativeTo: .body) private var checkWidth: CGFloat = 24
 
@@ -58,7 +59,7 @@ struct PayChangeChecklistSheet: View {
       .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .sensoryFeedback(.selection, trigger: isChecked)
     .accessibilityAddTraits(isChecked ? .isSelected : [])
     .accessibilityIdentifier("pay-change.\(item.accessibilityID)")
@@ -69,15 +70,15 @@ struct PayChangeChecklistSheet: View {
       onContinue(checked)
     } label: {
       Text(.commonContinue)
-        .font(.tidexLabelStrong)
+        .font(.tidexButton)
         .foregroundStyle(Color.tidexTextOnBrand)
-        .frame(maxWidth: .infinity, minHeight: Spacing.buttonHeight)
+        .tidexActionLabel()
         .background(Color.tidexBlue, in: Capsule())
-        .contentShape(Capsule())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .disabled(checked.isEmpty)
-    .opacity(checked.isEmpty ? 0.45 : 1)
+    .opacity(checked.isEmpty ? 0.5 : 1)
+    .motionAnimation(.affordance, value: checked.isEmpty, reduceMotion: reduceMotion)
     .tidexContainerMargins()
     .padding(.vertical, Spacing.sm)
     .adaptiveContentWidth()
