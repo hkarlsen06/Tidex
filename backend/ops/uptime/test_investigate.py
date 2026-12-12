@@ -20,7 +20,8 @@ class Investigations(unittest.TestCase):
 
     def test_group_once_then_rearm_after_recovery(self):
         errors = {"Tidex sign-in", "Paeonia keys"}
-        with patch.object(app, "dispatch", return_value={"threadId": "started"}) as send:
+        with patch.object(app, "dispatch", return_value={"threadId": "started"}) as send, \
+                patch.object(app, "cli", return_value=self.snapshot("completed")):
             app.update(errors, 1000)
             app.update(errors, 1020)
             app.update(errors, 1050)
@@ -56,11 +57,119 @@ class Investigations(unittest.TestCase):
             self.assertEqual(run.call_args.args[0], "list")
         self.assertEqual(json.loads((self.root / "events.json").read_text())["pending"], [])
 
+    def test_stalled_drill_yields_to_production_and_never_replaces_lead(self):
+        with patch.object(app, "dispatch", side_effect=[TimeoutError(), {"threadId": "started"},
+                                                       {"threadId": "drill"}]) as start:
+            with self.assertRaises(TimeoutError):
+                app.update({app.DRILL}, 1000)
+            app.update({app.DRILL, "Paeonia keys"}, 1020)
+            self.assertEqual(start.call_args.args[0]["checks"], ["Paeonia keys"])
+            self.assertEqual(app.read_state()["pending"][0]["checks"], [app.DRILL])
+            app.update({app.DRILL, "Paeonia keys"}, 1040)
+            state = app.read_state()
+            self.assertEqual(state["lead"], "started")
+            self.assertEqual(len(app.brief(state)["delivered"]), 1)
+            self.assertFalse(state["pending"])
+
     def test_new_fault_during_outage_and_between_samples(self):
-        with patch.object(app, "dispatch", return_value={"threadId": "started"}) as send:
+        with patch.object(app, "dispatch", return_value={"threadId": "started"}) as start, \
+                patch.object(app, "cli", side_effect=[self.snapshot("completed"), {"threadId": "started"},
+                                                       self.snapshot("running"), {"threadId": "started"}]) as run:
             for i, count in enumerate([1, 1, 2, 2, 3]):
                 app.update({"server network checks"} if i < 4 else set(), 1000 + i, {"network": count})
-            self.assertEqual(send.call_count, 3)
+            self.assertEqual(start.call_count, 1)
+            self.assertEqual([c.args[:2] for c in run.call_args_list if c.args[0] == "send"],
+                             [("send", "started")] * 2)
+
+    @staticmethod
+    def snapshot(status, messages=(), **extra):
+        return {"thread": {"threadId": "started", "status": status, **extra}, "messages": messages}
+
+    def test_new_product_and_relapse_join_running_lead_across_restarts(self):
+        with patch.object(app, "dispatch", return_value={"threadId": "started"}) as start, \
+                patch.object(app, "cli", side_effect=[
+                    self.snapshot("running"), {"threadId": "started"}, self.snapshot("running"),
+                    self.snapshot("running"), {"threadId": "started"},
+                    self.snapshot("completed", pendingBackgroundTasks=[{"kind": "subagent"}]),
+                    self.snapshot("completed"),
+                ]) as run:
+            app.update({"Tidex sign-in"}, 1000)
+            app.update({"Tidex sign-in", "Paeonia keys"}, 1020)
+            app.update(set(), 1040)
+            app.update({"Tidex web app"}, 1060)
+            app.update(set(), 1080)
+            self.assertEqual(app.read_state()["lead"], "started")
+            self.assertEqual(start.call_count, 1)
+            sent = [c.args for c in run.call_args_list if c.args[0] == "send"]
+            self.assertEqual([args[1] for args in sent], ["started", "started"])
+            self.assertIn("Paeonia keys", sent[0][2])
+            self.assertIn("Tidex web app", sent[1][2])
+            self.assertIn("--existing", sent[0][2])
+            app.update(set(), 1100)
+            self.assertNotIn("lead", app.read_state())
+            app.update({"Tidex web app"}, 1120)
+            self.assertEqual(start.call_count, 2)
+
+    def test_hold_alert_during_question_then_deliver_even_if_recovered(self):
+        with patch.object(app, "dispatch", return_value={"threadId": "started"}), \
+                patch.object(app, "cli", side_effect=[
+                    self.snapshot("waiting"), self.snapshot("running", pendingRequestCount=1),
+                    self.snapshot("completed"), {"threadId": "started"},
+                ]) as run:
+            app.update({"Tidex sign-in"}, 1000)
+            app.update({"Paeonia keys"}, 1020)
+            app.update(set(), 1040)
+            brief = app.brief(app.read_state())
+            self.assertEqual(brief["pending"][0]["checks"], ["Paeonia keys"])
+            self.assertFalse(any(c.args[0] == "send" for c in run.call_args_list))
+            app.update(set(), 1060)
+            self.assertEqual(run.call_args.args[0], "send")
+            self.assertIn(brief["pending"][0]["id"], run.call_args.args[-1])
+            self.assertEqual(app.read_state()["pending"], [])
+
+    def test_lost_send_receipt_defers_while_busy_and_recovers_from_history(self):
+        with patch.object(app, "dispatch", return_value={"threadId": "started"}) as start, \
+                patch.object(app, "cli", side_effect=[self.snapshot("running"), TimeoutError(),
+                                                      self.snapshot("running")]) as run:
+            app.update({"Tidex sign-in"}, 1000)
+            with self.assertRaises(TimeoutError):
+                app.update({"Tidex keys"}, 1020)
+            sent = run.call_args.args[-1]
+            app.update({"Tidex keys"}, 1040)
+            self.assertEqual(start.call_count, 1)
+        message = {"role": "user", "text": sent}
+        with patch.object(app, "cli", return_value=self.snapshot("completed", [message])) as run:
+            app.update(set(), 1060)
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(run.call_args.args[0], "show")
+        state = app.read_state()
+        self.assertEqual(len(state["receipts"]), 2)
+        self.assertFalse(state["pending"])
+
+    def test_t3_offline_never_creates_another_lead(self):
+        with patch.object(app, "dispatch", return_value={"threadId": "started"}) as start, \
+                patch.object(app, "cli", side_effect=[TimeoutError(), self.snapshot("completed"),
+                                                      {"threadId": "started"}]):
+            app.update({"Tidex sign-in"}, 1000)
+            with self.assertRaises(TimeoutError):
+                app.update({"Paeonia relay"}, 1020)
+            self.assertEqual(len(app.read_state()["pending"]), 1)
+            app.update({"Paeonia relay"}, 1040)
+            self.assertEqual(start.call_count, 1)
+            self.assertEqual(len(app.read_state()["receipts"]), 2)
+
+    def test_failed_send_retries_same_event_after_lead_goes_idle(self):
+        with patch.object(app, "dispatch", return_value={"threadId": "started"}) as start, \
+                patch.object(app, "cli", side_effect=[self.snapshot("running"), TimeoutError(),
+                                                      self.snapshot("completed"), {"threadId": "started"}]) as run:
+            app.update({"Tidex web app"}, 1000)
+            with self.assertRaises(TimeoutError):
+                app.update({"Paeonia keys"}, 1020)
+            first = run.call_args.args
+            app.update({"Paeonia keys"}, 1040)
+            self.assertEqual(first, run.call_args.args)
+            self.assertEqual(start.call_count, 1)
+            self.assertFalse(app.read_state()["pending"])
 
     def test_only_fixed_categories_and_confirmed_failures(self):
         (self.root / "relay").mkdir()

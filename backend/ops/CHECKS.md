@@ -16,7 +16,9 @@ The public [status pages](uptime/status/README.md) get only the timestamp and ou
 
 ## Automatic investigations
 
-On depressed-louis the user timer `uptime-investigate.timer` reads the home watchdog and Kuma locally every 20 seconds. Each group of new confirmed problems opens one GPT-6.3 Astra thread in the local T3 scratch project. The agent can repair faults directly. It inherits that project’s full-access mode and existing SSH access to down-south. Confirm both after a host migration. Public status content and log text never enter the launch command.
+On depressed-louis the user timer `uptime-investigate.timer` reads the home watchdog and Kuma every 20 seconds. One GPT-6.3 Astra thread leads the response for both apps. Only the lead repairs production and publishes updates. It can delegate independent read-only checks. It inherits the local T3 scratch project's full access and SSH access to down-south. Confirm both after a host migration.
+
+New failures join that thread until the checks clear and T3 finishes the work. T3 queues messages to a busy lead for its next turn. When T3 is waiting for an answer, the watchdog holds messages locally. Run `python3 -B /srv/uptime/scripts/investigate.py --brief` to see current checks, queued alerts and recent deliveries. If T3 cannot confirm the lead's status, the watchdog retries without opening a competing investigation. Public status content and log text never enter the launch command.
 
 Run `python3 /srv/uptime/scripts/investigate.py --check` as the T3 service owner to check the sources without opening a thread. The queue and the last 100 receipts are in `~/.local/state/uptime-investigations/events.json`. Pause new investigations with `systemctl --user stop uptime-investigate.timer`. This leaves monitoring and notifications running.
 

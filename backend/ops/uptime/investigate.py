@@ -18,6 +18,7 @@ PROJECT = T3 / "scratch"
 STATE = Path.home() / ".local/state/uptime-investigations"
 MODEL = "gpt-6.3-astra"
 DRILL = "Status page drill"
+FINISHED = {"idle", "completed", "interrupted", "failed", "cancelled", "rolled_back"}
 MONITORS = {
     4: "Paeonia website", 5: "Paeonia API", 6: "Paeonia media",
     7: "Tidex website", 8: "Tidex services", 9: "Tidex calendar", 10: "Tidex sign-in",
@@ -107,6 +108,12 @@ def instructions(event):
     return (
         "An automatic Paeonia and Tidex watchdog investigation was requested by the owner. "
         f"At {event['at']} the confirmed checks were {', '.join(event['checks'])}. "
+        "You are the single lead for both apps and their shared infrastructure. Coordinate all repairs "
+        "and public updates here. You may delegate independent, read-only investigations to subagents. "
+        "Keep production changes and publishing with the lead. More alerts may arrive while you work. "
+        "Run python3 -B /srv/uptime/scripts/investigate.py --brief before changing production, "
+        "before resolving an incident and before finishing. Check for additional faults and verify "
+        "the current situation. A queued update may describe a problem you already handled. "
         "You have full access. Investigate promptly and proactively repair the underlying fault "
         "if it is still present. Verify service and recovery, retain rollback, protect user data "
         "and report evidence, actions and remaining risks in this thread. Check current state "
@@ -136,15 +143,107 @@ def dispatch(event):
     return cli("start", "--provider", "codex", "--model", MODEL, "--title", title, str(PROJECT), instructions(event))
 
 
+def followup(event):
+    return (
+        f"Watchdog update {event['id']}\n"
+        f"Additional checks triggered at {event['at']}: {', '.join(event['checks'])}. "
+        "Continue as the same lead. Check python3 -B /srv/uptime/scripts/investigate.py --brief "
+        "and verify what is still broken before acting. Correlate this with your previous work. "
+        "You may delegate independent read-only checks. Keep changes and public updates with the lead. "
+        "Skip repeated actions or posts for issues already handled. "
+        "Use python3 -B /srv/uptime/operator/announce.py --list to find related open incidents. "
+        f"Use event {event['id']} with --existing UUID for updates to an existing incident. "
+        "Use the same event without --existing for a new customer-facing incident. "
+        "Keep internal alerts private and all public updates in English only."
+    )
+
+
 def save(state):
     temp = STATE / "events.tmp"
     temp.write_text(json.dumps(state, sort_keys=True))
     temp.replace(STATE / "events.json")
 
 
-def update(problems, now, counters=None):
+def read_state():
     path = STATE / "events.json"
-    state = json.loads(path.read_text()) if path.exists() else {}
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def brief(state):
+    return {
+        "sampled": state.get("time"),
+        "active": sorted(set(state.get("active", [])) - {DRILL}),
+        "pending": [e for e in state.get("pending", []) if e["checks"] != [DRILL]],
+        "delivered": [e for e in state.get("receipts", []) if e["threadId"] == state.get("lead")],
+    }
+
+
+def waiting(thread):
+    return thread["status"] == "waiting" or thread.get("pendingRequestCount", 0) > 0
+
+
+def finished(thread):
+    return (thread["status"] in FINISHED and not waiting(thread) and not thread.get("activeRunId")
+            and not thread.get("pendingBackgroundTasks") and not thread.get("blockedOnThreadWait"))
+
+
+def lead_status(lead, *, history=False):
+    snapshot = cli("show", lead, "--messages", "100" if history else "1")
+    if snapshot["thread"]["threadId"] != lead:
+        raise ValueError("Unexpected T3 investigation")
+    return snapshot
+
+
+def deliver(state):
+    pending, lead = state["pending"], state.get("lead")
+    if not pending:
+        # Recovery and completion can happen in either order.
+        if lead and set(state["active"]) <= {DRILL} and finished(lead_status(lead)["thread"]):
+            del state["lead"]
+            save(state)
+        return
+
+    # A drill that cannot launch must never hold up a production alert.
+    event = next((e for e in pending if e["checks"] != [DRILL]), pending[0])
+    drill = event["checks"] == [DRILL]
+    if lead and not drill:
+        snapshot = lead_status(lead, history=bool(event.get("sending")))
+        thread = snapshot["thread"]
+        marker = f"Watchdog update {event['id']}\n"
+        if any(m["role"] == "user" and m["text"].startswith(marker) for m in snapshot["messages"]):
+            receipt = thread
+        elif thread.get("archived") and finished(thread):
+            del state["lead"]
+            save(state)
+            return
+        elif waiting(thread):
+            # The CLI treats a message as the user's answer to an outstanding question.
+            return
+        else:
+            # A busy thread can hide a queued message until its next turn starts.
+            if event.get("sending") and not finished(thread):
+                return
+            event["sending"] = True
+            save(state)
+            receipt = cli("send", lead, followup(event))
+            if receipt.get("threadId") != lead:
+                raise ValueError("Unexpected T3 delivery receipt")
+    else:
+        receipt = dispatch(event)
+    if not receipt.get("threadId"):
+        raise ValueError("No T3 receipt")
+    if not drill:
+        state["lead"] = receipt["threadId"]
+    pending.remove(event)
+    event.pop("sending", None)
+    event["threadId"] = receipt["threadId"]
+    state["receipts"] = (state.get("receipts", []) + [event])[-100:]
+    save(state)
+    print("Delivered watchdog event", event["id"], "to", event["threadId"])
+
+
+def update(problems, now, counters=None):
+    state = read_state()
     recent = now - state.get("time", 0) <= 90
     previous = set(state.get("previous", ())) if recent else set()
     active = set(state.get("active", ()))
@@ -169,19 +268,14 @@ def update(problems, now, counters=None):
         pending.append({"id": uuid.uuid4().hex[:12], "at": at, "checks": sorted(group)})
     state.update(time=now, previous=sorted(problems), active=sorted(current))
     save(state)
-    if pending:
-        receipt = dispatch(pending[0])
-        if not receipt.get("threadId"):
-            raise ValueError("No T3 receipt")
-        event = pending.pop(0)
-        event["threadId"] = receipt["threadId"]
-        state["receipts"] = (state.get("receipts", []) + [event])[-100:]
-        save(state)
-        print("Started T3 investigation", event["id"])
+    deliver(state)
 
 
 def main():
     os.umask(0o077)
+    if sys.argv[1:] == ["--brief"]:
+        print(json.dumps(brief(read_state()), indent=2))
+        return
     now = time.time()
     problems, counters = observe(now)
     if sys.argv[1:] == ["--check"]:
