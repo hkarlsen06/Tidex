@@ -57,11 +57,11 @@ function rate(up, total) {
   const percent = up === total ? 100 : Math.min(99.99, Math.round((10000 * up) / total) / 100);
   return number(percent, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
 }
-function date(time, precision = "full") {
+function date(time, precision = "full", language = locale()) {
   const options = precision === "clock" ? {} : { month: "short", day: "numeric" };
   if (precision !== "date") Object.assign(options, { hour: "2-digit", minute: "2-digit" });
   if (precision === "full") options.year = "numeric";
-  return new Date(time * 1000).toLocaleString(locale(), options);
+  return new Date(time * 1000).toLocaleString(language, options);
 }
 function artwork() {
   const petal = brand === "paeonia";
@@ -288,39 +288,34 @@ function row(s) {
 }
 const isDrill = (event) => String(event.title).startsWith("[TEST] ");
 function incident(e, pinned) {
-  const phases = {
-    investigating: t("Investigating", "Undersøker"),
-    identified: t("Identified", "Årsaken er funnet"),
-    monitoring: t("Monitoring", "Følger med"),
-    resolved: t("Resolved", "Løst"),
-    maintenance: t("Maintenance", "Vedlikehold"),
-  };
   const drill = isDrill(e);
   const card = make("details", drill ? "event drill" : "event"),
     summary = make("summary");
   card.id = "incident-" + e.id;
+  card.lang = "en";
   card.open = pinned || location.hash === "#" + card.id || document.getElementById(card.id)?.open;
   function meta(item) {
     const line = make("div", "meta");
     line.dataset.tone = item.stage === "resolved" ? "ok" : "warn";
-    line.append(make("strong", null, phases[item.stage]));
-    if (item.time) line.append(make("time", null, date(item.time)));
+    line.append(make("strong", null, item.stage.charAt(0).toUpperCase() + item.stage.slice(1)));
+    if (item.time) line.append(make("time", null, date(item.time, "full", "en-GB")));
     return line;
   }
   const title = make("div");
   title.append(make("h3", null, e.title), meta(e.items[0]));
   if (drill) {
-    title.append(make("p", "meta", t("This drill does not affect service.", "Øvelsen påvirker ikke tjenesten.")));
+    title.append(make("p", "meta", "This drill does not affect service."));
   }
   summary.append(title, icon("chevron"));
-  card.append(summary);
-  e.items.forEach((item, i) => {
-    const post = make("div", "update");
+  const updates = make("ol", "updates");
+  card.append(summary, updates);
+  for (const item of e.items) {
+    const post = make("li", "update");
     post.dataset.tone = item.stage === "resolved" ? "ok" : "warn";
-    if (i) post.append(meta(item));
-    post.append(make("p", null, item.body));
-    card.append(post);
-  });
+    const message = drill ? item.body.replace(/^\[TEST\] /, "") : item.body;
+    post.append(meta(item), make("p", null, message));
+    updates.append(post);
+  }
   return card;
 }
 function render() {

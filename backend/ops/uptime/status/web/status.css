@@ -521,29 +521,44 @@ h3 {
   letter-spacing: -0.015em;
   font-weight: 600;
 }
+.event[open] summary .meta[data-tone] {
+  display: none;
+}
+.updates {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
 .update {
+  --center: 10px;
   padding-left: 22px;
   position: relative;
-  margin-top: 18px;
 }
-.update:before {
+.update:not(:last-child) {
+  padding-bottom: 20px;
+}
+.update:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: var(--center);
+  bottom: calc(-1 * var(--center));
+  left: 4px;
+  width: 1px;
+  background: color-mix(in srgb, var(--muted) 42%, var(--paper));
+}
+.update::after {
   content: "";
   width: 9px;
   height: 9px;
   border-radius: 50%;
   position: absolute;
-  top: 6px;
+  top: calc(var(--center) - 4px);
   left: 0;
   background: var(--tone);
 }
-.update + .update:after {
-  content: "";
-  position: absolute;
-  bottom: calc(100% - 1px);
-  width: 1px;
-  height: 22px;
-  left: 4px;
-  background: var(--hair);
+.update .meta {
+  margin-top: 0;
+  line-height: calc(2 * var(--center));
 }
 .update p {
   white-space: pre-wrap;

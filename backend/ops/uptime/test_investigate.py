@@ -37,6 +37,8 @@ class Investigations(unittest.TestCase):
         real, drill = [c.args[-1] for c in run.call_args_list if c.args[0] == "start"]
         self.assertIn("Tidex sign-in", real)
         self.assertIn("announce.py", real)
+        for prompt in (real, drill):
+            self.assertIn("titles and updates in English only", prompt)
         self.assertNotIn("status-drill", real)
         self.assertIn("status-drill.fault", drill)
         self.assertNotIn("ssh down-south", drill)

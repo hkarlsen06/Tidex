@@ -83,7 +83,7 @@ def instructions(event):
         "The owner explicitly authorizes you to publish updates on the public status pages and RSS. "
         f"Run {command}PRODUCT STAGE --title 'Short title' with your message on stdin. "
         "Use a quoted heredoc. PRODUCT is tidex or paeonia. Use the same command without --title "
-        "for each follow-up. Write concise plain language in English and Norwegian separated by a blank line. "
+        "for each follow-up. Write incident titles and updates in English only. Use short, plain sentences. "
         "Share only confirmed user impact, actions and next steps. Never publish logs, personal data, "
         "internal names, credentials or speculative causes. Verify your posts in the events array at "
         "https://status.PRODUCT.no/availability.json after the next export (every 30 seconds). "
