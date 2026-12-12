@@ -459,6 +459,15 @@
   }
 }
 
+/* Keep the start of a name or message visible, even when its script differs from the row. */
+@utility user-label {
+  unicode-bidi: plaintext;
+  text-align: left;
+  &:dir(rtl) {
+    text-align: right;
+  }
+}
+
 @utility time-field-pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));

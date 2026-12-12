@@ -426,7 +426,7 @@ function ThreadHeader({
   const person = (
     <>
       <Avatar src={avatar} name={chatInitials(name)} size={36} decorative />
-      <Heading className="min-w-0 truncate text-headline text-text">{firstName(name)}</Heading>
+      <Heading dir="auto" className="min-w-0 truncate text-headline text-text">{firstName(name)}</Heading>
     </>
   );
   const back = useBackToList();

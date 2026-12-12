@@ -282,8 +282,8 @@ function PersonRow({
     <div className="flex min-h-14 items-center gap-3 px-4 py-2">
       <Avatar src={avatarUrl(friend)} name={friend.firstName ?? friend.username ?? friend.email} size={40} decorative />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-body font-medium text-text">{name}</p>
-        {contact && <p className="truncate text-footnote text-text-3">{contact}</p>}
+        <p className="user-label truncate text-body font-medium text-text">{name}</p>
+        {contact && <p className="user-label truncate text-footnote text-text-3">{contact}</p>}
       </div>
       {busy ? (
         <span className="grid min-h-11 animate-fade-in place-items-center px-3">

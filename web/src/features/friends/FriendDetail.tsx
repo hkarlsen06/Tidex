@@ -124,7 +124,7 @@ function ProfileButton({ friend, onClick }: { friend: Friend; onClick: () => voi
       aria-label={`${first}, ${t("friends.accessibility.viewProfile")}`}
       className="press-control glass-floating ms-auto inline-flex min-h-11 max-w-[60%] items-center gap-2 rounded-full ps-4 pe-1.5 text-subheadline font-semibold text-text hover:bg-surface-2"
     >
-      <span className="truncate">{first}</span>
+      <span dir="auto" className="truncate">{first}</span>
       <Avatar src={avatarUrl(friend)} name={avatarName(friend)} size={32} decorative />
     </button>
   );

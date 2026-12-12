@@ -41,7 +41,7 @@ export function JobPickerSheet({
               className={row}
             >
               <JobColorDot color={job.color} />
-              <span dir="auto" className="min-w-0 flex-1 truncate text-body text-text">{job.name}</span>
+              <span className="user-label min-w-0 flex-1 truncate text-body text-text">{job.name}</span>
               {job.is_default && <Badge tone="brand">{t("settings.pay.choose_job.default_badge")}</Badge>}
               {!configured.has(job.id) && <Badge tone="warning">{t("settings.pay.setup.requiredBadge")}</Badge>}
               {job.id === selectedId && <Check className="size-5 shrink-0 text-link" aria-hidden />}

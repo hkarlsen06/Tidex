@@ -177,7 +177,7 @@ function MessageBubble({ message, opened, id }: { message: CardMessage; opened: 
         data-testid="card-bubble"
         data-state={message.state === "outgoingSent" && opened ? "outgoingOpened" : message.state}
         className={cn(
-          "line-clamp-2 min-w-0 px-3 py-1 text-subheadline break-words",
+          "user-label line-clamp-2 min-w-0 px-3 py-1 text-subheadline break-words",
           BUBBLE,
           outgoing ? "rounded-se-xxs" : "rounded-ss-xxs",
           failed ? "bg-danger/14 text-danger" : outgoing ? "bg-brand text-on-brand" : "bg-surface-2 text-text",
@@ -300,7 +300,7 @@ export function FriendCard({
               data-card-main
               className="flex min-w-0 items-center gap-1 text-start after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
             >
-              <span className="min-w-12 truncate text-headline text-text">{name}</span>
+              <span className="user-label min-w-12 truncate text-headline text-text">{name}</span>
               <AnimatePresence initial={false}>
                 {entry.unread > 0 && (
                   <motion.span

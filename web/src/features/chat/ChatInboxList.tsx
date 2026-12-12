@@ -78,7 +78,7 @@ function Row({
         <Avatar src={avatar} name={chatInitials(name)} size={48} decorative />
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
-            <span className={cn("min-w-0 flex-1 truncate text-body text-text", unread && "font-semibold")}>{name}</span>
+            <span className={cn("user-label min-w-0 flex-1 truncate text-body text-text", unread && "font-semibold")}>{name}</span>
             {/* Kept in place while they type, so the name doesn't widen and narrow. */}
             {hasMessage && (
               <span
@@ -95,7 +95,7 @@ function Row({
             )}
           </span>
           <span className="mt-0.5 flex items-center gap-2">
-            <span className={cn("min-w-0 flex-1 truncate text-subheadline", unread ? "font-semibold text-text" : "text-text-2")}>
+            <span className={cn("user-label min-w-0 flex-1 truncate text-subheadline", unread ? "font-semibold text-text" : "text-text-2")}>
               {typing ? (
                 <span className="inline-flex animate-fade-in" aria-label={t("friends.chat.typing.toast.body")}>
                   <TypingDots className="gap-1" dotClassName="size-1.5" />

@@ -155,8 +155,8 @@ export function ChatNotifications() {
               <span key={toast.id} className={cn("flex min-w-0 flex-1 items-center gap-3", replaced && "animate-fade-in")}>
                 <Avatar src={toast.avatar} name={chatInitials(toast.name)} size={44} decorative />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-body font-medium text-text">{toast.name}</span>
-                  <span className="line-clamp-2 text-subheadline text-text-2">{toast.preview}</span>
+                  <span className="user-label block truncate text-body font-medium text-text">{toast.name}</span>
+                  <span className="user-label line-clamp-2 text-subheadline text-text-2">{toast.preview}</span>
                 </span>
               </span>
             </button>

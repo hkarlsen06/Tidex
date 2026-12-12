@@ -124,8 +124,8 @@ export function SendToChatSheet({
                 >
                   <Avatar src={avatarUrl(friend)} name={friend.firstName ?? friend.username ?? friend.email} size={40} decorative />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body text-text">{displayName(friend)}</span>
-                    {contactInfo(friend) && <span className="block truncate text-footnote text-text-3">{contactInfo(friend)}</span>}
+                    <span className="user-label block truncate text-body text-text">{displayName(friend)}</span>
+                    {contactInfo(friend) && <span className="user-label block truncate text-footnote text-text-3">{contactInfo(friend)}</span>}
                   </span>
                   <span className="grid size-5 shrink-0 place-items-center" aria-hidden>
                     {busyId === friend.id && <Spinner className="size-5 animate-fade-in" />}

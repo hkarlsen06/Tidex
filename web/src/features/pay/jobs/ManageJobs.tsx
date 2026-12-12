@@ -43,7 +43,7 @@ const actionsButton = "press-control grid size-11 shrink-0 place-items-center ro
 function JobName({ job }: { job: JobRow }) {
   return (
     <JobBadge color={parseJobColor(job.color) ?? JOB_BADGE_FALLBACK} className="min-w-0 max-w-full text-body">
-      <span className="line-clamp-2 wrap-anywhere">{job.name}</span>
+      <span className="user-label line-clamp-2 wrap-anywhere">{job.name}</span>
     </JobBadge>
   );
 }

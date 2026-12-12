@@ -262,9 +262,9 @@ export function Composer(props: ComposerProps) {
               {replyTo && (
                 <Banner icon={<span className="h-8 w-[3px] rounded-sm bg-link" aria-hidden />} closeLabel={t("friends.accessibility.cancelReply")} onClose={props.onCancelReply}>
                   <span className="block truncate text-caption font-semibold text-link">
-                    {t("friends.chat.replyTo")} {replySender}
+                    {t("friends.chat.replyTo")} <bdi>{replySender}</bdi>
                   </span>
-                  <span className="block truncate text-footnote text-text-2">{previewText(replyTo.body, replyKind ?? "unknown")}</span>
+                  <span className="user-label block truncate text-footnote text-text-2">{previewText(replyTo.body, replyKind ?? "unknown")}</span>
                 </Banner>
               )}
             </Collapse>
@@ -327,6 +327,7 @@ export function Composer(props: ComposerProps) {
               </button>
               <textarea
                 ref={field}
+                dir={draft ? "auto" : undefined}
                 rows={1}
                 value={draft}
                 disabled={processing}

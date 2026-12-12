@@ -156,8 +156,8 @@ export function ShareImage() {
                       >
                         <Avatar src={avatarUrl(friend)} name={displayName(friend)} size={48} decorative />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-body font-medium text-text">{displayName(friend)}</span>
-                          {contactInfo(friend) && <span className="block truncate text-footnote text-text-2">{contactInfo(friend)}</span>}
+                          <span className="user-label block truncate text-body font-medium text-text">{displayName(friend)}</span>
+                          {contactInfo(friend) && <span className="user-label block truncate text-footnote text-text-2">{contactInfo(friend)}</span>}
                         </span>
                         {on ? <Check className="size-6 shrink-0 animate-pop-in text-link" aria-hidden /> : <Circle className="size-6 shrink-0 text-text-3" aria-hidden />}
                       </button>

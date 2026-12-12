@@ -46,8 +46,8 @@ export function SettingsRoot() {
         <span className="sr-only">{t("profile.title")}: </span>
         <Avatar src={settings?.profile_picture_url ?? viewer.avatar_url} name={viewer.displayName} size={64} decorative />
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 text-title2 font-bold wrap-anywhere text-text">{viewer.displayName}</span>
-          {viewer.email && <span className="mt-0.5 block truncate text-footnote text-text-2">{viewer.email}</span>}
+          <span className="user-label line-clamp-2 text-title2 font-bold wrap-anywhere text-text">{viewer.displayName}</span>
+          {viewer.email && <span className="user-label mt-0.5 block truncate text-footnote text-text-2">{viewer.email}</span>}
         </span>
         <RowChevron />
       </Link>

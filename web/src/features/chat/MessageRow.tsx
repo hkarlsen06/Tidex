@@ -124,7 +124,7 @@ function QuotedPreview({
       />
       <span className="w-[3px] shrink-0 rounded-sm bg-link" aria-hidden />
       <span className="min-w-0">
-        <span className="block truncate text-caption font-semibold text-link">{sender}</span>
+        <span className="user-label block truncate text-caption font-semibold text-link">{sender}</span>
         {images.length > 0 && (
           <span className="mt-1 flex gap-1.5">
             {images.slice(0, 3).map((a, i) => (
@@ -140,7 +140,7 @@ function QuotedPreview({
           </span>
         )}
         {kind !== "image" && (
-          <span className="mt-0.5 line-clamp-2 text-footnote wrap-anywhere">{previewText(quoted.body, kind)}</span>
+          <span className="user-label mt-0.5 line-clamp-2 text-footnote wrap-anywhere">{previewText(quoted.body, kind)}</span>
         )}
       </span>
     </div>
@@ -341,7 +341,7 @@ export const MessageRow = memo(function MessageRow({
                   fallback && "italic opacity-80",
                 )}
               >
-                <span>
+                <span className="block [unicode-bidi:plaintext]">
                   {text ? <Linkified text={text} linkClassName={cn("underline", mine ? "text-on-brand" : "text-link")} /> : fallback}
                 </span>
                 <ReactionStrip

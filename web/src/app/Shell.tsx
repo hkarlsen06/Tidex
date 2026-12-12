@@ -29,15 +29,17 @@ export function useTabBadges(): Partial<Record<TabId, number>> {
   return { sharing: loaded ? unread : undefined };
 }
 
-/** The tab's icon, centred in a square slot so every label starts and sits on one line. */
-function TabIcon({ id, slot, size }: { id: TabId; slot: number; size: number }) {
+/** Give each phone tab a common base width before a long translation asks for more. */
+function TabIcon({ id, phone = false }: { id: TabId; phone?: boolean }) {
+  const slot = phone ? 26 : 32;
+  const size = phone ? 24 : 22;
   const viewer = useViewer();
   const settings = useUserSettings();
   const photo = settings?.profile_picture_url ?? viewer.avatar_url;
   // Without a photo iOS draws person.crop.circle.fill in the tab's tint, not initials on a grey disc.
   const Icon = id === "profile" ? CircleUserRound : TABS.find((x) => x.id === id)!.icon!;
   return (
-    <span className="grid shrink-0 place-items-center" style={{ width: slot, height: slot }}>
+    <span className={cn("grid shrink-0 place-items-center", phone ? "h-[26px] w-[14cqw] max-w-full" : "size-8")}>
       {id === "profile" && photo ? (
         <Avatar src={photo} name={viewer.displayName} size={slot} decorative />
       ) : (
@@ -170,8 +172,8 @@ export function Shell() {
             {isOpen(tab, pathname) && (
               <motion.span layoutId="sidebar-selection" aria-hidden className="absolute inset-0 -z-10 rounded-lg bg-brand/10" transition={spring.page} />
             )}
-            <TabIcon id={tab.id} slot={32} size={22} />
-            <span className="truncate">{label(tab.id, tab.label)}</span>
+            <TabIcon id={tab.id} />
+            <span dir="auto" className="truncate">{label(tab.id, tab.label)}</span>
             <Badge count={badges[tab.id]} />
           </Link>
         ))}
@@ -197,9 +199,9 @@ export function Shell() {
         aria-label={t("web.a11y.mainNavigation")}
         className="glass-floating fixed inset-x-[var(--tab-bar-inset)] [view-transition-name:tab-bar] bottom-[var(--tab-bar-bottom)] z-40 mx-auto h-[var(--tab-bar-h)] max-w-[var(--tab-bar-max-w)] rounded-full p-1 md:hidden"
       >
-        <ul className="@container/tabs isolate grid h-full auto-cols-fr grid-flow-col">
+        <ul className="@container/tabs isolate flex h-full">
           {TABS.map((tab) => (
-            <li key={tab.id} className="min-w-0">
+            <li key={tab.id} className="max-w-[30%] min-w-[44px] flex-auto last:basis-[calc(14cqw+0.25rem)]">
               <Link
                 to={tab.to}
                 activeOptions={{ exact: tab.to === "/" }}
@@ -218,8 +220,8 @@ export function Shell() {
                     transition={spring.page}
                   />
                 )}
-                <TabIcon id={tab.id} slot={26} size={24} />
-                <span className="max-w-full truncate text-[0.625rem] leading-tight font-medium @max-[19rem]/tabs:text-[0.6rem] @max-[21rem]/tabs:tracking-tight">{label(tab.id, tab.label)}</span>
+                <TabIcon id={tab.id} phone />
+                <span dir="auto" className="max-w-full truncate text-[0.625rem] leading-tight font-medium @max-[19rem]/tabs:text-[0.6rem] @max-[21rem]/tabs:tracking-tight">{label(tab.id, tab.label)}</span>
                 <Badge count={badges[tab.id]} />
               </Link>
             </li>
