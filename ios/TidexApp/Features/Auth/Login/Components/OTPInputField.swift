@@ -1,82 +1,31 @@
 import SwiftUI
-import UIKit
 
-// MARK: - Digit Box
+private struct DigitBox: View {
+  let digit: String?
+  let isCurrentPosition: Bool
+  let hasError: Bool
+  let cursorVisible: Bool
 
-/// Individual digit display box - extracted for performance
-internal struct DigitBox: View {
-  private let cursorWidth: CGFloat = 2
-  private let cursorHeight: CGFloat = 24
-  private let activeBorderWidth: CGFloat = 2
-  private let inactiveBorderWidth: CGFloat = 1
-  @ScaledMetric(relativeTo: .title2) private var scaledBoxWidth: CGFloat = 48
-  @ScaledMetric(relativeTo: .title2) private var scaledBoxHeight: CGFloat = 56
+  @ScaledMetric(relativeTo: .title2) private var boxWidth: CGFloat = 48
+  @ScaledMetric(relativeTo: .title2) private var boxHeight: CGFloat = 56
 
-  // Capped so three boxes still fit in a row at the largest text sizes.
-  private var boxWidth: CGFloat {
-    min(scaledBoxWidth, 96)  // swiftlint:disable:this no_magic_numbers
-  }
-
-  private var boxHeight: CGFloat {
-    min(scaledBoxHeight, 112)  // swiftlint:disable:this no_magic_numbers
-  }
-
-  private let digit: String?
-  private let isCurrentPosition: Bool
-  private let hasError: Bool
-  private let isFilled: Bool
-  private let cursorVisible: Bool
-
-  internal var body: some View {
-    ZStack {
-      // Background
-      RoundedRectangle(cornerRadius: CornerRadius.field)
-        .fill(Color.tidexSurfaceSecondary)
-
-      // Border
-      RoundedRectangle(cornerRadius: CornerRadius.field)
-        .stroke(borderColor, lineWidth: isCurrentPosition ? activeBorderWidth : inactiveBorderWidth)
-
-      // Digit or cursor
-      if let digit {
-        Text(digit)
-          .font(.tidexMonoTitle)
-          .foregroundStyle(Color.tidexTextPrimary)
-      } else if isCurrentPosition, cursorVisible {
-        // Blinking cursor
-        Capsule()
-          .fill(Color.tidexBrandPrimary)
-          .frame(width: cursorWidth, height: cursorHeight)
+  var body: some View {
+    RoundedRectangle(cornerRadius: CornerRadius.field, style: .continuous)
+      .fill(Color.tidexSurfacePrimary)
+      .frame(height: min(boxHeight, 112))
+      .frame(minWidth: 0, maxWidth: min(boxWidth, 96))
+      .tidexFieldOutline(isFocused: isCurrentPosition, hasError: hasError)
+      .overlay {
+        if let digit {
+          Text(digit)
+            .font(.tidexMonoTitle)
+            .foregroundStyle(Color.tidexTextPrimary)
+        } else if isCurrentPosition, cursorVisible {
+          Capsule()
+            .fill(Color.tidexBlueText)
+            .frame(width: Spacing.micro, height: Spacing.lg)
+        }
       }
-    }
-    .frame(width: boxWidth, height: boxHeight)
-  }
-
-  private var borderColor: Color {
-    if hasError {
-      return .tidexError
-    }
-    if isCurrentPosition {
-      return .tidexBrandPrimary
-    }
-    if isFilled {
-      return .tidexBorder
-    }
-    return .tidexBorderSubtle
-  }
-
-  internal init(
-    digit: String?,
-    isCurrentPosition: Bool,
-    hasError: Bool,
-    isFilled: Bool,
-    cursorVisible: Bool
-  ) {
-    self.digit = digit
-    self.isCurrentPosition = isCurrentPosition
-    self.hasError = hasError
-    self.isFilled = isFilled
-    self.cursorVisible = cursorVisible
   }
 }
 
@@ -93,10 +42,11 @@ internal struct OTPInputField: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @FocusState private var isFocused: Bool
   @State private var cursorVisible: Bool = true
-  @State private var cursorTimer: Timer?
 
   private let digitCount: Int = 6
-  private let cursorBlinkInterval: TimeInterval = 0.5
+  private var shouldBlink: Bool {
+    isFocused && code.count < digitCount && !reduceMotion
+  }
 
   internal var body: some View {
     VStack(spacing: Spacing.xs) {
@@ -107,24 +57,23 @@ internal struct OTPInputField: View {
       // Error message
       if let error, !error.isEmpty {
         Text(error)
-          .font(.tidexCaptionRegular)
+          .font(.tidexFootnote)
           .foregroundStyle(Color.tidexError)
           .multilineTextAlignment(.center)
           .announcesToVoiceOver(error)
-          .transition(.opacity.combined(with: .move(edge: .top)))
+          .transition(.opacity)
       }
     }
     .onAppear {
-      if autoFocus {
-        // Focus immediately - no delay needed
-        isFocused = true
-      }
-      // Start cursor blinking
-      startCursorBlink()
+      if autoFocus { isFocused = true }
     }
-    .onDisappear {
-      cursorTimer?.invalidate()
-      cursorTimer = nil
+    .task(id: shouldBlink) {
+      cursorVisible = true
+      guard shouldBlink else { return }
+      while !Task.isCancelled {
+        do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
+        cursorVisible.toggle()
+      }
     }
     .sensoryFeedback(.impact(weight: .light), trigger: code) { _, newValue in
       !newValue.isEmpty && newValue.count < digitCount
@@ -158,7 +107,6 @@ internal struct OTPInputField: View {
           digit: getDigit(at: index),
           isCurrentPosition: index == code.count && isFocused,
           hasError: error != nil,
-          isFilled: index < code.count,
           cursorVisible: cursorVisible
         )
       }
@@ -201,21 +149,6 @@ internal struct OTPInputField: View {
     }
     let stringIndex: String.Index = code.index(code.startIndex, offsetBy: index)
     return String(code[stringIndex])
-  }
-
-  private func startCursorBlink() {
-    cursorTimer?.invalidate()
-    cursorTimer = nil
-
-    guard !reduceMotion else {
-      cursorVisible = true
-      return
-    }
-
-    cursorTimer = Timer.scheduledTimer(withTimeInterval: cursorBlinkInterval, repeats: true) { _ in
-      // The timer is scheduled on the main run loop.
-      MainActor.assumeIsolated { cursorVisible.toggle() }
-    }
   }
 }
 

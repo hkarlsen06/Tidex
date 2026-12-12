@@ -1,57 +1,33 @@
 import SwiftUI
 
-/// Full-width CTA button for onboarding screens
-/// Matches PrimaryButton styling with gradient option
 struct OnboardingButton: View {
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
   let title: String
   var isEnabled: Bool = true
   let action: () -> Void
   var style: ButtonStyle = .primary
 
   enum ButtonStyle {
-    case primary  // Brand gradient/solid fill
-    case secondary  // Text link style
+    case primary
+    case secondary
   }
 
   var body: some View {
-    Button {
-      Haptics.play(.medium)
-      action()
-    } label: {
-      Text(title)
-        .font(.tidexHeadline)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, Spacing.xs)
-        .frame(minHeight: 54)
-        .foregroundStyle(style == .primary ? Color.tidexTextOnBrand : Color.tidexBlueText)
-        .background(
-          Group {
-            if style == .primary {
-              isEnabled ? Color.tidexBrandPrimary : Color.tidexBrandPrimary.opacity(0.5)
-            } else {
-              Color.clear
-            }
-          }
-        )
-        .clipShape(Capsule())
+    switch style {
+    case .primary:
+      PrimaryButton(title: title, action: action, isDisabled: !isEnabled)
+    case .secondary:
+      Button {
+        Haptics.play(.medium)
+        action()
+      } label: {
+        Text(title)
+          .font(.tidexButton)
+          .foregroundStyle(isEnabled ? Color.tidexBlueText : Color.tidexTextMuted)
+          .tidexActionLabel()
+      }
+      .buttonStyle(TidexPressStyle())
+      .disabled(!isEnabled)
     }
-    .buttonStyle(SnappyOnboardingButtonStyle(reduceMotion: reduceMotion))
-    .disabled(!isEnabled)
-  }
-}
-
-/// Snappy button style with scale and opacity feedback
-private struct SnappyOnboardingButtonStyle: ButtonStyle {
-  let reduceMotion: Bool
-
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .scaleEffect(reduceMotion ? 1.0 : (configuration.isPressed ? 0.97 : 1.0))
-      .opacity(configuration.isPressed ? 0.9 : 1.0)
-      .animation(reduceMotion ? nil : .easeOut(duration: 0.1), value: configuration.isPressed)
   }
 }
 

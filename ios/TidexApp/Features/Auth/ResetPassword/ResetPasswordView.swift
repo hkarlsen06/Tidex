@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Reset password screen with native iOS styling
 /// Step 1: Enter email -> Step 2: Code from the reset email -> Step 3: New password
-internal struct ResetPasswordView: View {  // swiftlint:disable:this type_body_length
+internal struct ResetPasswordView: View {
   @State private var viewModel: ResetPasswordViewModel
   @ScaledMetric(relativeTo: .title) private var iconSize: CGFloat = 36
   var onNavigateToLogin: (() -> Void)?
@@ -27,36 +27,7 @@ internal struct ResetPasswordView: View {  // swiftlint:disable:this type_body_l
           headerSection
             .padding(.bottom, Spacing.xxl)
 
-          // Main content
-          VStack(spacing: Spacing.lg) {
-            // Error/Success banners
-            if let error = viewModel.errorMessage {
-              ErrorBanner(
-                message: error,
-                onDismiss: { viewModel.errorMessage = nil }
-              )
-            }
-
-            if let success = viewModel.successMessage {
-              SuccessBanner(
-                message: success,
-                onDismiss: { viewModel.successMessage = nil }
-              )
-            }
-
-            // Step content
-            switch viewModel.currentStep {
-            case .input:
-              inputStepContent
-
-            case .otp:
-              otpStepContent
-
-            case .newPassword:
-              newPasswordStepContent
-            }
-          }
-          .padding(.horizontal, Spacing.lg)
+          stepContent
 
           Spacer(minLength: 60)
 
@@ -82,6 +53,38 @@ internal struct ResetPasswordView: View {  // swiftlint:disable:this type_body_l
     }
   }
 
+  private var stepContent: some View {
+    VStack(spacing: Spacing.lg) {
+      // Error/Success banners
+      if let error = viewModel.errorMessage {
+        ErrorBanner(
+          message: error,
+          onDismiss: { viewModel.errorMessage = nil }
+        )
+      }
+
+      if let success = viewModel.successMessage {
+        SuccessBanner(
+          message: success,
+          onDismiss: { viewModel.successMessage = nil }
+        )
+      }
+
+      // Step content
+      switch viewModel.currentStep {
+      case .input:
+        inputStepContent
+
+      case .otp:
+        otpStepContent
+
+      case .newPassword:
+        newPasswordStepContent
+      }
+    }
+    .padding(.horizontal, Spacing.lg)
+  }
+
   // MARK: - Header Section
 
   private var headerSection: some View {
@@ -105,46 +108,37 @@ internal struct ResetPasswordView: View {  // swiftlint:disable:this type_body_l
     }
   }
 
+  private func instructions(_ title: LocalizedStringResource, subtitle: LocalizedStringResource)
+    -> some View
+  {
+    VStack(spacing: Spacing.xs) {
+      Text(title)
+        .font(.tidexTitle)
+        .foregroundStyle(Color.tidexTextPrimary)
+        .accessibilityAddTraits(.isHeader)
+
+      Text(subtitle)
+        .font(.tidexSubheadline)
+        .foregroundStyle(Color.tidexTextSecondary)
+    }
+    .multilineTextAlignment(.center)
+    .fixedSize(horizontal: false, vertical: true)
+  }
+
   // MARK: - Input Step
 
   private var inputStepContent: some View {
     VStack(spacing: Spacing.lg) {
-      // Instructions
-      VStack(spacing: Spacing.xs) {
-        Text(.resetPasswordTitle)
-          .font(.tidexTitle)
-          .foregroundStyle(Color.tidexTextPrimary)
-          .multilineTextAlignment(.center)
-          .accessibilityAddTraits(.isHeader)
-
-        Text(.resetPasswordEmailSubtitle)
-          .font(.tidexSubheadline)
-          .foregroundStyle(Color.tidexTextSecondary)
-          .multilineTextAlignment(.center)
-      }
+      instructions(.resetPasswordTitle, subtitle: .resetPasswordEmailSubtitle)
 
       VStack(spacing: Spacing.md) {
-        // Email field in grouped style
-        VStack(spacing: 0) {
-          NativeTextField(
-            placeholder: String(localized: .signupEmailPlaceholder),
-            text: $viewModel.email,
-            keyboardType: .emailAddress,
-            textContentType: .emailAddress
-          )
-        }
-        .background(Color.tidexSurfacePrimary)
-        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.field, style: .continuous))
-
-        // Error message
-        if let emailError = viewModel.fieldErrors.email {
-          Text(emailError)
-            .font(.tidexFootnote)
-            .foregroundStyle(Color.tidexError)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Spacing.xxs)
-            .announcesToVoiceOver(emailError)
-        }
+        NativeTextField(
+          placeholder: String(localized: .signupEmailPlaceholder),
+          text: $viewModel.email,
+          keyboardType: .emailAddress,
+          textContentType: .emailAddress,
+          error: viewModel.fieldErrors.email
+        )
 
         // Hint text
         Text(.resetPasswordCodeHint)
@@ -169,19 +163,7 @@ internal struct ResetPasswordView: View {  // swiftlint:disable:this type_body_l
 
   private var otpStepContent: some View {
     VStack(spacing: Spacing.lg) {
-      // Instructions
-      VStack(spacing: Spacing.xs) {
-        Text(.otpTitle)
-          .font(.tidexTitle)
-          .foregroundStyle(Color.tidexTextPrimary)
-          .multilineTextAlignment(.center)
-          .accessibilityAddTraits(.isHeader)
-
-        Text(otpSubtitle)
-          .font(.tidexSubheadline)
-          .foregroundStyle(Color.tidexTextSecondary)
-          .multilineTextAlignment(.center)
-      }
+      instructions(.otpTitle, subtitle: .otpSubtitle(viewModel.email))
 
       // OTP Input
       OTPInputField(
@@ -202,23 +184,26 @@ internal struct ResetPasswordView: View {  // swiftlint:disable:this type_body_l
         isDisabled: viewModel.otpCode.count < 6
       )
 
-      // Resend and back links
-      VStack(spacing: Spacing.md) {
-        Button(action: {
-          Task { await viewModel.resendOTP() }
-        }) {
-          Text(.otpResendCode)
-            .font(.tidexSubheadline)
-            .foregroundStyle(Color.tidexBlueText)
-            .multilineTextAlignment(.center)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(viewModel.isLoading)
+      codeActions
+    }
+  }
 
-        backButton
+  private var codeActions: some View {
+    VStack(spacing: Spacing.micro) {
+      Button(action: {
+        Task { await viewModel.resendOTP() }
+      }) {
+        Text(.otpResendCode)
+          .font(.tidexSubheadline)
+          .foregroundStyle(Color.tidexBlueText)
+          .multilineTextAlignment(.center)
+          .frame(minHeight: 44)
+          .contentShape(Rectangle())
       }
+      .buttonStyle(TidexPressStyle())
+      .disabled(viewModel.isLoading)
+
+      backButton
     }
   }
 
@@ -226,60 +211,10 @@ internal struct ResetPasswordView: View {  // swiftlint:disable:this type_body_l
 
   private var newPasswordStepContent: some View {
     VStack(spacing: Spacing.lg) {
-      // Instructions
-      VStack(spacing: Spacing.xs) {
-        Text(.resetPasswordNewPasswordTitle)
-          .font(.tidexTitle)
-          .foregroundStyle(Color.tidexTextPrimary)
-          .multilineTextAlignment(.center)
-          .accessibilityAddTraits(.isHeader)
-
-        Text(.resetPasswordNewPasswordSubtitle)
-          .font(.tidexSubheadline)
-          .foregroundStyle(Color.tidexTextSecondary)
-          .multilineTextAlignment(.center)
-      }
+      instructions(.resetPasswordNewPasswordTitle, subtitle: .resetPasswordNewPasswordSubtitle)
 
       VStack(spacing: Spacing.md) {
-        // Password fields in grouped style
-        VStack(spacing: 0) {
-          NativeSecureField(
-            placeholder: String(localized: .resetPasswordNewPasswordPlaceholder),
-            text: $viewModel.newPassword
-          )
-
-          Divider()
-            .background(Color.tidexSeparator)
-
-          NativeSecureField(
-            placeholder: String(localized: .resetPasswordConfirmPasswordPlaceholder),
-            text: $viewModel.confirmPassword,
-            onSubmit: {
-              Task { await viewModel.updatePassword() }
-            }
-          )
-        }
-        .background(Color.tidexSurfacePrimary)
-        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.field, style: .continuous))
-
-        // Error messages
-        if let newPasswordError = viewModel.fieldErrors.newPassword {
-          Text(newPasswordError)
-            .font(.tidexFootnote)
-            .foregroundStyle(Color.tidexError)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Spacing.xxs)
-            .announcesToVoiceOver(newPasswordError)
-        }
-
-        if let confirmError = viewModel.fieldErrors.confirmPassword {
-          Text(confirmError)
-            .font(.tidexFootnote)
-            .foregroundStyle(Color.tidexError)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Spacing.xxs)
-            .announcesToVoiceOver(confirmError)
-        }
+        newPasswordFields
 
         // Password hint
         Text(.resetPasswordPasswordHint)
@@ -303,6 +238,25 @@ internal struct ResetPasswordView: View {  // swiftlint:disable:this type_body_l
     }
   }
 
+  private var newPasswordFields: some View {
+    VStack(spacing: Spacing.sm) {
+      NativeSecureField(
+        placeholder: String(localized: .resetPasswordNewPasswordPlaceholder),
+        text: $viewModel.newPassword,
+        error: viewModel.fieldErrors.newPassword
+      )
+
+      NativeSecureField(
+        placeholder: String(localized: .resetPasswordConfirmPasswordPlaceholder),
+        text: $viewModel.confirmPassword,
+        error: viewModel.fieldErrors.confirmPassword,
+        onSubmit: {
+          Task { await viewModel.updatePassword() }
+        }
+      )
+    }
+  }
+
   // MARK: - Back Button
 
   private var backButton: some View {
@@ -310,7 +264,7 @@ internal struct ResetPasswordView: View {  // swiftlint:disable:this type_body_l
       viewModel.goBack()
     }) {
       HStack(spacing: Spacing.xxs) {
-        Image(systemName: "chevron.left")
+        Image(systemName: "chevron.backward")
           .font(.tidexCaption)
           .accessibilityHidden(true)
         Text(.commonBack)
@@ -320,7 +274,7 @@ internal struct ResetPasswordView: View {  // swiftlint:disable:this type_body_l
       .frame(minHeight: 44)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
   }
 
   // MARK: - Footer
@@ -330,7 +284,7 @@ internal struct ResetPasswordView: View {  // swiftlint:disable:this type_body_l
       onNavigateToLogin?()
     }) {
       HStack(spacing: Spacing.xxs) {
-        Image(systemName: "chevron.left")
+        Image(systemName: "chevron.backward")
           .font(.tidexCaption)
           .accessibilityHidden(true)
         Text(.resetPasswordBackToLogin)
@@ -340,11 +294,7 @@ internal struct ResetPasswordView: View {  // swiftlint:disable:this type_body_l
       .frame(minHeight: 44)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
-  }
-
-  private var otpSubtitle: String {
-    String(localized: .otpSubtitle(viewModel.email))
+    .buttonStyle(TidexPressStyle())
   }
 }
 

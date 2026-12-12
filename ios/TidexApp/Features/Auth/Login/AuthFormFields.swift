@@ -1,105 +1,102 @@
 import SwiftUI
 
-// MARK: - Native Text Field
-
-/// A text field styled like native iOS grouped forms
 struct NativeTextField: View {
   let placeholder: String
   @Binding var text: String
   var keyboardType: UIKeyboardType = .default
-  // swiftlint:disable:next explicit_acl
   var textContentType: UITextContentType?
-  // swiftlint:disable:next explicit_acl
+  var capitalization: TextInputAutocapitalization = .never
+  var error: String?
   var onSubmit: (() -> Void)?
 
   @FocusState private var isFocused: Bool
 
   var body: some View {
     TextField(placeholder, text: $text)
-      .font(.tidexBody)
-      .foregroundStyle(Color.tidexTextPrimary)
       .keyboardType(keyboardType)
       .textContentType(textContentType)
-      .textInputAutocapitalization(.never)
+      .textInputAutocapitalization(capitalization)
       .autocorrectionDisabled()
       .focused($isFocused)
-      .padding(.horizontal, Spacing.md)
-      .padding(.vertical, Spacing.sm)
-      .onSubmit {
-        onSubmit?()
-      }
+      .onSubmit { onSubmit?() }
+      .modifier(AuthFieldStyle(isFocused: isFocused, error: error))
   }
 }
 
-// MARK: - Native Secure Field
-
-/// A secure field styled like native iOS grouped forms
 struct NativeSecureField: View {
   let placeholder: String
   @Binding var text: String
-  // swiftlint:disable:next explicit_acl
+  var error: String?
   var onSubmit: (() -> Void)?
 
-  @FocusState private var isFocused: Bool
-  @State private var isSecure: Bool = true
+  private enum Mode: Hashable { case secure, visible }
+
+  @FocusState private var focusedMode: Mode?
+  @State private var mode: Mode = .secure
 
   var body: some View {
-    HStack(spacing: Spacing.sm) {
-      if isSecure {
-        SecureField(placeholder, text: $text)
-          .font(.tidexBody)
-          .foregroundStyle(Color.tidexTextPrimary)
-          .textContentType(.password)
-          .focused($isFocused)
-          .onSubmit {
-            onSubmit?()
-          }
-      } else {
-        TextField(placeholder, text: $text)
-          .font(.tidexBody)
-          .foregroundStyle(Color.tidexTextPrimary)
-          .textContentType(.password)
-          .textInputAutocapitalization(.never)
-          .autocorrectionDisabled()
-          .focused($isFocused)
-          .onSubmit {
-            onSubmit?()
-          }
+    HStack(spacing: Spacing.xs) {
+      Group {
+        switch mode {
+        case .secure:
+          SecureField(placeholder, text: $text)
+            .focused($focusedMode, equals: .secure)
+        case .visible:
+          TextField(placeholder, text: $text)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .focused($focusedMode, equals: .visible)
+        }
       }
+      .textContentType(.password)
+      .onSubmit { onSubmit?() }
 
       visibilityToggle
     }
-    .padding(.horizontal, Spacing.md)
-    .padding(.vertical, Spacing.sm)
+    .modifier(AuthFieldStyle(isFocused: focusedMode != nil, error: error))
   }
 
   private var visibilityToggle: some View {
     Button {
-      isSecure.toggle()
+      mode = mode == .secure ? .visible : .secure
+      if focusedMode != nil { focusedMode = mode }
     } label: {
-      Image(systemName: isSecure ? "eye" : "eye.slash")
+      Image(systemName: mode == .secure ? "eye" : "eye.slash")
         .font(.tidexBodyMedium)
-        .foregroundStyle(Color.tidexTextMuted)
-        .frame(minWidth: 44, minHeight: 44)  // swiftlint:disable:this no_magic_numbers
+        .foregroundStyle(Color.tidexTextSecondary)
+        .frame(minWidth: 44, minHeight: 44)
         .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
-    .accessibilityLabel(isSecure ? Text(.authPasswordShow) : Text(.authPasswordHide))
-    // Let the 44pt target extend into the row padding without making the row taller
+    .buttonStyle(TidexPressStyle())
+    .accessibilityLabel(mode == .secure ? Text(.authPasswordShow) : Text(.authPasswordHide))
     .padding(.vertical, -Spacing.sm)
+    .padding(.trailing, -Spacing.xs)
   }
 }
 
-// MARK: - Snappy Button Style
+private struct AuthFieldStyle: ViewModifier {
+  let isFocused: Bool
+  let error: String?
 
-/// Button style with immediate press feedback
-struct SnappyButtonStyle: ButtonStyle {
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  func body(content: Content) -> some View {
+    VStack(alignment: .leading, spacing: Spacing.xxxs) {
+      content
+        .font(.tidexBody)
+        .foregroundStyle(Color.tidexTextPrimary)
+        .padding(.horizontal, Spacing.md)
+        .padding(.vertical, Spacing.sm)
+        .frame(minHeight: Spacing.buttonHeight)
+        .background(Color.tidexSurfacePrimary, in: .rect(cornerRadius: CornerRadius.field))
+        .tidexFieldOutline(isFocused: isFocused, hasError: error != nil)
 
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .scaleEffect(configuration.isPressed ? 0.98 : 1.0)
-      .opacity(configuration.isPressed ? 0.9 : 1.0)
-      .motionAnimation(.affordance, value: configuration.isPressed, reduceMotion: reduceMotion)
+      if let error {
+        Text(error)
+          .font(.tidexFootnote)
+          .foregroundStyle(Color.tidexError)
+          .fixedSize(horizontal: false, vertical: true)
+          .padding(.horizontal, Spacing.xxs)
+          .announcesToVoiceOver(error)
+      }
+    }
   }
 }

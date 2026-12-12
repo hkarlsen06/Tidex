@@ -70,6 +70,7 @@ struct LoginView: View {
           Color.clear
             .frame(height: 0)
             .id(ScrollTarget.bottom)
+          Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity)
         .frame(minHeight: geometry.size.height)
@@ -84,12 +85,15 @@ struct LoginView: View {
     VStack(spacing: authSectionSpacing) {
       AuthHeroVisual(
         title: .loginTitle,
-        logoSize: 132,
         currency: currency
       )
       .padding(.bottom, heroControlsGap)
 
-      messageStack
+      if viewModel.accountCreationPromptMessage != nil || viewModel.errorMessage != nil
+        || viewModel.successMessage != nil
+      {
+        messageStack
+      }
 
       VStack(spacing: Spacing.lg) {
         switch viewModel.currentStep {
@@ -156,8 +160,7 @@ struct LoginView: View {
       )
 
       // Divider
-      dividerView
-        .padding(.vertical, Spacing.xs)
+      AuthProviderDivider()
 
       // Email form or reveal button
       if viewModel.showEmailForm {
@@ -174,9 +177,6 @@ struct LoginView: View {
     VStack(spacing: Spacing.md) {
       credentialFields
 
-      fieldError(viewModel.fieldErrors.email)
-      fieldError(viewModel.fieldErrors.password)
-
       // The screen's loading overlay is the progress indicator.
       PrimaryButton(
         title: String(localized: .loginSubmitButton),
@@ -188,52 +188,33 @@ struct LoginView: View {
   }
 
   private var credentialFields: some View {
-    VStack(spacing: 0) {
+    VStack(spacing: Spacing.sm) {
       // Email field
       NativeTextField(
         placeholder: String(localized: .signupEmailPlaceholder),
         text: $viewModel.email,
         keyboardType: .emailAddress,
-        textContentType: .emailAddress
+        textContentType: .emailAddress,
+        error: viewModel.fieldErrors.email
       )
       .accessibilityIdentifier("login.email-or-phone")
-
-      Divider()
-        .background(Color.tidexSeparator)
 
       // Password field
       NativeSecureField(
         placeholder: String(localized: .loginPasswordPlaceholder),
         text: $viewModel.password,
+        error: viewModel.fieldErrors.password,
         onSubmit: {
           Task { await viewModel.signIn() }
         }
       )
-    }
-    .background(Color.tidexSurfacePrimary)
-    .overlay(
-      RoundedRectangle(cornerRadius: CornerRadius.field, style: .continuous)
-        .stroke(Color.tidexBorderSubtle, lineWidth: 1)
-    )
-    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.field, style: .continuous))
-  }
-
-  @ViewBuilder
-  private func fieldError(_ message: String?) -> some View {
-    if let message {
-      Text(message)
-        .font(.tidexCaptionRegular)
-        .foregroundStyle(Color.tidexError)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Spacing.xxs)
-        .announcesToVoiceOver(message)
     }
   }
 
   // MARK: - Reveal Email Button
 
   private func revealEmailButton(scrollProxy: ScrollViewProxy) -> some View {
-    Button {
+    AuthEmailButton {
       MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
         viewModel.showEmailForm = true
       }
@@ -242,48 +223,8 @@ struct LoginView: View {
           scrollProxy.scrollTo(ScrollTarget.bottom, anchor: .bottom)
         }
       }
-    } label: {
-      HStack(spacing: Spacing.xs) {
-        Image(systemName: "envelope")
-          .font(.tidexBodyMedium)
-          .accessibilityHidden(true)
-        Text(.signupEmailReveal)
-          .font(.tidexBodyMedium)
-          .multilineTextAlignment(.center)
-          .fixedSize(horizontal: false, vertical: true)
-      }
-      .foregroundStyle(Color.tidexTextSecondary)
-      .padding(.horizontal, Spacing.md)
-      .padding(.vertical, Spacing.xs)
-      .frame(maxWidth: .infinity)
-      .frame(minHeight: 50)
-      .background(Color.tidexSurfaceSecondary)
-      .overlay(
-        Capsule()
-          .stroke(Color.tidexBorderSubtle, lineWidth: 1)
-      )
-      .clipShape(Capsule())
     }
-    .buttonStyle(SnappyButtonStyle())
     .accessibilityIdentifier("login.reveal-email")
-  }
-
-  // MARK: - Divider
-
-  private var dividerView: some View {
-    HStack(spacing: Spacing.md) {
-      Rectangle()
-        .fill(Color.tidexSeparator)
-        .frame(height: 1)
-
-      Text(.loginSeparator)
-        .font(.tidexSubheadline)
-        .foregroundStyle(Color.tidexTextMuted)
-
-      Rectangle()
-        .fill(Color.tidexSeparator)
-        .frame(height: 1)
-    }
   }
 
   // MARK: - Footer
@@ -293,7 +234,7 @@ struct LoginView: View {
   }
 
   private var heroControlsGap: CGFloat {
-    viewModel.showEmailForm || viewModel.currentStep != .input ? 0 : Spacing.huge + Spacing.xs
+    viewModel.showEmailForm || viewModel.currentStep != .input ? 0 : Spacing.lg
   }
 
   private var authSectionSpacing: CGFloat {

@@ -70,13 +70,14 @@ internal struct EmailVerificationForm: View {
         Task { await viewModel.resendCode() }
       }) {
         Text(resendTitle(secondsRemaining: remaining))
+          .monospacedDigit()
           .font(.tidexSubheadline)
           .foregroundStyle(remaining > 0 ? Color.tidexTextMuted : Color.tidexBlueText)
           .multilineTextAlignment(.center)
           .frame(minHeight: 44)
           .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
       .disabled(remaining > 0 || viewModel.isLoading)
     }
   }
@@ -93,7 +94,7 @@ internal struct EmailVerificationForm: View {
       viewModel.cancelEmailVerification()
     }) {
       HStack(spacing: Spacing.xxs) {
-        Image(systemName: "chevron.left")
+        Image(systemName: "chevron.backward")
           .font(.tidexCaption)
           .accessibilityHidden(true)
         Text(.signupVerifyBack)
@@ -103,7 +104,7 @@ internal struct EmailVerificationForm: View {
       .frame(minHeight: 44)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
   }
 }
 

@@ -44,7 +44,7 @@ struct ConnectAIPromoCard: View {
         .contentShape(Rectangle())
         .padding(-Spacing.sm)
     }
-    .buttonStyle(SnappyButtonStyle())
+    .buttonStyle(TidexPressStyle())
     .accessibilityLabel(Text(.commonDismiss))
     .accessibilityIdentifier("settings.connect-ai-card.dismiss")
   }
@@ -88,7 +88,7 @@ struct ConnectAIPromoCard: View {
       .background(Color.tidexBackground, in: Capsule())
       .contentShape(Capsule())
     }
-    .buttonStyle(SnappyButtonStyle())
+    .buttonStyle(TidexPressStyle())
     .accessibilityLabel(String(localized: link.assistant.connectLabel))
     .accessibilityIdentifier("settings.connect-ai-card.\(link.assistant.configKey)")
   }

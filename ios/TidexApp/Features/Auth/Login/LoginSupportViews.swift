@@ -30,7 +30,7 @@ struct AccountCreationPromptCard: View {
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TidexPressStyle())
         .accessibilityLabel(Text(.commonDismiss))
       }
 
@@ -60,7 +60,7 @@ struct LoginFooterLinks: View {
 
   var body: some View {
     let layout =
-      dynamicTypeSize.isAccessibilitySize
+      dynamicTypeSize >= .xxLarge
       ? AnyLayout(VStackLayout(spacing: Spacing.xs))
       : AnyLayout(HStackLayout(spacing: 0))
 
@@ -70,7 +70,7 @@ struct LoginFooterLinks: View {
       }
       .accessibilityIdentifier("login.create-account")
 
-      if !dynamicTypeSize.isAccessibilitySize {
+      if dynamicTypeSize < .xxLarge {
         Rectangle()
           .fill(Color.tidexSeparator)
           .frame(width: 1, height: 18)
@@ -89,15 +89,13 @@ struct LoginFooterLinks: View {
       title
         .font(.tidexLabelStrong)
         .foregroundStyle(Color.tidexBlueText)
-        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-        .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.86)
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? Spacing.xs : 0)
+        .padding(.vertical, dynamicTypeSize >= .xxLarge ? Spacing.xs : 0)
         .frame(maxWidth: .infinity)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
   }
 }

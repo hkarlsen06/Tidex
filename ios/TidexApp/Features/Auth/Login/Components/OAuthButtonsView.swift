@@ -39,38 +39,73 @@ private struct OAuthProviderButton<Icon: View>: View {
   @ViewBuilder let icon: () -> Icon
 
   @Environment(\.colorScheme) private var colorScheme
-  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-  @ScaledMetric(relativeTo: .body) private var iconFrame: CGFloat = 19
 
   var body: some View {
     Button {
       Haptics.play(.medium)
       action()
     } label: {
-      HStack(spacing: Spacing.sm) {
-        icon()
-          .frame(width: iconFrame, height: iconFrame)
-          .accessibilityHidden(true)
-
-        Text(title)
-          .font(.tidexButton)
-          .fixedSize(horizontal: false, vertical: true)
-      }
-      .foregroundStyle(colorScheme == .dark ? Color.black : Color.white)
-      .padding(.horizontal, Spacing.lg)
-      .frame(maxWidth: .infinity, alignment: horizontalSizeClass == .regular ? .center : .leading)
-      .padding(.vertical, Spacing.sm)
-      .frame(minHeight: 50)
-      .background(colorScheme == .dark ? Color.white : Color.black)
-      .overlay {
-        Capsule()
-          .stroke(colorScheme == .dark ? Color.clear : Color.black.opacity(0.16), lineWidth: 1)
-      }
-      .clipShape(Capsule())
+      AuthMethodLabel(title: title, icon: icon)
+        .foregroundStyle(colorScheme == .dark ? Color.black : Color.white)
+        .background(colorScheme == .dark ? Color.white : Color.black, in: Capsule())
     }
-    .buttonStyle(SnappyButtonStyle())
+    .buttonStyle(TidexPressStyle())
     .disabled(isLoading)
     .opacity(isLoading ? 0.6 : 1)
+  }
+}
+
+struct AuthEmailButton: View {
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      AuthMethodLabel(title: String(localized: .signupEmailReveal)) {
+        Image(systemName: "envelope")
+          .font(.tidexBodyMedium)
+          .accessibilityHidden(true)
+      }
+      .foregroundStyle(Color.tidexTextSecondary)
+      .background(Color.tidexSurfaceSecondary, in: Capsule())
+      .overlay { Capsule().strokeBorder(Color.tidexBorder, lineWidth: 1) }
+    }
+    .buttonStyle(TidexPressStyle())
+  }
+}
+
+private struct AuthMethodLabel<Icon: View>: View {
+  let title: String
+  @ViewBuilder let icon: () -> Icon
+  @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 19
+
+  var body: some View {
+    HStack(spacing: Spacing.sm) {
+      icon()
+        .frame(width: iconSize, height: iconSize)
+        .accessibilityHidden(true)
+      Text(title)
+        .font(.tidexButton)
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    .padding(.horizontal, Spacing.lg)
+    .padding(.vertical, Spacing.sm)
+    .frame(maxWidth: .infinity, minHeight: Spacing.buttonHeight, alignment: .leading)
+    .contentShape(Capsule())
+  }
+}
+
+struct AuthProviderDivider: View {
+  var body: some View {
+    HStack(spacing: Spacing.md) {
+      Color.tidexSeparator.frame(height: 1)
+      Text(.loginSeparator)
+        .font(.tidexSubheadline)
+        .foregroundStyle(Color.tidexTextMuted)
+        .layoutPriority(1)
+      Color.tidexSeparator.frame(height: 1)
+    }
+    .accessibilityHidden(true)
   }
 }
 

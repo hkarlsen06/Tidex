@@ -61,7 +61,7 @@ internal struct LoginCodeForm: View {
         .frame(minHeight: 44)
         .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .disabled(viewModel.isLoading)
   }
 
@@ -70,7 +70,7 @@ internal struct LoginCodeForm: View {
       viewModel.backToInput()
     }) {
       HStack(spacing: Spacing.xxs) {
-        Image(systemName: "chevron.left")
+        Image(systemName: "chevron.backward")
           .font(.tidexCaption)
           .accessibilityHidden(true)
         Text(.otpBackToLogin)
@@ -80,7 +80,7 @@ internal struct LoginCodeForm: View {
       .frame(minHeight: 44)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
   }
 }
 

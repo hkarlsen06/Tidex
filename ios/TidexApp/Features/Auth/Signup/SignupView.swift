@@ -72,6 +72,7 @@ struct SignupView: View {
           Color.clear
             .frame(height: 0)
             .id(ScrollTarget.bottom)
+          Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity)
         .frame(minHeight: geometry.size.height)
@@ -86,15 +87,16 @@ struct SignupView: View {
     VStack(spacing: authSectionSpacing) {
       AuthHeroVisual(
         title: .signupTitle,
-        logoSize: 132,
         currency: currency,
         subtitle: subtitle
       )
       .padding(.bottom, heroControlsGap)
       .signupEntranceStep(isVisible: hasPlayedEntrance, delay: 0.00)
 
-      messageStack
-        .signupEntranceStep(isVisible: hasPlayedEntrance, delay: 0.035)
+      if viewModel.errorMessage != nil || viewModel.successMessage != nil {
+        messageStack
+          .signupEntranceStep(isVisible: hasPlayedEntrance, delay: 0.035)
+      }
 
       inputStepContent(scrollProxy: scrollProxy)
         .signupEntranceStep(isVisible: hasPlayedEntrance, delay: 0.07)
@@ -169,8 +171,7 @@ struct SignupView: View {
         isLoading: viewModel.isLoading
       )
 
-      dividerView
-        .padding(.vertical, Spacing.xs)
+      AuthProviderDivider()
 
       if viewModel.showEmailForm {
         SignupForm(viewModel: viewModel)
@@ -187,7 +188,7 @@ struct SignupView: View {
   // MARK: - Reveal Email Button
 
   private func revealEmailButton(scrollProxy: ScrollViewProxy) -> some View {
-    Button {
+    AuthEmailButton {
       MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
         viewModel.showEmailForm = true
       }
@@ -196,46 +197,6 @@ struct SignupView: View {
           scrollProxy.scrollTo(ScrollTarget.bottom, anchor: .bottom)
         }
       }
-    } label: {
-      HStack(spacing: Spacing.xs) {
-        Image(systemName: "envelope")
-          .font(.tidexBody)
-          .accessibilityHidden(true)
-        Text(.signupEmailReveal)
-          .font(.tidexBodyMedium)
-          .multilineTextAlignment(.center)
-          .fixedSize(horizontal: false, vertical: true)
-      }
-      .foregroundStyle(Color.tidexTextSecondary)
-      .padding(.horizontal, Spacing.md)
-      .padding(.vertical, Spacing.xs)
-      .frame(maxWidth: .infinity)
-      .frame(minHeight: 50)
-      .background(Color.tidexSurfaceSecondary)
-      .overlay(
-        Capsule()
-          .stroke(Color.tidexBorderSubtle, lineWidth: 1)
-      )
-      .clipShape(Capsule())
-    }
-    .buttonStyle(SnappyButtonStyle())
-  }
-
-  // MARK: - Divider
-
-  private var dividerView: some View {
-    HStack(spacing: Spacing.md) {
-      Rectangle()
-        .fill(Color.tidexSeparator)
-        .frame(height: 1)
-
-      Text(.loginSeparator)
-        .font(.tidexSubheadline)
-        .foregroundStyle(Color.tidexTextMuted)
-
-      Rectangle()
-        .fill(Color.tidexSeparator)
-        .frame(height: 1)
     }
   }
 
@@ -248,7 +209,7 @@ struct SignupView: View {
   /// Smaller than on login because the subtitle under the title takes that room, so the
   /// screen still fits without scrolling.
   private var heroControlsGap: CGFloat {
-    viewModel.showEmailForm ? 0 : Spacing.xxxl
+    viewModel.showEmailForm || viewModel.step != .form ? 0 : Spacing.sm
   }
 
   private var authSectionSpacing: CGFloat {
@@ -269,7 +230,7 @@ struct SignupView: View {
         .frame(minHeight: 44)
         .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
   }
 }
 
@@ -281,8 +242,8 @@ private struct SignupEntranceStepModifier: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .opacity(isVisible ? 1 : 0)
-      .offset(y: isVisible ? 0 : 22)
+      .opacity(isVisible || reduceMotion ? 1 : 0)
+      .offset(y: isVisible || reduceMotion ? 0 : Spacing.sm)
       .animation(
         reduceMotion ? nil : .spring(response: 0.30, dampingFraction: 0.86).delay(delay),
         value: isVisible
@@ -305,33 +266,31 @@ struct SignupForm: View {
 
   /// The name fields share a row and stack when large text would squeeze them.
   private var nameFieldsLayout: AnyLayout {
-    dynamicTypeSize.isAccessibilitySize
+    dynamicTypeSize >= .xxLarge
       ? AnyLayout(VStackLayout(spacing: Spacing.sm))
-      : AnyLayout(HStackLayout(spacing: Spacing.sm))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.sm))
   }
 
   var body: some View {
-    VStack(spacing: Spacing.md) {
-      nameFieldsLayout {
-        nameField(
-          placeholder: String(localized: .signupFirstNamePlaceholder),
-          text: $viewModel.firstName,
-          contentType: .givenName
-        )
-        nameField(
-          placeholder: String(localized: .signupLastNamePlaceholder),
-          text: $viewModel.lastName,
-          contentType: .familyName
-        )
-      }
+    VStack(spacing: Spacing.sm) {
+      nameFields
 
-      fieldError(viewModel.fieldErrors.firstName)
-      fieldError(viewModel.fieldErrors.lastName)
+      NativeTextField(
+        placeholder: String(localized: .signupEmailPlaceholder),
+        text: $viewModel.email,
+        keyboardType: .emailAddress,
+        textContentType: .emailAddress,
+        error: viewModel.fieldErrors.email
+      )
 
-      credentialFields
-
-      fieldError(viewModel.fieldErrors.email)
-      fieldError(viewModel.fieldErrors.password)
+      NativeSecureField(
+        placeholder: String(localized: .signupPasswordPlaceholder),
+        text: $viewModel.password,
+        error: viewModel.fieldErrors.password,
+        onSubmit: {
+          Task { await viewModel.signUp() }
+        }
+      )
 
       PrimaryButton(
         title: String(localized: .signupSubmitButton),
@@ -339,69 +298,26 @@ struct SignupForm: View {
           Task { await viewModel.signUp() }
         }
       )
+      .padding(.top, Spacing.xxs)
     }
   }
 
-  private var credentialFields: some View {
-    VStack(spacing: 0) {
+  private var nameFields: some View {
+    nameFieldsLayout {
       NativeTextField(
-        placeholder: String(localized: .signupEmailPlaceholder),
-        text: $viewModel.email,
-        keyboardType: .emailAddress,
-        textContentType: .emailAddress
+        placeholder: String(localized: .signupFirstNamePlaceholder),
+        text: $viewModel.firstName,
+        textContentType: .givenName,
+        capitalization: .words,
+        error: viewModel.fieldErrors.firstName
       )
-
-      Divider()
-        .background(Color.tidexSeparator)
-
-      NativeSecureField(
-        placeholder: String(localized: .signupPasswordPlaceholder),
-        text: $viewModel.password,
-        onSubmit: {
-          Task { await viewModel.signUp() }
-        }
+      NativeTextField(
+        placeholder: String(localized: .signupLastNamePlaceholder),
+        text: $viewModel.lastName,
+        textContentType: .familyName,
+        capitalization: .words,
+        error: viewModel.fieldErrors.lastName
       )
-    }
-    .background(Color.tidexSurfacePrimary)
-    .overlay(
-      RoundedRectangle(cornerRadius: CornerRadius.field, style: .continuous)
-        .stroke(Color.tidexBorderSubtle, lineWidth: 1)
-    )
-    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.field, style: .continuous))
-  }
-
-  private func nameField(
-    placeholder: String,
-    text: Binding<String>,
-    contentType: UITextContentType
-  ) -> some View {
-    VStack(spacing: 0) {
-      TextField(placeholder, text: text)
-        .font(.tidexBody)
-        .foregroundStyle(Color.tidexTextPrimary)
-        .textContentType(contentType)
-        .textInputAutocapitalization(.words)
-        .autocorrectionDisabled()
-        .padding(.horizontal, Spacing.md)
-        .padding(.vertical, Spacing.msm)
-    }
-    .background(Color.tidexSurfacePrimary)
-    .overlay(
-      RoundedRectangle(cornerRadius: CornerRadius.field, style: .continuous)
-        .stroke(Color.tidexBorderSubtle, lineWidth: 1)
-    )
-    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.field, style: .continuous))
-  }
-
-  @ViewBuilder
-  private func fieldError(_ message: String?) -> some View {
-    if let message {
-      Text(message)
-        .font(.tidexFootnote)
-        .foregroundStyle(Color.tidexError)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Spacing.xxs)
-        .announcesToVoiceOver(message)
     }
   }
 }
