@@ -27,7 +27,7 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <header className={cn("pt-4 pb-3 md:pt-5 md:pb-4", className)}>
+    <header className={cn("@container/page-header pt-4 pb-3 md:pt-5 md:pb-4", className)}>
       {back && (
         <Link
           {...back}
@@ -44,7 +44,7 @@ export function PageHeader({
       )}
       <div className="flex min-h-11 flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="min-w-0 max-w-full">
-          <h1 className="text-large-title font-bold tracking-tight text-text text-balance">{title}</h1>
+          <h1 className="text-large-title font-bold tracking-tight text-balance text-text @max-[16.5rem]/page-header:text-title">{title}</h1>
           {subtitle && <p className="mt-1 text-subheadline text-text-2">{subtitle}</p>}
         </div>
         {/* Reserve the toolbar height before an action arrives with the data. */}

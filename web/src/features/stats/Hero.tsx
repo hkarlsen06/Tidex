@@ -2,7 +2,7 @@ import { ArrowDownRight, ArrowUpRight, Info, Minus } from "lucide-react";
 import { AnimateNumber } from "motion-plus/react";
 import { type ReactNode, useRef } from "react";
 import { currentLanguage, currentLocale, t, tx } from "@/i18n";
-import { cn, currencyOption, formatAmount, Money } from "@/ui";
+import { cn, currencyOption, formatAmount, Money, Skeleton } from "@/ui";
 import { FittedNumber } from "@/ui/FittedNumber";
 import { useRollingNumbers } from "@/ui/motion";
 import { Collapse } from "@/ui/Collapse";
@@ -58,24 +58,21 @@ export function Hero({ hero, metrics, currency }: { hero: HeroData; metrics: Met
   const hasChange = !isEmpty && whole !== null;
   const gain = whole !== null && whole > 0;
   const ChangeIcon = whole === null || whole === 0 ? Minus : whole > 0 ? ArrowUpRight : ArrowDownRight;
-  const changeNode =
-    hero.change.kind === "percent"
-      ? tx("stats.hero.change", percentText(hero.change.value), previousName)
-      : hero.change.kind === "percentSameTime"
-        ? tx("stats.hero.changeSameTime", percentText(hero.change.value), previousName)
-        : null;
+  const change = hero.change.kind !== "noPreviousPay" && (
+    <span className={cn("whitespace-nowrap font-semibold", gain ? "text-success" : "text-text-2")}>
+      <ChangeIcon className="me-1 inline-block size-3.5 align-[-0.1em]" aria-hidden />
+      {percentText(hero.change.value)}
+    </span>
+  );
   const accessibleSummary = `${caption}, ${money(hero.amount, currency)}, ${qualifierText}${hasOther ? `, ${chipText}` : ""}`;
   // A change line that goes away fades out with its last words instead of the next period's.
   const shownChange = useRef<{ id: string; node: ReactNode }>({ id: "", node: null });
   if (hasChange) {
     shownChange.current = {
       id: `${hero.change.kind}:${whole}:${previousName}`,
-      node: (
-        <span className="flex items-center justify-center gap-1">
-          <ChangeIcon className={cn("size-3.5", gain ? "text-success" : "text-text-2")} aria-hidden />
-          <span className={cn("[&_strong]:font-semibold", gain ? "[&_strong]:text-success" : "[&_strong]:text-text-2")}>{changeNode}</span>
-        </span>
-      ),
+      node: hero.change.kind === "percent"
+        ? tx("stats.hero.change", change, previousName)
+        : tx("stats.hero.changeSameTime", change, previousName),
     };
   }
 
@@ -109,10 +106,10 @@ export function Hero({ hero, metrics, currency }: { hero: HeroData; metrics: Met
           className={cn("mt-2 flex min-h-[1.35em] items-center justify-center text-subheadline text-text-2 tabular-nums", fadeHidden(!hasChange))}
           data-testid="stats-change"
         >
-          <FadeText id={shownChange.current.id}>{shownChange.current.node}</FadeText>
+          <FadeText id={shownChange.current.id} className="text-balance">{shownChange.current.node}</FadeText>
         </p>
       </div>
-      <MetricStrip metrics={metrics} currency={currency} isEmpty={isEmpty} />
+      <MetricStrip data={{ metrics, currency, isEmpty }} />
     </section>
   );
 }
@@ -146,29 +143,39 @@ function HeroAmount({ amount, currency, muted }: { amount: number; currency: str
   );
 }
 
-function MetricStrip({ metrics, currency, isEmpty }: { metrics: Metrics; currency: string; isEmpty: boolean }) {
-  const valueClass = cn("text-title2 font-semibold tabular-nums transition-colors", isEmpty ? "text-text-3" : "text-text");
+/** The loading and filled strips use the same rows, including at large text sizes. */
+export function MetricStrip({ data }: { data?: { metrics: Metrics; currency: string; isEmpty: boolean } }) {
+  const metrics = data?.metrics;
+  const rows = [
+    { label: t("stats.hours"), value: metrics && <RollingCount value={metrics.hours} text={hours(metrics.hours)} fractionDigits={1} /> },
+    { label: t("stats.shifts"), value: metrics && <RollingCount value={metrics.shifts} text={count(metrics.shifts)} fractionDigits={0} /> },
+    {
+      label: sentenceCase(t("common.perHour")),
+      value: data && (data.metrics.perHour === null ? "–" : <Money amount={data.metrics.perHour} currency={data.currency} />),
+    },
+  ];
   return (
-    <dl className="mt-6 grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)] gap-2 text-center sm:mt-8 sm:grid-cols-3 sm:gap-4" data-testid="stats-metrics">
-      <div className="flex min-w-0 flex-col-reverse justify-end gap-0.5">
-        <dt className="text-footnote text-balance wrap-break-word text-text-3">{t("stats.hours")}</dt>
-        <dd className={valueClass}>
-          <FittedNumber><RollingCount value={metrics.hours} text={hours(metrics.hours)} fractionDigits={1} /></FittedNumber>
-        </dd>
-      </div>
-      <div className="flex min-w-0 flex-col-reverse justify-end gap-0.5">
-        <dt className="text-footnote text-balance wrap-break-word text-text-3">{t("stats.shifts")}</dt>
-        <dd className={valueClass}>
-          <FittedNumber><RollingCount value={metrics.shifts} text={count(metrics.shifts)} fractionDigits={0} /></FittedNumber>
-        </dd>
-      </div>
-      <div className="flex min-w-0 flex-col-reverse justify-end gap-0.5">
-        <dt className="text-footnote text-balance wrap-break-word text-text-3">{sentenceCase(t("common.perHour"))}</dt>
-        <dd className={valueClass}>
-          <FittedNumber>{metrics.perHour === null ? "–" : <Money amount={metrics.perHour} currency={currency} />}</FittedNumber>
-        </dd>
-      </div>
-    </dl>
+    <div className="@container/metrics mt-6 w-full sm:mt-8">
+      <dl
+        aria-hidden={!data || undefined}
+        className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)] gap-2 text-center sm:grid-cols-3 sm:gap-4 @max-[16.5rem]/metrics:grid-cols-1 @max-[16.5rem]/metrics:text-start"
+        data-testid={data ? "stats-metrics" : undefined}
+      >
+        {rows.map(({ label, value }, index) => (
+          <div
+            key={index}
+            className="flex min-w-0 flex-col-reverse justify-end gap-0.5 @max-[16.5rem]/metrics:flex-row @max-[16.5rem]/metrics:items-center @max-[16.5rem]/metrics:justify-between @max-[16.5rem]/metrics:gap-3"
+          >
+            <dt className="text-footnote text-balance wrap-break-word text-text-3">
+              {data ? label : <div className="grid h-[1.35em] place-items-center"><Skeleton className="h-3 w-10" /></div>}
+            </dt>
+            <dd className={cn("min-w-0 text-title2 font-semibold tabular-nums transition-colors @max-[16.5rem]/metrics:max-w-[56%]", data?.isEmpty ? "text-text-3" : "text-text")}>
+              {data ? <FittedNumber>{value}</FittedNumber> : <div className="grid h-7 place-items-center"><Skeleton className="h-5 w-12" /></div>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 

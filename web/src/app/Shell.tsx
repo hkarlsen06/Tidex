@@ -39,7 +39,7 @@ function TabIcon({ id, phone = false }: { id: TabId; phone?: boolean }) {
   // Without a photo iOS draws person.crop.circle.fill in the tab's tint, not initials on a grey disc.
   const Icon = id === "profile" ? CircleUserRound : TABS.find((x) => x.id === id)!.icon!;
   return (
-    <span className={cn("grid shrink-0 place-items-center", phone ? "h-[26px] w-[14cqw] max-w-full" : "size-8")}>
+    <span className={cn("grid shrink-0 place-items-center", phone ? "h-[26px] w-[14cqw] max-w-full @max-[17rem]/tabs:h-[24px]" : "size-8")}>
       {id === "profile" && photo ? (
         <Avatar src={photo} name={viewer.displayName} size={slot} decorative />
       ) : (
@@ -221,7 +221,7 @@ export function Shell() {
                   />
                 )}
                 <TabIcon id={tab.id} phone />
-                <span dir="auto" className="max-w-full truncate text-[0.625rem] leading-tight font-medium @max-[19rem]/tabs:text-[0.6rem] @max-[21rem]/tabs:tracking-tight">{label(tab.id, tab.label)}</span>
+                <span dir="auto" className="tab-label">{label(tab.id, tab.label)}</span>
                 <Badge count={badges[tab.id]} />
               </Link>
             </li>

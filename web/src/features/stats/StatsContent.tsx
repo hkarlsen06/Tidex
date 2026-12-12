@@ -11,7 +11,7 @@ import { cn, Skeleton, Spinner, toast } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
 import { fade } from "@/ui/motion";
 import { Swap } from "@/ui/Swap";
-import { Hero } from "./Hero";
+import { Hero, MetricStrip } from "./Hero";
 import { monthName } from "./format";
 import { MonthsLedger } from "./MonthsLedger";
 import { PaceChart } from "./PaceChart";
@@ -201,18 +201,7 @@ function HeroSkeleton() {
         <Skeleton className="h-3.5 w-28" />
       </div>
       <div aria-hidden className="mt-2 h-[1.35em] text-subheadline" />
-      <div aria-hidden className="mt-6 grid w-full grid-cols-3 gap-2 sm:mt-8 sm:gap-4">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="flex flex-col items-center gap-0.5">
-            <div className="flex h-7 items-center">
-              <Skeleton className="h-5 w-12" />
-            </div>
-            <div className="flex h-[18px] items-center">
-              <Skeleton className="h-3 w-10" />
-            </div>
-          </div>
-        ))}
-      </div>
+      <MetricStrip />
     </div>
   );
 }

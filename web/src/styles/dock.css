@@ -33,6 +33,25 @@
   }
 }
 
+@utility tab-label {
+  @apply max-w-full truncate text-[0.625rem] leading-tight font-medium;
+  @container tabs (width < 21rem) {
+    letter-spacing: -0.025em;
+  }
+  @container tabs (width < 19rem) {
+    font-size: 0.6rem;
+  }
+  @container tabs (width < 17rem) {
+    height: 2lh;
+    line-height: 1.13;
+    align-content: center;
+    text-align: center;
+    li:not(:last-child) & {
+      @apply line-clamp-2 text-balance whitespace-normal hyphens-auto;
+    }
+  }
+}
+
 /* Room at the end of a page for the BottomDock, which publishes its own height as --dock-h. */
 @utility pb-dock {
   padding-bottom: calc(var(--dock-gap) + var(--dock-h, 0px) + 1rem);
