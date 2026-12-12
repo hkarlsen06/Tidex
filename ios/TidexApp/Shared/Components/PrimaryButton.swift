@@ -48,9 +48,9 @@ struct TidexSaveButton: View {
     Button(action: action) {
       Text(.commonSave)
         .font(.tidexButton)
-        .foregroundStyle(canSave ? Color.tidexBlueText : Color.tidexTextMuted)
         .tidexBusyLabel(isSaving, tint: .tidexBlueText)
     }
+    .tint(.tidexBlueText)
     .disabled(isSaving || !canSave)
     .accessibilityLabel(Text(.commonSave))
     .accessibilityValue(isSaving ? Text(.commonLoading) : Text(verbatim: ""))

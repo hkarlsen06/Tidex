@@ -21,22 +21,17 @@ struct TodayPlaceholderCard: View {
   // MARK: - Body
 
   var body: some View {
-    cardContent
-      .contentShape(RoundedRectangle(cornerRadius: CornerRadius.card))
-      .onTapGesture {
-        onTap()
-      }
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(
-        Text(
-          verbatim:
-            "\(dateParts.weekday) \(dateParts.dayMonth), \(String(localized: .commonToday))")
-      )
-      .accessibilityHint(Text(.shiftsAccessibilityAddShiftTodayHint))
-      .accessibilityAddTraits(.isButton)
-      .accessibilityAction(.default) {
-        onTap()
-      }
+    Button(action: onTap) {
+      cardContent
+        .contentShape(.rect(cornerRadius: CornerRadius.card))
+    }
+    .buttonStyle(TidexPressStyle())
+    .accessibilityLabel(Text(.shiftsEmptyAddShift))
+    .accessibilityValue(
+      Text(
+        verbatim: "\(dateParts.weekday) \(dateParts.dayMonth), \(String(localized: .commonToday))")
+    )
+    .accessibilityHint(Text(.shiftsAccessibilityAddShiftTodayHint))
   }
 
   @ViewBuilder

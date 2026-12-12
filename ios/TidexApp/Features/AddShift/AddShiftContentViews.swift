@@ -57,21 +57,36 @@ struct SingleShiftContent: View {
       )
     }
   }
+
   private func paymentSuggestion(reason: LocalizedStringResource) -> some View {
-    VStack(alignment: .leading, spacing: Spacing.xs) {
-      Text(.addShiftPaymentTitle).font(.tidexLabelStrong)
-      Text(reason).font(.tidexFootnote).foregroundStyle(Color.tidexTextSecondary)
-      Button(String(localized: .addShiftPaymentAction)) {
+    VStack(alignment: .leading, spacing: Spacing.xxs) {
+      Text(.addShiftPaymentTitle)
+        .font(.tidexLabelStrong)
+        .foregroundStyle(Color.tidexTextPrimary)
+        .accessibilityAddTraits(.isHeader)
+      Text(reason)
+        .font(.tidexFootnote)
+        .foregroundStyle(Color.tidexTextSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+      Button {
         viewModel.proposePaymentAdjustment()
+      } label: {
+        Label(.addShiftPaymentAction, systemImage: "banknote")
+          .font(.tidexLabelStrong)
+          .foregroundStyle(Color.tidexBlueText)
+          .multilineTextAlignment(.leading)
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+          .contentShape(Rectangle())
       }
-      .foregroundStyle(Color.tidexBlueText)
+      .buttonStyle(TidexPressStyle())
       .accessibilityIdentifier("add-shift.payment-adjustment")
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(Spacing.sm)
-    .background(Color.tidexSurfacePrimary, in: RoundedRectangle(cornerRadius: CornerRadius.sm))
+    .padding(.horizontal, Spacing.md)
+    .padding(.top, Spacing.sm)
+    .padding(.bottom, Spacing.xxs)
+    .tidexRowSurface(cornerRadius: CornerRadius.lg)
   }
-
 }
 
 // MARK: - Recurring Shift Content
@@ -186,12 +201,6 @@ struct AddShiftScreenContent: View {
         VStack(spacing: 0) {
           modeContent
             .clipped()
-            .overlay(alignment: .bottom) {
-              if !isKeyboardVisible {
-                submitErrorBanner
-                  .motionAnimation(.subtle, value: viewModel.error, reduceMotion: reduceMotion)
-              }
-            }
 
           if !isKeyboardVisible {
             AddShiftBottomControls(
@@ -219,6 +228,10 @@ struct AddShiftScreenContent: View {
           availableHeight: geometry.size.height.layoutLength()
         )
         .onTapGesture(perform: onBackgroundTap)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+          if !isKeyboardVisible { submitErrorBanner }
+        }
+        .motionAnimation(.feedback, value: viewModel.error, reduceMotion: reduceMotion)
       }
     }
   }

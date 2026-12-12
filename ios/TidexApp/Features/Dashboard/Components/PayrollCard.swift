@@ -271,27 +271,28 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
         badgeVerticalPadding: labelIsWorkplace ? 1 : Spacing.xxxs
       )
     } else {
-      let badgeLayout =  // swiftlint:disable:this explicit_type_interface
-        dynamicTypeSize.isAccessibilitySize
-        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.micro))
-        : AnyLayout(HStackLayout(spacing: Spacing.micro))
-      badgeLayout {
-        ForEach(workplaceBadges) { badge in
-          WorkplaceNameText(
-            name: badge.title,
-            colorHex: badge.colorHex,
-            font: .tidexBodyMedium,
-            fallbackBadgeColor: .tidexBlue,
-            lineLimit: dynamicTypeSize.isAccessibilitySize ? nil : 1,
-            badgeHorizontalPadding: Spacing.xs,
-            badgeVerticalPadding: 1
-          )
+      ViewThatFits(in: .horizontal) {
+        if !dynamicTypeSize.isAccessibilitySize {
+          HStack(spacing: Spacing.xxs) { badges }
         }
+        VStack(alignment: .leading, spacing: Spacing.xxs) { badges }
       }
-      .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
     }
   }
 
+  private var badges: some View {
+    ForEach(workplaceBadges) { badge in
+      WorkplaceNameText(
+        name: badge.title,
+        colorHex: badge.colorHex,
+        font: .tidexBodyMedium,
+        fallbackBadgeColor: .tidexBlue,
+        lineLimit: dynamicTypeSize.isAccessibilitySize ? nil : 2,
+        badgeHorizontalPadding: Spacing.xs,
+        badgeVerticalPadding: 1
+      )
+    }
+  }
 }
 
 extension PayrollCard {

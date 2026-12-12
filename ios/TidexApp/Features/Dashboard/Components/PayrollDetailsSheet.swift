@@ -1055,11 +1055,10 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
                 }
               }
 
-              if focusedField != .amount, !amountText.isEmpty {
-                Text(context.currency)
-                  .font(.tidexBodyMedium)
-                  .foregroundStyle(Color.tidexTextSecondary)
-              }
+              Text(context.currency)
+                .font(.tidexBodyMedium)
+                .foregroundStyle(Color.tidexTextSecondary)
+                .opacity(focusedField != .amount && !amountText.isEmpty ? 1 : 0)
             }
           }
 
@@ -1130,14 +1129,6 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
             .focused($focusedField, equals: .note)
           }
 
-          if let errorMessage {
-            Section {
-              Text(errorMessage)
-                .foregroundStyle(Color.tidexError)
-                .announcesToVoiceOver(errorMessage)
-            }
-          }
-
           if onDelete != nil {
             Section {
               Button(role: .destructive) {
@@ -1153,6 +1144,14 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
       }
       .tidexListBackground()
       .scrollDismissesKeyboard(.interactively)
+      .safeAreaInset(edge: .bottom, spacing: Spacing.xs) {
+        if let errorMessage {
+          ErrorBanner(message: errorMessage)
+            .background(Color.tidexSurfacePrimary, in: .rect(cornerRadius: CornerRadius.md))
+            .tidexContainerMargins()
+            .padding(.bottom, Spacing.xs)
+        }
+      }
       .navigationTitle(
         String(
           localized: context.adjustment == nil
@@ -1170,10 +1169,7 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
         }
 
         ToolbarItem(placement: .confirmationAction) {
-          Button(String(localized: .commonSave)) {
-            save()
-          }
-          .disabled(!canSave)
+          TidexSaveButton(isSaving: isSaving, canSave: canSave, action: save)
         }
 
         ToolbarItemGroup(placement: .keyboard) {
@@ -1260,6 +1256,15 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
     }
   }
 
+  private func choiceCheckmark(isSelected: Bool) -> some View {
+    Image(systemName: "checkmark")
+      .font(.tidexLabel)
+      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+      .foregroundStyle(Color.tidexBlueText)
+      .opacity(isSelected ? 1 : 0)
+      .accessibilityHidden(true)
+  }
+
   private func categoryOption(_ option: PayrollAdjustmentCategory) -> some View {
     Button {
       category = option
@@ -1269,12 +1274,7 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
           .font(.tidexBodyMedium)
           .foregroundStyle(Color.tidexTextPrimary)
         Spacer()
-        if category == option {
-          Image(systemName: "checkmark")
-            .font(.tidexLabel)
-            .foregroundStyle(Color.tidexTextSecondary)
-            .accessibilityHidden(true)
-        }
+        choiceCheckmark(isSelected: category == option)
       }
       .contentShape(Rectangle())
     }
@@ -1318,12 +1318,7 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
 
         Spacer()
 
-        if taxTreatment == option {
-          Image(systemName: "checkmark")
-            .font(.tidexLabel)
-            .foregroundStyle(Color.tidexTextSecondary)
-            .accessibilityHidden(true)
-        }
+        choiceCheckmark(isSelected: taxTreatment == option)
       }
       .contentShape(Rectangle())
     }
