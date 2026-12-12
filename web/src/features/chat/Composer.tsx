@@ -1,6 +1,6 @@
 import type { PricedShift } from "@payroll";
 import { ArrowUp, Calendar, Camera, Hand, Images, Pencil, Plus, X } from "lucide-react";
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { cn } from "@/ui/cn";
 import { Collapse } from "@/ui/Collapse";
@@ -12,7 +12,6 @@ import type { PendingImage } from "./outbox";
 import { bodyLength, containsBlockedText, MAX_BODY } from "./safety";
 import type { ShiftSnapshot } from "./snapshot";
 import { SnapshotCard } from "./SnapshotCard";
-import { PRESS } from "./press";
 import { ShiftPickerSheet } from "./ShiftPickerSheet";
 import { clearSent, stagedImages, stagedSnapshots, useStagedImages, useStagedSnapshot } from "./staged";
 import type { ChatMessage } from "./useChatThread";
@@ -49,15 +48,36 @@ function holdTop(el: HTMLTextAreaElement) {
   if (el.scrollTop !== 0 && el.scrollHeight <= parseFloat(getComputedStyle(el).maxHeight)) el.scrollTop = 0;
 }
 
+/** A restored draft and a draft reflowing after a resize take their new height before paint. */
+function fitDraft(el: HTMLTextAreaElement, animate: boolean) {
+  const shown = `${el.offsetHeight}px`;
+  let to = el.scrollHeight;
+  if (to <= el.clientHeight) {
+    el.style.transition = "none";
+    el.style.height = "auto";
+    to = el.scrollHeight;
+    el.style.height = shown;
+    void el.offsetHeight;
+    el.style.transition = "";
+  }
+  if (!animate) el.style.transition = "none";
+  el.style.height = `${to}px`;
+  if (!animate) {
+    void el.offsetHeight;
+    el.style.transition = "";
+  }
+  holdTop(el);
+}
+
 const tile =
-  "pressable flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg bg-surface px-2 py-2 text-center text-footnote font-medium text-text hover:bg-surface-2 disabled:opacity-40 sm:max-w-44";
+  "pressable flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg bg-surface px-2 py-2 text-center text-footnote font-medium text-balance wrap-anywhere text-text shadow-subtle hover:bg-surface-2 disabled:opacity-40 sm:max-w-44";
 
 function Banner({ icon, children, closeLabel, onClose }: { icon: ReactNode; children: ReactNode; closeLabel: string; onClose: () => void }) {
   return (
-    <div className="mb-2 flex items-center gap-2 rounded-lg bg-surface px-3 py-2">
+    <div className="mb-2 flex min-w-0 items-center gap-2 rounded-xl bg-surface px-3 py-2 shadow-subtle">
       {icon}
       <div className="min-w-0 flex-1">{children}</div>
-      <button type="button" onClick={onClose} aria-label={closeLabel} className={cn("-me-1.5 grid size-8 shrink-0 place-items-center rounded-full text-text-3 hover:bg-surface-2", PRESS)}>
+      <button type="button" onClick={onClose} aria-label={closeLabel} className="press-control relative -me-1.5 grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-text-2 before:absolute before:-inset-1.5 hover:text-text">
         <X className="size-4" aria-hidden />
       </button>
     </div>
@@ -99,6 +119,7 @@ export function Composer(props: ComposerProps) {
   const [saving, setSaving] = useState(false);
   const suspended = useRef<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
+  const feedbackId = useId();
   const library = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   const coarse = useMediaQuery("(pointer: coarse)");
@@ -125,32 +146,21 @@ export function Composer(props: ComposerProps) {
     if (props.focusToken > 0) field.current?.focus();
   }, [props.focusToken]);
 
-  // Before paint, so the field never shows a frame at its old height, and it glides to the new one.
-  // Text taller than the field on screen gives its height without a measure, so a keystroke mid-glide
-  // leaves the glide running. Otherwise it measures with the transition off and the height on screen
-  // back in place. A restored draft takes its height at once.
-  const sized = useRef(false);
   useLayoutEffect(() => {
     const el = field.current;
     if (!el) return;
-    const shown = `${el.getBoundingClientRect().height}px`;
-    let to = el.scrollHeight;
-    if (to <= el.clientHeight) {
-      el.style.transition = "none";
-      el.style.height = "auto";
-      to = el.scrollHeight;
-      el.style.height = shown;
-      void el.offsetHeight;
-      el.style.transition = "";
-    }
-    if (!sized.current) el.style.transition = "none";
-    el.style.height = `${to}px`;
-    if (!sized.current) {
-      void el.offsetHeight;
-      el.style.transition = "";
-      sized.current = true;
-    }
-    holdTop(el);
+    let width = el.clientWidth;
+    fitDraft(el, false);
+    const observer = new ResizeObserver(() => {
+      if (width === el.clientWidth) return;
+      width = el.clientWidth;
+      fitDraft(el, false);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [readOnly]);
+  useLayoutEffect(() => {
+    if (field.current) fitDraft(field.current, true);
   }, [draft]);
 
   const length = bodyLength(draft);
@@ -233,7 +243,7 @@ export function Composer(props: ComposerProps) {
   const message = error ?? validation;
 
   return (
-    <div className="border-t border-separator bg-background/95 px-(--chat-inset) pt-2 pb-2 backdrop-blur md:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    <div className="shrink-0 border-t border-separator bg-background px-(--chat-inset) pt-2 pb-2 md:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       <div className="mx-auto w-full max-w-[760px]">
         {readOnly ? (
           <div className="flex animate-fade-in items-center gap-2 px-1 py-3 text-footnote text-text-2">
@@ -251,7 +261,7 @@ export function Composer(props: ComposerProps) {
             <Collapse open={replyTo !== null && !editing}>
               {replyTo && (
                 <Banner icon={<span className="h-8 w-[3px] rounded-sm bg-link" aria-hidden />} closeLabel={t("friends.accessibility.cancelReply")} onClose={props.onCancelReply}>
-                  <span className="block text-caption font-semibold text-link">
+                  <span className="block truncate text-caption font-semibold text-link">
                     {t("friends.chat.replyTo")} {replySender}
                   </span>
                   <span className="block truncate text-footnote text-text-2">{previewText(replyTo.body, replyKind ?? "unknown")}</span>
@@ -266,7 +276,7 @@ export function Composer(props: ComposerProps) {
                     type="button"
                     aria-label={t("friends.chat.composer.removeAttachment")}
                     onClick={() => stagedSnapshots.clear(viewerId, threadId)}
-                    className={cn("grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-text-2", PRESS)}
+                    className="press-control relative grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-text-2 before:absolute before:-inset-1.5 hover:text-text"
                   >
                     <X className="size-4" aria-hidden />
                   </button>
@@ -275,15 +285,15 @@ export function Composer(props: ComposerProps) {
             </Collapse>
             <Collapse open={images.length > 0}>
               {images.length > 0 && (
-                <ul className="mb-2 flex gap-2" aria-label={t("friends.chat.preview.image")}>
+                <ul className="mb-2 flex snap-x gap-2 overflow-x-auto overscroll-x-contain" aria-label={t("friends.chat.preview.image")}>
                   {images.map((img, i) => (
-                    <li key={img.preview} className="relative size-[72px] shrink-0 animate-pop-in overflow-hidden rounded-lg bg-surface-2">
-                      <img src={img.preview} alt="" className="size-full object-cover" />
+                    <li key={img.preview} className="relative aspect-square w-[72px] min-w-14 snap-start animate-pop-in overflow-hidden rounded-lg bg-surface-2 ring-1 ring-separator ring-inset">
+                      <img src={img.preview} alt="" className="absolute inset-0 size-full object-cover" />
                       <button
                         type="button"
                         aria-label={t("friends.chat.composer.removeAttachment")}
                         onClick={() => stagedImages.set(viewerId, threadId, images.filter((_, j) => j !== i))}
-                        className={cn("absolute end-1 top-1 grid size-6 place-items-center rounded-full bg-black/60 text-white", PRESS)}
+                        className="press-control absolute end-1 top-1 grid size-7 place-items-center rounded-full bg-black/70 text-white before:absolute before:-inset-2 hover:bg-black/90 focus-visible:outline-white"
                       >
                         <X className="size-3.5" aria-hidden />
                       </button>
@@ -294,7 +304,7 @@ export function Composer(props: ComposerProps) {
             </Collapse>
             <Collapse open={message !== null || showCounter}>
               <div className="mb-1.5 flex items-start gap-2 px-1 text-footnote">
-                <p className="flex-1 text-danger" role={message ? "alert" : undefined}>
+                <p id={feedbackId} className="min-w-0 flex-1 text-danger" role={message ? "alert" : undefined}>
                   {message}
                 </p>
                 {showCounter && (
@@ -311,7 +321,7 @@ export function Composer(props: ComposerProps) {
                 onClick={() => setDrawer((open) => !open)}
                 aria-label={drawer ? t("friends.chat.composer.close_attachments") : t("friends.chat.composer.open_attachments")}
                 aria-expanded={drawer}
-                className={cn("mb-0.5 grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 text-text-2 hover:text-text disabled:opacity-40", PRESS)}
+                className="press-control relative mb-0.5 grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 text-text-2 before:absolute before:-inset-0.5 hover:text-text disabled:opacity-40 aria-expanded:bg-brand/12 aria-expanded:text-link"
               >
                 {processing ? <Spinner className="size-4" /> : <Plus className={cn("size-5 transition-transform duration-200 ease-spring", drawer && "rotate-45")} aria-hidden />}
               </button>
@@ -322,6 +332,8 @@ export function Composer(props: ComposerProps) {
                 disabled={processing}
                 placeholder={t("friends.chat.placeholder")}
                 aria-label={t("friends.chat.placeholder")}
+                aria-invalid={validation ? true : undefined}
+                aria-describedby={message ? feedbackId : undefined}
                 onChange={(event) => changeDraft(event.target.value)}
                 onScroll={(event) => holdTop(event.currentTarget)}
                 onFocus={() => {
@@ -337,17 +349,17 @@ export function Composer(props: ComposerProps) {
                     void submit();
                   }
                 }}
-                className="max-h-[calc(7lh+1.25rem)] min-h-11 flex-1 resize-none rounded-[22px] bg-surface px-4 py-2.5 text-body text-text transition-[height] duration-200 placeholder:text-text-3 motion-reduce:transition-none"
+                className="max-h-[min(35dvh,calc(7lh+1.25rem))] min-h-11 min-w-0 flex-1 resize-none rounded-[22px] bg-surface px-4 py-2.5 text-body text-text ring-1 ring-separator transition-[height,box-shadow] duration-200 outline-hidden ring-inset placeholder:text-text-3 hover:ring-border focus:ring-2 focus:ring-focus disabled:opacity-60 aria-invalid:ring-danger motion-reduce:transition-none"
               />
               <button
                 type="button"
                 disabled={!canSend}
                 onClick={() => void submit()}
                 aria-label={editing ? t("friends.chat.composer.save_edit") : t("common.sendMessage")}
+                aria-busy={saving || undefined}
                 className={cn(
-                  "relative mb-0.5 grid size-10 shrink-0 place-items-center rounded-full bg-brand text-on-brand before:absolute before:-inset-0.5 before:content-['']",
-                  PRESS,
-                  !canSend && "opacity-40",
+                  "press-control relative mb-0.5 grid size-10 shrink-0 place-items-center rounded-full bg-brand text-on-brand before:absolute before:-inset-0.5 hover:bg-[color-mix(in_srgb,var(--tx-brand)_93%,var(--tx-text))] aria-busy:cursor-progress",
+                  !canSend && !saving && "opacity-40",
                 )}
               >
                 {/* One cell: the spinner fades in over the arrow while an edit saves. */}

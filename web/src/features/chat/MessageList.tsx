@@ -1,9 +1,10 @@
 import { ChevronDown, MessageCircle } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { cn } from "@/ui/cn";
 import { ease, fade, RISE, spring } from "@/ui/motion";
+import { useRowMotion } from "@/ui/rowMotion";
 import { scrollBehavior } from "@/ui/scrollBehavior";
 import { Spinner } from "@/ui/Spinner";
 import { Swap } from "@/ui/Swap";
@@ -18,18 +19,6 @@ const OLDER_TRIGGER_PX = 1600;
 const PINNED_PX = 2;
 const READ_DEBOUNCE_MS = 200;
 const PILL_CAP = 99;
-
-/** A row that arrives while the thread is open grows into place as it fades in, and one that goes shrinks away. */
-function useRowMotion() {
-  const reduce = useReducedMotion();
-  const size = reduce ? { duration: 0 } : spring.size;
-  return {
-    // With reduced motion a new row takes its full height on its first frame and only fades in.
-    initial: reduce ? { opacity: 0 } : { opacity: 0, height: 0, overflow: "hidden" },
-    animate: { opacity: 1, height: "auto", transition: { default: size, opacity: fade.in }, transitionEnd: { overflow: "visible" } },
-    exit: { opacity: 0, height: 0, overflow: "hidden", transition: { default: size, opacity: fade.out } },
-  } as const;
-}
 
 const groupable = (m: ChatMessage) => ({
   sender_user_id: m.sender_user_id,
@@ -270,14 +259,14 @@ export function MessageList(props: MessageListProps) {
     <Swap id={view} resize={false} className="min-h-0 flex-1 *:h-full">
       {view === "loading" ? (
         <div className="flex h-full items-center justify-center overflow-y-auto px-6">
-          <div className="flex flex-col items-center gap-3 text-subheadline text-text-3">
+          <div className="flex flex-col items-center gap-3 text-subheadline text-text-3" role="status">
             <Spinner />
             {t("friends.chat.loading")}
           </div>
         </div>
       ) : view === "empty" ? (
         <div className="flex h-full items-center justify-center overflow-y-auto px-6">
-          <div className="flex max-w-xs flex-col items-center gap-3 text-center">
+          <div className="flex max-w-xs flex-col items-center gap-3 text-center text-balance wrap-anywhere">
             <span className="grid size-[54px] place-items-center rounded-full bg-brand/12 text-link">
               <MessageCircle className="size-[26px]" strokeWidth={2.2} aria-hidden />
             </span>
@@ -290,7 +279,7 @@ export function MessageList(props: MessageListProps) {
           <p role="status" className="sr-only">
             {arrival}
           </p>
-          <div ref={scroller} onScroll={onScroll} className="h-full overflow-y-auto overscroll-contain" data-testid="chat-scroller">
+          <div ref={scroller} onScroll={onScroll} className="h-full scroll-py-3 overflow-y-auto overscroll-contain" data-testid="chat-scroller">
             <div ref={content} className="mx-auto flex min-h-full w-full max-w-[760px] flex-col justify-end pt-4 pb-3">
               {props.loadingOlder && (
                 <div className="flex animate-fade-in justify-center gap-2 py-3 text-footnote text-text-3">

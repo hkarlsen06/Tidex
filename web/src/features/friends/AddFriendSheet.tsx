@@ -1,7 +1,7 @@
 import { api } from "@convex/_generated/api";
 import { useAction } from "convex/react";
 import { ChevronLeft, CircleCheck } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useId, useState } from "react";
 import { t } from "@/i18n";
 import { askForNotifications } from "@/features/push";
 import { useOffline } from "@/data/connection";
@@ -86,6 +86,7 @@ function AddForm({
   const [started, setStarted] = useState<{ before: Set<string>; identifier: string } | null>(null);
 
   const offline = useOffline();
+  const description = useId();
   const trimmed = identifier.trim();
   const hasHiddenOrBlocked =
     !!bootstrap &&
@@ -142,12 +143,13 @@ function AddForm({
           autoFocus
           disabled={adding || offline}
           aria-invalid={error ? true : undefined}
-          className="block min-h-12 w-full rounded-t-lg bg-transparent px-4 py-3 text-body text-text transition-opacity placeholder:text-text-3 focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          aria-describedby={description}
+          className="block min-h-12 w-full rounded-t-lg bg-transparent px-4 py-3 text-body text-text transition-[box-shadow,opacity] outline-hidden placeholder:text-text-3 focus:ring-2 focus:ring-focus focus:ring-inset disabled:opacity-60 aria-invalid:ring-2 aria-invalid:ring-danger aria-invalid:ring-inset"
         />
         <ToggleRow title={t("sharing.showEarnings")} checked={showEarnings} onCheckedChange={setShowEarnings} disabled={adding || offline} />
       </ListSection>
       {/* The section's footer, written out so the error above its note can open and close. */}
-      <div className="mt-1.5 mb-6 px-4 text-footnote text-text-3">
+      <div id={description} className="mt-2 mb-6 px-4 text-footnote wrap-anywhere text-text-3">
         <Collapse open={error !== null}>
           <span className="block pb-1 text-danger" role="alert">
             {error}

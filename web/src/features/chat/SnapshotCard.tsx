@@ -52,15 +52,15 @@ export function SnapshotCard({
     </ul>
   );
   return (
-    <div className={cn("flex w-[min(300px,100%)] flex-col gap-1", mine ? "items-end" : "items-start", className)} data-testid="shift-snapshot">
+    <div className={cn("flex w-[min(300px,100%)] min-w-0 flex-col gap-1", mine ? "items-end" : "items-start", className)} data-testid="shift-snapshot">
       {showsOwner && (
-        <span className={cn("flex items-center gap-1.5 px-1 text-caption font-semibold text-text-3", mine && "flex-row-reverse")}>
+        <span className={cn("flex max-w-full items-center gap-1.5 px-1 text-caption font-semibold text-text-3", mine && "flex-row-reverse")}>
           <Avatar src={snapshot.owner_avatar_url} name={chatInitials(snapshot.owner_display_name)} size={20} decorative className="text-[9px]" />
           <span className="truncate">{owner}</span>
         </span>
       )}
       {onOpen ? (
-        <button type="button" onClick={onOpen} className="block w-full rounded-card text-start focus-visible:outline-offset-2">
+        <button type="button" onClick={onOpen} className="pressable block w-full rounded-card text-start hover:shadow-subtle focus-visible:outline-offset-2">
           {row}
         </button>
       ) : (

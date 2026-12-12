@@ -13,7 +13,6 @@ import { fade, RISE, spring } from "@/ui/motion";
 import { chatInitials, type PreviewKind, previewText } from "./format";
 import { type ThreadSummary, useInbox } from "./inbox";
 import { isThreadOpen } from "./presence";
-import { PRESS } from "./press";
 import { useTypingChanges } from "./typing";
 
 const SHOW_MS = 6000;
@@ -165,7 +164,7 @@ export function ChatNotifications() {
               type="button"
               onClick={() => setToast(null)}
               aria-label={t("common.dismiss")}
-              className={cn("grid size-11 shrink-0 place-items-center rounded-full text-text-3 hover:bg-surface-2 hover:text-text-2", PRESS)}
+              className="press-control grid size-11 shrink-0 place-items-center rounded-full text-text-3 hover:bg-surface-2 hover:text-text-2"
             >
               <X className="size-4" aria-hidden />
             </button>

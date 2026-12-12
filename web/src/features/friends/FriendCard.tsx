@@ -3,7 +3,6 @@ import { Calendar, Globe, MessageCircle, Send, X } from "lucide-react";
 import { AnimatePresence, type HTMLMotionProps, motion } from "motion/react";
 import { type PointerEvent, useEffect, useId, useRef, useState } from "react";
 import { relativeTime } from "@/features/chat/format";
-import { PRESS } from "@/features/chat/press";
 import { TypingDots } from "@/features/chat/TypingDots";
 import { t } from "@/i18n";
 import { errorMessage } from "@/data/errors";
@@ -267,7 +266,7 @@ export function FriendCard({
       {...rowMotion}
       className={cn(
         // Pressing anywhere on the card sinks it, as iOS's card buttons do; the main button's area tints under a pointer.
-        "overflow-hidden rounded-card border transition-[scale,background-color,border-color] duration-200 ease-spring active:scale-[0.98] active:duration-100 active:ease-out motion-reduce:active:scale-100",
+        "pressable overflow-hidden rounded-card border shadow-subtle",
         // Muted text falls below 4.5:1 on the blue tint, so the selected card uses the secondary grey for it.
         selected ? "border-brand bg-brand/10 [--tx-text-3:var(--tx-text-2)]" : "border-transparent bg-surface [@media(hover:hover)]:has-[[data-card-main]:hover]:bg-surface-2",
       )}
@@ -354,7 +353,7 @@ export function FriendCard({
             to="/friends/$friendId"
             params={{ friendId: friend.id }}
             state={state}
-            className="relative z-10 flex shrink-0 self-stretch border-s border-separator"
+            className="relative z-10 flex shrink-0 self-stretch rounded-e-md border-s border-separator transition-colors hover:bg-text/5 focus-visible:outline-offset-1"
           >
             {/* A prefix, not an aria-label, so the name keeps the times the tile shows (2.5.3). */}
             <span className="sr-only">{t("friends.accessibility.shiftsFor", firstNameOnly(friend))}, </span>
@@ -392,14 +391,15 @@ function ShareBackRow({ entry }: { entry: FriendEntry }) {
   }
 
   return (
-    <div className="mx-3 flex items-center gap-3 border-t border-separator py-3">
-      <p className="min-w-0 flex-1 text-footnote text-text-2">{t("sharing.card.cannotSeeYours", firstNameOnly(entry.friend))}</p>
+    <div className="mx-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-separator py-3">
+      <p className="min-w-0 flex-[1_1_8rem] text-footnote text-text-2">{t("sharing.card.cannotSeeYours", firstNameOnly(entry.friend))}</p>
       <button
         type="button"
         onClick={shareBack}
         disabled={busy}
         aria-label={`${title}, ${displayName(entry.friend)}`}
-        className={cn("relative inline-flex min-h-9 shrink-0 items-center rounded-full bg-brand px-4 text-subheadline font-semibold text-on-brand disabled:opacity-70", PRESS)}
+        aria-busy={busy || undefined}
+        className="press-control relative ms-auto inline-flex min-h-11 max-w-full items-center rounded-full bg-brand px-4 py-2 text-subheadline font-semibold wrap-anywhere text-on-brand hover:bg-[color-mix(in_srgb,var(--tx-brand)_93%,var(--tx-text))] aria-busy:cursor-progress"
       >
         <span className={cn("transition-opacity", busy && "opacity-0")}>{title}</span>
         {busy && (

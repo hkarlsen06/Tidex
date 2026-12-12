@@ -1,7 +1,10 @@
-import { Outlet, useMatches, useRouterState } from "@tanstack/react-router";
+import { Link, Outlet, useMatches, useRouterState } from "@tanstack/react-router";
+import { Users, WifiOff } from "lucide-react";
 import { Component, createContext, type ReactNode, useContext, useRef, useState } from "react";
 import { t } from "@/i18n";
+import { Button, buttonClass } from "@/ui/Button";
 import { cn } from "@/ui/cn";
+import { EmptyState } from "@/ui/EmptyState";
 import { Spinner } from "@/ui/Spinner";
 import { useIsSplit } from "@/ui/useMediaQuery";
 import { useFriendsBootstrap } from "./data";
@@ -53,10 +56,10 @@ function Panes() {
 
   if (!wide) return atList ? list : <Outlet />;
   return (
-    <div className="grid grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)]">
+    <div className="grid grid-cols-[clamp(20rem,34%,26rem)_minmax(0,1fr)]">
       {/* A stable gutter, so a list that grows past the screen doesn't narrow its cards. */}
-      <div className="h-[calc(100dvh-var(--banner-h,0px))] overflow-y-auto border-e border-separator [scrollbar-gutter:stable]">{list}</div>
-      <div className="h-[calc(100dvh-var(--banner-h,0px))] min-w-0 overflow-y-auto [scrollbar-gutter:stable]">
+      <div className="h-[calc(100dvh-var(--banner-h,0px))] scroll-py-3 overflow-y-auto overscroll-contain border-e border-separator [scrollbar-gutter:stable]">{list}</div>
+      <div className="h-[calc(100dvh-var(--banner-h,0px))] min-w-0 scroll-py-3 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
         <div key={pathname} className={cn(arrived && "animate-fade-in")}>
           <Outlet />
         </div>
@@ -91,14 +94,21 @@ export function FriendsIndex() {
   if (!wide) return null;
   return (
     <div className="grid h-[calc(100dvh-var(--banner-h,0px))] place-items-center px-8 text-center">
-      <p className="max-w-xs text-subheadline text-text-2">{t("web.friends.selectFriend")}</p>
+      <EmptyState icon={Users} title={t("web.friends.selectFriend")} />
     </div>
   );
 }
 
 /** /friends/$friendId: the friend's profile and schedule. */
 export function FriendRoute({ friendId, date, dates, profile }: { friendId: string; date?: string; dates?: string[]; profile?: true }) {
-  const { bootstrap } = useFriendsState();
+  const { bootstrap, failed, retry } = useFriendsState();
+  if (failed) {
+    return (
+      <div role="alert" className="lg:hidden">
+        <EmptyState icon={WifiOff} title={t("sharing.error.loadFriends")} message={t("common.error.loadFailed")} action={<Button onClick={retry}>{t("common.retry")}</Button>} />
+      </div>
+    );
+  }
   if (!bootstrap) {
     return (
       <div className="grid place-items-center py-24">
@@ -109,9 +119,11 @@ export function FriendRoute({ friendId, date, dates, profile }: { friendId: stri
   const friend = bootstrap.friends.find((f) => f.id === friendId);
   if (!friend) {
     return (
-      <div className="grid place-items-center px-8 py-24 text-center">
-        <p className="max-w-xs text-subheadline text-text-2">{t("web.friends.selectFriend")}</p>
-      </div>
+      <EmptyState
+        icon={Users}
+        title={t("sharing.error.noShareAccess")}
+        action={<Link to="/friends" className={buttonClass("secondary")}>{t("tabs.sharing")}</Link>}
+      />
     );
   }
   return <FriendDetail key={`${friend.id}:${date ?? ""}:${dates?.join() ?? ""}`} friend={friend} bootstrap={bootstrap} date={date} dates={dates} profile={profile === true} />;

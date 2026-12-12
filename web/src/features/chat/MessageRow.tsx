@@ -109,26 +109,29 @@ function QuotedPreview({
   const kind: PreviewKind = (quoted.body ?? "").trim() ? "text" : images.length ? "image" : "unknown";
   const sender = quoted.sender_user_id === viewerId ? firstName(viewerName) : firstName(counterpartName);
   return (
-    <button
-      type="button"
-      onClick={() => onJump(quoted.id)}
-      aria-label={`${t("friends.chat.replyTo")} ${sender}`}
+    <div
       className={cn(
-        "flex max-w-[296px] items-stretch gap-2 border px-3 py-2 text-start",
+        "relative flex min-w-0 max-w-[min(296px,100%)] items-stretch gap-2 border border-separator px-3 py-2 text-start text-text-2",
         corners(position, mine),
-        mine ? "border-white/20 bg-black/18 text-on-brand" : "border-separator bg-surface-2/70 text-text-2",
+        mine ? "bg-surface" : "bg-surface-2",
       )}
     >
-      <span className={cn("w-[3px] shrink-0 rounded-sm", mine ? "bg-on-brand" : "bg-link")} aria-hidden />
+      <button
+        type="button"
+        onClick={() => onJump(quoted.id)}
+        aria-label={`${t("friends.chat.replyTo")} ${sender}`}
+        className="absolute inset-0 z-[1] rounded-[inherit] transition-colors hover:bg-text/5 focus-visible:-outline-offset-2 active:bg-text/10"
+      />
+      <span className="w-[3px] shrink-0 rounded-sm bg-link" aria-hidden />
       <span className="min-w-0">
-        <span className={cn("block text-caption font-semibold", mine ? "text-on-brand" : "text-link")}>{sender}</span>
+        <span className="block truncate text-caption font-semibold text-link">{sender}</span>
         {images.length > 0 && (
           <span className="mt-1 flex gap-1.5">
             {images.slice(0, 3).map((a, i) => (
               <span key={a.id} className="relative">
                 <AttachmentImage attachmentId={a.id} className={cn("rounded-md", images.length === 1 ? "size-14" : "size-[34px]")} />
                 {i === 2 && images.length > 3 && (
-                  <span className="absolute inset-0 grid place-items-center rounded-md bg-black/45 text-caption font-semibold text-white">
+                  <span className="absolute inset-0 grid place-items-center rounded-md bg-black/65 text-caption font-semibold text-white tabular">
                     +{images.length - 3}
                   </span>
                 )}
@@ -137,12 +140,10 @@ function QuotedPreview({
           </span>
         )}
         {kind !== "image" && (
-          <span className={cn("mt-0.5 line-clamp-2 text-footnote", mine ? "text-on-brand" : "text-text-3")}>
-            {previewText(quoted.body, kind)}
-          </span>
+          <span className="mt-0.5 line-clamp-2 text-footnote wrap-anywhere">{previewText(quoted.body, kind)}</span>
         )}
       </span>
-    </button>
+    </div>
   );
 }
 
@@ -152,7 +153,7 @@ function StatusLine({ status, edited, mine, joins, onRetry }: { status: RowStatu
   return (
     <Collapse open={status !== null || edited} gap={3}>
       {/* The space under the line belongs to it, so it closes with the line. */}
-      <div className={cn("flex items-center gap-1 px-1 text-caption2 text-text-3", mine ? "justify-end" : "justify-start", joins ? "pb-1" : "pb-0.5")}>
+      <div className={cn("flex flex-wrap items-center gap-1 px-1 text-caption2 text-text-3", mine ? "justify-end" : "justify-start", joins ? "pb-1" : "pb-0.5")}>
         {!mine && editedLabel}
         {status === "sending" && (
           <span className="flex animate-fade-in items-center gap-[3px]">
@@ -177,7 +178,7 @@ function StatusLine({ status, edited, mine, joins, onRetry }: { status: RowStatu
           <span className="flex animate-fade-in items-center gap-1 text-danger">
             <CircleAlert className="size-3" aria-hidden />
             {t("friends.chat.status.failed")}
-            <button type="button" onClick={onRetry} className="min-h-8 rounded-full px-1 font-semibold text-link transition-opacity active:opacity-60">
+            <button type="button" onClick={onRetry} className="press-control min-h-9 rounded-full px-2 font-semibold text-link underline-offset-2 hover:underline">
               {t("common.retry")}
             </button>
           </span>
@@ -273,7 +274,7 @@ export const MessageRow = memo(function MessageRow({
         </div>
       )}
       <div className={cn("flex min-w-0 max-w-[min(360px,calc(100%-3rem))] flex-col gap-[3px]", mine ? "items-end" : "items-start")}>
-        <div className={cn("flex items-center gap-1", mine ? "flex-row-reverse" : "flex-row")}>
+        <div className={cn("flex min-w-0 max-w-full items-center gap-1", mine ? "flex-row-reverse" : "flex-row")}>
           <MenuArea target={messageTarget} className={cn("flex min-w-0 flex-col gap-1", mine ? "items-end" : "items-start")}>
             {hasReply && (
               <QuotedPreview
@@ -293,16 +294,17 @@ export const MessageRow = memo(function MessageRow({
               const { reactions, target } = imageReactions(a, i);
               const imageTarget: MenuTarget = { key: message.key, attachmentId: a.id };
               return (
-                <div key={a.id ?? `local-${i}`} className="relative" style={{ width: frame.width, height: frame.height }}>
+                <div key={a.id ?? `local-${i}`} className="relative max-w-full" style={{ width: frame.width, aspectRatio: `${frame.width} / ${frame.height}` }}>
                   <MenuArea target={imageTarget} className="size-full">
-                    <button
-                      type="button"
-                      onClick={() => onOpenImage(a, message.key)}
-                      aria-label={mine ? t("friends.accessibility.yourPhoto") : t("friends.accessibility.photoFrom", counterpartName)}
-                      className={cn("block size-full overflow-hidden border", corners(payloadPosition(index), mine), mine ? "border-white/20" : "border-separator")}
-                    >
-                      <AttachmentImage attachmentId={a.id} src={a.localSrc} className="size-full" />
-                    </button>
+                    <AttachmentImage
+                      attachmentId={a.id}
+                      src={a.localSrc}
+                      open={{
+                        onClick: () => onOpenImage(a, message.key),
+                        label: mine ? t("friends.accessibility.yourPhoto") : t("friends.accessibility.photoFrom", counterpartName),
+                      }}
+                      className={cn("size-full border border-separator", corners(payloadPosition(index), mine))}
+                    />
                   </MenuArea>
                   <ReactionStrip
                     reactions={reactions}
@@ -313,7 +315,7 @@ export const MessageRow = memo(function MessageRow({
               );
             })}
             {snapshot && (
-              <div className="relative">
+              <div className="relative max-w-full">
                 <SnapshotCard
                   snapshot={snapshot}
                   mine={mine}
@@ -333,7 +335,7 @@ export const MessageRow = memo(function MessageRow({
               <div
                 title={time}
                 className={cn(
-                  "relative min-w-0 px-4 py-3 text-body break-words whitespace-pre-wrap transition-[border-radius] duration-200",
+                  "relative min-w-0 max-w-full px-4 py-3 text-body whitespace-pre-wrap wrap-anywhere transition-[border-radius] duration-200",
                   corners(payloadPosition(count - 1), mine),
                   mine ? "bg-brand text-on-brand" : "bg-surface text-text",
                   fallback && "italic opacity-80",

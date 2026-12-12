@@ -3,7 +3,6 @@ import { useQuery } from "convex/react";
 import { CalendarDays, CalendarMinus, ChevronLeft, ChevronRight, Clock, List } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { BottomDock } from "@/app/BottomDock";
-import { PRESS } from "@/features/chat/press";
 import { MonthPager } from "@/features/month/MonthPager";
 import { createMonthStore, useSharedMonth } from "@/features/month/store";
 import { CELL_MODE_KEY, CELL_MODES, type CellMode, useStoredChoice, VIEW_MODE_KEY, VIEW_MODES, type ViewMode } from "@/features/schedule/prefs";
@@ -204,7 +203,7 @@ export function FriendSchedule({ friend, start, highlight }: { friend: Friend; s
               const totalText = !showEarnings ? formatEmptyMoney(currency) : totals.map((a) => formatMoney(a.amount, a.currency)).join(" + ");
               return (
                 <section key={key} aria-label={totalText ? t("shifts.accessibility.weekTotal", `${t("shifts.weekLabel")} ${week}`, totalText) : `${t("shifts.weekLabel")} ${week}`}>
-                  <h3 className="mb-2 flex items-baseline justify-between px-1">
+                  <h3 className="tabular mb-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 px-1">
                     <span className="text-footnote text-text-2">
                       {t("shifts.weekLabel")} <span className="font-semibold text-text">{week}</span>
                     </span>
@@ -229,7 +228,7 @@ export function FriendSchedule({ friend, start, highlight }: { friend: Friend; s
   }
   if (!loading && current) held.current = { view: viewMode, body };
 
-  const arrow = cn("grid size-11 place-items-center rounded-full text-link hover:bg-surface-2", PRESS);
+  const arrow = "press-control grid size-11 place-items-center rounded-full text-link hover:bg-surface-2";
   const toggleView = () => setViewMode(calendar ? "list" : "calendar");
   // Its own glass at the trailing edge, as Add sits over the month on the add screen.
   const superimposeToggle = calendar && current && (
@@ -238,7 +237,7 @@ export function FriendSchedule({ friend, start, highlight }: { friend: Friend; s
       aria-pressed={superimposing}
       onClick={() => setSuperimposing((on) => !on)}
       data-testid="superimpose-toggle"
-      className={cn("glass-floating flex h-[50px] items-center rounded-full px-4 text-subheadline font-medium", PRESS, superimposing ? "text-link" : "text-text")}
+      className={cn("press-control glass-floating flex min-h-[50px] max-w-full items-center rounded-full px-4 py-2 text-subheadline font-medium text-balance wrap-anywhere hover:bg-surface-2", superimposing ? "text-link" : "text-text")}
     >
       {/* Both labels share one cell, so the pill keeps the wider one's width and the words crossfade. */}
       <span className="grid">
@@ -252,7 +251,7 @@ export function FriendSchedule({ friend, start, highlight }: { friend: Friend; s
   );
   return (
     <section aria-labelledby="friend-schedule-title" className="mt-2">
-      <div className={cn("flex items-center justify-between gap-2", !docked && "mb-4")}>
+      <div className={cn("flex flex-wrap items-center justify-between gap-2", !docked && "mb-4")}>
         <h2 id="friend-schedule-title" className={cn("text-title3 font-semibold text-text first-letter:uppercase", docked && "sr-only")}>
           {monthLabel}
         </h2>

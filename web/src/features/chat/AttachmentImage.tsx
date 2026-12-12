@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { cn } from "@/ui/cn";
 import { acquire } from "./attachmentCache";
-import { PRESS } from "./press";
 
 /**
  * A chat image's blob URL: undefined while loading, null when this user may not read it.
@@ -40,7 +39,10 @@ export function useAttachmentUrl(attachmentId: string | null) {
   return {
     url: current ? result.url : undefined,
     failed: current && result.failed,
-    retry: () => setAttempt((n) => n + 1),
+    retry: () => {
+      setResult({ id: attachmentId, url: undefined, failed: false });
+      setAttempt((n) => n + 1);
+    },
   };
 }
 
@@ -52,11 +54,13 @@ export function AttachmentImage({
   attachmentId,
   src: localSrc,
   className,
+  open,
   fit = "cover",
 }: {
   attachmentId: string | null;
   src?: string;
   className?: string;
+  open?: { label: string; onClick: () => void };
   fit?: "cover" | "contain";
 }) {
   const remote = useAttachmentUrl(localSrc ? null : attachmentId);
@@ -66,34 +70,44 @@ export function AttachmentImage({
   const missing = !localSrc && remote.url === null;
   const failedFetch = !localSrc && remote.failed;
 
-  return (
-    <div className={cn("relative overflow-hidden", fit === "cover" && "bg-surface-2", className)}>
-      {src && state !== "failed" && (
-        <img
-          key={attempt}
-          src={src}
-          alt=""
-          draggable={false}
-          onLoad={() => setState("loaded")}
-          onError={() => setState("failed")}
-          className={cn(
-            "size-full transition-opacity duration-200",
-            fit === "cover" ? "object-cover" : "object-contain",
-            state === "loaded" ? "opacity-100" : "opacity-0",
-          )}
-        />
+  const image = src && state !== "failed" && (
+    <img
+      key={attempt}
+      src={src}
+      alt=""
+      draggable={false}
+      onLoad={() => setState("loaded")}
+      onError={() => setState("failed")}
+      className={cn(
+        "size-full transition-opacity duration-200",
+        fit === "cover" ? "object-cover" : "object-contain",
+        state === "loaded" ? "opacity-100" : "opacity-0",
       )}
+    />
+  );
+  return (
+    <span className={cn("relative block overflow-hidden", fit === "cover" && "bg-surface-2", className)}>
+      {open && !missing && !failedFetch && state !== "failed" ? (
+        <button
+          type="button"
+          onClick={open.onClick}
+          aria-label={open.label}
+          className="block size-full rounded-[inherit] transition-[filter] hover:brightness-95 focus-visible:-outline-offset-4 active:brightness-90"
+        >
+          {image}
+        </button>
+      ) : image}
       {state === "loading" && !missing && !failedFetch &&
         (fit === "cover" ? (
-          <div className="absolute inset-0 animate-pulse bg-surface-2 motion-reduce:animate-none" aria-hidden />
+          <span className="pointer-events-none absolute inset-0 animate-pulse bg-text/10 motion-reduce:animate-none" aria-hidden />
         ) : (
           // Full screen on black: a grey slab the size of the screen reads as a broken photo.
-          <div className="absolute inset-0 grid place-items-center" aria-hidden>
+          <span className="absolute inset-0 grid place-items-center" aria-hidden>
             <LoaderCircle className="size-6 animate-spin text-white/60 motion-reduce:animate-none" />
-          </div>
+          </span>
         ))}
       {(state === "failed" || missing || failedFetch) && (
-        <div className="absolute inset-0 grid animate-fade-in place-items-center text-text-3">
+        <span className={cn("absolute inset-0 grid place-items-center", fit === "cover" ? "text-text-3" : "text-white/80")}>
           {missing ? (
             <ImageOff className="size-6" aria-hidden />
           ) : (
@@ -106,13 +120,13 @@ export function AttachmentImage({
                 setAttempt((n) => n + 1);
                 if (failedFetch) remote.retry();
               }}
-              className={cn("grid size-11 place-items-center rounded-full bg-surface/80 text-text-2 hover:text-text", PRESS)}
+              className="press-control relative z-[2] grid size-11 max-h-full max-w-full place-items-center rounded-full bg-surface text-text-2 hover:text-text focus-visible:-outline-offset-2"
             >
               <RotateCw className="size-5" aria-hidden />
             </button>
           )}
-        </div>
+        </span>
       )}
-    </div>
+    </span>
   );
 }

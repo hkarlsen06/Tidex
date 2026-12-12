@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Download, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Download, LoaderCircle, X } from "lucide-react";
 import { animate, AnimatePresence, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
@@ -7,7 +7,6 @@ import { cn } from "@/ui/cn";
 import { fade, spring } from "@/ui/motion";
 import { toast } from "@/ui/Toast";
 import { AttachmentImage, useAttachmentUrl } from "./AttachmentImage";
-import { PRESS } from "./press";
 import type { ChatAttachment } from "./useChatThread";
 import { clampZoom, containedSize, DOUBLE_TAP_SCALE, NO_ZOOM, SNAP_BACK_SCALE, zoomAt, type Zoom } from "./zoom";
 
@@ -31,17 +30,19 @@ async function download(url: string, name: string) {
   setTimeout(() => URL.revokeObjectURL(href), 10_000);
 }
 
+const galleryButton = "press-control grid size-11 place-items-center rounded-full bg-black/60 text-white hover:bg-black/75 focus-visible:outline-white";
+
 function SaveButton({ item }: { item: GalleryItem }) {
   const remote = useAttachmentUrl(item.attachment.localSrc ? null : item.attachment.id);
   const url = item.attachment.localSrc ?? remote.url;
   const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
-  useEffect(() => setState("idle"), [item.attachment.id]);
   if (!url) return <span className="size-11" />;
   const saved = state === "saved";
   return (
     <button
       type="button"
       disabled={state === "saving"}
+      aria-busy={state === "saving"}
       aria-label={saved ? t("friends.chat.image.saved") : t("friends.chat.action.save_image")}
       onClick={async () => {
         setState("saving");
@@ -53,9 +54,15 @@ function SaveButton({ item }: { item: GalleryItem }) {
           toast.error(t("friends.chat.image.save_failed"));
         }
       }}
-      className={cn("grid size-11 place-items-center rounded-full bg-black/30 text-white/90 hover:bg-black/45 disabled:opacity-60", PRESS)}
+      className={galleryButton}
     >
-      {saved ? <Check className="size-6 animate-pop-in" aria-hidden /> : <Download className="size-6" aria-hidden />}
+      {state === "saving" ? (
+        <LoaderCircle className="size-6 animate-spin motion-reduce:animate-none" aria-hidden />
+      ) : saved ? (
+        <Check className="size-6 animate-pop-in" aria-hidden />
+      ) : (
+        <Download className="size-6" aria-hidden />
+      )}
     </button>
   );
 }
@@ -331,7 +338,6 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
     if (pointers.current.size === 0) origin.current = null;
     settle();
   };
-  const button = cn("grid size-11 place-items-center rounded-full bg-black/30 text-white/90 hover:bg-black/45", PRESS);
 
   return createPortal(
     <motion.div
@@ -340,6 +346,7 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
       aria-modal="true"
       aria-label={t("friends.chat.preview.image")}
       aria-hidden={!present || undefined}
+      inert={!present}
       className={cn("fixed inset-0 z-[70] flex flex-col bg-black text-white select-none", !present && "pointer-events-none")}
       style={{ backgroundColor: backdrop }}
       initial={{ opacity: 0 }}
@@ -347,8 +354,8 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
       exit={{ opacity: 0, transition: fade.out }}
     >
       <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <SaveButton item={item} />
-        <button ref={close} type="button" onClick={onClose} aria-label={t("common.dismiss")} className={button}>
+        <SaveButton key={itemKey} item={item} />
+        <button ref={close} type="button" onClick={onClose} aria-label={t("common.dismiss")} className={galleryButton}>
           <X className="size-6" aria-hidden />
         </button>
       </div>
@@ -363,9 +370,9 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
         <motion.div
           className="relative size-full"
           style={{ x: dragX, y: dragY }}
-          initial={{ scale: 0.96 }}
+          initial={reduce ? false : { scale: 0.96 }}
           animate={{ scale: 1, transition: spring.page }}
-          exit={{ scale: 0.96, transition: fade.out }}
+          exit={{ scale: reduce ? 1 : 0.96, transition: fade.out }}
         >
           {/* Pages slide without overshoot, like the paged TabView on iOS. */}
           <AnimatePresence initial={false} mode="popLayout" custom={{ direction, reduce }}>
@@ -405,7 +412,7 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
               disabled={index === 0}
               onClick={() => go(-1)}
               aria-label={t("common.back")}
-              className={cn(button, "absolute start-3 top-1/2 hidden -translate-y-1/2 disabled:opacity-0 md:grid")}
+              className={cn(galleryButton, "absolute start-3 top-1/2 hidden -translate-y-1/2 disabled:opacity-0 md:grid")}
             >
               <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
             </button>
@@ -414,7 +421,7 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
               disabled={index === items.length - 1}
               onClick={() => go(1)}
               aria-label={t("common.next")}
-              className={cn(button, "absolute end-3 top-1/2 hidden -translate-y-1/2 disabled:opacity-0 md:grid")}
+              className={cn(galleryButton, "absolute end-3 top-1/2 hidden -translate-y-1/2 disabled:opacity-0 md:grid")}
             >
               <ChevronRight className="size-6 rtl:-scale-x-100" aria-hidden />
             </button>
@@ -423,7 +430,7 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
       </div>
       {items.length > 1 && (
         <p
-          className="pointer-events-none absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] mx-auto md:bottom-3 w-fit rounded-full bg-black/35 px-3 py-1 text-footnote text-white/90 tabular"
+          className="pointer-events-none absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] mx-auto md:bottom-3 w-fit rounded-full bg-black/65 px-3 py-1 text-footnote text-white tabular"
           aria-label={t("friends.accessibility.position", index + 1, items.length)}
         >
           {index + 1} / {items.length}

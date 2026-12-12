@@ -31,7 +31,7 @@ export async function copyInvite(userId: string) {
     // Copying counts as sending, as it does on iOS.
     askForNotifications();
   } catch {
-    toast.error(t("common.error.generic"));
+    toast.error(t("web.copy.failed"));
   }
 }
 

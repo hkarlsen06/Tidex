@@ -71,7 +71,7 @@ function Row({
         onClick={() => onSelect(thread.thread_id)}
         aria-current={selected ? "true" : undefined}
         className={cn(
-          "flex min-h-[72px] w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start transition-colors hover:bg-surface-2/60 active:bg-surface-2",
+          "row-interactive flex min-h-[72px] w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start",
           selected && "bg-surface-2",
         )}
       >
@@ -148,7 +148,7 @@ export function ChatInboxList({ selectedThreadId, onSelect }: { selectedThreadId
       ) : threads.length === 0 ? (
         <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
           <MessageCircle className="size-8 text-text-3" aria-hidden />
-          <p className="text-subheadline text-text-2">{t("friends.chat.emptyTitle")}</p>
+          <p className="text-headline text-balance text-text">{t("friends.chat.emptyTitle")}</p>
         </div>
       ) : (
         // The rows' hover box hangs out by their padding, so the avatar and the time sit on the title's edges.

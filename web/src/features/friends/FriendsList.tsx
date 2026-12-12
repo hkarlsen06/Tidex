@@ -3,11 +3,11 @@ import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuTrigger } from "@ui-sdk/
 import { AtSign, Copy, Link2, UserPlus, Users, WifiOff } from "lucide-react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import { useState } from "react";
-import { PRESS } from "@/features/chat/press";
 import { t } from "@/i18n";
 import { useViewer } from "@/data/viewer";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
+import { EmptyState } from "@/ui/EmptyState";
 import { fade, spring } from "@/ui/motion";
 import { PageHeader } from "@/ui/PageHeader";
 import { Skeleton } from "@/ui/Skeleton";
@@ -30,7 +30,7 @@ function AddMenu({ onAddByIdentifier }: { onAddByIdentifier: () => void }) {
     <Menu>
       <MenuTrigger
         aria-label={t("sharing.addFriend")}
-        className={cn("grid size-11 place-items-center rounded-full text-link hover:bg-surface-2 data-open:bg-surface-2", PRESS)}
+        className="press-control grid size-11 place-items-center rounded-full text-link hover:bg-surface-2 data-open:bg-surface-2"
       >
         <UserPlus className="size-6" aria-hidden />
       </MenuTrigger>
@@ -110,29 +110,29 @@ function Cards({
     // hold the page short and clip the cards below the fold while it moves.
     <Swap id={state} resize={false}>
       {state === "failed" ? (
-        <div className="flex flex-col items-center px-6 py-12 text-center" role="alert">
-          <WifiOff className="mb-4 size-10 text-text-3" strokeWidth={1.5} aria-hidden />
-          <h2 className="text-title3 font-semibold text-text">{t("sharing.error.loadFriends")}</h2>
-          <p className="mt-2 text-subheadline text-text-2">{t("common.error.loadFailed")}</p>
-          <Button className="mt-6" onClick={onRetry}>
-            {t("common.retry")}
-          </Button>
+        <div role="alert">
+          <EmptyState
+            icon={WifiOff}
+            title={t("sharing.error.loadFriends")}
+            message={t("common.error.loadFailed")}
+            action={<Button onClick={onRetry}>{t("common.retry")}</Button>}
+          />
         </div>
       ) : !visible ? (
         <LoadingCards />
       ) : visible.length === 0 ? (
-        <div className="mx-auto flex max-w-sm flex-col items-center px-6 py-12 text-center">
-          <Users className="mb-4 size-12 text-text-3" strokeWidth={1.5} aria-hidden />
-          <h2 className="text-title3 font-semibold text-text">{t("sharing.empty.title")}</h2>
-          <p className="mt-2 text-subheadline text-text-2">{t("sharing.empty.body")}</p>
-          <Button className="mt-6" block onClick={() => void shareInvite(viewer.id)}>
-            {t("sharing.invite.action")}
-          </Button>
-          <Button variant="plain" className="mt-2" onClick={onAdd}>
-            {t("sharing.addByIdentifier")}
-          </Button>
-          <p className="mt-4 text-footnote text-text-3">{t("sharing.empty.gotLink")}</p>
-        </div>
+        <EmptyState
+          icon={Users}
+          title={t("sharing.empty.title")}
+          message={t("sharing.empty.body")}
+          action={
+            <>
+              <Button block onClick={() => void shareInvite(viewer.id)}>{t("sharing.invite.action")}</Button>
+              <Button variant="plain" className="mt-2" onClick={onAdd}>{t("sharing.addByIdentifier")}</Button>
+              <p className="mt-4 text-footnote text-text-3">{t("sharing.empty.gotLink")}</p>
+            </>
+          }
+        />
       ) : (
         <ul className="flex flex-col gap-3" aria-label={t("tabs.sharing")}>
           <AnimatePresence initial={false}>
@@ -178,12 +178,12 @@ function LoadingCards() {
   return (
     <div role="status" aria-label={t("sharing.loading")} className="flex flex-col gap-3">
       {Array.from({ length: 4 }, (_, i) => (
-        <div key={i} aria-hidden className="flex items-end gap-4 rounded-card bg-surface p-3">
+        <div key={i} aria-hidden className="flex items-end gap-4 rounded-card bg-surface p-3 shadow-subtle">
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <Skeleton className="my-1 h-4 w-28 rounded-full" />
             <div className="flex min-h-[52px] items-center gap-2">
               <Skeleton className="size-[52px] shrink-0 rounded-full" />
-              <Skeleton className="h-8 w-32 rounded-bubble" />
+              <Skeleton className="h-8 w-full max-w-32 rounded-bubble" />
             </div>
           </div>
           <div className="flex min-w-20 flex-col items-center gap-2 self-stretch border-s border-separator ps-2 pt-1">

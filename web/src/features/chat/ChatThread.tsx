@@ -30,7 +30,6 @@ import { SendToChatSheet } from "./SendToChatSheet";
 import { forwardedSnapshot, type ShiftSnapshot } from "./snapshot";
 import { stagedSnapshots } from "./staged";
 import { type MessageAction, MessageMenuProvider, type MenuTarget } from "./MessageMenu";
-import { PRESS, PRESS_LINK } from "./press";
 import { useThreadPresence } from "./presence";
 import { useCounterpartTyping, useTypingSender } from "./typing";
 import { type ChatAttachment, type ChatMessage, useChatThread } from "./useChatThread";
@@ -120,7 +119,11 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
           setFocusToken((n) => n + 1);
           break;
         case "copy":
-          void navigator.clipboard?.writeText(message.body ?? "");
+          try {
+            await navigator.clipboard.writeText(message.body ?? "");
+          } catch {
+            toast.error(t("web.copy.failed"));
+          }
           break;
         case "edit":
           typingOut.stop();
@@ -255,7 +258,7 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
                   aria-label={t("web.chat.moreActions")}
                   className={cn(
                     "relative grid size-10 animate-fade-in place-items-center rounded-full text-text-2 before:absolute before:-inset-0.5 before:content-[''] hover:bg-surface-2 data-[open]:bg-surface-2",
-                    PRESS,
+                    "press-control",
                   )}
                 >
                   <MoreHorizontal className="size-5" aria-hidden />
@@ -396,7 +399,7 @@ function ExternalRow({ href, label }: { href: string; label: string }) {
       href={href}
       target={href.startsWith("mailto:") ? undefined : "_blank"}
       rel="noopener noreferrer"
-      className="flex min-h-12 w-full items-center px-4 py-2.5 text-body text-link transition-colors hover:bg-surface-2/60 active:bg-surface-2"
+      className="row-interactive flex min-h-12 w-full items-center px-4 py-2.5 text-body wrap-anywhere text-link"
     >
       {label}
     </a>
@@ -429,14 +432,14 @@ function ThreadHeader({
   const back = useBackToList();
   // The back and menu buttons are as wide as the composer's 40 px discs, with 44 px targets, so each pair shares a column.
   return (
-    <header className="glass sticky top-0 z-10 flex min-h-14 items-center gap-1 border-b border-separator px-(--chat-inset) pt-[env(safe-area-inset-top)]">
+    <header className="glass sticky top-0 z-10 flex min-h-14 shrink-0 items-center gap-1 border-b border-separator px-(--chat-inset) pt-[env(safe-area-inset-top)]">
       <Link
         to="/friends"
         onClick={back}
         aria-label={t("common.back")}
         className={cn(
           "relative grid size-10 shrink-0 place-items-center rounded-full text-link before:absolute before:-inset-0.5 before:content-[''] hover:bg-surface-2",
-          PRESS_LINK,
+          "press-control",
           variant === "pane" && "md:hidden",
         )}
       >
@@ -454,7 +457,7 @@ function ThreadHeader({
           params={{ friendId: counterpartId }}
           search={{ profile: true }}
           aria-label={`${firstName(name)}, ${t("friends.accessibility.viewProfile")}`}
-          className={cn("flex min-h-11 min-w-0 animate-fade-in items-center gap-2.5 rounded-full pe-3", PRESS_LINK)}
+          className="press-control flex min-h-11 min-w-0 animate-fade-in items-center gap-2.5 rounded-full pe-3 hover:bg-surface-2"
         >
           {person}
         </Link>

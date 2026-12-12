@@ -92,7 +92,8 @@ export function MenuArea({ target, disabled, className, children }: { target: Me
         fired.current = false;
       }}
       onPointerDown={(event) => {
-        if (disabled || event.pointerType === "mouse") return;
+        if (disabled || !event.isPrimary || event.pointerType === "mouse") return;
+        cancel();
         fired.current = false;
         start.current = { x: event.clientX, y: event.clientY };
         timer.current = setTimeout(() => {
@@ -129,7 +130,7 @@ export function MoreButton({ target, className }: { target: MenuTarget; classNam
       payload={target}
       aria-label={t("web.chat.moreActions")}
       className={cn(
-        "grid size-8 shrink-0 place-items-center rounded-full text-text-3 hover:bg-surface-2 hover:text-text-2 focus-visible:opacity-100 data-[open]:bg-surface-2 data-[open]:opacity-100",
+        "press-control grid size-8 shrink-0 place-items-center rounded-full text-text-3 hover:bg-surface-2 hover:text-text-2 focus-visible:opacity-100 data-[open]:bg-surface-2 data-[open]:opacity-100",
         className,
       )}
     >
@@ -199,7 +200,7 @@ export function EmojiPicker({ open, onOpenChange, onPick }: { open: boolean; onO
           if (emoji) onPick(emoji);
         }}
         placeholder="😀"
-        className="mb-3 h-11 w-full rounded-lg bg-surface-2 px-3 text-body text-text"
+        className="mb-3 min-h-12 w-full rounded-lg border border-border bg-surface-2 px-4 text-body text-text transition-[border-color,box-shadow] outline-hidden focus:border-focus focus:shadow-[inset_0_0_0_1px_var(--tx-focus)]"
       />
       <div className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1">
         {MORE_EMOJI.map((emoji) => (
@@ -208,7 +209,7 @@ export function EmojiPicker({ open, onOpenChange, onPick }: { open: boolean; onO
             type="button"
             aria-label={t("friends.accessibility.reactWith", emoji)}
             onClick={() => onPick(emoji)}
-            className="grid size-11 place-items-center rounded-lg text-title3 transition-[scale,background-color] duration-200 ease-spring hover:bg-surface-2 active:scale-90 active:bg-surface-2 active:duration-100 active:ease-out motion-reduce:active:scale-100"
+            className="press-control grid size-11 place-items-center rounded-lg text-title3 hover:bg-surface-2 active:bg-surface-2"
           >
             {emoji}
           </button>
@@ -332,7 +333,7 @@ export function MessageMenuProvider({ children, resolve, viewerId, readOnly, onA
                       setSheetTarget(null);
                       onAction(action, sheetMessage, sheetTarget);
                     }}
-                    className={cn("flex min-h-12 w-full items-center gap-3 px-4 text-start text-body transition-colors active:bg-surface-2", destructive ? "text-danger" : "text-text")}
+                    className={cn("row-interactive flex min-h-12 w-full items-center gap-3 px-4 py-2 text-start text-body wrap-anywhere", destructive ? "text-danger" : "text-text")}
                   >
                     <span className="flex-1">{t(label)}</span>
                     <Icon className="size-5" aria-hidden />

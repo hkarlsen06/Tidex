@@ -6,9 +6,7 @@ import { useOffline } from "@/data/connection";
 import { errorMessage } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
 import { closeNotifications } from "@/features/push";
-import { PRESS } from "@/features/chat/press";
 import { Avatar } from "@/ui/Avatar";
-import { cn } from "@/ui/cn";
 import { Collapse } from "@/ui/Collapse";
 import { confirm } from "@/ui/Confirm";
 import { ListRow, ListSection, ToggleRow } from "@/ui/List";
@@ -75,13 +73,13 @@ export function FriendDetail({ friend, bootstrap, date, dates, profile = false }
   if (connection === "outgoing") {
     const contact = contactInfo(friend);
     return (
-      <div className="mx-auto w-full max-w-[640px] px-4 pb-10 md:px-8">
+      <div className="mx-auto w-full max-w-[640px] px-4 pb-10 md:px-6 xl:px-8">
         <BackLink />
         <header className="flex items-center gap-4 pt-4 pb-6">
           <Avatar src={avatarUrl(friend)} name={avatarName(friend)} size={64} decorative />
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-title font-bold text-text">{displayName(friend)}</h1>
-            {contact && <p className="truncate text-subheadline text-text-3">{contact}</p>}
+            <h1 className="text-title font-bold tracking-tight wrap-anywhere text-text">{displayName(friend)}</h1>
+            {contact && <p className="text-subheadline wrap-anywhere text-text-3">{contact}</p>}
           </div>
         </header>
         <FriendSettings friend={friend} connection={connection} message={message(false)} />
@@ -90,7 +88,7 @@ export function FriendDetail({ friend, bootstrap, date, dates, profile = false }
   }
 
   return (
-    <div className="mx-auto w-full max-w-[640px] px-4 pb-10 md:px-8">
+    <div className="mx-auto w-full max-w-[640px] px-4 pb-10 md:px-6 xl:px-8">
       <div className="mt-3 flex min-h-11 items-center gap-2">
         <BackLink />
         <h1 className="sr-only">{displayName(friend)}</h1>
@@ -109,7 +107,7 @@ const avatarName = (friend: Friend) => friend.firstName ?? friend.username ?? fr
 function BackLink() {
   const back = useBackToList();
   return (
-    <Link to="/friends" onClick={back} className="-ms-2 inline-flex min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link transition-opacity active:opacity-60 md:hidden">
+    <Link to="/friends" onClick={back} className="-ms-2 inline-flex min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link underline-offset-2 transition-opacity hover:underline active:opacity-60 lg:hidden">
       <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
       {t("tabs.sharing")}
     </Link>
@@ -124,7 +122,7 @@ function ProfileButton({ friend, onClick }: { friend: Friend; onClick: () => voi
       type="button"
       onClick={onClick}
       aria-label={`${first}, ${t("friends.accessibility.viewProfile")}`}
-      className={cn("glass-floating ms-auto inline-flex min-h-11 max-w-[60%] items-center gap-2 rounded-full ps-4 pe-1.5 text-subheadline font-semibold text-text", PRESS)}
+      className="press-control glass-floating ms-auto inline-flex min-h-11 max-w-[60%] items-center gap-2 rounded-full ps-4 pe-1.5 text-subheadline font-semibold text-text hover:bg-surface-2"
     >
       <span className="truncate">{first}</span>
       <Avatar src={avatarUrl(friend)} name={avatarName(friend)} size={32} decorative />
@@ -139,8 +137,8 @@ function ProfileTitle({ friend }: { friend: Friend }) {
     <span className="flex items-center gap-3">
       <Avatar src={avatarUrl(friend)} name={avatarName(friend)} size={48} decorative />
       <span className="min-w-0">
-        <span className="block truncate">{displayName(friend)}</span>
-        {contact && <span className="block truncate text-subheadline font-normal text-text-3">{contact}</span>}
+        <span className="block wrap-anywhere">{displayName(friend)}</span>
+        {contact && <span className="block text-subheadline font-normal wrap-anywhere text-text-3">{contact}</span>}
       </span>
     </span>
   );
