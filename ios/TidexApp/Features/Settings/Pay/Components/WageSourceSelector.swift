@@ -5,7 +5,6 @@ import SwiftUI
 /// Toggle between tariff (preset rates) and custom wage
 /// Shows appropriate input for each mode
 struct WageSourceSelector: View {
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Binding var usePreset: Bool
   @Binding var wageLevel: Int
   @Binding var customWage: Double
@@ -59,7 +58,7 @@ struct WageSourceSelector: View {
 
       // Toggle buttons: Tariff vs Custom (only show if tariff is available)
       if showTariffOption {
-        sourceToggleButtons
+        WageSourceButtons(usesTariff: usePreset, tariffFirst: true) { usePreset = $0 }
       }
 
       if let selectorFooterContent {
@@ -78,35 +77,9 @@ struct WageSourceSelector: View {
       if !usePreset || !showTariffOption { currentWageDisplay }
       if let selectorDetailsContent { selectorDetailsContent }
     }
-    .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: usePreset)
+    .motionAnimation(.feedback, value: usePreset, reduceMotion: reduceMotion)
     .sensoryFeedback(.selection, trigger: usePreset)
     .sensoryFeedback(.selection, trigger: wageLevel)
-  }
-
-  private var sourceToggleButtons: some View {
-    HStack(spacing: Spacing.sm) {
-      WageTypeToggleButton(
-        title: String(localized: .onboardingWageTariff),
-        icon: "building.2",
-        isSelected: usePreset,
-        action: {
-          withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)) {
-            usePreset = true
-          }
-        }
-      )
-
-      WageTypeToggleButton(
-        title: String(localized: .onboardingWageCustom),
-        icon: "slider.horizontal.3",
-        isSelected: !usePreset,
-        action: {
-          withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)) {
-            usePreset = false
-          }
-        }
-      )
-    }
   }
 
   // MARK: - Tariff Level Picker
@@ -141,31 +114,20 @@ struct WageSourceSelector: View {
       ? wageRate(for: wageLevel)
       : customWage
 
-    currentWageLayout {
+    TidexValueRow {
       Text(.settingsPayEditorCurrentWage)
         .font(.tidexSubheadline)
         .foregroundStyle(Color.tidexTextSecondary)
-
-      if !dynamicTypeSize.isAccessibilitySize {
-        Spacer()
-      }
-
+    } value: {
       Text(formatWage(currentWage))
-        .accessibilityIdentifier("pay-settings.hourly-wage")
         .font(.tidexButton)
         .foregroundStyle(Color.tidexTextPrimary)
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .combine)
+    .accessibilityIdentifier("pay-settings.hourly-wage")
     .padding(Spacing.sm)
     .background(Color.tidexBrandPrimary.opacity(0.08))
     .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
-  }
-
-  private var currentWageLayout: AnyLayout {
-    dynamicTypeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
-      : AnyLayout(HStackLayout())
   }
 
   private func formatWage(_ wage: Double) -> String {
@@ -182,42 +144,3 @@ struct WageSourceSelector: View {
     }
   }
 }
-
-// MARK: - Wage Type Toggle Button
-
-private struct WageTypeToggleButton: View {
-  let title: String
-  let icon: String
-  let isSelected: Bool
-  let action: () -> Void
-  @ScaledMetric(relativeTo: .title3) private var iconSize: CGFloat = 20
-
-  var body: some View {
-    Button(action: action) {
-      VStack(spacing: Spacing.xs) {
-        Image(systemName: icon)
-          .font(.system(size: iconSize))
-          .accessibilityHidden(true)
-          .foregroundStyle(isSelected ? Color.tidexBlueText : Color.tidexTextMuted)
-
-        Text(title)
-          .font(isSelected ? .tidexLabelStrong : .tidexLabel)
-          .foregroundStyle(isSelected ? Color.tidexTextPrimary : Color.tidexTextSecondary)
-      }
-      .padding(.vertical, Spacing.xs)
-      .frame(maxWidth: .infinity)
-      .frame(minHeight: 72)
-      .background(isSelected ? Color.tidexBrandPrimary.opacity(0.08) : Color.tidexSurfaceSecondary)
-      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
-      .overlay(
-        RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous)
-          .stroke(
-            isSelected ? Color.tidexBlueText : Color.tidexBorder, lineWidth: isSelected ? 2 : 1)
-      )
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
-  }
-}
-
-// MARK: - Tariff Level Selection Row

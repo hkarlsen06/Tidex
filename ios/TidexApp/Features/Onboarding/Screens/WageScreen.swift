@@ -13,7 +13,6 @@ struct WageScreen: View {
   var stepLabel: LocalizedStringResource?  // swiftlint:disable:this explicit_acl type_contents_order
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @State private var isLoadingTariffData = false
   @State private var tariffLoadFailed = false
   @State private var isKeyboardVisible = false
@@ -229,34 +228,12 @@ struct WageScreen: View {
     if data.wageType == .tariff, !isTariffAvailable { data.wageType = .custom }
   }
 
-  @ViewBuilder
   private var wageTypeToggle: some View {
-    let layout =
-      dynamicTypeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(spacing: Spacing.xs))
-      : AnyLayout(HStackLayout(spacing: Spacing.sm))
-    layout {
-      WageTypeButton(
-        title: String(localized: .onboardingWageCustom),
-        isSelected: data.wageType == .custom,
-        isEnabled: true,
-        action: {
-          MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
-            data.wageType = .custom
-          }
-        }
-      )
-
-      WageTypeButton(
-        title: String(localized: .onboardingWageTariff),
-        isSelected: data.wageType == .tariff,
-        isEnabled: true,
-        action: {
-          MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
-            data.wageType = .tariff
-          }
-        }
-      )
+    WageSourceButtons(usesTariff: data.wageType == .tariff, tariffFirst: false) { useTariff in
+      Haptics.play(.light)
+      MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
+        data.wageType = useTariff ? .tariff : .custom
+      }
     }
   }
 

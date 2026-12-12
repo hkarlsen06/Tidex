@@ -125,6 +125,46 @@ struct HalfTaxMonthPicker: View {
   }
 }
 
+struct WageSourceButtons: View {
+  let usesTariff: Bool
+  let tariffFirst: Bool
+  let onSelect: (Bool) -> Void
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.sm) { choices }
+      VStack(spacing: Spacing.xs) { choices }
+    }
+    .fixedSize(horizontal: false, vertical: true)
+  }
+
+  @ViewBuilder
+  private var choices: some View {
+    choice(isTariff: tariffFirst)
+    choice(isTariff: !tariffFirst)
+  }
+
+  private func choice(isTariff: Bool) -> some View {
+    let isSelected = usesTariff == isTariff
+    let shape = RoundedRectangle(cornerRadius: CornerRadius.field)
+    return Button {
+      onSelect(isTariff)
+    } label: {
+      Text(isTariff ? .onboardingWageTariff : .onboardingWageCustom)
+        .font(.tidexButton)
+        .foregroundStyle(isSelected ? Color.tidexTextOnBrand : Color.tidexTextSecondary)
+        .multilineTextAlignment(.center)
+        .padding(Spacing.xs)
+        .frame(maxWidth: .infinity, minHeight: Spacing.buttonHeight)
+        .background(isSelected ? Color.tidexBrandPrimary : Color.tidexSurfaceSecondary, in: shape)
+        .overlay { shape.strokeBorder(isSelected ? Color.clear : Color.tidexBorder) }
+        .contentShape(shape)
+    }
+    .buttonStyle(TidexPressStyle())
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
+  }
+}
+
 struct PayPresetButton: View {
   let title: String
   let isSelected: Bool

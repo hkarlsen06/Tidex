@@ -64,8 +64,7 @@ struct EditWorkplaceSheet: View {
         .toolbar { toolbarContent }
         .sheet(isPresented: $showingCurrencyPicker) {
           CurrencyPickerSheet(
-            selectedCurrency: $selectedCurrency, isPresented: $showingCurrencyPicker,
-            onSelect: { _ in }
+            selectedCurrency: $selectedCurrency, isPresented: $showingCurrencyPicker
           )
           .presentationDetents([.medium, .large])
           .presentationDragIndicator(.visible)
@@ -79,6 +78,8 @@ struct EditWorkplaceSheet: View {
         Section {
           TextField(String(localized: .settingsPayAddJobName), text: $name)
             .textInputAutocapitalization(.words)
+            .accessibilityLabel(Text(.settingsPayAddJobName))
+            .modifier(SettingsFormField())
 
           VStack(alignment: .leading, spacing: Spacing.xs) {
             Text(.settingsPayAddJobColorLabel)
@@ -117,12 +118,11 @@ struct EditWorkplaceSheet: View {
       .disabled(isSaving)
     }
     ToolbarItem(placement: .confirmationAction) {
-      Button(String(localized: .commonSave)) {
-        Task {
-          await save()
-        }
+      TidexSaveButton(
+        isSaving: isSaving, canSave: !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      ) {
+        Task { await save() }
       }
-      .disabled(isSaving || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
   }
 
@@ -132,19 +132,21 @@ struct EditWorkplaceSheet: View {
         showingCurrencyPicker = true
       } label: {
         HStack(spacing: Spacing.xs) {
-          Text(.settingsPayGlobalCurrency)
-            .foregroundStyle(Color.tidexTextPrimary)
-          Spacer()
-          Text(CurrencyConfig.get(selectedCurrency).label)
-            .foregroundStyle(Color.tidexTextSecondary)
-          Image(systemName: currency.canChange ? "chevron.right" : "lock.fill")
+          TidexValueRow {
+            Text(.settingsPayGlobalCurrency)
+              .foregroundStyle(Color.tidexTextPrimary)
+          } value: {
+            Text(CurrencyConfig.get(selectedCurrency).label)
+              .foregroundStyle(Color.tidexTextSecondary)
+          }
+          Image(systemName: currency.canChange ? "chevron.forward" : "lock.fill")
             .font(.tidexCaption)
             .foregroundStyle(Color.tidexTextMuted)
             .accessibilityHidden(true)
         }
         .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
       .disabled(!currency.canChange)
       .accessibilityIdentifier("edit-job.currency")
     } footer: {

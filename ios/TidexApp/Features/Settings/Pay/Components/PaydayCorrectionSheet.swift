@@ -63,11 +63,9 @@ struct PaydayCorrectionSheet: View {
         .disabled(isSaving)
     }
     ToolbarItem(placement: .confirmationAction) {
-      Button(String(localized: .commonSave)) {
+      TidexSaveButton(isSaving: isSaving, canSave: draft.hasChanges) {
         Task { await save() }
       }
-      .disabled(!draft.hasChanges || isSaving)
-      .fontWeight(.semibold)
     }
   }
 

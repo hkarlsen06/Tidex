@@ -183,11 +183,9 @@ struct WageSnapshotEditorSheet: View {
       .disabled(isSaving)
     }
     ToolbarItem(placement: .confirmationAction) {
-      Button(String(localized: .commonSave)) {
+      TidexSaveButton(isSaving: isSaving, canSave: canSave) {
         Task { await save() }
       }
-      .disabled(!canSave || isSaving)
-      .fontWeight(.semibold)
     }
   }
 

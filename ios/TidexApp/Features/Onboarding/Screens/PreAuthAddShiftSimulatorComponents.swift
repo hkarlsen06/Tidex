@@ -78,32 +78,15 @@ struct SetupPayLine: View {
   var isTotal = false
 
   var body: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-        title
-        Spacer(minLength: 0)
-        value
-      }
-      VStack(alignment: .leading, spacing: Spacing.micro) {
-        title
-        value
-      }
+    TidexValueRow {
+      Text(verbatim: label)
+        .font(isTotal ? .tidexBodyMedium : .tidexSubheadline)
+        .foregroundStyle(isTotal ? Color.tidexTextPrimary : Color.tidexTextSecondary)
+    } value: {
+      Text(verbatim: amount)
+        .font(isTotal ? .tidexAmountMedium : .tidexSubheadline)
+        .foregroundStyle(Color.tidexTextPrimary)
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .fixedSize(horizontal: false, vertical: true)
     .accessibilityElement(children: .combine)
-  }
-
-  private var title: some View {
-    Text(verbatim: label)
-      .font(isTotal ? .tidexBodyMedium : .tidexSubheadline)
-      .foregroundStyle(isTotal ? Color.tidexTextPrimary : Color.tidexTextSecondary)
-  }
-
-  private var value: some View {
-    Text(verbatim: amount)
-      .font(isTotal ? .tidexAmountMedium : .tidexSubheadline)
-      .monospacedDigit()
-      .foregroundStyle(Color.tidexTextPrimary)
   }
 }

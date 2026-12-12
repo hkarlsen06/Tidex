@@ -75,7 +75,6 @@ struct PaySettingsSummary {
 }
 
 struct PaySettingsSummaryRow: View {
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   let title: Text
   let value: String
   var subtitle: String?
@@ -124,18 +123,10 @@ struct PaySettingsSummaryRow: View {
 
   private var content: some View {
     VStack(alignment: .leading, spacing: Spacing.xxs) {
-      ViewThatFits(in: .horizontal) {
-        if !dynamicTypeSize.isAccessibilitySize {
-          HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-            label
-            Spacer(minLength: 0)
-            valueText
-          }
-        }
-        VStack(alignment: .leading, spacing: Spacing.xxs) {
-          label
-          valueText
-        }
+      TidexValueRow {
+        label
+      } value: {
+        valueText
       }
       if let subtitle {
         Text(subtitle)
@@ -159,6 +150,5 @@ struct PaySettingsSummaryRow: View {
     Text(value)
       .font(.tidexBodyMedium)
       .foregroundStyle(Color.tidexTextSecondary)
-      .monospacedDigit()
   }
 }
