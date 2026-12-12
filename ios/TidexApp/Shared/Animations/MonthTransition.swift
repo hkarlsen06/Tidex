@@ -29,7 +29,6 @@ enum MonthPickerLayout {
 
   internal static let enabledOpacity: Double = 1
   internal static let disabledOpacity: Double = 0.6
-  internal static let progressIndicatorScale: CGFloat = 0.9
 
   /// Horizontal padding for the MonthPicker pill
   /// This value is calculated so the edges of the MonthPicker align with

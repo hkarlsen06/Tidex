@@ -128,13 +128,7 @@ struct NumericTimeInput: View {
     .frame(maxWidth: .infinity)
     .background(Color.tidexSurfaceSecondary)
     .clipShape(RoundedRectangle(cornerRadius: CornerRadius.field, style: .continuous))
-    .overlay {
-      if isFocused || hasInvalidInput {
-        RoundedRectangle(cornerRadius: CornerRadius.field, style: .continuous)
-          .strokeBorder(hasInvalidInput ? Color.tidexError : Color.tidexBlue, lineWidth: 1)
-      }
-    }
-    .animation(.easeInOut(duration: 0.15), value: isFocused)
+    .tidexFieldOutline(isFocused: isFocused, hasError: hasInvalidInput)
   }
 
   private var inputLayout: AnyLayout {
@@ -350,7 +344,6 @@ struct TimeRangePicker: View {
   /// Shows the recent time chips above the inputs instead of below them.
   var chipsAboveInputs = false
   @State private var focusController = TimeInputFocusController()
-  @State private var availableInputWidth: CGFloat = 0
   @ScaledMetric(relativeTo: .body) private var compactInputWidth: CGFloat = 156
   @ScaledMetric(relativeTo: .body) private var compactInputHeight: CGFloat = 58
 
@@ -365,26 +358,14 @@ struct TimeRangePicker: View {
   }
 
   var body: some View {
-    let usesHorizontalInputs = availableInputWidth >= compactInputWidth * 2 + Spacing.sm
-    let inputLayout =
-      usesHorizontalInputs
-      ? AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.sm))
-      : AnyLayout(VStackLayout(spacing: Spacing.sm))
-
     VStack(spacing: Spacing.xs) {
       if chipsAboveInputs {
         recentTimeChipRow
       }
 
-      inputLayout {
-        startInput.frame(width: usesHorizontalInputs ? compactInputWidth : nil)
-        endInput.frame(width: usesHorizontalInputs ? compactInputWidth : nil)
-      }
-      .frame(maxWidth: .infinity, alignment: .center)
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        availableInputWidth = $0
+      TimeInputsLayout(fieldWidth: compactInputWidth) {
+        startInput
+        endInput
       }
 
       if !chipsAboveInputs {

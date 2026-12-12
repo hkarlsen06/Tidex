@@ -6,7 +6,7 @@ struct WeekdayChipBar: View {
   let selectedDays: [String: String]  // weekday "0"-"6" -> anchor ISO date
   let onRemove: (String) -> Void
 
-  /// Fixed height for the chip bar area to prevent layout shifts. Scales with text size.
+  /// The hint can grow past this minimum when the text wraps.
   @ScaledMetric(relativeTo: .footnote) private var chipBarHeight: CGFloat = 44
 
   // Sorted weekdays (Monday first: 1, 2, 3, 4, 5, 6, 0)
@@ -46,7 +46,7 @@ struct WeekdayChipBar: View {
         }
       }
     }
-    .frame(height: chipBarHeight)
+    .frame(minHeight: max(44, chipBarHeight))
     .frame(maxWidth: .infinity)
   }
 }
@@ -57,6 +57,7 @@ private struct WeekdayChip: View {
   let weekday: String
   let anchorDate: String
   let onRemove: () -> Void
+  @Environment(\.isEnabled) private var isEnabled
 
   private var weekdayName: String {
     var calendar = Calendar.gregorianCurrent
@@ -80,24 +81,26 @@ private struct WeekdayChip: View {
 
       Text(formattedDate)
         .font(.tidexCaptionRegular)
+        .monospacedDigit()
         .foregroundStyle(Color.tidexTextSecondary)
 
       Button(action: onRemove) {
         Image(systemName: "xmark.circle.fill")
           .font(.tidexSubheadline)
           .foregroundStyle(Color.tidexTextMuted)
-          // Grows the touch target to about 44pt without changing the chip.
-          .padding(Spacing.xs)
+          .frame(minWidth: 44, minHeight: 44)
           .contentShape(Rectangle())
-          .padding(-Spacing.xs)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
+      .padding(-Spacing.sm)
+      .opacity(isEnabled ? 1 : 0.45)
       .accessibilityLabel(Text(.shiftsAccessibilityRemoveItem(weekdayName)))
     }
     .padding(.horizontal, Spacing.sm)
     .padding(.vertical, Spacing.xs)
     .background(Color.tidexBlue.opacity(0.1))
     .clipShape(Capsule())
+    .frame(minHeight: 44)
   }
 }
 

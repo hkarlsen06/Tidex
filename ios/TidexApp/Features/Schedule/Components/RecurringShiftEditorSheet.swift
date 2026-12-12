@@ -248,6 +248,7 @@ struct RecurringShiftEditorSheet: View {
           }
         }
       )
+      .disabled(editedSelectedDays.count == 1)
 
       AnimatedMonthHeader(
         monthName: displayMonthName,

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Spacing between chips
-private let chipSpacing: CGFloat = CornerRadius.sm
+private let chipSpacing: CGFloat = Spacing.xs
 
 /// A time range combination with its usage count
 struct TimeRangeCount: Identifiable, Hashable {
@@ -45,7 +45,7 @@ struct RecentTimesChips: View {
     Group {
       if visibleRanges.isEmpty {
         Color.clear
-          .frame(height: chipBarHeight)
+          .frame(height: max(44, chipBarHeight))
       } else {
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(spacing: chipSpacing) {
@@ -58,7 +58,7 @@ struct RecentTimesChips: View {
             }
           }
         }
-        .frame(height: chipBarHeight)
+        .frame(height: max(44, chipBarHeight))
       }
     }
     .onAppear {
@@ -141,10 +141,10 @@ private struct RecentTimeChip: View {
         .padding(.vertical, Spacing.xs)
         .background(isSelected ? Color.tidexBlue : Color.tidexBlue.opacity(0.1))
         .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
-        .frame(minHeight: height)
+        .frame(minHeight: max(44, height))
         .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityLabel(
       Text(
         verbatim: CalendarGridHelper.shiftTimesAccessibilityText(

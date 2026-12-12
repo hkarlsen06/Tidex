@@ -441,11 +441,7 @@ struct EventDetailsSheet: View {
         RoundedRectangle(cornerRadius: CornerRadius.field)
           .fill(Color.tidexSurfaceSecondary)
       )
-      .overlay(
-        RoundedRectangle(cornerRadius: CornerRadius.field)
-          .stroke(
-            isTitleFieldFocused ? Color.tidexBlue : Color.tidexBorder, lineWidth: 1)
-      )
+      .tidexFieldOutline(isFocused: isTitleFieldFocused)
     }
     .contentShape(Rectangle())
     .onTapGesture {

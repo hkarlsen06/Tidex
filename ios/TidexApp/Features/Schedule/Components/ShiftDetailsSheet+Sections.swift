@@ -393,10 +393,7 @@ extension ShiftDetailsSheet {
         RoundedRectangle(cornerRadius: CornerRadius.field)
           .fill(Color.tidexSurfacePrimary)
       )
-      .overlay(
-        RoundedRectangle(cornerRadius: CornerRadius.field)
-          .stroke(Color.tidexBorder, lineWidth: 1)
-      )
+      .tidexFieldOutline(isFocused: isNoteFieldFocused)
     }
   }
 

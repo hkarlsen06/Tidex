@@ -55,8 +55,9 @@ struct TimeTextField: UIViewRepresentable {
     textField.font = .monospacedSystemFont(ofSize: fontSize, weight: .medium)
     textField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     textField.textColor = UIColor(Color.tidexTextPrimary)
-    textField.tintColor = UIColor(Color.tidexBlue)
-    textField.placeholder = placeholder
+    textField.tintColor = UIColor(Color.tidexBlueText)
+    textField.attributedPlaceholder = NSAttributedString(
+      string: placeholder, attributes: [.foregroundColor: UIColor(Color.tidexTextMuted)])
     textField.accessibilityLabel = label
     textField.text = text
     focusController.register(textField, field: field)

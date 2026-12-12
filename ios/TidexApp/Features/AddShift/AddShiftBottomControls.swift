@@ -56,13 +56,13 @@ struct AddShiftBottomControls: View {
         Text(jobPickerTitle)
           .font(.tidexButton)
           .foregroundStyle(Color.tidexTextPrimary)
-          .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+          .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
           .truncationMode(.tail)
           .frame(
             maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : Self.jobPickerMaxNameWidth,
             alignment: .leading
           )
-          .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: false)
+          .fixedSize(horizontal: false, vertical: true)
 
         Image(systemName: "chevron.up.chevron.down")
           .font(.tidexCaption)
@@ -131,17 +131,11 @@ struct AddShiftBottomControls: View {
     } label: {
       Label(String(localized: .addShiftSubmitButton), systemImage: "plus")
         .font(.tidexButton)
-        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+        .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.85)
+        .multilineTextAlignment(.center)
         .foregroundStyle(addShiftCoordinator.canSubmit ? Color.tidexBlueText : Color.tidexTextMuted)
-        // Keep the width while saving so the month picker doesn't jump.
-        .opacity(addShiftCoordinator.isLoading ? 0 : 1)
-        .overlay {
-          if addShiftCoordinator.isLoading {
-            ProgressView()
-              .progressViewStyle(CircularProgressViewStyle(tint: .tidexBlue))
-              .scaleEffect(MonthPickerLayout.progressIndicatorScale)
-          }
-        }
+        .tidexBusyLabel(addShiftCoordinator.isLoading, tint: .tidexBlueText)
         .padding(.horizontal, Spacing.md)
         .frame(maxWidth: .infinity)
         .frame(minHeight: MonthPickerLayout.height)
@@ -154,6 +148,8 @@ struct AddShiftBottomControls: View {
       interactive: true
     )
     // The button stays active when it can't submit, so it explains what is missing instead.
+    .accessibilityLabel(Text(.addShiftSubmitButton))
+    .accessibilityValue(addShiftCoordinator.isLoading ? Text(.commonLoading) : Text(verbatim: ""))
     .accessibilityHint(saveButtonHint)
     .accessibilityIdentifier("add-shift.save")
   }

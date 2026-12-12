@@ -165,10 +165,6 @@ struct FullWidthBackSwipeBlocker: UIViewRepresentable {
 
 /// Content of the add screen: mode body, submit error and the bottom controls.
 struct AddShiftScreenContent: View {
-  /// Space kept free for the two rows of bottom controls at regular text sizes.
-  private static let minimumControlsInset: CGFloat =
-    MonthPickerLayout.height * 2 + Spacing.xs + MonthPickerLayout.bottomPadding
-
   let viewModel: AddShiftViewModel
   let showsWorkSetupPlaceholder: Bool
   let isKeyboardVisible: Bool
@@ -178,14 +174,6 @@ struct AddShiftScreenContent: View {
   let onSave: () -> Void
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  /// Height of the bottom controls, which grow with the text size.
-  @State private var measuredControlsHeight: CGFloat = 0
-
-  private var bottomControlsInset: CGFloat {
-    max(Self.minimumControlsInset, measuredControlsHeight)
-  }
-
-  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
   var body: some View {
     ZStack(alignment: .bottom) {
@@ -195,27 +183,25 @@ struct AddShiftScreenContent: View {
       if showsWorkSetupPlaceholder {
         WorkSetupRequiredPlaceholder()
       } else {
-        // Content area - different layouts for single vs recurring mode
-        modeContent
-          .clipped()
-          .padding(.bottom, isKeyboardVisible ? 0 : bottomControlsInset)
+        VStack(spacing: 0) {
+          modeContent
+            .clipped()
+            .overlay(alignment: .bottom) {
+              if !isKeyboardVisible {
+                submitErrorBanner
+                  .motionAnimation(.subtle, value: viewModel.error, reduceMotion: reduceMotion)
+              }
+            }
 
-        if !isKeyboardVisible {
-          submitErrorBanner
-            // The banner's transition already uses a fade for Reduce Motion.
-            .animation(MotionTokens.animation(.subtle, reduceMotion: false), value: viewModel.error)
-
-          AddShiftBottomControls(
-            viewModel: viewModel,
-            onStartFresh: onStartFresh,
-            onSave: onSave
-          )
-          .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.height
-          } action: { height in
-            measuredControlsHeight = height
+          if !isKeyboardVisible {
+            AddShiftBottomControls(
+              viewModel: viewModel,
+              onStartFresh: onStartFresh,
+              onSave: onSave
+            )
+            .fixedSize(horizontal: false, vertical: true)
+            .transition(.opacity)
           }
-          .transition(.opacity)
         }
       }
     }
@@ -258,9 +244,10 @@ struct AddShiftScreenContent: View {
         },
         onDismiss: { viewModel.error = nil }
       )
+      .background(Color.tidexSurfacePrimary, in: .rect(cornerRadius: CornerRadius.md))
       .frame(maxWidth: AdaptiveMaxWidth.tabContent)
-      .padding(.horizontal, horizontalSizeClass == .regular ? Spacing.md : Spacing.xs)
-      .padding(.bottom, bottomControlsInset + Spacing.xs)
+      .tidexContainerMargins()
+      .padding(.bottom, Spacing.xs)
       .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
     }
   }

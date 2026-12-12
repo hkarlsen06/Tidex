@@ -4,6 +4,9 @@ import SwiftUI
 struct RecurringPreviewSheet: View {
   var viewModel: AddShiftViewModel
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  private static let errorAnchor = "recurring-preview.error"
 
   /// Whether the pattern is indefinite (endless)
   private var isIndefinite: Bool {
@@ -12,69 +15,79 @@ struct RecurringPreviewSheet: View {
 
   var body: some View {
     NavigationStack {
-      ZStack {
-        Color.tidexBackground.ignoresSafeArea()
-
-        VStack(spacing: 0) {
-          // Summary header
-          SummaryHeader(
-            totalCount: viewModel.cachedProjectedDates.count,
-            conflictCount: viewModel.cachedConflictDates.count,
-            startTime: viewModel.startTimeString,
-            endTime: viewModel.endTimeString,
-            isIndefinite: isIndefinite
-          )
-
-          // Scrollable list of projected dates
-          ScrollView {
-            LazyVStack(spacing: Spacing.xs) {
-              ForEach(Array(viewModel.cachedProjectedDates.prefix(50).enumerated()), id: \.offset) {
-                _, dateISO in
-                ProjectedShiftRow(
-                  dateISO: dateISO,
-                  startTime: viewModel.startTimeString,
-                  endTime: viewModel.endTimeString,
-                  hasConflict: viewModel.cachedConflictDates.contains(dateISO)
-                )
-              }
-
-              if viewModel.cachedProjectedDates.count > 50 {
-                MoreShiftsIndicator(
-                  remainingCount: viewModel.cachedProjectedDates.count - 50,
-                  isIndefinite: isIndefinite
-                )
-              }
-            }
-            .padding()
-          }
-
-          // Action buttons
-          ActionButtons(
-            isLoading: viewModel.isLoading,
-            onCancel: { dismiss() },
-            onConfirm: {
-              Task {
-                await viewModel.submitRecurringShift()
-              }
-            }
-          )
-        }
-
-        // Error display
-        if let error = viewModel.error {
-          VStack {
-            Spacer()
-            ErrorBanner(message: error)
-              .padding()
-          }
-        }
+      VStack(spacing: 0) {
+        preview
+        actions
       }
+      .background(TidexAppBackground())
       .navigationTitle(String(localized: .previewTitle))
       .navigationBarTitleDisplayMode(.inline)
       .toolbarBackground(Color.tidexBackground, for: .navigationBar)
     }
     .presentationDetents([.large])
     .presentationDragIndicator(.visible)
+  }
+
+  private var preview: some View {
+    ScrollViewReader { proxy in
+      ScrollView {
+        SummaryHeader(
+          totalCount: viewModel.cachedProjectedDates.count,
+          conflictCount: viewModel.cachedConflictDates.count,
+          startTime: viewModel.startTimeString,
+          endTime: viewModel.endTimeString,
+          isIndefinite: isIndefinite
+        )
+
+        projectedDates
+
+        if let error = viewModel.error {
+          ErrorBanner(message: error)
+            .tidexContainerMargins()
+            .padding(.bottom, Spacing.md)
+            .id(Self.errorAnchor)
+        }
+      }
+      .scrollBounceBehavior(.basedOnSize)
+      .onChange(of: viewModel.error, initial: true) { _, error in
+        guard error != nil else { return }
+        MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
+          proxy.scrollTo(Self.errorAnchor, anchor: .bottom)
+        }
+      }
+    }
+  }
+
+  private var projectedDates: some View {
+    LazyVStack(spacing: Spacing.xs) {
+      ForEach(Array(viewModel.cachedProjectedDates.prefix(50).enumerated()), id: \.offset) {
+        _, dateISO in
+        ProjectedShiftRow(
+          dateISO: dateISO,
+          startTime: viewModel.startTimeString,
+          endTime: viewModel.endTimeString,
+          hasConflict: viewModel.cachedConflictDates.contains(dateISO)
+        )
+      }
+
+      if viewModel.cachedProjectedDates.count > 50 {
+        MoreShiftsIndicator(
+          remainingCount: viewModel.cachedProjectedDates.count - 50,
+          isIndefinite: isIndefinite
+        )
+      }
+    }
+    .tidexContainerMargins()
+    .padding(.vertical, Spacing.md)
+    .monospacedDigit()
+  }
+
+  private var actions: some View {
+    ActionButtons(
+      isLoading: viewModel.isLoading,
+      onCancel: { dismiss() },
+      onConfirm: { Task { await viewModel.submitRecurringShift() } }
+    )
   }
 }
 
@@ -87,7 +100,7 @@ private struct SummaryHeader: View {
   let endTime: String
   let isIndefinite: Bool
 
-  @Environment(\.layoutDirection) private var layoutDirection
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   /// Title text - shows "Recurring Shifts" for indefinite, count for limited
   private var titleText: String {
@@ -112,8 +125,12 @@ private struct SummaryHeader: View {
   }
 
   var body: some View {
+    let summaryLayout =
+      dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
+      : AnyLayout(HStackLayout(spacing: Spacing.sm))
     VStack(spacing: Spacing.sm) {
-      HStack {
+      summaryLayout {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
           HStack(spacing: Spacing.xs) {
             Text(titleText)
@@ -124,6 +141,7 @@ private struct SummaryHeader: View {
               Image(systemName: "infinity")
                 .font(.tidexHeadline)
                 .foregroundStyle(Color.tidexBlueText)
+                .accessibilityHidden(true)
             }
           }
 
@@ -132,8 +150,9 @@ private struct SummaryHeader: View {
             .foregroundStyle(Color.tidexTextSecondary)
             .environment(\.layoutDirection, .leftToRight)
         }
-
-        Spacer()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
 
         if conflictCount > 0 {
           ConflictBadge(count: conflictCount)
@@ -144,8 +163,10 @@ private struct SummaryHeader: View {
         ConflictWarning(count: conflictCount)
       }
     }
-    .padding()
-    .background(Color.tidexSurfacePrimary)
+    .monospacedDigit()
+    .tidexContainerMargins()
+    .padding(.vertical, Spacing.md)
+    .background(Color.tidexSurfacePrimary, ignoresSafeAreaEdges: [])
   }
 }
 
@@ -158,6 +179,7 @@ private struct ConflictBadge: View {
     HStack(spacing: Spacing.xxs) {
       Image(systemName: "exclamationmark.triangle.fill")
         .font(.tidexCaptionRegular)
+        .accessibilityHidden(true)
 
       Text(String(localized: .previewConflictBadge(count)))
         .font(.tidexLabelStrong)
@@ -183,6 +205,7 @@ private struct ConflictWarning: View {
     HStack(spacing: Spacing.xs) {
       Image(systemName: "exclamationmark.triangle")
         .foregroundStyle(Color.tidexWarning)
+        .accessibilityHidden(true)
 
       Text(warningText)
         .font(.tidexSubheadline)
@@ -247,7 +270,7 @@ private struct ProjectedShiftRow: View {
       }
     }
     .padding(Spacing.md)
-    .background(hasConflict ? Color.tidexWarning.opacity(0.05) : Color.tidexSurfaceSecondary)
+    .background(hasConflict ? Color.tidexWarning.opacity(0.08) : Color.tidexSurfacePrimary)
     .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(
@@ -298,39 +321,40 @@ private struct ActionButtons: View {
   let onCancel: () -> Void
   let onConfirm: () -> Void
 
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
   var body: some View {
-    HStack(spacing: Spacing.md) {
-      // Cancel button
+    let layout =
+      dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(spacing: Spacing.xs))
+      : AnyLayout(HStackLayout(spacing: Spacing.sm))
+    layout {
       Button(action: onCancel) {
         Text(.previewCancel)
-          .font(.tidexBodyMedium)
-          .foregroundStyle(Color.tidexTextSecondary)
-          .frame(maxWidth: .infinity)
-          .padding(.vertical, Spacing.md)
+          .font(.tidexButton)
+          .foregroundStyle(isLoading ? Color.tidexTextMuted : Color.tidexBlueText)
+          .tidexActionLabel()
       }
-      .disabled(isLoading)
 
-      // Confirm button
       Button(action: onConfirm) {
-        if isLoading {
-          ProgressView()
-            .progressViewStyle(CircularProgressViewStyle(tint: .tidexTextOnBrand))
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, Spacing.md)
-        } else {
-          Text(.previewConfirm)
-            .font(.tidexButton)
-            .foregroundStyle(Color.tidexTextOnBrand)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, Spacing.md)
-        }
+        Text(.previewConfirm)
+          .font(.tidexButton)
+          .foregroundStyle(Color.tidexTextOnBrand)
+          .tidexActionLabel()
+          .tidexBusyLabel(isLoading)
+          .background(Color.tidexBrandPrimary, in: Capsule())
       }
-      .background(Color.tidexBlue)
-      .clipShape(Capsule())
-      .disabled(isLoading)
+      .accessibilityLabel(Text(.previewConfirm))
+      .accessibilityValue(isLoading ? Text(.commonLoading) : Text(verbatim: ""))
     }
-    .padding()
-    .background(Color.tidexSurfacePrimary)
+    .buttonStyle(TidexPressStyle())
+    .disabled(isLoading)
+    .motionAnimation(.affordance, value: isLoading, reduceMotion: reduceMotion)
+    .tidexContainerMargins()
+    .padding(.vertical, Spacing.sm)
+    .background(Color.tidexSurfacePrimary, ignoresSafeAreaEdges: .bottom)
+    .overlay(alignment: .top) { Divider() }
   }
 }
 

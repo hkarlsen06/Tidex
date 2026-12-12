@@ -59,7 +59,7 @@ struct ShiftModeToggle: View {
 
   private var modeButtonMetrics: ModeButtonMetrics {
     ModeButtonMetrics(
-      iconFontSize: style == .toolbar ? toolbarIconFontSize : iconSize,
+      iconFontSize: style == .toolbar ? min(toolbarIconFontSize, Spacing.iconSize) : iconSize,
       horizontalPadding: style == .toolbar ? Self.toolbarHorizontalPadding : Spacing.md,
       verticalPadding: style == .toolbar ? Self.toolbarVerticalPadding : Spacing.sm,
       shadowRadius: style == .toolbar ? 0 : Self.standardShadowRadius,
@@ -82,7 +82,7 @@ struct ShiftModeToggle: View {
         metrics: metrics
       )
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityLabel(localizedTitle(for: modeOption))
     .accessibilityAddTraits(isSelected ? .isSelected : [])
     .accessibilityIdentifier("add-shift.mode.\(modeOption.rawValue)")
@@ -131,13 +131,15 @@ struct ShiftModeToggle: View {
       if showsName {
         Text(localizedTitle(for: modeOption))
           .lineLimit(1)
+          .minimumScaleFactor(0.8)
+          .frame(maxWidth: style == .toolbar ? 120 : nil)
       }
     }
     .font(.system(size: metrics.iconFontSize, weight: .semibold))
     .foregroundStyle(isSelected ? selectedForeground : .tidexTextSecondary)
     .padding(.horizontal, metrics.horizontalPadding)
     .padding(.vertical, metrics.verticalPadding)
-    .frame(minHeight: style == .toolbar ? 44 : nil)
+    .frame(minWidth: 44, minHeight: 44)
     .background {
       if isSelected, !showsName {
         Capsule().fill(Color.tidexBlue.opacity(0.15))
