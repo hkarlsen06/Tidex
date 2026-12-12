@@ -43,8 +43,8 @@ function SaveButton({ id, url }: { id: string | null; url: string | null | undef
   return (
     <button
       type="button"
-      tabIndex={url ? 0 : -1}
-      aria-disabled={!url || state === "saving"}
+      disabled={!url}
+      aria-disabled={state === "saving" || undefined}
       aria-busy={state === "saving"}
       aria-label={saved ? t("friends.chat.image.saved") : t("friends.chat.action.save_image")}
       onClick={async () => {
