@@ -846,9 +846,7 @@ final class TidexAppUITests: XCTestCase {
       shards.isEmpty || shard != nil, "This simulator is not in TIDEX_SCREENSHOT_SHARDS")
     let specs = Self.screenshotLocales.filter { selected?.contains($0.id) ?? true }
       .enumerated().filter { shard == nil || $0.offset % shards.count == shard }.map(\.element)
-    let avatar = URL(fileURLWithPath: #filePath)
-      .appendingPathComponent("../../../scripts/assets/app-store/screenshot-avatar.png")
-      .standardizedFileURL.path
+    let avatar = Bundle(for: Self.self).bundleURL.appending(path: "screenshot-avatar.png").path
     XCTAssertTrue(FileManager.default.fileExists(atPath: avatar), avatar)
     for spec in specs {
       let app = launchScreenshotApp(spec, avatar: avatar)

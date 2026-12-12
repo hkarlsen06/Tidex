@@ -40,6 +40,7 @@
 		3011C0E8ABBE7045378E86A5 /* ShiftSnapshotBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EB27D3B4BDC6919F1A4C4DD /* ShiftSnapshotBuilderTests.swift */; };
 		33850FE44507426B0A15C5E8 /* ConflictExclusionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 130A8BEBFDD69FBC1ABE1989 /* ConflictExclusionTests.swift */; };
 		34B9BE74C916732F72B5D562 /* TidexAppUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E83FE4169BADDD77256A8876 /* TidexAppUITests.swift */; };
+		34E0111BDF794277A622FCE1 /* screenshot-avatar.png in Resources */ = {isa = PBXBuildFile; fileRef = 75BE85C762B9464E844E635C /* screenshot-avatar.png */; };
 		3DF443C2C293E16F9A4E9C99 /* FriendNotificationMessagePrefetcherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CDF8C4565592D34AD761BEC /* FriendNotificationMessagePrefetcherTests.swift */; };
 		476274EAA87579B5D555F33E /* FriendsComposerDraftStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE9C233351B5B4ECB36F8C88 /* FriendsComposerDraftStoreTests.swift */; };
 		49C89D7374B5AC5DFB1FB072 /* StatsServiceUserIsolationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CAD23D585847B9F1CFA03FB /* StatsServiceUserIsolationTests.swift */; };
@@ -312,6 +313,7 @@
 		DFFDB9FCC210711C89BECC5E /* PayrollAdjustmentCalculatorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PayrollAdjustmentCalculatorTests.swift; sourceTree = "<group>"; };
 		E66782B9FBBC17A73FF9D181 /* LocalRecurringShiftRecoveryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocalRecurringShiftRecoveryTests.swift; sourceTree = "<group>"; };
 		E83FE4169BADDD77256A8876 /* TidexAppUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TidexAppUITests.swift; sourceTree = "<group>"; };
+		75BE85C762B9464E844E635C /* screenshot-avatar.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "screenshot-avatar.png"; path = "../scripts/assets/app-store/screenshot-avatar.png"; sourceTree = SOURCE_ROOT; };
 		ECC72DB88ADB99743AF1F1DA /* AdminAPITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AdminAPITests.swift; sourceTree = "<group>"; };
 		F00DC0023059000000ABCDEF /* OnboardingCurrencyResolverTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingCurrencyResolverTests.swift; sourceTree = "<group>"; };
 		F0AE1C90FD39F1346509A1F3 /* SyncServerSnapshotDiffTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncServerSnapshotDiffTests.swift; sourceTree = "<group>"; };
@@ -491,6 +493,7 @@
 			isa = PBXGroup;
 			children = (
 				E83FE4169BADDD77256A8876 /* TidexAppUITests.swift */,
+				75BE85C762B9464E844E635C /* screenshot-avatar.png */,
 				CA1E5E000000000000000002 /* CalendarSemanticsUITests.swift */,
 				B9F9EE76A5593568AED3A67C /* SetupJourneyUITests.swift */,
 				B96F1B0D9CA37188C777E437 /* ShiftJourneyUITests.swift */,
@@ -945,6 +948,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				34E0111BDF794277A622FCE1 /* screenshot-avatar.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
