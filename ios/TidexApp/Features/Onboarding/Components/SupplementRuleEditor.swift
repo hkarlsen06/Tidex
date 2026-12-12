@@ -61,23 +61,17 @@ struct SupplementRuleEditor: View {
 
   var body: some View {
     NavigationStack {
-      GeometryReader { geometry in
-        ZStack {
-          Color.tidexBackground
-            .ignoresSafeArea()
-
-          ScrollView {
-            if isEditing {
-              editingLayout
-            } else {
-              addingLayout(minHeight: geometry.size.height - 150)
-            }
-          }
-          .defaultScrollAnchor(isEditing ? .top : .bottom)
-
-          saveButton
+      ScrollView {
+        if isEditing {
+          editingLayout
+        } else {
+          addingLayout
         }
       }
+      .defaultScrollAnchor(isEditing ? .top : .bottom)
+      .scrollDismissesKeyboard(.interactively)
+      .safeAreaInset(edge: .bottom, spacing: 0) { saveButton }
+      .background(Color.tidexBackground.ignoresSafeArea())
       .navigationTitle(
         rule == nil
           ? String(localized: .onboardingSupplementsAddRule)
@@ -101,47 +95,33 @@ struct SupplementRuleEditor: View {
       timeSection
       typeSection
       valueStep
-
-      Spacer()
-        .frame(height: 80)
     }
-    .padding(Spacing.lg)
+    .padding(.vertical, Spacing.lg)
+    .tidexContainerMargins()
+    .adaptiveContentWidth()
   }
 
   /// Adding mode: content starts at bottom, pushes up as steps are added
-  private func addingLayout(minHeight: CGFloat) -> some View {
-    VStack(spacing: 0) {
-      Spacer(minLength: 0)
-
-      VStack(spacing: Spacing.lg) {
-        // Days selector - always visible
-        daysSection
-
-        // Time range (visible after days selected)
-        if currentStep >= .time {
-          timeSection
-            .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
-        }
-
-        // Type toggle (visible after times set)
-        if currentStep >= .type {
-          typeSection
-            .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
-        }
-
-        // Value input (visible after type selected)
-        if currentStep >= .value {
-          valueStep
-            .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
-        }
+  private var addingLayout: some View {
+    VStack(spacing: Spacing.lg) {
+      daysSection
+      if currentStep >= .time {
+        timeSection
+          .transition(MotionTokens.transition(.pageTransition, reduceMotion: reduceMotion))
       }
-      .padding(Spacing.lg)
-      .padding(.bottom, Spacing.bottomScrollMargin)
+      if currentStep >= .type {
+        typeSection
+          .transition(MotionTokens.transition(.pageTransition, reduceMotion: reduceMotion))
+      }
+      if currentStep >= .value {
+        valueStep
+          .transition(MotionTokens.transition(.pageTransition, reduceMotion: reduceMotion))
+      }
     }
-    .frame(minHeight: minHeight)
-    .animation(
-      reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8), value: currentStep
-    )
+    .padding(.vertical, Spacing.lg)
+    .tidexContainerMargins()
+    .adaptiveContentWidth()
+    .motionAnimation(.pageTransition, value: currentStep, reduceMotion: reduceMotion)
     .onChange(of: currentStep) { _, step in
       // New sections appear below the focused control, so tell VoiceOver which one was added.
       switch step {
@@ -165,29 +145,15 @@ struct SupplementRuleEditor: View {
 
   /// Save button at bottom
   private var saveButton: some View {
-    VStack {
-      Spacer()
-
-      OnboardingButton(
-        title: String(localized: primaryButtonTitle),
-        action: {
-          handlePrimaryActionTap()
-        }
-      )
-      .disabled(!canSave && !canAdvanceToNextStep)
-      .opacity((canSave || canAdvanceToNextStep) ? 1 : 0.5)
-      .padding(.horizontal, Spacing.lg)
-      .padding(.bottom, Spacing.xl)
-      .background(
-        LinearGradient(
-          colors: [Color.tidexBackground.opacity(0), Color.tidexBackground],
-          startPoint: .top,
-          endPoint: .bottom
-        )
-        .frame(height: 100)
-        .allowsHitTesting(false)
-      )
-    }
+    OnboardingButton(
+      title: String(localized: primaryButtonTitle),
+      isEnabled: canSave || canAdvanceToNextStep,
+      action: handlePrimaryActionTap
+    )
+    .tidexContainerMargins()
+    .adaptiveContentWidth()
+    .padding(.vertical, Spacing.sm)
+    .background(Color.tidexBackground)
   }
 
   // MARK: - Can Save
@@ -228,7 +194,7 @@ struct SupplementRuleEditor: View {
     guard canAdvanceToNextStep else { return }
 
     Haptics.play(.light)
-    withAnimation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.85)) {
+    MotionTokens.animate(.pageTransition, reduceMotion: reduceMotion) {
       switch currentStep {
       case .days:
         // Pre-filled default times are valid, so allow moving straight to type.
@@ -293,39 +259,34 @@ struct SupplementRuleEditor: View {
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
 
-      HStack(spacing: Spacing.sm) {
+      let layout =
+        dynamicTypeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(spacing: Spacing.xs))
+        : AnyLayout(HStackLayout(spacing: Spacing.sm))
+      layout {
         TypeButton(
           title: String(localized: .onboardingSupplementsFixedRate),
           subtitle: hourRateSuffix,
           isSelected: hasSelectedType && editedRule.type == .fixed,
-          action: {
-            Haptics.play(.light)
-            withAnimation(reduceMotion ? nil : .default) {
-              editedRule.type = .fixed
-              hasSelectedType = true
-              if currentStep == .type {
-                currentStep = .value
-              }
-            }
-          }
+          action: { selectType(.fixed) }
         )
 
         TypeButton(
           title: String(localized: .onboardingSupplementsPercentRate),
           subtitle: "%",
           isSelected: hasSelectedType && editedRule.type == .percent,
-          action: {
-            Haptics.play(.light)
-            withAnimation(reduceMotion ? nil : .default) {
-              editedRule.type = .percent
-              hasSelectedType = true
-              if currentStep == .type {
-                currentStep = .value
-              }
-            }
-          }
+          action: { selectType(.percent) }
         )
       }
+    }
+  }
+
+  private func selectType(_ type: OnboardingSupplementRule.SupplementType) {
+    Haptics.play(.light)
+    MotionTokens.animate(.pageTransition, reduceMotion: reduceMotion) {
+      editedRule.type = type
+      hasSelectedType = true
+      if currentStep == .type { currentStep = .value }
     }
   }
 }
@@ -340,7 +301,7 @@ extension SupplementRuleEditor {
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
 
-      dayButtonRow
+      WeekdayButtons(selection: editedRule.days, toggle: toggleDay)
 
       // Quick select buttons
       quickSelectLayout {
@@ -362,60 +323,27 @@ extension SupplementRuleEditor {
     }
   }
 
-  /// The seven day buttons sit in one row, and wrap into a grid when large text makes them too wide.
-  @ViewBuilder
-  private var dayButtonRow: some View {
-    if dynamicTypeSize.isAccessibilitySize {
-      LazyVGrid(
-        columns: [GridItem(.adaptive(minimum: 44), spacing: Spacing.xs)],
-        alignment: .leading,
-        spacing: Spacing.xs
-      ) {
-        dayButtons
+  private func toggleDay(_ day: Int) {
+    Haptics.play(.light)
+    MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
+      if editedRule.days.contains(day) {
+        editedRule.days.remove(day)
+      } else {
+        editedRule.days.insert(day)
       }
-    } else {
-      HStack(spacing: Spacing.xs) {
-        dayButtons
-      }
-    }
-  }
-
-  @ViewBuilder
-  private var dayButtons: some View {
-    ForEach(1...7, id: \.self) { day in
-      DayButton(
-        day: day,
-        isSelected: editedRule.days.contains(day),
-        action: {
-          Haptics.play(.light)
-          withAnimation(reduceMotion ? nil : .spring(response: 0.2, dampingFraction: 0.8)) {
-            if editedRule.days.contains(day) {
-              editedRule.days.remove(day)
-            } else {
-              editedRule.days.insert(day)
-            }
-
-            // Advance to time step if we have at least one day
-            if !editedRule.days.isEmpty, currentStep == .days {
-              withAnimation(reduceMotion ? nil : .default) {
-                currentStep = .time
-              }
-            }
-          }
-        }
-      )
+      advanceIfNeeded()
     }
   }
 
   private var quickSelectLayout: AnyLayout {
-    dynamicTypeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
+    dynamicTypeSize >= .xxLarge
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
       : AnyLayout(HStackLayout(spacing: Spacing.xs))
   }
 
   private func advanceIfNeeded() {
     if currentStep == .days, !editedRule.days.isEmpty {
-      withAnimation(reduceMotion ? nil : .default) {
+      MotionTokens.animate(.pageTransition, reduceMotion: reduceMotion) {
         currentStep = .time
       }
     }
@@ -468,7 +396,7 @@ extension SupplementRuleEditor {
       !editedRule.toTime.isEmpty
     else { return }
 
-    withAnimation(reduceMotion ? nil : .default) {
+    MotionTokens.animate(.pageTransition, reduceMotion: reduceMotion) {
       currentStep = .type
     }
   }

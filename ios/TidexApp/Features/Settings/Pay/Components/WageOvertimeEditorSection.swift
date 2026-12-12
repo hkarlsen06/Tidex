@@ -34,14 +34,11 @@ struct OvertimeEditorSection: View {
           supplementsGroup
           calendarGroup
         }
-        .transition(.opacity.combined(with: .move(edge: .top)))
+        .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
       }
     }
-    .padding(.horizontal)
-    .animation(
-      reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8),
-      value: draft.overtimeEnabled
-    )
+    .tidexContainerMargins()
+    .motionAnimation(.feedback, value: draft.overtimeEnabled, reduceMotion: reduceMotion)
     .sheet(item: $editing) { editing in
       rateSheet(editing)
     }
@@ -82,12 +79,14 @@ struct OvertimeEditorSection: View {
           .foregroundStyle(Color.tidexBlueText)
           .multilineTextAlignment(.trailing)
           .keyboardType(.decimalPad)
+          .monospacedDigit()
           .focused($isThresholdFocused)
           .frame(width: thresholdWidth)
           .padding(.horizontal, Spacing.xs)
           .frame(minHeight: 44)
           .background(Color.tidexSurfaceSecondary)
           .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
+          .tidexFieldOutline(isFocused: isThresholdFocused, cornerRadius: CornerRadius.sm)
           // The whole box focuses the field, not just the number inside it.
           .contentShape(Rectangle())
           .onTapGesture { isThresholdFocused = true }

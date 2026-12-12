@@ -14,8 +14,6 @@ struct OvertimeRateSheet: View {
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @ScaledMetric(relativeTo: .body) private var percentWidth: CGFloat = 64
-  /// Matches the day button's circle, which grows with the text size.
-  @ScaledMetric(relativeTo: .body) private var dayWidth: CGFloat = 44
   @FocusState private var isPercentFocused: Bool
   @State private var rate: OvertimeRate
   /// The days to return to when the rate switches back from public holidays.
@@ -136,12 +134,14 @@ struct OvertimeRateSheet: View {
       .foregroundStyle(Color.tidexBlueText)
       .multilineTextAlignment(.trailing)
       .keyboardType(.decimalPad)
+      .monospacedDigit()
       .focused($isPercentFocused)
       .frame(width: percentWidth)
       .padding(.horizontal, Spacing.xs)
       .frame(minHeight: 44)
       .background(Color.tidexSurfaceSecondary)
       .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
+      .tidexFieldOutline(isFocused: isPercentFocused, cornerRadius: CornerRadius.sm)
       // The whole box focuses the field, not just the number inside it.
       .contentShape(Rectangle())
       .onTapGesture { isPercentFocused = true }
@@ -161,20 +161,10 @@ struct OvertimeRateSheet: View {
       : AnyLayout(HStackLayout(spacing: Spacing.xs))
     return layout {
       ForEach(Self.quickPercentages, id: \.self) { value in
-        let isSelected = rate.percent == value
-        Button {
+        PayPresetButton(title: OvertimeRateText.percent(value), isSelected: rate.percent == value) {
           isPercentFocused = false
           rate.percent = value
-        } label: {
-          Text(verbatim: OvertimeRateText.percent(value))
-            .font(isSelected ? .tidexLabelStrong : .tidexLabel)
-            .foregroundStyle(isSelected ? Color.tidexTextOnBrand : Color.tidexTextSecondary)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(isSelected ? Color.tidexBrandPrimary : Color.tidexSurfaceSecondary)
-            .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
       }
     }
   }
@@ -256,24 +246,12 @@ extension OvertimeRateSheet {
   }
 
   private func dayButtons(_ days: Set<Int>) -> some View {
-    let content = ForEach(1...7, id: \.self) { day in
-      DayButton(day: day, isSelected: days.contains(day)) {
-        var next = days
-        if next.contains(day) { next.remove(day) } else { next.insert(day) }
-        weekDays = next
-        if case .week(_, let alsoOnHolidays) = rate.days {
-          rate.days = .week(next, alsoOnHolidays: alsoOnHolidays)
-        }
-      }
-    }
-    return Group {
-      if dynamicTypeSize.isAccessibilitySize {
-        LazyVGrid(
-          columns: [GridItem(.adaptive(minimum: dayWidth), spacing: Spacing.xs)],
-          alignment: .leading, spacing: Spacing.xs
-        ) { content }
-      } else {
-        HStack(spacing: 0) { content.frame(maxWidth: .infinity) }
+    WeekdayButtons(selection: days) { day in
+      var next = days
+      if next.contains(day) { next.remove(day) } else { next.insert(day) }
+      weekDays = next
+      if case .week(_, let alsoOnHolidays) = rate.days {
+        rate.days = .week(next, alsoOnHolidays: alsoOnHolidays)
       }
     }
     .sensoryFeedback(.selection, trigger: days)

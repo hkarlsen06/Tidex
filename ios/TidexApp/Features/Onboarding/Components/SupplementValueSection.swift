@@ -10,7 +10,9 @@ struct SupplementValueSection: View {
   @State private var showingValueInput = false
   @State private var valueInputText = ""
   @FocusState private var isValueInputFocused: Bool
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @ScaledMetric(relativeTo: .subheadline) private var presetWidth: CGFloat = 88
   @ScaledMetric(relativeTo: .title2) private var inputWidth: CGFloat = 80
 
   private var currencyConfig: CurrencyOption {
@@ -35,37 +37,28 @@ struct SupplementValueSection: View {
     }
   }
 
-  @ViewBuilder
   private var quickValueButtons: some View {
-    if dynamicTypeSize.isAccessibilitySize {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.xs) { quickValueItems }
       LazyVGrid(
-        columns: [GridItem(.adaptive(minimum: 88), spacing: Spacing.xs)],
+        columns: [GridItem(.adaptive(minimum: presetWidth), spacing: Spacing.xs)],
         alignment: .leading,
         spacing: Spacing.xs
-      ) {
-        quickValueItems
-      }
-    } else {
-      HStack(spacing: Spacing.xs) {
-        quickValueItems
-      }
+      ) { quickValueItems }
     }
   }
 
-  @ViewBuilder
   private var quickValueItems: some View {
     ForEach(quickValues, id: \.self) { value in
-      QuickValueButton(
-        value: value,
-        type: rule.type,
-        isSelected: rule.value == value,
-        action: {
-          Haptics.play(.light)
-          withAnimation {
-            rule.value = value
-          }
+      PayPresetButton(
+        title: rule.type == .fixed ? "+\(Int(value))" : "\(Int(value))%",
+        isSelected: rule.value == value
+      ) {
+        Haptics.play(.light)
+        MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
+          rule.value = value
         }
-      )
+      }
     }
   }
 
@@ -76,18 +69,21 @@ struct SupplementValueSection: View {
 
   private var valueEditor: some View {
     VStack(spacing: Spacing.xs) {
-      HStack {
+      let layout =
+        dynamicTypeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
+        : AnyLayout(HStackLayout(spacing: Spacing.xs))
+      layout {
         if showingValueInput {
-          valueInputField
+          valueTextField
         } else {
           valueDisplayButton
-
-          Text(unitSuffix)
-            .font(.tidexLabel)
-            .foregroundStyle(Color.tidexTextMuted)
         }
-        Spacer()
+        Text(unitSuffix)
+          .font(.tidexLabel)
+          .foregroundStyle(Color.tidexTextMuted)
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
 
       Slider(
         value: $rule.value,
@@ -108,17 +104,6 @@ struct SupplementValueSection: View {
     .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
   }
 
-  /// Editable input field
-  private var valueInputField: some View {
-    HStack(spacing: Spacing.xxs) {
-      valueTextField
-
-      Text(unitSuffix)
-        .font(.tidexLabel)
-        .foregroundStyle(Color.tidexTextMuted)
-    }
-  }
-
   private var valueTextField: some View {
     TextField("", text: $valueInputText)
       .font(.tidexLargeTitle)
@@ -128,15 +113,8 @@ struct SupplementValueSection: View {
       .focused($isValueInputFocused)
       .onAppear { isValueInputFocused = true }
       .accessibilityLabel(Text(.onboardingSupplementsValueLabel))
-      .frame(width: inputWidth)
-      .padding(.horizontal, Spacing.xxs)
-      .padding(.vertical, Spacing.micro)
-      .background(Color.tidexBlue.opacity(0.15))
-      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.xs, style: .continuous))
-      .overlay(
-        RoundedRectangle(cornerRadius: CornerRadius.xs, style: .continuous)
-          .stroke(Color.tidexBlue, lineWidth: 2)
-      )
+      .frame(maxWidth: inputWidth)
+      .payNumberField(isFocused: isValueInputFocused)
       .onChange(of: isValueInputFocused) { _, focused in
         if !focused {
           applyValueInput()
@@ -163,13 +141,10 @@ struct SupplementValueSection: View {
       Text(formatValueWithDecimals(rule.value))
         .font(.tidexLargeTitle)
         .foregroundStyle(Color.tidexBlueText)
-        .contentTransition(.numericText())
-        .padding(.horizontal, Spacing.xxs)
-        .padding(.vertical, Spacing.micro)
-        .background(Color.tidexBlue.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.xs, style: .continuous))
+        .contentTransition(reduceMotion ? .identity : .numericText())
+        .payNumberLabel()
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityLabel(
       Text(verbatim: "\(String(localized: .onboardingSupplementsValueLabel)), \(spokenValue)")
     )

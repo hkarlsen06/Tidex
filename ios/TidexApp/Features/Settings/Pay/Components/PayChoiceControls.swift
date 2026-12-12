@@ -34,7 +34,7 @@ struct PayChoiceRow: View {
       .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(isSelected ? .isSelected : [])
     .sensoryFeedback(.selection, trigger: isSelected) { _, new in new }
@@ -92,7 +92,7 @@ struct DayOfMonthGrid: View {
         }
         .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .disabled(!isEnabled)
     .opacity(isEnabled ? 1 : 0.3)
     .accessibilityLabel(label(day))
@@ -122,5 +122,63 @@ struct HalfTaxMonthPicker: View {
     .padding(.horizontal, Spacing.md)
     .padding(.vertical, Spacing.sm)
     .sensoryFeedback(.selection, trigger: selection)
+  }
+}
+
+struct PayPresetButton: View {
+  let title: String
+  let isSelected: Bool
+  var showsCheckmark: Bool = false
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      HStack(spacing: Spacing.micro) {
+        if showsCheckmark, isSelected {
+          Image(systemName: "checkmark")
+            .font(.tidexMicro.weight(.bold))
+            .accessibilityHidden(true)
+        }
+        Text(verbatim: title)
+          .font(.tidexLabelStrong)
+          .monospacedDigit()
+          .lineLimit(1)
+          .minimumScaleFactor(0.85)
+      }
+      .foregroundStyle(isSelected ? Color.tidexTextOnBrand : Color.tidexTextSecondary)
+      .padding(.horizontal, Spacing.xxs)
+      .padding(.vertical, Spacing.xs)
+      .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
+      .background(
+        isSelected ? Color.tidexBrandPrimary : Color.tidexSurfaceSecondary,
+        in: .rect(cornerRadius: CornerRadius.md)
+      )
+      .overlay {
+        RoundedRectangle(cornerRadius: CornerRadius.md)
+          .strokeBorder(isSelected ? Color.clear : Color.tidexBorder, lineWidth: 1)
+      }
+    }
+    .buttonStyle(TidexPressStyle())
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
+  }
+}
+
+extension View {
+  func payNumberLabel() -> some View {
+    monospacedDigit()
+      .padding(.horizontal, Spacing.xxxs)
+      .padding(.vertical, Spacing.xxs)
+      .background(Color.tidexBlue.opacity(0.08), in: .rect(cornerRadius: CornerRadius.xs))
+      .frame(minWidth: 44, minHeight: 44)
+      .contentShape(Rectangle())
+  }
+
+  func payNumberField(isFocused: Bool) -> some View {
+    monospacedDigit()
+      .padding(.horizontal, Spacing.xxxs)
+      .padding(.vertical, Spacing.xxs)
+      .background(Color.tidexSurfacePrimary, in: .rect(cornerRadius: CornerRadius.xs))
+      .tidexFieldOutline(isFocused: isFocused, cornerRadius: CornerRadius.xs)
+      .frame(minWidth: 44, minHeight: 44)
   }
 }

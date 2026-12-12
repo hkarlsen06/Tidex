@@ -41,10 +41,10 @@ struct BreakDeductionSection: View {
 
           advancedMethodDisclosure
         }
-        .transition(.opacity.combined(with: .move(edge: .top)))
+        .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
       }
     }
-    .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: enabled)
+    .motionAnimation(.feedback, value: enabled, reduceMotion: reduceMotion)
     .onAppear {
       normalizeMethodIfNeeded()
     }
@@ -75,14 +75,14 @@ struct BreakDeductionSection: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, Spacing.sm)
-        .transition(.opacity.combined(with: .move(edge: .top)))
+        .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
       }
     }
   }
 
   private var advancedMethodToggle: some View {
     Button {
-      withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
+      MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
         isAdvancedExpanded.toggle()
       }
     } label: {
@@ -111,9 +111,10 @@ struct BreakDeductionSection: View {
           .fill(Color.tidexSurfaceSecondary)
       )
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityValue(
-      isAdvancedExpanded ? Text(.settingsAccessibilityExpanded) : Text(.settingsAccessibilityCollapsed)
+      isAdvancedExpanded
+        ? Text(.settingsAccessibilityExpanded) : Text(.settingsAccessibilityCollapsed)
     )
     .accessibilityIdentifier("pay-settings.break-method")
     .sensoryFeedback(.impact(weight: .light), trigger: isAdvancedExpanded)
@@ -132,7 +133,7 @@ struct BreakDeductionSection: View {
             method: breakMethod,
             isSelected: method == breakMethod,
             action: {
-              withAnimation(reduceMotion ? nil : .spring(response: 0.2, dampingFraction: 0.8)) {
+              MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
                 method = breakMethod
               }
             }
@@ -154,6 +155,7 @@ struct BreakDeductionSection: View {
 
       inputLayout {
         Text(formatThreshold(thresholdHours))
+          .monospacedDigit()
           .font(.tidexBodyMedium)
           .foregroundStyle(Color.tidexTextPrimary)
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -194,6 +196,7 @@ struct BreakDeductionSection: View {
 
       inputLayout {
         Text(formatDeduction(deductionMinutes))
+          .monospacedDigit()
           .font(.tidexBodyMedium)
           .foregroundStyle(Color.tidexTextPrimary)
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -287,7 +290,7 @@ private struct BreakMethodRow: View {
       .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 

@@ -54,12 +54,8 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
           .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
         }
       }
-      .animation(
-        reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.85), value: currentSection
-      )
-      .animation(
-        reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.85),
-        value: completedSections)
+      .motionAnimation(.pageTransition, value: currentSection, reduceMotion: reduceMotion)
+      .motionAnimation(.pageTransition, value: completedSections, reduceMotion: reduceMotion)
     }
   }
 
@@ -106,7 +102,7 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
         onBack()
       }) {
         HStack(spacing: Spacing.xxs) {
-          Image(systemName: "chevron.left")
+          Image(systemName: "chevron.backward")
             .font(.tidexButton)
             .accessibilityHidden(true)
           Text(.commonBack)
@@ -115,7 +111,7 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
         .foregroundStyle(Color.tidexBlueText)
         .frame(minHeight: 44)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
       Spacer()
     }
     .padding(.horizontal, Spacing.lg)
@@ -275,15 +271,12 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
       spacing: Spacing.xs
     ) {
       ForEach(taxPresets, id: \.self) { preset in
-        TaxPresetButton(
-          value: preset,
-          isSelected: data.taxPercentage == preset,
-          action: {
-            withAnimation(reduceMotion ? nil : .default) {
-              data.taxPercentage = preset
-            }
+        PayPresetButton(title: "\(Int(preset))%", isSelected: data.taxPercentage == preset) {
+          Haptics.play(.light)
+          MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
+            data.taxPercentage = preset
           }
-        )
+        }
       }
     }
   }
@@ -308,15 +301,8 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
       .focused($isTaxInputFocused)
       .onAppear { isTaxInputFocused = true }
       .accessibilityLabel(Text(.onboardingSettingsTaxPercentage))
-      .frame(width: taxInputWidth)
-      .padding(.horizontal, Spacing.xxs)
-      .padding(.vertical, Spacing.micro)
-      .background(Color.tidexBlue.opacity(0.15))
-      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.xs, style: .continuous))
-      .overlay(
-        RoundedRectangle(cornerRadius: CornerRadius.xs, style: .continuous)
-          .stroke(Color.tidexBlue, lineWidth: 2)
-      )
+      .frame(maxWidth: taxInputWidth)
+      .payNumberField(isFocused: isTaxInputFocused)
       .onChange(of: isTaxInputFocused) { _, focused in
         if !focused {
           applyTaxInput()
@@ -342,7 +328,7 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
     }) {
       taxValueLabel
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityLabel(
       Text(
         verbatim:
@@ -357,15 +343,12 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
       Text(formatTaxValue(data.taxPercentage))
         .font(.tidexTitle2)
         .foregroundStyle(Color.tidexBlueText)
-        .contentTransition(.numericText())
+        .contentTransition(reduceMotion ? .identity : .numericText())
       Text("%")
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextMuted)
     }
-    .padding(.horizontal, Spacing.xxxs)
-    .padding(.vertical, Spacing.micro)
-    .background(Color.tidexBlue.opacity(0.08))
-    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.xs, style: .continuous))
+    .payNumberLabel()
   }
 
   private var taxSummary: String {
@@ -438,7 +421,7 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
           isSelected: data.payrollDay == day && !showingPaydayInput,
           action: {
             showingPaydayInput = false
-            withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)) {
+            MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
               data.payrollDay = day
             }
           }
@@ -466,13 +449,7 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
         .onAppear { isPaydayInputFocused = true }
         .accessibilityLabel(Text(.onboardingSettingsPaydayTitle))
         .frame(width: paydayInputWidth)
-        .frame(minHeight: 44)
-        .background(Color.tidexBlue.opacity(0.15))
-        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.field, style: .continuous))
-        .overlay(
-          RoundedRectangle(cornerRadius: CornerRadius.field, style: .continuous)
-            .stroke(Color.tidexBlue, lineWidth: 2)
-        )
+        .payNumberField(isFocused: isPaydayInputFocused)
         .onChange(of: isPaydayInputFocused) { _, focused in
           if !focused {
             applyPaydayInput()
@@ -515,7 +492,7 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
           .stroke(isCustomDay ? Color.clear : Color.tidexBorder, lineWidth: 1)
       )
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityAddTraits(isCustomDay ? .isSelected : [])
   }
 
@@ -543,13 +520,13 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
       isUnlocked = completedSections.contains(.payday) || completedSections.contains(.tax)
     }
     guard isUnlocked else { return }
-    withAnimation(reduceMotion ? nil : .default) {
+    MotionTokens.animate(.pageTransition, reduceMotion: reduceMotion) {
       currentSection = section
     }
   }
 
   private func completeSection(_ section: SettingsSection) {
-    withAnimation(reduceMotion ? nil : .default) {
+    MotionTokens.animate(.pageTransition, reduceMotion: reduceMotion) {
       completedSections.insert(section)
 
       // Move to next section
@@ -595,36 +572,6 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
   }
 }
 
-// MARK: - Tax Preset Button
-
-private struct TaxPresetButton: View {
-  let value: Double
-  let isSelected: Bool
-  let action: () -> Void
-
-  var body: some View {
-    Button(action: {
-      Haptics.play(.light)
-      action()
-    }) {
-      Text("\(Int(value))%")
-        .font(isSelected ? .tidexLabelStrong : .tidexLabel)
-        .foregroundStyle(isSelected ? Color.tidexTextOnBrand : Color.tidexTextSecondary)
-        .padding(.horizontal, Spacing.sm)
-        .padding(.vertical, Spacing.xs)
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .background(isSelected ? Color.tidexBrandPrimary : Color.tidexBackground)
-        .clipShape(Capsule())
-        .overlay(
-          Capsule()
-            .stroke(isSelected ? Color.clear : Color.tidexBorder, lineWidth: 1)
-        )
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
-  }
-}
-
 // MARK: - Payday Button
 
 private struct PaydayButton: View {
@@ -639,7 +586,8 @@ private struct PaydayButton: View {
       action()
     }) {
       Text(isLast ? String(localized: .onboardingPersonalizePaydayLastDay) : "\(day)")
-        .font(isSelected ? .tidexButton : .tidexBodyMedium)
+        .font(.tidexButton)
+        .monospacedDigit()
         .foregroundStyle(isSelected ? Color.tidexTextOnBrand : Color.tidexTextSecondary)
         .frame(minWidth: 56, minHeight: 44)
         .background(isSelected ? Color.tidexBrandPrimary : Color.tidexBackground)
@@ -649,7 +597,7 @@ private struct PaydayButton: View {
             .stroke(isSelected ? Color.clear : Color.tidexBorder, lineWidth: 1)
         )
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 }

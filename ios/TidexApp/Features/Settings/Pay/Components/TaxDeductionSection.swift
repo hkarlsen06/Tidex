@@ -6,7 +6,7 @@ import SwiftUI
 struct TaxDeductionSection: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-  @ScaledMetric(relativeTo: .subheadline) private var presetMinimumWidth: CGFloat = 52
+  @ScaledMetric(relativeTo: .subheadline) private var presetMinimumWidth: CGFloat = 60
   @ScaledMetric(relativeTo: .headline) private var percentageInputWidth: CGFloat = 64
   @Binding var enabled: Bool
   @Binding var percentage: Double
@@ -33,7 +33,7 @@ struct TaxDeductionSection: View {
       // Percentage input (only shown when enabled)
       if enabled {
         percentageInput
-          .transition(.opacity.combined(with: .move(edge: .top)))
+          .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
 
         Text(.settingsPayEditorTaxFlatRateHint)
           .font(.tidexFootnote)
@@ -47,7 +47,7 @@ struct TaxDeductionSection: View {
         .foregroundStyle(Color.tidexTextSecondary)
         .fixedSize(horizontal: false, vertical: true)
     }
-    .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: enabled)
+    .motionAnimation(.feedback, value: enabled, reduceMotion: reduceMotion)
   }
 
   // MARK: - Percentage Input
@@ -74,15 +74,15 @@ struct TaxDeductionSection: View {
       spacing: Spacing.xs
     ) {
       ForEach([0, 20, 22, 25, 30], id: \.self) { value in
-        QuickPercentageButton(
-          value: value,
+        PayPresetButton(
+          title: "\(value)%",
           isSelected: percentage == Double(value),
-          action: {
-            withAnimation(reduceMotion ? nil : .spring(response: 0.2, dampingFraction: 0.8)) {
-              percentage = Double(value)
-            }
+          showsCheckmark: true
+        ) {
+          MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
+            percentage = Double(value)
           }
-        )
+        }
       }
     }
   }
@@ -90,12 +90,14 @@ struct TaxDeductionSection: View {
   /// Slider with value display
   private var percentageSliderRow: some View {
     sliderRowLayout {
-      // Tappable value display
-      if showingPercentageInput {
-        percentageTextField
-      } else {
-        percentageValueButton
+      Group {
+        if showingPercentageInput {
+          percentageTextField
+        } else {
+          percentageValueButton
+        }
       }
+      .frame(width: percentageInputWidth + Spacing.xl, alignment: .leading)
 
       Slider(value: $percentage, in: 0...50, step: 1)
         .tint(.tidexBlue)
@@ -141,17 +143,9 @@ struct TaxDeductionSection: View {
     .keyboardType(.decimalPad)
     .multilineTextAlignment(.trailing)
     .focused($isPercentageInputFocused)
-    .frame(width: percentageInputWidth)
-    .frame(minHeight: 44)
+    .frame(maxWidth: percentageInputWidth)
     .accessibilityLabel(Text(.settingsPayEditorTaxPercentage))
-    .padding(.horizontal, Spacing.xxs)
-    .padding(.vertical, Spacing.micro)
-    .background(Color.tidexBlue.opacity(0.15))
-    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.xs, style: .continuous))
-    .overlay(
-      RoundedRectangle(cornerRadius: CornerRadius.xs, style: .continuous)
-        .stroke(Color.tidexBlueText, lineWidth: 1)
-    )
+    .payNumberField(isFocused: isPercentageInputFocused)
     .onChange(of: percentage) { _, newValue in
       let clamped = min(max(newValue, 0), 100)
       if clamped != newValue { percentage = clamped }
@@ -185,6 +179,7 @@ struct TaxDeductionSection: View {
           percentage, format: .number.precision(.fractionLength(0...1)).locale(.appLocale)
         )
         .font(.tidexTitle2)
+        .monospacedDigit()
         .foregroundStyle(Color.tidexBlueText)
         .contentTransition(reduceMotion ? .identity : .numericText())
 
@@ -192,48 +187,13 @@ struct TaxDeductionSection: View {
           .font(.tidexLabel)
           .foregroundStyle(Color.tidexTextMuted)
       }
-      .frame(minWidth: 44, minHeight: 44)
-      .contentShape(Rectangle())
+      .payNumberLabel()
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityLabel(Text(.settingsPayEditorTaxPercentage))
     .accessibilityValue(FormatterCache.percentagePoints(percentage))
     // The visible text is the number, so Voice Control users can say what they see.
     .accessibilityInputLabels([Text(visiblePercentageLabel), Text(.settingsPayEditorTaxPercentage)])
-  }
-}
-
-// MARK: - Quick Percentage Button
-
-private struct QuickPercentageButton: View {
-  let value: Int
-  let isSelected: Bool
-  let action: () -> Void
-
-  var body: some View {
-    Button(action: action) {
-      HStack(spacing: Spacing.micro) {
-        if isSelected {
-          Image(systemName: "checkmark")
-            .font(.tidexMicro.weight(.bold))
-            .accessibilityHidden(true)
-        }
-        Text("\(value)%")
-      }
-      .font(isSelected ? .tidexLabelStrong : .tidexLabel)
-      .foregroundStyle(isSelected ? Color.tidexTextOnBrand : Color.tidexTextSecondary)
-      .frame(maxWidth: .infinity)
-      .padding(.vertical, Spacing.xs)
-      .frame(minHeight: 44)
-      .background(isSelected ? Color.tidexBrandPrimary : Color.tidexSurfaceSecondary)
-      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
-      .overlay(
-        RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous)
-          .stroke(isSelected ? Color.clear : Color.tidexBorder, lineWidth: 1)
-      )
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 }
 

@@ -83,6 +83,7 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
   @State private var inputText = ""
   @FocusState private var isInputFocused: Bool
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @ScaledMetric(relativeTo: .title2) private var compactInputWidth: CGFloat = 80
   @ScaledMetric(relativeTo: .title) private var fullInputWidth: CGFloat = 100
 
@@ -149,12 +150,16 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
   private var compactLayout: some View {
     VStack(spacing: Spacing.sm) {
       // Current value display: "Your hourly rate" on left, "200 kr/t" on right
-      HStack(spacing: Spacing.xxs) {
+      let layout =
+        dynamicTypeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
+        : AnyLayout(HStackLayout(spacing: Spacing.xxs))
+      layout {
         Text(.onboardingSliderLabel)
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexTextSecondary)
 
-        Spacer()
+        if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
 
         // Tappable currency display (currency-aware)
         if showingCustomInput {
@@ -219,21 +224,21 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
   private var fullValueRow: some View {
     valueRowLayout {
       if showingCustomInput {
-        customInputFieldFull
+        customInputField
       } else if isCurrencyPrefix {
         // Prefix currencies: "$200 per hour"
         Text(currencySymbol)
           .font(.tidexBodyMedium)
           .foregroundStyle(Color.tidexTextSecondary)
 
-        tappableValueFull(formatValueWithDecimals(value))
+        tappableValue(formatValueWithDecimals(value))
 
         Text(.commonPerHour)
           .font(.tidexSubheadline)
           .foregroundStyle(Color.tidexTextMuted)
       } else {
         // Suffix currencies: "200 kr per time"
-        tappableValueFull(formatValueWithDecimals(value))
+        tappableValue(formatValueWithDecimals(value))
 
         Text(currencySymbol)
           .font(.tidexBodyMedium)
@@ -346,7 +351,7 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
       .background(Color.tidexBlue.opacity(0.08), in: Capsule())
       .contentShape(Capsule())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .fixedSize()
     .accessibilityLabel(Text(.onboardingWageTypeRate))
     .accessibilityIdentifier("wage.type-rate")
@@ -358,102 +363,40 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
     showingCustomInput = true
   }
 
-  @ViewBuilder
+  private var rateFont: Font {
+    style == .compact ? .tidexLargeTitle : .tidexScreenTitle
+  }
+
   private func tappableValue(_ text: String) -> some View {
     Button(action: beginTypingRate) {
       Text(text)
-        .font(.tidexLargeTitle)
+        .font(rateFont)
         .foregroundStyle(Color.tidexBlueText)
-        .contentTransition(.numericText())
-        .padding(.horizontal, Spacing.xxs)
-        .padding(.vertical, Spacing.micro)
-        .background(Color.tidexBlue.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.xs, style: .continuous))
+        .contentTransition(reduceMotion ? .identity : .numericText())
+        .payNumberLabel()
     }
-    .buttonStyle(.plain)
-    .accessibilityLabel(Text(verbatim: "\(String(localized: .onboardingSliderLabel)), \(spokenRate)"))
+    .buttonStyle(TidexPressStyle())
+    .accessibilityLabel(
+      Text(verbatim: "\(String(localized: .onboardingSliderLabel)), \(spokenRate)")
+    )
     .accessibilityInputLabels([text])
   }
 
-  @ViewBuilder
-  private func tappableValueFull(_ text: String) -> some View {
-    Button(action: beginTypingRate) {
-      Text(text)
-        .font(.tidexScreenTitle)
-        .foregroundStyle(Color.tidexBlueText)
-        .contentTransition(.numericText())
-        .padding(.horizontal, Spacing.xxxs)
-        .padding(.vertical, Spacing.micro)
-        .background(Color.tidexBlue.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.xs, style: .continuous))
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel(Text(verbatim: "\(String(localized: .onboardingSliderLabel)), \(spokenRate)"))
-    .accessibilityInputLabels([text])
-  }
-
-  // MARK: - Custom Input Fields
-
-  @ViewBuilder
   private var customInputField: some View {
-    HStack(spacing: Spacing.xxs) {
-      TextField("", text: $inputText)
-        .font(.tidexLargeTitle)
-        .foregroundStyle(Color.tidexBlueText)
-        .keyboardType(.decimalPad)
-        .multilineTextAlignment(.trailing)
-        .focused($isInputFocused)
-        .onAppear { isInputFocused = true }
-        .accessibilityLabel(Text(.onboardingSliderLabel))
-        .frame(width: compactInputWidth)
-        .padding(.horizontal, Spacing.xxs)
-        .padding(.vertical, Spacing.micro)
-        .background(Color.tidexBlue.opacity(0.15))
-        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.xs, style: .continuous))
-        .overlay(
-          RoundedRectangle(cornerRadius: CornerRadius.xs, style: .continuous)
-            .stroke(Color.tidexBlue, lineWidth: 2)
-        )
-        .onSubmit {
-          applyCustomValue()
-        }
-        .onChange(of: isInputFocused) { _, focused in
-          if !focused {
-            applyCustomValue()
-          }
-        }
-    }
-  }
-
-  @ViewBuilder
-  private var customInputFieldFull: some View {
-    HStack(spacing: Spacing.xxs) {
-      TextField("", text: $inputText)
-        .font(.tidexScreenTitle)
-        .foregroundStyle(Color.tidexBlueText)
-        .keyboardType(.decimalPad)
-        .multilineTextAlignment(.leading)
-        .focused($isInputFocused)
-        .onAppear { isInputFocused = true }
-        .accessibilityLabel(Text(.onboardingSliderLabel))
-        .frame(width: fullInputWidth)
-        .padding(.horizontal, Spacing.xxxs)
-        .padding(.vertical, Spacing.micro)
-        .background(Color.tidexBlue.opacity(0.15))
-        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.xs, style: .continuous))
-        .overlay(
-          RoundedRectangle(cornerRadius: CornerRadius.xs, style: .continuous)
-            .stroke(Color.tidexBlue, lineWidth: 2)
-        )
-        .onSubmit {
-          applyCustomValue()
-        }
-        .onChange(of: isInputFocused) { _, focused in
-          if !focused {
-            applyCustomValue()
-          }
-        }
-    }
+    TextField("", text: $inputText)
+      .font(rateFont)
+      .foregroundStyle(Color.tidexBlueText)
+      .keyboardType(.decimalPad)
+      .multilineTextAlignment(style == .compact ? .trailing : .leading)
+      .focused($isInputFocused)
+      .onAppear { isInputFocused = true }
+      .accessibilityLabel(Text(.onboardingSliderLabel))
+      .frame(maxWidth: style == .compact ? compactInputWidth : fullInputWidth)
+      .payNumberField(isFocused: isInputFocused)
+      .onSubmit { applyCustomValue() }
+      .onChange(of: isInputFocused) { _, focused in
+        if !focused { applyCustomValue() }
+      }
   }
 
   private func applyCustomValue() {
