@@ -37,13 +37,13 @@ struct ScreenshotSharePromptOverlay: View {
             cardInformation
             cardActions
           }
-          VStack(spacing: 0) {
-            ScrollView {
+          ScrollView {
+            VStack(spacing: 0) {
               cardInformation
+              cardActions
             }
-            .scrollBounceBehavior(.basedOnSize)
-            cardActions
           }
+          .scrollBounceBehavior(.basedOnSize)
         }
         .frame(maxWidth: AdaptiveMaxWidth.content)
         .background(
@@ -60,9 +60,6 @@ struct ScreenshotSharePromptOverlay: View {
     .animation(
       reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85), value: showContent
     )
-    .animation(
-      reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85), value: dragOffset
-    )
     .onAppear {
       showContent = true
       Haptics.play(.warning)
@@ -77,7 +74,10 @@ struct ScreenshotSharePromptOverlay: View {
         .frame(width: 36, height: 5)
         .padding(.top, Spacing.xsm)
         .padding(.bottom, Spacing.md)
+        .frame(minWidth: 80, minHeight: 44)
+        .contentShape(Rectangle())
         .gesture(cardDragGesture)
+        .accessibilityHidden(true)
 
       // Toolbar buttons preview - showing where share button is
       toolbarPreview
@@ -113,13 +113,12 @@ struct ScreenshotSharePromptOverlay: View {
       } label: {
         Text(.screenshotShareDismiss)
           .font(.tidexBodyMedium)
-          .frame(maxWidth: .infinity)
-          .frame(minHeight: 52)
+          .tidexActionLabel()
           .background(Color.tidexSurfacePrimary)
           .foregroundStyle(Color.tidexTextPrimary)
           .clipShape(Capsule())
       }
-      .buttonStyle(PromptButtonStyle())
+      .buttonStyle(TidexPressStyle())
 
       // Use share button - primary action
       Button {
@@ -128,13 +127,12 @@ struct ScreenshotSharePromptOverlay: View {
       } label: {
         Text(.screenshotShareUseButton)
           .font(.tidexHeadline)
-          .frame(maxWidth: .infinity)
-          .frame(minHeight: 52)
+          .tidexActionLabel()
           .background(Color.tidexBrandPrimary)
           .foregroundStyle(Color.tidexTextOnBrand)
           .clipShape(Capsule())
       }
-      .buttonStyle(PromptButtonStyle())
+      .buttonStyle(TidexPressStyle())
     }
     .padding(.horizontal, Spacing.md)
     .padding(.bottom, Spacing.md)
@@ -143,9 +141,7 @@ struct ScreenshotSharePromptOverlay: View {
   private var cardDragGesture: some Gesture {
     DragGesture()
       .onChanged { value in
-        if value.translation.height > 0 {
-          dragOffset = value.translation.height
-        }
+        dragOffset = max(0, value.translation.height)
       }
       .onEnded { value in
         if value.translation.height > 80 || value.predictedEndTranslation.height > 200 {
@@ -200,6 +196,7 @@ struct ScreenshotSharePromptOverlay: View {
   }
 
   private func dismiss(then action: (() -> Void)? = nil) {
+    guard showContent else { return }
     withAnimation(
       reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85),
       completionCriteria: .removed
@@ -210,19 +207,6 @@ struct ScreenshotSharePromptOverlay: View {
       onDismiss()
       action?()
     }
-  }
-}
-
-// MARK: - Button Style
-
-private struct PromptButtonStyle: ButtonStyle {
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1.0)
-      .opacity(configuration.isPressed ? 0.9 : 1.0)
-      .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
   }
 }
 

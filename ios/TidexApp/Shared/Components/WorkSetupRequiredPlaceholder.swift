@@ -62,7 +62,7 @@ struct WorkSetupRequiredPlaceholder<Header: View>: View {
             .multilineTextAlignment(.center)
         }
         .frame(maxWidth: AdaptiveMaxWidth.tabContent)
-        .padding(.horizontal, Spacing.lg)
+        .tidexContainerMargins()
         .padding(.top, topPadding(for: geometry.size.height))
         .padding(.bottom, MonthPickerLayout.totalBottomInset + Spacing.xxl)
         .frame(maxWidth: .infinity)
@@ -107,34 +107,20 @@ struct WorkSetupRequiredPlaceholder<Header: View>: View {
       }
     } label: {
       HStack(spacing: Spacing.xs) {
-        if isRefreshingBeforeSetup {
-          ProgressView()
-            .progressViewStyle(CircularProgressViewStyle(tint: .tidexTextOnBrand))
-            .scaleEffect(0.8)
-        }
-
         Text(.settingsPaySetupInviteCta)
           .font(.tidexButton)
-          .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-          .minimumScaleFactor(0.85)
-          .multilineTextAlignment(.center)
-
         Image(systemName: "arrow.right")
           .font(.tidexCaptionStrong)
-          .opacity(isRefreshingBeforeSetup ? 0 : 1)
+          .accessibilityHidden(true)
       }
+      .tidexActionLabel()
+      .tidexBusyLabel(isRefreshingBeforeSetup)
       .foregroundStyle(Color.tidexTextOnBrand)
-      .frame(maxWidth: .infinity)
-      .frame(minHeight: Spacing.buttonHeight)
-      .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? Spacing.xs : 0)
-      .background(
-        isRefreshingBeforeSetup
-          ? Color.tidexBrandPrimary.opacity(0.7)
-          : Color.tidexBrandPrimary
-      )
-      .clipShape(Capsule())
+      .background(Color.tidexBrandPrimary, in: Capsule())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
+    .accessibilityLabel(Text(.settingsPaySetupInviteCta))
+    .accessibilityValue(isRefreshingBeforeSetup ? Text(.commonLoading) : Text(verbatim: ""))
     .disabled(isRefreshingBeforeSetup)
   }
 

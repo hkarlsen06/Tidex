@@ -6,7 +6,7 @@ import SwiftUI
 struct StatsYearPicker: View {
   private let monthContext: SharedMonthContext = .shared
   private let navTapTargetSize: CGFloat = 44
-  private let navTextSafeInset: CGFloat = 24
+  private let navTextSafeInset: CGFloat = Spacing.xl
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.layoutDirection) private var layoutDirection
@@ -23,7 +23,7 @@ struct StatsYearPicker: View {
       .animation(reduceMotion ? nil : .snappy, value: year)
       .lineLimit(1)
       .minimumScaleFactor(0.4)
-      .frame(maxWidth: .infinity)
+      .frame(maxWidth: .infinity, minHeight: navTapTargetSize)
       .padding(.horizontal, navTextSafeInset)
       .contentShape(Rectangle())
       .highPriorityGesture(
@@ -61,7 +61,7 @@ struct StatsYearPicker: View {
         ) { goToYear(year + 1) }
       }
       .padding(.horizontal, Spacing.xsm)
-      .padding(.vertical, Spacing.sm)
+      .frame(minHeight: MonthPickerLayout.height)
       .contentShape(Rectangle())
       .gesture(swipeGesture)
       .sensoryFeedback(.impact(weight: .medium), trigger: year)
@@ -77,7 +77,7 @@ struct StatsYearPicker: View {
         .frame(width: navTapTargetSize, height: navTapTargetSize)
         .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .buttonRepeatBehavior(.enabled)
     .accessibilityLabel(Text(label))
   }

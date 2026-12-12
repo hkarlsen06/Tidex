@@ -59,6 +59,9 @@ struct AvatarView: View {
       .overlay(
         Text(initials)
           .font(.system(size: fontSize, weight: .semibold))
+          .lineLimit(1)
+          .minimumScaleFactor(0.6)
+          .padding(.horizontal, Spacing.micro)
           .foregroundStyle(Color.tidexBlueText)
       )
   }

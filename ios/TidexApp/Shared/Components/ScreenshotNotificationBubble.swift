@@ -45,7 +45,7 @@ struct ScreenshotNotificationBubble: View {
         Text(.sharingScreenshotNotified(notifiedName))
           .font(.tidexFootnoteMedium)
           .foregroundStyle(Color.tidexTextSecondary)
-          .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+          .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
           .transition(.opacity)
       }
     }
@@ -53,9 +53,7 @@ struct ScreenshotNotificationBubble: View {
     .announcesToVoiceOver(spokenText)
     .padding(.horizontal, Spacing.sm)
     .padding(.vertical, Spacing.xs)
-    .background(Color.tidexSurfacePrimary)
-    .clipShape(.rect(cornerRadius: CornerRadius.card))
-    .shadow(color: Color.black.opacity(0.08), radius: 4, x: 0, y: 2)
+    .tidexToastSurface()
   }
 
   @ViewBuilder

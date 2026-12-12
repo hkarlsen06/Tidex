@@ -192,6 +192,7 @@ struct MonthYearPickerSheet: View {
 
   @State private var selectedYear: Int
   @State private var contentHeight: CGFloat = 400
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.layoutDirection) private var layoutDirection
   @ScaledMetric(relativeTo: .body) private var monthCellHeight: CGFloat = 48
@@ -271,7 +272,9 @@ struct MonthYearPickerSheet: View {
       Text(String(selectedYear))
         .font(.title2.weight(.semibold).monospacedDigit())
         .foregroundStyle(Color.tidexTextPrimary)
-        .contentTransition(.numericText(value: Double(selectedYear)))
+        .lineLimit(1)
+        .minimumScaleFactor(0.65)
+        .contentTransition(reduceMotion ? .identity : .numericText(value: Double(selectedYear)))
         .frame(maxWidth: .infinity)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("month-picker.year")
@@ -291,20 +294,24 @@ struct MonthYearPickerSheet: View {
     action: @escaping () -> Void
   ) -> some View {
     Button {
-      withAnimation(.snappy, action)
+      MotionTokens.animate(.feedback, reduceMotion: reduceMotion, action)
     } label: {
       Image(systemName: icon)
         .font(.body.weight(.semibold))
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .foregroundStyle(Color.tidexBlueText)
-        .frame(width: monthCellHeight - Spacing.xs, height: monthCellHeight - Spacing.xs)
+        .frame(
+          width: min(Spacing.buttonHeight, monthCellHeight - Spacing.xs),
+          height: min(Spacing.buttonHeight, monthCellHeight - Spacing.xs)
+        )
         .background(Color.tidexBlue.opacity(0.1), in: Circle())
         .frame(minWidth: 44, minHeight: 44)
         .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .buttonRepeatBehavior(.enabled)
     .disabled(!isEnabled)
-    .opacity(isEnabled ? 1 : 0.3)
+    .opacity(isEnabled ? 1 : 0.5)
     .accessibilityLabel(Text(label))
     .accessibilityIdentifier(identifier)
   }
@@ -361,18 +368,17 @@ private struct MonthCellButtonStyle: ButtonStyle {
       .foregroundStyle(foreground)
       .lineLimit(1)
       .minimumScaleFactor(0.7)
-      .frame(maxWidth: .infinity, minHeight: minHeight)
+      .frame(maxWidth: .infinity, minHeight: max(44, minHeight))
       .background(
         isSelected ? Color.tidexBlue : Color.tidexSurfacePrimary,
         in: RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous)
       )
       .overlay(
         RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous)
-          .stroke(border, lineWidth: isToday && !isSelected ? 1.5 : 1)
+          .strokeBorder(border, lineWidth: isToday && !isSelected ? 1.5 : 1)
       )
       .contentShape(RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous))
-      .scaleEffect(configuration.isPressed ? 0.96 : 1)
-      .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+      .tidexPressFeedback(isPressed: configuration.isPressed)
   }
 
   private var foreground: Color {
@@ -388,21 +394,17 @@ private struct MonthCellButtonStyle: ButtonStyle {
 
 private struct MonthPickerCurrentButtonStyle: ButtonStyle {
   let isSelected: Bool
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .font(.body.weight(.semibold))
       .foregroundStyle(isSelected ? Color.tidexTextSecondary : Color.tidexBlueText)
-      .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-      .multilineTextAlignment(.center)
-      .frame(maxWidth: .infinity, minHeight: 48)
-      .padding(.horizontal, Spacing.xs)
+      .tidexActionLabel()
       .background(
         isSelected ? Color.tidexSurfaceSecondary : Color.tidexBlue.opacity(0.1),
         in: Capsule()
       )
-      .opacity(configuration.isPressed ? 0.7 : 1)
+      .tidexPressFeedback(isPressed: configuration.isPressed)
   }
 }
 
@@ -427,7 +429,7 @@ struct AnimatedMonthHeader: View {
   @State private var showingMonthPicker = false
   @ScaledMetric(relativeTo: .body) private var navPillVisualSize: CGFloat = 36
   private let navTapTargetSize: CGFloat = 44
-  private let navTextSafeInset: CGFloat = 24
+  private let navTextSafeInset: CGFloat = Spacing.xl
   @ScaledMetric(relativeTo: .body) private var navIconSize: CGFloat = 16
 
   /// Current real month/year for long press "jump to current month"
@@ -495,7 +497,8 @@ struct AnimatedMonthHeader: View {
         // Fall back to short year if needed
         compactMonthYearLabel(yearText: shortYear)
       }
-      .frame(maxWidth: .infinity)
+      .frame(maxWidth: .infinity, minHeight: navTapTargetSize)
+      .contentShape(Rectangle())
       .id("month-\(phase.id)")
       .transition(textTransition)
       .scaleEffect(monthScale)
@@ -516,6 +519,7 @@ struct AnimatedMonthHeader: View {
         showMonthPicker()
       }
       .accessibilityElement(children: .combine)
+      .accessibilityLabel(Text(verbatim: "\(monthName.sentenceCased()) \(year)"))
       .accessibilityAddTraits([.isButton, .isHeader])
       .accessibilityHint(Text(.commonAccessibilityMonthPickerHint))
       .accessibilityAction(named: Text(.commonThisMonth)) { jumpToCurrentMonth() }
@@ -539,8 +543,9 @@ struct AnimatedMonthHeader: View {
         monthYearLabel(month: shortMonthName, yearText: String(year))
         monthYearLabel(month: shortMonthName, yearText: shortYear)
       }
-      .frame(maxWidth: .infinity)
+      .frame(maxWidth: .infinity, minHeight: navTapTargetSize)
       .padding(.horizontal, navTextSafeInset)
+      .contentShape(Rectangle())
       .id("month-\(phase.id)")
       .transition(textTransition)
       .scaleEffect(monthScale)
@@ -561,6 +566,7 @@ struct AnimatedMonthHeader: View {
         showMonthPicker()
       }
       .accessibilityElement(children: .combine)
+      .accessibilityLabel(Text(verbatim: "\(monthName.sentenceCased()) \(year)"))
       .accessibilityAddTraits([.isButton, .isHeader])
       .accessibilityHint(Text(.commonAccessibilityMonthPickerHint))
       .accessibilityAction(named: Text(.commonThisMonth)) { jumpToCurrentMonth() }
@@ -574,7 +580,7 @@ struct AnimatedMonthHeader: View {
       edgeNavigationButton(icon: nextIcon, label: .commonNextMonth, action: onNext)
     }
     .padding(.horizontal, Spacing.xsm)
-    .padding(.vertical, Spacing.sm)
+    .frame(minHeight: MonthPickerLayout.height)
     .contentShape(Rectangle())
     .gesture(swipeGesture)
   }
@@ -593,6 +599,7 @@ struct AnimatedMonthHeader: View {
 
       Text(yearText)
         .font(.tidexSubheadline)
+        .monospacedDigit()
         .foregroundStyle(Color.tidexTextSecondary)
         .lineLimit(1)
         .minimumScaleFactor(0.4)
@@ -610,6 +617,7 @@ struct AnimatedMonthHeader: View {
 
       Text(yearText)
         .font(.tidexSubheadline)
+        .monospacedDigit()
         .foregroundStyle(Color.tidexTextSecondary)
     }
   }
@@ -696,6 +704,7 @@ struct AnimatedMonthHeader: View {
         .frame(width: navTapTargetSize, height: navTapTargetSize)
         .contentShape(Rectangle())
     }
+    .buttonStyle(TidexPressStyle())
     // Navigation is always enabled - data loading happens in background
     // Visual feedback via subtle opacity when loading
     .opacity(isLoading ? 0.7 : 1.0)
@@ -716,7 +725,7 @@ struct AnimatedMonthHeader: View {
         .frame(width: navTapTargetSize, height: navTapTargetSize)
         .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .opacity(isLoading ? 0.7 : 1.0)
     .buttonRepeatBehavior(.enabled)
   }

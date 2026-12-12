@@ -165,7 +165,7 @@ struct WorkplaceColorGrid: View {
       .frame(width: Self.swatchControlSize, height: Self.swatchControlSize)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityLabel(WorkplaceColor.accessibilityName(for: hex))
     .accessibilityInputLabels([WorkplaceColor.accessibilityName(for: hex)])
     .accessibilityAddTraits(isSelected ? .isSelected : [])

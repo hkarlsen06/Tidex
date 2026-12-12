@@ -37,9 +37,10 @@ struct LoadingOverlay: View {
         Color.tidexSurfacePrimary,
         in: RoundedRectangle(cornerRadius: CornerRadius.xxl, style: .continuous)
       )
-      .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isSuccess)
+      .motionAnimation(.feedback, value: isSuccess, reduceMotion: reduceMotion)
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel(message.map { Text($0) } ?? Text(isSuccess ? .commonDone : .commonLoading))
+      .accessibilityLabel(
+        message.map { Text($0) } ?? Text(isSuccess ? .commonDone : .commonLoading))
     }
     .accessibilityAddTraits(.isModal)
     .onChange(of: isSuccess) { _, newValue in
@@ -81,19 +82,16 @@ struct LoadingModifier: ViewModifier {
   }
 
   func body(content: Content) -> some View {
-    ZStack {
-      content
-
-      if showOverlay {
-        LoadingOverlay(message: message, isSuccess: isSuccess)
-          .transition(
-            .opacity
-              .combined(with: reduceMotion ? .identity : .scale(scale: 0.95))
-          )
+    content
+      .accessibilityHidden(showOverlay)
+      .allowsHitTesting(!showOverlay)
+      .overlay {
+        if showOverlay {
+          LoadingOverlay(message: message, isSuccess: isSuccess)
+            .transition(.opacity)
+        }
       }
-    }
-    .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: showOverlay)
-    .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: isSuccess)
+      .motionAnimation(.feedback, value: showOverlay, reduceMotion: reduceMotion)
   }
 }
 

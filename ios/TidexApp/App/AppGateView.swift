@@ -36,13 +36,18 @@ struct AppGateView: View {
         .buttonStyle(.borderedProminent)
         .tint(.tidexBlue)
       case .maintenance:
-        Button(String(localized: .commonRetry)) {
+        Button {
           Task {
             isRetrying = true
             await onRetry()
             isRetrying = false
           }
+        } label: {
+          Text(.commonRetry)
+            .tidexBusyLabel(isRetrying)
         }
+        .accessibilityLabel(Text(.commonRetry))
+        .accessibilityValue(isRetrying ? Text(.commonLoading) : Text(verbatim: ""))
         .buttonStyle(.borderedProminent)
         .tint(.tidexBlue)
         .disabled(isRetrying)

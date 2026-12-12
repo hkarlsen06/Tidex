@@ -58,23 +58,21 @@ struct ImpersonationBanner: View {
           isLoading = false
         }
       } label: {
-        if isLoading {
-          ProgressView()
-            .progressViewStyle(CircularProgressViewStyle(tint: .tidexTextOnDanger))
-            .frame(width: 16, height: 16)
-        } else {
-          Text(.commonStop)
-            .font(.tidexLabelStrong)
-        }
+        Text(.commonStop)
+          .font(.tidexLabelStrong)
+          .padding(.horizontal, Spacing.md)
+          .padding(.vertical, Spacing.xs)
+          .frame(minWidth: 44, minHeight: 44)
+          .tidexBusyLabel(isLoading, tint: .tidexTextOnDanger)
+          .background(Color.tidexError, in: Capsule())
+          .foregroundStyle(Color.tidexTextOnDanger)
+          .contentShape(Capsule())
       }
+      .buttonStyle(TidexPressStyle())
       .disabled(isLoading)
       .accessibilityLabel(Text(.commonAccessibilityStopImpersonating))
       .accessibilityInputLabels([Text(.commonStop)])
-      .padding(.horizontal, Spacing.md)
-      .padding(.vertical, Spacing.xs)
-      .background(Color.tidexError)
-      .foregroundStyle(Color.tidexTextOnDanger)
-      .clipShape(.rect(cornerRadius: CornerRadius.sm))
+      .accessibilityValue(isLoading ? Text(.commonLoading) : Text(verbatim: ""))
     }
     .padding(Spacing.sm)
     .background(Color.tidexWarning.opacity(0.15))
@@ -133,6 +131,7 @@ private struct ExpirationText: View {
             .accessibilityHidden(true)
         }
         Text(ImpersonationExpirationFormatter.text(remaining: remaining))
+          .monospacedDigit()
       }
       .font(.tidexCaptionRegular)
       .foregroundStyle(remaining < 300 ? Color.tidexError : Color.tidexTextSecondary)

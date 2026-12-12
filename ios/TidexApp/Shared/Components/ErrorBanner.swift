@@ -35,25 +35,14 @@ struct ErrorBanner: View {
               .font(.tidexLabel)
           }
           .buttonStyle(.bordered)
+          .controlSize(.large)
           .buttonBorderShape(.capsule)
           .tint(.tidexError)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
 
-      if let onDismiss {
-        Button(action: onDismiss) {
-          Image(systemName: "xmark")
-            .font(.tidexCaptionStrong)
-            .foregroundStyle(Color.tidexTextMuted)
-            // 44pt hit area that doesn't add height to the banner.
-            .padding(Spacing.md)
-            .contentShape(Rectangle())
-            .padding(-Spacing.md)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(.commonDismiss))
-      }
+      if let onDismiss { BannerDismissButton(action: onDismiss) }
     }
     .padding(.horizontal, Spacing.md)
     .padding(.vertical, Spacing.sm)
@@ -78,97 +67,101 @@ struct SuccessBanner: View {
   var onAction: (() -> Void)?
   var onDismiss: (() -> Void)?
 
-  private var backgroundColor: Color {
-    switch style {
-    case .inline:
-      return Color.tidexSuccess.opacity(0.15)
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    case .toast:
-      return .tidexSurfacePrimary
-    }
-  }
+  private var isToast: Bool { style == .toast }
 
-  private var borderColor: Color {
-    switch style {
-    case .inline:
-      return Color.tidexSuccess.opacity(0.3)
-
-    case .toast:
-      return .tidexBorder
-    }
-  }
-
-  private var cornerRadius: CGFloat {
-    switch style {
-    case .inline:
-      return CornerRadius.md
-
-    case .toast:
-      return CornerRadius.card
-    }
-  }
-
-  private var isToast: Bool {
-    style == .toast
+  private var messageLayout: AnyLayout {
+    dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
+      : AnyLayout(HStackLayout(spacing: Spacing.sm))
   }
 
   var body: some View {
-    HStack(alignment: isToast ? .center : .top, spacing: isToast ? Spacing.xs : Spacing.sm) {
-      Image(systemName: "checkmark.circle.fill")
-        .foregroundStyle(Color.tidexSuccess)
-        .font(isToast ? .tidexLabelStrong : .tidexBody)
-        .accessibilityHidden(true)
-
-      Text(message)
-        .font(.tidexSubheadline)
-        .foregroundStyle(Color.tidexTextPrimary)
-        .multilineTextAlignment(.leading)
-        .lineLimit(isToast ? 1 : nil)
-        .truncationMode(.tail)
-        .layoutPriority(1)
-
-      Spacer()
-
-      if let actionTitle, let onAction {
-        Button(action: onAction) {
-          Text(actionTitle)
-            .font(isToast ? .tidexFootnoteStrong : .tidexLabel)
-            .foregroundStyle(Color.tidexBlueText)
-            .lineLimit(1)
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .fixedSize(horizontal: true, vertical: false)
-      }
-
-      if let onDismiss {
-        Button(action: onDismiss) {
-          Image(systemName: "xmark")
-            .foregroundStyle(Color.tidexTextMuted)
-            .font(isToast ? .tidexMicro : .tidexCaptionStrong)
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .fixedSize(horizontal: true, vertical: false)
-        .accessibilityLabel(Text(.commonDismiss))
+    Group {
+      if isToast {
+        bannerContent.tidexToastSurface()
+      } else {
+        bannerContent
+          .background(
+            Color.tidexSuccess.opacity(0.12),
+            in: RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous)
+          )
       }
     }
-    .padding(.horizontal, isToast ? Spacing.sm : Spacing.md)
-    .padding(.vertical, isToast ? Spacing.xs : Spacing.md)
-    .background(backgroundColor)
-    .overlay(
-      RoundedRectangle(cornerRadius: cornerRadius)
-        .stroke(borderColor, lineWidth: 1)
-    )
-    .clipShape(.rect(cornerRadius: cornerRadius))
-    .shadow(color: style == .toast ? Color.black.opacity(0.12) : .clear, radius: 10, y: 3)
     .announcesToVoiceOver(message)
+  }
+
+  private var bannerContent: some View {
+    HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+      Image(systemName: "checkmark.circle.fill")
+        .foregroundStyle(Color.tidexSuccess)
+        .font(.tidexSubheadline)
+        .accessibilityHidden(true)
+
+      messageLayout {
+        Text(message)
+          .font(.tidexSubheadline)
+          .foregroundStyle(Color.tidexTextPrimary)
+          .multilineTextAlignment(.leading)
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        if let actionTitle, let onAction {
+          Button(action: onAction) {
+            Text(actionTitle)
+              .font(.tidexLabelStrong)
+              .foregroundStyle(Color.tidexBlueText)
+              .fixedSize(horizontal: false, vertical: true)
+              .frame(minWidth: 44, minHeight: 44)
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(TidexPressStyle())
+        }
+      }
+
+      if let onDismiss { BannerDismissButton(action: onDismiss) }
+    }
+    .padding(.horizontal, Spacing.md)
+    .padding(.vertical, Spacing.sm)
+  }
+}
+
+private struct BannerDismissButton: View {
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Image(systemName: "xmark")
+        .font(.tidexCaptionStrong)
+        .foregroundStyle(Color.tidexTextMuted)
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(TidexPressStyle())
+    .accessibilityLabel(Text(.commonDismiss))
+    .padding(-Spacing.sm)
+  }
+}
+
+private struct ToastSurface: ViewModifier {
+  @Environment(\.colorScheme) private var colorScheme
+
+  func body(content: Content) -> some View {
+    let shape = RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous)
+    content.background {
+      shape
+        .fill(Color.tidexSurfacePrimary)
+        .overlay { shape.strokeBorder(Color.tidexSeparator, lineWidth: 1) }
+        .shadow(color: .black.opacity(colorScheme == .dark ? 0.30 : 0.10), radius: 8, y: 2)
+    }
   }
 }
 
 extension View {
+  func tidexToastSurface() -> some View {
+    modifier(ToastSurface())
+  }
+
   /// Reads `message` aloud with VoiceOver when the view appears and whenever the text changes.
   func announcesToVoiceOver(_ message: String) -> some View {
     onAppear { AccessibilityNotification.Announcement(message).post() }

@@ -10,7 +10,7 @@ import SwiftUI
 /// Creates a subtle left-to-right gradient sweep effect
 struct ShimmerModifier: ViewModifier {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var phase: CGFloat = -1
+  @Environment(\.scenePhase) private var scenePhase
 
   /// Duration of one complete shimmer cycle
   let duration: Double
@@ -24,36 +24,38 @@ struct ShimmerModifier: ViewModifier {
   }
 
   func body(content: Content) -> some View {
-    let shouldAnimate = isActive && !reduceMotion
-    content
-      .overlay {
-        if shouldAnimate {
-          GeometryReader { geometry in
-            LinearGradient(
-              gradient: Gradient(colors: [
-                .clear,
-                .white.opacity(0.4),
-                .clear,
-              ]),
-              startPoint: .leading,
-              endPoint: .trailing
-            )
-            .frame(width: geometry.size.width * 0.6)
-            .offset(x: phase * geometry.size.width * 1.6)
-            .blendMode(.overlay)
-          }
+    content.overlay {
+      if isActive, !reduceMotion, scenePhase == .active {
+        ShimmerBand(duration: duration)
           .mask(content)
-        }
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
       }
-      .onAppear {
-        guard shouldAnimate else { return }
-        withAnimation(
-          .linear(duration: duration)
-            .repeatForever(autoreverses: false)
-        ) {
-          phase = 1
-        }
+    }
+  }
+}
+
+/// Removing the band stops the repeating animation and resets its starting position.
+private struct ShimmerBand: View {
+  let duration: Double
+  @State private var phase: CGFloat = -0.6
+
+  var body: some View {
+    GeometryReader { geometry in
+      LinearGradient(
+        colors: [.clear, Color.tidexTextOnBrand.opacity(0.35), .clear],
+        startPoint: .leading,
+        endPoint: .trailing
+      )
+      .frame(width: geometry.size.width * 0.6)
+      .offset(x: phase * geometry.size.width)
+      .blendMode(.overlay)
+    }
+    .onAppear {
+      withAnimation(.linear(duration: duration).repeatForever(autoreverses: false)) {
+        phase = 1
       }
+    }
   }
 }
 

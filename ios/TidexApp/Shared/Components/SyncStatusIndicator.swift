@@ -19,8 +19,12 @@ struct SyncStatusIndicator: View {
       Text(.commonRetry)
         .font(.tidexFootnoteStrong)
         .foregroundStyle(Color.tidexBlueText)
+        .multilineTextAlignment(.center)
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
+    .padding(.vertical, -Spacing.xs)
     .accessibilityIdentifier("sync.retry")
   }
 
@@ -32,8 +36,9 @@ struct SyncStatusIndicator: View {
     case .syncing:
       HStack(spacing: Spacing.xs) {
         ProgressView()
-          .progressViewStyle(CircularProgressViewStyle())
-          .scaleEffect(0.8)
+          .controlSize(.small)
+          .tint(.tidexTextSecondary)
+          .accessibilityHidden(true)
 
         Text(.syncSyncing)
           .font(.tidexFootnoteMedium)
@@ -41,16 +46,13 @@ struct SyncStatusIndicator: View {
       }
       .padding(.horizontal, Spacing.sm)
       .padding(.vertical, Spacing.xs)
-      .background(Color.tidexSurfacePrimary)
-      .clipShape(.rect(cornerRadius: CornerRadius.card))
-      .shadow(color: Color.black.opacity(0.08), radius: 4, x: 0, y: 2)
+      .tidexToastSurface()
       .accessibilityElement(children: .combine)
       .accessibilityIdentifier("sync.status")
 
     case .failed(_, let lastSync):
       HStack(spacing: Spacing.xs) {
         Image(systemName: "exclamationmark.icloud")
-          .accessibilityHidden(true)
           .font(.tidexLabel)
           .foregroundStyle(Color.tidexWarning)
           .accessibilityHidden(true)
@@ -69,17 +71,12 @@ struct SyncStatusIndicator: View {
       }
       .padding(.horizontal, Spacing.sm)
       .padding(.vertical, Spacing.xs)
-      .background(Color.tidexWarning.opacity(0.12))
-      .overlay(
-        RoundedRectangle(cornerRadius: CornerRadius.card)
-          .stroke(Color.tidexWarning.opacity(0.25), lineWidth: 1)
-      )
-      .clipShape(.rect(cornerRadius: CornerRadius.card))
+      .monospacedDigit()
+      .tidexToastSurface()
 
     case .offline:
       HStack(spacing: Spacing.xs) {
         Image(systemName: "wifi.slash")
-          .accessibilityHidden(true)
           .font(.tidexLabel)
           .foregroundStyle(Color.tidexTextMuted)
           .accessibilityHidden(true)
@@ -94,8 +91,7 @@ struct SyncStatusIndicator: View {
       }
       .padding(.horizontal, Spacing.sm)
       .padding(.vertical, Spacing.xs)
-      .background(Color.tidexSurfacePrimary)
-      .clipShape(.rect(cornerRadius: CornerRadius.card))
+      .tidexToastSurface()
       .accessibilityElement(children: showsOfflineRetry ? .contain : .combine)
       .accessibilityIdentifier("sync.status")
     }

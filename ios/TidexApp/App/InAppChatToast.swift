@@ -90,33 +90,36 @@ struct InAppChatToastView: View {
   }
 
   var body: some View {
-    HStack(spacing: Spacing.sm) {
+    HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .top : .center, spacing: Spacing.xs) {
       Button(action: onTap) {
         HStack(spacing: Spacing.sm) {
-          AvatarView(
-            url: payload.senderAvatarUrl,
-            initials: senderInitials,
-            size: AvatarView.Size.large
-          )
+          if !dynamicTypeSize.isAccessibilitySize {
+            AvatarView(
+              url: payload.senderAvatarUrl,
+              initials: senderInitials,
+              size: AvatarView.Size.large
+            )
+          }
 
           VStack(alignment: .leading, spacing: Spacing.micro) {
             Text(payload.senderName)
               .font(.tidexBodyMedium)
               .foregroundStyle(Color.tidexTextPrimary)
-              .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+              .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
 
             Text(payload.previewText)
               .font(.tidexSubheadline)
               .foregroundStyle(Color.tidexTextSecondary)
-              .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+              .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
               .truncationMode(.tail)
           }
-
-          Spacer(minLength: Spacing.xs)
         }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
+      .accessibilityLabel(Text(verbatim: "\(payload.senderName): \(payload.previewText)"))
 
       Button(action: onDismiss) {
         Image(systemName: "xmark")
@@ -126,18 +129,13 @@ struct InAppChatToastView: View {
           .frame(width: 44, height: 44)
           .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
       .accessibilityLabel(Text(.commonDismiss))
     }
-    .padding(.horizontal, Spacing.md)
+    .padding(.leading, Spacing.md)
+    .padding(.trailing, Spacing.xs)
     .padding(.vertical, Spacing.sm)
-    .background(Color.tidexSurfacePrimary.opacity(0.98))
-    .overlay(
-      RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous)
-        .stroke(Color.tidexBorder, lineWidth: 1)
-    )
-    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous))
-    .shadow(color: Color.black.opacity(0.14), radius: 18, y: 6)
+    .tidexToastSurface()
     .announcesToVoiceOver("\(payload.senderName): \(payload.previewText)")
   }
 }
