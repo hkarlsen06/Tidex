@@ -7,7 +7,7 @@ struct FriendsChatMenuView: View {
   @Bindable var state: FriendsChatMenuState
   @State private var contentOrigin = CGPoint.zero
 
-  private static let actionWidth: CGFloat = 208
+  @ScaledMetric(relativeTo: .body) private var actionWidth: CGFloat = 208
 
   private var content: FriendsChatMenuContent { state.content }
   private var isOpen: Bool { state.isOpen }
@@ -72,7 +72,9 @@ struct FriendsChatMenuView: View {
     if let reactions = content.reactions {
       FriendsChatMenuReactionBar(
         reactions: reactions,
-        isSearching: $state.isSearching.animation(.easeOut(duration: 0.25))
+        isSearching: $state.isSearching.animation(
+          MotionTokens.optionalAnimation(.subtle, reduceMotion: state.reduceMotion)
+        )
       ) { state.choose(.reaction($0)) }
       .scaleEffect(grownScale, anchor: anchor(vertical: .bottom))
       .opacity(isOpen ? 1 : 0)
@@ -87,7 +89,9 @@ struct FriendsChatMenuView: View {
       .friendsChatMenuPart(.row)
     Text(content.createdAt.formatted(.dateTime.day().month(.abbreviated).hour().minute()))
       .font(.tidexCaptionStrong)
-      .foregroundStyle(Color.tidexTextMuted)
+      .monospacedDigit()
+      .foregroundStyle(Color.tidexTextSecondary)
+      .fixedSize(horizontal: false, vertical: true)
       .opacity(showsBelow ? 1 : 0)
       .accessibilityHidden(!showsBelow)
       .friendsChatMenuPart(.time)
@@ -110,24 +114,26 @@ struct FriendsChatMenuView: View {
         } label: {
           HStack {
             Text(action.title())
+              .multilineTextAlignment(.leading)
+              .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: Spacing.xs)
             action.icon()
               .renderingMode(.template)
               .accessibilityHidden(true)
           }
           .foregroundStyle(action == .delete ? Color.tidexError : Color.tidexTextPrimary)
-          .padding(.horizontal, 12)
-          .padding(.vertical, 11)
-          .frame(width: Self.actionWidth)
+          .padding(.horizontal, Spacing.sm)
+          .padding(.vertical, Spacing.xs)
+          .frame(maxWidth: min(actionWidth, 300), minHeight: 44)
           .background(
             Color.tidexSurfacePrimary, in: RoundedRectangle(cornerRadius: 12, style: .continuous)
           )
           .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TidexPressStyle())
       }
     }
-    .fixedSize()
+    .fixedSize(horizontal: false, vertical: true)
   }
 
   private func anchor(vertical: VerticalEdge) -> UnitPoint {
@@ -141,7 +147,9 @@ struct FriendsChatMenuView: View {
 
   private func backdropTapped() {
     if state.isSearching {
-      withAnimation(.easeOut(duration: 0.25)) { state.isSearching = false }
+      MotionTokens.animate(.subtle, reduceMotion: state.reduceMotion) {
+        state.isSearching = false
+      }
     } else {
       state.choose(nil)
     }

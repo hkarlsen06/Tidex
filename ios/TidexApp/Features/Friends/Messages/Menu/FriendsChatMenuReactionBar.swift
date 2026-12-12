@@ -31,7 +31,7 @@ struct FriendsChatMenuReactionBar: View {
   }
 
   private var buttons: some View {
-    HStack(spacing: 16) {
+    HStack(spacing: 0) {
       ForEach(emojis, id: \.self) { emoji in
         let isCurrent = reactions.current.contains(emoji)
         Button {
@@ -39,13 +39,12 @@ struct FriendsChatMenuReactionBar: View {
         } label: {
           Text(verbatim: emoji)
             .font(.title3)
-            .background {
-              if isCurrent {
-                Circle().fill(Color.tidexBrandPrimary).padding(-6)
-              }
-            }
+            .padding(Spacing.xxxs)
+            .background(isCurrent ? Color.tidexBrandPrimary : .clear, in: Circle())
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TidexPressStyle())
         .accessibilityLabel(
           Text(
             isCurrent
@@ -53,19 +52,25 @@ struct FriendsChatMenuReactionBar: View {
         )
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
       }
-      Button {
-        isSearching = true
-      } label: {
-        Image(systemName: "face.smiling")
-          .imageScale(.large)
-          .foregroundStyle(Color.tidexTextMuted)
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel(Text(.friendsChatMenuMoreEmoji))
+      moreButton
     }
-    .padding(.horizontal, 16)
-    .padding(.vertical, 10)
+    .padding(.horizontal, Spacing.xxxs)
+    .padding(.vertical, Spacing.xxs)
     .fixedSize()
+  }
+
+  private var moreButton: some View {
+    Button {
+      isSearching = true
+    } label: {
+      Image(systemName: "face.smiling")
+        .imageScale(.large)
+        .foregroundStyle(Color.tidexTextSecondary)
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(TidexPressStyle())
+    .accessibilityLabel(Text(.friendsChatMenuMoreEmoji))
   }
 }
 

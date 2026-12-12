@@ -43,6 +43,7 @@ struct FriendsChatMessageRowContent: View {
   /// Reply, copy, edit, forward, delete, report and quick reactions, as VoiceOver actions.
   var accessibilityActions: [FriendsChatAccessibilityAction] = []
 
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.openURL) private var openURL
   @State private var replySwipeOffset: CGFloat = 0
   @State private var activeReplySwipePayloadId: String?
@@ -398,35 +399,24 @@ struct FriendsChatMessageRowContent: View {
   }
 
   private var metadataRow: some View {
-    HStack(spacing: Spacing.xxs) {
-      if isCurrentUser {
-        if let inlineMetadataStatus {
-          statusView(inlineMetadataStatus)
-        }
-
-        if message.editedAt != nil {
-          editedLabel
-        }
-
-      } else {
-        if message.editedAt != nil {
-          editedLabel
-        }
-
-        if let inlineMetadataStatus {
-          statusView(inlineMetadataStatus)
-        }
-      }
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.xxs) { metadata }
+      VStack(alignment: isCurrentUser ? .trailing : .leading, spacing: Spacing.xxs) { metadata }
     }
     .font(.tidexMicro)
     .foregroundStyle(Color.tidexTextMuted)
-    .fixedSize(horizontal: true, vertical: false)
+    .fixedSize(horizontal: false, vertical: true)
+  }
+
+  @ViewBuilder
+  private var metadata: some View {
+    if !isCurrentUser, message.editedAt != nil { editedLabel }
+    if let inlineMetadataStatus { statusView(inlineMetadataStatus) }
+    if isCurrentUser, message.editedAt != nil { editedLabel }
   }
 
   private var editedLabel: some View {
     Text(.friendsChatEdited)
-      .lineLimit(1)
-      .fixedSize(horizontal: true, vertical: false)
       // The message label already says it was edited.
       .accessibilityHidden(true)
   }
@@ -517,9 +507,10 @@ struct FriendsChatMessageRowContent: View {
 
       Text(message.createdAt.toHourMinuteString())
         .font(.tidexMicro)
+        .monospacedDigit()
         .foregroundStyle(Color.tidexTextMuted)
         .lineLimit(1)
-        .fixedSize(horizontal: true, vertical: false)
+        .minimumScaleFactor(0.6)
         .frame(width: FriendsChatTimestampRevealResolver.revealWidth, alignment: .trailing)
         .padding(.trailing, Spacing.sm)
         .opacity(timestampRevealOpacity)
@@ -610,7 +601,7 @@ struct FriendsChatMessageRowContent: View {
     guard timestampRevealOffset != 0 else {
       return
     }
-    withAnimation(.easeOut(duration: Self.replySwipeResetAnimationDuration)) {
+    withAnimation(swipeResetAnimation) {
       timestampRevealOffset = 0
     }
   }
@@ -654,7 +645,11 @@ struct FriendsChatMessageRowContent: View {
         .accessibilityHidden(true)
     }
     .frame(width: 44, height: 32)
-    .scaleEffect(replySwipeActionScale)
+    .scaleEffect(reduceMotion ? 1 : replySwipeActionScale)
+  }
+
+  private var swipeResetAnimation: Animation? {
+    reduceMotion ? nil : .easeOut(duration: Self.replySwipeResetAnimationDuration)
   }
 
   private var replySwipeDirection: FriendsChatReplySwipeDirection {
@@ -752,9 +747,7 @@ struct FriendsChatMessageRowContent: View {
       velocity: value.velocity.width
     )
 
-    withAnimation(
-      .easeOut(duration: Self.replySwipeResetAnimationDuration), completionCriteria: .removed
-    ) {
+    withAnimation(swipeResetAnimation, completionCriteria: .removed) {
       replySwipeOffset = 0
     } completion: {
       guard activeReplySwipePayloadId == id else { return }
@@ -785,70 +778,52 @@ struct FriendsChatMessageRowContent: View {
 
   @ViewBuilder
   private func statusView(_ messageStatus: FriendsChatMessageStatus) -> some View {
-    switch messageStatus {
-    case .sending:
-      HStack(spacing: 3) {
-        ProgressView()
-          .controlSize(.mini)
+    HStack(spacing: Spacing.xxs) {
+      // The message label carries the delivery state. Retry stays reachable for Voice Control.
+      statusLabel(messageStatus)
+        .accessibilityHidden(true)
 
-        Text(.friendsChatStatusSending)
-          .lineLimit(1)
-          .minimumScaleFactor(0.9)
-          .fixedSize(horizontal: true, vertical: false)
+      if messageStatus == .failed {
+        Button(action: onRetry) {
+          Text(.commonRetry)
+            .font(.tidexFootnoteMedium)
+            .foregroundStyle(Color.tidexBlueText)
+            .padding(.horizontal, Spacing.xs)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(TidexPressStyle())
       }
-      // The message label already says the delivery state.
-      .accessibilityHidden(true)
+    }
+  }
+
+  @ViewBuilder
+  private func statusLabel(_ status: FriendsChatMessageStatus) -> some View {
+    switch status {
+    case .sending:
+      ProgressView().controlSize(.mini)
+      Text(.friendsChatStatusSending)
 
     case .delivered:
-      HStack(spacing: 3) {
-        Image(systemName: "checkmark")
-          .font(.tidexMicro.weight(.semibold))
-          .accessibilityHidden(true)
-
-        Text(.friendsChatStatusDelivered)
-          .lineLimit(1)
-          .fixedSize(horizontal: true, vertical: false)
-      }
-      .accessibilityHidden(true)
+      Image(systemName: "checkmark")
+        .font(.tidexMicro.weight(.semibold))
+        .accessibilityHidden(true)
+      Text(.friendsChatStatusDelivered)
 
     case .read:
-      HStack(spacing: 3) {
-        Image(systemName: "checkmark.circle.fill")
-          .font(.tidexMicro.weight(.semibold))
-          .foregroundStyle(Color.tidexBlueText)
-          .accessibilityHidden(true)
-
-        Text(.friendsChatStatusRead)
-          .lineLimit(1)
-          .fixedSize(horizontal: true, vertical: false)
-      }
-      .accessibilityHidden(true)
+      Image(systemName: "checkmark.circle.fill")
+        .font(.tidexMicro.weight(.semibold))
+        .foregroundStyle(Color.tidexBlueText)
+        .accessibilityHidden(true)
+      Text(.friendsChatStatusRead)
 
     case .failed:
-      HStack(spacing: 4) {
-        Image(systemName: "exclamationmark.circle.fill")
-          .font(.tidexMicro.weight(.semibold))
-          .foregroundStyle(Color.tidexError)
-          .accessibilityHidden(true)
-
-        Text(.friendsChatStatusFailed)
-          .foregroundStyle(Color.tidexError)
-          .lineLimit(1)
-          .minimumScaleFactor(0.9)
-          .fixedSize(horizontal: true, vertical: false)
-          // The message label says "Failed". The Retry button stays reachable for Voice Control.
-          .accessibilityHidden(true)
-
-        Button {
-          onRetry()
-        } label: {
-          Text(.commonRetry)
-            .foregroundStyle(Color.tidexBlueText)
-            .lineLimit(1)
-            .fixedSize(horizontal: true, vertical: false)
-        }
-        .buttonStyle(.plain)
-      }
+      Image(systemName: "exclamationmark.circle.fill")
+        .font(.tidexMicro.weight(.semibold))
+        .foregroundStyle(Color.tidexError)
+        .accessibilityHidden(true)
+      Text(.friendsChatStatusFailed)
+        .foregroundStyle(Color.tidexError)
     }
   }
 
@@ -906,14 +881,17 @@ struct FriendsChatMessageRowContent: View {
             if reaction.count > 1 {
               Text("\(reaction.count)")
                 .font(.tidexCaptionRegular)
+                .monospacedDigit()
                 .foregroundStyle(Color.tidexTextSecondary)
             }
           }
-          .padding(.horizontal, 2)
-          .padding(.vertical, 1)
+          .padding(.horizontal, Spacing.xxs)
+          .padding(.vertical, Spacing.micro)
+          .background(Color.tidexSurfacePrimary, in: Capsule())
+          .overlay { Capsule().strokeBorder(Color.tidexSeparator) }
           .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TidexPressStyle())
         .disabled(!message.canReact)
       }
     }

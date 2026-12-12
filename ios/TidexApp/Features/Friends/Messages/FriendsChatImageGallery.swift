@@ -154,6 +154,7 @@ struct FriendsChatImageGalleryOverlay: View {
   let onDismiss: () -> Void
   let onSaveImage: (UIImage) async -> Bool
 
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var selectedAttachmentID: String
   @State private var loadedImagesByAttachmentID: [String: UIImage] = [:]
   @State private var savedAttachmentIDs: Set<String> = []
@@ -218,42 +219,20 @@ struct FriendsChatImageGalleryOverlay: View {
 
   private var topBar: some View {
     HStack {
-      if let selectedImage {
-        Button {
-          saveSelectedImage(selectedImage)
-        } label: {
-          Image(systemName: saveButtonIconName)
-            .font(.system(size: 30))
-            .foregroundStyle(Color.white.opacity(0.88))
-            .frame(width: 44, height: 44)
-            .background(
-              Circle()
-                .fill(Color.black.opacity(0.32))
-            )
-        }
-        .buttonStyle(.plain)
-        .disabled(savingAttachmentID == selectedAttachmentID)
-        .accessibilityLabel(
-          Text(saveButtonAccessibilityLabel)
-        )
+      let isSaving = savingAttachmentID == selectedAttachmentID
+      Button {
+        if let selectedImage { saveSelectedImage(selectedImage) }
+      } label: {
+        GalleryControlIcon(systemName: saveButtonIconName, isBusy: isSaving)
       }
+      .buttonStyle(TidexPressStyle())
+      .disabled(selectedImage == nil || isSaving)
+      .opacity(selectedImage == nil ? 0.5 : 1)
+      .accessibilityLabel(Text(saveButtonAccessibilityLabel))
+      .accessibilityValue(isSaving ? Text(.commonLoading) : Text(verbatim: ""))
 
       Spacer()
-
-      Button {
-        onDismiss()
-      } label: {
-        Image(systemName: "xmark.circle.fill")
-          .font(.system(size: 30))
-          .foregroundStyle(Color.white.opacity(0.88))
-          .frame(width: 44, height: 44)
-          .background(
-            Circle()
-              .fill(Color.black.opacity(0.32))
-          )
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel(Text(.commonDismiss))
+      GalleryDismissButton(onDismiss: onDismiss)
     }
     .padding(.vertical, Spacing.xs)
   }
@@ -266,12 +245,13 @@ struct FriendsChatImageGalleryOverlay: View {
           Text(.friendsAccessibilityPosition(selectedIndex + 1, attachments.count))
         )
         .font(.tidexFootnoteMedium)
-        .foregroundStyle(Color.white.opacity(0.88))
+        .monospacedDigit()
+        .foregroundStyle(Color.tidexTextOnBrand)
         .padding(.horizontal, Spacing.sm)
         .padding(.vertical, Spacing.xs)
         .background(
           Capsule(style: .continuous)
-            .fill(Color.black.opacity(0.35))
+            .fill(Color.tidexDarkBackgroundColor.opacity(0.68))
         )
         .allowsHitTesting(false)
     }
@@ -344,7 +324,7 @@ struct FriendsChatImageGalleryOverlay: View {
 
       await MainActor.run {
         if didSave {
-          withAnimation(.snappy(duration: 0.18)) {
+          MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
             _ = savedAttachmentIDs.insert(attachmentID)
           }
         }
@@ -357,6 +337,34 @@ struct FriendsChatImageGalleryOverlay: View {
   }
 }
 
+private struct GalleryControlIcon: View {
+  let systemName: String
+  var isBusy = false
+
+  var body: some View {
+    Image(systemName: systemName)
+      .font(.system(size: 30))
+      .foregroundStyle(Color.tidexTextOnBrand)
+      .frame(width: 44, height: 44)
+      .tidexBusyLabel(isBusy)
+      .background(Color.tidexDarkBackgroundColor.opacity(0.68), in: Circle())
+      .contentShape(Circle())
+      .accessibilityHidden(true)
+  }
+}
+
+private struct GalleryDismissButton: View {
+  let onDismiss: () -> Void
+
+  var body: some View {
+    Button(action: onDismiss) {
+      GalleryControlIcon(systemName: "xmark.circle.fill")
+    }
+    .buttonStyle(TidexPressStyle())
+    .accessibilityLabel(Text(.commonDismiss))
+  }
+}
+
 struct FriendsChatImageGalleryUnavailableOverlay: View {
   let onDismiss: () -> Void
 
@@ -364,22 +372,9 @@ struct FriendsChatImageGalleryUnavailableOverlay: View {
     ZStack(alignment: .topTrailing) {
       Color.black.ignoresSafeArea()
 
-      Button {
-        onDismiss()
-      } label: {
-        Image(systemName: "xmark.circle.fill")
-          .font(.system(size: 30))
-          .foregroundStyle(Color.white.opacity(0.88))
-          .frame(width: 44, height: 44)
-          .background(
-            Circle()
-              .fill(Color.black.opacity(0.32))
-          )
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel(Text(.commonDismiss))
-      .padding(.top, Spacing.mlg)
-      .padding(.horizontal, Spacing.mlg)
+      GalleryDismissButton(onDismiss: onDismiss)
+        .padding(.top, Spacing.mlg)
+        .padding(.horizontal, Spacing.mlg)
     }
     .task {
       await MainActor.run {
@@ -397,6 +392,8 @@ private struct FriendsChatImageGalleryPage: View {
   let onZoomStateChanged: (Bool) -> Void
 
   @State private var loader: FriendsChatImageLoader
+  @State private var didFinishLoading = false
+  @State private var loadAttempt = 0
 
   init(
     attachment: FriendMessageAttachment,
@@ -425,23 +422,24 @@ private struct FriendsChatImageGalleryPage: View {
         )
         .accessibilityLabel(Text(.friendsChatPreviewImage))
         .accessibilityAddTraits(.isImage)
-      } else if loader.isLoading {
-        ProgressView()
-          .tint(.white.opacity(0.8))
+      } else if didFinishLoading {
+        retryImage
       } else {
-        Image(systemName: "photo")
-          .font(.system(size: 28, weight: .medium))
-          .foregroundStyle(Color.white.opacity(0.6))
-          .accessibilityLabel(Text(.friendsChatPreviewImage))
+        ProgressView()
+          .tint(.tidexTextOnBrand)
+          .accessibilityLabel(Text(.commonLoading))
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .contentShape(Rectangle())
-    .task(id: attachment.id) {
+    .task(id: loadAttempt) {
+      didFinishLoading = false
       await loader.loadIfNeeded(attachment: attachment)
+      guard !Task.isCancelled else { return }
       if let image = loader.image {
         onImageLoaded(image)
       }
+      didFinishLoading = true
     }
     .onChange(of: loader.image) { _, newImage in
       guard let newImage else { return }
@@ -452,6 +450,26 @@ private struct FriendsChatImageGalleryPage: View {
         onZoomStateChanged(false)
       }
     }
+  }
+
+  private var retryImage: some View {
+    Button {
+      loadAttempt += 1
+    } label: {
+      Label(String(localized: .commonRetry), systemImage: "arrow.clockwise")
+        .font(.tidexBodyMedium)
+        .foregroundStyle(Color.tidexTextOnBrand)
+        .padding(.horizontal, Spacing.md)
+        .padding(.vertical, Spacing.sm)
+        .frame(minHeight: 44)
+        .background(Color.tidexTextOnBrand.opacity(0.16), in: Capsule())
+        .contentShape(Capsule())
+    }
+    .buttonStyle(TidexPressStyle())
+    .accessibilityLabel(
+      FriendsChatMessageAccessibility.join([
+        String(localized: .commonRetry), String(localized: .friendsChatPreviewImage),
+      ]))
   }
 }
 
@@ -579,7 +597,7 @@ private struct FriendsChatZoomableImageView: UIViewRepresentable {
         width: width,
         height: height
       )
-      scrollView.zoom(to: zoomRect, animated: true)
+      scrollView.zoom(to: zoomRect, animated: !UIAccessibility.isReduceMotionEnabled)
       scrollView.isScrollEnabled = true
       scrollView.panGestureRecognizer.isEnabled = true
       setZoomState(true)

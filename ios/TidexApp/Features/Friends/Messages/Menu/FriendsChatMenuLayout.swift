@@ -67,8 +67,8 @@ struct FriendsChatMenuLayout: Layout {
         side: side,
         bubbleInset: bubbleInset,
         reactions: size(of: .reactions, width: usableWidth),
-        time: size(of: .time),
-        actions: size(of: .actions),
+        time: size(of: .time, width: usableWidth),
+        actions: size(of: .actions, width: usableWidth),
         showsBelow: showsBelow
       ))
   }
