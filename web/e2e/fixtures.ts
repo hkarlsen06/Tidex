@@ -138,7 +138,7 @@ export const test = base.extend<{ accounts: Accounts; auth: AuthMode }, { backen
     },
     { scope: "worker", auto: true },
   ],
-  accounts: async ({ auth, baseURL }, use) => {
+  accounts: async ({ auth, baseURL, browserName }, use) => {
     const emails: string[] = [];
     await use({
       email() {
@@ -186,6 +186,11 @@ export const test = base.extend<{ accounts: Accounts; auth: AuthMode }, { backen
           const token = mintToken({ sub: user.id, sid: fakeSessionId(), email: user.email, name });
           await page.context().addCookies([{ name: E2E_TOKEN_COOKIE, value: token, url: baseURL! }]);
           await page.goto("/sign-in");
+          // WebKit can cancel the next navigation while it commits the sign-in redirect.
+          if (browserName === "webkit") {
+            await page.locator("main#main").waitFor();
+            await page.waitForLoadState("networkidle");
+          }
           return;
         }
         await setupClerkTestingToken({ page });
