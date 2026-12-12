@@ -80,8 +80,12 @@ export function ProfileScreen() {
           onClick={() => setEditing("username")}
         />
         <ListRow
-          title={t("profile.personalInfo.emailLabel")}
-          value={email}
+          title={
+            <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+              <span>{t("profile.personalInfo.emailLabel")}</span>
+              <bdi dir="ltr" className="min-w-0 text-balance break-all text-text-2">{email}</bdi>
+            </span>
+          }
           chevron={canChangeEmail}
           disabled={offline}
           trailing={canChangeEmail ? undefined : <Lock className="size-4 shrink-0 text-text-3" aria-hidden />}

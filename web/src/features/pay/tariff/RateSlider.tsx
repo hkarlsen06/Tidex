@@ -35,7 +35,7 @@ export function RateSlider({ value, onChange, currency }: { value: number; onCha
   };
 
   const symbolText = <span className="text-body font-medium text-text-2">{symbol}</span>;
-  const valueStyle = "h-11 w-[9ch] rounded-md px-1 text-center text-title2 font-semibold tabular";
+  const valueStyle = "h-11 w-[8ch] rounded-md px-1 text-center text-title2 font-semibold tabular";
   const rate =
     typing === null ? (
       <button
@@ -86,7 +86,7 @@ export function RateSlider({ value, onChange, currency }: { value: number; onCha
           }}
           onClick={typing === null ? startTyping : finishTyping}
           data-testid="wage.type-rate"
-          className="press-control ms-auto inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-subheadline font-medium text-link hover:bg-surface"
+          className="press-control ms-auto -me-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-subheadline font-medium text-link hover:bg-surface"
         >
           {typing === null ? <Keyboard className="size-4 shrink-0" aria-hidden /> : <Check className="size-4 shrink-0" aria-hidden />}
           <span className="grid *:[grid-area:1/1]">
