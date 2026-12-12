@@ -182,8 +182,8 @@ function useGateState(): GateValue {
     else gate = { kind: "app", viewer, settings };
   }
 
-  // ROUTE-02: a signed-in launch that stays loading this long shows the retry screen.
-  const waiting = gate.kind === "loading" && signedIn;
+  // The launch budget includes Clerk loading, before we know whether a session exists.
+  const waiting = gate.kind === "loading";
   const attempt = useAuthAttempt();
   useEffect(() => {
     if (!waiting) {
@@ -196,10 +196,14 @@ function useGateState(): GateValue {
   if (waiting && stalled) gate = { kind: "sessionUnavailable", reason: "timeout" };
 
   const retry = useCallback(() => {
+    if (!isLoaded) {
+      window.location.reload();
+      return;
+    }
     setStalled(false);
     setLookup(null);
     authRetry.bump();
-  }, []);
+  }, [isLoaded]);
 
   // A person who left the screen and comes back has probably fixed the connection; iOS
   // re-runs checkSession on every foreground and token refresh the same way.

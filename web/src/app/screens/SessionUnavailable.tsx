@@ -1,3 +1,4 @@
+import { useAuth } from "@clerk/react";
 import { WifiOff } from "lucide-react";
 import { useState } from "react";
 import { t } from "@/i18n";
@@ -6,9 +7,10 @@ import { EmptyState } from "@/ui/EmptyState";
 import { useGate } from "../gate";
 import { useSignOut } from "../session";
 
-/** Clerk has a session but the Tidex user could not be loaded (RootView's sessionUnavailable). */
+/** Sign-in or the Tidex profile took too long to load. */
 export function SessionUnavailable() {
   const { retry } = useGate();
+  const { isLoaded, isSignedIn } = useAuth();
   const signOut = useSignOut();
   const [signingOut, setSigningOut] = useState(false);
   return (
@@ -20,16 +22,18 @@ export function SessionUnavailable() {
         action={
           <div className="flex flex-col items-center gap-2">
             <Button onClick={retry}>{t("common.retry")}</Button>
-            <Button
-              variant="plain"
-              loading={signingOut}
-              onClick={() => {
-                setSigningOut(true);
-                void signOut().finally(() => setSigningOut(false));
-              }}
-            >
-              {t("userMenu.logout")}
-            </Button>
+            {isLoaded && isSignedIn && (
+              <Button
+                variant="plain"
+                loading={signingOut}
+                onClick={() => {
+                  setSigningOut(true);
+                  void signOut().finally(() => setSigningOut(false));
+                }}
+              >
+                {t("userMenu.logout")}
+              </Button>
+            )}
           </div>
         }
       />

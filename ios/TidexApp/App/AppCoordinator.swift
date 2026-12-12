@@ -307,13 +307,11 @@ final class AppCoordinator {
   /// Runs outside the tracked tasks, so a sign-out that cancels them can't cut this short
   /// halfway. Sign-out can still cancel the wait before this.
   private func leaveLoadingAfterTimeout() async {
+    guard appState == .loading else { return }
     authStateUpdateToken = nil
 
-    let session = await AuthSessionManager.shared.getSessionOrLocal()
-    // The normal launch flow may have finished while the stored session loaded.
-    guard appState == .loading else { return }
-
-    if let session {
+    // At the deadline a second remote lookup can add another 20 seconds.
+    if let session = AuthSessionManager.shared.localPresentationSession() {
       launchLog.error("[Launch] Hard loading timeout (15s) – proceeding to authenticated")
       AuthDiagnosticsReporter.shared.rememberAuthenticatedUserId(session.normalizedUserId)
       await enterAuthenticatedState(session: session)
