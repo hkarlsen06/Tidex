@@ -24,6 +24,7 @@ extension DashboardView {
     ) {
       content()
         .frame(maxWidth: AdaptiveMaxWidth.tabContent)
+        .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 0 : Spacing.lg)
         .tidexContainerMargins()
         .padding(.top, Spacing.lg)
         .padding(.bottom, MonthPickerLayout.totalBottomInset + Spacing.lg)
@@ -267,10 +268,16 @@ extension DashboardView {
       }
   }
 
-  private var clockButtonsLayout: AnyLayout {
-    dynamicTypeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(spacing: Spacing.sm))
-      : AnyLayout(HStackLayout(spacing: Spacing.sm))
+  private func clockButtonsLayout<Buttons: View>(
+    @ViewBuilder _ buttons: () -> Buttons
+  ) -> some View {
+    let controls: Buttons = buttons()
+    return ViewThatFits(in: .horizontal) {
+      if !dynamicTypeSize.isAccessibilitySize {
+        HStack(spacing: Spacing.sm) { controls }
+      }
+      VStack(spacing: Spacing.sm) { controls }
+    }
   }
 
   private func clockButtonsSection() -> some View {
@@ -327,17 +334,16 @@ extension DashboardView {
           .font(.tidexCaption)
       }
       .tidexActionLabel()
-      .foregroundStyle(
-        isEnabled
-          ? Color.tidexTextPrimary
-          : Color.tidexTextMuted
-      )
+      .foregroundStyle(isEnabled ? Color.tidexBlueText : Color.tidexTextSecondary)
       .background(
-        Capsule()
-          .fill(Color.tidexSurfacePrimary)
+        isEnabled ? Color.tidexBlue.opacity(0.08) : Color.tidexSurfacePrimary,
+        in: Capsule()
       )
-      .clipShape(Capsule())
-      .contentShape(Capsule())
+      .overlay {
+        if isEnabled {
+          Capsule().strokeBorder(Color.tidexBlueText.opacity(0.24), lineWidth: 1)
+        }
+      }
     }
     .buttonStyle(TidexPressStyle())
     .disabled(!isEnabled)
