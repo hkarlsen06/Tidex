@@ -5,72 +5,67 @@ import SwiftUI
 struct DurationPicker: View {
   @Binding var endCondition: EndCondition?
 
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-  @State private var durationType: DurationType = .months
+  @State private var durationType: DurationType = .indefinite
   @State private var monthsValue: Int = 6
   @State private var yearsValue: Int = 1
   // swiftlint:disable:next explicit_type_interface no_magic_numbers type_contents_order
   @State private var endDate = Date().addingTimeInterval(180 * 24 * 60 * 60)  // 6 months ahead
 
-  private enum DurationType: String, CaseIterable, Identifiable {
+  private enum DurationType: CaseIterable, Hashable {
     case indefinite
     case months
     case years
     case endDate
 
-    var id: String { rawValue }
-
-    var label: String {
+    var title: LocalizedStringResource {
       switch self {
-      case .indefinite: return String(localized: .addShiftDurationIndefinite)
-      case .months: return String(localized: .addShiftDurationMonths)
-      case .years: return String(localized: .addShiftDurationYears)
-      case .endDate: return String(localized: .addShiftDurationEndDate)
+      case .indefinite: .addShiftDurationIndefinite
+      case .months: .addShiftDurationMonths
+      case .years: .addShiftDurationYears
+      case .endDate: .addShiftDurationEndDate
       }
     }
   }
 
+  private var selection: Binding<DurationType> {
+    Binding(
+      get: { durationType },
+      set: { type in
+        durationType = type
+        updateEndCondition()
+      })
+  }
+
   var body: some View {
-    VStack(spacing: Spacing.md) {
-      // Duration type selector
-      HStack(spacing: Spacing.xs) {
-        Text(.addShiftDuration)
-          .font(.tidexLabelStrong)
-          .foregroundStyle(Color.tidexTextMuted)
-          .textCase(.uppercase)
-          .accessibilityAddTraits(.isHeader)
+    VStack(alignment: .leading, spacing: Spacing.sm) {
+      Text(.addShiftDuration)
+        .font(.tidexLabelStrong)
+        .foregroundStyle(Color.tidexTextMuted)
+        .textCase(.uppercase)
+        .accessibilityAddTraits(.isHeader)
 
-        Spacer()
-      }
+      AdaptiveCalendarPicker(
+        selection: selection,
+        options: DurationType.allCases.map { CalendarPickerOption(value: $0, title: $0.title) }
+      )
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel(Text(.addShiftDuration))
 
-      // Type buttons
-      ScrollView(.horizontal, showsIndicators: false) {
-        HStack(spacing: Spacing.xs) {
-          ForEach(DurationType.allCases) { type in
-            DurationTypeButton(
-              label: type.label,
-              isSelected: durationType == type
-            ) {
-              withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)) {
-                durationType = type
-                updateEndCondition()
-              }
-            }
-          }
-        }
-      }
-
-      // Value input based on type
       switch durationType {
       case .indefinite:
         IndefiniteDescription()
 
       case .months:
-        MonthsSlider(value: $monthsValue, onValueChange: updateEndCondition)
+        DurationValueSlider(
+          value: $monthsValue, range: 1...24,
+          label: .addShiftDurationMonths, valueLabel: .addShiftMonthPlural(monthsValue),
+          onValueChange: updateEndCondition)
 
       case .years:
-        YearsSlider(value: $yearsValue, onValueChange: updateEndCondition)
+        DurationValueSlider(
+          value: $yearsValue, range: 1...5,
+          label: .addShiftDurationYears, valueLabel: .addShiftYearPlural(yearsValue),
+          onValueChange: updateEndCondition)
 
       case .endDate:
         EndDatePicker(date: $endDate, onDateChange: updateEndCondition)
@@ -121,28 +116,6 @@ struct DurationPicker: View {
   }
 }
 
-// MARK: - Duration Type Button
-
-private struct DurationTypeButton: View {
-  let label: String
-  let isSelected: Bool
-  let action: () -> Void
-
-  var body: some View {
-    Button(action: action) {
-      Text(label)
-        .font(isSelected ? .tidexLabelStrong : .tidexSubheadline)
-        .foregroundStyle(isSelected ? Color.tidexTextOnBrand : Color.tidexTextSecondary)
-        .padding(.horizontal, Spacing.md)
-        .padding(.vertical, Spacing.sm)
-        .background(isSelected ? Color.tidexBlue : Color.tidexSurfaceSecondary)
-        .clipShape(Capsule())
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
-  }
-}
-
 // MARK: - Indefinite Description
 
 private struct IndefiniteDescription: View {
@@ -161,26 +134,24 @@ private struct IndefiniteDescription: View {
     }
     .padding(Spacing.md)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Color.tidexSurfaceSecondary)
-    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
+    .tidexRowSurface(cornerRadius: CornerRadius.lg, fillColor: .tidexSurfaceSecondary)
   }
 }
 
-// MARK: - Months Slider
-
-private struct MonthsSlider: View {
+private struct DurationValueSlider: View {
   @Binding var value: Int
+  let range: ClosedRange<Double>
+  let label: LocalizedStringResource
+  let valueLabel: LocalizedStringResource
   let onValueChange: () -> Void
 
   var body: some View {
-    VStack(spacing: Spacing.sm) {
-      HStack {
-        Text(String(localized: .addShiftMonthPlural(value)))
-          .font(.tidexButton)
-          .foregroundStyle(Color.tidexTextPrimary)
-
-        Spacer()
-      }
+    VStack(alignment: .leading, spacing: Spacing.sm) {
+      Text(valueLabel)
+        .font(.tidexButton)
+        .monospacedDigit()
+        .foregroundStyle(Color.tidexTextPrimary)
+        .accessibilityHidden(true)
 
       Slider(
         value: Binding(
@@ -189,50 +160,14 @@ private struct MonthsSlider: View {
             value = Int(newValue)
             onValueChange()
           }
-        ), in: 1...24, step: 1
+        ), in: range, step: 1
       )
       .tint(.tidexBlue)
-      .accessibilityLabel(Text(.addShiftDurationMonths))
-      .accessibilityValue(Text(.addShiftMonthPlural(value)))
+      .accessibilityLabel(Text(label))
+      .accessibilityValue(Text(valueLabel))
     }
     .padding(Spacing.md)
-    .background(Color.tidexSurfaceSecondary)
-    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
-  }
-}
-
-// MARK: - Years Slider
-
-private struct YearsSlider: View {
-  @Binding var value: Int
-  let onValueChange: () -> Void
-
-  var body: some View {
-    VStack(spacing: Spacing.sm) {
-      HStack {
-        Text(String(localized: .addShiftYearPlural(value)))
-          .font(.tidexButton)
-          .foregroundStyle(Color.tidexTextPrimary)
-
-        Spacer()
-      }
-
-      Slider(
-        value: Binding(
-          get: { Double(value) },
-          set: { newValue in
-            value = Int(newValue)
-            onValueChange()
-          }
-        ), in: 1...5, step: 1
-      )
-      .tint(.tidexBlue)
-      .accessibilityLabel(Text(.addShiftDurationYears))
-      .accessibilityValue(Text(.addShiftYearPlural(value)))
-    }
-    .padding(Spacing.md)
-    .background(Color.tidexSurfaceSecondary)
-    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
+    .tidexRowSurface(cornerRadius: CornerRadius.lg, fillColor: .tidexSurfaceSecondary)
   }
 }
 
@@ -255,14 +190,14 @@ private struct EndDatePicker: View {
         displayedComponents: .date
       )
       .datePickerStyle(.graphical)
+      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
       .tint(.tidexBlue)
       .onChange(of: date) { _, _ in
         onDateChange()
       }
     }
     .padding(Spacing.md)
-    .background(Color.tidexSurfaceSecondary)
-    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
+    .tidexRowSurface(cornerRadius: CornerRadius.lg, fillColor: .tidexSurfaceSecondary)
   }
 }
 

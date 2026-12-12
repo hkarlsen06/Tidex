@@ -11,6 +11,7 @@ struct AdaptiveCalendarPicker<Value: Hashable>: View {
   let options: [CalendarPickerOption<Value>]
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   init(selection: Binding<Value>, options: [CalendarPickerOption<Value>]) {
     self._selection = selection
@@ -20,15 +21,17 @@ struct AdaptiveCalendarPicker<Value: Hashable>: View {
 
   var body: some View {
     ViewThatFits(in: .horizontal) {
-      Picker(selection: animatedSelection) {
-        ForEach(options, id: \.value) { option in
-          Text(option.title).tag(option.value)
+      if !dynamicTypeSize.isAccessibilitySize {
+        Picker(selection: animatedSelection) {
+          ForEach(options, id: \.value) { option in
+            Text(option.title).tag(option.value)
+          }
+        } label: {
+          EmptyView()
         }
-      } label: {
-        EmptyView()
+        .pickerStyle(.segmented)
+        .controlSize(.large)
       }
-      .pickerStyle(.segmented)
-      .controlSize(.large)
 
       VStack(spacing: Spacing.xxs) {
         ForEach(options, id: \.value) { option in
@@ -42,7 +45,7 @@ struct AdaptiveCalendarPicker<Value: Hashable>: View {
   }
 
   private var animatedSelection: Binding<Value> {
-    $selection.animation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.8))
+    $selection.animation(MotionTokens.optionalAnimation(.feedback, reduceMotion: reduceMotion))
   }
 
   private func stackedOption(_ option: CalendarPickerOption<Value>) -> some View {
@@ -54,8 +57,11 @@ struct AdaptiveCalendarPicker<Value: Hashable>: View {
         .font(.tidexSubheadline.weight(.semibold))
         .foregroundStyle(isSelected ? Color.tidexTextPrimary : Color.tidexTextMuted)
         .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity, minHeight: 44)
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, Spacing.sm)
+        .padding(.vertical, Spacing.xs)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .contentShape(Rectangle())
         .background(
           RoundedRectangle(cornerRadius: CornerRadius.lg)
             .fill(isSelected ? Color.tidexGlassSurface : .clear))

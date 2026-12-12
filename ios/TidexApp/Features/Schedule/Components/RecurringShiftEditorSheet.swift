@@ -130,15 +130,11 @@ struct RecurringShiftEditorSheet: View {
 
   var body: some View {
     NavigationStack {
-      GeometryReader { geometry in
-        scrollContent(
-          availableHeight: (geometry.size.height - MonthPickerLayout.totalBottomInset)
-            .layoutLength())
-      }
-      .background(Color.tidexBackground)
-      .navigationTitle(String(localized: .recurringEditTitle))
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar { toolbarContent }
+      scrollContent
+        .background(Color.tidexBackground)
+        .navigationTitle(String(localized: .recurringEditTitle))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { toolbarContent }
     }
     .onAppear {
       initializeEditState()
@@ -157,7 +153,7 @@ struct RecurringShiftEditorSheet: View {
     }
   }
 
-  private func scrollContent(availableHeight: CGFloat) -> some View {
+  private var scrollContent: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.xl) {
         section(.shiftsTimeSection) {
@@ -183,10 +179,8 @@ struct RecurringShiftEditorSheet: View {
       }
       .frame(maxWidth: AdaptiveMaxWidth.tabContent)
       .tidexContainerMargins()
-      .padding(.top, Spacing.md)
-      .padding(.bottom, Spacing.bottomScrollMargin)  // Clears the month picker
+      .padding(.vertical, Spacing.md)
       .frame(maxWidth: .infinity)
-      .frame(minHeight: availableHeight, alignment: .top)
     }
     .monthSwipeGesture(
       onSwipeLeft: goToNextMonth,
@@ -194,8 +188,7 @@ struct RecurringShiftEditorSheet: View {
       isEnabled: true
     )
     .scrollDismissesKeyboard(.interactively)
-    .contentMargins(
-      .bottom, MonthPickerLayout.totalBottomInset + Spacing.md, for: .scrollContent)
+    .scrollBounceBehavior(.basedOnSize)
   }
 
   @ToolbarContentBuilder

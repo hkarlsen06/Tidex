@@ -219,11 +219,10 @@ private struct SwipeGestureView: UIViewRepresentable {
         }
       }
 
-      // A segmented control handles horizontal drags itself, so a swipe that starts on one
-      // never changes month.
+      // A drag that adjusts a native control belongs to that control, including in recurring edit.
       var hitView = view.hitTest(location, with: nil)
       while let current = hitView, current !== view {
-        if current is UISegmentedControl {
+        if current is UISegmentedControl || current is UISlider || current is UIDatePicker {
           return false
         }
         hitView = current.superview

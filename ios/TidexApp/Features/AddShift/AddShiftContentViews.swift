@@ -136,8 +136,6 @@ struct RecurringShiftContent: View {
 
       DurationPicker(endCondition: $viewModel.endCondition)
     }
-    // Extra bottom padding to clear the month picker
-    .padding(.bottom, Spacing.bottomScrollMargin)
   }
 
   private var titleSection: some View {

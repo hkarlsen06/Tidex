@@ -6,33 +6,24 @@ internal struct RepeatIntervalPicker: View {
   private static let maxRepeatInterval: Int = 8
 
   @Binding internal var interval: Int  // 0-8 (0 = weekly, 1 = biweekly, etc.)
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   internal var body: some View {
-    let layout =
-      dynamicTypeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
-      : AnyLayout(HStackLayout(spacing: Spacing.xs))
-    return layout {
+    TidexValueRow {
       Text(.addShiftRepeat)
         .font(.tidexBody)
         .foregroundStyle(Color.tidexTextPrimary)
-
+    } value: {
       Menu {
         ForEach(0...Self.maxRepeatInterval, id: \.self) { intervalOption in
-          Button(action: {
-            interval = intervalOption
-            // Haptic feedback
-            let generator: UIImpactFeedbackGenerator = .init(style: .light)
-            generator.impactOccurred()
-          }) {
-            Text(ordinalLabel(intervalOption))
-          }
+          option(intervalOption)
         }
       } label: {
         HStack(spacing: Spacing.xxs) {
           Text(ordinalLabel(interval))
             .font(.tidexBodyMedium)
+            .monospacedDigit()
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(Color.tidexBlueText)
 
           Image(systemName: "chevron.up.chevron.down")
@@ -42,17 +33,27 @@ internal struct RepeatIntervalPicker: View {
         }
         .padding(.horizontal, Spacing.sm)
         .padding(.vertical, Spacing.sm)
-        .background(Color.tidexSurfaceSecondary)
-        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous))
+        .frame(minHeight: 44)
+        .tidexRowSurface(cornerRadius: CornerRadius.md, fillColor: .tidexSurfaceSecondary)
       }
       .accessibilityLabel(Text(.addShiftRepeat))
       .accessibilityValue(Text(verbatim: ordinalLabel(interval)))
-
-      if !dynamicTypeSize.isAccessibilitySize {
-        Spacer()
-      }
     }
     .padding(.vertical, Spacing.xs)
+  }
+
+  private func option(_ index: Int) -> some View {
+    Button {
+      interval = index
+      Haptics.play(.light)
+    } label: {
+      if index == interval {
+        Label(ordinalLabel(index), systemImage: "checkmark")
+      } else {
+        Text(ordinalLabel(index))
+      }
+    }
+    .accessibilityAddTraits(index == interval ? .isSelected : [])
   }
 
   // Get localized ordinal label for interval
