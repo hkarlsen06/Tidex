@@ -1,5 +1,6 @@
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { cn } from "./cn";
+import { useMediaQuery } from "./useMediaQuery";
 
 /** Changes closer together than this can be one animation inside the box, which the box follows. */
 const FOLLOW_MS = 40;
@@ -19,19 +20,21 @@ const FOLLOW_PX = 48;
  * shadows inside it are whole at rest.
  */
 export function AutoHeight({ children, className }: { children: ReactNode; className?: string }) {
+  const reduce = useMediaQuery("(prefers-reduced-motion: reduce)");
   const box = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     const outer = box.current;
     const inner = content.current;
-    if (!outer || !inner) return;
+    if (!outer || !inner || reduce) return;
     let width = -1;
     let shown = -1;
     let changedAt = Number.NEGATIVE_INFINITY;
     let followEnd = 0;
+    let frame = 0;
     const settle = () => {
-      outer.style.overflow = "";
+      outer.style.overflowY = "";
     };
     const setHeight = (height: string) => {
       outer.style.transition = "none";
@@ -42,17 +45,14 @@ export function AutoHeight({ children, className }: { children: ReactNode; class
     const onEnd = (event: TransitionEvent) => {
       if (event.target === outer && event.propertyName === "height") settle();
     };
-    // ResizeObserver runs after layout and before paint, so the new height lands in the same frame
-    // as the content change and nothing spills out for a frame first.
     const observer = new ResizeObserver(([entry]) => {
       // A dialog scales on entry. Its transformed bounds would leave the body too short after it settles.
       const height = entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height;
-      const nextWidth = entry?.contentRect.width ?? width;
+      const nextWidth = entry.contentRect.width;
       const now = performance.now();
       const quick = now - changedAt < FOLLOW_MS;
       const initial = width === -1;
       const widthChanged = !initial && Math.abs(nextWidth - width) > 0.5;
-      const jump = initial || widthChanged || matchMedia("(prefers-reduced-motion: reduce)").matches;
       width = nextWidth;
       // Ignore sub-pixel rounding jitter from nested AutoHeights or fractional text metrics.
       if (!initial && !widthChanged && Math.abs(height - shown) < 0.5) return;
@@ -63,34 +63,41 @@ export function AutoHeight({ children, className }: { children: ReactNode; class
       if (!initial) changedAt = now;
       const following = outer.style.height === "auto";
       window.clearTimeout(followEnd);
-      if (jump) {
-        setHeight(`${height}px`);
-        settle();
-        return;
-      }
-      // offsetHeight also stays in layout coordinates while an ancestor scales.
-      if (quick && (following || Math.abs(height - outer.offsetHeight) <= FOLLOW_PX)) {
-        // Height auto tracks the content inside layout. A height set here would reach a box around
-        // this one, such as a phone sheet that positions itself from its size, a frame late.
-        setHeight("auto");
-        settle();
-        followEnd = window.setTimeout(() => setHeight(`${shown}px`), FOLLOW_MS * 2);
-        return;
-      }
-      // Coming from auto, start where the content was, not where it is now. Mid-glide, the
-      // transition turns towards the new height from where it is.
-      if (following) setHeight(`${from}px`);
-      outer.style.overflow = "hidden";
-      outer.style.height = `${height}px`;
+      window.cancelAnimationFrame(frame);
+
+      // Keep focus rings visible at the sides. Resize on the next frame so a nested box
+      // doesn't notify its sheet or parent AutoHeight again in the same observer pass.
+      if (!initial && !following) outer.style.overflowY = "clip";
+      const follow = quick && (following || Math.abs(height - outer.offsetHeight) <= FOLLOW_PX);
+      frame = window.requestAnimationFrame(() => {
+        if (initial || widthChanged) {
+          setHeight(`${height}px`);
+          settle();
+          return;
+        }
+        if (follow) {
+          // Let layout track an inner animation without adding a second transition.
+          if (!following) setHeight("auto");
+          settle();
+          followEnd = window.setTimeout(() => setHeight(`${shown}px`), FOLLOW_MS * 2);
+          return;
+        }
+        if (following) setHeight(`${from}px`);
+        outer.style.overflowY = "clip";
+        outer.style.height = `${height}px`;
+      });
     });
     observer.observe(inner);
     outer.addEventListener("transitionend", onEnd);
     return () => {
       observer.disconnect();
+      window.cancelAnimationFrame(frame);
       window.clearTimeout(followEnd);
+      outer.style.height = "";
+      settle();
       outer.removeEventListener("transitionend", onEnd);
     };
-  }, []);
+  }, [reduce]);
 
   return (
     <div ref={box} className={cn("[transition:height_var(--spring-size)]", className)}>
