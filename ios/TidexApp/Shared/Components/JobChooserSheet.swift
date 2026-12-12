@@ -53,6 +53,8 @@ struct JobChooserSheet: View {
       .overlay {
         if isLoading {
           ProgressView()
+            .tint(.tidexBlueText)
+            .accessibilityLabel(Text(.commonLoading))
         }
       }
       .navigationTitle(String(localized: .settingsPayChooseJobTitle))
@@ -75,7 +77,9 @@ struct JobChooserSheet: View {
     .task {
       await loadJobsIfNeeded()
     }
-    .presentationDetents([.height(detentHeight), .large])
+    .presentationDetents(
+      dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(detentHeight), .large]
+    )
     .presentationDragIndicator(.visible)
   }
 
@@ -100,42 +104,29 @@ struct JobChooserSheet: View {
     .listRowBackground(Color.tidexSurfacePrimary)
   }
 
-  private var nameAndBadgesLayout: AnyLayout {
-    dynamicTypeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
-      : AnyLayout(HStackLayout(spacing: Spacing.sm))
-  }
-
   private func row(_ job: Job) -> some View {
     Button {
       onSelect(job.id)
     } label: {
       HStack(spacing: Spacing.sm) {
-        // The name and its badges stack at accessibility text sizes so neither truncates.
-        nameAndBadgesLayout {
+        TidexValueRow {
           WorkplaceNameText(
             name: job.name,
             colorHex: job.color,
             font: .tidexBodyMedium,
             fallbackBadgeColor: .tidexBlue,
-            lineLimit: 2,
+            lineLimit: dynamicTypeSize.isAccessibilitySize ? nil : 2,
             badgeCornerRadius: CornerRadius.md,
             badgeHorizontalPadding: Spacing.sm,
             badgeVerticalPadding: Spacing.xs
           )
-          .layoutPriority(1)
-
-          if !dynamicTypeSize.isAccessibilitySize {
-            Spacer(minLength: Spacing.sm)
-          }
-
+        } value: {
           JobStatusBadges(
             isDefault: job.is_default,
             requiresPaySetup: configuredJobIds.map { !$0.contains(job.id) } ?? false
           )
-          .layoutPriority(2)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .multilineTextAlignment(.leading)
 
         if job.id == selectedJobId {
           Image(systemName: "checkmark")
@@ -168,36 +159,37 @@ struct JobStatusBadges: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
-    badgeLayout {
-      if isDefault {
-        badge(
-          String(localized: .settingsPayChooseJobDefaultBadge),
-          color: .tidexBlue, textColor: .tidexBlueText)
+    ViewThatFits(in: .horizontal) {
+      if !dynamicTypeSize.isAccessibilitySize {
+        HStack(spacing: Spacing.xs) { badges }
       }
-
-      if requiresPaySetup {
-        badge(
-          String(localized: .settingsPaySetupRequiredBadge),
-          color: .tidexWarning, textColor: .tidexWarning)
-      }
+      VStack(alignment: .leading, spacing: Spacing.xxs) { badges }
     }
-    .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: false)
   }
 
-  private var badgeLayout: AnyLayout {
-    dynamicTypeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
-      : AnyLayout(HStackLayout(spacing: Spacing.xs))
+  @ViewBuilder
+  private var badges: some View {
+    if isDefault {
+      badge(
+        String(localized: .settingsPayChooseJobDefaultBadge),
+        color: .tidexBlue, textColor: .tidexBlueText)
+    }
+
+    if requiresPaySetup {
+      badge(
+        String(localized: .settingsPaySetupRequiredBadge),
+        color: .tidexWarning, textColor: .tidexWarning)
+    }
   }
 
   private func badge(_ title: String, color: Color, textColor: Color) -> some View {
     Text(title)
       .font(.tidexCaptionStrong)
       .foregroundStyle(textColor)
-      .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-      .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: false)
+      .multilineTextAlignment(.leading)
+      .fixedSize(horizontal: false, vertical: true)
       .padding(.horizontal, Spacing.xsm)
       .padding(.vertical, Spacing.xxs)
-      .background(color.opacity(0.14), in: Capsule())
+      .background(color.opacity(0.08), in: .rect(cornerRadius: CornerRadius.lg))
   }
 }
