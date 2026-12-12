@@ -63,8 +63,11 @@ async function seedTwoMonths(accounts: { seed: Seeder }, user: TestUser) {
   return now;
 }
 
-/** Taps the PDF row and returns the file the browser downloads. */
+/** Reads the downloaded PDF on a browser without a system share sheet. */
 async function exportPdf(page: Page) {
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "canShare", { value: undefined, configurable: true });
+  });
   const pending = page.waitForEvent("download");
   await page.getByTestId("stats-export").click();
   const download = await pending;
