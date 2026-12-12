@@ -1,5 +1,6 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import { currentLocale, t } from "@/i18n";
+import { useCompactLabels } from "@/ui/useCompactLabels";
 import { cn } from "@/ui/cn";
 
 export const WEEKDAY_KEYS = [
@@ -14,8 +15,7 @@ export const WEEKDAY_KEYS = [
 
 /** Use one abbreviation style across the week, even when only one day needs more space. */
 export function WeekdayHeader({ compact = false }: { compact?: boolean }) {
-  const row = useRef<HTMLDivElement>(null);
-  const [narrow, setNarrow] = useState(false);
+  const { row, compact: narrow } = useCompactLabels();
   const locale = currentLocale();
   const names = useMemo(() => {
     const short = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
@@ -25,17 +25,6 @@ export function WeekdayHeader({ compact = false }: { compact?: boolean }) {
       return { key, label: compact ? t(key) : short.format(day), narrow: single.format(day) };
     });
   }, [compact, locale]);
-
-  useLayoutEffect(() => {
-    const header = row.current;
-    if (!header) return;
-    const fit = () => setNarrow([...header.children].some((cell) => cell.firstElementChild!.scrollWidth > cell.clientWidth));
-    fit();
-    const resize = new ResizeObserver(fit);
-    resize.observe(header);
-    for (const cell of header.children) resize.observe(cell.firstElementChild!);
-    return () => resize.disconnect();
-  }, [names]);
 
   return (
     <div ref={row} aria-hidden className={cn("mb-1 grid grid-cols-7 gap-1 text-center text-caption text-text-3", compact ? "font-semibold" : "font-medium")}>

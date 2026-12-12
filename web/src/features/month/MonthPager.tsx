@@ -1,9 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { currentLocale, t, textDirection } from "@/i18n";
 import { Button, cn, Sheet } from "@/ui";
+import { useFirstFit } from "@/ui/useFirstFit";
+import { useGridFocus } from "@/ui/useGridFocus";
 import { fade, spring } from "@/ui/motion";
 import { currentYearMonth, type MonthStore, sharedMonth, useSharedMonth } from "./store";
 
@@ -35,7 +37,7 @@ export function monthName(year: number, month: number, style: "long" | "short") 
   return sentenceCase(name, locale);
 }
 
-/** The month and year as ViewThatFits offers them on iOS: the full month, the short month, then a two-digit year. */
+/** Uses the most descriptive month and year that fit, down to a numeric date for narrow controls. */
 function monthLabels(year: number, month: number) {
   const long = monthName(year, month, "long");
   const short = monthName(year, month, "short");
@@ -44,32 +46,8 @@ function monthLabels(year: number, month: number) {
     { month: long, year: String(year) },
     { month: short, year: String(year) },
     { month: short, year: shortYear },
+    { month: String(month).padStart(2, "0") + "/" + shortYear, year: "" },
   ];
-}
-
-/**
- * The index of the first label that fits the button, found by measuring every label in the
- * hidden `meter` at its real font. The last one stays when none fits.
- */
-function useFirstFit(button: React.RefObject<HTMLElement | null>, meter: React.RefObject<HTMLElement | null>, key: string) {
-  const [index, setIndex] = useState(0);
-  useLayoutEffect(() => {
-    const box = button.current;
-    const labels = meter.current;
-    if (!box || !labels) return;
-    const choose = () => {
-      const widths = [...labels.children].map((label) => (label as HTMLElement).offsetWidth);
-      const fit = widths.findIndex((width) => width <= box.clientWidth - LABEL_GUTTER_PX);
-      setIndex(fit === -1 ? widths.length - 1 : fit);
-    };
-    choose();
-    const observer = new ResizeObserver(choose);
-    observer.observe(box);
-    // A web font that loads late changes every width.
-    void document.fonts?.ready.then(choose);
-    return () => observer.disconnect();
-  }, [button, meter, key]);
-  return index;
 }
 
 /**
@@ -92,7 +70,7 @@ export function MonthPager({
   const button = useRef<HTMLButtonElement>(null);
   const meter = useRef<HTMLSpanElement>(null);
   const labels = monthLabels(year, month);
-  const fit = useFirstFit(button, meter, labels.map((l) => l.month + l.year).join());
+  const fit = useFirstFit(button, meter, labels.map((l) => l.month + l.year).join(), LABEL_GUTTER_PX);
   const shown = labels[fit]!;
   // The name is the text on the button, so a short label does not leave speech input guessing; the description keeps the full month.
   const abbreviated = fit > 0;
@@ -153,7 +131,7 @@ export function MonthPager({
         ref={button}
         className="relative flex h-11 min-w-0 flex-1 touch-pan-y select-none items-center justify-center overflow-hidden rounded-full transition-[opacity,background-color] hover:bg-text/6 focus-visible:-outline-offset-2 active:opacity-60 active:duration-100"
         aria-haspopup="dialog"
-        aria-label={`${shown.month} ${shown.year}`}
+        aria-label={shown.year ? `${shown.month} ${shown.year}` : shown.month}
         aria-description={abbreviated ? `${labels[0]!.month} ${year}. ${hint}` : hint}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
@@ -191,6 +169,7 @@ export function MonthPager({
 }
 
 function MonthYear({ month, year }: { month: string; year: string }) {
+  if (!year) return <span dir="ltr" className="text-footnote font-medium tabular-nums text-text">{month}</span>;
   return (
     <>
       <span className="truncate font-medium text-body text-text">{month}</span>{" "}
@@ -231,6 +210,8 @@ export function MonthYearPicker({
   month: number;
   onChoose?: (year: number, month: number) => void;
 }) {
+  const months = Array.from({ length: 12 }, (_, i) => i + 1);
+  const focus = useGridFocus(months, { columns: 3, preferred: month });
   const [shownYear, setShownYear] = useState(year);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
@@ -278,14 +259,15 @@ export function MonthYearPicker({
             <Forward className="size-5 text-link" aria-hidden />
           </Button>
         </div>
-        <div className="grid grid-cols-3 gap-2">
-          {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => {
+        <div role="group" aria-label={t("common.month")} onKeyDown={focus.onKeyDown} className="grid grid-cols-3 gap-2">
+          {months.map((m) => {
             const selected = shownYear === year && m === month;
             const isToday = shownYear === today.year && m === today.month;
             return (
               <button
                 key={m}
                 type="button"
+                {...focus.item(m)}
                 aria-label={fullName(m)}
                 aria-pressed={selected}
                 onClick={() => choose(shownYear, m)}

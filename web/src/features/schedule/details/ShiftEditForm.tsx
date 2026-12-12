@@ -24,7 +24,7 @@ export function ShiftEditForm({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3 rounded-lg bg-surface p-4">
+      <div className="flex flex-col gap-3">
         <DateField label={t("shifts.date")} value={draft.date} onValueChange={(date) => date && onChange({ ...draft, date })} />
         <div className="time-field-pair">
           <TimeField label={t("common.start")} value={draft.start} onValueChange={(start) => onChange({ ...draft, start })} />
@@ -50,6 +50,7 @@ export function ShiftEditForm({
           {t("shifts.details.note.title")}
         </span>
         <textarea
+          dir="auto"
           value={draft.note}
           rows={4}
           placeholder={t("shifts.details.note.placeholder")}

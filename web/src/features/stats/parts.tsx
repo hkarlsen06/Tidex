@@ -3,9 +3,10 @@ import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { type ReactNode, useId, useState } from "react";
 import { currentLocale, t, tx } from "@/i18n";
 import { cn, Sheet } from "@/ui";
+import { useCompactLabels } from "@/ui/useCompactLabels";
 import { FittedNumber } from "@/ui/FittedNumber";
 import { fade } from "@/ui/motion";
-import { compact, monthLetters, percent, shortMonthName } from "./format";
+import { compact, count, monthLetters, percent, shortMonthName } from "./format";
 import type { Employment, EmploymentAverage } from "./lattice";
 
 // Pieces the Stats sections share.
@@ -122,17 +123,19 @@ export const scaleText = compact;
 
 /** The month letters under a year's columns. The focus month is bold and the real current month has a blue mark. */
 export function MonthLetters({ focus, currentMonth }: { focus: number | null; currentMonth: number | null }) {
+  const { row, compact } = useCompactLabels(2);
   return (
-    <div aria-hidden className="flex text-caption2">
+    <div ref={row} aria-hidden className="grid grid-cols-12 text-caption2">
       {monthLetters().map((letter, index) => (
         <span
           key={index}
           className={cn(
-            "relative flex-1 text-center",
+            "relative min-w-0 overflow-x-clip text-center whitespace-nowrap",
             index + 1 === focus ? "font-bold text-text" : "font-medium text-text-3",
           )}
         >
-          {letter}
+          <span className={cn("inline-block w-max", compact && "invisible absolute start-0")}>{letter}</span>
+          {compact && <span className="tabular-nums">{count(index + 1)}</span>}
           {index + 1 === currentMonth && <span className="absolute inset-x-0 -bottom-0.5 mx-auto h-0.5 w-2.5 rounded-full bg-link" />}
         </span>
       ))}

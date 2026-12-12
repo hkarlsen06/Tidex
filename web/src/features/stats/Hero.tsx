@@ -149,21 +149,21 @@ function HeroAmount({ amount, currency, muted }: { amount: number; currency: str
 function MetricStrip({ metrics, currency, isEmpty }: { metrics: Metrics; currency: string; isEmpty: boolean }) {
   const valueClass = cn("text-title2 font-semibold tabular-nums transition-colors", isEmpty ? "text-text-3" : "text-text");
   return (
-    <dl className="mt-6 grid w-full grid-cols-3 gap-2 text-center sm:mt-8 sm:gap-4" data-testid="stats-metrics">
+    <dl className="mt-6 grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)] gap-2 text-center sm:mt-8 sm:grid-cols-3 sm:gap-4" data-testid="stats-metrics">
       <div className="flex min-w-0 flex-col-reverse justify-end gap-0.5">
-        <dt className="text-footnote text-balance wrap-anywhere text-text-3">{t("stats.hours")}</dt>
+        <dt className="text-footnote text-balance wrap-break-word text-text-3">{t("stats.hours")}</dt>
         <dd className={valueClass}>
           <FittedNumber><RollingCount value={metrics.hours} text={hours(metrics.hours)} fractionDigits={1} /></FittedNumber>
         </dd>
       </div>
       <div className="flex min-w-0 flex-col-reverse justify-end gap-0.5">
-        <dt className="text-footnote text-balance wrap-anywhere text-text-3">{t("stats.shifts")}</dt>
+        <dt className="text-footnote text-balance wrap-break-word text-text-3">{t("stats.shifts")}</dt>
         <dd className={valueClass}>
           <FittedNumber><RollingCount value={metrics.shifts} text={count(metrics.shifts)} fractionDigits={0} /></FittedNumber>
         </dd>
       </div>
       <div className="flex min-w-0 flex-col-reverse justify-end gap-0.5">
-        <dt className="text-footnote text-balance wrap-anywhere text-text-3">{sentenceCase(t("common.perHour"))}</dt>
+        <dt className="text-footnote text-balance wrap-break-word text-text-3">{sentenceCase(t("common.perHour"))}</dt>
         <dd className={valueClass}>
           <FittedNumber>{metrics.perHour === null ? "–" : <Money amount={metrics.perHour} currency={currency} />}</FittedNumber>
         </dd>

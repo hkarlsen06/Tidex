@@ -86,7 +86,7 @@ export function AddBar({
                   className="press-control glass-floating flex min-h-[50px] min-w-0 items-center gap-1.5 rounded-full px-3 text-start hover:bg-surface-2 sm:gap-2 sm:px-4"
                 >
                   <JobColorDot color={job?.color} />
-                  <span className="min-w-0 max-w-[140px] truncate text-callout font-semibold text-text">{job?.name ?? t("settings.pay.choose_job.title")}</span>
+                  <span dir="auto" className="min-w-0 max-w-[140px] truncate text-callout font-semibold text-text">{job?.name ?? t("settings.pay.choose_job.title")}</span>
                   <ChevronsUpDown className="size-4 shrink-0 text-text-3" aria-hidden />
                 </motion.button>
               </motion.div>

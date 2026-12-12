@@ -17,7 +17,7 @@ export function PeriodPicker({ period }: { period: StatsPeriod }) {
     { value: "year", label: t("common.year") },
   ];
   return (
-    <div role="radiogroup" aria-label={t("stats.period.label")} onKeyDown={radioNavigation} className={cn(PILL, "min-w-0 gap-0 p-1")} data-testid="stats-period">
+    <div role="radiogroup" aria-label={t("stats.period.label")} onKeyDown={radioNavigation} className={cn(PILL, "min-w-0 p-[4px]")} data-testid="stats-period">
       {options.map((option) => {
         const selected = period === option.value;
         return (
@@ -30,7 +30,7 @@ export function PeriodPicker({ period }: { period: StatsPeriod }) {
             tabIndex={selected ? 0 : -1}
             onClick={() => statsPrefs.setPeriod(option.value)}
             className={cn(
-              "press-control relative h-full min-w-11 rounded-full px-2 text-footnote leading-tight font-semibold text-balance focus-visible:outline-offset-0 min-[370px]:px-3 min-[370px]:text-subheadline sm:px-3.5",
+              "press-control relative h-full min-w-[44px] rounded-full px-[4px] text-[min(0.8125rem,4.9cqi)] leading-tight font-semibold focus-visible:outline-offset-0 @min-[18rem]/pickers:px-1.5 @min-[21rem]/pickers:px-2 @min-[22rem]/pickers:px-3 @min-[22rem]/pickers:text-subheadline @min-[28rem]/pickers:px-3.5",
               selected ? "text-link" : "text-text-2 hover:bg-text/6 hover:text-text",
             )}
           >
@@ -41,7 +41,7 @@ export function PeriodPicker({ period }: { period: StatsPeriod }) {
                 transition={spring.page}
               />
             )}
-            {option.label}
+            <span className="block truncate">{option.label}</span>
           </button>
         );
       })}
@@ -92,7 +92,7 @@ export function YearPicker({ className }: { className?: string }) {
     }
   }
   function onKeyDown(event: React.KeyboardEvent) {
-    const step = { ArrowUp: 1, ArrowRight: 1, PageUp: 1, ArrowDown: -1, ArrowLeft: -1, PageDown: -1 }[event.key];
+    const step = { ArrowUp: 1, ArrowRight: rtl ? -1 : 1, PageUp: 1, ArrowDown: -1, ArrowLeft: rtl ? 1 : -1, PageDown: -1 }[event.key];
     if (step !== undefined) goTo(year + step);
     else if (event.key === "Home") goTo(currentYear);
     else return;
@@ -116,7 +116,7 @@ export function YearPicker({ className }: { className?: string }) {
         onPointerUp={onPointerUp}
         onPointerCancel={() => press.current && window.clearTimeout(press.current.timer)}
         onPointerLeave={() => press.current && window.clearTimeout(press.current.timer)}
-        className="relative flex h-full min-w-0 flex-1 touch-pan-y items-center justify-center overflow-hidden rounded-full text-body font-medium tabular-nums text-text transition-colors select-none hover:bg-text/5 focus-visible:-outline-offset-2"
+        className="relative flex h-full min-w-0 flex-1 touch-pan-y items-center justify-center overflow-hidden rounded-full text-body font-medium tabular-nums text-text transition-colors @max-[19rem]/pickers:text-footnote select-none hover:bg-text/5 focus-visible:-outline-offset-2"
       >
         {/* `custom` hands the leaving year the latest direction, so a reversal sends it the right way. */}
         <AnimatePresence initial={false} mode="popLayout" custom={offset}>

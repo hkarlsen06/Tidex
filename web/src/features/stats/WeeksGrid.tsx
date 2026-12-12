@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { currentLocale, t } from "@/i18n";
 import { cn } from "@/ui";
+import { type GridFocusItem, useGridFocus } from "@/ui/useGridFocus";
 import { hours, money, monthName, weekdayAndDate, weekdayLetters, weekNumber } from "./format";
 import type { DayCell, DayMark, WeekRow, Weeks, WeeksHeadline } from "./lattice";
 import { FadeText, HEADER_TO_BODY, ROW_HEIGHT, RowTotal, SectionHeader } from "./parts";
@@ -12,7 +13,14 @@ export function WeeksGrid({ weeks, currency }: { weeks: Weeks; currency: string 
   const monthKey = `${weeks.month.year}-${weeks.month.month}`;
   useEffect(() => setPinned(null), [monthKey]);
 
-  const days = weeks.rows.flatMap((row) => row.cells.flatMap((cell) => (cell.kind === "day" ? [cell.stats] : [])));
+  const cells = weeks.rows.flatMap((row) => row.cells);
+  const days = cells.flatMap((cell) => cell.kind === "day" ? [cell.stats] : []);
+  const today = cells.find((cell) => cell.kind === "day" && cell.isToday);
+  const focus = useGridFocus(days.map(({ day }) => day), {
+    columns: 7,
+    firstColumn: cells.findIndex((cell) => cell.kind === "day"),
+    preferred: pinned ?? (today?.kind === "day" ? today.stats.day : undefined),
+  });
   const monthLabel = monthName(weeks.month, weeks.showsYear);
   const pay = (amount: number) => money(amount, currency);
   const headline = headlineText(weeks.headline, monthLabel, pay);
@@ -49,7 +57,7 @@ export function WeeksGrid({ weeks, currency }: { weeks: Weeks; currency: string 
       <table className={cn(HEADER_TO_BODY, "w-full table-fixed border-collapse")} data-testid="stats-weeks-grid">
         <caption className="sr-only">{`${t("stats.weeks.title")}: ${typeof headline === "string" ? headline : monthLabel}`}</caption>
         <colgroup>
-          <col style={{ width: 34 }} />
+          <col className="w-[clamp(26px,9.5cqi,34px)]" />
           {letters.map((_, i) => (
             <col key={i} />
           ))}
@@ -71,9 +79,9 @@ export function WeeksGrid({ weeks, currency }: { weeks: Weeks; currency: string 
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody onKeyDown={focus.onKeyDown}>
           {weeks.rows.map((row) => (
-            <Row key={row.id} row={row} pinned={pinned} onTap={(day) => setPinned((current) => (current === day ? null : day))} dayLabel={(day) => dayParts(day).join(", ")} pay={pay} />
+            <Row key={row.id} row={row} focusItem={focus.item} pinned={pinned} onTap={(day) => setPinned((current) => (current === day ? null : day))} dayLabel={(day) => dayParts(day).join(", ")} pay={pay} />
           ))}
         </tbody>
       </table>
@@ -118,12 +126,14 @@ function Legend() {
 
 function Row({
   row,
+  focusItem,
   pinned,
   onTap,
   dayLabel,
   pay,
 }: {
   row: WeekRow;
+  focusItem: GridFocusItem<number>;
   pinned: number | null;
   onTap: (day: number) => void;
   dayLabel: (day: DayStats) => string;
@@ -149,7 +159,7 @@ function Row({
       </th>
       {row.cells.map((cell, column) => (
         <td key={column} className="p-0">
-          <DayButton cell={cell} pinned={pinned} onTap={onTap} label={dayLabel} />
+          <DayButton cell={cell} focusItem={focusItem} pinned={pinned} onTap={onTap} label={dayLabel} />
         </td>
       ))}
       <td aria-hidden className={totalColor}>
@@ -164,7 +174,7 @@ const MOTION = "transition-[r,opacity,transform] duration-300 ease-spring motion
 const asStyle = (style: Record<string, string | number>) => style as React.CSSProperties;
 
 /** A day's mark. Every layer is always present and only changes size or opacity, so a month change morphs the marks in place. */
-function DayButton({ cell, pinned, onTap, label }: { cell: DayCell; pinned: number | null; onTap: (day: number) => void; label: (day: DayStats) => string }) {
+function DayButton({ cell, focusItem, pinned, onTap, label }: { cell: DayCell; focusItem: GridFocusItem<number>; pinned: number | null; onTap: (day: number) => void; label: (day: DayStats) => string }) {
   const mark: DayMark = cell.kind === "day" ? cell.mark : { kind: "empty" };
   const stats = cell.kind === "day" ? cell.stats : null;
   const hasMark = mark.kind !== "empty";
@@ -201,6 +211,7 @@ function DayButton({ cell, pinned, onTap, label }: { cell: DayCell; pinned: numb
       className="block w-full rounded-md transition-colors hover:bg-text/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus active:bg-text/8 active:duration-100"
       style={{ height: ROW_HEIGHT }}
       data-day={stats.day}
+      {...focusItem(stats.day)}
       data-mark={mark.kind}
     >
       {marks}

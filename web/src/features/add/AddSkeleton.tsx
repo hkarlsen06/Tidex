@@ -19,7 +19,7 @@ export function AddSkeleton({ year, month }: { year: number; month: number }) {
         <WeekdayHeader compact />
         <div className="grid grid-cols-7 gap-1">
           {monthGridDays(year, month).map(({ date, inMonth }) => (
-            <span key={date} className={inMonth ? "min-h-14 rounded-md bg-surface" : "min-h-14"} />
+            <span key={date} className={inMonth ? "min-h-14 rounded-sm bg-surface" : "min-h-14"} />
           ))}
         </div>
       </div>
@@ -29,7 +29,7 @@ export function AddSkeleton({ year, month }: { year: number; month: number }) {
             <span key={i} className="h-11 w-[6.25rem] shrink-0 rounded-md bg-surface-2" />
           ))}
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="time-field-pair">
           <span className="h-[3.75rem] rounded-lg bg-surface-2" />
           <span className="h-[3.75rem] rounded-lg bg-surface-2" />
         </div>

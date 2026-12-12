@@ -4,6 +4,7 @@ import { type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useM
 import { formatAmount } from "@/ui/format";
 import { t } from "@/i18n";
 import { cn } from "@/ui";
+import { useGridFocus } from "@/ui/useGridFocus";
 import { AutoHeight } from "@/ui/AutoHeight";
 import { FittedNumber } from "@/ui/FittedNumber";
 import { fade, spring } from "@/ui/motion";
@@ -51,13 +52,13 @@ const dayOf = (date: string) => Number(date.slice(8, 10));
  */
 function DayNumber({ date, className }: { date: string; className?: string }) {
   return (
-    <span className="flex w-full items-start justify-between gap-0.5 ps-0.5 pe-0.5">
+    <span className="flex w-full items-start justify-between gap-[3px] px-[1px] tabular-nums">
       {weekdayIndex(date) === 1 && (
-        <span className="text-[10px] leading-[13px] tabular-nums text-text-3" data-testid="week-number">
+        <span className="text-[clamp(9px,29cqw,11px)] leading-[13px] text-text-3" data-testid="week-number">
           {isoWeekNumber(date)}
         </span>
       )}
-      <span className={cn("ms-auto", className)}>{dayOf(date)}</span>
+      <span className={cn("ms-auto text-[min(0.8125rem,39cqw)] leading-[1.2]", className)}>{dayOf(date)}</span>
     </span>
   );
 }
@@ -99,6 +100,11 @@ export function MultiDateCalendar({
 }: MultiDateCalendarProps) {
   const days = useMemo(() => monthGridDays(year, month), [year, month]);
   const inMonth = useMemo(() => days.filter((d) => d.inMonth).map((d) => d.date), [days]);
+  const focus = useGridFocus(inMonth, {
+    columns: 7,
+    firstColumn: days.findIndex((day) => day.inMonth),
+    preferred: inMonth.find((date) => selected.has(date)) ?? today,
+  });
   const grid = useRef<HTMLDivElement>(null);
   const press = useRef<{ date: string; x: number; y: number; touch: boolean; timer?: number } | null>(null);
   const drag = useRef<Drag | null>(null);
@@ -192,6 +198,7 @@ export function MultiDateCalendar({
         aria-label={label}
         className="-mx-1 overflow-x-clip px-1"
         style={{ WebkitTouchCallout: "none" }}
+        onKeyDown={focus.onKeyDown}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={finish}
@@ -203,7 +210,7 @@ export function MultiDateCalendar({
             {days.map(({ date, inMonth: isInMonth }) => {
               if (!isInMonth) {
                 return (
-                  <span key={date} aria-hidden className="flex min-h-14 min-w-0 flex-col items-center px-0.5 pt-1 text-footnote text-text-3">
+                  <span key={date} aria-hidden className="@container flex min-h-14 min-w-0 flex-col items-center px-[2px] pt-1 text-footnote text-text-3">
                     <DayNumber date={date} />
                   </span>
                 );
@@ -220,6 +227,7 @@ export function MultiDateCalendar({
                   key={date}
                   type="button"
                   data-date={date}
+                  {...focus.item(date)}
                   aria-pressed={isSelected}
                   aria-current={date === today ? "date" : undefined}
                   aria-label={[
@@ -237,7 +245,7 @@ export function MultiDateCalendar({
                   }}
                   // The tile is a layer of its own, so its fill and border fade while the day sinks on a press.
                   className={cn(
-                    "pressable group relative isolate flex min-h-14 min-w-0 touch-manipulation flex-col items-center rounded-sm px-0.5 pt-1 pb-1 text-footnote focus-visible:outline-offset-1",
+                    "pressable group @container relative isolate flex min-h-14 min-w-0 touch-manipulation flex-col items-center rounded-sm px-[2px] pt-1 pb-1 text-footnote focus-visible:outline-offset-1",
                     isSelected ? (conflict ? "text-warning" : "text-text") : isProjected ? (conflict ? "text-warning" : "text-link") : "text-text",
                   )}
                 >
@@ -275,7 +283,7 @@ export function MultiDateCalendar({
                     )}
                   </Mark>
                   {mark === null && shift && (
-                    <span className="mt-auto flex flex-col text-[clamp(0.625rem,2.8vw,0.75rem)] leading-[1.1] tabular text-text-2" dir="ltr">
+                    <span className="mt-auto flex flex-col text-[min(0.75rem,34cqw)] leading-[1.1] tabular text-text-2" dir="ltr">
                       <span>{shift.start}</span>
                       <span>{shift.end}</span>
                     </span>

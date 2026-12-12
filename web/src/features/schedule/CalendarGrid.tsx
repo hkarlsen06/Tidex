@@ -6,6 +6,7 @@ import { formatClock } from "@/features/shifts/format";
 import { MonthSlide } from "@/features/shifts/MonthSlide";
 import { WeekdayHeader } from "@/features/shifts/WeekdayHeader";
 import { cn, formatAmount, formatMoney, parseJobColor } from "@/ui";
+import { useGridFocus } from "@/ui/useGridFocus";
 import { AutoHeight } from "@/ui/AutoHeight";
 import { emWidth, legibleJobColor } from "./cellColors";
 import "./cell.css";
@@ -89,7 +90,13 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
   useEffect(() => () => window.clearTimeout(press.current?.timer), []);
 
   const picking = interaction.kind === "copying" || interaction.kind === "moving";
-  const first = days.find((day) => day.inMonth)?.date ?? "";
+  const dates = days.filter((day) => day.inMonth).map((day) => day.date);
+  const first = dates[0] ?? "";
+  const focus = useGridFocus(dates, {
+    columns: 7,
+    firstColumn: days.findIndex((day) => day.inMonth),
+    preferred: dates.find((date) => selected.includes(date) || targets.includes(date)) ?? today,
+  });
   const monthIndex = Number(first.slice(0, 4)) * 12 + Number(first.slice(5, 7));
 
   function onPointerDown(event: React.PointerEvent) {
@@ -144,6 +151,7 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
         role="group"
         aria-label={t("tabs.shifts")}
         className="-mx-1 overflow-x-clip px-1"
+        onKeyDown={focus.onKeyDown}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endPress}
@@ -189,7 +197,7 @@ export function CalendarGrid({ days, summaries, today, mode, jobColors, interact
                   aria-label={cellName(labelOf ? labelOf(date, isToday) : cellLabel(date, summary, isToday), week, printedText(Number(date.slice(8)), week, summary, mode, isTarget ? previewed : undefined, marker === "friend"))}
                   // Days of the neighbouring months are left to the pointer, as VoiceOver on iOS skips them.
                   aria-hidden={inMonth ? undefined : true}
-                  tabIndex={inMonth ? undefined : -1}
+                  {...(inMonth ? focus.item(date) : { tabIndex: -1 })}
                   onClick={(event) => {
                     if (suppressClick.current) return;
                     onDay(date, event.metaKey || event.ctrlKey || event.shiftKey);

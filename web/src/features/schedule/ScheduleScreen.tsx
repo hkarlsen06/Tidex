@@ -411,6 +411,7 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
                       return (
                         <button
                           key={job.id ?? "all"}
+                          dir="auto"
                           type="button"
                           aria-pressed={selected}
                           onClick={() => setJobFilter(job.id)}

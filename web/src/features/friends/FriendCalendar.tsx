@@ -2,15 +2,16 @@ import { CheckCircle2, CircleUserRound, Info, User, Users, X } from "lucide-reac
 import { Fragment, type ReactNode, useCallback, useMemo, useState } from "react";
 import { t } from "@/i18n";
 import { CalendarGrid } from "@/features/schedule/CalendarGrid";
+import { CellModeSwitch } from "@/features/schedule/CellModeSwitch";
 import { NO_PREVIEW } from "@/features/schedule/copyPreview";
 import { IDLE, toggled, withDragged } from "@/features/schedule/interaction";
-import { CELL_MODES, type CellMode } from "@/features/schedule/prefs";
+import type { CellMode } from "@/features/schedule/prefs";
 import { useScheduleData } from "@/features/schedule/useScheduleData";
 import { formatDate, monthGridDays } from "@/features/shifts/dates";
 import { formatClock } from "@/features/shifts/format";
 import { clock } from "@/features/shifts/time";
 import type { Amount } from "@/features/schedule/model";
-import { Button, cn, formatMoney, Money, SegmentedControl } from "@/ui";
+import { Button, cn, formatMoney, Money } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
 import { Swap } from "@/ui/Swap";
 import { dayMarkers, earningsOf, friendDaySummary, groupByDate, headerAmounts, monthEarnings, selectionEarnings } from "./calendar";
@@ -132,23 +133,13 @@ export function FriendCalendar({
   return (
     <div className="flex flex-col gap-3" data-testid="friend-calendar">
       <Collapse open={showEarnings} gap={12}>
-        <div className="flex flex-col gap-3">
-          <div className="flex items-baseline justify-between gap-3" data-testid="friend-calendar-total">
-            {totals.primary !== null ? (
-              <MoneySum amounts={totals.primary} className="animate-fade-in text-headline font-semibold text-text" />
-            ) : (
-              <span className="animate-fade-in text-headline font-semibold text-text">—</span>
-            )}
-            {totals.secondary !== null && <span className="tabular text-footnote text-text-2">{totals.secondary.map((a) => formatMoney(a.amount, a.currency)).join(" + ")}</span>}
-          </div>
-          <div className="w-full">
-            <SegmentedControl
-              value={cellMode}
-              onValueChange={onCellMode}
-              aria-label={t("shifts.calendar.toggle.hours")}
-              options={CELL_MODES.map((value) => ({ value, label: value === "hours" ? t("shifts.calendar.toggle.hours") : t("shifts.calendar.toggle.earnings") }))}
-            />
-          </div>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1" data-testid="friend-calendar-total">
+          {totals.primary !== null ? (
+            <MoneySum amounts={totals.primary} className="animate-fade-in text-headline font-semibold text-text" />
+          ) : (
+            <span className="animate-fade-in text-headline font-semibold text-text">—</span>
+          )}
+          {totals.secondary !== null && <span className="tabular text-footnote text-text-2">{totals.secondary.map((a) => formatMoney(a.amount, a.currency)).join(" + ")}</span>}
         </div>
       </Collapse>
       <CalendarGrid
@@ -169,6 +160,9 @@ export function FriendCalendar({
       {/* Under the grid, so showing it doesn't move the month. */}
       <Collapse open={superimposing} gap={12}>
         <Legend friendName={friendName} />
+      </Collapse>
+      <Collapse open={showEarnings} gap={12}>
+        <CellModeSwitch cellMode={cellMode} onCellMode={onCellMode} />
       </Collapse>
       {/* The selection bar takes the time control's place while days are picked; the two crossfade. */}
       <Collapse open={footer !== "none"} gap={12}>

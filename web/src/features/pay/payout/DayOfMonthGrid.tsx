@@ -1,5 +1,6 @@
 import { t } from "@/i18n";
 import { cn } from "@/ui/cn";
+import { useGridFocus } from "@/ui/useGridFocus";
 import { everyMonth } from "./format";
 
 const COLUMNS = 7;
@@ -25,6 +26,9 @@ export function DayOfMonthGrid({
   "aria-label"?: string;
 }) {
   const numbered = Array.from({ length: Math.min(max, 30) }, (_, i) => i + 1);
+  const focus = useGridFocus(Array.from({ length: max - min + 1 }, (_, i) => i + min), {
+    columns: COLUMNS, firstColumn: (min - 1) % COLUMNS, preferred: value,
+  });
   const offersLastDay = max >= 31;
   const lastRowCells = numbered.length % COLUMNS || COLUMNS;
 
@@ -34,6 +38,7 @@ export function DayOfMonthGrid({
       <button
         key={day}
         type="button"
+        {...focus.item(day)}
         aria-pressed={selected}
         aria-label={label(day)}
         disabled={day < min || day > max}
@@ -52,7 +57,7 @@ export function DayOfMonthGrid({
   };
 
   return (
-    <div role="group" aria-label={ariaLabel} className="grid grid-cols-7 gap-0.5 p-3">
+    <div role="group" aria-label={ariaLabel} onKeyDown={focus.onKeyDown} className="grid grid-cols-7 gap-0.5 p-3">
       {numbered.map((day) => cell(day, String(day)))}
       {offersLastDay && cell(31, t("settings.pay.payday.lastDayCell"), COLUMNS - lastRowCells)}
     </div>

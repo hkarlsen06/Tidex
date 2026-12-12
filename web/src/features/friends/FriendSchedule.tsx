@@ -358,12 +358,7 @@ function ScheduleSkeleton({ calendar, year, month, showEarnings }: { calendar: b
   }
   return (
     <div role="status" aria-label={label} className="flex flex-col gap-3">
-      {showEarnings && (
-        <>
-          <Skeleton className="h-[22px] w-28 rounded-full" />
-          <Skeleton className="h-10 rounded-full" />
-        </>
-      )}
+      {showEarnings && <Skeleton className="h-[22px] w-28 rounded-full" />}
       <div className="max-md:-mx-2" aria-hidden>
         {/* The weekday row's height, from an invisible letter at its size. */}
         <div className="invisible pb-1 text-caption font-medium">M</div>
@@ -373,6 +368,7 @@ function ScheduleSkeleton({ calendar, year, month, showEarnings }: { calendar: b
           ))}
         </div>
       </div>
+      {showEarnings && <Skeleton className="h-10 rounded-full" />}
     </div>
   );
 }

@@ -3,7 +3,7 @@
 .cal-cell {
   container-type: size;
   width: 100%;
-  min-height: 52px;
+  min-height: 50px;
   aspect-ratio: 1 / 1.08;
   @media (min-width: 64rem) {
     min-height: 56px;

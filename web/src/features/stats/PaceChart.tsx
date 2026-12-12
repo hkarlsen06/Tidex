@@ -94,8 +94,7 @@ export function PaceChart({ pace, currency, onScrubbingChange }: { pace: Pace; c
   }
   function onKeyDown(event: React.KeyboardEvent) {
     const current = keyDay ?? pace.reference.day;
-    const rtl = document.documentElement.dir === "rtl";
-    const step = { ArrowRight: rtl ? -1 : 1, ArrowUp: 1, ArrowLeft: rtl ? 1 : -1, ArrowDown: -1 }[event.key];
+    const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[event.key];
     if (step !== undefined) setKeyDay(Math.min(Math.max(current + step, 1), pace.dayCount));
     else if (event.key === "Home") setKeyDay(1);
     else if (event.key === "End") setKeyDay(pace.dayCount);
@@ -159,7 +158,7 @@ export function PaceChart({ pace, currency, onScrubbingChange }: { pace: Pace; c
           </>
         )}
       </div>
-      <div ref={frame} className="relative">
+      <div ref={frame} dir="ltr" className="relative">
         <div
           role="slider"
           tabIndex={0}

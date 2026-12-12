@@ -3,12 +3,13 @@ import { motion, useIsPresent } from "motion/react";
 import { type ReactNode, useRef } from "react";
 import type { PricedShift } from "@/features/shifts/pricing";
 import { t } from "@/i18n";
-import { cn, SegmentedControl, Spinner } from "@/ui";
+import { cn, Spinner } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
 import { fade } from "@/ui/motion";
 import { Swap } from "@/ui/Swap";
 import type { DayOperation } from "./useScheduleActions";
 import { deletionSummary, type SlotContent } from "./interaction";
+import { CellModeSwitch } from "./CellModeSwitch";
 import type { CellMode } from "./prefs";
 
 const capsule = "glass-floating flex w-full items-center gap-1 rounded-full p-1";
@@ -47,20 +48,6 @@ export function ControlSlot(props: Props) {
         <Arriving>{bar ? <SlotBar {...props} /> : <CellModeSwitch {...props} />}</Arriving>
       </Swap>
     </Collapse>
-  );
-}
-
-function CellModeSwitch({ cellMode, onCellMode }: Props) {
-  return (
-    <SegmentedControl
-      value={cellMode}
-      onValueChange={onCellMode}
-      aria-label={t("shifts.calendar.toggle.hours")}
-      options={[
-        { value: "hours", label: t("shifts.calendar.toggle.hours") },
-        { value: "money", label: t("shifts.calendar.toggle.earnings") },
-      ]}
-    />
   );
 }
 

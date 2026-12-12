@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { t, tx } from "@/i18n";
 import { cn } from "@/ui";
+import { useGridFocus } from "@/ui/useGridFocus";
 import { compact, money, monthName, percent, shortMonthName } from "./format";
 import { type EmploymentYear, employmentHasShifts, type MonthSlot, type Standing, type YearSlots } from "./lattice";
 import { useTweened, useWidth } from "./motion";
@@ -61,6 +62,7 @@ export function YearSection({ year, currency, onSelectMonth }: { year: YearSlots
     return share ? `${pay(month.earnings)}, ${share} ${t("stats.charts.employment.employment")}` : pay(month.earnings);
   };
   const title = t("stats.charts.yearlyIncome.title", String(year.year));
+  const focus = useGridFocus(year.months.map((month) => month.id), { columns: 12, preferred: year.focus });
 
   return (
     <section data-testid="stats-year">
@@ -85,7 +87,7 @@ export function YearSection({ year, currency, onSelectMonth }: { year: YearSlots
         </p>
       </header>
 
-      <div ref={frame} className="relative mt-6 sm:mt-8">
+      <div ref={frame} dir="ltr" className="relative mt-6 sm:mt-8">
         {/* Mounted once measured, so it starts on the month instead of sliding in from the edge. */}
         {width > 0 && (
           <div
@@ -109,10 +111,10 @@ export function YearSection({ year, currency, onSelectMonth }: { year: YearSlots
           <ScaleLabel x={GUTTER - 6} y={INCOME_TOP} text={compact(year.yMax)} anchor="end" className={cn(LABEL_FADE, !hasPay && "opacity-0")} />
           <ScaleLabel x={width} y={INCOME_TOP} text={percent(100)} anchor="end" className={cn("fill-employment", LABEL_FADE, !employmentHasShifts(year.employment) && "opacity-0")} />
         </svg>
-        <div className="mt-2 px-8">
+        <div className="mt-2" style={{ paddingInline: GUTTER }}>
           <MonthLetters focus={year.focus} currentMonth={year.currentMonth} />
         </div>
-        <div className="absolute inset-y-0 grid grid-cols-12" style={{ insetInlineStart: GUTTER, insetInlineEnd: GUTTER }}>
+        <div role="group" aria-label={title} onKeyDown={focus.onKeyDown} className="absolute inset-y-0 grid grid-cols-12" style={{ insetInlineStart: GUTTER, insetInlineEnd: GUTTER }}>
           {year.months.map((month) => (
             <button
               key={month.id}
@@ -122,6 +124,7 @@ export function YearSection({ year, currency, onSelectMonth }: { year: YearSlots
               onClick={() => month.id !== year.focus && onSelectMonth(month.id)}
               className="rounded-sm transition-colors hover:bg-link/8 focus-visible:bg-link/8 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus active:bg-link/15 active:duration-100"
               data-month={month.id}
+              {...focus.item(month.id)}
             />
           ))}
         </div>
@@ -219,7 +222,7 @@ export function EmploymentSection({ year, currentMonth, employment }: { year: nu
         sentenceKey={`${year}:${JSON.stringify(employment.average)}`}
         trailing={<EmploymentInfoButton fullTimeHoursPerWeek={employment.fullTimeHoursPerWeek} />}
       />
-      <div className={cn(HEADER_TO_BODY, "ps-8")}>
+      <div dir="ltr" className={cn(HEADER_TO_BODY, "ps-8")}>
         <MonthLetters focus={null} currentMonth={currentMonth} />
         <div ref={frame} className="relative mt-2">
           <svg width={width} height={scale.height} viewBox={`0 0 ${width} ${scale.height}`} role="img" aria-label={title} className="block overflow-visible">
