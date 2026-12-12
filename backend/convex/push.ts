@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type ActionCtx, type QueryCtx } from "./_generated/server";
@@ -74,6 +74,7 @@ export const claim = internalMutation({
  * can change between queueing and sending, for example during a shift batch's 90 seconds.
  */
 async function stillEligible(ctx: QueryCtx, n: Outbox) {
+  if (n.notification_type === "thread_typing" && Date.now() - Date.parse(n.created_at) >= 60_000) return false;
   const d = (n.data_payload ?? {}) as Payload;
   const prefsAllowShared = async () =>
     (
@@ -201,6 +202,7 @@ const statusUpdate = v.object({
   ids: v.array(v.string()),
   status: v.union(v.literal("sent"), v.literal("failed"), v.literal("skipped"), v.literal("pending")),
   attempts: v.optional(v.number()),
+  retry_destinations: v.optional(v.array(v.string())),
   error_message: v.optional(v.string()),
 });
 
@@ -252,7 +254,13 @@ export const record = internalMutation({
           status: u.status,
           attempts: u.attempts ?? n.attempts,
           error_message: u.error_message,
-          ...(u.status === "pending" ? { claimed_at: undefined } : { processed_at: now }),
+          retry_destinations: u.status === "pending" ? u.retry_destinations ?? n.retry_destinations : undefined,
+          ...(u.status === "pending"
+            ? {
+                claimed_at: undefined,
+                due_at: new Date(Date.parse(now) + Math.min(300_000, 15_000 * 2 ** ((u.attempts ?? 1) - 1)) + Math.floor(Math.random() * 5_000)).toISOString(),
+              }
+            : { processed_at: now }),
           updated_at: now,
         });
       }),
@@ -338,7 +346,8 @@ export function coalesce(rows: Outbox[]): Job[] {
   const jobs = new Map<string, Job>();
   for (const n of rows) {
     const thread = threadIdOf(n);
-    const key = thread === null ? n.id : `${n.notification_type}:${n.recipient_id}:${thread}`;
+    // A new message still goes to everyone, even when an earlier one is due for a partial retry.
+    const key = thread === null ? n.id : JSON.stringify([n.notification_type, n.recipient_id, thread, n.retry_destinations]);
     const job = jobs.get(key);
     if (job === undefined) jobs.set(key, { rows: [n], notification: n });
     else {
@@ -638,7 +647,7 @@ export const run = internalAction({
     if (claimed.length === 0) return { processed: 0 };
     const jobs = coalesce(claimed);
 
-    const updates: { ids: string[]; status: "sent" | "failed" | "skipped" | "pending"; attempts?: number; error_message?: string }[] = [];
+    const updates: Infer<typeof statusUpdate>[] = [];
     const deadTokens: string[] = [];
     const environments: { device_id: string; environment: ApnsEnvironment }[] = [];
     const webResults: { id: Id<"web_push_subscriptions">; outcome: WebPushOutcome; auth: string }[] = [];
@@ -677,8 +686,10 @@ export const run = internalAction({
             updates.push({ ids, status: "skipped", error_message: "No shared shift additions remained before delivery" });
             continue;
           }
-          const devices = apns ? now.devices : [];
-          const browsers = vapid === null ? [] : now.web_subscriptions;
+          // Only retain opaque row identifiers. Recheck current ownership, eligibility and tokens on every attempt.
+          const retry = n.retry_destinations;
+          const devices = apns ? now.devices.filter((d) => !retry || retry.includes(`apns:${d.id}`)) : [];
+          const browsers = vapid === null ? [] : now.web_subscriptions.filter((b) => !retry || retry.includes(`web:${b.id}`));
           if (devices.length === 0 && browsers.length === 0) {
             updates.push({ ids, status: "skipped" });
             continue;
@@ -721,9 +732,16 @@ export const run = internalAction({
               return { success: outcome === "sent", retryable: outcome === "retryable" };
             }),
           ]);
-          if (results.some((r) => r.success)) updates.push({ ids, status: "sent" });
-          else if (results.some((r) => r.retryable)) updates.push(retryOrFail(current.rows, "All devices failed, retrying"));
-          else updates.push({ ids, status: "failed", error_message: "All devices failed" });
+          const destinations = [...devices.map((d) => `apns:${d.id}`), ...browsers.map((b) => `web:${b.id}`)];
+          const missed = destinations.filter((_, i) => results[i]!.retryable && !results[i]!.success);
+          if (missed.length > 0) {
+            const update = retryOrFail(current.rows, `${missed.length} push destinations unavailable`);
+            updates.push({ ...update, retry_destinations: missed.sort() });
+          } else if (results.some((r) => r.success)) {
+            updates.push({ ids, status: "sent" });
+          } else {
+            updates.push({ ids, status: "failed", error_message: "All devices failed" });
+          }
         } catch (error) {
           console.error(`Error processing notification ${job.notification.id}:`, error);
           updates.push(retryOrFail(job.rows, error instanceof Error ? error.message : "Unknown error"));

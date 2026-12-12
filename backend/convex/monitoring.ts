@@ -1,4 +1,4 @@
-import { internalQuery } from "./_generated/server";
+import { internalQuery, query } from "./_generated/server";
 
 const UPTIME_OWNER = "032d8c2a-9af6-4777-99f0-24e2c4058bf3";
 
@@ -25,4 +25,10 @@ export const uptimeDevices = internalQuery({
       ),
     };
   },
+});
+
+// Probe Clerk verification without creating an app profile or reading a customer's data.
+export const authenticated = query({
+  args: {},
+  handler: async (ctx) => (await ctx.auth.getUserIdentity()) !== null,
 });

@@ -22,6 +22,8 @@ const [overviewTool, ...jobAndPayTools] = payTools;
 const tools: McpTool[] = [overviewTool!, ...shiftTools, ...planTools, ...jobAndPayTools, ...socialTools];
 
 const KEYS_FRESH_MS = 60 * 60_000;
+// Never keep trusting a withdrawn key indefinitely during an outage.
+const KEYS_MAX_AGE_MS = 4 * KEYS_FRESH_MS;
 // Clerk's keys are fetched at most this often, failed attempts included, so junk tokens
 // naming unknown keys can't make every request reach Clerk.
 const KEY_FETCH_COOLDOWN_MS = 60_000;
@@ -73,13 +75,13 @@ function clerkKeys(ctx: ActionCtx, issuer: string): KeySource {
     const age = stored === null ? Infinity : Date.now() - stored.fetched_at;
     // Keys fetched moments ago are current, so a key they lack doesn't exist.
     if (stored !== null && age < (refresh ? KEY_FETCH_COOLDOWN_MS : KEYS_FRESH_MS)) return stored.keys;
-    const fallback = refresh ? null : (stored?.keys ?? null);
+    const fallback = refresh || age >= KEYS_MAX_AGE_MS ? null : (stored?.keys ?? null);
     if (!(await ctx.runMutation(internal.mcp.claimKeyFetch, { issuer }))) {
       if (fallback !== null) return fallback;
       throw new Error("Clerk's keys are being fetched by another request");
     }
     try {
-      const response = await fetch(`${issuer}/.well-known/jwks.json`);
+      const response = await fetch(`${issuer}/.well-known/jwks.json`, { signal: AbortSignal.timeout(5_000) });
       if (!response.ok) throw new Error(`Clerk JWKS answered ${response.status}`);
       // Storing a set that doesn't work would turn every valid token away for an hour.
       const keys = await checkKeySet(await response.json());

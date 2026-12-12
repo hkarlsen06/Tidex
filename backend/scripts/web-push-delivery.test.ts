@@ -4,6 +4,7 @@ import { convexTest } from "convex-test";
 import { ConvexError } from "convex/values";
 import ece from "http_ece";
 import { api, internal } from "../convex/_generated/api";
+import { queueThreadMessage } from "../convex/lib/notify";
 import { b64url } from "../convex/lib/webPush";
 import schema from "../convex/schema";
 import { recordWebPushResults as recordResults } from "../convex/webPush";
@@ -334,6 +335,65 @@ describe("outbox to browsers", () => {
     expect(await subscriptionRows(t)).toEqual([]);
   });
 
+  test("an incoming message cannot inherit a partial retry's device list", async () => {
+    const t = convexTest(schema, modules);
+    const recipient = await addUser(t);
+    const sender = await addUser(t);
+    const thread = crypto.randomUUID();
+    const id = await queuePush(t, recipient.id, { notification_type: "thread_message", data_payload: { thread_id: thread } });
+    const previous = (await outbox(t, id))!;
+    await holdingScheduled(t, () => t.run(async (ctx) => {
+      await ctx.db.patch(previous._id, { thread_id: thread, attempts: 1, retry_destinations: ["web:retry"] });
+      await ctx.db.insert("thread_memberships", {
+        thread_id: thread, user_id: recipient.id, role: "member", status: "active", joined_at: now(), revision: 1,
+      });
+      await queueThreadMessage(ctx, {
+        id: crypto.randomUUID(), thread_id: thread, sender_user_id: sender.id, created_at: now(), body: "New message",
+      } as Parameters<typeof queueThreadMessage>[1], "direct");
+    }));
+    const rows = await t.run((ctx) => ctx.db.query("notifications_outbox").collect());
+    expect(rows).toHaveLength(2);
+    expect(rows.find((n) => n.id === id)!.retry_destinations).toEqual(["web:retry"]);
+    const fresh = rows.find((n) => n.id !== id)!;
+    expect(fresh.retry_destinations).toBeUndefined();
+    expect(fresh.attempts).toBe(0);
+    expect(fresh.body).toBe("New message");
+  });
+
+  test("a provider outage does not unregister the browser at the failure threshold", async () => {
+    const t = convexTest(schema, modules);
+    const a = await addUser(t);
+    await a.as.mutation(api.webPush.subscribe, { ...browser().keys, expected_user_id: a.id });
+    const [row] = await subscriptionRows(t);
+    await t.run(async (ctx) => {
+      await ctx.db.patch(row!._id, { failure_count: 49 });
+      await recordResults(ctx, [{ id: row!._id, outcome: "retryable" }]);
+    });
+    expect((await subscriptionRows(t))[0]!.failure_count).toBe(50);
+  });
+
+  test("a partial delivery retries only the unavailable destination", async () => {
+    const t = convexTest(schema, modules);
+    const a = await addUser(t);
+    const good = browser();
+    const flaky = browser();
+    await a.as.mutation(api.webPush.subscribe, { ...good.keys, expected_user_id: a.id });
+    await a.as.mutation(api.webPush.subscribe, { ...flaky.keys, expected_user_id: a.id });
+    const id = await queuePush(t, a.id, { notification_type: "feedback_responded", data_payload: { type: "feedback_responded" } });
+    statusByUrl[flaky.keys.endpoint] = 503;
+    await t.action(internal.push.run, {});
+    expect(sent.map((s) => s.url).sort()).toEqual([good.keys.endpoint, flaky.keys.endpoint].sort());
+    const pending = (await outbox(t, id))!;
+    expect(pending).toMatchObject({ status: "pending", attempts: 1 });
+    expect(pending.retry_destinations).toHaveLength(1);
+    await t.run((ctx) => ctx.db.patch(pending._id, { due_at: new Date(0).toISOString() }));
+    sent = [];
+    statusByUrl = {};
+    await t.action(internal.push.run, {});
+    expect(sent.map((s) => s.url)).toEqual([flaky.keys.endpoint]);
+    expect((await outbox(t, id))!.status).toBe("sent");
+  });
+
   test("a push service outage leaves the push pending for a retry", async () => {
     const t = convexTest(schema, modules);
     const a = await addUser(t);
@@ -342,6 +402,8 @@ describe("outbox to browsers", () => {
     status = 503;
     await t.action(internal.push.run, {});
     expect(await outbox(t, id)).toMatchObject({ status: "pending", attempts: 1 });
+    // Draining the next batch must not consume another attempt during the same outage.
+    expect(await t.action(internal.push.run, {})).toEqual({ processed: 0 });
     expect((await subscriptionRows(t))[0]!.failure_count).toBe(1);
   });
 

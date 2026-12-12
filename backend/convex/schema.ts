@@ -787,6 +787,7 @@ export default defineSchema({
     due_at: ts,
     claimed_at: optTs,
     processed_at: optTs,
+    retry_destinations: v.optional(v.array(v.string())),
     attempts: v.number(),
     error_message: optString,
     created_at: ts,

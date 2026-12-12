@@ -177,8 +177,8 @@ export async function queueThreadMessage(
           message_created_at: message.created_at,
         },
       };
-      // One pending push per recipient and thread, updated as messages arrive.
-      const pending = pendingRows.filter((n) => n.status === "pending");
+      // Only fresh pushes can be combined. Retries may target a subset of devices.
+      const pending = pendingRows.filter((n) => n.status === "pending" && n.attempts === 0 && !n.retry_destinations);
       if (pending.length > 0) {
         await Promise.all(pending.map((n) => ctx.db.patch(n._id, { ...fields, due_at: now, updated_at: now })));
         await scheduleSender(ctx, now);
@@ -444,7 +444,7 @@ export async function queueShiftAdded(ctx: MutationCtx, shift: Doc<"user_shifts"
         q.eq("owner_id", shift.user_id).eq("notification_type", "shared_shift_added").eq("status", "pending"),
       )
       .collect()
-  ).filter((n) => n.due_at > now.toISOString());
+  ).filter((n) => n.attempts === 0 && !n.retry_destinations && n.due_at > now.toISOString());
   for (const share of shares) {
     if (
       share.viewer_id === shift.user_id ||

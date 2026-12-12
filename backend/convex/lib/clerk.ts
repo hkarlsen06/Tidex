@@ -17,6 +17,7 @@ export type ClerkUser = {
 };
 
 const RATE_LIMIT_ATTEMPTS = 3;
+const REQUEST_TIMEOUT_MS = 10_000;
 
 /** Clerk's Retry-After in ms, capped so a sign-in waits seconds, not minutes. */
 function retryDelay(retryAfter: string | null, attempt: number) {
@@ -27,8 +28,11 @@ function retryDelay(retryAfter: string | null, attempt: number) {
 async function clerkGet(path: string): Promise<unknown> {
   const key = process.env.CLERK_SECRET_KEY;
   if (!key) throw new Error("CLERK_SECRET_KEY is not set");
+  const deadline = Date.now() + REQUEST_TIMEOUT_MS;
+  const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
   for (let attempt = 1; ; attempt++) {
     const response = await fetch(`https://api.clerk.com/v1${path}`, {
+      signal,
       headers: { Authorization: `Bearer ${key}` },
     });
     if (response.ok) return await response.json();
@@ -36,7 +40,9 @@ async function clerkGet(path: string): Promise<unknown> {
     if (response.status !== 429 || attempt === RATE_LIMIT_ATTEMPTS) {
       throw new Error(`Clerk GET ${path} failed with ${response.status}`);
     }
-    await new Promise((done) => setTimeout(done, retryDelay(response.headers.get("retry-after"), attempt)));
+    const delay = retryDelay(response.headers.get("retry-after"), attempt);
+    if (Date.now() + delay >= deadline) throw new Error("Clerk retry would exceed the sign-in deadline");
+    await new Promise((done) => setTimeout(done, delay));
   }
 }
 
@@ -64,6 +70,7 @@ export async function setClerkBan(clerkUserId: string, banned: boolean): Promise
   const path = `/users/${encodeURIComponent(clerkUserId)}/${banned ? "ban" : "unban"}`;
   const response = await fetch(`https://api.clerk.com/v1${path}`, {
     method: "POST",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: { Authorization: `Bearer ${key}` },
   });
   // A Clerk user already deleted has nothing left to ban.
@@ -76,6 +83,7 @@ export async function deleteClerkUser(clerkUserId: string): Promise<void> {
   if (!key) throw new Error("CLERK_SECRET_KEY is not set");
   const response = await fetch(`https://api.clerk.com/v1/users/${encodeURIComponent(clerkUserId)}`, {
     method: "DELETE",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: { Authorization: `Bearer ${key}` },
   });
   if (!response.ok && response.status !== 404) throw new Error(`Clerk DELETE user failed with ${response.status}`);
@@ -87,6 +95,7 @@ export async function createSignInToken(clerkUserId: string): Promise<string> {
   if (!key) throw new Error("CLERK_SECRET_KEY is not set");
   const response = await fetch("https://api.clerk.com/v1/sign_in_tokens", {
     method: "POST",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ user_id: clerkUserId, expires_in_seconds: 600 }),
   });

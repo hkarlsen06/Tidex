@@ -186,7 +186,7 @@ export async function recordWebPushResults(
     if (outcome === "sent") {
       accepted.push(s.endpoint);
       await ctx.db.patch(id, { last_success_at: now, failure_count: 0 });
-    } else if (outcome === "gone" || s.failure_count + 1 >= MAX_FAILURES) {
+    } else if (outcome === "gone" || (outcome !== "retryable" && s.failure_count + 1 >= MAX_FAILURES)) {
       await ctx.db.delete(id);
     } else {
       await ctx.db.patch(id, { failure_count: s.failure_count + 1 });
