@@ -27,9 +27,9 @@ export function ConnectAIPromoCard({ listings }: { listings: Listings }) {
 
 function Card({ links, onDismiss }: { links: { assistant: Assistant; url: string }[]; onDismiss: () => void }) {
   return (
-    <section className="rounded-lg bg-surface p-4" aria-labelledby="connect-ai-card-title">
+    <section className="rounded-2xl bg-surface p-4 shadow-subtle" aria-labelledby="connect-ai-card-title">
       <div className="flex items-start gap-2">
-        <h2 id="connect-ai-card-title" className="min-w-0 flex-1 text-headline text-text">
+        <h2 id="connect-ai-card-title" className="min-w-0 flex-1 text-headline text-balance wrap-anywhere text-text">
           {t("settings.connectAI.heroTitle")}
         </h2>
         <button
@@ -46,7 +46,7 @@ function Card({ links, onDismiss }: { links: { assistant: Assistant; url: string
           </span>
         </button>
       </div>
-      <div className="mt-3 grid auto-cols-fr grid-flow-col gap-2">
+      <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(8.75rem,100%),1fr))] gap-2">
         {links.map(({ assistant, url }) => (
           <ConnectLink key={assistant.id} assistant={assistant} url={url} />
         ))}
@@ -62,10 +62,10 @@ function ConnectLink({ assistant, url }: { assistant: Assistant; url: string }) 
       target="_blank"
       rel="noopener noreferrer"
       aria-label={t(assistant.connectLabel)}
-      className="pressable flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-full bg-background px-3 text-subheadline font-semibold text-link hover:bg-background/70"
+      className="press-control flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-full bg-background px-3 text-subheadline font-semibold text-link hover:bg-brand/8"
     >
       <AssistantLogo assistant={assistant} size={20} />
-      <span className="truncate">{assistant.name}</span>
+      <span>{assistant.name}</span>
       <ArrowUpRight className="size-3.5 shrink-0" strokeWidth={2.5} aria-hidden />
     </a>
   );

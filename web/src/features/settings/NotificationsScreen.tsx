@@ -5,10 +5,11 @@ import { t } from "@/i18n";
 import { PushSettingsSection } from "@/features/push/PushSettingsSection";
 import { usePushSubscription } from "@/features/push/usePushSubscription";
 import { ListRow, ListSection, ToggleRow } from "@/ui/List";
+import { SkeletonRows } from "@/ui/Skeleton";
+import { useRowMotion } from "@/ui/rowMotion";
 import { reminderLabel } from "./reminderFormat";
 import { ReminderSheet } from "./ReminderSheet";
 import { MAX_REMINDERS, withReminder, withoutReminder } from "./reminders";
-import { useRowMotion } from "./rowMotion";
 import { SettingsError, SettingsPage } from "./SettingsPage";
 import { useReminderPrefs } from "./useReminderPrefs";
 
@@ -72,39 +73,40 @@ export function NotificationsScreen() {
 
       <PushSettingsSection push={push} />
 
-      <ListSection footer={t("notifications.reminders.description")}>
-        <ToggleRow
-          title={t("notifications.reminders.sectionTitle")}
-          checked={remindersOn}
-          disabled={!prefs}
-          onCheckedChange={toggleReminders}
-        />
-        {/* Mounted once the preferences load, so the rows that load with the page don't slide in. */}
-        {prefs && (
-          <AnimatePresence initial={false}>
-            {remindersOn &&
-              minutes.map((m) => (
-                <motion.div key={m} {...rowMotion}>
-                  <ListRow icon={Clock} title={reminderLabel(m)} chevron onClick={() => setPicker({ editing: m, fromEmptyToggle: false })} />
+      {!prefs ? (
+        <SkeletonRows variant="value" />
+      ) : (
+        <>
+          <ListSection footer={t("notifications.reminders.description")}>
+            <ToggleRow
+              title={t("notifications.reminders.sectionTitle")}
+              checked={remindersOn}
+              onCheckedChange={toggleReminders}
+            />
+            <AnimatePresence initial={false}>
+              {remindersOn &&
+                minutes.map((m) => (
+                  <motion.div key={m} {...rowMotion}>
+                    <ListRow icon={Clock} title={<span className="tabular">{reminderLabel(m)}</span>} chevron onClick={() => setPicker({ editing: m, fromEmptyToggle: false })} />
+                  </motion.div>
+                ))}
+              {remindersOn && minutes.length < MAX_REMINDERS && (
+                <motion.div key="add" {...rowMotion}>
+                  <ListRow icon={Plus} title={t("notifications.reminders.addTime")} onClick={() => setPicker({ editing: null, fromEmptyToggle: false })} />
                 </motion.div>
-              ))}
-            {remindersOn && minutes.length < MAX_REMINDERS && (
-              <motion.div key="add" {...rowMotion}>
-                <ListRow icon={Plus} title={t("notifications.reminders.addTime")} onClick={() => setPicker({ editing: null, fromEmptyToggle: false })} />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        )}
-      </ListSection>
+              )}
+            </AnimatePresence>
+          </ListSection>
 
-      <ListSection footer={t("notifications.shared.description")}>
-        <ToggleRow
-          title={t("notifications.shared.sectionTitle")}
-          checked={prefs?.shared ?? false}
-          disabled={!prefs}
-          onCheckedChange={(shared) => void persist({ shared })}
-        />
-      </ListSection>
+          <ListSection footer={t("notifications.shared.description")}>
+            <ToggleRow
+              title={t("notifications.shared.sectionTitle")}
+              checked={prefs.shared}
+              onCheckedChange={(shared) => void persist({ shared })}
+            />
+          </ListSection>
+        </>
+      )}
 
       <ReminderSheet
         open={picker !== null}

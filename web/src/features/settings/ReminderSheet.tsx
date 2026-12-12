@@ -63,7 +63,7 @@ export function ReminderSheet({
       }
     >
       <div className="flex flex-col gap-4 pt-2">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 items-end gap-3 tabular">
           <Select label={t("settings.accessibility.hours")} value={String(hours)} options={HOURS} onValueChange={(v) => setHours(Number(v))} />
           <Select label={t("settings.accessibility.minutes")} value={String(minutes)} options={MINUTES} onValueChange={(v) => setMinutes(Number(v))} />
         </div>

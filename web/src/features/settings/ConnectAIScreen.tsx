@@ -3,13 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import { legalUrl } from "@/app/terms";
 import { currentLanguage, t } from "@/i18n";
 import { cn } from "@/ui/cn";
+import { toast } from "@/ui/Toast";
 import { type Assistant, ASSISTANTS, connectUrl, MCP_SERVER_URL } from "./assistants";
 import { AssistantLogo } from "./AssistantLogo";
 import { SettingsPage } from "./SettingsPage";
 import { useAiListings } from "./useAiListings";
 
-const card = "pressable flex min-h-40 flex-1 flex-col items-start gap-3 rounded-lg bg-surface p-4 text-start hover:bg-surface/70";
-const pill = "flex min-h-9 w-full items-center justify-center gap-1.5 rounded-card px-3 text-subheadline font-semibold";
+const card = "pressable flex min-h-40 min-w-0 flex-1 flex-col items-start gap-3 rounded-2xl bg-surface p-4 text-start wrap-anywhere shadow-subtle hover:shadow-card active:bg-surface-2";
+const pill = "flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full px-3 py-2 text-center text-subheadline font-semibold text-balance [&>svg]:shrink-0";
 
 /** ConnectAISettingsView: how to connect an assistant to the Tidex MCP server. No backend call. */
 export function ConnectAIScreen() {
@@ -22,6 +23,8 @@ export function ConnectAIScreen() {
     try {
       await navigator.clipboard.writeText(MCP_SERVER_URL);
     } catch {
+      setCopied(false);
+      toast.error(t("web.copy.failed"));
       return;
     }
     setCopied(true);
@@ -38,7 +41,7 @@ export function ConnectAIScreen() {
           <h2 className="mt-3 text-title2 font-bold text-text text-balance">{t("settings.connectAI.heroTitle")}</h2>
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(14rem,100%),1fr))] gap-3">
           {ASSISTANTS.map((assistant) => (
             <AssistantCard key={assistant.id} assistant={assistant} href={connectUrl(assistant, listings)} copied={copied} onCopy={() => void copy()} />
           ))}
@@ -49,17 +52,18 @@ export function ConnectAIScreen() {
           <button
             type="button"
             onClick={() => void copy()}
-            className="pressable inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg bg-surface px-4 py-2 hover:bg-surface/70"
+            className="press-control inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg bg-surface px-4 py-2 shadow-subtle hover:bg-surface-2"
           >
             <span className="sr-only">{t(copied ? "settings.connectAI.copied" : "settings.connectAI.copyAddress")}, </span>
-            <code className="min-w-0 break-all font-mono text-caption text-text">{MCP_SERVER_URL}</code>
+            <code className="min-w-0 font-mono text-caption break-all text-text select-all">{MCP_SERVER_URL}</code>
             <CopyIcon copied={copied} className="size-4 shrink-0 text-link" />
           </button>
+          <span role="status" className="sr-only">{copied ? t("settings.connectAI.copied") : ""}</span>
         </div>
 
         <p className="flex flex-col items-center gap-0.5 text-center text-footnote text-text-2">
           {t("settings.connectAI.accessNote")}
-          <a href={legalUrl("privacy", currentLanguage())} target="_blank" rel="noopener noreferrer" className="text-link">
+          <a href={legalUrl("privacy", currentLanguage())} target="_blank" rel="noopener noreferrer" className="press-control inline-flex min-h-11 items-center rounded-sm text-link underline-offset-2 hover:underline">
             {t("settings.connectAI.privacyLink")}
           </a>
         </p>

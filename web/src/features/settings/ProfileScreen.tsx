@@ -43,9 +43,9 @@ export function ProfileScreen() {
     <SettingsPage title={t("profile.title")}>
       <SettingsError error={error} onDismiss={() => setError(null)} />
 
-      <div className="mb-6 flex flex-col items-center gap-2 pt-2">
+      <div className="mb-6 flex flex-col items-center gap-2 pt-2 text-center wrap-anywhere">
         <AvatarEditor src={avatar} name={name || viewer.displayName} onError={setError} disabled={offline} />
-        <p className="text-title2 font-semibold text-text">{name || t("profile.personalInfo.namePlaceholder")}</p>
+        <p className="max-w-full text-title2 font-semibold text-balance text-text">{name || t("profile.personalInfo.namePlaceholder")}</p>
         {/* The line is held while the username loads, so it fades in without moving the page, and closes if there is none. */}
         <Collapse open={username !== null} gap={8}>
           <p className="min-h-[1lh] text-subheadline text-text-2">{username && <span className="animate-fade-in">@{username}</span>}</p>

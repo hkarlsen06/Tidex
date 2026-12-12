@@ -631,6 +631,24 @@
         }
       }
     },
+    "web.copy.failed": {
+      "comment": "Shown when the browser blocks a copy to the clipboard.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't copy to the clipboard."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunne ikke kopiere til utklippstavlen."
+          }
+        }
+      }
+    },
     "web.friends.copyInviteLink": {
       "comment": "Button that copies the user's friend invite link.",
       "extractionState": "manual",
@@ -1077,6 +1095,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Klikk med Ctrl, Cmd eller Shift for å velge"
+          }
+        }
+      }
+    },
+    "web.search.noResults": {
+      "comment": "Shown in a picker when the search does not match any option.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No results"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen treff"
+          }
+        }
+      }
+    },
+    "web.settings.avatar.move": {
+      "comment": "Instructions for moving a photo inside the profile picture crop.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag the photo or use the arrow keys to move it."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dra bildet eller bruk piltastene for å flytte det."
           }
         }
       }

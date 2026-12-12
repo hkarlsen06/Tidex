@@ -6,6 +6,7 @@ import { useSettingsWrites, useUserSettings, type SettingsChanges } from "@/data
 import { t } from "@/i18n";
 import { cn } from "@/ui/cn";
 import { ListSection, ToggleRow } from "@/ui/List";
+import { radioNavigation } from "@/ui/radioNavigation";
 import { Select, type SelectOption } from "@/ui/Select";
 import { SegmentedControl } from "@/ui/SegmentedControl";
 import { SettingsError, SettingsPage } from "./SettingsPage";
@@ -89,7 +90,7 @@ export function AppearanceScreen() {
 
       {/* On a card like the iOS Section, so the Dark preview doesn't sink into a dark page. */}
       <ListSection header={t("appearance.theme.sectionTitle")} footer={<OneOf texts={themeFooters} current={themeFooter} />}>
-        <div role="radiogroup" aria-label={t("appearance.theme.sectionTitle")} className="grid grid-cols-3 gap-3 p-3">
+        <div role="radiogroup" aria-label={t("appearance.theme.sectionTitle")} onKeyDown={radioNavigation} className="grid grid-cols-3 gap-3 p-3">
           {THEMES.map((theme) => (
             <ThemeTile
               key={theme.value}
@@ -142,7 +143,7 @@ export function AppearanceScreen() {
             label={t("appearance.startupTab.sectionTitle")}
             hideLabel
             look="compact"
-            className="shrink-0"
+            className="max-w-[55%] shrink-0"
             value={startup}
             options={tabOptions}
             disabled={loading}
@@ -156,7 +157,7 @@ export function AppearanceScreen() {
 
 const PREVIEW = {
   light: { background: "#F5F5F3", card: "#FFFFFF", bar: "#D9DCE3" },
-  dark: { background: "#070B12", card: "#151C2A", bar: "#2B3547" },
+  dark: { background: "#070B12", card: "#151D2A", bar: "#2B3547" },
 } as const;
 
 /** A miniature screen: light, dark, or half of each for the system setting. */
@@ -185,14 +186,15 @@ function ThemeTile({
       type="button"
       role="radio"
       aria-checked={selected}
+      tabIndex={selected ? 0 : -1}
       disabled={disabled}
       onClick={onSelect}
-      className="group pressable flex min-h-11 flex-col items-center gap-2 rounded-md text-subheadline font-medium text-text disabled:opacity-50"
+      className="group press-control flex min-h-11 min-w-0 flex-col items-center gap-2 rounded-md text-subheadline font-medium wrap-anywhere text-text disabled:opacity-50"
     >
       <span
         className={cn(
           "relative block h-20 w-full overflow-hidden rounded-md border-2 transition-colors",
-          selected ? "border-brand" : "border-separator group-enabled:group-hover:border-text-3",
+          selected ? "border-link" : "border-separator group-enabled:group-hover:border-text-3",
         )}
         aria-hidden
       >
@@ -207,8 +209,8 @@ function ThemeTile({
       </span>
       <span>{label}</span>
       {/* The selection mark under the label, as on iOS: an empty ring, or the ring filled with a check. */}
-      <span className="relative grid size-5 place-items-center" aria-hidden>
-        <span className={cn("absolute inset-0 rounded-full border-[1.5px] transition-colors", selected ? "border-brand" : "border-text-3")} />
+      <span className="relative mt-auto grid size-5 place-items-center" aria-hidden>
+        <span className={cn("absolute inset-0 rounded-full border-[1.5px] transition-colors", selected ? "border-link" : "border-text-3")} />
         <span
           className={cn(
             "grid size-5 place-items-center rounded-full bg-brand text-on-brand transition-[scale,opacity] duration-250 ease-spring",

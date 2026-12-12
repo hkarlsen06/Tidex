@@ -5,6 +5,7 @@ import { cn } from "@/ui/cn";
 import { Collapse } from "@/ui/Collapse";
 import { DateField } from "@/ui/DateTimeField";
 import { ListRow, ListSection } from "@/ui/List";
+import { radioNavigation } from "@/ui/radioNavigation";
 import { Spinner } from "@/ui/Spinner";
 import { SettingsError, SettingsPage } from "@/features/settings/SettingsPage";
 import { fadeHidden, SwapContent } from "@/features/stats/parts";
@@ -40,15 +41,16 @@ export function DataScreen({ initialRange }: { initialRange?: DateRange }) {
       <SettingsError error={error} onDismiss={dismissError} />
 
       <ListSection header={t("data.export.periodLabel")}>
-        <div role="radiogroup" aria-label={t("data.export.periodLabel")} className="grouped-separators">
+        <div role="radiogroup" aria-label={t("data.export.periodLabel")} onKeyDown={radioNavigation} className="grouped-separators tabular">
           {PERIOD_PRESETS.map((option) => (
             <button
               key={option}
               type="button"
               role="radio"
               aria-checked={preset === option}
+              tabIndex={preset === option ? 0 : -1}
               onClick={() => setPreset(option)}
-              className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-start text-body text-text transition-colors hover:bg-surface-2/60 active:bg-surface-2 focus-visible:-outline-offset-2"
+              className="row-interactive flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-start text-body wrap-anywhere text-text aria-checked:bg-brand/8"
             >
               <span className="min-w-0 flex-1">{presetLabel(option, today, locale, t("data.export.customPeriod"))}</span>
               <Check
@@ -128,7 +130,7 @@ function ExportRow({
       trailing={
         <span className="grid size-5 shrink-0 *:[grid-area:1/1]">
           <Download className={cn("size-5 text-link", fadeHidden(loading))} aria-hidden />
-          {loading && <Spinner className="animate-fade-in text-text-2" label={title} />}
+          {loading && <Spinner className="text-text-2" label={title} />}
         </span>
       }
     />
@@ -143,11 +145,11 @@ function ActionTitle({ children }: { children: string }) {
 /** A DatePicker row: the label at the start of the row and the date at its end. */
 function DateRow({ label, ...field }: { label: string } & Omit<ComponentProps<typeof DateField>, "label" | "hideLabel">) {
   return (
-    <div className="flex min-h-12 items-center gap-3 py-1.5 ps-4 pe-3">
-      <span className="min-w-0 flex-1 text-body text-text" aria-hidden>
+    <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-2 ps-4 pe-3">
+      <span className="text-body text-text" aria-hidden>
         {label}
       </span>
-      <DateField label={label} hideLabel {...field} />
+      <DateField label={label} hideLabel className="ms-auto" {...field} />
     </div>
   );
 }

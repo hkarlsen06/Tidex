@@ -8,14 +8,13 @@ import { errorMessage } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
 import { t } from "@/i18n";
 import { AutoHeight } from "@/ui/AutoHeight";
-import { Button } from "@/ui/Button";
+import { TextField } from "@/ui/Field";
 import { ErrorBanner } from "@/ui/Banner";
-import { cn } from "@/ui/cn";
 import { Collapse } from "@/ui/Collapse";
 import { ListRow, ListSection } from "@/ui/List";
 import { Sheet } from "@/ui/Sheet";
 import { Spinner } from "@/ui/Spinner";
-import { useRowMotion } from "../rowMotion";
+import { useRowMotion } from "@/ui/rowMotion";
 import { deviceZone, offsetsDiffer, scheduleZones, zoneLabel } from "../timeZones";
 
 /** The zone is read over the live connection, which has no error to report, so a long wait stands for one. */
@@ -118,34 +117,35 @@ function ZoneSheet({
   const needle = query.trim().toLowerCase();
   const shown = needle ? zones.filter((zone) => zoneLabel(zone).toLowerCase().includes(needle)) : zones;
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title={t("profile.scheduleTimeZone.title")} size="md">
+    <Sheet open={open} onOpenChange={onOpenChange} onOpenChangeComplete={(shown) => !shown && setQuery("")} title={t("profile.scheduleTimeZone.title")} size="md">
       <div className="flex flex-col gap-3 pt-1">
         <Collapse open={error !== null} gap={12}>
           <ErrorBanner>{error}</ErrorBanner>
         </Collapse>
-        <label className="flex min-h-11 items-center gap-2 rounded-lg bg-surface-2 px-3 text-body text-text focus-ring-within">
-          <Search className="size-4 shrink-0 text-text-3" aria-hidden />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t("profile.scheduleTimeZone.search")}
-            aria-label={t("profile.scheduleTimeZone.search")}
-            className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-text-3"
-          />
-        </label>
-        <ul className="grouped-separators max-h-[50dvh] overflow-y-auto rounded-lg bg-surface">
+        <TextField
+          type="search"
+          label={t("profile.scheduleTimeZone.search")}
+          hideLabel
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={t("profile.scheduleTimeZone.search")}
+          autoComplete="off"
+          leading={saving ? <Spinner label={t("common.loading")} className="size-4 text-text-3" /> : <Search className="size-4 shrink-0 text-text-3" aria-hidden />}
+        />
+        <ul className="grouped-separators max-h-[50dvh] overflow-y-auto rounded-lg bg-surface shadow-subtle" aria-busy={saving}>
+          {shown.length === 0 && <li className="p-4 text-center text-subheadline text-text-2"><span role="status">{t("web.search.noResults")}</span></li>}
           {shown.map((zone) => (
             <li key={zone}>
-              <Button
-                variant="plain"
+              <button
+                type="button"
                 disabled={saving}
+                aria-current={zone === current || undefined}
                 onClick={() => onChoose(zone)}
-                className={cn("min-h-11 w-full justify-between rounded-none px-4 text-body font-normal text-text no-underline")}
+                className="row-interactive flex min-h-12 w-full items-center justify-between gap-2 px-4 py-2 text-start text-body wrap-anywhere text-text aria-[current]:bg-brand/8 disabled:opacity-50"
               >
-                <span className="truncate">{zoneLabel(zone)}</span>
-                {zone === current && <Check className="size-4 shrink-0 text-link" aria-hidden />}
-              </Button>
+                <span>{zoneLabel(zone)}</span>
+                {zone === current && <Check className="size-5 shrink-0 text-link" aria-hidden />}
+              </button>
             </li>
           ))}
         </ul>

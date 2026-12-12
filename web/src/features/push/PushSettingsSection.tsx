@@ -1,8 +1,9 @@
 import { Bell } from "lucide-react";
 import { useViewer } from "@/data/viewer";
 import { t } from "@/i18n";
-import { ErrorBanner, ListSection, ToggleRow } from "@/ui";
+import { ErrorBanner, ListSection, SkeletonRows, Spinner, ToggleRow } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
+import { AutoHeight } from "@/ui/AutoHeight";
 import type { usePushSubscription } from "./usePushSubscription";
 
 /** The push switch for this browser, for the Notifications settings screen. `push` is that screen's one `usePushSubscription()`. */
@@ -24,23 +25,27 @@ export function PushSettingsSection({ push }: { push: ReturnType<typeof usePushS
 
   return (
     <Collapse open={shown}>
-      <div className="mb-6">
-        <ListSection header={t("notifications.permission.title")} footer={footer} className="mb-0">
-          <ToggleRow
-            icon={Bell}
-            title={t("web.push.thisBrowser")}
-            subtitle={subtitle}
-            checked={push.status === "on"}
-            disabled={push.busy || (push.status !== "on" && push.status !== "off")}
-            onCheckedChange={(on) => void (on ? push.enable() : push.disable())}
-          />
-        </ListSection>
+      <AutoHeight className="mb-6">
+        {push.status === "loading" ? (
+          <div className="pt-6"><SkeletonRows variant="value" rows={1} /></div>
+        ) : (
+          <ListSection header={t("notifications.permission.title")} footer={footer} className="mb-0">
+            <ToggleRow
+              icon={push.busy ? Spinner : Bell}
+              title={t("web.push.thisBrowser")}
+              subtitle={subtitle}
+              checked={push.status === "on"}
+              disabled={push.busy || (push.status !== "on" && push.status !== "off")}
+              onCheckedChange={(on) => void (on ? push.enable() : push.disable())}
+            />
+          </ListSection>
+        )}
         <Collapse open={push.failed}>
           <div className="pt-3">
             <ErrorBanner>{t("web.push.failed")}</ErrorBanner>
           </div>
         </Collapse>
-      </div>
+      </AutoHeight>
     </Collapse>
   );
 }

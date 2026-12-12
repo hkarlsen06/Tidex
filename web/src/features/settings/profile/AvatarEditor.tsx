@@ -55,9 +55,10 @@ export function AvatarEditor({
       <button
         type="button"
         disabled={avatar.busy || disabled}
+        aria-busy={avatar.busy || undefined}
         aria-label={t("profile.personalInfo.profilePicture")}
         onClick={() => (src ? setActions(true) : pick())}
-        className="pressable relative grid size-24 shrink-0 place-items-center rounded-full"
+        className="press-control relative grid size-24 shrink-0 place-items-center rounded-full enabled:hover:shadow-[0_0_0_3px_var(--tx-surface-2)] disabled:cursor-not-allowed disabled:not-aria-busy:opacity-60"
       >
         <Avatar src={src} name={name} size={96} decorative />
         {/* While it uploads, the picture dims under a spinner and the camera badge steps aside, as on iOS. */}

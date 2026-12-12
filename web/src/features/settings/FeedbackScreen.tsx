@@ -2,7 +2,7 @@ import { api } from "@convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import { ChevronDown, CircleCheck, Clock, TriangleAlert } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useOffline } from "@/data/connection";
 import { currentLocale, t } from "@/i18n";
 import { AutoHeight } from "@/ui/AutoHeight";
@@ -12,7 +12,7 @@ import { Collapse } from "@/ui/Collapse";
 import { ListSection } from "@/ui/List";
 import { fade } from "@/ui/motion";
 import { Swap } from "@/ui/Swap";
-import { useRowMotion } from "./rowMotion";
+import { useRowMotion } from "@/ui/rowMotion";
 import { SettingsError, SettingsPage } from "./SettingsPage";
 
 /** FeedbackSettingsViewModel.maxFeedbackLength; the server counts code points, so the count here does too. */
@@ -31,6 +31,7 @@ export function FeedbackScreen() {
   const offline = useOffline();
   const rowMotion = useRowMotion();
   const reduce = useReducedMotion();
+  const countId = useId();
 
   const count = [...text].length;
   const over = count > MAX_LENGTH;
@@ -56,7 +57,7 @@ export function FeedbackScreen() {
       {/* Sending swaps the form for the thanks in the same place. */}
       <Swap id={sent ? "sent" : "form"}>
         {sent ? (
-          <section className="mb-6 flex flex-col items-center gap-3 rounded-lg bg-surface px-4 py-6 text-center" role="status">
+          <section className="mb-6 flex flex-col items-center gap-3 rounded-2xl bg-surface px-4 py-6 text-center shadow-subtle" role="status">
             <CircleCheck className="size-10 animate-pop-in text-success" aria-hidden />
             <p className="text-headline text-text">{t("feedback.success")}</p>
             <Button variant="secondary" onClick={() => setSent(false)}>
@@ -76,19 +77,22 @@ export function FeedbackScreen() {
               onChange={(event) => setText(event.target.value)}
               placeholder={t("feedback.placeholder")}
               aria-label={t("feedback.title")}
+              aria-describedby={countId}
               aria-invalid={over || undefined}
               rows={6}
-              className="block min-h-40 w-full resize-none field-sizing-content rounded-lg bg-surface px-4 py-3 text-body text-text transition-shadow placeholder:text-text-3 aria-invalid:shadow-[inset_0_0_0_1.5px_var(--tx-danger)]"
+              className="block max-h-[min(50dvh,26rem)] min-h-40 w-full resize-none field-sizing-content rounded-lg border border-border bg-surface px-4 py-3 text-body text-text outline-hidden transition-[border-color,box-shadow] placeholder:text-text-3 hover:not-focus:border-text-2 focus:border-focus focus:shadow-[inset_0_0_0_1px_var(--tx-focus)] aria-invalid:border-danger"
             />
             {/* The offline note can wrap to a second line, so the row glides to its height. */}
             <AutoHeight className="mt-1.5">
-              <div className="flex items-start gap-3 px-4 text-footnote">
+              <div className="flex flex-wrap items-start gap-x-3 gap-y-1 px-4 text-footnote">
                 {offline && (
                   <p className="animate-fade-in text-text-2" role="status">
                     {t("feedback.offline.submitUnavailable")}
                   </p>
                 )}
                 <p
+                  id={countId}
+                  role="note"
                   className={cn("ms-auto flex shrink-0 items-center gap-1 whitespace-nowrap tabular transition-colors", over ? "text-danger" : "text-text-3")}
                   aria-label={over ? t("settings.accessibility.feedbackOverLimit", `${count} / ${MAX_LENGTH}`) : undefined}
                 >
@@ -122,14 +126,14 @@ export function FeedbackScreen() {
                         type="button"
                         aria-expanded={expanded}
                         onClick={() => setOpen(expanded ? null : item.id)}
-                        className="flex min-h-12 w-full flex-col items-start gap-1 px-4 py-2.5 text-start transition-colors hover:bg-surface-2/60 focus-visible:-outline-offset-2 active:bg-surface-2"
+                        className="flex min-h-12 w-full flex-col items-start gap-1 px-4 py-2.5 text-start row-interactive"
                       >
-                        <span className="flex w-full items-center gap-2 text-footnote text-text-2">
+                        <span className="flex w-full items-center gap-2 text-footnote tabular wrap-anywhere text-text-2">
                           <span>
                             {t("feedback.history.submittedOn")} {dateFormat(item.created_at)}
                           </span>
-                          <span className={cn("ms-auto flex items-center gap-1", answered ? "text-success" : "text-text-3")}>
-                            {answered ? <CircleCheck className="size-3.5" aria-hidden /> : <Clock className="size-3.5" aria-hidden />}
+                          <span className={cn("ms-auto flex items-center gap-1 text-end", answered ? "text-success" : "text-text-3")}>
+                            {answered ? <CircleCheck className="size-3.5 shrink-0" aria-hidden /> : <Clock className="size-3.5 shrink-0" aria-hidden />}
                             {t(answered ? "feedback.history.respondedOn" : "feedback.history.noResponse")}
                           </span>
                           <ChevronDown
@@ -144,7 +148,7 @@ export function FeedbackScreen() {
                           // flow-root keeps the body's pull-up inside this box, which popLayout lifts out as it is. Under
                           // reduced motion the row snaps shut, so the body goes with it.
                           <motion.div key="body" className="flow-root" exit={{ opacity: 0, transition: reduce ? { duration: 0 } : fade.out }}>
-                            <div className="-mt-4 space-y-3 px-4 pb-3">
+                            <div className="-mt-4 space-y-3 px-4 pb-3 wrap-anywhere">
                               <p className="text-body whitespace-pre-wrap text-text select-text">{item.message}</p>
                               {answered && (
                                 <div className="animate-fade-in rounded-md bg-surface-2 px-3 py-2">

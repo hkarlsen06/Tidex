@@ -84,7 +84,7 @@ function Flow({ close }: { close: () => void }) {
             void confirmCode();
           }}
         >
-          <p className="text-subheadline text-text-2">{t("otp.subtitle", pending.address)}</p>
+          <p className="text-subheadline wrap-anywhere text-text-2">{t("otp.subtitle", pending.address)}</p>
           <TextField
             label={t("profile.emailChange.codePlaceholder")}
             hideLabel

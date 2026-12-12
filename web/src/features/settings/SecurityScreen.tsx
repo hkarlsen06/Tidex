@@ -8,6 +8,7 @@ import { t } from "@/i18n";
 import { Collapse } from "@/ui/Collapse";
 import { confirm } from "@/ui/Confirm";
 import { ListRow, ListSection } from "@/ui/List";
+import { SkeletonRows } from "@/ui/Skeleton";
 import { Spinner } from "@/ui/Spinner";
 import { Swap } from "@/ui/Swap";
 import { PasswordSheet } from "./PasswordSheet";
@@ -75,6 +76,15 @@ export function SecurityScreen() {
     setBusy(null);
   };
 
+  if (!isLoaded && !offline) {
+    return (
+      <SettingsPage title={t("security.title")}>
+        <SkeletonRows rows={1} />
+        <div className="mt-12"><SkeletonRows rows={2} label={null} /></div>
+      </SettingsPage>
+    );
+  }
+
   return (
     <SettingsPage title={t("security.title")}>
       <SettingsError error={error} onDismiss={() => setError(null)} />
@@ -115,9 +125,9 @@ export function SecurityScreen() {
           const state = busy === provider.id ? "busy" : isConnected ? "connected" : "connect";
           // A slot as wide as Connect, so the title keeps its width while the three crossfade.
           const status = (
-            <Swap id={state} resize={false} className="flex min-w-16 shrink-0 justify-end">
+            <Swap id={state} resize={false} className="flex min-w-16 max-w-[45%] shrink-0 justify-end text-end wrap-anywhere">
               {state === "busy" ? (
-                <Spinner />
+                <Spinner label={t("common.loading")} />
               ) : state === "connected" ? (
                 <Check className="size-5 text-success" aria-hidden />
               ) : (

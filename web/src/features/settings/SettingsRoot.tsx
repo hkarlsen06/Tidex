@@ -41,13 +41,13 @@ export function SettingsRoot() {
 
       <Link
         to="/settings/profile"
-        className="pressable mb-6 flex items-center gap-4 rounded-lg bg-surface px-4 py-3 hover:bg-surface-2/60 active:bg-surface-2"
+        className="pressable mb-6 flex items-center gap-4 rounded-2xl bg-surface px-4 py-3 shadow-subtle hover:bg-surface-2/60 active:bg-surface-2"
       >
         <span className="sr-only">{t("profile.title")}: </span>
         <Avatar src={settings?.profile_picture_url ?? viewer.avatar_url} name={viewer.displayName} size={64} decorative />
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 block text-title2 font-bold text-text">{viewer.displayName}</span>
-          {viewer.email && <span className="block truncate text-footnote text-text-2">{viewer.email}</span>}
+          <span className="line-clamp-2 text-title2 font-bold wrap-anywhere text-text">{viewer.displayName}</span>
+          {viewer.email && <span className="mt-0.5 block truncate text-footnote text-text-2">{viewer.email}</span>}
         </span>
         <RowChevron />
       </Link>
