@@ -131,7 +131,6 @@ private struct CompactFriendShiftPreviewTextRow: View {
   let showEarnings: Bool
   let currency: String?
 
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.scenePhase) private var scenePhase
   @State private var isScrollVisible = true
 
@@ -154,13 +153,6 @@ private struct CompactFriendShiftPreviewTextRow: View {
   }
 
   var body: some View {
-    // At accessibility sizes the date, time and status stack, so none of them truncates.
-    let isStacked = dynamicTypeSize.isAccessibilitySize
-    let layout =
-      isStacked
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
-      : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.md))
-
     let schedule: AdaptiveTimelineSchedule =
       if let interval {
         .shiftInterval(
@@ -175,15 +167,21 @@ private struct CompactFriendShiftPreviewTextRow: View {
       }
 
     TimelineView(schedule) { context in
-      layout {
-        dateColumn(isStacked: isStacked)
-
-        if !isStacked {
-          Spacer(minLength: Spacing.xs)
+      ViewThatFits(in: .horizontal) {
+        HStack(alignment: .top, spacing: 0) {
+          dateColumn
+          Spacer(minLength: Spacing.md)
+          statusColumn(at: context.date, alignment: .trailing)
         }
 
-        statusColumn(at: context.date, isStacked: isStacked)
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+          dateColumn
+          statusColumn(at: context.date, alignment: .leading)
+        }
       }
+      .monospacedDigit()
+      .multilineTextAlignment(.leading)
+      .fixedSize(horizontal: false, vertical: true)
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.vertical, Spacing.xxs)
     }
@@ -192,17 +190,15 @@ private struct CompactFriendShiftPreviewTextRow: View {
     }
   }
 
-  private func dateColumn(isStacked: Bool) -> some View {
+  private var dateColumn: some View {
     VStack(alignment: .leading, spacing: Spacing.micro) {
       Text(formattedDate)
         .font(.tidexBodyMedium)
         .foregroundStyle(Color.tidexTextPrimary)
-        .lineLimit(isStacked ? nil : 1)
 
       Text(formattedTimeRange)
         .font(.tidexFootnote)
         .foregroundStyle(Color.tidexTextMuted)
-        .lineLimit(isStacked ? nil : 1)
         .environment(\.layoutDirection, .leftToRight)
       if let interval, interval.differs() {
         Text(
@@ -214,20 +210,16 @@ private struct CompactFriendShiftPreviewTextRow: View {
     }
   }
 
-  private func statusColumn(at now: Date, isStacked: Bool) -> some View {
-    VStack(alignment: isStacked ? .leading : .trailing, spacing: Spacing.micro) {
+  private func statusColumn(at now: Date, alignment: HorizontalAlignment) -> some View {
+    VStack(alignment: alignment, spacing: Spacing.micro) {
       Text(statusText(at: now))
         .font(.tidexBodyMedium)
         .foregroundStyle(Color.tidexTextPrimary)
-        .lineLimit(isStacked ? nil : 1)
-        .fixedSize(horizontal: !isStacked, vertical: isStacked)
 
       if showEarnings {
         Text(formattedEarnings)
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexTextMuted)
-          .lineLimit(isStacked ? nil : 1)
-          .fixedSize(horizontal: !isStacked, vertical: isStacked)
       }
     }
   }

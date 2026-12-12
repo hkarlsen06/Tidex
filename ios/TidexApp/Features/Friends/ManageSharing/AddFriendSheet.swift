@@ -55,9 +55,8 @@ struct AddFriendSheet: View {
         }
         .listRowBackground(Color.tidexSurfacePrimary)
       }
-      .scrollContentBackground(.hidden)
       .adaptiveContentWidth()
-      .background(Color.tidexBackground)
+      .tidexListBackground()
       .navigationTitle(String(localized: .sharingAddFriend))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { toolbarContent }
@@ -107,12 +106,13 @@ struct AddFriendSheet: View {
     }
 
     ToolbarItem(placement: .confirmationAction) {
-      if viewModel.isAdding {
-        ProgressView()
-      } else {
-        Button(String(localized: .sharingAdd), action: add)
-          .disabled(!canAdd)
+      Button(action: add) {
+        Text(.sharingAdd)
+          .tidexBusyLabel(viewModel.isAdding, tint: .tidexBlueText)
       }
+      .disabled(!canAdd)
+      .accessibilityLabel(Text(.sharingAdd))
+      .accessibilityValue(viewModel.isAdding ? Text(.commonLoading) : Text(verbatim: ""))
     }
   }
 
@@ -124,6 +124,7 @@ struct AddFriendSheet: View {
         String(localized: .sharingEmailOrUsername),
         text: $viewModel.addIdentifier
       )
+      .accessibilityLabel(Text(.sharingEmailOrUsername))
       .textInputAutocapitalization(.never)
       .autocorrectionDisabled()
       .submitLabel(.done)
@@ -206,7 +207,6 @@ internal struct SharingStartedSection: View {
 /// Pushed from `AddFriendSheet`. Pops itself once nobody is left to show.
 private struct HiddenAndBlockedPeopleView: View {
   @Environment(\.dismiss) private var dismiss
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   let viewModel: ManageSharingViewModel
 
@@ -223,8 +223,8 @@ private struct HiddenAndBlockedPeopleView: View {
       }
       .listRowBackground(Color.tidexSurfacePrimary)
     }
-    .scrollContentBackground(.hidden)
-    .background(Color.tidexBackground)
+    .adaptiveContentWidth()
+    .tidexListBackground()
     .navigationTitle(String(localized: .sharingHiddenAndBlocked))
     .navigationBarTitleDisplayMode(.inline)
     .onChange(of: viewModel.hasHiddenOrBlockedPeople) { _, hasPeople in
@@ -273,31 +273,6 @@ private struct HiddenAndBlockedPeopleView: View {
     }
   }
 
-  private func personIdentity(_ friend: Friend) -> some View {
-    HStack(spacing: Spacing.sm) {
-      AvatarView(
-        url: friend.avatarUrl,
-        initials: friend.initials,
-        size: AvatarView.Size.medium
-      )
-      .accessibilityHidden(true)
-
-      VStack(alignment: .leading, spacing: Spacing.micro) {
-        Text(friend.displayName)
-          .font(.tidexBodyMedium)
-          .foregroundStyle(Color.tidexTextPrimary)
-          .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-
-        if let contactInfo = friend.contactInfo {
-          Text(contactInfo)
-            .font(.tidexFootnote)
-            .foregroundStyle(Color.tidexTextMuted)
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-        }
-      }
-    }
-  }
-
   @ViewBuilder
   private func personRow(
     _ friend: Friend,
@@ -305,31 +280,36 @@ private struct HiddenAndBlockedPeopleView: View {
     isDisabled: Bool,
     action: @escaping () -> Void
   ) -> some View {
-    // The name, the contact line and the button need their own lines at accessibility sizes.
-    let layout =
-      dynamicTypeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
-      : AnyLayout(HStackLayout(spacing: Spacing.sm))
+    let identity = FriendIdentityLabel(
+      name: friend.displayName, contactInfo: friend.contactInfo,
+      avatarURL: friend.avatarUrl, initials: friend.initials
+    )
+    let isBusy = viewModel.actionInProgress == friend.id
+    let actionButton = Button(action: action) {
+      Text(actionTitle)
+        .frame(minWidth: 44, minHeight: 44)
+        .tidexBusyLabel(isBusy, tint: .tidexBlueText)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.borderless)
+    .tint(.tidexBlueText)
+    .disabled(isDisabled)
+    .accessibilityLabel("\(actionTitle), \(friend.displayName)")
+    .accessibilityInputLabels([actionTitle])
+    .accessibilityValue(isBusy ? Text(.commonLoading) : Text(verbatim: ""))
 
-    layout {
-      personIdentity(friend)
-
-      if !dynamicTypeSize.isAccessibilitySize {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 0) {
+        identity
         Spacer(minLength: Spacing.sm)
+        actionButton
       }
-
-      if viewModel.actionInProgress == friend.id {
-        ProgressView()
-      } else {
-        Button(actionTitle, action: action)
-          .buttonStyle(.borderless)
-          .tint(.tidexBlueText)
-          .disabled(isDisabled)
-          // Every row has the same button text, so the spoken label names the person.
-          .accessibilityLabel("\(actionTitle), \(friend.displayName)")
-          .accessibilityInputLabels([actionTitle])
+      VStack(alignment: .leading, spacing: Spacing.xxs) {
+        identity
+        actionButton
       }
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.vertical, Spacing.xxxs)
   }
 }

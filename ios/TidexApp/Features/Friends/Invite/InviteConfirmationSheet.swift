@@ -107,15 +107,16 @@ internal struct InviteConfirmationSheet: View {
         content
           .multilineTextAlignment(.center)
           .frame(maxWidth: AdaptiveMaxWidth.tabContent)
-          .padding(.horizontal, Spacing.lg)
+          .tidexContainerMargins()
           .padding(.vertical, Spacing.xl)
           .frame(maxWidth: .infinity)
       }
       .scrollBounceBehavior(.basedOnSize)
-      .safeAreaInset(edge: .bottom) {
+      .safeAreaInset(edge: .bottom, spacing: 0) {
         actions
           .frame(maxWidth: AdaptiveMaxWidth.tabContent)
-          .padding(.horizontal, Spacing.lg)
+          .tidexContainerMargins()
+          .padding(.top, Spacing.xs)
           .padding(.bottom, Spacing.md)
           .frame(maxWidth: .infinity)
           .background(Color.tidexBackground)
@@ -207,6 +208,7 @@ internal struct InviteConfirmationSheet: View {
         Text(.sharingInviteConfirmTitle(preview.displayName))
           .font(.tidexTitle)
           .foregroundStyle(Color.tidexTextPrimary)
+          .accessibilityAddTraits(.isHeader)
         Text(.sharingInviteWhatIsShared)
           .font(.tidexBody)
           .foregroundStyle(Color.tidexTextSecondary)
@@ -266,6 +268,7 @@ internal struct InviteConfirmationSheet: View {
       title
         .font(.tidexTitle)
         .foregroundStyle(Color.tidexTextPrimary)
+        .accessibilityAddTraits(.isHeader)
       body
         .font(.tidexBody)
         .foregroundStyle(Color.tidexTextSecondary)
@@ -284,20 +287,20 @@ internal struct InviteConfirmationSheet: View {
   @ViewBuilder private var actionButtons: some View {
     switch model.phase {
     case .loading:
-      secondaryButton(.sharingInviteNotNow) { dismiss() }
+      FriendSecondaryButton(title: .sharingInviteNotNow) { dismiss() }
 
     case .loadFailed:
       PrimaryButton(title: String(localized: .commonRetry)) {
         Task { await model.load() }
       }
-      secondaryButton(.sharingInviteNotNow) { dismiss() }
+      FriendSecondaryButton(title: .sharingInviteNotNow) { dismiss() }
 
     case .ownLink:
       PrimaryButton(title: String(localized: .sharingInviteAction)) {
         dismiss()
         FriendInvite.presentShareSheet(for: model.viewerId)
       }
-      secondaryButton(.sharingInviteNotNow) { dismiss() }
+      FriendSecondaryButton(title: .sharingInviteNotNow) { dismiss() }
 
     case .unavailable, .alreadySharing:
       PrimaryButton(title: String(localized: .commonDone)) { dismiss() }
@@ -306,7 +309,7 @@ internal struct InviteConfirmationSheet: View {
       PrimaryButton(
         title: String(localized: .sharingInviteShare), action: share,
         isLoading: attempt == .sharing)
-      secondaryButton(.sharingInviteNotNow) { dismiss() }
+      FriendSecondaryButton(title: .sharingInviteNotNow) { dismiss() }
         .disabled(attempt == .sharing)
 
     case .shared:
@@ -323,20 +326,6 @@ internal struct InviteConfirmationSheet: View {
       Haptics.play(.success)
       FriendInvite.didStartSharing()
     }
-  }
-
-  private func secondaryButton(_ title: LocalizedStringResource, action: @escaping () -> Void)
-    -> some View
-  {
-    Button(action: action) {
-      Text(title)
-        .font(.tidexButton)
-        .foregroundStyle(Color.tidexBlueText)
-        .frame(maxWidth: .infinity)
-        .frame(minHeight: Spacing.buttonHeight)
-        .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
   }
 }
 

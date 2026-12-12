@@ -13,7 +13,6 @@ struct FriendProfileView: View {
   var initialSnapshot: FriendsManagementSnapshot?
 
   @Environment(\.dismiss) private var dismiss
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @State private var viewModel = ManageSharingViewModel()
 
   @State private var friendToRemove: Friend?
@@ -38,15 +37,20 @@ struct FriendProfileView: View {
 
   var body: some View {
     List {
-      profileHeaderSection
+      FriendProfileHeader(sharedUser: sharedUser) { dismiss() }
 
       if viewModel.isLoading {
         Section {
           ProgressView()
+            .accessibilityLabel(Text(.commonLoading))
             .frame(maxWidth: .infinity)
             .padding(.vertical, Spacing.xl)
         }
         .listRowBackground(Color.clear)
+      } else if friend == nil,
+        viewModel.errorMessage != nil || viewModel.areServerActionsUnavailable
+      {
+        loadErrorSection
       } else if let friend, let sectionType {
         Group {
           notificationSection(friend: friend, sectionType: sectionType)
@@ -61,9 +65,16 @@ struct FriendProfileView: View {
       }
     }
     .listStyle(.insetGrouped)
-    .scrollContentBackground(.hidden)
     .adaptiveContentWidth()
-    .background(Color.tidexBackground)
+    .tidexListBackground()
+    .safeAreaInset(edge: .bottom, spacing: 0) {
+      if friend != nil, let message = viewModel.errorMessage {
+        ErrorBanner(message: message, onDismiss: { viewModel.errorMessage = nil })
+          .background(TidexAppBackground())
+          .tidexContainerMargins()
+          .adaptiveContentWidth()
+      }
+    }
     .onAppear {
       guard !didPlayOpenHaptic else { return }
       didPlayOpenHaptic = true
@@ -142,48 +153,13 @@ struct FriendProfileView: View {
 }
 
 extension FriendProfileView {
-  // MARK: - Profile Header
-
-  private var profileHeaderSection: some View {
+  private var loadErrorSection: some View {
     Section {
-      VStack(alignment: .leading, spacing: Spacing.sm) {
-        HStack {
-          Spacer()
-
-          Button(String(localized: .commonDone)) {
-            dismiss()
-          }
-          .font(.tidexHeadline)
-          .foregroundStyle(Color.tidexBlueText)
-          .buttonStyle(.plain)
-        }
-
-        HStack(spacing: Spacing.sm) {
-          AvatarView(
-            url: sharedUser.avatarUrl,
-            initials: sharedUser.initials,
-            size: 64
-          )
-          .accessibilityHidden(true)
-
-          VStack(alignment: .leading, spacing: Spacing.micro) {
-            Text(sharedUser.displayName)
-              .font(.tidexTitle)
-              .foregroundStyle(Color.tidexTextPrimary)
-              .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-              .truncationMode(.tail)
-
-            if let contactInfo = sharedUser.contactInfo {
-              Text(contactInfo)
-                .font(.tidexSubheadline)
-                .foregroundStyle(Color.tidexTextMuted)
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                .truncationMode(.tail)
-            }
-          }
-        }
-      }
-      .padding(.vertical, Spacing.xs)
+      ErrorBanner(
+        message: viewModel.errorMessage ?? String(localized: .commonErrorLoadFailed),
+        onRetry: {
+          Task { await viewModel.loadFriends() }
+        })
     }
     .listRowBackground(Color.clear)
   }
@@ -338,6 +314,7 @@ extension FriendProfileView {
       Section {
         Text(friendsSinceText)
           .font(.tidexFootnote)
+          .monospacedDigit()
           .foregroundStyle(Color.tidexTextMuted)
           .frame(maxWidth: .infinity, alignment: .center)
           .multilineTextAlignment(.center)

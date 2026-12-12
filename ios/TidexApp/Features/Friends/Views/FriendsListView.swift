@@ -282,10 +282,11 @@ struct SharerListView: View {
 
   var body: some View {
     // ZStack, not Group, so the swap between states animates.
-    ZStack {
+    ZStack(alignment: .top) {
       switch content {
       case .loading:
-        centered(loadingState)
+        loadingState
+          .transition(.opacity)
 
       case .loadFailed(let message):
         centered(loadErrorState(message: message))
@@ -324,14 +325,34 @@ struct SharerListView: View {
   }
 
   private var loadingState: some View {
-    VStack(spacing: Spacing.md) {
-      ProgressView()
-        .scaleEffect(1.2)
-
-      Text(.sharingLoading)
-        .font(.tidexSubheadline)
-        .foregroundStyle(Color.tidexTextMuted)
+    VStack(spacing: Spacing.sm) {
+      ForEach(0..<3, id: \.self) { _ in
+        HStack(spacing: Spacing.md) {
+          VStack(alignment: .leading, spacing: Spacing.sm) {
+            Capsule().frame(width: 92, height: 16)
+            HStack(spacing: Spacing.sm) {
+              Circle().frame(width: 48, height: 48)
+              RoundedRectangle(cornerRadius: CornerRadius.bubble)
+                .frame(height: 48)
+            }
+          }
+          VStack(spacing: Spacing.xs) {
+            Capsule().frame(width: 56, height: 12)
+            Capsule().frame(width: 44, height: 12)
+          }
+          .frame(width: 80)
+        }
+        .foregroundStyle(Color.tidexTextMuted.opacity(0.16))
+        .shimmer()
+        .padding(Spacing.sm)
+        .background(
+          Color.tidexSurfacePrimary, in: RoundedRectangle(cornerRadius: CornerRadius.card))
+      }
     }
+    .tidexContainerMargins()
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(.sharingLoading))
+    .allowsHitTesting(false)
   }
 
   private var sharersList: some View {

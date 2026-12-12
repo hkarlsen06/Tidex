@@ -438,7 +438,7 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
         return
       }
       guard !Task.isCancelled else { return }
-      withAnimation(.easeOut(duration: 0.3)) {
+      MotionTokens.animate(.subtle, reduceMotion: reduceMotion) {
         highlightDates = []
         highlightShiftIds = []
       }

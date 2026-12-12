@@ -815,22 +815,22 @@ struct FriendsThreadView: View {
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
       .tidexContainerMargins()
       .padding(.top, Spacing.xxs)
       .padding(.bottom, Spacing.xxs)
       .frame(maxWidth: .infinity)
-      .shadow(color: Color.black.opacity(0.18), radius: 12, x: 0, y: 10)
     }
   }
 
   private var loadingState: some View {
     VStack(spacing: Spacing.sm) {
-      ProgressView()
+      ProgressView().accessibilityHidden(true)
       Text(.friendsChatLoading)
         .font(.tidexSubheadline)
         .foregroundStyle(Color.tidexTextMuted)
     }
+    .multilineTextAlignment(.center)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
     .padding(.horizontal, Spacing.lg)
   }
@@ -850,12 +850,13 @@ struct FriendsThreadView: View {
       Text(.friendsChatEmptyTitle)
         .font(.tidexHeadline)
         .foregroundStyle(Color.tidexTextPrimary)
+        .accessibilityAddTraits(.isHeader)
 
       Text(String(localized: .friendsChatEmptyDescription(viewModel.route.displayName)))
         .font(.tidexSubheadline)
         .foregroundStyle(Color.tidexTextSecondary)
-        .multilineTextAlignment(.center)
     }
+    .multilineTextAlignment(.center)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
     .padding(.horizontal, Spacing.lg)
   }
@@ -864,13 +865,19 @@ struct FriendsThreadView: View {
     HStack(spacing: Spacing.xs) {
       ProgressView()
         .controlSize(.small)
+        .accessibilityHidden(true)
 
       Text(.friendsChatLoading)
         .font(.tidexFootnote)
-        .foregroundStyle(Color.tidexTextMuted)
+        .foregroundStyle(Color.tidexTextSecondary)
+        .multilineTextAlignment(.center)
     }
-    .frame(maxWidth: .infinity)
-    .padding(.bottom, Spacing.xs)
+    .padding(.horizontal, Spacing.md)
+    .padding(.vertical, Spacing.xs)
+    .background(Color.tidexSurfacePrimary, in: Capsule())
+    .overlay { Capsule().strokeBorder(Color.tidexSeparator) }
+    .tidexContainerMargins()
+    .allowsHitTesting(false)
   }
 
   private var screenshotBubble: some View {
@@ -906,6 +913,8 @@ struct FriendsThreadView: View {
           if unreadIncomingCount > 0 {
             Text("\(min(unreadIncomingCount, 99))")
               .font(.tidexMicro.weight(.semibold))
+              .monospacedDigit()
+              .accessibilityLabel(Text(.friendsAccessibilityUnreadCount(unreadIncomingCount)))
               .foregroundStyle(Color.tidexTextOnBrand)
               .padding(.horizontal, 6)
               .padding(.vertical, 3)
@@ -1299,7 +1308,10 @@ struct FriendsThreadView: View {
   }
 
   private func dismissScreenshotBubble() {
-    withAnimation(.easeOut(duration: 0.2), completionCriteria: .removed) {
+    withAnimation(
+      MotionTokens.optionalAnimation(.feedback, reduceMotion: reduceMotion),
+      completionCriteria: .removed
+    ) {
       showScreenshotBubble = false
     } completion: {
       guard !showScreenshotBubble else { return }

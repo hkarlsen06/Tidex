@@ -44,6 +44,7 @@ struct FriendCard: View {
   }
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.displayScale) private var displayScale
   @Environment(\.scenePhase) private var scenePhase
   @State private var isScrollVisible = true
@@ -80,6 +81,10 @@ struct FriendCard: View {
     )
   }
 
+  private var usesStackedLayout: Bool {
+    dynamicTypeSize >= .xxLarge
+  }
+
   private var showsMessage: Bool {
     isTyping || messagePreview != nil
   }
@@ -88,7 +93,7 @@ struct FriendCard: View {
     // Stack the shift tile under the conversation when large text leaves no room beside it.
     // Side by side, bottom alignment puts the shift status on the name's line and the times
     // beside the avatar, since both halves end in a row of avatar height.
-    let isStacked = dynamicTypeSize.isAccessibilitySize
+    let isStacked = usesStackedLayout
     let layout =
       isStacked
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
@@ -209,7 +214,7 @@ struct FriendCard: View {
           .stroke(Color.tidexSuccess, style: StrokeStyle(lineWidth: ringWidth, lineCap: .round))
           .rotationEffect(.degrees(-90))
           .padding(ringWidth / 2)
-          .animation(.linear(duration: 1), value: progress)
+          .animation(reduceMotion ? nil : .linear(duration: 1), value: progress)
       }
     }
   }
@@ -217,7 +222,7 @@ struct FriendCard: View {
   @ViewBuilder
   private func nameRow(at now: Date) -> some View {
     // Long names and the message time need their own lines at accessibility text sizes.
-    if dynamicTypeSize.isAccessibilitySize {
+    if usesStackedLayout {
       VStack(alignment: .leading, spacing: Spacing.micro) {
         nameAndBadge
         messageMeta(at: now)
@@ -238,7 +243,7 @@ struct FriendCard: View {
       Text(sharer.displayName)
         .font(.tidexHeadline)
         .foregroundStyle(Color.tidexTextPrimary)
-        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+        .lineLimit(usesStackedLayout ? nil : 1)
 
       if unreadMessageCount > 0 {
         Text(verbatim: unreadMessageCount > 9 ? "9+" : "\(unreadMessageCount)")
@@ -354,7 +359,7 @@ extension FriendCard {
       Button(action: onCalendarTap) {
         shiftTileLabel(at: now)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
       .accessibilityLabel(shiftTileAccessibilityLabel(at: now))
       .accessibilityInputLabels(shiftTileInputLabels(at: now))
       .accessibilityHint(Text(.friendsAccessibilityOpensCalendar))
@@ -416,7 +421,7 @@ extension FriendCard {
   /// as tall as the avatar, which lines them up with it. A superscript "+1" marks an end time on
   /// the next day.
   private func shiftTileLabel(at now: Date) -> some View {
-    let isStacked = dynamicTypeSize.isAccessibilitySize
+    let isStacked = usesStackedLayout
     let alignment: HorizontalAlignment = isStacked ? .leading : .center
 
     return VStack(alignment: alignment, spacing: Spacing.xs) {
@@ -454,8 +459,8 @@ extension FriendCard {
       Text(timing.statusText(at: now, compact: true))
         .font(.tidexCaptionStrong)
         .foregroundStyle(statusColor(timing.status(at: now)))
-        .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.7)
-        .padding(.bottom, dynamicTypeSize.isAccessibilitySize ? 0 : statusBaselineOffset)
+        .minimumScaleFactor(usesStackedLayout ? 1 : 0.7)
+        .padding(.bottom, usesStackedLayout ? 0 : statusBaselineOffset)
     }
   }
 
@@ -474,7 +479,7 @@ extension FriendCard {
             .accessibilityHidden(true)
 
           VStack(
-            alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .center,
+            alignment: usesStackedLayout ? .leading : .center,
             spacing: Spacing.micro
           ) {
             clocks(timing, interval, at: now)
@@ -485,7 +490,7 @@ extension FriendCard {
       }
     } else if let emptyTileText {
       // Wrapped text fills the tile, so it needs its own gap from the hairline on its leading edge.
-      let isStacked = dynamicTypeSize.isAccessibilitySize
+      let isStacked = usesStackedLayout
       Text(emptyTileText)
         .font(.tidexCaptionStrong)
         .foregroundStyle(Color.tidexTextMuted)
@@ -514,7 +519,7 @@ extension FriendCard {
   private func shareBackRow(action: @escaping () -> Void) -> some View {
     let title = String(localized: .sharingShareBack)
     let layout =
-      dynamicTypeSize.isAccessibilitySize
+      usesStackedLayout
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
       : AnyLayout(HStackLayout(spacing: Spacing.sm))
     return layout {
@@ -526,20 +531,19 @@ extension FriendCard {
       Button(action: action) {
         Text(title)
           .font(.tidexLabelStrong)
-          .opacity(isSharingBack ? 0 : 1)
-          .overlay {
-            if isSharingBack {
-              ProgressView()
-                .tint(.tidexTextOnBrand)
-            }
-          }
+          .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
+          .tidexBusyLabel(isSharingBack)
           .foregroundStyle(Color.tidexTextOnBrand)
           .padding(.horizontal, Spacing.md)
           .padding(.vertical, Spacing.xs)
           .background(Color.tidexBlue, in: Capsule())
+          .frame(minWidth: 44, minHeight: 44)
+          .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
       .disabled(isSharingBack)
+      .accessibilityValue(isSharingBack ? Text(.commonLoading) : Text(verbatim: ""))
       .accessibilityLabel("\(title), \(sharer.displayName)")
       .accessibilityInputLabels([title])
     }
@@ -589,7 +593,6 @@ extension FriendCard {
 
 // MARK: - Empty State
 
-/// Shown when no one has shared shifts with the user
 /// Shown when nobody shares with the user. It leads with sending an invite link, since
 /// opening one is how a friend starts sharing with the user.
 struct FriendsListEmptyState: View {
@@ -619,15 +622,7 @@ struct FriendsListEmptyState: View {
       VStack(spacing: Spacing.xxs) {
         PrimaryButton(title: String(localized: .sharingInviteAction), action: onInvite)
 
-        Button(action: onAddByIdentifier) {
-          Text(.sharingAddByIdentifier)
-            .font(.tidexButton)
-            .foregroundStyle(Color.tidexBlueText)
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: Spacing.buttonHeight)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+        FriendSecondaryButton(title: .sharingAddByIdentifier, action: onAddByIdentifier)
       }
       .frame(maxWidth: 360)
       .padding(.top, Spacing.xs)
@@ -637,7 +632,8 @@ struct FriendsListEmptyState: View {
         .foregroundStyle(Color.tidexTextMuted)
     }
     .multilineTextAlignment(.center)
-    .padding(.horizontal, Spacing.xl)
+    .fixedSize(horizontal: false, vertical: true)
+    .tidexContainerMargins()
     .frame(maxWidth: .infinity)
   }
 }
