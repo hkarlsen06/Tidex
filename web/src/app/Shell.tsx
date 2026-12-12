@@ -186,7 +186,9 @@ export function Shell() {
         <Outlet />
       </main>
 
-      <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(var(--dock-bottom)+var(--dock-h,0px)+1rem)] bg-linear-to-t from-background via-background/95 via-82% to-transparent md:hidden" />
+      {!pathname.startsWith("/friends/chat/") && (
+        <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(var(--dock-bottom)+var(--dock-h,0px)+1rem)] bg-linear-to-t from-background via-background/95 via-82% to-transparent md:hidden" />
+      )}
       <nav
         aria-label={t("web.a11y.mainNavigation")}
         className="glass-floating fixed inset-x-[var(--tab-bar-inset)] [view-transition-name:tab-bar] bottom-[var(--tab-bar-bottom)] z-40 mx-auto h-[var(--tab-bar-h)] max-w-[var(--tab-bar-max-w)] rounded-full p-1 md:hidden"

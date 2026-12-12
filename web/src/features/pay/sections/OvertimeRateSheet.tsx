@@ -140,7 +140,7 @@ function Editor({ open, initial, pay, premiumBase, onSave, onDelete, onCancel }:
               onCheckedChange={(on) => setRate({ ...rate, start: on ? 0 : 18 * 60, end: DAY_MINUTES })}
             />
             <Collapse open={!allDay}>
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3 px-4 py-3">
+              <div className="time-field-pair px-4 py-3">
                 <TimeField label={t("common.start")} value={timeValue(rate.start)} onValueChange={setStart} />
                 <TimeField label={t("common.end")} value={timeValue(rate.end)} onValueChange={setEnd} />
               </div>

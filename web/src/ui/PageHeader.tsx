@@ -42,13 +42,13 @@ export function PageHeader({
           {t("common.back")}
         </Link>
       )}
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+      <div className="flex min-h-11 flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="min-w-0 max-w-full">
           <h1 className="text-large-title font-bold tracking-tight text-text text-balance">{title}</h1>
           {subtitle && <p className="mt-1 text-subheadline text-text-2">{subtitle}</p>}
         </div>
-        {/* As tall as the title's first line, so actions of any height centre on it. */}
-        {actions && <div className="ms-auto flex min-h-[calc(2.125rem*1.2)] min-w-0 max-w-full items-center gap-1">{actions}</div>}
+        {/* Reserve the toolbar height before an action arrives with the data. */}
+        {actions && <div className="ms-auto flex min-h-11 min-w-0 max-w-full items-center gap-1">{actions}</div>}
       </div>
     </header>
   );

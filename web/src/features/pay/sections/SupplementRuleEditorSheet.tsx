@@ -95,7 +95,7 @@ function Editor({ open, rule, currency, onSave, onCancel }: SupplementRuleEditor
         </Group>
 
         <Group title={t("onboarding.supplements.timeLabel")}>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3">
+          <div className="time-field-pair">
             <TimeField label={t("onboarding.supplements.from")} value={draft.fromTime || null} onValueChange={(v) => patch({ fromTime: v ?? "" })} />
             <TimeField label={t("onboarding.supplements.to")} value={draft.toTime || null} onValueChange={(v) => patch({ toTime: v ?? "" })} />
           </div>
