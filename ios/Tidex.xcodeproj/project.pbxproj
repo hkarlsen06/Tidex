@@ -48,7 +48,6 @@
 		4B3D7651AE9F32BEEA034C5C /* FriendsThreadChatListProjectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22B2C74EE4D759997785799C /* FriendsThreadChatListProjectionTests.swift */; };
 		8C32C57A26E5177FF32B83EE /* FriendsChatListTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57DCF3687E479C16E7A883F2 /* FriendsChatListTests.swift */; };
 		4E346A3A0E58579B880E41D7 /* FriendsThreadShareVisibilityResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E4A0F5573D74A1AF23E91D /* FriendsThreadShareVisibilityResolverTests.swift */; };
-		4E61778127607441CA2BF1FBF /* Resources/Localization/App/Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 855621F053164F42944E9C0F /* Resources/Localization/App/Localizable.xcstrings */; };
 		4ED7B1067119677EE782EF19 /* WorkSetupStatusResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F127D6D1264B4630495885E /* WorkSetupStatusResolverTests.swift */; };
 		506155D129FC4953A198CDDC /* ConvexAPIRetryIdentityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F5EACE3BD7D4AFEB70DF741 /* ConvexAPIRetryIdentityTests.swift */; };
 		52E5C48354F6DFB96205FB31 /* PayrollAdjustmentCalculatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFFDB9FCC210711C89BECC5E /* PayrollAdjustmentCalculatorTests.swift */; };
@@ -92,7 +91,6 @@
 		AB5C10013070000000F1E2D3 /* FriendShiftTimingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB5C10023070000000F1E2D3 /* FriendShiftTimingTests.swift */; };
 		ABCD10003052000000B4C5D6 /* EmploymentDataCompletedAverageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCD10013052000000B4C5D6 /* EmploymentDataCompletedAverageTests.swift */; };
 		ABCD20023070000000ABCDEF /* TidexSiriIntents.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = ABCD20013070000000ABCDEF /* TidexSiriIntents.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		ABCD200D3070000000ABCDEF /* Resources/Localization/App/Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 855621F053164F42944E9C0F /* Resources/Localization/App/Localizable.xcstrings */; };
 		ABCD20113070000000ABCDEF /* SiriMessageRecipientMatcherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCD20103070000000ABCDEF /* SiriMessageRecipientMatcherTests.swift */; };
 		AF50CE5B2483AFF4F7A6564B /* ShiftScheduleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E42213FFE2D238F1A7C6171 /* ShiftScheduleTests.swift */; };
 		AF93110130C8000000A1B2C3 /* AddShiftSubmissionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF93110230C8000000A1B2C3 /* AddShiftSubmissionTests.swift */; };
@@ -133,6 +131,9 @@
 		F7C518BFF353DDA1605E05BE /* ImageCacheInvalidationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADFD10634AF1477AAE69CC27 /* ImageCacheInvalidationTests.swift */; };
 		F821E1003092000000000001 /* NotificationPermissionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F821E1003092000000000002 /* NotificationPermissionTests.swift */; };
 		FD26DD868C7656CD8CD4C4DD /* ClockSessionRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7074096369E0F26F206BF5C /* ClockSessionRulesTests.swift */; };
+		CDA51B683F4900875C529F50 /* GeneratedStringSymbols_Localizable.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDA51B683F4900875C529F30 /* GeneratedStringSymbols_Localizable.swift */; };
+		CDA51B683F4900875C529F51 /* GeneratedStringSymbols_Localizable.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDA51B683F4900875C529F30 /* GeneratedStringSymbols_Localizable.swift */; };
+		CDA51B683F4900875C529F52 /* GeneratedStringSymbols_Localizable.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDA51B683F4900875C529F30 /* GeneratedStringSymbols_Localizable.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -198,6 +199,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		CDA51B683F4900875C529F30 /* GeneratedStringSymbols_Localizable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneratedStringSymbols_Localizable.swift; sourceTree = DERIVED_FILE_DIR; };
 		00812533F4DF31764F2D8922 /* SnapshotsServiceSelectionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SnapshotsServiceSelectionTests.swift; sourceTree = "<group>"; };
 		2F6DBCF8336A2372C4D67E08 /* WageChangePlannerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WageChangePlannerTests.swift; sourceTree = "<group>"; };
 		0C3E7A51D2F94B6A8E1F2A02 /* OvertimeRatesTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OvertimeRatesTests.swift; sourceTree = "<group>"; };
@@ -327,13 +329,6 @@
 			);
 			target = 11A5CD2D2F101283002BAC91 /* TidexShiftWidgetExtension */;
 		};
-		115480372F3E9C1500FC832F /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Localization/App/Localizable.xcstrings,
-			);
-			target = 11A5CD2D2F101283002BAC91 /* TidexShiftWidgetExtension */;
-		};
 		11828E5A2F2828A1008A1A80 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -399,7 +394,7 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		1140276C2F305643004065AD /* Resources */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (115480372F3E9C1500FC832F /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Resources; sourceTree = "<group>"; };
+		1140276C2F305643004065AD /* Resources */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Resources; sourceTree = "<group>"; };
 		11828D5E2F2828A1008A1A80 /* TidexApp */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (11828E5A2F2828A1008A1A80 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = TidexApp; sourceTree = "<group>"; };
 		11828EAF2F2AE096008A1A80 /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (11828EBC2F2AE096008A1A80 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, 11DC87E32F5D35990080D9F5 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Shared; sourceTree = "<group>"; };
 		11A5CD332F101283002BAC91 /* TidexShiftWidget */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (113F7F842F1017390078A6D8 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = TidexShiftWidget; sourceTree = "<group>"; };
@@ -477,6 +472,7 @@
 		11264B892F301BB900233D63 /* Recovered References */ = {
 			isa = PBXGroup;
 			children = (
+				CDA51B683F4900875C529F30 /* GeneratedStringSymbols_Localizable.swift */,
 				855621F053164F42944E9C0F /* Resources/Localization/App/Localizable.xcstrings */,
 			);
 			name = "Recovered References";
@@ -661,6 +657,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 11A5CD432F101284002BAC91 /* Build configuration list for PBXNativeTarget "TidexShiftWidgetExtension" */;
 			buildPhases = (
+				CDA51B683F4900875C529F40 /* Compile extension strings */,
 				11A5CD2A2F101283002BAC91 /* Sources */,
 				11A5CD2B2F101283002BAC91 /* Frameworks */,
 				11A5CD2C2F101283002BAC91 /* Resources */,
@@ -703,6 +700,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 12B4A00E3015000001000001 /* Build configuration list for PBXNativeTarget "TidexShareExtension" */;
 			buildPhases = (
+				CDA51B683F4900875C529F41 /* Compile extension strings */,
 				12B4A00A3015000001000001 /* Sources */,
 				12B4A0073015000001000001 /* Frameworks */,
 				12B4A0093015000001000001 /* Resources */,
@@ -799,6 +797,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = ABCD200C3070000000ABCDEF /* Build configuration list for PBXNativeTarget "TidexSiriIntents" */;
 			buildPhases = (
+				CDA51B683F4900875C529F42 /* Compile extension strings */,
 				ABCD20073070000000ABCDEF /* Sources */,
 				ABCD20083070000000ABCDEF /* Frameworks */,
 				ABCD20093070000000ABCDEF /* Resources */,
@@ -939,7 +938,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				4E61778127607441CA2BF1FBF /* Resources/Localization/App/Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -972,7 +970,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				ABCD200D3070000000ABCDEF /* Resources/Localization/App/Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -999,6 +996,66 @@
 			shellScript = "set -eu\n/usr/bin/python3 \"${SRCROOT}/Scripts/validate-version-config.py\" \"${SRCROOT}\"\n# The App scheme's build pre-action writes BuildNumber.xcconfig before Xcode reads it.\n# Writing it here would be too late for this build, so only catch a build that skipped it.\nOUT=\"${SRCROOT}/BuildNumber.xcconfig\"\nWRITTEN=\"$(sed -n 's/^CURRENT_PROJECT_VERSION = //p' \"$OUT\" 2>/dev/null || true)\"\nif [ \"$WRITTEN\" != \"$CURRENT_PROJECT_VERSION\" ]; then\n  echo \"warning: This build is numbered $CURRENT_PROJECT_VERSION, not ${WRITTEN:-a fresh timestamp}. Build with the App scheme so its pre-action sets the number.\"\nfi\nif [ -z \"$WRITTEN\" ]; then\n  printf 'CURRENT_PROJECT_VERSION = %s\\n' \"$(TZ=Europe/Oslo date +%Y%m%d.%H%M)\" > \"$OUT\"\nfi\n";
 			showEnvVarsInLog = 0;
 		};
+		CDA51B683F4900875C529F40 /* Compile extension strings */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Resources/Localization/App/Localizable.xcstrings",
+				"$(SRCROOT)/Scripts/extension-strings.py",
+			);
+			name = "Compile extension strings";
+			outputFileListPaths = (
+				"$(SRCROOT)/Scripts/extension-strings.xcfilelist",
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/GeneratedStringSymbols_Localizable.swift",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/usr/bin/python3 \"$SCRIPT_INPUT_FILE_1\"\n";
+		};
+		CDA51B683F4900875C529F41 /* Compile extension strings */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Resources/Localization/App/Localizable.xcstrings",
+				"$(SRCROOT)/Scripts/extension-strings.py",
+			);
+			name = "Compile extension strings";
+			outputFileListPaths = (
+				"$(SRCROOT)/Scripts/extension-strings.xcfilelist",
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/GeneratedStringSymbols_Localizable.swift",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/usr/bin/python3 \"$SCRIPT_INPUT_FILE_1\"\n";
+		};
+		CDA51B683F4900875C529F42 /* Compile extension strings */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Resources/Localization/App/Localizable.xcstrings",
+				"$(SRCROOT)/Scripts/extension-strings.py",
+			);
+			name = "Compile extension strings";
+			outputFileListPaths = (
+				"$(SRCROOT)/Scripts/extension-strings.xcfilelist",
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/GeneratedStringSymbols_Localizable.swift",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/usr/bin/python3 \"$SCRIPT_INPUT_FILE_1\"\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -1006,6 +1063,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CDA51B683F4900875C529F50 /* GeneratedStringSymbols_Localizable.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1020,6 +1078,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CDA51B683F4900875C529F51 /* GeneratedStringSymbols_Localizable.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1046,6 +1105,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CDA51B683F4900875C529F52 /* GeneratedStringSymbols_Localizable.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

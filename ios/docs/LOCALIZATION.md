@@ -4,7 +4,7 @@ This document covers how Tidex iOS localization works and how to add a new langu
 
 ## Source of truth
 
-- `ios/Resources/Localization/App/Localizable.xcstrings` is the only catalog. The app, the widget, the share extension and Siri Intents all include it.
+- `ios/Resources/Localization/App/Localizable.xcstrings` is the source for the app and its extensions.
 - Symbols are generated automatically by Xcode when `STRING_CATALOG_GENERATE_SYMBOLS = YES`.
 - Runtime access: Xcode-generated `LocalizedStringResource` symbols and `String(localized:)`.
 
@@ -89,7 +89,7 @@ let greeting = String(localized: .commonGreeting)
 
 ## Extension localization
 
-The extensions use the same catalog as the app, so every key is available in every target.
+The app includes the full catalog. `ios/Scripts/extension-strings.py` selects keys for each extension before generating both Swift symbols and translations. If an extension needs a key outside its current groups, update the selection there.
 Widget strings use the `widget.` prefix, for example `.widgetToday` and `.widgetShifts`.
 
 ## Adding a new language
@@ -98,6 +98,7 @@ Widget strings use the `widget.` prefix, for example `.widgetToday` and `.widget
 
 Open `ios/Resources/Localization/App/Localizable.xcstrings` in Xcode, add the new language
 (Editor -> Add Localization), and fill in translations. Keep `state: translated` for each string unit.
+Add the matching locale directory and both output files to `ios/Scripts/extension-strings.xcfilelist` so Xcode allows the extensions to write them.
 
 ### 2) Update formatter locale helpers
 
