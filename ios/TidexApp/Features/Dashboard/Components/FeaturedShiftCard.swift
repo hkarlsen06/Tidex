@@ -154,7 +154,8 @@ struct FeaturedShiftCard: View {  // swiftlint:disable:this explicit_acl explici
             .contentTransition(reduceMotion ? .identity : .numericText())
         }
         .animation(
-          reduceMotion ? nil : .spring(duration: 0.8, bounce: 0), value: dateParts.dayMonth)  // swiftlint:disable:this line_length no_magic_numbers
+          // swiftlint:disable:next no_magic_numbers
+          reduceMotion ? nil : .spring(duration: 0.8, bounce: 0), value: dateParts.dayMonth)
       } leadingBottom: {
         // Row 2: Time range
         timeRangeLabel
@@ -206,8 +207,10 @@ struct FeaturedShiftCard: View {  // swiftlint:disable:this explicit_acl explici
       .overlay(alignment: .leading) {
         if hasProgress(displayedProgress) {
           ShiftCardProgress(percentage: animatedProgress)
-            .fill(Color.tidexBlue.opacity(surfaceStyle == .flat ? 1 : 0.1))  // swiftlint:disable:this no_magic_numbers
-            .frame(height: surfaceStyle == .flat ? 3 : nil)  // swiftlint:disable:this no_magic_numbers
+            // swiftlint:disable:next no_magic_numbers
+            .fill(Color.tidexBlue.opacity(surfaceStyle == .flat ? 1 : 0.1))
+            // swiftlint:disable:next no_magic_numbers
+            .frame(height: surfaceStyle == .flat ? 3 : nil)
             .frame(maxHeight: .infinity, alignment: .bottom)
             .allowsHitTesting(false)
         }
