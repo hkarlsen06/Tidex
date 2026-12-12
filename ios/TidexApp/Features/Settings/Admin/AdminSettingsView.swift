@@ -52,6 +52,8 @@ enum AdminTab: String, CaseIterable, Identifiable, Hashable {
 
 /// Admin home. Shows what needs attention and links to each admin tool.
 struct AdminSettingsView: View {
+  static let title = "Admin"
+
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var initialTab: AdminTab?
   var initialReportId: String?
@@ -108,7 +110,7 @@ struct AdminSettingsView: View {
       .listRowBackground(Color.tidexSurfacePrimary)
     }
     .tidexListBackground()
-    .navigationTitle("Admin")
+    .navigationTitle(Self.title)
     .navigationBarTitleDisplayMode(.inline)
     .navigationDestination(item: $deepLinkedTab) { tab in
       AdminDestination(tab: tab, initialReportID: deepLinkedReportID)

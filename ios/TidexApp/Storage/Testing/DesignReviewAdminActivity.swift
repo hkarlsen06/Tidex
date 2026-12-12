@@ -15,7 +15,7 @@
             activeUsersQuery = $0
           }
         }
-        .navigationTitle("Admin")
+        .navigationTitle(AdminSettingsView.title)
         .navigationDestination(item: $activeUsersQuery) { query in
           AdminUsersView(query: query)
         }
