@@ -54,7 +54,7 @@ struct AddJobStepPage<Header: View, Cards: View>: View {
       VStack(spacing: Spacing.sm) {
         cards
       }
-      .padding(.horizontal, Spacing.lg)
+      .tidexContainerMargins()
       .adaptiveContentWidth()
 
       if let validationError {
@@ -69,7 +69,7 @@ struct AddJobStepPage<Header: View, Cards: View>: View {
       }
 
       Spacer()
-        .frame(height: 120)
+        .frame(height: Spacing.md)
     }
   }
 
@@ -92,45 +92,11 @@ struct AddJobStepPage<Header: View, Cards: View>: View {
   }
 
   private var continueBar: some View {
-    VStack(spacing: 0) {
-      LinearGradient(
-        colors: [Color.tidexBackground.opacity(0), Color.tidexBackground],
-        startPoint: .top,
-        endPoint: .bottom
-      )
-      .frame(height: 24)
-
-      OnboardingButton(
-        title: continueTitle,
-        isEnabled: isContinueEnabled,
-        action: onContinue
-      )
-      .padding(.horizontal, Spacing.lg)
-      .padding(.bottom, Spacing.xl)
-      .adaptiveContentWidth()
-      .background(Color.tidexBackground)
-    }
-  }
-}
-
-/// Dims the page and shows a spinner while the job is being saved.
-struct AddJobSavingOverlay: View {
-  var body: some View {
-    ZStack {
-      Color.black.opacity(0.35)
-        .ignoresSafeArea()
-
-      VStack(spacing: Spacing.sm) {
-        ProgressView()
-        Text(.commonLoading)
-          .font(.tidexSubheadline)
-          .foregroundStyle(Color.tidexTextPrimary)
-      }
-      .padding(Spacing.md)
-      .background(Color.tidexSurfacePrimary.opacity(0.9))
-      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous))
-    }
-    // Keeps VoiceOver on the saving message instead of the controls behind it.
-    .accessibilityAddTraits(.isModal)
+    OnboardingButton(
+      title: continueTitle,
+      isEnabled: isContinueEnabled,
+      action: onContinue
+    )
+    .setupActionBar()
   }
 }

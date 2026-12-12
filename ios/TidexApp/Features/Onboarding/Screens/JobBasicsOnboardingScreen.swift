@@ -17,7 +17,7 @@ struct JobBasicsOnboardingScreen: View {
   }
 
   private var headerTopSpacing: CGFloat {
-    onBack != nil ? Spacing.lg : Spacing.huge
+    onBack != nil ? Spacing.md : Spacing.huge
   }
 
   var body: some View {
@@ -26,6 +26,7 @@ struct JobBasicsOnboardingScreen: View {
         .ignoresSafeArea()
 
       VStack(spacing: 0) {
+        if let onBack { SetupTopBar(onBack: onBack) }
         scrollArea
         // Stays above the keyboard. The color is optional, so typing a name and tapping
         // Continue is enough.
@@ -46,10 +47,6 @@ struct JobBasicsOnboardingScreen: View {
     GeometryReader { geometry in
       ScrollView {
         VStack(spacing: 0) {
-          if let onBack {
-            backButton(onBack)
-          }
-
           Spacer()
             .frame(height: headerTopSpacing)
 
@@ -106,59 +103,17 @@ struct JobBasicsOnboardingScreen: View {
         }
       }
     }
-    .padding(.horizontal, Spacing.lg)
+    .tidexContainerMargins()
     .adaptiveContentWidth()
   }
 
   private var continueBar: some View {
-    VStack(spacing: 0) {
-      LinearGradient(
-        colors: [Color.tidexBackground.opacity(0), Color.tidexBackground],
-        startPoint: .top,
-        endPoint: .bottom
-      )
-      .frame(height: 24)
-
-      OnboardingButton(
-        title: String(localized: .commonContinue),
-        isEnabled: canContinue,
-        action: {
-          continueIfReady()
-        }
-      )
-      .padding(.horizontal, Spacing.lg)
-      .adaptiveContentWidth()
-
-      Spacer()
-        .frame(height: isJobNameFocused ? Spacing.md : Spacing.xl)
-    }
-    .background(Color.tidexBackground)
-  }
-
-  private func backButton(_ onBack: @escaping () -> Void) -> some View {
-    HStack {
-      Button(action: {
-        Haptics.play(.light)
-        onBack()
-      }) {
-        HStack(spacing: Spacing.xxs) {
-          Image(systemName: "chevron.left")
-            .font(.tidexButton)
-            .accessibilityHidden(true)
-          Text(.commonBack)
-            .font(.tidexBody)
-        }
-        .foregroundStyle(Color.tidexBlueText)
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-
-      Spacer()
-    }
-    .padding(.horizontal, Spacing.lg)
-    .padding(.top, Spacing.md)
-    .adaptiveContentWidth()
+    OnboardingButton(
+      title: String(localized: .commonContinue),
+      isEnabled: canContinue,
+      action: continueIfReady
+    )
+    .setupActionBar(compact: isJobNameFocused)
   }
 
   private var jobNameField: some View {
@@ -183,12 +138,9 @@ struct JobBasicsOnboardingScreen: View {
       .focused($isJobNameFocused)
       .padding(.horizontal, Spacing.md)
       .padding(.vertical, Spacing.sm)
-      .background(Color.tidexSurfaceSecondary)
-      .overlay(
-        RoundedRectangle(cornerRadius: CornerRadius.field)
-          .stroke(Color.tidexBorder, lineWidth: 1)
-      )
-      .clipShape(.rect(cornerRadius: CornerRadius.field))
+      .frame(minHeight: Spacing.buttonHeight)
+      .background(Color.tidexSurfacePrimary, in: .rect(cornerRadius: CornerRadius.field))
+      .tidexFieldOutline(isFocused: isJobNameFocused)
       .contentShape(Rectangle())
       .onSubmit {
         isJobNameFocused = false

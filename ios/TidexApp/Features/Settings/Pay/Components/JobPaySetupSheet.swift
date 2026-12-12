@@ -16,7 +16,6 @@ struct JobPaySetupSheet: View {
   }
 
   @Environment(\.dismiss) private var dismiss
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   let job: Job
   let initialCurrency: String
@@ -61,16 +60,14 @@ struct JobPaySetupSheet: View {
           data: onboardingData,
           onContinue: { Task { await submit() } },
           onBack: { step = onboardingData.wageType == .custom ? .supplements : .wage },
+          topTrailingTitle: dismissTitle,
+          onTopTrailingAction: { dismiss() },
           showsPayday: false,
           continueTitle: String(localized: .commonSave)
         )
-        .overlay(alignment: .topTrailing) { dismissButton }
-      }
-
-      if isSaving {
-        savingOverlay
       }
     }
+    .loading(isSaving, message: String(localized: .commonLoading))
     .onAppear {
       onboardingData.currency = initialCurrency
       onboardingData.payrollDay = payrollDay
@@ -135,60 +132,13 @@ struct JobPaySetupSheet: View {
   }
 
   private var supplementsStep: some View {
-    ZStack(alignment: .topTrailing) {
-      SupplementsScreen(
-        data: onboardingData,
-        onContinue: {
-          step = .deductions
-        },
-        onBack: {
-          step = .wage
-        }
-      )
-
-      dismissButton
-    }
-  }
-
-  private var dismissButton: some View {
-    Button(dismissTitle) {
-      dismiss()
-    }
-    .font(.tidexBodyMedium)
-    .foregroundStyle(Color.tidexBlueText)
-    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-    .padding(.horizontal, Spacing.md)
-    .padding(.vertical, Spacing.xs)
-    .frame(minWidth: 44, minHeight: 44)
-    .background(Color.tidexSurfacePrimary, in: Capsule())
-    .overlay(
-      Capsule()
-        .stroke(Color.tidexBorder, lineWidth: 1)
+    SupplementsScreen(
+      data: onboardingData,
+      onContinue: { step = .deductions },
+      onBack: { step = .wage },
+      topTrailingTitle: dismissTitle,
+      onTopTrailingAction: { dismiss() }
     )
-    .contentShape(Capsule())
-    .shadow(color: .tidexDarkBackgroundColor.opacity(0.16), radius: 8, x: 0, y: 3)
-    .padding(.top, Spacing.md)
-    .padding(.trailing, Spacing.lg)
-    .disabled(isSaving)
-  }
-
-  private var savingOverlay: some View {
-    ZStack {
-      Color.tidexDarkBackgroundColor.opacity(0.35)
-        .ignoresSafeArea()
-
-      VStack(spacing: Spacing.sm) {
-        ProgressView()
-        Text(.commonLoading)
-          .font(.tidexSubheadline)
-          .foregroundStyle(Color.tidexTextPrimary)
-      }
-      .padding(Spacing.md)
-      .background(Color.tidexSurfacePrimary.opacity(0.9))
-      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous))
-    }
-    // Keeps VoiceOver on the saving message instead of the controls behind it.
-    .accessibilityAddTraits(.isModal)
   }
 
   private func submit() async {
@@ -262,7 +212,7 @@ private struct JobPayScheduleSetupScreen: View {
             }
 
             Spacer()
-              .frame(height: 120)
+              .frame(height: Spacing.md)
           }
         }
         .scrollDismissesKeyboard(.interactively)
@@ -328,31 +278,19 @@ private struct JobPayScheduleSetupScreen: View {
       onUpdateHalfTaxMonth: { halfTaxMonth = $0 },
       onUpdateCurrency: { currency = $0 }
     )
-    .padding(.horizontal, Spacing.lg)
+    .tidexContainerMargins()
     .adaptiveContentWidth()
   }
 
   private var continueBar: some View {
-    VStack(spacing: 0) {
-      LinearGradient(
-        colors: [Color.tidexBackground.opacity(0), Color.tidexBackground],
-        startPoint: .top,
-        endPoint: .bottom
-      )
-      .frame(height: 24)
-
-      OnboardingButton(
-        title: String(localized: .commonContinue),
-        isEnabled: !isSaving,
-        action: {
-          Haptics.play(.success)
-          onContinue()
-        }
-      )
-      .padding(.horizontal, Spacing.lg)
-      .padding(.bottom, Spacing.xl)
-      .adaptiveContentWidth()
-      .background(Color.tidexBackground)
-    }
+    OnboardingButton(
+      title: String(localized: .commonContinue),
+      isEnabled: !isSaving,
+      action: {
+        Haptics.play(.success)
+        onContinue()
+      }
+    )
+    .setupActionBar()
   }
 }

@@ -25,11 +25,11 @@ struct AccordionSectionView<Content: View>: View {
         expandedContent
       }
     }
-    .background(Color.tidexSurfaceSecondary)
+    .background(Color.tidexSurfacePrimary)
     .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
     .overlay(
       RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous)
-        .stroke(isExpanded ? Color.tidexBrandPrimary.opacity(0.3) : Color.tidexBorder, lineWidth: 1)
+        .strokeBorder(isExpanded ? Color.tidexBlueText : Color.tidexSeparator, lineWidth: 1)
     )
   }
 
@@ -41,7 +41,7 @@ struct AccordionSectionView<Content: View>: View {
         header
           .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
       .disabled(isLocked)
       .accessibilityValue(stateText)
     } else {
@@ -104,21 +104,7 @@ struct AccordionSectionView<Content: View>: View {
       content()
 
       if let onContinue {
-        Button(action: {
-          Haptics.play(.medium)
-          onContinue()
-        }) {
-          Text(.commonContinue)
-            .font(.tidexLabelStrong)
-            .foregroundStyle(Color.tidexTextOnBrand)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, Spacing.xs)
-            .frame(minHeight: 44)
-            .background(Color.tidexBrandPrimary)
-            .clipShape(Capsule())
-        }
-        .buttonStyle(.plain)
+        PrimaryButton(title: String(localized: .commonContinue), action: onContinue)
       }
     }
     .padding(.horizontal, Spacing.md)

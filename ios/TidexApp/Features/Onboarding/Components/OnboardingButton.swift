@@ -43,6 +43,14 @@ struct OnboardingButton: View {
 }
 
 extension View {
+  func setupActionBar(compact: Bool = false) -> some View {
+    tidexContainerMargins()
+      .adaptiveContentWidth()
+      .padding(.top, Spacing.sm)
+      .padding(.bottom, compact ? Spacing.xs : Spacing.lg)
+      .background(Color.tidexBackground)
+  }
+
   /// Keeps the layout unchanged when it fits and lets it scroll when large text makes it overflow.
   /// The content is at least as tall as the available space, so spacers still fill the page.
   func scrollsOnOverflow(alignment: Alignment = .center) -> some View {

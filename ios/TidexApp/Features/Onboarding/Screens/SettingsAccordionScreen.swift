@@ -6,6 +6,8 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
   @Bindable var data: OnboardingData
   let onContinue: () -> Void
   var onBack: (() -> Void)?  // swiftlint:disable:this explicit_acl type_contents_order
+  var topTrailingTitle: String?
+  var onTopTrailingAction: (() -> Void)?
   var showsPayday: Bool = true
   var continueTitle: String = String(localized: .commonContinue)
   @ScaledMetric(relativeTo: .subheadline) private var taxPresetMinimumWidth: CGFloat = 64
@@ -38,6 +40,9 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
         .ignoresSafeArea()
 
       VStack(spacing: 0) {
+        if onBack != nil || topTrailingTitle != nil {
+          SetupTopBar(onBack: onBack, title: topTrailingTitle, onTitleAction: onTopTrailingAction)
+        }
         ScrollView {
           scrollContent
         }
@@ -48,9 +53,7 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
             title: continueTitle,
             action: onContinue
           )
-          .padding(.horizontal, Spacing.lg)
-          .padding(.bottom, Spacing.xl)
-          .adaptiveContentWidth()
+          .setupActionBar()
           .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
         }
       }
@@ -61,13 +64,8 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
 
   private var scrollContent: some View {
     VStack(spacing: 0) {
-      // Back button (if provided)
-      if let onBack {
-        backButton(onBack)
-      }
-
       Spacer()
-        .frame(height: onBack != nil ? 24 : 60)
+        .frame(height: onBack != nil ? Spacing.md : Spacing.huge)
 
       header
 
@@ -87,36 +85,12 @@ struct SettingsAccordionScreen: View {  // swiftlint:disable:this explicit_acl e
           paydaySection
         }
       }
-      .padding(.horizontal, Spacing.lg)
+      .tidexContainerMargins()
       .adaptiveContentWidth()
 
       Spacer()
         .frame(height: Spacing.xxxl)
     }
-  }
-
-  private func backButton(_ onBack: @escaping () -> Void) -> some View {
-    HStack {
-      Button(action: {
-        Haptics.play(.light)
-        onBack()
-      }) {
-        HStack(spacing: Spacing.xxs) {
-          Image(systemName: "chevron.backward")
-            .font(.tidexButton)
-            .accessibilityHidden(true)
-          Text(.commonBack)
-            .font(.tidexBody)
-        }
-        .foregroundStyle(Color.tidexBlueText)
-        .frame(minHeight: 44)
-      }
-      .buttonStyle(TidexPressStyle())
-      Spacer()
-    }
-    .padding(.horizontal, Spacing.lg)
-    .padding(.top, Spacing.md)
-    .adaptiveContentWidth()
   }
 
   private var header: some View {

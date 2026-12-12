@@ -4,7 +4,6 @@ import SwiftUI
 
 /// Payday, half-tax month and currency for a job being set up.
 struct GlobalPaySettingsCard: View {
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   let jobId: String?
   let currency: String
   let payrollDay: Int
@@ -61,16 +60,16 @@ struct GlobalPaySettingsCard: View {
           Text(CurrencyConfig.get(selectedCurrency).label)
             .font(.tidexBody)
             .foregroundStyle(Color.tidexTextSecondary)
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+            .fixedSize(horizontal: false, vertical: true)
 
-          Image(systemName: "chevron.right")
+          Image(systemName: "chevron.forward")
             .font(.tidexCaption)
             .foregroundStyle(Color.tidexTextMuted)
             .accessibilityHidden(true)
         }
       }
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .sensoryFeedback(.impact(weight: .light), trigger: showingCurrencyPicker) { _, new in new }
   }
 }
@@ -80,12 +79,13 @@ struct GlobalPaySettingsCard: View {
 struct CurrencyPickerSheet: View {
   @Binding var selectedCurrency: String
   @Binding var isPresented: Bool
-  let onSelect: (String) -> Void
+  var title: LocalizedStringResource = .settingsPayGlobalCurrencyTitle
+  var onSelect: (String) -> Void = { _ in }
 
   var body: some View {
     NavigationStack {
       currencyList
-        .navigationTitle(String(localized: .settingsPayGlobalCurrencyTitle))
+        .navigationTitle(String(localized: title))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
           ToolbarItem(placement: .cancellationAction) {
@@ -164,12 +164,13 @@ private struct CurrencyRow: View {
             .accessibilityHidden(true)
         }
       }
-      .contentShape(Rectangle())
       .tidexContainerMargins()
       .padding(.vertical, Spacing.sm)
+      .frame(minHeight: 44)
+      .contentShape(Rectangle())
       .background(isSelected ? Color.tidexBrandPrimary.opacity(0.08) : Color.clear)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 }

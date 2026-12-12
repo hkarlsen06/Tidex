@@ -10,11 +10,17 @@ struct PreAuthAddShiftSimulatorScreen: View {
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.verticalSizeClass) private var verticalSizeClass
   @State private var viewModel: PreAuthAddShiftSimulatorViewModel
   @State private var focusedTimeField: TimeInputField?
 
   private enum ScrollTarget {
     case times
+    case summary
+  }
+
+  private var scrollsSummary: Bool {
+    dynamicTypeSize.isAccessibilitySize || verticalSizeClass == .compact
   }
 
   init(
@@ -33,24 +39,23 @@ struct PreAuthAddShiftSimulatorScreen: View {
   }
 
   var body: some View {
-    // The panel sits below the scroll view, not in its safe area, so the scroll view gets
-    // shorter as the panel grows and can scroll the chosen times into view above it.
+    // Keep Save reachable even when the calculation is taller than the window.
     VStack(spacing: 0) {
       GeometryReader { geometry in
         ScrollViewReader { proxy in
           ScrollView {
             content(usesColumns: geometry.size.width >= 700 && !dynamicTypeSize.isAccessibilitySize)
+            if scrollsSummary {
+              summary
+                .tidexContainerMargins()
+                .frame(maxWidth: AdaptiveMaxWidth.tabContent)
+                .padding(.vertical, Spacing.sm)
+                .id(ScrollTarget.summary)
+            }
           }
           .scrollBounceBehavior(.basedOnSize)
           .scrollDismissesKeyboard(.interactively)
-          .task(id: viewModel.pay != nil) {
-            // Scrolling only works once the panel's growth has settled and the scroll view is short.
-            guard viewModel.pay != nil else { return }
-            do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
-            MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
-              proxy.scrollTo(ScrollTarget.times, anchor: .bottom)
-            }
-          }
+          .task(id: viewModel.pay != nil) { await revealResult(using: proxy) }
         }
       }
       resultPanel
@@ -62,6 +67,21 @@ struct PreAuthAddShiftSimulatorScreen: View {
     }
     .userCurrency(viewModel.currency)
     .motionAnimation(.emphasis, value: viewModel.pay, reduceMotion: reduceMotion)
+  }
+
+  private func revealResult(using proxy: ScrollViewProxy) async {
+    guard viewModel.pay != nil else { return }
+    if !reduceMotion {
+      // The panel must finish growing before the scroll view knows its new height.
+      do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
+    }
+    MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
+      if scrollsSummary {
+        proxy.scrollTo(ScrollTarget.summary, anchor: .top)
+      } else {
+        proxy.scrollTo(ScrollTarget.times, anchor: .bottom)
+      }
+    }
   }
 
   private func save() {
@@ -163,7 +183,7 @@ extension PreAuthAddShiftSimulatorScreen {
         .frame(minHeight: 44)
         .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityIdentifier("onboarding.demo.skip")
   }
 
@@ -174,19 +194,26 @@ extension PreAuthAddShiftSimulatorScreen {
     .fixedSize()
   }
 
+  @ViewBuilder
+  private var summary: some View {
+    if let pay = viewModel.pay {
+      PreAuthDemoPaySummary(
+        pay: pay, hourlyRate: viewModel.hourlyRate, currency: viewModel.currency
+      )
+      .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+    } else {
+      Text(.onboardingAddSimulatorInstruction)
+        .font(.tidexBodyMedium)
+        .foregroundStyle(Color.tidexTextSecondary)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .transition(.opacity)
+    }
+  }
+
   private var resultPanel: some View {
     VStack(spacing: Spacing.sm) {
-      if let pay = viewModel.pay {
-        PreAuthDemoPaySummary(pay: pay, hourlyRate: viewModel.hourlyRate, currency: viewModel.currency)
-          .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-      } else {
-        Text(.onboardingAddSimulatorInstruction)
-          .font(.tidexBodyMedium)
-          .foregroundStyle(Color.tidexTextSecondary)
-          .multilineTextAlignment(.center)
-          .frame(maxWidth: .infinity)
-          .transition(.opacity)
-      }
+      if !scrollsSummary { summary }
 
       OnboardingButton(
         title: viewModel.selectedDates.count > 1

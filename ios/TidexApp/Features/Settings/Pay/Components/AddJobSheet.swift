@@ -27,7 +27,6 @@ struct AddJobSheet: View {
   }
 
   @Environment(\.dismiss) private var dismiss
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   let initialCurrency: String
   let prefilledBasicJob: Job?
@@ -90,19 +89,17 @@ struct AddJobSheet: View {
           data: onboardingData,
           onContinue: proceedFromDeductions,
           onBack: { step = onboardingData.wageType == .custom ? .supplements : .wage },
+          topTrailingTitle: dismissTitle,
+          onTopTrailingAction: { dismiss() },
           showsPayday: false,
           continueTitle: String(localized: shouldSetupExistingJob ? .commonContinue : .commonSave)
         )
-        .overlay(alignment: .topTrailing) { dismissButton }
 
       case .existingJobSetup:
         existingJobSetupStep
       }
-
-      if isSaving {
-        AddJobSavingOverlay()
-      }
     }
+    .loading(isSaving, message: String(localized: .commonLoading))
     .onAppear {
       onboardingData.currency =
         prefilledBasicJob?.currency ?? existingJobNeedingSetup?.currency
@@ -188,6 +185,8 @@ extension AddJobSheet {
       }
     }
     .addJobCardChrome()
+    .tidexFieldOutline(
+      isFocused: isNameFocused, hasError: validationError != nil, cornerRadius: CornerRadius.xxl)
   }
 
   private var jobNameCard: some View {
@@ -199,6 +198,8 @@ extension AddJobSheet {
       nameField(text: $name)
     }
     .addJobCardChrome()
+    .tidexFieldOutline(
+      isFocused: isNameFocused, hasError: validationError != nil, cornerRadius: CornerRadius.xxl)
   }
 
   /// Return closes the keyboard so the color and payday cards show before Continue does.
@@ -208,6 +209,7 @@ extension AddJobSheet {
       .textInputAutocapitalization(.words)
       .submitLabel(.done)
       .focused($isNameFocused)
+      .frame(minHeight: 44)
       .onSubmit { isNameFocused = false }
       .foregroundStyle(Color.tidexTextPrimary)
   }
@@ -252,19 +254,13 @@ extension AddJobSheet {
   }
 
   private var supplementsStep: some View {
-    ZStack(alignment: .topTrailing) {
-      SupplementsScreen(
-        data: onboardingData,
-        onContinue: {
-          step = .deductions
-        },
-        onBack: {
-          step = .wage
-        }
-      )
-
-      dismissButton
-    }
+    SupplementsScreen(
+      data: onboardingData,
+      onContinue: { step = .deductions },
+      onBack: { step = .wage },
+      topTrailingTitle: dismissTitle,
+      onTopTrailingAction: { dismiss() }
+    )
   }
 
   private var existingJobSetupStep: some View {
@@ -282,8 +278,9 @@ extension AddJobSheet {
           backFromExistingJobSetup()
         } label: {
           HStack(spacing: Spacing.xxxs) {
-            Image(systemName: "chevron.left")
+            Image(systemName: "chevron.backward")
               .font(.tidexSubheadline)
+              .accessibilityHidden(true)
             Text(.commonBack)
           }
           .font(.tidexBody)
@@ -303,27 +300,6 @@ extension AddJobSheet {
     } cards: {
       existingJobSetupCard
     }
-  }
-
-  private var dismissButton: some View {
-    Button(dismissTitle) {
-      dismiss()
-    }
-    .font(.tidexBodyMedium)
-    .foregroundStyle(Color.tidexBlueText)
-    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-    .padding(.horizontal, Spacing.md)
-    .padding(.vertical, Spacing.xs)
-    .frame(minHeight: 44)
-    .background(Color.tidexSurfacePrimary, in: Capsule())
-    .overlay(
-      Capsule()
-        .stroke(Color.tidexBorder, lineWidth: 1)
-    )
-    .shadow(color: .black.opacity(0.16), radius: 8, x: 0, y: 3)
-    .padding(.top, Spacing.md)
-    .padding(.trailing, Spacing.lg)
-    .disabled(isSaving)
   }
 
   private var dismissTitle: String {
@@ -461,4 +437,4 @@ extension AddJobSheet {
     }
     return "kr"
   }
-}  // swiftlint:disable:this file_length
+}

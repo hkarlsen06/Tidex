@@ -259,7 +259,7 @@ struct SetupResultScreen: View {
         .frame(maxWidth: .infinity, minHeight: 44)
         .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
   }
 
   private func saveShiftTitle(for pay: CarriedShiftPay, isSaving: Bool) -> LocalizedStringResource {
@@ -354,32 +354,15 @@ private struct CarriedShiftOverview: View {
         line(label: String(localized: .shiftsBreakDeduction), amount: -pay.breakDeduction)
       }
 
-      HStack(alignment: .firstTextBaseline) {
-        Text(.shiftsGrossPay)
-          .font(.tidexBodyMedium)
-          .foregroundStyle(Color.tidexTextPrimary)
-        Spacer(minLength: Spacing.sm)
-        Text(verbatim: format(pay.gross))
-          .font(.tidexAmountMedium)
-          .monospacedDigit()
-          .foregroundStyle(Color.tidexTextPrimary)
-      }
+      SetupPayLine(
+        label: String(localized: .shiftsGrossPay), amount: format(pay.gross), isTotal: true
+      )
       .padding(.top, Spacing.xs)
-      .accessibilityElement(children: .combine)
     }
   }
 
   private func line(label: String, amount: Double) -> some View {
-    HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-      Text(verbatim: label)
-        .foregroundStyle(Color.tidexTextSecondary)
-      Spacer(minLength: 0)
-      Text(verbatim: amount < 0 ? "\u{2212}\(format(-amount))" : format(amount))
-        .monospacedDigit()
-        .foregroundStyle(Color.tidexTextPrimary)
-    }
-    .font(.tidexSubheadline)
-    .accessibilityElement(children: .combine)
+    SetupPayLine(label: label, amount: amount < 0 ? "\u{2212}\(format(-amount))" : format(amount))
   }
 
   private func format(_ amount: Double) -> String {

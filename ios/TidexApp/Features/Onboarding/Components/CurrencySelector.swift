@@ -34,22 +34,20 @@ struct CurrencySelector: View {
         }
         .padding(.horizontal, Spacing.md)
         .padding(.vertical, Spacing.sm)
-        .background(Color.tidexSurfaceSecondary)
-        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
-        .overlay(
-          RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous)
-            .stroke(Color.tidexBorder, lineWidth: 1)
-        )
+        .frame(minHeight: Spacing.buttonHeight)
+        .background(Color.tidexSurfacePrimary, in: .rect(cornerRadius: CornerRadius.field))
+        .tidexFieldOutline(isFocused: showingPicker)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
       .accessibilityLabel(Text(.onboardingCurrencyLabel))
       .accessibilityValue(Text(CurrencyConfig.get(selectedCurrency).label))
       .accessibilityInputLabels([CurrencyConfig.get(selectedCurrency).label])
     }
     .sheet(isPresented: $showingPicker) {
-      OnboardingCurrencyPickerSheet(
+      CurrencyPickerSheet(
         selectedCurrency: $selectedCurrency,
-        isPresented: $showingPicker
+        isPresented: $showingPicker,
+        title: .onboardingCurrencyTitle
       )
       .presentationDetents([.medium, .large])
       .presentationDragIndicator(.visible)
@@ -81,6 +79,8 @@ struct OnboardingCurrencyCapsuleSelector: View {
       }
       .padding(.horizontal, Spacing.md)
       .padding(.vertical, Spacing.xs)
+      .frame(minWidth: 44, minHeight: 44)
+      .contentShape(Capsule())
     }
     .buttonStyle(.plain)
     .tidexGlass(shape: .capsule, interactive: true)
@@ -88,108 +88,14 @@ struct OnboardingCurrencyCapsuleSelector: View {
     .accessibilityValue(Text(CurrencyConfig.get(selectedCurrency).label))
     .accessibilityInputLabels([CurrencyConfig.get(selectedCurrency).value])
     .sheet(isPresented: $showingPicker) {
-      OnboardingCurrencyPickerSheet(
+      CurrencyPickerSheet(
         selectedCurrency: $selectedCurrency,
-        isPresented: $showingPicker
+        isPresented: $showingPicker,
+        title: .onboardingCurrencyTitle
       )
       .presentationDetents([.medium, .large])
       .presentationDragIndicator(.visible)
     }
-  }
-}
-
-// MARK: - Currency Picker Sheet
-
-struct OnboardingCurrencyPickerSheet: View {
-  @Binding var selectedCurrency: String
-  @Binding var isPresented: Bool
-
-  var body: some View {
-    NavigationStack {
-      ZStack {
-        Color.tidexBackground
-          .ignoresSafeArea()
-
-        currencyList
-      }
-      .navigationTitle(String(localized: .onboardingCurrencyTitle))
-      .navigationBarTitleDisplayMode(.inline)
-      .sensoryFeedback(.impact(weight: .light), trigger: selectedCurrency)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: .commonCancel)) {
-            isPresented = false
-          }
-        }
-      }
-    }
-  }
-
-  private var currencyList: some View {
-    ScrollView {
-      LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
-        ForEach(CurrencyConfig.groups) { group in
-          Section {
-            ForEach(group.options) { option in
-              CurrencyRow(
-                option: option,
-                isSelected: selectedCurrency == option.value,
-                action: {
-                  selectedCurrency = option.value
-                  isPresented = false
-                }
-              )
-            }
-          } header: {
-            HStack {
-              Text(group.localizedLabel)
-                .font(.tidexFootnoteStrong)
-                .foregroundStyle(Color.tidexTextMuted)
-                .textCase(.uppercase)
-                .accessibilityAddTraits(.isHeader)
-              Spacer()
-            }
-            .tidexContainerMargins()
-            .padding(.vertical, Spacing.xs)
-            .background(Color.tidexBackground)
-          }
-        }
-      }
-      .padding(.top, Spacing.xs)
-    }
-  }
-}
-
-// MARK: - Currency Row
-
-private struct CurrencyRow: View {
-  let option: CurrencyOption
-  let isSelected: Bool
-  let action: () -> Void
-
-  var body: some View {
-    Button(action: action) {
-      HStack {
-        Text(option.label)
-          .font(isSelected ? .tidexHeadline : .tidexBody)
-          .foregroundStyle(Color.tidexTextPrimary)
-
-        Spacer()
-
-        if isSelected {
-          Image(systemName: "checkmark")
-            .font(.tidexButton)
-            .foregroundStyle(Color.tidexBlueText)
-            .accessibilityHidden(true)
-        }
-      }
-      .contentShape(Rectangle())
-      .tidexContainerMargins()
-      .padding(.vertical, Spacing.sm)
-      .background(isSelected ? Color.tidexBrandPrimary.opacity(0.08) : Color.clear)
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 }
 

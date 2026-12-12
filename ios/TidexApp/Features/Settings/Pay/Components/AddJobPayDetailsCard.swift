@@ -1,15 +1,9 @@
 import SwiftUI
 
 extension View {
-  /// Padded, bordered surface used by the cards on the add job pages.
   func addJobCardChrome() -> some View {
     padding(Spacing.md)
-      .background(Color.tidexSurfaceSecondary)
-      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
-      .overlay(
-        RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous)
-          .stroke(Color.tidexBorder, lineWidth: 1)
-      )
+      .background(Color.tidexSurfacePrimary, in: .rect(cornerRadius: CornerRadius.xxl))
   }
 }
 
@@ -27,8 +21,12 @@ struct AddJobPayDetailsCard: View {
     !payrollDayOptions.contains(payrollDay)
   }
 
-  // Three columns keep long translations of "Last" readable on small phones.
-  private let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.xs), count: 3)
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+  private var columns: [GridItem] {
+    let count = dynamicTypeSize.isAccessibilitySize ? 2 : 3
+    return Array(repeating: GridItem(.flexible(), spacing: Spacing.xs), count: count)
+  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -67,16 +65,13 @@ struct AddJobPayDetailsCard: View {
       .font(.tidexButton)
       .foregroundStyle(Color.tidexBlueText)
       .keyboardType(.numberPad)
+      .monospacedDigit()
       .multilineTextAlignment(.center)
       .focused(isPaydayInputFocused)
       .onAppear { isPaydayInputFocused.wrappedValue = true }
       .frame(maxWidth: .infinity, minHeight: 44)
-      .background(Color.tidexBlue.opacity(0.15))
-      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.field, style: .continuous))
-      .overlay(
-        RoundedRectangle(cornerRadius: CornerRadius.field, style: .continuous)
-          .stroke(Color.tidexBlueText, lineWidth: 1)
-      )
+      .background(Color.tidexSurfaceSecondary, in: .rect(cornerRadius: CornerRadius.field))
+      .tidexFieldOutline(isFocused: isPaydayInputFocused.wrappedValue)
       .onChange(of: isPaydayInputFocused.wrappedValue) { _, focused in
         if !focused {
           onApplyPaydayInput()
@@ -114,11 +109,11 @@ struct AddJobPayDetailsCard: View {
       .padding(.horizontal, Spacing.xs)
       .background(
         isCustomPayday
-          ? Color.tidexBrandPrimary : Color.tidexSurfacePrimary.opacity(0.76)
+          ? Color.tidexBrandPrimary : Color.tidexSurfaceSecondary
       )
       .clipShape(RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityAddTraits(isCustomPayday ? .isSelected : [])
   }
 }
@@ -132,15 +127,17 @@ private struct AddJobPaydayButton: View {
   var body: some View {
     Button(action: action) {
       Text(dayText)
-        .font(isSelected ? .tidexButton : .tidexBodyMedium)
+        .font(.tidexButton)
+        .monospacedDigit()
         .foregroundStyle(isSelected ? Color.tidexTextOnBrand : Color.tidexTextSecondary)
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
+        .multilineTextAlignment(.center)
+        .padding(.vertical, Spacing.xs)
+        .padding(.horizontal, Spacing.xxs)
         .frame(maxWidth: .infinity, minHeight: 44)
-        .background(isSelected ? Color.tidexBrandPrimary : Color.tidexSurfacePrimary.opacity(0.76))
+        .background(isSelected ? Color.tidexBrandPrimary : Color.tidexSurfaceSecondary)
         .clipShape(RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityLabel(Text(.settingsAccessibilityPaydayOption(dayText)))
     .accessibilityAddTraits(isSelected ? .isSelected : [])
   }

@@ -14,7 +14,8 @@ struct PreAuthDemoPaySummary: View {
         Text(verbatim: CurrencyConfig.format(pay.net, currency: currency))
           .font(.tidexAmountLarge)
           .foregroundStyle(Color.tidexTextPrimary)
-          .contentTransition(.numericText(value: pay.net))
+          .monospacedDigit()
+          .contentTransition(reduceMotion ? .identity : .numericText(value: pay.net))
           .motionAnimation(.feedback, value: pay.net, reduceMotion: reduceMotion)
         Text(.onboardingAddSimulatorAfterTax)
           .font(.tidexFootnote)
@@ -25,23 +26,16 @@ struct PreAuthDemoPaySummary: View {
 
       VStack(spacing: Spacing.xxxs) {
         ForEach(pay.lines, id: \.self) { line in
-          HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
-            Text(verbatim: label(for: line.kind))
-              .foregroundStyle(Color.tidexTextSecondary)
-            Spacer(minLength: 0)
-            Text(verbatim: amountText(line.amount))
-              .monospacedDigit()
-              .foregroundStyle(Color.tidexTextPrimary)
-          }
-          .font(.tidexSubheadline)
-          .accessibilityElement(children: .combine)
+          SetupPayLine(label: label(for: line.kind), amount: amountText(line.amount))
         }
       }
 
-      Text(.onboardingAddSimulatorExampleRate(CurrencyConfig.format(hourlyRate, currency: currency)))
-        .font(.tidexFootnote)
-        .foregroundStyle(Color.tidexTextMuted)
-        .fixedSize(horizontal: false, vertical: true)
+      Text(
+        .onboardingAddSimulatorExampleRate(CurrencyConfig.format(hourlyRate, currency: currency))
+      )
+      .font(.tidexFootnote)
+      .foregroundStyle(Color.tidexTextMuted)
+      .fixedSize(horizontal: false, vertical: true)
     }
     .padding(.horizontal, Spacing.xs)
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -52,7 +46,8 @@ struct PreAuthDemoPaySummary: View {
     case .hours(let hours, let rate):
       let hoursText = hours.formatted(.number.precision(.fractionLength(0...2)).locale(.appLocale))
       return String(
-        localized: .onboardingAddSimulatorLineHours(hoursText, CurrencyConfig.format(rate, currency: currency)))
+        localized: .onboardingAddSimulatorLineHours(
+          hoursText, CurrencyConfig.format(rate, currency: currency)))
     case .supplement(let supplement):
       let percent = percentText(supplement.percent)
       switch supplement {
@@ -74,5 +69,41 @@ struct PreAuthDemoPaySummary: View {
   private func amountText(_ amount: Double) -> String {
     let text = CurrencyConfig.format(abs(amount), currency: currency)
     return amount < 0 ? "\u{2212}\(text)" : text
+  }
+}
+
+struct SetupPayLine: View {
+  let label: String
+  let amount: String
+  var isTotal = false
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+        title
+        Spacer(minLength: 0)
+        value
+      }
+      VStack(alignment: .leading, spacing: Spacing.micro) {
+        title
+        value
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .fixedSize(horizontal: false, vertical: true)
+    .accessibilityElement(children: .combine)
+  }
+
+  private var title: some View {
+    Text(verbatim: label)
+      .font(isTotal ? .tidexBodyMedium : .tidexSubheadline)
+      .foregroundStyle(isTotal ? Color.tidexTextPrimary : Color.tidexTextSecondary)
+  }
+
+  private var value: some View {
+    Text(verbatim: amount)
+      .font(isTotal ? .tidexAmountMedium : .tidexSubheadline)
+      .monospacedDigit()
+      .foregroundStyle(Color.tidexTextPrimary)
   }
 }

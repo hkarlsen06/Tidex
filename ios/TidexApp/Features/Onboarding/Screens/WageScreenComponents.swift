@@ -65,67 +65,68 @@ struct WageTariffSelector: View {
   }
 }
 
-/// Back button and optional trailing action shown above the wage screen header.
-struct WageTopBar: View {
+struct SetupTopBar: View {
   let onBack: (() -> Void)?
-  let title: String?
-  let onTitleAction: (() -> Void)?
+  var title: String?
+  var onTitleAction: (() -> Void)?
 
   var body: some View {
-    HStack {
-      if let onBack {
-        Button(action: {
-          Haptics.play(.light)
-          onBack()
-        }) {
-          HStack(spacing: Spacing.xxs) {
-            Image(systemName: "chevron.left")
-              .font(.tidexButton)
-              .accessibilityHidden(true)
-            Text(.commonBack)
-              .font(.tidexBody)
-          }
-          .foregroundStyle(Color.tidexBlueText)
-          .frame(minHeight: 44)
-          .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-      } else {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.sm) {
+        backButton
         Spacer(minLength: 0)
+        trailingButton
       }
-
-      Spacer()
-
-      if let title, let onTitleAction {
-        WageGlassActionButton(title: title, action: onTitleAction)
+      VStack(alignment: .leading, spacing: Spacing.xxs) {
+        backButton
+        trailingButton
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .padding(.horizontal, Spacing.lg)
-    .padding(.top, Spacing.md)
+    .tidexContainerMargins()
+    .padding(.top, Spacing.sm)
     .adaptiveContentWidth()
   }
-}
 
-struct WageGlassActionButton: View {
-  let title: String
-  let action: () -> Void
-
-  var body: some View {
-    Button(action: action) {
-      Text(title)
-        .font(.tidexBodyMedium)
+  @ViewBuilder
+  private var backButton: some View {
+    if let onBack {
+      Button {
+        Haptics.play(.light)
+        onBack()
+      } label: {
+        HStack(spacing: Spacing.xxs) {
+          Image(systemName: "chevron.backward")
+            .font(.tidexButton)
+            .accessibilityHidden(true)
+          Text(.commonBack)
+            .font(.tidexBody)
+        }
         .foregroundStyle(Color.tidexBlueText)
-        .multilineTextAlignment(.center)
-        .padding(.horizontal, Spacing.md)
-        .padding(.vertical, Spacing.xs)
-        .background(.thinMaterial, in: Capsule())
-        .overlay(
-          Capsule()
-            .stroke(Color.tidexBorder.opacity(0.75), lineWidth: 1)
-        )
-        .shadow(color: .black.opacity(0.16), radius: 8, x: 0, y: 3)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(TidexPressStyle())
     }
-    .buttonStyle(.plain)
+  }
+
+  @ViewBuilder
+  private var trailingButton: some View {
+    if let title, let onTitleAction {
+      Button(action: onTitleAction) {
+        Text(title)
+          .font(.tidexBodyMedium)
+          .foregroundStyle(Color.tidexBlueText)
+          .multilineTextAlignment(.center)
+          .padding(.horizontal, Spacing.md)
+          .padding(.vertical, Spacing.xs)
+          .frame(minHeight: 44)
+          .background(Color.tidexSurfacePrimary, in: Capsule())
+          .overlay { Capsule().strokeBorder(Color.tidexSeparator, lineWidth: 1) }
+          .contentShape(Capsule())
+      }
+      .buttonStyle(TidexPressStyle())
+    }
   }
 }
 
@@ -149,12 +150,12 @@ struct WageTypeButton: View {
       action()
     }) {
       Text(title)
-        .font(isSelected ? .tidexButton : .tidexBodyMedium)
+        .font(.tidexButton)
         .foregroundStyle(textColor)
         .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
+        .padding(.horizontal, Spacing.xs)
         .padding(.vertical, Spacing.xs)
-        .frame(minHeight: 48)
+        .frame(maxWidth: .infinity, minHeight: Spacing.buttonHeight)
         .background(backgroundColor)
         .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))
         .overlay(
@@ -162,7 +163,7 @@ struct WageTypeButton: View {
             .stroke(borderColor, lineWidth: 1)
         )
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .opacity(isEnabled ? 1 : 0.55)
     .accessibilityAddTraits(isSelected ? .isSelected : [])
   }

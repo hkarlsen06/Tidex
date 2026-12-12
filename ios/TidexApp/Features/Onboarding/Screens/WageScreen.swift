@@ -13,6 +13,7 @@ struct WageScreen: View {
   var stepLabel: LocalizedStringResource?  // swiftlint:disable:this explicit_acl type_contents_order
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @State private var isLoadingTariffData = false
   @State private var tariffLoadFailed = false
   @State private var isKeyboardVisible = false
@@ -31,6 +32,9 @@ struct WageScreen: View {
         .ignoresSafeArea()
 
       VStack(spacing: 0) {
+        if showsTopBar {
+          SetupTopBar(onBack: onBack, title: topTrailingTitle, onTitleAction: onTopTrailingAction)
+        }
         scrollContent
         continueBar
       }
@@ -73,13 +77,13 @@ struct WageScreen: View {
     }
     .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification))
     { _ in
-      withAnimation(.easeOut(duration: 0.18)) {
+      MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
         isKeyboardVisible = true
       }
     }
     .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification))
     { _ in
-      withAnimation(.easeOut(duration: 0.18)) {
+      MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
         isKeyboardVisible = false
       }
     }
@@ -89,14 +93,8 @@ struct WageScreen: View {
     ScrollViewReader { scrollProxy in
       ScrollView {
         VStack(spacing: 0) {
-          // Top actions (if provided)
-          if showsTopBar {
-            WageTopBar(
-              onBack: onBack, title: topTrailingTitle, onTitleAction: onTopTrailingAction)
-          }
-
           Spacer()
-            .frame(height: showsTopBar ? 24 : 60)
+            .frame(height: showsTopBar ? Spacing.md : Spacing.huge)
 
           header
 
@@ -105,9 +103,8 @@ struct WageScreen: View {
 
           wageOptions
 
-          // Bottom padding to account for fixed button
           Spacer()
-            .frame(height: isKeyboardVisible ? 88 : 120)
+            .frame(height: Spacing.md)
         }
       }
       .scrollDismissesKeyboard(.interactively)
@@ -157,7 +154,7 @@ struct WageScreen: View {
           .foregroundStyle(Color.tidexTextSecondary)
           .fixedSize(horizontal: false, vertical: true)
       }
-      .padding(.horizontal, Spacing.lg)
+      .tidexContainerMargins()
       .adaptiveContentWidth()
 
       Spacer()
@@ -179,21 +176,13 @@ struct WageScreen: View {
           .id(ScrollTarget.customWageContent)
       }
     }
-    .padding(.horizontal, Spacing.lg)
+    .tidexContainerMargins()
     .adaptiveContentWidth()
   }
 
   /// Fixed continue button at bottom
   private var continueBar: some View {
     VStack(spacing: 0) {
-      // Gradient fade
-      LinearGradient(
-        colors: [Color.tidexBackground.opacity(0), Color.tidexBackground],
-        startPoint: .top,
-        endPoint: .bottom
-      )
-      .frame(height: isKeyboardVisible ? 12 : 24)
-
       if let tariffContinueHint {
         TariffContinueHint(text: tariffContinueHint, isWarning: tariffLoadFailed)
       }
@@ -210,13 +199,8 @@ struct WageScreen: View {
           }
         }
       )
-      .padding(.horizontal, Spacing.lg)
-      .adaptiveContentWidth()
-
-      Spacer()
-        .frame(height: isKeyboardVisible ? Spacing.md : Spacing.xl)
     }
-    .background(Color.tidexBackground)
+    .setupActionBar(compact: isKeyboardVisible)
   }
 
   private func dismissKeyboard() {
@@ -229,7 +213,7 @@ struct WageScreen: View {
   }
 
   private func scrollCustomWageInputIntoView(_ scrollProxy: ScrollViewProxy) {
-    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+    MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
       scrollProxy.scrollTo(ScrollTarget.customWageContent, anchor: .bottom)
     }
   }
@@ -247,13 +231,17 @@ struct WageScreen: View {
 
   @ViewBuilder
   private var wageTypeToggle: some View {
-    HStack(spacing: Spacing.sm) {
+    let layout =
+      dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(spacing: Spacing.xs))
+      : AnyLayout(HStackLayout(spacing: Spacing.sm))
+    layout {
       WageTypeButton(
         title: String(localized: .onboardingWageCustom),
         isSelected: data.wageType == .custom,
         isEnabled: true,
         action: {
-          withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)) {
+          MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
             data.wageType = .custom
           }
         }
@@ -264,7 +252,7 @@ struct WageScreen: View {
         isSelected: data.wageType == .tariff,
         isEnabled: true,
         action: {
-          withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)) {
+          MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
             data.wageType = .tariff
           }
         }

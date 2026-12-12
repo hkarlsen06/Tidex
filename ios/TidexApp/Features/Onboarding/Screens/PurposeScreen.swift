@@ -164,26 +164,12 @@ struct PurposeScreen: View {
     .frame(maxWidth: .infinity, alignment: .center)
   }
 
-  /// The friends choice saves from this screen, so its button shows a spinner while it saves.
-  private var friendsButtonTitle: some View {
-    Text(.onboardingPostAuthPurposeFriendsOptionTitle)
-      .font(.tidexBodyMedium)
-      .foregroundStyle(Color.tidexTextPrimary)
-      .multilineTextAlignment(.center)
-      .opacity(isSavingFriends ? 0 : 1)
-      .overlay {
-        if isSavingFriends {
-          ProgressView()
-            .tint(.tidexBlue)
-        }
-      }
-  }
-
   @ViewBuilder
   private var bottomCTASection: some View {
-    VStack(spacing: Spacing.md) {
+    VStack(spacing: Spacing.sm) {
       OnboardingButton(
         title: String(localized: .onboardingPostAuthPurposePayOptionTitle),
+        isEnabled: !isSavingFriends,
         action: {
           Haptics.play(.success)
           onSelectPaySetup()
@@ -194,18 +180,17 @@ struct PurposeScreen: View {
         Haptics.play(.light)
         onSelectFriendsOnly()
       }) {
-        friendsButtonTitle
-          .frame(maxWidth: .infinity)
-          .padding(.vertical, Spacing.xs)
-          .frame(minHeight: 54)
-          .background(Color.tidexSurfaceSecondary)
-          .overlay {
-            Capsule()
-              .stroke(Color.tidexBorder, lineWidth: 1)
-          }
-          .clipShape(Capsule())
+        Text(.onboardingPostAuthPurposeFriendsOptionTitle)
+          .font(.tidexButton)
+          .foregroundStyle(Color.tidexTextPrimary)
+          .tidexActionLabel()
+          .tidexBusyLabel(isSavingFriends, tint: .tidexBlueText)
+          .background(Color.tidexSurfaceSecondary, in: Capsule())
+          .overlay { Capsule().strokeBorder(Color.tidexBorder, lineWidth: 1) }
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
+      .accessibilityLabel(Text(.onboardingPostAuthPurposeFriendsOptionTitle))
+      .accessibilityValue(isSavingFriends ? Text(.commonLoading) : Text(verbatim: ""))
     }
   }
 }
