@@ -70,7 +70,7 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
     ShiftCardContentLayout(topRowAlignment: .center) {
       // Row 1: Label (leads with purpose, matches shift card title size)
       if isLoading {
-        loadingLabelPlaceholder
+        DashboardPlaceholder(width: 140, height: 20, isEmphasized: true)
           .frame(maxWidth: .infinity, alignment: .leading)
       } else {
         payrollLabelContent
@@ -79,7 +79,7 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
     } leadingBottom: {  // swiftlint:disable:this closure_body_length
       // Row 2: Banknote icon + payroll date (secondary)
       if isLoading {
-        loadingDatePlaceholder
+        DashboardPlaceholder(width: 100, height: 17)
       } else if isPayrollToday {
         HStack(spacing: Spacing.xxxs) {
           Image(systemName: "banknote")
@@ -115,9 +115,9 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
         .animation(
           reduceMotion ? nil : .spring(duration: 0.8, bounce: 0), value: dateParts.dayMonth)  // swiftlint:disable:this line_length no_magic_numbers
       }
-    } trailingTop: {  // swiftlint:disable:this closure_body_length
+    } trailingTop: {
       // Right side: amount
-      if showPayout {
+      if !isLoading, gross != 0 || hasPayrollAdjustments {
         HStack(alignment: .firstTextBaseline, spacing: 1) {
           CurrencyCountUpText(
             amount: primaryAmount,
@@ -141,16 +141,12 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
           }
         }
         .foregroundStyle(Color.tidexTextPrimary)
+      } else if isLoading {
+        DashboardPlaceholder(width: 112, height: 24, isEmphasized: true)
       } else {
-        ZStack {
-          Text(verbatim: "00 000")
-            .font(.tidexTitle)
-            .opacity(0)
-
-          RoundedRectangle(cornerRadius: CornerRadius.xs)
-            .fill(Color.tidexTextMuted.opacity(0.3))  // swiftlint:disable:this no_magic_numbers
-            .frame(width: 112, height: 24)  // swiftlint:disable:this no_magic_numbers
-        }
+        Text(verbatim: "—")
+          .font(.tidexTitle)
+          .foregroundStyle(Color.tidexTextMuted)
       }
     } trailingBottom: {
       if showPayout, let onToggleReceived {
@@ -167,16 +163,8 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
         }
         .font(.tidexSubheadline)
         .foregroundStyle(Color.tidexTextMuted)
-      } else if !showPayout {
-        ZStack {
-          Text(verbatim: "00 000 − 00 000")
-            .font(.tidexSubheadline)
-            .opacity(0)
-
-          RoundedRectangle(cornerRadius: CornerRadius.xxs)
-            .fill(Color.tidexTextMuted.opacity(0.2))  // swiftlint:disable:this no_magic_numbers
-            .frame(width: 84, height: 17)  // swiftlint:disable:this no_magic_numbers
-        }
+      } else if isLoading {
+        DashboardPlaceholder(width: 84, height: 17)
       }
     }
     .padding(.horizontal, isElevated ? Spacing.mlg : 0)
@@ -199,6 +187,12 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
       fillColor: isElevated ? .tidexSurfacePrimary : .clear
     )
     .overlay(alignment: .bottomLeading) {
+      if !isElevated {
+        Rectangle()
+          .fill(Color.tidexSeparator)
+          .frame(height: 1)
+          .allowsHitTesting(false)
+      }
       if !isElevated, !isLoading, hasProgress {
         GeometryReader { geometry in
           Rectangle()
@@ -311,31 +305,6 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
 }
 
 extension PayrollCard {
-  // Placeholder bars match EmptyShiftCard's loading layout
-  fileprivate var loadingLabelPlaceholder: some View {
-    ZStack(alignment: .leading) {
-      Text(verbatim: "Monday · 31 Dec")
-        .font(.tidexBodyMedium)
-        .opacity(0)
-
-      RoundedRectangle(cornerRadius: 5)  // swiftlint:disable:this no_magic_numbers
-        .fill(Color.tidexTextMuted.opacity(0.3))  // swiftlint:disable:this no_magic_numbers
-        .frame(width: 140, height: 20)  // swiftlint:disable:this no_magic_numbers
-    }
-  }
-
-  fileprivate var loadingDatePlaceholder: some View {
-    ZStack(alignment: .leading) {
-      Text(verbatim: "Mon · 31 Dec")
-        .font(.tidexLabel)
-        .opacity(0)
-
-      RoundedRectangle(cornerRadius: CornerRadius.xxs)
-        .fill(Color.tidexTextMuted.opacity(0.2))  // swiftlint:disable:this no_magic_numbers
-        .frame(width: 100, height: 17)  // swiftlint:disable:this no_magic_numbers
-    }
-  }
-
   fileprivate func receivedButton(action: @escaping () -> Void) -> some View {
     let tint: Color = isMarkedReceived ? .tidexSuccess : .tidexBlue  // swiftlint:disable:this explicit_type_interface
     let textTint: Color = isMarkedReceived ? .tidexSuccess : .tidexBlueText  // swiftlint:disable:this explicit_type_interface line_length
@@ -351,9 +320,12 @@ extension PayrollCard {
       .padding(.horizontal, Spacing.xs)
       .padding(.vertical, Spacing.xxxs)
       .background(Capsule(style: .continuous).fill(tint.opacity(0.12)))  // swiftlint:disable:this no_magic_numbers
-      .contentShape(Capsule())
+      .frame(minHeight: 44)
+      .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
+    .padding(.vertical, -Spacing.xxxs)
+    .accessibilityAddTraits(isMarkedReceived ? .isSelected : [])
   }
 }
 

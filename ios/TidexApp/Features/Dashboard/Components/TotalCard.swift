@@ -52,10 +52,6 @@ struct TotalCard: View {  // swiftlint:disable:this explicit_acl explicit_top_le
     plannedCount > 0 && mainDisplayValue != earnedToDateValue
   }
 
-  private var showDashes: Bool {  // swiftlint:disable:this type_contents_order
-    isLoading || mainDisplayValue == 0
-  }
-
   private var usesFixedTypographyFrames: Bool {  // swiftlint:disable:this type_contents_order
     !dynamicTypeSize.isAccessibilitySize
   }
@@ -77,16 +73,8 @@ struct TotalCard: View {  // swiftlint:disable:this explicit_acl explicit_top_le
     case none  // swiftlint:disable:this discouraged_none_name
   }
 
-  /// Determine which subtitle to show
-  /// Logic matches Next.js TotalCard exactly:
-  /// 1. If showing dashes (loading/zero) → no subtitle (skeleton shown instead)
-  /// 2. If has future shifts AND has real earned amount → show "[earned] hittil/to date"
-  /// 3. If no future with real earnings, but tax enabled with different gross → show "[gross] før skatt/before tax"
-  /// 4. If has future shifts but no real earnings yet → show "[count] vakter planlagt/shifts planned"
-  /// 5. Otherwise if has any shifts → show "[count] vakter/shifts"
   private var subtitleType: SubtitleType {
-    // Don't show subtitle when showing placeholder - skeleton shown instead
-    if showDashes { return .none }  // swiftlint:disable:this conditional_returns_on_newline
+    if isLoading { return .none }
 
     // Check if we have real earnings to date (not zero)
     let hasRealEarned = hasFutureShifts && earnedToDateValue > 0  // swiftlint:disable:this explicit_type_interface
@@ -121,18 +109,18 @@ struct TotalCard: View {  // swiftlint:disable:this explicit_acl explicit_top_le
   var body: some View {  // swiftlint:disable:this explicit_acl
     VStack(spacing: Spacing.xxs) {
       captionRow
-        .frame(height: usesFixedTypographyFrames ? captionRowHeight : nil)
+        .frame(minHeight: usesFixedTypographyFrames ? captionRowHeight : nil)
 
       mainAmountDisplay
-        .frame(height: usesFixedTypographyFrames ? amountRowHeight : nil)
+        .frame(minHeight: usesFixedTypographyFrames ? amountRowHeight : nil)
 
       // The subtitle qualifies the amount, so it sits directly below it.
       subtitleContent
-        .frame(height: usesFixedTypographyFrames ? subtitleRowHeight : nil)
+        .frame(minHeight: usesFixedTypographyFrames ? subtitleRowHeight : nil)
         .padding(.bottom, Spacing.xs)
 
       comparisonRow
-        .frame(height: usesFixedTypographyFrames ? comparisonRowHeight : nil)
+        .frame(minHeight: usesFixedTypographyFrames ? comparisonRowHeight : nil)
     }
     .frame(maxWidth: .infinity)
     .padding(.horizontal, isElevated ? Spacing.lg : 0)
@@ -163,21 +151,22 @@ struct TotalCard: View {  // swiftlint:disable:this explicit_acl explicit_top_le
       animatedCountLabel(Text(.commonShiftCount(count)), count: count)
 
     case .none:
-      if showDashes {
-        // Skeleton placeholder line
-        RoundedRectangle(cornerRadius: CornerRadius.xs)
-          .fill(Color.tidexTextMuted.opacity(0.3))  // swiftlint:disable:this no_magic_numbers
-          .frame(width: 120, height: 16)  // swiftlint:disable:this no_magic_numbers
+      if isLoading {
+        DashboardPlaceholder(width: 120, height: 16)
+      } else if mainDisplayValue == 0 {
+        Text(.statsHeroNoShifts)
+          .font(.tidexBody)
+          .foregroundStyle(Color.tidexTextSecondary)
+          .multilineTextAlignment(.center)
       } else {
-        // Empty spacer to maintain height
-        Color.clear
+        Color.clear.frame(height: 0)
       }
     }
   }
 
   @ViewBuilder
   private var captionRow: some View {
-    if !showDashes {
+    if !isLoading {
       HStack(spacing: Spacing.xxs) {
         Text(captionText)
 
@@ -188,10 +177,10 @@ struct TotalCard: View {  // swiftlint:disable:this explicit_acl explicit_top_le
       }
       .font(.tidexLabel)
       .foregroundStyle(Color.tidexTextSecondary)
-      .lineLimit(usesFixedTypographyFrames ? 1 : nil)
       .multilineTextAlignment(.center)
+      .fixedSize(horizontal: false, vertical: true)
     } else {
-      Color.clear
+      DashboardPlaceholder(width: 156, height: 14)
     }
   }
 
@@ -201,17 +190,14 @@ struct TotalCard: View {  // swiftlint:disable:this explicit_acl explicit_top_le
     if !isLoading, let percentageChange {
       MonthlyEarningsChangeBadge(percentageChange: percentageChange)
     } else {
-      Color.clear
+      Color.clear.frame(height: 0)
     }
   }
 
   @ViewBuilder
   private var mainAmountDisplay: some View {
-    if showDashes {
-      // Skeleton placeholder line matching the height of the large text
-      RoundedRectangle(cornerRadius: CornerRadius.lg)
-        .fill(Color.tidexTextMuted.opacity(0.2))  // swiftlint:disable:this no_magic_numbers
-        .frame(width: 200, height: 56)  // swiftlint:disable:this no_magic_numbers
+    if isLoading {
+      DashboardPlaceholder(width: 200, height: 56, isEmphasized: true)
     } else {
       CurrencyCountUpText(
         amount: mainDisplayValue,
@@ -221,7 +207,7 @@ struct TotalCard: View {  // swiftlint:disable:this explicit_acl explicit_top_le
       )
       // At accessibility sizes the amount uses a smaller base font and wraps instead of shrinking.
       .font(usesFixedTypographyFrames ? .tidexHeroAmount : .tidexAmountLarge)
-      .foregroundStyle(Color.tidexTextPrimary)
+      .foregroundStyle(mainDisplayValue == 0 ? Color.tidexTextMuted : Color.tidexTextPrimary)
       .minimumScaleFactor(usesFixedTypographyFrames ? 0.4 : 1)  // swiftlint:disable:this no_magic_numbers
       .lineLimit(usesFixedTypographyFrames ? 1 : nil)
       .multilineTextAlignment(.center)
@@ -251,8 +237,10 @@ struct TotalCard: View {  // swiftlint:disable:this explicit_acl explicit_top_le
     text
       .font(.tidexBody)
       .foregroundStyle(Color.tidexTextSecondary)
+      .monospacedDigit()
       .contentTransition(reduceMotion ? .identity : .numericText(value: Double(count)))
-      .animation(reduceMotion ? nil : .spring(duration: amountAnimationDuration, bounce: 0), value: count)
+      .animation(
+        reduceMotion ? nil : .spring(duration: amountAnimationDuration, bounce: 0), value: count)
   }
 
 }
@@ -311,7 +299,7 @@ struct TotalCard: View {  // swiftlint:disable:this explicit_acl explicit_top_le
       monthName: "September"
     )
 
-    // Case 5: Zero earnings (shows dashes with skeleton subtitle)
+    // A loaded month without shifts.
     TotalCard(
       gross: 0,
       net: nil,

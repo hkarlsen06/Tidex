@@ -7,6 +7,7 @@ struct DashboardView: View {  // swiftlint:disable:this explicit_acl explicit_to
   @Environment(\.dynamicTypeSize) var dynamicTypeSize  // swiftlint:disable:this explicit_type_interface line_length type_contents_order
   @Environment(\.layoutDirection) var layoutDirection  // swiftlint:disable:this explicit_type_interface line_length type_contents_order
   @Environment(\.scenePhase) var scenePhase
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   /// Binding to the selected tab for navigation
   @Binding var selectedTab: MainTabView.Tab  // swiftlint:disable:this explicit_acl type_contents_order
@@ -145,7 +146,6 @@ struct DashboardView: View {  // swiftlint:disable:this explicit_acl explicit_to
 
   @ScaledMetric(relativeTo: .body) var payrollSectionMinHeight: CGFloat = 89  // swiftlint:disable:this explicit_type_interface line_length type_contents_order
   @ScaledMetric(relativeTo: .body) var featuredSectionMinHeight: CGFloat = 118  // swiftlint:disable:this explicit_type_interface line_length type_contents_order
-  @ScaledMetric(relativeTo: .largeTitle) var errorIconSize: CGFloat = 48  // swiftlint:disable:this explicit_type_interface line_length no_magic_numbers type_contents_order
 
   @discardableResult
   private func refreshWorkSetupPresentationState() -> Bool {  // swiftlint:disable:this type_contents_order
@@ -389,7 +389,8 @@ struct DashboardView: View {  // swiftlint:disable:this explicit_acl explicit_to
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Crossfade skeleton to content instead of swapping abruptly on launch
-        .animation(.easeOut(duration: 0.3), value: viewModel.dashboardData == nil)  // swiftlint:disable:this no_magic_numbers line_length
+        .motionAnimation(
+          .feedback, value: viewModel.dashboardData == nil, reduceMotion: reduceMotion)
 
         if !shouldShowWorkSetupRequiredPlaceholder {
           VStack {

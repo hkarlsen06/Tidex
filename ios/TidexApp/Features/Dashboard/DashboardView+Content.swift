@@ -8,54 +8,29 @@ extension DashboardView {
   /// Month picker is handled separately in the main body so it's always visible
   @ViewBuilder
   func cardContent(data: DashboardData) -> some View {  // swiftlint:disable:this type_contents_order
-    PullToRefreshContainer(onRefresh: {
-      await viewModel.refresh()
-    }) {
-      // Cards centered in available space (between toolbar and month picker)
-      centeredDashboardCards {
-        // Animated card content - centered vertically
-        animatedCardContent(data: data)
-      }
+    centeredDashboardCards {
+      animatedCardContent(data: data)
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    // Pass user's currency to all child views
     .userCurrency(data.currency)
   }
 
-  /// Centers the cards between the toolbar and the month picker. At accessibility text sizes the
-  /// cards are taller than the screen, so they scroll from the top instead of being squeezed
-  /// into a viewport-height frame.
-  @ViewBuilder
-  private func centeredDashboardCards<Content: View>(  // swiftlint:disable:this type_contents_order
+  /// Keep short months centered and let longer content scroll clear of the floating controls.
+  private func centeredDashboardCards<Content: View>(
     @ViewBuilder content: @escaping () -> Content
   ) -> some View {
-    if dynamicTypeSize.isAccessibilitySize {
+    PullToRefreshContainer(
+      alignment: dynamicTypeSize.isAccessibilitySize ? .top : .center,
+      onRefresh: { await viewModel.refresh() }
+    ) {
       content()
         .frame(maxWidth: AdaptiveMaxWidth.tabContent)
-        .padding(.horizontal, Spacing.xxl)
+        .tidexContainerMargins()
         .padding(.top, Spacing.lg)
-        // Offset for month picker overlay so the last card stays reachable
-        .padding(.bottom, MonthPickerLayout.totalBottomInset)
+        .padding(.bottom, MonthPickerLayout.totalBottomInset + Spacing.lg)
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
-    } else {
-      GeometryReader { geometry in
-        VStack(spacing: 0) {
-          Spacer()
-
-          content()
-            .frame(maxWidth: AdaptiveMaxWidth.tabContent)
-            .padding(.horizontal, Spacing.xxl)
-
-          Spacer()
-        }
-        // Offset for month picker overlay so content centers in available space
-        .padding(.bottom, MonthPickerLayout.totalBottomInset)
-        .frame(width: geometry.size.width, height: geometry.size.height)
-        .contentShape(Rectangle())
-      }
-      .contentShape(Rectangle())
     }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 
   // MARK: - Animated Card Content
@@ -248,18 +223,13 @@ extension DashboardView {
             showsLoadingShimmer: false
           )
           .frame(
-            height: usesFixedCardHeights ? payrollSectionMinHeight : nil,
+            minHeight: usesFixedCardHeights ? payrollSectionMinHeight : nil,
             alignment: .top
           )
 
-          // Featured Shift Card - exact height on regular Dynamic Type to avoid
-          // skeleton/content vertical recentering during the loading transition.
-          if usesFixedCardHeights {
-            featuredShiftSection(data: data)
-              .frame(height: featuredSectionMinHeight, alignment: .top)
-          } else {
-            featuredShiftSection(data: data)
-          }
+          featuredShiftSection(data: data)
+            .frame(
+              minHeight: usesFixedCardHeights ? featuredSectionMinHeight : nil, alignment: .top)
         }
       }
       .contentShape(Rectangle())
@@ -297,13 +267,14 @@ extension DashboardView {
       }
   }
 
-  @ViewBuilder
-  private func clockButtonsSection() -> some View {  // swiftlint:disable:this type_contents_order
-    let layout =  // swiftlint:disable:this explicit_type_interface
-      dynamicTypeSize.isAccessibilitySize
+  private var clockButtonsLayout: AnyLayout {
+    dynamicTypeSize.isAccessibilitySize
       ? AnyLayout(VStackLayout(spacing: Spacing.sm))
       : AnyLayout(HStackLayout(spacing: Spacing.sm))
-    layout {  // swiftlint:disable:this closure_body_length
+  }
+
+  private func clockButtonsSection() -> some View {
+    clockButtonsLayout {  // swiftlint:disable:this closure_body_length
       clockButton(
         title: .dashboardClockIn,
         systemImage: "play.fill",
@@ -355,9 +326,7 @@ extension DashboardView {
         Image(systemName: systemImage)
           .font(.tidexCaption)
       }
-      .frame(maxWidth: .infinity)
-      .frame(minHeight: 44)  // swiftlint:disable:this no_magic_numbers
-      .padding(.vertical, Spacing.xxs)
+      .tidexActionLabel()
       .foregroundStyle(
         isEnabled
           ? Color.tidexTextPrimary
@@ -370,13 +339,13 @@ extension DashboardView {
       .clipShape(Capsule())
       .contentShape(Capsule())
     }
-    .buttonStyle(DashboardClockButtonStyle())
+    .buttonStyle(TidexPressStyle())
     .disabled(!isEnabled)
   }
 
   @ViewBuilder
   private func clockButtonsSkeletonSection() -> some View {  // swiftlint:disable:this type_contents_order
-    HStack(spacing: Spacing.sm) {
+    clockButtonsLayout {
       clockButton(
         title: .dashboardClockIn,
         systemImage: "play.fill",
@@ -542,8 +511,6 @@ extension DashboardView {
 
   @ViewBuilder
   private func featuredShiftContent(data: DashboardData, now: Date) -> some View {  // swiftlint:disable:this function_body_length line_length type_contents_order
-    // Use a fixed height container so the layout doesn't shift
-    // when switching between FeaturedShiftCard and EmptyShiftCard
     Group {  // swiftlint:disable:this closure_body_length
       if case .temporary(let session) = viewModel.activeClockState {
         let temporaryShift = viewModel.temporaryFeaturedShift(  // swiftlint:disable:this explicit_type_interface
@@ -721,99 +688,70 @@ extension DashboardView {
 
   // MARK: - Loading Skeleton View
 
-  /// Skeleton cards with shimmer animation shown while loading
-  /// Provides a visual preview of the dashboard layout during data fetch
   var loadingSkeletonView: some View {
-    PullToRefreshContainer(onRefresh: {
-      await viewModel.refresh()
-    }) {  // swiftlint:disable:this closure_body_length
-      centeredDashboardCards {  // swiftlint:disable:this closure_body_length
-        // Skeleton cards matching the real dashboard layout
-        VStack(spacing: Spacing.lg) {  // swiftlint:disable:this closure_body_length
-          // Total Card skeleton
-          TotalCard(
-            gross: 0,
-            net: nil,
-            completedGross: 0,
-            completedNet: nil,
-            shiftCount: 0,
-            plannedCount: 0,
-            percentageChange: nil,
-            taxEnabled: false,
-            isElevated: false,
-            isLoading: true
-          )
+    centeredDashboardCards {
+      VStack(spacing: Spacing.lg) {
+        TotalCard(
+          gross: 0,
+          net: nil,
+          completedGross: 0,
+          completedNet: nil,
+          shiftCount: 0,
+          plannedCount: 0,
+          percentageChange: nil,
+          taxEnabled: false,
+          isElevated: false,
+          isLoading: true
+        )
 
-          if viewModel.shouldShowDashboardClockButtons {
-            clockButtonsSkeletonSection()
-          }
-
-          VStack(spacing: Spacing.sm) {
-            // Payroll Card skeleton
-            PayrollCard(
-              payrollDate: Date(),
-              label: String(localized: .dashboardNextPayout),
-              gross: 0,
-              net: nil,
-              tax: nil,
-              taxEnabled: false,
-              isLoading: true,
-              isElevated: false
-            )
-            .frame(
-              height: usesFixedCardHeights ? payrollSectionMinHeight : nil,
-              alignment: .top
-            )
-
-            // Featured Shift Card skeleton
-            if usesFixedCardHeights {
-              EmptyShiftCard(isLoading: true, isElevated: false)
-                .frame(height: featuredSectionMinHeight, alignment: .top)
-            } else {
-              EmptyShiftCard(isLoading: true, isElevated: false)
-            }
-          }
+        if viewModel.shouldShowDashboardClockButtons {
+          clockButtonsSkeletonSection()
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(.commonLoading))
+
+        loadingRows
       }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Text(.commonLoading))
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+
+  private var loadingRows: some View {
+    VStack(spacing: Spacing.sm) {
+      PayrollCard(
+        payrollDate: Date(),
+        label: String(localized: .dashboardNextPayout),
+        gross: 0,
+        net: nil,
+        tax: nil,
+        taxEnabled: false,
+        isLoading: true,
+        isElevated: false
+      )
+      .frame(minHeight: usesFixedCardHeights ? payrollSectionMinHeight : nil, alignment: .top)
+
+      EmptyShiftCard(isLoading: true, isElevated: false)
+        .frame(minHeight: usesFixedCardHeights ? featuredSectionMinHeight : nil, alignment: .top)
+    }
   }
 
   // MARK: - Error View
 
-  @ViewBuilder
   func errorView(message: String) -> some View {
-    VStack(spacing: Spacing.md) {
-      Image(systemName: "exclamationmark.triangle")
-        .font(.system(size: errorIconSize))
-        .foregroundStyle(Color.tidexWarning)
-        .accessibilityHidden(true)
-
-      Text(.dashboardLoadError)
-        .font(.tidexBodyMedium)
+    ContentUnavailableView {
+      Label(.dashboardLoadError, systemImage: "exclamationmark.triangle")
         .foregroundStyle(Color.tidexTextPrimary)
-
+    } description: {
       Text(message)
-        .font(.tidexSubheadline)
         .foregroundStyle(Color.tidexTextSecondary)
-        .multilineTextAlignment(.center)
-
-      Button {
+    } actions: {
+      Button(String(localized: .commonRetry)) {
         Task { await viewModel.loadDashboard() }
-      } label: {
-        Text(.commonRetry)
-          .font(.tidexLabel)
-          .foregroundStyle(Color.tidexBlueText)
-          .padding(.horizontal, Spacing.mlg)
-          .padding(.vertical, Spacing.sm)
-          .background(Color.tidexBlue.opacity(0.1))  // swiftlint:disable:this no_magic_numbers
-          .clipShape(.rect(cornerRadius: CornerRadius.sm))
       }
+      .buttonStyle(.borderedProminent)
+      .tint(.tidexBlue)
+      .controlSize(.large)
     }
-    .frame(maxWidth: AdaptiveMaxWidth.tabContent)
-    .padding(.horizontal, Spacing.xxl)
+    .padding(.bottom, MonthPickerLayout.totalBottomInset)
     .announcesToVoiceOver(String(localized: .dashboardLoadError))
   }
 }
@@ -918,20 +856,7 @@ extension DashboardView {
       )
       .frame(minHeight: 20)  // swiftlint:disable:this no_magic_numbers
     } else {
-      RoundedRectangle(cornerRadius: CornerRadius.xxs)
-        .fill(Color.tidexTextMuted.opacity(0.3))  // swiftlint:disable:this no_magic_numbers
-        .frame(width: 80, height: 14)  // swiftlint:disable:this no_magic_numbers
-        .frame(height: 20)  // swiftlint:disable:this no_magic_numbers
+      Color.clear.frame(height: Spacing.mlg)
     }
-  }
-}
-
-private struct DashboardClockButtonStyle: ButtonStyle {
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion  // swiftlint:disable:this explicit_type_interface
-
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .scaleEffect(reduceMotion ? 1.0 : (configuration.isPressed ? 0.98 : 1.0))  // swiftlint:disable:this line_length no_magic_numbers
-      .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)  // swiftlint:disable:this line_length no_magic_numbers
   }
 }

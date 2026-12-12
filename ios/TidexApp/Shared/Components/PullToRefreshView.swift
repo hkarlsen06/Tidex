@@ -23,16 +23,19 @@ struct PullToRefreshContainer<Content: View>: View {
 
   let onRefresh: () async -> Void
   let config: PullToRefreshConfig
+  let alignment: Alignment
   @ViewBuilder let content: () -> Content
 
   // MARK: - Initialization
 
   init(
     config: PullToRefreshConfig = .default,
+    alignment: Alignment = .top,
     onRefresh: @escaping () async -> Void,
     @ViewBuilder content: @escaping () -> Content
   ) {
     self.config = config
+    self.alignment = alignment
     self.onRefresh = onRefresh
     self.content = content
   }
@@ -46,7 +49,7 @@ struct PullToRefreshContainer<Content: View>: View {
           .frame(maxWidth: .infinity, alignment: .top)
           // +1 ensures the host is treated as scrollable, so `.refreshable` can trigger
           // even when the visible content would otherwise exactly match viewport height.
-          .frame(minHeight: geometry.size.height + 1, alignment: .top)
+          .frame(minHeight: geometry.size.height + 1, alignment: alignment)
       }
       // Required for non-scrollable/fixed-height surfaces so pull-to-refresh can arm.
       .scrollBounceBehavior(.always, axes: .vertical)
