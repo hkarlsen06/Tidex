@@ -1,6 +1,6 @@
 import { Check, ChevronLeft, ChevronRight, Download, LoaderCircle, X } from "lucide-react";
 import { animate, AnimatePresence, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from "motion/react";
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { t, textDirection } from "@/i18n";
 import { cn } from "@/ui/cn";
@@ -10,7 +10,10 @@ import { AttachmentView, useAttachmentUrl } from "./AttachmentImage";
 import type { ChatAttachment } from "./useChatThread";
 import { clampZoom, containedSize, DOUBLE_TAP_SCALE, NO_ZOOM, SNAP_BACK_SCALE, zoomAt, type Zoom } from "./zoom";
 
-export type GalleryItem = { messageKey: string; attachment: ChatAttachment };
+type GalleryItem = { messageKey: string; attachment: ChatAttachment };
+
+/** Stable when older messages load, a sender deletes a photo, or a local upload finishes. */
+export const galleryKey = (messageKey: string, attachment: ChatAttachment) => `${messageKey}:${attachment.index}`;
 
 const DISMISS_DRAG_PX = 120;
 const TAP_SLOP_PX = 10;
@@ -35,16 +38,17 @@ const galleryButton = "press-control grid size-11 place-items-center rounded-ful
 
 function SaveButton({ id, url }: { id: string | null; url: string | null | undefined }) {
   const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
-  if (!url) return <span className="size-11" />;
+  if (url === null) return <span className="size-11" />;
   const saved = state === "saved";
   return (
     <button
       type="button"
-      aria-disabled={state === "saving"}
+      tabIndex={url ? 0 : -1}
+      aria-disabled={!url || state === "saving"}
       aria-busy={state === "saving"}
       aria-label={saved ? t("friends.chat.image.saved") : t("friends.chat.action.save_image")}
       onClick={async () => {
-        if (state === "saving") return;
+        if (!url || state === "saving") return;
         setState("saving");
         try {
           await download(url, `tidex-${id ?? "image"}`);
@@ -54,7 +58,7 @@ function SaveButton({ id, url }: { id: string | null; url: string | null | undef
           toast.error(t("friends.chat.image.save_failed"));
         }
       }}
-      className={galleryButton}
+      className={cn(galleryButton, !url && "opacity-40")}
     >
       {state === "saving" ? (
         <LoaderCircle className="size-6 animate-spin motion-reduce:animate-none" aria-hidden />
@@ -82,14 +86,17 @@ type PageMotion = { direction: number; reduce: boolean };
  * (touch or trackpad), ctrl+wheel or a double tap zooms up to 4x and a drag pans; paging and
  * the swipe-down close only work at 1x. Render it inside AnimatePresence, so it fades out on close.
  */
-export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start: number; onClose: () => void }) {
-  const [{ index, direction }, setPage] = useState({ index: start, direction: 0 });
+export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start: string; onClose: () => void }) {
+  const [{ itemKey, direction }, setPage] = useState({ itemKey: start, direction: 0 });
+  const keys = useMemo(() => items.map((item) => galleryKey(item.messageKey, item.attachment)), [items]);
+  const index = keys.indexOf(itemKey);
   const go = useCallback((step: number) => {
     setPage((page) => {
-      const next = Math.min(items.length - 1, Math.max(0, page.index + step));
-      return next === page.index ? page : { index: next, direction: step };
+      const current = keys.indexOf(page.itemKey);
+      const next = current < 0 ? undefined : keys[current + step];
+      return next ? { itemKey: next, direction: step } : page;
     });
-  }, [items.length]);
+  }, [keys]);
   const reduce = useReducedMotion() ?? false;
   // The drag follows the finger through motion values, so a let-go springs back instead of jumping.
   const dragX = useMotionValue(0);
@@ -114,7 +121,6 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
   const item = items[index];
   const source = useAttachmentUrl(item?.attachment.id ?? null, item?.attachment.localSrc);
   const forward = textDirection() === "rtl" ? -1 : 1;
-  const itemKey = item ? (item.attachment.id ?? item.attachment.localSrc ?? "") : "";
   const [zoomState, setZoomState] = useState<ZoomState>({ ...NO_ZOOM, key: itemKey, smooth: false });
   // Like updateUIView's resetZoom: a photo paged away from is back at 1x when it returns.
   if (zoomState.key !== itemKey) setZoomState({ ...NO_ZOOM, key: itemKey, smooth: false });
@@ -178,13 +184,13 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
     else if (document.activeElement === document.body || document.activeElement?.matches(":disabled, [inert] *")) {
       close.current?.focus({ preventScroll: true });
     }
-  }, [present, itemKey, items.length]);
+  }, [present, itemKey, index, items.length, source.url]);
 
   useEffect(() => {
     const trapTab = (event: KeyboardEvent) => {
       const root = dialog.current;
       if (!root) return;
-      const buttons = [...root.querySelectorAll<HTMLElement>("button:enabled:not([inert] *)")].filter((el) => el.offsetParent !== null);
+      const buttons = [...root.querySelectorAll<HTMLElement>('button:enabled:not([tabindex="-1"], [inert] *)')].filter((el) => el.offsetParent !== null);
       const first = buttons[0];
       const last = buttons.at(-1);
       if (!first || !last) return;
@@ -381,7 +387,7 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
           {/* Pages slide without overshoot, like the paged TabView on iOS. */}
           <AnimatePresence initial={false} mode="popLayout" custom={{ direction: direction * forward, reduce }}>
             <motion.div
-              key={item.attachment.id ?? item.attachment.localSrc}
+              key={itemKey}
               className="flex size-full items-center justify-center p-2 md:p-12"
               custom={{ direction: direction * forward, reduce }}
               variants={pageVariants}
@@ -399,7 +405,13 @@ export function Gallery({ items, start, onClose }: { items: GalleryItem[]; start
                 className={`size-full ${zoom.smooth ? "transition-transform duration-200 motion-reduce:transition-none" : ""}`}
                 style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})` }}
               >
-                <AttachmentView source={source} fit="contain" className="size-full" onRetry={() => close.current?.focus({ preventScroll: true })} />
+                <AttachmentView
+                  key={item.attachment.localSrc ?? item.attachment.id}
+                  source={source}
+                  fit="contain"
+                  className="size-full"
+                  onRetry={() => close.current?.focus({ preventScroll: true })}
+                />
               </div>
             </motion.div>
           </AnimatePresence>

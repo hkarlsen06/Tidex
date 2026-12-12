@@ -2,7 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk/react/menu";
 import { ChevronLeft, MessageCircleOff, MoreHorizontal } from "lucide-react";
 import { AnimatePresence } from "motion/react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { errorCode } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
 import { useBackToList } from "@/features/friends/backToList";
@@ -24,7 +24,7 @@ import { Skeleton } from "@/ui/Skeleton";
 import { toast } from "@/ui/Toast";
 import { Composer } from "./Composer";
 import { chatInitials, firstName } from "./format";
-import { Gallery } from "./Gallery";
+import { Gallery, galleryKey } from "./Gallery";
 import { MessageList } from "./MessageList";
 import { SendToChatSheet } from "./SendToChatSheet";
 import { forwardedSnapshot, type ShiftSnapshot } from "./snapshot";
@@ -97,7 +97,7 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
   const [focusToken, setFocusToken] = useState(0);
   const [readToken, setReadToken] = useState(0);
   const [highlight, setHighlight] = useState<string | null>(null);
-  const [gallery, setGallery] = useState<number | null>(null);
+  const [gallery, setGallery] = useState<string | null>(null);
   const [report, setReport] = useState<{ messageId: string | null } | null>(null);
   const [safety, setSafety] = useState(false);
   const [forwarding, setForwarding] = useState<ShiftSnapshot | null>(null);
@@ -173,15 +173,9 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
     [model],
   );
 
-  const openImage = useCallback(
-    (attachment: ChatAttachment, messageKey: string) => {
-      const index = model.gallery.findIndex(
-        (item) => item.messageKey === messageKey && (item.attachment.id ?? item.attachment.localSrc) === (attachment.id ?? attachment.localSrc),
-      );
-      if (index >= 0) setGallery(index);
-    },
-    [model.gallery],
-  );
+  const openImage = useCallback((attachment: ChatAttachment, messageKey: string) => {
+    setGallery(galleryKey(messageKey, attachment));
+  }, []);
 
   // FriendsThreadShiftSnapshotNavigationResolver: your own shift opens your schedule, a friend's
   // opens their calendar when they share with you. Anyone else's shift has nowhere to go.
@@ -229,7 +223,6 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
   };
 
   const readOnlyMessage = model.blockedHere ? t("friends.chat.blockedReadOnly") : t("web.chat.unavailable");
-  const galleryItems = useMemo(() => model.gallery.map(({ messageKey, attachment }) => ({ messageKey, attachment })), [model.gallery]);
 
   // A thread that never loaded (no access, or no such thread) has nothing to show.
   if (model.status === "error" && !model.snapshot) {
@@ -366,7 +359,7 @@ export function ChatThread({ threadId, variant = "page" }: ChatThreadProps) {
         stage={async (recipient, threadId) => stagedSnapshots.set(viewer.id, threadId, forwardedSnapshot(forwarding!, viewer.id, recipient.canSeeOwnerEarnings))}
       />
 
-      <AnimatePresence>{gallery !== null && <Gallery key="gallery" items={galleryItems} start={gallery} onClose={() => setGallery(null)} />}</AnimatePresence>
+      <AnimatePresence>{gallery !== null && <Gallery key="gallery" items={model.gallery} start={gallery} onClose={() => setGallery(null)} />}</AnimatePresence>
 
       <Sheet
         open={report !== null}
