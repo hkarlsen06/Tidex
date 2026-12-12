@@ -47,7 +47,7 @@
     align-content: center;
     text-align: center;
     li:not(:last-child) & {
-      @apply line-clamp-2 text-balance whitespace-normal hyphens-auto;
+      @apply line-clamp-2 text-balance whitespace-normal hyphens-auto wrap-anywhere;
     }
   }
 }
