@@ -7,6 +7,7 @@ struct AdminAuditLogView: View {
   @State private var entries: [AdminAuditEntry]?
   @State private var query = ""
   @State private var errorMessage: String?
+  @State private var loadFailed = false
 
   private struct Day: Identifiable {
     let day: Date
@@ -34,14 +35,15 @@ struct AdminAuditLogView: View {
           ForEach(day.entries) { AdminAuditRow(entry: $0) }
         } header: {
           Text(day.day, format: .dateTime.weekday(.wide).day().month().year())
+            .monospacedDigit()
         }
         .listRowBackground(Color.tidexSurfacePrimary)
       }
     }
     .tidexListBackground()
     .overlay {
-      if entries == nil {
-        ProgressView()
+      if entries == nil || (loadFailed && entries?.isEmpty == true) {
+        AdminLoadPlaceholder(failed: loadFailed, retry: load)
       } else if days.isEmpty {
         if query.isEmpty {
           ContentUnavailableView("No audit entries", systemImage: "list.bullet.rectangle")
@@ -63,8 +65,10 @@ struct AdminAuditLogView: View {
   private func load() async {
     do {
       entries = try await AdminAPI.auditLog(targetUserID: targetUserID)
+      loadFailed = false
     } catch {
       entries = entries ?? []
+      loadFailed = true
       errorMessage = error.localizedDescription
     }
   }
@@ -86,13 +90,8 @@ private struct AdminAuditRow: View {
   var body: some View {
     DisclosureGroup {
       ForEach(entry.metadataRows, id: \.key) { row in
-        LabeledContent(row.key) {
-          Text(row.value)
-            .font(.tidexMonoCaptionRegular)
-            .multilineTextAlignment(.trailing)
-            .textSelection(.enabled)
-        }
-        .font(.tidexFootnote)
+        AdminIdentifierRow(title: row.key, value: row.value)
+          .font(.tidexFootnote)
       }
       if entry.metadataRows.isEmpty {
         Text("No details").font(.tidexFootnote).foregroundStyle(Color.tidexTextMuted)
@@ -112,10 +111,10 @@ private struct AdminAuditRow: View {
               .font(.tidexFootnote)
               .foregroundStyle(Color.tidexTextSecondary)
           }
-          HStack(spacing: Spacing.xxs) {
+          AdminInlineGroup {
             Text(entry.adminEmail ?? "System")
             if let created = entry.created {
-              Text(created, format: .dateTime.hour().minute())
+              Text(created, format: .dateTime.hour().minute()).monospacedDigit()
             }
           }
           .font(.tidexMicro)

@@ -102,6 +102,7 @@ struct AdminBroadcastView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var draft: AdminBroadcastDraft
   @State private var audienceSize: Int?
+  @State private var audienceLoadFailed = false
   @State private var history: [AdminBroadcast] = []
   @State private var isSending = false
   @State private var confirmSend = false
@@ -119,6 +120,13 @@ struct AdminBroadcastView: View {
 
   private var recipientCount: Int? {
     draft.target == .specific ? draft.recipients.count : audienceSize
+  }
+
+  private var sendConfirmationTitle: Text {
+    if let recipientCount {
+      return Text("Send to \(recipientCount) users?")
+    }
+    return Text(verbatim: "Send broadcast? The recipient count is unavailable.")
   }
 
   var body: some View {
@@ -152,12 +160,14 @@ struct AdminBroadcastView: View {
     .task(id: draft.target) {
       guard draft.target != .specific else { return }
       audienceSize = nil
+      audienceLoadFailed = false
       audienceSize = try? await AdminAPI.audienceSize(for: draft.target)
+      if !Task.isCancelled { audienceLoadFailed = audienceSize == nil }
     }
     .task { await loadHistory() }
     .refreshable { await loadHistory() }
     .confirmationDialog(
-      "Send to \(recipientCount ?? 0) users?", isPresented: $confirmSend, titleVisibility: .visible
+      sendConfirmationTitle, isPresented: $confirmSend, titleVisibility: .visible
     ) {
       Button("Send now", action: send)
     } message: {
@@ -171,12 +181,19 @@ struct AdminBroadcastView: View {
       Picker("Audience", selection: $draft.target) {
         ForEach(AdminBroadcastTarget.allCases) { Text($0.title).tag($0) }
       }
-      .pickerStyle(.segmented)
-      LabeledContent("Recipients") {
+      .modifier(AdminFilterPickerStyle())
+      TidexValueRow {
+        Text("Recipients")
+      } value: {
         if let recipientCount {
-          Text(recipientCount, format: .number).contentTransition(reduceMotion ? .identity : .numericText())
+          Text(recipientCount, format: .number)
+            .contentTransition(reduceMotion ? .identity : .numericText())
+        } else if audienceLoadFailed {
+          Text(verbatim: "Unavailable")
+            .foregroundStyle(Color.tidexError)
         } else {
           ProgressView().controlSize(.small)
+            .accessibilityLabel(Text(.commonLoading))
         }
       }
     } footer: {
@@ -207,13 +224,16 @@ struct AdminBroadcastView: View {
     let isRequired: Bool = draft.requiredLanguages.contains(language)
     return Section {
       TextField("Title", text: title)
+        .modifier(SettingsFormField())
       TextField("Message", text: body, axis: .vertical)
         .lineLimit(2...6)
+        .modifier(SettingsFormField())
       TextField("Deep link, e.g. tidex://shifts (optional)", text: deeplink)
         .font(.tidexMonoCaptionRegular)
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
         .keyboardType(.URL)
+        .modifier(SettingsFormField())
     } header: {
       Text(isRequired ? "\(language.title) *" : language.title)
     } footer: {
@@ -228,17 +248,15 @@ struct AdminBroadcastView: View {
       Button {
         confirmSend = true
       } label: {
-        HStack {
-          Spacer()
-          if isSending {
-            ProgressView()
-          } else {
-            Label("Send broadcast", systemImage: "paperplane.fill").font(.tidexButton)
-          }
-          Spacer()
-        }
+        Label("Send broadcast", systemImage: "paperplane.fill")
+          .font(.tidexButton)
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity, minHeight: 44)
+          .tidexBusyLabel(isSending, tint: .tidexBlueText)
       }
       .disabled(draft.problem != nil || isSending || recipientCount == 0)
+      .accessibilityLabel("Send broadcast")
+      .accessibilityValue(isSending ? Text(.commonLoading) : Text(verbatim: ""))
     } footer: {
       if let problem = draft.problem {
         Text(problem)
@@ -287,12 +305,12 @@ private struct AdminBroadcastRow: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.xxs) {
-      HStack(alignment: .firstTextBaseline) {
+      TidexValueRow {
         Text(broadcast.title)
           .font(.tidexLabelStrong)
           .foregroundStyle(Color.tidexTextPrimary)
-          .lineLimit(1)
-        Spacer()
+          .lineLimit(2)
+      } value: {
         AdminBadge(
           broadcast.status.adminHumanized, color: adminBroadcastStatusColor(broadcast.status))
       }
@@ -302,21 +320,29 @@ private struct AdminBroadcastRow: View {
         .lineLimit(2)
       ProgressView(value: Double(broadcast.sentCount), total: Double(max(broadcast.targetCount, 1)))
         .tint(broadcast.failedCount > 0 ? Color.tidexWarning : Color.tidexSuccess)
-      HStack {
-        Text("\(broadcast.sentCount) of \(broadcast.targetCount) sent")
-        if broadcast.failedCount > 0 {
-          Text("· \(broadcast.failedCount) failed").foregroundStyle(Color.tidexError)
+      TidexValueRow {
+        Text(verbatim: deliverySummary)
+          .foregroundStyle(broadcast.failedCount > 0 ? Color.tidexError : Color.tidexTextMuted)
+      } value: {
+        AdminInlineGroup {
+          Text(broadcast.target.adminHumanized)
+          AdminRelativeDate(date: broadcast.created)
         }
-        if broadcast.pendingCount > 0 {
-          Text("· \(broadcast.pendingCount) pending")
-        }
-        Spacer()
-        Text(broadcast.target.adminHumanized)
-        AdminRelativeDate(date: broadcast.created)
       }
       .font(.tidexMicro)
       .foregroundStyle(Color.tidexTextMuted)
     }
     .padding(.vertical, Spacing.xxs)
+  }
+
+  private var deliverySummary: String {
+    var parts = ["\(broadcast.sentCount.formatted()) of \(broadcast.targetCount.formatted()) sent"]
+    if broadcast.failedCount > 0 {
+      parts.append("\(broadcast.failedCount.formatted()) failed")
+    }
+    if broadcast.pendingCount > 0 {
+      parts.append("\(broadcast.pendingCount.formatted()) pending")
+    }
+    return parts.joined(separator: " · ")
   }
 }

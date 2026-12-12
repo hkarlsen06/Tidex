@@ -12,6 +12,7 @@ struct AdminReportsView: View {
   @State private var openedReport: AdminReport?
   @State private var didOpenInitialReport = false
   @State private var errorMessage: String?
+  @State private var loadFailed = false
 
   init(initialReportID: String? = nil) {
     self.initialReportID = initialReportID
@@ -28,19 +29,20 @@ struct AdminReportsView: View {
           } label: {
             AdminReportRow(report: report)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(TidexPressStyle())
         }
       } header: {
         if reports != nil {
           Text("\(total) \(status?.title.lowercased() ?? "total")")
+            .monospacedDigit()
         }
       }
       .listRowBackground(Color.tidexSurfacePrimary)
     }
     .tidexListBackground()
     .overlay {
-      if reports == nil {
-        ProgressView()
+      if reports == nil || (loadFailed && reports?.isEmpty == true) {
+        AdminLoadPlaceholder(failed: loadFailed, retry: load)
       } else if reports?.isEmpty == true {
         ContentUnavailableView(
           status == .open ? "No open reports" : "No reports", systemImage: "flag.slash")
@@ -82,6 +84,7 @@ struct AdminReportsView: View {
       let page: AdminReportsPage = try await AdminAPI.reports(status: status)
       guard !Task.isCancelled else { return }
       reports = page.reports
+      loadFailed = false
       total = page.total
       if !didOpenInitialReport, let initialReportID {
         didOpenInitialReport = true
@@ -90,6 +93,7 @@ struct AdminReportsView: View {
     } catch {
       guard !Task.isCancelled else { return }
       reports = reports ?? []
+      loadFailed = true
       errorMessage = error.localizedDescription
     }
   }
@@ -116,17 +120,17 @@ private struct AdminReportRow: View {
         .frame(width: Spacing.iconSize)
         .accessibilityLabel(report.messageId == nil ? "User report" : "Message report")
       VStack(alignment: .leading, spacing: Spacing.xxs) {
-        HStack(alignment: .firstTextBaseline) {
+        TidexValueRow {
           Text(report.reasonTitle)
             .font(.tidexLabelStrong)
             .foregroundStyle(Color.tidexTextPrimary)
-          Spacer()
+        } value: {
           AdminBadge(report.status.title, color: report.status.color)
         }
         Text("\(report.reporterDisplayName) → \(report.reportedDisplayName)")
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexTextSecondary)
-          .lineLimit(1)
+          .fixedSize(horizontal: false, vertical: true)
         if let note = report.note?.nilIfBlank {
           Text(note)
             .font(.tidexFootnote)
@@ -139,6 +143,7 @@ private struct AdminReportRow: View {
       }
     }
     .padding(.vertical, Spacing.xxs)
+    .multilineTextAlignment(.leading)
     .contentShape(.rect)
   }
 }
@@ -157,6 +162,7 @@ private struct AdminReportDetailView: View {
   @State private var reported: AdminUser?
   @State private var viewerIsSuperadmin = false
   @State private var isWorking = false
+  @State private var loadFailed = false
   @State private var confirmBan = false
   @State private var confirmDelete = false
   @Environment(\.dismiss) private var dismiss
@@ -194,6 +200,7 @@ private struct AdminReportDetailView: View {
           }
           TextField("Reviewer notes", text: $notes, axis: .vertical)
             .lineLimit(3...10)
+            .modifier(SettingsFormField())
         }
 
         Section("IDs") {
@@ -212,14 +219,11 @@ private struct AdminReportDetailView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .confirmationAction) {
-        if isSaving {
-          ProgressView()
-        } else {
-          Button("Save", action: save).disabled(!hasChanges)
-        }
+        AdminToolbarButton(title: "Save", isBusy: isSaving, isDisabled: !hasChanges, action: save)
       }
     }
     .disabled(isWorking)
+    .loading(isWorking, message: String(localized: .commonLoading))
     .task { await load() }
     .adminErrorAlert($errorMessage)
     .confirmationDialog(
@@ -248,17 +252,18 @@ private struct AdminReportDetailView: View {
 
   private var conversationSection: some View {
     Section("Conversation") {
-      if let messages {
+      if let messages, !messages.isEmpty || !loadFailed {
         if messages.isEmpty {
           Text("No messages").foregroundStyle(Color.tidexTextMuted)
         } else {
           AdminReportConversation(
-            messages: messages, report: report, reportedAvatarUrl: reportedAvatarUrl)
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
+            messages: messages, report: report, reportedAvatarUrl: reportedAvatarUrl
+          )
+          .listRowInsets(EdgeInsets())
+          .listRowBackground(Color.clear)
         }
       } else {
-        ProgressView().frame(maxWidth: .infinity)
+        AdminLoadPlaceholder(failed: loadFailed, retry: load)
       }
     }
   }
@@ -318,9 +323,11 @@ private struct AdminReportDetailView: View {
       reportedAvatarUrl = page.reportedAvatarUrl
       reporter = try await loadedReporter
       reported = try await loadedReported
+      loadFailed = false
     } catch {
       guard !Task.isCancelled else { return }
       messages = messages ?? []
+      loadFailed = true
       errorMessage = error.localizedDescription
     }
   }
@@ -368,8 +375,16 @@ private struct AdminReportDetailView: View {
   private var summarySection: some View {
     Section {
       LabeledContent("Reason", value: report.reasonTitle)
-      LabeledContent("Reporter", value: report.reporterDisplayName)
-      LabeledContent("Reported", value: report.reportedDisplayName)
+      TidexValueRow {
+        Text("Reporter")
+      } value: {
+        Text(report.reporterDisplayName).foregroundStyle(Color.tidexTextSecondary)
+      }
+      TidexValueRow {
+        Text("Reported")
+      } value: {
+        Text(report.reportedDisplayName).foregroundStyle(Color.tidexTextSecondary)
+      }
       LabeledContent("Type", value: report.messageId == nil ? "User" : "Message")
       if let created = report.created {
         LabeledContent("Created") { Text(created, format: .dateTime.day().month().hour().minute()) }
@@ -383,13 +398,7 @@ private struct AdminReportDetailView: View {
   }
 
   private func idRow(_ title: String, _ value: String) -> some View {
-    LabeledContent(title) {
-      Text(value)
-        .font(.tidexMonoCaptionRegular)
-        .lineLimit(1)
-        .truncationMode(.middle)
-        .textSelection(.enabled)
-    }
+    AdminIdentifierRow(title: title, value: value)
   }
 
   private func save() {

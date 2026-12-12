@@ -9,6 +9,7 @@ struct AdminSharesView: View {
   @State private var editing: AdminShare?
   @State private var isCreating = false
   @State private var errorMessage: String?
+  @State private var loadFailed = false
 
   init(initialSearch: String = "") {
     _query = State(initialValue: initialSearch)
@@ -18,22 +19,27 @@ struct AdminSharesView: View {
     List {
       Section {
         ForEach(shares ?? []) { share in
-          Button { editing = share } label: { AdminShareRow(share: share) }
-            .swipeActions {
-              SwipeDeleteButton(title: "Delete") { pendingDelete = share }
-            }
+          Button {
+            editing = share
+          } label: {
+            AdminShareRow(share: share)
+          }
+          .swipeActions {
+            SwipeDeleteButton(title: "Delete") { pendingDelete = share }
+          }
         }
       } header: {
         if let shares, !shares.isEmpty {
           Text(total > shares.count ? "\(shares.count) of \(total) shares" : "\(total) shares")
+            .monospacedDigit()
         }
       }
       .listRowBackground(Color.tidexSurfacePrimary)
     }
     .tidexListBackground()
     .overlay {
-      if shares == nil {
-        ProgressView()
+      if shares == nil || (loadFailed && shares?.isEmpty == true) {
+        AdminLoadPlaceholder(failed: loadFailed, retry: load)
       } else if shares?.isEmpty == true {
         if query.isEmpty {
           ContentUnavailableView("No shares", systemImage: "person.2.slash")
@@ -85,10 +91,12 @@ struct AdminSharesView: View {
       let page: AdminSharesPage = try await AdminAPI.shares(search: query.nilIfBlank)
       guard !Task.isCancelled else { return }
       shares = page.shares ?? []
+      loadFailed = false
       total = page.totalCount ?? 0
     } catch {
       guard !Task.isCancelled else { return }
       shares = shares ?? []
+      loadFailed = true
       errorMessage = error.localizedDescription
     }
   }
@@ -98,7 +106,9 @@ struct AdminSharesView: View {
       do {
         try await AdminAPI.deleteShare(id: share.id)
         Haptics.play(.success)
-        withAnimation(reduceMotion ? nil : .default) { shares?.removeAll { $0.id == share.id } }
+        MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
+          shares?.removeAll { $0.id == share.id }
+        }
         total -= 1
       } catch {
         Haptics.play(.error)
@@ -113,36 +123,49 @@ private struct AdminShareRow: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.xxs) {
-      HStack(spacing: Spacing.xxs) {
-        Text(share.ownerDisplayName)
-          .foregroundStyle(Color.tidexTextPrimary)
-        Image(systemName: "arrow.right")
-          .font(.tidexCaptionStrong)
-          .foregroundStyle(Color.tidexTextMuted)
-          .accessibilityLabel("shares with")
-        Text(share.viewerDisplayName)
-          .foregroundStyle(Color.tidexTextPrimary)
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: Spacing.xxs) {
+          people(arrow: "arrow.forward")
+        }
+        VStack(alignment: .leading, spacing: Spacing.micro) {
+          people(arrow: "arrow.down")
+        }
       }
+      .fixedSize(horizontal: false, vertical: true)
       .font(.tidexLabel)
-      .lineLimit(1)
+      .multilineTextAlignment(.leading)
 
-      HStack(spacing: Spacing.xxs) {
-        if share.showEarnings {
-          AdminBadge("Earnings", color: .tidexSuccess)
+      TidexValueRow {
+        AdminInlineGroup {
+          if share.showEarnings {
+            AdminBadge("Earnings", color: .tidexSuccess)
+          }
+          if share.blocked {
+            AdminBadge("Hidden", color: .tidexError)
+          }
+          if share.muted {
+            AdminBadge("Muted", color: .tidexWarning)
+          }
         }
-        if share.blocked {
-          AdminBadge("Hidden", color: .tidexError)
-        }
-        if share.muted {
-          AdminBadge("Muted", color: .tidexWarning)
-        }
-        Spacer()
+      } value: {
         AdminRelativeDate(date: share.created)
           .font(.tidexMicro)
           .foregroundStyle(Color.tidexTextMuted)
       }
     }
     .padding(.vertical, Spacing.micro)
+  }
+
+  @ViewBuilder
+  private func people(arrow: String) -> some View {
+    Text(share.ownerDisplayName)
+      .foregroundStyle(Color.tidexTextPrimary)
+    Image(systemName: arrow)
+      .font(.tidexCaptionStrong)
+      .foregroundStyle(Color.tidexTextMuted)
+      .accessibilityLabel("shares with")
+    Text(share.viewerDisplayName)
+      .foregroundStyle(Color.tidexTextPrimary)
   }
 }
 
@@ -180,11 +203,9 @@ private struct AdminCreateShareSheet: View {
           Button("Cancel", role: .cancel) { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
-          if isSaving {
-            ProgressView()
-          } else {
-            Button("Create", action: create).disabled(owner == nil || viewer == nil)
-          }
+          AdminToolbarButton(
+            title: "Create", isBusy: isSaving, isDisabled: owner == nil || viewer == nil,
+            action: create)
         }
       }
       .adminErrorAlert($errorMessage)
@@ -199,10 +220,16 @@ private struct AdminCreateShareSheet: View {
         HStack {
           AdminUserLabel(user: user)
           Spacer()
-          Button("Change", systemImage: "xmark.circle.fill") { selection.wrappedValue = nil }
-            .labelStyle(.iconOnly)
-            .foregroundStyle(Color.tidexTextMuted)
-            .buttonStyle(.plain)
+          Button {
+            selection.wrappedValue = nil
+          } label: {
+            Image(systemName: "xmark.circle.fill")
+              .foregroundStyle(Color.tidexTextMuted)
+              .frame(minWidth: 44, minHeight: 44)
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(TidexPressStyle())
+          .accessibilityLabel("Change")
         }
       } else {
         AdminUserSearchRows(excluding: Set([other?.id].compactMap { $0 })) {
@@ -289,11 +316,7 @@ private struct AdminEditShareSheet: View {
       Button("Cancel", role: .cancel) { dismiss() }
     }
     ToolbarItem(placement: .confirmationAction) {
-      if isSaving {
-        ProgressView()
-      } else {
-        Button("Save", action: save).disabled(!hasChanges)
-      }
+      AdminToolbarButton(title: "Save", isBusy: isSaving, isDisabled: !hasChanges, action: save)
     }
   }
 

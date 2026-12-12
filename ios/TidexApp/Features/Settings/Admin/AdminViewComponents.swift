@@ -56,3 +56,42 @@ struct AdminIdentifierRow: View {
     }
   }
 }
+
+struct AdminToolbarButton: View {
+  let title: String
+  var symbol: String?
+  let isBusy: Bool
+  let isDisabled: Bool
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Group {
+        if let symbol {
+          Image(systemName: symbol)
+            .accessibilityHidden(true)
+        } else {
+          Text(verbatim: title)
+        }
+      }
+      .frame(minWidth: 20, minHeight: 20)
+      .tidexBusyLabel(isBusy, tint: .tidexBlueText)
+    }
+    .disabled(isBusy || isDisabled)
+    .accessibilityLabel(Text(verbatim: title))
+    .accessibilityValue(isBusy ? Text(.commonLoading) : Text(verbatim: ""))
+  }
+}
+
+struct AdminFilterPickerStyle: ViewModifier {
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+  func body(content: Content) -> some View {
+    if dynamicTypeSize >= .xLarge {
+      content.pickerStyle(.menu)
+        .frame(minHeight: 44)
+    } else {
+      content.pickerStyle(.segmented)
+    }
+  }
+}

@@ -4,6 +4,7 @@ struct AdminBroadcastDetailView: View {
   let broadcast: AdminBroadcast
 
   @State private var detail: AdminBroadcastDetail?
+  @State private var loadFailed = false
   @State private var errorMessage: String?
 
   var body: some View {
@@ -16,8 +17,10 @@ struct AdminBroadcastDetailView: View {
           messageSection(
             .norwegian, title: detail.titleNo, body: detail.bodyNo, deeplink: detail.deeplinkNo)
           deliverySection(detail.recipients)
-        } else if errorMessage == nil {
-          ProgressView().frame(maxWidth: .infinity)
+        } else {
+          AdminLoadPlaceholder(failed: loadFailed, retry: load)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
         }
       }
       .listRowBackground(Color.tidexSurfacePrimary)
@@ -37,14 +40,20 @@ struct AdminBroadcastDetailView: View {
           broadcast.status.adminHumanized, color: adminBroadcastStatusColor(broadcast.status))
       }
       LabeledContent("Audience", value: broadcast.target.adminHumanized)
-      LabeledContent("Recipients") { Text(broadcast.targetCount, format: .number) }
+      LabeledContent("Recipients") {
+        Text(broadcast.targetCount, format: .number).monospacedDigit()
+      }
       if let created = broadcast.created {
         LabeledContent("Sent") {
-          Text(created, format: .dateTime.day().month().year().hour().minute())
+          Text(created, format: .dateTime.day().month().year().hour().minute()).monospacedDigit()
         }
       }
       if let adminEmail = detail?.adminEmail {
-        LabeledContent("Sent by", value: adminEmail)
+        TidexValueRow {
+          Text("Sent by")
+        } value: {
+          Text(adminEmail).foregroundStyle(Color.tidexTextSecondary)
+        }
       }
     }
   }
@@ -59,9 +68,7 @@ struct AdminBroadcastDetailView: View {
         Text(title).font(.tidexLabelStrong)
         Text(body).textSelection(.enabled)
         if let deeplink {
-          LabeledContent("Deep link") {
-            Text(deeplink).font(.tidexMonoCaptionRegular).textSelection(.enabled)
-          }
+          AdminIdentifierRow(title: "Deep link", value: deeplink)
         }
       }
     }
@@ -81,7 +88,9 @@ struct AdminBroadcastDetailView: View {
           let count: Int = recipients.count(where: { $0.status == status })
           if count > 0 {
             LabeledContent(status.adminHumanized) {
-              Text(count, format: .number).foregroundStyle(adminBroadcastStatusColor(status))
+              Text(count, format: .number)
+                .monospacedDigit()
+                .foregroundStyle(adminBroadcastStatusColor(status))
             }
           }
         }
@@ -95,7 +104,9 @@ struct AdminBroadcastDetailView: View {
   private func load() async {
     do {
       detail = try await AdminAPI.broadcastDetail(id: broadcast.id)
+      loadFailed = false
     } catch {
+      loadFailed = true
       errorMessage = error.localizedDescription
     }
   }
@@ -106,12 +117,11 @@ private struct AdminBroadcastRecipientRow: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.xxs) {
-      HStack(alignment: .firstTextBaseline) {
+      TidexValueRow {
         Text(recipient.displayName)
           .font(.tidexLabel)
           .foregroundStyle(Color.tidexTextPrimary)
-          .lineLimit(1)
-        Spacer()
+      } value: {
         AdminBadge(
           recipient.status.adminHumanized, color: adminBroadcastStatusColor(recipient.status))
       }
@@ -121,13 +131,15 @@ private struct AdminBroadcastRecipientRow: View {
           .foregroundStyle(Color.tidexError)
           .textSelection(.enabled)
       }
-      HStack(spacing: Spacing.xxs) {
-        Text(recipient.title).lineLimit(1)
-        Spacer()
-        if recipient.attempts > 1 {
-          Text("\(recipient.attempts) attempts")
+      TidexValueRow {
+        Text(recipient.title)
+      } value: {
+        AdminInlineGroup {
+          if recipient.attempts > 1 {
+            Text("\(recipient.attempts) attempts")
+          }
+          AdminRelativeDate(date: recipient.processed)
         }
-        AdminRelativeDate(date: recipient.processed)
       }
       .font(.tidexMicro)
       .foregroundStyle(Color.tidexTextMuted)

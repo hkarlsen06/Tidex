@@ -12,6 +12,7 @@ struct AdminFeedbackView: View {
   @State private var items: [AdminFeedback]?
   @State private var filter: Filter = .unanswered
   @State private var errorMessage: String?
+  @State private var loadFailed = false
 
   private var visibleItems: [AdminFeedback] {
     (items ?? []).filter { item in
@@ -29,7 +30,7 @@ struct AdminFeedbackView: View {
         Picker("Show", selection: $filter) {
           ForEach(Filter.allCases) { Text($0.rawValue).tag($0) }
         }
-        .pickerStyle(.segmented)
+        .modifier(AdminFilterPickerStyle())
         .listRowInsets(EdgeInsets())
         .listRowBackground(Color.clear)
       }
@@ -47,8 +48,8 @@ struct AdminFeedbackView: View {
     }
     .tidexListBackground()
     .overlay {
-      if items == nil {
-        ProgressView()
+      if items == nil || (loadFailed && items?.isEmpty == true) {
+        AdminLoadPlaceholder(failed: loadFailed, retry: load)
       } else if visibleItems.isEmpty {
         ContentUnavailableView(
           filter == .unanswered ? "All caught up" : "No feedback",
@@ -67,8 +68,10 @@ struct AdminFeedbackView: View {
   private func load() async {
     do {
       items = try await AdminAPI.feedback()
+      loadFailed = false
     } catch {
       items = items ?? []
+      loadFailed = true
       errorMessage = error.localizedDescription
     }
   }
@@ -85,12 +88,11 @@ private struct AdminFeedbackRow: View {
         size: AvatarView.Size.medium
       )
       VStack(alignment: .leading, spacing: Spacing.xxs) {
-        HStack(alignment: .firstTextBaseline) {
+        TidexValueRow {
           Text(item.senderName)
             .font(.tidexLabelStrong)
             .foregroundStyle(Color.tidexTextPrimary)
-            .lineLimit(1)
-          Spacer()
+        } value: {
           AdminRelativeDate(date: item.created)
             .font(.tidexMicro)
             .foregroundStyle(Color.tidexTextMuted)
@@ -140,12 +142,10 @@ private struct AdminFeedbackDetailView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .confirmationAction) {
-        if isSending {
-          ProgressView()
-        } else {
-          Button("Send", systemImage: "paperplane.fill", action: send)
-            .disabled(trimmedReply.isEmpty || trimmedReply == item.response)
-        }
+        AdminToolbarButton(
+          title: "Send", symbol: "paperplane.fill",
+          isBusy: isSending, isDisabled: trimmedReply.isEmpty || trimmedReply == item.response,
+          action: send)
       }
     }
     .adminErrorAlert($errorMessage)
@@ -154,9 +154,9 @@ private struct AdminFeedbackDetailView: View {
   private var messageSection: some View {
     Section {
       VStack(alignment: .leading, spacing: Spacing.xs) {
-        HStack {
+        TidexValueRow {
           Text(item.senderName).font(.tidexLabelStrong)
-          Spacer()
+        } value: {
           if let created = item.created {
             Text(created, format: .dateTime.day().month().hour().minute())
               .font(.tidexCaptionRegular)
@@ -178,6 +178,7 @@ private struct AdminFeedbackDetailView: View {
     Section {
       TextField("Write a reply", text: $reply, axis: .vertical)
         .lineLimit(4...12)
+        .modifier(SettingsFormField())
     } header: {
       Text(item.isAnswered ? "Your reply" : "Reply")
     } footer: {
