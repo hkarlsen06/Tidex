@@ -786,19 +786,18 @@ struct FriendsThreadView: View {
       return
     }
 
-    timestampRevealOffset = MotionTokens.revealOffset(
-      newOffset, threshold: FriendsChatTimestampRevealResolver.minimumDistance,
-      width: FriendsChatTimestampRevealResolver.revealWidth)
+    withAnimation(MotionTokens.dragSpring(tracking: true, reduceMotion: reduceMotion)) {
+      timestampRevealOffset = MotionTokens.revealOffset(
+        newOffset, threshold: FriendsChatTimestampRevealResolver.minimumDistance,
+        width: FriendsChatTimestampRevealResolver.revealWidth)
+    }
   }
 
   private func handleBackgroundTimestampRevealEnded(_ value: FriendsChatReplyDragValue) {
     handleBackgroundTimestampRevealChanged(value)
 
     guard timestampRevealOffset != 0 else { return }
-    withAnimation(
-      MotionTokens.returnToRest(
-        offset: timestampRevealOffset, velocity: -value.velocity.width, reduceMotion: reduceMotion)
-    ) {
+    withAnimation(MotionTokens.dragSpring(tracking: false, reduceMotion: reduceMotion)) {
       timestampRevealOffset = 0
     }
   }

@@ -132,7 +132,8 @@ struct CardTransitionModifier: ViewModifier {
   @State private var isSliding = false
 
   func body(content: Content) -> some View {
-    content
+    // Each month has a new grid identity. Keep the moving layer alive across those replacements.
+    VStack(spacing: 0) { content }
       .offset(x: visibleOffsetX)
       .opacity(isAppearing || reduceMotion || slideOffset == 0 ? 1 : 0)
       .motionProbe("month-card", visibleOffsetX)

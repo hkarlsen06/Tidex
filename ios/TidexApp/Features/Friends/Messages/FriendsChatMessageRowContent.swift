@@ -591,9 +591,11 @@ struct FriendsChatMessageRowContent: View {
       return
     }
 
-    timestampRevealOffset = MotionTokens.revealOffset(
-      newOffset, threshold: FriendsChatTimestampRevealResolver.minimumDistance,
-      width: FriendsChatTimestampRevealResolver.revealWidth)
+    withAnimation(MotionTokens.dragSpring(tracking: true, reduceMotion: reduceMotion)) {
+      timestampRevealOffset = MotionTokens.revealOffset(
+        newOffset, threshold: FriendsChatTimestampRevealResolver.minimumDistance,
+        width: FriendsChatTimestampRevealResolver.revealWidth)
+    }
   }
 
   private func handleTimestampRevealEnded(_ value: FriendsChatReplyDragValue) {
@@ -602,10 +604,7 @@ struct FriendsChatMessageRowContent: View {
     guard timestampRevealOffset != 0 else {
       return
     }
-    withAnimation(
-      MotionTokens.returnToRest(
-        offset: timestampRevealOffset, velocity: -value.velocity.width, reduceMotion: reduceMotion)
-    ) {
+    withAnimation(MotionTokens.dragSpring(tracking: false, reduceMotion: reduceMotion)) {
       timestampRevealOffset = 0
     }
   }
@@ -724,7 +723,9 @@ struct FriendsChatMessageRowContent: View {
     } else {
       activeReplySwipePayloadId = id
     }
-    replySwipeOffset = newOffset
+    withAnimation(MotionTokens.dragSpring(tracking: true, reduceMotion: reduceMotion)) {
+      replySwipeOffset = newOffset
+    }
 
     let crossedThreshold: Bool = FriendsChatReplySwipeResolver.crossedThreshold(
       offset: replySwipeOffset
@@ -750,12 +751,11 @@ struct FriendsChatMessageRowContent: View {
       velocity: value.velocity.width
     )
 
-    let reset = MotionTokens.returnToRest(
-      offset: renderedReplySwipeOffset, velocity: value.velocity.width, reduceMotion: reduceMotion)
-    withAnimation(reset, completionCriteria: .removed) {
+    let reset = MotionTokens.dragSpring(tracking: false, reduceMotion: reduceMotion)
+    withAnimation(reset, completionCriteria: .logicallyComplete) {
       replySwipeOffset = 0
     } completion: {
-      guard activeReplySwipePayloadId == id else { return }
+      guard activeReplySwipePayloadId == id, replySwipeOffset == 0 else { return }
       activeReplySwipePayloadId = nil
       if outcome == .trigger, let onReplySwipe {
         Haptics.play(.medium)

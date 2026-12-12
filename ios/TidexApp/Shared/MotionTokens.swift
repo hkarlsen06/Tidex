@@ -75,15 +75,11 @@ enum MotionTokens {
     return translation < 0 ? -width * progress : width * progress
   }
 
-  /// Match the finger's release speed, limiting the extra travel of a fast flick.
-  static func returnToRest(
-    offset: CGFloat, velocity: CGFloat, reduceMotion: Bool
-  ) -> Animation? {
-    guard !reduceMotion, abs(offset) > 0 else { return nil }
-    let duration = 0.25
-    let slope = Double(-velocity / offset) * duration
-    let controlY = max(-0.5, min(slope * 0.2, 0.8))
-    return .timingCurve(0.2, controlY, 0.35, 1, duration: duration)
+  /// Keep velocity across the last finger update and the return animation.
+  static func dragSpring(tracking: Bool, reduceMotion: Bool) -> Animation? {
+    guard !reduceMotion else { return nil }
+    return .spring(
+      response: tracking ? 0.085 : 0.28, dampingFraction: 0.98, blendDuration: 0.06)
   }
 
   static func instant(reduceMotion: Bool) -> Animation {
