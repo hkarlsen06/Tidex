@@ -291,16 +291,11 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
   @ToolbarContentBuilder
   private var toolbarContent: some ToolbarContent {
     ToolbarItem(placement: .cancellationAction) {
-      Button(String(localized: .commonCancel)) {
-        onCancel()
-      }
+      Button(String(localized: .commonCancel), action: onCancel)
+        .foregroundStyle(Color.tidexTextSecondary)
     }
     ToolbarItem(placement: .confirmationAction) {
-      Button(String(localized: .commonSave)) {
-        saveChanges()
-      }
-      .fontWeight(.semibold)
-      .disabled(!hasChanges)
+      TidexSaveButton(isSaving: false, canSave: hasChanges, action: saveChanges)
     }
   }
 

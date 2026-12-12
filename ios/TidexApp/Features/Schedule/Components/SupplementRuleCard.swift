@@ -363,11 +363,10 @@ struct SupplementRuleEditorSheet: View {
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button(String(localized: .commonCancel), action: onCancel)
+            .foregroundStyle(Color.tidexTextSecondary)
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button(String(localized: .commonSave), action: saveRule)
-            .fontWeight(.semibold)
-            .disabled(!canSave)
+          TidexSaveButton(isSaving: false, canSave: canSave, action: saveRule)
         }
       }
     }

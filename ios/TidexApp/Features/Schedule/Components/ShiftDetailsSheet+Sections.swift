@@ -338,6 +338,7 @@ extension ShiftDetailsSheet {
       HStack(alignment: .center, spacing: Spacing.sm) {
         Image(systemName: "note.text")
           .foregroundStyle(Color.tidexTextSecondary)
+          .accessibilityHidden(true)
 
         Text(.shiftsDetailsNoteTitle)
           .font(.tidexLabelStrong)
