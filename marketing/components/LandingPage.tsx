@@ -251,7 +251,7 @@ export function LandingPage({ locale, dictionary }: LandingPageProps) {
       <footer className="border-t border-white/8 px-6 py-10">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-sm text-text-muted">{marketing.footer.copyright}</div>
-          <div className="flex w-full flex-col items-start gap-2 text-sm sm:w-auto sm:flex-row sm:items-center sm:gap-6">
+          <div className="flex w-full flex-col items-start gap-2 text-sm sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
             <Link href={payrollDocsHref} className="text-text-secondary transition-colors hover:text-text-primary">
               {marketing.footer.payrollDocs}
             </Link>
@@ -264,6 +264,9 @@ export function LandingPage({ locale, dictionary }: LandingPageProps) {
             <Link href={supportHref} className="text-text-secondary transition-colors hover:text-text-primary">
               {marketing.footer.support}
             </Link>
+            <a href="https://status.tidex.no/" className="text-text-secondary transition-colors hover:text-text-primary">
+              {marketing.footer.status}
+            </a>
           </div>
         </div>
       </footer>

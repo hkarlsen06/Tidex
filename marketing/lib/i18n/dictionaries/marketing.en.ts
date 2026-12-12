@@ -109,6 +109,7 @@ export const marketingEn = {
     privacy: 'Privacy policy',
     terms: 'Terms of use',
     support: 'Support',
+    status: 'System status',
     copyright: '© 2026 Hjalmar Karlsen',
   },
 } as const;
