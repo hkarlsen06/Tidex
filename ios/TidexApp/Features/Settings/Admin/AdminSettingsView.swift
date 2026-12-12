@@ -76,7 +76,7 @@ struct AdminSettingsView: View {
       activeUsersSection
 
       Section {
-        HStack(spacing: Spacing.xs) {
+        AdminInlineGroup(spacing: Spacing.xs) {
           statTile("Unanswered", value: summary.unansweredFeedback, tab: .feedback)
           statTile("Open reports", value: summary.openReports, tab: .reports)
           statTile("Users", value: summary.users, tab: .users)
@@ -152,6 +152,7 @@ struct AdminSettingsView: View {
         if let count, count > 0 {
           Text(count, format: .number)
             .font(.tidexCaption)
+            .monospacedDigit()
             .foregroundStyle(tab == .reports ? Color.tidexTextOnDanger : Color.tidexTextOnBrand)
             .padding(.horizontal, Spacing.xs)
             .padding(.vertical, Spacing.micro)
@@ -174,7 +175,7 @@ struct AdminSettingsView: View {
     } label: {
       AdminStatTile(title: title, value: value, icon: tab.icon, tint: tab.tint)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
   }
 
   private func loadSummaryValue<T: Sendable>(
@@ -200,7 +201,7 @@ struct AdminSettingsView: View {
       try await AdminAPI.activeUsersChart()
     }
     let (usersPage, feedbackItems, reportsPage, chartData) = await (users, feedback, reports, chart)
-    withAnimation(reduceMotion ? nil : .default) {
+    MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
       if let chartData { activeUsers = chartData }
       summary = Summary(
         users: usersPage?.totalCount ?? summary.users,
@@ -254,14 +255,16 @@ struct AdminStatTile: View {
         }
       }
       .font(.tidexTitle)
+      .monospacedDigit()
       .foregroundStyle(Color.tidexTextPrimary)
       Text(title)
         .font(.tidexCaptionRegular)
         .foregroundStyle(Color.tidexTextSecondary)
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .padding(Spacing.sm)
     .background(Color.tidexSurfacePrimary, in: .rect(cornerRadius: CornerRadius.md))
+    .contentShape(.rect(cornerRadius: CornerRadius.md))
     .accessibilityElement(children: .combine)
   }
 }
@@ -280,9 +283,11 @@ struct AdminBadge: View {
     Text(text)
       .font(.tidexMicro.weight(.semibold))
       .foregroundStyle(color)
-      .padding(.horizontal, Spacing.xxxs)
+      .fixedSize(horizontal: false, vertical: true)
+      .multilineTextAlignment(.center)
+      .padding(.horizontal, Spacing.xs)
       .padding(.vertical, Spacing.micro)
-      .background(color.opacity(0.15), in: Capsule())
+      .background(color.opacity(0.09), in: .rect(cornerRadius: CornerRadius.md))
   }
 }
 
@@ -294,6 +299,9 @@ struct AdminUserSearchRows: View {
   @State private var query = ""
   @State private var results: [AdminUser] = []
   @State private var isSearching = false
+  @State private var completedQuery: String?
+  @State private var searchFailed = false
+  @FocusState private var isFocused: Bool
 
   private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -305,13 +313,30 @@ struct AdminUserSearchRows: View {
       TextField("Name, email, phone or ID", text: $query)
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
-      if isSearching {
-        ProgressView().controlSize(.small)
-      }
+        .focused($isFocused)
+      Color.clear.frame(width: 20, height: 20)
+        .overlay {
+          if isSearching {
+            ProgressView()
+              .controlSize(.small)
+              .accessibilityLabel(Text(.commonLoading))
+          }
+        }
     }
+    .padding(Spacing.sm)
+    .tidexFieldOutline(
+      isFocused: isFocused, hasError: completedQuery == trimmedQuery && searchFailed
+    )
     .task(id: trimmedQuery) { await search() }
 
-    ForEach(results.filter { !excluding.contains($0.id) }) { user in
+    let matches = results.filter { !excluding.contains($0.id) }
+    if completedQuery == trimmedQuery, !isSearching, matches.isEmpty {
+      Text(searchFailed ? String(localized: .commonErrorLoadFailed) : "No matching users")
+        .font(.tidexSubheadline)
+        .foregroundStyle(searchFailed ? Color.tidexError : Color.tidexTextSecondary)
+    }
+
+    ForEach(matches) { user in
       Button {
         onSelect(user)
         query = ""
@@ -323,13 +348,15 @@ struct AdminUserSearchRows: View {
             .foregroundStyle(Color.tidexBlueText)
             .accessibilityHidden(true)
         }
+        .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
     }
   }
 
   private func search() async {
     let query: String = trimmedQuery
+    completedQuery = nil
     guard query.count >= 2 else {
       results = []
       return
@@ -340,6 +367,8 @@ struct AdminUserSearchRows: View {
     defer { isSearching = false }
     let page: AdminUsersPage? = try? await AdminAPI.users(page: 1, perPage: 10, search: query)
     guard !Task.isCancelled else { return }
+    completedQuery = query
+    searchFailed = page == nil
     results = page?.users ?? []
   }
 }
@@ -353,14 +382,16 @@ struct AdminUserLabel: View {
       Text(user.displayName)
         .font(.tidexBodyMedium)
         .foregroundStyle(Color.tidexTextPrimary)
-        .lineLimit(1)
+        .fixedSize(horizontal: false, vertical: true)
       if let contact = user.contact {
         Text(contact)
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexTextSecondary)
-          .lineLimit(1)
+          .fixedSize(horizontal: false, vertical: true)
       }
     }
+    .multilineTextAlignment(.leading)
+    .accessibilityElement(children: .combine)
   }
 }
 
@@ -386,6 +417,8 @@ struct AdminRelativeDate: View {
   var body: some View {
     if let date {
       Text(date, format: .relative(presentation: .named))
+        .monospacedDigit()
+        .fixedSize(horizontal: false, vertical: true)
     } else {
       Text(verbatim: "–")
     }

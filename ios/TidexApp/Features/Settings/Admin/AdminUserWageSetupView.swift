@@ -66,9 +66,9 @@ private struct AdminJobWageSection: View {
       payRows
       wageRows
     } header: {
-      HStack(spacing: Spacing.xs) {
+      AdminInlineGroup(spacing: Spacing.xs) {
         Text("Wage setup")
-        WorkplaceNameText(name: job.name, colorHex: job.color, font: .tidexFootnote)
+        WorkplaceNameText(name: job.name, colorHex: job.color, font: .tidexFootnote, lineLimit: nil)
         if job.is_default {
           Text("Default")
         }
@@ -77,7 +77,11 @@ private struct AdminJobWageSection: View {
   }
 
   @ViewBuilder private var payRows: some View {
-    LabeledContent("Pay period", value: payPeriodText)
+    TidexValueRow {
+      Text("Pay period")
+    } value: {
+      Text(payPeriodText).foregroundStyle(Color.tidexTextSecondary)
+    }
     if !(job.pay_period?.isBiweekly ?? false) {
       LabeledContent("Payday", value: payrollDay.map { "Day \($0)" } ?? "Not set")
     }
@@ -167,33 +171,34 @@ private struct AdminWageSnapshotRows: View {
     if snapshot.effectiveSupplements.isEmpty {
       LabeledContent("Supplements", value: "None")
     } else {
-      VStack(alignment: .leading, spacing: Spacing.xxs) {
+      VStack(alignment: .leading, spacing: Spacing.xs) {
         Text("Supplements")
-        Grid(alignment: .leading, horizontalSpacing: Spacing.sm, verticalSpacing: Spacing.xxs) {
-          ForEach(Array(snapshot.effectiveSupplements.enumerated()), id: \.offset) { _, rule in
-            let display: OnboardingSupplementRule = OnboardingSupplementRule(from: rule)
-            GridRow {
-              Text(display.spokenDaysDescription)
-              Text(display.timeDescription).monospacedDigit()
-              Text(display.valueDescription(locale: .appLocale, currency: currency))
-                .gridColumnAlignment(.trailing)
-                .foregroundStyle(Color.tidexBlueText)
-            }
-            .font(.tidexFootnote)
-          }
+        ForEach(Array(snapshot.effectiveSupplements.enumerated()), id: \.offset) { _, rule in
+          let display = OnboardingSupplementRule(from: rule)
+          ruleRow(
+            days: display.spokenDaysDescription,
+            time: display.timeDescription,
+            value: display.valueDescription(locale: .appLocale, currency: currency))
         }
-        .foregroundStyle(Color.tidexTextSecondary)
       }
     }
   }
 
   private func ruleRow(days: String, time: String, value: String) -> some View {
-    LabeledContent {
+    TidexValueRow {
+      VStack(alignment: .leading, spacing: Spacing.micro) {
+        Text(days)
+          .foregroundStyle(Color.tidexTextPrimary)
+        Text(time)
+          .foregroundStyle(Color.tidexTextSecondary)
+      }
+    } value: {
       Text(value)
-    } label: {
-      Text(days)
-      Text(time)
+        .font(.tidexFootnoteStrong)
+        .foregroundStyle(Color.tidexBlueText)
     }
+    .font(.tidexFootnote)
+    .accessibilityElement(children: .combine)
   }
 
   private var wageSourceText: String {

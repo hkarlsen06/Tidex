@@ -5,6 +5,7 @@ import SwiftUI
 /// drawn by its kind, so new numbers only need a server change.
 struct AdminStatsView: View {
   @State private var stats: AdminStats?
+  @State private var loadFailed = false
   @State private var errorMessage: String?
 
   var body: some View {
@@ -13,9 +14,9 @@ struct AdminStatsView: View {
         ForEach(stats.sections) { section in
           AdminStatsSection(section: section)
         }
-      } else if errorMessage == nil {
-        ProgressView()
-          .frame(maxWidth: .infinity)
+      } else {
+        AdminLoadPlaceholder(failed: loadFailed, retry: load)
+          .listRowInsets(EdgeInsets())
           .listRowBackground(Color.clear)
       }
     }
@@ -31,7 +32,9 @@ struct AdminStatsView: View {
   private func load() async {
     do {
       stats = try await AdminAPI.stats()
+      loadFailed = false
     } catch {
+      loadFailed = true
       errorMessage = error.localizedDescription
     }
   }
@@ -173,7 +176,8 @@ private struct AdminStatsTiles: View {
 
   private var columnCount: Int {
     if dynamicTypeSize.isAccessibilitySize { return 1 }
-    return tiles.count == 4 ? 2 : min(max(tiles.count, 1), 3)
+    let limit = dynamicTypeSize >= .xLarge || tiles.count == 4 ? 2 : 3
+    return min(max(tiles.count, 1), limit)
   }
 
   var body: some View {
@@ -191,24 +195,26 @@ private struct AdminStatsTiles: View {
 
   private func tileView(_ tile: AdminStats.Tile) -> some View {
     VStack(alignment: .leading, spacing: Spacing.xxs) {
-      HStack(alignment: .center, spacing: Spacing.xxs) {
-        Text(verbatim: tile.value)
-          .font(.tidexTitle)
-          .foregroundStyle(Color.tidexTextPrimary)
-          .lineLimit(1)
-          .minimumScaleFactor(0.7)
-        Spacer(minLength: 0)
+      let value = Text(verbatim: tile.value)
+        .font(.tidexTitle)
+        .foregroundStyle(Color.tidexTextPrimary)
+        .monospacedDigit()
+      ViewThatFits(in: .horizontal) {
         if let progress = tile.progress {
-          Gauge(value: min(max(progress, 0), 1)) {
-            EmptyView()
+          HStack(spacing: Spacing.xxs) {
+            value
+            Spacer(minLength: 0)
+            Gauge(value: min(max(progress, 0), 1)) { EmptyView() }
+              .gaugeStyle(.accessoryCircularCapacity)
+              .tint(Color.tidexBlue)
+              .scaleEffect(0.5)
+              .frame(width: 30, height: 30)
+              .accessibilityHidden(true)
           }
-          .gaugeStyle(.accessoryCircularCapacity)
-          .tint(Color.tidexBlue)
-          .scaleEffect(0.5)
-          .frame(width: 30, height: 30)
-          .accessibilityHidden(true)
         }
+        value.minimumScaleFactor(0.8)
       }
+      .fixedSize(horizontal: false, vertical: true)
       Text(verbatim: tile.label)
         .font(.tidexCaptionRegular)
         .foregroundStyle(Color.tidexTextSecondary)
@@ -219,6 +225,7 @@ private struct AdminStatsTiles: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .monospacedDigit()
     .padding(Spacing.sm)
     .background(Color.tidexSurfacePrimary, in: .rect(cornerRadius: CornerRadius.md))
     .accessibilityElement(children: .combine)
@@ -239,6 +246,7 @@ private struct AdminStatsWeeklyChart: View {
       }
       Text(verbatim: points.last.map { "\($0.value) this week" } ?? "–")
         .font(.tidexBodyMedium)
+        .monospacedDigit()
         .foregroundStyle(Color.tidexTextPrimary)
       Chart(points) { point in
         if let week = point.week {
@@ -275,7 +283,7 @@ private struct AdminStatsDonut: View {
   var body: some View {
     let sum: Int = rows.reduce(0) { $0 + $1.value }
     let layout: AnyLayout =
-      dynamicTypeSize.isAccessibilitySize
+      dynamicTypeSize >= .xLarge
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
       : AnyLayout(HStackLayout(spacing: Spacing.lg))
     VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -308,19 +316,20 @@ private struct AdminStatsDonut: View {
   private func legend(sum: Int) -> some View {
     VStack(alignment: .leading, spacing: Spacing.xs) {
       ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-        HStack(spacing: Spacing.xs) {
-          Circle()
-            .fill(Self.colors[index % Self.colors.count])
-            .frame(width: 8, height: 8)
-            .accessibilityHidden(true)
-          Text(verbatim: row.label)
-            .font(.tidexFootnote)
-            .foregroundStyle(Color.tidexTextPrimary)
-          Spacer(minLength: Spacing.xs)
+        TidexValueRow {
+          HStack(spacing: Spacing.xs) {
+            Circle()
+              .fill(Self.colors[index % Self.colors.count])
+              .frame(width: 8, height: 8)
+              .accessibilityHidden(true)
+            Text(verbatim: row.label)
+              .foregroundStyle(Color.tidexTextPrimary)
+          }
+        } value: {
           Text(verbatim: "\(row.value.formatted()) · \(adminStatsPercent(row.value, of: sum))")
-            .font(.tidexFootnote.monospacedDigit())
             .foregroundStyle(Color.tidexTextSecondary)
         }
+        .font(.tidexFootnote)
         .accessibilityElement(children: .combine)
       }
     }
@@ -353,15 +362,14 @@ private struct AdminStatsBars: View {
 
   private func bar(_ row: AdminStats.Row) -> some View {
     VStack(alignment: .leading, spacing: Spacing.xxxs) {
-      HStack(alignment: .firstTextBaseline) {
+      TidexValueRow {
         Text(verbatim: row.label)
-          .font(.tidexFootnote)
           .foregroundStyle(Color.tidexTextPrimary)
-        Spacer(minLength: Spacing.xs)
+      } value: {
         Text(verbatim: "\(row.value.formatted()) · \(adminStatsPercent(row.value, of: whole))")
-          .font(.tidexFootnote.monospacedDigit())
           .foregroundStyle(Color.tidexTextSecondary)
       }
+      .font(.tidexFootnote)
       ProgressView(value: whole > 0 ? min(Double(row.value) / Double(whole), 1) : 0)
         .tint(tint)
         .accessibilityHidden(true)

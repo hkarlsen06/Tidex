@@ -6,8 +6,9 @@ struct AdminUserStatTiles: View {
 
   var body: some View {
     Section {
-      HStack(spacing: Spacing.xs) {
-        AdminStatTile(title: "Shifts", value: stats?.shiftCount, icon: "calendar", tint: .tidexBlueText)
+      AdminInlineGroup(spacing: Spacing.xs) {
+        AdminStatTile(
+          title: "Shifts", value: stats?.shiftCount, icon: "calendar", tint: .tidexBlueText)
         AdminStatTile(
           title: "Last 30 days", value: stats?.shiftsLast30Days, icon: "clock", tint: .tidexSuccess)
         AdminStatTile(
@@ -129,7 +130,7 @@ struct AdminUserStatsSections: View {
   }
 
   private func countRow(_ title: String, _ value: Int) -> some View {
-    LabeledContent(title) { Text(value, format: .number) }
+    LabeledContent(title) { Text(value, format: .number).monospacedDigit() }
   }
 
   /// Readable text for the codes `record_app_activity` stores. Unknown codes show as they are.
@@ -144,7 +145,13 @@ struct AdminUserStatsSections: View {
   }
 
   private func textRow(_ title: String, _ value: String?) -> some View {
-    LabeledContent(title) { Text(verbatim: value.flatMap { $0.isEmpty ? nil : $0 } ?? "–") }
+    TidexValueRow {
+      Text(title)
+    } value: {
+      Text(verbatim: value.flatMap { $0.isEmpty ? nil : $0 } ?? "–")
+        .foregroundStyle(Color.tidexTextSecondary)
+    }
+    .accessibilityElement(children: .combine)
   }
 
   private func dateRow(_ title: String, _ date: Date?) -> some View {

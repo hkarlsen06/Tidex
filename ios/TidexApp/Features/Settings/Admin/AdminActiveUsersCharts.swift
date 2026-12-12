@@ -4,11 +4,16 @@ import SwiftUI
 /// Active users per hour for the last 24 hours, next to active users per day for the last 30 days.
 /// Shows empty panels while the data loads.
 struct AdminActiveUsersCharts: View {
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   let chart: AdminActiveUsersChart?
   let openUsers: (AdminUserQuery) -> Void
 
   var body: some View {
-    HStack(spacing: Spacing.xs) {
+    let layout =
+      dynamicTypeSize >= .xLarge
+      ? AnyLayout(VStackLayout(spacing: Spacing.xs))
+      : AnyLayout(HStackLayout(spacing: Spacing.xs))
+    layout {
       let hours: [AdminActiveUsersChart.Bucket] = chart?.hours ?? []
       panel("Last 24 hours", caption: hours.last.map { "\($0.users) this hour" }, buckets: hours) {
         Chart(hours) { bucket in
@@ -59,6 +64,7 @@ struct AdminActiveUsersCharts: View {
         Text(caption ?? "–")
           .font(.tidexFootnoteStrong)
           .foregroundStyle(Color.tidexTextPrimary)
+          .monospacedDigit()
         chart()
           .chartYScale(domain: 0...top)
           .chartYAxis {
@@ -67,13 +73,13 @@ struct AdminActiveUsersCharts: View {
               AxisValueLabel().foregroundStyle(Color.tidexTextSecondary)
             }
           }
-          .frame(height: 110)
+          .frame(height: dynamicTypeSize.isAccessibilitySize ? 164 : 110)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(Spacing.sm)
       .background(Color.tidexSurfacePrimary, in: .rect(cornerRadius: CornerRadius.md))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .disabled(buckets.isEmpty)
     .accessibilityHint("Show users who opened the app in this period")
   }

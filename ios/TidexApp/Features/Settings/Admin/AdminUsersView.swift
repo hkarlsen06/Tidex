@@ -79,6 +79,7 @@ struct AdminUsersView: View {
   @State private var model = AdminUsersModel()
   @State private var request = AdminUsersRequest()
   @State private var isSuperadmin = false
+  @State private var loadFailed = false
 
   init(query: AdminUserQuery = AdminUserQuery()) {
     _request = State(initialValue: AdminUsersRequest(query: query))
@@ -121,10 +122,13 @@ struct AdminUsersView: View {
               }
             }
             if model.isLoading, !model.users.isEmpty {
-              ProgressView().frame(maxWidth: .infinity)
+              ProgressView()
+                .accessibilityLabel(Text(.commonLoading))
+                .frame(maxWidth: .infinity)
             }
           } header: {
             Text("\(model.totalCount) users")
+              .monospacedDigit()
           }
         }
       }
@@ -133,8 +137,8 @@ struct AdminUsersView: View {
     .tidexListBackground()
     .contentMargins(.top, Spacing.xs, for: .scrollContent)
     .overlay {
-      if !model.hasLoaded {
-        ProgressView()
+      if model.users.isEmpty, !model.hasLoaded || model.isLoading || loadFailed {
+        AdminLoadPlaceholder(failed: loadFailed && !model.isLoading, retry: load)
       } else if model.users.isEmpty {
         if !request.search.isEmpty {
           ContentUnavailableView.search(text: request.search)
@@ -162,11 +166,17 @@ struct AdminUsersView: View {
         try? await Task.sleep(for: .milliseconds(300))
         guard !Task.isCancelled else { return }
       }
-      await model.load(request)
+      await load()
     }
     .task { isSuperadmin = await AdminAPI.currentUserIsSuperadmin() }
-    .refreshable { await model.load(request) }
+    .refreshable { await load() }
     .adminErrorAlert($model.errorMessage)
+  }
+
+  private func load() async {
+    await model.load(request)
+    guard !Task.isCancelled else { return }
+    loadFailed = model.errorMessage != nil
   }
 }
 
@@ -194,23 +204,38 @@ private struct AdminUserRow: View {
   }
 
   var body: some View {
-    HStack(spacing: Spacing.sm) {
-      AdminUserLabel(user: user)
-      Spacer(minLength: Spacing.xs)
-      VStack(alignment: .trailing, spacing: Spacing.xxs) {
-        AdminUserBadges(user: user)
-        Group {
-          if let count {
-            Text(count)
-          } else if let value = date.value {
-            Text("\(date.label) \(value.formatted(.relative(presentation: .named)))")
-          } else {
-            Text("\(date.label) never")
-          }
-        }
-        .font(.tidexMicro)
-        .foregroundStyle(Color.tidexTextMuted)
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 0) {
+        AdminUserLabel(user: user)
+        Spacer(minLength: Spacing.sm)
+        activity(alignment: .trailing)
       }
+
+      VStack(alignment: .leading, spacing: Spacing.xxs) {
+        AdminUserLabel(user: user)
+        activity(alignment: .leading)
+      }
+    }
+    .fixedSize(horizontal: false, vertical: true)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .accessibilityElement(children: .combine)
+  }
+
+  private func activity(alignment: HorizontalAlignment) -> some View {
+    VStack(alignment: alignment, spacing: Spacing.xxs) {
+      AdminUserBadges(user: user)
+      Group {
+        if let count {
+          Text(count)
+        } else if let value = date.value {
+          Text("\(date.label) \(value.formatted(.relative(presentation: .named)))")
+        } else {
+          Text("\(date.label) never")
+        }
+      }
+      .font(.tidexMicro)
+      .foregroundStyle(Color.tidexTextMuted)
+      .monospacedDigit()
     }
   }
 }
@@ -219,7 +244,7 @@ struct AdminUserBadges: View {
   let user: AdminUser
 
   var body: some View {
-    HStack(spacing: Spacing.xxs) {
+    AdminInlineGroup {
       if user.isSuperAdmin {
         AdminBadge("Superadmin", color: .tidexPurple)
       } else if user.isAdmin {
@@ -234,6 +259,7 @@ struct AdminUserBadges: View {
 
 /// Sort and filter chips under the search field. Each chip opens its options; set filters are tinted.
 private struct AdminUserFilterBar: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Binding var query: AdminUserQuery
   let appVersions: [String]
 
@@ -249,8 +275,11 @@ private struct AdminUserFilterBar: View {
           }
         }
         if query.openedSince != nil {
-          Button("Opened the app", systemImage: "xmark") { query.openedSince = nil }
-            .font(.tidexFootnoteMedium)
+          Button {
+            query.openedSince = nil
+          } label: {
+            AdminChipLabel(text: "Opened the app", systemImage: "xmark", isActive: true)
+          }
         }
         accountChips
         usageChips
@@ -345,7 +374,9 @@ private struct AdminUserFilterBar: View {
       Task { @MainActor in
         // ponytail: fixed guess at the close animation; SwiftUI has no menu-closed callback.
         try? await Task.sleep(for: .milliseconds(350))
-        withAnimation(.snappy) { selection.wrappedValue = value }
+        MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
+          selection.wrappedValue = value
+        }
       }
     }
   }
@@ -374,6 +405,8 @@ private struct AdminChipLabel: View {
     .background(
       isActive ? Color.tidexBlue.opacity(0.15) : Color.tidexSurfaceSecondary, in: Capsule()
     )
-    .contentShape(Capsule())
+    .frame(minHeight: 44)
+    .contentShape(Rectangle())
+    .accessibilityAddTraits(isActive && trailingIcon ? .isSelected : [])
   }
 }

@@ -49,12 +49,14 @@ struct AdminUserDetailView: View {
           NavigationLink("Audit history") { AdminAuditLogView(targetUserID: user.id) }
         }
       }
+      .monospacedDigit()
       .listRowBackground(Color.tidexSurfacePrimary)
     }
     .tidexListBackground()
     .navigationTitle(user.displayName)
     .navigationBarTitleDisplayMode(.inline)
     .disabled(isWorking)
+    .loading(isWorking, message: String(localized: .commonLoading))
     .task { await loadStats() }
     .refreshable { await loadStats() }
     .adminErrorAlert($errorMessage)
@@ -98,6 +100,8 @@ struct AdminUserDetailView: View {
           .font(.tidexTitle)
           .foregroundStyle(Color.tidexTextPrimary)
           .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
+          .accessibilityAddTraits(.isHeader)
         AdminUserBadges(user: user)
       }
       .frame(maxWidth: .infinity)
@@ -108,18 +112,20 @@ struct AdminUserDetailView: View {
   private var accountSection: some View {
     Section("Account") {
       if let email = user.email?.nilIfBlank {
-        LabeledContent("Email") { Text(email).textSelection(.enabled) }
+        TidexValueRow {
+          Text("Email")
+        } value: {
+          Text(email).foregroundStyle(Color.tidexTextSecondary).textSelection(.enabled)
+        }
       }
       if let phone = user.phone?.nilIfBlank {
-        LabeledContent("Phone") { Text(phone).textSelection(.enabled) }
+        TidexValueRow {
+          Text("Phone")
+        } value: {
+          Text(phone).foregroundStyle(Color.tidexTextSecondary).textSelection(.enabled)
+        }
       }
-      LabeledContent("User ID") {
-        Text(user.id)
-          .font(.tidexMonoCaptionRegular)
-          .lineLimit(1)
-          .truncationMode(.middle)
-          .textSelection(.enabled)
-      }
+      AdminIdentifierRow(title: "User ID", value: user.id)
     }
   }
 
@@ -175,6 +181,7 @@ struct AdminUserDetailView: View {
     Section {
       TextField("Reason", text: $impersonationReason, axis: .vertical)
         .textInputAutocapitalization(.sentences)
+        .modifier(SettingsFormField())
       Button("Impersonate", systemImage: "person.crop.circle.badge.questionmark") {
         run {
           _ = try await ImpersonationManager.shared.startImpersonation(
