@@ -177,94 +177,86 @@ private struct ShareRootView: View {
   @FocusState private var isMessageFieldFocused: Bool
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+  @State private var scrollPosition = ScrollPosition(edge: .top)
+
   var body: some View {
-    ZStack {
-      SharedPalette.background
-        .ignoresSafeArea()
-
-      VStack(spacing: 18) {
-        topBar
-
+    NavigationStack {
+      ZStack {
+        SharedPalette.background.ignoresSafeArea()
         if viewModel.isLoading {
-          Spacer()
           ProgressView()
             .accessibilityLabel(Text(.shareAccessibilityLoading))
-          Spacer()
         } else {
-          composerRow
-
-          if let errorMessage = viewModel.errorMessage {
-            Text(errorMessage)
-              .font(.footnote)
-              .foregroundStyle(SharedPalette.error)
-              .frame(maxWidth: .infinity, alignment: .leading)
-          }
-
-          ShareRecipientPickerList(
-            recipients: viewModel.recipients,
-            selectionState: Binding(
-              get: { viewModel.recipientSelection },
-              set: { viewModel.recipientSelection = $0 }
-            )
-          )
+          recipients
         }
       }
-      .shareContainerMargins()
-      .padding(.top, 16)
-      .padding(.bottom, 12)
+      .navigationTitle(String(localized: .shareTitle))
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button(String(localized: .shareActionDismiss), action: viewModel.dismiss)
+        }
+
+        ToolbarItem(placement: .confirmationAction) {
+          sendButton
+        }
+      }
     }
-    // A failed send would otherwise show its error only to people who can see the screen.
+    .tint(SharedPalette.blueText)
     .onChange(of: viewModel.errorMessage) { _, newMessage in
       if let newMessage {
+        scrollPosition.scrollTo(edge: .top)
         AccessibilityNotification.Announcement(newMessage).post()
       }
     }
   }
 
-  /// At accessibility text sizes the buttons and title stack, so "Send" is never cut off.
-  private var topBarLayout: AnyLayout {
-    dynamicTypeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-      : AnyLayout(HStackLayout(spacing: 12))
+  private var recipients: some View {
+    ScrollView {
+      VStack(spacing: 16) {
+        if let errorMessage = viewModel.errorMessage {
+          Label {
+            Text(errorMessage).fixedSize(horizontal: false, vertical: true)
+          } icon: {
+            Image(systemName: "exclamationmark.circle.fill").accessibilityHidden(true)
+          }
+          .font(.subheadline)
+          .foregroundStyle(SharedPalette.error)
+          .padding(12)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .background(SharedPalette.error.opacity(0.08), in: .rect(cornerRadius: 16))
+        }
+
+        if let previewImage = viewModel.previewImage { composerRow(previewImage) }
+
+        ShareRecipientPickerList(
+          recipients: viewModel.recipients,
+          selectionState: $viewModel.recipientSelection
+        )
+      }
+      .disabled(viewModel.isSending)
+      .shareContainerMargins()
+      .padding(.vertical, 12)
+    }
+    .scrollPosition($scrollPosition)
+    .scrollDismissesKeyboard(.interactively)
+    .scrollBounceBehavior(.basedOnSize)
   }
 
-  private var topBar: some View {
-    topBarLayout {
-      Button(String(localized: .shareActionDismiss)) {
-        viewModel.dismiss()
-      }
-      .font(.body)
-      .buttonStyle(.plain)
-
-      if !dynamicTypeSize.isAccessibilitySize {
-        Spacer()
-      }
-
-      Text(.shareTitle)
-        .font(.headline.weight(.semibold))
-        .accessibilityAddTraits(.isHeader)
-
-      if !dynamicTypeSize.isAccessibilitySize {
-        Spacer()
-      }
-
-      if viewModel.isSending {
-        ProgressView()
-          .accessibilityLabel(Text(.shareAccessibilitySending))
-          .frame(minWidth: 56, alignment: .trailing)
-      } else {
-        Button(String(localized: .shareActionSend)) {
-          Task {
-            await viewModel.send()
-          }
-        }
+  private var sendButton: some View {
+    Button {
+      Task { await viewModel.send() }
+    } label: {
+      Text(.shareActionSend)
         .font(.body.weight(.semibold))
-        .buttonStyle(.plain)
-        .disabled(!viewModel.canSend)
-        .foregroundStyle(viewModel.canSend ? SharedPalette.blueText : SharedPalette.textSecondary)
-        .frame(minWidth: 56, alignment: .trailing)
-      }
+        .opacity(viewModel.isSending ? 0 : 1)
+        .overlay {
+          if viewModel.isSending { ProgressView().accessibilityHidden(true) }
+        }
     }
+    .disabled(!viewModel.canSend)
+    .accessibilityLabel(
+      viewModel.isSending ? Text(.shareAccessibilitySending) : Text(.shareActionSend))
   }
 
   private var composerLayout: AnyLayout {
@@ -273,32 +265,18 @@ private struct ShareRootView: View {
       : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
   }
 
-  private var composerRow: some View {
+  private func composerRow(_ image: UIImage) -> some View {
     composerLayout {
-      previewTile
+      Image(uiImage: image)
+        .resizable()
+        .scaledToFit()
+        .frame(width: 96, height: 128)
+        .background(SharedPalette.surfaceSecondary)
+        .clipShape(.rect(cornerRadius: 16))
+        .accessibilityLabel(Text(.shareAccessibilityPreview))
       messageField
     }
-    .padding(12)
-    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-  }
-
-  private var previewTile: some View {
-    Group {
-      if let previewImage = viewModel.previewImage {
-        Image(uiImage: previewImage)
-          .resizable()
-          .scaledToFit()
-          .frame(width: 96, height: 128, alignment: .center)
-          .background(SharedPalette.surfaceSecondary)
-          .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-          .accessibilityLabel(Text(.shareAccessibilityPreview))
-      } else {
-        RoundedRectangle(cornerRadius: 16, style: .continuous)
-          .fill(SharedPalette.surfaceSecondary)
-          .frame(width: 96, height: 128)
-          .accessibilityHidden(true)
-      }
-    }
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   private var messageField: some View {
@@ -311,13 +289,22 @@ private struct ShareRootView: View {
     .textFieldStyle(.plain)
     .lineLimit(3...6)
     .focused($isMessageFieldFocused)
-    .frame(maxWidth: .infinity, minHeight: 128, alignment: .topLeading)
+    .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
     .padding(.horizontal, 14)
     .padding(.vertical, 12)
     .background(
       RoundedRectangle(cornerRadius: 16, style: .continuous)
         .fill(SharedPalette.surfacePrimary)
     )
+    .overlay {
+      RoundedRectangle(cornerRadius: 16, style: .continuous)
+        .strokeBorder(
+          isMessageFieldFocused
+            ? SharedPalette.blueText : SharedPalette.textSecondary.opacity(0.16),
+          lineWidth: isMessageFieldFocused ? 2 : 1
+        )
+        .allowsHitTesting(false)
+    }
     .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     .onTapGesture {
       isMessageFieldFocused = true

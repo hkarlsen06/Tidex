@@ -271,7 +271,6 @@ struct SendAttachmentToChatSheet: View {
   let onCompleted: (SendShiftToChatResult) -> Void
 
   @Environment(\.dismiss) private var dismiss
-  @ScaledMetric(relativeTo: .largeTitle) private var emptyIconSize: CGFloat = 32
   @State private var viewModel: SendAttachmentToChatViewModel
 
   @MainActor
@@ -319,6 +318,8 @@ struct SendAttachmentToChatSheet: View {
         ToolbarItem(placement: .topBarTrailing) {
           if viewModel.isSubmitting {
             ProgressView()
+              .tint(.tidexBlueText)
+              .accessibilityLabel(Text(.commonLoading))
           }
         }
       }
@@ -332,12 +333,13 @@ struct SendAttachmentToChatSheet: View {
   private var content: some View {
     switch viewModel.loadState {
     case .loading:
-      VStack(spacing: Spacing.md) {
-        ProgressView()
+      ProgressView {
         Text(.friendsChatSendToChatLoading)
-          .font(.tidexFootnote)
-          .foregroundStyle(Color.tidexTextMuted)
+          .font(.tidexSubheadline)
+          .foregroundStyle(Color.tidexTextSecondary)
+          .multilineTextAlignment(.center)
       }
+      .tint(.tidexBlueText)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
 
     case .failed(let message):
@@ -350,60 +352,49 @@ struct SendAttachmentToChatSheet: View {
           Task { await viewModel.load() }
         }
         .buttonStyle(.borderedProminent)
+        .controlSize(.large)
         .tint(.tidexBlue)
       }
       .announcesToVoiceOver(message)
 
     case .loaded(let recipients) where recipients.isEmpty:
-      VStack(spacing: Spacing.md) {
-        Image(systemName: "person.2.slash")
-          .font(.system(size: emptyIconSize, weight: .medium))
-          .foregroundStyle(Color.tidexTextMuted)
-          .accessibilityHidden(true)
-
-        Text(.friendsChatSendToChatEmptyTitle)
-          .font(.tidexHeadline)
-          .foregroundStyle(Color.tidexTextPrimary)
-
-        Text(
-          .friendsChatSendToChatEmptyMessage
-        )
-        .font(.tidexFootnote)
-        .foregroundStyle(Color.tidexTextMuted)
-        .multilineTextAlignment(.center)
+      ContentUnavailableView {
+        Label(.friendsChatSendToChatEmptyTitle, systemImage: "person.2.slash")
+      } description: {
+        Text(.friendsChatSendToChatEmptyMessage)
       }
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
 
     case .loaded(let recipients):
-      VStack(alignment: .leading, spacing: Spacing.md) {
-        Text(.friendsChatSendToChatPrompt)
-          .font(.tidexFootnote)
-          .foregroundStyle(Color.tidexTextMuted)
+      ScrollView {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+          Text(.friendsChatSendToChatPrompt)
+            .font(.tidexSubheadline)
+            .foregroundStyle(Color.tidexTextSecondary)
 
-        if let errorMessage = viewModel.submitErrorMessage {
-          Text(errorMessage)
-            .font(.tidexFootnote)
-            .foregroundStyle(Color.tidexError)
-            .announcesToVoiceOver(errorMessage)
-        }
+          ShareRecipientPickerList(
+            recipients: recipients,
+            selectionState: Binding(
+              get: { viewModel.recipientSelection },
+              set: { viewModel.recipientSelection = $0 }
+            ),
+            onRecipientTap: { recipient in
+              guard viewModel.beginSubmitting() else { return }
 
-        ShareRecipientPickerList(
-          recipients: recipients,
-          selectionState: Binding(
-            get: { viewModel.recipientSelection },
-            set: { viewModel.recipientSelection = $0 }
-          ),
-          onRecipientTap: { recipient in
-            guard viewModel.beginSubmitting() else { return }
-
-            Task {
-              let result = await viewModel.continueToChat(
-                recipient: recipient, beganSubmission: true)
-              if let result { onCompleted(result) }
+              Task {
+                let result = await viewModel.continueToChat(
+                  recipient: recipient, beganSubmission: true)
+                if let result { onCompleted(result) }
+              }
             }
-          }
-        )
-        .disabled(viewModel.isSubmitting)
+          )
+          .disabled(viewModel.isSubmitting)
+        }
+      }
+      .scrollBounceBehavior(.basedOnSize)
+      .safeAreaInset(edge: .top, spacing: Spacing.sm) {
+        if let errorMessage = viewModel.submitErrorMessage {
+          ErrorBanner(message: errorMessage)
+        }
       }
     }
   }

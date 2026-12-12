@@ -1001,18 +1001,10 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
         multiSelectionBar
       }
     }
-    .animation(
-      reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.8), value: selectedDates.count
-    )
-    .animation(
-      reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.8), value: confirmingDelete
-    )
-    .animation(
-      reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.8), value: isCopyMode
-    )
-    .animation(
-      reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.8), value: isMoveMode
-    )
+    .motionAnimation(.feedback, value: selectedDates.count, reduceMotion: reduceMotion)
+    .motionAnimation(.feedback, value: confirmingDelete, reduceMotion: reduceMotion)
+    .motionAnimation(.feedback, value: isCopyMode, reduceMotion: reduceMotion)
+    .motionAnimation(.feedback, value: isMoveMode, reduceMotion: reduceMotion)
     .onAppear {
       toggleHaptic.prepare()
       warningHaptic.prepare()
@@ -1060,7 +1052,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
           .frame(minHeight: 44)
           .background(
             Capsule().fill(.clear)
-              .tidexGlass(shape: .capsule, interactive: true)
+              .tidexGlass(shape: .capsule, interactive: !isCopying && !isMoving)
           )
       }
       .buttonStyle(.plain)
@@ -1074,39 +1066,28 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     .background(actionBarShape.fill(Color.tidexSurfaceSecondary))
   }
 
-  @ViewBuilder
   private var copyMoveStatus: some View {
-    if isCopying || isMoving {
-      ProgressView()
-        .progressViewStyle(
-          CircularProgressViewStyle(tint: isCopyMode ? .tidexBlue : .tidexWarning)
-        )
-        .scaleEffect(0.8)
-        .frame(width: 36)
-
-      Text(
-        isCopyMode
-          ? String(localized: .shiftsCopying)
-          : String(localized: .shiftsMoving)
-      )
-      .font(.tidexLabel)
-      .foregroundStyle(Color.tidexTextSecondary)
-      .frame(maxWidth: .infinity)
-    } else {
+    let isWorking = isCopying || isMoving
+    let tint: Color = isCopyMode ? .tidexBlueText : .tidexWarning
+    let instruction: LocalizedStringResource =
+      isCopyMode ? .shiftsChooseDates : .shiftsSelectMoveTarget
+    let progress: LocalizedStringResource = isCopyMode ? .shiftsCopying : .shiftsMoving
+    return HStack(spacing: Spacing.xs) {
       Image(systemName: isCopyMode ? "doc.on.doc" : "arrow.up.and.down.and.arrow.left.and.right")
         .font(.tidexLabel)
-        .foregroundStyle(isCopyMode ? Color.tidexTextSecondary : Color.tidexWarning)
-        .frame(width: 36)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .foregroundStyle(tint)
+        .frame(minWidth: 24, minHeight: 24)
+        .tidexBusyLabel(isWorking, tint: tint)
+        .accessibilityHidden(true)
 
-      Text(
-        isCopyMode
-          ? String(localized: .shiftsChooseDates)
-          : String(localized: .shiftsSelectMoveTarget)
-      )
-      .font(.tidexLabel)
-      .foregroundStyle(Color.tidexTextSecondary)
-      .frame(maxWidth: .infinity)
+      Text(isWorking ? progress : instruction)
+        .font(.tidexLabel)
+        .foregroundStyle(Color.tidexTextSecondary)
+        .fixedSize(horizontal: false, vertical: true)
     }
+    .padding(.leading, Spacing.xs)
+    .frame(maxWidth: .infinity, minHeight: 44)
   }
 
   private var finishCopyButton: some View {
@@ -1122,7 +1103,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
         .background(
           Capsule()
             .fill(copyTargetDates.isEmpty ? Color.clear : Color.tidexBrandPrimary)
-            .tidexGlass(shape: .capsule, interactive: !copyTargetDates.isEmpty)
+            .tidexGlass(shape: .capsule, interactive: !isCopying && !copyTargetDates.isEmpty)
         )
     }
     .buttonStyle(.plain)
@@ -1178,32 +1159,33 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     }
   }
 
+  private var deleteIcon: some View {
+    Image(systemName: "trash")
+      .font(.tidexLabel)
+      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+      .frame(minWidth: 24, minHeight: 24)
+      .tidexBusyLabel(isDeleting, tint: .tidexError)
+      .accessibilityHidden(true)
+  }
+
   private var singleSelectionDeleteButton: some View {
     Button {
       toggleHaptic.impactOccurred()
       showSingleSelectionDeleteConfirm = true
     } label: {
-      Group {
-        if isDeleting {
-          ProgressView()
-            .progressViewStyle(CircularProgressViewStyle(tint: .tidexError))
-            .scaleEffect(0.7)
-        } else {
-          Image(systemName: "trash")
-            .font(.tidexLabel)
-        }
-      }
-      .foregroundStyle(Color.tidexError)
-      .frame(maxWidth: .infinity)
-      .frame(minHeight: 44)
-      .background(
-        Capsule().fill(.clear)
-          .tidexGlass(shape: .capsule, tint: .tidexError.opacity(0.15), interactive: true)
-      )
+      deleteIcon
+        .foregroundStyle(Color.tidexError)
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: 44)
+        .background(
+          Capsule().fill(.clear)
+            .tidexGlass(shape: .capsule, tint: .tidexError.opacity(0.15), interactive: !isDeleting)
+        )
     }
     .buttonStyle(.plain)
     .disabled(isDeleting)
     .accessibilityLabel(Text(.shiftsActionsDelete))
+    .accessibilityValue(isDeleting ? Text(.commonLoading) : Text(verbatim: ""))
   }
 
   private func singleSelectionButton(
@@ -1218,6 +1200,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     } label: {
       Image(systemName: systemImage)
         .font(.tidexLabel)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .foregroundStyle(tint)
         .frame(maxWidth: .infinity)
         .frame(minHeight: 44)
@@ -1238,14 +1221,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
         showMultiSelectionDeleteConfirm = true
       } label: {
         HStack(spacing: Spacing.xxxs) {
-          if isDeleting {
-            ProgressView()
-              .progressViewStyle(CircularProgressViewStyle(tint: .tidexError))
-              .scaleEffect(0.7)
-          } else {
-            Image(systemName: "trash")
-              .font(.tidexLabel)
-          }
+          deleteIcon
           Text(.shiftsActionsDelete)
             .font(.tidexLabelStrong)
         }
@@ -1254,35 +1230,42 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
         .frame(minHeight: 44)
         .background(
           Capsule().fill(.clear)
-            .tidexGlass(shape: .capsule, tint: .tidexError.opacity(0.15), interactive: true)
+            .tidexGlass(shape: .capsule, tint: .tidexError.opacity(0.15), interactive: !isDeleting)
         )
       }
       .buttonStyle(.plain)
       .disabled(isDeleting)
+      .accessibilityValue(isDeleting ? Text(.commonLoading) : Text(verbatim: ""))
 
-      Button {
-        toggleHaptic.impactOccurred()
-        onClearSelection?()
-      } label: {
-        HStack(spacing: Spacing.xxxs) {
-          Image(systemName: "xmark")
-            .font(.tidexLabel)
-          Text(.commonCancel)
-            .font(.tidexLabelStrong)
-        }
-        .foregroundStyle(Color.tidexTextPrimary)
-        .frame(maxWidth: .infinity)
-        .frame(minHeight: 44)
-        .background(
-          Capsule().fill(.clear)
-            .tidexGlass(shape: .capsule, interactive: true)
-        )
-      }
-      .buttonStyle(.plain)
-      .disabled(isDeleting)
+      clearSelectionButton
     }
     .padding(Spacing.xxs)
     .background(actionBarShape.fill(Color.tidexSurfaceSecondary))
+  }
+
+  private var clearSelectionButton: some View {
+    Button {
+      toggleHaptic.impactOccurred()
+      onClearSelection?()
+    } label: {
+      HStack(spacing: Spacing.xxxs) {
+        Image(systemName: "xmark")
+          .font(.tidexLabel)
+          .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+          .accessibilityHidden(true)
+        Text(.commonCancel)
+          .font(.tidexLabelStrong)
+      }
+      .foregroundStyle(Color.tidexTextPrimary)
+      .frame(maxWidth: .infinity)
+      .frame(minHeight: 44)
+      .background(
+        Capsule().fill(.clear)
+          .tidexGlass(shape: .capsule, interactive: !isDeleting)
+      )
+    }
+    .buttonStyle(.plain)
+    .disabled(isDeleting)
   }
 
   @ViewBuilder

@@ -144,17 +144,47 @@ internal struct CalendarImportView: View {
   ]
 
   internal var body: some View {
-    NavigationStack {  // swiftlint:disable:this closure_body_length
+    NavigationStack {
+      importForm
+        .navigationTitle(String(localized: .calendarImportTitle))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+          ToolbarItem(placement: .topBarTrailing) {
+            if model.isWorking {
+              ProgressView()
+                .tint(.tidexBlueText)
+                .accessibilityLabel(Text(.commonLoading))
+            }
+          }
+          ToolbarItem(placement: .cancellationAction) {
+            Button(String(localized: .commonCancel)) {
+              dismiss()
+            }
+          }
+        }
+        .disabled(model.isWorking)
+        .onChange(of: model.isWorking) { _, isWorking in
+          if isWorking {
+            AccessibilityNotification.Announcement(String(localized: .commonLoading)).post()
+          }
+        }
+    }
+    .onAppear {
+      model.loadJobs()
+    }
+  }
+
+  private var importForm: some View {
+    ScrollViewReader { proxy in
       Form {
         Group {
           linkSection
 
           if let errorMessage = model.errorMessage {
             Section {
-              Text(errorMessage)
-                .font(.tidexSubheadline)
-                .foregroundStyle(Color.tidexError)
-                .announcesToVoiceOver(errorMessage)
+              ErrorBanner(message: errorMessage)
+                .listRowInsets(EdgeInsets())
+                .id("importError")
             }
           }
 
@@ -168,24 +198,10 @@ internal struct CalendarImportView: View {
       }
       .adaptiveContentWidth()
       .tidexListBackground()
-      .navigationTitle(String(localized: .calendarImportTitle))
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: .commonCancel)) {
-            dismiss()
-          }
-        }
+      .scrollDismissesKeyboard(.interactively)
+      .onChange(of: model.errorMessage) { _, message in
+        if message != nil { proxy.scrollTo("importError") }
       }
-      .disabled(model.isWorking)
-      .onChange(of: model.isWorking) { _, isWorking in
-        if isWorking {
-          AccessibilityNotification.Announcement(String(localized: .commonLoading)).post()
-        }
-      }
-    }
-    .onAppear {
-      model.loadJobs()
     }
   }
 
@@ -202,14 +218,8 @@ internal struct CalendarImportView: View {
       Button {
         Task { await model.fetchShifts() }
       } label: {
-        HStack {
-          Text(.calendarImportFindButton)
-            .font(.tidexBodyMedium)
-          if model.isWorking, !model.hasFetched {
-            Spacer()
-            ProgressView()
-          }
-        }
+        Text(.calendarImportFindButton)
+          .font(.tidexBodyMedium)
       }
       .disabled(model.link.trimmingCharacters(in: .whitespaces).isEmpty)
     } footer: {
@@ -251,7 +261,7 @@ internal struct CalendarImportView: View {
 
     Section {
       if model.newShifts.isEmpty {
-        Text(.calendarImportNothingNew)
+        Label(.calendarImportNothingNew, systemImage: "checkmark.circle")
           .foregroundStyle(Color.tidexTextSecondary)
       }
       ForEach(model.newShifts) { shift in
@@ -267,9 +277,11 @@ internal struct CalendarImportView: View {
             : AnyLayout(HStackLayout(spacing: Spacing.xs))
           detailLayout {
             Text(shift.start..<shift.end, format: .interval.hour().minute())
+              .monospacedDigit()
+              .layoutPriority(1)
             if let title = shift.title {
               Text(verbatim: title)
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             }
           }
           .font(.tidexSubheadline)
@@ -282,6 +294,7 @@ internal struct CalendarImportView: View {
     } footer: {
       if model.duplicateCount > 0 {
         Text(.calendarImportDuplicatesSkipped(model.duplicateCount))
+          .monospacedDigit()
       }
     }
 
@@ -297,14 +310,9 @@ internal struct CalendarImportView: View {
             dismiss()
           }
         } label: {
-          HStack {
-            Text(.calendarImportImportButton(model.newShifts.count))
-              .font(.tidexBodyMedium)
-            if model.isWorking {
-              Spacer()
-              ProgressView()
-            }
-          }
+          Text(.calendarImportImportButton(model.newShifts.count))
+            .font(.tidexBodyMedium)
+            .monospacedDigit()
         }
         .disabled(model.selectedJobId == nil)
       }

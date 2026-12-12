@@ -27,30 +27,29 @@ import SwiftUI
     @Binding var selectionState: ShareRecipientSelectionState
     var onRecipientTap: ((ShareRecipient) -> Void)?
 
-    var body: some View {
-      ScrollView {
-        LazyVStack(spacing: 10) {
-          ForEach(recipients) { recipient in
-            let isSelected = selectionState.selectedRecipientID == recipient.id
-            Button {
-              withAnimation(.easeInOut(duration: 0.16)) {
-                if onRecipientTap == nil {
-                  selectionState.toggleSelection(recipientID: recipient.id)
-                } else {
-                  selectionState.selectedRecipientID = recipient.id
-                }
-              }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-              onRecipientTap?(recipient)
-            } label: {
-              ShareRecipientCard(recipient: recipient, isSelected: isSelected)
+    var body: some View {
+      LazyVStack(spacing: 10) {
+        ForEach(recipients) { recipient in
+          let isSelected = selectionState.selectedRecipientID == recipient.id
+          Button {
+            if let onRecipientTap {
+              selectionState.selectedRecipientID = recipient.id
+              onRecipientTap(recipient)
+            } else {
+              selectionState.toggleSelection(recipientID: recipient.id)
             }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(isSelected ? .isSelected : [])
+          } label: {
+            ShareRecipientCard(recipient: recipient, isSelected: isSelected)
+              .animation(reduceMotion ? nil : .easeInOut(duration: 0.16), value: isSelected)
           }
+          .buttonStyle(.plain)
+          .hoverEffect(.highlight)
+          .accessibilityAddTraits(isSelected ? .isSelected : [])
         }
-        .padding(.bottom, 12)
       }
+      .padding(.bottom, 12)
     }
   }
 
@@ -75,7 +74,9 @@ import SwiftUI
           }
         }
 
-        Spacer()
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
 
         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
           .font(.system(size: 24, weight: .semibold))
@@ -93,11 +94,12 @@ import SwiftUI
       )
       .overlay(
         RoundedRectangle(cornerRadius: 18, style: .continuous)
-          .stroke(
-            isSelected ? Color.accentColor.opacity(0.85) : Color(.separator).opacity(0.35),
-            lineWidth: 1
+          .strokeBorder(
+            isSelected ? SharedPalette.blueText : SharedPalette.textSecondary.opacity(0.16),
+            lineWidth: isSelected ? 2 : 1
           )
       )
+      .contentShape(.rect(cornerRadius: 18))
     }
 
     @ViewBuilder
@@ -125,10 +127,13 @@ import SwiftUI
     private var initialsAvatar: some View {
       ZStack {
         Circle()
-          .fill(Color.accentColor.opacity(0.16))
+          .fill(SharedPalette.blueText.opacity(0.08))
 
         Text(initials(from: recipient.displayName))
           .font(.subheadline.weight(.semibold))
+          .lineLimit(1)
+          .minimumScaleFactor(0.45)
+          .padding(4)
           .foregroundStyle(SharedPalette.blueText)
           .accessibilityHidden(true)
       }

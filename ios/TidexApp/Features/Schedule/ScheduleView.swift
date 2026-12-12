@@ -771,7 +771,7 @@ internal struct ShiftsView: View {  // swiftlint:disable:this type_body_length
         }
         // Calendar share options sheet
         .sheet(isPresented: $showingShareOptions) {
-          CalendarShareOptionsSheet(
+          ShareOptionsSheet(
             title: .shiftsShareMonthTitle,
             earningsImage: renderCalendarImage(includeEarnings: true),
             hiddenEarningsImage: renderCalendarImage(includeEarnings: false)
