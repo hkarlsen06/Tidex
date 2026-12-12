@@ -6,8 +6,8 @@ import { TriangleAlert, UserRoundExclamationPoint } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { useViewer } from "@/data/viewer";
+import { Button } from "@/ui/Button";
 import { Collapse } from "@/ui/Collapse";
-import { Spinner } from "@/ui/Spinner";
 
 /** The countdown text of ImpersonationExpirationFormatter: hours and minutes, minutes and seconds, then seconds. */
 export function expirationText(remainingMs: number): string {
@@ -130,8 +130,8 @@ function BannerBody({ frozen }: { frozen: Look | null }) {
     <div role="region" aria-label={label} className="bg-background">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b-2 border-warning bg-warning/15 px-4 py-2.5 md:px-6">
         <UserRoundExclamationPoint className="size-6 shrink-0 text-warning" aria-hidden />
-        <div className="min-w-0 flex-1 basis-40">
-          <p className="truncate text-subheadline font-semibold text-text" title={label}>
+        <div className="min-w-0 flex-1 basis-32">
+          <p className="line-clamp-2 text-subheadline font-semibold wrap-anywhere text-text" title={label}>
             {label}
           </p>
           {left !== null && (
@@ -146,16 +146,16 @@ function BannerBody({ frozen }: { frozen: Look | null }) {
             </p>
           </Collapse>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="destructive"
           onClick={onStop}
-          disabled={stopping || !session}
+          loading={stopping}
+          disabled={!session}
           aria-label={t("common.accessibility.stopImpersonating")}
-          className="relative inline-flex min-h-11 min-w-20 items-center justify-center rounded-sm bg-danger px-4 text-subheadline font-semibold text-on-danger transition-[scale,opacity] duration-200 ease-spring enabled:active:scale-[0.97] enabled:active:duration-100 enabled:active:ease-out motion-reduce:enabled:active:scale-100 disabled:opacity-60"
+          className="min-h-11 min-w-20 px-4 py-2 text-subheadline"
         >
-          <span className={stopping ? "invisible" : undefined}>{t("common.stop")}</span>
-          {stopping && <Spinner className="absolute" />}
-        </button>
+          {t("common.stop")}
+        </Button>
       </div>
     </div>
   );

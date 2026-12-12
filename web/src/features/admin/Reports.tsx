@@ -61,7 +61,7 @@ export function Reports() {
 
   return (
     <Pane id="" depth={0}>
-      <div className="mb-4 w-48">
+      <div className="mb-4 w-full sm:w-48">
         <Select<AdminReportStatus | "all">
           label="Status"
           hideLabel
@@ -91,9 +91,9 @@ export function Reports() {
                       <span className="text-body font-medium text-text">{humanize(r.reason)}</span>
                       <Badge tone={statusOf(r.status).tone}>{statusOf(r.status).label}</Badge>
                     </span>
-                    <span className="block truncate text-footnote text-text-2">{reporterName(r)} → {reportedName(r)}</span>
-                    {r.note && <span className="line-clamp-2 block text-footnote text-text-3">{r.note}</span>}
-                    <span className="block text-caption text-text-3">{relativeTime(r.createdAt)}</span>
+                    <span className="line-clamp-2 text-footnote text-text-2">{reporterName(r)} → {reportedName(r)}</span>
+                    {r.note && <span className="line-clamp-2 text-footnote text-text-3">{r.note}</span>}
+                    <span className="block text-caption text-text-3 tabular">{relativeTime(r.createdAt)}</span>
                   </span>
                 )}
               />
@@ -172,7 +172,7 @@ function ReportDetail({ report, onBack }: { report: AdminReport; onBack: () => v
 
           <section className="mb-6">
             <h3 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">Conversation</h3>
-            <Swap id={messages === undefined ? "loading" : "loaded"} className="rounded-lg bg-surface">
+            <Swap id={messages === undefined ? "loading" : "loaded"} className="rounded-lg bg-surface shadow-subtle">
               <Present className="p-4">
                 {messages === undefined ? (
                   <LoadingRows rows={2} />
@@ -183,12 +183,15 @@ function ReportDetail({ report, onBack }: { report: AdminReport; onBack: () => v
                     {messages.messages.map((m) => {
                       const mine = m.sender_user_id === report.reporterUserId;
                       return (
-                        <li key={m.id} className={cn("flex items-end gap-2 transition-opacity duration-200", mine ? "justify-end" : "justify-start", m.deleted_at && "opacity-45", m.id === report.messageId && "rounded-lg bg-danger/25 p-1")}>
+                        <li key={m.id} className={cn("flex items-end gap-2", mine ? "justify-end" : "justify-start", m.id === report.messageId && "rounded-lg bg-danger/10 p-1 ring-1 ring-danger/30 ring-inset")}>
                           {!mine && <Avatar src={avatar} name={reportedName(report)} size={28} decorative />}
-                          <div className={cn("max-w-[80%] rounded-bubble px-3.5 py-2 text-subheadline", mine ? "bg-brand text-on-brand" : "bg-surface-2 text-text")}>
-                            <p className="whitespace-pre-wrap break-words">{m.body ?? `[${humanize(m.message_type)}]`}</p>
-                            {m.attachments.length > 0 && <p className="mt-1 text-caption opacity-80">{m.attachments.length} attachment{m.attachments.length > 1 ? "s" : ""}</p>}
-                            <p className="mt-0.5 text-caption2 opacity-70">{dateTimeText(m.created_at)}{m.deleted_at ? " · deleted" : ""}</p>
+                          <div className={cn(
+                            "max-w-[80%] rounded-bubble px-3.5 py-2 text-subheadline wrap-anywhere transition-colors",
+                            m.deleted_at ? "bg-surface-2 text-text-2" : mine ? "bg-brand text-on-brand" : "bg-surface-2 text-text",
+                          )}>
+                            <p className="whitespace-pre-wrap">{m.body ?? `[${humanize(m.message_type)}]`}</p>
+                            {m.attachments.length > 0 && <p className="mt-1 text-caption tabular">{m.attachments.length} attachment{m.attachments.length > 1 ? "s" : ""}</p>}
+                            <p className={cn("mt-1 text-caption2 tabular", !mine && "text-text-2")}>{dateTimeText(m.created_at)}{m.deleted_at ? " · deleted" : ""}</p>
                           </div>
                         </li>
                       );
@@ -202,7 +205,7 @@ function ReportDetail({ report, onBack }: { report: AdminReport; onBack: () => v
           {blank(report.note) && (
             <section className="mb-6">
               <h3 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">Reporter's note</h3>
-              <p className="rounded-lg bg-surface p-4 text-body whitespace-pre-wrap text-text">{report.note}</p>
+              <p className="rounded-lg bg-surface p-4 text-body whitespace-pre-wrap wrap-anywhere text-text shadow-subtle">{report.note}</p>
             </section>
           )}
         </div>
@@ -233,7 +236,7 @@ function ReportDetail({ report, onBack }: { report: AdminReport; onBack: () => v
 
           <section className="mb-6">
             <h3 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">Review</h3>
-            <div className="space-y-4 rounded-lg bg-surface p-4">
+            <div className="space-y-4 rounded-lg bg-surface p-4 shadow-subtle">
               <Select<AdminReportStatus> label="Status" value={status} onValueChange={setStatus} options={STATUSES.map((s) => ({ value: s.value, label: s.label }))} />
               <TextArea label="Reviewer notes" value={notes} onChange={setNotes} rows={4} />
             </div>

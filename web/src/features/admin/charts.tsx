@@ -18,7 +18,8 @@ function ticks(max: number) {
 
 function YAxis({ values, top }: { values: number[]; top: number }) {
   return (
-    <div className="relative w-7 shrink-0 text-caption2 text-text-2" aria-hidden>
+    <div className="relative min-w-7 pe-1 text-caption2 text-text-2 tabular" aria-hidden>
+      <span className="invisible">{top}</span>
       {values.map((v) => (
         <span key={v} className="absolute end-1 -translate-y-1/2 animate-fade-in tabular" style={{ top: `${100 - (v / top) * 100}%` }}>
           {v}
@@ -47,7 +48,7 @@ function XLabels({ points, every, at }: { points: Point[]; every: number; at: (i
   const shown = points.map((p, i) => ({ label: p.label, i })).filter(({ i }) => i % every === 0);
   const last = shown.length - 1;
   return (
-    <div className="@container ms-7 mt-1" aria-hidden>
+    <div className="@container col-start-2 mt-1" aria-hidden>
       <div className="relative h-[1lh] text-caption2 text-text-2">
         {shown.map(({ label, i }, k) => {
           const x = at(i);
@@ -72,17 +73,15 @@ export function BarChart({ points, every = 6, color = "bg-brand", height = 110, 
   const values = ticks(max);
   const top = values[values.length - 1];
   return (
-    <div role="img" aria-label={label}>
-      <div className="flex" style={{ height }}>
-        <YAxis values={values} top={top} />
-        <div className="relative flex min-w-0 flex-1 items-end gap-px">
-          <Gridlines values={values} top={top} />
-          {points.map((p, i) => (
-            <div key={`${p.label}-${i}`} className="relative h-full min-w-0 flex-1 overflow-hidden" title={`${p.label}: ${p.value}`}>
-              <BarFill share={p.value / top} className={color} />
-            </div>
-          ))}
-        </div>
+    <div role="img" aria-label={label} className="grid grid-cols-[auto_minmax(0,1fr)]">
+      <YAxis values={values} top={top} />
+      <div className="relative flex items-end gap-px" style={{ height }}>
+        <Gridlines values={values} top={top} />
+        {points.map((p, i) => (
+          <div key={`${p.label}-${i}`} className="relative h-full min-w-0 flex-1 overflow-hidden" title={`${p.label}: ${p.value}`}>
+            <BarFill share={p.value / top} className={color} />
+          </div>
+        ))}
       </div>
       <XLabels points={points} every={every} at={(i) => ((i + 0.5) / points.length) * 100} />
     </div>
@@ -99,21 +98,19 @@ export function AreaChart({ points, every = 10, label }: { points: Point[]; ever
   // A single day draws as a level line across the chart rather than a point at its edge.
   const line = points.length === 1 ? `0,${y(points[0].value)} 100,${y(points[0].value)}` : points.map((p, i) => `${x(i)},${y(p.value)}`).join(" ");
   return (
-    <div role="img" aria-label={label}>
-      <div className="flex" style={{ height: 110 }}>
-        <YAxis values={values} top={top} />
-        <div className="relative min-w-0 flex-1">
-          <Gridlines values={values} top={top} />
-          {/* It wipes in from the start when it first shows. */}
-          <svg
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            className="absolute inset-0 size-full overflow-visible [clip-path:inset(-4px)] [transition:clip-path_var(--spring-page)] starting:[clip-path:inset(-4px_100%_-4px_-4px)] rtl:starting:[clip-path:inset(-4px_-4px_-4px_100%)]"
-          >
-            <polygon points={`0,100 ${line} 100,100`} className="fill-purple/20" />
-            <polyline points={line} fill="none" className="stroke-purple" strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-          </svg>
-        </div>
+    <div role="img" aria-label={label} className="grid grid-cols-[auto_minmax(0,1fr)]">
+      <YAxis values={values} top={top} />
+      <div className="relative h-[110px]">
+        <Gridlines values={values} top={top} />
+        {/* It wipes in from the start when it first shows. */}
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          className="absolute inset-0 size-full overflow-visible [clip-path:inset(-4px)] [transition:clip-path_var(--spring-page)] starting:[clip-path:inset(-4px_100%_-4px_-4px)] rtl:starting:[clip-path:inset(-4px_-4px_-4px_100%)]"
+        >
+          <polygon points={`0,100 ${line} 100,100`} className="fill-purple/20" />
+          <polyline points={line} fill="none" className="stroke-purple" strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+        </svg>
       </div>
       <XLabels points={points} every={every} at={x} />
     </div>
@@ -154,7 +151,7 @@ export function Donut({ rows, title }: { rows: Point[]; title?: ReactNode }) {
   const r = 15.9155;
   let offset = 0;
   return (
-    <div className="flex items-center gap-5">
+    <div className="flex flex-wrap items-center justify-center gap-4">
       {ring && <svg viewBox="0 0 40 40" className="size-28 shrink-0 -rotate-90" role="img" aria-label={typeof title === "string" ? title : undefined}>
         <circle cx="20" cy="20" r={r} fill="none" strokeWidth="6" className="stroke-surface-2" />
         {sum > 0 &&
@@ -179,13 +176,13 @@ export function Donut({ rows, title }: { rows: Point[]; title?: ReactNode }) {
             return slice;
           })}
       </svg>}
-      <ul className="min-w-0 flex-1 space-y-1.5 text-subheadline">
+      <ul className="min-w-0 grow basis-52 space-y-2 text-subheadline">
         {rows.map((row, i) => (
           <li key={row.label} className="flex items-center gap-2">
             {ring && <span className={cn("size-2.5 shrink-0 rounded-full", DOTS[i % DOTS.length])} aria-hidden />}
-            <span className="min-w-0 flex-1 truncate text-text">{row.label}</span>
-            <span className="tabular text-text-2">{row.value.toLocaleString("en")}</span>
-            <span className="w-10 text-end text-footnote tabular text-text-3">{percent(row.value, sum)}</span>
+            <span className="min-w-0 flex-1 wrap-anywhere text-text">{row.label}</span>
+            <span className="shrink-0 tabular text-text-2">{row.value.toLocaleString("en")}</span>
+            <span className="w-10 shrink-0 text-end text-footnote tabular text-text-3">{percent(row.value, sum)}</span>
           </li>
         ))}
       </ul>
@@ -230,9 +227,9 @@ export function HBars({ rows, whole, tone = "bg-brand" }: { rows: Point[]; whole
       {rows.map((row) => (
         <li key={row.label}>
           <div className="mb-1 flex items-baseline gap-2 text-subheadline">
-            <span className="min-w-0 flex-1 truncate text-text">{row.label}</span>
-            <span className="tabular text-text">{row.value.toLocaleString("en")}</span>
-            <span className="w-10 text-end text-footnote tabular text-text-3">{percent(row.value, whole)}</span>
+            <span className="min-w-0 flex-1 wrap-anywhere text-text">{row.label}</span>
+            <span className="shrink-0 tabular text-text">{row.value.toLocaleString("en")}</span>
+            <span className="w-10 shrink-0 text-end text-footnote tabular text-text-3">{percent(row.value, whole)}</span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-surface-2">
             <TrackFill share={whole > 0 ? row.value / whole : 0} className={tone} />

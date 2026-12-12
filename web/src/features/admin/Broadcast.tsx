@@ -15,9 +15,10 @@ import { Spinner } from "@/ui/Spinner";
 import { Swap } from "@/ui/Swap";
 import { TextField } from "@/ui/Field";
 import { toast } from "@/ui/Toast";
+import { useRowMotion } from "@/ui/rowMotion";
 import { type AdminBroadcast, type AdminUser, adminError, blank, dateTimeText, ensureSuccess, humanize, number, relativeTime, useRead } from "./api";
 import { TrackFill } from "./charts";
-import { Badge, type Column, DataTable, ErrorNote, Fact, FactGroup, InlineSwap, LoadingFacts, LoadingRows, oneLine, Present, TextArea, type Tone, UserLabel, useLast, useRowMotion } from "./components";
+import { Badge, type Column, DataTable, ErrorNote, Fact, FactGroup, fittedSegments, GroupHeader, InlineSwap, LoadingFacts, LoadingRows, oneLine, Present, RefreshButton, TextArea, type Tone, UserLabel, useLast } from "./components";
 import { UserSearch } from "./UserSearch";
 
 type Target = "all" | "active" | "new" | "specific";
@@ -29,6 +30,13 @@ const TARGETS: { value: Target; label: string; footer: string }[] = [
 ];
 const TITLE_LIMIT = 100;
 const BODY_LIMIT = 500;
+
+function counter(text: string, limit: number) {
+  const count = text.trim().length;
+  const label = <span className="block text-end tabular">{count}/{limit}</span>;
+  return count > limit ? { error: label } : { hint: label };
+}
+
 type Lang = "en" | "no";
 const LANGUAGES: { id: Lang; title: string; code: string }[] = [
   { id: "en", title: "English", code: "EN" },
@@ -94,7 +102,8 @@ export function Broadcast() {
     if (user) setDraft((d) => (d.recipients.length === 0 ? { ...d, target: "specific", recipients: [user] } : d));
   }, [preset.data, to]);
 
-  const audience = useRead(api.admin.previewTarget, draft.target === "specific" ? null : { target: draft.target, include_self: false });
+  const [refresh, setRefresh] = useState(0);
+  const audience = useRead(api.admin.previewTarget, draft.target === "specific" ? null : { target: draft.target, include_self: false }, refresh);
   const recipientCount = draft.target === "specific" ? draft.recipients.length : (audience.data?.count ?? null);
   const blocker = problem(draft);
   const required = draft.target === "specific" ? new Set(draft.recipients.map(langOf)) : new Set<Lang>(["en", "no"]);
@@ -140,7 +149,7 @@ export function Broadcast() {
   ];
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-8 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-8 lg:grid-cols-[min(50%,27rem)_minmax(0,1fr)]">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -148,21 +157,32 @@ export function Broadcast() {
         }}
       >
         <section className="mb-6">
-          <h2 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">Audience</h2>
-          <div className="space-y-3 rounded-lg bg-surface p-4">
-            <SegmentedControl<Target> aria-label="Audience" value={draft.target} onValueChange={(target) => setDraft((d) => ({ ...d, target }))} options={TARGETS.map((t) => ({ value: t.value, label: t.label }))} />
+          <GroupHeader>Audience</GroupHeader>
+          <div className="flex flex-col gap-3 rounded-lg bg-surface p-4 shadow-subtle">
+            <SegmentedControl<Target>
+              aria-label="Audience"
+              className={fittedSegments}
+              value={draft.target}
+              onValueChange={(target) => setDraft((d) => ({ ...d, target }))}
+              options={TARGETS.map((t) => ({ value: t.value, label: t.label }))}
+            />
             <Collapse open={draft.target !== "specific"} gap={12}>
               <div className="flex items-center justify-between text-body">
                 <span className="text-text">Recipients</span>
                 {/* The count takes the spinner's place in one cell, so the row keeps its height. */}
                 <span className="flex items-center tabular text-text-2" aria-live="polite">
-                  <InlineSwap id={recipientCount === null ? "counting" : "count"} className="min-h-[1lh] items-center justify-items-end">
-                    {recipientCount === null ? <Spinner label="Counting recipients" /> : number(recipientCount)}
-                  </InlineSwap>
+                  {audience.error !== undefined ? (
+                    <RefreshButton onClick={() => setRefresh((n) => n + 1)} />
+                  ) : (
+                    <InlineSwap id={recipientCount === null ? "counting" : "count"} className="min-h-[1lh] items-center justify-items-end">
+                      {recipientCount === null ? <Spinner label="Counting recipients" /> : number(recipientCount)}
+                    </InlineSwap>
+                  )}
                 </span>
               </div>
             </Collapse>
           </div>
+          <ErrorNote message={audience.error !== undefined ? adminError(audience.error) : null} className="pt-3" />
           {/* Each audience's note crossfades into the last one's place, and the line count glides. */}
           <Swap id={draft.target} className="mt-1.5">
             <Present>
@@ -173,14 +193,14 @@ export function Broadcast() {
 
         <Collapse open={draft.target === "specific"}>
           <section className="mb-6">
-            <h2 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">Recipients</h2>
-            <div className="space-y-3 rounded-lg bg-surface p-4">
+            <GroupHeader>Recipients</GroupHeader>
+            <div className="flex flex-col gap-3 rounded-lg bg-surface p-4 shadow-subtle">
               <Collapse open={draft.recipients.length > 0} gap={12}>
                 <ul aria-label="Chosen recipients" className="divide-y divide-separator">
                   <AnimatePresence initial={false}>
                     {draft.recipients.map((user) => (
                       <motion.li key={user.id} {...rowMotion}>
-                        <div className="flex items-center justify-between gap-2 py-1.5">
+                        <Present className="flex items-center justify-between gap-2 py-1.5">
                           <UserLabel user={user} />
                           <span className="flex items-center gap-1">
                             <Badge>{langOf(user) === "no" ? "NO" : "EN"}</Badge>
@@ -194,12 +214,12 @@ export function Broadcast() {
                                 setDraft((d) => ({ ...d, recipients: d.recipients.filter((r) => r.id !== user.id) }));
                                 next?.focus();
                               }}
-                              className="pressable grid size-11 place-items-center rounded-full text-text-3 hover:bg-surface-2 active:bg-surface-2"
+                              className="press-control grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface-2 active:bg-surface-2"
                             >
                               <X className="size-5" aria-hidden />
                             </button>
                           </span>
-                        </div>
+                        </Present>
                       </motion.li>
                     ))}
                   </AnimatePresence>
@@ -207,15 +227,16 @@ export function Broadcast() {
               </Collapse>
               <UserSearch excluding={draft.recipients.map((u) => u.id)} onSelect={(user) => setDraft((d) => ({ ...d, recipients: [...d.recipients, user] }))} />
             </div>
+            <ErrorNote message={preset.error !== undefined && !draft.recipients.length ? adminError(preset.error) : null} className="pt-3" />
           </section>
         </Collapse>
 
         {LANGUAGES.map((lang) => (
           <section key={lang.id} className="mb-6">
-            <h2 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">{required.has(lang.id) ? `${lang.title} *` : lang.title}</h2>
-            <div className="space-y-3 rounded-lg bg-surface p-4">
-              <TextField label="Title" value={draft[lang.id].title} onChange={(e) => setTexts(lang.id, { title: e.target.value })} hint={<span className="tabular">{`${draft[lang.id].title.trim().length}/${TITLE_LIMIT}`}</span>} />
-              <TextArea label="Message" value={draft[lang.id].body} onChange={(body) => setTexts(lang.id, { body })} rows={3} hint={<span className="tabular">{`${draft[lang.id].body.trim().length}/${BODY_LIMIT}`}</span>} />
+            <GroupHeader>{required.has(lang.id) ? `${lang.title} *` : lang.title}</GroupHeader>
+            <div className="space-y-3 rounded-lg bg-surface p-4 shadow-subtle">
+              <TextField label="Title" value={draft[lang.id].title} onChange={(e) => setTexts(lang.id, { title: e.target.value })} {...counter(draft[lang.id].title, TITLE_LIMIT)} />
+              <TextArea label="Message" value={draft[lang.id].body} onChange={(body) => setTexts(lang.id, { body })} {...counter(draft[lang.id].body, BODY_LIMIT)} />
               <TextField label="Deep link (optional)" placeholder="e.g. tidex://shifts" value={draft[lang.id].deeplink} onChange={(e) => setTexts(lang.id, { deeplink: e.target.value })} autoCapitalize="none" spellCheck={false} />
             </div>
             <Collapse open={!required.has(lang.id) && draft.recipients.length > 0}>
@@ -237,13 +258,13 @@ export function Broadcast() {
       </form>
 
       <section className="mt-6 lg:mt-0">
-        <h2 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">Recent</h2>
+        <GroupHeader>Recent</GroupHeader>
         <Swap id={history === undefined ? "loading" : history.broadcasts.length === 0 ? "empty" : "list"}>
           <Present>
             {history === undefined ? (
               <LoadingRows rows={3} />
             ) : history.broadcasts.length === 0 ? (
-              <p className="rounded-lg bg-surface p-4 text-footnote text-text-3">
+              <p className="flex items-center justify-center rounded-lg bg-surface px-4 py-6 text-subheadline text-text-2 shadow-subtle">
                 <Megaphone className="me-2 inline size-4" aria-hidden />
                 Nothing sent yet.
               </p>
@@ -260,9 +281,9 @@ export function Broadcast() {
                       <span className="min-w-0 truncate text-body font-semibold text-text">{b.title}</span>
                       <Badge tone={statusTone(b.status)}>{humanize(b.status)}</Badge>
                     </span>
-                    <span className="line-clamp-2 block text-footnote text-text-2">{b.body}</span>
+                    <span className="line-clamp-2 text-footnote text-text-2">{b.body}</span>
                     <Delivery b={b} />
-                    <span className="block text-caption text-text-3">
+                    <span className="block text-caption text-text-3 tabular">
                       {humanize(b.target)} · {relativeTime(b.createdAt)}
                     </span>
                   </span>
@@ -286,7 +307,7 @@ export function Broadcast() {
 
 function Delivery({ b }: { b: AdminBroadcast }) {
   return (
-    <span className="block min-w-28 text-caption text-text-2">
+    <span className="block min-w-28 text-caption whitespace-normal text-text-2">
       <span className="block h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
         <TrackFill share={b.sentCount / Math.max(b.targetCount, 1)} className={b.failedCount > 0 ? "bg-warning" : "bg-success"} />
       </span>
@@ -326,7 +347,7 @@ function BroadcastDetail({ id, open, opens, summary, onClose }: { id: string | u
                   title && body ? (
                     <section key={language} className="mb-6">
                       <h3 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">{language}</h3>
-                      <div className="rounded-lg bg-surface p-4">
+                      <div className="rounded-lg bg-surface p-4 wrap-anywhere shadow-subtle">
                         <p className="text-body font-semibold text-text">{title}</p>
                         <p className="mt-1 text-body whitespace-pre-wrap text-text">{body}</p>
                         {deeplink && <p className="mt-2 font-mono text-footnote break-all text-text-2">{deeplink}</p>}
@@ -355,11 +376,11 @@ function BroadcastDetail({ id, open, opens, summary, onClose }: { id: string | u
                       {recipients.map((r) => (
                         <li key={r.id} className="px-4 py-2.5">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="min-w-0 truncate text-body text-text">{blank(r.name) ?? blank(r.email) ?? blank(r.phone) ?? r.userId.slice(0, 8)}</span>
+                            <span className="min-w-0 text-body wrap-anywhere text-text">{blank(r.name) ?? blank(r.email) ?? blank(r.phone) ?? r.userId.slice(0, 8)}</span>
                             <Badge tone={statusTone(r.status)}>{humanize(r.status)}</Badge>
                           </div>
-                          {blank(r.errorMessage) && <p className="mt-0.5 text-caption break-words text-danger">{r.errorMessage}</p>}
-                          <p className="mt-0.5 flex justify-between gap-2 text-caption text-text-3">
+                          {blank(r.errorMessage) && <p className="mt-0.5 text-caption wrap-anywhere text-danger">{r.errorMessage}</p>}
+                          <p className="mt-0.5 flex justify-between gap-2 text-caption text-text-3 tabular">
                             <span className="min-w-0 truncate">{r.title}</span>
                             <span className="shrink-0">
                               {r.attempts > 1 ? `${r.attempts} attempts · ` : ""}

@@ -10,8 +10,9 @@ import { Collapse } from "@/ui/Collapse";
 import { EmptyState } from "@/ui/EmptyState";
 import { Sheet } from "@/ui/Sheet";
 import { Swap } from "@/ui/Swap";
+import { useRowMotion } from "@/ui/rowMotion";
 import { type AdminAuditEntry, blank, dateTimeText, humanize } from "./api";
-import { type Column, DataTable, fieldButton, GroupHeader, LoadingRows, oneLine, Present, SearchField, useLast, useRowMotion, useSheet } from "./components";
+import { type Column, DataTable, fieldButton, GroupHeader, LoadingRows, oneLine, Present, SearchField, useLast, useSheet } from "./components";
 
 const dayHeader = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -69,7 +70,7 @@ export function AuditLog() {
       cell: (e) => {
         const Icon = iconFor(e.action);
         return (
-          <span className="flex items-center gap-2.5 font-medium text-text">
+          <span className="flex items-center gap-2.5 font-medium whitespace-normal text-text">
             <Icon className="size-4 shrink-0 text-text-2" aria-hidden />
             {humanize(e.action)}
           </span>
@@ -83,8 +84,8 @@ export function AuditLog() {
 
   return (
     <>
-      <div className="mb-4 flex gap-2">
-        <div className="min-w-0 flex-1">
+      <div className="mb-4 flex flex-wrap gap-2">
+        <div className="min-w-0 grow basis-52">
           <SearchField label="Search audit log" placeholder="Action or email" value={query} onChange={setQuery} />
         </div>
         {user && (
@@ -121,7 +122,7 @@ export function AuditLog() {
                               <span className="min-w-0">
                                 <span className="block text-body font-semibold text-text">{humanize(e.action)}</span>
                                 {blank(e.targetEmail) && <span className="block truncate text-footnote text-text-2">{e.targetEmail}</span>}
-                                <span className="block text-caption text-text-3">
+                                <span className="mt-0.5 block text-caption wrap-anywhere text-text-3 tabular">
                                   {e.adminEmail ?? "System"} · {timeFormat.format(new Date(e.createdAt))}
                                 </span>
                               </span>
@@ -160,15 +161,15 @@ function AuditEntrySheet({ entry, open, onClose }: { entry: AdminAuditEntry | nu
     >
       {entry && (
         <>
-          {blank(entry.targetEmail) && <p className="mb-3 text-subheadline text-text-2">Target: {entry.targetEmail}</p>}
+          {blank(entry.targetEmail) && <p className="mb-3 text-subheadline wrap-anywhere text-text-2">Target: {entry.targetEmail}</p>}
           {details(entry).length === 0 ? (
             <p className="text-footnote text-text-3">No details</p>
           ) : (
-            <dl className="overflow-hidden rounded-lg bg-surface [&>div:not(:last-child)]:border-b [&>div:not(:last-child)]:border-separator">
+            <dl className="grouped-separators overflow-hidden rounded-lg bg-surface shadow-subtle">
               {details(entry).map((row) => (
-                <div key={row.key} className="flex flex-wrap justify-between gap-x-4 px-4 py-2.5 text-footnote">
+                <div key={row.key} className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-footnote wrap-anywhere">
                   <dt className="text-text">{row.key}</dt>
-                  <dd className="min-w-0 font-mono break-all text-text-2">{row.value}</dd>
+                  <dd className="min-w-0 font-mono text-text-2">{row.value}</dd>
                 </div>
               ))}
             </dl>

@@ -5,12 +5,14 @@ import { AnimateNumber } from "motion-plus/react";
 import { createContext, type Dispatch, type ReactNode, type SetStateAction, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/ui/cn";
 import { Avatar } from "@/ui/Avatar";
+import { ErrorBanner } from "@/ui/Banner";
 import { Collapse } from "@/ui/Collapse";
 import { FieldShell, inputBox, TextField } from "@/ui/Field";
 import { ease, fade, spring } from "@/ui/motion";
 import { Skeleton, SkeletonRows } from "@/ui/Skeleton";
 import { Swap } from "@/ui/Swap";
 import { useMediaQuery } from "@/ui/useMediaQuery";
+import { useRowMotion } from "@/ui/rowMotion";
 import { type AdminUser, number, userContact, userDisplayName } from "./api";
 
 export type Tone = "success" | "warning" | "danger" | "muted" | "brand" | "purple";
@@ -46,7 +48,7 @@ export function UserBadges({ user }: { user: Pick<AdminUser, "isSuperAdmin" | "i
  * Keeps text to one line and cuts it with "…" only when there is no room. Unlike `truncate`, it
  * lets a table column get narrower than its text, down to 8rem, so columns share the table's width.
  */
-export const oneLine = "line-clamp-1 min-w-32 whitespace-normal break-all";
+export const oneLine = "line-clamp-1 min-w-0 whitespace-normal break-all [td_&]:min-w-32";
 
 /** Name with the email under it. */
 export function UserLabel({ user, avatar = true }: { user: Pick<AdminUser, "id" | "name" | "email" | "avatarUrl">; avatar?: boolean }) {
@@ -89,17 +91,17 @@ export function StatTile({
   const body = (
     <>
       {Icon && <Icon className={cn("mb-1 size-4", tint)} aria-hidden />}
-      <span className="flex items-center justify-between gap-2">
+      <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <InlineSwap id={missing ? "missing" : "value"} className="min-w-0 text-title3 font-semibold text-text tabular">
           {typeof value === "number" ? <RollingNumber value={value} /> : missing ? number(value) : value}
         </InlineSwap>
         {accessory}
       </span>
-      <span className="mt-0.5 block text-caption text-text-2">{label}</span>
+      <span className="mt-1 block text-caption font-medium text-text-2">{label}</span>
       {caption && <span className="block text-caption text-text-3">{caption}</span>}
     </>
   );
-  const box = "block min-w-0 rounded-lg bg-surface p-3 text-start";
+  const box = "block min-w-0 rounded-lg bg-surface p-3 text-start wrap-anywhere shadow-subtle";
   return to ? (
     <Link to={to} search={search} className={cn(box, "pressable hover:bg-surface-2/60 active:bg-surface-2")}>
       {body}
@@ -111,8 +113,11 @@ export function StatTile({
 
 /** A count that rolls to its new value, as a refresh changes it. Screen readers get the plain number. */
 export function RollingNumber({ value }: { value: number }) {
+  const reduced = useReducedMotion();
+  if (reduced) return <span className="tabular">{number(value)}</span>;
   return (
-    <span role="text" aria-label={number(value)} className="inline-flex tabular">
+    <span className="inline-flex tabular">
+      <span className="sr-only">{number(value)}</span>
       <AnimateNumber aria-hidden locales="en" transition={{ y: spring.size }}>
         {value}
       </AnimateNumber>
@@ -132,7 +137,7 @@ export function InlineSwap({ id, children, className }: { id: string; children: 
       <AnimatePresence initial={false}>
         <motion.span
           key={id}
-          className="col-start-1 row-start-1 min-w-0 truncate"
+          className="col-start-1 row-start-1 min-w-0 wrap-anywhere"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1, transition: fade.in }}
           exit={{ opacity: 0, transition: { duration: fade.out.duration, ease: ease.out } }}
@@ -153,8 +158,8 @@ export function TileRow({ count, children, className }: { count: number; childre
 /** The uppercase line above a group, with an optional control at its end. */
 export function GroupHeader({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mb-1.5 flex items-center justify-between gap-3 px-4">
-      <h2 className="text-footnote font-medium text-text-2 uppercase">{children}</h2>
+    <div className="mb-2 flex items-center justify-between gap-2 px-4">
+      <h2 className="text-footnote font-medium tracking-[0.035em] text-balance wrap-anywhere text-text-2 uppercase">{children}</h2>
       {action}
     </div>
   );
@@ -167,20 +172,22 @@ export function GroupHeader({ children, action }: { children: ReactNode; action?
  */
 export function RefreshButton({ onClick, updated, loading = false }: { onClick: () => void; updated?: string | null; loading?: boolean }) {
   const [spinning, setSpinning] = useState(false);
-  if (loading && !spinning) setSpinning(true);
+  const reduced = useReducedMotion();
+  if (reduced && spinning) setSpinning(false);
+  if (!reduced && loading && !spinning) setSpinning(true);
   const settle = () => {
     if (!loading) setSpinning(false);
   };
   return (
-    <span className="flex items-center gap-1 text-footnote text-text-2">
-      <span className="tabular">{updated}</span>
+    <span className="flex items-center gap-1 text-end text-footnote text-text-2">
+      {updated && <span className="tabular">{updated}</span>}
       <button
         type="button"
         // aria-disabled rather than disabled, so a keyboard user keeps focus on it while it works.
         onClick={() => !loading && onClick()}
         aria-disabled={loading || undefined}
         aria-busy={loading || undefined}
-        className="pressable -my-3 -me-3 inline-flex min-h-11 items-center gap-1 rounded-full px-3 font-medium text-link hover:bg-surface active:bg-surface"
+        className="press-control -my-3 -me-3 inline-flex min-h-11 items-center gap-1 rounded-full px-3 font-medium text-link hover:bg-surface active:bg-surface aria-disabled:cursor-wait aria-disabled:opacity-60"
       >
         <RefreshCw className={cn("size-3.5", spinning && "animate-spin")} onAnimationIteration={settle} onAnimationEnd={settle} aria-hidden /> Refresh
       </button>
@@ -190,12 +197,14 @@ export function RefreshButton({ onClick, updated, loading = false }: { onClick: 
 
 /** A button shaped like the field box, for a toolbar where it sits beside fields and pickers. */
 export const fieldButton =
-  "pressable inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-surface-2 px-4 text-body whitespace-nowrap text-text hover:bg-surface aria-expanded:ring-2 aria-expanded:ring-brand aria-expanded:ring-inset disabled:opacity-50";
+  "press-control inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-surface-2 px-4 text-body whitespace-nowrap text-text tabular hover:not-disabled:bg-surface aria-expanded:ring-2 aria-expanded:ring-focus aria-expanded:ring-inset disabled:opacity-50";
+
+export const fittedSegments = "[&_[role=radio]]:flex-auto [&_[role=radio]]:px-1.5";
 
 /** How many rows a list has, on the header line above it. It keeps its line while the count loads. */
 export function CountLine({ children }: { children: ReactNode }) {
   return (
-    <p className="mb-1.5 min-h-[1lh] px-4 text-footnote font-medium text-text-2 uppercase tabular" aria-live="polite">
+    <p className="mb-2 min-h-[1lh] px-4 text-footnote font-medium tracking-[0.035em] text-text-2 uppercase tabular" aria-live="polite">
       {children}
     </p>
   );
@@ -231,7 +240,7 @@ export function SearchField({ value, onChange, label, placeholder }: { value: st
                 input.current?.focus();
               }}
               {...pop}
-              className="-me-2 grid size-10 shrink-0 place-items-center rounded-full text-text-3 transition-colors hover:bg-surface active:bg-surface"
+              className="-me-3 grid size-11 shrink-0 place-items-center rounded-full text-text-2 transition-colors hover:bg-surface focus-visible:-outline-offset-2 active:bg-surface"
             >
               <CircleX className="size-5" aria-hidden />
             </motion.button>
@@ -255,14 +264,7 @@ export function LoadingFacts({ groups }: { groups: number[] }) {
       {groups.map((rows, g) => (
         <div key={g} aria-hidden className="mb-6">
           <Skeleton className="ms-4 mb-3 h-3 w-24" />
-          <div className="overflow-hidden rounded-lg bg-surface [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-separator">
-            {Array.from({ length: rows }, (_, i) => (
-              <div key={i} className="flex min-h-11 items-center justify-between gap-4 px-4 py-2">
-                <Skeleton className="h-3.5 w-28" />
-                <Skeleton className="h-3.5 w-16" />
-              </div>
-            ))}
-          </div>
+          <SkeletonRows variant="value" rows={rows} label={null} />
         </div>
       ))}
     </div>
@@ -278,9 +280,7 @@ export function ErrorNote({ message, className }: { message: string | null; clas
     <Collapse open={message !== null}>
       {message !== null && (
         <div className={className}>
-          <p role="alert" className="rounded-md bg-danger/10 px-4 py-3 text-subheadline text-danger">
-            {message}
-          </p>
+          <ErrorBanner>{message}</ErrorBanner>
         </div>
       )}
     </Collapse>
@@ -292,13 +292,13 @@ export type Column<T> = {
   header: string;
   cell: (row: T) => ReactNode;
   align?: "end";
-  /** Hidden below 1280 px, where the table is narrow. */
+  /** Hidden when the table is narrow. */
   wideOnly?: boolean;
 };
 
 /**
- * A table from 1024 px, a list of cards below. The first cell opens the row; `mobile` is the
- * compact card. Cells stay on one line. When the table runs out of width, only `oneLine` text is cut.
+ * Use the width left by the sidebar and any neighbouring form. The first cell opens the row.
+ * Narrow panes show the same records as a list of cards.
  */
 export function DataTable<T>({
   rows,
@@ -315,32 +315,45 @@ export function DataTable<T>({
   onOpen?: (row: T) => void;
   caption: string;
 }) {
-  const wide = useMediaQuery("(min-width: 64rem)");
-  const large = useMediaQuery("(min-width: 80rem)");
+  const [layout, setLayout] = useState<"cards" | "table" | "wide">("cards");
+  const minimum = columns.filter((column) => !column.wideOnly).length > 4 ? 800 : 640;
+  const measure = useCallback((node: HTMLElement | null) => {
+    if (!node) return;
+    const resize = () => {
+      const width = node.clientWidth;
+      setLayout(width < minimum ? "cards" : width < 940 ? "table" : "wide");
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [minimum]);
   const rowMotion = useRowMotion();
-  if (!wide) {
+  if (layout === "cards") {
     return (
-      <ul aria-label={caption} className="overflow-hidden rounded-lg bg-surface [&>li:not(:last-child)]:border-b [&>li:not(:last-child)]:border-separator">
+      <ul ref={measure} aria-label={caption} className="grouped-separators overflow-hidden rounded-lg bg-surface shadow-subtle">
         <AnimatePresence initial={false}>
           {rows.map((row) => (
             <motion.li key={rowKey(row)} {...rowMotion}>
-              {onOpen ? (
-                <button type="button" onClick={() => onOpen(row)} className={cn("block min-h-12 w-full px-4 py-3 text-start", rowPress)}>
-                  {mobile(row)}
-                </button>
-              ) : (
-                <div className="px-4 py-3">{mobile(row)}</div>
-              )}
+              <Present>
+                {onOpen ? (
+                  <button type="button" onClick={() => onOpen(row)} className="row-interactive block min-h-12 w-full px-4 py-3 text-start wrap-anywhere">
+                    {mobile(row)}
+                  </button>
+                ) : (
+                  <div className="px-4 py-3 wrap-anywhere">{mobile(row)}</div>
+                )}
+              </Present>
             </motion.li>
           ))}
         </AnimatePresence>
       </ul>
     );
   }
-  const visible = columns.filter((c) => !c.wideOnly || large);
+  const visible = columns.filter((c) => !c.wideOnly || layout === "wide");
   return (
-    <div className="overflow-x-auto rounded-lg bg-surface">
-      <table className="w-full border-collapse text-start text-subheadline">
+    <div ref={measure} className="overflow-x-auto rounded-lg bg-surface shadow-subtle">
+      <table className="w-full border-collapse text-start text-subheadline tabular">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="border-b border-separator text-footnote text-text-2">
@@ -355,25 +368,25 @@ export function DataTable<T>({
           {/* A table row can't animate its height, so a new one fades in where it lands and a removed one goes at once. */}
           <AnimatePresence initial={false}>
             {rows.map((row) => (
-            <motion.tr
-              key={rowKey(row)}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1, transition: fade.in }}
-              onClick={onOpen ? () => onOpen(row) : undefined}
-              className={cn("align-middle", onOpen && "cursor-pointer transition-colors hover:bg-surface-2/60 active:bg-surface-2 has-[button:focus-visible]:bg-surface-2/60")}
-            >
-              {visible.map((c, i) => (
-                <td key={c.id} className={cn("px-4 py-2.5 whitespace-nowrap", c.align === "end" ? "text-end tabular" : "text-start")}>
-                  {i === 0 && onOpen ? (
-                    <button type="button" onClick={(e) => (e.stopPropagation(), onOpen(row))} className="block text-start">
-                      {c.cell(row)}
-                    </button>
-                  ) : (
-                    c.cell(row)
-                  )}
-                </td>
-              ))}
-            </motion.tr>
+              <motion.tr
+                key={rowKey(row)}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: fade.in }}
+                onClick={onOpen ? () => onOpen(row) : undefined}
+                className={cn("align-middle", onOpen && "cursor-pointer row-interactive has-[button:focus-visible]:bg-surface-2/60")}
+              >
+                {visible.map((c, i) => (
+                  <td key={c.id} className={cn("px-4 py-2.5 whitespace-nowrap", c.align === "end" ? "text-end" : "text-start")}>
+                    {i === 0 && onOpen ? (
+                      <button type="button" onClick={(e) => (e.stopPropagation(), onOpen(row))} className="block w-full rounded-xs text-start">
+                        {c.cell(row)}
+                      </button>
+                    ) : (
+                      c.cell(row)
+                    )}
+                  </td>
+                ))}
+              </motion.tr>
             ))}
           </AnimatePresence>
         </tbody>
@@ -385,9 +398,9 @@ export function DataTable<T>({
 /** A label and a value on one line, wrapping on a phone. */
 export function Fact({ label, children, mono }: { label: string; children: ReactNode; mono?: boolean }) {
   return (
-    <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-0.5 px-4 py-2">
+    <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-0.5 px-4 py-2 wrap-anywhere">
       <dt className="text-body text-text">{label}</dt>
-      <dd className={cn("min-w-0 text-end text-body break-words text-text-2 tabular", mono && "font-mono text-footnote break-all")}>{children === null || children === undefined || children === "" ? "–" : children}</dd>
+      <dd className={cn("min-w-0 max-w-full text-end text-body text-text-2 tabular", mono && "font-mono text-footnote")}>{children === null || children === undefined || children === "" ? "–" : children}</dd>
     </div>
   );
 }
@@ -396,9 +409,9 @@ export function Fact({ label, children, mono }: { label: string; children: React
 export function FactGroup({ title, footer, children }: { title?: ReactNode; footer?: ReactNode; children: ReactNode }) {
   return (
     <section className="mb-6">
-      {title && <h2 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">{title}</h2>}
-      <dl className="overflow-hidden rounded-lg bg-surface [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-separator">{children}</dl>
-      {footer && <p className="mt-1.5 px-4 text-footnote text-text-3">{footer}</p>}
+      {title && <GroupHeader>{title}</GroupHeader>}
+      <dl className="grouped-separators overflow-hidden rounded-lg bg-surface shadow-subtle">{children}</dl>
+      {footer && <p className="mt-2 px-4 text-footnote wrap-anywhere text-text-3">{footer}</p>}
     </section>
   );
 }
@@ -410,6 +423,7 @@ export function TextArea({
   onChange,
   rows = 3,
   hint,
+  error,
   placeholder,
   maxLength,
 }: {
@@ -418,12 +432,13 @@ export function TextArea({
   onChange: (value: string) => void;
   rows?: number;
   hint?: ReactNode;
+  error?: ReactNode;
   placeholder?: string;
   maxLength?: number;
 }) {
   const id = useId();
   return (
-    <FieldShell id={id} label={label} hint={hint}>
+    <FieldShell id={id} label={label} hint={hint} error={error}>
       {(aria) => (
         <div className={cn(inputBox, "items-start")}>
           <textarea
@@ -433,7 +448,7 @@ export function TextArea({
             maxLength={maxLength}
             placeholder={placeholder}
             onChange={(e) => onChange(e.target.value)}
-            className="min-w-0 flex-1 resize-y bg-transparent py-3 outline-none placeholder:text-text-3"
+            className="min-h-12 min-w-0 flex-1 resize-y bg-transparent py-3 wrap-anywhere outline-none placeholder:text-text-3"
           />
         </div>
       )}
@@ -450,8 +465,8 @@ export function SplitView({ list, detail, detailKey }: { list: ReactNode; detail
   const wide = useMediaQuery("(min-width: 64rem)");
   if (wide) {
     return (
-      <div className="grid grid-cols-[minmax(0,26rem)_minmax(0,1fr)] items-start gap-6">
-        <div>{list}</div>
+      <div className="grid grid-cols-[min(44%,26rem)_minmax(0,1fr)] items-start gap-6">
+        <div className="min-w-0">{list}</div>
         <div className="sticky top-[calc(var(--banner-h,0px)+1rem)]">
           <Swap id={detailKey ?? ""}>{detail}</Swap>
         </div>
@@ -530,7 +545,7 @@ export function Disclosure({ summary, children, className }: { summary: ReactNod
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => setOpen((o) => !o)}
-        className={cn("group flex w-full items-center gap-3 text-start transition-colors hover:bg-surface-2/60 active:bg-surface-2 focus-visible:-outline-offset-2", className)}
+        className={cn("group flex w-full items-center gap-3 text-start row-interactive", className)}
       >
         {summary}
         <ChevronRight className="size-4 shrink-0 text-text-3 transition-transform duration-200 group-aria-expanded:rotate-90 rtl:-scale-x-100" aria-hidden />
@@ -540,29 +555,6 @@ export function Disclosure({ summary, children, className }: { summary: ReactNod
       </Collapse>
     </div>
   );
-}
-
-/** The press and keyboard focus of a full-width row in a rounded list, whose clipping would cut an outer ring. */
-export const rowPress = "transition-colors hover:bg-surface-2/60 active:bg-surface-2 focus-visible:-outline-offset-2";
-
-/**
- * Motion for a row that is really added to or removed from a list: it grows in and fades, or
- * shrinks away, so the rows below it slide. Render the rows in `<AnimatePresence initial={false}>`
- * so the rows already there when the list first shows don't animate.
- */
-export function useRowMotion() {
-  const reduce = useReducedMotion();
-  const closed = { opacity: 0, height: 0, overflow: "hidden" };
-  return {
-    initial: closed,
-    animate: {
-      opacity: 1,
-      height: "auto",
-      transition: reduce ? { duration: 0 } : { default: spring.size, opacity: fade.in },
-      transitionEnd: { overflow: "visible" },
-    },
-    exit: { ...closed, transition: reduce ? { duration: 0 } : { default: spring.size, opacity: fade.out } },
-  };
 }
 
 /** Motion for a small badge or button that pops in from `scale` and fades out. Reduced motion keeps only the fade. */
@@ -621,7 +613,7 @@ export function BackButton({ onClick, children, narrowOnly }: { onClick: () => v
     return () => register((current) => (current === mine ? null : current));
   }, [register]);
   return (
-    <button type="button" onClick={onClick} className={cn("-ms-2 mb-2 hidden min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link md:inline-flex", narrowOnly && "lg:hidden")}>
+    <button type="button" onClick={onClick} className={cn("press-control -ms-2 mb-2 hidden min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link hover:bg-surface active:bg-surface-2 md:inline-flex", narrowOnly && "lg:hidden")}>
       <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
       {children}
     </button>

@@ -73,11 +73,11 @@ function StatsSkeleton() {
       {[0, 1].map((c) => (
         <div key={c} aria-hidden className={cn("min-w-0", c === 1 && "max-lg:hidden")}>
           {c === 1 && <Skeleton className="ms-4 mb-3 h-3 w-28" />}
-          <div className="mb-2 grid grid-cols-3 gap-2">
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-[76px] rounded-lg" />
+          <TileRow count={c === 0 ? 4 : 3} className="mb-2">
+            {Array.from({ length: c === 0 ? 4 : 3 }, (_, i) => (
+              <Skeleton key={i} className="h-[68px] rounded-lg" />
             ))}
-          </div>
+          </TileRow>
           <Skeleton className="mb-6 h-52 rounded-lg" />
         </div>
       ))}
@@ -127,7 +127,7 @@ function StatsSection({ section, action }: { section: Section; action?: ReactNod
       <GroupHeader action={action}>{section.title}</GroupHeader>
       {leadingTiles && <Tiles tiles={leadingTiles.tiles ?? []} />}
       {rest.length > 0 && (
-        <div className={cn("overflow-hidden rounded-lg bg-surface [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-separator", leadingTiles && "mt-2")}>
+        <div className={cn("grouped-separators overflow-hidden rounded-lg bg-surface shadow-subtle", leadingTiles && "mt-2")}>
           {rest.map((item, i) => (
             <ItemView key={i} item={item} />
           ))}
@@ -209,12 +209,12 @@ function Content({ item, title }: { item: Item; title: string | null }) {
           {title && <Title>{title}</Title>}
           <dl className={cn("-mb-2 divide-y divide-separator", !title && "-mt-2")}>
             {((item.rows ?? []) as ListRow[]).map((row) => (
-              <div key={row.label} className="flex items-baseline justify-between gap-4 py-2">
+              <div key={row.label} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2 wrap-anywhere">
                 <dt className="min-w-0 text-subheadline text-text">
                   {row.label}
                   {row.detail && <span className="block text-footnote text-text-3">{row.detail}</span>}
                 </dt>
-                <dd className="shrink-0 text-subheadline tabular text-text-2">{row.value}</dd>
+                <dd className="max-w-full text-end text-subheadline tabular text-text-2">{row.value}</dd>
               </div>
             ))}
           </dl>
@@ -251,30 +251,30 @@ function Cohorts({ title, cohorts }: { title: string | null; cohorts: Cohort[] }
   return (
     <div>
       {title && <Title>{title}</Title>}
-      <div className="mb-2 flex gap-4 text-caption text-text-2">
+      <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-caption text-text-2">
         <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-brand" aria-hidden />Logged a shift</span>
         <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-purple" aria-hidden />Active now</span>
       </div>
-      <div className="flex h-[150px] items-end gap-1.5 border-b border-separator" role="img" aria-label={title ?? "Cohorts"}>
-        {cohorts.map((c) => (
-          <div key={c.label} className="flex h-full min-w-0 flex-1 items-end justify-center gap-0.5" title={`${c.label}: ${percent(c.logged, c.total)} logged, ${percent(c.active, c.total)} active`}>
-            <div className="h-full w-1/2 max-w-3 overflow-hidden">
-              <BarFill share={share(c.logged, c.total)} className="bg-brand" />
-            </div>
-            <div className="h-full w-1/2 max-w-3 overflow-hidden">
-              <BarFill share={share(c.active, c.total)} className="bg-purple" />
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="mt-1 flex gap-1.5 text-caption2 text-text-2">
-        {cohorts.map((c) => (
-          <div key={c.label} className="min-w-0 flex-1 text-center">
-            <div className="truncate">{monthLabel(c.label)}</div>
-            <div className="text-text-3 tabular">{c.total}</div>
-          </div>
-        ))}
-      </div>
+      <ol aria-label={title ?? "Cohorts"} className="flex overflow-x-auto text-center text-caption2 text-text-2">
+        {cohorts.map((c) => {
+          const description = `${c.label}: ${percent(c.logged, c.total)} logged, ${percent(c.active, c.total)} active`;
+          return (
+            <li key={c.label} title={description} className="min-w-10 flex-1">
+              <span className="sr-only">{description}</span>
+              <div aria-hidden className="mb-1 flex h-[150px] items-end justify-center gap-0.5 border-b border-separator">
+                <div className="h-full w-1/2 max-w-3 overflow-hidden">
+                  <BarFill share={share(c.logged, c.total)} className="bg-brand" />
+                </div>
+                <div className="h-full w-1/2 max-w-3 overflow-hidden">
+                  <BarFill share={share(c.active, c.total)} className="bg-purple" />
+                </div>
+              </div>
+              <div aria-hidden className="truncate">{monthLabel(c.label)}</div>
+              <div className="text-text-3 tabular">{c.total}</div>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }

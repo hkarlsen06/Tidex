@@ -34,7 +34,7 @@ export function Overview() {
     <>
       <ErrorNote message={error !== undefined ? adminError(error) : null} className="pb-4" />
       <GroupHeader action={<RefreshButton loading={chart.loading || users.loading} onClick={() => setRefresh((n) => n + 1)} />}>Users who opened the app</GroupHeader>
-      <div className="mb-6 grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-2 md:grid-cols-2">
+      <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(min(19rem,100%),1fr))] gap-x-6 gap-y-2">
         <Panel title="Last 24 hours" caption={hours.length ? `${hours[hours.length - 1].users} this hour` : "–"} to={hourSince}>
           <BarChart label="Users who opened the app per hour, last 24 hours" points={hours.map((h) => ({ label: hourFormat.format(new Date(h.start)), value: h.users }))} every={6} />
         </Panel>
@@ -95,7 +95,7 @@ function Count({ n, danger }: { n: number | undefined; danger?: boolean }) {
 /** One chart panel. It opens the users who opened the app in that period. */
 function Panel({ title, caption, to, children }: { title: string; caption: string; to?: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-lg bg-surface p-4">
+    <div className="rounded-lg bg-surface p-4 shadow-subtle">
       {/* The header keeps the link's height before the data arrives, so the chart doesn't drop when it does. */}
       <div className="mb-2 flex min-h-11 items-start justify-between gap-3">
         <div>
@@ -105,7 +105,7 @@ function Panel({ title, caption, to, children }: { title: string; caption: strin
           </InlineSwap>
         </div>
         {to && (
-          <Link to="/settings/admin/users" search={{ since: to }} className="pressable -me-3 inline-flex min-h-11 animate-fade-in items-center rounded-full px-3 text-footnote font-medium text-link hover:bg-surface-2 active:bg-surface-2">
+          <Link to="/settings/admin/users" search={{ since: to }} className="press-control -me-3 inline-flex min-h-11 animate-fade-in items-center rounded-full px-3 text-footnote font-medium text-link hover:bg-surface-2 active:bg-surface-2">
             Show users
           </Link>
         )}

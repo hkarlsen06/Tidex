@@ -10,7 +10,7 @@ import { EmptyState } from "@/ui/EmptyState";
 import { Select, type SelectOption } from "@/ui/Select";
 import { Swap } from "@/ui/Swap";
 import { type AdminUser, adminError, dayText, number, relativeTime, useRead } from "./api";
-import { type Column, CountLine, DataTable, ErrorNote, fieldButton, LoadingRows, Pane, Present, SearchField, UserBadges, UserLabel } from "./components";
+import { type Column, CountLine, DataTable, ErrorNote, fieldButton, LoadingRows, Pane, Present, RefreshButton, SearchField, UserBadges, UserLabel } from "./components";
 import { UserDetail } from "./UserDetail";
 
 type ListArgs = FunctionArgs<typeof api.admin.listUsers>;
@@ -93,7 +93,8 @@ export function Users() {
   const requestKey = JSON.stringify(args);
   const [paging, setPaging] = useState({ key: requestKey, page: 1 });
   const page = paging.key === requestKey ? paging.page : 1;
-  const result = useRead(api.admin.listUsers, { ...args, page, per_page: PER_PAGE });
+  const [refresh, setRefresh] = useState(0);
+  const result = useRead(api.admin.listUsers, { ...args, page, per_page: PER_PAGE }, refresh);
 
   const [loaded, setLoaded] = useState<{ key: string; users: AdminUser[]; total: number; versions: string[] }>({ key: "", users: [], total: 0, versions: [] });
   useEffect(() => {
@@ -140,7 +141,7 @@ export function Users() {
       cell: (u) => (
         <span className="flex items-center gap-2">
           <UserLabel user={u} />
-          <UserBadges user={u} />
+          <span className="flex flex-col items-end gap-1"><UserBadges user={u} /></span>
         </span>
       ),
     },
@@ -173,7 +174,7 @@ export function Users() {
       </div>
 
       <Collapse open={showFilters}>
-        <div className="mb-4 grid gap-3 rounded-lg bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(min(14rem,100%),1fr))] gap-3 rounded-lg bg-surface p-4 shadow-subtle">
           <Select label="Account" value={filters.account} onValueChange={(v) => setFilter("account", v)} options={[{ value: "any", label: "Any account" }, { value: "admins", label: "Admins" }, { value: "non_admins", label: "Not admins" }, { value: "banned", label: "Banned" }, { value: "not_banned", label: "Not banned" }]} />
           <Select label="Language" value={filters.language} onValueChange={(v) => setFilter("language", v)} options={[ANY, { value: "en", label: "English" }, { value: "no", label: "Norwegian" }]} />
           <Select label="Sign-in" value={filters.provider} onValueChange={(v) => setFilter("provider", v)} options={[ANY, { value: "apple", label: "Apple" }, { value: "google", label: "Google" }, { value: "email", label: "Email" }, { value: "phone", label: "Phone" }]} />
@@ -183,8 +184,8 @@ export function Users() {
           <Select label="Messages" value={filters.messages} onValueChange={(v) => setFilter("messages", v)} options={USAGE("messages")} />
           <Select label="Friends" value={filters.friends} onValueChange={(v) => setFilter("friends", v)} options={USAGE("friends")} />
           <Select label="App version" value={filters.appVersion} onValueChange={(v) => setFilter("appVersion", v)} options={versionOptions} />
-          {openedSince && <p className="self-end pb-3 text-footnote text-text-2">Opened the app since {dayText(openedSince)}</p>}
-          <div className="self-end sm:col-span-2 lg:col-span-1">
+          {openedSince && <p className="self-end pb-3 text-footnote text-text-2 tabular">Opened the app since {dayText(openedSince)}</p>}
+          <div className="self-end">
             <Button variant="plain" disabled={activeFilters === 0} onClick={clear}>
               Clear
             </Button>
@@ -193,13 +194,16 @@ export function Users() {
       </Collapse>
 
       <ErrorNote message={result.error !== undefined ? adminError(result.error) : null} className="pb-4" />
-      <CountLine>{shown ? `${number(shown.total)} ${shown.total === 1 ? "user" : "users"}` : ""}</CountLine>
+      <div className="flex items-start justify-between pe-4">
+        <CountLine>{shown ? `${number(shown.total)} ${shown.total === 1 ? "user" : "users"}` : ""}</CountLine>
+        {result.error !== undefined && <RefreshButton onClick={() => setRefresh((n) => n + 1)} />}
+      </div>
       {/* The dimming waits a moment, so a quick answer swaps the list without a flicker. */}
-      <div aria-busy={stale || undefined} className={cn("transition-opacity duration-200", stale && "opacity-60 delay-300")}>
+      <div aria-busy={(stale && result.loading) || undefined} className={cn("transition-opacity duration-200", stale && result.loading && "opacity-60 delay-300")}>
         <Swap id={shown === null ? "loading" : rows.length === 0 ? "empty" : shown.key}>
           <Present>
             {shown === null ? (
-              <LoadingRows />
+              result.error === undefined && <LoadingRows />
             ) : rows.length === 0 ? (
               <EmptyState icon={UsersRound} title="No users" />
             ) : (
@@ -219,7 +223,7 @@ export function Users() {
                           <UserBadges user={u} />
                         </span>
                       </span>
-                      <span className="mt-1 block ps-12 text-caption text-text-3">
+                      <span className="mt-1 block ps-12 text-caption text-text-3 tabular">
                         {u.lastActiveAt ? `Active ${relativeTime(u.lastActiveAt)}` : "Never active"} · {number(u.shiftCount)} shifts
                       </span>
                     </span>

@@ -2,11 +2,10 @@ import { api } from "@convex/_generated/api";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation } from "convex/react";
 import { Bell, Calendar, Clock, ListChecks, MessagesSquare, Share2, ShieldHalf, UserRoundCog, UserRoundX } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { useViewer } from "@/data/viewer";
 import { Avatar } from "@/ui/Avatar";
-import { Collapse } from "@/ui/Collapse";
 import { ListRow, ListSection } from "@/ui/List";
 import { spring } from "@/ui/motion";
 import { Spinner } from "@/ui/Spinner";
@@ -42,7 +41,7 @@ export function UserDetail({ user: initial, onChange, onBack }: { user: AdminUse
       <header className="mb-5 flex flex-col items-center gap-2 text-center sm:flex-row sm:items-center sm:gap-4 sm:text-start">
         <Avatar src={user.avatarUrl} name={name} size={64} decorative />
         <div className="min-w-0">
-          <h2 className="text-title font-bold tracking-tight break-words text-text">{name}</h2>
+          <h2 className="text-title font-bold tracking-tight wrap-anywhere text-text">{name}</h2>
           <div className="mt-1 flex flex-wrap justify-center gap-1.5 sm:justify-start">
             <LiveBadges user={user} />
           </div>
@@ -110,12 +109,13 @@ function LiveBadges({ user }: { user: Pick<AdminUser, "isSuperAdmin" | "isAdmin"
   const role = user.isSuperAdmin ? <Badge tone="purple">Superadmin</Badge> : user.isAdmin ? <Badge tone="brand">Admin</Badge> : null;
   const badges = [role && { key: "role", badge: role }, user.isBanned && { key: "banned", badge: <Badge tone="danger">Banned</Badge> }].filter((b) => !!b);
   const pop = usePop(0.8);
+  const reduce = useReducedMotion();
   return (
     <AnimatePresence initial={false} mode="popLayout">
       {badges.map(({ key, badge }) => (
         <motion.span
           key={key}
-          layout
+          layout={!reduce}
           className="inline-flex"
           {...pop}
           animate={{ ...pop.animate, transition: { ...pop.animate.transition, layout: spring.page } }}
@@ -160,15 +160,9 @@ function ImpersonateForm({ user }: { user: AdminUser }) {
           onChange={(e) => setReason(e.target.value)}
           rows={2}
           placeholder="Reason"
-          className="block w-full resize-y bg-transparent px-4 py-3 text-body text-text placeholder:text-text-3 focus-visible:-outline-offset-2"
+          className="block min-h-12 w-full resize-y bg-transparent px-4 py-3 text-body wrap-anywhere text-text transition-colors placeholder:text-text-3 hover:bg-surface-2/50 focus-visible:-outline-offset-2"
         />
-        <Collapse open={error !== null}>
-          {error && (
-            <p role="alert" className="px-4 pb-3 text-footnote text-danger">
-              {error}
-            </p>
-          )}
-        </Collapse>
+        <ErrorNote message={error} className="px-3 pb-3" />
       </div>
       <ListRow
         title="Impersonate"

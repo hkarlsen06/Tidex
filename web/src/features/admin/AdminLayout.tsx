@@ -82,7 +82,7 @@ export function AdminLayout() {
         ref={tabs}
         layoutScroll
         aria-label="Admin sections"
-        className="-mx-4 mb-5 scroll-px-12 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,transparent,black_var(--fade-start,0px),black_calc(100%-var(--fade-end,0px)),transparent)] [scrollbar-width:none] md:-mx-8 md:px-8"
+        className="-mx-4 -mt-1 mb-4 scroll-px-12 overflow-x-auto px-4 py-1 [mask-image:linear-gradient(to_right,transparent,black_var(--fade-start,0px),black_calc(100%-var(--fade-end,0px)),transparent)] [scrollbar-width:none] md:-mx-8 md:px-8"
       >
         <ul className="flex w-max gap-1.5">
           {TABS.map((tab) => (
@@ -91,11 +91,11 @@ export function AdminLayout() {
                 to={tab.to}
                 // A tab stays active on its detail views, such as ?user= under Users.
                 activeOptions={{ exact: true, includeSearch: false }}
-                className="group relative flex min-h-11 items-center rounded-full bg-surface px-4 text-subheadline font-medium whitespace-nowrap [transition:scale_250ms_var(--ease-spring),background-color_250ms_var(--ease-spring)] hover:bg-surface-2 active:scale-[0.97] active:duration-100 active:ease-out motion-reduce:active:scale-100"
+                className="group press-control relative flex min-h-11 items-center rounded-full bg-surface px-4 text-subheadline font-medium whitespace-nowrap shadow-subtle hover:bg-surface-2"
               >
                 {section === tab.to && (
                   // One pill that slides from the tab that was open to the new one, under the labels.
-                  <motion.span layoutId="admin-tab" className="absolute inset-0 z-[1] bg-brand" style={{ borderRadius: 9999 }} transition={spring.size} aria-hidden />
+                  <motion.span layoutId="admin-tab" className="absolute inset-0 z-[1] bg-brand" style={{ borderRadius: 9999 }} transition={reduce ? { duration: 0 } : spring.size} aria-hidden />
                 )}
                 {/* The active label sits on the brand pill, not on the tab's surface. */}
                 <span className="relative z-[2] text-text-2 [transition:color_var(--spring-size)] group-data-[status=active]:text-on-brand">{tab.label}</span>

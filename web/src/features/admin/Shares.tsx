@@ -12,7 +12,7 @@ import { Sheet, SheetActions } from "@/ui/Sheet";
 import { Swap } from "@/ui/Swap";
 import { toast } from "@/ui/Toast";
 import { type AdminShare, type AdminUser, adminError, blank, ensureSuccess, number, relativeTime } from "./api";
-import { Badge, type Column, CountLine, DataTable, ErrorNote, LoadingRows, oneLine, Present, SearchField, UserLabel, useLast, useResetOn, useSheet } from "./components";
+import { Badge, type Column, CountLine, DataTable, ErrorNote, Fact, LoadingRows, oneLine, Present, SearchField, UserLabel, useLast, useResetOn, useSheet } from "./components";
 import { UserSearch } from "./UserSearch";
 
 const ownerName = (s: AdminShare) => blank(s.ownerName) ?? s.ownerEmail ?? s.ownerId.slice(0, 8);
@@ -59,7 +59,7 @@ export function Shares() {
         <div className="min-w-0 flex-1 basis-60">
           <SearchField label="Search shares" placeholder="Name, email or ID" value={search} onChange={setSearch} />
         </div>
-        <Button onClick={() => creating.show(true)}>
+        <Button className="max-sm:w-full" onClick={() => creating.show(true)}>
           <Plus className="size-5" aria-hidden /> New share
         </Button>
       </div>
@@ -80,13 +80,13 @@ export function Shares() {
                 onOpen={editing.show}
                 mobile={(s) => (
                   <span className="block space-y-1.5">
-                    <span className="flex items-baseline justify-between gap-2">
-                      <span className="min-w-0 text-body text-text">
-                        {ownerName(s)} <span aria-label="shares with" className="text-text-3">→</span> {viewerName(s)}
-                      </span>
-                      <span className="shrink-0 text-caption text-text-3">{relativeTime(s.createdAt)}</span>
+                    <span className="block text-body text-pretty text-text">
+                      {ownerName(s)} <span aria-label="shares with" className="text-text-3">→</span> {viewerName(s)}
                     </span>
-                    {(s.showEarnings || s.blocked || s.muted) && <ShareBadges share={s} />}
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      {(s.showEarnings || s.blocked || s.muted) && <ShareBadges share={s} />}
+                      <span className="text-caption text-text-3 tabular">{relativeTime(s.createdAt)}</span>
+                    </span>
                   </span>
                 )}
               />
@@ -127,7 +127,7 @@ function PickedUser({ title, hint, user, other, onPick }: { title: string; hint:
                 type="button"
                 aria-label={`Change ${title.toLowerCase()}`}
                 onClick={() => pick(null)}
-                className="pressable grid size-11 shrink-0 place-items-center rounded-full text-text-3 hover:bg-surface active:bg-surface"
+                className="press-control grid size-11 shrink-0 place-items-center rounded-full text-text-2 hover:bg-surface active:bg-surface"
               >
                 <X className="size-5" aria-hidden />
               </button>
@@ -201,12 +201,14 @@ function EditShare({ share, open, opens, onClose }: { share: AdminShare | null; 
   const [blocked, setBlocked] = useState(false);
   const [muted, setMuted] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useResetOn(opens, () => {
     setShowEarnings(share?.showEarnings ?? false);
     setBlocked(share?.blocked ?? false);
     setMuted(share?.muted ?? false);
     setSaving(false);
+    setDeleting(false);
     setError(null);
   });
   // The same Sheet closed until the first share is picked, so that opening slides in like the rest.
@@ -234,11 +236,14 @@ function EditShare({ share, open, opens, onClose }: { share: AdminShare | null; 
       destructive: true,
     });
     if (!ok) return;
+    setDeleting(true);
+    setError(null);
     try {
       await ensureSuccess(remove({ share_id: share.id }));
       onClose();
     } catch (e) {
       setError(adminError(e));
+      setDeleting(false);
     }
   };
 
@@ -249,29 +254,23 @@ function EditShare({ share, open, opens, onClose }: { share: AdminShare | null; 
       title="Edit share"
       footer={
         <>
-          <SheetActions onCancel={onClose} cancelDisabled={saving}>
-            <Button loading={saving} disabled={!changed} onClick={save}>
+          <SheetActions onCancel={onClose} cancelDisabled={saving || deleting}>
+            <Button loading={saving} disabled={!changed || deleting} onClick={save}>
               Save
             </Button>
           </SheetActions>
-          <Button block variant="destructive" onClick={del}>
+          <Button block variant="destructive" loading={deleting} disabled={saving} onClick={del}>
             Delete share
           </Button>
         </>
       }
     >
-      <dl className="mb-1 overflow-hidden rounded-lg bg-surface [&>div:not(:last-child)]:border-b [&>div:not(:last-child)]:border-separator">
-        <div className="flex justify-between gap-4 px-4 py-3">
-          <dt className="text-body text-text">Owner</dt>
-          <dd className="min-w-0 truncate text-body text-text-2">{ownerName(share)}</dd>
-        </div>
-        <div className="flex justify-between gap-4 px-4 py-3">
-          <dt className="text-body text-text">Viewer</dt>
-          <dd className="min-w-0 truncate text-body text-text-2">{viewerName(share)}</dd>
-        </div>
+      <dl className="grouped-separators mb-2 overflow-hidden rounded-lg bg-surface shadow-subtle">
+        <Fact label="Owner">{ownerName(share)}</Fact>
+        <Fact label="Viewer">{viewerName(share)}</Fact>
       </dl>
       <p className="mb-5 px-1 text-footnote text-text-3">To change who is in the share, delete it and create a new one.</p>
-      <div className="overflow-hidden rounded-lg bg-surface [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-separator">
+      <div className="grouped-separators overflow-hidden rounded-lg bg-surface shadow-subtle">
         <ToggleRow title="Show earnings" checked={showEarnings} onCheckedChange={setShowEarnings} />
         <ToggleRow title="Hidden" checked={blocked} onCheckedChange={setBlocked} />
         <ToggleRow title="Muted" checked={muted} onCheckedChange={setMuted} />

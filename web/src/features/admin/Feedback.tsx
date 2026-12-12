@@ -5,14 +5,13 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { Avatar } from "@/ui/Avatar";
 import { Button } from "@/ui/Button";
-import { cn } from "@/ui/cn";
-import { Collapse } from "@/ui/Collapse";
 import { EmptyState } from "@/ui/EmptyState";
 import { SegmentedControl } from "@/ui/SegmentedControl";
 import { Swap } from "@/ui/Swap";
 import { toast } from "@/ui/Toast";
+import { useRowMotion } from "@/ui/rowMotion";
 import { type AdminFeedback, adminError, blank, dateTimeText, ensureSuccess, relativeTime } from "./api";
-import { Badge, BackButton, LoadingRows, Present, rowPress, SplitView, TextArea, useRowMotion } from "./components";
+import { Badge, BackButton, ErrorNote, fittedSegments, LoadingRows, Present, SplitView, TextArea } from "./components";
 
 type Show = "unanswered" | "answered" | "all";
 
@@ -33,6 +32,7 @@ export function FeedbackInbox() {
       <div className="mb-3">
         <SegmentedControl
           aria-label="Show"
+          className={fittedSegments}
           value={show}
           onValueChange={setShow}
           options={[
@@ -50,7 +50,7 @@ export function FeedbackInbox() {
           ) : items.length === 0 ? (
             <EmptyState icon={MessagesSquare} title={show === "unanswered" ? "All caught up" : "No feedback"} />
           ) : (
-            <ul aria-label="Feedback" className="overflow-hidden rounded-lg bg-surface [&>li:not(:last-child)]:border-b [&>li:not(:last-child)]:border-separator">
+            <ul aria-label="Feedback" className="grouped-separators overflow-hidden rounded-lg bg-surface shadow-subtle [--row-text-inset:4rem]">
               <AnimatePresence initial={false}>
                 {items.map((f) => (
                   <motion.li key={f.id} {...rowMotion}>
@@ -58,7 +58,7 @@ export function FeedbackInbox() {
                       type="button"
                       onClick={() => setSelectedId(f.id)}
                       aria-current={f.id === selectedId || undefined}
-                      className={cn("flex min-h-14 w-full items-start gap-3 px-4 py-3 text-start aria-[current]:bg-surface-2", rowPress)}
+                      className="row-interactive flex min-h-14 w-full items-start gap-3 px-4 py-3 text-start aria-[current]:bg-brand/10"
                     >
                       <Avatar src={f.userProfilePicture} name={sender(f)} size={36} decorative />
                       <span className="min-w-0 flex-1">
@@ -66,8 +66,8 @@ export function FeedbackInbox() {
                           <span className="min-w-0 flex-1 truncate text-body font-medium text-text">{sender(f)}</span>
                           {!answered(f) && <Badge tone="warning">New</Badge>}
                         </span>
-                        <span className="line-clamp-2 text-footnote text-text-2">{f.message}</span>
-                        <span className="text-caption text-text-3">{relativeTime(f.createdAt)}</span>
+                        <span className="mt-0.5 line-clamp-2 text-footnote wrap-anywhere text-text-2">{f.message}</span>
+                        <span className="mt-1 block text-caption text-text-3 tabular">{relativeTime(f.createdAt)}</span>
                       </span>
                     </button>
                   </motion.li>
@@ -87,11 +87,11 @@ export function FeedbackInbox() {
       detail={
         selected ? (
           <FeedbackDetail key={selected.id} item={selected} onBack={() => setSelectedId(null)} />
-        ) : (
-          <div className="hidden rounded-lg bg-surface lg:block">
+        ) : items.length > 0 ? (
+          <div className="hidden rounded-lg bg-surface shadow-subtle lg:block">
             <EmptyState icon={MessagesSquare} title="Pick a message" />
           </div>
-        )
+        ) : null
       }
     />
   );
@@ -120,18 +120,18 @@ function FeedbackDetail({ item, onBack }: { item: AdminFeedback; onBack: () => v
   return (
     <div>
       <BackButton narrowOnly onClick={onBack}>Feedback</BackButton>
-      <div className="mb-4 rounded-lg bg-surface p-4">
+      <div className="mb-4 rounded-lg bg-surface p-4 wrap-anywhere shadow-subtle">
         <div className="mb-3 flex items-center gap-3">
           <Avatar src={item.userProfilePicture} name={sender(item)} size={40} decorative />
           <div className="min-w-0">
-            <p className="truncate text-body font-semibold text-text">{sender(item)}</p>
-            <p className="truncate text-footnote text-text-2">{item.userEmail}</p>
+            <p className="text-body font-semibold text-text">{sender(item)}</p>
+            {sender(item) !== item.userEmail && <p className="text-footnote text-text-2">{item.userEmail}</p>}
           </div>
         </div>
         <p className="text-body whitespace-pre-wrap text-text">{item.message}</p>
-        <p className="mt-3 text-caption text-text-3">{dateTimeText(item.createdAt)}</p>
+        <p className="mt-3 text-caption text-text-3 tabular">{dateTimeText(item.createdAt)}</p>
       </div>
-      <div className="rounded-lg bg-surface p-4">
+      <div className="rounded-lg bg-surface p-4 shadow-subtle">
         <TextArea
           label="Write a reply"
           value={reply}
@@ -143,9 +143,7 @@ function FeedbackDetail({ item, onBack }: { item: AdminFeedback; onBack: () => v
               : "The user gets a push notification with your reply."
           }
         />
-        <Collapse open={error !== null}>
-          {error && <p role="alert" className="pt-2 text-footnote text-danger">{error}</p>}
-        </Collapse>
+        <ErrorNote message={error} className="pt-3" />
         <Button className="mt-4" block loading={sending} disabled={reply.trim() === ""} onClick={send}>
           Send
         </Button>
