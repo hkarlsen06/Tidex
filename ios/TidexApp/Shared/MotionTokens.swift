@@ -78,8 +78,16 @@ enum MotionTokens {
   /// Keep velocity across the last finger update and the return animation.
   static func dragSpring(tracking: Bool, reduceMotion: Bool) -> Animation? {
     guard !reduceMotion else { return nil }
-    return .spring(
-      response: tracking ? 0.085 : 0.28, dampingFraction: 0.98, blendDuration: 0.06)
+    return .spring(response: tracking ? 0.085 : 0.22, dampingFraction: 0.98, blendDuration: 0)
+  }
+
+  static func replyReturn(offset: CGFloat, velocity: CGFloat, reduceMotion: Bool) -> Animation? {
+    guard !reduceMotion, offset != 0 else { return nil }
+    let duration = 0.22
+    // Match the release speed, but limit how far a fast flick can carry the bubble.
+    let startX = 0.3
+    let startY = min(0.4, max(-0.32, -velocity / offset * duration * startX))
+    return .timingCurve(startX, startY, 0.3, 1, duration: duration)
   }
 
   static func instant(reduceMotion: Bool) -> Animation {

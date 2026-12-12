@@ -751,8 +751,9 @@ struct FriendsChatMessageRowContent: View {
       velocity: value.velocity.width
     )
 
-    let reset = MotionTokens.dragSpring(tracking: false, reduceMotion: reduceMotion)
-    withAnimation(reset, completionCriteria: .logicallyComplete) {
+    let reset = MotionTokens.replyReturn(
+      offset: renderedReplySwipeOffset, velocity: value.velocity.width, reduceMotion: reduceMotion)
+    withAnimation(reset, completionCriteria: .removed) {
       replySwipeOffset = 0
     } completion: {
       guard activeReplySwipePayloadId == id, replySwipeOffset == 0 else { return }
