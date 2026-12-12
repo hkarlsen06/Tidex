@@ -19,6 +19,7 @@ private let maxChipCount = 5
 /// Horizontal scrollable chips showing frequently used time range combinations
 /// Chips are sorted by popularity (most used on the left)
 struct RecentTimesChips: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @ScaledMetric(relativeTo: .caption) private var chipBarHeight: CGFloat = 44
   /// Callback when user taps a time range chip
   let onSelect: (TimeRangeCount) -> Void
@@ -42,30 +43,26 @@ struct RecentTimesChips: View {
   }
 
   var body: some View {
-    Group {
-      if visibleRanges.isEmpty {
-        Color.clear
-          .frame(height: max(44, chipBarHeight))
-      } else {
-        ScrollView(.horizontal, showsIndicators: false) {
-          HStack(spacing: chipSpacing) {
-            ForEach(visibleRanges) { range in
-              RecentTimeChip(
-                range: range, isSelected: range.id == activeRangeId, height: chipBarHeight
-              ) {
-                onSelect(range)
-              }
-            }
+    ScrollView(.horizontal, showsIndicators: false) {
+      HStack(spacing: chipSpacing) {
+        ForEach(visibleRanges) { range in
+          RecentTimeChip(
+            range: range, isSelected: range.id == activeRangeId, height: chipBarHeight
+          ) {
+            onSelect(range)
           }
         }
-        .frame(height: max(44, chipBarHeight))
       }
     }
+    .frame(height: visibleRanges.isEmpty ? 0 : max(44, chipBarHeight))
+    .accessibilityHidden(visibleRanges.isEmpty)
     .onAppear {
       loadTimeRangeCountsIfNeeded()
     }
     .onReceive(NotificationCenter.default.publisher(for: .shiftsDidChange)) { _ in
-      loadTimeRangeCountsIfNeeded()
+      MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
+        loadTimeRangeCountsIfNeeded()
+      }
     }
   }
 

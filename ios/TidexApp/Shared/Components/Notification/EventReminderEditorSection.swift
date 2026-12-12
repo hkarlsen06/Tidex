@@ -49,6 +49,7 @@ struct EventReminderEditorSection: View {
           .foregroundStyle(Color.tidexTextMuted)
       }
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
     .sheet(isPresented: $showTimePickerSheet) {
       Group {
         if isAllDay {
@@ -124,8 +125,10 @@ struct EventReminderEditorSection: View {
                 .accessibilityHidden(true)
             }
           }
+          .frame(minHeight: 44)
+          .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TidexPressStyle())
         .disabled(!isEditable)
         .accessibilityIdentifier("event-reminder-row-\(index)")
       }
@@ -146,8 +149,10 @@ struct EventReminderEditorSection: View {
           .font(.tidexLabel)
           .foregroundStyle(Color.tidexBlueText)
       }
+      .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+      .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
   }
 
   private func defaultAnchorTime() -> Date {
