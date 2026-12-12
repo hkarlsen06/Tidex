@@ -1,0 +1,105 @@
+[
+  {
+    "slug": "lyriclint",
+    "name": "LyricLint",
+    "domain": "status.lyriclint.com",
+    "website": "https://lyriclint.com",
+    "logo": "lyriclint.svg",
+    "description": "Live availability for the editor and the services behind it.",
+    "checks": [
+      {
+        "name": "Website",
+        "url": "https://lyriclint.com/",
+        "keyword": "LyricLint",
+        "name_nb": "Nettside"
+      },
+      {
+        "name": "Editor",
+        "url": "https://lyriclint.com/workbench",
+        "keyword": "<html",
+        "name_nb": "Tekstredigering"
+      },
+      {
+        "name": "Rules assistant API",
+        "url": "https://api.lyriclint.com/health",
+        "keyword": "\"status\":\"ok\"",
+        "name_nb": "Regelassistent"
+      }
+    ],
+    "description_nb": "Status for tekstredigeringen og regelassistenten.",
+    "languages": [
+      "en"
+    ]
+  },
+  {
+    "slug": "paeonia",
+    "name": "Paeonia",
+    "domain": "status.paeonia.no",
+    "website": "https://paeonia.no",
+    "logo": "paeonia.svg",
+    "description": "Live availability for Paeonia, from the website to your shared space.",
+    "checks": [
+      {
+        "name": "Website",
+        "url": "https://paeonia.no/",
+        "keyword": "Paeonia",
+        "name_nb": "Nettside"
+      },
+      {
+        "name": "App API",
+        "url": "https://api.paeonia.no/version",
+        "name_nb": "App-API"
+      },
+      {
+        "name": "Media service",
+        "url": "https://actions.paeonia.no/media",
+        "keyword": "invalid media link",
+        "status": "400",
+        "name_nb": "Medietjeneste"
+      }
+    ],
+    "description_nb": "Status for Paeonia og tjenestene i appen.",
+    "languages": [
+      "en",
+      "nb-NO"
+    ]
+  },
+  {
+    "slug": "tidex",
+    "name": "Tidex",
+    "domain": "status.tidex.no",
+    "website": "https://tidex.no",
+    "logo": "tidex.png",
+    "description": "Live availability for Tidex and the services that keep your shifts in sync.",
+    "checks": [
+      {
+        "name": "Website",
+        "url": "https://tidex.no/",
+        "keyword": "Tidex",
+        "name_nb": "Nettside"
+      },
+      {
+        "name": "App services",
+        "url": "https://convex.tidex.no/version",
+        "name_nb": "App-tjenester"
+      },
+      {
+        "name": "Calendar and attachments",
+        "url": "https://actions.tidex.no/health",
+        "keyword": "\"ok\":true",
+        "name_nb": "Kalender og vedlegg"
+      },
+      {
+        "name": "Sign-in",
+        "url": "https://clerk.tidex.no/v1/environment?_is_native=true",
+        "keyword": "\"user_settings\"",
+        "name_nb": "Innlogging"
+      }
+    ],
+    "description_nb": "Status for Tidex og tjenestene som holder vaktene dine synkronisert.",
+    "languages": [
+      "en",
+      "nb-NO"
+    ]
+  }
+]

@@ -1,0 +1,23 @@
+[Unit]
+Description=Private incident editor for Tidex and Paeonia
+[Service]
+User=administrator
+WorkingDirectory=/srv/uptime
+RuntimeDirectory=uptime-publisher
+RuntimeDirectoryMode=0700
+UMask=0077
+EnvironmentFile=/etc/uptime-publisher/host
+LoadCredential=owner:/etc/uptime-publisher/owner
+ExecStart=/usr/bin/python3 -B operator/publish.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+InaccessiblePaths=/srv/uptime/data/kuma /srv/uptime/secrets /srv/uptime/data/relay
+ReadWritePaths=/srv/uptime/data/notices
+RestrictAddressFamilies=AF_UNIX
+[Install]
+WantedBy=multi-user.target

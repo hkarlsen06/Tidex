@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh public status snapshots every 30 seconds
+[Timer]
+OnBootSec=35
+OnUnitActiveSec=30
+AccuracySec=1
+[Install]
+WantedBy=timers.target

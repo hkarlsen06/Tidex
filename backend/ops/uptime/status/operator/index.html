@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Publish an incident</title>
+    <link rel="stylesheet" href="/editor.css" />
+    <script src="/editor.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header><strong>Incident desk</strong><span>Private</span></header>
+      <h1>Service updates</h1>
+      <form id="form">
+        <div class="app">
+          <label
+            >Public page<select id="product">
+              <option value="tidex">Tidex</option>
+              <option value="paeonia">Paeonia</option>
+            </select></label
+          >
+          <a id="live" target="_blank" rel="noopener">View status page ↗</a>
+        </div>
+        <label>Incident<select id="incident"></select></label>
+        <fieldset id="fields" disabled>
+          <label id="title-field"
+            >Public title<input id="title" maxlength="140" required placeholder="What are people experiencing?"
+          /></label>
+          <label
+            >Status<select id="stage">
+              <option value="investigating">Investigating</option>
+              <option value="identified">Identified</option>
+              <option value="monitoring">Monitoring</option>
+              <option value="maintenance">Maintenance</option>
+              <option value="resolved">Resolved</option>
+            </select></label
+          >
+          <label
+            >Public message<textarea
+              id="message"
+              rows="6"
+              maxlength="4000"
+              placeholder="Who is affected, what is happening and when will you update them?"
+              required
+            ></textarea>
+          </label>
+          <small
+            >Everyone can read these updates on the status page and in its RSS feed. Leave out customer details,
+            internal links and secrets.</small
+          >
+          <button id="review">Review update</button>
+        </fieldset>
+        <section id="preview" hidden>
+          <span id="target"></span>
+          <h2 id="heading"></h2>
+          <p id="body"></p>
+          <div><button type="button" id="publish">Publish</button><button type="button" id="edit">Edit</button></div>
+        </section>
+      </form>
+      <div id="result" role="status"></div>
+      <section id="recent"></section>
+    </main>
+  </body>
+</html>

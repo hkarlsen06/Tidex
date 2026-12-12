@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-brand="__SLUG__">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="Availability, response times and incident updates for __NAME__." />
+    <title>__NAME__ status</title>
+    <link rel="icon" href="/brand/__LOGO__" />
+    <link rel="alternate" type="application/rss+xml" title="__NAME__ status" href="/status/__SLUG__/rss" />
+    <link rel="preload" href="/brand/plex-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/status.css" />
+    <script src="/status.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="shell nav">
+        <a class="product" href="https://__SLUG__.no"
+          ><img src="/brand/__LOGO__" alt="" width="36" height="36" />__NAME__</a
+        >
+        <span class="product-page">Status</span>
+        <div class="tools">
+          <label class="language"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <ellipse cx="12" cy="12" rx="4" ry="9" />
+              <path d="M3 12h18" /></svg
+            ><span id="code">EN</span
+            ><select aria-label="Language / Språk" id="lang">
+              <option value="en">English</option>
+              <option value="nb">Norsk</option>
+            </select></label
+          >
+          <a class="rss" href="/status/__SLUG__/rss"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 4a16 16 0 0 1 16 16M4 10a10 10 0 0 1 10 10" />
+              <circle cx="5" cy="19" r="1.35" fill="currentColor" /></svg
+            ><span id="rss">RSS feed</span></a
+          >
+        </div>
+      </div>
+    </header>
+    <main class="shell">
+      <section class="hero" data-tone="unknown" id="hero">
+        <svg viewBox="0 0 548 220" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" id="art"></svg>
+        <div class="summary" role="status">
+          <div class="signal"><svg viewBox="0 0 24 24" id="mark" aria-hidden="true"></svg></div>
+          <h1 id="headline">Checking services…</h1>
+          <p id="checked"></p>
+        </div>
+        <button id="refresh">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1.2 6M20 4v6h-6" /></svg>
+        </button>
+      </section>
+      <noscript
+        >JavaScript is required for live service history.
+        <a href="/status/__SLUG__/rss">Read incident updates via RSS</a>.</noscript
+      >
+      <section id="active" hidden></section>
+      <section id="monitors" hidden>
+        <div class="heading">
+          <h2 id="history"></h2>
+          <div class="switch" role="group" id="periods"></div>
+        </div>
+        <div id="services"></div>
+        <div class="key">
+          <span id="method"></span>
+          <div id="legend"></div>
+        </div>
+      </section>
+      <section class="events" id="events" hidden>
+        <div class="heading">
+          <h2 id="past"></h2>
+          <span id="scope"></span>
+        </div>
+        <div id="timeline"></div>
+      </section>
+    </main>
+    <footer class="shell"><a href="https://__SLUG__.no">__SLUG__.no  ↗</a><span id="policy"></span></footer>
+    <div id="hint" role="tooltip" hidden></div>
+  </body>
+</html>

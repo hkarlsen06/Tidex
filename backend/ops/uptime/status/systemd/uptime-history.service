@@ -1,0 +1,20 @@
+[Unit]
+Description=Export public Kuma totals and incident messages
+After=docker.service
+[Service]
+Type=oneshot
+User=administrator
+WorkingDirectory=/srv/uptime
+ExecStart=/usr/bin/python3 -B scripts/status_snapshot.py
+TimeoutStartSec=25
+UMask=0022
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+InaccessiblePaths=/srv/uptime/secrets /srv/uptime/data/relay
+ReadWritePaths=/srv/uptime/assets/status
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=localhost
