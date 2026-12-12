@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import { useMemo } from "react";
 import { MultiDateCalendar } from "@/features/shifts/MultiDateCalendar";
 import { formatTimeRange } from "@/features/shifts/format";
@@ -9,7 +9,7 @@ import { Collapse } from "@/ui/Collapse";
 import { fade } from "@/ui/motion";
 import { FadeIn } from "@/ui/Reveal";
 import type { CarriedShiftPay } from "./carriedPay";
-import { OnboardingButton } from "./parts";
+import { OnboardingButton, OnboardingStage } from "./parts";
 import type { SaveStatus } from "./useSetup";
 
 type Phase = { kind: "saving" } | { kind: "failed"; message: string } | { kind: "carried"; pay: CarriedShiftPay } | { kind: "ready" };
@@ -24,7 +24,7 @@ function Line({ label, amount, currency }: { label: string; amount: number; curr
   return (
     <div className="flex items-baseline justify-between gap-3 text-subheadline">
       <span className="text-text-2">{label}</span>
-      <span className="tabular text-text">
+      <span className="max-w-3/5 shrink-0 text-end tabular wrap-anywhere text-text">
         {amount < 0 ? "−" : ""}
         {formatMoney(Math.abs(amount), currency)}
       </span>
@@ -50,7 +50,7 @@ function CarriedOverview({ pay }: { pay: CarriedShiftPay }) {
         return (
           <div key={month} className="flex flex-col gap-2">
             <h2 className="text-headline text-text first-letter:uppercase">{title}</h2>
-            <div className="pointer-events-none" aria-hidden>
+            <div inert aria-hidden>
               <MultiDateCalendar
                 year={year}
                 month={number}
@@ -72,7 +72,7 @@ function CarriedOverview({ pay }: { pay: CarriedShiftPay }) {
         </div>
         {pay.supplementPay > 0 && <Line label={t("shifts.totalSupplement")} amount={pay.supplementPay} currency={pay.currency} />}
         {pay.breakDeduction > 0 && <Line label={t("shifts.breakDeduction")} amount={-pay.breakDeduction} currency={pay.currency} />}
-        <div className="mt-2 flex items-baseline justify-between gap-3" data-testid="onboarding.result.gross">
+        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-separator pt-3" data-testid="onboarding.result.gross">
           <span className="text-body font-medium text-text">{t("shifts.grossPay")}</span>
           <Money amount={pay.gross} currency={pay.currency} className="text-title3 font-semibold text-text" />
         </div>
@@ -138,9 +138,9 @@ export function ResultScreen({
     // The live region stays while the phases crossfade inside it, so each new phase is read out.
     <div className="relative flex flex-1 flex-col" aria-live="polite" aria-busy={phase.kind === "saving"}>
       <AnimatePresence initial={false} mode="popLayout">
-        <motion.div
+        <OnboardingStage
           key={phase.kind}
-          className="flex flex-1 flex-col items-center gap-6 text-center"
+          className="flex flex-1 flex-col items-center gap-6 text-center wrap-anywhere"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1, transition: fade.in }}
           exit={{ opacity: 0, transition: fade.out }}
@@ -149,8 +149,8 @@ export function ResultScreen({
           {phase.kind === "failed" && <CircleAlert className="size-16 animate-pop-in text-danger max-md:mt-auto" aria-hidden />}
           {phase.kind === "ready" && <CircleCheck className="size-16 animate-pop-in text-success max-md:mt-auto" aria-hidden />}
           <div className="flex flex-col gap-2">
-            <h1 className="text-title font-bold text-text">{title}</h1>
-            <p className="text-body text-text-2">{t(subtitles[phase.kind])}</p>
+            <h1 className="text-title font-bold text-balance text-text">{title}</h1>
+            <p className="text-body text-pretty text-text-2">{t(subtitles[phase.kind])}</p>
           </div>
 
           {phase.kind === "failed" && <ErrorBanner className="w-full text-start">{phase.message}</ErrorBanner>}
@@ -204,7 +204,7 @@ export function ResultScreen({
               </>
             )}
           </div>
-        </motion.div>
+        </OnboardingStage>
       </AnimatePresence>
     </div>
   );

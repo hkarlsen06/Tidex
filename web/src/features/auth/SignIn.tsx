@@ -1,6 +1,6 @@
 import { useSignIn } from "@clerk/react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, TriangleAlert, X } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { signupTerms } from "@/app/storage";
@@ -16,9 +16,7 @@ import {
   AuthScreen,
   PreAuthBackButton,
   CodeInput,
-  CredentialGroup,
   CredentialInput,
-  FieldError,
   FooterLinks,
   footerLink,
   OAuthButtons,
@@ -169,23 +167,12 @@ export function SignIn() {
   const messages = (
     <MessageSlot message={prompt ?? error ?? success}>
       {prompt && (
-        <div role="alert" className="rounded-md border border-danger/30 bg-danger/15 p-4">
-          <div className="flex items-start gap-3">
-            <TriangleAlert className="mt-0.5 size-5 shrink-0 text-danger" aria-hidden />
-            <p className="flex-1 text-subheadline text-text">{prompt}</p>
-            <button
-              type="button"
-              onClick={() => setPrompt(null)}
-              aria-label={t("common.dismiss")}
-              className="-m-3 grid size-11 shrink-0 place-items-center text-text-3 transition-colors hover:text-text"
-            >
-              <X className="size-4" aria-hidden />
-            </button>
-          </div>
-          <Button block className="mt-4" onClick={() => navigate({ to: "/sign-up" })}>
-            {t("login.createAccount")}
-          </Button>
-        </div>
+        <ErrorBanner
+          onDismiss={() => setPrompt(null)}
+          action={<Button block onClick={() => navigate({ to: "/sign-up" })}>{t("login.createAccount")}</Button>}
+        >
+          {prompt}
+        </ErrorBanner>
       )}
       {error && <ErrorBanner onDismiss={() => setError(null)}>{error}</ErrorBanner>}
       {success && <SuccessBanner onDismiss={() => setSuccess(null)}>{success}</SuccessBanner>}
@@ -200,8 +187,8 @@ export function SignIn() {
         {step === "code" ? (
           <div className="flex flex-col gap-6">
             <div className="text-center">
-              <h1 className="text-title3 font-semibold text-text">{t("otp.title")}</h1>
-              <p className="mt-2 text-body text-text-2">{t("otp.subtitle", email.trim())}</p>
+              <h1 className="text-title font-bold text-balance text-text">{t("otp.title")}</h1>
+              <p className="mt-2 text-body wrap-anywhere text-text-2">{t("otp.subtitle", email.trim())}</p>
             </div>
             {messages}
             <form
@@ -211,10 +198,7 @@ export function SignIn() {
                 void verify();
               }}
             >
-              <div className="flex flex-col gap-1.5">
-                <CodeInput value={code} onChange={setCode} onComplete={(v) => void verify(v)} invalid={!!codeError} disabled={loading} />
-                <FieldError field="code">{codeError}</FieldError>
-              </div>
+              <CodeInput value={code} onChange={setCode} onComplete={(v) => void verify(v)} error={codeError} disabled={loading} />
               <Button type="submit" block disabled={loading || code.length < 6}>
                 {t("otp.submitButton")}
               </Button>
@@ -238,7 +222,7 @@ export function SignIn() {
             </div>
           </div>
         ) : (
-          <div className="flex flex-col gap-6">
+          <div className="relative flex flex-col gap-6">
             <PreAuthBackButton />
             <AuthHero title="login.title" />
             {messages}
@@ -249,35 +233,31 @@ export function SignIn() {
               <Swap id={showEmailForm ? "form" : "reveal"}>
                 {showEmailForm ? (
                   <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
-                    <div className="flex flex-col gap-1.5">
-                      <CredentialGroup>
-                        <CredentialInput
-                          type="email"
-                          name="email"
-                          autoComplete="username"
-                          inputMode="email"
-                          autoCapitalize="none"
-                          spellCheck={false}
-                          placeholder={t("signup.email.placeholder")}
-                          aria-label={t("signup.email.reveal")}
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          invalid={!!fieldErrors.email}
-                          autoFocus={!email}
-                        />
-                        <CredentialInput
-                          type={showPassword ? "text" : "password"}
-                          name="password"
-                          autoComplete="current-password"
-                          placeholder={t("login.passwordPlaceholder")}
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          invalid={!!fieldErrors.password}
-                          trailing={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
-                        />
-                      </CredentialGroup>
-                      <FieldError field="email">{fieldErrors.email}</FieldError>
-                      <FieldError field="password">{fieldErrors.password}</FieldError>
+                    <div className="flex flex-col gap-3">
+                      <CredentialInput
+                        type="email"
+                        name="email"
+                        autoComplete="username"
+                        inputMode="email"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        placeholder={t("signup.email.placeholder")}
+                        aria-label={t("signup.email.reveal")}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        error={fieldErrors.email}
+                        autoFocus={!email}
+                      />
+                      <CredentialInput
+                        type={showPassword ? "text" : "password"}
+                        name="password"
+                        autoComplete="current-password"
+                        placeholder={t("login.passwordPlaceholder")}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        error={fieldErrors.password}
+                        trailing={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
+                      />
                     </div>
                     <Button type="submit" block disabled={loading}>
                       {t("login.submitButton")}

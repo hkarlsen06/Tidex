@@ -4,9 +4,9 @@ import { type Ref, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { MultiDateCalendar } from "@/features/shifts/MultiDateCalendar";
 import { TimeRangeInput } from "@/features/shifts/TimeRangeInput";
 import { currentLocale, t } from "@/i18n";
-import { useRowMotion } from "@/features/settings/rowMotion";
 import { defaultHourlyWage, formatMoney, Money } from "@/ui";
 import { Swap } from "@/ui/Swap";
+import { useRowMotion } from "@/ui/rowMotion";
 import { DEMO_PRESETS, demoPay, demoShift, suggestedDate } from "./demoPay";
 import { BackButton, CurrencyCapsule, linkButton, OnboardingButton } from "./parts";
 import type { CarriedShift } from "./storage";
@@ -43,7 +43,7 @@ function PaySummary({ lines, net, rate, currency, ref }: { lines: DemoLine[]; ne
             <motion.li key={`${line.kind}-${"supplement" in line ? line.supplement : ""}`} {...rowMotion}>
               <div className="flex items-baseline justify-between gap-3 py-px text-subheadline">
                 <span className="text-text-2 tabular">{lineLabel(line, currency)}</span>
-                <span className="tabular text-text">
+                <span className="max-w-3/5 shrink-0 text-end tabular wrap-anywhere text-text">
                   {line.amount < 0 ? "−" : ""}
                   {formatMoney(Math.abs(line.amount), currency)}
                 </span>
@@ -52,7 +52,7 @@ function PaySummary({ lines, net, rate, currency, ref }: { lines: DemoLine[]; ne
           ))}
         </AnimatePresence>
       </ul>
-      <p className="text-footnote text-text-3">{t("onboarding.addSimulator.exampleRate", formatMoney(rate, currency))}</p>
+      <p className="text-footnote tabular text-text-3">{t("onboarding.addSimulator.exampleRate", formatMoney(rate, currency))}</p>
     </div>
   );
 }
@@ -115,7 +115,7 @@ export function DemoScreen({
     });
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[860px] flex-col min-[700px]:grid min-[700px]:min-h-0 min-[700px]:grid-cols-[minmax(0,400px)_minmax(0,360px)] min-[700px]:grid-rows-[auto_auto_1fr] min-[700px]:content-start min-[700px]:justify-center min-[700px]:gap-x-8">
+    <div className="mx-auto flex min-h-dvh w-full max-w-[860px] flex-col min-[700px]:grid min-[700px]:min-h-0 min-[700px]:grid-cols-[minmax(0,400px)_minmax(0,360px)] min-[700px]:grid-rows-[auto_auto_1fr] min-[700px]:content-start min-[700px]:justify-center min-[700px]:gap-x-8 min-[700px]:px-5">
       <header className="sticky top-0 z-10 grid grid-cols-[1fr_auto_1fr] items-center bg-background px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 min-[700px]:col-span-full min-[700px]:px-0">
         <div className="justify-self-start">
           <BackButton onClick={onBack} />
@@ -147,7 +147,7 @@ export function DemoScreen({
 
       <section
         ref={panelRef}
-        className="sticky bottom-0 z-10 mt-auto bg-background px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] min-[700px]:static min-[700px]:mt-0 min-[700px]:px-0 min-[700px]:pt-0"
+        className="sticky bottom-0 z-10 mt-auto border-t border-separator bg-background px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] [@media(max-height:36rem)]:static min-[700px]:static min-[700px]:mt-0 min-[700px]:border-t-0 min-[700px]:px-0 min-[700px]:pt-0"
         aria-live="polite"
       >
         <div className="mx-auto flex w-full max-w-[460px] flex-col items-center gap-3 min-[700px]:max-w-none min-[700px]:items-stretch">

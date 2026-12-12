@@ -13,9 +13,7 @@ import {
   AuthScreen,
   PreAuthBackButton,
   CodeInput,
-  CredentialGroup,
   CredentialInput,
-  FieldError,
   FooterLinks,
   footerLink,
   OAuthButtons,
@@ -176,8 +174,8 @@ export function SignUp() {
         {step === "verify" ? (
           <div className="flex flex-col gap-6">
             <div className="text-center">
-              <h1 className="text-title3 font-semibold text-text">{t("signup.verify.title")}</h1>
-              <p className="mt-2 text-body text-text-2">{t("signup.verify.subtitle", email.trim())}</p>
+              <h1 className="text-title font-bold text-balance text-text">{t("signup.verify.title")}</h1>
+              <p className="mt-2 text-body wrap-anywhere text-text-2">{t("signup.verify.subtitle", email.trim())}</p>
               <p className="mt-2 text-footnote text-text-3">{t("signup.verify.hint")}</p>
             </div>
             {messages}
@@ -188,10 +186,7 @@ export function SignUp() {
                 void verify();
               }}
             >
-              <div className="flex flex-col gap-1.5">
-                <CodeInput value={code} onChange={setCode} onComplete={(v) => void verify(v)} invalid={!!codeError} disabled={loading} />
-                <FieldError field="code">{codeError}</FieldError>
-              </div>
+              <CodeInput value={code} onChange={setCode} onComplete={(v) => void verify(v)} error={codeError} disabled={loading} />
               <Button type="submit" block disabled={loading || code.length < 6}>
                 {t("otp.submitButton")}
               </Button>
@@ -214,7 +209,7 @@ export function SignUp() {
             </div>
           </div>
         ) : (
-          <div className="flex flex-col gap-6">
+          <div className="relative flex flex-col gap-6">
             <PreAuthBackButton />
             <AuthHero title="signup.title" subtitle={demoShift ? t(demoShift.dates.length > 1 ? "signup.demoShift.many" : "signup.demoShift.one") : t("signup.subtitle")} />
             {messages}
@@ -224,66 +219,52 @@ export function SignUp() {
               {/* The button opens the form in its place; everything under it slides down. */}
               <Swap id={showEmailForm ? "form" : "reveal"}>
                 {showEmailForm ? (
-                  <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="flex flex-col gap-1.5">
-                        <CredentialGroup>
-                          <CredentialInput
-                            name="given-name"
-                            autoComplete="given-name"
-                            autoCapitalize="words"
-                            placeholder={t("signup.firstNamePlaceholder")}
-                            value={firstName}
-                            onChange={(e) => setFirstName(e.target.value)}
-                            invalid={!!fieldErrors.firstName}
-                            autoFocus
-                          />
-                        </CredentialGroup>
-                        <FieldError field="given-name">{fieldErrors.firstName}</FieldError>
-                      </div>
-                      <div className="flex flex-col gap-1.5">
-                        <CredentialGroup>
-                          <CredentialInput
-                            name="family-name"
-                            autoComplete="family-name"
-                            autoCapitalize="words"
-                            placeholder={t("signup.lastNamePlaceholder")}
-                            value={lastName}
-                            onChange={(e) => setLastName(e.target.value)}
-                            invalid={!!fieldErrors.lastName}
-                          />
-                        </CredentialGroup>
-                        <FieldError field="family-name">{fieldErrors.lastName}</FieldError>
-                      </div>
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                      <CredentialGroup>
-                        <CredentialInput
-                          type="email"
-                          name="email"
-                          autoComplete="email"
-                          inputMode="email"
-                          autoCapitalize="none"
-                          spellCheck={false}
-                          placeholder={t("signup.email.placeholder")}
-                          aria-label={t("signup.email.reveal")}
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          invalid={!!fieldErrors.email}
-                        />
-                        <CredentialInput
-                          type={showPassword ? "text" : "password"}
-                          name="new-password"
-                          autoComplete="new-password"
-                          placeholder={t("signup.passwordPlaceholder")}
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          invalid={!!fieldErrors.password}
-                          trailing={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
-                        />
-                      </CredentialGroup>
-                      <FieldError field="email">{fieldErrors.email}</FieldError>
-                      <FieldError field="new-password">{fieldErrors.password}</FieldError>
+                  <form className="@container flex flex-col gap-4" onSubmit={submit} noValidate>
+                    <div className="grid grid-cols-1 gap-3 @[19rem]:grid-cols-2">
+                      <CredentialInput
+                        name="given-name"
+                        autoComplete="given-name"
+                        autoCapitalize="words"
+                        placeholder={t("signup.firstNamePlaceholder")}
+                        value={firstName}
+                        onChange={(e) => setFirstName(e.target.value)}
+                        error={fieldErrors.firstName}
+                        autoFocus
+                      />
+                      <CredentialInput
+                        name="family-name"
+                        autoComplete="family-name"
+                        autoCapitalize="words"
+                        placeholder={t("signup.lastNamePlaceholder")}
+                        value={lastName}
+                        onChange={(e) => setLastName(e.target.value)}
+                        error={fieldErrors.lastName}
+                      />
+                      <CredentialInput
+                        type="email"
+                        className="col-span-full"
+                        name="email"
+                        autoComplete="email"
+                        inputMode="email"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        placeholder={t("signup.email.placeholder")}
+                        aria-label={t("signup.email.reveal")}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        error={fieldErrors.email}
+                      />
+                      <CredentialInput
+                        type={showPassword ? "text" : "password"}
+                        className="col-span-full"
+                        name="new-password"
+                        autoComplete="new-password"
+                        placeholder={t("signup.passwordPlaceholder")}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        error={fieldErrors.password}
+                        trailing={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
+                      />
                     </div>
                     <div id="clerk-captcha" />
                     <Button type="submit" block disabled={loading}>

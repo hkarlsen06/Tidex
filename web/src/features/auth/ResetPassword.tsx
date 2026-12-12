@@ -8,7 +8,7 @@ import { Button } from "@/ui/Button";
 import { LoadingOverlay } from "@/ui/LoadingOverlay";
 import { Swap } from "@/ui/Swap";
 import { clerkCode, clerkMessage, finalizeNavigate, isWrongCode, looksLikeEmail, stopIfOffline } from "./clerkErrors";
-import { CodeInput, CredentialGroup, CredentialInput, FieldError, FooterLinks, footerLink, MessageSlot, useStepStartsAtTop } from "./components";
+import { CodeInput, CredentialInput, FooterLinks, footerLink, MessageSlot, useStepStartsAtTop } from "./components";
 import { authDraft } from "./draft";
 import { PasswordToggle } from "./PasswordToggle";
 
@@ -152,28 +152,23 @@ export function ResetPassword() {
           <div className="flex flex-col gap-6">
             <form className="flex flex-col gap-4" onSubmit={sendCode} noValidate>
               <div className="text-center">
-                <h1 className="text-title3 font-semibold text-text">{t("resetPassword.title")}</h1>
+                <h1 className="text-title font-bold text-balance text-text">{t("resetPassword.title")}</h1>
                 <p className="mt-2 text-body text-text-2">{t("resetPassword.emailSubtitle")}</p>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <CredentialGroup>
-                  <CredentialInput
-                    type="email"
-                    name="email"
-                    autoComplete="username"
-                    inputMode="email"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    placeholder={t("signup.email.placeholder")}
-                    aria-label={t("signup.email.reveal")}
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    invalid={!!fieldError}
-                    autoFocus
-                  />
-                </CredentialGroup>
-                <FieldError field="email">{fieldError}</FieldError>
-              </div>
+              <CredentialInput
+                type="email"
+                name="email"
+                autoComplete="username"
+                inputMode="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder={t("signup.email.placeholder")}
+                aria-label={t("signup.email.reveal")}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                error={fieldError}
+                autoFocus
+              />
               <p className="text-center text-footnote text-text-3">{t("resetPassword.codeHint")}</p>
               <Button type="submit" block disabled={loading}>
                 {t("resetPassword.submitButton")}
@@ -196,13 +191,10 @@ export function ResetPassword() {
             }}
           >
             <div className="text-center">
-              <h1 className="text-title3 font-semibold text-text">{t("otp.title")}</h1>
-              <p className="mt-2 text-body text-text-2">{t("otp.subtitle", email.trim())}</p>
+              <h1 className="text-title font-bold text-balance text-text">{t("otp.title")}</h1>
+              <p className="mt-2 text-body wrap-anywhere text-text-2">{t("otp.subtitle", email.trim())}</p>
             </div>
-            <div className="flex flex-col gap-1.5">
-              <CodeInput value={code} onChange={setCode} onComplete={(v) => void verify(v)} invalid={!!fieldError} disabled={loading} />
-              <FieldError field="code">{fieldError}</FieldError>
-            </div>
+            <CodeInput value={code} onChange={setCode} onComplete={(v) => void verify(v)} error={fieldError} disabled={loading} />
             <Button type="submit" block disabled={loading || code.length < 6}>
               {t("otp.submitButton")}
             </Button>
@@ -216,34 +208,30 @@ export function ResetPassword() {
         {step === "newPassword" && (
           <form className="flex flex-col gap-4" onSubmit={submitPassword} noValidate>
             <div className="text-center">
-              <h1 className="text-title3 font-semibold text-text">{t("resetPassword.newPassword.title")}</h1>
+              <h1 className="text-title font-bold text-balance text-text">{t("resetPassword.newPassword.title")}</h1>
               <p className="mt-2 text-body text-text-2">{t("resetPassword.newPassword.subtitle")}</p>
             </div>
-            <div className="flex flex-col gap-1.5">
-              <CredentialGroup>
-                <CredentialInput
-                  type={showPassword ? "text" : "password"}
-                  name="new-password"
-                  autoComplete="new-password"
-                  placeholder={t("resetPassword.newPasswordPlaceholder")}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  invalid={!!fieldError}
-                  autoFocus
-                  trailing={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
-                />
-                <CredentialInput
-                  type={showPassword ? "text" : "password"}
-                  name="confirm-password"
-                  autoComplete="new-password"
-                  placeholder={t("resetPassword.confirmPasswordPlaceholder")}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  invalid={!!confirmError}
-                />
-              </CredentialGroup>
-              <FieldError field="new-password">{fieldError}</FieldError>
-              <FieldError field="confirm-password">{confirmError}</FieldError>
+            <div className="flex flex-col gap-3">
+              <CredentialInput
+                type={showPassword ? "text" : "password"}
+                name="new-password"
+                autoComplete="new-password"
+                placeholder={t("resetPassword.newPasswordPlaceholder")}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                error={fieldError}
+                autoFocus
+                trailing={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
+              />
+              <CredentialInput
+                type={showPassword ? "text" : "password"}
+                name="confirm-password"
+                autoComplete="new-password"
+                placeholder={t("resetPassword.confirmPasswordPlaceholder")}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                error={confirmError}
+              />
             </div>
             <p className="text-center text-footnote text-text-3">{t("resetPassword.passwordHint")}</p>
             <Button type="submit" block disabled={loading}>

@@ -17,7 +17,7 @@ function PayPreview({ currency }: { currency: string }) {
         <p className="truncate text-subheadline font-semibold text-text first-letter:uppercase">{day}</p>
         <p className="text-footnote text-text-2 tabular">{formatTimeRange("08:00", "16:00")}</p>
       </div>
-      <div className="text-end">
+      <div className="max-w-3/5 shrink-0 text-end wrap-anywhere">
         <p className="text-title3 font-semibold text-text tabular">{formatMoney(pay.gross, currency)}</p>
         <p className="text-footnote text-text-3 tabular">+{formatMoney(pay.supplementPay, currency)}</p>
       </div>
@@ -32,10 +32,10 @@ function FriendsPreview() {
       <Avatar name="Ella" size={44} decorative />
       <div className="min-w-0 flex-1">
         <p className="text-subheadline font-semibold text-text">Ella</p>
-        <p className="truncate text-footnote text-text-2">{t("onboarding.postAuth.purpose.friendsPreviewMessage")}</p>
+        <p className="line-clamp-2 text-footnote text-pretty text-text-2">{t("onboarding.postAuth.purpose.friendsPreviewMessage")}</p>
       </div>
-      <div className="flex flex-col items-end gap-1">
-        <span className="text-caption text-text-3">{ago}</span>
+      <div className="flex shrink-0 flex-col items-end gap-1">
+        <span className="text-caption tabular text-text-3">{ago}</span>
         <span aria-hidden className="size-2.5 rounded-full bg-brand" />
       </div>
     </div>

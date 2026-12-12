@@ -7,8 +7,9 @@ import { BackButton, CurrencyField, OnboardingButton, ScreenHeader } from "./par
 /** What keeps Continue off while the agreement's rates are not there (tariffContinueHint). */
 function tariffHint(draft: WageDraft): string | null {
   if (!draft.canUseTariff || !draft.usePreset || canSaveDraft(draft)) return null;
-  if (draft.isLoadingTariff || (draft.tariffTypeId !== null && draft.tariffVersion === null)) return t("onboarding.wage.tariffLoadingRates");
+  if (draft.isLoadingTariff) return t("onboarding.wage.tariffLoadingRates");
   if (draft.tariffTypeId === null) return t("onboarding.wage.tariffChooseAgreement");
+  if (draft.tariffVersion === null) return null;
   return t("onboarding.wage.tariffChooseLevel");
 }
 

@@ -1,21 +1,20 @@
-import { sampleMonthlyNet } from "@payroll/samplePay";
 import { OTPInput, OTPInputGroup, OTPInputSlot } from "@ui-sdk/react/otp-input";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, Mail } from "lucide-react";
 import { useAnimate, useReducedMotion } from "motion/react";
-import { type InputHTMLAttributes, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { currentLanguage, type MessageKey, t } from "@/i18n";
 import { legalUrl } from "@/app/terms";
+import { PaycheckPreview } from "@/features/onboarding/PaycheckPreview";
 import { preAuth, welcomeHandoff } from "@/features/onboarding/storage";
 import { cn } from "@/ui/cn";
 import { Collapse } from "@/ui/Collapse";
-import { defaultHourlyWage, detectDefaultCurrency } from "@/ui/currency";
+import { detectDefaultCurrency } from "@/ui/currency";
+import { FieldShell, TextField } from "@/ui/Field";
 import { Logo } from "@/ui/Logo";
-import { formatMoney } from "@/ui/format";
 
 /**
  * PreAuthBackButton: back to Welcome, which shows again from then on (restartPreAuthOnboarding).
- * The negative margin puts the chevron's ink, not its 44 px tap area, on the content edge.
  */
 export function PreAuthBackButton() {
   return (
@@ -24,9 +23,11 @@ export function PreAuthBackButton() {
       onClick={() => preAuth.restart()}
       aria-label={t("common.back")}
       data-testid="auth.back"
-      className="-ms-4.5 -mb-4 grid size-11 place-items-center self-start rounded-full text-text transition-[background-color,opacity] duration-100 hover:bg-surface-2 active:opacity-60"
+      className="pressable absolute start-0 top-1.5 grid h-11 w-[46px] place-items-center rounded-full text-text-2 hover:text-text active:opacity-70"
     >
-      <ChevronLeft className="size-6 rtl:-scale-x-100" aria-hidden />
+      <span className="grid h-[34px] w-full place-items-center rounded-full bg-surface-2">
+        <ChevronLeft className="size-5 rtl:-scale-x-100" aria-hidden />
+      </span>
     </Link>
   );
 }
@@ -34,36 +35,19 @@ export function PreAuthBackButton() {
 /** A signed-out screen. Arriving from Welcome, which fades out as it leaves, it fades in. */
 export function AuthScreen({ children }: { children: ReactNode }) {
   const [arriving] = useState(welcomeHandoff.recent);
-  return <div className={arriving ? "animate-fade-in" : undefined}>{children}</div>;
+  return <div className={cn("wrap-anywhere", arriving && "animate-fade-in")}>{children}</div>;
 }
 
-/** AuthHeroVisual: logo, a ghosted paycheck with a typical month's pay, title, subtitle. */
+/** AuthHeroVisual shows the same sample pay as Welcome. */
 export function AuthHero({ title, subtitle }: { title: MessageKey; subtitle?: ReactNode }) {
   const currency = localStorageCurrency() ?? detectDefaultCurrency();
-  const amount = formatMoney(sampleMonthlyNet(defaultHourlyWage(currency)), currency);
-  const bar = "rounded-[3px] bg-text-3/20";
   return (
-    <div className="flex flex-col items-center gap-6 text-center">
+    <div className="flex flex-col items-center gap-5 text-center">
       <Logo size={56} />
-      <div aria-hidden className="w-[280px] rounded-2xl border border-separator bg-surface px-6 py-5">
-        <div className={cn(bar, "mx-auto h-2 w-20 rounded-xxs")} />
-        <p className="mt-3 text-amount font-semibold text-text tabular">{amount}</p>
-        <div className="mt-4 space-y-2">
-          {[
-            [80, 55],
-            [65, 50],
-            [90, 60],
-          ].map(([l, r]) => (
-            <div key={l} className="flex justify-between">
-              <div className={cn(bar, "h-1.5")} style={{ width: l }} />
-              <div className={cn(bar, "h-1.5")} style={{ width: r }} />
-            </div>
-          ))}
-        </div>
-      </div>
+      <PaycheckPreview currency={currency} />
       <div>
-        <h1 className="text-title3 font-semibold text-text">{t(title)}</h1>
-        {subtitle && <p className="mt-2 text-body text-text-2">{subtitle}</p>}
+        <h1 className="text-title font-bold text-balance text-text">{t(title)}</h1>
+        {subtitle && <p className="mt-2 text-body text-pretty text-text-2">{subtitle}</p>}
       </div>
     </div>
   );
@@ -96,9 +80,9 @@ export function GoogleLogo({ className = "size-[18px]" }: { className?: string }
   );
 }
 
-// The press is Button's: it sinks in 100 ms and springs back on release.
-const oauthButton =
-  "flex min-h-[50px] w-full items-center justify-center gap-3 rounded-full border border-black/16 bg-black px-6 py-3 text-callout font-semibold text-white transition-[scale,opacity] duration-200 ease-spring enabled:active:scale-[0.97] enabled:active:opacity-90 enabled:active:duration-100 enabled:active:ease-out disabled:opacity-50 motion-reduce:enabled:active:scale-100 dark:border-transparent dark:bg-white dark:text-black";
+const methodButton =
+  "press-control flex min-h-12 w-full items-center gap-2 rounded-full px-6 py-3 text-start text-callout font-semibold wrap-anywhere disabled:cursor-not-allowed disabled:opacity-60";
+const oauthButton = cn(methodButton, "bg-black text-white enabled:hover:opacity-90 dark:bg-white dark:text-black");
 
 /** Apple first, then Google; black in light mode and white in dark, like OAuthButtonsView. */
 export function OAuthButtons({
@@ -115,11 +99,13 @@ export function OAuthButtons({
   return (
     <div className="flex flex-col gap-3">
       <button type="button" className={oauthButton} disabled={disabled} onClick={() => onSelect("oauth_apple")}>
-        <AppleLogo />
+        <span className="grid size-6 shrink-0 place-items-center">
+          <AppleLogo />
+        </span>
         {t(appleLabel)}
       </button>
       <button type="button" className={oauthButton} disabled={disabled} onClick={() => onSelect("oauth_google")}>
-        <span className="grid size-6 place-items-center rounded-full bg-white">
+        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white">
           <GoogleLogo />
         </span>
         {t(googleLabel)}
@@ -130,7 +116,7 @@ export function OAuthButtons({
 
 export function OrSeparator() {
   return (
-    <div className="flex items-center gap-3 py-2 text-footnote text-text-3" role="separator">
+    <div className="flex items-center gap-4 text-subheadline text-text-3" role="separator">
       <span className="h-px flex-1 bg-separator" />
       {t("login.separator")}
       <span className="h-px flex-1 bg-separator" />
@@ -143,47 +129,19 @@ export function RevealEmailButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="pressable flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-surface-2 px-4 py-2 text-body font-medium text-text-2 hover:bg-surface-2/70"
+      className={cn(methodButton, "bg-surface-2 text-text-2 shadow-[inset_0_0_0_1px_var(--tx-border)] hover:bg-text/10 hover:text-text")}
     >
-      <Mail className="size-5" aria-hidden />
+      <span className="grid size-6 shrink-0 place-items-center">
+        <Mail className="size-5" aria-hidden />
+      </span>
       {t("signup.email.reveal")}
     </button>
   );
 }
 
-/** Inputs stacked in one bordered group with dividers, like the iOS credential fields. */
-export function CredentialGroup({ children }: { children: ReactNode }) {
-  return (
-    <div className="overflow-hidden rounded-lg border border-border bg-surface transition-[border-color] focus-ring-within focus-within:border-brand has-[[aria-invalid=true]]:not-focus-within:border-danger [&>*:not(:last-child)]:border-b [&>*:not(:last-child)]:border-separator">
-      {children}
-    </div>
-  );
-}
-
-/** The id of the FieldError for the input named `name`. */
-const errorId = (name: string) => `${name}-error`;
-
-/**
- * One row of a CredentialGroup. The placeholder doubles as the accessible name, as on iOS. While
- * invalid, the input points at the FieldError for its `name`.
- */
-export function CredentialInput({
-  invalid,
-  trailing,
-  ...props
-}: InputHTMLAttributes<HTMLInputElement> & { name: string; invalid?: boolean; trailing?: ReactNode }) {
-  return (
-    <div className="flex items-center gap-2 px-4">
-      <input
-        {...props}
-        aria-label={props["aria-label"] ?? props.placeholder}
-        aria-invalid={invalid || undefined}
-        aria-describedby={invalid ? errorId(props.name) : undefined}
-        className="min-h-12 min-w-0 flex-1 bg-transparent py-3 text-body text-text outline-none placeholder:text-text-3"
-      />
-      {trailing}
-    </div>
-  );
+/** The placeholder names the field unless it shows an example, such as an email address. */
+export function CredentialInput(props: ComponentProps<typeof TextField>) {
+  return <TextField {...props} aria-label={props["aria-label"] ?? props.placeholder} />;
 }
 
 /**
@@ -233,16 +191,17 @@ export function CodeInput({
   value,
   onChange,
   onComplete,
-  invalid,
+  error,
   disabled,
 }: {
   value: string;
   onChange: (value: string) => void;
   onComplete: (value: string) => void;
-  invalid?: boolean;
+  error?: string | null;
   disabled?: boolean;
 }) {
   const id = useId();
+  const invalid = !!error;
   const reduce = useReducedMotion();
   const [scope, animate] = useAnimate<HTMLDivElement>();
   // A wrong or missing code shakes the boxes, like a rejected passcode.
@@ -250,45 +209,47 @@ export function CodeInput({
     if (invalid && !reduce && scope.current) void animate(scope.current, { x: [0, -8, 8, -5, 5, -2, 0] }, { duration: 0.35, ease: "easeOut" });
   }, [invalid, reduce, animate, scope]);
   return (
-    <div ref={scope}>
-      <OTPInput
-        id={id}
-        value={value}
-        onValueChange={(v) => onChange(v)}
-        onValueCommit={(v) => onComplete(v)}
-        maxLength={6}
-        pattern="digits"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        textAlign="center"
-        disabled={disabled}
-        aria-label={t("security.password.otpLabel")}
-        aria-invalid={invalid || undefined}
-        aria-describedby={invalid ? errorId("code") : undefined}
-        autoFocus
-        className="flex justify-center"
-      >
-        <OTPInputGroup className="flex gap-2">
-          {[0, 1, 2, 3, 4, 5].map((index) => (
-            <OTPInputSlot
-              key={index}
-              index={index}
-              className={cn(
-                "grid h-14 w-11 place-items-center rounded-lg border bg-surface font-mono text-[1.5rem] font-semibold text-text transition-[border-color] sm:w-12",
-                invalid ? "border-danger" : "border-border data-active:border-2 data-active:border-brand",
-              )}
-            />
-          ))}
-        </OTPInputGroup>
-      </OTPInput>
-    </div>
+    <FieldShell id={id} error={error}>
+      {(aria) => (
+        <div ref={scope}>
+          <OTPInput
+            {...aria}
+            value={value}
+            onValueChange={(v) => onChange(v)}
+            onValueCommit={(v) => onComplete(v)}
+            maxLength={6}
+            pattern="digits"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            textAlign="center"
+            disabled={disabled}
+            aria-label={t("security.password.otpLabel")}
+            autoFocus
+            className="flex w-full justify-center"
+          >
+            <OTPInputGroup className="grid w-full max-w-[20.5rem] grid-cols-6 gap-1.5 sm:gap-2">
+              {[0, 1, 2, 3, 4, 5].map((index) => (
+                <OTPInputSlot
+                  key={index}
+                  index={index}
+                  className={cn(
+                    "ms-0 grid h-14 w-full min-w-0 place-items-center rounded-lg border bg-surface font-mono text-[1.5rem] font-semibold tabular text-text transition-[border-color,box-shadow] data-active:outline-hidden",
+                    invalid ? "border-danger data-active:shadow-[inset_0_0_0_1px_var(--tx-danger)]" : "border-border data-active:border-focus data-active:shadow-[inset_0_0_0_1px_var(--tx-focus)]",
+                  )}
+                />
+              ))}
+            </OTPInputGroup>
+          </OTPInput>
+        </div>
+      )}
+    </FieldShell>
   );
 }
 
 /** TermsAgreementView: "By continuing, you agree to the terms of service and privacy policy". */
 export function TermsAgreement() {
   const language = currentLanguage();
-  const link = "text-link underline underline-offset-2";
+  const link = "rounded-xxs text-link underline underline-offset-2 transition-colors hover:text-text active:text-text-2";
   return (
     <p className="text-center text-footnote text-text-2">
       {t("signup.terms.prefix")}{" "}
@@ -303,23 +264,9 @@ export function TermsAgreement() {
   );
 }
 
-/**
- * The error under the input named `field`. role=alert, because a polite live region that mounts
- * with its text already in it is often not read out.
- */
-export function FieldError({ field, children, gap = 6 }: { field: string; children?: ReactNode; /** The column's gap in px. */ gap?: number }) {
-  return (
-    <Collapse open={!!children} gap={gap}>
-      <p id={errorId(field)} className="px-1 text-caption text-danger" role="alert">
-        {children}
-      </p>
-    </Collapse>
-  );
-}
-
 export function FooterLinks({ children }: { children: ReactNode }) {
   return <div className="flex items-center justify-center [&>*:not(:last-child)]:border-e [&>*:not(:last-child)]:border-separator">{children}</div>;
 }
 
 export const footerLink =
-  "flex min-h-11 flex-1 items-center justify-center px-3 text-subheadline font-semibold text-link transition-opacity duration-100 hover:underline active:opacity-60";
+  "flex min-h-11 min-w-0 flex-1 items-center justify-center px-3 text-center text-subheadline font-semibold text-balance wrap-anywhere text-link transition-opacity duration-100 hover:underline active:opacity-60";

@@ -1,5 +1,5 @@
 import { zonedISODate } from "@payroll";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pendingInvite } from "@/app/storage";
 import { useNotificationPreferences } from "@/data/reads";
@@ -12,6 +12,7 @@ import { currencyOption, defaultHourlyWage, Spinner, WAGE_TIERS } from "@/ui";
 import { fade, spring } from "@/ui/motion";
 import { carriedShiftPay, type CarriedShiftPay } from "./carriedPay";
 import { JobBasicsScreen } from "./JobBasics";
+import { OnboardingStage } from "./parts";
 import { payAssumptions } from "./payAssumptions";
 import { PurposeScreen } from "./Purpose";
 import { ResultScreen } from "./Result";
@@ -290,10 +291,10 @@ export function PostAuthOnboarding() {
   })();
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-background">
       <main id="main" className="mx-auto flex w-full max-w-[460px] flex-1 flex-col px-5 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] md:pt-16">
         <AnimatePresence mode="wait" initial={false} custom={direction}>
-          <motion.div
+          <OnboardingStage
             key={screen}
             ref={stage}
             tabIndex={-1}
@@ -310,7 +311,7 @@ export function PostAuthOnboarding() {
             exit="exit"
           >
             {content}
-          </motion.div>
+          </OnboardingStage>
         </AnimatePresence>
       </main>
     </div>
