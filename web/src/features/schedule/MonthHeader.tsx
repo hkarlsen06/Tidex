@@ -1,7 +1,8 @@
-import { useId, useRef } from "react";
+import { useId } from "react";
 import { MixedCurrencyPopover } from "@/features/home/MixedCurrencyPopover";
 import { t } from "@/i18n";
 import { cn, Money } from "@/ui";
+import { useChangedOnce } from "@/ui/motion";
 import type { HeaderTotals } from "./headerTotals";
 
 /**
@@ -69,12 +70,4 @@ export function MonthHeader({ totals }: { totals: HeaderTotals }) {
       </span>
     </MixedCurrencyPopover>
   );
-}
-
-/** Whether `value` has differed from its first value at any point, for content that animates only once something changed. */
-function useChangedOnce(value: string) {
-  const first = useRef(value);
-  const changed = useRef(false);
-  if (value !== first.current) changed.current = true;
-  return changed.current;
 }

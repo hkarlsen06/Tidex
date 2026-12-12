@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
-import { AnimatePresence, motion, useIsPresent } from "motion/react";
-import { type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { motion } from "motion/react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useNotificationPreferences, useRecurringShifts, useShifts } from "@/data/reads";
 import { useViewer } from "@/data/viewer";
 import { useNeedsWorkSetup } from "@/features/home/useHomeData";
@@ -20,7 +20,7 @@ import type { AddLink } from "@/features/schedule/linkSearch";
 import { t } from "@/i18n";
 import { Banner, Button, confirm, DEFAULT_CURRENCY, Page, Sheet, toast, useIsWide } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
-import { fade } from "@/ui/motion";
+import { fade, spring, useChangedOnce } from "@/ui/motion";
 import { Swap } from "@/ui/Swap";
 import { BottomDock } from "@/app/BottomDock";
 import { AddBar } from "./AddBar";
@@ -291,6 +291,7 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
   const body = needsWorkSetup === true ? "setup" : needsWorkSetup === false && data ? "form" : "loading";
   // A form that is there on the first paint shows at once; one that comes after loading fades in, and its bar with it.
   const formAtFirstPaint = useRef(body === "form");
+  const changedMode = useChangedOnce(draft.mode);
   const shownSetup = useLastNonNull(paySetup);
   const shownPreview = useLastNonNull(
     preview && draft.start && draft.end ? { preview, start: draft.start, end: storedEndTime(draft.end, draft.start), indefinite: draft.endCondition === null } : null,
@@ -298,7 +299,12 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
 
   const modeProps = { draft, dispatch, year, month, today };
   const bar = (
-    <motion.div initial={formAtFirstPaint.current ? false : { opacity: 0 }} animate={{ opacity: 1, transition: fade.in }}>
+    <motion.div
+      layout={wide ? "position" : false}
+      transition={{ layout: spring.size }}
+      initial={formAtFirstPaint.current ? false : { opacity: 0 }}
+      animate={{ opacity: 1, transition: fade.in }}
+    >
       <AddBar
         jobs={draft.mode === "events" ? [] : jobs}
         job={job}
@@ -339,17 +345,15 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
           </div>
         )}
       </Collapse>
-      <Swap id={body}>
+      <Swap id={body} resize={false}>
         {body === "setup" && <WorkSetupPlaceholder />}
         {body === "loading" && <AddSkeleton year={year} month={month} />}
         {body === "form" && data && (
-          <AnimatePresence mode="wait" initial={false}>
-            <ModePanel key={draft.mode}>
-              {draft.mode === "single" && <SingleMode {...modeProps} data={data} pricing={pricing} currency={currency} payment={payment} onProposePayment={proposePayment} />}
-              {draft.mode === "recurring" && <RecurringMode {...modeProps} data={data} pricing={pricing} currency={currency} />}
-              {draft.mode === "events" && <EventsMode {...modeProps} chips={data.pairs.slice(0, MAX_TIME_CHIPS)} />}
-            </ModePanel>
-          </AnimatePresence>
+          <div key={draft.mode} className={changedMode ? "animate-fade-in" : undefined}>
+            {draft.mode === "single" && <SingleMode {...modeProps} data={data} pricing={pricing} currency={currency} payment={payment} onProposePayment={proposePayment} />}
+            {draft.mode === "recurring" && <RecurringMode {...modeProps} data={data} pricing={pricing} currency={currency} />}
+            {draft.mode === "events" && <EventsMode {...modeProps} chips={data.pairs.slice(0, MAX_TIME_CHIPS)} />}
+          </div>
         )}
       </Swap>
       {body === "form" && data && (
@@ -419,19 +423,5 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
       />
       {writes.sheets}
     </Page>
-  );
-}
-
-/**
- * One mode's form. A switch fades the old form out before the new one fades in, since two
- * different layouts crossfading over each other read as clutter. The leaving form is inert and
- * hidden from assistive tech, so neither a tap nor a screen reader finds it.
- */
-function ModePanel({ children }: { children: ReactNode }) {
-  const present = useIsPresent();
-  return (
-    <motion.div inert={!present} aria-hidden={!present || undefined} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: fade.in }} exit={{ opacity: 0, transition: fade.out }}>
-      {children}
-    </motion.div>
   );
 }

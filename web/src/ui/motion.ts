@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useReducedMotion, type Transition } from "motion/react";
 
 /*
@@ -45,4 +46,12 @@ export function useRollingNumbers(locale: string) {
     latinDigits.set(locale, supported);
   }
   return supported && !reduce;
+}
+
+/** Whether `value` has differed from its first value at any point, for content that animates only once something changed. */
+export function useChangedOnce(value: string) {
+  const first = useRef(value);
+  const changed = useRef(false);
+  if (value !== first.current) changed.current = true;
+  return changed.current;
 }

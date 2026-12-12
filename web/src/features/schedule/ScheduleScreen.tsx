@@ -12,6 +12,7 @@ import { monthBounds, sharedMonth, useSharedMonth } from "@/features/month/store
 import { currentLocale, t } from "@/i18n";
 import { monthGridDays } from "@/features/shifts/dates";
 import { Button, cn, contrastText, Page, PageHeader, parseJobColor, Skeleton, useIsSplit } from "@/ui";
+import { useChangedOnce } from "@/ui/motion";
 import { Collapse } from "@/ui/Collapse";
 import { CalendarGrid, workplaceColors } from "./CalendarGrid";
 import { ControlSlot } from "./ControlSlot";
@@ -193,13 +194,7 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
   const showCalendar = split || view === "calendar";
   const showList = split || view === "list";
   // On a narrow screen the view that takes over fades in, though not when the page first shows.
-  const shownView = useRef(view);
-  const [viewChanged, setViewChanged] = useState(false);
-  if (shownView.current !== view) {
-    shownView.current = view;
-    if (!viewChanged) setViewChanged(true);
-  }
-  const viewEnters = viewChanged && !split && "animate-fade-in";
+  const viewEnters = useChangedOnce(view) && !split && "animate-fade-in";
 
   // Tapping the Shifts tab again scrolls a list to the top, and the next tap goes to today (handleTabReselection).
   const topDone = useRef(false);
