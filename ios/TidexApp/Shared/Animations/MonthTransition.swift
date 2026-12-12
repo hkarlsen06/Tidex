@@ -519,7 +519,6 @@ struct AnimatedMonthHeader: View {
         showMonthPicker()
       }
       .accessibilityElement(children: .combine)
-      .accessibilityLabel(Text(verbatim: "\(monthName.sentenceCased()) \(year)"))
       .accessibilityAddTraits([.isButton, .isHeader])
       .accessibilityHint(Text(.commonAccessibilityMonthPickerHint))
       .accessibilityAction(named: Text(.commonThisMonth)) { jumpToCurrentMonth() }
@@ -566,7 +565,6 @@ struct AnimatedMonthHeader: View {
         showMonthPicker()
       }
       .accessibilityElement(children: .combine)
-      .accessibilityLabel(Text(verbatim: "\(monthName.sentenceCased()) \(year)"))
       .accessibilityAddTraits([.isButton, .isHeader])
       .accessibilityHint(Text(.commonAccessibilityMonthPickerHint))
       .accessibilityAction(named: Text(.commonThisMonth)) { jumpToCurrentMonth() }
@@ -592,12 +590,14 @@ struct AnimatedMonthHeader: View {
   private func monthYearLabel(month: String, yearText: String) -> some View {
     HStack(spacing: Spacing.xxxs) {
       Text(month.sentenceCased())
+        .accessibilityLabel(Text(verbatim: monthName.sentenceCased()))
         .font(.tidexBodyMedium)
         .foregroundStyle(Color.tidexTextPrimary)
         .lineLimit(1)
         .minimumScaleFactor(0.4)
 
       Text(yearText)
+        .accessibilityLabel(Text(verbatim: String(year)))
         .font(.tidexSubheadline)
         .monospacedDigit()
         .foregroundStyle(Color.tidexTextSecondary)
@@ -616,6 +616,7 @@ struct AnimatedMonthHeader: View {
         .lineLimit(1)
 
       Text(yearText)
+        .accessibilityLabel(Text(verbatim: String(year)))
         .font(.tidexSubheadline)
         .monospacedDigit()
         .foregroundStyle(Color.tidexTextSecondary)

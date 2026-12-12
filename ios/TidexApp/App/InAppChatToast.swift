@@ -119,7 +119,6 @@ struct InAppChatToastView: View {
         .contentShape(Rectangle())
       }
       .buttonStyle(TidexPressStyle())
-      .accessibilityLabel(Text(verbatim: "\(payload.senderName): \(payload.previewText)"))
 
       Button(action: onDismiss) {
         Image(systemName: "xmark")
