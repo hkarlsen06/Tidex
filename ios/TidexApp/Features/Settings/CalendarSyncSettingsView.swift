@@ -3,6 +3,7 @@ import SwiftUI
 struct CalendarSyncSettingsView: View {
   @State private var viewModel: DataSettingsViewModel
   @State private var showDisableCalendarConfirmation = false
+  @State private var copyCount = 0
   @State private var setupMode: CalendarSubscriptionContentMode
 
   init(calendarSetupIntent: CalendarSubscriptionSetupIntent? = nil) {
@@ -23,7 +24,7 @@ struct CalendarSyncSettingsView: View {
         if viewModel.isLoadingCalendarSubscription {
           Section {
             HStack(spacing: Spacing.sm) {
-              ProgressView()
+              ProgressView().accessibilityHidden(true)
               Text(.calendarSubscriptionLoading)
                 .foregroundStyle(Color.tidexTextSecondary)
             }
@@ -51,7 +52,7 @@ struct CalendarSyncSettingsView: View {
     .toolbar {
       if viewModel.isUpdatingCalendarSubscription {
         ToolbarItem(placement: .topBarTrailing) {
-          ProgressView()
+          ProgressView().accessibilityLabel(Text(.calendarSubscriptionLoading))
         }
       }
     }
@@ -159,6 +160,7 @@ struct CalendarSyncSettingsView: View {
     Section {
       Text(.commonErrorLoadFailed)
         .foregroundStyle(Color.tidexTextSecondary)
+        .announcesToVoiceOver(String(localized: .commonErrorLoadFailed))
 
       Button {
         Task {
@@ -176,11 +178,14 @@ struct CalendarSyncSettingsView: View {
     Section {
       Button {
         viewModel.copyCalendarSubscriptionFallbackURL()
-        AccessibilityNotification.Announcement(String(localized: .settingsAccessibilityCopied))
-          .post()
+        copyCount += 1
       } label: {
-        Label(String(localized: .calendarSubscriptionCopyLinkButton), systemImage: "doc.on.doc")
+        Label(
+          String(localized: .calendarSubscriptionCopyLinkButton),
+          systemImage: copyCount > 0 ? "checkmark" : "doc.on.doc"
+        )
       }
+      .modifier(SettingsCopyFeedback(copyCount: $copyCount))
       .font(.tidexBodyMedium)
       .foregroundStyle(Color.tidexBlueText)
     } footer: {

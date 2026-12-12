@@ -69,7 +69,7 @@ struct ConnectAIAnnouncementView: View {
           Spacer(minLength: 0)
           actions
         }
-        .padding(.horizontal, Spacing.lg)
+        .tidexContainerMargins()
         .padding(.top, Spacing.xl)
         .padding(.bottom, Spacing.md)
         .frame(maxWidth: AdaptiveMaxWidth.form)
@@ -108,26 +108,20 @@ struct ConnectAIAnnouncementView: View {
   }
 
   private var actions: some View {
-    let layout =
-      dynamicTypeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(spacing: Spacing.sm))
-      : AnyLayout(HStackLayout(spacing: Spacing.sm))
-    return VStack(spacing: Spacing.xs) {
-      layout {
+    VStack(spacing: Spacing.xs) {
+      AIAssistantCards {
         ForEach(links) { link in
           AIAssistantConnectButton(assistant: link.assistant, url: link.url, onOpen: onClose)
             .accessibilityIdentifier("whats-new.connect-ai.\(link.assistant.configKey)")
         }
       }
-      .fixedSize(horizontal: false, vertical: true)
       Button(action: onClose) {
         Text(.settingsConnectAIAnnouncementNotNow)
           .font(.tidexButton)
           .foregroundStyle(Color.tidexBlueText)
-          .frame(maxWidth: .infinity, minHeight: Spacing.buttonHeight)
-          .contentShape(Rectangle())
+          .tidexActionLabel()
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
       .accessibilityIdentifier("whats-new.connect-ai.not-now")
     }
   }

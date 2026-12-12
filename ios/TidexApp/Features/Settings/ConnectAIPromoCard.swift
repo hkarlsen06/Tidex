@@ -10,13 +10,12 @@ struct ConnectAIPromoCard: View {
   let onDismiss: () -> Void
 
   @Environment(\.openURL) private var openURL
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @ScaledMetric(relativeTo: .subheadline) private var scaledLogoSize: CGFloat = 20
   private var logoSize: CGFloat { min(scaledLogoSize, Spacing.xl) }
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
-      HStack(alignment: .top, spacing: Spacing.xs) {
+      HStack(spacing: Spacing.xs) {
         Text(.settingsConnectAIHeroTitle)
           .font(.tidexTitle2)
           .foregroundStyle(Color.tidexTextPrimary)
@@ -39,10 +38,8 @@ struct ConnectAIPromoCard: View {
         .foregroundStyle(Color.tidexTextSecondary)
         .padding(Spacing.xxxs)
         .background(Color.tidexBackground, in: Circle())
-        // 44pt hit area that doesn't add height to the card.
-        .padding(Spacing.sm)
+        .frame(minWidth: 44, minHeight: 44)
         .contentShape(Rectangle())
-        .padding(-Spacing.sm)
     }
     .buttonStyle(TidexPressStyle())
     .accessibilityLabel(Text(.commonDismiss))
@@ -50,13 +47,15 @@ struct ConnectAIPromoCard: View {
   }
 
   private var buttons: some View {
-    let layout =
-      dynamicTypeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(spacing: Spacing.xs))
-      : AnyLayout(HStackLayout(spacing: Spacing.xs))
-    return layout {
-      ForEach(links, content: button)
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.xs) {
+        ForEach(links, content: button)
+      }
+      VStack(spacing: Spacing.xs) {
+        ForEach(links, content: button)
+      }
     }
+    .fixedSize(horizontal: false, vertical: true)
   }
 
   private func button(for link: AIAssistant.ConnectLink) -> some View {
@@ -64,27 +63,19 @@ struct ConnectAIPromoCard: View {
       openURL(link.url)
     } label: {
       HStack(spacing: Spacing.xs) {
-        // The file is drawn larger than its slot when it has clear space built in, so both
-        // marks show at the same size.
-        Image(link.assistant.logoName)
-          .resizable()
-          .scaledToFit()
-          .frame(
-            width: logoSize / link.assistant.logoFillFraction,
-            height: logoSize / link.assistant.logoFillFraction
-          )
-          .frame(width: logoSize, height: logoSize)
-          .accessibilityHidden(true)
+        AIAssistantLogo(assistant: link.assistant, size: logoSize)
         Text(verbatim: link.assistant.name)
           .font(.tidexLabelStrong)
           .lineLimit(1)
+          .minimumScaleFactor(0.8)
         Image(systemName: "arrow.up.right")
           .font(.tidexCaptionStrong)
           .accessibilityHidden(true)
       }
       .foregroundStyle(Color.tidexBlueText)
       .padding(.horizontal, Spacing.sm)
-      .frame(maxWidth: .infinity, minHeight: Spacing.xxl + Spacing.xxs)
+      .padding(.vertical, Spacing.xs)
+      .frame(maxWidth: .infinity, minHeight: 44)
       .background(Color.tidexBackground, in: Capsule())
       .contentShape(Capsule())
     }

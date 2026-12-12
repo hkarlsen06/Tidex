@@ -7,8 +7,6 @@ struct SettingsBuildSection: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @State private var copyCount = 0
-  @State private var showsCopied = false
-  @State private var resetTask: Task<Void, Never>?
 
   private let info = Bundle.main.infoDictionary
   private var version: String? { value(for: "CFBundleShortVersionString") }
@@ -18,7 +16,6 @@ struct SettingsBuildSection: View {
   var body: some View {
     Section {
     } footer: {
-      // At accessibility sizes the button moves under the lines, so a build number keeps one line.
       let layout =
         dynamicTypeSize.isAccessibilitySize
         ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: Spacing.sm))
@@ -28,12 +25,12 @@ struct SettingsBuildSection: View {
           if let build { Text(.settingsVersionBuild(build)) }
           if let commit { Text(verbatim: commit) }
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.5)
+        .monospacedDigit()
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
 
         Button(action: copy) {
-          Image(systemName: showsCopied ? "checkmark" : "doc.on.doc")
+          Image(systemName: copyCount > 0 ? "checkmark" : "doc.on.doc")
             .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
             .foregroundStyle(Color.tidexBlueText)
             .frame(minWidth: 44, minHeight: 44)
@@ -44,7 +41,7 @@ struct SettingsBuildSection: View {
         .accessibilityIdentifier("settings.build.copy")
       }
       .frame(maxWidth: .infinity)
-      .sensoryFeedback(.success, trigger: copyCount)
+      .modifier(SettingsCopyFeedback(copyCount: $copyCount))
       .accessibilityIdentifier("settings.build")
     }
   }
@@ -60,13 +57,5 @@ struct SettingsBuildSection: View {
     UIPasteboard.general.string = (["Tidex"] + versionAndBuild + [commit].compactMap(\.self))
       .joined(separator: " ")
     copyCount += 1
-    showsCopied = true
-    AccessibilityNotification.Announcement(String(localized: .settingsAccessibilityCopied)).post()
-    resetTask?.cancel()
-    resetTask = Task { @MainActor in
-      try? await Task.sleep(for: .seconds(2))
-      guard !Task.isCancelled else { return }
-      showsCopied = false
-    }
   }
 }

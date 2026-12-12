@@ -66,3 +66,30 @@ struct SettingsFormField: ViewModifier {
       .listRowBackground(Color.clear)
   }
 }
+
+struct SettingsCopyFeedback: ViewModifier {
+  @Binding var copyCount: Int
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  func body(content: Content) -> some View {
+    content
+      .motionAnimation(.affordance, value: copyCount > 0, reduceMotion: reduceMotion)
+      .sensoryFeedback(.success, trigger: copyCount) { _, count in count > 0 }
+      .onChange(of: copyCount) { _, count in
+        if count > 0 {
+          AccessibilityNotification.Announcement(String(localized: .settingsAccessibilityCopied))
+            .post()
+        }
+      }
+      .task(id: copyCount) {
+        guard copyCount > 0 else { return }
+        do {
+          try await Task.sleep(for: .seconds(2))
+          copyCount = 0
+        } catch {
+          return
+        }
+      }
+      .onDisappear { copyCount = 0 }
+  }
+}

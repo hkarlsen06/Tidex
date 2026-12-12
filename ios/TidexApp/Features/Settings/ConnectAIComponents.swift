@@ -17,6 +17,7 @@ struct ConnectAIPromptBubbles: View {
     return Text(text)
       .font(font)
       .foregroundStyle(Color.tidexTextPrimary)
+      .fixedSize(horizontal: false, vertical: true)
       .padding(.horizontal, Spacing.md)
       .padding(.vertical, Spacing.xsm)
       .background(
@@ -30,6 +31,35 @@ struct ConnectAIPromptBubbles: View {
       )
       .frame(maxWidth: .infinity, alignment: edge == .leading ? .leading : .trailing)
       .padding(edge == .leading ? .trailing : .leading, Spacing.xl)
+  }
+}
+
+struct AIAssistantLogo: View {
+  let assistant: AIAssistant
+  let size: CGFloat
+
+  var body: some View {
+    // Compensate for the clear border in each logo file.
+    Image(assistant.logoName)
+      .resizable()
+      .scaledToFit()
+      .frame(width: size / assistant.logoFillFraction, height: size / assistant.logoFillFraction)
+      .frame(width: size, height: size)
+      .accessibilityHidden(true)
+  }
+}
+
+struct AIAssistantCards<Content: View>: View {
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    let layout =
+      dynamicTypeSize >= .xxLarge
+      ? AnyLayout(VStackLayout(spacing: Spacing.sm))
+      : AnyLayout(HStackLayout(spacing: Spacing.sm))
+    layout { content }
+      .fixedSize(horizontal: false, vertical: true)
   }
 }
 
@@ -50,31 +80,25 @@ struct AIAssistantCardLabel: View {
   let pillTitle: LocalizedStringResource
   let pillSystemImage: String
   var pillStyle: PillStyle = .primary
+  var didCopy = false
 
   @ScaledMetric(relativeTo: .title3) private var scaledLogoSize: CGFloat = 36
   private var logoSize: CGFloat { min(scaledLogoSize, Spacing.huge) }
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
-      // The file is drawn larger than its slot when it has clear space built in, so both marks
-      // show at the same size.
-      Image(assistant.logoName)
-        .resizable()
-        .scaledToFit()
-        .frame(
-          width: logoSize / assistant.logoFillFraction,
-          height: logoSize / assistant.logoFillFraction
-        )
-        .frame(width: logoSize, height: logoSize)
-        .accessibilityHidden(true)
+      AIAssistantLogo(assistant: assistant, size: logoSize)
       VStack(alignment: .leading, spacing: Spacing.micro) {
         Text(verbatim: assistant.name)
           .font(.tidexTitle)
           .foregroundStyle(Color.tidexTextPrimary)
+          .lineLimit(1)
+          .minimumScaleFactor(0.8)
         if let caption {
           Text(caption)
             .font(.tidexFootnote)
             .foregroundStyle(Color.tidexTextSecondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
       }
       Spacer(minLength: Spacing.xxs)
@@ -89,29 +113,39 @@ struct AIAssistantCardLabel: View {
   }
 
   private var pill: some View {
-    // A long translation drops the icon before it wraps.
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: Spacing.xxs) {
-        Text(pillTitle)
-        Image(systemName: pillSystemImage)
-          .imageScale(.small)
-          .accessibilityHidden(true)
+    ZStack {
+      pillLabel(pillTitle, symbol: pillSystemImage)
+        .opacity(didCopy ? 0 : 1)
+        .accessibilityHidden(didCopy)
+      if pillStyle == .secondary {
+        pillLabel(.settingsConnectAICopied, symbol: "checkmark")
+          .opacity(didCopy ? 1 : 0)
+          .accessibilityHidden(!didCopy)
       }
-      .lineLimit(1)
-      Text(pillTitle)
-        .lineLimit(1)
-      Text(pillTitle)
-        .multilineTextAlignment(.center)
     }
     .font(.tidexLabelStrong)
     .foregroundStyle(pillStyle == .primary ? Color.tidexTextOnBrand : Color.tidexBlueText)
     .padding(.horizontal, Spacing.xs)
-    .padding(.vertical, Spacing.xxs)
-    .frame(maxWidth: .infinity, minHeight: Spacing.xxl)
+    .padding(.vertical, Spacing.xs)
+    .frame(maxWidth: .infinity, minHeight: 44)
     .background(
       pillStyle == .primary ? Color.tidexBlue : Color.tidexBlue.opacity(0.16),
       in: Self.pillShape
     )
+  }
+
+  private func pillLabel(_ title: LocalizedStringResource, symbol: String) -> some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.xxs) {
+        Text(title)
+        Image(systemName: symbol)
+          .imageScale(.small)
+          .accessibilityHidden(true)
+      }
+      Text(title)
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+    }
   }
 }
 
@@ -135,7 +169,7 @@ struct AIAssistantConnectButton: View {
         pillSystemImage: "arrow.up.right"
       )
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
     .accessibilityLabel(String(localized: assistant.connectLabel))
   }
 }

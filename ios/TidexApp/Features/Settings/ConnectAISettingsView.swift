@@ -33,8 +33,9 @@ struct ConnectAISettingsView: View {
   }
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-  @State private var didCopy = false
-  @State private var resetCopyTask: Task<Void, Never>?
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var copyCount = 0
+  private var didCopy: Bool { copyCount > 0 }
 
   var body: some View {
     ScrollView {
@@ -51,7 +52,8 @@ struct ConnectAISettingsView: View {
     .background(TidexAppBackground())
     .navigationTitle(String(localized: .settingsConnectAILabel))
     .navigationBarTitleDisplayMode(.inline)
-    .onDisappear { resetCopyTask?.cancel() }
+    .scrollBounceBehavior(.basedOnSize)
+    .modifier(SettingsCopyFeedback(copyCount: $copyCount))
   }
 
   // MARK: - Hero
@@ -75,14 +77,9 @@ struct ConnectAISettingsView: View {
   // MARK: - Assistants
 
   private var assistantCards: some View {
-    let layout =
-      dynamicTypeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(spacing: Spacing.sm))
-      : AnyLayout(HStackLayout(spacing: Spacing.sm))
-    return layout {
+    AIAssistantCards {
       ForEach(AIAssistant.allCases, id: \.self, content: card)
     }
-    .fixedSize(horizontal: false, vertical: true)
   }
 
   @ViewBuilder
@@ -95,12 +92,13 @@ struct ConnectAISettingsView: View {
         AIAssistantCardLabel(
           assistant: assistant,
           caption: .settingsConnectAICustomConnector,
-          pillTitle: didCopy ? .settingsConnectAICopied : .settingsConnectAICopyAddressButton,
-          pillSystemImage: didCopy ? "checkmark" : "doc.on.doc",
-          pillStyle: .secondary
+          pillTitle: .settingsConnectAICopyAddressButton,
+          pillSystemImage: "doc.on.doc",
+          pillStyle: .secondary,
+          didCopy: didCopy
         )
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
     }
   }
 
@@ -116,19 +114,25 @@ struct ConnectAISettingsView: View {
           Text(verbatim: Self.wrappableServerAddress)
             .font(.tidexMonoCaptionRegular)
             .foregroundStyle(Color.tidexTextPrimary)
+            .fixedSize(horizontal: false, vertical: true)
           Image(systemName: didCopy ? "checkmark" : "doc.on.doc")
             .font(.tidexFootnoteStrong)
             .foregroundStyle(Color.tidexBlueText)
+            .frame(minWidth: 24, minHeight: 24)
+            .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+            .accessibilityHidden(true)
         }
         .padding(.horizontal, Spacing.md)
         .padding(.vertical, Spacing.xsm)
+        .frame(minHeight: 44)
         .background(Color.tidexSurfacePrimary, in: AIAssistantCardLabel.pillShape)
         .contentShape(AIAssistantCardLabel.pillShape)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(TidexPressStyle())
       .accessibilityLabel(
         String(localized: didCopy ? .settingsConnectAICopied : .settingsConnectAICopyAddress)
       )
+      .accessibilityValue(Text(verbatim: AIAssistant.serverURL.absoluteString))
     }
   }
 
@@ -141,6 +145,8 @@ struct ConnectAISettingsView: View {
         Link(destination: privacyURL) {
           Text(.settingsConnectAIPrivacyLink)
             .foregroundStyle(Color.tidexBlueText)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
       }
     }
@@ -149,13 +155,7 @@ struct ConnectAISettingsView: View {
 
   private func copyServerURL() {
     UIPasteboard.general.string = AIAssistant.serverURL.absoluteString
-    didCopy = true
-    resetCopyTask?.cancel()
-    resetCopyTask = Task { @MainActor in
-      try? await Task.sleep(for: .seconds(2))
-      guard !Task.isCancelled else { return }
-      didCopy = false
-    }
+    copyCount += 1
   }
 }
 
