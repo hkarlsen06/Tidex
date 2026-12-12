@@ -73,7 +73,7 @@ struct SiriAndWidgetsSettingsView: View {
     Label {
       VStack(alignment: .leading, spacing: Spacing.micro) {
         Text(row.title)
-          .font(.tidexBody)
+          .font(row.detail == nil ? .tidexBody : .tidexBodyMedium)
           .foregroundStyle(Color.tidexTextPrimary)
 
         if let detail = row.detail {
@@ -85,7 +85,10 @@ struct SiriAndWidgetsSettingsView: View {
     } icon: {
       Image(systemName: row.systemImage)
         .foregroundStyle(Color.tidexTextSecondary)
+        .accessibilityHidden(true)
     }
+    .fixedSize(horizontal: false, vertical: true)
+    .accessibilityElement(children: .combine)
   }
 }
 

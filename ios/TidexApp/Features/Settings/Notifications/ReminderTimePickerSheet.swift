@@ -48,16 +48,19 @@ struct ReminderTimePickerSheet: View {
         VStack(spacing: Spacing.md) {
           pickerSection
 
-          // Preview label
           previewLabel
         }
-        .padding(.top, Spacing.lg)
+        .padding(.vertical, Spacing.md)
+        .adaptiveContentWidth()
       }
-      .safeAreaInset(edge: .bottom) {
-        // Delete button (only when editing)
+      .scrollBounceBehavior(.basedOnSize)
+      .safeAreaInset(edge: .bottom, spacing: 0) {
         if isEditing, let onDelete {
           deleteButton(action: onDelete)
-            .padding(.bottom, Spacing.lg)
+            .padding(.top, Spacing.xs)
+            .padding(.bottom, Spacing.md)
+            .adaptiveContentWidth()
+            .background(TidexAppBackground())
         }
       }
       .background(Color.tidexBackground)
@@ -79,11 +82,7 @@ struct ReminderTimePickerSheet: View {
       }
     }
     ToolbarItem(placement: .confirmationAction) {
-      Button(String(localized: .commonSave)) {
-        onSave()
-      }
-      .disabled(!canSave)
-      .fontWeight(.semibold)
+      TidexSaveButton(isSaving: false, canSave: canSave, action: onSave)
     }
   }
 
@@ -119,7 +118,8 @@ struct ReminderTimePickerSheet: View {
         .frame(maxWidth: .infinity)
         .clipped()
       }
-      .frame(height: wheelHeight)
+      .monospacedDigit()
+      .frame(height: min(260, wheelHeight))
       .padding(.vertical, Spacing.xs)
       .background(Color.tidexSurfacePrimary)
       .clipShape(.rect(cornerRadius: CornerRadius.lg))
@@ -136,6 +136,8 @@ struct ReminderTimePickerSheet: View {
 
       Text(formatPreview())
         .font(.tidexLabel)
+        .monospacedDigit()
+        .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(canSave ? Color.tidexTextPrimary : Color.tidexTextMuted)
     }
     .padding(Spacing.sm)
@@ -166,10 +168,10 @@ struct ReminderTimePickerSheet: View {
 
   @ViewBuilder
   private func deleteButton(action: @escaping () -> Void) -> some View {
-    Button(action: {
+    Button(role: .destructive) {
       Haptics.play(.medium)
       action()
-    }) {
+    } label: {
       HStack(spacing: Spacing.xs) {
         Image(systemName: "trash")
           .font(.tidexBody)
@@ -178,13 +180,11 @@ struct ReminderTimePickerSheet: View {
           .font(.tidexButton)
       }
       .foregroundStyle(Color.tidexTextOnDanger)
-      .frame(maxWidth: .infinity)
-      .frame(minHeight: Spacing.buttonHeight)
-      .background(Color.tidexError)
-      .clipShape(Capsule())
+      .tidexActionLabel()
+      .background(Color.tidexError, in: Capsule())
     }
-    .padding(.horizontal, Spacing.lg)
-    .padding(.bottom, Spacing.md)
+    .buttonStyle(TidexPressStyle())
+    .tidexContainerMargins()
   }
 }
 

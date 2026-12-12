@@ -58,7 +58,7 @@ struct NotificationSettingsView: View {
           viewModel.showTimePickerSheet = false
         }
       )
-      .presentationDetents([.medium, .large])
+      .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
     }
   }
 
@@ -79,6 +79,7 @@ struct NotificationSettingsView: View {
             Text(.notificationsPermissionEnable)
           }
           .buttonStyle(.borderedProminent)
+          .tint(.tidexBlue)
         }
       }
 
@@ -107,36 +108,33 @@ struct NotificationSettingsView: View {
     iconColor: Color,
     @ViewBuilder action: () -> Action
   ) -> some View {
-    permissionRowLayout {
-      Label {
-        VStack(alignment: .leading, spacing: Spacing.micro) {
-          Text(.notificationsPermissionTitle)
-            .font(.tidexBodyMedium)
-            .foregroundStyle(Color.tidexTextPrimary)
+    let label = Label {
+      VStack(alignment: .leading, spacing: Spacing.micro) {
+        Text(.notificationsPermissionTitle)
+          .font(.tidexBodyMedium)
+          .foregroundStyle(Color.tidexTextPrimary)
 
-          Text(permissionStatusText)
-            .font(.tidexFootnote)
-            .foregroundStyle(Color.tidexTextSecondary)
-        }
-      } icon: {
-        Image(systemName: icon)
-          .foregroundStyle(iconColor)
+        Text(permissionStatusText)
+          .font(.tidexFootnote)
+          .foregroundStyle(Color.tidexTextSecondary)
       }
-
-      if !dynamicTypeSize.isAccessibilitySize {
-        Spacer(minLength: Spacing.xs)
-      }
-
-      action()
-        .controlSize(.small)
-        .tint(.tidexBlue)
+      .fixedSize(horizontal: false, vertical: true)
+    } icon: {
+      Image(systemName: icon)
+        .foregroundStyle(iconColor)
     }
-  }
-
-  private var permissionRowLayout: AnyLayout {
-    dynamicTypeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
-      : AnyLayout(HStackLayout(spacing: Spacing.sm))
+    let button = action().controlSize(.large).buttonBorderShape(.capsule)
+    return ViewThatFits(in: .horizontal) {
+      HStack(spacing: 0) {
+        label
+        Spacer(minLength: Spacing.sm)
+        button
+      }
+      VStack(alignment: .leading, spacing: Spacing.sm) {
+        label
+        button
+      }
+    }
   }
 
   private var permissionStatusText: String {
@@ -181,6 +179,7 @@ struct NotificationSettingsView: View {
         Label {
           Text(viewModel.formatReminderTime(minutes, locale: Locale.current))
             .foregroundStyle(Color.tidexTextPrimary)
+            .monospacedDigit()
         } icon: {
           Image(systemName: "clock")
             .foregroundStyle(Color.tidexTextSecondary)
@@ -188,10 +187,7 @@ struct NotificationSettingsView: View {
 
         Spacer(minLength: Spacing.xs)
 
-        Image(systemName: "chevron.right")
-          .font(.tidexCaptionRegular)
-          .foregroundStyle(Color.tidexTextMuted)
-          .accessibilityHidden(true)
+        ProfileDisclosureChevron()
       }
       .contentShape(Rectangle())
     }
@@ -229,6 +225,8 @@ struct NotificationSettingsView: View {
       VStack(alignment: .leading, spacing: Spacing.xxs) {
         Text(.notificationsSmartDescription)
         smartStatusText
+          .monospacedDigit()
+          .fixedSize(horizontal: false, vertical: true)
       }
     }
     .disabled(isPermissionDenied)

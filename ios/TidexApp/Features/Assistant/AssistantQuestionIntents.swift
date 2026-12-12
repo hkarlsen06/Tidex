@@ -234,10 +234,15 @@ private struct NextShiftSnippet: View {
         Text(shift.start.formatted(.dateTime.weekday(.wide).day().month(.wide)))
           .font(.tidexSubheadline)
           .foregroundStyle(Color.tidexTextSecondary)
-        Text((shift.start..<shift.end).formatted(date: .omitted, time: .shortened))
-          .font(.tidexAmountMedium)
-          .foregroundStyle(Color.tidexTextPrimary)
+        let range = (shift.start..<shift.end).formatted(date: .omitted, time: .shortened)
+        ViewThatFits(in: .horizontal) {
+          Text(range).font(.tidexAmountMedium)
+          Text(range).font(.tidexTitle)
+        }
+        .foregroundStyle(Color.tidexTextPrimary)
       }
+      .monospacedDigit()
+      .fixedSize(horizontal: false, vertical: true)
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(Spacing.md)
       .accessibilityElement(children: .combine)

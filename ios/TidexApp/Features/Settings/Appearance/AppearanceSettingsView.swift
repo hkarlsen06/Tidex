@@ -5,6 +5,7 @@ import SwiftUI
 struct AppearanceSettingsView: View {  // swiftlint:disable:this type_body_length
   @Environment(\.colorScheme) private var systemColorScheme
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var viewModel = AppearanceSettingsViewModel()
 
   var body: some View {
@@ -31,7 +32,7 @@ struct AppearanceSettingsView: View {  // swiftlint:disable:this type_body_lengt
 
   /// Tiles sit side by side, and stack once the text is too large for three columns.
   private var tileLayout: AnyLayout {
-    dynamicTypeSize.isAccessibilitySize
+    dynamicTypeSize >= .xxLarge
       ? AnyLayout(VStackLayout(alignment: .center, spacing: Spacing.md))
       : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.sm))
   }
@@ -52,6 +53,7 @@ struct AppearanceSettingsView: View {  // swiftlint:disable:this type_body_lengt
           }
         }
       }
+      .fixedSize(horizontal: false, vertical: true)
       .padding(.vertical, Spacing.xs)
     } header: {
       Text(String(localized: .appearanceThemeSectionTitle))
@@ -155,6 +157,7 @@ struct AppearanceSettingsView: View {  // swiftlint:disable:this type_body_lengt
           }
         }
       }
+      .fixedSize(horizontal: false, vertical: true)
       .padding(.vertical, Spacing.xs)
     } header: {
       Text(String(localized: .appearanceCalendarContentColorSectionTitle))
@@ -229,16 +232,19 @@ struct AppearanceSettingsView: View {  // swiftlint:disable:this type_body_lengt
           .foregroundStyle(Color.tidexTextPrimary)
           .multilineTextAlignment(.center)
           .fixedSize(horizontal: false, vertical: true)
+          .frame(maxHeight: dynamicTypeSize >= .xxLarge ? nil : .infinity, alignment: .top)
 
         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
           .font(.tidexBody)
           .foregroundStyle(isSelected ? Color.tidexBlueText : Color.tidexTextMuted)
+          .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+          .accessibilityHidden(true)
       }
       .frame(maxWidth: .infinity)
       .contentShape(Rectangle())
     }
-    // Plain style keeps each tile its own tap target inside the shared form row.
-    .buttonStyle(.plain)
+    .buttonStyle(TidexPressStyle())
+    .motionAnimation(.affordance, value: isSelected, reduceMotion: reduceMotion)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(title))
     .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)

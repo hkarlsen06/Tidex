@@ -345,8 +345,12 @@ extension SettingsView {
   }
 
   private var profileCard: some View {
-    NavigationLink(value: SettingsDestination.profile) {
-      HStack(spacing: Spacing.md) {
+    let layout =
+      dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
+      : AnyLayout(HStackLayout(spacing: Spacing.md))
+    return NavigationLink(value: SettingsDestination.profile) {
+      layout {
         AvatarView(
           url: coordinator.userAvatarUrl,
           initials: userInitials,
@@ -355,17 +359,16 @@ extension SettingsView {
 
         VStack(alignment: .leading, spacing: Spacing.xxs) {
           Text(coordinator.userDisplayName)
-            .font(.tidexLargeTitle)
+            .font(.tidexTitle)
             .foregroundStyle(Color.tidexTextPrimary)
-            .lineLimit(2)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
             .fixedSize(horizontal: false, vertical: true)
 
           if let profileEmail, !profileEmail.isEmpty {
             Text(profileEmail)
-              .font(.tidexFootnote)
+              .font(.tidexSubheadline)
               .foregroundStyle(Color.tidexTextSecondary)
-              .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-              .truncationMode(.middle)
+              .fixedSize(horizontal: false, vertical: true)
           }
         }
         .layoutPriority(1)
@@ -403,14 +406,15 @@ extension SettingsView {
         HStack {
           Label(String(localized: .settingsMenuPayLabel), systemImage: "banknote")
           Spacer()
-          if isOpeningPaySettings {
-            ProgressView()
-          }
+          ProfileDisclosureChevron()
+            .frame(minWidth: 20, minHeight: 20)
+            .tidexBusyLabel(isOpeningPaySettings, tint: .tidexBlueText)
         }
       }
       // A Button row draws its label in the tint color, so match the NavigationLink rows.
       .tint(.tidexTextPrimary)
       .disabled(isOpeningPaySettings)
+      .accessibilityValue(isOpeningPaySettings ? Text(.commonLoading) : Text(verbatim: ""))
 
       NavigationLink(value: SettingsDestination.recurringShifts) {
         Label(String(localized: .settingsMenuRecurringShiftsLabel), systemImage: "repeat.circle")
@@ -423,7 +427,11 @@ extension SettingsView {
       Button {
         showCalendarImport = true
       } label: {
-        Label(String(localized: .calendarImportTitle), systemImage: "calendar.badge.plus")
+        HStack {
+          Label(String(localized: .calendarImportTitle), systemImage: "calendar.badge.plus")
+          Spacer()
+          ProfileDisclosureChevron()
+        }
       }
       .tint(.tidexTextPrimary)
     }
@@ -467,6 +475,7 @@ extension SettingsView {
         NavigationLink(value: SettingsDestination.syncConflicts) {
           LabeledContent {
             Text(SyncCoordinator.shared.conflictCount, format: .number)
+              .monospacedDigit()
           } label: {
             Label(
               String(localized: .syncConflictsTitle),
@@ -1211,38 +1220,32 @@ extension SettingsView {
       openPayForSelectedJob(job)
     } label: {
       HStack(spacing: Spacing.sm) {
-        WorkplaceNameText(
-          name: job.name,
-          colorHex: job.color,
-          font: .tidexBodyMedium,
-          fallbackBadgeColor: .tidexBlue,
-          lineLimit: 2,
-          badgeCornerRadius: CornerRadius.md,
-          badgeHorizontalPadding: Spacing.sm,
-          badgeVerticalPadding: Spacing.xs
-        )
-        .layoutPriority(1)
-
-        Spacer(minLength: Spacing.sm)
-
-        if payJobManagementLoadingJobId == job.id {
-          ProgressView()
-            .controlSize(.small)
-        } else {
+        TidexValueRow {
+          WorkplaceNameText(
+            name: job.name,
+            colorHex: job.color,
+            font: .tidexBodyMedium,
+            fallbackBadgeColor: .tidexBlue,
+            lineLimit: nil,
+            badgeCornerRadius: CornerRadius.md,
+            badgeHorizontalPadding: Spacing.sm,
+            badgeVerticalPadding: Spacing.xs
+          )
+        } value: {
           JobStatusBadges(
             isDefault: isDefault,
             requiresPaySetup: !payConfiguredJobIds.contains(job.id)
           )
-          .layoutPriority(2)
         }
-
-        Image(systemName: layoutDirection == .rightToLeft ? "chevron.left" : "chevron.right")
-          .font(.tidexCaptionRegular)
-          .foregroundStyle(Color.tidexTextMuted)
-          .accessibilityHidden(true)
+        ProfileDisclosureChevron()
+          .frame(minWidth: 20, minHeight: 20)
+          .tidexBusyLabel(payJobManagementLoadingJobId == job.id, tint: .tidexBlueText)
       }
       .contentShape(Rectangle())
     }
+    .accessibilityValue(
+      payJobManagementLoadingJobId == job.id ? Text(.commonLoading) : Text(verbatim: "")
+    )
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
       activePayJobActions(job)
     }
@@ -1258,15 +1261,19 @@ extension SettingsView {
         colorHex: job.color,
         font: .tidexBodyMedium,
         fallbackBadgeColor: .tidexBlue,
-        lineLimit: 2
+        lineLimit: nil
       )
 
       Spacer(minLength: Spacing.sm)
 
-      if payJobManagementLoadingJobId == job.id {
-        ProgressView()
-          .controlSize(.small)
-      }
+      Color.clear.frame(width: 20, height: 20)
+        .overlay {
+          if payJobManagementLoadingJobId == job.id {
+            ProgressView()
+              .controlSize(.small)
+              .accessibilityLabel(Text(.commonLoading))
+          }
+        }
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
       archivedPayJobActions(job)

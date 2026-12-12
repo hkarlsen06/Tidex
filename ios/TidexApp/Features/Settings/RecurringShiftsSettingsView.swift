@@ -14,21 +14,14 @@ struct RecurringShiftsSettingsView: View {
       Group {
         if let errorMessage {
           Section {
-            Label {
-              Text(errorMessage)
-                .foregroundStyle(Color.tidexError)
-            } icon: {
-              Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(Color.tidexError)
-            }
-            .font(.tidexSubheadline)
-            .announcesToVoiceOver(errorMessage)
+            errorBanner(errorMessage)
           }
         }
 
         if isLoading && recurringShifts.isEmpty {
           Section {
             ProgressView()
+              .accessibilityLabel(Text(.commonLoading))
               .frame(maxWidth: .infinity)
           }
         } else if !recurringShifts.isEmpty {
@@ -88,6 +81,19 @@ struct RecurringShiftsSettingsView: View {
     }
   }
 
+  @ViewBuilder
+  private func errorBanner(_ errorMessage: String) -> some View {
+    if recurringShifts.isEmpty {
+      ErrorBanner(
+        message: errorMessage,
+        onRetry: {
+          Task { await loadRecurringShifts() }
+        })
+    } else {
+      ErrorBanner(message: errorMessage, onDismiss: { self.errorMessage = nil })
+    }
+  }
+
   private func recurringShiftRow(_ recurring: RecurringShiftRow) -> some View {
     let exclusionCount = recurring.effectiveExclusions.count
     var details = [
@@ -105,7 +111,7 @@ struct RecurringShiftsSettingsView: View {
       recurringShiftToEdit = recurring
     } label: {
       VStack(alignment: .leading, spacing: Spacing.xxs) {
-        Text(verbatim: "\(recurring.cleanStartTime) - \(recurring.cleanEndTime)")
+        Text(verbatim: "\(recurring.cleanStartTime) – \(recurring.cleanEndTime)")
           .font(.tidexBodyMedium)
           .foregroundStyle(Color.tidexTextPrimary)
           .monospacedDigit()
@@ -113,8 +119,13 @@ struct RecurringShiftsSettingsView: View {
         Text(verbatim: details.joined(separator: " • "))
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexTextSecondary)
+          .monospacedDigit()
       }
+      .multilineTextAlignment(.leading)
+      .fixedSize(horizontal: false, vertical: true)
       .padding(.vertical, Spacing.xxxs)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .contentShape(Rectangle())
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(verbatim: timeRange))
