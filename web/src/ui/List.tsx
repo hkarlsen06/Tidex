@@ -21,12 +21,12 @@ export function ListSection({
 }) {
   return (
     <section className={withDefaults("mb-6", className, MARGIN)}>
-      {header && <h2 className="mb-1.5 px-4 text-footnote font-medium text-text-2 uppercase">{header}</h2>}
+      {header && <h2 className="mb-2 px-4 text-footnote font-medium tracking-[0.035em] text-text-2 uppercase">{header}</h2>}
       {/* Rows take the section's corners so an inset focus ring follows them. */}
-      <div className="grouped-separators overflow-hidden rounded-lg bg-surface *:first:rounded-t-lg *:last:rounded-b-lg">
+      <div className="grouped-separators overflow-hidden rounded-lg bg-surface shadow-subtle *:first:rounded-t-lg *:last:rounded-b-lg">
         {children}
       </div>
-      {footer && <div className="mt-1.5 px-4 text-footnote text-text-3">{footer}</div>}
+      {footer && <div className="mt-2 px-4 text-footnote leading-snug wrap-anywhere text-text-3">{footer}</div>}
     </section>
   );
 }
@@ -48,7 +48,7 @@ type RowContentProps = {
 const rowBase = "flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-start";
 /** Where a row's text starts when it has a leading icon: padding, the 20 px icon and the gap. */
 const iconInset = "[--row-text-inset:3rem]";
-const rowInteractive = "transition-[color,background-color,border-color,opacity] hover:bg-surface-2/60 active:bg-surface-2 focus-visible:-outline-offset-2";
+const rowInteractive = "row-interactive disabled:opacity-50 aria-disabled:opacity-50";
 
 function RowContent({ title, subtitle, icon: Icon, iconClassName, value, trailing, destructive, chevron }: RowContentProps) {
   return (
@@ -56,10 +56,10 @@ function RowContent({ title, subtitle, icon: Icon, iconClassName, value, trailin
       {/* A grid, so the icon centres on the title's line and a subtitle starts under the title. */}
       <span className={cn("grid min-w-0 flex-1 items-center gap-x-3", Icon ? "grid-cols-[auto_minmax(0,1fr)]" : "grid-cols-[minmax(0,1fr)]")}>
         {Icon && <Icon className={cn("size-5", destructive ? "text-danger" : (iconClassName ?? "text-link"))} aria-hidden />}
-        <span className={cn("block text-body", destructive ? "text-danger" : "text-text")}>{title}</span>
-        {subtitle && <span className={cn("mt-0.5 block text-footnote text-text-2", Icon && "col-start-2")}>{subtitle}</span>}
+        <span className={cn("block text-body wrap-anywhere", destructive ? "text-danger" : "text-text")}>{title}</span>
+        {subtitle && <span className={cn("mt-0.5 block text-footnote wrap-anywhere text-text-2", Icon && "col-start-2")}>{subtitle}</span>}
       </span>
-      {value !== undefined && <span className="max-w-[65%] truncate text-body text-text-2">{value}</span>}
+      {value !== undefined && <span className="tabular min-w-0 max-w-[55%] text-end text-body wrap-anywhere text-text-2">{value}</span>}
       {trailing}
       {chevron && <RowChevron />}
     </>
@@ -99,7 +99,7 @@ export function ListRow({
   }
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} disabled={disabled} className={cn(rowBase, content.icon && iconInset, rowInteractive, "disabled:opacity-50")}>
+      <button type="button" onClick={onClick} disabled={disabled} className={cn(rowBase, content.icon && iconInset, rowInteractive)}>
         <RowContent {...content} chevron={chevron} />
       </button>
     );
@@ -127,7 +127,7 @@ export function ToggleRow({
   const id = useId();
   return (
     // group/switch: pressing anywhere on the row stretches the switch's thumb, as pressing the switch does.
-    <label htmlFor={id} className={cn(rowBase, icon && iconInset, !disabled && "group/switch cursor-pointer transition-colors hover:bg-surface-2/60 active:bg-surface-2")}>
+    <label htmlFor={id} className={cn(rowBase, icon && iconInset, disabled ? "cursor-not-allowed" : "row-interactive group/switch cursor-pointer")}>
       <RowContent title={title} subtitle={subtitle} icon={icon} />
       <Toggle id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
     </label>

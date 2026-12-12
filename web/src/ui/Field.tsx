@@ -26,7 +26,7 @@ export function FieldShell({ id, label, hideLabel, hint, error, className, child
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [errorId, hintId].filter(Boolean).join(" ") || undefined;
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
+    <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       {label && (
         <label id={labelIdFor(id)} htmlFor={id} className={cn("text-subheadline font-medium text-text-2", hideLabel && "sr-only")}>
           {label}
@@ -57,7 +57,7 @@ export function FieldShell({ id, label, hideLabel, hint, error, className, child
  * the border to 2 px in the focus colour instead of adding a ring outside it.
  */
 export const inputFrame =
-  "flex min-h-12 w-full items-center gap-2 rounded-lg border border-border bg-surface-2 px-4 text-body text-text outline-hidden transition-[border-color,box-shadow] has-[[aria-invalid=true]]:not-focus-within:border-danger has-disabled:opacity-50";
+  "flex min-h-12 w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-surface-2 px-4 text-body text-text outline-hidden transition-[border-color,box-shadow,opacity] hover:not-focus-within:not-has-disabled:not-has-aria-invalid:border-text-2 has-aria-invalid:not-focus-within:border-danger aria-invalid:not-focus-within:border-danger has-disabled:opacity-60";
 export const inputBox = `${inputFrame} focus-within:border-focus focus-within:shadow-[inset_0_0_0_1px_var(--tx-focus)]`;
 const inputReset =
   "min-w-0 flex-1 bg-transparent py-3 outline-none placeholder:text-text-3 disabled:cursor-not-allowed";
@@ -100,10 +100,11 @@ export function PasswordField(props: FieldProps & Omit<InputProps, "type">) {
       trailing={
         <button
           type="button"
+          disabled={props.disabled}
           onClick={() => setVisible((v) => !v)}
           aria-label={t("auth.password.show")}
           aria-pressed={visible}
-          className="-me-3 grid size-11 shrink-0 place-items-center rounded-full text-text-2 transition-colors hover:text-text focus-visible:-outline-offset-2"
+          className="press-control -me-3 grid size-11 shrink-0 place-items-center rounded-full text-text-2 hover:bg-text/6 hover:text-text focus-visible:-outline-offset-2"
         >
           {visible ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
         </button>

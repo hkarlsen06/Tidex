@@ -8,6 +8,13 @@
    src/app/theme.tsx from the user's System / Light / Dark setting. */
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover:where(:not(:disabled, [aria-disabled="true"], [data-disabled])) {
+      @slot;
+    }
+  }
+}
 
 :root {
   --tx-background: #f5f5f3;
@@ -33,9 +40,9 @@
   --tx-purple: #6239bf;
   --tx-employment: #5b3fa0;
   --tx-scrim: rgb(7 11 18 / 0.4);
-  --tx-shadow-subtle: 0 1px 4px rgb(16 24 40 / 0.06);
-  --tx-shadow-card: 0 2px 8px rgb(16 24 40 / 0.1);
-  --tx-shadow-elevated: 0 4px 16px rgb(16 24 40 / 0.15);
+  --tx-shadow-subtle: 0 0 0 1px rgb(16 24 40 / 0.035), 0 1px 3px rgb(16 24 40 / 0.06);
+  --tx-shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 3px 10px rgb(16 24 40 / 0.055);
+  --tx-shadow-elevated: 0 1px 3px rgb(16 24 40 / 0.05), 0 5px 18px rgb(16 24 40 / 0.105);
   /* Liquid Glass for the floating controls: its fill, the light along its top edge and the faint edge
      that keeps it apart from a page of the same colour. */
   --tx-glass: #ffffff;
@@ -80,8 +87,8 @@
   --tx-purple: #a58cdd;
   --tx-employment: #b9a6ec;
   --tx-scrim: rgb(0 0 0 / 0.6);
-  --tx-shadow-subtle: 0 1px 3px rgb(0 0 0 / 0.15);
-  --tx-shadow-card: 0 2px 6px rgb(0 0 0 / 0.3);
+  --tx-shadow-subtle: inset 0 1px 0 rgb(255 255 255 / 0.045), 0 1px 3px rgb(0 0 0 / 0.15);
+  --tx-shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.055), 0 2px 6px rgb(0 0 0 / 0.3);
   --tx-shadow-elevated: 0 3px 10px rgb(0 0 0 / 0.4);
   --tx-glass: #2c323c;
   --tx-glass-rim: rgb(255 255 255 / 0.12);
@@ -97,12 +104,14 @@
     --tx-text-3: #454b55;
     --tx-link: #1a3fa8;
     --tx-border: #5a6069;
+    --tx-separator: rgb(34 38 45 / 0.28);
   }
   :root[data-theme="dark"] {
     --tx-text-2: #d9dce2;
     --tx-text-3: #c4c9d3;
     --tx-link: #a9c1f8;
     --tx-border: #9aa1ad;
+    --tx-separator: rgb(243 244 246 / 0.32);
   }
 }
 
@@ -408,6 +417,7 @@
     /* With classic scrollbars, a dialog that locks the page's scroll would otherwise drop the
        scrollbar and shift the page sideways. */
     scrollbar-gutter: stable;
+    scroll-padding-block: calc(var(--banner-h, 0px) + 0.75rem) calc(var(--dock-bottom) + var(--dock-h, 0px) + 0.5rem);
   }
   body {
     min-height: 100dvh;
@@ -420,6 +430,21 @@
   :focus-visible {
     outline: 2px solid var(--tx-focus);
     outline-offset: 2px;
+  }
+  :where(button:enabled, a[href], summary, [role="button"], [role="radio"]) {
+    cursor: pointer;
+  }
+  :where(button:disabled, input:disabled, textarea:disabled, [aria-disabled="true"]) {
+    cursor: not-allowed;
+  }
+  :where(input, textarea) {
+    caret-color: var(--tx-link);
+  }
+  :where(input[inputmode="decimal"], input[inputmode="numeric"], input[type="number"], time, output) {
+    font-variant-numeric: tabular-nums;
+  }
+  :where(h1, h2, h3, p, label, [role="alert"], [role="status"]) {
+    overflow-wrap: anywhere;
   }
   /* transition-colors animates outline-color too, so without this a ring fades in from the text colour. */
   *,
@@ -438,14 +463,14 @@
 
 /*
  * The press feedback of a tappable card or tile: it sinks in 100 ms and springs back when released,
- * as iOS's ScaleButtonStyle does. Buttons have their own in Button.tsx.
+ * as iOS's ScaleButtonStyle does.
  */
 @utility pressable {
   transition-property: scale, opacity, color, background-color, border-color, box-shadow;
   transition-duration: 250ms, 200ms, 200ms, 200ms, 200ms, 200ms;
   transition-timing-function: var(--ease-spring), var(--ease-out), var(--ease-out), var(--ease-out), var(--ease-out), var(--ease-out);
-  &:active:where(:not(:disabled, [aria-disabled="true"])) {
-    scale: 0.98;
+  &:active:where(:not(:disabled, [aria-disabled="true"], [data-disabled])) {
+    scale: var(--press-scale, 0.98);
     transition-duration: 100ms;
     transition-timing-function: var(--ease-out);
   }
@@ -456,11 +481,39 @@
   }
 }
 
+@utility press-control {
+  @apply pressable;
+  --press-scale: 0.97;
+  &:active:where(:not(:disabled, [aria-disabled="true"], [data-disabled])) {
+    opacity: 0.86;
+  }
+}
+
+@utility row-interactive {
+  transition-property: background-color, color, border-color, opacity;
+  transition-duration: 180ms;
+  transition-timing-function: var(--ease-out);
+  @variant hover {
+    background-color: color-mix(in srgb, var(--tx-surface-2) 65%, transparent);
+  }
+  &:active:where(:not(:disabled, [aria-disabled="true"], [data-disabled])) {
+    background-color: var(--tx-surface-2);
+    transition-duration: 80ms;
+  }
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
 /* A bar's frosted material, such as the chat header and composer. */
 @utility glass {
   background: color-mix(in srgb, var(--tx-surface) 94%, transparent);
   @supports (backdrop-filter: blur(1px)) {
     backdrop-filter: saturate(1.4) blur(20px);
+  }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    background: var(--tx-surface);
+    backdrop-filter: none;
   }
 }
 
@@ -478,6 +531,10 @@
   @supports (backdrop-filter: blur(1px)) {
     background: color-mix(in srgb, var(--tx-glass) 78%, transparent);
     backdrop-filter: saturate(1.8) blur(24px);
+  }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    background: var(--tx-glass);
+    backdrop-filter: none;
   }
 }
 
@@ -541,13 +598,17 @@
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
-  ::after,
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
+  ::after {
     transition-duration: 1ms !important;
+    transition-delay: 0s !important;
     animation-duration: 1ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
   /* A stopped spinner reads as a hung app, so spinners keep turning, at a calmer pace. */
   [data-spinner] {

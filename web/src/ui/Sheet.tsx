@@ -131,7 +131,7 @@ export function SheetActions({
   children: ReactNode;
 }) {
   return (
-    <div className="flex gap-2 *:flex-1">
+    <div className="grid grid-cols-2 gap-2">
       <Button variant="secondary" disabled={cancelDisabled} onClick={onCancel}>
         {cancelLabel}
       </Button>
@@ -205,7 +205,7 @@ export function Sheet({
       presentation={presentation}
       dismissible={dismissible}
       onDismissAttempt={() => {
-        if (presentation === "dialog") setNudging(true);
+        if (!reduce && presentation === "dialog") setNudging(true);
         onDismissAttempt?.();
       }}
     >
@@ -238,17 +238,17 @@ export function Sheet({
         {/* A grid, so the close button centres on the title row, whether that is one line or an avatar, and a description runs under it.
             The title row stays at least 30 px tall so toggling hideClose never jumps the header height. */}
         <div className="grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[minmax(30px,auto)_auto] items-center gap-x-3 px-5 pt-4 pb-2">
-          <DialogTitle className="text-title3 font-semibold text-text">{shown.title}</DialogTitle>
+          <DialogTitle className="min-w-0 text-title3 font-semibold tracking-tight text-balance wrap-anywhere text-text">{shown.title}</DialogTitle>
           <AnimatePresence initial={false}>
             {!shown.hideClose && <SheetCloseButton key="sheet-close" transition={closeTransition} />}
           </AnimatePresence>
           <Collapse open={!!shown.description} className="col-span-2">
             {lastDescription.current && (
-              <DialogDescription className="pt-1 text-subheadline text-text-2">{lastDescription.current}</DialogDescription>
+              <DialogDescription className="pt-1 text-subheadline text-pretty wrap-anywhere text-text-2">{lastDescription.current}</DialogDescription>
             )}
           </Collapse>
         </div>
-        <div ref={body} className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
+        <div ref={body} className={cn("min-h-0 flex-1 scroll-py-4 overflow-y-auto overscroll-contain px-5", shown.footer ? "pb-4" : "pb-[max(1.25rem,env(safe-area-inset-bottom))]")}>
           {/* Content that grows or shrinks while the sheet is open glides the sheet to its new height. */}
           <AutoHeight>{shown.children}</AutoHeight>
         </div>
@@ -259,7 +259,7 @@ export function Sheet({
           {shown.footer && (
             <div
               className={cn(
-                "flex flex-col gap-2 border-t px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] transition-colors",
+                "flex flex-col gap-2 border-t px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] transition-colors",
                 contentBelow ? "border-separator" : "border-transparent",
               )}
             >

@@ -71,7 +71,7 @@ function lookup(tokens: Map<string, Rgba>, name: string): Rgba {
 function declarations(block: string): [string, string][] {
   return [...block.matchAll(/--(tx-|ui-ring)([\w-]*):\s*([^;]+);/g)]
     .filter((m) => m[1] === "tx-" || m[2] === "")
-    .filter((m) => !m[3].startsWith("0 "))
+    .filter((m) => !m[2].startsWith("shadow-"))
     .map((m) => [m[1] === "ui-ring" ? "ring" : m[2], m[3]]);
 }
 

@@ -20,5 +20,5 @@ export function Page({
   children: ReactNode;
   className?: string;
 }) {
-  return <div className={cn("mx-auto w-full px-4 pb-8 md:px-8", widths[width], className)}>{children}</div>;
+  return <div className={cn("mx-auto w-full min-w-0 px-4 pb-8 md:px-6 lg:px-8", widths[width], className)}>{children}</div>;
 }

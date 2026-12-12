@@ -14,7 +14,15 @@ export function Skeleton({ className }: { className?: string }) {
  * Placeholder rows. They announce "Loading..." once (iOS LoadingView); `label={null}` leaves that to a status the page already has.
  * They hold their place at once but fade in only once a load takes a moment, so a quick one goes straight to its content.
  */
-export function SkeletonRows({ rows = 3, label = t("common.loading") }: { rows?: number; label?: string | null }) {
+export function SkeletonRows({
+  rows = 3,
+  label = t("common.loading"),
+  variant = "detail",
+}: {
+  rows?: number;
+  label?: string | null;
+  variant?: "detail" | "value";
+}) {
   // A timer rather than an animation delay, so a quick load leaves no fade behind, pending and cut off.
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -25,17 +33,24 @@ export function SkeletonRows({ rows = 3, label = t("common.loading") }: { rows?:
     <div
       role={label ? "status" : undefined}
       aria-label={label ?? undefined}
-      className={cn("overflow-hidden rounded-lg bg-surface", slow ? "animate-fade-in" : "opacity-0")}
+      className={cn("grouped-separators overflow-hidden rounded-lg bg-surface shadow-subtle", slow ? "animate-fade-in" : "opacity-0")}
     >
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} aria-hidden className="flex items-center gap-3 px-4 py-3.5 not-last:border-b not-last:border-separator">
-          <Skeleton className="size-8 rounded-full" />
-          <div className="flex-1 space-y-2">
-            <Skeleton className="h-3.5 w-2/5" />
-            <Skeleton className="h-3 w-1/4" />
+      {Array.from({ length: rows }, (_, i) =>
+        variant === "value" ? (
+          <div key={i} aria-hidden className="flex min-h-12 items-center justify-between gap-3 px-4 py-2.5">
+            <Skeleton className={cn("h-3.5", i % 2 ? "w-1/3" : "w-2/5")} />
+            <Skeleton className="h-3.5 w-1/5" />
           </div>
-        </div>
-      ))}
+        ) : (
+          <div key={i} aria-hidden className="flex items-center gap-3 px-4 py-3.5">
+            <Skeleton className="size-8 rounded-full" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-3.5 w-2/5" />
+              <Skeleton className="h-3 w-1/4" />
+            </div>
+          </div>
+        ),
+      )}
     </div>
   );
 }

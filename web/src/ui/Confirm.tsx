@@ -34,9 +34,9 @@ export function ConfirmHost() {
           if (!request) return null;
           return (
             <>
-              <AlertDialogTitle className="text-headline font-semibold text-text">{request.title}</AlertDialogTitle>
+              <AlertDialogTitle className="text-headline font-semibold text-balance wrap-anywhere text-text">{request.title}</AlertDialogTitle>
               {request.message && (
-                <AlertDialogDescription className="mt-2 text-subheadline whitespace-pre-line text-text-2">
+                <AlertDialogDescription className="mt-2 text-subheadline whitespace-pre-line text-pretty wrap-anywhere text-text-2">
                   {request.message}
                 </AlertDialogDescription>
               )}

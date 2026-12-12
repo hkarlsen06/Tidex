@@ -52,20 +52,20 @@ export function Select<T extends string>({
           presentation="auto"
         >
           {/* min-w-0 drops ui-sdk's 12rem minimum, so the trigger keeps to the width the caller gives the field. */}
-          <SelectTrigger {...aria} className={cn(selectLooks[look], "after:hidden")}>
+          <SelectTrigger {...aria} className={cn(selectLooks[look], "h-auto after:hidden disabled:cursor-not-allowed enabled:active:bg-text/10 data-open:text-link")}>
             <SelectValue className="truncate data-placeholder:text-text-3" />
             <ChevronsUpDown className="size-4 shrink-0 text-text-3" aria-hidden />
           </SelectTrigger>
-          <SelectContent className={cn(popupPanel, "min-w-(--anchor-width) data-[presentation=sheet]:bg-surface")}>
+          <SelectContent className={cn(popupPanel, "min-w-(--anchor-width) max-w-[calc(100vw-1.5rem)] data-[presentation=sheet]:max-w-full data-[presentation=sheet]:bg-surface")}>
             {options.map((o) => (
               <SelectItem
                 key={o.value}
                 value={o.value}
                 disabled={o.disabled}
-                className="flex min-h-11 cursor-default items-center gap-2 rounded-sm px-3 text-body text-text transition-colors data-disabled:opacity-50 data-highlighted:bg-text/6"
+                className="flex h-auto min-h-11 cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-body whitespace-normal text-text transition-colors data-disabled:cursor-not-allowed data-disabled:opacity-50 data-highlighted:bg-text/6 data-highlighted:active:bg-text/10"
               >
-                <span className="flex-1">{o.label}</span>
-                {o.value === value && <Check className="size-4 text-link" aria-hidden />}
+                <span className="min-w-0 flex-1 wrap-anywhere">{o.label}</span>
+                <Check className={cn("size-4 shrink-0 text-link", o.value !== value && "invisible")} aria-hidden />
               </SelectItem>
             ))}
           </SelectContent>

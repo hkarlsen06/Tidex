@@ -50,7 +50,7 @@ export function ConnectionPill() {
               {state === "offline" && <WifiOff className="size-4 shrink-0 text-text-3" aria-hidden />}
               <span>{state === "syncing" ? t("sync.syncing") : state === "offline" ? t("sync.offline") : t("web.sync.reconnecting")}</span>
               {state !== "syncing" && (
-                <button type="button" onClick={retryConnection} className="-my-1 min-h-11 px-1 font-semibold text-link">
+                <button type="button" onClick={retryConnection} className="press-control -my-1 min-h-11 rounded-md px-1 font-semibold text-link underline-offset-2 hover:underline">
                   {t("common.retry")}
                 </button>
               )}

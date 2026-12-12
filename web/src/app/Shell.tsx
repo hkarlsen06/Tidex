@@ -62,7 +62,7 @@ function Badge({ count }: { count?: number }) {
           initial={pop ? { opacity: 0, scale: 0.6 } : false}
           animate={{ opacity: 1, scale: 1, transition: { opacity: fade.in, scale: spring.emphasis } }}
           exit={{ opacity: 0, scale: 0.6, transition: fade.out }}
-          className="tabular absolute -top-1 start-[calc(50%+6px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-caption2 leading-[18px] font-semibold text-on-danger md:static md:ms-auto"
+          className="tabular absolute -top-1 start-[calc(50%+6px)] min-w-[18px] shrink-0 rounded-full bg-danger px-1 text-center text-caption2 leading-[18px] font-semibold text-on-danger md:static md:ms-auto"
         >
           <span aria-hidden>{count > 99 ? "99+" : count}</span>
           <span className="sr-only">{t("friends.accessibility.unreadCount", count)}</span>
@@ -147,9 +147,9 @@ export function Shell() {
     <div className="min-h-[calc(100dvh-var(--banner-h,0px))] md:grid md:grid-cols-[15rem_minmax(0,1fr)] lg:grid-cols-[16.5rem_minmax(0,1fr)]">
       <nav
         aria-label={t("web.a11y.mainNavigation")}
-        className="sticky top-[var(--banner-h,0px)] hidden h-[calc(100dvh-var(--banner-h,0px))] flex-col gap-1 border-e border-separator bg-surface/60 px-3 py-5 md:flex"
+        className="sticky top-[var(--banner-h,0px)] hidden h-[calc(100dvh-var(--banner-h,0px))] flex-col gap-1 overflow-y-auto overscroll-contain border-e border-separator bg-surface/70 px-3 py-5 md:flex"
       >
-        <Link to="/" className="mb-6 flex items-center gap-3 px-2">
+        <Link to="/" className="press-control mb-6 flex w-fit items-center gap-3 rounded-lg px-2 hover:text-link">
           <Logo size={32} />
           <span className="text-title3 font-bold tracking-tight text-text">Tidex</span>
         </Link>
@@ -161,14 +161,14 @@ export function Shell() {
             aria-label={accessibleName(tab.id)}
             onClick={() => reselect(tab)}
             className={cn(
-              "relative isolate flex min-h-11 items-center gap-3 rounded-lg px-2 text-body font-medium text-text-2 transition-colors hover:bg-surface-2/70",
-              "data-[status=active]:font-semibold data-[status=active]:text-text",
+              "row-interactive relative isolate flex min-h-11 shrink-0 items-center gap-3 rounded-lg px-2 text-body font-medium text-text-2 hover:text-text",
+              "data-[status=active]:font-semibold data-[status=active]:text-link",
               tab.id === "profile" && "mt-auto",
             )}
           >
             {/* One highlight that slides to the open tab, like the tab bar's. */}
             {isOpen(tab, pathname) && (
-              <motion.span layoutId="sidebar-selection" aria-hidden className="absolute inset-0 -z-10 rounded-lg bg-surface-2" transition={spring.page} />
+              <motion.span layoutId="sidebar-selection" aria-hidden className="absolute inset-0 -z-10 rounded-lg bg-brand/10" transition={spring.page} />
             )}
             <TabIcon id={tab.id} slot={32} size={22} />
             <span className="truncate">{label(tab.id, tab.label)}</span>
@@ -186,13 +186,14 @@ export function Shell() {
         <Outlet />
       </main>
 
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(var(--dock-bottom)+var(--dock-h,0px)+1rem)] bg-linear-to-t from-background via-background/95 via-82% to-transparent md:hidden" />
       <nav
         aria-label={t("web.a11y.mainNavigation")}
         className="glass-floating fixed inset-x-[var(--tab-bar-inset)] [view-transition-name:tab-bar] bottom-[var(--tab-bar-bottom)] z-40 mx-auto h-[var(--tab-bar-h)] max-w-[var(--tab-bar-max-w)] rounded-full p-1 md:hidden"
       >
-        <ul className="isolate flex h-full">
+        <ul className="isolate grid h-full auto-cols-fr grid-flow-col">
           {TABS.map((tab) => (
-            <li key={tab.id} className="flex-1">
+            <li key={tab.id} className="min-w-0">
               <Link
                 to={tab.to}
                 activeOptions={{ exact: tab.to === "/" }}
@@ -200,7 +201,7 @@ export function Shell() {
                 onClick={() => reselect(tab)}
                 // Switching tabs doesn't slide on iOS. Tapping the open tab pops back to its first screen.
                 viewTransition={isOpen(tab, pathname) ? undefined : false}
-                className="relative flex h-full min-h-11 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 text-text-3 transition-colors data-[status=active]:text-link"
+                className="press-control relative flex h-full min-h-11 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-text-3 hover:bg-text/5 hover:text-text focus-visible:-outline-offset-2 data-[status=active]:text-link"
               >
                 {/* One highlight that slides to the open tab, as on iOS. */}
                 {isOpen(tab, pathname) && (

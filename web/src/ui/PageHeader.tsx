@@ -27,14 +27,14 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <header className={cn("pt-4 pb-3", className)}>
+    <header className={cn("pt-4 pb-3 md:pt-5 md:pb-4", className)}>
       {back && (
         <Link
           {...back}
           onClick={onBack && ((event) => { event.preventDefault(); onBack(); })}
           className={cn(
             // Dims while pressed, as a navigation bar button does on iOS.
-            "-ms-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link transition-opacity active:opacity-50 active:duration-100",
+            "-ms-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-full pe-3 text-body text-link underline-offset-4 transition-opacity hover:underline active:opacity-60 active:duration-100",
             backOnNarrowOnly && "md:hidden",
           )}
         >
@@ -42,13 +42,13 @@ export function PageHeader({
           {t("common.back")}
         </Link>
       )}
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <div className="min-w-0 max-w-full">
           <h1 className="text-large-title font-bold tracking-tight text-text text-balance">{title}</h1>
           {subtitle && <p className="mt-1 text-subheadline text-text-2">{subtitle}</p>}
         </div>
         {/* As tall as the title's first line, so actions of any height centre on it. */}
-        {actions && <div className="flex h-[calc(2.125rem*1.2)] shrink-0 items-center gap-1">{actions}</div>}
+        {actions && <div className="ms-auto flex min-h-[calc(2.125rem*1.2)] min-w-0 max-w-full items-center gap-1">{actions}</div>}
       </div>
     </header>
   );

@@ -45,7 +45,8 @@ export function AutoHeight({ children, className }: { children: ReactNode; class
     // ResizeObserver runs after layout and before paint, so the new height lands in the same frame
     // as the content change and nothing spills out for a frame first.
     const observer = new ResizeObserver(([entry]) => {
-      const height = inner.getBoundingClientRect().height;
+      // A dialog scales on entry. Its transformed bounds would leave the body too short after it settles.
+      const height = entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height;
       const nextWidth = entry?.contentRect.width ?? width;
       const now = performance.now();
       const quick = now - changedAt < FOLLOW_MS;
@@ -54,7 +55,7 @@ export function AutoHeight({ children, className }: { children: ReactNode; class
       const jump = initial || widthChanged || matchMedia("(prefers-reduced-motion: reduce)").matches;
       width = nextWidth;
       // Ignore sub-pixel rounding jitter from nested AutoHeights or fractional text metrics.
-      if (!initial && Math.abs(height - shown) < 0.5) return;
+      if (!initial && !widthChanged && Math.abs(height - shown) < 0.5) return;
       const from = shown;
       shown = height;
       // Don't start the follow window on mount: a fast query landing within 40 ms of a sheet
@@ -67,8 +68,8 @@ export function AutoHeight({ children, className }: { children: ReactNode; class
         settle();
         return;
       }
-      // Partway through a glide, getBoundingClientRect().height is the height the box is drawn at.
-      if (quick && (following || Math.abs(height - outer.getBoundingClientRect().height) <= FOLLOW_PX)) {
+      // offsetHeight also stays in layout coordinates while an ancestor scales.
+      if (quick && (following || Math.abs(height - outer.offsetHeight) <= FOLLOW_PX)) {
         // Height auto tracks the content inside layout. A height set here would reach a box around
         // this one, such as a phone sheet that positions itself from its size, a frame late.
         setHeight("auto");

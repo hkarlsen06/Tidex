@@ -30,10 +30,10 @@ export function Banner({ tone = "error", children, onDismiss, action, className 
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={cn("flex animate-rise-in items-start gap-3 rounded-md px-4 py-3 text-subheadline", box, className)}
+      className={cn("flex animate-rise-in items-start gap-3 rounded-lg px-4 py-3 text-subheadline ring-1 ring-current/15 ring-inset", box, className)}
     >
       <Icon className="mt-0.5 size-5 shrink-0" aria-hidden />
-      <div className="min-w-0 flex-1 text-pretty text-text">
+      <div className="min-w-0 flex-1 text-pretty wrap-anywhere text-text">
         {children}
         {action && <div className="mt-2">{action}</div>}
       </div>

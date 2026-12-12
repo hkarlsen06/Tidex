@@ -19,11 +19,11 @@ export function EmptyState({
   heading?: "h1" | "h2";
 }) {
   return (
-    <div className={cn("mx-auto flex max-w-sm animate-rise-in flex-col items-center px-6 py-12 text-center", className)}>
-      {Icon && <Icon className="mb-4 size-10 text-text-3" strokeWidth={1.5} aria-hidden />}
-      <Heading className="text-title3 font-semibold text-text">{title}</Heading>
-      {message && <p className="mt-2 text-subheadline text-text-2">{message}</p>}
-      {action && <div className="mt-6">{action}</div>}
+    <div className={cn("mx-auto flex w-full min-w-0 max-w-sm animate-rise-in flex-col items-center px-4 py-10 text-center wrap-anywhere sm:px-6 sm:py-12", className)}>
+      {Icon && <Icon className="mb-4 size-11 text-text-3" strokeWidth={1.5} aria-hidden />}
+      <Heading className="text-title3 font-semibold tracking-tight text-balance text-text">{title}</Heading>
+      {message && <p className="mt-2 text-subheadline leading-snug text-pretty text-text-2">{message}</p>}
+      {action && <div className="mt-5 max-w-full">{action}</div>}
     </div>
   );
 }
