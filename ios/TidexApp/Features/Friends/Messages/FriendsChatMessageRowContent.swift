@@ -8,7 +8,6 @@ struct FriendsChatMessageRowContent: View {
   private static let reactionHorizontalOffset: CGFloat = 12
   private static let reactionVerticalOffset: CGFloat = 12
   private static let avatarSize: CGFloat = AvatarView.Size.small
-  private static let replySwipeResetAnimationDuration: TimeInterval = 0.18
 
   /// How far the bubble sits in from the row's edge: the row's padding, and on the other
   /// person's rows also the avatar column.
@@ -592,7 +591,9 @@ struct FriendsChatMessageRowContent: View {
       return
     }
 
-    timestampRevealOffset = newOffset
+    timestampRevealOffset = MotionTokens.revealOffset(
+      newOffset, threshold: FriendsChatTimestampRevealResolver.minimumDistance,
+      width: FriendsChatTimestampRevealResolver.revealWidth)
   }
 
   private func handleTimestampRevealEnded(_ value: FriendsChatReplyDragValue) {
@@ -601,7 +602,10 @@ struct FriendsChatMessageRowContent: View {
     guard timestampRevealOffset != 0 else {
       return
     }
-    withAnimation(swipeResetAnimation) {
+    withAnimation(
+      MotionTokens.returnToRest(
+        offset: timestampRevealOffset, velocity: -value.velocity.width, reduceMotion: reduceMotion)
+    ) {
       timestampRevealOffset = 0
     }
   }
@@ -648,10 +652,6 @@ struct FriendsChatMessageRowContent: View {
     .scaleEffect(reduceMotion ? 1 : replySwipeActionScale)
   }
 
-  private var swipeResetAnimation: Animation? {
-    reduceMotion ? nil : .easeOut(duration: Self.replySwipeResetAnimationDuration)
-  }
-
   private var replySwipeDirection: FriendsChatReplySwipeDirection {
     isCurrentUser ? .left : .right
   }
@@ -669,19 +669,22 @@ struct FriendsChatMessageRowContent: View {
       return 0
     }
     return min(
-      Double(abs(replySwipeOffset)) / Double(FriendsChatReplySwipeResolver.actionWidth * 0.6),
+      Double(abs(renderedReplySwipeOffset))
+        / Double(FriendsChatReplySwipeResolver.actionWidth * 0.6),
       1
     )
   }
 
   private var replySwipeActionScale: CGFloat {
     let progress: CGFloat = min(
-      abs(replySwipeOffset) / FriendsChatReplySwipeResolver.actionWidth, 1)
+      abs(renderedReplySwipeOffset) / FriendsChatReplySwipeResolver.actionWidth, 1)
     return 0.7 + (progress * 0.3)
   }
 
   private var renderedReplySwipeOffset: CGFloat {
-    replySwipeOffset
+    MotionTokens.revealOffset(
+      replySwipeOffset, threshold: FriendsChatReplySwipeResolver.minimumDistance,
+      width: FriendsChatReplySwipeResolver.actionWidth)
   }
 
   private func textBubbleReplySwipeConfiguration(id: String) -> FriendsChatReplySwipeConfiguration?
@@ -747,7 +750,9 @@ struct FriendsChatMessageRowContent: View {
       velocity: value.velocity.width
     )
 
-    withAnimation(swipeResetAnimation, completionCriteria: .removed) {
+    let reset = MotionTokens.returnToRest(
+      offset: renderedReplySwipeOffset, velocity: value.velocity.width, reduceMotion: reduceMotion)
+    withAnimation(reset, completionCriteria: .removed) {
       replySwipeOffset = 0
     } completion: {
       guard activeReplySwipePayloadId == id else { return }

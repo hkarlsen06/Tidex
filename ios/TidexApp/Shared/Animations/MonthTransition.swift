@@ -129,38 +129,31 @@ struct CardTransitionModifier: ViewModifier {
   let config: MonthTransitionConfig
 
   @State private var isAppearing = false
+  @State private var isSliding = false
 
   func body(content: Content) -> some View {
     content
-      .offset(x: visibleOffsetX, y: 0)
+      .offset(x: visibleOffsetX)
+      .opacity(isAppearing || reduceMotion || slideOffset == 0 ? 1 : 0)
       .motionProbe("month-card", visibleOffsetX)
-      .onAppear {
-        guard !reduceMotion else {
+      .onChange(of: phase.id, initial: true) { _, _ in
+        guard !reduceMotion, slideOffset != 0 else {
           isAppearing = true
           return
         }
-        // Stagger the appearance of each card
-        let delay = Double(index) * config.staggerDelay
-        withAnimation(
-          .spring(response: config.springResponse, dampingFraction: config.dampingFraction)
-            .delay(delay)
-        ) {
-          isAppearing = true
-        }
-      }
-      .onChange(of: phase.id) { _, _ in
-        // Reset and re-animate on month change
+        // A second tap changes the displayed days immediately. Let the grid finish its
+        // current slide instead of moving it back to the starting edge.
+        guard !isSliding else { return }
+        isSliding = true
         isAppearing = false
-        guard !reduceMotion else {
-          isAppearing = true
-          return
-        }
         let delay = Double(index) * config.staggerDelay
         withAnimation(
           .spring(response: config.springResponse, dampingFraction: config.dampingFraction)
             .delay(delay)
         ) {
           isAppearing = true
+        } completion: {
+          isSliding = false
         }
       }
   }

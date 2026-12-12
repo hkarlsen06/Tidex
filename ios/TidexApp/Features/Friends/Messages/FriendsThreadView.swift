@@ -5,7 +5,6 @@ import os
 
 struct FriendsThreadView: View {
   private static let bottomMessageComposerClearance: CGFloat = 14
-  private static let timestampRevealResetAnimationDuration: TimeInterval = 0.18
   /// Older messages load about two screens before the list reaches its oldest row, so a fast
   /// scroll keeps going while they arrive.
   private static let olderMessagesLoadDistance: CGFloat = 1_600
@@ -787,7 +786,9 @@ struct FriendsThreadView: View {
       return
     }
 
-    timestampRevealOffset = newOffset
+    timestampRevealOffset = MotionTokens.revealOffset(
+      newOffset, threshold: FriendsChatTimestampRevealResolver.minimumDistance,
+      width: FriendsChatTimestampRevealResolver.revealWidth)
   }
 
   private func handleBackgroundTimestampRevealEnded(_ value: FriendsChatReplyDragValue) {
@@ -795,7 +796,8 @@ struct FriendsThreadView: View {
 
     guard timestampRevealOffset != 0 else { return }
     withAnimation(
-      reduceMotion ? nil : .easeOut(duration: Self.timestampRevealResetAnimationDuration)
+      MotionTokens.returnToRest(
+        offset: timestampRevealOffset, velocity: -value.velocity.width, reduceMotion: reduceMotion)
     ) {
       timestampRevealOffset = 0
     }

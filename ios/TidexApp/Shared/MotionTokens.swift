@@ -66,6 +66,26 @@ enum MotionTokens {
     reduceMotion ? nil : animation(token, reduceMotion: false)
   }
 
+  /// Start at the recognition threshold and catch up to the finger at full reveal.
+  static func revealOffset(_ translation: CGFloat, threshold: CGFloat, width: CGFloat) -> CGFloat {
+    let distance = abs(translation)
+    guard distance > threshold else { return 0 }
+    guard distance < width else { return translation }
+    let progress = (distance - threshold) / (width - threshold)
+    return translation < 0 ? -width * progress : width * progress
+  }
+
+  /// Match the finger's release speed, limiting the extra travel of a fast flick.
+  static func returnToRest(
+    offset: CGFloat, velocity: CGFloat, reduceMotion: Bool
+  ) -> Animation? {
+    guard !reduceMotion, abs(offset) > 0 else { return nil }
+    let duration = 0.25
+    let slope = Double(-velocity / offset) * duration
+    let controlY = max(-0.5, min(slope * 0.2, 0.8))
+    return .timingCurve(0.2, controlY, 0.35, 1, duration: duration)
+  }
+
   static func instant(reduceMotion: Bool) -> Animation {
     animation(.instant, reduceMotion: reduceMotion)
   }
