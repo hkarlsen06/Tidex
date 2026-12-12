@@ -27,7 +27,8 @@ struct WageEditorTimingSection: View {
         self.correction(correction)
       }
     }
-    .padding(.horizontal)
+    .monospacedDigit()
+    .tidexContainerMargins()
   }
 
   @ViewBuilder
@@ -130,7 +131,6 @@ struct WageEditorTimingSection: View {
     }
     .labelsHidden()
     .datePickerStyle(.compact)
-    .accessibilityLabel(Text(label))
     .accessibilityIdentifier("pay-editor.date")
     .tint(.tidexBlueText)
     .frame(maxWidth: .infinity, alignment: .leading)

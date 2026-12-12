@@ -84,8 +84,8 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
   @FocusState private var isInputFocused: Bool
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @ScaledMetric(relativeTo: .title2) private var compactInputWidth: CGFloat = 80
-  @ScaledMetric(relativeTo: .title) private var fullInputWidth: CGFloat = 100
+  @ScaledMetric(relativeTo: .title2) private var compactInputWidth: CGFloat = 112
+  @ScaledMetric(relativeTo: .title) private var fullInputWidth: CGFloat = 148
 
   enum Style {
     case compact  // Used inline in onboarding page 2
@@ -161,24 +161,10 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
 
         if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
 
-        // Tappable currency display (currency-aware)
         if showingCustomInput {
           customInputField
-        } else if isCurrencyPrefix {
-          // Prefix currencies: "$200/hr"
-          Text(currencySymbol)
-            .font(.tidexLabel)
-            .foregroundStyle(Color.tidexTextMuted)
-          tappableValue(formatValueWithDecimals(value))
-          Text(hourSuffix)
-            .font(.tidexSubheadline)
-            .foregroundStyle(Color.tidexTextMuted)
         } else {
-          // Suffix currencies: "200 kr/t"
-          tappableValue(formatValueWithDecimals(value))
-          Text("\(currencySymbol)\(hourSuffix)")
-            .font(.tidexLabel)
-            .foregroundStyle(Color.tidexTextMuted)
+          tappableValue
         }
       }
 
@@ -220,64 +206,64 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
     }
   }
 
-  /// The rate with its currency and unit, and the button that opens the field for typing it.
   private var fullValueRow: some View {
-    valueRowLayout {
-      if showingCustomInput {
-        customInputField
-      } else if isCurrencyPrefix {
-        // Prefix currencies: "$200 per hour"
-        Text(currencySymbol)
-          .font(.tidexBodyMedium)
-          .foregroundStyle(Color.tidexTextSecondary)
-
-        tappableValue(formatValueWithDecimals(value))
-
-        Text(.commonPerHour)
-          .font(.tidexSubheadline)
-          .foregroundStyle(Color.tidexTextMuted)
-      } else {
-        // Suffix currencies: "200 kr per time"
-        tappableValue(formatValueWithDecimals(value))
-
-        Text(currencySymbol)
-          .font(.tidexBodyMedium)
-          .foregroundStyle(Color.tidexTextSecondary)
-
-        Text(.commonPerHour)
-          .font(.tidexSubheadline)
-          .foregroundStyle(Color.tidexTextMuted)
-      }
-
-      if !dynamicTypeSize.isAccessibilitySize {
-        Spacer()
-      }
-
-      if !showingCustomInput {
-        // A wide rate on a narrow screen leaves room for the icon only.
-        ViewThatFits(in: .horizontal) {
-          typeRateButton(showsTitle: true)
-          typeRateButton(showsTitle: false)
+    let amount = tappableValue
+    return ZStack(alignment: .leading) {
+      // Keep the readout's height while editing so the slider stays in place.
+      ViewThatFits(in: .horizontal) {
+        inlineRate(amount, showsTitle: true)
+        inlineRate(amount, showsTitle: false)
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+          amount
+          HStack(spacing: Spacing.xs) {
+            perHour
+            Spacer(minLength: 0)
+            typeRateButton(showsTitle: false)
+          }
         }
       }
+      .fixedSize(horizontal: false, vertical: true)
+      .opacity(showingCustomInput ? 0 : 1)
+      .allowsHitTesting(!showingCustomInput)
+      .accessibilityHidden(showingCustomInput)
+
+      if showingCustomInput {
+        customInputField
+      }
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private func inlineRate(_ amount: some View, showsTitle: Bool) -> some View {
+    HStack(spacing: Spacing.xs) {
+      amount
+      perHour
+      Spacer(minLength: 0)
+      typeRateButton(showsTitle: showsTitle)
+    }
+  }
+
+  private var perHour: some View {
+    Text(.commonPerHour)
+      .font(.tidexSubheadline)
+      .foregroundStyle(Color.tidexTextMuted)
+      .fixedSize(horizontal: false, vertical: true)
+      .accessibilityHidden(true)
   }
 
   // MARK: - Shared Components
 
-  /// The amount, currency and unit sit in one row, and stack when large text would overflow it.
-  private var valueRowLayout: AnyLayout {
-    dynamicTypeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
-      : AnyLayout(HStackLayout())
+  private struct RateText {
+    let number: String
+    let withCurrency: String
+
+    var spoken: String { "\(withCurrency) \(String(localized: .commonPerHour))" }
   }
 
-  /// What VoiceOver reads for the current rate, for example "200 kr per hour".
-  private var spokenRate: String {
-    let amount = formatValueWithDecimals(value)
-    let perHour = String(localized: .commonPerHour)
-    return isCurrencyPrefix
-      ? "\(currencySymbol)\(amount) \(perHour)" : "\(amount) \(currencySymbol) \(perHour)"
+  private var displayedRate: RateText {
+    let number = formatValueWithDecimals(value)
+    let rate = isCurrencyPrefix ? "\(currencySymbol)\(number)" : "\(number) \(currencySymbol)"
+    return RateText(number: number, withCurrency: rate)
   }
 
   @ViewBuilder
@@ -294,7 +280,7 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
     )
     .tint(.tidexBlue)
     .accessibilityLabel(Text(.onboardingSliderLabel))
-    .accessibilityValue(Text(spokenRate))
+    .accessibilityValue(Text(displayedRate.spoken))
   }
 
   @ViewBuilder
@@ -309,7 +295,10 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
       Text(formatCurrencyLabel(maxValue))
         .font(font)
         .foregroundStyle(Color.tidexTextMuted)
+        .multilineTextAlignment(.trailing)
     }
+    .monospacedDigit()
+    .fixedSize(horizontal: false, vertical: true)
   }
 
   /// Format just the number (for inline display where currency symbol is separate)
@@ -364,22 +353,26 @@ struct OnboardingRateSlider: View {  // swiftlint:disable:this explicit_acl expl
   }
 
   private var rateFont: Font {
-    style == .compact ? .tidexLargeTitle : .tidexScreenTitle
+    style == .compact ? .tidexLargeTitle : .title.weight(.semibold)
   }
 
-  private func tappableValue(_ text: String) -> some View {
-    Button(action: beginTypingRate) {
-      Text(text)
+  private var tappableValue: some View {
+    let rate = displayedRate
+    let label = style == .compact ? rate.withCurrency + hourSuffix : rate.withCurrency
+    return Button(action: beginTypingRate) {
+      Text(verbatim: label)
         .font(rateFont)
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
         .foregroundStyle(Color.tidexBlueText)
         .contentTransition(reduceMotion ? .identity : .numericText())
         .payNumberLabel()
     }
     .buttonStyle(TidexPressStyle())
     .accessibilityLabel(
-      Text(verbatim: "\(String(localized: .onboardingSliderLabel)), \(spokenRate)")
+      Text(verbatim: "\(String(localized: .onboardingSliderLabel)), \(rate.spoken)")
     )
-    .accessibilityInputLabels([text])
+    .accessibilityInputLabels([rate.number, label])
   }
 
   private var customInputField: some View {
