@@ -10,10 +10,10 @@ import type { Employment, EmploymentAverage } from "./lattice";
 // Pieces the Stats sections share.
 
 /** The vertical rhythm of the page (StatsRhythm): whitespace separates the sections. */
-export const SECTION_GAP = "mt-[72px]";
+export const SECTION_GAP = "mt-12 sm:mt-14";
 /** The same gap as padding, for a box that opens and closes, where a margin would spill out of it. */
-export const SECTION_PAD = "pt-[72px]";
-export const HEADER_TO_BODY = "mt-7";
+export const SECTION_PAD = "pt-10 sm:pt-14";
+export const HEADER_TO_BODY = "mt-5 sm:mt-7";
 export const ROW_HEIGHT = 48;
 
 /** Hides something in place, keeping its space: it fades out in 150 ms and back in over 200 ms. */
@@ -79,8 +79,8 @@ export function SectionHeader({
 }) {
   return (
     <header className={cn("flex flex-col gap-2", className)}>
-      <div className="flex min-h-5 items-baseline gap-2 text-caption text-text-3">
-        <h2 className="min-w-0 flex-1 truncate font-semibold tracking-[0.14em] uppercase">{title}</h2>
+      <div className="flex min-h-5 flex-wrap items-baseline justify-between gap-x-2 gap-y-1 text-caption text-text-3">
+        <h2 className="font-semibold tracking-[0.12em] uppercase">{title}</h2>
         {trailing}
       </div>
       <p className="min-h-[1.25em] text-title3 font-semibold text-balance text-text [&_strong]:font-semibold">
@@ -200,7 +200,7 @@ export function EmploymentInfoButton({ fullTimeHoursPerWeek }: { fullTimeHoursPe
         aria-haspopup="dialog"
         aria-controls={open ? id : undefined}
         onClick={() => setOpen(true)}
-        className="-m-3 grid size-11 shrink-0 place-items-center rounded-full text-text-3 hover:text-text"
+        className="press-control -m-2.5 grid size-11 shrink-0 place-items-center rounded-full text-text-3 hover:bg-text/5 hover:text-text"
       >
         <Info className="size-[18px]" aria-hidden />
       </button>

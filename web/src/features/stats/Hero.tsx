@@ -1,8 +1,10 @@
 import { ArrowDownRight, ArrowUpRight, Info, Minus } from "lucide-react";
+import { useReducedMotion } from "motion/react";
 import { AnimateNumber } from "motion-plus/react";
 import { type ReactNode, useRef } from "react";
 import { currentLanguage, currentLocale, t, tx } from "@/i18n";
-import { cn, currencyOption, Money } from "@/ui";
+import { cn, currencyOption, formatAmount, Money } from "@/ui";
+import { FittedNumber } from "@/ui/FittedNumber";
 import { Collapse } from "@/ui/Collapse";
 import { MixedCurrencyPopover } from "@/features/home/MixedCurrencyPopover";
 import { count, hours, money, monthName, percentText, roundHalfAway, sentenceCase } from "./format";
@@ -78,14 +80,14 @@ export function Hero({ hero, metrics, currency }: { hero: HeroData; metrics: Met
   }
 
   return (
-    <section className="pt-6" data-testid="stats-hero">
+    <section className="pt-4 sm:pt-6" data-testid="stats-hero">
       <div className="flex flex-col items-center text-center">
         <p className="sr-only" data-testid="stats-hero-summary">{accessibleSummary}</p>
         <p aria-hidden className="mb-2 text-subheadline font-medium text-text-2">
           <FadeText id={caption}>{caption}</FadeText>
         </p>
         <HeroAmount amount={hero.amount} currency={currency} muted={isEmpty} />
-        <p aria-hidden className="mt-2 flex min-h-[1.35em] flex-wrap items-center justify-center gap-x-2 text-subheadline text-text-2 tabular-nums" data-testid="stats-qualifier">
+        <p aria-hidden className="mt-2 flex min-h-[1.35em] flex-wrap items-center justify-center gap-x-2 text-subheadline text-balance text-text-2 tabular-nums" data-testid="stats-qualifier">
           <FadeText id={qualifierText}>{qualifier}</FadeText>
         </p>
         {/* The chip comes and goes with the job filter, so the lines under it slide instead of jumping. */}
@@ -94,11 +96,11 @@ export function Hero({ hero, metrics, currency }: { hero: HeroData; metrics: Met
             <MixedCurrencyPopover
               entries={hero.breakdown}
               aria-label={`${t("stats.currencyBreakdown.show")}: ${chipText}`}
-              className="-mb-2 mt-1 inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-subheadline font-medium text-link tabular-nums transition-colors hover:bg-brand/10 active:bg-brand/15"
+              className="press-control -mb-2 mt-1 inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full px-3 text-subheadline font-medium text-balance tabular-nums wrap-anywhere text-link hover:bg-brand/10 active:bg-brand/15"
               data-testid="stats-currency-chip"
             >
               {chipText}
-              <Info className="size-4" aria-hidden />
+              <Info className="size-4 shrink-0" aria-hidden />
             </MixedCurrencyPopover>
           )}
         </Collapse>
@@ -117,22 +119,29 @@ export function Hero({ hero, metrics, currency }: { hero: HeroData; metrics: Met
 
 /** The amount in the screen's currency: a muted, smaller symbol beside the rolling number. */
 function HeroAmount({ amount, currency, muted }: { amount: number; currency: string; muted: boolean }) {
+  const reduce = useReducedMotion();
   const { value, display } = currencyOption(currency);
   const unit = <span className="text-[0.45em] font-medium text-text-3">{value}</span>;
   return (
     <p
       aria-hidden
       className={cn(
-        "tabular inline-flex items-baseline gap-[0.15em] whitespace-nowrap text-[clamp(2.75rem,15vw,4.5rem)] leading-none font-medium transition-colors",
+        "tabular flex w-full items-center text-[clamp(2.75rem,15vw,4.5rem)] leading-none font-medium tracking-tight transition-colors",
         muted ? "text-text-3" : "text-text",
       )}
       data-testid="stats-amount"
     >
-      {display === "prefix" && unit}
-      <AnimateNumber locales={currentLanguage()} format={{ maximumFractionDigits: 0, roundingMode: "halfEven" }} transition={ROLL}>
-        {amount}
-      </AnimateNumber>
-      {display === "suffix" && unit}
+      <FittedNumber className="h-[1.3em]">
+        <span className="inline-flex items-baseline gap-[0.15em]">
+          {display === "prefix" && unit}
+          {reduce ? formatAmount(amount) : (
+            <AnimateNumber locales={currentLanguage()} format={{ maximumFractionDigits: 0, roundingMode: "halfEven" }} transition={ROLL}>
+              {amount}
+            </AnimateNumber>
+          )}
+          {display === "suffix" && unit}
+        </span>
+      </FittedNumber>
     </p>
   );
 }
@@ -140,23 +149,23 @@ function HeroAmount({ amount, currency, muted }: { amount: number; currency: str
 function MetricStrip({ metrics, currency, isEmpty }: { metrics: Metrics; currency: string; isEmpty: boolean }) {
   const valueClass = cn("text-title2 font-semibold tabular-nums transition-colors", isEmpty ? "text-text-3" : "text-text");
   return (
-    <dl className="mt-10 grid grid-cols-3 gap-4 text-center" data-testid="stats-metrics">
-      <div className="flex flex-col-reverse">
+    <dl className="mt-6 grid w-full grid-cols-3 gap-2 text-center sm:mt-8 sm:gap-4" data-testid="stats-metrics">
+      <div className="flex min-w-0 flex-col-reverse justify-end gap-0.5">
         <dt className="text-footnote text-text-3">{t("stats.hours")}</dt>
         <dd className={valueClass}>
-          <RollingCount value={metrics.hours} text={hours(metrics.hours)} fractionDigits={1} />
+          <FittedNumber><RollingCount value={metrics.hours} text={hours(metrics.hours)} fractionDigits={1} /></FittedNumber>
         </dd>
       </div>
-      <div className="flex flex-col-reverse">
+      <div className="flex min-w-0 flex-col-reverse justify-end gap-0.5">
         <dt className="text-footnote text-text-3">{t("stats.shifts")}</dt>
         <dd className={valueClass}>
-          <RollingCount value={metrics.shifts} text={count(metrics.shifts)} fractionDigits={0} />
+          <FittedNumber><RollingCount value={metrics.shifts} text={count(metrics.shifts)} fractionDigits={0} /></FittedNumber>
         </dd>
       </div>
-      <div className="flex flex-col-reverse">
+      <div className="flex min-w-0 flex-col-reverse justify-end gap-0.5">
         <dt className="text-footnote text-text-3">{sentenceCase(t("common.perHour"))}</dt>
         <dd className={valueClass}>
-          {metrics.perHour === null ? "–" : <Money amount={metrics.perHour} currency={currency} />}
+          <FittedNumber>{metrics.perHour === null ? "–" : <Money amount={metrics.perHour} currency={currency} />}</FittedNumber>
         </dd>
       </div>
     </dl>
@@ -165,6 +174,7 @@ function MetricStrip({ metrics, currency, isEmpty }: { metrics: Metrics; currenc
 
 /** A count that rolls to its new value like the pay beside it (numericText on iOS). Screen readers get `text`. */
 function RollingCount({ value, text, fractionDigits }: { value: number; text: string; fractionDigits: number }) {
+  if (useReducedMotion()) return <span className="tabular">{text}</span>;
   return (
     <span className="tabular inline-flex" role="text" aria-label={text}>
       <AnimateNumber aria-hidden locales={currentLocale()} format={{ maximumFractionDigits: fractionDigits }} transition={ROLL}>

@@ -31,6 +31,7 @@ export function PaceChart({ pace, currency, onScrubbingChange }: { pace: Pace; c
   const monthKey = `${pace.month.year}-${pace.month.month}`;
   useEffect(() => setKeyDay(null), [monthKey]);
   useEffect(() => onScrubbingChange?.(scrub !== null), [scrub, onScrubbingChange]);
+  useEffect(() => () => onScrubbingChange?.(false), [onScrubbingChange]);
 
   const focusValues = useTweened(pace.focus.values);
   const previousValues = useTweened(pace.previous.values);
@@ -57,7 +58,10 @@ export function PaceChart({ pace, currency, onScrubbingChange }: { pace: Pace; c
       if (hold.current?.active) event.preventDefault();
     };
     element.addEventListener("touchmove", block, { passive: false });
-    return () => element.removeEventListener("touchmove", block);
+    return () => {
+      element.removeEventListener("touchmove", block);
+      window.clearTimeout(hold.current?.timer);
+    };
   }, []);
 
   function onPointerDown(event: React.PointerEvent) {
@@ -65,6 +69,8 @@ export function PaceChart({ pace, currency, onScrubbingChange }: { pace: Pace; c
       setScrub(dayAt(event.clientX));
       return;
     }
+    if (!event.isPrimary) return;
+    window.clearTimeout(hold.current?.timer);
     const start = { timer: 0, x: event.clientX, active: false };
     start.timer = window.setTimeout(() => {
       start.active = true;
@@ -138,7 +144,7 @@ export function PaceChart({ pace, currency, onScrubbingChange }: { pace: Pace; c
   return (
     <section data-testid="stats-pace">
       <SectionHeader title={t("stats.pace.title")} sentence={headline} sentenceKey={headline} />
-      <div className={cn(HEADER_TO_BODY, "mb-3 flex min-h-[1.35em] items-center gap-2 text-footnote text-text-2 tabular-nums")} aria-hidden>
+      <div className={cn(HEADER_TO_BODY, "mb-3 flex min-h-[1.35em] flex-wrap items-center gap-x-2 gap-y-1 text-footnote text-text-2 tabular-nums")} aria-hidden>
         <span className={cn("flex-1", fadeHidden(!showsDate))}>{shownDate.current}</span>
         <Swatch focus />
         <span>

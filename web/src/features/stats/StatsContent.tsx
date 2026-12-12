@@ -120,10 +120,10 @@ export function StatsContent({
     ) : (
       <div className="relative min-h-14">
         <Collapse open={showDetails}>
-          <div className={cn("flex flex-col gap-[72px]", fadeHidden(!hasShifts))} inert={!hasShifts} aria-hidden={!hasShifts || undefined}>
+          <div className={cn("flex flex-col gap-12 sm:gap-14", fadeHidden(!hasShifts))} inert={!hasShifts} aria-hidden={!hasShifts || undefined}>
             {/* The period's own sections crossfade on a switch, and the export row under them slides. */}
             <Swap id={page.period}>
-              <SwapContent className="flex flex-col gap-[72px]">
+              <SwapContent className="flex flex-col gap-12 sm:gap-14">
                 {page.period === "month" ? (
                   <>
                     <PaceChart pace={page.lattice.pace} currency={currency} onScrubbingChange={onScrubbingChange} />
@@ -159,8 +159,8 @@ export function StatsContent({
   return (
     // Side by side as on Schedule: the summary keeps a fixed column and stays in view while the
     // details scroll beside it.
-    <div className="lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(20rem,1fr)] lg:items-start lg:gap-x-8">
-      <div className="lg:sticky lg:top-4">
+    <div className="lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(20rem,1fr)] lg:items-start lg:gap-x-10">
+      <div className="min-w-0 lg:sticky lg:top-[calc(1rem+var(--banner-h,0px))]">
         {controls}
         {/* Keyed, so the loaded page replaces the placeholders whole and nothing under them shifts. */}
         <div key={shown} className={reveal}>
@@ -189,7 +189,7 @@ export function StatsContent({
 /** The hero's lines at their real heights, so the page keeps its shape when the figures arrive. */
 function HeroSkeleton() {
   return (
-    <div role="status" aria-label={t("web.stats.loading")} className="flex flex-col items-center pt-6">
+    <div role="status" aria-label={t("web.stats.loading")} className="flex flex-col items-center pt-4 sm:pt-6">
       <div aria-hidden className="mb-2 flex h-[1.35em] items-center text-subheadline">
         <Skeleton className="h-3.5 w-36" />
       </div>
@@ -201,9 +201,9 @@ function HeroSkeleton() {
         <Skeleton className="h-3.5 w-28" />
       </div>
       <div aria-hidden className="mt-2 h-[1.35em] text-subheadline" />
-      <div aria-hidden className="mt-10 grid w-full grid-cols-3 gap-4">
+      <div aria-hidden className="mt-6 grid w-full grid-cols-3 gap-2 sm:mt-8 sm:gap-4">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="flex flex-col items-center">
+          <div key={i} className="flex flex-col items-center gap-0.5">
             <div className="flex h-7 items-center">
               <Skeleton className="h-5 w-12" />
             </div>
@@ -263,8 +263,8 @@ function ActionRow({
     "flex min-h-14 w-full items-center gap-3 border-t border-separator py-4 text-start text-body font-medium text-link transition-opacity not-disabled:hover:opacity-80 not-disabled:active:opacity-50 not-disabled:active:duration-100 disabled:opacity-60";
   const content = (
     <>
-      <span className="flex-1">{title}</span>
-      {detail && <span className="truncate text-subheadline font-normal text-text-2">{detail}</span>}
+      <span className="min-w-0 flex-1 wrap-anywhere">{title}</span>
+      {detail && <span className="tabular max-w-[50%] text-end text-subheadline font-normal wrap-anywhere text-text-2">{detail}</span>}
       {icon}
     </>
   );

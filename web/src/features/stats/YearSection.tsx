@@ -65,8 +65,8 @@ export function YearSection({ year, currency, onSelectMonth }: { year: YearSlots
   return (
     <section data-testid="stats-year">
       <header className="flex flex-col gap-2">
-        <div className="flex min-h-5 items-center gap-3 text-caption text-text-3">
-          <h2 className="min-w-0 flex-1 truncate font-semibold tracking-[0.14em] tabular-nums">{year.year}</h2>
+        <div className="flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1 text-caption text-text-3">
+          <h2 className="me-auto font-semibold tracking-[0.14em] tabular-nums">{year.year}</h2>
           <PayLegend visible={hasPay} />
           {lastAverage.current !== null && (
             <span
@@ -85,7 +85,7 @@ export function YearSection({ year, currency, onSelectMonth }: { year: YearSlots
         </p>
       </header>
 
-      <div ref={frame} className={cn(HEADER_TO_BODY, "relative mt-9")}>
+      <div ref={frame} className="relative mt-6 sm:mt-8">
         {/* Mounted once measured, so it starts on the month instead of sliding in from the edge. */}
         {width > 0 && (
           <div
@@ -120,7 +120,7 @@ export function YearSection({ year, currency, onSelectMonth }: { year: YearSlots
               aria-label={`${monthName({ year: year.year, month: month.id })}, ${monthValue(month)}`}
               aria-current={month.id === year.focus ? "true" : undefined}
               onClick={() => month.id !== year.focus && onSelectMonth(month.id)}
-              className="rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+              className="rounded-sm transition-colors hover:bg-link/8 focus-visible:bg-link/8 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus active:bg-link/15 active:duration-100"
               data-month={month.id}
             />
           ))}
@@ -135,7 +135,7 @@ export function YearSection({ year, currency, onSelectMonth }: { year: YearSlots
         })}
       />
 
-      <div className="mt-7 flex items-center gap-2 text-footnote text-text-2 tabular-nums" data-testid="stats-employment-caption">
+      <div className="mt-5 flex items-center gap-2 text-footnote text-text-2 tabular-nums" data-testid="stats-employment-caption">
         <EmploymentSwatch />
         <p className="min-w-0 flex-1">{employmentCaption}</p>
         <EmploymentInfoButton fullTimeHoursPerWeek={year.employment.fullTimeHoursPerWeek} />

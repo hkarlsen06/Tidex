@@ -1,9 +1,10 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { currentYearMonth, sharedMonth, useSharedMonth } from "@/features/month/store";
 import { t, textDirection } from "@/i18n";
 import { Button, cn } from "@/ui";
+import { radioNavigation } from "@/ui/radioNavigation";
 import { fade, spring } from "@/ui/motion";
 import { type StatsPeriod, statsPrefs } from "./prefs";
 
@@ -15,16 +16,8 @@ export function PeriodPicker({ period }: { period: StatsPeriod }) {
     { value: "month", label: t("common.month") },
     { value: "year", label: t("common.year") },
   ];
-  function onKeyDown(event: React.KeyboardEvent) {
-    const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
-    if (!keys.includes(event.key)) return;
-    event.preventDefault();
-    const next = period === "month" ? "year" : "month";
-    statsPrefs.setPeriod(next);
-    (event.currentTarget as HTMLElement).querySelector<HTMLElement>(`[data-value="${next}"]`)?.focus();
-  }
   return (
-    <div role="radiogroup" aria-label={t("stats.period.label")} onKeyDown={onKeyDown} className={cn(PILL, "shrink-0 gap-0 p-1")} data-testid="stats-period">
+    <div role="radiogroup" aria-label={t("stats.period.label")} onKeyDown={radioNavigation} className={cn(PILL, "min-w-0 gap-0 p-1")} data-testid="stats-period">
       {options.map((option) => {
         const selected = period === option.value;
         return (
@@ -37,7 +30,7 @@ export function PeriodPicker({ period }: { period: StatsPeriod }) {
             tabIndex={selected ? 0 : -1}
             onClick={() => statsPrefs.setPeriod(option.value)}
             className={cn(
-              "relative h-full min-w-11 rounded-full px-3.5 text-subheadline font-semibold whitespace-nowrap transition-[scale,color,background-color] duration-200 ease-spring active:scale-[0.97] active:duration-100 active:ease-out motion-reduce:active:scale-100",
+              "press-control relative h-full min-w-11 rounded-full px-2 text-footnote leading-tight font-semibold text-balance focus-visible:outline-offset-0 min-[370px]:px-3 min-[370px]:text-subheadline sm:px-3.5",
               selected ? "text-link" : "text-text-2 hover:bg-text/6 hover:text-text",
             )}
           >
@@ -69,6 +62,7 @@ const SWIPE_PX = 30;
 export function YearPicker({ className }: { className?: string }) {
   const { year, month, direction } = useSharedMonth();
   const press = useRef<{ x: number; y: number; timer: number; handled: boolean } | null>(null);
+  useEffect(() => () => window.clearTimeout(press.current?.timer), []);
   const rtl = textDirection() === "rtl";
   const [Back, Forward] = rtl ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
   // The year slides in from the side it came from, as the month does in MonthPager.
@@ -77,6 +71,8 @@ export function YearPicker({ className }: { className?: string }) {
   const goTo = (target: number) => sharedMonth.goTo(target, month);
 
   function onPointerDown(event: React.PointerEvent) {
+    if (!event.isPrimary || event.button !== 0) return;
+    window.clearTimeout(press.current?.timer);
     const timer = window.setTimeout(() => {
       if (!press.current) return;
       press.current.handled = true;
@@ -120,7 +116,7 @@ export function YearPicker({ className }: { className?: string }) {
         onPointerUp={onPointerUp}
         onPointerCancel={() => press.current && window.clearTimeout(press.current.timer)}
         onPointerLeave={() => press.current && window.clearTimeout(press.current.timer)}
-        className="relative flex h-full min-w-0 flex-1 touch-pan-y items-center justify-center overflow-hidden rounded-full text-body font-medium tabular-nums text-text select-none"
+        className="relative flex h-full min-w-0 flex-1 touch-pan-y items-center justify-center overflow-hidden rounded-full text-body font-medium tabular-nums text-text transition-colors select-none hover:bg-text/5 focus-visible:-outline-offset-2"
       >
         {/* `custom` hands the leaving year the latest direction, so a reversal sends it the right way. */}
         <AnimatePresence initial={false} mode="popLayout" custom={offset}>
