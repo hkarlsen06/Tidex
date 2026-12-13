@@ -81,8 +81,8 @@ export function GoogleLogo({ className = "size-[18px]" }: { className?: string }
 }
 
 const methodButton =
-  "press-control flex min-h-12 w-full items-center gap-2 rounded-full px-6 py-3 text-start text-callout font-semibold wrap-anywhere disabled:cursor-not-allowed disabled:opacity-60";
-const oauthButton = cn(methodButton, "bg-black text-white enabled:hover:opacity-90 dark:bg-white dark:text-black");
+  "press-control flex min-h-[50px] w-full items-center justify-center rounded-full px-[max(1.5rem,8%)] py-3 text-center text-callout font-semibold wrap-anywhere disabled:cursor-not-allowed disabled:opacity-60 [&>svg]:shrink-0";
+const oauthButton = cn(methodButton, "gap-3 border border-black/16 bg-black text-white enabled:hover:opacity-90 dark:border-transparent dark:bg-white dark:text-black");
 
 /** Apple first, then Google; black in light mode and white in dark, like OAuthButtonsView. */
 export function OAuthButtons({
@@ -99,9 +99,7 @@ export function OAuthButtons({
   return (
     <div className="flex flex-col gap-3">
       <button type="button" className={oauthButton} disabled={disabled} onClick={() => onSelect("oauth_apple")}>
-        <span className="grid size-6 shrink-0 place-items-center">
-          <AppleLogo />
-        </span>
+        <AppleLogo />
         {t(appleLabel)}
       </button>
       <button type="button" className={oauthButton} disabled={disabled} onClick={() => onSelect("oauth_google")}>
@@ -129,11 +127,9 @@ export function RevealEmailButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className={cn(methodButton, "bg-surface-2 text-text-2 shadow-[inset_0_0_0_1px_var(--tx-border)] hover:bg-text/10 hover:text-text")}
+      className={cn(methodButton, "gap-2 bg-surface-2 text-text-2 shadow-[inset_0_0_0_1px_var(--tx-border)] hover:bg-text/10 hover:text-text")}
     >
-      <span className="grid size-6 shrink-0 place-items-center">
-        <Mail className="size-5" aria-hidden />
-      </span>
+      <Mail className="size-5" aria-hidden />
       {t("signup.email.reveal")}
     </button>
   );
