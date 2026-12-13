@@ -674,21 +674,52 @@ export async function queueAbuseReport(ctx: MutationCtx, report: Doc<"abuse_repo
 // Hjalmar's account, as in the Postgres trigger. Users keep their Supabase uuid.
 const DIAGNOSTIC_ALERT_USER_ID = "032d8c2a-9af6-4777-99f0-24e2c4058bf3";
 const DIAGNOSTIC_ALERT_COOLDOWN_MS = 15 * 60_000;
-const quietDiagnostics = new Set(["initial_session_missing", "signed_out_received", "user_initiated_sign_out"]);
+const SESSION_ATTEMPT_MS = 20_000;
+const quietDiagnostics = new Set(["initial_session_missing", "user_initiated_sign_out"]);
+
+function isTransientBackgroundFailure(event: Doc<"auth_diagnostic_events">) {
+  const { metadata } = event;
+  if (event.event_type !== "session_fetch_failed" || event.severity !== "warning") return false;
+  if (metadata?.app_lifecycle_state !== "background" && metadata?.app_lifecycle_state !== "inactive") return false;
+  if (typeof metadata.install_id !== "string" || !metadata.install_id) return false;
+  // AuthSessionManagerError covers a missing session and two timeouts. The message is localized.
+  return (
+    metadata.is_transient_network_error === true ||
+    (event.error_kind === "AuthSessionManagerError" && metadata.is_missing_session_error === false)
+  );
+}
+
+async function hasEarlierBackgroundFailure(ctx: MutationCtx, userId: string, installId: string, now: number) {
+  // Concurrent callers can report the same failure throughout one iOS session deadline.
+  const recent = ctx.db
+    .query("auth_diagnostic_events")
+    .withIndex("by_user_occurred_at", (q) =>
+      q.eq("user_id", userId)
+        .gte("occurred_at", new Date(now - DIAGNOSTIC_ALERT_COOLDOWN_MS).toISOString())
+        .lte("occurred_at", new Date(now - SESSION_ATTEMPT_MS).toISOString()),
+    )
+    .order("desc");
+  for await (const prior of recent) {
+    if (isTransientBackgroundFailure(prior) && prior.metadata.install_id === installId) return true;
+  }
+  return false;
+}
 
 /** queue_auth_diagnostic_notification: pages the developer on warnings and errors. */
 export async function queueAuthDiagnostic(ctx: MutationCtx, event: Doc<"auth_diagnostic_events">) {
   const recipient = DIAGNOSTIC_ALERT_USER_ID;
   if (quietDiagnostics.has(event.event_type)) return;
+  if (event.event_type === "signed_out_received" && event.metadata?.is_expected_sign_out !== false) return;
   if (event.event_type === "auth_state_changed" && event.auth_event === "signedOut") return;
   if ((event.severity !== "warning" && event.severity !== "error") || event.user_id === undefined) return;
-  // Keep every diagnostic, but page once when concurrent session callers fail together.
-  // Severity is part of the key so an error still alerts after a warning.
   const now = Date.now();
+  const background = isTransientBackgroundFailure(event);
+  if (background && !(await hasEarlierBackgroundFailure(ctx, event.user_id, event.metadata.install_id, now))) return;
+  // A background retry must never silence a foreground warning or an error.
   const bucket = Math.floor(now / DIAGNOSTIC_ALERT_COOLDOWN_MS);
   const alertKey = JSON.stringify([
     "auth_diagnostic_event", recipient, event.user_id, event.event_type,
-    event.severity, event.error_kind ?? null, event.auth_event ?? null,
+    event.severity, background ? "background_retry" : event.error_kind ?? null, event.auth_event ?? null,
   ]);
   // Check the preceding bucket too, so a burst across a clock boundary stays quiet.
   const previous = await ctx.db

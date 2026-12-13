@@ -20,9 +20,13 @@ function context() {
         let rows = tables[table] ?? [];
         const index = {
           eq(field, value) { rows = rows.filter((row) => row[field] === value); return index; },
+          gte(field, value) { rows = rows.filter((row) => row[field] >= value); return index; },
+          lte(field, value) { rows = rows.filter((row) => row[field] <= value); return index; },
         };
         const query = {
           withIndex(_name, range) { range(index); return query; },
+          order: (direction) => direction === "desc" ? rows.toReversed() : rows,
+          take: async (limit) => rows.slice(0, limit),
           unique: async () => rows[0] ?? null,
           first: async () => rows[0] ?? null,
         };
@@ -46,6 +50,87 @@ const warning = {
   error_kind: "AuthSessionManagerError",
   error_message: "Session retrieval timed out",
 };
+
+const timeout = {
+  ...warning,
+  metadata: { install_id: "phone", app_lifecycle_state: "background", is_missing_session_error: false },
+};
+const lostConnection = {
+  ...warning,
+  error_kind: "NSURLError",
+  error_message: "Mistet nettverksforbindelsen.",
+  metadata: { install_id: "phone", app_lifecycle_state: "inactive", is_transient_network_error: true },
+};
+
+test("a burst of background failures stays in diagnostics until another attempt fails", async () => {
+  const ctx = context();
+  setSystemTime(new Date("2026-12-13T00:14:50Z"));
+  await recordAuthEvent._handler(ctx, timeout);
+  setSystemTime(new Date("2026-12-13T00:15:09Z"));
+  await recordAuthEvent._handler(ctx, lostConnection);
+  expect(ctx.tables.notifications_outbox).toHaveLength(0);
+
+  setSystemTime(new Date("2026-12-13T00:15:10Z"));
+  await recordAuthEvent._handler(ctx, lostConnection);
+  await recordAuthEvent._handler(ctx, timeout);
+  expect(ctx.tables.auth_diagnostic_events).toHaveLength(4);
+  expect(ctx.tables.notifications_outbox.map((row) => row.data_payload.diagnostic_event_id))
+    .toEqual([ctx.tables.auth_diagnostic_events[2].id]);
+
+  await recordAuthEvent._handler(ctx, {
+    ...lostConnection, metadata: { ...lostConnection.metadata, app_lifecycle_state: "active" },
+  });
+  expect(ctx.tables.notifications_outbox).toHaveLength(2);
+});
+
+test("background retries only count on the same account and install within 15 minutes", async () => {
+  const ctx = context();
+  setSystemTime(new Date("2026-12-13T00:00:00Z"));
+  await recordAuthEvent._handler(ctx, timeout);
+  setSystemTime(new Date("2026-12-13T00:05:00Z"));
+  await recordAuthEvent._handler(ctx, { ...timeout, metadata: { ...timeout.metadata, install_id: "tablet" } });
+  ctx.tables.users[0].id = "user-b";
+  await recordAuthEvent._handler(ctx, timeout);
+  ctx.tables.users[0].id = "user-a";
+  setSystemTime(new Date("2026-12-13T00:15:01Z"));
+  await recordAuthEvent._handler(ctx, timeout);
+  expect(ctx.tables.notifications_outbox).toHaveLength(0);
+});
+
+test("unrelated diagnostics cannot hide a repeat timeout", async () => {
+  const ctx = context();
+  setSystemTime(new Date("2026-12-13T00:00:00Z"));
+  await recordAuthEvent._handler(ctx, timeout);
+  setSystemTime(new Date("2026-12-13T00:01:00Z"));
+  for (let i = 0; i < 100; i++) await recordAuthEvent._handler(ctx, { ...timeout, severity: "debug" });
+  setSystemTime(new Date("2026-12-13T00:02:00Z"));
+  await recordAuthEvent._handler(ctx, timeout);
+  expect(ctx.tables.notifications_outbox).toHaveLength(1);
+});
+
+test("foreground failures, missing sessions, errors and unexpected sign-outs alert immediately", async () => {
+  const ctx = context();
+  await recordAuthEvent._handler(ctx, { ...timeout, event_type: "foreground_session_failed" });
+  await recordAuthEvent._handler(ctx, { ...timeout, metadata: { ...timeout.metadata, is_missing_session_error: true } });
+  await recordAuthEvent._handler(ctx, { ...timeout, severity: "error" });
+  await recordAuthEvent._handler(ctx, { ...timeout, event_type: "revoked_session_detected" });
+  await recordAuthEvent._handler(ctx, { ...timeout, event_type: "forced_unauthenticated" });
+  await recordAuthEvent._handler(ctx, {
+    event_type: "signed_out_received", severity: "warning", metadata: { is_expected_sign_out: false },
+  });
+  expect(ctx.tables.notifications_outbox).toHaveLength(6);
+});
+
+test("a signed-out client cannot trigger an alert by reporting another account's sign-out", async () => {
+  const ctx = context();
+  ctx.auth.getUserIdentity = async () => null;
+  await recordAuthEvent._handler(ctx, {
+    event_type: "signed_out_received", severity: "warning", user_id: "user-a",
+    metadata: { install_id: "phone", is_expected_sign_out: false },
+  });
+  expect(ctx.tables.auth_diagnostic_events).toHaveLength(1);
+  expect(ctx.tables.notifications_outbox).toHaveLength(0);
+});
 
 test("seven session timeouts retain all diagnostics but send one developer alert", async () => {
   setSystemTime(new Date("2026-11-09T13:06:35Z"));
@@ -87,6 +172,9 @@ test("debug and expected sign-out events remain quiet", async () => {
   const ctx = context();
   await recordAuthEvent._handler(ctx, { ...warning, severity: "debug" });
   await recordAuthEvent._handler(ctx, { ...warning, event_type: "signed_out_received" });
-  expect(ctx.tables.auth_diagnostic_events).toHaveLength(2);
+  await recordAuthEvent._handler(ctx, {
+    event_type: "signed_out_received", severity: "warning", metadata: { is_expected_sign_out: true },
+  });
+  expect(ctx.tables.auth_diagnostic_events).toHaveLength(3);
   expect(ctx.tables.notifications_outbox).toHaveLength(0);
 });
