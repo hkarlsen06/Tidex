@@ -71,6 +71,15 @@ enum NorwegianHolidays {
     return holidays
   }
 
+  static func holidayEves(for year: Int) -> [String] {
+    let easter = calculateEaster(year: year)
+    return [
+      formatDateISO(addDays(to: easter, days: -1)),
+      formatDateISO(addDays(to: easter, days: 48)),
+      "\(year)-12-24", "\(year)-12-31",
+    ]
+  }
+
   // MARK: - Holiday Model
 
   struct Holiday {

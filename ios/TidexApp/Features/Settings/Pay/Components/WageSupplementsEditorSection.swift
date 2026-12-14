@@ -11,7 +11,6 @@ struct SupplementsEditorSection: View {
   let onEdit: (OnboardingSupplementRule) -> Void
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -41,8 +40,10 @@ struct SupplementsEditorSection: View {
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexTextSecondary)
 
-        ForEach(presetRules.indices, id: \.self) { index in
-          presetSupplementRow(presetRules[index])
+        ForEach(SupplementRate.rows(presetRules).enumerated(), id: \.offset) { _, rate in
+          SupplementRateRow(rate: rate, currency: currency, style: .agreement)
+            .padding(Spacing.xs)
+            .background(Color.tidexSurfaceSecondary, in: .rect(cornerRadius: CornerRadius.sm))
         }
       } else {
         // Editable custom supplements
@@ -75,72 +76,6 @@ struct SupplementsEditorSection: View {
       }
     }
   }
-
-  @ViewBuilder
-  private func presetSupplementRow(_ rule: SupplementRule) -> some View {
-    rowLayout {
-      VStack(alignment: .leading, spacing: Spacing.micro) {
-        Text(formatDays(rule.days))
-          .font(.tidexLabel)
-          .foregroundStyle(Color.tidexTextPrimary)
-
-        Text("\(rule.from) - \(rule.to)")
-          .monospacedDigit()
-          .font(.tidexCaptionRegular)
-          .foregroundStyle(Color.tidexTextSecondary)
-      }
-
-      if !dynamicTypeSize.isAccessibilitySize {
-        Spacer()
-      }
-
-      Text(formatRuleValue(rule))
-        .monospacedDigit()
-        .font(.tidexLabelStrong)
-        .foregroundStyle(Color.tidexBlueText)
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(Spacing.xs)
-    .background(Color.tidexSurfaceSecondary)
-    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
-    .accessibilityElement(children: .combine)
-  }
-
-  private var rowLayout: AnyLayout {
-    dynamicTypeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
-      : AnyLayout(HStackLayout())
-  }
-
-  private func formatDays(_ days: [Int]) -> String {
-    let sortedDays = days.sorted()
-
-    if sortedDays == [1, 2, 3, 4, 5] {
-      return String(localized: .daysWeekdays)
-    }
-    if sortedDays == [6, 7] || sortedDays == [0, 6] {  // swiftlint:disable:this no_magic_numbers
-      return String(localized: .daysWeekend)
-    }
-    if sortedDays == Array(1...7) || sortedDays == Array(0...6) {  // swiftlint:disable:this no_magic_numbers
-      return String(localized: .daysAllDays)
-    }
-
-    let dayNames = [
-      String(localized: .daysShortSun),
-      String(localized: .daysShortMon),
-      String(localized: .daysShortTue),
-      String(localized: .daysShortWed),
-      String(localized: .daysShortThu),
-      String(localized: .daysShortFri),
-      String(localized: .daysShortSat),
-    ]
-
-    return sortedDays.map { dayNames[$0 % 7] }.joined(separator: ", ")
-  }
-
-  private func formatRuleValue(_ rule: SupplementRule) -> String {
-    OnboardingSupplementRule(from: rule).valueDescription(locale: .appLocale, currency: currency)
-  }
 }
 
 struct EditableSupplementRow: View {
@@ -151,8 +86,17 @@ struct EditableSupplementRow: View {
   let onEdit: () -> Void
   let onDelete: () -> Void
 
+  private var datedRate: SupplementRate? {
+    guard rule.sourceRule != nil, let rate = SupplementRate.rows([rule.toSupplementRule()]).first,
+      rate.hasDetails
+    else { return nil }
+    return rate
+  }
+
   private var ruleSummary: String {
-    let summary = "\(rule.spokenDaysDescription), \(rule.timeDescription)"
+    let summary =
+      datedRate.map { "\($0.title), \($0.subtitle)" }
+      ?? "\(rule.spokenDaysDescription), \(rule.timeDescription)"
     guard rule.combination.isAddsOnTop else { return summary }
     return "\(summary), \(String(localized: .supplementsAddOnTopTag))"
   }
@@ -164,21 +108,11 @@ struct EditableSupplementRow: View {
       : AnyLayout(HStackLayout(spacing: Spacing.xs))
     layout {
       VStack(alignment: .leading, spacing: Spacing.xxs) {
-        Text(rule.daysDescription)
-          .font(.tidexButton)
-          .foregroundStyle(Color.tidexTextPrimary)
-
-        ViewThatFits(in: .horizontal) {
-          HStack(spacing: Spacing.xs) {
-            time
-            value
-          }
-          VStack(alignment: .leading, spacing: Spacing.micro) {
-            time
-            value
-          }
+        if let datedRate {
+          SupplementRateRow(rate: datedRate, currency: currency, style: .agreement)
+        } else {
+          weeklyRate
         }
-        .monospacedDigit()
         if rule.combination.isAddsOnTop { SupplementOnTopTag() }
       }
       .fixedSize(horizontal: false, vertical: true)
@@ -189,6 +123,24 @@ struct EditableSupplementRow: View {
     }
     .padding(Spacing.sm)
     .background(Color.tidexSurfacePrimary, in: .rect(cornerRadius: CornerRadius.lg))
+  }
+
+  @ViewBuilder private var weeklyRate: some View {
+    Text(rule.daysDescription)
+      .font(.tidexButton)
+      .foregroundStyle(Color.tidexTextPrimary)
+
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.xs) {
+        time
+        value
+      }
+      VStack(alignment: .leading, spacing: Spacing.micro) {
+        time
+        value
+      }
+    }
+    .monospacedDigit()
   }
 
   private var rowActions: some View {

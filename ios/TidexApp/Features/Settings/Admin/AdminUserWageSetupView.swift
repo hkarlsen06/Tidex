@@ -173,12 +173,9 @@ private struct AdminWageSnapshotRows: View {
     } else {
       VStack(alignment: .leading, spacing: Spacing.xs) {
         Text("Supplements")
-        ForEach(Array(snapshot.effectiveSupplements.enumerated()), id: \.offset) { _, rule in
-          let display = OnboardingSupplementRule(from: rule)
-          ruleRow(
-            days: display.spokenDaysDescription,
-            time: display.timeDescription,
-            value: display.valueDescription(locale: .appLocale, currency: currency))
+        ForEach(SupplementRate.rows(snapshot.effectiveSupplements).enumerated(), id: \.offset) {
+          _, rate in
+          SupplementRateRow(rate: rate, currency: currency, style: .admin)
         }
       }
     }

@@ -22,6 +22,8 @@
         switch screen {
         case "admin-activity":
           DesignReviewAdminActivity()
+        case "tariff-supplements", "admin-supplements":
+          tariffSupplements
         case "tariff-pay-editor":
           DesignReviewTariffOvertime(showsPay: true)
         case "tariff-overtime-editor":
@@ -234,6 +236,39 @@
         id: "pay-review", user_id: "design-preview", name: "Harbour", color: nil, currency: "$",
         is_default: true, sort_order: 0, payroll_day: 15, half_tax_month: 12, monthly_goal: nil,
         archived_at: nil, deleted_at: nil, created_at: nil, updated_at: nil)
+    }
+
+    @ViewBuilder private var tariffSupplements: some View {
+      if let version = try? TariffCatalogueFixture.load().versions.first(where: {
+        $0.tariff_type_id == "riksavtalen_other_355"
+      }) {
+        let job = Self.payReviewJob
+        let snapshot = WageSnapshot(
+          id: "review", user_id: job.user_id, job_id: job.id, from_date: nil,
+          hourly_wage: version.rates["1"] ?? 0, wage_level: 1,
+          tariff_type_id: version.tariff_type_id, supplements: version.supplements,
+          overtime: version.effectiveOvertime, tax_enabled: false, tax_percentage: nil,
+          break_enabled: false, break_method: nil, break_threshold_hours: nil,
+          break_deduction_minutes: nil, created_at: nil)
+        if screen == "admin-supplements" {
+          NavigationStack {
+            List {
+              AdminUserWageSetupSections(
+                setup: AdminWageSetup(
+                  jobs: [job], snapshots: [snapshot], settings: nil, adjustments: [])
+              )
+              .listRowBackground(Color.tidexSurfacePrimary)
+            }
+            .tidexListBackground()
+          }
+        } else {
+          PaySetupSheet(
+            item: .supplements, date: .now, snapshots: [snapshot],
+            schedule: PayoutSchedule(
+              periods: .always(.calendarMonth), payrollDay: 15, paydayHistory: []),
+            currency: "kr", halfTaxMonth: nil, onChange: {}, onClose: {})
+        }
+      }
     }
 
     private var calendar: some View {

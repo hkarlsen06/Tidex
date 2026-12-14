@@ -380,6 +380,28 @@ final class TidexAppUITests: XCTestCase {
     XCTAssertEqual(saved.label, "custom|top,highest,highest")
   }
 
+  func testHolidaySupplementDetailsSeparateChristmasEveFromChristmasDay() {
+    for screen in ["tariff-supplements", "admin-supplements"] {
+      let app = makeApp(scenario: "design-review")
+      app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = screen
+      app.launch()
+      for (title, included, excluded) in [
+        ("Public holidays", "Dec 25", "Dec 24"), ("Holiday eves", "Dec 24", "Dec 25"),
+      ] {
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        for _ in 0..<10 where !row.isHittable { app.swipeUp() }
+        XCTAssertTrue(row.isHittable, app.debugDescription)
+        row.tap()
+        let dates = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", included))
+          .firstMatch
+        XCTAssertTrue(dates.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+        XCTAssertFalse(dates.label.contains(excluded), dates.label)
+        app.navigationBars[title].buttons["Done"].tap()
+        XCTAssertTrue(dates.waitForNonExistence(timeout: defaultTimeout))
+      }
+    }
+  }
+
   @MainActor
   func testEditingTaxPreservesSavedTariffWageAndSupplements() {
     let app = makeApp(scenario: "design-review")
@@ -2031,10 +2053,10 @@ final class TidexAppUITests: XCTestCase {
     let control = toggle.switches.firstMatch
     let target = control.exists ? control : toggle
     let before = toggle.value as? String ?? ""
-    let flipped = XCTNSPredicateExpectation(
-      predicate: NSPredicate(format: "value != %@", before), object: toggle)
+    let changed = NSPredicate(format: "value != %@", before)
     for _ in 0..<3 {
       target.tap()
+      let flipped = XCTNSPredicateExpectation(predicate: changed, object: toggle)
       if XCTWaiter.wait(for: [flipped], timeout: 2) == .completed { return }
     }
     XCTFail("\(toggle.identifier) stayed \(before)")

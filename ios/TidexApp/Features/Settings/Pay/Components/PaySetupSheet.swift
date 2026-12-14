@@ -90,17 +90,13 @@ struct PaySetupSheet: View {
 
   @ViewBuilder
   private func supplements(_ snapshot: WageSnapshot) -> some View {
-    let rules = snapshot.supplements.rules
-    if rules.isEmpty {
+    let rates = SupplementRate.rows(snapshot.supplements.rules)
+    if rates.isEmpty {
       PaySetupText(text: String(localized: .settingsPayReviewRules(0)))
       PaySettingsRowDivider()
     }
-    ForEach(rules.indices, id: \.self) { index in
-      let rule = OnboardingSupplementRule(from: rules[index])
-      PaySettingsSummaryRow(
-        verbatim: rule.daysDescription,
-        value: rule.valueDescription(locale: .appLocale, currency: currency),
-        subtitle: rule.timeDescription)
+    ForEach(rates.enumerated(), id: \.offset) { _, rate in
+      SupplementRateRow(rate: rate, currency: currency, style: .summary)
       PaySettingsRowDivider()
     }
   }

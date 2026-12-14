@@ -23,7 +23,8 @@ struct PaySettingsSummary {
   }
 
   func supplements(_ snapshot: WageSnapshot) -> String {
-    String(localized: .settingsPayReviewRules(snapshot.supplements.rules.count))
+    String(
+      localized: .settingsPayReviewRules(SupplementRate.rows(snapshot.supplements.rules).count))
   }
 
   func overtime(_ snapshot: WageSnapshot) -> String {

@@ -274,6 +274,39 @@ final class TariffVersionServiceTests: XCTestCase {
 }
 
 extension TariffVersionServiceTests {
+  func testHotelHolidayRowsKeepNewYearsEveTogetherAndNightGuardStartsSeparate() throws {
+    let version = try XCTUnwrap(
+      TariffCatalogueFixture.load().versions.first { $0.tariff_type_id == "riksavtalen_guard_355" })
+    let rules = version.supplements.rules
+    let rows = SupplementRate.rows(rules)
+
+    XCTAssertEqual(rows.count, rules.count - 1)
+    let holiday = try XCTUnwrap(rows.first { $0.kind == .holidayShift })
+    XCTAssertTrue(try XCTUnwrap(holiday.rule.shiftStartDates).contains("2027-01-01"))
+    let eve = try XCTUnwrap(rows.first { $0.kind == .holidayEve })
+    XCTAssertTrue(try XCTUnwrap(eve.rule.shiftStartDates).contains("2026-12-31"))
+    XCTAssertEqual(eve.rule.from, "15:00")
+    let guardRate = try XCTUnwrap(rows.first { $0.rule.shiftStartBefore == "06:00" })
+    XCTAssertEqual(guardRate.kind, .other)
+  }
+
+  func testHolidayEveDoesNotHideDifferentPayOrMissingDatesAfterMidnight() throws {
+    let version = try XCTUnwrap(
+      TariffCatalogueFixture.load().versions.first { $0.tariff_type_id == "riksavtalen_other_355" })
+    let rules = version.supplements.rules
+    let eve = try XCTUnwrap(rules.first { $0.from == "15:00" })
+    let rollover = try XCTUnwrap(rules.first { $0.from == "00:00" && $0.dates != nil })
+    let dates = try XCTUnwrap(rollover.dates)
+    for (percent, covered) in [(50.0, dates), (100.0, dates.filter { $0 != "2027-01-01" })] {
+      let changed = SupplementRule(
+        days: rollover.days, from: rollover.from, to: rollover.to, percent: percent,
+        dates: covered, shiftStartDates: rollover.shiftStartDates)
+      let rows = SupplementRate.rows([eve, changed])
+      XCTAssertEqual(rows.map(\.rule), [eve, changed])
+      XCTAssertFalse(rows.contains { $0.kind == .holidayEve })
+    }
+  }
+
   fileprivate var hotelSelectionTypes: [TariffType] {
     [
       selectionType(

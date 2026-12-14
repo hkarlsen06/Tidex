@@ -300,8 +300,10 @@ enum WageTimelineProcessor {
     }
 
     // Supplements change
-    if current.supplements.rules.count != previous.supplements.rules.count {
-      let diff = current.supplements.rules.count - previous.supplements.rules.count
+    let diff =
+      SupplementRate.rows(current.supplements.rules).count
+      - SupplementRate.rows(previous.supplements.rules).count
+    if diff != 0 {
       if diff > 0 {
         changes.append(
           WageChange(
