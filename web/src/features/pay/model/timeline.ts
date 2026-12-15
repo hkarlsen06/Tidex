@@ -4,6 +4,7 @@ import { addDays, adjustPayoutTax, isValidISODate, payoutDateForDate } from "@pa
 import type { WageSnapshotRow } from "@/data/reads";
 import { currentLocale, t } from "@/i18n";
 import { formatMoney } from "@/ui/format";
+import { supplementRates } from "./supplementRates";
 import { rowBreakMethod, settingsFromRow, sameValue, snapshotOn } from "./settings";
 import type { PaydayTimelineChange, PayoutSchedule } from "./schedule";
 
@@ -124,8 +125,8 @@ function detectChanges(current: WageSnapshotRow, previous: WageSnapshotRow | nul
 
   const rules = settingsFromRow(current).supplements.rules;
   const previousRules = settingsFromRow(previous).supplements.rules;
-  if (rules.length !== previousRules.length) {
-    const diff = rules.length - previousRules.length;
+  const diff = supplementRates(rules).length - supplementRates(previousRules).length;
+  if (diff !== 0) {
     changes.push({ description: diff > 0 ? t("timeline.supplementsAdded", diff) : t("timeline.supplementsRemoved", -diff), type: "supplements" });
   } else if (!sameValue(rules, previousRules)) {
     changes.push({ description: t("timeline.supplementsChanged"), type: "supplements" });

@@ -13,7 +13,8 @@ import {
   type StoredPayPeriod,
   zonedISODate,
 } from "../../backend/convex/lib/shared/payroll";
-import { api, shot, type TestUser, test } from "./fixtures";
+import { tariffCatalogue } from "../../backend/convex/lib/tariffCatalogue";
+import { api, makeAdmin, shot, type TestUser, test } from "./fixtures";
 
 const PAYROLL = "2026-11";
 const ZONE = "Europe/Oslo";
@@ -260,6 +261,47 @@ test("pick a tariff agreement and a level", async ({ page, accounts }) => {
   const saved = (await snapshotsOf(accounts, user, jobId)).at(-1)!;
   expect(saved.tariff_type_id).toBeTruthy();
   expect(saved.wage_level).toBe(level);
+});
+
+test("holiday supplements show separate dates for Christmas Eve and Christmas Day in pay and admin", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  const userId = await makeAdmin(accounts, user);
+  const { version } = tariffCatalogue.find((entry) => entry.type.id === "riksavtalen_other_355")!;
+  const years = new Set(version.supplements.rules.flatMap((rule) => rule.shiftStartDates ?? []).map((date) => date.slice(0, 4)));
+  const job = await seedJob(accounts, user, "Harbor Cafe", {
+    snapshot: { tariff_type_id: version.tariff_type_id, wage_level: 1, hourly_wage: version.rates["1"], supplements: version.supplements, overtime: version.overtime },
+  });
+  await accounts.signIn(page, user);
+  await page.goto(`/settings/jobs/${job}`);
+  const summary = page.getByTestId("pay-settings.current.supplements");
+  await expect(summary).toContainText("6 rules");
+  await summary.click();
+
+  async function checkHolidayRates(setup: Locator, feature: "pay" | "admin") {
+    const rates = setup.getByRole("button").filter({ hasText: "+100%" });
+    await expect(rates).toHaveCount(2);
+    for (const [title, time, included, excluded] of [
+      ["Public holidays", "Entire shift", "Dec 25", "Dec 24"],
+      ["Holiday eves", "From 15:00", "Dec 24", "Dec 25"],
+    ]) {
+      const row = rates.filter({ hasText: title });
+      await expect(row).toContainText(time);
+      await tap(setup, row);
+      const details = await sheet(page, title);
+      if (title === "Holiday eves") await shot(page, feature, "holiday-eve-dates");
+      for (const year of years) await expect(details).toContainText(year);
+      await expect(details).toContainText(included);
+      await expect(details).not.toContainText(excluded);
+      await tap(details, details.getByRole("button", { name: "Done" }));
+      await expect(details).toBeHidden();
+    }
+  }
+
+  const setup = await sheet(page, "Supplements");
+  await shot(page, "pay", "holiday-supplements");
+  await checkHolidayRates(setup, "pay");
+  await page.goto(`/settings/admin/users?user=${userId}`);
+  await checkHolidayRates(page.getByRole("main"), "admin");
 });
 
 test("add an evening supplement", async ({ page, accounts }) => {

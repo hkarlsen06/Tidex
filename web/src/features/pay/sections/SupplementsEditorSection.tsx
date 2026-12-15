@@ -1,13 +1,14 @@
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
-import { currentLocale, t } from "@/i18n";
-import { cn } from "@/ui/cn";
+import { t } from "@/i18n";
 import { Collapse } from "@/ui/Collapse";
 import { useRowMotion } from "@/ui/rowMotion";
-import { draftCombination, isAddsOnTop } from "../model/supplements";
+import { singleSupplementRate, supplementRates } from "../model/supplementRates";
+import { draftCombination, isAddsOnTop, supplementDraftToRule } from "../model/supplements";
 import type { SupplementRule, SupplementRuleDraft } from "../model/types";
-import { describeDays, describeTariffDays, describeTimes, describeValue, ruleSummary } from "./supplementText";
+import { SupplementRateRow } from "./SupplementRateRow";
+import { ruleSummary } from "./supplementText";
 import { SupplementRuleEditorSheet } from "./SupplementRuleEditorSheet";
 
 export type SupplementsEditorSectionProps = {
@@ -22,9 +23,6 @@ export type SupplementsEditorSectionProps = {
 export function SupplementsEditorSection({ usePreset, presetRules, supplements, onChange, currency }: SupplementsEditorSectionProps) {
   // `null` is closed, "new" adds a rule, a draft edits that rule.
   const [editing, setEditing] = useState<SupplementRuleDraft | "new" | null>(null);
-  const locale = currentLocale();
-  const row = "flex items-center gap-3 rounded-lg bg-surface-2 py-2 ps-3 wrap-anywhere";
-  const figure = "text-subheadline font-semibold text-link tabular";
   const rowMotion = useRowMotion();
 
   return (
@@ -47,15 +45,9 @@ export function SupplementsEditorSection({ usePreset, presetRules, supplements, 
         <>
           <p className="text-footnote text-text-2">{t("settings.pay.editor.supplementsTariff")}</p>
           <ul className="flex flex-col gap-2">
-            {presetRules.map((rule, index) => (
-              <li key={index} className={cn(row, "pe-3")}>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-subheadline font-medium text-text">{describeTariffDays(rule.days)}</span>
-                  <span className="block text-caption text-text-2 tabular">{`${rule.from} - ${rule.to}`}</span>
-                </span>
-                <span className={cn(figure, "max-w-[45%] text-end")}>
-                  {describeValue(rule.rate != null ? "fixed" : "percent", rule.rate ?? rule.percent ?? 0, currency, locale)}
-                </span>
+            {supplementRates(presetRules).map((rate, index) => (
+              <li key={index} className="rounded-lg bg-surface-2 px-3">
+                <SupplementRateRow rate={rate} currency={currency} style="agreement" />
               </li>
             ))}
           </ul>
@@ -72,21 +64,13 @@ export function SupplementsEditorSection({ usePreset, presetRules, supplements, 
             <AnimatePresence initial={false}>
               {supplements.map((rule) => {
                 const addsOnTop = isAddsOnTop(draftCombination(rule));
-                const summary = ruleSummary(rule, addsOnTop);
+                const rate = singleSupplementRate(supplementDraftToRule(rule));
+                const summary = ruleSummary(rate, addsOnTop);
                 return (
                   <motion.li key={rule.id} {...rowMotion}>
                     <div className="pt-2">
-                      <div className={cn(row, "pe-1")}>
-                        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-                          <span className="min-w-0 grow basis-28">
-                            <span className="block text-subheadline font-medium text-text">{describeDays(rule.days)}</span>
-                            <span className="block text-caption text-text-2 tabular">{describeTimes(rule)}</span>
-                            {addsOnTop && (
-                              <span className="mt-1 inline-block rounded-full bg-surface px-2 py-0.5 text-caption2 text-text-2">{t("supplements.addOnTop.tag")}</span>
-                            )}
-                          </span>
-                          <span className={figure}>{describeValue(rule.type, rule.value, currency, locale)}</span>
-                        </span>
+                      <div className="flex items-center gap-3 rounded-lg bg-surface-2 ps-3 pe-1">
+                        <SupplementRateRow rate={rate} currency={currency} style="custom" addsOnTop={addsOnTop} />
                         <span className="flex shrink-0">
                           <button
                             type="button"

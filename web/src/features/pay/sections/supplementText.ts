@@ -1,32 +1,33 @@
 import { t } from "@/i18n";
 import { currencyOption } from "@/ui/currency";
 import { weekdayInitial, weekdayName } from "../model/weekdays";
-import type { SupplementRuleDraft } from "../model/types";
+import { isHolidayCalendar, type SupplementRate } from "../model/supplementRates";
 
 const sameList = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((n, i) => n === b[i]);
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
-/** OnboardingSupplementRule.daysDescription (initials) or spokenDaysDescription (full names). */
-export function describeDays(days: readonly number[], spoken = false): string {
-  const sorted = [...days].sort((a, b) => a - b);
-  if (sorted.length === 0) return "";
+export function describeDays(days: readonly number[], initials = false): string {
+  const sorted = [...new Set(days.map((day) => (day === 0 ? 7 : day)))].sort((a, b) => a - b);
   if (sameList(sorted, range(1, 5))) return t("onboarding.supplements.weekdaysLong");
   if (sameList(sorted, [6, 7])) return t("onboarding.supplements.weekendLong");
   if (sameList(sorted, range(1, 7))) return t("onboarding.supplements.allDaysLong");
-  return sorted.map(spoken ? weekdayName : weekdayInitial).join(", ");
+  return sorted.map(initials ? weekdayInitial : weekdayName).join(", ");
 }
 
-/** The days of a tariff rule, which may number Sunday as 0 (formatDays in WageSupplementsEditorSection). */
-export function describeTariffDays(days: readonly number[]): string {
-  const sorted = [...days].sort((a, b) => a - b);
-  if (sameList(sorted, range(1, 5))) return t("days.weekdays");
-  if (sameList(sorted, [6, 7]) || sameList(sorted, [0, 6])) return t("days.weekend");
-  if (sameList(sorted, range(1, 7)) || sameList(sorted, range(0, 6))) return t("days.allDays");
-  const names = [t("days.short.sun"), t("days.short.mon"), t("days.short.tue"), t("days.short.wed"), t("days.short.thu"), t("days.short.fri"), t("days.short.sat")];
-  return sorted.map((day) => names[day % 7]).join(", ");
+export function supplementTitle({ kind, rule }: SupplementRate): string {
+  if (kind === "holidayShift") return t("settings.pay.editor.overtime.publicHolidays");
+  if (kind === "holidayEve") return t("settings.pay.supplements.holidayEves");
+  const dates = rule.dates ?? rule.shiftStartDates;
+  if (!dates) return describeDays(rule.days);
+  return isHolidayCalendar(dates) ? t("settings.pay.editor.overtime.publicHolidays") : t("settings.pay.supplements.dates");
 }
 
-export const describeTimes = (rule: Pick<SupplementRuleDraft, "fromTime" | "toTime">) => `${rule.fromTime} - ${rule.toTime}`;
+export function supplementSubtitle({ kind, rule }: SupplementRate): string {
+  if (kind === "holidayShift") return t("settings.pay.supplements.wholeShift");
+  if (kind === "holidayEve") return t("settings.pay.supplements.fromTime", rule.from);
+  if (rule.shiftStartBefore && rule.from === "00:00" && rule.to === "24:00") return t("settings.pay.supplements.startBefore", rule.shiftStartBefore);
+  return `${rule.from}–${rule.to}`;
+}
 
 const numberFormat = (locale: string) => new Intl.NumberFormat(locale, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
@@ -40,7 +41,7 @@ export function describeValue(type: "fixed" | "percent", value: number, currency
 }
 
 /** What a screen reader says to name a rule, including whether it is paid on top. */
-export function ruleSummary(rule: SupplementRuleDraft, addsOnTop: boolean): string {
-  const summary = `${describeDays(rule.days, true)}, ${describeTimes(rule)}`;
+export function ruleSummary(rate: SupplementRate, addsOnTop: boolean): string {
+  const summary = `${supplementTitle(rate)}, ${supplementSubtitle(rate)}`;
   return addsOnTop ? `${summary}, ${t("supplements.addOnTop.tag")}` : summary;
 }

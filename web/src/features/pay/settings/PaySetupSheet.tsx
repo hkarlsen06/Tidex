@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { WageSnapshotRow } from "@/data/reads";
-import { currentLocale, t } from "@/i18n";
+import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
 import { itemTitleKey, type PayChangeItem } from "../model/changeItems";
 import { createDraft } from "../model/draft";
@@ -9,10 +9,10 @@ import { overtimeHourlyPay } from "@payroll";
 import { overtimeRows, runtimeEnabledConfig } from "../model/overtime";
 import { settingsFromRow } from "../model/settings";
 import { adjustedPayout, firstUnpaidWindow, paydayForWindowEnding, periodOn, windowContaining, type PayoutSchedule } from "../model/schedule";
-import { supplementDraftFromRule } from "../model/supplements";
+import { supplementRates } from "../model/supplementRates";
 import { paySettingsContext, processSnapshots, type PaySettingsContext } from "../model/timeline";
 import { everyMonth, formatLongDate, formatWindow } from "../payout/format";
-import { describeDays, describeTimes, describeValue } from "../sections/supplementText";
+import { SupplementRateRow } from "../sections/SupplementRateRow";
 import { overtimeDays, overtimeRateSubtitle, overtimeRateTitle } from "../sections/overtimeText";
 import { PaySettingsSection, PaySettingsText } from "./PaySettingsSection";
 import { duration, isBiweekly, paySettingsSummary, percentRange, periodTitle } from "./PaySettingsSummary";
@@ -56,10 +56,7 @@ export function PaySetupSheet({ open, item, date, today, snapshots, schedule, cu
         return rules.length === 0 ? (
           <PaySettingsText>{t("settings.pay.review.rules", 0)}</PaySettingsText>
         ) : (
-          rules.map((rule, index) => {
-            const draft = supplementDraftFromRule(rule);
-            return <PaySettingsSummaryRow key={index} title={describeDays(draft.days)} value={describeValue(draft.type, draft.value, currency, currentLocale())} subtitle={describeTimes(draft)} />;
-          })
+          supplementRates(rules).map((rate, index) => <SupplementRateRow key={index} rate={rate} currency={currency} style="summary" />)
         );
       }
       case "overtime":

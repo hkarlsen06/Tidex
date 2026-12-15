@@ -3,6 +3,7 @@ import { currentLocale, t } from "@/i18n";
 import type { WageSnapshotRow } from "@/data/reads";
 import { normalizeOvertime, runtimeEnabledConfig } from "../model/overtime";
 import type { StoredPayPeriod } from "../model/schedule";
+import { supplementRates } from "../model/supplementRates";
 import { effectiveValues, hourlyAmount, type PaySettingsContext } from "../model/timeline";
 import { paydayText } from "../payout/format";
 import { overtimePercent } from "../sections/overtimeText";
@@ -39,7 +40,7 @@ export function paySettingsSummary(currency: string) {
     hourlyWage: (snapshot: WageSnapshotRow) => hourlyAmount(snapshot.hourly_wage, currency),
     wageSource: (snapshot: WageSnapshotRow) =>
       snapshot.wage_level == null ? t("settings.pay.current.customRate") : t("onboarding.wage.level", snapshot.wage_level),
-    supplements: (snapshot: WageSnapshotRow) => t("settings.pay.review.rules", snapshot.supplements?.rules?.length ?? 0),
+    supplements: (snapshot: WageSnapshotRow) => t("settings.pay.review.rules", supplementRates(snapshot.supplements?.rules ?? []).length),
     overtime(snapshot: WageSnapshotRow) {
       const config = runtimeEnabledConfig(normalizeOvertime(snapshot.overtime));
       if (!config) return t("settings.pay.review.off");

@@ -1,3 +1,6 @@
+import type { SupplementRule } from "@payroll";
+import { supplementRates } from "@/features/pay/model/supplementRates";
+import { SupplementRateRow } from "@/features/pay/sections/SupplementRateRow";
 import { formatMoney } from "@/ui/format";
 import { type AdminUserStats, type AdminWageSetup, dayText, humanize, number, relativeTime } from "./api";
 import { Disclosure, Fact, FactGroup, GroupHeader } from "./components";
@@ -135,7 +138,7 @@ const startText = (s: Snapshot) => (s.from_date ? `From ${dayText(s.from_date)}`
 
 function SnapshotFacts({ snapshot, currency }: { snapshot: Snapshot; currency: string }) {
   const overtime = snapshot.overtime as { enabled?: boolean; weeklyThresholdHours?: number; rules?: (Rule & { appliesOnHolidays?: boolean })[] } | null;
-  const supplements = ((snapshot.supplements as { rules?: Rule[] } | null)?.rules ?? []) as Rule[];
+  const supplements = supplementRates((snapshot.supplements as { rules?: SupplementRule[] } | null)?.rules ?? []);
   const taxOn = snapshot.tax_enabled ?? false;
   const breakOn = snapshot.break_enabled ?? true;
   const method = snapshot.break_method ?? "proportional";
@@ -160,9 +163,7 @@ function SnapshotFacts({ snapshot, currency }: { snapshot: Snapshot; currency: s
         {supplements.length === 0 ? (
           <p className="text-footnote text-text-2">None</p>
         ) : (
-          supplements.map((rule, i) => (
-            <RuleRow key={i} days={daysText(rule.days)} time={`${rule.from} - ${rule.to}`} value={rule.rate !== undefined ? `+${formatMoney(rule.rate, currency, { decimals: true })}/h` : `+${pct(rule.percent ?? 0)}`} />
-          ))
+          supplements.map((rate, i) => <SupplementRateRow key={i} rate={rate} currency={currency} style="admin" />)
         )}
       </div>
     </>
