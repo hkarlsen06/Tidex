@@ -1,0 +1,150 @@
+import type { OvertimeConfig, SupplementRule } from "./shared/payroll/types";
+import type { CatalogueVersion } from "./tariffCatalogue";
+import { dailyLimitSince, supersededDefinitions, withVerifiedDailyLimit } from "./tariffCatalogue/history";
+
+/**
+ * Keeps the agreement rules saved pay entries copied in line with the catalogue, as
+ * docs/payroll-history.md asks. Wages and anything the user chose stay as saved.
+ */
+
+type Definition = { overtime?: unknown; supplements?: unknown };
+
+export type UpkeepAgreement = {
+  current: Pick<CatalogueVersion, "overtime" | "supplements" | "legal_effective_date">;
+  /** Earlier definitions of the current version, corrected since. */
+  superseded: Definition[];
+  /** Definitions of earlier agreement periods, such as rows of the legacy `tariff_versions` table. */
+  older: Definition[];
+  /** The first day the current version's daily overtime limit is verified to apply. */
+  dailySince: string;
+};
+
+export type UpkeepEntry = {
+  overtime?: unknown;
+  supplements?: unknown;
+  /**
+   * The first day the entry pays for: its from_date, or for a job's base entry the job's first
+   * shift, or today when the job has no shifts yet. Only copies of an earlier period read it.
+   */
+  coveredFrom: string;
+};
+
+export type OvertimeOutcome = "current" | "corrected" | "user" | "unrecognised";
+export type SupplementsOutcome = "current" | "corrected" | "earlier_period" | "unrecognised";
+
+export type Upkeep = {
+  overtime: OvertimeOutcome;
+  supplements: SupplementsOutcome;
+  /** The fields to write. Empty when the entry is already up to date. */
+  set: { overtime?: OvertimeConfig; supplements?: { rules: SupplementRule[] } };
+};
+
+/** `legacy` holds the definitions of earlier agreement periods, such as `tariff_versions` rows. */
+export function upkeepAgreement(
+  current: Pick<CatalogueVersion, "tariff_type_id" | "overtime" | "supplements" | "legal_effective_date">,
+  legacy: { effective_date: string; overtime?: unknown; supplements?: unknown }[],
+): UpkeepAgreement {
+  return {
+    current,
+    superseded: supersededDefinitions.filter((d) => d.tariff_type_id === current.tariff_type_id),
+    // Editors offer these versions with the daily limit added, so a copy may carry it.
+    older: legacy.map((version) => withVerifiedDailyLimit(version, current)),
+    dailySince: dailyLimitSince(current),
+  };
+}
+
+/** What the upkeep changes on one agreement entry. */
+export function upkeepEntry(entry: UpkeepEntry, agreement: UpkeepAgreement): Upkeep {
+  const set: Upkeep["set"] = {};
+  const overtime = upkeepOvertime(entry, agreement);
+  if (overtime.value !== undefined) set.overtime = overtime.value;
+  const supplements = upkeepSupplements(entry.supplements, agreement);
+  if (supplements.value !== undefined) set.supplements = supplements.value;
+  return { overtime: overtime.outcome, supplements: supplements.outcome, set };
+}
+
+function upkeepOvertime(
+  entry: UpkeepEntry,
+  { current, superseded, older, dailySince }: UpkeepAgreement,
+): { outcome: OvertimeOutcome; value?: OvertimeConfig } {
+  const stored = asObject(entry.overtime);
+  if (stored === undefined) return { outcome: "unrecognised" };
+  if (stored.followsAgreement === false) return { outcome: "user" };
+  const currentOvertime = current.overtime as OvertimeConfig;
+  let next: Record<string, unknown>;
+  if (copiesAny(stored, [current, ...superseded])) {
+    // A copy of the current version takes its corrected definition in full.
+    next = withoutMarker(currentOvertime);
+  } else if (stored.followsAgreement === true || copiesAny(stored, older)) {
+    // An earlier period's rules stay. A rule Tidex learned since is added from its verified date.
+    const daily = currentOvertime.dailyThresholdHours;
+    const addsDaily = stored.dailyThresholdHours == null && daily !== undefined && entry.coveredFrom >= dailySince;
+    next = { ...withoutMarker(stored), ...(addsDaily ? { dailyThresholdHours: daily } : {}) };
+  } else {
+    return { outcome: "unrecognised" };
+  }
+  // The marker alone is no reason to write, unless older builds need it to sync the daily limit.
+  const unmarkedDaily = stored.followsAgreement !== true && next.dailyThresholdHours != null;
+  if (sameJSON(next, withoutMarker(stored)) && !unmarkedDaily) return { outcome: "current" };
+  return { outcome: "corrected", value: { ...next, followsAgreement: true } as OvertimeConfig };
+}
+
+/**
+ * Whether a saved overtime copies one of the definitions. A copy without a daily limit predates
+ * Tidex's support for it, so it still matches a definition that has one.
+ */
+function copiesAny(stored: Record<string, unknown>, definitions: Definition[]): boolean {
+  const exact = canonical(withoutMarker(stored));
+  const loose = canonical(withoutDaily(stored));
+  return definitions.some(({ overtime }) => {
+    if (asObject(overtime) === undefined) return false;
+    return canonical(withoutMarker(asObject(overtime)!)) === exact || (stored.dailyThresholdHours == null && canonical(withoutDaily(overtime)) === loose);
+  });
+}
+
+function upkeepSupplements(
+  supplements: unknown,
+  { current, superseded, older }: UpkeepAgreement,
+): { outcome: SupplementsOutcome; value?: { rules: SupplementRule[] } } {
+  const rules = asObject(supplements)?.rules;
+  if (!Array.isArray(rules)) return { outcome: "unrecognised" };
+  const agreement = rules.filter((rule) => asObject(rule)?.origin !== "local");
+  const local = rules.filter((rule) => asObject(rule)?.origin === "local") as SupplementRule[];
+  const currentRules = (current.supplements as { rules: SupplementRule[] }).rules;
+  if (sameJSON(agreement, currentRules)) return { outcome: "current" };
+  const copies = (definitions: Definition[]) => definitions.some((d) => sameJSON(agreement, asObject(d.supplements)?.rules));
+  // An earlier period's supplements keep that period's rates.
+  if (!copies(superseded)) return { outcome: copies(older) ? "earlier_period" : "unrecognised" };
+  return { outcome: "corrected", value: { rules: [...clone(currentRules), ...local] } };
+}
+
+const asObject = (value: unknown): Record<string, unknown> | undefined =>
+  typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
+
+const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
+function withoutMarker(overtime: Record<string, unknown>): Record<string, unknown> {
+  const { followsAgreement: _follows, ...rest } = overtime;
+  return rest;
+}
+
+function withoutDaily(overtime: unknown): Record<string, unknown> {
+  const { dailyThresholdHours: _daily, followsAgreement: _follows, ...rest } = asObject(overtime) ?? {};
+  return rest;
+}
+
+const sameJSON = (a: unknown, b: unknown) => canonical(a) === canonical(b);
+
+/**
+ * JSON with sorted keys and without the values each client writes differently: missing keys,
+ * nulls, and iOS's `retainSupplements: false`.
+ */
+function canonical(value: unknown): string {
+  return JSON.stringify(value, (key, item) => {
+    if (item === null || (key === "retainSupplements" && item === false)) return undefined;
+    if (typeof item === "object" && !Array.isArray(item)) {
+      return Object.fromEntries(Object.entries(item as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+    }
+    return item;
+  });
+}

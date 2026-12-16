@@ -2,6 +2,7 @@ import { v, ConvexError } from "convex/values";
 import { internalQuery } from "./_generated/server";
 import { CATALOGUE_REVISION, tariffCatalogue } from "./lib/tariffCatalogue";
 import { publicRow } from "./lib/syncWrite";
+import { upkeepAgreement, upkeepEntry } from "./lib/agreementUpkeep";
 import { supplementLabel } from "./lib/mcp/pay";
 import { supplementStackingConflicts } from "./lib/shared/payroll/supplementStacking";
 import type { SupplementRule } from "./lib/shared/payroll/types";
@@ -166,6 +167,19 @@ export const correctionProposal = internalQuery({
       (rule) => rule.origin === "local",
     );
     const supplements = { rules: [...entry.version.supplements.rules, ...local] };
+    // Overtime the user changed stays. Overtime that follows the agreement takes the new version's.
+    const legacy = await ctx.db
+      .query("tariff_versions")
+      .withIndex("by_type_effective_date", (q) => q.eq("tariff_type_id", entry.type.id))
+      .collect();
+    const followed = upkeepEntry(
+      { overtime: source.overtime, supplements: source.supplements, coveredFrom: args.from_date },
+      upkeepAgreement(entry.version, legacy),
+    ).overtime;
+    const overtime =
+      followed === "current" || followed === "corrected"
+        ? { ...entry.version.overtime, followsAgreement: true }
+        : source.overtime;
     return {
       revision: CATALOGUE_REVISION,
       writes: 0,
@@ -179,7 +193,7 @@ export const correctionProposal = internalQuery({
         from_date: args.from_date,
         hourly_wage: proposedWage,
         supplements,
-        overtime: entry.version.overtime,
+        overtime,
       },
       changes: {
         hourly_wage: { before: source.hourly_wage, after: proposedWage },
@@ -188,7 +202,7 @@ export const correctionProposal = internalQuery({
           after: supplements,
         },
         local_rules_kept: local.length,
-        overtime: { before: source.overtime, after: entry.version.overtime },
+        overtime: { before: source.overtime, after: overtime },
       },
       requires_review: [
         "Confirm employment agreement, category and schedule",
@@ -196,7 +210,7 @@ export const correctionProposal = internalQuery({
         "Check that kept local supplements don't duplicate a new agreement rule",
         ...stackingReviewItems(supplements.rules),
         "Release compatible clients before applying rich payroll rules",
-        "Historical compensation is a separate reviewed operation",
+        "Earlier periods keep their saved wages. Back pay for them is a separate reviewed operation",
       ],
     };
   },

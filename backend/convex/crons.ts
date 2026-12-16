@@ -24,6 +24,9 @@ crons.cron("purge orphaned upload files", "20 5 * * *", internal.maintenance.pur
 crons.cron("purge web reminder records", "40 5 * * *", internal.maintenance.purgeWebReminders, {});
 crons.cron("purge ended Clerk sessions", "45 5 * * *", internal.maintenance.purgeEndedSessions, {});
 
+// Brings the agreement rules saved pay entries copied up to date with the catalogue.
+crons.cron("keep agreement pay current", "15 3 * * *", internal.agreementUpkeep.run, {});
+
 // Account deletions that stopped partway, for example on a Clerk outage.
 crons.interval("resume account deletions", { minutes: 15 }, internal.account.resume, {});
 

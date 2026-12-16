@@ -46,7 +46,7 @@ export const unavailableTariffs = [
     source_url:
       "https://www.arbeidstilsynet.no/arbeidstid-og-organisering/arbeidstid/overtid/",
     reason:
-      "A workday anchor, contracted daily schedule and averaging agreement are needed. The app currently knows only worked shifts and a weekly threshold.",
+      "Overtime past a contracted daily schedule needs that schedule and any averaging agreement. The app counts a fixed daily limit only where an agreement sets one, such as HK–Virke's 9 hours for part-time staff.",
   },
   {
     id: "ks_night_extension",

@@ -27,7 +27,7 @@ const local = (extra: Partial<SupplementRule>): SupplementRule => ({
   ...extra,
 });
 
-async function proposalFor(localRules: SupplementRule[]) {
+async function proposalFor(localRules: SupplementRule[], overtime: unknown = retail.overtime ?? { enabled: false }) {
   const t = convexTest(schema, modules);
   const now = "2026-12-15T00:00:00.000Z";
   await t.run(async (ctx) => {
@@ -50,7 +50,7 @@ async function proposalFor(localRules: SupplementRule[]) {
       wage_level: 1,
       tariff_type_id: "hk_retail",
       supplements: { rules: [...retail.supplements.rules, ...localRules] },
-      overtime: retail.overtime ?? { enabled: false },
+      overtime,
       updated_at: now,
       revision: 1,
     });
@@ -77,4 +77,11 @@ test("a proposal asks for review of a kept local rule that stacks on a proposed 
 test("a local rule that competes with the agreement's or lies elsewhere adds no review item", async () => {
   const proposal = await proposalFor([local({}), local({ from: "00:00", to: "06:00", stackingGroup: "add-on:22222222-2222-4222-8222-222222222222" })]);
   expect(proposal.requires_review.some((item) => item.startsWith("Local supplement"))).toBe(false);
+});
+
+test("a proposal keeps overtime the user changed and marks the agreement's own", async () => {
+  const own = { ...retail.overtime!, weeklyThresholdHours: 35, followsAgreement: false };
+  expect((await proposalFor([], own)).proposed.overtime).toEqual(own);
+  const { dailyThresholdHours: _daily, ...beforeDaily } = retail.overtime!;
+  expect((await proposalFor([], beforeDaily)).proposed.overtime).toEqual({ ...retail.overtime!, followsAgreement: true });
 });

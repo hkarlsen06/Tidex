@@ -10,6 +10,7 @@
 
 import type * as account from "../account.js";
 import type * as admin from "../admin.js";
+import type * as agreementUpkeep from "../agreementUpkeep.js";
 import type * as appActivity from "../appActivity.js";
 import type * as attachments from "../attachments.js";
 import type * as calendarFeed from "../calendarFeed.js";
@@ -137,6 +138,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   account: typeof account;
   admin: typeof admin;
+  agreementUpkeep: typeof agreementUpkeep;
   appActivity: typeof appActivity;
   attachments: typeof attachments;
   calendarFeed: typeof calendarFeed;
