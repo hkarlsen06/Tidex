@@ -351282,7 +351282,7 @@
       }
     },
     "settings.pay.editor.overtime.dailyAfter" : {
-      "comment" : "Label of the hours field under the daily overtime switch in the pay editor. The field holds hours in one day and is followed by 'hours a day'. Also read aloud as the field's accessibility label.",
+      "comment" : "VoiceOver label of the hours field under the daily overtime switch in the pay editor. On screen the row reads 'Overtime after [9] hours a day', like the weekly row above it, and this label tells the two fields apart.",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -521444,7 +521444,7 @@
       }
     },
     "tariff.overtimeWeekly" : {
-      "comment" : "Visible calculation limit beside a tariff wage. The app does not infer daily or scheduled overtime entitlement.",
+      "comment" : "Visible calculation limit beside a tariff wage, when the agreement counts overtime from weekly hours only. The app does not infer daily or scheduled overtime entitlement.",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -521721,6 +521721,288 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "加班時數僅根據每週工時估算。"
+          }
+        }
+      }
+    },
+    "tariff.overtimeWeeklyAndDaily" : {
+      "comment" : "Visible calculation limit beside a tariff wage, when the agreement also counts overtime per day, such as after 9 hours in one day. Shown instead of 'Overtime is estimated from weekly hours only.'",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يُقدَّر العمل الإضافي بناءً على ساعات العمل الأسبوعية واليومية."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Извънредният труд се изчислява по седмичните и дневните часове."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ওভারটাইম সাপ্তাহিক ও দৈনিক কাজের ঘণ্টা থেকে হিসাব করা হয়।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les hores extres s'estimen a partir de les hores setmanals i diàries."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přesčasy se odhadují podle týdenních i denních hodin."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overtid beregnes ud fra timer pr. uge og pr. dag."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Überstunden werden anhand der Stunden pro Woche und pro Tag geschätzt."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Οι υπερωρίες υπολογίζονται βάσει των ωρών ανά εβδομάδα και ανά ημέρα."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overtime is estimated from hours per week and per day."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las horas extra se calculan según las horas semanales y diarias."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ületunnitöö arvestatakse nädala- ja päevatundide põhjal."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اضافه‌کاری بر اساس ساعات هفتگی و روزانه برآورد می‌شود."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ylityö arvioidaan viikko- ja päivätuntien perusteella."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinatantiya ang overtime batay sa oras ng trabaho bawat linggo at bawat araw."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les heures supplémentaires sont estimées à partir des heures par semaine et par jour."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שעות נוספות מחושבות לפי שעות בשבוע ולפי שעות ביום."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ओवरटाइम का अनुमान प्रति सप्ताह और प्रति दिन के घंटों से लगाया जाता है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prekovremeni rad procjenjuje se na temelju tjednih i dnevnih sati."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A túlóra becslése a heti és a napi óraszám alapján történik."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lembur dihitung berdasarkan jam kerja per minggu dan per hari."
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yfirvinna er áætluð út frá vinnutímum á viku og á dag."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli straordinari sono stimati in base alle ore settimanali e giornaliere."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "残業時間は週と1日の労働時間から推定されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "초과근무는 주간 및 일일 근무시간을 기준으로 추정됩니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viršvalandžiai apskaičiuojami pagal savaitės ir dienos darbo valandas."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Virsstundas tiek aprēķinātas pēc nedēļā un dienā nostrādātajām stundām."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overtid beregnes ut fra timer per uke og per dag."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overuren worden berekend op basis van uren per week en per dag."
+          }
+        },
+        "nn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overtid blir berekna ut frå timar per veke og per dag."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nadgodziny są szacowane na podstawie godzin tygodniowych i dziennych."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As horas extras são estimadas com base nas horas por semana e por dia."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orele suplimentare sunt estimate pe baza orelor pe săptămână și pe zi."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сверхурочные рассчитываются по часам за неделю и за день."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nadčasy sa odhadujú podľa týždenného aj denného počtu hodín."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nadure se ocenijo na podlagi ur na teden in na dan."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prekovremeni rad se procenjuje na osnovu nedeljnih i dnevnih sati."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Övertid beräknas utifrån timmar per vecka och per dag."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saa za ziada zinakadiriwa kwa saa za wiki na za siku."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "கூடுதல் நேரம் வார மற்றும் தினசரி வேலை நேரத்தின் அடிப்படையில் மதிப்பிடப்படுகிறது."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำนวณค่าล่วงเวลาจากชั่วโมงทำงานรายสัปดาห์และรายวัน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fazla mesai haftalık ve günlük saatlere göre tahmin edilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Понаднормові розраховуються за годинами на тиждень і на день."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اوور ٹائم کا تخمینہ فی ہفتہ اور فی دن کے گھنٹوں سے لگایا جاتا ہے۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giờ tăng ca được ước tính dựa trên số giờ làm mỗi tuần và mỗi ngày."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加班根据每周和每天的工时估算。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加班時數根據每週及每日工時估算。"
           }
         }
       }

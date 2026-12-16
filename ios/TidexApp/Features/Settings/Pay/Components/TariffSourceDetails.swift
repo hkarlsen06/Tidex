@@ -40,14 +40,16 @@ struct TariffSourceDetails: View {
 struct TariffCalculationCoverage: View {
   let overtime: OvertimeConfig
 
+  private var coverage: LocalizedStringResource {
+    guard let config = overtime.runtimeEnabledConfig else { return .tariffOvertimeManual }
+    return config.dailyThresholdHours == nil ? .tariffOvertimeWeekly : .tariffOvertimeWeeklyAndDaily
+  }
+
   var body: some View {
-    Text(
-      overtime.runtimeEnabledConfig == nil
-        ? LocalizedStringResource.tariffOvertimeManual : .tariffOvertimeWeekly
-    )
-    .font(.tidexFootnote)
-    .foregroundStyle(Color.tidexTextSecondary)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .accessibilityIdentifier("tariff.calculation-coverage")
+    Text(coverage)
+      .font(.tidexFootnote)
+      .foregroundStyle(Color.tidexTextSecondary)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .accessibilityIdentifier("tariff.calculation-coverage")
   }
 }

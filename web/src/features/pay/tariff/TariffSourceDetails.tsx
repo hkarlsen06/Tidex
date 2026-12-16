@@ -52,7 +52,7 @@ export function TariffCalculationCoverage({ overtime, automatic }: { overtime: O
   const runs = automatic ?? (overtime.enabled && Number.isFinite(overtime.weeklyThresholdHours) && overtime.weeklyThresholdHours > 0 && overtime.rules.length > 0);
   return (
     <p className="text-footnote text-text-2" data-testid="tariff.calculation-coverage">
-      {t(runs ? "tariff.overtimeWeekly" : "tariff.overtimeManual")}
+      {t(!runs ? "tariff.overtimeManual" : overtime.dailyThresholdHours != null ? "tariff.overtimeWeeklyAndDaily" : "tariff.overtimeWeekly")}
     </p>
   );
 }

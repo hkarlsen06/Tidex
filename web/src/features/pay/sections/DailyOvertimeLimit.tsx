@@ -27,8 +27,9 @@ export function DailyOvertimeLimit({ hours, onChange }: { hours: number | undefi
       <ToggleRow title={t("settings.pay.editor.overtime.daily")} checked={hours !== undefined} onCheckedChange={setOn} />
       <Collapse open={hours !== undefined}>
         <div className="flex min-h-13 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-1.5">
+          {/* The row reads like the weekly one. The field's label tells screen readers which limit it is. */}
           <span className="text-body text-text" aria-hidden>
-            {t("settings.pay.editor.overtime.dailyAfter")}
+            {t("settings.pay.editor.overtime.after")}
           </span>
           <div className="ms-auto flex items-center gap-1.5">
             <input

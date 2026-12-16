@@ -262,7 +262,8 @@ extension OvertimeEditorSection {
 
       if draft.countsOvertimePerDay {
         PaySettingsRowDivider()
-        OvertimeInputRow(title: .settingsPayEditorOvertimeDailyAfter) {
+        // The row reads like the weekly one. The field's label tells VoiceOver which limit it is.
+        OvertimeInputRow(title: .settingsPayEditorOvertimeAfter) {
           hoursEntry(
             field: hoursField(
               Binding(
