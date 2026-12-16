@@ -102,7 +102,7 @@ describe("the agreement upkeep", () => {
   });
 
   test("gives an entry its agreement period's overtime when pay setup saved it switched off", () => {
-    // What every build before 3.4.1 saved when someone finished pay setup on a job without pay.
+    // What every build before 3.5.0 saved when someone finished pay setup on a job without pay.
     const setupDefault = { enabled: false, weeklyThresholdHours: 40, rules: [], retainSupplements: false };
     const current = upkeepEntry({ overtime: setupDefault, supplements: { rules: [...retail.supplements.rules, nightRule] } }, retailAgreement);
     expect(current.overtime).toBe("restored");

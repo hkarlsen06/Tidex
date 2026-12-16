@@ -595,7 +595,7 @@ extension PayrollCalculatorBehaviorTests {
       try boxingDaySupplementPay([jobRule, earlier, suggestion.draftRule()]), expected,
       accuracy: 0.001)
 
-    // Before 3.4.1 the card gave its rule a group of its own. A +100% rule on top over exactly
+    // Before 3.5.0 the card gave its rule a group of its own. A +100% rule on top over exactly
     // the saved shift's holiday hours is that rule.
     var legacy = CustomSupplementRuleWithId(from: "10:00", to: "15:00", percent: 100)
     legacy.combination = .newAddOn()

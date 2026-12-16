@@ -83,7 +83,7 @@ function upkeepOvertime(
 }
 
 /**
- * The overtime every app build before 3.4.1 saved when someone finished pay setup on a job that had
+ * The overtime every app build before 3.5.0 saved when someone finished pay setup on a job that had
  * none: off, with no rates and a 40-hour week.
  */
 const SETUP_DEFAULT = { enabled: false, weeklyThresholdHours: 40, rules: [] };

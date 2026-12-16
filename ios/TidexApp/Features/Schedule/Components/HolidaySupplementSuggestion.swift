@@ -79,7 +79,7 @@ struct HolidaySupplementSuggestion: Equatable {
   }
 
   /// The supplement this card added before the shift's times changed, moved to these hours. The
-  /// card's own group marks it. Before 3.4.1 the card gave each rule a group of its own, so a +100%
+  /// card's own group marks it. Before 3.5.0 the card gave each rule a group of its own, so a +100%
   /// rule on top over exactly the holiday hours of the saved times counts too. The card never takes
   /// a rule that differs from one it would have added.
   func earlierRule(
