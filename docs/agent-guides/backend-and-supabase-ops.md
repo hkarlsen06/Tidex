@@ -71,8 +71,9 @@ The Mac's `no.hkarlsen06.tidex-dev-tunnel` launch agent forwards
 simulators and `backend/.env.local` use the same addresses as before. Manage it
 with `ssh depressed-louis 'cd ~/code/Tidex/backend && docker compose -f
 dev/compose.yml --env-file dev/.env <cmd>'`; a `docker compose up` on the Mac
-would take the tunnel's ports. A compose change on `main` takes effect after
-`git pull` and `up -d` there.
+would take the tunnel's ports. That clone doesn't track the Mac's `main`, so
+after changing `dev/compose.yml`, copy it over with `scp backend/dev/compose.yml
+depressed-louis:code/Tidex/backend/dev/` and run `up -d` there.
 The gitignored `backend/.env.local` points at it, so `bunx convex dev` never
 touches production. It trusts the development Clerk instance. The development
 Clerk secret key is in `Secrets/Tidex/clerk-dev.env` next to `asc.env`.
