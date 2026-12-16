@@ -318,12 +318,16 @@ struct TotalCardWidgetView: View {
         change = percent
       }
     }
+    let subtitle = subtitleText
     let shifts = String(localized: .widgetShiftsCount(entry.shiftCount))
+    // "9 shifts planned" already says how many shifts there are when every one is planned.
+    let allPlanned = String(localized: .widgetShiftsPlannedCount(entry.shiftCount))
     let done = "\(entry.shiftCount - entry.plannedCount) \(String(localized: .widgetDone))"
     let hours = "\(formattedHours) \(String(localized: .widgetHours))"
     return WidgetAccessibility.join([
       title, entry.hasAmount ? formatCurrency(entry.mainDisplayValue) : nil, change,
-      subtitleText, entry.shiftCount == 0 || shifts == subtitleText ? nil : shifts, done, hours,
+      subtitle, entry.shiftCount == 0 || [shifts, allPlanned].contains(subtitle) ? nil : shifts,
+      done, hours,
     ])
   }
 
