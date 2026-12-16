@@ -23,6 +23,7 @@ import type * as feedback from "../feedback.js";
 import type * as http from "../http.js";
 import type * as impersonation from "../impersonation.js";
 import type * as jobs from "../jobs.js";
+import type * as lib_agreementUpkeep from "../lib/agreementUpkeep.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_calendarFeed_date from "../lib/calendarFeed/date.js";
 import type * as lib_calendarFeed_ics from "../lib/calendarFeed/ics.js";
@@ -67,6 +68,7 @@ import type * as lib_shared_payroll_currencyAggregate from "../lib/shared/payrol
 import type * as lib_shared_payroll_dates from "../lib/shared/payroll/dates.js";
 import type * as lib_shared_payroll_engine from "../lib/shared/payroll/engine.js";
 import type * as lib_shared_payroll_index from "../lib/shared/payroll/index.js";
+import type * as lib_shared_payroll_limits from "../lib/shared/payroll/limits.js";
 import type * as lib_shared_payroll_norwegianHolidays from "../lib/shared/payroll/norwegianHolidays.js";
 import type * as lib_shared_payroll_overtimeRates from "../lib/shared/payroll/overtimeRates.js";
 import type * as lib_shared_payroll_pauseWindows from "../lib/shared/payroll/pauseWindows.js";
@@ -80,6 +82,7 @@ import type * as lib_shared_payroll_samplePay from "../lib/shared/payroll/sample
 import type * as lib_shared_payroll_snapshot from "../lib/shared/payroll/snapshot.js";
 import type * as lib_shared_payroll_snapshots from "../lib/shared/payroll/snapshots.js";
 import type * as lib_shared_payroll_stats from "../lib/shared/payroll/stats.js";
+import type * as lib_shared_payroll_supplementStacking from "../lib/shared/payroll/supplementStacking.js";
 import type * as lib_shared_payroll_tax from "../lib/shared/payroll/tax.js";
 import type * as lib_shared_payroll_totals from "../lib/shared/payroll/totals.js";
 import type * as lib_shared_payroll_types from "../lib/shared/payroll/types.js";
@@ -90,6 +93,8 @@ import type * as lib_syncWrite from "../lib/syncWrite.js";
 import type * as lib_tariffCatalogue from "../lib/tariffCatalogue.js";
 import type * as lib_tariffCatalogue_cleaning from "../lib/tariffCatalogue/cleaning.js";
 import type * as lib_tariffCatalogue_existing from "../lib/tariffCatalogue/existing.js";
+import type * as lib_tariffCatalogue_history from "../lib/tariffCatalogue/history.js";
+import type * as lib_tariffCatalogue_kiosk from "../lib/tariffCatalogue/kiosk.js";
 import type * as lib_tariffCatalogue_model from "../lib/tariffCatalogue/model.js";
 import type * as lib_tariffCatalogue_presentation from "../lib/tariffCatalogue/presentation.js";
 import type * as lib_tariffCatalogue_publicSector from "../lib/tariffCatalogue/publicSector.js";
@@ -151,6 +156,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   impersonation: typeof impersonation;
   jobs: typeof jobs;
+  "lib/agreementUpkeep": typeof lib_agreementUpkeep;
   "lib/auth": typeof lib_auth;
   "lib/calendarFeed/date": typeof lib_calendarFeed_date;
   "lib/calendarFeed/ics": typeof lib_calendarFeed_ics;
@@ -195,6 +201,7 @@ declare const fullApi: ApiFromModules<{
   "lib/shared/payroll/dates": typeof lib_shared_payroll_dates;
   "lib/shared/payroll/engine": typeof lib_shared_payroll_engine;
   "lib/shared/payroll/index": typeof lib_shared_payroll_index;
+  "lib/shared/payroll/limits": typeof lib_shared_payroll_limits;
   "lib/shared/payroll/norwegianHolidays": typeof lib_shared_payroll_norwegianHolidays;
   "lib/shared/payroll/overtimeRates": typeof lib_shared_payroll_overtimeRates;
   "lib/shared/payroll/pauseWindows": typeof lib_shared_payroll_pauseWindows;
@@ -208,6 +215,7 @@ declare const fullApi: ApiFromModules<{
   "lib/shared/payroll/snapshot": typeof lib_shared_payroll_snapshot;
   "lib/shared/payroll/snapshots": typeof lib_shared_payroll_snapshots;
   "lib/shared/payroll/stats": typeof lib_shared_payroll_stats;
+  "lib/shared/payroll/supplementStacking": typeof lib_shared_payroll_supplementStacking;
   "lib/shared/payroll/tax": typeof lib_shared_payroll_tax;
   "lib/shared/payroll/totals": typeof lib_shared_payroll_totals;
   "lib/shared/payroll/types": typeof lib_shared_payroll_types;
@@ -218,6 +226,8 @@ declare const fullApi: ApiFromModules<{
   "lib/tariffCatalogue": typeof lib_tariffCatalogue;
   "lib/tariffCatalogue/cleaning": typeof lib_tariffCatalogue_cleaning;
   "lib/tariffCatalogue/existing": typeof lib_tariffCatalogue_existing;
+  "lib/tariffCatalogue/history": typeof lib_tariffCatalogue_history;
+  "lib/tariffCatalogue/kiosk": typeof lib_tariffCatalogue_kiosk;
   "lib/tariffCatalogue/model": typeof lib_tariffCatalogue_model;
   "lib/tariffCatalogue/presentation": typeof lib_tariffCatalogue_presentation;
   "lib/tariffCatalogue/publicSector": typeof lib_tariffCatalogue_publicSector;
