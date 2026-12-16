@@ -70,14 +70,14 @@ internal final class LocalStore {
     #endif
     self.init(
       configuration: ModelConfiguration(
-        schema: Schema(versionedSchema: SchemaV3.self),
+        schema: Schema(versionedSchema: SchemaV4.self),
         isStoredInMemoryOnly: usesScreenshotMemoryStore,
         allowsSave: true
       ))
   }
 
   internal init(configuration: ModelConfiguration) {
-    let schema = Schema(versionedSchema: SchemaV3.self)
+    let schema = Schema(versionedSchema: SchemaV4.self)
     do {
       container = try ModelContainer(
         for: schema,

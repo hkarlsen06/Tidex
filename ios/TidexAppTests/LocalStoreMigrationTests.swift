@@ -25,7 +25,7 @@ internal final class LocalStoreMigrationTests: XCTestCase {
       try context.save()
     }
 
-    XCTAssertEqual(try modelHashes(at: storeURL), try freshStoreHashes(for: SchemaV3.self))
+    XCTAssertEqual(try modelHashes(at: storeURL), try freshStoreHashes(for: SchemaV4.self))
     let reopened = LocalStore(configuration: ModelConfiguration(url: storeURL))
     let saved = try reopened.mainContext.fetch(FetchDescriptor<LocalJob>()).first
     XCTAssertEqual(saved?.toJob().payday_history, history)
@@ -48,7 +48,7 @@ internal final class LocalStoreMigrationTests: XCTestCase {
       try context.save()
     }
 
-    XCTAssertEqual(try modelHashes(at: storeURL), try freshStoreHashes(for: SchemaV3.self))
+    XCTAssertEqual(try modelHashes(at: storeURL), try freshStoreHashes(for: SchemaV4.self))
     let reopened = LocalStore(configuration: ModelConfiguration(url: storeURL))
     let saved = try reopened.mainContext.fetch(FetchDescriptor<LocalJob>()).first
     XCTAssertEqual(saved?.toJob().pay_period_history, history)

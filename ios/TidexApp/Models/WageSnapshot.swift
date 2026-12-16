@@ -230,6 +230,8 @@ struct WageSnapshot: Codable, Identifiable, Equatable {
   let break_method: String?
   let break_threshold_hours: Double?
   let break_deduction_minutes: Int?
+  /// For a `fixed_offset` break, minutes after the shift starts when the break begins.
+  let break_offset_minutes: Int?
 
   let created_at: String?
 
@@ -249,6 +251,7 @@ struct WageSnapshot: Codable, Identifiable, Equatable {
     break_method breakMethod: String?,
     break_threshold_hours breakThresholdHours: Double?,
     break_deduction_minutes breakDeductionMinutes: Int?,
+    break_offset_minutes breakOffsetMinutes: Int? = nil,
     created_at createdAt: String?
   ) {
     self.id = id
@@ -266,6 +269,7 @@ struct WageSnapshot: Codable, Identifiable, Equatable {
     self.break_method = breakMethod
     self.break_threshold_hours = breakThresholdHours
     self.break_deduction_minutes = breakDeductionMinutes
+    self.break_offset_minutes = breakOffsetMinutes
     self.created_at = createdAt
   }
 
@@ -285,6 +289,7 @@ struct WageSnapshot: Codable, Identifiable, Equatable {
     case breakMethod = "break_method"
     case breakThresholdHours = "break_threshold_hours"
     case breakDeductionMinutes = "break_deduction_minutes"
+    case breakOffsetMinutes = "break_offset_minutes"
     case createdAt = "created_at"
   }
 
@@ -308,6 +313,7 @@ struct WageSnapshot: Codable, Identifiable, Equatable {
       Double.self, forKey: .breakThresholdHours)
     break_deduction_minutes = try container.decodeIfPresent(
       Int.self, forKey: .breakDeductionMinutes)
+    break_offset_minutes = try container.decodeIfPresent(Int.self, forKey: .breakOffsetMinutes)
     created_at = try container.decodeIfPresent(String.self, forKey: .createdAt)
   }
 
@@ -328,6 +334,7 @@ struct WageSnapshot: Codable, Identifiable, Equatable {
     try container.encodeIfPresent(break_method, forKey: .breakMethod)
     try container.encodeIfPresent(break_threshold_hours, forKey: .breakThresholdHours)
     try container.encodeIfPresent(break_deduction_minutes, forKey: .breakDeductionMinutes)
+    try container.encodeIfPresent(break_offset_minutes, forKey: .breakOffsetMinutes)
     try container.encodeIfPresent(created_at, forKey: .createdAt)
   }
 

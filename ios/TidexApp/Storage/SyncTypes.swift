@@ -57,6 +57,7 @@ internal enum RecurringShiftField: String, Codable, CaseIterable {
 /// Field keys for tracking dirty fields on LocalWageSnapshot
 internal enum WageSnapshotField: String, Codable, CaseIterable {
   case breakDeductionMinutes = "break_deduction_minutes"
+  case breakOffsetMinutes = "break_offset_minutes"
   case breakEnabled = "break_enabled"
   case breakMethod = "break_method"
   case breakThresholdHours = "break_threshold_hours"

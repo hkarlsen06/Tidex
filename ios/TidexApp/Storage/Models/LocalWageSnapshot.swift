@@ -59,6 +59,10 @@ final class LocalWageSnapshot {
   /// Break deduction in minutes
   var breakDeductionMinutes: Int?
 
+  /// For a `fixed_offset` break, minutes after the shift starts when the break begins. Added in
+  /// `SchemaV4`.
+  var breakOffsetMinutes: Int?
+
   // MARK: - Server Metadata
 
   /// Server's updated_at timestamp
@@ -218,6 +222,7 @@ final class LocalWageSnapshot {
     breakMethod: String? = nil,
     breakThresholdHours: Double? = nil,
     breakDeductionMinutes: Int? = nil,
+    breakOffsetMinutes: Int? = nil,
     serverUpdatedAt: Date,
     serverRevision: Int64,
     serverDeletedAt: Date? = nil,
@@ -242,6 +247,7 @@ final class LocalWageSnapshot {
     self.breakMethod = breakMethod
     self.breakThresholdHours = breakThresholdHours
     self.breakDeductionMinutes = breakDeductionMinutes
+    self.breakOffsetMinutes = breakOffsetMinutes
     self.serverUpdatedAt = serverUpdatedAt
     self.serverRevision = serverRevision
     self.serverDeletedAt = serverDeletedAt
@@ -275,6 +281,7 @@ struct WageSnapshotServerSnapshot: Codable, Equatable {
   let breakMethod: String?
   let breakThresholdHours: Double?
   let breakDeductionMinutes: Int?
+  let breakOffsetMinutes: Int?
   let updatedAt: Date
   let revision: Int64
   let deletedAt: Date?
@@ -293,6 +300,7 @@ struct WageSnapshotServerSnapshot: Codable, Equatable {
     breakMethod: String?,
     breakThresholdHours: Double?,
     breakDeductionMinutes: Int?,
+    breakOffsetMinutes: Int? = nil,
     updatedAt: Date,
     revision: Int64,
     deletedAt: Date?
@@ -310,6 +318,7 @@ struct WageSnapshotServerSnapshot: Codable, Equatable {
     self.breakMethod = breakMethod
     self.breakThresholdHours = breakThresholdHours
     self.breakDeductionMinutes = breakDeductionMinutes
+    self.breakOffsetMinutes = breakOffsetMinutes
     self.updatedAt = updatedAt
     self.revision = revision
     self.deletedAt = deletedAt
@@ -329,6 +338,7 @@ struct WageSnapshotServerSnapshot: Codable, Equatable {
     case breakMethod
     case breakThresholdHours
     case breakDeductionMinutes
+    case breakOffsetMinutes
     case updatedAt
     case revision
     case deletedAt
@@ -351,6 +361,7 @@ struct WageSnapshotServerSnapshot: Codable, Equatable {
     breakMethod = try container.decodeIfPresent(String.self, forKey: .breakMethod)
     breakThresholdHours = try container.decodeIfPresent(Double.self, forKey: .breakThresholdHours)
     breakDeductionMinutes = try container.decodeIfPresent(Int.self, forKey: .breakDeductionMinutes)
+    breakOffsetMinutes = try container.decodeIfPresent(Int.self, forKey: .breakOffsetMinutes)
     updatedAt = try container.decode(Date.self, forKey: .updatedAt)
     revision = try container.decode(Int64.self, forKey: .revision)
     deletedAt = try container.decodeIfPresent(Date.self, forKey: .deletedAt)
@@ -377,6 +388,7 @@ struct WageSnapshotServerSnapshot: Codable, Equatable {
       breakMethod: row.break_method,
       breakThresholdHours: row.break_threshold_hours,
       breakDeductionMinutes: row.break_deduction_minutes,
+      breakOffsetMinutes: row.break_offset_minutes,
       updatedAt: updatedAt,
       revision: revision,
       deletedAt: deletedAt
@@ -422,6 +434,7 @@ struct WageSnapshotServerSnapshot: Codable, Equatable {
     compare(\.breakMethod, .breakMethod)
     compare(\.breakThresholdHours, .breakThresholdHours)
     compare(\.breakDeductionMinutes, .breakDeductionMinutes)
+    compare(\.breakOffsetMinutes, .breakOffsetMinutes)
 
     return changed
   }
@@ -448,6 +461,7 @@ extension LocalWageSnapshot {
       break_method: breakMethod,
       break_threshold_hours: breakThresholdHours,
       break_deduction_minutes: breakDeductionMinutes,
+      break_offset_minutes: breakOffsetMinutes,
       created_at: nil
     )
   }
@@ -487,6 +501,7 @@ extension LocalWageSnapshot {
       breakMethod: serverRow.break_method,
       breakThresholdHours: serverRow.break_threshold_hours,
       breakDeductionMinutes: serverRow.break_deduction_minutes,
+      breakOffsetMinutes: serverRow.break_offset_minutes,
       serverUpdatedAt: serverUpdatedAt,
       serverRevision: serverRevision,
       serverDeletedAt: serverDeletedAt,

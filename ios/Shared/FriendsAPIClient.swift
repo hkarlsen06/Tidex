@@ -243,7 +243,7 @@ enum FriendsAPIClient {
   private struct BootstrapArgs: Encodable, Sendable {
     let preview_start_date: String
     let preview_end_date: String
-    let payrollRevision = "2026-11"
+    let payrollRevision = PayrollRevision.current
 
     enum CodingKeys: String, CodingKey {
       case preview_start_date, preview_end_date

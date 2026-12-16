@@ -332561,6 +332561,288 @@
         }
       }
     },
+    "settings.pay.break.method.fixedOffset" : {
+      "comment" : "Title of the break deduction method that removes the break at a set time after the shift starts. Shown in a list next to Proportional, Base Only and End of Shift.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في وقت محدد"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В определен час"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নির্দিষ্ট সময়ে"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hora fixa"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pevný čas"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast tidspunkt"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fester Zeitpunkt"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Σε σταθερή ώρα"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At a Set Time"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hora fija"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kindlal ajal"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "در زمان مشخص"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiinteä ajankohta"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sa takdang oras"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À heure fixe"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בשעה קבועה"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "तय समय पर"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fiksno vrijeme"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rögzített időpontban"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pada waktu tetap"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Á föstum tíma"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A orario fisso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指定時刻"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "정해진 시간"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nustatytu laiku"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noteiktā laikā"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast tidspunkt"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vast tijdstip"
+          }
+        },
+        "nn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast tidspunkt"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po ustalonym czasie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horário fixo"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La o oră fixă"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В заданное время"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V stanovenom čase"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ob določenem času"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "U određeno vreme"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast tidpunkt"
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muda maalum"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "நிர்ணயித்த நேரத்தில்"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตามเวลาที่กำหนด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belirli bir saatte"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У заданий час"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مقررہ وقت پر"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vào giờ cố định"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定時間"
+          }
+        }
+      }
+    },
     "settings.pay.break.method.none" : {
       "comment" : "Name of the break deduction method that does not deduct any break. Option in a picker.",
       "extractionState" : "manual",
@@ -333685,6 +333967,288 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "從班次結束時扣除休息時間"
+          }
+        }
+      }
+    },
+    "settings.pay.break.methodDesc.fixedOffset" : {
+      "comment" : "One-line description under the At a Set Time break method.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يخصم الاستراحة بعد وقت محدد من بدء الوردية"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приспада почивката определено време след началото на смяната"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "শিফট শুরুর নির্দিষ্ট সময় পরে বিরতি কাটে"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dedueix la pausa un temps fix després de l'inici del torn"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strhává přestávku v pevně daný čas po začátku směny"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fratrækker pausen et fast tidsrum efter vagtstart"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zieht die Pause zu einer festen Zeit nach Schichtbeginn ab"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αφαιρεί την παύση σε σταθερό χρόνο μετά την έναρξη της βάρδιας"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deducts the break a set time after the shift starts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deduce la pausa un tiempo fijo después de empezar el turno"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mahaarvamine kindlal ajal pärast vahetuse algust"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استراحت را مدت مشخصی پس از شروع شیفت کسر می‌کند"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vähentää tauon tietyn ajan kuluttua vuoron alusta"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ibinabawas ang pahinga sa takdang oras matapos magsimula ang shift"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déduit la pause à un moment fixe après le début du service"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מנכה את ההפסקה פרק זמן קבוע אחרי תחילת המשמרת"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शिफ्ट शुरू होने के तय समय बाद ब्रेक काटता है"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oduzima pauzu određeno vrijeme nakon početka smjene"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A szünetet a műszak kezdete után adott idővel vonja le"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memotong istirahat pada waktu tetap setelah shift dimulai"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dregur hlé frá á föstum tíma eftir að vaktin hefst"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deduce la pausa dopo un tempo fisso dall'inizio del turno"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "休憩をシフト開始から一定時間後に控除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "근무 시작 후 정해진 시간에 휴식을 차감"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pertrauka išskaitoma nustatytu laiku po pamainos pradžios"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atskaitīt pauzi noteiktā laikā pēc maiņas sākuma"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trekker pausen et fast antall minutter etter vaktstart"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trekt pauze af op vast tijdstip na begin dienst"
+          }
+        },
+        "nn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trekker pausen eit fast tal minutt etter vaktstart"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odlicza przerwę po ustalonym czasie od początku zmiany"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desconta a pausa um tempo fixo após o início do turno"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deduce pauza la un interval fix după începutul turei"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вычитает перерыв через заданное время после начала смены"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odpočítava prestávku v stanovenom čase po začiatku zmeny"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odšteje odmor ob določenem času po začetku izmene"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oduzima pauzu u određeno vreme posle početka smene"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drar av pausen en viss tid efter att passet börjat"
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hukata mapumziko muda maalum baada ya zamu kuanza"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ஷிப்ட் தொடங்கி நிர்ணயித்த நேரம் கழித்து இடைவேளையைக் கழிக்கிறது"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หักเวลาพักเมื่อครบเวลาที่กำหนดหลังเริ่มกะ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Molayı vardiya başladıktan belirli bir süre sonra keser"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вираховує перерву через заданий час після початку зміни"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شفٹ شروع ہونے کے مقررہ وقت بعد وقفہ کاٹتا ہے"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trừ giờ nghỉ sau một khoảng thời gian cố định kể từ đầu ca"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在班次开始后的固定时间扣除休息时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在班次開始後的固定時間扣除休息時間"
           }
         }
       }
@@ -344791,6 +345355,570 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "如果您不知道雇主使用哪種方法，請選擇按比例。這是最公平且保守的選項，也能避免過於樂觀、可能高估薪資的估算。"
+          }
+        }
+      }
+    },
+    "settings.pay.editor.breakOffset" : {
+      "comment" : "Label for the stepper that sets how long after the shift starts the break begins, for example 2 hr, 30 min.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تبدأ الاستراحة بعد"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Почивката започва след"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "শিফট শুরু থেকে বিরতি পর্যন্ত"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pausa comença després de"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přestávka začíná po"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausen starter efter"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause beginnt nach"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το διάλειμμα ξεκινά μετά από"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Break starts after"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pausa empieza tras"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paus algab pärast"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شروع استراحت پس از"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aika ennen taukoa"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magsisimula ang pahinga pagkalipas ng"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pause commence après"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ההפסקה מתחילה אחרי"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ब्रेक कितनी देर बाद शुरू हो"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauza počinje nakon"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A szünet ennyi idő után kezdődik"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Istirahat dimulai setelah"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hlé hefst eftir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pausa inizia dopo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "休憩開始までの時間"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴식 시작까지"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pertrauka prasideda po"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauze sākas pēc"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausen starter etter"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauze begint na"
+          }
+        },
+        "nn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausen startar etter"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przerwa zaczyna się po"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pausa começa após"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauza începe după"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перерыв начинается через"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prestávka začína po"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odmor se začne po"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauza počinje posle"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausen börjar efter"
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapumziko huanza baada ya"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இடைவேளைக்கு முந்தைய நேரம்"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เริ่มพักหลังจาก"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mola başlangıcı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перерва починається через"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وقفہ شروع ہونے میں"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giờ nghỉ bắt đầu sau"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "休息开始于班次开始后"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "休息開始於上班後"
+          }
+        }
+      }
+    },
+    "settings.pay.editor.breakOffsetFooter" : {
+      "comment" : "Footnote under the Break starts after stepper. Explains what happens on a shift that ends before the break would end.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يُحسب من بداية الوردية. إذا انتهت الوردية قبل انتهاء الاستراحة، تُنقل الاستراحة إلى نهاية الوردية."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отчита се от началото на смяната. Ако смяната свърши преди края на почивката, почивката се премества в края на смяната."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "শিফট শুরু থেকে গোনা হয়। বিরতি শেষ হওয়ার আগেই শিফট শেষ হলে বিরতিটি শিফটের শেষে সরে যায়।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es compta des de l'inici del torn. Si el torn acaba abans que la pausa, la pausa passa al final del torn."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Počítá se od začátku směny. Pokud směna skončí dřív než přestávka, přestávka se přesune na konec směny."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regnes fra vagtstart. Slutter vagten, før pausen er slut, flyttes pausen til slutningen af vagten."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ab Schichtbeginn gerechnet. Endet die Schicht vor dem Pausenende, wird die Pause ans Ende der Schicht verschoben."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Υπολογίζεται από την έναρξη της βάρδιας. Αν η βάρδια τελειώσει πρώτα, το διάλειμμα μεταφέρεται στο τέλος της βάρδιας."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Counted from the start of the shift. If the shift ends first, the break moves to the end of the shift."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se cuenta desde el inicio del turno. Si el turno termina antes de que acabe la pausa, la pausa pasa al final del turno."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arvestatakse vahetuse algusest. Kui vahetus lõpeb enne pausi lõppu, nihkub paus vahetuse lõppu."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "از شروع شیفت حساب می‌شود. اگر شیفت پیش از پایان استراحت تمام شود، استراحت به پایان شیفت منتقل می‌شود."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lasketaan vuoron alusta. Jos vuoro päättyy ennen tauon loppua, tauko siirretään vuoron loppuun."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Binibilang mula sa simula ng shift. Kung matapos muna ang shift, ililipat ang pahinga sa dulo ng shift."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compté à partir du début du service. Si le service se termine avant la fin de la pause, la pause est déplacée à la fin du service."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "נספר מתחילת המשמרת. אם המשמרת מסתיימת קודם, ההפסקה עוברת לסוף המשמרת."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शिफ्ट शुरू होने से गिना जाता है। अगर ब्रेक खत्म होने से पहले शिफ्ट खत्म हो जाए, तो ब्रेक शिफ्ट के अंत में चला जाता है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Računa se od početka smjene. Ako smjena završi prije kraja pauze, pauza se premješta na kraj smjene."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A műszak kezdetétől számítva. Ha a műszak előbb véget ér, a szünet a műszak végére kerül."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dihitung dari awal shift. Jika shift berakhir lebih dulu, istirahat dipindahkan ke akhir shift."
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Talið frá upphafi vaktar. Ef vaktinni lýkur fyrst færist hléið að lokum vaktarinnar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si conta dall'inizio del turno. Se il turno finisce prima della fine della pausa, la pausa viene spostata alla fine del turno."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シフトの開始時刻から数えます。休憩が終わる前にシフトが終了する場合、休憩はシフトの終わりに移動します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "근무 시작부터 계산됩니다. 휴식이 끝나기 전에 근무가 끝나면 휴식은 근무 종료 시점으로 옮겨집니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skaičiuojama nuo pamainos pradžios. Jei pamaina baigiasi anksčiau nei pertrauka, pertrauka perkeliama į pamainos pabaigą."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skaita no maiņas sākuma. Ja maiņa beidzas pirms pauzes beigām, pauze tiek pārcelta uz maiņas beigām."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regnes fra vaktstart. Slutter vakten før pausen er over, flyttes pausen til slutten av vakten."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerekend vanaf het begin van de dienst. Eindigt de dienst eerder, dan schuift de pauze naar het einde van de dienst."
+          }
+        },
+        "nn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rekna frå vaktstart. Sluttar vakta før pausen er over, blir pausen flytta til slutten av vakta."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liczone od początku zmiany. Jeśli zmiana skończy się wcześniej, przerwa zostanie przesunięta na jej koniec."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contado a partir do início do turno. Se o turno terminar antes do fim da pausa, a pausa passa para o fim do turno."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se calculează de la începutul turei. Dacă tura se încheie înaintea pauzei, pauza se mută la sfârșitul turei."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отсчитывается от начала смены. Если смена закончится до окончания перерыва, перерыв переносится в конец смены."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Počíta sa od začiatku zmeny. Ak zmena skončí pred koncom prestávky, prestávka sa presunie na koniec zmeny."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Šteje se od začetka izmene. Če se izmena konča pred koncem odmora, se odmor prestavi na konec izmene."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Računa se od početka smene. Ako se smena završi pre kraja pauze, pauza se pomera na kraj smene."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Räknas från passets start. Slutar passet innan pausen är över flyttas pausen till slutet av passet."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Huhesabiwa kuanzia mwanzo wa zamu. Zamu ikiisha kwanza, mapumziko husogezwa hadi mwisho wa zamu."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ஷிப்ட் தொடங்கியதிலிருந்து கணக்கிடப்படும். இடைவேளை முடிவதற்கு முன் ஷிப்ட் முடிந்தால், இடைவேளை ஷிப்டின் முடிவுக்கு நகர்த்தப்படும்."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นับจากเวลาเริ่มกะ หากกะจบก่อนหมดเวลาพัก เวลาพักจะถูกย้ายไปไว้ท้ายกะ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vardiyanın başından itibaren sayılır. Vardiya mola bitmeden sona ererse mola, vardiyanın sonuna kaydırılır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відлік від початку зміни. Якщо зміна закінчується раніше, ніж перерва, перерва переноситься на кінець зміни."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شفٹ کے آغاز سے گنا جاتا ہے۔ اگر وقفہ ختم ہونے سے پہلے شفٹ ختم ہو جائے تو وقفہ شفٹ کے اختتام پر منتقل ہو جاتا ہے۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tính từ đầu ca. Nếu ca kết thúc trước khi hết giờ nghỉ, giờ nghỉ sẽ được dời về cuối ca."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从班次开始时计算。如果班次在休息结束前结束，休息将移至班次末尾。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從班次開始起算。若班次在休息結束前就結束，休息時間會移到班次結束時。"
           }
         }
       }
@@ -359460,283 +360588,283 @@
       }
     },
     "settings.pay.editor.supplementsTariff" : {
-      "comment" : "Note in the supplements section when a tariff agreement controls the supplements.",
+      "comment" : "Pay settings, above the read-only supplements that come from the user's collective agreement.",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تتبع البدلات اتفاقية التعرفة ولا يمكن تغييرها يدوياً"
+            "value" : "من الاتفاقية. تتغير هذه البدلات عندما تتغير الاتفاقية."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Добавките следват тарифното споразумение и не могат да се променят ръчно"
+            "value" : "От споразумението. Променят се, когато се промени споразумението."
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "সাপ্লিমেন্ট ট্যারিফ চুক্তি অনুসরণ করে এবং ম্যানুয়ালি পরিবর্তন করা যায় না"
+            "value" : "চুক্তি থেকে নেওয়া। চুক্তি বদলালে এগুলোও বদলায়।"
           }
         },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Els suplements segueixen l'acord salarial i no es poden canviar manualment"
+            "value" : "Del conveni. Canvien quan canvia el conveni."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Příplatky vycházejí z tarifu a nemohou být změněny ručně"
+            "value" : "Podle kolektivní smlouvy. Mění se spolu se smlouvou."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tillæg følger tariffaftalen og kan ikke ændres manuelt"
+            "value" : "Fra overenskomsten. De ændres, når overenskomsten ændres."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zuschläge folgen der Tarifvereinbarung und können nicht manuell geändert werden"
+            "value" : "Aus dem Tarifvertrag. Sie ändern sich, wenn sich der Tarifvertrag ändert."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Τα επιδόματα ακολουθούν τη συλλογική σύμβαση και δεν μπορούν να αλλαχθούν χειручειρίως"
+            "value" : "Από τη σύμβαση. Αλλάζουν όταν αλλάζει η σύμβαση."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Supplements follow the tariff agreement and cannot be changed manually"
+            "value" : "From the agreement. These change when the agreement does."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los complementos siguen el convenio tarifario y no pueden modificarse manualmente"
+            "value" : "Del convenio. Cambian cuando cambia el convenio."
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lisatasud järgivad tariifilepingut ja neid ei saa käsitsi muuta"
+            "value" : "Lisatasud tulevad lepingust ja muutuvad koos sellega."
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تکمیل‌ها از توافق تعرفه پیروی می‌کنند و نمی‌توانند به صورت دستی تغییر یابند"
+            "value" : "از قرارداد. با تغییر قرارداد، این‌ها هم تغییر می‌کنند."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lisäykset noudattavat työehtosopimusta eikä niitä voi muuttaa manuaalisesti"
+            "value" : "Sopimuksen mukaiset lisät. Ne muuttuvat, kun sopimus muuttuu."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ang mga supplement ay sumusunod sa tariff agreement at hindi maaaring baguhin nang manu-mano"
+            "value" : "Mula sa kasunduan. Nagbabago ang mga ito kapag nagbago ang kasunduan."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les suppléments suivent l'accord tarifaire et ne peuvent pas être modifiés manuellement"
+            "value" : "Issues de la convention. Elles changent quand la convention change."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "תוספות עוקבות אחרי הסכם הטריף ולא ניתן לשנות אותן ידנית"
+            "value" : "מתוך ההסכם. הן משתנות כשההסכם משתנה."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "सप्लीमेंट टैरिफ समझौते का पालन करते हैं और मैन्युअल रूप से नहीं बदले जा सकते"
+            "value" : "समझौते से। समझौता बदलने पर ये भी बदलते हैं।"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Doprinosi slijede tarifni sporazum i ne mogu se ručno mijenjati"
+            "value" : "Iz ugovora. Mijenjaju se kad se promijeni ugovor."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A pótlékok követik a tarifális megállapodást és nem módosíthatók manuálisan"
+            "value" : "A megállapodásból származnak, és azzal együtt változnak."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tillegg følger tariffavtalen og kan ikke endres manuelt"
+            "value" : "Dari perjanjian. Tunjangan ini berubah saat perjanjiannya berubah."
           }
         },
         "is" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Viðbætur fylgja kjarasamningi og er ekki hægt að breyta handvirkt"
+            "value" : "Úr kjarasamningnum. Álagið breytist þegar samningurinn breytist."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I supplementi seguono l'accordo tariffario e non possono essere modificati manualmente"
+            "value" : "Dal contratto. Cambiano quando cambia il contratto."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "手当は団体協約に従っており、手動で変更することはできません"
+            "value" : "団体協約に基づく手当です。協約が変わると、これらも変わります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "수당은 단체협약을 따르므로 수동으로 변경할 수 없습니다"
+            "value" : "협약에서 정한 수당입니다. 협약이 바뀌면 함께 바뀝니다."
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Priedai atitinka tarifą ir negali būti keičiami rankiniu būdu"
+            "value" : "Pagal sutartį. Šie priedai keičiasi kartu su sutartimi."
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Piemaksas atbilst tarifālo līgumu un nevar tikt manuāli mainītas"
+            "value" : "No koplīguma. Tās mainās, kad mainās koplīgums."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tillegg følger tariffavtalen og kan ikke endres manuelt"
+            "value" : "Fra avtalen. Disse endres når avtalen endres."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toeslagen volgen de cao en kunnen niet handmatig worden gewijzigd"
+            "value" : "Uit de cao. Deze veranderen mee met de cao."
           }
         },
         "nn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tillegg følgjer tariffavtalen og kan ikkje endrast manuelt"
+            "value" : "Frå avtalen. Desse endrar seg når avtalen endrar seg."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dodatki wynikają z umowy taryfowej i nie można ich zmienić ręcznie"
+            "value" : "Dodatki wynikają z umowy i zmieniają się razem z nią."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os adicionais seguem o acordo tarifário e não podem ser alterados manualmente"
+            "value" : "Vêm do acordo. Eles mudam quando o acordo muda."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suplimentele urmăresc acordul tarifar și nu pot fi modificate manual"
+            "value" : "Din acord. Acestea se schimbă când se schimbă acordul."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Надбавки следуют тарифному соглашению и не могут быть изменены вручную"
+            "value" : "Из соглашения. Надбавки меняются вместе с ним."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Doplnky sa riadia tarifnou dohodou a nemôžu sa meniť ručne"
+            "value" : "Podľa kolektívnej zmluvy. Zmenia sa, keď sa zmení zmluva."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dodatki sledijo tarifni pogodbi in jih ni mogoče spreminjati ročno"
+            "value" : "Iz kolektivne pogodbe. Spremenijo se, ko se spremeni pogodba."
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Додаци следе тарифни споразум и не могу се променити ручно"
+            "value" : "Iz kolektivnog ugovora. Menjaju se kada se ugovor promeni."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tillägg följer kollektivavtalet och kan inte ändras manuellt"
+            "value" : "Från avtalet. De ändras när avtalet ändras."
           }
         },
         "sw" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nyongeza zifuata mkataba wa bei na haiwezi kubadilishwa kwa mikono"
+            "value" : "Kutoka kwenye makubaliano. Hizi hubadilika makubaliano yanapobadilika."
           }
         },
         "ta" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "சப்ளிமெண்ட்ஸ் டாரிஃப் ஒப்பந்தத்தை பின்பற்றுகிறது மற்றும் கைமுறையாக மாற்ற முடியாது"
+            "value" : "ஒப்பந்தத்திலிருந்து வருபவை. ஒப்பந்தம் மாறும்போது இவையும் மாறும்."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เบี้ยเพิ่มเติมปฏิบัติตามข้อตกลงอัตราค่าจ้างและไม่สามารถเปลี่ยนแปลงได้ด้วยตนเอง"
+            "value" : "เงินเพิ่มเหล่านี้มาจากข้อตกลง และจะเปลี่ยนเมื่อข้อตกลงเปลี่ยน"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ekler toplu sözleşmeye göre belirlenmiştir ve el ile değiştirilemez"
+            "value" : "Sözleşmeden gelir. Sözleşme değiştiğinde bunlar da değişir."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Надбавки відповідають тарифній угоді та не можуть бути змінені вручну"
+            "value" : "З угоди. Змінюються разом з угодою."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "سپلیمنٹس ٹیرف معاہدے کی پیروی کرتے ہیں اور دستی طور پر تبدیل نہیں ہو سکتے"
+            "value" : "معاہدے سے۔ معاہدہ بدلنے پر یہ بھی بدل جاتے ہیں۔"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Phụ cấp tuân theo thỏa thuận lương và không thể thay đổi thủ công"
+            "value" : "Lấy từ thỏa ước. Các phụ cấp này thay đổi khi thỏa ước thay đổi."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "补贴遵循团体协议，无法手动修改"
+            "value" : "来自协议。协议变更时，这些补贴也会随之变更。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "補充遵循集體協議，無法手動更改"
+            "value" : "來自協約。協約變更時，這些也會跟著變更。"
           }
         }
       }
@@ -447803,6 +448931,288 @@
         }
       }
     },
+    "shifts.breakDeduction.explanation.fixedOffset" : {
+      "comment" : "Shift details, under the break deduction amount. %1$@ and %2$@ are clock times such as 17:00 and 17:30.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تُخصم الاستراحة من %1$@ إلى %2$@ مع أجر تلك الدقائق."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Почивката от %1$@ до %2$@ се удържа заедно със заплащането за тези минути."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ থেকে %2$@ পর্যন্ত বিরতি সেই মিনিটগুলোর বেতনসহ কাটা হয়।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pausa de %1$@ a %2$@ es dedueix amb el sou d'aquests minuts."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přestávka od %1$@ do %2$@ se odečte spolu se mzdou za tyto minuty."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausen fra %1$@ til %2$@ fratrækkes sammen med lønnen for de minutter."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Pause von %1$@ bis %2$@ wird mit dem Lohn für diese Minuten abgezogen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το διάλειμμα από τις %1$@ έως τις %2$@ αφαιρείται μαζί με την αμοιβή αυτών των λεπτών."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The break from %1$@ to %2$@ is deducted with the pay for those minutes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pausa de %1$@ a %2$@ se descuenta junto con el salario de esos minutos."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paus ajavahemikus %1$@–%2$@ arvatakse maha koos nende minutite tasuga."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استراحت از %1$@ تا %2$@ همراه با حقوق همان دقیقه‌ها کسر می‌شود."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tauko klo %1$@–%2$@ vähennetään, eli näiltä minuuteilta ei makseta palkkaa."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ang pahinga mula %1$@ hanggang %2$@ ay ibinabawas kasama ang sahod para sa mga minutong iyon."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pause de %1$@ à %2$@ est déduite selon la rémunération de ces minutes-là."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ההפסקה מ-%1$@ עד %2$@ מנוכה יחד עם השכר על הדקות האלה."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ से %2$@ तक का ब्रेक उन मिनटों के वेतन के साथ काटा जाता है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauza od %1$@ do %2$@ odbija se zajedno s plaćom za te minute."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A szünetet %1$@ és %2$@ között vonjuk le, az ezekre a percekre eső bérrel együtt."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Istirahat dari %1$@ sampai %2$@ dipotong bersama gaji untuk menit-menit tersebut."
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pásan frá %1$@ til %2$@ er dregin frá ásamt launum fyrir þær mínútur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pausa dalle %1$@ alle %2$@ viene detratta con la paga di quei minuti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@〜%2$@の休憩は、その時間分の給与が控除されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@부터 %2$@까지의 휴식 시간은 해당 시간만큼의 급여가 차감됩니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pertrauka nuo %1$@ iki %2$@ išskaitoma kartu su atlyginimu už tas minutes."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par pārtraukumu no %1$@ līdz %2$@ tiek atskaitīta šo minūšu samaksa."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausen fra %1$@ til %2$@ trekkes med lønnen for de minuttene."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor de pauze van %1$@ tot %2$@ wordt het loon van die minuten afgetrokken."
+          }
+        },
+        "nn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausen frå %1$@ til %2$@ blir trekt med lønna for dei minutta."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przerwa od %1$@ do %2$@ jest odliczana wraz z wynagrodzeniem za te minuty."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pausa das %1$@ às %2$@ é descontada com o pagamento desses minutos."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauza de la %1$@ la %2$@ se deduce împreună cu plata pentru acele minute."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перерыв с %1$@ до %2$@ вычитается вместе с оплатой за эти минуты."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prestávka od %1$@ do %2$@ sa odpočíta spolu so mzdou za tieto minúty."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odmor od %1$@ do %2$@ se odšteje skupaj s plačilom za te minute."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauza od %1$@ do %2$@ odbija se zajedno sa zaradom za te minute."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausen från %1$@ till %2$@ dras av med lönen för de minuterna."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mapumziko kuanzia %1$@ hadi %2$@ hukatwa pamoja na malipo ya dakika hizo."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ முதல் %2$@ வரையிலான இடைவேளை, அந்த நிமிடங்களுக்கான ஊதியத்துடன் கழிக்கப்படும்."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เวลาพักตั้งแต่ %1$@ ถึง %2$@ จะถูกหักพร้อมค่าจ้างของช่วงเวลานั้น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ile %2$@ arasındaki mola, o dakikaların ücretiyle birlikte düşülür."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перерва з %1$@ до %2$@ вираховується разом з оплатою за ці хвилини."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ سے %2$@ تک کا وقفہ ان منٹوں کی تنخواہ سمیت کاٹا جاتا ہے۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thời gian nghỉ từ %1$@ đến %2$@ được trừ, cùng với tiền lương của những phút đó."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@至%2$@的休息时间及这段时间的工资将被扣除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 至 %2$@ 的休息時間，會連同這段時間的薪資一併扣除。"
+          }
+        }
+      }
+    },
     "shifts.breakDeduction.explanation.generic" : {
       "comment" : "Fallback explanation under the break deduction in shift details.",
       "extractionState" : "manual",
@@ -507045,6 +508455,570 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "工作"
+          }
+        }
+      }
+    },
+    "supplements.local" : {
+      "comment" : "Heading and short tag for supplements the user added on top of their collective agreement, such as a local night supplement from the employer. Shown in pay settings and on a shift's supplements.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "من إضافتك"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавени от вас"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার যোগ করা"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afegit per tu"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vlastní"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilføjet af dig"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von dir hinzugefügt"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Προσθέσατε εσείς"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added by you"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadido por ti"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sinu lisatud"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افزودهٔ شما"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisäämäsi"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idinagdag mo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos ajouts"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הוספה ידנית"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपने जोड़ा"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodano ručno"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Általad hozzáadva"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ditambahkan oleh Anda"
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigið álag"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiunte da te"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分で追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "직접 추가"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jūsų pridėti"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pievienoji tu"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lagt til av deg"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Door jou toegevoegd"
+          }
+        },
+        "nn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lagt til av deg"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodane przez Ciebie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionado por você"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adăugate de tine"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавлено вами"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pridané vami"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodano ročno"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodato ručno"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tillagt av dig"
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umeongeza mwenyewe"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "நீங்கள் சேர்த்தவை"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มเอง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sizin eklediğiniz"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додано вами"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کے شامل کردہ"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do bạn thêm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自行添加"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自行新增"
+          }
+        }
+      }
+    },
+    "supplements.local.hint" : {
+      "comment" : "Pay settings, under the Added by you heading for supplements on top of a collective agreement.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بدلات يدفعها صاحب العمل إضافةً إلى ما في الاتفاقية، مثل بدل ليلي محلي. تبقى كما هي عند تحديث الاتفاقية."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавки, които работодателят ви плаща извън споразумението, например фирмена добавка за нощен труд. Те се запазват, когато споразумението се актуализира."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "চুক্তির বাইরে আপনার নিয়োগকর্তা যে ভাতা দেন, যেমন স্থানীয় রাতের ভাতা। চুক্তি আপডেট হলেও এগুলো থেকে যায়।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Complements que l'empresa paga a més del conveni, com ara un complement local de nocturnitat. Es mantenen quan s'actualitza el conveni."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Příplatky, které zaměstnavatel platí nad rámec kolektivní smlouvy, například místní příplatek za noční práci. Při aktualizaci smlouvy zůstanou zachovány."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tillæg, som din arbejdsgiver betaler ud over overenskomsten, fx et lokalt nattillæg. De bevares, når overenskomsten opdateres."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuschläge, die dein Arbeitgeber über den Tarifvertrag hinaus zahlt, etwa ein betrieblicher Nachtzuschlag. Sie bleiben erhalten, wenn der Tarifvertrag aktualisiert wird."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Προσαυξήσεις που πληρώνει ο εργοδότης σας πέρα από τη σύμβαση, όπως μια τοπική νυχτερινή προσαύξηση. Παραμένουν όταν ενημερώνεται η σύμβαση."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supplements your employer pays beyond the agreement, such as a local night supplement. They stay when the agreement is updated."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Complementos que tu empleador paga además del convenio, como un complemento nocturno local. Se mantienen cuando se actualiza el convenio."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisatasud, mida tööandja maksab lisaks lepingule, näiteks kohapeal kokku lepitud öötöö lisatasu. Need jäävad alles, kui lepingut uuendatakse."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فوق‌العاده‌هایی که کارفرمایتان فراتر از قرارداد می‌پردازد، مثل فوق‌العادهٔ شب‌کاری محلی. با به‌روزرسانی قرارداد، این‌ها باقی می‌مانند."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisät, joita työnantajasi maksaa sopimuksen päälle, kuten paikallinen yölisä. Ne säilyvät, kun sopimus päivittyy."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mga dagdag-bayad na ibinibigay ng employer mo bukod sa kasunduan, gaya ng lokal na dagdag-bayad sa gabi. Mananatili ang mga ito kapag na-update ang kasunduan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Majorations que votre employeur verse en plus de la convention, comme une majoration de nuit locale. Elles sont conservées quand la convention est mise à jour."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "תוספות שהמעסיק משלם מעבר להסכם, למשל תוספת לילה מקומית. הן נשארות כשההסכם מתעדכן."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वे भत्ते जो आपका नियोक्ता समझौते के अलावा देता है, जैसे स्थानीय रात्रि भत्ता। समझौता अपडेट होने पर भी ये बने रहते हैं।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaci koje poslodavac plaća povrh ugovora, primjerice lokalni dodatak za noćni rad. Ostaju i kad se ugovor ažurira."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pótlékok, amelyeket a munkáltatód a megállapodáson felül fizet, például helyi éjszakai pótlék. A megállapodás frissítésekor megmaradnak."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tunjangan yang dibayar pemberi kerja Anda di luar perjanjian, misalnya tunjangan malam lokal. Tunjangan ini tetap ada saat perjanjian diperbarui."
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Álag sem vinnuveitandinn greiðir umfram kjarasamninginn, til dæmis staðbundið næturálag. Það helst þegar samningurinn er uppfærður."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maggiorazioni che il datore di lavoro paga oltre il contratto, ad esempio una maggiorazione notturna aziendale. Restano anche quando il contratto viene aggiornato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "勤務先が協約とは別に支払う手当です（事業所独自の深夜手当など）。協約が更新されても残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고용주가 협약 외에 추가로 지급하는 수당입니다(예: 사업장 자체 야간 수당). 협약이 업데이트되어도 그대로 유지됩니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Priedai, kuriuos darbdavys moka be sutartyje numatytųjų, pavyzdžiui, vietinis naktinio darbo priedas. Jie išlieka atnaujinus sutartį."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piemaksas, ko darba devējs maksā papildus koplīgumam, piemēram, vietējā nakts piemaksa. Tās saglabājas, kad koplīgums tiek atjaunināts."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tillegg arbeidsgiveren betaler utover avtalen, for eksempel et lokalt nattillegg. De blir værende når avtalen oppdateres."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toeslagen die je werkgever bovenop de cao betaalt, zoals een lokale nachttoeslag. Ze blijven staan als de cao wordt bijgewerkt."
+          }
+        },
+        "nn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tillegg arbeidsgivaren betaler utover avtalen, til dømes eit lokalt nattillegg. Dei blir ståande når avtalen blir oppdatert."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodatki, które pracodawca wypłaca ponad umowę, np. lokalny dodatek nocny. Pozostają po aktualizacji umowy."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionais que seu empregador paga além do acordo, como um adicional noturno local. Eles permanecem quando o acordo é atualizado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sporuri pe care angajatorul tău le plătește în plus față de acord, cum ar fi un spor local de noapte. Acestea rămân când acordul este actualizat."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надбавки, которые работодатель платит сверх соглашения, например собственная ночная надбавка. Они сохраняются при обновлении соглашения."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Príplatky, ktoré váš zamestnávateľ platí nad rámec kolektívnej zmluvy, napríklad podnikový nočný príplatok. Pri aktualizácii zmluvy zostanú zachované."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodatki, ki jih delodajalec plačuje poleg kolektivne pogodbe, na primer lokalni nočni dodatek. Ostanejo, ko se pogodba posodobi."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaci koje poslodavac plaća van kolektivnog ugovora, na primer lokalni dodatak za noćni rad. Ostaju kada se ugovor ažurira."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tillägg som arbetsgivaren betalar utöver avtalet, till exempel ett lokalt nattillägg. De ligger kvar när avtalet uppdateras."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyongeza ambazo mwajiri wako hulipa zaidi ya makubaliano, kama nyongeza ya usiku ya mahali pa kazi. Hubaki makubaliano yanaposasishwa."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "உங்கள் பணி வழங்குநர் ஒப்பந்தத்துக்கு மேல் வழங்கும் கூடுதல் ஊதியங்கள், எடுத்துக்காட்டாக உள்ளூர் இரவுக் கூடுதல் ஊதியம். ஒப்பந்தம் புதுப்பிக்கப்படும்போதும் இவை அப்படியே இருக்கும்."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เงินเพิ่มที่นายจ้างจ่ายนอกเหนือจากข้อตกลง เช่น เงินเพิ่มกะดึกของที่ทำงาน รายการเหล่านี้จะยังอยู่เมื่ออัปเดตข้อตกลง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İşvereninizin sözleşmenin üzerine ödediği ek ödemeler, örneğin yerel bir gece ek ödemesi. Sözleşme güncellendiğinde bunlar korunur."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надбавки, які роботодавець платить понад угоду, наприклад локальна нічна надбавка. Вони зберігаються, коли угоду оновлюють."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وہ اضافی معاوضے جو آپ کا آجر معاہدے سے بڑھ کر دیتا ہے، جیسے مقامی رات کا اضافی معاوضہ۔ معاہدہ اپ ڈیٹ ہونے پر یہ برقرار رہتے ہیں۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phụ cấp mà chủ lao động trả ngoài thỏa ước, ví dụ phụ cấp làm đêm riêng của nơi làm việc. Các phụ cấp này được giữ lại khi thỏa ước được cập nhật."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雇主在协议之外额外支付的补贴，例如本地夜班补贴。协议更新时，这些补贴会保留。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雇主在協約之外另外支付的津貼，例如公司自訂的夜班津貼。協約更新時，這些津貼會保留。"
           }
         }
       }

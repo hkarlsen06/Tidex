@@ -137,7 +137,7 @@ struct FriendsView: View {  // swiftlint:disable:this explicit_acl explicit_top_
     .reloadOnChange(
       of: "sharing:friendsBootstrap",
       args: [
-        "payroll_revision": "2026-11",
+        "payroll_revision": PayrollRevision.current,
         "preview_start_date": SharingService.friendsPreviewRange().start,
         "preview_end_date": SharingService.friendsPreviewRange().end,
       ]
@@ -1202,7 +1202,7 @@ private struct SharedShiftsDetailView: View {
     .reloadOnChange(
       of: "sharing:sharedMonth",
       args: [
-        "payroll_revision": "2026-11",
+        "payroll_revision": PayrollRevision.current,
         "owner_id": sharer.id,
         "year": Double(viewModel.committedYear),
         "month": Double(viewModel.committedMonth),

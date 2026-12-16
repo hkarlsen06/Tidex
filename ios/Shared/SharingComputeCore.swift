@@ -1123,7 +1123,8 @@ enum SharingComputeCore {
         periods: periods,
         method: breakMethod,
         thresholdHours: breakThreshold,
-        deductionHours: Double(breakMinutes) / 60.0
+        deductionHours: Double(breakMinutes) / 60.0,
+        offsetMinutes: snapshot?.breakOffsetMinutes
       )
 
       periods = breakResult.periods

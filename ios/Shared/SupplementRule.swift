@@ -23,6 +23,9 @@ struct SupplementRule: Codable, Equatable, Sendable {
   let shiftStartBefore: String?
   let minimumRate: Double?
   let percentageBaseRate: Double?
+  /// `.local` marks a rule the user added on top of a collective agreement. Pay ignores it.
+  /// Missing means the agreement's own rule on tariff pay, and the user's rule on custom pay.
+  var origin: SupplementOrigin?
 
   /// How this rule combines with other supplements that overlap it.
   var combination: SupplementCombination {
@@ -35,7 +38,7 @@ struct SupplementRule: Codable, Equatable, Sendable {
     stackingGroup: String? = nil, dates: [String]? = nil, excludedDates: [String]? = nil,
     shiftStartDates: [String]? = nil, excludedShiftStartDates: [String]? = nil,
     shiftStartBefore: String? = nil,
-    minimumRate: Double? = nil, percentageBaseRate: Double? = nil
+    minimumRate: Double? = nil, percentageBaseRate: Double? = nil, origin: SupplementOrigin? = nil
   ) {
     self.days = days
     self.from = from
@@ -50,7 +53,23 @@ struct SupplementRule: Codable, Equatable, Sendable {
     self.shiftStartBefore = shiftStartBefore
     self.minimumRate = minimumRate
     self.percentageBaseRate = percentageBaseRate
+    self.origin = origin
   }
+
+  var isLocal: Bool { origin == .local }
+}
+
+/// Who added a rule to a tariff snapshot. Agreement updates replace the agreement's rules and keep
+/// the ones the user added.
+enum SupplementOrigin: String, Codable, Equatable, Sendable {
+  case local
+}
+
+extension [SupplementRule] {
+  /// The agreement's own rules, without the ones the user added on top.
+  var agreementRules: [SupplementRule] { filter { !$0.isLocal } }
+  /// The rules the user added on top of an agreement.
+  var localRules: [SupplementRule] { filter(\.isLocal) }
 }
 
 // MARK: - Supplement Combination
@@ -234,6 +253,13 @@ struct WagePeriod: Codable, Equatable, Sendable {
 
   /// Duration in hours
   var durationHours: Double { durationMinutes / 60.0 }
+
+  /// The same rates over other minutes.
+  func with(fromMin: Double, toMin: Double) -> WagePeriod {
+    WagePeriod(
+      fromMin: fromMin, toMin: toMin, baseRate: baseRate, supplementRate: supplementRate,
+      isOvertime: isOvertime)
+  }
 }
 
 // MARK: - Break Method
@@ -246,6 +272,8 @@ enum BreakMethod: String, Codable, Equatable, CaseIterable, Sendable {
   case baseOnly = "base_only"
   /// Deduct from end of shift
   case endOfShift = "end_of_shift"
+  /// Deduct the minutes a set time after the shift starts, at the rates paid in those minutes
+  case fixedOffset = "fixed_offset"
   /// No break deduction
   case none = "none"
 

@@ -283,6 +283,7 @@ extension SnapshotsRepository {
   ///   - breakMethod: Break method
   ///   - breakThresholdHours: Break threshold hours
   ///   - breakDeductionMinutes: Break deduction minutes
+  ///   - breakOffsetMinutes: For a fixed break, minutes after the shift starts
   /// - Returns: Created WageSnapshot
   func createSnapshot(
     userId: String,
@@ -298,7 +299,8 @@ extension SnapshotsRepository {
     breakEnabled: Bool? = nil,
     breakMethod: String? = nil,
     breakThresholdHours: Double? = nil,
-    breakDeductionMinutes: Int? = nil
+    breakDeductionMinutes: Int? = nil,
+    breakOffsetMinutes: Int? = nil
   ) async throws -> WageSnapshot {
     let createdSnapshot = try await localStore.storeActor.createWageSnapshot(
       userId: userId,
@@ -314,7 +316,8 @@ extension SnapshotsRepository {
       breakEnabled: breakEnabled,
       breakMethod: breakMethod,
       breakThresholdHours: breakThresholdHours,
-      breakDeductionMinutes: breakDeductionMinutes
+      breakDeductionMinutes: breakDeductionMinutes,
+      breakOffsetMinutes: breakOffsetMinutes
     )
 
     logger.info("Created new local snapshot: \(createdSnapshot.id)")
@@ -340,6 +343,7 @@ extension SnapshotsRepository {
   ///   - breakMethod: New break method (optional)
   ///   - breakThresholdHours: New break threshold (optional)
   ///   - breakDeductionMinutes: New break deduction (optional)
+  ///   - updateBreakOffset: Whether to apply `breakOffsetMinutes`, including nil clears
   /// - Returns: Updated WageSnapshot if successful
   func updateSnapshot(
     id: String,
@@ -358,7 +362,9 @@ extension SnapshotsRepository {
     breakEnabled: Bool? = nil,
     breakMethod: String? = nil,
     breakThresholdHours: Double? = nil,
-    breakDeductionMinutes: Int? = nil
+    breakDeductionMinutes: Int? = nil,
+    breakOffsetMinutes: Int? = nil,
+    updateBreakOffset: Bool = false
   ) async throws -> WageSnapshot? {
     do {
       let updatedSnapshot = try await localStore.storeActor.updateWageSnapshot(
@@ -378,7 +384,9 @@ extension SnapshotsRepository {
         breakEnabled: breakEnabled,
         breakMethod: breakMethod,
         breakThresholdHours: breakThresholdHours,
-        breakDeductionMinutes: breakDeductionMinutes
+        breakDeductionMinutes: breakDeductionMinutes,
+        breakOffsetMinutes: breakOffsetMinutes,
+        updateBreakOffset: updateBreakOffset
       )
 
       logger.info("Updated local snapshot: \(id)")

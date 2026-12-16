@@ -220,6 +220,7 @@ extension LocalWageSnapshot: UnmanagedCopyable {
       breakMethod: breakMethod,
       breakThresholdHours: breakThresholdHours,
       breakDeductionMinutes: breakDeductionMinutes,
+      breakOffsetMinutes: breakOffsetMinutes,
       serverUpdatedAt: serverUpdatedAt,
       serverRevision: serverRevision,
       serverDeletedAt: serverDeletedAt,

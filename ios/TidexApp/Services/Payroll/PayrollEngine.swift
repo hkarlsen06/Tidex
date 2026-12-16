@@ -134,7 +134,8 @@ struct PayrollEngine {
       taxEnabled: snapshot.tax_enabled, taxPercentage: snapshot.tax_percentage,
       breakEnabled: snapshot.break_enabled, breakMethod: snapshot.break_method,
       breakThresholdHours: snapshot.break_threshold_hours,
-      breakDeductionMinutes: snapshot.break_deduction_minutes)
+      breakDeductionMinutes: snapshot.break_deduction_minutes,
+      breakOffsetMinutes: snapshot.break_offset_minutes.map(Double.init))
   }
 
   private static func sharingJob(_ job: Job) -> SharingRPCJobRow {

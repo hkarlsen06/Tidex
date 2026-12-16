@@ -218,6 +218,7 @@ private struct AdminWageSnapshotRows: View {
       case .proportional: "proportional"
       case .baseOnly: "from base pay first"
       case .endOfShift: "from end of shift"
+      case .fixedOffset: "at \(snapshot.break_offset_minutes ?? 0) min into the shift"
       case .none: "none"
       }
     return "\(snapshot.effectiveBreakDeductionMinutes) min over \(hours) h, \(method)"

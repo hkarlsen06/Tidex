@@ -95,6 +95,9 @@ extension SyncCoordinator {
     update.set(
       .breakDeductionMinutes, "break_deduction_minutes",
       snapshot.breakDeductionMinutes.jsonOrNull { .integer($0) })
+    update.set(
+      .breakOffsetMinutes, "break_offset_minutes",
+      snapshot.breakOffsetMinutes.jsonOrNull { .integer($0) })
     return update.data
   }
 
@@ -313,6 +316,9 @@ extension SyncCoordinator {
     if let minutes = snapshot.breakDeductionMinutes {
       insertData["break_deduction_minutes"] = .integer(minutes)
     }
+    if let minutes = snapshot.breakOffsetMinutes {
+      insertData["break_offset_minutes"] = .integer(minutes)
+    }
 
     let outcome: SyncInsertOutcome<SyncWageSnapshotRow> = try await SyncConvex.insert(
       .wageSnapshots, owner: snapshot.userId, row: insertData)
@@ -342,7 +348,8 @@ extension SyncCoordinator {
     case .exists(let serverRow):
       // The row exists, usually because an earlier insert committed after the request timed
       // out locally. Merge onto it.
-      syncCoordinatorLogger.warning("Wage snapshot \(snapshot.id.prefix(8)) already exists on server, merging")
+      syncCoordinatorLogger.warning(
+        "Wage snapshot \(snapshot.id.prefix(8)) already exists on server, merging")
       return try await handleWageSnapshotPushConflict(
         snapshot: snapshot, serverRow: serverRow, userId: userId, storeActor: storeActor,
         isRetry: false)

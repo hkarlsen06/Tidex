@@ -208,7 +208,7 @@ final class SharingService {
     now: Date
   ) async throws -> FriendsTabBootstrapData {
     let params: [String: AnyJSON] = [
-      "payroll_revision": .string("2026-11"),
+      "payroll_revision": .string(PayrollRevision.current),
       "preview_start_date": .string(startDate),
       "preview_end_date": .string(endDate),
     ]
@@ -291,7 +291,7 @@ final class SharingService {
         try Task.checkCancellation()
 
         let params: [String: AnyJSON] = [
-          "payroll_revision": .string("2026-11"),
+          "payroll_revision": .string(PayrollRevision.current),
           "owner_id": .string(ownerId),
           "year": .integer(year),
           "month": .integer(month),

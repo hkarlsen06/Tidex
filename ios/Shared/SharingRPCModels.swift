@@ -7,6 +7,13 @@ enum SharingRPCMode: Sendable {
   case hidden
 }
 
+/// The pay rules this build calculates, sent as `payroll_revision`. The server refuses rows with
+/// newer rules and hides friends' earnings it can't price. Raise it with
+/// `backend/convex/lib/shared/payroll/revision.ts` once the app handles the new rules.
+enum PayrollRevision {
+  static let current = "2026-12"
+}
+
 struct PauseWindow: Codable, Equatable, Hashable, Sendable {
   let start: String
   let end: String
@@ -651,6 +658,8 @@ struct SharingRPCWageSnapshot: Codable, Sendable {
   let breakMethod: String?
   let breakThresholdHours: Double?
   let breakDeductionMinutes: Int?
+  /// For a `fixed_offset` break, minutes after the shift starts when the break begins.
+  var breakOffsetMinutes: Double?
 
   var effectiveTaxEnabled: Bool {
     taxEnabled ?? false
@@ -697,6 +706,7 @@ struct SharingRPCWageSnapshot: Codable, Sendable {
     case breakMethod = "break_method"
     case breakThresholdHours = "break_threshold_hours"
     case breakDeductionMinutes = "break_deduction_minutes"
+    case breakOffsetMinutes = "break_offset_minutes"
   }
 }
 

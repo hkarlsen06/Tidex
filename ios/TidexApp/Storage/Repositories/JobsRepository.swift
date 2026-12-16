@@ -245,7 +245,8 @@ extension JobsRepository {
       breakEnabled: input.breakEnabled,
       breakMethod: input.breakMethod,
       breakThresholdHours: input.breakThresholdHours,
-      breakDeductionMinutes: input.breakDeductionMinutes
+      breakDeductionMinutes: input.breakDeductionMinutes,
+      breakOffsetMinutes: input.breakOffsetMinutes
     )
   }
 
@@ -507,7 +508,8 @@ extension JobsRepository {
       breakEnabled: baselineSnapshot.breakEnabled,
       breakMethod: baselineSnapshot.breakMethod,
       breakThresholdHours: baselineSnapshot.breakThresholdHours,
-      breakDeductionMinutes: baselineSnapshot.breakDeductionMinutes
+      breakDeductionMinutes: baselineSnapshot.breakDeductionMinutes,
+      breakOffsetMinutes: baselineSnapshot.breakOffsetMinutes
     )
 
     triggerSync(userId: userId)

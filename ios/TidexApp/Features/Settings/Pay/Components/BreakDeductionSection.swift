@@ -233,6 +233,9 @@ struct BreakDeductionSection: View {
     case .endOfShift:
       return String(localized: .settingsPayBreakMethodEndOfShift)
 
+    case .fixedOffset:
+      return String(localized: .settingsPayBreakMethodFixedOffset)
+
     case .none:
       return String(localized: .settingsPayBreakMethodNone)
     }
@@ -305,6 +308,9 @@ private struct BreakMethodRow: View {
     case .endOfShift:
       return String(localized: .settingsPayBreakMethodEndOfShift)
 
+    case .fixedOffset:
+      return String(localized: .settingsPayBreakMethodFixedOffset)
+
     case .none:
       return String(localized: .settingsPayBreakMethodNone)
     }
@@ -320,6 +326,9 @@ private struct BreakMethodRow: View {
 
     case .endOfShift:
       return String(localized: .settingsPayBreakMethodDescEndOfShift)
+
+    case .fixedOffset:
+      return String(localized: .settingsPayBreakMethodDescFixedOffset)
 
     case .none:
       return String(localized: .settingsPayBreakMethodDescNone)

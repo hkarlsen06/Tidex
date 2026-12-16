@@ -460,6 +460,12 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
       case .endOfShift:
         return .shiftsBreakDeductionExplanationEndOfShift
 
+      case .fixedOffset:
+        guard let window = shift.computed.breakAudit.appliedPauseWindows?.first else {
+          return .shiftsBreakDeductionExplanationGeneric
+        }
+        return .shiftsBreakDeductionExplanationFixedOffset(window.start, window.end)
+
       case .none:
         return .shiftsBreakDeductionExplanationGeneric
       }

@@ -26,6 +26,7 @@ extension LocalStoreActor {
       existing.breakMethod = snapshot.breakMethod
       existing.breakThresholdHours = snapshot.breakThresholdHours
       existing.breakDeductionMinutes = snapshot.breakDeductionMinutes
+      existing.breakOffsetMinutes = snapshot.breakOffsetMinutes
       existing.serverUpdatedAt = snapshot.serverUpdatedAt
       existing.serverRevision = snapshot.serverRevision
       existing.serverDeletedAt = snapshot.serverDeletedAt
@@ -101,6 +102,7 @@ extension LocalStoreActor {
     breakMethod: String?,
     breakThresholdHours: Double?,
     breakDeductionMinutes: Int?,
+    breakOffsetMinutes: Int? = nil,
     commit: Bool = true
   ) throws -> WageSnapshot {
     let id = UUID().lowercasedString
@@ -126,6 +128,7 @@ extension LocalStoreActor {
       breakMethod: breakMethod,
       breakThresholdHours: breakThresholdHours,
       breakDeductionMinutes: breakDeductionMinutes,
+      breakOffsetMinutes: breakOffsetMinutes,
       updatedAt: now,
       revision: 0,
       deletedAt: nil
@@ -150,6 +153,7 @@ extension LocalStoreActor {
       breakMethod: breakMethod,
       breakThresholdHours: breakThresholdHours,
       breakDeductionMinutes: breakDeductionMinutes,
+      breakOffsetMinutes: breakOffsetMinutes,
       serverUpdatedAt: now,
       serverRevision: 0,
       serverDeletedAt: nil,
@@ -184,6 +188,8 @@ extension LocalStoreActor {
     breakMethod: String?,
     breakThresholdHours: Double?,
     breakDeductionMinutes: Int?,
+    breakOffsetMinutes: Int? = nil,
+    updateBreakOffset: Bool = false,
     commit: Bool = true
   ) throws -> WageSnapshot {
     let descriptor = FetchDescriptor<LocalWageSnapshot>(
@@ -291,6 +297,11 @@ extension LocalStoreActor {
       newDirtyFields.insert(.breakDeductionMinutes)
     }
 
+    if updateBreakOffset, breakOffsetMinutes != localSnapshot.breakOffsetMinutes {
+      localSnapshot.breakOffsetMinutes = breakOffsetMinutes
+      newDirtyFields.insert(.breakOffsetMinutes)
+    }
+
     localSnapshot.dirtyFieldKeys = newDirtyFields
     localSnapshot.localUpdatedAt = now
 
@@ -317,7 +328,8 @@ extension LocalStoreActor {
             taxEnabled: input.taxEnabled, taxPercentage: input.taxPercentage,
             breakEnabled: input.breakEnabled, breakMethod: input.breakMethod.rawValue,
             breakThresholdHours: input.breakThresholdHours,
-            breakDeductionMinutes: input.breakDeductionMinutes, commit: false)
+            breakDeductionMinutes: input.breakDeductionMinutes,
+            breakOffsetMinutes: input.savedBreakOffsetMinutes, commit: false)
         case .update(let id, let input):
           _ = try updateWageSnapshot(
             id: id, jobId: jobId, fromDate: input.fromDate, hourlyWage: input.hourlyWage,
@@ -327,7 +339,9 @@ extension LocalStoreActor {
             updateTaxPercentage: true, breakEnabled: input.breakEnabled,
             breakMethod: input.breakMethod.rawValue,
             breakThresholdHours: input.breakThresholdHours,
-            breakDeductionMinutes: input.breakDeductionMinutes, commit: false)
+            breakDeductionMinutes: input.breakDeductionMinutes,
+            breakOffsetMinutes: input.savedBreakOffsetMinutes, updateBreakOffset: true,
+            commit: false)
         }
       }
       try modelContext.save()
@@ -414,6 +428,7 @@ extension LocalStoreActor {
     localSnapshot.breakMethod = serverSnapshot.breakMethod
     localSnapshot.breakThresholdHours = serverSnapshot.breakThresholdHours
     localSnapshot.breakDeductionMinutes = serverSnapshot.breakDeductionMinutes
+    localSnapshot.breakOffsetMinutes = serverSnapshot.breakOffsetMinutes
     localSnapshot.serverRevision = serverSnapshot.revision
     localSnapshot.serverUpdatedAt = serverSnapshot.updatedAt
     localSnapshot.serverDeletedAt = serverSnapshot.deletedAt

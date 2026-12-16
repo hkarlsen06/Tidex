@@ -154,6 +154,7 @@ internal struct SyncWageSnapshotRow: Codable, Sendable {
   internal let break_method: String?
   internal let break_threshold_hours: Double?
   internal let break_deduction_minutes: Int?
+  internal var break_offset_minutes: Int?  // swiftlint:disable:this identifier_name
   internal let created_at: String?
   internal let updated_at: String
   internal let revision: Int64
@@ -177,6 +178,7 @@ internal struct SyncWageSnapshotRow: Codable, Sendable {
       break_method: break_method,
       break_threshold_hours: break_threshold_hours,
       break_deduction_minutes: break_deduction_minutes,
+      break_offset_minutes: break_offset_minutes,
       created_at: created_at
     )
   }

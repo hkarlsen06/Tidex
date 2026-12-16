@@ -65,7 +65,7 @@ internal enum SyncConvex {
     let table: String
     let after: Int64
     let limit: Int
-    let payrollRevision = "2026-11"
+    let payrollRevision = PayrollRevision.current
 
     enum CodingKeys: String, CodingKey {
       case table, after, limit
@@ -245,7 +245,7 @@ internal enum SyncConvex {
   private static func payrollRevision(for table: SyncTable) -> String? {
     switch table {
     case .userSettings, .notificationPreferences: nil
-    default: "2026-11"
+    default: PayrollRevision.current
     }
   }
 

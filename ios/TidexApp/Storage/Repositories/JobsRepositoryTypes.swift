@@ -12,6 +12,7 @@ struct JobBaselineSnapshotInput {
   let breakMethod: String?
   let breakThresholdHours: Double?
   let breakDeductionMinutes: Int?
+  var breakOffsetMinutes: Int? = nil
 }
 
 enum JobsRepositoryError: LocalizedError {

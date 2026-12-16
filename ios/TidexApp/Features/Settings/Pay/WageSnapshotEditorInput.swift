@@ -26,8 +26,15 @@ struct WageSnapshotEditorInput: Equatable {
   var breakMethod: BreakMethod
   var breakThresholdHours: Double
   var breakDeductionMinutes: Int
+  /// For a `.fixedOffset` break, minutes after the shift starts when the break begins.
+  var breakOffsetMinutes: Int?
   /// Tariff type ID when using tariff rates (e.g., "hk_retail")
   var tariffTypeId: String?
+
+  /// The offset to store. Only a fixed break has one, so another method saves none.
+  var savedBreakOffsetMinutes: Int? {
+    breakEnabled && breakMethod == .fixedOffset ? breakOffsetMinutes : nil
+  }
 
   init(effectiveDate: Date, snapshots: [WageSnapshot]) {
     self.init(
@@ -69,6 +76,7 @@ struct WageSnapshotEditorInput: Equatable {
       breakEnabled == other.breakEnabled && breakMethod == other.breakMethod
         && breakThresholdHours == other.breakThresholdHours
         && breakDeductionMinutes == other.breakDeductionMinutes
+        && savedBreakOffsetMinutes == other.savedBreakOffsetMinutes
     }
   }
 
@@ -90,6 +98,7 @@ struct WageSnapshotEditorInput: Equatable {
       breakMethod = other.breakMethod
       breakThresholdHours = other.breakThresholdHours
       breakDeductionMinutes = other.breakDeductionMinutes
+      breakOffsetMinutes = other.breakOffsetMinutes
     }
   }
 
@@ -114,6 +123,7 @@ struct WageSnapshotEditorInput: Equatable {
     self.breakMethod = snapshot.breakMethod
     self.breakThresholdHours = snapshot.effectiveBreakThresholdHours
     self.breakDeductionMinutes = snapshot.effectiveBreakDeductionMinutes
+    self.breakOffsetMinutes = snapshot.break_offset_minutes
     self.tariffTypeId = snapshot.tariff_type_id
   }
 
@@ -132,6 +142,7 @@ struct WageSnapshotEditorInput: Equatable {
       self.breakMethod = snapshot.breakMethod
       self.breakThresholdHours = snapshot.effectiveBreakThresholdHours
       self.breakDeductionMinutes = snapshot.effectiveBreakDeductionMinutes
+      self.breakOffsetMinutes = snapshot.break_offset_minutes
       self.tariffTypeId = snapshot.tariff_type_id
     } else {
       self.hourlyWage = 184.54
@@ -165,6 +176,7 @@ extension WageSnapshotEditorInput {
     breakMethod: BreakMethod,
     breakThresholdHours: Double,
     breakDeductionMinutes: Int,
+    breakOffsetMinutes: Int? = nil,
     tariffTypeId: String? = nil
   ) {
     self.fromDate = fromDate
@@ -178,6 +190,7 @@ extension WageSnapshotEditorInput {
     self.breakMethod = breakMethod
     self.breakThresholdHours = breakThresholdHours
     self.breakDeductionMinutes = breakDeductionMinutes
+    self.breakOffsetMinutes = breakOffsetMinutes
     self.tariffTypeId = tariffTypeId
   }
 }
