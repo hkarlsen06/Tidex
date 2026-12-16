@@ -68,7 +68,7 @@ extension SyncCoordinator {
   }
 
   /// Columns of a partial wage snapshot UPDATE, limited to the fields marked dirty.
-  private func wageSnapshotUpdatePayload(
+  func wageSnapshotUpdatePayload(
     for snapshot: LocalWageSnapshot, dirtyFields: Set<WageSnapshotField>
   ) throws -> [String: AnyJSON] {
     var update = PartialUpdatePayload(dirtyFields: dirtyFields)
@@ -99,6 +99,18 @@ extension SyncCoordinator {
       .breakOffsetMinutes, "break_offset_minutes",
       snapshot.breakOffsetMinutes.jsonOrNull { .integer($0) })
     return update.data
+  }
+
+  /// Every column of a wage snapshot INSERT. A nil value leaves its key out, because Convex has
+  /// no `null` for an optional field.
+  func wageSnapshotInsertPayload(for snapshot: LocalWageSnapshot, userId: String) throws
+    -> [String: AnyJSON]
+  {
+    var insert = try wageSnapshotUpdatePayload(
+      for: snapshot, dirtyFields: Set(WageSnapshotField.allCases))
+    insert["id"] = .string(snapshot.id)
+    insert["user_id"] = .string(userId)
+    return insert.filter { $0.value != .null }
   }
 
   func pushWageSnapshot(
@@ -257,68 +269,7 @@ extension SyncCoordinator {
     let snapshotId = snapshot.id
     let baseline = SyncPushBaseline(snapshot)
 
-    // Build full insert data
-    var insertData: [String: AnyJSON] = [
-      "id": .string(snapshotId),
-      "user_id": .string(userId),
-      "hourly_wage": .double(snapshot.hourlyWage),
-    ]
-    if let jobId = snapshot.jobId {
-      insertData["job_id"] = .string(jobId)
-    }
-
-    // from_date (nil for baseline snapshot)
-    if let fromDateString = snapshot.fromDateString {
-      insertData["from_date"] = .string(fromDateString)
-    }
-
-    // wage_level
-    if let level = snapshot.wageLevel {
-      insertData["wage_level"] = .integer(level)
-    }
-    if let tariffTypeId = snapshot.tariffTypeId {
-      insertData["tariff_type_id"] = .string(tariffTypeId)
-    }
-
-    // supplements (required)
-    let supplementsDecoded = try requireAnyJSON(
-      snapshot.supplements,
-      table: .wageSnapshots,
-      id: snapshotId,
-      field: "supplements"
-    )
-    insertData["supplements"] = supplementsDecoded
-
-    let overtimeDecoded = try requireAnyJSON(
-      snapshot.overtime,
-      table: .wageSnapshots,
-      id: snapshotId,
-      field: "overtime"
-    )
-    insertData["overtime"] = overtimeDecoded
-
-    // Optional fields
-    if let enabled = snapshot.taxEnabled {
-      insertData["tax_enabled"] = .bool(enabled)
-    }
-    if let percentage = snapshot.taxPercentage {
-      insertData["tax_percentage"] = .double(percentage)
-    }
-    if let enabled = snapshot.breakEnabled {
-      insertData["break_enabled"] = .bool(enabled)
-    }
-    if let method = snapshot.breakMethod {
-      insertData["break_method"] = .string(method)
-    }
-    if let hours = snapshot.breakThresholdHours {
-      insertData["break_threshold_hours"] = .double(hours)
-    }
-    if let minutes = snapshot.breakDeductionMinutes {
-      insertData["break_deduction_minutes"] = .integer(minutes)
-    }
-    if let minutes = snapshot.breakOffsetMinutes {
-      insertData["break_offset_minutes"] = .integer(minutes)
-    }
+    let insertData = try wageSnapshotInsertPayload(for: snapshot, userId: userId)
 
     let outcome: SyncInsertOutcome<SyncWageSnapshotRow> = try await SyncConvex.insert(
       .wageSnapshots, owner: snapshot.userId, row: insertData)

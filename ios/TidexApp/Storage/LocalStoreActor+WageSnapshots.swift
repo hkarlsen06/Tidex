@@ -15,11 +15,14 @@ extension LocalStoreActor {
 
     if let existing = try modelContext.fetch(descriptor).first {
       // Update existing
+      existing.userId = snapshot.userId
       existing.jobId = snapshot.jobId
       existing.fromDate = snapshot.fromDate
       existing.hourlyWage = snapshot.hourlyWage
       existing.wageLevel = snapshot.wageLevel
+      existing.tariffTypeId = snapshot.tariffTypeId
       existing.supplements = snapshot.supplements
+      existing.overtime = snapshot.overtime
       existing.taxEnabled = snapshot.taxEnabled
       existing.taxPercentage = snapshot.taxPercentage
       existing.breakEnabled = snapshot.breakEnabled
@@ -422,6 +425,7 @@ extension LocalStoreActor {
     localSnapshot.wageLevel = serverSnapshot.wageLevel
     localSnapshot.tariffTypeId = serverSnapshot.tariffTypeId
     localSnapshot.supplements = serverSnapshot.supplements
+    localSnapshot.overtime = serverSnapshot.overtime
     localSnapshot.taxEnabled = serverSnapshot.taxEnabled
     localSnapshot.taxPercentage = serverSnapshot.taxPercentage
     localSnapshot.breakEnabled = serverSnapshot.breakEnabled

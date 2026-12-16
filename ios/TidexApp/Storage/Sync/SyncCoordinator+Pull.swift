@@ -944,7 +944,7 @@ extension SyncCoordinator {
     )
   }
 
-  private func applyWageSnapshotRow(_ serverRow: SyncWageSnapshotRow, storeActor: LocalStoreActor)
+  func applyWageSnapshotRow(_ serverRow: SyncWageSnapshotRow, storeActor: LocalStoreActor)
     async throws -> ApplyResult
   {
     // SAFETY: Throw on parse failure to prevent data corruption

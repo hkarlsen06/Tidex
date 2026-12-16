@@ -475,8 +475,7 @@ extension JobsRepository {
     let requiresTariffCurrency =
       usesTariffRates(baselineSnapshot)
       || existingBaseline.map(usesTariffRates) == true
-    let resolvedCurrency =
-      requiresTariffCurrency ? "kr" : currency
+    let resolvedCurrency = requiresTariffCurrency ? "kr" : currency
 
     try await applyPaySetupCurrency(
       resolvedCurrency, replacing: existingJob.currency, userId: userId, jobId: jobId,
@@ -503,6 +502,7 @@ extension JobsRepository {
       wageLevel: baselineSnapshot.wageLevel,
       tariffTypeId: baselineSnapshot.tariffTypeId,
       supplements: baselineSnapshot.supplements,
+      overtime: baselineSnapshot.overtime,
       taxEnabled: baselineSnapshot.taxEnabled,
       taxPercentage: baselineSnapshot.taxPercentage,
       breakEnabled: baselineSnapshot.breakEnabled,
