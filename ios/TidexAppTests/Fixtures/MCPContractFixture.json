@@ -580,7 +580,8 @@
               "2028-12-25"
             ]
           }
-        ]
+        ],
+        "dailyThresholdHours": 9
       },
       "tax_enabled": true,
       "tax_percentage": 30,
@@ -914,7 +915,8 @@
               "2028-12-25"
             ]
           }
-        ]
+        ],
+        "dailyThresholdHours": 9
       },
       "tax_enabled": true,
       "tax_percentage": 30,
@@ -1079,7 +1081,8 @@
             "percent": 100,
             "appliesOnHolidays": true
           }
-        ]
+        ],
+        "dailyThresholdHours": 9
       },
       "tax_enabled": false,
       "break_enabled": true,
@@ -1245,7 +1248,8 @@
             "percent": 100,
             "appliesOnHolidays": true
           }
-        ]
+        ],
+        "dailyThresholdHours": 9
       },
       "tax_enabled": false,
       "break_enabled": true,

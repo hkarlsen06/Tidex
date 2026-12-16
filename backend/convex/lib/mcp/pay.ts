@@ -1,3 +1,4 @@
+import { PAY_LIMITS } from "../shared/payroll/limits";
 import { ADD_ON_STACKING_GROUP_PREFIX, type BreakMethod, type OvertimeConfig, type SupplementRule } from "../shared/payroll/types";
 import { type CatalogueEntry, tariffCatalogue } from "../tariffCatalogue";
 import { canonicalPaydays, parsePaydayHistory, payPeriodsFor } from "./payPeriod";
@@ -62,7 +63,8 @@ export type StoredSnapshot = Partial<Omit<SnapshotFields, "hourly_wage" | "suppl
 export type PayChoice =
   | { type: "tariff"; tariff_type_id: string; level: number }
   | { type: "custom"; hourly_wage?: number; supplements?: SupplementRule[]; overtime?: OvertimeChoice };
-export type OvertimeChoice = { enabled: false } | { enabled: true; weekly_threshold_hours?: number };
+/** `daily_threshold_hours` 0 removes the daily threshold. */
+export type OvertimeChoice = { enabled: false } | { enabled: true; weekly_threshold_hours?: number; daily_threshold_hours?: number };
 export type TaxChoice = { enabled: boolean; percentage?: number };
 export type BreakChoice = {
   enabled: boolean;
@@ -96,11 +98,12 @@ export const CURRENCIES = [
 export const OVERTIME_OFF: OvertimeConfig = { enabled: false, retainSupplements: false, rules: [], weeklyThresholdHours: 40 };
 
 /** OvertimeConfig.seededDefaults: the rules the app fills in when overtime is turned on. */
-export function seededOvertime(weeklyThresholdHours = 40): OvertimeConfig {
+export function seededOvertime(weeklyThresholdHours = 40, dailyThresholdHours?: number): OvertimeConfig {
   const weekdays = [1, 2, 3, 4, 5, 6];
   return {
     enabled: true,
     weeklyThresholdHours,
+    ...(dailyThresholdHours ? { dailyThresholdHours } : {}),
     retainSupplements: false,
     rules: [
       { days: weekdays, appliesOnHolidays: false, from: "00:00", to: "21:00", percent: 50 },
@@ -290,7 +293,10 @@ export function snapshotFields(settings: PaySettings, base: StoredSnapshot | nul
             ? clone(base!.overtime as OvertimeConfig)
             : OVERTIME_OFF
           : overtime.enabled
-            ? seededOvertime(overtime.weekly_threshold_hours ?? (keep ? baseOvertime?.weeklyThresholdHours : undefined) ?? 40)
+            ? seededOvertime(
+              overtime.weekly_threshold_hours ?? (keep ? baseOvertime?.weeklyThresholdHours : undefined) ?? 40,
+              overtime.daily_threshold_hours ?? (keep ? baseOvertime?.dailyThresholdHours : undefined),
+            )
             : OVERTIME_OFF,
     };
   } else {
@@ -427,7 +433,11 @@ export function payPeriodView(stored: unknown) {
 function overtimeSummary(stored: unknown) {
   const o = stored as Partial<OvertimeConfig> | null | undefined;
   return o?.enabled === true
-    ? { overtime_enabled: true, overtime_weekly_hours: o.weeklyThresholdHours ?? 40 }
+    ? {
+      overtime_enabled: true,
+      overtime_weekly_hours: o.weeklyThresholdHours ?? 40,
+      ...(o.dailyThresholdHours == null ? {} : { overtime_daily_hours: o.dailyThresholdHours }),
+    }
     : { overtime_enabled: false };
 }
 
@@ -649,10 +659,13 @@ export function parseFlatPaySettings(args: Args): PaySettings {
   });
   const overtimeEnabled = optional(args.overtime_enabled, (v) => boolean(v, "overtime_enabled"));
   const overtimeWeeklyHours = optional(args.overtime_weekly_hours, (v) => positive(v, "overtime_weekly_hours", 168));
+  const overtimeDailyHours = optional(args.overtime_daily_hours, (v) =>
+    v === 0 ? 0 : numberRange(v, "overtime_daily_hours", PAY_LIMITS.dailyOvertimeHours.min, PAY_LIMITS.dailyOvertimeHours.max));
 
   const hasTariff = tariffId !== undefined || tariffLevel !== undefined;
   const hasCustom =
-    hourlyWage !== undefined || supplements !== undefined || overtimeEnabled !== undefined || overtimeWeeklyHours !== undefined;
+    hourlyWage !== undefined || supplements !== undefined || overtimeEnabled !== undefined || overtimeWeeklyHours !== undefined ||
+    overtimeDailyHours !== undefined;
   if (hasTariff && hasCustom) {
     throw new ToolError("Give either tariff fields (tariff_type_id, tariff_level) or custom pay fields (hourly_wage, supplements, overtime), not both.");
   }
@@ -666,10 +679,16 @@ export function parseFlatPaySettings(args: Args): PaySettings {
   } else if (hasCustom) {
     let overtime: OvertimeChoice | undefined;
     if (overtimeEnabled === false) {
-      if (overtimeWeeklyHours !== undefined) throw new ToolError("overtime_weekly_hours can't be set when overtime_enabled is false.");
+      if (overtimeWeeklyHours !== undefined || overtimeDailyHours !== undefined) {
+        throw new ToolError("overtime_weekly_hours and overtime_daily_hours can't be set when overtime_enabled is false.");
+      }
       overtime = { enabled: false };
-    } else if (overtimeEnabled === true || overtimeWeeklyHours !== undefined) {
-      overtime = { enabled: true, ...(overtimeWeeklyHours !== undefined ? { weekly_threshold_hours: overtimeWeeklyHours } : {}) };
+    } else if (overtimeEnabled === true || overtimeWeeklyHours !== undefined || overtimeDailyHours !== undefined) {
+      overtime = {
+        enabled: true,
+        ...(overtimeWeeklyHours !== undefined ? { weekly_threshold_hours: overtimeWeeklyHours } : {}),
+        ...(overtimeDailyHours !== undefined ? { daily_threshold_hours: overtimeDailyHours } : {}),
+      };
     }
     pay = {
       type: "custom",
@@ -690,9 +709,12 @@ export function parseFlatPaySettings(args: Args): PaySettings {
 
   const breakEnabled = optional(args.break_enabled, (v) => boolean(v, "break_enabled"));
   const breakMethod = optional(args.break_method, (v) => oneOf(v, "break_method", BREAK_METHODS));
-  const breakThreshold = optional(args.break_threshold_hours, (v) => numberRange(v, "break_threshold_hours", 1, 12));
-  const breakMinutes = optional(args.break_minutes, (v) => integer(v, "break_minutes", 5, 120));
-  const breakOffset = optional(args.break_offset_minutes, (v) => integer(v, "break_offset_minutes", 0, 24 * 60));
+  const { breakThresholdHours, breakMinutes: minutesRange, breakOffsetMinutes } = PAY_LIMITS;
+  const breakThreshold = optional(args.break_threshold_hours, (v) =>
+    numberRange(v, "break_threshold_hours", breakThresholdHours.min, breakThresholdHours.max));
+  const breakMinutes = optional(args.break_minutes, (v) => integer(v, "break_minutes", minutesRange.min, minutesRange.max));
+  const breakOffset = optional(args.break_offset_minutes, (v) =>
+    integer(v, "break_offset_minutes", breakOffsetMinutes.min, breakOffsetMinutes.max));
   if (breakOffset !== undefined && breakMethod !== undefined && breakMethod !== "fixed_offset") {
     throw new ToolError("break_offset_minutes is only for break_method fixed_offset.");
   }
@@ -788,6 +810,14 @@ const flatPayProperties = {
   },
   overtime_enabled: { type: "boolean", description: "Enable standard weekly overtime rules (50% weekdays before 21:00, 100% evenings/Sundays/holidays)." },
   overtime_weekly_hours: { type: "number", exclusiveMinimum: 0, maximum: 168, description: "Weekly hours before overtime starts (default 40)." },
+  overtime_daily_hours: {
+    type: "number",
+    minimum: 0,
+    maximum: PAY_LIMITS.dailyOvertimeHours.max,
+    description:
+      `Hours in one calendar day before the rest of the day is overtime, from ${PAY_LIMITS.dailyOvertimeHours.min}. ` +
+      "0 removes the daily limit. Minutes that are overtime because of it don't count toward the weekly hours.",
+  },
   tax_enabled: { type: "boolean", description: "Deduct tax percentage to estimate net pay." },
   tax_percent: { type: "number", minimum: 0, maximum: 100, description: "Tax percentage (0-100). Passing this enables tax." },
   break_enabled: { type: "boolean", description: "Deduct an unpaid break on long shifts (default on for kr jobs)." },
@@ -798,12 +828,22 @@ const flatPayProperties = {
       "How break time is deducted: proportional (default), base_only, end_of_shift, or fixed_offset " +
       "(the break starts break_offset_minutes after the shift starts and deducts the pay of those exact minutes).",
   },
-  break_threshold_hours: { type: "number", minimum: 1, maximum: 12, description: "Minimum shift length in hours before break deduction applies (default 5.5)." },
-  break_minutes: { type: "integer", minimum: 5, maximum: 120, description: "Unpaid break length in minutes (default 30)." },
+  break_threshold_hours: {
+    type: "number",
+    minimum: PAY_LIMITS.breakThresholdHours.min,
+    maximum: PAY_LIMITS.breakThresholdHours.max,
+    description: "Minimum shift length in hours before break deduction applies (default 5.5).",
+  },
+  break_minutes: {
+    type: "integer",
+    minimum: PAY_LIMITS.breakMinutes.min,
+    maximum: PAY_LIMITS.breakMinutes.max,
+    description: "Unpaid break length in minutes (default 30).",
+  },
   break_offset_minutes: {
     type: "integer",
-    minimum: 0,
-    maximum: 1440,
+    minimum: PAY_LIMITS.breakOffsetMinutes.min,
+    maximum: PAY_LIMITS.breakOffsetMinutes.max,
     description:
       "For fixed_offset: minutes after the shift starts when the break begins, such as 120. " +
       "When a shift ends before the break would end, the break moves back to end with the shift.",

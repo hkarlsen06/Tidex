@@ -18,6 +18,11 @@ import {
 
 const retailNoteEn = `${scopeEn} Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment.`;
 const retailNoteNb = `${scopeNb} Bare ukentlig overtid. Overtid etter daglig arbeidsplan og minstebetaling ved tilkalling må tilpasses manuelt.`;
+/** For agreements that make every hour past 9 in a day overtime, whatever the schedule. */
+const dailyNoteEn = (week: number) =>
+  `${scopeEn} Overtime starts after 9 hours in a day or ${week} hours in a week. Overtime after your scheduled day and minimum call-out payments need manual adjustment.`;
+const dailyNoteNb = (week: number) =>
+  `${scopeNb} Overtid begynner etter 9 timer på en dag eller ${String(week).replace(".", ",")} timer i uken. Overtid etter den planlagte arbeidsdagen og minstebetaling ved tilkalling må tilpasses manuelt.`;
 const handelRules: SupplementRule[] = [
   { days: weekdays, from: "18:00", to: "21:00", rate: 22 },
   { days: weekdays, from: "21:00", to: "24:00", rate: 45 },
@@ -73,12 +78,13 @@ export const retailTariffs: CatalogueEntry[] = [
     rules: handelRules,
     overtime: {
       ...standardOvertime(37.5, "08:00", "13:00"),
+      dailyThresholdHours: 9,
       retainedSupplements: handelRules.filter(
         (rule) => rule.dates !== undefined,
       ),
     },
-    noteEn: retailNoteEn,
-    noteNb: retailNoteNb,
+    noteEn: dailyNoteEn(37.5),
+    noteNb: dailyNoteNb(37.5),
   }),
   tariff({
     id: "butikk_nho",
@@ -175,10 +181,11 @@ for (const week of [37.5, 35.5]) {
     ],
     overtime: {
       ...standardOvertime(week, "06:00", "24:00"),
+      dailyThresholdHours: 9,
       retainedSupplements: holidayRules(100, "15:00", false, "15:00"),
     },
-    noteEn: retailNoteEn,
-    noteNb: retailNoteNb,
+    noteEn: dailyNoteEn(week),
+    noteNb: dailyNoteNb(week),
   });
   retailTariffs.push(entry);
 }

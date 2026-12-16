@@ -283,9 +283,9 @@ describe("a break at a fixed time after the shift starts", () => {
     expect(pay.break_offset_minutes).toBe(120);
   });
 
-  test("refuses an offset for another method or outside a day", () => {
+  test("refuses an offset for another method or outside the editors' range", () => {
     expect(refused(() => newPay({ hourly_wage: 200, break_method: "end_of_shift", break_offset_minutes: 120 }))).toContain("fixed_offset");
-    for (const offset of [-1, 1441, 90.5]) {
+    for (const offset of [-1, 721, 90.5]) {
       expect(refused(() => newPay({ hourly_wage: 200, break_offset_minutes: offset }))).toContain("break_offset_minutes");
     }
   });

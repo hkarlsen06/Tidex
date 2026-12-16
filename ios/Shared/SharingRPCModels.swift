@@ -634,6 +634,8 @@ struct SharingRPCOvertimeConfig: Codable, Equatable, Sendable {
   var premiumBaseMultiplier: Double?
   var baseRate: Double?
   var retainedSupplements: [SharingRPCSupplementRule]?
+  /// Hours in one calendar day, per job, after which the rest of the day is overtime.
+  var dailyThresholdHours: Double?
 
   static let disabled = SharingRPCOvertimeConfig(
     enabled: false,

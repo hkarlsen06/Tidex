@@ -50,11 +50,11 @@ export const existingTariffs: CatalogueEntry[] = [
       ),
     ],
     rules: hkRules,
-    overtime: standardOvertime(37.5, "08:00"),
+    overtime: { ...standardOvertime(37.5, "08:00"), dailyThresholdHours: 9 },
     noteEn:
-      "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. On Christmas Eve, New Year's Eve and Whit Saturday ordinary time ends at 13:15. Full-time staff are paid 100% overtime after that, part-time staff only beyond 37.5 hours that week or 9 hours that day, so no eve pay is added. Weekly overtime threshold only.",
+      "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. Overtime starts after 9 hours in a day or 37.5 hours in a week. With a written averaging agreement a day can be 10 hours, so change the daily limit. On Christmas Eve, New Year's Eve and Whit Saturday ordinary time ends at 13:15. Full-time staff are paid 100% overtime after that, but Tidex can't tell who works full time, so no eve pay is added.",
     noteNb:
-      "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Julaften, nyttårsaften og pinseaften slutter ordinær arbeidstid kl. 13.15. Heltidsansatte får 100 % overtid etter det, deltidsansatte bare utover 37,5 timer den uken eller 9 timer den dagen, så det legges ikke til aftentillegg. Overtid beregnes bare etter uketerskelen.",
+      "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Med skriftlig avtale om gjennomsnittsberegning kan en dag være 10 timer, så endre dagsgrensen. Julaften, nyttårsaften og pinseaften slutter ordinær arbeidstid kl. 13.15. Heltidsansatte får 100 % overtid etter det, men Tidex vet ikke hvem som jobber heltid, så det legges ikke til aftentillegg.",
   }),
   tariff({
     id: "bygg_allmenngjort",

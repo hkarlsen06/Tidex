@@ -5,7 +5,7 @@
       "display_name": "Butikk, HK–Virke (Coop, Kiwi, Bunnpris m.fl.)",
       "display_name_en": "Retail, HK–Virke (Coop, Kiwi, Bunnpris and others)",
       "display_name_nb": "Butikk, HK–Virke (Coop, Kiwi, Bunnpris m.fl.)",
-      "description": "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Julaften, nyttårsaften og pinseaften slutter ordinær arbeidstid kl. 13.15. Heltidsansatte får 100 % overtid etter det, deltidsansatte bare utover 37,5 timer den uken eller 9 timer den dagen, så det legges ikke til aftentillegg. Overtid beregnes bare etter uketerskelen.",
+      "description": "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Med skriftlig avtale om gjennomsnittsberegning kan en dag være 10 timer, så endre dagsgrensen. Julaften, nyttårsaften og pinseaften slutter ordinær arbeidstid kl. 13.15. Heltidsansatte får 100 % overtid etter det, men Tidex vet ikke hvem som jobber heltid, så det legges ikke til aftentillegg.",
       "country": "NO",
       "is_default": true,
       "presentation": {
@@ -542,7 +542,7 @@
       "display_name": "Handel, NHO Handelsoverenskomsten",
       "display_name_en": "Retail, NHO Handelsoverenskomsten",
       "display_name_nb": "Handel, NHO Handelsoverenskomsten",
-      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Bare ukentlig overtid. Overtid etter daglig arbeidsplan og minstebetaling ved tilkalling må tilpasses manuelt.",
+      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Overtid etter den planlagte arbeidsdagen og minstebetaling ved tilkalling må tilpasses manuelt.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -590,7 +590,7 @@
       "display_name": "Energistasjon, HK–Virke, 37,5 t",
       "display_name_en": "Energy stations, HK–Virke, 37.5 h",
       "display_name_nb": "Energistasjon, HK–Virke, 37,5 t",
-      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Bare ukentlig overtid. Overtid etter daglig arbeidsplan og minstebetaling ved tilkalling må tilpasses manuelt.",
+      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Overtid etter den planlagte arbeidsdagen og minstebetaling ved tilkalling må tilpasses manuelt.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -626,7 +626,7 @@
       "display_name": "Energistasjon, HK–Virke, 35,5 t",
       "display_name_en": "Energy stations, HK–Virke, 35.5 h",
       "display_name_nb": "Energistasjon, HK–Virke, 35,5 t",
-      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Bare ukentlig overtid. Overtid etter daglig arbeidsplan og minstebetaling ved tilkalling må tilpasses manuelt.",
+      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Overtid begynner etter 9 timer på en dag eller 35,5 timer i uken. Overtid etter den planlagte arbeidsdagen og minstebetaling ved tilkalling må tilpasses manuelt.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -770,7 +770,7 @@
       "display_name": "Kiosk, HK–Virke, 37,5 t",
       "display_name_en": "Kiosk, HK–Virke, 37.5 h",
       "display_name_nb": "Kiosk, HK–Virke, 37,5 t",
-      "description": "Kioskbilaget til Landsoverenskomsten HK–Virke, 37,5 timers uke. Satsene inkluderer ansiennitetstillegget. Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, og alt arbeid på søndager, helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Nattillegget og 115 kr legges sammen. Deltidsansatte får overtid bare utover 37,5 timer den uken eller 9 timer den dagen. Overtid beregnes bare etter uketerskelen.",
+      "description": "Kioskbilaget til Landsoverenskomsten HK–Virke, 37,5 timers uke. Satsene inkluderer ansiennitetstillegget. Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, og alt arbeid på søndager, helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Avtalen sier ikke om to av disse legges sammen i samme time, så Tidex betaler det høyeste. Hvis lønnsslippen din betaler begge, legg til et eget tillegg og velg å legge det oppå andre tillegg. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -805,7 +805,7 @@
       "display_name": "Kiosk, HK–Virke, 35,5 t",
       "display_name_en": "Kiosk, HK–Virke, 35.5 h",
       "display_name_nb": "Kiosk, HK–Virke, 35,5 t",
-      "description": "Kioskbilaget til Landsoverenskomsten HK–Virke, 35,5 timers uke. Den gjelder når du må jobbe minst hver tredje søndag, eller to skift eller turnus som jevnlig går på søn- og helligdager. Satsene inkluderer ansiennitetstillegget. Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, og alt arbeid på søndager, helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Nattillegget og 115 kr legges sammen. Deltidsansatte får overtid bare utover 37,5 timer den uken eller 9 timer den dagen. Overtid beregnes bare etter uketerskelen.",
+      "description": "Kioskbilaget til Landsoverenskomsten HK–Virke, 35,5 timers uke. Den gjelder når du må jobbe minst hver tredje søndag, eller to skift eller turnus som jevnlig går på søn- og helligdager. Satsene inkluderer ansiennitetstillegget. Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, og alt arbeid på søndager, helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Avtalen sier ikke om to av disse legges sammen i samme time, så Tidex betaler det høyeste. Hvis lønnsslippen din betaler begge, legg til et eget tillegg og velg å legge det oppå andre tillegg. Overtid begynner etter 9 timer på en dag eller 35,5 timer i uken.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -840,7 +840,7 @@
       "display_name": "Renhold, NHO, 37,5 t",
       "display_name_en": "Cleaning, NHO, 37.5 h",
       "display_name_nb": "Renhold, NHO, 37,5 t",
-      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Bare ukentlig overtid. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt.",
+      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -926,7 +926,7 @@
       "display_name": "Renhold, NHO, 35,5 t",
       "display_name_en": "Cleaning, NHO, 35.5 h",
       "display_name_nb": "Renhold, NHO, 35,5 t",
-      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Bare ukentlig overtid. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt.",
+      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Overtid begynner etter 9 timer på en dag eller 35,5 timer i uken. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -969,7 +969,7 @@
       "display_name": "Renhold, NHO, 33,6 t",
       "display_name_en": "Cleaning, NHO, 33.6 h",
       "display_name_nb": "Renhold, NHO, 33,6 t",
-      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Bare ukentlig overtid. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt.",
+      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Overtid begynner etter 9 timer på en dag eller 33,6 timer i uken. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -2044,7 +2044,8 @@
             "percent": 100,
             "appliesOnHolidays": true
           }
-        ]
+        ],
+        "dailyThresholdHours": 9
       },
       "source_url": "https://www.virke.no/tariff-og-lonn/finn-tariffavtale/landsoverenskomsten-hk/",
       "source_urls": [
@@ -2055,9 +2056,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. On Christmas Eve, New Year's Eve and Whit Saturday ordinary time ends at 13:15. Full-time staff are paid 100% overtime after that, part-time staff only beyond 37.5 hours that week or 9 hours that day, so no eve pay is added. Weekly overtime threshold only.",
-      "coverage_note_en": "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. On Christmas Eve, New Year's Eve and Whit Saturday ordinary time ends at 13:15. Full-time staff are paid 100% overtime after that, part-time staff only beyond 37.5 hours that week or 9 hours that day, so no eve pay is added. Weekly overtime threshold only.",
-      "coverage_note_nb": "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Julaften, nyttårsaften og pinseaften slutter ordinær arbeidstid kl. 13.15. Heltidsansatte får 100 % overtid etter det, deltidsansatte bare utover 37,5 timer den uken eller 9 timer den dagen, så det legges ikke til aftentillegg. Overtid beregnes bare etter uketerskelen."
+      "coverage_note": "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. Overtime starts after 9 hours in a day or 37.5 hours in a week. With a written averaging agreement a day can be 10 hours, so change the daily limit. On Christmas Eve, New Year's Eve and Whit Saturday ordinary time ends at 13:15. Full-time staff are paid 100% overtime after that, but Tidex can't tell who works full time, so no eve pay is added.",
+      "coverage_note_en": "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. Overtime starts after 9 hours in a day or 37.5 hours in a week. With a written averaging agreement a day can be 10 hours, so change the daily limit. On Christmas Eve, New Year's Eve and Whit Saturday ordinary time ends at 13:15. Full-time staff are paid 100% overtime after that, but Tidex can't tell who works full time, so no eve pay is added.",
+      "coverage_note_nb": "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Med skriftlig avtale om gjennomsnittsberegning kan en dag være 10 timer, så endre dagsgrensen. Julaften, nyttårsaften og pinseaften slutter ordinær arbeidstid kl. 13.15. Heltidsansatte får 100 % overtid etter det, men Tidex vet ikke hvem som jobber heltid, så det legges ikke til aftentillegg."
     },
     {
       "id": "catalogue:2026-11:bygg_allmenngjort",
@@ -21054,6 +21055,7 @@
             ]
           }
         ],
+        "dailyThresholdHours": 9,
         "retainedSupplements": [
           {
             "days": [
@@ -21112,9 +21114,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment.",
-      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment.",
-      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Bare ukentlig overtid. Overtid etter daglig arbeidsplan og minstebetaling ved tilkalling må tilpasses manuelt."
+      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Overtime starts after 9 hours in a day or 37.5 hours in a week. Overtime after your scheduled day and minimum call-out payments need manual adjustment.",
+      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Overtime starts after 9 hours in a day or 37.5 hours in a week. Overtime after your scheduled day and minimum call-out payments need manual adjustment.",
+      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Overtid etter den planlagte arbeidsdagen og minstebetaling ved tilkalling må tilpasses manuelt."
     },
     {
       "id": "catalogue:2026-11:butikk_nho",
@@ -21734,6 +21736,7 @@
             "appliesOnHolidays": true
           }
         ],
+        "dailyThresholdHours": 9,
         "retainedSupplements": [
           {
             "days": [
@@ -21843,9 +21846,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment.",
-      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment.",
-      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Bare ukentlig overtid. Overtid etter daglig arbeidsplan og minstebetaling ved tilkalling må tilpasses manuelt."
+      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Overtime starts after 9 hours in a day or 37.5 hours in a week. Overtime after your scheduled day and minimum call-out payments need manual adjustment.",
+      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Overtime starts after 9 hours in a day or 37.5 hours in a week. Overtime after your scheduled day and minimum call-out payments need manual adjustment.",
+      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Overtid etter den planlagte arbeidsdagen og minstebetaling ved tilkalling må tilpasses manuelt."
     },
     {
       "id": "catalogue:2026-11:energy_hk_virke_355",
@@ -22175,6 +22178,7 @@
             "appliesOnHolidays": true
           }
         ],
+        "dailyThresholdHours": 9,
         "retainedSupplements": [
           {
             "days": [
@@ -22284,9 +22288,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment.",
-      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment.",
-      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Bare ukentlig overtid. Overtid etter daglig arbeidsplan og minstebetaling ved tilkalling må tilpasses manuelt."
+      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Overtime starts after 9 hours in a day or 35.5 hours in a week. Overtime after your scheduled day and minimum call-out payments need manual adjustment.",
+      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Overtime starts after 9 hours in a day or 35.5 hours in a week. Overtime after your scheduled day and minimum call-out payments need manual adjustment.",
+      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Overtid begynner etter 9 timer på en dag eller 35,5 timer i uken. Overtid etter den planlagte arbeidsdagen og minstebetaling ved tilkalling må tilpasses manuelt."
     },
     {
       "id": "catalogue:2026-11:grossist_virke_1",
@@ -22986,8 +22990,7 @@
             ],
             "from": "00:00",
             "to": "24:00",
-            "rate": 115,
-            "stackingGroup": "kiosk_sunday_holiday"
+            "rate": 115
           },
           {
             "days": [
@@ -23042,8 +23045,7 @@
             ],
             "from": "00:00",
             "to": "24:00",
-            "rate": 115,
-            "stackingGroup": "kiosk_sunday_holiday"
+            "rate": 115
           },
           {
             "days": [
@@ -23068,8 +23070,7 @@
             ],
             "from": "13:15",
             "to": "24:00",
-            "rate": 115,
-            "stackingGroup": "kiosk_sunday_holiday"
+            "rate": 115
           }
         ]
       },
@@ -23145,6 +23146,7 @@
             "appliesOnHolidays": true
           }
         ],
+        "dailyThresholdHours": 9,
         "retainedSupplements": [
           {
             "days": [
@@ -23166,8 +23168,7 @@
             ],
             "from": "00:00",
             "to": "24:00",
-            "rate": 115,
-            "stackingGroup": "kiosk_sunday_holiday"
+            "rate": 115
           },
           {
             "days": [
@@ -23222,8 +23223,7 @@
             ],
             "from": "00:00",
             "to": "24:00",
-            "rate": 115,
-            "stackingGroup": "kiosk_sunday_holiday"
+            "rate": 115
           },
           {
             "days": [
@@ -23248,8 +23248,7 @@
             ],
             "from": "13:15",
             "to": "24:00",
-            "rate": 115,
-            "stackingGroup": "kiosk_sunday_holiday"
+            "rate": 115
           }
         ]
       },
@@ -23262,9 +23261,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Kiosk appendix to the HK–Virke retail agreement, 37.5-hour week. Rates include the seniority supplement. There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, and all work on Sundays, public holidays and Easter Eve, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. Night pay and the 115 kr add up. Part-time staff are paid overtime only beyond 37.5 hours that week or 9 hours that day. Weekly overtime threshold only.",
-      "coverage_note_en": "Kiosk appendix to the HK–Virke retail agreement, 37.5-hour week. Rates include the seniority supplement. There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, and all work on Sundays, public holidays and Easter Eve, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. Night pay and the 115 kr add up. Part-time staff are paid overtime only beyond 37.5 hours that week or 9 hours that day. Weekly overtime threshold only.",
-      "coverage_note_nb": "Kioskbilaget til Landsoverenskomsten HK–Virke, 37,5 timers uke. Satsene inkluderer ansiennitetstillegget. Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, og alt arbeid på søndager, helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Nattillegget og 115 kr legges sammen. Deltidsansatte får overtid bare utover 37,5 timer den uken eller 9 timer den dagen. Overtid beregnes bare etter uketerskelen."
+      "coverage_note": "Kiosk appendix to the HK–Virke retail agreement, 37.5-hour week. Rates include the seniority supplement. There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, and all work on Sundays, public holidays and Easter Eve, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. The agreement doesn't say whether two of these add up in the same hour, so Tidex pays the higher one. If your payslip pays both, add your own supplement and choose to add it on top of other supplements. Overtime starts after 9 hours in a day or 37.5 hours in a week.",
+      "coverage_note_en": "Kiosk appendix to the HK–Virke retail agreement, 37.5-hour week. Rates include the seniority supplement. There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, and all work on Sundays, public holidays and Easter Eve, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. The agreement doesn't say whether two of these add up in the same hour, so Tidex pays the higher one. If your payslip pays both, add your own supplement and choose to add it on top of other supplements. Overtime starts after 9 hours in a day or 37.5 hours in a week.",
+      "coverage_note_nb": "Kioskbilaget til Landsoverenskomsten HK–Virke, 37,5 timers uke. Satsene inkluderer ansiennitetstillegget. Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, og alt arbeid på søndager, helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Avtalen sier ikke om to av disse legges sammen i samme time, så Tidex betaler det høyeste. Hvis lønnsslippen din betaler begge, legg til et eget tillegg og velg å legge det oppå andre tillegg. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken."
     },
     {
       "id": "catalogue:2026-11:hk_kiosk_355",
@@ -23435,38 +23434,38 @@
         }
       ],
       "rates": {
-        "1": 205.81,
-        "2": 206.69,
-        "3": 208.89,
-        "4": 214.79,
-        "5": 233.53,
-        "6": 286.64,
-        "101": 207.81,
-        "102": 208.69,
-        "103": 210.89,
-        "104": 216.79,
-        "105": 235.53,
-        "106": 288.64,
-        "201": 208.81,
-        "202": 209.69,
-        "203": 211.89,
-        "204": 217.79,
-        "205": 236.53,
-        "206": 289.64,
-        "301": 210.81,
-        "302": 211.69,
-        "303": 213.89,
-        "304": 219.79,
-        "305": 238.53,
-        "306": 291.64,
-        "-1": 143.94,
-        "-101": 145.94,
-        "-201": 146.94,
-        "-301": 148.94,
-        "-2": 147.1,
-        "-102": 149.1,
-        "-202": 150.1,
-        "-302": 152.1
+        "1": 206.03,
+        "2": 206.92,
+        "3": 209.12,
+        "4": 215.02,
+        "5": 233.78,
+        "6": 286.95,
+        "101": 208.03,
+        "102": 208.92,
+        "103": 211.12,
+        "104": 217.02,
+        "105": 235.78,
+        "106": 288.95,
+        "201": 209.03,
+        "202": 209.92,
+        "203": 212.12,
+        "204": 218.02,
+        "205": 236.78,
+        "206": 289.95,
+        "301": 211.03,
+        "302": 211.92,
+        "303": 214.12,
+        "304": 220.02,
+        "305": 238.78,
+        "306": 291.95,
+        "-1": 144.1,
+        "-101": 146.1,
+        "-201": 147.1,
+        "-301": 149.1,
+        "-2": 147.26,
+        "-102": 149.26,
+        "-202": 150.26,
+        "-302": 152.26
       },
       "supplements": {
         "rules": [
@@ -23503,8 +23502,7 @@
             ],
             "from": "00:00",
             "to": "24:00",
-            "rate": 115,
-            "stackingGroup": "kiosk_sunday_holiday"
+            "rate": 115
           },
           {
             "days": [
@@ -23559,8 +23557,7 @@
             ],
             "from": "00:00",
             "to": "24:00",
-            "rate": 115,
-            "stackingGroup": "kiosk_sunday_holiday"
+            "rate": 115
           },
           {
             "days": [
@@ -23585,8 +23582,7 @@
             ],
             "from": "13:15",
             "to": "24:00",
-            "rate": 115,
-            "stackingGroup": "kiosk_sunday_holiday"
+            "rate": 115
           }
         ]
       },
@@ -23662,6 +23658,7 @@
             "appliesOnHolidays": true
           }
         ],
+        "dailyThresholdHours": 9,
         "retainedSupplements": [
           {
             "days": [
@@ -23683,8 +23680,7 @@
             ],
             "from": "00:00",
             "to": "24:00",
-            "rate": 115,
-            "stackingGroup": "kiosk_sunday_holiday"
+            "rate": 115
           },
           {
             "days": [
@@ -23739,8 +23735,7 @@
             ],
             "from": "00:00",
             "to": "24:00",
-            "rate": 115,
-            "stackingGroup": "kiosk_sunday_holiday"
+            "rate": 115
           },
           {
             "days": [
@@ -23765,8 +23760,7 @@
             ],
             "from": "13:15",
             "to": "24:00",
-            "rate": 115,
-            "stackingGroup": "kiosk_sunday_holiday"
+            "rate": 115
           }
         ]
       },
@@ -23779,9 +23773,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Kiosk appendix to the HK–Virke retail agreement, 35.5-hour week. It applies where you must work at least every third Sunday, or two shifts or a rota that regularly includes Sundays and holidays. Rates include the seniority supplement. There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, and all work on Sundays, public holidays and Easter Eve, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. Night pay and the 115 kr add up. Part-time staff are paid overtime only beyond 37.5 hours that week or 9 hours that day. Weekly overtime threshold only.",
-      "coverage_note_en": "Kiosk appendix to the HK–Virke retail agreement, 35.5-hour week. It applies where you must work at least every third Sunday, or two shifts or a rota that regularly includes Sundays and holidays. Rates include the seniority supplement. There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, and all work on Sundays, public holidays and Easter Eve, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. Night pay and the 115 kr add up. Part-time staff are paid overtime only beyond 37.5 hours that week or 9 hours that day. Weekly overtime threshold only.",
-      "coverage_note_nb": "Kioskbilaget til Landsoverenskomsten HK–Virke, 35,5 timers uke. Den gjelder når du må jobbe minst hver tredje søndag, eller to skift eller turnus som jevnlig går på søn- og helligdager. Satsene inkluderer ansiennitetstillegget. Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, og alt arbeid på søndager, helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Nattillegget og 115 kr legges sammen. Deltidsansatte får overtid bare utover 37,5 timer den uken eller 9 timer den dagen. Overtid beregnes bare etter uketerskelen."
+      "coverage_note": "Kiosk appendix to the HK–Virke retail agreement, 35.5-hour week. It applies where you must work at least every third Sunday, or two shifts or a rota that regularly includes Sundays and holidays. Rates include the seniority supplement. There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, and all work on Sundays, public holidays and Easter Eve, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. The agreement doesn't say whether two of these add up in the same hour, so Tidex pays the higher one. If your payslip pays both, add your own supplement and choose to add it on top of other supplements. Overtime starts after 9 hours in a day or 35.5 hours in a week.",
+      "coverage_note_en": "Kiosk appendix to the HK–Virke retail agreement, 35.5-hour week. It applies where you must work at least every third Sunday, or two shifts or a rota that regularly includes Sundays and holidays. Rates include the seniority supplement. There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, and all work on Sundays, public holidays and Easter Eve, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. The agreement doesn't say whether two of these add up in the same hour, so Tidex pays the higher one. If your payslip pays both, add your own supplement and choose to add it on top of other supplements. Overtime starts after 9 hours in a day or 35.5 hours in a week.",
+      "coverage_note_nb": "Kioskbilaget til Landsoverenskomsten HK–Virke, 35,5 timers uke. Den gjelder når du må jobbe minst hver tredje søndag, eller to skift eller turnus som jevnlig går på søn- og helligdager. Satsene inkluderer ansiennitetstillegget. Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, og alt arbeid på søndager, helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Avtalen sier ikke om to av disse legges sammen i samme time, så Tidex betaler det høyeste. Hvis lønnsslippen din betaler begge, legg til et eget tillegg og velg å legge det oppå andre tillegg. Overtid begynner etter 9 timer på en dag eller 35,5 timer i uken."
     },
     {
       "id": "catalogue:2026-11:cleaning_nho_375",
@@ -24161,7 +24155,8 @@
               "2028-12-25"
             ]
           }
-        ]
+        ],
+        "dailyThresholdHours": 9
       },
       "source_url": "https://www.nhosh.no/contentassets/38c2c52065f34c9c8efb8ba648fcef41/tariffbrev-2026-renhold.pdf",
       "source_urls": [
@@ -24172,9 +24167,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Weekly overtime only. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment.",
-      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Weekly overtime only. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment.",
-      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Bare ukentlig overtid. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt."
+      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Overtime starts after 9 hours in a day or 37.5 hours in a week. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment.",
+      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Overtime starts after 9 hours in a day or 37.5 hours in a week. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment.",
+      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt."
     },
     {
       "id": "catalogue:2026-11:cleaning_nho_apprentice",
@@ -24513,6 +24508,7 @@
             ]
           }
         ],
+        "dailyThresholdHours": 9,
         "baseRate": 247.29,
         "retainedSupplements": [
           {
@@ -25099,7 +25095,8 @@
               "2028-12-25"
             ]
           }
-        ]
+        ],
+        "dailyThresholdHours": 9
       },
       "source_url": "https://www.nhosh.no/contentassets/38c2c52065f34c9c8efb8ba648fcef41/tariffbrev-2026-renhold.pdf",
       "source_urls": [
@@ -25110,9 +25107,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Weekly overtime only. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment.",
-      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Weekly overtime only. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment.",
-      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Bare ukentlig overtid. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt."
+      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Overtime starts after 9 hours in a day or 35.5 hours in a week. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment.",
+      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Overtime starts after 9 hours in a day or 35.5 hours in a week. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment.",
+      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Overtid begynner etter 9 timer på en dag eller 35,5 timer i uken. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt."
     },
     {
       "id": "catalogue:2026-11:cleaning_nho_336",
@@ -25492,7 +25489,8 @@
               "2028-12-25"
             ]
           }
-        ]
+        ],
+        "dailyThresholdHours": 9
       },
       "source_url": "https://www.nhosh.no/contentassets/38c2c52065f34c9c8efb8ba648fcef41/tariffbrev-2026-renhold.pdf",
       "source_urls": [
@@ -25503,9 +25501,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Weekly overtime only. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment.",
-      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Weekly overtime only. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment.",
-      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Bare ukentlig overtid. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt."
+      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Overtime starts after 9 hours in a day or 33.6 hours in a week. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment.",
+      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Overtime starts after 9 hours in a day or 33.6 hours in a week. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment.",
+      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Overtid begynner etter 9 timer på en dag eller 33,6 timer i uken. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt."
     },
     {
       "id": "catalogue:2026-11:cleaning_virke_375",

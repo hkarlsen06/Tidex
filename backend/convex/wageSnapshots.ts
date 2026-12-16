@@ -4,6 +4,7 @@ import { jobUpdateArgs, jobWrites } from "./jobs";
 import { requireViewer } from "./lib/auth";
 import { byKeys, ownRowsQuery } from "./lib/ownRows";
 import { requirePayrollRevision } from "./lib/payrollCompatibility";
+import { PAY_LIMITS } from "./lib/shared/payroll/limits";
 import { publicRow, reject, requireExpectedUser, requireLiveJob, syncedTable } from "./lib/syncWrite";
 
 const snapshots = syncedTable("wage_snapshots", {
@@ -18,10 +19,21 @@ const snapshots = syncedTable("wage_snapshots", {
     if (tax !== undefined && !(tax >= 0 && tax <= 100)) {
       reject("invalid_row", "wage_snapshots_tax_percentage_check");
     }
+    // Older builds offered narrower ranges than these, and rows they saved stay valid. The checks
+    // keep out values the two engines would read differently, or that iOS cannot decode.
+    const threshold = snapshot.break_threshold_hours;
+    if (changed.has("break_threshold_hours") && threshold != null && !(Number.isFinite(threshold) && threshold >= 0 && threshold <= 24)) {
+      reject("invalid_row", "wage_snapshots_break_threshold_check");
+    }
+    const minutes = snapshot.break_deduction_minutes;
+    if (changed.has("break_deduction_minutes") && minutes != null && !(Number.isInteger(minutes) && minutes >= 0 && minutes <= 24 * 60)) {
+      reject("invalid_row", "wage_snapshots_break_minutes_check");
+    }
     const offset = snapshot.break_offset_minutes;
+    const { min, max } = PAY_LIMITS.breakOffsetMinutes;
     if (
       snapshot.break_method === "fixed_offset" &&
-      !(Number.isInteger(offset) && offset! >= 0 && offset! <= 24 * 60)
+      !(Number.isInteger(offset) && offset! >= min && offset! <= max)
     ) {
       reject("invalid_row", "wage_snapshots_break_offset_check");
     }

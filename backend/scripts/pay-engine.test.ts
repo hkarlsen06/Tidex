@@ -15,11 +15,84 @@ import {
   summarizeShiftTotals,
 } from "../convex/lib/shared/payroll";
 import type { OvertimeConfig } from "../convex/lib/shared/payroll/types";
-import { buildPayEngineVectors, PAY_ENGINE_VECTORS_PATH } from "./pay-engine-vectors";
+import { buildPayEngineVectors, dailyOvertimeScenario, PAY_ENGINE_VECTORS_PATH, payslipScenario } from "./pay-engine-vectors";
 
 test("the committed pay engine vectors are what the engine produces", async () => {
   // Rewrite them with: bun backend/scripts/pay-engine-vectors.ts
   expect(await Bun.file(PAY_ENGINE_VECTORS_PATH).json()).toEqual(buildPayEngineVectors());
+});
+
+function pricedScenario(scenario: ReturnType<typeof payslipScenario>) {
+  const payroll: PayrollInput = {
+    settings: scenario.user_settings,
+    jobs: scenario.jobs,
+    snapshots: scenario.wage_snapshots,
+    shifts: scenario.user_shifts,
+    recurring: scenario.recurring_shifts,
+  };
+  return scenario.months.flatMap((ym) => computeShiftsForMonth(payroll, ym.year, ym.month, "Europe/Oslo"));
+}
+
+describe("reconciled payslip shifts on HK-Virke retail with the employer's own night pay", () => {
+  const priced = pricedScenario(payslipScenario());
+  const byJob = (name: string) => {
+    const jobId = payslipScenario().jobs.find((row) => row.name === name)?.id;
+    return priced.filter((row) => row.shift.job_id === jobId);
+  };
+  const supplementsByRate = (row: PricedShift) => {
+    const byRate = new Map<number, number>();
+    for (const period of row.computed.wagePeriods) {
+      const amount = ((period.toMin - period.fromMin) / 60) * period.supplementRate;
+      if (amount > 0) byRate.set(period.supplementRate, (byRate.get(period.supplementRate) ?? 0) + amount);
+    }
+    return Object.fromEntries([...byRate].map(([rate, amount]) => [rate, Math.round(amount * 100) / 100]));
+  };
+
+  for (const name of ["Butikk", "Butikk 2"]) {
+    test(`${name === "Butikk" ? "a break 210 minutes in" : "a manual break"} gives the payslip's supplements`, () => {
+      const [friday, fridayDay, saturday, sunday] = byJob(name);
+      // Friday 16:00-00:30, break 19:30-20:00.
+      expect(supplementsByRate(friday)).toEqual({ 22: 55, 45: 135, 110: 55 });
+      expect(friday.computed.supplementPay).toBe(245);
+      // Friday 12:00-20:00, break 15:30-16:00.
+      expect(fridayDay.computed.supplementPay).toBe(44);
+      // Saturday 16:00-24:00, break 19:30-20:00.
+      expect(saturday.computed.supplementPay).toBe(715);
+      // Sunday 14:00-20:00, break 17:30-18:00.
+      expect(sunday.computed.supplementPay).toBe(632.5);
+      for (const row of [friday, fridayDay, saturday, sunday]) expect(row.computed.overtimeMinutes).toBe(0);
+    });
+  }
+
+  test("the fixed-time break and the manual break price every shift the same", () => {
+    expect(byJob("Butikk").map((row) => row.computed.gross)).toEqual(byJob("Butikk 2").map((row) => row.computed.gross));
+  });
+});
+
+test("overtime after 9 hours in a day never counts a minute toward the week too", () => {
+  const priced = pricedScenario(dailyOvertimeScenario());
+  const minutes = Object.fromEntries(
+    priced.map((row) => [`${row.shift.shift_date} ${row.shift.start_time}`, row.computed.overtimeMinutes]),
+  );
+  expect(minutes).toEqual({
+    // 10 hours: the last one.
+    "2026-11-09 08:00": 60,
+    // Another job's hours that day count only for that job.
+    "2026-11-09 19:00": 0,
+    // Two shifts, 11 hours in all: the last two.
+    "2026-11-10 06:00": 0,
+    "2026-11-10 14:00": 120,
+    // Six hours on Wednesday and four on Thursday.
+    "2026-11-11 18:00": 0,
+    // Thursday reaches 9 hours at 13:00.
+    "2026-11-12 08:00": 180,
+    // The week reaches 37.5 ordinary hours at 13:00, after 4.5 of Friday's 9.5.
+    "2026-11-13 08:00": 300,
+  });
+  const shop = priced.filter((row) => row.shift.job_id === dailyOvertimeScenario().jobs[0]?.id);
+  const worked = shop.reduce((sum, row) => sum + row.computed.paidHours, 0);
+  const overtime = shop.reduce((sum, row) => sum + row.computed.overtimeMinutes, 0) / 60;
+  expect(worked - overtime).toBe(37.5);
 });
 
 const OSLO = "Europe/Oslo";

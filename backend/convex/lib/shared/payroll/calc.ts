@@ -5,6 +5,7 @@ import {
 } from "./pauseWindows";
 import { buildWagePeriods } from "./periods";
 import { type Instant, instantDate, type PayCalendar, toInstant } from "./dates";
+import { DEFAULT_BREAK_MINUTES, DEFAULT_BREAK_THRESHOLD_HOURS, isValidDailyThreshold } from "./limits";
 import { isNorwegianPublicHolidayDate } from "./norwegianHolidays";
 import type {
   BreakMethod,
@@ -36,8 +37,8 @@ export const PRESET_WAGE_RATES: Record<string, number> = {
 const defaultBreakSettings = {
   break_enabled: true,
   break_method: "proportional" as BreakMethod,
-  break_threshold_hours: 5.5,
-  break_deduction_minutes: 30,
+  break_threshold_hours: DEFAULT_BREAK_THRESHOLD_HOURS,
+  break_deduction_minutes: DEFAULT_BREAK_MINUTES,
 };
 
 /**
@@ -171,8 +172,10 @@ export function computeShift(
   const breakEnabled = snapshot?.break_enabled ??
     defaultBreakSettings.break_enabled;
   const method = snapshot?.break_method ?? defaultBreakSettings.break_method;
-  const threshold = snapshot?.break_threshold_hours ??
-    defaultBreakSettings.break_threshold_hours;
+  const savedThreshold = snapshot?.break_threshold_hours;
+  const threshold = savedThreshold != null && Number.isFinite(savedThreshold) && savedThreshold >= 0
+    ? savedThreshold
+    : defaultBreakSettings.break_threshold_hours;
   const breakMinutes = breakEnabled
     ? (snapshot?.break_deduction_minutes ??
       defaultBreakSettings.break_deduction_minutes)
@@ -272,6 +275,13 @@ type OvertimePiece = {
   overtimeMinutes: number;
 };
 
+/**
+ * Minutes worked so far in one job's week. `week` leaves out minutes that are overtime only because
+ * of the daily threshold, so they never count toward the weekly one too. `days` holds each calendar
+ * day's ordinary minutes.
+ */
+type OvertimeCounters = { week: number; days: Map<string, number> };
+
 export function applyWeeklyOvertime(
   shifts: ShiftWithComputations[],
   options: WeeklyOvertimeOptions,
@@ -329,7 +339,7 @@ export function applyWeeklyOvertime(
   const pieces = new Map<string, OvertimePiece[]>();
 
   for (const segments of grouped.values()) {
-    let cumulativeMinutes = 0;
+    const counters: OvertimeCounters = { week: 0, days: new Map() };
     const sorted = [...segments].sort((a, b) => {
       const dateDiff = a.absoluteStart - b.absoluteStart;
       if (dateDiff !== 0) return dateDiff;
@@ -337,10 +347,9 @@ export function applyWeeklyOvertime(
     });
 
     for (const segment of sorted) {
-      for (const piece of applyOvertimeToSegment(segment, cumulativeMinutes, calendar)) {
+      for (const piece of applyOvertimeToSegment(segment, counters, calendar)) {
         pushPiece(pieces, piece);
       }
-      cumulativeMinutes += segment.period.toMin - segment.period.fromMin;
     }
   }
 
@@ -371,10 +380,11 @@ export function applyWeeklyOvertime(
 
 function applyOvertimeToSegment(
   segment: OvertimeSegment,
-  cumulativeMinutes: number,
+  counters: OvertimeCounters,
   calendar: PayCalendar,
 ): OvertimePiece[] {
   if (!segment.config) {
+    countOrdinaryMinutes(segment, counters, calendar);
     return [{
       shiftId: segment.shift.id,
       start: segment.absoluteStart,
@@ -383,7 +393,10 @@ function applyOvertimeToSegment(
     }];
   }
 
-  const thresholdMinutes = segment.config.weeklyThresholdHours * 60;
+  const weeklyMinutes = segment.config.weeklyThresholdHours * 60;
+  const dailyMinutes = segment.config.dailyThresholdHours == null
+    ? Infinity
+    : segment.config.dailyThresholdHours * 60;
   const pieces: OvertimePiece[] = [];
   const retainedPeriods = buildWagePeriods(
     segment.shift.start_time, segment.shift.end_time, calendar.weekday(segment.shiftDayStart),
@@ -392,15 +405,17 @@ function applyOvertimeToSegment(
     segment.shift.shift_date,
   );
   let cursor = segment.absoluteStart;
-  let cursorCumulative = cumulativeMinutes;
 
   while (cursor < segment.absoluteEnd) {
+    const day = calendar.isoDate(cursor);
+    const dayMinutes = counters.days.get(day) ?? 0;
+    const weeklyOvertime = counters.week >= weeklyMinutes;
+    const isOvertime = weeklyOvertime || dayMinutes >= dailyMinutes;
     let next = nextOvertimeBoundary(
       cursor,
       segment.absoluteEnd,
       segment.config,
-      cursorCumulative,
-      thresholdMinutes,
+      isOvertime ? 0 : Math.min(weeklyMinutes - counters.week, dailyMinutes - dayMinutes),
       calendar,
     );
     for (const period of retainedPeriods) {
@@ -412,7 +427,6 @@ function applyOvertimeToSegment(
     const durationMinutes = minutesBetween(cursor, next);
     if (durationMinutes <= 0) break;
 
-    const isOvertime = cursorCumulative >= thresholdMinutes;
     const percent = isOvertime ? overtimePercent(segment.config, cursor, calendar) : null;
     const minute = minutesBetween(segment.shiftDayStart, cursor);
     const retained = segment.config.retainedSupplements != null
@@ -436,19 +450,33 @@ function applyOvertimeToSegment(
       overtimeMinutes: percent == null ? 0 : durationMinutes,
     });
 
-    cursorCumulative += durationMinutes;
+    if (!isOvertime) counters.days.set(day, dayMinutes + durationMinutes);
+    if (!isOvertime || weeklyOvertime) counters.week += durationMinutes;
     cursor = next;
   }
 
   return pieces;
 }
 
+/** Counts a segment without overtime settings as ordinary work, day by day. */
+function countOrdinaryMinutes(segment: OvertimeSegment, counters: OvertimeCounters, calendar: PayCalendar): void {
+  for (let cursor = segment.absoluteStart; cursor < segment.absoluteEnd;) {
+    const next = Math.min(segment.absoluteEnd, calendar.addDays(calendar.dayStart(cursor), 1));
+    const minutes = minutesBetween(cursor, next);
+    if (minutes <= 0) break;
+    const day = calendar.isoDate(cursor);
+    counters.week += minutes;
+    counters.days.set(day, (counters.days.get(day) ?? 0) + minutes);
+    cursor = next;
+  }
+}
+
+/** `minutesToThreshold` is how much more ordinary work reaches the weekly or daily threshold, 0 when past it. */
 function nextOvertimeBoundary(
   date: Instant,
   segmentEnd: Instant,
   config: OvertimeConfig,
-  cumulativeMinutes: number,
-  thresholdMinutes: number,
+  minutesToThreshold: number,
   calendar: PayCalendar,
 ): Instant {
   let boundary = segmentEnd;
@@ -456,11 +484,8 @@ function nextOvertimeBoundary(
   const nextDay = calendar.addDays(dayStart, 1);
   if (nextDay > date) boundary = Math.min(boundary, nextDay);
 
-  if (cumulativeMinutes < thresholdMinutes) {
-    const thresholdDate = addMinutes(
-      date,
-      thresholdMinutes - cumulativeMinutes,
-    );
+  if (minutesToThreshold > 0) {
+    const thresholdDate = addMinutes(date, minutesToThreshold);
     if (thresholdDate > date) boundary = Math.min(boundary, thresholdDate);
   }
 
@@ -528,6 +553,7 @@ function runtimeOvertimeConfig(
   ) {
     return null;
   }
+  if (config.dailyThresholdHours != null && !isValidDailyThreshold(config.dailyThresholdHours)) return null;
   if (config.baseRate != null && (!Number.isFinite(config.baseRate) || config.baseRate <= 0)) return null;
   if (config.premiumBaseMultiplier != null &&
     (!Number.isFinite(config.premiumBaseMultiplier) || config.premiumBaseMultiplier <= 0)) return null;

@@ -79,7 +79,11 @@ for (const employer of ["nho", "virke"])
         { stackingGroup: "calendar" },
       ),
     ];
-    const overtime = standardOvertime(hours, "00:00", "00:00", true);
+    // NHO section 7.1 makes work past 9 hours a day overtime, and 7.4 holds part-timers to the same limits.
+    const overtime = {
+      ...standardOvertime(hours, "00:00", "00:00", true),
+      ...(employer === "nho" ? { dailyThresholdHours: 9 } : {}),
+    };
     overtime.rules.push({
       days: allDays,
       from: "00:00",
@@ -105,8 +109,8 @@ for (const employer of ["nho", "virke"])
       categories,
       rules,
       overtime,
-      noteEn: `${scopeEn} Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Weekly overtime only. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment.`,
-      noteNb: `${scopeNb} Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Bare ukentlig overtid. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt.`,
+      noteEn: `${scopeEn} Qualified categories include fagbrev. Reduced-week rates include statutory conversion. ${employer === "nho" ? `Overtime starts after 9 hours in a day or ${hours} hours in a week.` : "Weekly overtime only."} Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment.`,
+      noteNb: `${scopeNb} Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. ${employer === "nho" ? `Overtid begynner etter 9 timer på en dag eller ${String(hours).replace(".", ",")} timer i uken.` : "Bare ukentlig overtid."} Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt.`,
     });
     cleaningTariffs.push(adult);
     if (hours === 37.5) {

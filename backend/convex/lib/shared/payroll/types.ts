@@ -192,6 +192,11 @@ export type WageSnapshot = {
 export type OvertimeConfig = {
   enabled: boolean;
   weeklyThresholdHours: number;
+  /**
+   * Hours of work in one calendar day, per job, after which the rest of that day is overtime.
+   * Absent means only the weekly threshold applies.
+   */
+  dailyThresholdHours?: number;
   retainSupplements?: boolean;
   premiumBaseMultiplier?: number;
   baseRate?: number;

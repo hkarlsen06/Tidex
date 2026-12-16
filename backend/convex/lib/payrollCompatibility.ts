@@ -10,8 +10,11 @@ export { PAYROLL_REVISION };
  * understand only the original rules.
  */
 const REVIEWED_RULES = "2026-11";
-/** Local supplements on top of an agreement, and breaks at a fixed time after shift start. */
-const LOCAL_RULES_AND_FIXED_BREAKS = "2026-12";
+/**
+ * Local supplements on top of an agreement, breaks at a fixed time after shift start, and a daily
+ * overtime threshold. Older builds drop an unknown overtime key and would pay less overtime.
+ */
+const DECEMBER_2026_RULES = "2026-12";
 
 const ruleFields = new Map<string, string>([
   ["stackingGroup", REVIEWED_RULES],
@@ -23,7 +26,8 @@ const ruleFields = new Map<string, string>([
   ["minimumRate", REVIEWED_RULES],
   ["percentageBaseRate", REVIEWED_RULES],
   ["retainedSupplements", REVIEWED_RULES],
-  ["origin", LOCAL_RULES_AND_FIXED_BREAKS],
+  ["origin", DECEMBER_2026_RULES],
+  ["dailyThresholdHours", DECEMBER_2026_RULES],
 ]);
 
 const later = (a: string | undefined, b: string | undefined) =>
@@ -46,7 +50,7 @@ export function requiredPayrollRevision(value: unknown): string | undefined {
       required = later(required, REVIEWED_RULES);
     }
     // Older builds read an unknown method as proportional, which moves the break's pay.
-    if (key === "break_method" && item === "fixed_offset") required = later(required, LOCAL_RULES_AND_FIXED_BREAKS);
+    if (key === "break_method" && item === "fixed_offset") required = later(required, DECEMBER_2026_RULES);
     required = later(required, requiredPayrollRevision(item));
   }
   return required;
@@ -60,7 +64,7 @@ export function supportsPayroll(revision: string | undefined, value: unknown): b
 
 /** Whether a client sending `revision` reads a `fixed_offset` break correctly. */
 export function supportsFixedBreaks(revision: string | undefined): boolean {
-  return revision !== undefined && revision >= LOCAL_RULES_AND_FIXED_BREAKS;
+  return revision !== undefined && revision >= DECEMBER_2026_RULES;
 }
 
 export function requirePayrollRevision(

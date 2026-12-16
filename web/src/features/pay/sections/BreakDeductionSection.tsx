@@ -1,3 +1,4 @@
+import { PAY_LIMITS } from "@payroll";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { currentLocale, t } from "@/i18n";
@@ -79,18 +80,18 @@ export function BreakDeductionSection({ enabled, method, thresholdHours, deducti
                   label={t("settings.pay.editor.breakThreshold")}
                   text={formatThreshold(thresholdHours)}
                   value={thresholdHours}
-                  min={1}
-                  max={12}
-                  step={0.5}
+                  min={PAY_LIMITS.breakThresholdHours.min}
+                  max={PAY_LIMITS.breakThresholdHours.max}
+                  step={PAY_LIMITS.breakThresholdHours.step}
                   onChange={(next) => onChange({ thresholdHours: next })}
                 />
                 <StepperField
                   label={t("settings.pay.editor.breakDeduction")}
                   text={formatDeduction(deductionMinutes)}
                   value={deductionMinutes}
-                  min={5}
-                  max={120}
-                  step={5}
+                  min={PAY_LIMITS.breakMinutes.min}
+                  max={PAY_LIMITS.breakMinutes.max}
+                  step={PAY_LIMITS.breakMinutes.step}
                   onChange={(next) => onChange({ deductionMinutes: next })}
                 />
                 <div role="radiogroup" onKeyDown={radioNavigation} aria-label={t("settings.pay.editor.breakMethod")} className="flex flex-col gap-1">
@@ -124,9 +125,9 @@ export function BreakDeductionSection({ enabled, method, thresholdHours, deducti
                       label={t("settings.pay.editor.breakOffset")}
                       text={formatOffset(offsetMinutes ?? DEFAULT_BREAK_OFFSET_MINUTES)}
                       value={offsetMinutes ?? DEFAULT_BREAK_OFFSET_MINUTES}
-                      min={0}
-                      max={720}
-                      step={15}
+                      min={PAY_LIMITS.breakOffsetMinutes.min}
+                      max={PAY_LIMITS.breakOffsetMinutes.max}
+                      step={PAY_LIMITS.breakOffsetMinutes.step}
                       onChange={(next) => onChange({ offsetMinutes: next })}
                     />
                     <p className="text-footnote text-text-2">{t("settings.pay.editor.breakOffsetFooter")}</p>

@@ -56,7 +56,8 @@ test("2026-11 builds cannot receive local supplements or fixed-time breaks", () 
     },
   };
   const fixed = { break_method: "fixed_offset", break_offset_minutes: 120 };
-  for (const row of [local, fixed]) {
+  const daily = { overtime: { enabled: true, weeklyThresholdHours: 37.5, dailyThresholdHours: 9, rules: [] } };
+  for (const row of [local, fixed, daily]) {
     expect(requiredPayrollRevision({ snapshots: [row] })).toBe("2026-12");
     for (const older of [undefined, "2026-11"]) {
       expect(() => requirePayrollRevision(older, { snapshots: [row] })).toThrow("payroll_update_required");
@@ -232,12 +233,25 @@ describe("the server keeps a fixed-time break valid", () => {
   const insert = (tables: Record<string, Record<string, unknown>[]>, fields: Record<string, unknown>) =>
     wageSnapshotWrites.insert(memoryDb(tables), "user-1", { row: row(fields), payroll_revision: PAYROLL_REVISION });
 
-  test("refuses a fixed break without a start, or one outside the day", async () => {
-    for (const offset of [undefined, -10, 1441, 90.5]) {
+  test("refuses a fixed break without a start, or one outside the editors' range", async () => {
+    for (const offset of [undefined, -10, 721, 90.5]) {
       await expect(insert({ jobs: [job] }, { break_method: "fixed_offset", break_offset_minutes: offset })).rejects.toThrow("invalid_row");
     }
     const tables = { jobs: [job] };
-    expect((await insert(tables, { break_method: "fixed_offset", break_offset_minutes: 120 })).status).toBe("ok");
+    expect((await insert(tables, { break_method: "fixed_offset", break_offset_minutes: 720 })).status).toBe("ok");
+  });
+
+  test("refuses break settings the engines would read differently", async () => {
+    for (const fields of [
+      { break_threshold_hours: -1 },
+      { break_threshold_hours: 25 },
+      { break_deduction_minutes: 30.5 },
+      { break_deduction_minutes: -5 },
+    ]) {
+      await expect(insert({ jobs: [job] }, fields)).rejects.toThrow("invalid_row");
+    }
+    // An older build may copy a value from outside today's editor range into a new entry.
+    expect((await insert({ jobs: [job] }, { break_threshold_hours: 0, break_deduction_minutes: 0 })).status).toBe("ok");
   });
 
   test("drops a leftover start when the method changes", async () => {

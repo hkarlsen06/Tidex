@@ -54,6 +54,8 @@ function overtimeOutcome(
   start: string,
   end: string,
   level = 1,
+  /** The catalogue's own thresholds, not overtime from the first hour. */
+  catalogueThresholds = false,
 ) {
   const t = entry(id).version;
   const wage: WageSnapshot = {
@@ -65,7 +67,7 @@ function overtimeOutcome(
     wage_level: level,
     tariff_type_id: id,
     supplements: t.supplements,
-    overtime: { ...t.overtime, weeklyThresholdHours: 1 },
+    overtime: catalogueThresholds ? t.overtime : { ...t.overtime, weeklyThresholdHours: 1 },
     tax_enabled: false,
     tax_percentage: 0,
     break_enabled: false,
@@ -139,6 +141,16 @@ describe("reviewed catalogue payroll outcomes", () => {
     const ordinary = overtimeOutcome("butikk_nho", "2026-12-23", "12:00", "14:00");
     expect(ordinary.wagePeriods.at(-1)?.totalRate).toBeCloseTo(298.02, 8);
   });
+  test("agreements with a fixed 9-hour day pay a 10-hour Monday's last hour as overtime", () => {
+    const tenHours = (id: string) => overtimeOutcome(id, "2026-11-09", "08:00", "18:00", 1, true).overtimeMinutes;
+    for (const id of ["hk_retail", "hk_kiosk", "hk_kiosk_355", "handel_nho", "energy_hk_virke", "energy_hk_virke_355", "cleaning_nho_375"]) {
+      expect(tenHours(id)).toBe(60);
+    }
+    // These measure overtime against the work schedule, which Tidex doesn't know.
+    for (const id of ["butikk_nho", "riksavtalen_hotel", "cleaning_virke_375", "ks_ch4_375"]) {
+      expect(tenHours(id)).toBe(0);
+    }
+  });
   test("HK pays a part-timer's Christmas Eve evening as ordinary UB", () => {
     expect(supplement("hk_retail", "2026-12-24", "18:00", "19:00")).toBe(22);
     expect(supplement("hk_retail", "2026-12-24", "13:00", "14:00")).toBe(0);
@@ -150,9 +162,12 @@ describe("reviewed catalogue payroll outcomes", () => {
     expect(supplement("hk_kiosk", "2026-12-12", "13:00", "21:00")).toBe(0);
     expect(supplement("hk_kiosk", "2026-12-12", "21:00", "24:00")).toBe(135);
     expect(supplement("hk_kiosk", "2026-12-08", "22:00", "06:00")).toBe(2 * 45 + 6 * 110);
-    // Saturday night into Sunday: night pay and Sunday pay add up.
-    expect(supplement("hk_kiosk", "2026-12-12", "22:00", "06:00")).toBe(2 * 45 + 6 * (110 + 115));
+    // Saturday night into Sunday: the appendix doesn't say night and Sunday pay add up, so only the higher is paid.
+    expect(supplement("hk_kiosk", "2026-12-12", "22:00", "06:00")).toBe(2 * 45 + 6 * 115);
     expect(supplement("hk_kiosk", "2026-12-13", "10:00", "12:00")).toBe(230);
+    // Christmas Day 2026 is a Friday: holiday pay replaces night and evening pay.
+    expect(supplement("hk_kiosk", "2026-12-25", "00:00", "06:00")).toBe(6 * 115);
+    expect(supplement("hk_kiosk", "2026-12-25", "21:00", "24:00")).toBe(3 * 115);
     // The retail agreement itself has no night pay after midnight.
     expect(supplement("hk_retail", "2026-12-08", "00:00", "06:00")).toBe(0);
   });
@@ -183,9 +198,9 @@ describe("reviewed catalogue payroll outcomes", () => {
     expect(kiosk["1"]).toBe(retail["1"]);
     expect(kiosk["302"]).toBeCloseTo(retail["2"] + 5, 8);
     expect(kiosk["-201"]).toBeCloseTo(retail["-1"] + 3, 8);
-    // The 35.5-hour week divides the same monthly pay by 154 hours.
-    expect(entry("hk_kiosk_355").version.rates["1"]).toBe(205.81);
-    expect(entry("hk_kiosk_355").version.rates["106"]).toBe(288.64);
+    // Section 3.4 divides the same monthly pay by 35.5 x 4 1/3 hours: 31694 / 153.83 for level 1.
+    expect(entry("hk_kiosk_355").version.rates["1"]).toBe(206.03);
+    expect(entry("hk_kiosk_355").version.rates["106"]).toBe(288.95);
   });
   test("Riksavtalen pays no weekend UB on a Saturday holiday eve, before or after 15:00", () => {
     expect(supplement("riksavtalen_hotel", "2027-05-15", "14:00", "16:00")).toBe(215.29);

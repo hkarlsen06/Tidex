@@ -9,6 +9,7 @@ import {
   monthlyEarningsChange,
   monthStats,
   nextYearMonth,
+  PAY_LIMITS,
   partitionConflicts,
   type PayAdjustmentRow,
   type PayJobRow,
@@ -35,6 +36,14 @@ import {
   zonedISODate,
 } from "../convex/lib/shared/payroll";
 import type { OvertimeConfig, SupplementRule } from "../convex/lib/shared/payroll/types";
+import { tariffCatalogue } from "../convex/lib/tariffCatalogue";
+
+/** A catalogue agreement's rules and overtime, so these vectors follow the agreement when it changes. */
+function agreement(id: string) {
+  const entry = tariffCatalogue.find((candidate) => candidate.type.id === id);
+  if (entry === undefined) throw new Error(`No catalogue entry ${id}`);
+  return { rules: entry.version.supplements.rules, overtime: entry.version.overtime };
+}
 
 export const PAY_ENGINE_VECTORS_PATH = new URL("../../ios/TidexAppTests/Fixtures/PayEngineVectors.json", import.meta.url);
 
@@ -602,6 +611,138 @@ function fixedBreakScenario(): Scenario {
   };
 }
 
+/**
+ * Four shifts from a reconciled payslip on the HK-Virke retail agreement, with the employer's own
+ * 110 kr from 00:00 to 06:00. Every break starts 3.5 hours into the shift. One job places it with
+ * a fixed-time break and the other with a manual break, and both must price the same.
+ * pay-engine.test.ts checks the supplements against the payslip.
+ */
+export function payslipScenario(): Scenario {
+  const fixedJob = uuid(801);
+  const manualJob = uuid(802);
+  const retail = agreement("hk_retail");
+  const localNight: SupplementRule = { days: [1, 2, 3, 4, 5, 6, 7], from: "00:00", to: "06:00", rate: 110, origin: "local" };
+  const snapshot = (id: number, job: string, method: "fixed_offset" | "proportional") => ({
+    id: uuid(id),
+    job_id: job,
+    hourly_wage: 195.04,
+    tariff_type_id: "hk_retail",
+    wage_level: 1,
+    supplements: { rules: [...retail.rules, localNight] },
+    overtime: retail.overtime,
+    tax_enabled: false,
+    break_enabled: true,
+    break_method: method,
+    break_threshold_hours: 5.5,
+    break_deduction_minutes: 30,
+    ...(method === "fixed_offset" ? { break_offset_minutes: 210 } : {}),
+  });
+  const shifts = [
+    { date: "2026-11-06", start: "16:00", end: "00:30", pause: ["19:30", "20:00"] },
+    { date: "2026-11-13", start: "12:00", end: "20:00", pause: ["15:30", "16:00"] },
+    { date: "2026-11-14", start: "16:00", end: "24:00", pause: ["19:30", "20:00"] },
+    { date: "2026-11-15", start: "14:00", end: "20:00", pause: ["17:30", "18:00"] },
+  ] as const;
+  return {
+    name: "payslip shifts with a break 3.5 hours in",
+    user_settings: { theme: "system", payroll_day: 20 },
+    jobs: stored([
+      { id: fixedJob, name: "Butikk", currency: "kr", is_default: true, sort_order: 0 },
+      { id: manualJob, name: "Butikk 2", currency: "kr", is_default: false, sort_order: 1 },
+    ]),
+    wage_snapshots: stored([snapshot(811, fixedJob, "fixed_offset"), snapshot(812, manualJob, "proportional")]),
+    user_shifts: stored(
+      shifts.flatMap((shift, index) => [
+        { id: uuid(821 + index), job_id: fixedJob, shift_date: shift.date, start_time: shift.start, end_time: shift.end },
+        {
+          id: uuid(831 + index),
+          job_id: manualJob,
+          shift_date: shift.date,
+          start_time: shift.start,
+          end_time: shift.end,
+          custom_pause_windows: { windows: [{ start: shift.pause[0], end: shift.pause[1] }] },
+        },
+      ]),
+    ),
+    recurring_shifts: [],
+    payroll_adjustments: [],
+    months: [{ year: 2026, month: 11 }],
+    statsMonths: [],
+    payoutMonths: [],
+    adjustmentCases: [],
+  };
+}
+
+/**
+ * HK-Virke retail overtime after 9 hours in a calendar day or 37.5 hours in a week, with no minute
+ * counted twice: two shifts on one day, a shift across midnight, a manual break and a week that
+ * passes 37.5 ordinary hours. A second job's hours on the same day count only for that job.
+ */
+export function dailyOvertimeScenario(): Scenario {
+  const shop = uuid(901);
+  const cafe = uuid(902);
+  const retail = agreement("hk_retail");
+  const shift = (n: number, job: string, date: string, start: string, end: string, extra: Partial<PayShiftRow> = {}) => ({
+    id: uuid(n),
+    job_id: job,
+    shift_date: date,
+    start_time: start,
+    end_time: end,
+    ...extra,
+  });
+  return {
+    name: "overtime after 9 hours in a day",
+    user_settings: { theme: "system", payroll_day: 20 },
+    jobs: stored([
+      { id: shop, name: "Butikk", currency: "kr", is_default: true, sort_order: 0 },
+      { id: cafe, name: "Kafé", currency: "kr", is_default: false, sort_order: 1 },
+    ]),
+    wage_snapshots: stored([
+      {
+        id: uuid(911),
+        job_id: shop,
+        hourly_wage: 195.04,
+        tariff_type_id: "hk_retail",
+        wage_level: 1,
+        supplements: { rules: retail.rules },
+        overtime: retail.overtime,
+        tax_enabled: false,
+        break_enabled: false,
+      },
+      {
+        id: uuid(912),
+        job_id: cafe,
+        hourly_wage: 180,
+        supplements: { rules: [] },
+        overtime: { ...retail.overtime, weeklyThresholdHours: 37.5 },
+        tax_enabled: false,
+        break_enabled: false,
+      },
+    ]),
+    user_shifts: stored([
+      // Monday: 10 hours, so 17:00-18:00 is overtime.
+      shift(921, shop, "2026-11-09", "08:00", "18:00"),
+      // The café's hours that day don't add to the shop's.
+      shift(922, cafe, "2026-11-09", "19:00", "22:00"),
+      // Tuesday: two shifts, 11 hours, so 18:00-20:00 is overtime.
+      shift(923, shop, "2026-11-10", "06:00", "11:00"),
+      shift(924, shop, "2026-11-10", "14:00", "20:00"),
+      // Wednesday 18:00 to Thursday 04:00: 6 hours on Wednesday and 4 on Thursday.
+      shift(925, shop, "2026-11-11", "18:00", "04:00"),
+      // Thursday reaches 9 hours at 13:00.
+      shift(926, shop, "2026-11-12", "08:00", "16:00"),
+      // Friday: 9.5 hours after the break. The week reaches 37.5 ordinary hours at 13:00.
+      shift(927, shop, "2026-11-13", "08:00", "18:00", { custom_pause_windows: { windows: [{ start: "11:00", end: "11:30" }] } }),
+    ]),
+    recurring_shifts: [],
+    payroll_adjustments: [],
+    months: [{ year: 2026, month: 11 }],
+    statsMonths: [],
+    payoutMonths: [],
+    adjustmentCases: [],
+  };
+}
+
 /** No wage snapshots at all: the built-in hourly rate and supplements, no tax. */
 function noSnapshotScenario(): Scenario {
   const job = uuid(501);
@@ -846,6 +987,7 @@ export function buildPayEngineVectors() {
   return {
     timeZone: TIME_ZONE,
     now: NOW,
+    limits: PAY_LIMITS,
     scenarios: [
       shopScenario(),
       archivedDefaultScenario(),
@@ -854,6 +996,8 @@ export function buildPayEngineVectors() {
       noSnapshotScenario(),
       fractionalMinuteScenario(),
       fixedBreakScenario(),
+      payslipScenario(),
+      dailyOvertimeScenario(),
     ].map((scenario) => scenarioVector(scenario, now)),
   };
 }

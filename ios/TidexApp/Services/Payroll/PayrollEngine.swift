@@ -120,7 +120,8 @@ struct PayrollEngine {
           percent: $0.percent, dates: $0.dates, excludedDates: $0.excludedDates)
       }, retainSupplements: config.retainSupplements,
       premiumBaseMultiplier: config.premiumBaseMultiplier,
-      baseRate: config.baseRate, retainedSupplements: config.retainedSupplements?.map(sharingRule))
+      baseRate: config.baseRate, retainedSupplements: config.retainedSupplements?.map(sharingRule),
+      dailyThresholdHours: config.dailyThresholdHours)
   }
 
   static func sharingSnapshot(_ snapshot: WageSnapshot) -> SharingRPCWageSnapshot {

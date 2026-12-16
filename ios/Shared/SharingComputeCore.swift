@@ -531,6 +531,14 @@ enum SharingComputeCore {
     let overtimeMinutes: Double
   }
 
+  /// Minutes worked so far in one job's week. `week` leaves out minutes that are overtime only
+  /// because of the daily threshold, so they never count toward the weekly one too. `days` holds
+  /// each calendar day's ordinary minutes.
+  private struct SharingOvertimeCounters {
+    var week: Double = 0
+    var days: [String: Double] = [:]
+  }
+
   private static func applyOvertime(
     to shifts: [SharingComputedShift],
     context: SharingPayrollContext,
@@ -582,17 +590,16 @@ enum SharingComputeCore {
 
     var piecesByShift: [String: [SharingOvertimePiece]] = [:]
     for segments in grouped.values {
-      var cumulativeMinutes: Double = 0
+      var counters = SharingOvertimeCounters()
       for segment in segments.sorted(by: {
         if $0.absoluteStart != $1.absoluteStart {
           return $0.absoluteStart < $1.absoluteStart
         }
         return $0.shift.id < $1.shift.id
       }) {
-        for piece in applyOvertime(to: segment, cumulativeMinutes: cumulativeMinutes) {
+        for piece in applyOvertime(to: segment, counters: &counters) {
           piecesByShift[piece.shiftId, default: []].append(piece)
         }
-        cumulativeMinutes += segment.period.durationMinutes
       }
     }
 
@@ -642,9 +649,10 @@ enum SharingComputeCore {
 
   private static func applyOvertime(
     to segment: SharingOvertimeSegment,
-    cumulativeMinutes: Double
+    counters: inout SharingOvertimeCounters
   ) -> [SharingOvertimePiece] {
     guard let config = segment.config else {
+      countOrdinaryMinutes(of: segment, in: &counters)
       return [
         SharingOvertimePiece(
           shiftId: segment.shift.id,
@@ -655,9 +663,9 @@ enum SharingComputeCore {
       ]
     }
 
-    let thresholdMinutes = config.weeklyThresholdHours * 60
+    let weeklyMinutes = config.weeklyThresholdHours * 60
+    let dailyMinutes = config.dailyThresholdHours.map { $0 * 60 } ?? .infinity
     var cursor = segment.absoluteStart
-    var cursorCumulative = cumulativeMinutes
     var pieces: [SharingOvertimePiece] = []
     let retainedPeriods = buildWagePeriods(
       startTime: segment.shift.startTime, endTime: segment.shift.endTime,
@@ -667,12 +675,16 @@ enum SharingComputeCore {
         ? [] : config.retainedSupplements ?? [], shiftDate: segment.shift.shiftDate)
 
     while cursor < segment.absoluteEnd {
+      let day = isoDateString(cursor)
+      let dayMinutes = counters.days[day] ?? 0
+      let weeklyOvertime = counters.week >= weeklyMinutes
+      let isOvertime = weeklyOvertime || dayMinutes >= dailyMinutes
       var next = nextSharingOvertimeBoundary(
         after: cursor,
         segmentEnd: segment.absoluteEnd,
         config: config,
-        cumulativeMinutes: cursorCumulative,
-        thresholdMinutes: thresholdMinutes
+        minutesToThreshold: isOvertime
+          ? 0 : min(weeklyMinutes - counters.week, dailyMinutes - dayMinutes)
       )
       for period in retainedPeriods {
         for minute in [period.fromMin, period.toMin] {
@@ -683,10 +695,7 @@ enum SharingComputeCore {
       let durationMinutes = minutesBetween(cursor, next)
       guard durationMinutes > 0 else { break }
 
-      let percent =
-        cursorCumulative >= thresholdMinutes
-        ? sharingOvertimePercent(config: config, at: cursor)
-        : nil
+      let percent = isOvertime ? sharingOvertimePercent(config: config, at: cursor) : nil
       let minute = minutesBetween(segment.shiftDayStart, cursor)
       let retained =
         config.retainedSupplements != nil
@@ -714,11 +723,30 @@ enum SharingComputeCore {
           overtimeMinutes: percent == nil ? 0 : durationMinutes
         ))
 
-      cursorCumulative += durationMinutes
+      if !isOvertime { counters.days[day] = dayMinutes + durationMinutes }
+      if !isOvertime || weeklyOvertime { counters.week += durationMinutes }
       cursor = next
     }
 
     return pieces
+  }
+
+  /// Counts a segment without overtime settings as ordinary work, day by day.
+  private static func countOrdinaryMinutes(
+    of segment: SharingOvertimeSegment, in counters: inout SharingOvertimeCounters
+  ) {
+    var cursor = segment.absoluteStart
+    while cursor < segment.absoluteEnd {
+      let nextDay =
+        sharingCalendar.date(byAdding: .day, value: 1, to: sharingCalendar.startOfDay(for: cursor))
+        ?? segment.absoluteEnd
+      let next = min(segment.absoluteEnd, nextDay)
+      let minutes = minutesBetween(cursor, next)
+      guard minutes > 0 else { break }
+      counters.week += minutes
+      counters.days[isoDateString(cursor), default: 0] += minutes
+      cursor = next
+    }
   }
 
   private static func recomputeSharingComputed(
@@ -756,7 +784,8 @@ enum SharingComputeCore {
       return nil
     }
     guard let config, config.enabled, config.weeklyThresholdHours.isFinite,
-      config.weeklyThresholdHours > 0, !config.rules.isEmpty
+      config.weeklyThresholdHours > 0, !config.rules.isEmpty,
+      config.dailyThresholdHours.map(PayLimits.isValidDailyThreshold) ?? true
     else {
       return nil
     }
@@ -809,12 +838,13 @@ enum SharingComputeCore {
     return true
   }
 
+  /// `minutesToThreshold` is how much more ordinary work reaches the weekly or daily threshold,
+  /// 0 when past it.
   private static func nextSharingOvertimeBoundary(
     after date: Date,
     segmentEnd: Date,
     config: SharingRPCOvertimeConfig,
-    cumulativeMinutes: Double,
-    thresholdMinutes: Double
+    minutesToThreshold: Double
   ) -> Date {
     var boundary = segmentEnd
     let dayStart = sharingCalendar.startOfDay(for: date)
@@ -825,8 +855,8 @@ enum SharingComputeCore {
       boundary = min(boundary, nextDay)
     }
 
-    if cumulativeMinutes < thresholdMinutes {
-      let thresholdDate = date.addingTimeInterval((thresholdMinutes - cumulativeMinutes) * 60)
+    if minutesToThreshold > 0 {
+      let thresholdDate = date.addingTimeInterval(minutesToThreshold * 60)
       if thresholdDate > date {
         boundary = min(boundary, thresholdDate)
       }

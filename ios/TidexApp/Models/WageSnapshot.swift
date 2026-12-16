@@ -32,6 +32,8 @@ struct OvertimeConfig: Codable, Equatable {
 
   let enabled: Bool
   let weeklyThresholdHours: Double
+  /// Hours in one calendar day, per job, after which the rest of the day is overtime.
+  let dailyThresholdHours: Double?
   let retainSupplements: Bool
   let premiumBaseMultiplier: Double?
   let baseRate: Double?
@@ -41,6 +43,7 @@ struct OvertimeConfig: Codable, Equatable {
   init(
     enabled: Bool = false,
     weeklyThresholdHours: Double = Self.defaultWeeklyThresholdHours,
+    dailyThresholdHours: Double? = nil,
     rules: [OvertimeRule] = [],
     retainSupplements: Bool = false,
     premiumBaseMultiplier: Double? = nil,
@@ -49,6 +52,7 @@ struct OvertimeConfig: Codable, Equatable {
   ) {
     self.enabled = enabled
     self.weeklyThresholdHours = weeklyThresholdHours
+    self.dailyThresholdHours = dailyThresholdHours
     self.rules = rules
     self.retainSupplements = retainSupplements
     self.premiumBaseMultiplier = premiumBaseMultiplier
@@ -57,14 +61,15 @@ struct OvertimeConfig: Codable, Equatable {
   }
 
   private enum CodingKeys: String, CodingKey {
-    case enabled, weeklyThresholdHours, rules, retainSupplements, premiumBaseMultiplier
-    case baseRate, retainedSupplements
+    case enabled, weeklyThresholdHours, dailyThresholdHours, rules, retainSupplements
+    case premiumBaseMultiplier, baseRate, retainedSupplements
   }
 
   init(from decoder: Decoder) throws {
     let values = try decoder.container(keyedBy: CodingKeys.self)
     enabled = try values.decode(Bool.self, forKey: .enabled)
     weeklyThresholdHours = try values.decode(Double.self, forKey: .weeklyThresholdHours)
+    dailyThresholdHours = try values.decodeIfPresent(Double.self, forKey: .dailyThresholdHours)
     rules = try values.decode([OvertimeRule].self, forKey: .rules)
     retainSupplements = try values.decodeIfPresent(Bool.self, forKey: .retainSupplements) ?? false
     premiumBaseMultiplier = try values.decodeIfPresent(Double.self, forKey: .premiumBaseMultiplier)
@@ -113,6 +118,7 @@ struct OvertimeConfig: Codable, Equatable {
   var runtimeEnabledConfig: OvertimeConfig? {
     guard enabled else { return nil }
     guard weeklyThresholdHours.isFinite, weeklyThresholdHours > 0 else { return nil }
+    if let dailyThresholdHours, !PayLimits.isValidDailyThreshold(dailyThresholdHours) { return nil }
     if let premiumBaseMultiplier {
       guard premiumBaseMultiplier.isFinite, premiumBaseMultiplier > 0 else { return nil }
     }

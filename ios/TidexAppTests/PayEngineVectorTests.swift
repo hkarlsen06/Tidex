@@ -25,6 +25,15 @@ final class PayEngineVectorTests: XCTestCase {
     super.tearDown()
   }
 
+  /// The pay editors on iOS offer the same ranges as the web editors and the MCP server.
+  func testEditorLimitsMatchTheSharedOnes() throws {
+    let limits = try loadVectors().limits
+    XCTAssertEqual(PayLimits.breakThresholdHours, limits.breakThresholdHours)
+    XCTAssertEqual(PayLimits.breakMinutes, limits.breakMinutes)
+    XCTAssertEqual(PayLimits.breakOffsetMinutes, limits.breakOffsetMinutes)
+    XCTAssertEqual(PayLimits.dailyOvertimeHours, limits.dailyOvertimeHours)
+  }
+
   func testShiftsArePricedAsTheSharedEngineDoes() throws {
     for scenario in try loadVectors().scenarios {
       let app = try PayEngineAppRows(scenario)

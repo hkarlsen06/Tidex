@@ -166,11 +166,14 @@ struct BreakDeductionSection: View {
           .foregroundStyle(Color.tidexTextPrimary)
           .frame(maxWidth: .infinity, alignment: .leading)
 
-        Stepper("", value: $thresholdHours, in: 1...12, step: 0.5)
-          .labelsHidden()
-          .accessibilityLabel(Text(.settingsPayEditorBreakThreshold))
-          .accessibilityValue(formatThreshold(thresholdHours))
-          .accessibilityIdentifier("pay-settings.break-threshold")
+        Stepper(
+          "", value: $thresholdHours, in: PayLimits.breakThresholdHours.closed,
+          step: PayLimits.breakThresholdHours.step
+        )
+        .labelsHidden()
+        .accessibilityLabel(Text(.settingsPayEditorBreakThreshold))
+        .accessibilityValue(formatThreshold(thresholdHours))
+        .accessibilityIdentifier("pay-settings.break-threshold")
       }
       .padding(Spacing.sm)
       .background(Color.tidexSurfaceSecondary)
@@ -207,10 +210,13 @@ struct BreakDeductionSection: View {
           .foregroundStyle(Color.tidexTextPrimary)
           .frame(maxWidth: .infinity, alignment: .leading)
 
-        Stepper("", value: $offsetMinutes, in: 0...720, step: 15)
-          .labelsHidden()
-          .accessibilityLabel(Text(.settingsPayEditorBreakOffset))
-          .accessibilityValue(formatOffset(offsetMinutes))
+        Stepper(
+          "", value: $offsetMinutes, in: PayLimits.breakOffsetMinutes.minutes,
+          step: PayLimits.breakOffsetMinutes.minuteStep
+        )
+        .labelsHidden()
+        .accessibilityLabel(Text(.settingsPayEditorBreakOffset))
+        .accessibilityValue(formatOffset(offsetMinutes))
       }
       .padding(Spacing.sm)
       .background(Color.tidexSurfaceSecondary)
@@ -245,10 +251,13 @@ struct BreakDeductionSection: View {
           .foregroundStyle(Color.tidexTextPrimary)
           .frame(maxWidth: .infinity, alignment: .leading)
 
-        Stepper("", value: $deductionMinutes, in: 5...120, step: 5)
-          .labelsHidden()
-          .accessibilityLabel(Text(.settingsPayEditorBreakDeduction))
-          .accessibilityValue(formatDeduction(deductionMinutes))
+        Stepper(
+          "", value: $deductionMinutes, in: PayLimits.breakMinutes.minutes,
+          step: PayLimits.breakMinutes.minuteStep
+        )
+        .labelsHidden()
+        .accessibilityLabel(Text(.settingsPayEditorBreakDeduction))
+        .accessibilityValue(formatDeduction(deductionMinutes))
       }
       .padding(Spacing.sm)
       .background(Color.tidexSurfaceSecondary)

@@ -129,9 +129,29 @@ struct PayEngineZoneMismatch: Error, CustomStringConvertible {
 // MARK: - Vectors
 
 struct PayEngineVectors: Decodable {
+  struct Limits: Decodable {
+    let breakThresholdHours: PayLimits.Range
+    let breakMinutes: PayLimits.Range
+    let breakOffsetMinutes: PayLimits.Range
+    let dailyOvertimeHours: PayLimits.Range
+  }
+
   let timeZone: String
   let now: String
+  let limits: Limits
   let scenarios: [PayEngineScenario]
+}
+
+extension PayLimits.Range: Decodable {
+  private enum CodingKeys: String, CodingKey { case min, max, step }
+
+  init(from decoder: Decoder) throws {
+    let values = try decoder.container(keyedBy: CodingKeys.self)
+    self.init(
+      min: try values.decode(Double.self, forKey: .min),
+      max: try values.decode(Double.self, forKey: .max),
+      step: try values.decode(Double.self, forKey: .step))
+  }
 }
 
 struct PayEngineScenario: Decodable {
