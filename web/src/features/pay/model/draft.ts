@@ -3,7 +3,16 @@ import type { OvertimeConfig, OvertimeDraft, SnapshotSection, SnapshotSettings, 
 import { PRESET_OVERTIME_CONFIG } from "@payroll";
 import type { WageSnapshotRow } from "@/data/reads";
 import { currentLanguage } from "@/i18n";
-import { DISABLED_OVERTIME, isOvertimeValidForEditing, normalizeOvertime, overtimeConfigFromDraft, overtimeDraftFromConfig } from "./overtime";
+import {
+  DEFAULT_WEEKLY_THRESHOLD_HOURS,
+  DISABLED_OVERTIME,
+  isOvertimeValidForEditing,
+  normalizeOvertime,
+  ONE_RATE_RULES,
+  overtimeConfigFromDraft,
+  overtimeDraftFromConfig,
+  overtimeRuleDraftFromRule,
+} from "./overtime";
 import { copySettings, hasSameSettings, sameValue, settingsFromRow } from "./settings";
 import { agreementRules, isLocalRule } from "./supplementOrigin";
 import { isLocalDraft, supplementDraftFromRule, supplementDraftToRule, withUserCombinations } from "./supplements";
@@ -267,6 +276,22 @@ export function rebaseDraft(draft: WageDraft, next: SnapshotRow): WageDraft {
     current.tariffTypeId === (previous.tariff_type_id ?? null);
   const loaded = load({ ...draft, source: next }, rebasingUneditedSettings(current, previous, next));
   return inheritsWage ? { ...loaded, usesSavedTariffRates: loaded.usePreset } : loaded;
+}
+
+/**
+ * `WageEditorDraft.setOvertimeEnabled`. Turning overtime on for the first time starts from the
+ * agreement's overtime on an agreement, else from one rate for every hour.
+ */
+export function setOvertimeEnabled(draft: WageDraft, enabled: boolean): WageDraft {
+  if (!enabled || draft.overtime.rules.length > 0) return { ...draft, overtime: { ...draft.overtime, enabled } };
+  const agreement = draft.canUseTariff && draft.usePreset ? draft.tariffVersion?.overtime : undefined;
+  if (agreement && agreement.rules.length > 0) {
+    const { followsAgreement: _marker, ...rest } = agreement;
+    return { ...draft, overtime: overtimeDraftFromConfig({ ...rest, enabled: true }) };
+  }
+  const { dailyThresholdHours: _, dailyThresholdStart: _start, ...fresh } = draft.overtime;
+  const rules = ONE_RATE_RULES.map((rule) => overtimeRuleDraftFromRule(rule));
+  return { ...draft, overtime: { ...fresh, enabled, thresholdHours: DEFAULT_WEEKLY_THRESHOLD_HOURS, rules } };
 }
 
 /** `WageEditorDraft.applyTariffOvertimeDefault(force:)`. */

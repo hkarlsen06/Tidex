@@ -6,7 +6,7 @@ import { Button, DateField, ErrorBanner, SheetActions } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
 import { itemTitleKey, type PayChangeItem, sectionsOfAll } from "../model/changeItems";
 import { halfTaxMonthEdit } from "../data/jobColumns";
-import { applyBreakPatch, canSaveDraft, createDraft, offersAgreements, rebaseDraft, type WageDraft } from "../model/draft";
+import { applyBreakPatch, canSaveDraft, createDraft, offersAgreements, rebaseDraft, setOvertimeEnabled, type WageDraft } from "../model/draft";
 import { savedSettings, type WageEdit } from "../model/editorSettings";
 import {
   createPayoutDraft,
@@ -234,6 +234,7 @@ export function WageSnapshotEditorSheet(props: Props) {
                 <OvertimeEditorSection
                   value={draft.overtime}
                   onChange={(overtime) => setDraft((d) => ({ ...d, overtime }))}
+                  onEnabledChange={(enabled) => setDraft((d) => setOvertimeEnabled(d, enabled))}
                   currency={currency}
                   hourlyWage={settings.hourlyWage}
                 />

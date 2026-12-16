@@ -10,7 +10,7 @@ import { SNAPSHOT_SECTIONS, type SnapshotSection, type SnapshotSettings } from "
 
 // The i18n runtime loads its catalogs with a Vite-only import.
 mock.module("@/i18n", () => ({ currentLanguage: () => "en", currentLocale: () => "en-GB", t: (key: string) => key }));
-const { applyBreakPatch, applyTariffOvertimeDefault, createDraft, draftSettings } = await import("./draft");
+const { applyBreakPatch, applyTariffOvertimeDefault, createDraft, draftSettings, setOvertimeEnabled } = await import("./draft");
 const { savedSettings } = await import("./editorSettings");
 
 // Another device saves while the wage editor is open. Saving writes what the person changed and
@@ -179,6 +179,11 @@ describe("overtime marker on an agreement entry", () => {
   test("updating from the agreement marks a saved copy that already matched it", () => {
     const draft = open({ ...agreementOvertime, followsAgreement: false });
     expect(draftSettings(applyTariffOvertimeDefault(draft, true), null).overtime).toEqual({ ...agreementOvertime, followsAgreement: true });
+  });
+
+  test("turning overtime on for an agreement entry saved without it starts from the agreement", () => {
+    const draft = setOvertimeEnabled(open({ enabled: false, weeklyThresholdHours: 40, rules: [], retainSupplements: false }), true);
+    expect(draftSettings(draft, null).overtime).toEqual({ ...agreementOvertime, followsAgreement: true });
   });
 
   test("an edit with no agreement version loaded is marked false", () => {

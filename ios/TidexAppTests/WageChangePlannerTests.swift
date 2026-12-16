@@ -624,6 +624,17 @@ final class WageEditorDraftTests: XCTestCase {
     XCTAssertEqual(draft.input(fromDate: nil).overtime.followsAgreement, false)
   }
 
+  /// An agreement entry saved with overtime off gets the agreement's overtime when the user turns
+  /// it on, not a generic 40-hour rate.
+  func testTurningOvertimeOnOnAnAgreementStartsFromTheAgreement() {
+    var draft = WageEditorDraft(
+      source: TestFixtures.agreementWageSnapshot(supplements: [], overtime: .disabled),
+      canUseTariff: true)
+    draft.tariffVersion = agreementDraft(storedFollows: nil).tariffVersion
+    draft.setOvertimeEnabled(true)
+    XCTAssertEqual(draft.input(fromDate: nil).overtime, agreementOvertime.markingAgreement(true))
+  }
+
   func testTurningOffTheDailyLimitOnAnAgreementIsMarkedFalse() {
     var draft = agreementDraft(storedFollows: true)
     draft.countsOvertimePerDay = false

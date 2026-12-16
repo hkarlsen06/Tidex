@@ -120,10 +120,18 @@ struct WageEditorDraft {
     set { overtimeDailyThresholdHours = newValue ? Self.defaultDailyOvertimeHours : nil }
   }
 
-  /// Turning overtime on for the first time starts from one rate for every hour.
+  /// Turning overtime on for the first time starts from the agreement's overtime on an agreement,
+  /// else from one rate for every hour.
   mutating func setOvertimeEnabled(_ enabled: Bool) {
     overtimeEnabled = enabled
     guard enabled, overtimeRules.isEmpty else { return }
+    if canUseTariff, usePreset, let agreement = tariffVersion?.effectiveOvertime,
+      !agreement.rules.isEmpty
+    {
+      setOvertime(agreement.markingAgreement(nil))
+      overtimeEnabled = true
+      return
+    }
     overtimeThresholdHours = OvertimeConfig.defaultWeeklyThresholdHours
     overtimeDailyThresholdHours = nil
     overtimeDailyThresholdStart = nil

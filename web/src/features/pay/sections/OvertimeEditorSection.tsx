@@ -15,12 +15,9 @@ import {
   hasOvertimeOverlap,
   isCalendarRule,
   isRateValid,
-  ONE_RATE_RULES,
-  DEFAULT_WEEKLY_THRESHOLD_HOURS,
   isDailyThresholdInEditorRange,
   isValidRule,
   overtimeRows,
-  overtimeRuleDraftFromRule,
   overtimeRuleFromDraft,
   replaceOvertimeRow,
   sameRate,
@@ -42,6 +39,8 @@ import { overtimeDays, overtimePercent, overtimeRateSubtitle, overtimeRateTitle,
 export type OvertimeEditorSectionProps = {
   value: OvertimeDraft;
   onChange: (next: OvertimeDraft) => void;
+  /** The overtime switch. The draft decides what overtime starts from when it is first turned on. */
+  onEnabledChange: (enabled: boolean) => void;
   currency: string;
   /** The hourly wage the rates are taken from. Without it the rows show no hourly pay. */
   hourlyWage?: number;
@@ -58,7 +57,7 @@ function fallbackRate(rule: OvertimeRuleDraft): OvertimeRate {
 }
 
 /** Port of WageOvertimeEditorSection.swift, OvertimeRateRows.swift and the rate list rules in OvertimeRates.swift. */
-export function OvertimeEditorSection({ value, onChange, currency, hourlyWage }: OvertimeEditorSectionProps) {
+export function OvertimeEditorSection({ value, onChange, onEnabledChange, currency, hourlyWage }: OvertimeEditorSectionProps) {
   const [sheet, setSheet] = useState<{ open: boolean; row: OvertimeRow | null }>({ open: false, row: null });
   const rowMotion = useRowMotion();
   const patch = (next: Partial<OvertimeDraft>) => onChange({ ...value, ...next });
@@ -70,16 +69,6 @@ export function OvertimeEditorSection({ value, onChange, currency, hourlyWage }:
   useEffect(() => {
     setThresholdText((current) => ((parseDecimal(current) ?? 0) === value.thresholdHours ? current : formatThreshold(value.thresholdHours)));
   }, [value.thresholdHours]);
-
-  /** Turning overtime on for the first time starts from one rate for every hour. */
-  const setEnabled = (enabled: boolean) => {
-    if (enabled && value.rules.length === 0) {
-      const { dailyThresholdHours: _, dailyThresholdStart: _start, ...fresh } = value;
-      onChange({ ...fresh, enabled, thresholdHours: DEFAULT_WEEKLY_THRESHOLD_HOURS, rules: ONE_RATE_RULES.map((rule) => overtimeRuleDraftFromRule(rule)) });
-    } else {
-      patch({ enabled });
-    }
-  };
 
   const rules = value.rules.map(overtimeRuleFromDraft);
   const hourlyPay = (percent: number): string | null =>
@@ -116,7 +105,7 @@ export function OvertimeEditorSection({ value, onChange, currency, hourlyWage }:
           <h2 className="text-headline text-text">{t("settings.pay.editor.overtime.title")}</h2>
           <p className="mt-1 text-footnote text-text-2">{t("settings.pay.editor.overtime.description")}</p>
         </div>
-        <Toggle checked={value.enabled} onCheckedChange={setEnabled} aria-label={t("settings.pay.editor.overtime.title")} />
+        <Toggle checked={value.enabled} onCheckedChange={onEnabledChange} aria-label={t("settings.pay.editor.overtime.title")} />
       </div>
 
       <Collapse open={value.enabled} gap={16}>
