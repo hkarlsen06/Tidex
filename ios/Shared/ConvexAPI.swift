@@ -31,6 +31,13 @@ struct ConvexAPI: Sendable {
       case .badResponse(let status): "Unexpected response from the server (\(status))"
       }
     }
+
+    /// A proxy or Cloudflare status, such as 520 when the tunnel to the server drops a
+    /// request. The call may never have reached Convex.
+    var isGatewayFailure: Bool {
+      guard case .badResponse(let status) = self else { return false }
+      return [502, 503, 504].contains(status) || (520...524).contains(status)
+    }
   }
 
   /// Returns a token for the signed-in user, or nil when nobody is signed in.
@@ -96,18 +103,13 @@ struct ConvexAPI: Sendable {
   {
     let body = try JSONEncoder().encode(Body(path: path, args: args))
     var retried = false
+    var retriedGateway = false
     var firstTokenUser: String?
     while true {
-      var request = URLRequest(url: deploymentURL.appending(path: "api/\(kind)"))
-      request.httpMethod = "POST"
-      request.setValue("application/json", forHTTPHeaderField: "Content-Type")
       let token = try await token(retried)
-      try Self.confirmUser(of: token, retried: retried, firstTokenUser: &firstTokenUser)
-      if let token {
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-      }
-      request.httpBody = body
-      if let timeout { request.timeoutInterval = timeout }
+      try Self.confirmUser(
+        of: token, isRetry: retried || retriedGateway, firstTokenUser: &firstTokenUser)
+      let request = request(kind, body: body, token: token, timeout: timeout)
       let session = timeout == nil ? Self.session : Self.longActionSession
       let (data, response) = try await session.data(for: request)
       let status = (response as? HTTPURLResponse)?.statusCode ?? 0
@@ -118,7 +120,17 @@ struct ConvexAPI: Sendable {
         continue
       }
       // Some Convex versions answer a function failure with 560 instead of 200.
-      guard status == 200 || status == 560 else { throw Failure.badResponse(status: status) }
+      guard status == 200 || status == 560 else {
+        let failure = Failure.badResponse(status: status)
+        // A query changes nothing, so it can run again. A mutation or action may already
+        // have run on the server.
+        if kind == "query", failure.isGatewayFailure, !retriedGateway {
+          retriedGateway = true
+          try await Task.sleep(for: .milliseconds(500))
+          continue
+        }
+        throw failure
+      }
       let reply = try JSONDecoder().decode(Reply<T>.self, from: data)
       if reply.status == "success", let value = reply.value { return value }
       let code = reply.errorData?.code
@@ -128,18 +140,32 @@ struct ConvexAPI: Sendable {
     }
   }
 
-  /// Whether a token fetched for the retry after a 401 belongs to the user the call started
-  /// as. The user can sign out and in as someone else while a call waits, and the retry must
-  /// never act for them, for example by sharing their shifts.
+  private func request(
+    _ kind: String, body: Data, token: String?, timeout: TimeInterval?
+  ) -> URLRequest {
+    var request = URLRequest(url: deploymentURL.appending(path: "api/\(kind)"))
+    request.httpMethod = "POST"
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    if let token {
+      request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+    }
+    request.httpBody = body
+    if let timeout { request.timeoutInterval = timeout }
+    return request
+  }
+
+  /// Whether a token fetched for a retry belongs to the user the call started as. The user
+  /// can sign out and in as someone else while a call waits, and the retry must never act for
+  /// them, for example by sharing their shifts.
   static func isSameUser(retryToken: String?, firstTokenUser: String?) -> Bool {
     retryToken.flatMap(SharedAuthToken.subject(ofJWT:)) == firstTokenUser
   }
 
   /// Records who the first token belongs to, and refuses a retry token for anyone else.
   private static func confirmUser(
-    of token: String?, retried: Bool, firstTokenUser: inout String?
+    of token: String?, isRetry: Bool, firstTokenUser: inout String?
   ) throws {
-    guard retried else {
+    guard isRetry else {
       firstTokenUser = token.flatMap(SharedAuthToken.subject(ofJWT:))
       return
     }

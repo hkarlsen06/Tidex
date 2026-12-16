@@ -428,7 +428,7 @@ final class SyncCoordinator: Sendable {
     }
   }
 
-  /// Whether the error means the device has no usable connection, so more requests would fail.
+  /// Whether the error means the server can't be reached, so more requests would fail.
   private static func isNetworkError(_ error: Error) async -> Bool {
     await MainActor.run { AuthSessionManager.shared.isTransientNetworkError(error) }
   }

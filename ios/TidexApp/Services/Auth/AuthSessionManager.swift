@@ -333,8 +333,10 @@ final class AuthSessionManager {
     return false
   }
 
-  /// Offline and similar network failures, where the user must not be signed out.
+  /// Offline and similar network failures, including a proxy that couldn't reach the server,
+  /// where the user must not be signed out.
   func isTransientNetworkError(_ error: Error) -> Bool {
+    if let failure = error as? ConvexAPI.Failure { return failure.isGatewayFailure }
     let transientCodes: Set<URLError.Code> = [
       .timedOut,
       .cannotFindHost,

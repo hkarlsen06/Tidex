@@ -151,6 +151,18 @@ final class OfflineAuthTests: XCTestCase {
     XCTAssertEqual(newUser.id, current.id)
   }
 
+  @MainActor
+  func testAProxyFailureKeepsTheStoredSession() {
+    let manager = AuthSessionManager(activeSessionId: { "session" })
+    // Cloudflare answers 520 when the tunnel drops a request before it reaches Convex.
+    let dropped = ConvexAPI.Failure.badResponse(status: 520)
+    XCTAssertTrue(manager.isTransientSessionResolutionError(dropped))
+    XCTAssertFalse(manager.isDefinitiveSessionResolutionError(dropped))
+    XCTAssertFalse(
+      manager.isTransientSessionResolutionError(ConvexAPI.Failure.badResponse(status: 500)))
+    XCTAssertFalse(manager.isTransientSessionResolutionError(ConvexAPI.Failure.notSignedIn))
+  }
+
   private func authUser(_ id: String, isImpersonating: Bool = false) -> AuthUser {
     AuthUser(
       id: id, email: nil, name: nil, avatarUrl: nil, role: nil, termsAcceptedAt: nil,
