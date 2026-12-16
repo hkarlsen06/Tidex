@@ -19,7 +19,7 @@ export type UpkeepAgreement = {
 
 export type UpkeepEntry = { overtime?: unknown; supplements?: unknown };
 
-export type OvertimeOutcome = "current" | "corrected" | "user" | "unrecognised";
+export type OvertimeOutcome = "current" | "corrected" | "restored" | "user" | "unrecognised";
 export type SupplementsOutcome = "current" | "corrected" | "earlier_period" | "unrecognised";
 
 export type Upkeep = {
@@ -45,7 +45,7 @@ export function upkeepAgreement(
 /** What the upkeep changes on one agreement entry. */
 export function upkeepEntry(entry: UpkeepEntry, agreement: UpkeepAgreement): Upkeep {
   const set: Upkeep["set"] = {};
-  const overtime = upkeepOvertime(entry.overtime, agreement);
+  const overtime = upkeepOvertime(entry, agreement);
   if (overtime.value !== undefined) set.overtime = overtime.value;
   const supplements = upkeepSupplements(entry.supplements, agreement);
   if (supplements.value !== undefined) set.supplements = supplements.value;
@@ -53,10 +53,11 @@ export function upkeepEntry(entry: UpkeepEntry, agreement: UpkeepAgreement): Upk
 }
 
 function upkeepOvertime(
-  overtime: unknown,
-  { current, superseded, older }: UpkeepAgreement,
+  entry: UpkeepEntry,
+  agreement: UpkeepAgreement,
 ): { outcome: OvertimeOutcome; value?: OvertimeConfig } {
-  const stored = asObject(overtime);
+  const { current, superseded, older } = agreement;
+  const stored = asObject(entry.overtime);
   if (stored === undefined) return { outcome: "unrecognised" };
   if (stored.followsAgreement === false) return { outcome: "user" };
   const currentOvertime = current.overtime as OvertimeConfig;
@@ -70,6 +71,8 @@ function upkeepOvertime(
     const { dailyThresholdHours: daily, dailyThresholdFrom: from } = currentOvertime;
     const takesDaily = stored.enabled === true && daily !== undefined && matchesDaily(stored, currentOvertime);
     next = { ...withoutMarker(stored), ...(takesDaily ? { dailyThresholdHours: daily, ...(from ? { dailyThresholdFrom: from } : {}) } : {}) };
+  } else if (sameJSON(stored, SETUP_DEFAULT)) {
+    return restoredOvertime(entry, agreement);
   } else {
     return { outcome: "unrecognised" };
   }
@@ -77,6 +80,28 @@ function upkeepOvertime(
   const unmarkedDaily = stored.followsAgreement !== true && next.dailyThresholdHours != null;
   if (sameJSON(next, withoutMarker(stored)) && !unmarkedDaily) return { outcome: "current" };
   return { outcome: "corrected", value: { ...next, followsAgreement: true } as OvertimeConfig };
+}
+
+/**
+ * The overtime every app build before 3.4.1 saved when someone finished pay setup on a job that had
+ * none: off, with no rates. On an agreement entry it is no choice of the user's, because the editors
+ * keep the agreement's rates when someone turns overtime off.
+ */
+const SETUP_DEFAULT = { enabled: false, weeklyThresholdHours: 40, rules: [] };
+
+/** The overtime of the agreement period the entry's supplements copy, which the entry should have had. */
+function restoredOvertime(
+  entry: UpkeepEntry,
+  { current, superseded, older }: UpkeepAgreement,
+): { outcome: OvertimeOutcome; value?: OvertimeConfig } {
+  const rules = asObject(entry.supplements)?.rules;
+  const agreementRules = Array.isArray(rules) ? rules.filter((rule) => asObject(rule)?.origin !== "local") : undefined;
+  const copies = (definition: Definition) => sameJSON(agreementRules, asObject(definition.supplements)?.rules);
+  const period = [current, ...superseded].some(copies) ? current : older.find(copies);
+  if (period === undefined) return { outcome: "unrecognised" };
+  const overtime = asObject(period.overtime);
+  if (overtime?.enabled !== true) return { outcome: "current" };
+  return { outcome: "restored", value: { ...withoutMarker(overtime), followsAgreement: true } as OvertimeConfig };
 }
 
 /**

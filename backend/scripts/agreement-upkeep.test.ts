@@ -101,6 +101,26 @@ describe("the agreement upkeep", () => {
     expect(upkeep.set.overtime).toEqual({ ...retailOvertime, followsAgreement: true });
   });
 
+  test("gives an entry its agreement period's overtime when pay setup saved it switched off", () => {
+    // What every build before 3.4.1 saved when someone finished pay setup on a job without pay.
+    const setupDefault = { enabled: false, weeklyThresholdHours: 40, rules: [], retainSupplements: false };
+    const current = upkeepEntry({ overtime: setupDefault, supplements: { rules: [...retail.supplements.rules, nightRule] } }, retailAgreement);
+    expect(current.overtime).toBe("restored");
+    expect(current.set).toEqual({ overtime: { ...retailOvertime, followsAgreement: true } });
+
+    const earlierSupplements = { rules: retail.supplements.rules.map((rule) => ({ ...rule, rate: rule.rate! - 2 })) };
+    const withEarlierPeriod = upkeepAgreement(retail, [{ effective_date: "2024-04-01", overtime: legacyRetailOvertime, supplements: earlierSupplements }]);
+    const earlier = upkeepEntry({ overtime: setupDefault, supplements: earlierSupplements }, withEarlierPeriod);
+    expect(earlier.set.overtime).toEqual({ ...legacyRetailOvertime, dailyThresholdHours: 9, dailyThresholdFrom: "2016-04-01", followsAgreement: true });
+    expect(upkeepEntry({ overtime: earlier.set.overtime, supplements: earlierSupplements }, withEarlierPeriod).set).toEqual({});
+
+    // Overtime the user switched off, and an entry whose rules match no period, stay as they are.
+    expect(upkeepEntry({ overtime: { ...setupDefault, followsAgreement: false }, supplements: retail.supplements }, retailAgreement).set).toEqual({});
+    const unknown = upkeepEntry({ overtime: setupDefault, supplements: { rules: [{ ...nightRule, origin: undefined }] } }, retailAgreement);
+    expect(unknown.overtime).toBe("unrecognised");
+    expect(unknown.set).not.toHaveProperty("overtime");
+  });
+
   test("changes nothing the second time", () => {
     for (const overtime of [retailWithoutDaily, legacyRetailOvertime]) {
       const first = upkeepEntry({ overtime, supplements: retail.supplements }, retailAgreement);
