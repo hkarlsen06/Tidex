@@ -119,6 +119,12 @@ describe("the agreement upkeep", () => {
     const unknown = upkeepEntry({ overtime: setupDefault, supplements: { rules: [{ ...nightRule, origin: undefined }] } }, retailAgreement);
     expect(unknown.overtime).toBe("unrecognised");
     expect(unknown.set).not.toHaveProperty("overtime");
+
+    // Where the agreement's week is 40 hours, switching overtime off in 2.7.0 saved the same copy.
+    const bygg = version("bygg_allmenngjort");
+    const switchedOff = upkeepEntry({ overtime: setupDefault, supplements: bygg.supplements }, upkeepAgreement(bygg, []));
+    expect(switchedOff.overtime).toBe("unrecognised");
+    expect(switchedOff.set).toEqual({});
   });
 
   test("changes nothing the second time", () => {

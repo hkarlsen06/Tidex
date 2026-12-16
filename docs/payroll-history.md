@@ -12,7 +12,7 @@ These are facts or choices, and they stay as saved:
 - payroll adjustments, such as back pay
 - each pay entry's hourly wage, wage level and start date
 - local supplements (`origin: "local"`) and custom pay
-- overtime the user changed, marked `followsAgreement: false` or matching no known agreement definition, except the switched-off overtime pay setup saved (see the agreement upkeep)
+- overtime the user changed, marked `followsAgreement: false` or matching no known agreement definition, except the switched-off overtime pay setup saved on an agreement whose week isn't 40 hours (see the agreement upkeep)
 - tax and break settings
 
 These are derived, and Tidex recalculates them:
@@ -37,7 +37,7 @@ The deployment's `AGREEMENT_UPKEEP_USERS` variable decides whose entries `run` c
 
 For overtime, the upkeep uses the agreement's current settings when the saved copy matches the current version or a superseded one. A copy without the daily limit or its start day still matches, because it predates Tidex's support for them. When the copy matches an earlier agreement period, such as a row of the legacy `tariff_versions` table, the upkeep keeps that period's settings and adds the daily limit with its start day. For supplements, the upkeep replaces a superseded copy of the agreement's rules and keeps the local rules after them.
 
-Every build before 3.4.1 saved overtime off, with no rates and a 40-hour week, when someone finished pay setup on a job without pay. The editors keep an agreement's rates when someone turns overtime off, so on an agreement entry that copy is no choice of the user's. The upkeep gives such an entry the overtime of the agreement period its supplements copy, and counts it as `overtime_restored`.
+Every build before 3.4.1 saved overtime off, with no rates and a 40-hour week, when someone finished pay setup on a job without pay. Turning overtime off in the editors saves the agreement's own week, so where that week isn't 40 hours, the copy is no choice of the user's. The upkeep gives such an entry the overtime of the agreement period its supplements copy, and counts it as `overtime_restored`. On an agreement with a 40-hour week, 2.7.0 saved the same copy when someone turned overtime off, so the upkeep leaves it as `overtime_unrecognised`.
 
 The editors, the web app and MCP write `followsAgreement` on agreement entries. Older builds drop the key when they save, so the upkeep compares the saved copy with the known definitions instead. Saving through an older build can drop the daily limit for a day until the next run restores it.
 

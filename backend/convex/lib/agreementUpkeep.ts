@@ -84,12 +84,15 @@ function upkeepOvertime(
 
 /**
  * The overtime every app build before 3.4.1 saved when someone finished pay setup on a job that had
- * none: off, with no rates. On an agreement entry it is no choice of the user's, because the editors
- * keep the agreement's rates when someone turns overtime off.
+ * none: off, with no rates and a 40-hour week.
  */
 const SETUP_DEFAULT = { enabled: false, weeklyThresholdHours: 40, rules: [] };
 
-/** The overtime of the agreement period the entry's supplements copy, which the entry should have had. */
+/**
+ * The overtime of the agreement period the entry's supplements copy, which the entry should have had.
+ * Turning overtime off in the editors saves the agreement's own week, and in 2.7.0 also drops its
+ * rates. So the setup default is no choice of the user's only where the agreement's week isn't 40 hours.
+ */
 function restoredOvertime(
   entry: UpkeepEntry,
   { current, superseded, older }: UpkeepAgreement,
@@ -100,6 +103,7 @@ function restoredOvertime(
   const period = [current, ...superseded].some(copies) ? current : older.find(copies);
   if (period === undefined) return { outcome: "unrecognised" };
   const overtime = asObject(period.overtime);
+  if (overtime?.weeklyThresholdHours === SETUP_DEFAULT.weeklyThresholdHours) return { outcome: "unrecognised" };
   if (overtime?.enabled !== true) return { outcome: "current" };
   return { outcome: "restored", value: { ...withoutMarker(overtime), followsAgreement: true } as OvertimeConfig };
 }
