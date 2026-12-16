@@ -101,7 +101,7 @@ The catalogue includes standard HK-Virke retail, HK-Virke kiosks, Riksavtalen oc
 
 Each choice describes what the calculation covers. The following work needs facts the app does not yet store:
 
-- Daily or scheduled overtime needs the contractual workday anchor, ordinary shift boundaries, and averaging agreement. A weekly threshold remains an estimate. KS and Grossist shift overtime are disabled because a clock-based percentage would give a false result.
+- Overtime measured against a work schedule needs the ordinary shift boundaries and any averaging agreement. Agreements with a fixed 9-hour day count it per calendar day, and the others use the weekly threshold as an estimate. Saved entries keep the overtime they were saved with, so existing jobs get the daily limit only through a new save or a reviewed correction. KS and Grossist shift overtime are disabled because a clock-based percentage would give a false result.
 - KS night pay after 06:00 depends on a qualifying night shift. It cannot be applied to every early-morning hour. The current catalogue marks it for manual adjustment.
 - Spekter hospital pay needs the agreement area, union, role, and employer's B agreement. No universal hospital preset is published.
 - Shipyard shift and overnight-assignment allowances need the actual shift arrangement and assignment status. Only the day-work statutory floor is offered.

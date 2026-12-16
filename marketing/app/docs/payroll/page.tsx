@@ -79,7 +79,7 @@ const payrollDocs: PayrollDocs = {
       id: 'overview',
       title: 'Overview',
       summary:
-        'Tidex prices each shift on its own, adds weekly overtime, then groups shifts by payday and applies tax.',
+        'Tidex prices each shift on its own, adds overtime, then groups shifts by payday and applies tax.',
       subsections: [
         {
           heading: 'The calculation in order',
@@ -90,7 +90,7 @@ const payrollDocs: PayrollDocs = {
             'Remove unpaid time, using your exact pauses or the automatic break.',
             'Price each period at hours × (hourly wage + supplement).',
             'Leave out overlapping shifts, keeping only the lowest-paid one.',
-            'Apply weekly overtime once a job passes its weekly hour limit.',
+            'Apply overtime once a job passes its weekly or daily hour limit.',
             'Assign the shift to a payday and apply the tax rate active on that payday.',
             'Add up the shifts and any manual adjustments for each payday.',
           ],
@@ -350,7 +350,7 @@ const payrollDocs: PayrollDocs = {
       id: 'overtime',
       title: 'Overtime',
       summary:
-        'Once a job passes its weekly hour limit, each further paid minute that week earns an overtime premium instead of the ordinary supplement.',
+        'Once a job passes its weekly hour limit, or its daily limit if it has one, each further paid minute earns an overtime premium instead of the ordinary supplement.',
       subsections: [
         {
           heading: 'How it works',
@@ -361,6 +361,7 @@ const payrollDocs: PayrollDocs = {
             'Hours count per job. Hours at two jobs are never added together.',
             'Tidex counts paid hours in time order. Breaks and crossed-out overlapping shifts don\'t count.',
             'A shift can be partly overtime. Overtime starts at the minute the limit is reached.',
+            'Wage settings can also have a daily limit. Each paid minute past that many hours in one day, from 00:00 to 24:00, is then overtime too. Those minutes don\'t count toward the weekly limit, so no minute is paid twice. Agreements that make every hour past 9 in a day overtime, such as HK–Virke retail, start with a 9-hour daily limit.',
             'Overtime premium = hourly wage × overtime percent. It replaces the ordinary supplement for those minutes.',
             'Each shift uses the overtime rules from the wage settings active on its date.',
           ],

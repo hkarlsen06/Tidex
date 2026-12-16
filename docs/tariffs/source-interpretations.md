@@ -30,6 +30,10 @@ Riksavtalen section 4.3 point 3.1 is headed "Tillegg for arbeid på lørdager og
 
 Sources: [HK-Virke 2026-2028 sections 2.17, 3.1 and 3.3](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/landsoverenskomsten-hk/landsoverenskomsten-2026-2028-virke-hk2.pdf), [Butikkoverenskomsten 2024-2026 sections 6.2, 10.1, 11.1 and 11.4](https://hk.no/shared-files/7703/), [Butikk 2026 protocol](https://www.nhosh.no/contentassets/6aa225fee04043d9b9a6bc9e0a1986a3/protokoll-butikkoverenskomsten-2026-07-09.pdf), [Riksavtalen 2024-2026 section 4.3](https://www.nhoreiseliv.no/contentassets/3b3a903b8ed84576a60df30606b3fe5b/riksavtalen-2024---2026.pdf).
 
+## Unresolved readings pay what every reading owes
+
+When an agreement can be read two ways and no source settles it, the catalogue pays the amount owed under both readings, and the coverage note names the other reading. A worker whose payslip follows the other reading adds a local supplement. The editor marks it as their own and warns when it adds to an agreement supplement for the same hours, so the app never shows the higher amount as a verified entitlement. The absence of a clause that forbids two supplements in the same hour isn't enough evidence that they add up.
+
 ## HK-Virke kiosks
 
 The kiosk appendix, "Kiosker" on pages 75-76 of Landsoverenskomsten 2026-2028, replaces sections 1.1.1, 2.8, 2.17 and 14.3 of the retail agreement and adds a seniority supplement to section 14.1. It is its own pair of tariffs, `hk_kiosk` and `hk_kiosk_355`, and `hk_retail` is unchanged. The readings below were checked on 16 December 2026 against the PDF with SHA-256 `c01a2bffe53382497c28f579d5e9986033cc6d8ab17a623aac3a1766014b6d6d`.
@@ -40,14 +44,44 @@ Section 3 says: "Arbeid utover kl. 13.15 på jul-, nyttårs- og pinseaften, samt
 
 Section 6 adds 2, 3 or 5 kr an hour after one, two or three years in the company. The categories combine each retail level with those steps, so level 2 after three years is category 302.
 
-Open readings, for a tillitsvalgt or Virke to settle:
+### Hourly rates for the 35.5-hour week
 
-- Sections 3 and 5 don't limit each other, so the catalogue adds them. A Sunday hour from 00:00 to 06:00 pays 225 kr on top of the wage. At level 1 under one year, Sunday 02:00-04:00 pays 2 × (195.04 + 110 + 115) = 840.08. An employer that pays only the higher amount would pay 620.08.
-- `hk_kiosk_355` divides monthly pay by 154 hours, the divisor the agreement's own table for 35.5-hour two-shift work uses on page 74. Section 3.4 divides by the weekly hours × 4 1/3, which is 153.83 and gives 206.03 instead of 205.81 at level 1.
+Section 3.4 says: "Timelønnen for den enkelte arbeidstaker finnes ved å dividere månedslønnen med det aktuelle gjennomsnittlige uketimetall x 4 1/3." Section 14 refers back to it for pay deductions, so it is the agreement's general conversion. For 37.5 hours it gives 162.5 hours and reproduces Virke's published hourly table exactly. Section 2.20 counts 35.5 hours a week as a full-time position ("For 35,5 times uke utgjør et årsverk 100 % stilling 1615,25 timer"), so the same monthly pay covers 35.5 × 4 1/3 = 153.83 hours. At level 1 that is 31694 / 153.83 = 206.03. `kiosk.ts` derives both tables from the section 14.1 monthly pay.
+
+An earlier version divided by 154 hours. That figure comes from the table on page 74, which belongs to the bingo appendix ("Lønnsbestemmelser i bingoforetak"), not to kiosks, and it paid 0.22 kr less an hour at level 1. Virke publishes no hourly table for 35.5-hour kiosks.
+
+### Night, Sunday and holiday pay in the same hour
+
+The appendix doesn't say whether section 3 and section 5 add up when both cover an hour, such as Sunday 02:00. The evidence points both ways:
+
+- The 2016-2018 and 2018-2020 appendices paid Sunday and night work the same amount, 96 kr, so the question mattered less.
+- The Narvesen special provisions in those editions, which replaced the UB section of the time, paid one supplement for both: "Det betales et vakttillegg på kr 96,- pr. time for tjeneste mellom kl. 24.00 og kl. 06.00 og for tjeneste på søn- og helligdager, samt 1. og 17. mai."
+- Retail section 14.3, which the appendix replaces, is one scale with one rate for each hour.
+- No Arbeidsretten ruling on the point was found.
+
+The catalogue therefore puts the kiosk rules in one group and pays the higher rate. Sunday 02:00-04:00 at level 1 under one year pays 2 × (195.04 + 115) = 620.08. If both add up it would be 840.08. The same applies to the 45 kr evening on a public holiday from Monday to Saturday, which pays 115 kr. The coverage note tells a worker whose payslip pays both to add a local night supplement set to add on top.
+
+### Other open readings
+
 - Retail section 3.3 pays 100% overtime after 13:15 on Christmas, New Year's and Whit Eve. The kiosk appendix replaces section 2.17, which ends ordinary time at 13:15, and keeps the kiosks open until 15:00 or 16:00. The catalogue reads those hours as ordinary time with 115 kr and has no eve overtime rule, as for `hk_retail`.
-- Retail section 3.1 pays a part-timer overtime only beyond 37.5 hours a week or 9 hours a day. The catalogue uses the weekly threshold only.
+- `hk_kiosk_355` counts weekly overtime from 35.5 hours, the full-time week section 3.1 uses for full-time staff. For part-timers, section 3.1 names 37.5 hours, and arbeidsmiljøloven section 10-4 (5) sets 36 hours for staff who work every third Sunday. A part-timer whose payslip uses 37.5 hours can change the weekly limit.
 
-Sources: [Landsoverenskomsten 2026-2028, kiosk appendix and sections 3.1, 3.3 and 3.4](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/landsoverenskomsten-hk/landsoverenskomsten-2026-2028-virke-hk2.pdf), [Virke on holiday pay](https://www.virke.no/arbeidsgiverstotte/arbeidstid-overtid/helligdager/).
+Sources: [Landsoverenskomsten 2026-2028, kiosk appendix and sections 2.20, 3.1, 3.3 and 3.4](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/landsoverenskomsten-hk/landsoverenskomsten-2026-2028-virke-hk2.pdf), [HK's edition](https://hk.no/shared-files/3348), [Landsoverenskomsten 2016-2018](https://www.virke.no/globalassets/uploaded-files/tidligere-avtale/landsoverenskomsten-2016-2018.pdf), [Landsoverenskomsten 2018-2020](https://www.virke.no/globalassets/uploaded-files/tidligere-avtale/landsoverenskomsten-2018-2020.pdf), [Virke on holiday pay](https://www.virke.no/arbeidsgiverstotte/arbeidstid-overtid/helligdager/).
+
+## Overtime after 9 hours in a day
+
+An optional daily limit counts work past that many hours in one calendar day, for one job, as overtime. Unpaid breaks don't count, and a minute that is overtime only because of the day never counts toward the weekly limit too. The catalogue sets 9 hours where the agreement makes work past 9 hours a day overtime whatever the schedule, and defines the day or leaves it as the calendar day:
+
+- HK-Virke retail and kiosks. Section 3.1 gives part-timers overtime when "den totale arbeidstid den enkelte dag overstiger 9 timer". Section 2.5 limits everyone's ordinary day to nine hours, and section 2.4 says "Med døgn menes tiden fra kl. 00.00 til kl. 24.00". A written averaging agreement under section 2.11 allows 10 hours, which the coverage note mentions.
+- Handelsoverenskomsten section 2.12: "Deltidsansatte har krav på overtidsbetaling ved pålagt eller avtalt arbeid utover 9 timer per dag eller 37,5 timer per uke." Section 2.7.1 defines the day as 00:00-24:00.
+- Energy stations section 3.1 uses the retail wording, and section 2.1.1 defines the day as 00:00-24:00.
+- NHO cleaning section 7.1: "Overtid inntrer ved: arbeid over 9 timer pr dag eller arbeid over 37,5 timer pr uke". Section 7.4 holds part-timers to the full-time limits. The agreement doesn't define the day, so the calendar day is an interpretation.
+
+The other agreements keep the weekly limit only. Butikkoverenskomsten, Grossist, Virke cleaning, KS and PBL measure overtime against the person's schedule or the full-time day, which the app doesn't know. Riksavtalen gives part-timers overtime past "full daglig vakt - dog minst 7 timer og 5 minutter", where 7 h 5 min is only a floor. Arbeidsmiljøloven section 10-4 (1) limits ordinary time to "ni timer i løpet av 24 timer", but no source settles whether that is a calendar day, and averaging agreements under section 10-5 often allow more, so the statutory entries keep the weekly limit too.
+
+Overtime for part-timers beyond their agreed hours is disputed. In the 2026 settlement HK and LO wrote that part-timers are owed overtime pay for work beyond their agreed fraction, and Virke answered that it "deler ikke den rettsoppfatningen". The catalogue follows the agreement text, 9 hours a day or the weekly limit.
+
+Sources: [Landsoverenskomsten 2026-2028 sections 2.4, 2.5, 2.11 and 3.1](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/landsoverenskomsten-hk/landsoverenskomsten-2026-2028-virke-hk2.pdf), [Riksmeklerens møtebok 6 May 2026](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/kontoroverenskomsten-hk/protokoll-06.05.26---riksmeklerens-motebok---endringer-i-landsoverenskomsten-m.-fl.-hk.pdf), [Handelsoverenskomsten 2026-2028](https://hk.no/shared-files/6846/), [energy stations 2024-2026](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/bensinstasjonoversenskomsten-virkehk/energistasjonsoverkomsten-2024-2026-virke-hk2.pdf), [NHO cleaning section 7](https://arbeidsmandsforbundet.no/wp-content/uploads/2025/01/Renholdsbedrifter%E2%80%93NHO-Service-og-Handel%E2%80%93overenskomst-2024-2026.pdf), [Riksavtalen 2024-2026 section 4.1](https://www.nhoreiseliv.no/contentassets/3b3a903b8ed84576a60df30606b3fe5b/riksavtalen-2024---2026.pdf), [arbeidsmiljøloven section 10-4](https://lovdata.no/lov/2005-06-17-62/§10-4).
 
 ## Security ordinary additions continue during overtime
 
@@ -69,7 +103,7 @@ NHO and Virke cleaning agreements establish overtime premiums in section 7 and n
 
 The reviewed interpretation retains the applicable section 8 addition while paying section 7 overtime. Night pay is a separate group. Weekend and holiday percentage rules take the maximum within their calendar group, so a Sunday public holiday does not receive both calendar percentages. Local improvements remain outside the preset.
 
-The regression example is Monday 21:00-23:00 at the adult starting rate with the second hour overtime. It totals 799.87 for either employer agreement. Daily overtime and notice-related pay need the actual work plan, so this example deliberately exercises the weekly calculation only.
+The regression example is Monday 21:00-23:00 at the adult starting rate with the second hour overtime. It totals 799.87 for either employer agreement. Notice-related pay needs the actual work plan, so this example exercises the weekly calculation only. NHO cleaning also counts overtime after 9 hours in a day, as the section above describes.
 
 Sources: [NHO cleaning agreement sections 7 and 8](https://arbeidsmandsforbundet.no/wp-content/uploads/2025/01/Renholdsbedrifter%E2%80%93NHO-Service-og-Handel%E2%80%93overenskomst-2024-2026.pdf), [Virke cleaning agreement sections 7 and 8](https://www.virke.no/globalassets/6.tariff-og-lonn/tariffavtaler/renholdsoverenskomsten-2024-2026-virke-naf.pdf).
 

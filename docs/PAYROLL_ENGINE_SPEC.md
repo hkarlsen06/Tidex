@@ -1102,6 +1102,8 @@ function applyBreakDeduction(
 | `fixed_offset` | Deducts the clock interval that starts `break_offset_minutes` after shift start, at the rates of those minutes |
 | `none` | No break deduction |
 
+Both engines read a missing, negative or non-numeric `break_threshold_hours` as 5.5 and a missing `break_deduction_minutes` as 30. The editors and the MCP server offer 1-12 hours, 5-120 minutes and an offset of 0-720 minutes, from `PAY_LIMITS` in `backend/convex/lib/shared/payroll/limits.ts` and its Swift mirror `PayLimits`. The server refuses a changed threshold outside 0-24 hours, a changed length that isn't a whole number of minutes from 0 to 1440, and a `fixed_offset` break without a whole-minute offset in the editors' range.
+
 `fixed_offset` uses the same threshold and length as the other methods, so a shift's paid hours don't depend on the method. The start is clamped to the shift: a break that would run past the end moves back to end with the shift, and a missing offset does the same. The interval keeps its clock position, so a break across a supplement edge or midnight deducts each minute at its own rate, and overtime counts the minutes around it in order. The audit's `appliedPauseWindows` holds the deducted window for shift details.
 
 **Threshold edge cases:**
@@ -1228,13 +1230,14 @@ FUNCTION computeShift(shift, snapshot, presetRules):
   }
 ```
 
-### F.13 Weekly overtime
+### F.13 Weekly and daily overtime
 
 Implemented in `SharingComputeCore` and in `applyWeeklyOvertime` in `backend/convex/lib/shared/payroll/calc.ts`. It runs once the engine has priced the range's shifts and removed conflicts.
 
-- The snapshot on the shift's date holds the `overtime` config. The engine ignores the config when it is off, when the threshold is not above 0, or when `baseRate` or `premiumBaseMultiplier` is set but not above 0. It also ignores a config with an invalid rule, meaning one without days, with days outside 1-7, with `percent` not above 0, or with `from` not before `to`. Undated rules must cover every minute of each weekday, both as an ordinary day and as a holiday, or the engine ignores the config too.
+- The snapshot on the shift's date holds the `overtime` config. The engine ignores the config when it is off, when the weekly threshold is not above 0, when `dailyThresholdHours` is set but not above 0 or above 24, or when `baseRate` or `premiumBaseMultiplier` is set but not above 0. It also ignores a config with an invalid rule, meaning one without days, with days outside 1-7, with `percent` not above 0, or with `from` not before `to`. Undated rules must cover every minute of each weekday, both as an ordinary day and as a holiday, or the engine ignores the config too.
 - Paid minutes add up per effective job and ISO week. A week starts at local midnight on Monday, and the engine splits a shift that crosses it. Within a week, periods count in time order, and shift ids break ties.
-- A minute after `weeklyThresholdHours × 60` is overtime when a rule matches it. The engine pays it `rate + rate × premiumBaseMultiplier × percent / 100`. `rate` is the config's `baseRate`, else the period's base rate, and `percent` is the highest among the matching rules. The engine drops the ordinary supplement unless `retainSupplements` keeps it or `retainedSupplements` lists the supplements that apply instead.
+- Each week also counts ordinary minutes per local calendar day, for `dailyThresholdHours`. A minute is past the threshold once the week has `weeklyThresholdHours × 60` minutes, or its day has `dailyThresholdHours × 60` ordinary minutes. Several shifts on one day share the day's count, a shift across midnight counts toward each day, and a break the engine removed counts toward neither. A minute that is overtime only because of its day doesn't count toward the week, so no minute is paid twice and a week's ordinary minutes stop at the weekly threshold. Without `dailyThresholdHours` the weekly count includes every minute, as before. A segment whose snapshot has no valid config counts as ordinary for both.
+- A minute past a threshold is overtime when a rule matches it. The engine pays it `rate + rate × premiumBaseMultiplier × percent / 100`. `rate` is the config's `baseRate`, else the period's base rate, and `percent` is the highest among the matching rules. The engine drops the ordinary supplement unless `retainSupplements` keeps it or `retainedSupplements` lists the supplements that apply instead.
 - A rule matches by weekday, local time and date. `dates` limits it to those dates and `excludedDates` removes some. On a Norwegian public holiday only rules with `appliesOnHolidays` match. A rule with all seven days and `appliesOnHolidays` matches only holidays.
 - A minute after the threshold that no rule matches keeps its ordinary rate and is not overtime.
 - `overtimeMinutes` is the shift's overtime and `preOvertimeGross` its gross before overtime.
