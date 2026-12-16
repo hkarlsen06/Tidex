@@ -380,6 +380,23 @@ final class TidexAppUITests: XCTestCase {
     XCTAssertEqual(saved.label, "custom|top,highest,highest")
   }
 
+  @MainActor
+  func testEditingALocalSupplementOpensTheSavedRule() {
+    let app = makeApp(scenario: "design-review")
+    app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "local-supplements"
+    app.launch()
+    let edit = app.buttons.matching(
+      NSPredicate(format: "label BEGINSWITH %@", "Edit supplement for")
+    ).firstMatch
+    XCTAssertTrue(edit.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    for _ in 0..<4 where !edit.isHittable { app.swipeUp() }
+    edit.tap()
+    XCTAssertTrue(
+      app.navigationBars["Edit supplement"].waitForExistence(timeout: defaultTimeout),
+      app.debugDescription)
+    XCTAssertFalse(app.navigationBars["Add supplement"].exists, app.debugDescription)
+  }
+
   func testHolidaySupplementDetailsSeparateChristmasEveFromChristmasDay() {
     for screen in ["tariff-supplements", "admin-supplements"] {
       let app = makeApp(scenario: "design-review")

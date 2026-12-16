@@ -39,8 +39,20 @@ struct WageSnapshotEditorSheet: View {
   @State private var selectedHalfTaxMonth: Int?
   @State private var isSaving = false
 
-  @State private var showingSupplementEditor = false
-  @State private var editingSupplementRule: OnboardingSupplementRule?
+  /// The rule sheet's subject. One value drives the sheet, so it never opens with a stale rule.
+  @State private var supplementSheet: SupplementSheet?
+
+  private enum SupplementSheet: Identifiable {
+    case new
+    case edit(OnboardingSupplementRule)
+
+    var id: String {
+      switch self {
+      case .new: "new"
+      case .edit(let rule): rule.id.uuidString
+      }
+    }
+  }
 
   init(
     route: WageEditorRoute,
@@ -126,8 +138,8 @@ struct WageSnapshotEditorSheet: View {
         .navigationTitle(navigationTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbarContent }
-        .sheet(isPresented: $showingSupplementEditor) {
-          supplementEditorSheet
+        .sheet(item: $supplementSheet) { subject in
+          supplementEditorSheet(subject)
         }
         .interactiveDismissDisabled(isSaving)
         .onChange(of: date) { _, _ in rebaseNewChange() }
@@ -189,12 +201,14 @@ struct WageSnapshotEditorSheet: View {
     }
   }
 
-  private var supplementEditorSheet: some View {
-    SupplementRuleEditor(
-      rule: editingSupplementRule,
+  private func supplementEditorSheet(_ subject: SupplementSheet) -> some View {
+    let editingRule: OnboardingSupplementRule? =
+      if case .edit(let rule) = subject { rule } else { nil }
+    return SupplementRuleEditor(
+      rule: editingRule,
       currency: userCurrency,
       onSave: { rule in
-        if let editingRule = editingSupplementRule {
+        if let editingRule {
           if let index = draft.supplements.firstIndex(where: { $0.id == editingRule.id }) {
             draft.supplements[index] = rule
           }
@@ -202,13 +216,9 @@ struct WageSnapshotEditorSheet: View {
           // A rule added on an agreement is the user's own on top of it.
           draft.supplements.append(isOnAgreementRates ? rule.markedLocal() : rule)
         }
-        showingSupplementEditor = false
-        editingSupplementRule = nil
+        supplementSheet = nil
       },
-      onCancel: {
-        showingSupplementEditor = false
-        editingSupplementRule = nil
-      }
+      onCancel: { supplementSheet = nil }
     )
   }
 
@@ -342,14 +352,8 @@ extension WageSnapshotEditorSheet {
       presetRules: draft.resolvedSupplements.rules,
       supplements: $draft.supplements,
       currency: userCurrency,
-      onAdd: {
-        editingSupplementRule = nil
-        showingSupplementEditor = true
-      },
-      onEdit: { rule in
-        editingSupplementRule = rule
-        showingSupplementEditor = true
-      }
+      onAdd: { supplementSheet = .new },
+      onEdit: { rule in supplementSheet = .edit(rule) }
     )
   }
 
