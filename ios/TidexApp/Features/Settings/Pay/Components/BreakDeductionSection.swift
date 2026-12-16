@@ -223,10 +223,10 @@ struct BreakDeductionSection: View {
     }
   }
 
-  /// "2 hr, 30 min" in the app's language.
+  /// "2 hours, 30 minutes" in the app's language, spelled out like the other steppers.
   private func formatOffset(_ minutes: Int) -> String {
     Duration.seconds(minutes * 60).formatted(
-      .units(allowed: [.hours, .minutes], width: .abbreviated).locale(.appLocale))
+      .units(allowed: [.hours, .minutes], width: .wide).locale(.appLocale))
   }
 
   // MARK: - Deduction Input

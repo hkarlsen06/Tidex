@@ -26,6 +26,8 @@
           tariffSupplements
         case "tariff-pay-editor":
           DesignReviewTariffOvertime(showsPay: true)
+        case "local-supplements":
+          DesignReviewLocalSupplements()
         case "tariff-overtime-editor":
           DesignReviewTariffOvertime()
         case "tariff-catalogue":
