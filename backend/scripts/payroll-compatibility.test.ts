@@ -254,6 +254,15 @@ describe("the server keeps a fixed-time break valid", () => {
     expect((await insert({ jobs: [job] }, { break_threshold_hours: 0, break_deduction_minutes: 0 })).status).toBe("ok");
   });
 
+  test("refuses a daily overtime limit that would turn overtime off", async () => {
+    const overtime = (daily: unknown) => ({ overtime: { enabled: true, weeklyThresholdHours: 37.5, rules: [], dailyThresholdHours: daily } });
+    for (const daily of [0, -1, 24.5, "9"]) {
+      await expect(insert({ jobs: [job] }, overtime(daily))).rejects.toThrow("invalid_row");
+    }
+    expect((await insert({ jobs: [job] }, overtime(9))).status).toBe("ok");
+    expect((await insert({ jobs: [job] }, overtime(null))).status).toBe("ok");
+  });
+
   test("drops a leftover start when the method changes", async () => {
     const tables: Record<string, Record<string, unknown>[]> = { jobs: [job] };
     await insert(tables, { break_method: "proportional", break_offset_minutes: 120 });

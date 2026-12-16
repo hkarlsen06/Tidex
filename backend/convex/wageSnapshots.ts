@@ -4,7 +4,7 @@ import { jobUpdateArgs, jobWrites } from "./jobs";
 import { requireViewer } from "./lib/auth";
 import { byKeys, ownRowsQuery } from "./lib/ownRows";
 import { requirePayrollRevision } from "./lib/payrollCompatibility";
-import { PAY_LIMITS } from "./lib/shared/payroll/limits";
+import { isValidDailyThreshold, PAY_LIMITS } from "./lib/shared/payroll/limits";
 import { publicRow, reject, requireExpectedUser, requireLiveJob, syncedTable } from "./lib/syncWrite";
 
 const snapshots = syncedTable("wage_snapshots", {
@@ -37,6 +37,11 @@ const snapshots = syncedTable("wage_snapshots", {
     ) {
       reject("invalid_row", "wage_snapshots_break_offset_check");
     }
+    // Both engines turn a job's overtime off when its daily limit is unreadable.
+    const daily = dailyThresholdOf(snapshot.overtime);
+    if (changed.has("overtime") && daily != null && !(typeof daily === "number" && isValidDailyThreshold(daily))) {
+      reject("invalid_row", "wage_snapshots_overtime_daily_check");
+    }
     // idx_wage_snapshots_baseline and idx_wage_snapshots_unique_date: one live snapshot
     // per job and from_date, where a missing from_date is the job's baseline.
     if (snapshot.deleted_at === undefined) {
@@ -54,6 +59,9 @@ const snapshots = syncedTable("wage_snapshots", {
     }
   },
 });
+
+const dailyThresholdOf = (overtime: unknown): unknown =>
+  typeof overtime === "object" && overtime !== null ? (overtime as { dailyThresholdHours?: unknown }).dailyThresholdHours : undefined;
 
 export const { insert, update, remove } = snapshots;
 /** The same writes for a known user, for the MCP server. */
