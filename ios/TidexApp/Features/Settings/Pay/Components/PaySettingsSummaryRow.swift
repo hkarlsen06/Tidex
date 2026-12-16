@@ -31,10 +31,18 @@ struct PaySettingsSummary {
     guard let overtime = snapshot.overtime.runtimeEnabledConfig else {
       return String(localized: .settingsPayReviewOff)
     }
+    return overtimeRate(overtime)
+  }
+
+  /// The extra pay and the limits that start it, with the daily one when the entry has it.
+  func overtimeRate(_ overtime: OvertimeConfig) -> String {
+    let percent = OvertimeRateText.percentRange(overtime.rules.map(\.percent))
+    let week = duration(overtime.weeklyThresholdHours, unit: .hours)
+    guard let daily = overtime.dailyThresholdHours else {
+      return String(localized: .settingsPayReviewOvertimeRate(percent, week))
+    }
     return String(
-      localized: .settingsPayReviewOvertimeRate(
-        OvertimeRateText.percentRange(overtime.rules.map(\.percent)),
-        duration(overtime.weeklyThresholdHours, unit: .hours)))
+      localized: .settingsPayReviewOvertimeRateDaily(percent, week, duration(daily, unit: .hours)))
   }
 
   func breaks(_ snapshot: WageSnapshot) -> String {

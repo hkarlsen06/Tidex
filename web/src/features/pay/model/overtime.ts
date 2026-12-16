@@ -1,8 +1,11 @@
 // Port of OvertimeConfig (Models/WageSnapshot.swift) and Settings/Pay/Models/OvertimeRates.swift.
+import { isValidDailyThreshold, PAY_LIMITS } from "@payroll";
 import { newId } from "@/data/ids";
 import type { OvertimeConfig, OvertimeDraft, OvertimeRule, OvertimeRuleDraft } from "./types";
 
 export const DEFAULT_WEEKLY_THRESHOLD_HOURS = 40;
+/** Where the daily limit starts when someone switches it on. */
+export const DEFAULT_DAILY_THRESHOLD_HOURS = 9;
 export const DAY_MINUTES = 24 * 60;
 export const ALL_DAYS: readonly number[] = [1, 2, 3, 4, 5, 6, 7];
 
@@ -110,6 +113,7 @@ const rulesCoverFullDay = (rules: readonly OvertimeRule[], holiday: boolean) =>
 export function runtimeEnabledConfig(config: OvertimeConfig): OvertimeConfig | null {
   if (!config.enabled) return null;
   if (!Number.isFinite(config.weeklyThresholdHours) || config.weeklyThresholdHours <= 0) return null;
+  if (config.dailyThresholdHours != null && !isValidDailyThreshold(config.dailyThresholdHours)) return null;
   if (config.premiumBaseMultiplier != null && !(Number.isFinite(config.premiumBaseMultiplier) && config.premiumBaseMultiplier > 0)) return null;
   if (config.baseRate != null && !(Number.isFinite(config.baseRate) && config.baseRate > 0)) return null;
   if (!config.rules.every(isValidRule)) return null;
@@ -117,7 +121,12 @@ export function runtimeEnabledConfig(config: OvertimeConfig): OvertimeConfig | n
   return config;
 }
 
-export const isOvertimeValidForEditing = (config: OvertimeConfig) => !config.enabled || runtimeEnabledConfig(config) !== null;
+/** The daily limit the editor accepts, which is narrower than what the engines read. */
+export const isDailyThresholdInEditorRange = (hours: number) =>
+  Number.isFinite(hours) && hours >= PAY_LIMITS.dailyOvertimeHours.min && hours <= PAY_LIMITS.dailyOvertimeHours.max;
+
+export const isOvertimeValidForEditing = (config: OvertimeConfig) =>
+  !config.enabled || (runtimeEnabledConfig(config) !== null && (config.dailyThresholdHours == null || isDailyThresholdInEditorRange(config.dailyThresholdHours)));
 
 // MARK: - Rule drafts
 
@@ -155,6 +164,7 @@ export function overtimeDraftFromConfig(config: OvertimeConfig | null | undefine
   return {
     enabled: c.enabled,
     thresholdHours: c.weeklyThresholdHours,
+    ...(c.dailyThresholdHours != null ? { dailyThresholdHours: c.dailyThresholdHours } : {}),
     rules: c.rules.map((rule) => overtimeRuleDraftFromRule(rule)),
     retainSupplements: c.retainSupplements ?? false,
     ...(c.premiumBaseMultiplier != null ? { premiumBaseMultiplier: c.premiumBaseMultiplier } : {}),
@@ -163,10 +173,17 @@ export function overtimeDraftFromConfig(config: OvertimeConfig | null | undefine
   };
 }
 
+/** The draft with its daily limit set, or without one when `hours` is undefined, so the saved config has no daily key. */
+export function withDailyThreshold(draft: OvertimeDraft, hours: number | undefined): OvertimeDraft {
+  const { dailyThresholdHours: _, ...rest } = draft;
+  return hours === undefined ? rest : { ...rest, dailyThresholdHours: hours };
+}
+
 export function overtimeConfigFromDraft(draft: OvertimeDraft): OvertimeConfig {
   return {
     enabled: draft.enabled,
     weeklyThresholdHours: draft.thresholdHours,
+    ...(draft.dailyThresholdHours != null ? { dailyThresholdHours: draft.dailyThresholdHours } : {}),
     rules: draft.rules.map(overtimeRuleFromDraft),
     retainSupplements: draft.retainSupplements,
     ...(draft.premiumBaseMultiplier != null ? { premiumBaseMultiplier: draft.premiumBaseMultiplier } : {}),

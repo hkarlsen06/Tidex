@@ -105,15 +105,7 @@ struct PaySetupSheet: View {
   private func overtime(_ snapshot: WageSnapshot) -> some View {
     if let config = snapshot.overtime.runtimeEnabledConfig {
       let draft = WageEditorDraft(source: snapshot, canUseTariff: false)
-      PaySetupText(
-        text: String(
-          localized: .settingsPayReviewOvertimeRate(
-            OvertimeRateText.percentRange(config.rules.map(\.percent)),
-            Measurement(value: config.weeklyThresholdHours, unit: UnitDuration.hours).formatted(
-              .measurement(
-                width: .abbreviated, usage: .asProvided,
-                numberFormatStyle: .number.precision(.fractionLength(0...2))
-              ).locale(.appLocale)))))
+      PaySetupText(text: summary.overtimeRate(config))
       ForEach(OvertimeRates.rows(draft.overtimeRules)) { row in
         PaySettingsRowDivider()
         OvertimeRowContent(

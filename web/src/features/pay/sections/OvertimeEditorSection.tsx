@@ -1,7 +1,7 @@
 import { ChevronDown, Plus, TriangleAlert } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { overtimeHourlyPay, overtimePremiumBase } from "@payroll";
+import { overtimeHourlyPay, overtimePremiumBase, PAY_LIMITS } from "@payroll";
 import { currentLanguage, currentLocale, t } from "@/i18n";
 import { cn } from "@/ui/cn";
 import { Collapse } from "@/ui/Collapse";
@@ -17,6 +17,7 @@ import {
   isRateValid,
   ONE_RATE_RULES,
   DEFAULT_WEEKLY_THRESHOLD_HOURS,
+  isDailyThresholdInEditorRange,
   isValidRule,
   overtimeRows,
   overtimeRuleDraftFromRule,
@@ -25,6 +26,7 @@ import {
   sameRate,
   timeToMinutes,
   weekRate,
+  withDailyThreshold,
   ALL_DAYS,
   type OvertimeRate,
   type OvertimeRow,
@@ -33,6 +35,7 @@ import {
 import type { OvertimeDraft, OvertimeRuleDraft } from "../model/types";
 import { weekdayName } from "../model/weekdays";
 import { perHour } from "./controls";
+import { DailyOvertimeLimit } from "./DailyOvertimeLimit";
 import { OvertimeRateSheet } from "./OvertimeRateSheet";
 import { overtimeDays, overtimePercent, overtimeRateSubtitle, overtimeRateTitle, overtimeTimes } from "./overtimeText";
 
@@ -71,7 +74,8 @@ export function OvertimeEditorSection({ value, onChange, currency, hourlyWage }:
   /** Turning overtime on for the first time starts from one rate for every hour. */
   const setEnabled = (enabled: boolean) => {
     if (enabled && value.rules.length === 0) {
-      onChange({ ...value, enabled, thresholdHours: DEFAULT_WEEKLY_THRESHOLD_HOURS, rules: ONE_RATE_RULES.map((rule) => overtimeRuleDraftFromRule(rule)) });
+      const { dailyThresholdHours: _, ...fresh } = value;
+      onChange({ ...fresh, enabled, thresholdHours: DEFAULT_WEEKLY_THRESHOLD_HOURS, rules: ONE_RATE_RULES.map((rule) => overtimeRuleDraftFromRule(rule)) });
     } else {
       patch({ enabled });
     }
@@ -85,6 +89,10 @@ export function OvertimeEditorSection({ value, onChange, currency, hourlyWage }:
   /** Why the entry can't be saved yet, in the words of the setting to fix. */
   const problem = (): string | null => {
     if (!Number.isFinite(value.thresholdHours) || value.thresholdHours <= 0) return t("settings.pay.editor.overtime.thresholdMissing");
+    if (value.dailyThresholdHours !== undefined && !isDailyThresholdInEditorRange(value.dailyThresholdHours)) {
+      const { min, max } = PAY_LIMITS.dailyOvertimeHours;
+      return t("settings.pay.editor.overtime.dailyThresholdInvalid", formatThreshold(min), formatThreshold(max));
+    }
     if (!rules.every(isValidRule)) return t("settings.pay.editor.overtime.unreadable");
     const gap = firstOvertimeGap(rules);
     if (!gap) return null;
@@ -136,6 +144,8 @@ export function OvertimeEditorSection({ value, onChange, currency, hourlyWage }:
               </div>
             </div>
           </PaySettingsSection>
+
+          <DailyOvertimeLimit hours={value.dailyThresholdHours} onChange={(hours) => onChange(withDailyThreshold(value, hours))} />
 
           <div className="flex flex-col gap-2">
             <PaySettingsSection title={t("settings.pay.editor.overtime.ratesTitle")} footer={ratesFooter}>

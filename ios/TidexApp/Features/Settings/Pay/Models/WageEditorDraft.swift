@@ -17,6 +17,8 @@ struct WageEditorDraft {
   var supplements: [OnboardingSupplementRule] = []
   var overtimeEnabled = false
   var overtimeThresholdHours = OvertimeConfig.defaultWeeklyThresholdHours
+  /// Nil when only the weekly limit applies.
+  var overtimeDailyThresholdHours: Double?
   var overtimeRules: [OvertimeRuleDraft] = []
   var retainSupplements = false
   var premiumBaseMultiplier: Double?
@@ -40,6 +42,9 @@ struct WageEditorDraft {
   /// Where a fixed-time break starts when the entry has no saved offset.
   static let defaultBreakOffsetMinutes = 120
 
+  /// Where the daily overtime limit starts when someone switches it on.
+  static let defaultDailyOvertimeHours = 9.0
+
   /// Agreements are Norwegian. A job already on one keeps the option.
   static func offersAgreements(currency: String, existing wageLevel: Int?) -> Bool {
     currency == "kr" && (wageLevel != nil || Locale.isNorwegianUser())
@@ -61,6 +66,7 @@ struct WageEditorDraft {
     OvertimeConfig(
       enabled: overtimeEnabled,
       weeklyThresholdHours: overtimeThresholdHours,
+      dailyThresholdHours: overtimeDailyThresholdHours,
       rules: overtimeRules.map { $0.toRule() },
       retainSupplements: retainSupplements,
       premiumBaseMultiplier: premiumBaseMultiplier,
@@ -102,11 +108,18 @@ struct WageEditorDraft {
       ? tariffVersion?.rate(forLevel: wageLevel) ?? customWage : customWage
   }
 
+  /// Whether the daily limit is on. Off removes it, so the entry saves without one.
+  var countsOvertimePerDay: Bool {
+    get { overtimeDailyThresholdHours != nil }
+    set { overtimeDailyThresholdHours = newValue ? Self.defaultDailyOvertimeHours : nil }
+  }
+
   /// Turning overtime on for the first time starts from one rate for every hour.
   mutating func setOvertimeEnabled(_ enabled: Bool) {
     overtimeEnabled = enabled
     guard enabled, overtimeRules.isEmpty else { return }
     overtimeThresholdHours = OvertimeConfig.defaultWeeklyThresholdHours
+    overtimeDailyThresholdHours = nil
     overtimeRules = OvertimeRates.oneRate.map { OvertimeRuleDraft($0) }
   }
 
@@ -180,6 +193,7 @@ struct WageEditorDraft {
   private mutating func setOvertime(_ overtime: OvertimeConfig) {
     overtimeEnabled = overtime.enabled
     overtimeThresholdHours = overtime.weeklyThresholdHours
+    overtimeDailyThresholdHours = overtime.dailyThresholdHours
     overtimeRules = overtime.rules.map { OvertimeRuleDraft($0) }
     retainSupplements = overtime.retainSupplements
     premiumBaseMultiplier = overtime.premiumBaseMultiplier

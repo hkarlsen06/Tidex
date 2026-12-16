@@ -17,6 +17,7 @@ import {
   replaceOvertimeRow,
   timeToMinutes,
   weekRate,
+  withDailyThreshold,
   type OvertimeRate,
 } from "./overtime";
 import type { OvertimeConfig, OvertimeRule } from "./types";
@@ -145,4 +146,37 @@ test("draft conversion drops absent keys and sorts days", () => {
   expect("dates" in overtimeRuleFromDraft(d)).toBe(false);
   const roundTrip = overtimeConfigFromDraft(overtimeDraftFromConfig(config(ONE_RATE_RULES, { baseRate: 200 })));
   expect(roundTrip).toEqual({ ...config(ONE_RATE_RULES, { baseRate: 200 }), retainSupplements: false });
+});
+
+test("an agreement's daily limit survives editing the weekly limit or a rate", () => {
+  const agreement = config(ONE_RATE_RULES, { dailyThresholdHours: 9 });
+  const draft = overtimeDraftFromConfig(agreement);
+  expect(draft.dailyThresholdHours).toBe(9);
+  expect(overtimeConfigFromDraft(draft).dailyThresholdHours).toBe(9);
+
+  const weeklyEdited = overtimeConfigFromDraft({ ...draft, thresholdHours: 37.5 });
+  expect(weeklyEdited).toMatchObject({ weeklyThresholdHours: 37.5, dailyThresholdHours: 9 });
+
+  const rateEdited = overtimeConfigFromDraft({ ...draft, rules: replaceOvertimeRow(overtimeRows(draft.rules)[0], { days: weekRate([1, 2, 3, 4, 5, 6, 7]), start: 0, end: 1440, percent: 75 }, draft.rules) });
+  expect(rateEdited.dailyThresholdHours).toBe(9);
+  expect(rateEdited.rules.some((r) => r.percent === 75)).toBe(true);
+});
+
+test("changing the daily limit changes the config, and switching it off removes the key", () => {
+  const draft = overtimeDraftFromConfig(config(ONE_RATE_RULES, { dailyThresholdHours: 9 }));
+  expect(overtimeConfigFromDraft(withDailyThreshold(draft, 8)).dailyThresholdHours).toBe(8);
+  const off = overtimeConfigFromDraft(withDailyThreshold(draft, undefined));
+  expect("dailyThresholdHours" in off).toBe(false);
+  expect(overtimeConfigFromDraft(overtimeDraftFromConfig(config(ONE_RATE_RULES)))).not.toHaveProperty("dailyThresholdHours");
+});
+
+test("a daily limit outside 1 to 24 hours blocks saving", () => {
+  const valid = (hours: number) => isOvertimeValidForEditing(config(ONE_RATE_RULES, { dailyThresholdHours: hours }));
+  expect(valid(1)).toBe(true);
+  expect(valid(24)).toBe(true);
+  expect(valid(0)).toBe(false);
+  expect(valid(0.5)).toBe(false);
+  expect(valid(24.5)).toBe(false);
+  expect(valid(Number.NaN)).toBe(false);
+  expect(isOvertimeValidForEditing(config([], { enabled: false, dailyThresholdHours: 0 }))).toBe(true);
 });

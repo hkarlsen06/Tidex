@@ -129,8 +129,14 @@ struct OvertimeConfig: Codable, Equatable {
     return self
   }
 
+  /// The editor offers 1 to 24 hours a day. The engines read anything above 0, so an older
+  /// entry outside the editor's range still pays, but can't be saved again until it is fixed.
   var isValidForEditing: Bool {
-    !enabled || runtimeEnabledConfig != nil
+    guard enabled else { return true }
+    if let dailyThresholdHours, !PayLimits.dailyOvertimeHours.closed.contains(dailyThresholdHours) {
+      return false
+    }
+    return runtimeEnabledConfig != nil
   }
 
   static func timeToMinutes(_ value: String) -> Int? {

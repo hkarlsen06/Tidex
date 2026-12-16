@@ -55,6 +55,8 @@ export type OvertimeRuleDraft = {
 export type OvertimeDraft = {
   enabled: boolean;
   thresholdHours: number;
+  /** Absent when only the weekly limit applies. */
+  dailyThresholdHours?: number;
   rules: OvertimeRuleDraft[];
   retainSupplements: boolean;
   premiumBaseMultiplier?: number;

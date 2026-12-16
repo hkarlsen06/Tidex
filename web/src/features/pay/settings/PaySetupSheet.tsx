@@ -15,7 +15,7 @@ import { everyMonth, formatLongDate, formatWindow } from "../payout/format";
 import { SupplementRateRow } from "../sections/SupplementRateRow";
 import { overtimeDays, overtimeRateSubtitle, overtimeRateTitle } from "../sections/overtimeText";
 import { PaySettingsSection, PaySettingsText } from "./PaySettingsSection";
-import { duration, isBiweekly, paySettingsSummary, percentRange, periodTitle } from "./PaySettingsSummary";
+import { isBiweekly, overtimeRateText, paySettingsSummary, percentRange, periodTitle } from "./PaySettingsSummary";
 import { PaySettingsSummaryRow } from "./PaySettingsSummaryRow";
 
 export type PaySetupSheetProps = {
@@ -74,7 +74,7 @@ export function PaySetupSheet({ open, item, date, today, snapshots, schedule, cu
     if (!config) return <PaySettingsText>{t("settings.pay.review.off")}</PaySettingsText>;
     return (
       <>
-        <PaySettingsText>{t("settings.pay.review.overtimeRate", percentRange(config.rules.map((rule) => rule.percent)), duration(config.weeklyThresholdHours, "hour"))}</PaySettingsText>
+        <PaySettingsText>{overtimeRateText(config)}</PaySettingsText>
         {overtimeRows(draft.overtime.rules).map((row) => (
           <div key={row.ruleIds[0]} className="flex min-h-13 items-center gap-3 px-4 py-2">
             <span className="min-w-0 flex-1">

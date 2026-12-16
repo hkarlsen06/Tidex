@@ -9,8 +9,12 @@ struct OvertimeEditorSection: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @ScaledMetric(relativeTo: .body) private var thresholdWidth: CGFloat = 56
-  @FocusState private var isThresholdFocused: Bool
+  @FocusState private var focusedHours: HoursField?
   @State private var editing: Editing?
+
+  private enum HoursField: Hashable {
+    case weekly, daily
+  }
 
   private enum Editing: Identifiable {
     case new
@@ -31,6 +35,7 @@ struct OvertimeEditorSection: View {
       if draft.overtimeEnabled {
         VStack(alignment: .leading, spacing: Spacing.lg) {
           thresholdGroup
+          dailyGroup
           ratesGroup
           supplementsGroup
           calendarGroup
@@ -40,6 +45,16 @@ struct OvertimeEditorSection: View {
     }
     .tidexContainerMargins()
     .motionAnimation(.feedback, value: draft.overtimeEnabled, reduceMotion: reduceMotion)
+    .motionAnimation(.feedback, value: draft.countsOvertimePerDay, reduceMotion: reduceMotion)
+    .toolbar {
+      if focusedHours != nil {
+        ToolbarItemGroup(placement: .keyboard) {
+          Spacer()
+          Button(String(localized: .commonDone)) { focusedHours = nil }
+            .fontWeight(.semibold)
+        }
+      }
+    }
     .sheet(item: $editing) { editing in
       rateSheet(editing)
     }
@@ -69,55 +84,13 @@ struct OvertimeEditorSection: View {
   private var thresholdGroup: some View {
     PaySettingsSection(title: nil, footer: Text(.settingsPayEditorOvertimeWeekFooter)) {
       OvertimeInputRow(title: .settingsPayEditorOvertimeAfter) {
-        let layout =
-          dynamicTypeSize.isAccessibilitySize
-          ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
-          : AnyLayout(HStackLayout(spacing: Spacing.xs))
-        layout {
-          thresholdField
-
-          Text(.settingsPayEditorOvertimeHoursPerWeek)
-            .font(.tidexBody)
-            .foregroundStyle(Color.tidexTextSecondary)
-            .fixedSize(horizontal: false, vertical: true)
-        }
+        hoursEntry(
+          field: hoursField(
+            $draft.overtimeThresholdHours, field: .weekly,
+            label: .settingsPayEditorOvertimeAfter, identifier: "pay-settings.overtime-threshold"),
+          unit: .settingsPayEditorOvertimeHoursPerWeek)
       }
     }
-    .toolbar {
-      if isThresholdFocused {
-        ToolbarItemGroup(placement: .keyboard) {
-          Spacer()
-          Button(String(localized: .commonDone)) { isThresholdFocused = false }
-            .fontWeight(.semibold)
-        }
-      }
-    }
-  }
-
-  private var thresholdField: some View {
-    // A text field already reads as one, so the tap that focuses it adds no button trait.
-    // swiftlint:disable:next accessibility_trait_for_button
-    TextField(
-      "", value: $draft.overtimeThresholdHours,
-      format: .number.precision(.fractionLength(0...2)).locale(.appLocale)
-    )
-    .font(.tidexBodyMedium)
-    .foregroundStyle(Color.tidexBlueText)
-    .multilineTextAlignment(.trailing)
-    .keyboardType(.decimalPad)
-    .monospacedDigit()
-    .focused($isThresholdFocused)
-    .frame(idealWidth: thresholdWidth, maxWidth: thresholdWidth)
-    .padding(.horizontal, Spacing.xs)
-    .frame(minHeight: 44)
-    .background(Color.tidexSurfaceSecondary)
-    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
-    .tidexFieldOutline(isFocused: isThresholdFocused, cornerRadius: CornerRadius.sm)
-    // The whole box focuses the field, not just the number inside it.
-    .contentShape(Rectangle())
-    .onTapGesture { isThresholdFocused = true }
-    .accessibilityLabel(Text(.settingsPayEditorOvertimeAfter))
-    .accessibilityIdentifier("pay-settings.overtime-threshold")
   }
 
   // MARK: - Rates
@@ -199,6 +172,15 @@ struct OvertimeEditorSection: View {
     guard hours.isFinite, hours > 0 else {
       return String(localized: .settingsPayEditorOvertimeThresholdMissing)
     }
+    if let daily = draft.overtimeDailyThresholdHours,
+      !PayLimits.dailyOvertimeHours.closed.contains(daily)
+    {
+      let range = PayLimits.dailyOvertimeHours
+      return String(
+        localized: .settingsPayEditorOvertimeDailyThresholdInvalid(
+          range.min.formatted(.number.locale(.appLocale)),
+          range.max.formatted(.number.locale(.appLocale))))
+    }
     let rules = draft.overtimeRules.map { $0.toRule() }
     guard rules.allSatisfy(OvertimeConfig.isValidRule) else {
       return String(localized: .settingsPayEditorOvertimeUnreadable)
@@ -259,9 +241,89 @@ struct OvertimeEditorSection: View {
 
 }
 
-// MARK: - Supplements and set dates
+// MARK: - Daily limit, supplements and set dates
 
 extension OvertimeEditorSection {
+
+  // MARK: - Daily limit
+
+  /// The switch for a daily limit, and its hours once it is on. Off removes the limit.
+  private var dailyGroup: some View {
+    PaySettingsSection(title: nil, footer: Text(.settingsPayEditorOvertimeDailyFooter)) {
+      Toggle(isOn: $draft.countsOvertimePerDay) {
+        Text(.settingsPayEditorOvertimeDaily)
+          .font(.tidexBody)
+          .foregroundStyle(Color.tidexTextPrimary)
+      }
+      .tint(.tidexBrandPrimary)
+      .padding(.horizontal, Spacing.md)
+      .frame(minHeight: 52)
+      .accessibilityIdentifier("pay-settings.overtime-daily-toggle")
+
+      if draft.countsOvertimePerDay {
+        PaySettingsRowDivider()
+        OvertimeInputRow(title: .settingsPayEditorOvertimeDailyAfter) {
+          hoursEntry(
+            field: hoursField(
+              Binding(
+                get: {
+                  draft.overtimeDailyThresholdHours ?? WageEditorDraft.defaultDailyOvertimeHours
+                },
+                set: { draft.overtimeDailyThresholdHours = $0 }),
+              field: .daily, label: .settingsPayEditorOvertimeDailyAfter,
+              identifier: "pay-settings.overtime-daily-threshold"),
+            unit: .settingsPayEditorOvertimeHoursPerDay)
+        }
+      }
+    }
+  }
+
+  private func hoursEntry<Field: View>(
+    field: Field, unit: LocalizedStringResource
+  ) -> some View {
+    let layout =
+      dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
+      : AnyLayout(HStackLayout(spacing: Spacing.xs))
+    return layout {
+      field
+
+      Text(unit)
+        .font(.tidexBody)
+        .foregroundStyle(Color.tidexTextSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+  }
+
+  private func hoursField(
+    _ hours: Binding<Double>, field: HoursField, label: LocalizedStringResource,
+    identifier: String
+  ) -> some View {
+    // A text field already reads as one, so the tap that focuses it adds no button trait.
+    TextField(
+      "", value: hours,
+      format: .number.precision(.fractionLength(0...2)).locale(.appLocale)
+    )
+    .font(.tidexBodyMedium)
+    .foregroundStyle(Color.tidexBlueText)
+    .multilineTextAlignment(.trailing)
+    .keyboardType(.decimalPad)
+    .monospacedDigit()
+    .focused($focusedHours, equals: field)
+    .frame(idealWidth: thresholdWidth, maxWidth: thresholdWidth)
+    .padding(.horizontal, Spacing.xs)
+    .frame(minHeight: 44)
+    .background(Color.tidexSurfaceSecondary)
+    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
+    .tidexFieldOutline(isFocused: focusedHours == field, cornerRadius: CornerRadius.sm)
+    // The whole box focuses the field, not just the number inside it.
+    .contentShape(Rectangle())
+    .onTapGesture { focusedHours = field }
+    .accessibilityLabel(Text(label))
+    .accessibilityIdentifier(identifier)
+  }
+
+  // MARK: - Supplements
 
   @ViewBuilder
   private var supplementsGroup: some View {

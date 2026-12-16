@@ -2,6 +2,7 @@
 import { currentLocale, t } from "@/i18n";
 import type { WageSnapshotRow } from "@/data/reads";
 import { normalizeOvertime, runtimeEnabledConfig } from "../model/overtime";
+import type { OvertimeConfig } from "../model/types";
 import type { StoredPayPeriod } from "../model/schedule";
 import { supplementRates } from "../model/supplementRates";
 import { effectiveValues, hourlyAmount, type PaySettingsContext } from "../model/timeline";
@@ -26,6 +27,14 @@ export function percentRange(values: readonly number[]): string {
   return `+${numberFormat({ minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(low)}–${overtimePercent(high).slice(1)}`;
 }
 
+/** "+50 % after 40 hr a week", with "or 9 hr a day" when the entry also counts days. */
+export function overtimeRateText(config: OvertimeConfig): string {
+  const percent = percentRange(config.rules.map((rule) => rule.percent));
+  const week = duration(config.weeklyThresholdHours, "hour");
+  if (config.dailyThresholdHours == null) return t("settings.pay.review.overtimeRate", percent, week);
+  return t("settings.pay.review.overtimeRateDaily", percent, week, duration(config.dailyThresholdHours, "hour"));
+}
+
 export const isBiweekly = (period: StoredPayPeriod) => period.type === "biweekly";
 
 /** The period's name, as the Pay period row shows it (extension PayPeriod.title). */
@@ -44,7 +53,7 @@ export function paySettingsSummary(currency: string) {
     overtime(snapshot: WageSnapshotRow) {
       const config = runtimeEnabledConfig(normalizeOvertime(snapshot.overtime));
       if (!config) return t("settings.pay.review.off");
-      return t("settings.pay.review.overtimeRate", percentRange(config.rules.map((rule) => rule.percent)), duration(config.weeklyThresholdHours, "hour"));
+      return overtimeRateText(config);
     },
     breaks(snapshot: WageSnapshotRow) {
       const value = effectiveValues(snapshot);

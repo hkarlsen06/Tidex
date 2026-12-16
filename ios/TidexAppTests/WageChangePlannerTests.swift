@@ -458,4 +458,80 @@ final class WageEditorDraftTests: XCTestCase {
     XCTAssertEqual(input.breakMethod, .fixedOffset)
     XCTAssertEqual(input.savedBreakOffsetMinutes, 90)
   }
+
+  // MARK: - Daily overtime limit
+
+  private func entryWithDailyLimit() -> WageSnapshot {
+    TestFixtures.wageSnapshot(
+      overtime: OvertimeConfig(
+        enabled: true, weeklyThresholdHours: 40, dailyThresholdHours: 9,
+        rules: OvertimeConfig.seededDefaults.rules))
+  }
+
+  func testAnAgreementsDailyLimitSurvivesEditingTheWeeklyLimit() {
+    let entry = entryWithDailyLimit()
+    var draft = WageEditorDraft(source: entry, canUseTariff: false)
+    draft.overtimeThresholdHours = 37.5
+
+    let saved = draft.input(fromDate: nil).overtime
+    XCTAssertEqual(saved.weeklyThresholdHours, 37.5)
+    XCTAssertEqual(saved.dailyThresholdHours, 9)
+  }
+
+  func testAnAgreementsDailyLimitSurvivesEditingARate() {
+    let entry = entryWithDailyLimit()
+    var draft = WageEditorDraft(source: entry, canUseTariff: false)
+    draft.overtimeRules[0].percent = 75
+
+    let saved = draft.input(fromDate: nil).overtime
+    XCTAssertEqual(saved.rules.first?.percent, 75)
+    XCTAssertEqual(saved.dailyThresholdHours, 9)
+  }
+
+  func testChangingTheDailyLimitMarksTheOvertimeSectionChanged() {
+    let entry = entryWithDailyLimit()
+    var draft = WageEditorDraft(source: entry, canUseTariff: false)
+    draft.overtimeDailyThresholdHours = 8
+
+    let input = draft.input(fromDate: nil)
+    XCTAssertEqual(input.overtime.dailyThresholdHours, 8)
+    XCTAssertTrue(
+      input.sectionsDiffering(from: WageSnapshotEditorInput(from: entry)).contains(.overtime))
+  }
+
+  func testTurningTheDailyLimitOffSavesNoDailyLimit() {
+    let entry = entryWithDailyLimit()
+    var draft = WageEditorDraft(source: entry, canUseTariff: false)
+    draft.countsOvertimePerDay = false
+
+    let input = draft.input(fromDate: nil)
+    XCTAssertNil(input.overtime.dailyThresholdHours)
+    XCTAssertTrue(
+      input.sectionsDiffering(from: WageSnapshotEditorInput(from: entry)).contains(.overtime))
+
+    draft.countsOvertimePerDay = true
+    XCTAssertEqual(draft.overtimeDailyThresholdHours, 9)
+  }
+
+  func testAnUntouchedDailyLimitIsNotAChange() {
+    let entry = entryWithDailyLimit()
+    let draft = WageEditorDraft(source: entry, canUseTariff: false)
+
+    XCTAssertFalse(
+      draft.input(fromDate: nil).sectionsDiffering(from: WageSnapshotEditorInput(from: entry))
+        .contains(.overtime))
+  }
+
+  func testADailyLimitOutsideOneToTwentyFourHoursBlocksSaving() {
+    var draft = WageEditorDraft(source: entryWithDailyLimit(), canUseTariff: false)
+    XCTAssertTrue(draft.canSave)
+    let outsideTheRange: [Double] = [0, 0.5, 24.5, .nan]
+    for hours in outsideTheRange {
+      draft.overtimeDailyThresholdHours = hours
+      XCTAssertFalse(draft.canSave, "\(hours) hours a day should not save")
+    }
+    draft.overtimeDailyThresholdHours = 24
+    XCTAssertTrue(draft.canSave)
+  }
+  // swiftlint:disable:next file_length
 }
