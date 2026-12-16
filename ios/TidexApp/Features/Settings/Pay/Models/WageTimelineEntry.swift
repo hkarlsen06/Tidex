@@ -291,6 +291,8 @@ enum WageTimelineProcessor {
       current.breakMethod != previous.breakMethod
         || current.effectiveBreakThresholdHours != previous.effectiveBreakThresholdHours
         || current.effectiveBreakDeductionMinutes != previous.effectiveBreakDeductionMinutes
+        || current.breakMethod == .fixedOffset
+          && current.break_offset_minutes != previous.break_offset_minutes
     {
       changes.append(
         WageChange(

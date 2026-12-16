@@ -365,8 +365,21 @@ struct OnboardingSupplementRule: Identifiable, Equatable {
       excludedShiftStartDates: sourceRule?.excludedShiftStartDates,
       shiftStartBefore: sourceRule?.shiftStartBefore,
       minimumRate: sourceRule?.minimumRate,
-      percentageBaseRate: sourceRule?.percentageBaseRate
+      percentageBaseRate: sourceRule?.percentageBaseRate,
+      origin: sourceRule?.origin
     )
+  }
+
+  /// Whether the user added this rule on top of a collective agreement.
+  var isLocal: Bool { sourceRule?.isLocal ?? false }
+
+  /// The rule tagged as one the user added on top of an agreement.
+  func markedLocal() -> Self {
+    var copy = self
+    var source = sourceRule ?? toSupplementRule()
+    source.origin = .local
+    copy.sourceRule = source
+    return copy
   }
 
   /// Human-readable summary of days

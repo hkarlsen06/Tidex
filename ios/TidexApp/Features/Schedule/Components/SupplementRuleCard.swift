@@ -12,6 +12,9 @@ struct CustomSupplementRuleWithId: Identifiable, Equatable {
   var percent: Double?
   /// true = user-added or modified, false/nil = from tariff (predefined)
   var isCustom: Bool
+  /// A copy of a job rule the user added on top of an agreement. It saves as a custom rule, and
+  /// the card calls it "Added by you".
+  var isLocal = false
   var sourceRule: SupplementRule?
 
   /// Initialize from a CustomSupplementRule
@@ -38,6 +41,7 @@ struct CustomSupplementRuleWithId: Identifiable, Equatable {
     rate: Double? = nil,
     percent: Double? = nil,
     isCustom: Bool = true,
+    isLocal: Bool = false,
     sourceRule: SupplementRule? = nil
   ) {
     self.id = id
@@ -46,6 +50,7 @@ struct CustomSupplementRuleWithId: Identifiable, Equatable {
     self.rate = rate
     self.percent = percent
     self.isCustom = isCustom
+    self.isLocal = isLocal
     self.sourceRule = sourceRule
   }
 
@@ -140,6 +145,7 @@ struct ShiftSupplementRuleCard: View {
   }
 
   private var badgeTitle: LocalizedStringResource {
+    if rule.isLocal { return .supplementsLocal }
     if rule.isCustom { return .supplementsCustom }
     return isAgreementShift ? .supplementsTariff : .supplementsJob
   }

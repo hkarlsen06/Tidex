@@ -33,8 +33,8 @@ enum PayChangeItem: Hashable, CaseIterable {
   var sections: Set<WageSnapshotEditorSection> {
     switch self {
     case .wage: [.wage]
-    case .payGrade: [.wage, .supplements]
-    case .supplements: [.supplements]
+    case .payGrade: [.wage, .supplements, .localSupplements]
+    case .supplements: [.supplements, .localSupplements]
     case .overtime: [.overtime]
     case .tax: [.tax]
     case .breaks: [.breaks]

@@ -12,6 +12,8 @@ struct WageEditorDraft {
   var tariffTypeId: String?
   var tariffVersion: TariffVersion?
   var isLoadingTariff = false
+  /// Every row of the entry's rules. On an agreement only the rows tagged local are saved, and
+  /// the agreement's own rules come from the tariff.
   var supplements: [OnboardingSupplementRule] = []
   var overtimeEnabled = false
   var overtimeThresholdHours = OvertimeConfig.defaultWeeklyThresholdHours
@@ -24,12 +26,19 @@ struct WageEditorDraft {
   var breakMethod: BreakMethod = .proportional
   var breakThresholdHours = 5.5
   var breakDeductionMinutes = 30
+  /// Minutes after the shift starts when a `.fixedOffset` break begins.
+  var breakOffsetMinutes = WageEditorDraft.defaultBreakOffsetMinutes
   var taxEnabled = false
   var taxPercentage: Double = 0
 
   private var untouchedSupplements:
     (rows: [OnboardingSupplementRule], saved: SupplementRulesSnapshot)?
+  /// The local rows an agreement entry opened with, and the rules they saved as.
+  private var untouchedLocal: (rows: [OnboardingSupplementRule], saved: [SupplementRule])?
   private var untouchedOvertime: (edited: OvertimeConfig, saved: OvertimeConfig)?
+
+  /// Where a fixed-time break starts when the entry has no saved offset.
+  static let defaultBreakOffsetMinutes = 120
 
   /// Agreements are Norwegian. A job already on one keeps the option.
   static func offersAgreements(currency: String, existing wageLevel: Int?) -> Bool {
@@ -67,8 +76,15 @@ struct WageEditorDraft {
       }
       return SupplementRulesSnapshot(rules: supplements.map { $0.toSupplementRule() })
     }
-    if usesSavedTariffRates { return savedTariffSupplements }
-    return tariffVersion?.supplements ?? SupplementRulesSnapshot(rules: [])
+    // The agreement's rules follow the tariff level and version. The user's local rules stay.
+    let agreement =
+      usesSavedTariffRates
+      ? savedTariffSupplements : tariffVersion?.supplements ?? SupplementRulesSnapshot(rules: [])
+    let rows = supplements.filter(\.isLocal)
+    let local =
+      untouchedLocal.flatMap { $0.rows == rows ? $0.saved : nil }
+      ?? rows.map { $0.toSupplementRule() }
+    return SupplementRulesSnapshot(rules: agreement.rules.agreementRules + local)
   }
 
   var canSave: Bool {
@@ -113,6 +129,7 @@ struct WageEditorDraft {
       breakMethod: breakEnabled && breakMethod == .none ? .proportional : breakMethod,
       breakThresholdHours: breakThresholdHours,
       breakDeductionMinutes: breakDeductionMinutes,
+      breakOffsetMinutes: breakMethod == .fixedOffset ? breakOffsetMinutes : nil,
       tariffTypeId: usesTariff
         ? (usesSavedTariffRates ? source?.tariff_type_id : tariffTypeId) : nil
     )
@@ -139,9 +156,14 @@ struct WageEditorDraft {
     wageLevel = input.wageLevel ?? 1
     customWage = input.hourlyWage
     tariffTypeId = input.tariffTypeId
-    // A custom job's copied agreement rules show with the user's combinations.
-    supplements = input.supplements.rules.withUserCombinations().map(OnboardingSupplementRule.init)
+    // A custom job's copied agreement rules show with the user's combinations. A local rule has
+    // none to resolve.
+    let rules = input.supplements.rules
+    supplements = (rules.agreementRules.withUserCombinations() + rules.localRules)
+      .map(OnboardingSupplementRule.init)
     savedTariffSupplements = input.supplements
+    let localRows = supplements.filter(\.isLocal)
+    untouchedLocal = (localRows, rules.localRules)
     // Switching an agreement entry to custom pay saves the rows, which carry the user's combinations.
     untouchedSupplements = input.wageLevel == nil ? (supplements, input.supplements) : nil
     setOvertime(input.overtime)
@@ -152,6 +174,7 @@ struct WageEditorDraft {
     breakMethod = input.breakMethod
     breakThresholdHours = input.breakThresholdHours
     breakDeductionMinutes = input.breakDeductionMinutes
+    breakOffsetMinutes = input.breakOffsetMinutes ?? Self.defaultBreakOffsetMinutes
   }
 
   private mutating func setOvertime(_ overtime: OvertimeConfig) {

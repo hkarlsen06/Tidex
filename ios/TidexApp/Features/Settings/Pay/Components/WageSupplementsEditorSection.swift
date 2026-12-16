@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Supplement rules for a wage snapshot. Tariff rules are read-only. Custom rules can be
-/// added, edited and deleted.
+/// Supplement rules for a wage snapshot. On an agreement the agreement's rules are read-only and
+/// the user's local rules on top of them can be added, edited and deleted. On custom pay every
+/// rule can be.
 struct SupplementsEditorSection: View {
   let usePreset: Bool
   let presetRules: [SupplementRule]
@@ -22,16 +23,7 @@ struct SupplementsEditorSection: View {
 
         Spacer()
 
-        if !usePreset {
-          Button(action: onAdd) {
-            Image(systemName: "plus")
-              .font(.tidexBodyMedium)
-              .foregroundStyle(Color.tidexBlueText)
-              .frame(minWidth: 44, minHeight: 44)
-          }
-          .buttonStyle(TidexPressStyle())
-          .accessibilityLabel(Text(.supplementsAddRule))
-        }
+        if !usePreset { addButton }
       }
 
       if usePreset {
@@ -40,11 +32,14 @@ struct SupplementsEditorSection: View {
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexTextSecondary)
 
-        ForEach(SupplementRate.rows(presetRules).enumerated(), id: \.offset) { _, rate in
+        ForEach(SupplementRate.rows(presetRules.agreementRules).enumerated(), id: \.offset) {
+          _, rate in
           SupplementRateRow(rate: rate, currency: currency, style: .agreement)
             .padding(Spacing.xs)
             .background(Color.tidexSurfaceSecondary, in: .rect(cornerRadius: CornerRadius.sm))
         }
+
+        localSupplements
       } else {
         // Editable custom supplements
         customSupplements
@@ -52,6 +47,53 @@ struct SupplementsEditorSection: View {
     }
     .tidexContainerMargins()
     .sensoryFeedback(.impact(weight: .light), trigger: supplements.count)
+  }
+
+  private var addButton: some View {
+    Button(action: onAdd) {
+      Image(systemName: "plus")
+        .font(.tidexBodyMedium)
+        .foregroundStyle(Color.tidexBlueText)
+        .frame(minWidth: 44, minHeight: 44)
+    }
+    .buttonStyle(TidexPressStyle())
+    .accessibilityLabel(Text(.supplementsAddRule))
+  }
+
+  /// The user's own rules on top of an agreement.
+  private var localSupplements: some View {
+    VStack(alignment: .leading, spacing: Spacing.xs) {
+      HStack {
+        Text(.supplementsLocal)
+          .font(.tidexLabelStrong)
+          .foregroundStyle(Color.tidexTextPrimary)
+          .accessibilityAddTraits(.isHeader)
+
+        Spacer()
+
+        addButton
+      }
+
+      Text(.supplementsLocalHint)
+        .font(.tidexFootnote)
+        .foregroundStyle(Color.tidexTextSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+
+      ForEach(supplements.filter(\.isLocal)) { rule in
+        ruleRow(rule)
+      }
+    }
+    .padding(.top, Spacing.sm)
+  }
+
+  private func ruleRow(_ rule: OnboardingSupplementRule) -> some View {
+    EditableSupplementRow(rule: rule, currency: currency) {
+      onEdit(rule)
+    } onDelete: {
+      MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
+        supplements.removeAll { $0.id == rule.id }
+      }
+    }
   }
 
   @ViewBuilder
@@ -66,13 +108,7 @@ struct SupplementsEditorSection: View {
         .clipShape(RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous))
     } else {
       ForEach(supplements) { rule in
-        EditableSupplementRow(rule: rule, currency: currency) {
-          onEdit(rule)
-        } onDelete: {
-          MotionTokens.animate(.feedback, reduceMotion: reduceMotion) {
-            supplements.removeAll { $0.id == rule.id }
-          }
-        }
+        ruleRow(rule)
       }
     }
   }

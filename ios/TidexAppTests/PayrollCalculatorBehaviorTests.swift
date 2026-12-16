@@ -132,6 +132,18 @@ final class PayrollCalculatorBehaviorTests: XCTestCase {
     XCTAssertEqual(editable.first?.to, "03:00")
   }
 
+  func testAShiftsCopyOfALocalJobRuleIsACustomRuleWithoutOrigin() {
+    let agreement = SupplementRule(days: [1, 2, 3, 4, 5], from: "18:00", to: "24:00", rate: 20)
+    let local = SupplementRule(
+      days: [1, 2, 3, 4, 5], from: "19:00", to: "23:00", rate: 12, origin: .local)
+    let copied = ApplicableSupplements.getApplicableSupplements(
+      startTime: "16:00", endTime: "23:00", weekday: 4, rules: [agreement, local])
+
+    XCTAssertEqual(copied.map(\.isCustom), [false, true])
+    XCTAssertEqual(copied.map(\.isLocal), [false, true])
+    XCTAssertTrue(copied.allSatisfy { $0.sourceRule?.origin == nil })
+  }
+
   func testMinutePrecisionIsPreservedForPayAndAccumulatedHours() {
     let computed = PayrollCalculator.computeShift(
       TestFixtures.shift(shiftDate: "2026-02-02", startTime: "08:00", endTime: "08:01"),

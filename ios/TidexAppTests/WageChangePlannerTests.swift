@@ -269,6 +269,193 @@ final class WageChangePlannerTests: XCTestCase {
       tax_percentage: input.taxPercentage, break_enabled: input.breakEnabled,
       break_method: input.breakMethod.rawValue,
       break_threshold_hours: input.breakThresholdHours,
-      break_deduction_minutes: input.breakDeductionMinutes, created_at: nil)
+      break_deduction_minutes: input.breakDeductionMinutes,
+      break_offset_minutes: input.savedBreakOffsetMinutes, created_at: nil)
+  }
+}
+
+// MARK: - Supplements on top of an agreement and breaks at a set time
+
+extension WageChangePlannerTests {
+  func testALocalRuleAddedToOneEntryReachesALaterEntryWithANewerAgreement() throws {
+    let first = agreementEntry(id: "first", rules: [agreementRule(40)])
+    let later = agreementEntry(id: "later", fromDate: "2027-01-01", rules: [agreementRule(45)])
+    var settings = WageSnapshotEditorInput(from: first)
+    settings.supplements = SupplementRulesSnapshot(rules: [agreementRule(40), nightRule()])
+
+    let writes = try WageChangePlanner.writes(
+      for: .correcting(snapshotId: "first"), settings: settings, in: [first, later])
+    let result = applying(writes, to: [first, later])
+
+    XCTAssertEqual(
+      entry(on: "2026-12-01", in: result)?.supplements.rules, [agreementRule(40), nightRule()])
+    XCTAssertEqual(
+      entry(on: "2027-01-15", in: result)?.supplements.rules, [agreementRule(45), nightRule()])
+  }
+
+  func testAnEntryWhoseLocalRulesDifferKeepsThem() throws {
+    let first = agreementEntry(id: "first", rules: [agreementRule(40)])
+    let later = agreementEntry(
+      id: "later", fromDate: "2027-01-01", rules: [agreementRule(45), nightRule(rate: 25)])
+    var settings = WageSnapshotEditorInput(from: first)
+    settings.supplements = SupplementRulesSnapshot(rules: [agreementRule(40), nightRule()])
+
+    let writes = try WageChangePlanner.writes(
+      for: .correcting(snapshotId: "first"), settings: settings, in: [first, later])
+    let result = applying(writes, to: [first, later])
+
+    XCTAssertEqual(
+      entry(on: "2026-12-01", in: result)?.supplements.rules, [agreementRule(40), nightRule()])
+    XCTAssertEqual(
+      entry(on: "2027-01-15", in: result)?.supplements.rules,
+      [agreementRule(45), nightRule(rate: 25)])
+  }
+
+  func testAnAgreementUpdateDoesNotTouchTheLocalRules() throws {
+    let first = agreementEntry(id: "first", rules: [agreementRule(40), nightRule()])
+    var settings = WageSnapshotEditorInput(from: first)
+    settings.supplements = SupplementRulesSnapshot(rules: [agreementRule(45), nightRule()])
+
+    let writes = try WageChangePlanner.writes(
+      for: .correcting(snapshotId: "first"), settings: settings, in: [first])
+
+    guard case .update(_, let written) = try XCTUnwrap(writes.first) else {
+      return XCTFail("Expected an update")
+    }
+    XCTAssertEqual(written.supplements.rules, [agreementRule(45), nightRule()])
+  }
+
+  // MARK: Break at a set time
+
+  func testTheOffsetIsComparedAndCopiedWithTheBreakSettings() throws {
+    let fixed = TestFixtures.wageSnapshot(
+      id: "fixed", fromDate: "2027-02-01", breakMethod: "fixed_offset", breakOffsetMinutes: 90)
+    var settings = WageSnapshotEditorInput(from: fixed)
+    settings.breakOffsetMinutes = 150
+
+    XCTAssertEqual(
+      settings.sectionsDiffering(from: WageSnapshotEditorInput(from: fixed)), [.breaks])
+    let writes = try WageChangePlanner.writes(
+      for: .correcting(snapshotId: "fixed"), settings: settings, in: [baseline, fixed])
+    let result = applying(writes, to: [baseline, fixed])
+    XCTAssertEqual(entry(on: "2027-02-15", in: result)?.break_offset_minutes, 150)
+  }
+
+  func testAnOffsetThatAnotherMethodDoesNotSaveIsNotAChange() {
+    var settings = WageSnapshotEditorInput(from: baseline)
+    settings.breakOffsetMinutes = 150
+
+    XCTAssertTrue(settings.sectionsDiffering(from: WageSnapshotEditorInput(from: baseline)).isEmpty)
+  }
+
+  private func agreementRule(_ rate: Double) -> SupplementRule {
+    SupplementRule(days: [6], from: "00:00", to: "24:00", rate: rate)
+  }
+
+  private func nightRule(rate: Double = 20) -> SupplementRule {
+    SupplementRule(days: [1, 2, 3, 4, 5], from: "22:00", to: "24:00", rate: rate, origin: .local)
+  }
+
+  private func agreementEntry(id: String, fromDate: String? = nil, rules: [SupplementRule])
+    -> WageSnapshot
+  {
+    TestFixtures.agreementWageSnapshot(id: id, fromDate: fromDate, supplements: rules)
+  }
+}
+
+final class WageEditorDraftTests: XCTestCase {
+  private let agreement = SupplementRule(days: [6], from: "00:00", to: "24:00", rate: 40)
+  private let local = SupplementRule(
+    days: [1, 2, 3, 4, 5], from: "00:00", to: "06:00", rate: 110, origin: .local)
+
+  private func version(_ rules: [SupplementRule]) -> TariffVersion {
+    TariffVersion(
+      id: "version", tariff_type_id: "hotel", effective_date: "2026-01-01", name: nil,
+      rates: ["3": 220, "4": 240], supplements: SupplementRulesSnapshot(rules: rules),
+      overtime: nil)
+  }
+
+  func testANewPayGradeAndAgreementVersionKeepTheLocalRules() {
+    let entry = TestFixtures.agreementWageSnapshot(supplements: [agreement, local])
+    var draft = WageEditorDraft(source: entry, canUseTariff: true)
+    draft.usesSavedTariffRates = false
+    draft.wageLevel = 4
+    let newer = SupplementRule(days: [6], from: "00:00", to: "24:00", rate: 45)
+    draft.tariffVersion = version([newer])
+
+    XCTAssertEqual(draft.input(fromDate: nil).supplements.rules, [newer, local])
+  }
+
+  func testALocalRuleAddedOnAnAgreementSavesAfterTheAgreementsRulesWithItsTag() {
+    let entry = TestFixtures.agreementWageSnapshot(supplements: [agreement])
+    var draft = WageEditorDraft(source: entry, canUseTariff: true)
+    draft.supplements.append(
+      OnboardingSupplementRule(
+        days: [1], fromTime: "18:00", toTime: "21:00", type: .fixed, value: 22
+      ).markedLocal())
+
+    let saved = draft.input(fromDate: nil).supplements.rules
+    XCTAssertEqual(saved.first, agreement)
+    XCTAssertEqual(saved.last?.rate, 22)
+    XCTAssertEqual(saved.last?.origin, .local)
+  }
+
+  func testUntouchedLocalRulesSaveExactlyAsStored() {
+    let stored = SupplementRule(
+      days: [1, 2], from: "00:00", to: "06:00", rate: 110, stackingGroup: "agreement-group",
+      origin: .local)
+    let entry = TestFixtures.agreementWageSnapshot(supplements: [agreement, stored])
+    let draft = WageEditorDraft(source: entry, canUseTariff: true)
+
+    XCTAssertEqual(draft.input(fromDate: nil).supplements.rules, [agreement, stored])
+  }
+
+  func testCustomPayChangedToAnAgreementCarriesOnlyTheRulesTaggedLocal() {
+    let custom = SupplementRule(days: [6], from: "00:00", to: "24:00", rate: 30)
+    let entry = TestFixtures.wageSnapshot(supplements: [custom, local])
+    var draft = WageEditorDraft(source: entry, canUseTariff: true)
+    draft.usePreset = true
+    draft.usesSavedTariffRates = false
+    draft.wageLevel = 3
+    draft.tariffVersion = version([agreement])
+
+    XCTAssertEqual(draft.input(fromDate: nil).supplements.rules, [agreement, local])
+  }
+
+  func testAnAgreementChangedToCustomPayKeepsEveryRuleAndTheLocalTag() {
+    let entry = TestFixtures.agreementWageSnapshot(supplements: [agreement, local])
+    var draft = WageEditorDraft(source: entry, canUseTariff: true)
+    draft.usePreset = false
+
+    let saved = draft.input(fromDate: nil).supplements.rules
+    XCTAssertEqual(saved.count, 2)
+    XCTAssertEqual(saved.last?.rate, 110)
+    XCTAssertEqual(saved.last?.origin, .local)
+  }
+
+  func testPickingTheFixedTimeBreakWithNoSavedOffsetStartsAtTwoHours() {
+    var draft = WageEditorDraft(source: TestFixtures.wageSnapshot(), canUseTariff: false)
+    draft.breakMethod = .fixedOffset
+
+    XCTAssertEqual(draft.input(fromDate: nil).breakOffsetMinutes, 120)
+  }
+
+  func testTheOffsetIsSavedOnlyWithTheFixedTimeBreak() {
+    let entry = TestFixtures.wageSnapshot(breakMethod: "fixed_offset", breakOffsetMinutes: 90)
+    var draft = WageEditorDraft(source: entry, canUseTariff: false)
+    XCTAssertEqual(draft.input(fromDate: nil).savedBreakOffsetMinutes, 90)
+
+    draft.breakMethod = .endOfShift
+    XCTAssertNil(draft.input(fromDate: nil).savedBreakOffsetMinutes)
+  }
+
+  func testTurningBreaksOffKeepsTheOffsetTheServerRequiresWithTheMethod() {
+    let entry = TestFixtures.wageSnapshot(breakMethod: "fixed_offset", breakOffsetMinutes: 90)
+    var draft = WageEditorDraft(source: entry, canUseTariff: false)
+    draft.breakEnabled = false
+
+    let input = draft.input(fromDate: nil)
+    XCTAssertEqual(input.breakMethod, .fixedOffset)
+    XCTAssertEqual(input.savedBreakOffsetMinutes, 90)
   }
 }

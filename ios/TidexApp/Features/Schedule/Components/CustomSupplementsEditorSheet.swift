@@ -59,7 +59,10 @@ enum ApplicableSupplements {
         to: clockTime(min(end, window.to), isEnd: true),
         rate: window.rule.rate,
         percent: window.rule.percent,
-        isCustom: false,
+        // A shift's own rules never carry `origin`, because the server treats a shift that has it
+        // as needing the newest app. A local job rule becomes the user's own rule.
+        isCustom: window.rule.isLocal,
+        isLocal: window.rule.isLocal,
         sourceRule: SupplementRule(
           days: Array(1...7), from: window.rule.from, to: window.rule.to,
           stackingGroup: window.rule.stackingGroup, shiftStartBefore: window.rule.shiftStartBefore,
@@ -530,7 +533,7 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
     }
 
     // If all rules are non-custom (tariff) and unchanged from original tariff, return nil
-    if !hadCustomSupplements, rules.allSatisfy({ !$0.isCustom }) {
+    if !hadCustomSupplements, rules.allSatisfy({ !$0.isCustom || $0.isLocal }) {
       // Check if rules match exactly what we'd get from tariff
       let tariffApplicable = ApplicableSupplements.getApplicableSupplements(
         startTime: shift.startTime,

@@ -14,6 +14,7 @@ enum TestFixtures {
     breakMethod: String? = nil,
     breakThresholdHours: Double? = nil,
     breakDeductionMinutes: Int? = nil,
+    breakOffsetMinutes: Int? = nil,
     jobId: String? = nil,
     overtime: OvertimeConfig = .disabled
   ) -> WageSnapshot {
@@ -33,6 +34,31 @@ enum TestFixtures {
       break_method: breakMethod,
       break_threshold_hours: breakThresholdHours,
       break_deduction_minutes: breakDeductionMinutes,
+      break_offset_minutes: breakOffsetMinutes,
+      created_at: nil
+    )
+  }
+
+  /// A snapshot on pay grade 3 of a collective agreement.
+  static func agreementWageSnapshot(
+    id: String = UUID().uuidString,
+    fromDate: String? = nil,
+    supplements: [SupplementRule]
+  ) -> WageSnapshot {
+    WageSnapshot(
+      id: id,
+      user_id: "user-1",
+      from_date: fromDate,
+      hourly_wage: 220,
+      wage_level: 3,
+      tariff_type_id: "hotel",
+      supplements: SupplementRulesSnapshot(rules: supplements),
+      tax_enabled: nil,
+      tax_percentage: nil,
+      break_enabled: nil,
+      break_method: nil,
+      break_threshold_hours: nil,
+      break_deduction_minutes: nil,
       created_at: nil
     )
   }

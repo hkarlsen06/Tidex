@@ -112,11 +112,11 @@ struct WageSnapshotEditorSheet: View {
     return changedSections.union([.supplements, .overtime])
   }
 
+  /// The supplements section edits the agreement's rules and the user's local ones together, so
+  /// the local section has no screen of its own.
   private var visibleSections: [WageSnapshotEditorSection] {
-    guard let changedSections else { return WageSnapshotEditorSection.allCases }
-    return WageSnapshotEditorSection.allCases.filter { section in
-      changedSections.contains(section)
-        && !(section == .supplements && isOnAgreementRates && changedSections.contains(.wage))
+    WageSnapshotEditorSection.allCases.filter { section in
+      section != .localSupplements && changedSections?.contains(section) != false
     }
   }
 
@@ -199,7 +199,8 @@ struct WageSnapshotEditorSheet: View {
             draft.supplements[index] = rule
           }
         } else {
-          draft.supplements.append(rule)
+          // A rule added on an agreement is the user's own on top of it.
+          draft.supplements.append(isOnAgreementRates ? rule.markedLocal() : rule)
         }
         showingSupplementEditor = false
         editingSupplementRule = nil
@@ -313,7 +314,7 @@ extension WageSnapshotEditorSheet {
     case .wage:
       WageEditorWageSection(draft: $draft, date: date, currency: userCurrency)
         .tidexContainerMargins()
-    case .supplements:
+    case .supplements, .localSupplements:
       supplementsSection
     case .overtime:
       OvertimeEditorSection(draft: $draft, currency: userCurrency)
@@ -328,7 +329,8 @@ extension WageSnapshotEditorSheet {
         enabled: $draft.breakEnabled,
         method: $draft.breakMethod,
         thresholdHours: $draft.breakThresholdHours,
-        deductionMinutes: $draft.breakDeductionMinutes
+        deductionMinutes: $draft.breakDeductionMinutes,
+        offsetMinutes: $draft.breakOffsetMinutes
       )
       .tidexContainerMargins()
     }
@@ -336,7 +338,7 @@ extension WageSnapshotEditorSheet {
 
   private var supplementsSection: some View {
     SupplementsEditorSection(
-      usePreset: draft.usePreset,
+      usePreset: isOnAgreementRates,
       presetRules: draft.resolvedSupplements.rules,
       supplements: $draft.supplements,
       currency: userCurrency,

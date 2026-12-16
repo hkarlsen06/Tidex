@@ -2,8 +2,10 @@ import Foundation
 
 // MARK: - Editor Input Model
 
+/// `supplements` holds the rules without `origin`. `localSupplements` holds the ones the user
+/// added on top of an agreement.
 enum WageSnapshotEditorSection: Hashable, CaseIterable {
-  case wage, supplements, overtime, tax, breaks
+  case wage, supplements, localSupplements, overtime, tax, breaks
 
   /// Where a new change made on `from` starts by default. Tax is never back-dated onto a payout
   /// already received.
@@ -31,9 +33,10 @@ struct WageSnapshotEditorInput: Equatable {
   /// Tariff type ID when using tariff rates (e.g., "hk_retail")
   var tariffTypeId: String?
 
-  /// The offset to store. Only a fixed break has one, so another method saves none.
+  /// The offset to store. Only a fixed break has one, so another method saves none. It stays
+  /// while breaks are off, because the server requires it with the method.
   var savedBreakOffsetMinutes: Int? {
-    breakEnabled && breakMethod == .fixedOffset ? breakOffsetMinutes : nil
+    breakMethod == .fixedOffset ? breakOffsetMinutes : nil
   }
 
   init(effectiveDate: Date, snapshots: [WageSnapshot]) {
@@ -54,7 +57,8 @@ struct WageSnapshotEditorInput: Equatable {
     where hasSameSettings(as: original, in: section)
       || section == .supplements
         // A custom job's editor shows copied agreement rules with the user's combinations.
-        && supplements.rules == original.supplements.rules.withUserCombinations()
+        && supplements.rules.agreementRules
+          == original.supplements.rules.agreementRules.withUserCombinations()
     {
       result.copySettings(in: section, from: replacement)
     }
@@ -67,7 +71,9 @@ struct WageSnapshotEditorInput: Equatable {
       hourlyWage == other.hourlyWage && wageLevel == other.wageLevel
         && tariffTypeId == other.tariffTypeId
     case .supplements:
-      supplements == other.supplements
+      supplements.rules.agreementRules == other.supplements.rules.agreementRules
+    case .localSupplements:
+      supplements.rules.localRules == other.supplements.rules.localRules
     case .overtime:
       overtime == other.overtime
     case .tax:
@@ -87,7 +93,11 @@ struct WageSnapshotEditorInput: Equatable {
       wageLevel = other.wageLevel
       tariffTypeId = other.tariffTypeId
     case .supplements:
-      supplements = other.supplements
+      supplements = SupplementRulesSnapshot(
+        rules: other.supplements.rules.agreementRules + supplements.rules.localRules)
+    case .localSupplements:
+      supplements = SupplementRulesSnapshot(
+        rules: supplements.rules.agreementRules + other.supplements.rules.localRules)
     case .overtime:
       overtime = other.overtime
     case .tax:

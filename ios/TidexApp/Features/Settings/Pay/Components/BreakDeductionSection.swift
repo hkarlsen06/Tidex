@@ -10,6 +10,8 @@ struct BreakDeductionSection: View {
   @Binding var method: BreakMethod
   @Binding var thresholdHours: Double
   @Binding var deductionMinutes: Int
+  /// Minutes after the shift starts when a `.fixedOffset` break begins.
+  @Binding var offsetMinutes: Int
   @State private var isAdvancedExpanded = false
 
   var body: some View {
@@ -68,6 +70,10 @@ struct BreakDeductionSection: View {
           deductionInput
 
           breakMethodPicker
+
+          if method == .fixedOffset {
+            offsetInput
+          }
 
           Text(.settingsPayEditorBreakMethodGuidance)
             .font(.tidexFootnote)
@@ -183,6 +189,44 @@ struct BreakDeductionSection: View {
     formatter.locale = Locale(identifier: Locale.current.identifier)
     let formatted = formatter.string(from: NSNumber(value: hours)) ?? "\(hours)"  // swiftlint:disable:this explicit_type_interface legacy_objc_type line_length
     return String(localized: .settingsPayBreakHoursDecimal(formatted))
+  }
+
+  // MARK: - Offset Input
+
+  @ViewBuilder
+  private var offsetInput: some View {
+    VStack(alignment: .leading, spacing: Spacing.xs) {
+      Text(.settingsPayEditorBreakOffset)
+        .font(.tidexLabel)
+        .foregroundStyle(Color.tidexTextSecondary)
+
+      inputLayout {
+        Text(formatOffset(offsetMinutes))
+          .monospacedDigit()
+          .font(.tidexBodyMedium)
+          .foregroundStyle(Color.tidexTextPrimary)
+          .frame(maxWidth: .infinity, alignment: .leading)
+
+        Stepper("", value: $offsetMinutes, in: 0...720, step: 15)
+          .labelsHidden()
+          .accessibilityLabel(Text(.settingsPayEditorBreakOffset))
+          .accessibilityValue(formatOffset(offsetMinutes))
+      }
+      .padding(Spacing.sm)
+      .background(Color.tidexSurfaceSecondary)
+      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.md, style: .continuous))
+
+      Text(.settingsPayEditorBreakOffsetFooter)
+        .font(.tidexFootnote)
+        .foregroundStyle(Color.tidexTextSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+  }
+
+  /// "2 hr, 30 min" in the app's language.
+  private func formatOffset(_ minutes: Int) -> String {
+    Duration.seconds(minutes * 60).formatted(
+      .units(allowed: [.hours, .minutes], width: .abbreviated).locale(.appLocale))
   }
 
   // MARK: - Deduction Input
@@ -344,7 +388,8 @@ private struct BreakMethodRow: View {
       enabled: .constant(true),
       method: .constant(.proportional),
       thresholdHours: .constant(5.5),
-      deductionMinutes: .constant(30)
+      deductionMinutes: .constant(30),
+      offsetMinutes: .constant(120)
     )
     .padding()
   }
