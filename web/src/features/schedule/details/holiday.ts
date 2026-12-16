@@ -1,5 +1,5 @@
 import { addDays, isNorwegianPublicHolidayDate } from "@payroll";
-import { shiftMinutes } from "./supplements";
+import { type EditorRule, shiftMinutes } from "./supplements";
 
 // HolidaySupplementSuggestion.swift: a +100% supplement the shift supplements editor offers
 // when a shift touches a Norwegian public holiday.
@@ -28,3 +28,28 @@ export function holidayWindow(
   return null;
 }
 
+/**
+ * The holiday supplement the user added before the shift's times changed, moved to the new holiday
+ * hours. A second one would pay the hours they share twice. A rule that pays none of these hours,
+ * such as one for the evening before a holiday, is a different supplement. A job's own rule is
+ * never taken for it.
+ */
+export function earlierHolidayRule(
+  window: { from: string; to: string },
+  rules: readonly EditorRule[],
+  addsOnTop: (rule: EditorRule) => boolean,
+): EditorRule | null {
+  const rule = rules.find(
+    (r) => r.isCustom && !r.local && addsOnTop(r) && r.percent === HOLIDAY_PERCENT && sharesHours(r, window),
+  );
+  return rule ? { ...rule, from: window.from, to: window.to } : null;
+}
+
+function sharesHours(rule: { from: string; to: string }, window: { from: string; to: string }): boolean {
+  const ruleMinutes = rule.from === rule.to ? null : shiftMinutes(rule.from, rule.to);
+  const holiday = shiftMinutes(window.from, window.to);
+  if (!ruleMinutes || !holiday) return false;
+  const [start, end] = ruleMinutes;
+  // A rule that runs past midnight also covers the early hours of the holiday.
+  return [0, 1440].some((day) => start - day < holiday[1] && holiday[0] < end - day);
+}

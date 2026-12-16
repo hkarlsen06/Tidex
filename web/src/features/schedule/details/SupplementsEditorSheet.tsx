@@ -18,7 +18,7 @@ import {
   supplementsToSave,
   withAddsOnTop,
 } from "./supplements";
-import { HOLIDAY_PERCENT } from "./holiday";
+import { HOLIDAY_PERCENT, earlierHolidayRule } from "./holiday";
 import { holidaySuggestion, isHolidayAccepted } from "./holidayOffer";
 
 /** `reset` marks a shift that had its own supplements and was set back to the job's, which must stay savable. */
@@ -80,9 +80,12 @@ export function SupplementsEditorSheet({
 
   // Offered until the shift has it; a collective agreement's own groups are never mixed with it.
   const holiday = isAgreement ? null : holidaySuggestion(shift);
-  const offerHoliday = holiday && !isHolidayAccepted(holiday, state.visible, (rule) => combinationOf(rule) === "addsOnTop") ? holiday : null;
+  const addsOnTop = (rule: EditorRule) => combinationOf(rule) === "addsOnTop";
+  const offerHoliday = holiday && !isHolidayAccepted(holiday, state.visible, addsOnTop) ? holiday : null;
   const addHoliday = () => {
     if (!offerHoliday) return;
+    const earlier = earlierHolidayRule(offerHoliday, state.visible, addsOnTop);
+    if (earlier) return setEditing({ rule: earlier });
     const rule: EditorRule = { key: newId(), from: offerHoliday.from, to: offerHoliday.to, percent: HOLIDAY_PERCENT, isCustom: true };
     setEditing({ rule: withAddsOnTop(rule, true, newId), isNew: true });
   };

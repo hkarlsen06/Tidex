@@ -428,7 +428,11 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
 
       Button {
         impactHaptic.impactOccurred()
-        ruleEditor = .add(prefill: suggestion.draftRule())
+        if let earlier = suggestion.earlierRule(in: rules) {
+          ruleEditor = .edit(earlier)
+        } else {
+          ruleEditor = .add(prefill: suggestion.draftRule())
+        }
       } label: {
         Text(.supplementsHolidayAdd)
           .font(.tidexLabel)
