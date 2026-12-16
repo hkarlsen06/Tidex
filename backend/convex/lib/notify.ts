@@ -676,6 +676,9 @@ const DIAGNOSTIC_ALERT_USER_ID = "032d8c2a-9af6-4777-99f0-24e2c4058bf3";
 const DIAGNOSTIC_ALERT_COOLDOWN_MS = 15 * 60_000;
 const SESSION_ATTEMPT_MS = 20_000;
 const quietDiagnostics = new Set(["initial_session_missing", "user_initiated_sign_out"]);
+// The app reports one failed foreground session fetch twice, from getSession and from the
+// foreground handler. Either report can arrive first.
+const sessionFailureReports = new Set(["session_fetch_failed", "foreground_session_failed"]);
 
 function isTransientBackgroundFailure(event: Doc<"auth_diagnostic_events">) {
   const { metadata } = event;
@@ -705,6 +708,31 @@ async function hasEarlierBackgroundFailure(ctx: MutationCtx, userId: string, ins
   return false;
 }
 
+async function hasOtherReportOfSameFailure(
+  ctx: MutationCtx, event: Doc<"auth_diagnostic_events">, userId: string, now: number,
+) {
+  if (!sessionFailureReports.has(event.event_type)) return false;
+  const recent = ctx.db
+    .query("auth_diagnostic_events")
+    .withIndex("by_user_occurred_at", (q) =>
+      q.eq("user_id", userId).gte("occurred_at", new Date(now - SESSION_ATTEMPT_MS).toISOString()),
+    )
+    .order("desc");
+  for await (const prior of recent) {
+    if (
+      prior.event_type !== event.event_type &&
+      sessionFailureReports.has(prior.event_type) &&
+      prior.severity === event.severity &&
+      // A background retry stays quiet on its first failure, so it can't stand in for this one.
+      !isTransientBackgroundFailure(prior) &&
+      prior.metadata?.install_id === event.metadata?.install_id &&
+      prior.error_kind === event.error_kind &&
+      prior.error_message === event.error_message
+    ) return true;
+  }
+  return false;
+}
+
 /** queue_auth_diagnostic_notification: pages the developer on warnings and errors. */
 export async function queueAuthDiagnostic(ctx: MutationCtx, event: Doc<"auth_diagnostic_events">) {
   const recipient = DIAGNOSTIC_ALERT_USER_ID;
@@ -713,6 +741,7 @@ export async function queueAuthDiagnostic(ctx: MutationCtx, event: Doc<"auth_dia
   if (event.event_type === "auth_state_changed" && event.auth_event === "signedOut") return;
   if ((event.severity !== "warning" && event.severity !== "error") || event.user_id === undefined) return;
   const now = Date.now();
+  if (await hasOtherReportOfSameFailure(ctx, event, event.user_id, now)) return;
   const background = isTransientBackgroundFailure(event);
   if (background && !(await hasEarlierBackgroundFailure(ctx, event.user_id, event.metadata.install_id, now))) return;
   // A background retry must never silence a foreground warning or an error.

@@ -111,7 +111,9 @@ test("unrelated diagnostics cannot hide a repeat timeout", async () => {
 test("foreground failures, missing sessions, errors and unexpected sign-outs alert immediately", async () => {
   const ctx = context();
   await recordAuthEvent._handler(ctx, { ...timeout, event_type: "foreground_session_failed" });
-  await recordAuthEvent._handler(ctx, { ...timeout, metadata: { ...timeout.metadata, is_missing_session_error: true } });
+  await recordAuthEvent._handler(ctx, {
+    ...timeout, error_message: "No session", metadata: { ...timeout.metadata, is_missing_session_error: true },
+  });
   await recordAuthEvent._handler(ctx, { ...timeout, severity: "error" });
   await recordAuthEvent._handler(ctx, { ...timeout, event_type: "revoked_session_detected" });
   await recordAuthEvent._handler(ctx, { ...timeout, event_type: "forced_unauthenticated" });
@@ -162,10 +164,59 @@ test("escalations, different failures and other users still alert during cooldow
   await recordAuthEvent._handler(ctx, warning);
   await recordAuthEvent._handler(ctx, { ...warning, severity: "error" });
   await recordAuthEvent._handler(ctx, { ...warning, error_kind: "ClerkAPIError" });
-  await recordAuthEvent._handler(ctx, { ...warning, event_type: "foreground_session_failed" });
+  await recordAuthEvent._handler(ctx, {
+    ...warning, event_type: "foreground_session_failed", error_message: "Not signed in",
+  });
   ctx.tables.users[0].id = "user-b";
   await recordAuthEvent._handler(ctx, warning);
   expect(ctx.tables.notifications_outbox).toHaveLength(5);
+});
+
+// The 2026-12-16 page: Cloudflare answered 520 and the app reported it from getSession and
+// from the foreground handler.
+const dropped = {
+  severity: "warning",
+  error_kind: "Failure",
+  error_message: "Unexpected response from the server (520)",
+  metadata: { install_id: "phone", app_lifecycle_state: "active" },
+};
+
+test("one failed foreground fetch pages once, whichever report arrives first", async () => {
+  for (const order of [
+    ["session_fetch_failed", "foreground_session_failed"],
+    ["foreground_session_failed", "session_fetch_failed"],
+  ]) {
+    const ctx = context();
+    setSystemTime(new Date("2026-12-16T14:30:03Z"));
+    for (const event_type of order) await recordAuthEvent._handler(ctx, { ...dropped, event_type });
+    expect(ctx.tables.auth_diagnostic_events).toHaveLength(2);
+    expect(ctx.tables.notifications_outbox.map((row) => row.title)).toEqual([`Tidex auth diagnostic: ${order[0]}`]);
+  }
+});
+
+test("a foreground failure still pages after another install, another failure, an escalation or a later attempt", async () => {
+  const foreground = { ...dropped, event_type: "foreground_session_failed" };
+  for (const [at, report] of [
+    ["2026-12-16T14:30:00Z", { ...foreground, metadata: { ...dropped.metadata, install_id: "tablet" } }],
+    ["2026-12-16T14:30:00Z", { ...foreground, error_message: "Unexpected response from the server (502)" }],
+    ["2026-12-16T14:30:00Z", { ...foreground, severity: "error" }],
+    ["2026-12-16T14:30:21Z", foreground],
+  ]) {
+    const ctx = context();
+    setSystemTime(new Date("2026-12-16T14:30:00Z"));
+    await recordAuthEvent._handler(ctx, { ...dropped, event_type: "session_fetch_failed" });
+    setSystemTime(new Date(at));
+    await recordAuthEvent._handler(ctx, report);
+    expect(ctx.tables.notifications_outbox).toHaveLength(2);
+  }
+});
+
+test("a quiet background failure cannot hide the foreground report", async () => {
+  const ctx = context();
+  await recordAuthEvent._handler(ctx, timeout);
+  await recordAuthEvent._handler(ctx, { ...timeout, event_type: "foreground_session_failed" });
+  expect(ctx.tables.notifications_outbox.map((row) => row.data_payload.event_type))
+    .toEqual(["foreground_session_failed"]);
 });
 
 test("debug and expected sign-out events remain quiet", async () => {
