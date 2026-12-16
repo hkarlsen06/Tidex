@@ -78,37 +78,26 @@ struct HolidaySupplementSuggestion: Equatable {
     rules.contains { $0.combination.isAddsOnTop && $0.from == from && $0.to == to }
   }
 
-  /// The holiday supplement the user added before the shift's times changed, moved to these hours.
-  /// A second one would pay the hours they share twice. A rule that pays none of these hours, such
-  /// as one for the evening before a holiday, is a different supplement. A job's own rule is never
-  /// taken for it.
+  /// The supplement this card added before the shift's times changed, moved to these hours. Only
+  /// the card's own group marks it, so the card never changes a rule the user added.
   func earlierRule(in rules: [CustomSupplementRuleWithId]) -> CustomSupplementRuleWithId? {
-    guard
-      var rule = rules.first(where: {
-        $0.isCustom && !$0.isLocal && $0.combination.isAddsOnTop && $0.percent == Self.percent
-          && sharesHours(with: $0)
-      })
-    else { return nil }
+    guard var rule = rules.first(where: { $0.combination == Self.combination }) else { return nil }
     rule.from = from
     rule.to = to
     return rule
   }
 
-  private func sharesHours(with rule: CustomSupplementRuleWithId) -> Bool {
-    guard rule.from != rule.to,
-      let (start, end) = WagePeriodBuilder.shiftMinutes(startTime: rule.from, endTime: rule.to),
-      let (holidayStart, holidayEnd) = WagePeriodBuilder.shiftMinutes(startTime: from, endTime: to)
-    else { return false }
-    // A rule that runs past midnight also covers the early hours of the holiday.
-    return [0, 24 * 60].contains { start - $0 < holidayEnd && holidayStart < end - $0 }
-  }
-
   /// The rule the editor opens with: +100% over the holiday hours, paid on top.
   func draftRule() -> CustomSupplementRuleWithId {
     var rule = CustomSupplementRuleWithId(from: from, to: to, percent: Self.percent)
-    rule.combination = .newAddOn()
+    rule.combination = Self.combination
     return rule
   }
+
+  /// One group for every rule the card adds. Only the highest rule in a group counts, so two
+  /// holiday supplements never pay the same hours twice.
+  private static let combination = SupplementCombination.addsOnTop(
+    SupplementCombination.addOnPrefix + "holiday")
 
   private static func nextDay(after date: Date) -> Date? {
     Calendar.gregorianCurrent.date(byAdding: .day, value: 1, to: date)

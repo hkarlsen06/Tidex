@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { earlierHolidayRule, holidayWindow } from "./holiday";
-import { combinationOf, type EditorRule, withAddsOnTop } from "./supplements";
+import { computeShift, type ShiftRow, type WageSnapshot } from "@payroll";
+import { earlierHolidayRule, holidayDraftRule, holidayWindow } from "./holiday";
+import { type EditorRule, supplementsToSave, withAddsOnTop } from "./supplements";
 
 const holidays = new Set(["2026-12-25", "2026-12-26"]);
 const isHoliday = (date: string) => holidays.has(date);
@@ -38,26 +39,29 @@ describe("holiday supplement window", () => {
 describe("holiday card", () => {
   let n = 0;
   const key = () => `k${n++}`;
-  const addsOnTop = (rule: EditorRule) => combinationOf(rule) === "addsOnTop";
-  const boxingDay = { from: "09:00", to: "15:00" };
   const jobRule: EditorRule = { key: "job", from: "08:00", to: "20:00", rate: 55, isCustom: false };
 
+  /** Supplement pay for a shift saved with these rules, at 200 an hour with no break. */
+  function supplementPay(date: string, start: string, end: string, rules: EditorRule[]) {
+    const custom = supplementsToSave({ visible: rules, hidden: [], hadCustom: true, modified: true, tariffApplicable: [] });
+    const shift = { id: "s", user_id: "u", job_id: "j", shift_date: date, start_time: start, end_time: end, custom_supplements: custom } as ShiftRow;
+    const snapshot = { hourly_wage: 200, supplements: { rules: [] }, break_enabled: false } as unknown as WageSnapshot;
+    return computeShift(shift, {}, [], snapshot).supplementPay;
+  }
+
   test("a shift that starts earlier gets its holiday supplement moved, so the shared hours are not paid twice", () => {
-    const earlier = withAddsOnTop({ key: "holiday", from: "10:00", to: "15:00", percent: 100, isCustom: true }, true, key);
-    expect(earlierHolidayRule(boxingDay, [jobRule, earlier], addsOnTop)).toEqual({ ...earlier, from: "09:00", to: "15:00" });
+    const earlier = holidayDraftRule({ from: "10:00", to: "15:00" }, "holiday");
+    const moved = earlierHolidayRule({ from: "09:00", to: "15:00" }, [jobRule, earlier]);
+    expect(moved?.key).toBe("holiday");
+    expect(supplementPay("2026-12-26", "09:00", "15:00", [jobRule, moved!])).toBe(6 * 55 + 6 * 200);
+    // Two holiday rules from the card still pay their shared hours once.
+    const again = holidayDraftRule({ from: "09:00", to: "15:00" }, "again");
+    expect(supplementPay("2026-12-26", "09:00", "15:00", [jobRule, earlier, again])).toBe(6 * 55 + 6 * 200);
   });
 
-  test("a job's own rule stays as it is", () => {
-    const jobHoliday = withAddsOnTop({ key: "job-holiday", from: "00:00", to: "24:00", percent: 100, isCustom: false }, true, key);
-    const local = withAddsOnTop({ key: "local", from: "00:00", to: "24:00", percent: 100, isCustom: true, local: true }, true, key);
-    expect(earlierHolidayRule(boxingDay, [jobRule, jobHoliday, local], addsOnTop)).toBeNull();
-  });
-
-  test("the user's own New Year's Eve supplement stays, and the holiday one after midnight moves", () => {
-    const newYear = { from: "00:00", to: "03:00" };
+  test("the user's own rules stay as they are", () => {
     const evening = withAddsOnTop({ key: "evening", from: "18:00", to: "24:00", percent: 100, isCustom: true }, true, key);
-    const holiday = withAddsOnTop({ key: "holiday", from: "00:00", to: "02:00", percent: 100, isCustom: true }, true, key);
-    expect(earlierHolidayRule(newYear, [evening], addsOnTop)).toBeNull();
-    expect(earlierHolidayRule(newYear, [evening, holiday], addsOnTop)?.key).toBe("holiday");
+    const holiday = withAddsOnTop({ key: "own-holiday", from: "00:00", to: "24:00", percent: 100, isCustom: true }, true, key);
+    expect(earlierHolidayRule({ from: "00:00", to: "03:00" }, [jobRule, evening, holiday])).toBeNull();
   });
 });

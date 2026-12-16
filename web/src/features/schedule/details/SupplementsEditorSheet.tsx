@@ -18,7 +18,7 @@ import {
   supplementsToSave,
   withAddsOnTop,
 } from "./supplements";
-import { HOLIDAY_PERCENT, earlierHolidayRule } from "./holiday";
+import { earlierHolidayRule, holidayDraftRule } from "./holiday";
 import { holidaySuggestion, isHolidayAccepted } from "./holidayOffer";
 
 /** `reset` marks a shift that had its own supplements and was set back to the job's, which must stay savable. */
@@ -84,10 +84,9 @@ export function SupplementsEditorSheet({
   const offerHoliday = holiday && !isHolidayAccepted(holiday, state.visible, addsOnTop) ? holiday : null;
   const addHoliday = () => {
     if (!offerHoliday) return;
-    const earlier = earlierHolidayRule(offerHoliday, state.visible, addsOnTop);
+    const earlier = earlierHolidayRule(offerHoliday, state.visible);
     if (earlier) return setEditing({ rule: earlier });
-    const rule: EditorRule = { key: newId(), from: offerHoliday.from, to: offerHoliday.to, percent: HOLIDAY_PERCENT, isCustom: true };
-    setEditing({ rule: withAddsOnTop(rule, true, newId), isNew: true });
+    setEditing({ rule: holidayDraftRule(offerHoliday, newId()), isNew: true });
   };
 
   const canSave = state.hadCustom || state.modified || state.reset || state.visible.length > 0;

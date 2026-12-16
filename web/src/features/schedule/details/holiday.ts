@@ -1,4 +1,4 @@
-import { addDays, isNorwegianPublicHolidayDate } from "@payroll";
+import { ADD_ON_STACKING_GROUP_PREFIX, addDays, isNorwegianPublicHolidayDate } from "@payroll";
 import { type EditorRule, shiftMinutes } from "./supplements";
 
 // HolidaySupplementSuggestion.swift: a +100% supplement the shift supplements editor offers
@@ -29,27 +29,22 @@ export function holidayWindow(
 }
 
 /**
- * The holiday supplement the user added before the shift's times changed, moved to the new holiday
- * hours. A second one would pay the hours they share twice. A rule that pays none of these hours,
- * such as one for the evening before a holiday, is a different supplement. A job's own rule is
- * never taken for it.
+ * One group for every rule the holiday card adds. Only the highest rule in a group counts, so two
+ * holiday supplements never pay the same hours twice.
  */
-export function earlierHolidayRule(
-  window: { from: string; to: string },
-  rules: readonly EditorRule[],
-  addsOnTop: (rule: EditorRule) => boolean,
-): EditorRule | null {
-  const rule = rules.find(
-    (r) => r.isCustom && !r.local && addsOnTop(r) && r.percent === HOLIDAY_PERCENT && sharesHours(r, window),
-  );
-  return rule ? { ...rule, from: window.from, to: window.to } : null;
+const HOLIDAY_STACKING_GROUP = `${ADD_ON_STACKING_GROUP_PREFIX}holiday`;
+
+/** The rule the editor opens with: +100% over the holiday hours, paid on top. */
+export function holidayDraftRule(window: { from: string; to: string }, key: string): EditorRule {
+  const { from, to } = window;
+  return { key, from, to, percent: HOLIDAY_PERCENT, isCustom: true, source: { from, to, percent: HOLIDAY_PERCENT, stackingGroup: HOLIDAY_STACKING_GROUP } };
 }
 
-function sharesHours(rule: { from: string; to: string }, window: { from: string; to: string }): boolean {
-  const ruleMinutes = rule.from === rule.to ? null : shiftMinutes(rule.from, rule.to);
-  const holiday = shiftMinutes(window.from, window.to);
-  if (!ruleMinutes || !holiday) return false;
-  const [start, end] = ruleMinutes;
-  // A rule that runs past midnight also covers the early hours of the holiday.
-  return [0, 1440].some((day) => start - day < holiday[1] && holiday[0] < end - day);
+/**
+ * The supplement the holiday card added before the shift's times changed, moved to the new holiday
+ * hours. Only the card's own group marks it, so the card never changes a rule the user added.
+ */
+export function earlierHolidayRule(window: { from: string; to: string }, rules: readonly EditorRule[]): EditorRule | null {
+  const rule = rules.find((r) => r.source?.stackingGroup === HOLIDAY_STACKING_GROUP);
+  return rule ? { ...rule, from: window.from, to: window.to } : null;
 }

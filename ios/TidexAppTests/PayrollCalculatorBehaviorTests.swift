@@ -576,8 +576,9 @@ extension PayrollCalculatorBehaviorTests {
   /// Boxing Day 2026. The user took the holiday card for a 10:00–15:00 shift, then moved the start
   /// to 09:00. Taking the card again moves that supplement, so 10:00–15:00 is not paid twice.
   func testHolidayCardMovesTheSupplementWhenTheShiftTimesChange() throws {
-    var earlier = CustomSupplementRuleWithId(from: "10:00", to: "15:00", percent: 100)
-    earlier.combination = .newAddOn()
+    let earlier = HolidaySupplementSuggestion(
+      holidayName: "Boxing Day", from: "10:00", to: "15:00"
+    ).draftRule()
     let jobRule = CustomSupplementRuleWithId(from: "08:00", to: "20:00", rate: 55, isCustom: false)
     let suggestion = HolidaySupplementSuggestion(
       holidayName: "Boxing Day", from: "09:00", to: "15:00")
@@ -585,43 +586,33 @@ extension PayrollCalculatorBehaviorTests {
 
     let moved = try XCTUnwrap(suggestion.earlierRule(in: [jobRule, earlier]))
     XCTAssertEqual(moved.id, earlier.id)
-    let saved = [jobRule, earlier].map { $0.id == moved.id ? moved : $0 }
-    let row = TestFixtures.shift(
-      shiftDate: "2026-12-26", startTime: "09:00", endTime: "15:00",
-      customSupplements: CustomSupplementsData(rules: saved.map { $0.toCustomSupplementRule() }))
-    let snapshot = TestFixtures.wageSnapshot(hourlyWage: 200, breakEnabled: false)
+    let expected = 6 * 55 + 6 * 200.0
     XCTAssertEqual(
-      PayrollCalculator.computeShift(row, snapshot: snapshot).supplementPay, 6 * 55 + 6 * 200,
+      try boxingDaySupplementPay([jobRule, earlier].map { $0.id == moved.id ? moved : $0 }),
+      expected, accuracy: 0.001)
+    // Two holiday rules from the card still pay their shared hours once.
+    XCTAssertEqual(
+      try boxingDaySupplementPay([jobRule, earlier, suggestion.draftRule()]), expected,
       accuracy: 0.001)
-
-    var jobHoliday = CustomSupplementRuleWithId(
-      from: "00:00", to: "24:00", percent: 100, isCustom: false)
-    jobHoliday.combination = .newAddOn()
-    XCTAssertNil(suggestion.earlierRule(in: [jobHoliday]), "a job's own rule stays as it is")
   }
 
-  /// New Year's Eve 2026 from 18:00 to 03:00. The user pays the evening with their own rule and took
-  /// the holiday card while the shift ended at 02:00. Taking it again moves the holiday rule and
-  /// leaves the evening paid.
-  func testHolidayCardLeavesTheUsersEveningSupplement() throws {
+  /// The card changes only the rule it added, never one the user added, even at +100% on top.
+  func testHolidayCardLeavesTheUsersOwnRules() {
     var evening = CustomSupplementRuleWithId(from: "18:00", to: "24:00", percent: 100)
     evening.combination = .newAddOn()
-    var holiday = CustomSupplementRuleWithId(from: "00:00", to: "02:00", percent: 100)
-    holiday.combination = .newAddOn()
+    var ownHoliday = CustomSupplementRuleWithId(from: "00:00", to: "24:00", percent: 100)
+    ownHoliday.combination = .newAddOn()
     let suggestion = HolidaySupplementSuggestion(
       holidayName: "New Year's Day", from: "00:00", to: "03:00")
+    XCTAssertNil(suggestion.earlierRule(in: [evening, ownHoliday]))
+  }
 
-    XCTAssertNil(suggestion.earlierRule(in: [evening]))
-    let moved = try XCTUnwrap(suggestion.earlierRule(in: [evening, holiday]))
-    XCTAssertEqual(moved.id, holiday.id)
-    let saved = [evening, holiday].map { $0.id == moved.id ? moved : $0 }
+  private func boxingDaySupplementPay(_ rules: [CustomSupplementRuleWithId]) throws -> Double {
     let row = TestFixtures.shift(
-      shiftDate: "2026-12-31", startTime: "18:00", endTime: "03:00",
-      customSupplements: CustomSupplementsData(rules: saved.map { $0.toCustomSupplementRule() }))
+      shiftDate: "2026-12-26", startTime: "09:00", endTime: "15:00",
+      customSupplements: CustomSupplementsData(rules: rules.map { $0.toCustomSupplementRule() }))
     let snapshot = TestFixtures.wageSnapshot(hourlyWage: 200, breakEnabled: false)
-    XCTAssertEqual(
-      PayrollCalculator.computeShift(row, snapshot: snapshot).supplementPay, 6 * 200 + 3 * 200,
-      accuracy: 0.001)
+    return PayrollCalculator.computeShift(row, snapshot: snapshot).supplementPay
   }
 
   private func sharedCalculation(row: ShiftRow, snapshot: WageSnapshot) throws
