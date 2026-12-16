@@ -287,7 +287,7 @@ type SupplementRule = {
 };
 ```
 
-`origin` doesn't change pay. It keeps a user's own rules apart from the agreement's, so the editors, `set_pay` and tariff correction proposals replace only the agreement's rules when its level or version changes. A shift's own copy of the rules never carries it. A snapshot with a local rule or a `fixed_offset` break needs payroll revision `2026-12`. The server refuses an older app's writes that carry one or touch a job that has one, and a friend on an older app sees a proportional break with earnings hidden (`backend/convex/lib/payrollCompatibility.ts`).
+`origin` doesn't change pay. It keeps a user's own rules apart from the agreement's, so the editors, `set_pay` and tariff correction proposals replace only the agreement's rules when its level or version changes. A shift's own copy of the rules never carries it. A snapshot with a local rule or a `fixed_offset` break needs payroll revision `2026-12`. The server holds such a snapshot back from an older app's sync, refuses its writes that carry one or touch a job that has one, and a friend on an older app sees a proportional break with earnings hidden (`backend/convex/lib/payrollCompatibility.ts`).
 
 **Example rules:**
 ```json

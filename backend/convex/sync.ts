@@ -4,7 +4,7 @@ import { query } from "./_generated/server";
 import { requireViewer } from "./lib/auth";
 import { publicRow } from "./lib/syncWrite";
 import { literals } from "./lib/validators";
-import { requirePayrollRevision } from "./lib/payrollCompatibility";
+import { supportsPayroll } from "./lib/payrollCompatibility";
 import { settingsRow } from "./userSettings";
 
 const DEFAULT_PAGE = 500;
@@ -41,12 +41,18 @@ export const pull = query({
       .withIndex("by_user_revision", (q) => q.eq("user_id", user.id).gt("revision", after))
       .take(size);
 
-    requirePayrollRevision(payroll_revision, rows);
+    // An older build gets every row it can keep. A live row with pay rules it can't read stays on
+    // the server, and the cursor waits before it, so the build pulls it once the app is updated.
+    // Rows after it arrive again on the next pull, which the app applies as no change.
+    const keeps = (row: (typeof rows)[number]) => ("deleted_at" in row && row.deleted_at !== undefined) || supportsPayroll(payroll_revision, row);
+    const held = rows.findIndex((row) => !keeps(row));
+    const kept = held === -1 ? rows : rows.filter(keeps);
     const page = await Promise.all(
-      rows.map((row) =>
+      kept.map((row) =>
         table === "user_settings" ? settingsRow(ctx, row as Doc<"user_settings">) : publicRow(row),
       ),
     );
+    if (held !== -1) return { rows: page, cursor: held === 0 ? after : rows[held - 1].revision, done: true };
     return {
       rows: page,
       cursor: rows.at(-1)?.revision ?? after,
