@@ -77,10 +77,12 @@ A recurring series that ends at midnight is stored with the end `24:00`, as the 
 | --- | --- | --- |
 | `save_job` | overwrites | Creates a job and its base pay in one transaction (omit `id`) with flat pay, tax and break fields, or updates an existing job's name, color, payday, half-tax month, pay period, default flag or archived state (pass `id`). |
 | `delete_job` | deletes | Permanently deletes an archived job and its history in two calls: first without `confirmation_token` to preview row counts and get a token, then with the token after user confirmation. |
-| `set_pay` | overwrites | Sets a job's base pay (omit `from_date`), adds or updates a dated pay change (`from_date`), or removes a dated pay change (`from_date` with `remove: true`) using flat fields (`hourly_wage`, `tariff_type_id`, `tariff_level`, `supplements`, `overtime_enabled`, `overtime_weekly_hours`, `tax_enabled`, `tax_percent`, `break_enabled`, `break_method`, `break_threshold_hours`, `break_minutes`). Omitted fields stay as they are on that date. |
+| `set_pay` | overwrites | Sets a job's base pay (omit `from_date`), adds or updates a dated pay change (`from_date`), or removes a dated pay change (`from_date` with `remove: true`) using flat fields (`hourly_wage`, `tariff_type_id`, `tariff_level`, `supplements`, `local_supplements`, `overtime_enabled`, `overtime_weekly_hours`, `tax_enabled`, `tax_percent`, `break_enabled`, `break_method`, `break_threshold_hours`, `break_minutes`, `break_offset_minutes`). Omitted fields stay as they are on that date. |
 | `find_tariffs` | read | Searches Norwegian collective agreements and statutory minimum wages (`search`) or returns full levels, hourly wages, validity dates and overtime rules for one `tariff_type_id`. Narrow searches (10 or fewer matching variants) include levels directly. |
 
 Tariff pay uses the catalogue's current version only, so a tariff change dated outside that version's validity window is refused with a suggestion to pass `hourly_wage` for custom pay.
+
+On tariff pay, `local_supplements` holds the rules the employer pays on top of the agreement. They are stored with `origin: "local"` among the agreement's rules, so a new level or agreement version replaces only the agreement's rules. `get_overview` lists them apart from the agreement's `supplements`. Custom pay refuses them and takes `supplements` instead.
 
 ### Friends and messages
 

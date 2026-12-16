@@ -256,6 +256,7 @@ const payrollDocs: PayrollDocs = {
               ['`to`', 'End time. This minute is not included. `24:00` means the end of the day.'],
               ['`rate`', 'Fixed amount per hour.'],
               ['`percent`', 'Percent of the hourly wage. Used only when `rate` is empty or invalid.'],
+              ['`origin`', '`local` on a rule you added on top of an agreement. Pay treats it like any other rule.'],
             ],
           },
           code: `{ "days": [1, 2, 3, 4, 5], "from": "18:00", "to": "21:00", "rate": 22 }
@@ -266,6 +267,12 @@ const payrollDocs: PayrollDocs = {
           list: [
             'The weekday is the day the window starts. A Friday window from 22:00 to 02:00 covers Friday night and early Saturday.',
             'At midnight, the next day\'s rules take over. A Saturday evening supplement ends at 24:00 and the Sunday supplement starts.',
+          ],
+        },
+        {
+          heading: 'Your own rules on top of an agreement',
+          paragraphs: [
+            'On an agreement, you can add supplements your employer pays beyond it, such as a local night supplement. When you change level or the agreement is updated, the agreement\'s rules are replaced and yours stay. Where your rule and the agreement\'s cover the same minute, only the higher one is paid, unless you set yours to add on top.',
           ],
         },
         {
@@ -314,6 +321,7 @@ const payrollDocs: PayrollDocs = {
             'By default the break is on and lasts 30 minutes when a shift is longer than 5.5 hours.',
             'Longer means strictly longer. A shift of exactly 5.5 hours has no break.',
             'The break is never longer than the shift.',
+            'With `fixed_offset`, the break starts a set number of minutes after the shift starts. When the shift ends before the break would, the break moves back to end with the shift.',
           ],
         },
         {
@@ -324,6 +332,7 @@ const payrollDocs: PayrollDocs = {
               ['`proportional` (default)', 'Every period, in proportion to its length', 'Base pay and supplements shrink by the same share'],
               ['`base_only`', 'Periods with the lowest supplement first', 'Evening and weekend hours stay paid'],
               ['`end_of_shift`', 'The last minutes of the shift', 'Same as leaving early'],
+              ['`fixed_offset`', 'The minutes from a set time after the shift starts', 'Those minutes lose their wage and supplements'],
               ['`none`', 'Nothing', 'All hours are paid'],
             ],
           },
@@ -518,6 +527,7 @@ net            = gross * (1 - tax_percent / 100)`,
               ['`overtime`', 'off, 40 h', '`{ enabled, weeklyThresholdHours, rules: [{ days, appliesOnHolidays, from, to, percent }] }`'],
               ['`break_enabled`, `break_method`', 'on, `proportional`', 'Automatic break'],
               ['`break_threshold_hours`, `break_deduction_minutes`', '5.5, 30', 'Break threshold and length'],
+              ['`break_offset_minutes`', '', 'Minutes after the shift starts when a `fixed_offset` break begins'],
               ['`tax_enabled`, `tax_percentage`', 'off, 0', 'Tax estimate'],
             ],
           },

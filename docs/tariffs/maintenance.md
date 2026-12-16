@@ -2,7 +2,7 @@
 
 The reviewed catalogue is checked in under `backend/convex/lib/tariffCatalogue/`. Its revision is `2026-11`. Public queries serve it only when a compatible client sends that revision. Calls without the argument retain the original database catalogue.
 
-The 48 stored configurations are grouped into 21 selectable families by explicit presentation metadata. Each configuration keeps its existing tariff ID. Family, option tuples and category compatibility are validated; names are never parsed to infer an agreement.
+The 50 stored configurations are grouped into 22 selectable families by explicit presentation metadata. Each configuration keeps its existing tariff ID. Family, option tuples and category compatibility are validated; names are never parsed to infer an agreement.
 
 The checked-in catalogue contains source URLs, legal effective dates, the app activation date, category labels, reviewed pay rules, the verification date, and the next review date. The November catalogue activates on 6 November 2026. Existing wage snapshots and earlier tariff versions remain unchanged. HK's earlier backpay must not be duplicated.
 
@@ -89,7 +89,7 @@ bun backend/scripts/tariffs.ts proposal \
   --output /tmp/tidex-tariff-proposal.json
 ```
 
-The private proposal must be written under `/tmp`. It contains the original setup, the proposed rate and rules, and their differences. It performs zero writes. It keeps a saved base wage above the minimum. Tax, breaks, and other source settings remain in the template.
+The private proposal must be written under `/tmp`. It contains the original setup, the proposed rate and rules, and their differences. It performs zero writes. It keeps a saved base wage above the minimum. Tax, breaks, and other source settings remain in the template. Local supplements, the rules tagged `origin: "local"`, follow the proposed agreement rules, and `local_rules_kept` counts them.
 
 Review custom supplements before using that template. The proposed tariff rules are a comparison, not authorization to replace the worker's own rules. Confirm qualification, work schedule, and the agreement itself. A tariff ID alone cannot establish those facts.
 
@@ -97,7 +97,7 @@ There is deliberately no automatic snapshot apply command. Release compatible cl
 
 ## Supported estimates and explicit limits
 
-The catalogue includes standard HK-Virke retail, Riksavtalen occupation/seniority/night-role variants, security schedules with fagbrev categories, NHO Handelsoverenskomsten and Butikkoverenskomsten, energy stations, NHO and Virke cleaning, Grossistoverenskomsten, statutory sectors, KS chapter 4 non-teaching roles, and PBL.
+The catalogue includes standard HK-Virke retail, HK-Virke kiosks, Riksavtalen occupation/seniority/night-role variants, security schedules with fagbrev categories, NHO Handelsoverenskomsten and Butikkoverenskomsten, energy stations, NHO and Virke cleaning, Grossistoverenskomsten, statutory sectors, KS chapter 4 non-teaching roles, and PBL.
 
 Each choice describes what the calculation covers. The following work needs facts the app does not yet store:
 
@@ -111,7 +111,7 @@ These limits are explicit records in `unavailableTariffs` and user-visible cover
 
 ## Release and rollback
 
-Merge and deploy the compatible backend before releasing the client. Verify the reviewed 48-choice query and the unchanged five-choice legacy query. Release the client only after its source, category, and saved-pay journeys pass. Monitor capability errors from older devices before preparing any existing-job corrections.
+Merge and deploy the compatible backend before releasing the client. Verify the reviewed 50-choice query and the unchanged five-choice legacy query. Release the client only after its source, category, and saved-pay journeys pass. Monitor capability errors from older devices before preparing any existing-job corrections.
 
 Before any reviewed wage snapshots exist, the feature can be rolled back with the client and backend changes together. Once rich snapshots have been saved, keep the capability checks and compatible payroll engines. Rolling the backend back past those checks would let older clients misread or erase saved rules. Correct the affected catalogue entry and ship a compatible fix instead. Do not delete or rewrite saved snapshots to make rollback easier.
 

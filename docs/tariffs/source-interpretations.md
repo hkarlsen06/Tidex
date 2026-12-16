@@ -30,6 +30,25 @@ Riksavtalen section 4.3 point 3.1 is headed "Tillegg for arbeid på lørdager og
 
 Sources: [HK-Virke 2026-2028 sections 2.17, 3.1 and 3.3](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/landsoverenskomsten-hk/landsoverenskomsten-2026-2028-virke-hk2.pdf), [Butikkoverenskomsten 2024-2026 sections 6.2, 10.1, 11.1 and 11.4](https://hk.no/shared-files/7703/), [Butikk 2026 protocol](https://www.nhosh.no/contentassets/6aa225fee04043d9b9a6bc9e0a1986a3/protokoll-butikkoverenskomsten-2026-07-09.pdf), [Riksavtalen 2024-2026 section 4.3](https://www.nhoreiseliv.no/contentassets/3b3a903b8ed84576a60df30606b3fe5b/riksavtalen-2024---2026.pdf).
 
+## HK-Virke kiosks
+
+The kiosk appendix, "Kiosker" on pages 75-76 of Landsoverenskomsten 2026-2028, replaces sections 1.1.1, 2.8, 2.17 and 14.3 of the retail agreement and adds a seniority supplement to section 14.1. It is its own pair of tariffs, `hk_kiosk` and `hk_kiosk_355`, and `hk_retail` is unchanged. The readings below were checked on 16 December 2026 against the PDF with SHA-256 `c01a2bffe53382497c28f579d5e9986033cc6d8ab17a623aac3a1766014b6d6d`.
+
+Section 5 says: "Ordinær arbeidstid fra og med mandag til og med lørdag som ifølge tjenesteplanen legges mellom kl. 21.00 og 24.00, betales med et tillegg på kr 45,- pr. time. Arbeid mellom kl. 24.00 og 06.00 betales med et tillegg på kr 110,- pr. time." The 45 kr covers only ordinary hours, so overtime drops it. The 110 kr covers all work, so overtime keeps it. Section 5 replaces section 14.3, and with it the retail rule that UB stops during overtime. There is no evening pay before 21:00 and no Saturday afternoon pay. The standard retail agreement pays nothing after midnight, so a 110 kr night payment on a retail payslip points to the kiosk appendix or a local agreement. In the app that is the kiosk tariff or a local supplement on `hk_retail`.
+
+Section 3 says: "Arbeid utover kl. 13.15 på jul-, nyttårs- og pinseaften, samt alt arbeid på søndager, bevegelige helligdager, påskeaften, 1. og 17. mai, betales med et tillegg på kr 115,- pr. time." In Norwegian agreements, "bevegelige helligdager" are the public holidays that can fall on a weekday, so Christmas Day, Boxing Day and New Year's Day are included. Virke's guidance for HK-Virke pays Sunday pay on those three days. The 115 kr covers all work, so overtime keeps it. The appendix moves closing time on the eves to 15:00 or 16:00, but the 115 kr still starts at 13:15.
+
+Section 6 adds 2, 3 or 5 kr an hour after one, two or three years in the company. The categories combine each retail level with those steps, so level 2 after three years is category 302.
+
+Open readings, for a tillitsvalgt or Virke to settle:
+
+- Sections 3 and 5 don't limit each other, so the catalogue adds them. A Sunday hour from 00:00 to 06:00 pays 225 kr on top of the wage. At level 1 under one year, Sunday 02:00-04:00 pays 2 × (195.04 + 110 + 115) = 840.08. An employer that pays only the higher amount would pay 620.08.
+- `hk_kiosk_355` divides monthly pay by 154 hours, the divisor the agreement's own table for 35.5-hour two-shift work uses on page 74. Section 3.4 divides by the weekly hours × 4 1/3, which is 153.83 and gives 206.03 instead of 205.81 at level 1.
+- Retail section 3.3 pays 100% overtime after 13:15 on Christmas, New Year's and Whit Eve. The kiosk appendix replaces section 2.17, which ends ordinary time at 13:15, and keeps the kiosks open until 15:00 or 16:00. The catalogue reads those hours as ordinary time with 115 kr and has no eve overtime rule, as for `hk_retail`.
+- Retail section 3.1 pays a part-timer overtime only beyond 37.5 hours a week or 9 hours a day. The catalogue uses the weekly threshold only.
+
+Sources: [Landsoverenskomsten 2026-2028, kiosk appendix and sections 3.1, 3.3 and 3.4](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/landsoverenskomsten-hk/landsoverenskomsten-2026-2028-virke-hk2.pdf), [Virke on holiday pay](https://www.virke.no/arbeidsgiverstotte/arbeidstid-overtid/helligdager/).
+
 ## Security ordinary additions continue during overtime
 
 The security agreement section 5.5 establishes separate night, weekend, and holiday entitlements for service in those periods. Section 6.5 specifies a 100% overtime premium during the periods covered by section 5.5 b and c, and on Saturday after noon. Section 6.6 assigns 50% to other overtime. Neither provision excludes the section 5.5 entitlement during overtime.

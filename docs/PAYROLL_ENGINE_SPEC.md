@@ -152,9 +152,10 @@ The TypeScript `settings` and `job` parameters are compatibility arguments for o
 | `tax_enabled` | `boolean` | Yes | `false` | Whether tax deduction is enabled |
 | `tax_percentage` | `numeric` | Yes | `0` | Tax percentage (0-100) |
 | `break_enabled` | `boolean` | Yes | `true` | Whether break deduction is enabled |
-| `break_method` | `text` | Yes | `'proportional'` | One of: `proportional`, `base_only`, `end_of_shift`, `none` |
+| `break_method` | `text` | Yes | `'proportional'` | One of: `proportional`, `base_only`, `end_of_shift`, `fixed_offset`, `none` |
 | `break_threshold_hours` | `numeric` | Yes | `5.5` | Hours before break applies |
 | `break_deduction_minutes` | `integer` | Yes | `30` | Break duration in minutes |
+| `break_offset_minutes` | `integer` | Yes | - | Minutes after shift start when a `fixed_offset` break begins (0-1440). The server clears it for other methods. |
 | `created_at` | `timestamptz` | Yes | - | Creation timestamp |
 | `updated_at` | `timestamptz` | Yes | - | Sync timestamp |
 | `revision` | `bigint` | No | `1` | Local-first sync revision |
@@ -282,8 +283,11 @@ type SupplementRule = {
   to: string;        // "HH:MM" (exclusive)
   rate?: number;     // Fixed amount per hour in the job currency (mutually exclusive with percent)
   percent?: number;  // Percentage of base rate (mutually exclusive with rate)
+  origin?: "local";  // A rule the user added on top of an agreement
 };
 ```
+
+`origin` doesn't change pay. It keeps a user's own rules apart from the agreement's, so the editors, `set_pay` and tariff correction proposals replace only the agreement's rules when its level or version changes. A shift's own copy of the rules never carries it. A snapshot with a local rule or a `fixed_offset` break needs payroll revision `2026-12`. The server refuses an older app's writes that carry one or touch a job that has one, and a friend on an older app sees a proportional break with earnings hidden (`backend/convex/lib/payrollCompatibility.ts`).
 
 **Example rules:**
 ```json
@@ -1020,7 +1024,8 @@ function applyBreakDeduction(
   periods: WagePeriod[],
   method: BreakMethod,
   thresholdHours: number,
-  deductionHours: number
+  deductionHours: number,
+  offsetMinutes?: number  // fixed_offset only
 ): { periods: WagePeriod[]; audit: BreakAudit } {
   const totalMinutes = periods.reduce((s, p) => s + Math.max(0, p.toMin - p.fromMin), 0);
   const totalHours = totalMinutes / 60;
@@ -1094,7 +1099,10 @@ function applyBreakDeduction(
 | `proportional` | Deducts break time proportionally across all periods based on their duration |
 | `base_only` | Deducts from periods with lowest supplement rate first |
 | `end_of_shift` | Deducts from the last period(s) of the shift |
+| `fixed_offset` | Deducts the clock interval that starts `break_offset_minutes` after shift start, at the rates of those minutes |
 | `none` | No break deduction |
+
+`fixed_offset` uses the same threshold and length as the other methods, so a shift's paid hours don't depend on the method. The start is clamped to the shift: a break that would run past the end moves back to end with the shift, and a missing offset does the same. The interval keeps its clock position, so a break across a supplement edge or midnight deducts each minute at its own rate, and overtime counts the minutes around it in order. The audit's `appliedPauseWindows` holds the deducted window for shift details.
 
 **Threshold edge cases:**
 - Shift exactly at threshold (e.g., 5.5h with 5.5h threshold): NO break applied (uses `>`, not `>=`)
