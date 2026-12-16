@@ -72,7 +72,7 @@ test("2026-11 builds cannot receive local supplements or fixed-time breaks", () 
 
 test("older builds keep syncing an agreement entry the server gave its agreement's daily limit", () => {
   const overtime = (extra: Record<string, unknown>) => ({
-    overtime: { enabled: true, weeklyThresholdHours: 37.5, dailyThresholdHours: 9, rules: [], ...extra },
+    overtime: { enabled: true, weeklyThresholdHours: 37.5, dailyThresholdHours: 9, dailyThresholdFrom: "2016-04-01", rules: [], ...extra },
   });
   for (const older of [undefined, "2026-11"]) {
     expect(() => requirePayrollRevision(older, { snapshots: [overtime({ followsAgreement: true })] })).not.toThrow();
@@ -80,6 +80,10 @@ test("older builds keep syncing an agreement entry the server gave its agreement
     expect(() => requirePayrollRevision(older, { snapshots: [overtime({ followsAgreement: false })] })).toThrow(
       "payroll_update_required",
     );
+    // So does a start date older builds would drop, counting the limit on days before it.
+    expect(() =>
+      requirePayrollRevision(older, { snapshots: [overtime({ followsAgreement: false, dailyThresholdHours: undefined })] }),
+    ).toThrow("payroll_update_required");
   }
 });
 
@@ -276,6 +280,14 @@ describe("the server keeps a fixed-time break valid", () => {
     expect((await insert({ jobs: [job] }, overtime(null))).status).toBe("ok");
   });
 
+  test("refuses a daily limit start date the engines can't read", async () => {
+    const overtime = (from: unknown) => ({ overtime: { enabled: true, weeklyThresholdHours: 37.5, rules: [], dailyThresholdHours: 9, dailyThresholdFrom: from } });
+    for (const from of ["2026-02-30", "2026-4-01", 20260401, ""]) {
+      await expect(insert({ jobs: [job] }, overtime(from))).rejects.toThrow("invalid_row");
+    }
+    expect((await insert({ jobs: [job] }, overtime("2026-04-01"))).status).toBe("ok");
+  });
+
   test("keeps the agreement marker readable and off custom pay", async () => {
     const overtime = (followsAgreement: unknown) => ({ overtime: { enabled: true, weeklyThresholdHours: 37.5, rules: [], followsAgreement } });
     await expect(insert({ jobs: [job] }, { ...overtime("yes"), tariff_type_id: "hk_retail", wage_level: 1 })).rejects.toThrow("invalid_row");
@@ -289,7 +301,7 @@ describe("the server keeps a fixed-time break valid", () => {
 
   test("an older build that switches an agreement entry to custom pay keeps syncing it", async () => {
     const tables: Record<string, Record<string, unknown>[]> = { jobs: [job] };
-    const agreementOvertime = { enabled: true, weeklyThresholdHours: 37.5, rules: [], dailyThresholdHours: 9, followsAgreement: true };
+    const agreementOvertime = { enabled: true, weeklyThresholdHours: 37.5, rules: [], dailyThresholdHours: 9, dailyThresholdFrom: "2016-04-01", followsAgreement: true };
     await insert(tables, { overtime: agreementOvertime, tariff_type_id: "hk_retail", wage_level: 1 });
     const saved = tables.wage_snapshots[0]!;
     // The older build saw no daily limit, and sends only what changed.

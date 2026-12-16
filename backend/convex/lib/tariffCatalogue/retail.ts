@@ -78,7 +78,9 @@ export const retailTariffs: CatalogueEntry[] = [
     rules: handelRules,
     overtime: {
       ...standardOvertime(37.5, "08:00", "13:00"),
+      // Checked only in the 2026-2028 text.
       dailyThresholdHours: 9,
+      dailyThresholdFrom: "2026-04-01",
       retainedSupplements: handelRules.filter(
         (rule) => rule.dates !== undefined,
       ),
@@ -181,7 +183,9 @@ for (const week of [37.5, 35.5]) {
     ],
     overtime: {
       ...standardOvertime(week, "06:00", "24:00"),
+      // Energistasjonsoverenskomsten 2024-2026 already has the rule.
       dailyThresholdHours: 9,
+      dailyThresholdFrom: "2024-04-01",
       retainedSupplements: holidayRules(100, "15:00", false, "15:00"),
     },
     noteEn: dailyNoteEn(week),

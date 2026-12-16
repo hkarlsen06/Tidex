@@ -90,6 +90,16 @@ test("overtime after 9 hours in a day never counts a minute toward the week too"
     "2026-11-13 08:00": 300,
     // 10 paid hours after a proportional break: the last one.
     "2026-11-18 11:40": 60,
+    // Two jobs whose daily rule counts from 25 November, 10 hours a shift. Before that day the
+    // shifts stay ordinary, from it the tenth hour is overtime: recurring Tuesdays, without the
+    // skipped 24 November and ending 8 December, and a mix of shifts and recurring Fridays.
+    "2026-11-17 08:00": 0,
+    "2026-12-01 08:00": 60,
+    "2026-12-08 08:00": 60,
+    "2026-11-20 08:00": 0,
+    "2026-11-23 08:00": 0,
+    "2026-11-25 08:00": 60,
+    "2026-11-27 08:00": 60,
   });
   const shop = priced.filter((row) => row.shift.job_id === dailyOvertimeScenario().jobs[0]?.id);
   const worked = shop.reduce((sum, row) => sum + row.computed.paidHours, 0);

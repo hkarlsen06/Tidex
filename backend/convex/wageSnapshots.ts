@@ -4,7 +4,7 @@ import { jobUpdateArgs, jobWrites } from "./jobs";
 import { requireViewer } from "./lib/auth";
 import { byKeys, ownRowsQuery } from "./lib/ownRows";
 import { requirePayrollRevision } from "./lib/payrollCompatibility";
-import { isValidDailyThreshold, PAY_LIMITS } from "./lib/shared/payroll/limits";
+import { isValidDailyThreshold, isValidDailyThresholdFrom, PAY_LIMITS } from "./lib/shared/payroll/limits";
 import { publicRow, reject, requireExpectedUser, requireLiveJob, syncedTable } from "./lib/syncWrite";
 
 const snapshots = syncedTable("wage_snapshots", {
@@ -48,6 +48,10 @@ const snapshots = syncedTable("wage_snapshots", {
     if (changed.has("overtime") && daily != null && !(typeof daily === "number" && isValidDailyThreshold(daily))) {
       reject("invalid_row", "wage_snapshots_overtime_daily_check");
     }
+    const dailyFrom = overtimeField(snapshot.overtime, "dailyThresholdFrom");
+    if (changed.has("overtime") && dailyFrom != null && !isValidDailyThresholdFrom(dailyFrom)) {
+      reject("invalid_row", "wage_snapshots_overtime_daily_from_check");
+    }
     // The payroll revision gate trusts this marker, and the agreement upkeep reads it.
     const follows = overtimeField(snapshot.overtime, "followsAgreement");
     if (changed.has("overtime") && follows !== undefined && typeof follows !== "boolean") {
@@ -71,12 +75,15 @@ const snapshots = syncedTable("wage_snapshots", {
   },
 });
 
-const overtimeField = (overtime: unknown, key: "dailyThresholdHours" | "followsAgreement"): unknown =>
+const overtimeField = (overtime: unknown, key: "dailyThresholdHours" | "dailyThresholdFrom" | "followsAgreement"): unknown =>
   typeof overtime === "object" && overtime !== null ? (overtime as Record<string, unknown>)[key] : undefined;
 
 function customOvertime(overtime: unknown): unknown {
   const { followsAgreement, ...rest } = overtime as Record<string, unknown>;
-  if (followsAgreement === true) delete rest.dailyThresholdHours;
+  if (followsAgreement === true) {
+    delete rest.dailyThresholdHours;
+    delete rest.dailyThresholdFrom;
+  }
   return rest;
 }
 

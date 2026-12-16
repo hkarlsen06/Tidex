@@ -636,6 +636,8 @@ struct SharingRPCOvertimeConfig: Codable, Equatable, Sendable {
   var retainedSupplements: [SharingRPCSupplementRule]?
   /// Hours in one calendar day, per job, after which the rest of the day is overtime.
   var dailyThresholdHours: Double?
+  /// The first day (YYYY-MM-DD) the daily threshold counts. Nil means every day.
+  var dailyThresholdFrom: String?
 
   static let disabled = SharingRPCOvertimeConfig(
     enabled: false,

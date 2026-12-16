@@ -2045,7 +2045,8 @@
             "appliesOnHolidays": true
           }
         ],
-        "dailyThresholdHours": 9
+        "dailyThresholdHours": 9,
+        "dailyThresholdFrom": "2016-04-01"
       },
       "source_url": "https://www.virke.no/tariff-og-lonn/finn-tariffavtale/landsoverenskomsten-hk/",
       "source_urls": [
@@ -21056,6 +21057,7 @@
           }
         ],
         "dailyThresholdHours": 9,
+        "dailyThresholdFrom": "2026-04-01",
         "retainedSupplements": [
           {
             "days": [
@@ -21737,6 +21739,7 @@
           }
         ],
         "dailyThresholdHours": 9,
+        "dailyThresholdFrom": "2024-04-01",
         "retainedSupplements": [
           {
             "days": [
@@ -22179,6 +22182,7 @@
           }
         ],
         "dailyThresholdHours": 9,
+        "dailyThresholdFrom": "2024-04-01",
         "retainedSupplements": [
           {
             "days": [
@@ -23147,6 +23151,7 @@
           }
         ],
         "dailyThresholdHours": 9,
+        "dailyThresholdFrom": "2016-04-01",
         "retainedSupplements": [
           {
             "days": [
@@ -23659,6 +23664,7 @@
           }
         ],
         "dailyThresholdHours": 9,
+        "dailyThresholdFrom": "2016-04-01",
         "retainedSupplements": [
           {
             "days": [
@@ -24156,7 +24162,8 @@
             ]
           }
         ],
-        "dailyThresholdHours": 9
+        "dailyThresholdHours": 9,
+        "dailyThresholdFrom": "2026-06-01"
       },
       "source_url": "https://www.nhosh.no/contentassets/38c2c52065f34c9c8efb8ba648fcef41/tariffbrev-2026-renhold.pdf",
       "source_urls": [
@@ -24509,6 +24516,7 @@
           }
         ],
         "dailyThresholdHours": 9,
+        "dailyThresholdFrom": "2026-06-01",
         "baseRate": 247.29,
         "retainedSupplements": [
           {
@@ -25096,7 +25104,8 @@
             ]
           }
         ],
-        "dailyThresholdHours": 9
+        "dailyThresholdHours": 9,
+        "dailyThresholdFrom": "2026-06-01"
       },
       "source_url": "https://www.nhosh.no/contentassets/38c2c52065f34c9c8efb8ba648fcef41/tariffbrev-2026-renhold.pdf",
       "source_urls": [
@@ -25490,7 +25499,8 @@
             ]
           }
         ],
-        "dailyThresholdHours": 9
+        "dailyThresholdHours": 9,
+        "dailyThresholdFrom": "2026-06-01"
       },
       "source_url": "https://www.nhosh.no/contentassets/38c2c52065f34c9c8efb8ba648fcef41/tariffbrev-2026-renhold.pdf",
       "source_urls": [

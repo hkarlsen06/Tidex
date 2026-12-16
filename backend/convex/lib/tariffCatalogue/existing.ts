@@ -50,7 +50,8 @@ export const existingTariffs: CatalogueEntry[] = [
       ),
     ],
     rules: hkRules,
-    overtime: { ...standardOvertime(37.5, "08:00"), dailyThresholdHours: 9 },
+    // The Landsoverenskomst has had the 9-hour rule since at least 2016-2018 (section 3.1).
+    overtime: { ...standardOvertime(37.5, "08:00"), dailyThresholdHours: 9, dailyThresholdFrom: "2016-04-01" },
     noteEn:
       "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. Overtime starts after 9 hours in a day or 37.5 hours in a week. With a written averaging agreement a day can be 10 hours, so change the daily limit. On Christmas Eve, New Year's Eve and Whit Saturday ordinary time ends at 13:15. Full-time staff are paid 100% overtime after that, but Tidex can't tell who works full time, so no eve pay is added.",
     noteNb:

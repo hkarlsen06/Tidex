@@ -11,7 +11,7 @@ const version = (id: string) => tariffCatalogue.find((entry) => entry.type.id ==
 const retail = version("hk_retail");
 const handel = version("handel_nho");
 const retailOvertime = retail.overtime as OvertimeConfig;
-const { dailyThresholdHours: _daily, ...retailWithoutDaily } = retailOvertime;
+const { dailyThresholdHours: _daily, dailyThresholdFrom: _from, ...retailWithoutDaily } = retailOvertime;
 
 // What the 2026-06-29 migration saved on HK entries before the catalogue: Sunday overtime also
 // marked as applying on holidays, and no retainSupplements key.
@@ -27,12 +27,11 @@ const handelAgreement = upkeepAgreement(handel, []);
 
 describe("the agreement upkeep", () => {
   test("adds the agreement's daily limit to an entry saved before it was supported", () => {
-    const upkeep = upkeepEntry(
-      { overtime: retailWithoutDaily, supplements: { rules: [...retail.supplements.rules, nightRule] }, coveredFrom: "2026-06-01" },
-      retailAgreement,
-    );
+    const upkeep = upkeepEntry({ overtime: retailWithoutDaily, supplements: { rules: [...retail.supplements.rules, nightRule] } }, retailAgreement);
     expect(upkeep.overtime).toBe("corrected");
     expect(upkeep.set.overtime).toEqual({ ...retailOvertime, followsAgreement: true });
+    // The limit carries the day it starts, so the engines count it only on shifts from that day.
+    expect(upkeep.set.overtime!.dailyThresholdFrom).toBe("2016-04-01");
     // The supplements are already the agreement's, with the user's own rule kept.
     expect(upkeep.supplements).toBe("current");
     expect(upkeep.set).not.toHaveProperty("supplements");
@@ -40,9 +39,7 @@ describe("the agreement upkeep", () => {
 
   test("reads an iOS copy that writes retainSupplements: false and drops nulls", () => {
     const iosCopy = { ...retailWithoutDaily, premiumBaseMultiplier: null };
-    expect(upkeepEntry({ overtime: iosCopy, supplements: retail.supplements, coveredFrom: "2026-06-01" }, retailAgreement).overtime).toBe(
-      "corrected",
-    );
+    expect(upkeepEntry({ overtime: iosCopy, supplements: retail.supplements }, retailAgreement).overtime).toBe("corrected");
   });
 
   test("leaves overtime the user changed", () => {
@@ -52,59 +49,64 @@ describe("the agreement upkeep", () => {
       { ...retailOvertime, dailyThresholdHours: 8 },
       // Switching the daily limit off on an agreement entry.
       { ...retailWithoutDaily, followsAgreement: false },
+      // Choosing the agreement's own values as the user's.
+      { ...retailOvertime, followsAgreement: false },
     ]) {
-      const upkeep = upkeepEntry({ overtime, supplements: retail.supplements, coveredFrom: "2026-06-01" }, retailAgreement);
+      const upkeep = upkeepEntry({ overtime, supplements: retail.supplements }, retailAgreement);
       expect(upkeep.set).toEqual({});
       expect(["user", "unrecognised"]).toContain(upkeep.overtime);
     }
   });
 
-  test("keeps an earlier agreement period's rules and adds only the rule verified for it", () => {
-    const upkeep = upkeepEntry({ overtime: legacyRetailOvertime, supplements: { rules: [] }, coveredFrom: "2025-03-01" }, retailAgreement);
-    expect(upkeep.set.overtime).toEqual({ ...legacyRetailOvertime, dailyThresholdHours: 9, followsAgreement: true });
+  test("keeps an earlier agreement period's rules and adds the daily limit from the day it starts", () => {
+    const upkeep = upkeepEntry({ overtime: legacyRetailOvertime, supplements: { rules: [] } }, retailAgreement);
+    expect(upkeep.set.overtime).toEqual({ ...legacyRetailOvertime, dailyThresholdHours: 9, dailyThresholdFrom: "2016-04-01", followsAgreement: true });
     expect(upkeep.set).not.toHaveProperty("supplements");
   });
 
   test("corrects a copy of a superseded definition in full and keeps the local rules", () => {
     const superseded = supersededDefinitions.find((d) => d.tariff_type_id === "handel_nho")!;
-    // A base entry with shifts from before the version's legal date already copies the version.
-    const upkeep = upkeepEntry(
-      { overtime: superseded.overtime, supplements: { rules: [...superseded.supplements!.rules, nightRule] }, coveredFrom: "2025-09-01" },
-      handelAgreement,
-    );
+    const upkeep = upkeepEntry({ overtime: superseded.overtime, supplements: { rules: [...superseded.supplements!.rules, nightRule] } }, handelAgreement);
     expect(upkeep.set.overtime).toEqual({ ...handel.overtime, followsAgreement: true });
     expect(upkeep.set.supplements).toEqual({ rules: [...handel.supplements.rules, nightRule] });
   });
 
-  test("a later change to the daily limit reaches entries that follow the agreement", () => {
+  test("a later change to the daily limit or its start reaches entries that follow the agreement", () => {
     const tenHours = { ...retail, overtime: { ...retailOvertime, dailyThresholdHours: 10 } };
     const agreement = { ...upkeepAgreement(tenHours, []), superseded: [{ overtime: retailOvertime }] };
     for (const stored of [retailOvertime, { ...retailOvertime, followsAgreement: true }]) {
-      const upkeep = upkeepEntry({ overtime: stored, supplements: retail.supplements, coveredFrom: "2026-06-01" }, agreement);
+      const upkeep = upkeepEntry({ overtime: stored, supplements: retail.supplements }, agreement);
       expect(upkeep.set.overtime).toEqual({ ...tenHours.overtime, followsAgreement: true });
+    }
+    for (const stored of [
+      { ...retailOvertime, dailyThresholdFrom: "2018-04-01", followsAgreement: true },
+      { ...retailWithoutDaily, dailyThresholdHours: 9, followsAgreement: true },
+      { ...legacyRetailOvertime, dailyThresholdHours: 9, dailyThresholdFrom: "2018-04-01", followsAgreement: true },
+    ]) {
+      const upkeep = upkeepEntry({ overtime: stored, supplements: retail.supplements }, retailAgreement);
+      expect(upkeep.set.overtime!.dailyThresholdFrom).toBe("2016-04-01");
     }
   });
 
   test("an earlier period's copy keeps the limit off when the user switched it off", () => {
     const off = { ...legacyRetailOvertime, followsAgreement: false };
-    expect(upkeepEntry({ overtime: off, supplements: { rules: [] }, coveredFrom: "2026-06-01" }, retailAgreement).set).toEqual({});
-    // The editor compares with the version for the entry's date, which carries the limit from its verified date.
+    expect(upkeepEntry({ overtime: off, supplements: { rules: [] } }, retailAgreement).set).toEqual({});
+    // The editor compares an entry with the version for its date, which carries the same limit.
     const legacyVersion = { effective_date: "2024-04-01", overtime: legacyRetailOvertime };
-    expect(withVerifiedDailyLimit(legacyVersion, retail).overtime).toEqual({ ...legacyRetailOvertime, dailyThresholdHours: 9 });
-    expect(withVerifiedDailyLimit({ ...legacyVersion, effective_date: "2015-04-01" }, retail)).toEqual({ ...legacyVersion, effective_date: "2015-04-01" });
+    expect(withVerifiedDailyLimit(legacyVersion, retail).overtime).toEqual({ ...legacyRetailOvertime, dailyThresholdHours: 9, dailyThresholdFrom: "2016-04-01" });
   });
 
   test("marks an unmarked copy of the agreement's daily limit, so older builds can sync it", () => {
-    const upkeep = upkeepEntry({ overtime: retailOvertime, supplements: retail.supplements, coveredFrom: "2026-06-01" }, retailAgreement);
+    const upkeep = upkeepEntry({ overtime: retailOvertime, supplements: retail.supplements }, retailAgreement);
     expect(upkeep.set.overtime).toEqual({ ...retailOvertime, followsAgreement: true });
-    const before = upkeepEntry({ overtime: legacyRetailOvertime, supplements: retail.supplements, coveredFrom: "2015-06-01" }, retailAgreement);
-    expect(before.set).toEqual({});
   });
 
   test("changes nothing the second time", () => {
-    const first = upkeepEntry({ overtime: retailWithoutDaily, supplements: retail.supplements, coveredFrom: "2026-06-01" }, retailAgreement);
-    const again = upkeepEntry({ overtime: first.set.overtime, supplements: retail.supplements, coveredFrom: "2026-06-01" }, retailAgreement);
-    expect(again).toEqual({ overtime: "current", supplements: "current", set: {} });
+    for (const overtime of [retailWithoutDaily, legacyRetailOvertime]) {
+      const first = upkeepEntry({ overtime, supplements: retail.supplements }, retailAgreement);
+      const again = upkeepEntry({ overtime: first.set.overtime, supplements: retail.supplements }, retailAgreement);
+      expect(again.set).toEqual({});
+    }
   });
 });
 
@@ -172,7 +174,7 @@ test("the daily run corrects agreement entries once and leaves wages and custom 
   expect(await t.mutation(internal.agreementUpkeep.run, {})).toEqual({ corrected: 2, skipped: [], done: true });
   const rows = await t.run(async (ctx) => await ctx.db.query("wage_snapshots").collect());
   const byId = new Map(rows.map((row) => [row.id, row]));
-  expect(byId.get("00000000-0000-4000-8000-000000000031")!.overtime).toEqual({ ...legacyRetailOvertime, dailyThresholdHours: 9, followsAgreement: true });
+  expect(byId.get("00000000-0000-4000-8000-000000000031")!.overtime).toEqual({ ...legacyRetailOvertime, dailyThresholdHours: 9, dailyThresholdFrom: "2016-04-01", followsAgreement: true });
   const dated = byId.get("00000000-0000-4000-8000-000000000032")!;
   expect(dated.overtime).toEqual({ ...retailOvertime, followsAgreement: true });
   expect(dated.supplements).toEqual({ rules: [...retail.supplements.rules, nightRule] });

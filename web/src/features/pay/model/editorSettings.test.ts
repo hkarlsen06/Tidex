@@ -4,6 +4,7 @@ import type { WageSnapshotRow } from "@/data/reads";
 import type { WageDraft } from "./draft";
 import type { WageEdit } from "./editorSettings";
 import { applyWrites, planWrites, type WageChangeTarget } from "./planner";
+import { isOvertimeValidForEditing, ONE_RATE_RULES, withDailyThreshold } from "./overtime";
 import { settingsFromRow, snapshotColumns, snapshotOn, snapshotUpdate } from "./settings";
 import { SNAPSHOT_SECTIONS, type SnapshotSection, type SnapshotSettings } from "./types";
 
@@ -261,5 +262,42 @@ describe("overtime ownership through the planner", () => {
     // The server would drop the daily limit from custom pay marked as the agreement's.
     expect(result("2027-01-15").overtime).not.toHaveProperty("followsAgreement");
     expect(result("2027-01-15").overtime.dailyThresholdHours).toBe(9);
+  });
+});
+
+describe("the day the daily limit starts", () => {
+  const rules = ONE_RATE_RULES as never;
+  const stored = { enabled: true, weeklyThresholdHours: 40, dailyThresholdHours: 9, dailyThresholdFrom: "2027-01-01", retainSupplements: false, rules };
+  const open = () => createDraft(row("entry", { overtime: stored } as never), false);
+
+  test("untouched overtime saves as stored", () => {
+    expect(draftSettings(open(), null).overtime).toEqual(stored);
+  });
+
+  test("it survives an edit of another overtime field", () => {
+    const draft = open();
+    const edited = { ...draft, overtime: { ...draft.overtime, thresholdHours: 37.5 } };
+    expect(draftSettings(edited, null).overtime).toMatchObject({ weeklyThresholdHours: 37.5, dailyThresholdFrom: "2027-01-01" });
+  });
+
+  test("it is dropped with the daily limit and comes back with it", () => {
+    const draft = open();
+    const off = { ...draft, overtime: withDailyThreshold(draft.overtime, undefined) };
+    expect(draftSettings(off, null).overtime).not.toHaveProperty("dailyThresholdFrom");
+    const on = { ...off, overtime: withDailyThreshold(off.overtime, 9) };
+    expect(draftSettings(on, null).overtime.dailyThresholdFrom).toBe("2027-01-01");
+  });
+
+  test("a limit of other hours is the user's own and counts on every day", () => {
+    const draft = open();
+    const eight = { ...draft, overtime: withDailyThreshold(draft.overtime, 8) };
+    expect(draftSettings(eight, null).overtime).not.toHaveProperty("dailyThresholdFrom");
+    const nine = { ...eight, overtime: withDailyThreshold(eight.overtime, 9) };
+    expect(draftSettings(nine, null).overtime.dailyThresholdFrom).toBe("2027-01-01");
+  });
+
+  test("a start date that is not a real day makes the overtime invalid", () => {
+    expect(isOvertimeValidForEditing({ ...stored, dailyThresholdFrom: "2027-02-30" })).toBe(false);
+    expect(isOvertimeValidForEditing(stored)).toBe(true);
   });
 });

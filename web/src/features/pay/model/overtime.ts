@@ -1,5 +1,5 @@
 // Port of OvertimeConfig (Models/WageSnapshot.swift) and Settings/Pay/Models/OvertimeRates.swift.
-import { isValidDailyThreshold, PAY_LIMITS } from "@payroll";
+import { isValidDailyThreshold, isValidDailyThresholdFrom, PAY_LIMITS } from "@payroll";
 import { newId } from "@/data/ids";
 import type { OvertimeConfig, OvertimeDraft, OvertimeRule, OvertimeRuleDraft } from "./types";
 
@@ -114,6 +114,7 @@ export function runtimeEnabledConfig(config: OvertimeConfig): OvertimeConfig | n
   if (!config.enabled) return null;
   if (!Number.isFinite(config.weeklyThresholdHours) || config.weeklyThresholdHours <= 0) return null;
   if (config.dailyThresholdHours != null && !isValidDailyThreshold(config.dailyThresholdHours)) return null;
+  if (config.dailyThresholdFrom != null && !isValidDailyThresholdFrom(config.dailyThresholdFrom)) return null;
   if (config.premiumBaseMultiplier != null && !(Number.isFinite(config.premiumBaseMultiplier) && config.premiumBaseMultiplier > 0)) return null;
   if (config.baseRate != null && !(Number.isFinite(config.baseRate) && config.baseRate > 0)) return null;
   if (!config.rules.every(isValidRule)) return null;
@@ -165,6 +166,7 @@ export function overtimeDraftFromConfig(config: OvertimeConfig | null | undefine
     enabled: c.enabled,
     thresholdHours: c.weeklyThresholdHours,
     ...(c.dailyThresholdHours != null ? { dailyThresholdHours: c.dailyThresholdHours } : {}),
+    ...(c.dailyThresholdHours != null && c.dailyThresholdFrom != null ? { dailyThresholdStart: { hours: c.dailyThresholdHours, from: c.dailyThresholdFrom } } : {}),
     rules: c.rules.map((rule) => overtimeRuleDraftFromRule(rule)),
     retainSupplements: c.retainSupplements ?? false,
     ...(c.premiumBaseMultiplier != null ? { premiumBaseMultiplier: c.premiumBaseMultiplier } : {}),
@@ -184,6 +186,7 @@ export function overtimeConfigFromDraft(draft: OvertimeDraft): OvertimeConfig {
     enabled: draft.enabled,
     weeklyThresholdHours: draft.thresholdHours,
     ...(draft.dailyThresholdHours != null ? { dailyThresholdHours: draft.dailyThresholdHours } : {}),
+    ...(draft.dailyThresholdHours != null && draft.dailyThresholdStart?.hours === draft.dailyThresholdHours ? { dailyThresholdFrom: draft.dailyThresholdStart.from } : {}),
     rules: draft.rules.map(overtimeRuleFromDraft),
     retainSupplements: draft.retainSupplements,
     ...(draft.premiumBaseMultiplier != null ? { premiumBaseMultiplier: draft.premiumBaseMultiplier } : {}),

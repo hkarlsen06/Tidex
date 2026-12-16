@@ -19,6 +19,9 @@ struct WageEditorDraft {
   var overtimeThresholdHours = OvertimeConfig.defaultWeeklyThresholdHours
   /// Nil when only the weekly limit applies.
   var overtimeDailyThresholdHours: Double?
+  /// The agreement's first day for its daily limit, saved only while the limit keeps the agreement's
+  /// hours. A limit of other hours is the user's own and counts on every day.
+  private var overtimeDailyThresholdStart: (hours: Double, from: String)?
   var overtimeRules: [OvertimeRuleDraft] = []
   var retainSupplements = false
   var premiumBaseMultiplier: Double?
@@ -67,6 +70,9 @@ struct WageEditorDraft {
       enabled: overtimeEnabled,
       weeklyThresholdHours: overtimeThresholdHours,
       dailyThresholdHours: overtimeDailyThresholdHours,
+      dailyThresholdFrom: overtimeDailyThresholdStart.flatMap {
+        $0.hours == overtimeDailyThresholdHours ? $0.from : nil
+      },
       rules: overtimeRules.map { $0.toRule() },
       retainSupplements: retainSupplements,
       premiumBaseMultiplier: premiumBaseMultiplier,
@@ -120,6 +126,7 @@ struct WageEditorDraft {
     guard enabled, overtimeRules.isEmpty else { return }
     overtimeThresholdHours = OvertimeConfig.defaultWeeklyThresholdHours
     overtimeDailyThresholdHours = nil
+    overtimeDailyThresholdStart = nil
     overtimeRules = OvertimeRates.oneRate.map { OvertimeRuleDraft($0) }
   }
 
@@ -200,6 +207,9 @@ struct WageEditorDraft {
     overtimeEnabled = overtime.enabled
     overtimeThresholdHours = overtime.weeklyThresholdHours
     overtimeDailyThresholdHours = overtime.dailyThresholdHours
+    overtimeDailyThresholdStart = overtime.dailyThresholdHours.flatMap { hours in
+      overtime.dailyThresholdFrom.map { (hours, $0) }
+    }
     overtimeRules = overtime.rules.map { OvertimeRuleDraft($0) }
     retainSupplements = overtime.retainSupplements
     premiumBaseMultiplier = overtime.premiumBaseMultiplier

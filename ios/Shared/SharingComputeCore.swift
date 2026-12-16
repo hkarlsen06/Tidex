@@ -681,14 +681,16 @@ enum SharingComputeCore {
     while cursor < segment.absoluteEnd {
       let day = isoDateString(cursor)
       let dayMinutes = counters.days[day] ?? 0
+      // Days before the daily threshold's first day count weekly overtime only.
+      let dayLimit = config.dailyThresholdFrom.map { day < $0 } == true ? .infinity : dailyMinutes
       let weeklyOvertime = counters.week >= weeklyMinutes - limitToleranceMinutes
-      let isOvertime = weeklyOvertime || dayMinutes >= dailyMinutes - limitToleranceMinutes
+      let isOvertime = weeklyOvertime || dayMinutes >= dayLimit - limitToleranceMinutes
       var next = nextSharingOvertimeBoundary(
         after: cursor,
         segmentEnd: segment.absoluteEnd,
         config: config,
         minutesToThreshold: isOvertime
-          ? 0 : min(weeklyMinutes - counters.week, dailyMinutes - dayMinutes)
+          ? 0 : min(weeklyMinutes - counters.week, dayLimit - dayMinutes)
       )
       for period in retainedPeriods {
         for minute in [period.fromMin, period.toMin] {
@@ -789,7 +791,8 @@ enum SharingComputeCore {
     }
     guard let config, config.enabled, config.weeklyThresholdHours.isFinite,
       config.weeklyThresholdHours > 0, !config.rules.isEmpty,
-      config.dailyThresholdHours.map(PayLimits.isValidDailyThreshold) ?? true
+      config.dailyThresholdHours.map(PayLimits.isValidDailyThreshold) ?? true,
+      config.dailyThresholdFrom.map(PayLimits.isValidDailyThresholdFrom) ?? true
     else {
       return nil
     }

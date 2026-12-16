@@ -34,6 +34,8 @@ struct OvertimeConfig: Codable, Equatable {
   let weeklyThresholdHours: Double
   /// Hours in one calendar day, per job, after which the rest of the day is overtime.
   let dailyThresholdHours: Double?
+  /// The first day (YYYY-MM-DD) the daily threshold counts. Nil means every day.
+  let dailyThresholdFrom: String?
   let retainSupplements: Bool
   let premiumBaseMultiplier: Double?
   let baseRate: Double?
@@ -47,6 +49,7 @@ struct OvertimeConfig: Codable, Equatable {
     enabled: Bool = false,
     weeklyThresholdHours: Double = Self.defaultWeeklyThresholdHours,
     dailyThresholdHours: Double? = nil,
+    dailyThresholdFrom: String? = nil,
     rules: [OvertimeRule] = [],
     retainSupplements: Bool = false,
     premiumBaseMultiplier: Double? = nil,
@@ -57,6 +60,7 @@ struct OvertimeConfig: Codable, Equatable {
     self.enabled = enabled
     self.weeklyThresholdHours = weeklyThresholdHours
     self.dailyThresholdHours = dailyThresholdHours
+    self.dailyThresholdFrom = dailyThresholdFrom
     self.rules = rules
     self.retainSupplements = retainSupplements
     self.premiumBaseMultiplier = premiumBaseMultiplier
@@ -68,13 +72,15 @@ struct OvertimeConfig: Codable, Equatable {
   func markingAgreement(_ follows: Bool?) -> OvertimeConfig {
     OvertimeConfig(
       enabled: enabled, weeklyThresholdHours: weeklyThresholdHours,
-      dailyThresholdHours: dailyThresholdHours, rules: rules,
+      dailyThresholdHours: dailyThresholdHours, dailyThresholdFrom: dailyThresholdFrom,
+      rules: rules,
       retainSupplements: retainSupplements, premiumBaseMultiplier: premiumBaseMultiplier,
       baseRate: baseRate, retainedSupplements: retainedSupplements, followsAgreement: follows)
   }
 
   private enum CodingKeys: String, CodingKey {
-    case enabled, weeklyThresholdHours, dailyThresholdHours, rules, retainSupplements
+    case enabled, weeklyThresholdHours, dailyThresholdHours, dailyThresholdFrom, rules,
+      retainSupplements
     case premiumBaseMultiplier, baseRate, retainedSupplements, followsAgreement
   }
 
@@ -83,6 +89,7 @@ struct OvertimeConfig: Codable, Equatable {
     enabled = try values.decode(Bool.self, forKey: .enabled)
     weeklyThresholdHours = try values.decode(Double.self, forKey: .weeklyThresholdHours)
     dailyThresholdHours = try values.decodeIfPresent(Double.self, forKey: .dailyThresholdHours)
+    dailyThresholdFrom = try values.decodeIfPresent(String.self, forKey: .dailyThresholdFrom)
     rules = try values.decode([OvertimeRule].self, forKey: .rules)
     retainSupplements = try values.decodeIfPresent(Bool.self, forKey: .retainSupplements) ?? false
     premiumBaseMultiplier = try values.decodeIfPresent(Double.self, forKey: .premiumBaseMultiplier)
@@ -133,6 +140,9 @@ struct OvertimeConfig: Codable, Equatable {
     guard enabled else { return nil }
     guard weeklyThresholdHours.isFinite, weeklyThresholdHours > 0 else { return nil }
     if let dailyThresholdHours, !PayLimits.isValidDailyThreshold(dailyThresholdHours) { return nil }
+    if let dailyThresholdFrom, !PayLimits.isValidDailyThresholdFrom(dailyThresholdFrom) {
+      return nil
+    }
     if let premiumBaseMultiplier {
       guard premiumBaseMultiplier.isFinite, premiumBaseMultiplier > 0 else { return nil }
     }

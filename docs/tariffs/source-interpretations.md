@@ -77,6 +77,8 @@ An optional daily limit counts work past that many hours in one calendar day, fo
 - Energy stations section 3.1 uses the retail wording, and section 2.1.1 defines the day as 00:00-24:00.
 - NHO cleaning section 7.1: "Overtid inntrer ved: arbeid over 9 timer pr dag eller arbeid over 37,5 timer pr uke". Section 7.4 holds part-timers to the full-time limits. The agreement doesn't define the day, so the calendar day is an interpretation.
 
+Each limit counts from the start of the earliest agreement text checked for it (`dailyThresholdFrom`), so earlier shifts count weekly overtime only. HK-Virke's section 3.1 has the rule in the 2016-2018 text, so retail and kiosks count it from 2016-04-01. Energy stations count it from 2024-04-01, Handel NHO from 2026-04-01 and NHO cleaning from 2026-06-01, the first texts checked for each.
+
 The other agreements keep the weekly limit only. Butikkoverenskomsten, Grossist, Virke cleaning, KS and PBL measure overtime against the person's schedule or the full-time day, which the app doesn't know. Riksavtalen gives part-timers overtime past "full daglig vakt - dog minst 7 timer og 5 minutter", where 7 h 5 min is only a floor. Arbeidsmiljøloven section 10-4 (1) limits ordinary time to "ni timer i løpet av 24 timer", but no source settles whether that is a calendar day, and averaging agreements under section 10-5 often allow more, so the statutory entries keep the weekly limit too.
 
 Overtime for part-timers beyond their agreed hours is disputed. In the 2026 settlement HK and LO wrote that part-timers are owed overtime pay for work beyond their agreed fraction, and Virke answered that it "deler ikke den rettsoppfatningen". The catalogue follows the agreement text, 9 hours a day or the weekly limit.

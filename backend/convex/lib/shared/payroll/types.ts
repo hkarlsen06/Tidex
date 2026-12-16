@@ -198,6 +198,11 @@ export type OvertimeConfig = {
    */
   dailyThresholdHours?: number;
   /**
+   * The first day (YYYY-MM-DD) the daily threshold counts. Earlier days count weekly overtime only.
+   * Absent means every day. An agreement sets it where its daily rule is confirmed only from a date.
+   */
+  dailyThresholdFrom?: string;
+  /**
    * On an agreement entry, true when these settings are the agreement's own and false when the
    * user changed them. The server keeps agreement settings current and leaves the user's alone.
    * Missing on rows older builds saved, where the server compares against the agreement's

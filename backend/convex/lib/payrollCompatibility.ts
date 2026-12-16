@@ -12,7 +12,8 @@ export { PAYROLL_REVISION };
 const REVIEWED_RULES = "2026-11";
 /**
  * Local supplements on top of an agreement, breaks at a fixed time after shift start, and a daily
- * overtime threshold. Older builds drop an unknown overtime key and would pay less overtime.
+ * overtime threshold with its start day. Older builds drop an unknown overtime key and would pay a
+ * different amount of overtime.
  * An agreement's own daily threshold (`followsAgreement: true`) needs no newer build: older builds
  * count weekly overtime only, as they always have, and the agreement upkeep restores the threshold
  * if one of them saves the entry without it.
@@ -31,7 +32,9 @@ const ruleFields = new Map<string, string>([
   ["retainedSupplements", REVIEWED_RULES],
   ["origin", DECEMBER_2026_RULES],
   ["dailyThresholdHours", DECEMBER_2026_RULES],
+  ["dailyThresholdFrom", DECEMBER_2026_RULES],
 ]);
+const agreementDailyFields = new Set(["dailyThresholdHours", "dailyThresholdFrom"]);
 
 const later = (a: string | undefined, b: string | undefined) =>
   a === undefined ? b : b === undefined || a >= b ? a : b;
@@ -44,7 +47,7 @@ export function requiredPayrollRevision(value: unknown): string | undefined {
   for (const [key, item] of Object.entries(value)) {
     if (item === undefined || item === null) continue;
     const field = ruleFields.get(key);
-    const fromAgreement = key === "dailyThresholdHours" && (value as { followsAgreement?: unknown }).followsAgreement === true;
+    const fromAgreement = agreementDailyFields.has(key) && (value as { followsAgreement?: unknown }).followsAgreement === true;
     if (field !== undefined && !fromAgreement) required = later(required, field);
     if (key === "retainSupplements" && item === true) required = later(required, REVIEWED_RULES);
     if (key === "baseRate" && typeof item === "number" && "weeklyThresholdHours" in value) {

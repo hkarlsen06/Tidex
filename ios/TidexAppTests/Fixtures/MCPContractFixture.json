@@ -582,6 +582,7 @@
           }
         ],
         "dailyThresholdHours": 9,
+        "dailyThresholdFrom": "2026-06-01",
         "followsAgreement": true
       },
       "tax_enabled": true,
@@ -918,6 +919,7 @@
           }
         ],
         "dailyThresholdHours": 9,
+        "dailyThresholdFrom": "2026-06-01",
         "followsAgreement": true
       },
       "tax_enabled": true,
@@ -1085,6 +1087,7 @@
           }
         ],
         "dailyThresholdHours": 9,
+        "dailyThresholdFrom": "2016-04-01",
         "followsAgreement": true
       },
       "tax_enabled": false,
@@ -1253,6 +1256,7 @@
           }
         ],
         "dailyThresholdHours": 9,
+        "dailyThresholdFrom": "2016-04-01",
         "followsAgreement": true
       },
       "tax_enabled": false,

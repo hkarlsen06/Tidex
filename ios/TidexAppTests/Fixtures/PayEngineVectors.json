@@ -6695,7 +6695,8 @@
                 "appliesOnHolidays": true
               }
             ],
-            "dailyThresholdHours": 9
+            "dailyThresholdHours": 9,
+            "dailyThresholdFrom": "2016-04-01"
           },
           "tax_enabled": false,
           "break_enabled": true,
@@ -6861,7 +6862,8 @@
                 "appliesOnHolidays": true
               }
             ],
-            "dailyThresholdHours": 9
+            "dailyThresholdHours": 9,
+            "dailyThresholdFrom": "2016-04-01"
           },
           "tax_enabled": false,
           "break_enabled": true,
@@ -7276,6 +7278,28 @@
           "created_at": "2026-09-01T12:00:00.000Z",
           "updated_at": "2026-09-01T12:00:00.000Z",
           "revision": 3
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000904",
+          "name": "Renhold fast",
+          "currency": "kr",
+          "is_default": false,
+          "sort_order": 3,
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 4
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000905",
+          "name": "Renhold",
+          "currency": "kr",
+          "is_default": false,
+          "sort_order": 4,
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 5
         }
       ],
       "snapshots": [
@@ -7417,7 +7441,8 @@
                 "appliesOnHolidays": true
               }
             ],
-            "dailyThresholdHours": 9
+            "dailyThresholdHours": 9,
+            "dailyThresholdFrom": "2016-04-01"
           },
           "tax_enabled": false,
           "break_enabled": false,
@@ -7505,7 +7530,8 @@
                 "appliesOnHolidays": true
               }
             ],
-            "dailyThresholdHours": 9
+            "dailyThresholdHours": 9,
+            "dailyThresholdFrom": "2016-04-01"
           },
           "tax_enabled": false,
           "break_enabled": false,
@@ -7652,7 +7678,8 @@
                 "appliesOnHolidays": true
               }
             ],
-            "dailyThresholdHours": 9
+            "dailyThresholdHours": 9,
+            "dailyThresholdFrom": "2016-04-01"
           },
           "tax_enabled": false,
           "break_enabled": true,
@@ -7663,9 +7690,209 @@
           "created_at": "2026-09-01T12:00:00.000Z",
           "updated_at": "2026-09-01T12:00:00.000Z",
           "revision": 3
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000914",
+          "job_id": "00000000-0000-4000-8000-000000000904",
+          "hourly_wage": 210,
+          "supplements": {
+            "rules": []
+          },
+          "overtime": {
+            "enabled": true,
+            "weeklyThresholdHours": 37.5,
+            "retainSupplements": false,
+            "rules": [
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "from": "00:00",
+                "to": "08:00",
+                "percent": 100,
+                "appliesOnHolidays": false
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "from": "08:00",
+                "to": "21:00",
+                "percent": 50,
+                "appliesOnHolidays": false
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "from": "21:00",
+                "to": "24:00",
+                "percent": 100,
+                "appliesOnHolidays": false
+              },
+              {
+                "days": [
+                  7
+                ],
+                "from": "00:00",
+                "to": "24:00",
+                "percent": 100,
+                "appliesOnHolidays": false
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "from": "00:00",
+                "to": "24:00",
+                "percent": 100,
+                "appliesOnHolidays": true
+              }
+            ],
+            "dailyThresholdHours": 9,
+            "dailyThresholdFrom": "2026-11-25"
+          },
+          "tax_enabled": false,
+          "break_enabled": false,
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 4
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000915",
+          "job_id": "00000000-0000-4000-8000-000000000905",
+          "hourly_wage": 210,
+          "supplements": {
+            "rules": []
+          },
+          "overtime": {
+            "enabled": true,
+            "weeklyThresholdHours": 37.5,
+            "retainSupplements": false,
+            "rules": [
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "from": "00:00",
+                "to": "08:00",
+                "percent": 100,
+                "appliesOnHolidays": false
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "from": "08:00",
+                "to": "21:00",
+                "percent": 50,
+                "appliesOnHolidays": false
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "from": "21:00",
+                "to": "24:00",
+                "percent": 100,
+                "appliesOnHolidays": false
+              },
+              {
+                "days": [
+                  7
+                ],
+                "from": "00:00",
+                "to": "24:00",
+                "percent": 100,
+                "appliesOnHolidays": false
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "from": "00:00",
+                "to": "24:00",
+                "percent": 100,
+                "appliesOnHolidays": true
+              }
+            ],
+            "dailyThresholdHours": 9,
+            "dailyThresholdFrom": "2026-11-25"
+          },
+          "tax_enabled": false,
+          "break_enabled": false,
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 5
         }
       ],
       "shifts": [
+        {
+          "id": "00000000-0000-4000-8000-000000000931",
+          "job_id": "00000000-0000-4000-8000-000000000905",
+          "shift_date": "2026-11-23",
+          "start_time": "08:00",
+          "end_time": "18:00",
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 1
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000932",
+          "job_id": "00000000-0000-4000-8000-000000000905",
+          "shift_date": "2026-11-25",
+          "start_time": "08:00",
+          "end_time": "18:00",
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 2
+        },
         {
           "id": "00000000-0000-4000-8000-000000000921",
           "job_id": "00000000-0000-4000-8000-000000000901",
@@ -7675,7 +7902,7 @@
           "user_id": "00000000-0000-4000-8000-000000000001",
           "created_at": "2026-09-01T12:00:00.000Z",
           "updated_at": "2026-09-01T12:00:00.000Z",
-          "revision": 1
+          "revision": 3
         },
         {
           "id": "00000000-0000-4000-8000-000000000922",
@@ -7686,7 +7913,7 @@
           "user_id": "00000000-0000-4000-8000-000000000001",
           "created_at": "2026-09-01T12:00:00.000Z",
           "updated_at": "2026-09-01T12:00:00.000Z",
-          "revision": 2
+          "revision": 4
         },
         {
           "id": "00000000-0000-4000-8000-000000000923",
@@ -7697,7 +7924,7 @@
           "user_id": "00000000-0000-4000-8000-000000000001",
           "created_at": "2026-09-01T12:00:00.000Z",
           "updated_at": "2026-09-01T12:00:00.000Z",
-          "revision": 3
+          "revision": 5
         },
         {
           "id": "00000000-0000-4000-8000-000000000924",
@@ -7708,7 +7935,7 @@
           "user_id": "00000000-0000-4000-8000-000000000001",
           "created_at": "2026-09-01T12:00:00.000Z",
           "updated_at": "2026-09-01T12:00:00.000Z",
-          "revision": 4
+          "revision": 6
         },
         {
           "id": "00000000-0000-4000-8000-000000000925",
@@ -7719,7 +7946,7 @@
           "user_id": "00000000-0000-4000-8000-000000000001",
           "created_at": "2026-09-01T12:00:00.000Z",
           "updated_at": "2026-09-01T12:00:00.000Z",
-          "revision": 5
+          "revision": 7
         },
         {
           "id": "00000000-0000-4000-8000-000000000926",
@@ -7730,7 +7957,7 @@
           "user_id": "00000000-0000-4000-8000-000000000001",
           "created_at": "2026-09-01T12:00:00.000Z",
           "updated_at": "2026-09-01T12:00:00.000Z",
-          "revision": 6
+          "revision": 8
         },
         {
           "id": "00000000-0000-4000-8000-000000000927",
@@ -7749,7 +7976,7 @@
           "user_id": "00000000-0000-4000-8000-000000000001",
           "created_at": "2026-09-01T12:00:00.000Z",
           "updated_at": "2026-09-01T12:00:00.000Z",
-          "revision": 7
+          "revision": 9
         },
         {
           "id": "00000000-0000-4000-8000-000000000928",
@@ -7760,10 +7987,51 @@
           "user_id": "00000000-0000-4000-8000-000000000001",
           "created_at": "2026-09-01T12:00:00.000Z",
           "updated_at": "2026-09-01T12:00:00.000Z",
-          "revision": 8
+          "revision": 10
         }
       ],
-      "recurring": [],
+      "recurring": [
+        {
+          "id": "00000000-0000-4000-8000-000000000941",
+          "job_id": "00000000-0000-4000-8000-000000000904",
+          "start_time": "08:00:00+00",
+          "end_time": "18:00:00+00",
+          "repeat_interval_weeks": 0,
+          "selected_days": {
+            "2": "2026-11-17"
+          },
+          "end_condition": {
+            "type": "end_date",
+            "date": "2026-12-08"
+          },
+          "exclusions": [
+            "2026-11-24"
+          ],
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 1
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000942",
+          "job_id": "00000000-0000-4000-8000-000000000905",
+          "start_time": "08:00:00+00",
+          "end_time": "18:00:00+00",
+          "repeat_interval_weeks": 0,
+          "selected_days": {
+            "5": "2026-11-20"
+          },
+          "end_condition": {
+            "type": "end_date",
+            "date": "2026-11-27"
+          },
+          "exclusions": [],
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 2
+        }
+      ],
       "adjustments": [],
       "months": [
         {
@@ -7946,6 +8214,31 @@
               "taxAmount": 0
             },
             {
+              "id": "virtual-00000000-0000-4000-8000-000000000941-2026-11-17",
+              "jobId": "00000000-0000-4000-8000-000000000904",
+              "shiftDate": "2026-11-17",
+              "startTime": "08:00",
+              "endTime": "18:00",
+              "recurringId": "00000000-0000-4000-8000-000000000941",
+              "durationHours": 10,
+              "paidHours": 10,
+              "basePay": 2100,
+              "supplementPay": 0,
+              "gross": 2100,
+              "overtimeMinutes": 0,
+              "preOvertimeGross": null,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2026-12-20",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000000914",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000000914",
+              "netPay": 2100,
+              "taxAmount": 0
+            },
+            {
               "id": "00000000-0000-4000-8000-000000000928",
               "jobId": "00000000-0000-4000-8000-000000000903",
               "shiftDate": "2026-11-18",
@@ -7969,14 +8262,114 @@
               "taxSnapshotId": "00000000-0000-4000-8000-000000000913",
               "netPay": 2213.3,
               "taxAmount": 0
+            },
+            {
+              "id": "virtual-00000000-0000-4000-8000-000000000942-2026-11-20",
+              "jobId": "00000000-0000-4000-8000-000000000905",
+              "shiftDate": "2026-11-20",
+              "startTime": "08:00",
+              "endTime": "18:00",
+              "recurringId": "00000000-0000-4000-8000-000000000942",
+              "durationHours": 10,
+              "paidHours": 10,
+              "basePay": 2100,
+              "supplementPay": 0,
+              "gross": 2100,
+              "overtimeMinutes": 0,
+              "preOvertimeGross": null,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2026-12-20",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000000915",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000000915",
+              "netPay": 2100,
+              "taxAmount": 0
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000931",
+              "jobId": "00000000-0000-4000-8000-000000000905",
+              "shiftDate": "2026-11-23",
+              "startTime": "08:00",
+              "endTime": "18:00",
+              "recurringId": null,
+              "durationHours": 10,
+              "paidHours": 10,
+              "basePay": 2100,
+              "supplementPay": 0,
+              "gross": 2100,
+              "overtimeMinutes": 0,
+              "preOvertimeGross": null,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2026-12-20",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000000915",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000000915",
+              "netPay": 2100,
+              "taxAmount": 0
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000932",
+              "jobId": "00000000-0000-4000-8000-000000000905",
+              "shiftDate": "2026-11-25",
+              "startTime": "08:00",
+              "endTime": "18:00",
+              "recurringId": null,
+              "durationHours": 10,
+              "paidHours": 10,
+              "basePay": 2100,
+              "supplementPay": 105,
+              "gross": 2205,
+              "overtimeMinutes": 60,
+              "preOvertimeGross": 2100,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2026-12-20",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000000915",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000000915",
+              "netPay": 2205,
+              "taxAmount": 0
+            },
+            {
+              "id": "virtual-00000000-0000-4000-8000-000000000942-2026-11-27",
+              "jobId": "00000000-0000-4000-8000-000000000905",
+              "shiftDate": "2026-11-27",
+              "startTime": "08:00",
+              "endTime": "18:00",
+              "recurringId": "00000000-0000-4000-8000-000000000942",
+              "durationHours": 10,
+              "paidHours": 10,
+              "basePay": 2100,
+              "supplementPay": 105,
+              "gross": 2205,
+              "overtimeMinutes": 60,
+              "preOvertimeGross": 2100,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2026-12-20",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000000915",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000000915",
+              "netPay": 2205,
+              "taxAmount": 0
             }
           ],
           "totals": {
-            "gross": 13486.46,
-            "net": 13486.46,
-            "supplement": 1536.62,
-            "completedGross": 13486.46,
-            "completedNet": 13486.46
+            "gross": 24196.46,
+            "net": 24196.46,
+            "supplement": 1746.62,
+            "completedGross": 24196.46,
+            "completedNet": 24196.46
           },
           "aggregate": {
             "primary": {
@@ -7984,13 +8377,93 @@
               "jobId": "00000000-0000-4000-8000-000000000901",
               "jobName": "Butikk",
               "currency": "kr",
-              "grossAmount": 13486.46,
-              "netAmount": 13486.46,
-              "displayAmount": 13486.46,
-              "shiftCount": 8,
-              "completedShiftCount": 8,
+              "grossAmount": 24196.46,
+              "netAmount": 24196.46,
+              "displayAmount": 24196.46,
+              "shiftCount": 13,
+              "completedShiftCount": 13,
               "plannedShiftCount": 0,
               "hasTaxEnabled": false
+            },
+            "secondaryKeys": [],
+            "hasMixedCurrency": false
+          }
+        },
+        {
+          "year": 2026,
+          "month": 12,
+          "shifts": [
+            {
+              "id": "virtual-00000000-0000-4000-8000-000000000941-2026-12-01",
+              "jobId": "00000000-0000-4000-8000-000000000904",
+              "shiftDate": "2026-12-01",
+              "startTime": "08:00",
+              "endTime": "18:00",
+              "recurringId": "00000000-0000-4000-8000-000000000941",
+              "durationHours": 10,
+              "paidHours": 10,
+              "basePay": 2100,
+              "supplementPay": 105,
+              "gross": 2205,
+              "overtimeMinutes": 60,
+              "preOvertimeGross": 2100,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2027-01-20",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000000914",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000000914",
+              "netPay": 2205,
+              "taxAmount": 0
+            },
+            {
+              "id": "virtual-00000000-0000-4000-8000-000000000941-2026-12-08",
+              "jobId": "00000000-0000-4000-8000-000000000904",
+              "shiftDate": "2026-12-08",
+              "startTime": "08:00",
+              "endTime": "18:00",
+              "recurringId": "00000000-0000-4000-8000-000000000941",
+              "durationHours": 10,
+              "paidHours": 10,
+              "basePay": 2100,
+              "supplementPay": 105,
+              "gross": 2205,
+              "overtimeMinutes": 60,
+              "preOvertimeGross": 2100,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2027-01-20",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000000914",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000000914",
+              "netPay": 2205,
+              "taxAmount": 0
+            }
+          ],
+          "totals": {
+            "gross": 4410,
+            "net": 4410,
+            "supplement": 210,
+            "completedGross": 4410,
+            "completedNet": 4410
+          },
+          "aggregate": {
+            "primary": {
+              "key": "00000000-0000-4000-8000-000000000904|kr",
+              "jobId": "00000000-0000-4000-8000-000000000904",
+              "jobName": "Renhold fast",
+              "currency": "kr",
+              "grossAmount": 4410,
+              "netAmount": 4410,
+              "shiftCount": 2,
+              "completedShiftCount": 2,
+              "plannedShiftCount": 0,
+              "hasTaxEnabled": false,
+              "displayAmount": 4410
             },
             "secondaryKeys": [],
             "hasMixedCurrency": false

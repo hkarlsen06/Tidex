@@ -93,34 +93,13 @@ export const supersededDefinitions: SupersededDefinition[] = [
 ];
 
 /**
- * The first day a daily overtime limit is verified for each agreement, where that is earlier than
- * the current version's legal effective date. Entries for earlier periods get the limit only from
- * these dates. HK–Virke's Landsoverenskomst has had the part-time 9-hour rule since at least
- * 2016–2018 (§ 3.1), and Energistasjonsoverenskomsten since at least 2024–2026.
+ * A version that predates Tidex's support for its agreement's daily limit, with the current
+ * version's limit added. The limit carries the first day it is verified for, so days before it
+ * still count weekly overtime only.
  */
-export const dailyOvertimeSince: Record<string, string> = {
-  hk_retail: "2016-04-01",
-  hk_kiosk: "2016-04-01",
-  hk_kiosk_355: "2016-04-01",
-  energy_hk_virke: "2024-04-01",
-  energy_hk_virke_355: "2024-04-01",
-};
-
-/** The first day the current version's daily limit applies, for entries from earlier periods. */
-export const dailyLimitSince = (current: { tariff_type_id: string; legal_effective_date: string }) =>
-  dailyOvertimeSince[current.tariff_type_id] ?? current.legal_effective_date;
-
-/**
- * A version that predates Tidex's support for its agreement's daily limit, with the limit added
- * when the version starts on or after the limit's verified date.
- */
-export function withVerifiedDailyLimit<T extends { effective_date: string; overtime?: unknown }>(
-  version: T,
-  current: { tariff_type_id: string; legal_effective_date: string; overtime?: unknown },
-): T {
-  const daily = (current.overtime as OvertimeConfig | undefined)?.dailyThresholdHours;
+export function withVerifiedDailyLimit<T extends { overtime?: unknown }>(version: T, current: { overtime?: unknown }): T {
+  const { dailyThresholdHours, dailyThresholdFrom } = (current.overtime as OvertimeConfig | undefined) ?? {};
   const overtime = version.overtime as OvertimeConfig | null | undefined;
-  if (daily === undefined || !overtime?.enabled || overtime.dailyThresholdHours != null) return version;
-  if (version.effective_date < dailyLimitSince(current)) return version;
-  return { ...version, overtime: { ...overtime, dailyThresholdHours: daily } };
+  if (dailyThresholdHours === undefined || !overtime?.enabled || overtime.dailyThresholdHours != null) return version;
+  return { ...version, overtime: { ...overtime, dailyThresholdHours, ...(dailyThresholdFrom ? { dailyThresholdFrom } : {}) } };
 }

@@ -4,6 +4,7 @@ import {
   type OvertimeRule,
   type SupplementRule,
 } from "../shared/payroll/types";
+import { isValidDailyThresholdFrom } from "../shared/payroll/limits";
 import { getNorwegianHolidays } from "../shared/payroll/norwegianHolidays";
 import { validatePresentations } from "./presentation";
 
@@ -402,6 +403,15 @@ export function validateCatalogue(entries: CatalogueEntry[]): void {
       version.overtime.weeklyThresholdHours <= 0
     )
       throw new Error(`Invalid overtime threshold ${type.id}`);
+    // A daily rule confirmed only from a date says so, and no later than the version applies.
+    const dailyFrom = version.overtime.dailyThresholdFrom;
+    if (
+      dailyFrom !== undefined &&
+      (version.overtime.dailyThresholdHours === undefined ||
+        !isValidDailyThresholdFrom(dailyFrom) ||
+        dailyFrom > version.legal_effective_date)
+    )
+      throw new Error(`Invalid daily overtime start ${type.id}`);
   }
   if (entries.filter((entry) => entry.type.is_default).length !== 1)
     throw new Error("Catalogue must have one default");

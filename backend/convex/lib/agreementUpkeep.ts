@@ -1,6 +1,6 @@
 import type { OvertimeConfig, SupplementRule } from "./shared/payroll/types";
 import type { CatalogueVersion } from "./tariffCatalogue";
-import { dailyLimitSince, supersededDefinitions, withVerifiedDailyLimit } from "./tariffCatalogue/history";
+import { supersededDefinitions, withVerifiedDailyLimit } from "./tariffCatalogue/history";
 
 /**
  * Keeps the agreement rules saved pay entries copied in line with the catalogue, as
@@ -10,24 +10,14 @@ import { dailyLimitSince, supersededDefinitions, withVerifiedDailyLimit } from "
 type Definition = { overtime?: unknown; supplements?: unknown };
 
 export type UpkeepAgreement = {
-  current: Pick<CatalogueVersion, "overtime" | "supplements" | "legal_effective_date">;
+  current: Pick<CatalogueVersion, "overtime" | "supplements">;
   /** Earlier definitions of the current version, corrected since. */
   superseded: Definition[];
   /** Definitions of earlier agreement periods, such as rows of the legacy `tariff_versions` table. */
   older: Definition[];
-  /** The first day the current version's daily overtime limit is verified to apply. */
-  dailySince: string;
 };
 
-export type UpkeepEntry = {
-  overtime?: unknown;
-  supplements?: unknown;
-  /**
-   * The first day the entry pays for: its from_date, or for a job's base entry the job's first
-   * shift, or today when the job has no shifts yet. Only copies of an earlier period read it.
-   */
-  coveredFrom: string;
-};
+export type UpkeepEntry = { overtime?: unknown; supplements?: unknown };
 
 export type OvertimeOutcome = "current" | "corrected" | "user" | "unrecognised";
 export type SupplementsOutcome = "current" | "corrected" | "earlier_period" | "unrecognised";
@@ -41,22 +31,21 @@ export type Upkeep = {
 
 /** `legacy` holds the definitions of earlier agreement periods, such as `tariff_versions` rows. */
 export function upkeepAgreement(
-  current: Pick<CatalogueVersion, "tariff_type_id" | "overtime" | "supplements" | "legal_effective_date">,
-  legacy: { effective_date: string; overtime?: unknown; supplements?: unknown }[],
+  current: Pick<CatalogueVersion, "tariff_type_id" | "overtime" | "supplements">,
+  legacy: Definition[],
 ): UpkeepAgreement {
   return {
     current,
     superseded: supersededDefinitions.filter((d) => d.tariff_type_id === current.tariff_type_id),
     // Editors offer these versions with the daily limit added, so a copy may carry it.
     older: legacy.map((version) => withVerifiedDailyLimit(version, current)),
-    dailySince: dailyLimitSince(current),
   };
 }
 
 /** What the upkeep changes on one agreement entry. */
 export function upkeepEntry(entry: UpkeepEntry, agreement: UpkeepAgreement): Upkeep {
   const set: Upkeep["set"] = {};
-  const overtime = upkeepOvertime(entry, agreement);
+  const overtime = upkeepOvertime(entry.overtime, agreement);
   if (overtime.value !== undefined) set.overtime = overtime.value;
   const supplements = upkeepSupplements(entry.supplements, agreement);
   if (supplements.value !== undefined) set.supplements = supplements.value;
@@ -64,10 +53,10 @@ export function upkeepEntry(entry: UpkeepEntry, agreement: UpkeepAgreement): Upk
 }
 
 function upkeepOvertime(
-  entry: UpkeepEntry,
-  { current, superseded, older, dailySince }: UpkeepAgreement,
+  overtime: unknown,
+  { current, superseded, older }: UpkeepAgreement,
 ): { outcome: OvertimeOutcome; value?: OvertimeConfig } {
-  const stored = asObject(entry.overtime);
+  const stored = asObject(overtime);
   if (stored === undefined) return { outcome: "unrecognised" };
   if (stored.followsAgreement === false) return { outcome: "user" };
   const currentOvertime = current.overtime as OvertimeConfig;
@@ -76,10 +65,11 @@ function upkeepOvertime(
     // A copy of the current version takes its corrected definition in full.
     next = withoutMarker(currentOvertime);
   } else if (stored.followsAgreement === true || copiesAny(stored, older)) {
-    // An earlier period's rules stay. A rule Tidex learned since is added from its verified date.
-    const daily = currentOvertime.dailyThresholdHours;
-    const addsDaily = stored.dailyThresholdHours == null && daily !== undefined && entry.coveredFrom >= dailySince;
-    next = { ...withoutMarker(stored), ...(addsDaily ? { dailyThresholdHours: daily } : {}) };
+    // An earlier period's rules stay. The daily limit is added with the day it starts, so it
+    // counts only on the shifts it applies to.
+    const { dailyThresholdHours: daily, dailyThresholdFrom: from } = currentOvertime;
+    const takesDaily = stored.enabled === true && daily !== undefined && matchesDaily(stored, currentOvertime);
+    next = { ...withoutMarker(stored), ...(takesDaily ? { dailyThresholdHours: daily, ...(from ? { dailyThresholdFrom: from } : {}) } : {}) };
   } else {
     return { outcome: "unrecognised" };
   }
@@ -90,17 +80,22 @@ function upkeepOvertime(
 }
 
 /**
- * Whether a saved overtime copies one of the definitions. A copy without a daily limit predates
- * Tidex's support for it, so it still matches a definition that has one.
+ * Whether a saved overtime copies one of the definitions. Users can't set the daily limit's start
+ * date, and a copy without the limit predates Tidex's support for it, so neither tells a copy apart.
  */
 function copiesAny(stored: Record<string, unknown>, definitions: Definition[]): boolean {
   const exact = canonical(withoutMarker(stored));
   const loose = canonical(withoutDaily(stored));
   return definitions.some(({ overtime }) => {
-    if (asObject(overtime) === undefined) return false;
-    return canonical(withoutMarker(asObject(overtime)!)) === exact || (stored.dailyThresholdHours == null && canonical(withoutDaily(overtime)) === loose);
+    const definition = asObject(overtime);
+    if (definition === undefined) return false;
+    return canonical(withoutMarker(definition)) === exact || (matchesDaily(stored, definition) && canonical(withoutDaily(definition)) === loose);
   });
 }
+
+/** Whether a saved overtime has no daily limit or the definition's. */
+const matchesDaily = (stored: Record<string, unknown>, definition: Record<string, unknown> | OvertimeConfig) =>
+  stored.dailyThresholdHours == null || stored.dailyThresholdHours === definition.dailyThresholdHours;
 
 function upkeepSupplements(
   supplements: unknown,
@@ -129,7 +124,7 @@ function withoutMarker(overtime: Record<string, unknown>): Record<string, unknow
 }
 
 function withoutDaily(overtime: unknown): Record<string, unknown> {
-  const { dailyThresholdHours: _daily, followsAgreement: _follows, ...rest } = asObject(overtime) ?? {};
+  const { dailyThresholdHours: _daily, dailyThresholdFrom: _from, followsAgreement: _follows, ...rest } = asObject(overtime) ?? {};
   return rest;
 }
 

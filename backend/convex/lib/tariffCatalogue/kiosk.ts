@@ -114,7 +114,8 @@ export const kioskTariffs: CatalogueEntry[] = [
     sources: [overview],
     categories: categories(hourlyRates(week)),
     rules: kioskRules,
-    overtime: { ...standardOvertime(week, "08:00"), dailyThresholdHours: 9, retainedSupplements: allWork },
+    // The Landsoverenskomst has had the 9-hour rule since at least 2016-2018 (section 3.1).
+    overtime: { ...standardOvertime(week, "08:00"), dailyThresholdHours: 9, dailyThresholdFrom: "2016-04-01", retainedSupplements: allWork },
     noteEn: noteEn(
       weekEn,
       week === 35.5 ? "It applies where you must work at least every third Sunday, or two shifts or a rota that regularly includes Sundays and holidays. " : "",

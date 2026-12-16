@@ -5,7 +5,7 @@ import {
 } from "./pauseWindows";
 import { buildWagePeriods } from "./periods";
 import { type Instant, instantDate, type PayCalendar, toInstant } from "./dates";
-import { DEFAULT_BREAK_MINUTES, DEFAULT_BREAK_THRESHOLD_HOURS, isValidDailyThreshold } from "./limits";
+import { DEFAULT_BREAK_MINUTES, DEFAULT_BREAK_THRESHOLD_HOURS, isValidDailyThreshold, isValidDailyThresholdFrom } from "./limits";
 import { isNorwegianPublicHolidayDate } from "./norwegianHolidays";
 import type {
   BreakMethod,
@@ -403,6 +403,7 @@ function applyOvertimeToSegment(
   const dailyMinutes = segment.config.dailyThresholdHours == null
     ? Infinity
     : segment.config.dailyThresholdHours * 60;
+  const dailyFrom = segment.config.dailyThresholdFrom;
   const pieces: OvertimePiece[] = [];
   const retainedPeriods = buildWagePeriods(
     segment.shift.start_time, segment.shift.end_time, calendar.weekday(segment.shiftDayStart),
@@ -415,13 +416,15 @@ function applyOvertimeToSegment(
   while (cursor < segment.absoluteEnd) {
     const day = calendar.isoDate(cursor);
     const dayMinutes = counters.days.get(day) ?? 0;
+    // Days before the daily threshold's first day count weekly overtime only.
+    const dayLimit = dailyFrom != null && day < dailyFrom ? Infinity : dailyMinutes;
     const weeklyOvertime = counters.week >= weeklyMinutes - LIMIT_TOLERANCE_MINUTES;
-    const isOvertime = weeklyOvertime || dayMinutes >= dailyMinutes - LIMIT_TOLERANCE_MINUTES;
+    const isOvertime = weeklyOvertime || dayMinutes >= dayLimit - LIMIT_TOLERANCE_MINUTES;
     let next = nextOvertimeBoundary(
       cursor,
       segment.absoluteEnd,
       segment.config,
-      isOvertime ? 0 : Math.min(weeklyMinutes - counters.week, dailyMinutes - dayMinutes),
+      isOvertime ? 0 : Math.min(weeklyMinutes - counters.week, dayLimit - dayMinutes),
       calendar,
     );
     for (const period of retainedPeriods) {
@@ -560,6 +563,7 @@ function runtimeOvertimeConfig(
     return null;
   }
   if (config.dailyThresholdHours != null && !isValidDailyThreshold(config.dailyThresholdHours)) return null;
+  if (config.dailyThresholdFrom != null && !isValidDailyThresholdFrom(config.dailyThresholdFrom)) return null;
   if (config.baseRate != null && (!Number.isFinite(config.baseRate) || config.baseRate <= 0)) return null;
   if (config.premiumBaseMultiplier != null &&
     (!Number.isFinite(config.premiumBaseMultiplier) || config.premiumBaseMultiplier <= 0)) return null;

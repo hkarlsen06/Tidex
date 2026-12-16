@@ -74,7 +74,7 @@ export function OvertimeEditorSection({ value, onChange, currency, hourlyWage }:
   /** Turning overtime on for the first time starts from one rate for every hour. */
   const setEnabled = (enabled: boolean) => {
     if (enabled && value.rules.length === 0) {
-      const { dailyThresholdHours: _, ...fresh } = value;
+      const { dailyThresholdHours: _, dailyThresholdStart: _start, ...fresh } = value;
       onChange({ ...fresh, enabled, thresholdHours: DEFAULT_WEEKLY_THRESHOLD_HOURS, rules: ONE_RATE_RULES.map((rule) => overtimeRuleDraftFromRule(rule)) });
     } else {
       patch({ enabled });

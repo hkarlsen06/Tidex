@@ -173,7 +173,7 @@ export const correctionProposal = internalQuery({
       .withIndex("by_type_effective_date", (q) => q.eq("tariff_type_id", entry.type.id))
       .collect();
     const followed = upkeepEntry(
-      { overtime: source.overtime, supplements: source.supplements, coveredFrom: args.from_date },
+      { overtime: source.overtime, supplements: source.supplements },
       upkeepAgreement(entry.version, legacy),
     ).overtime;
     const overtime =

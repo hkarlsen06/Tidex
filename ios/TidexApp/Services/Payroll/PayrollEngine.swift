@@ -121,7 +121,8 @@ struct PayrollEngine {
       }, retainSupplements: config.retainSupplements,
       premiumBaseMultiplier: config.premiumBaseMultiplier,
       baseRate: config.baseRate, retainedSupplements: config.retainedSupplements?.map(sharingRule),
-      dailyThresholdHours: config.dailyThresholdHours)
+      dailyThresholdHours: config.dailyThresholdHours, dailyThresholdFrom: config.dailyThresholdFrom
+    )
   }
 
   static func sharingSnapshot(_ snapshot: WageSnapshot) -> SharingRPCWageSnapshot {

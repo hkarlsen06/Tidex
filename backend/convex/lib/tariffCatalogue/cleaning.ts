@@ -82,7 +82,8 @@ for (const employer of ["nho", "virke"])
     // NHO section 7.1 makes work past 9 hours a day overtime, and 7.4 holds part-timers to the same limits.
     const overtime = {
       ...standardOvertime(hours, "00:00", "00:00", true),
-      ...(employer === "nho" ? { dailyThresholdHours: 9 } : {}),
+      // Checked only in the 2026-2028 text.
+      ...(employer === "nho" ? { dailyThresholdHours: 9, dailyThresholdFrom: "2026-06-01" } : {}),
     };
     overtime.rules.push({
       days: allDays,

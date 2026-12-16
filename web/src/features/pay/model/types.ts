@@ -57,6 +57,11 @@ export type OvertimeDraft = {
   thresholdHours: number;
   /** Absent when only the weekly limit applies. */
   dailyThresholdHours?: number;
+  /**
+   * The agreement's first day for its daily limit, saved only while the limit keeps the agreement's
+   * hours. A limit of other hours is the user's own and counts on every day.
+   */
+  dailyThresholdStart?: { hours: number; from: string };
   rules: OvertimeRuleDraft[];
   retainSupplements: boolean;
   premiumBaseMultiplier?: number;

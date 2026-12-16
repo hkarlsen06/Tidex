@@ -17,7 +17,7 @@ internal final class WageSnapshotSyncIntegrityTests: XCTestCase {
   private static let customOvertime = OvertimeConfig(
     enabled: true,
     weeklyThresholdHours: 37.5,
-    dailyThresholdHours: 9,
+    dailyThresholdHours: 9, dailyThresholdFrom: "2027-01-01",
     rules: [
       OvertimeRule(
         days: [1, 2, 3, 4, 5, 6, 7], appliesOnHolidays: true, from: "00:00", to: "24:00",
@@ -32,7 +32,7 @@ internal final class WageSnapshotSyncIntegrityTests: XCTestCase {
     retainedSupplements: [
       SupplementRule(
         days: [6, 7], from: "00:00", to: "24:00", percent: 50, stackingGroup: "weekend")
-    ]
+    ], followsAgreement: false
   )
 
   private static let editedOvertime = OvertimeConfig(
@@ -244,7 +244,7 @@ internal final class WageSnapshotSyncIntegrityTests: XCTestCase {
          {"days": [6], "from": "13:00", "to": "18:00", "rate": 22.5, "stackingGroup": "weekend"},
          {"days": [2, 3, 4, 5], "from": "21:00", "to": "24:00", "percent": 25, "origin": "local"}]},
        "overtime": {"enabled": true, "weeklyThresholdHours": 37.5, "dailyThresholdHours": 9,
-         "retainSupplements": true,
+         "dailyThresholdFrom": "2027-01-01", "followsAgreement": false, "retainSupplements": true,
          "premiumBaseMultiplier": 1.25, "baseRate": 210.25,
          "retainedSupplements": [
            {"days": [6, 7], "from": "00:00", "to": "24:00", "percent": 50, "stackingGroup": "weekend"}],

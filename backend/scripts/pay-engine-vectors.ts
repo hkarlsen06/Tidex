@@ -682,7 +682,21 @@ export function dailyOvertimeScenario(): Scenario {
   const shop = uuid(901);
   const cafe = uuid(902);
   const breakShop = uuid(903);
+  const recurringOnly = uuid(904);
+  const mixed = uuid(905);
   const retail = agreement("hk_retail");
+  // An agreement whose daily rule is confirmed only from Wednesday 25 November.
+  const fromWednesday = { ...retail.overtime, dailyThresholdHours: 9, dailyThresholdFrom: "2026-11-25" };
+  const series = (n: number, job: string, anchors: Record<string, string>, end: string, exclusions: string[] = []) => ({
+    id: uuid(n),
+    job_id: job,
+    start_time: "08:00:00+00",
+    end_time: "18:00:00+00",
+    repeat_interval_weeks: 0,
+    selected_days: anchors,
+    end_condition: { type: "end_date" as const, date: end },
+    exclusions,
+  });
   const shift = (n: number, job: string, date: string, start: string, end: string, extra: Partial<PayShiftRow> = {}) => ({
     id: uuid(n),
     job_id: job,
@@ -698,6 +712,8 @@ export function dailyOvertimeScenario(): Scenario {
       { id: shop, name: "Butikk", currency: "kr", is_default: true, sort_order: 0 },
       { id: cafe, name: "Kafé", currency: "kr", is_default: false, sort_order: 1 },
       { id: breakShop, name: "Butikk med pause", currency: "kr", is_default: false, sort_order: 2 },
+      { id: recurringOnly, name: "Renhold fast", currency: "kr", is_default: false, sort_order: 3 },
+      { id: mixed, name: "Renhold", currency: "kr", is_default: false, sort_order: 4 },
     ]),
     wage_snapshots: stored([
       {
@@ -734,8 +750,20 @@ export function dailyOvertimeScenario(): Scenario {
         break_threshold_hours: 5.5,
         break_deduction_minutes: 30,
       },
+      ...[uuid(914), uuid(915)].map((id, index) => ({
+        id,
+        job_id: [recurringOnly, mixed][index]!,
+        hourly_wage: 210,
+        supplements: { rules: [] },
+        overtime: fromWednesday,
+        tax_enabled: false,
+        break_enabled: false,
+      })),
     ]),
     user_shifts: stored([
+      // Mixed job, 10 hours a day: Monday before the daily rule's first day, Wednesday on it.
+      shift(931, mixed, "2026-11-23", "08:00", "18:00"),
+      shift(932, mixed, "2026-11-25", "08:00", "18:00"),
       // Monday: 10 hours, so 17:00-18:00 is overtime.
       shift(921, shop, "2026-11-09", "08:00", "18:00"),
       // The café's hours that day don't add to the shop's.
@@ -752,9 +780,14 @@ export function dailyOvertimeScenario(): Scenario {
       // 10 paid hours after a proportional break. Float residue leaves the day just under 9 hours.
       shift(928, breakShop, "2026-11-18", "11:40", "22:10"),
     ]),
-    recurring_shifts: [],
+    recurring_shifts: stored([
+      // Tuesdays until 8 December, without 24 November.
+      series(941, recurringOnly, { "2": "2026-11-17" }, "2026-12-08", ["2026-11-24"]),
+      // Fridays 20 and 27 November.
+      series(942, mixed, { "5": "2026-11-20" }, "2026-11-27"),
+    ]),
     payroll_adjustments: [],
-    months: [{ year: 2026, month: 11 }],
+    months: [{ year: 2026, month: 11 }, { year: 2026, month: 12 }],
     statsMonths: [],
     payoutMonths: [],
     adjustmentCases: [],
