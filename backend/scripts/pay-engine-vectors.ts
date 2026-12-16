@@ -472,6 +472,136 @@ function fractionalMinuteScenario(): Scenario {
   };
 }
 
+/**
+ * A retail agreement with the employer's own night pay on top, and breaks at a fixed time after
+ * the shift starts: across supplement edges, midnight, the overtime threshold, a manual break,
+ * a shift too short for the offset and a snapshot without an offset.
+ */
+function fixedBreakScenario(): Scenario {
+  const shop = uuid(701);
+  const warehouse = uuid(702);
+  const retail: SupplementRule[] = [
+    { days: [1, 2, 3, 4, 5], from: "18:00", to: "21:00", rate: 22 },
+    { days: [1, 2, 3, 4, 5], from: "21:00", to: "24:00", rate: 45 },
+    { days: [6], from: "13:00", to: "15:00", rate: 45 },
+    { days: [6], from: "15:00", to: "18:00", rate: 55 },
+    { days: [6], from: "18:00", to: "24:00", rate: 110 },
+    { days: [7], from: "00:00", to: "24:00", rate: 115 },
+  ];
+  const localNight: SupplementRule = { days: [1, 2, 3, 4, 5, 6, 7], from: "00:00", to: "06:00", rate: 110, origin: "local" };
+  const localOnTop: SupplementRule = { ...localNight, stackingGroup: `add-on:${uuid(703)}` };
+  const retailOvertime: OvertimeConfig = {
+    enabled: true,
+    weeklyThresholdHours: 37.5,
+    retainSupplements: false,
+    rules: [
+      { days: [1, 2, 3, 4, 5, 6], appliesOnHolidays: false, from: "00:00", to: "08:00", percent: 100 },
+      { days: [1, 2, 3, 4, 5, 6], appliesOnHolidays: false, from: "08:00", to: "21:00", percent: 50 },
+      { days: [1, 2, 3, 4, 5, 6], appliesOnHolidays: false, from: "21:00", to: "24:00", percent: 100 },
+      { days: [7], appliesOnHolidays: false, from: "00:00", to: "24:00", percent: 100 },
+      { days: [1, 2, 3, 4, 5, 6, 7], appliesOnHolidays: true, from: "00:00", to: "24:00", percent: 100 },
+    ],
+  };
+  const fixed = (offset: number | null, threshold: number) => ({
+    break_enabled: true,
+    break_method: "fixed_offset" as const,
+    break_offset_minutes: offset,
+    break_threshold_hours: threshold,
+    break_deduction_minutes: 30,
+  });
+  const shift = (n: number, job: string, date: string, start: string, end: string, extra: Partial<PayShiftRow> = {}) => ({
+    id: uuid(n),
+    job_id: job,
+    shift_date: date,
+    start_time: start,
+    end_time: end,
+    ...extra,
+  });
+  return {
+    name: "local supplements and breaks at a fixed time",
+    user_settings: { theme: "system", payroll_day: 20 },
+    jobs: stored([
+      { id: shop, name: "Butikk", currency: "kr", is_default: true, sort_order: 0 },
+      { id: warehouse, name: "Lager", currency: "kr", is_default: false, sort_order: 1 },
+    ]),
+    wage_snapshots: stored([
+      {
+        id: uuid(711),
+        job_id: shop,
+        hourly_wage: 195.04,
+        tariff_type_id: "hk_retail",
+        wage_level: 1,
+        supplements: { rules: [...retail, localNight] },
+        overtime: retailOvertime,
+        tax_enabled: true,
+        tax_percentage: 30,
+        ...fixed(120, 5.5),
+      },
+      {
+        id: uuid(712),
+        job_id: shop,
+        from_date: "2027-01-01",
+        hourly_wage: 195.04,
+        tariff_type_id: "hk_retail",
+        wage_level: 1,
+        supplements: { rules: [...retail, localOnTop] },
+        overtime: retailOvertime,
+        tax_enabled: true,
+        tax_percentage: 30,
+        ...fixed(210, 5.5),
+      },
+      {
+        id: uuid(713),
+        job_id: warehouse,
+        hourly_wage: 180,
+        supplements: { rules: [{ days: [1, 2, 3, 4, 5], from: "18:00", to: "22:00", rate: 30 }] },
+        tax_enabled: false,
+        ...fixed(210, 3),
+      },
+      {
+        id: uuid(714),
+        job_id: warehouse,
+        from_date: "2026-12-20",
+        hourly_wage: 180,
+        supplements: { rules: [] },
+        tax_enabled: false,
+        ...fixed(null, 3),
+      },
+    ]),
+    user_shifts: stored([
+      // Break 17:00-17:30, before the evening supplement starts.
+      shift(721, shop, "2026-12-07", "15:00", "23:00"),
+      // Break 18:30-19:00 removes 22 kr minutes, not the 45 kr ones at the end.
+      shift(722, shop, "2026-12-08", "16:30", "00:30"),
+      // A manual break replaces the fixed one.
+      shift(723, shop, "2026-12-09", "09:00", "17:00", { custom_pause_windows: { windows: [{ start: "12:00", end: "12:30" }] } }),
+      // Break 00:00-00:30 on Saturday, inside the local night rule.
+      shift(724, shop, "2026-12-11", "22:00", "06:00"),
+      // Four hours, under the threshold, so no break.
+      shift(725, shop, "2026-12-12", "10:00", "14:00"),
+      // Break 14:00-14:30 on Sunday, after the week passes 37.5 hours.
+      shift(726, shop, "2026-12-13", "12:00", "18:00"),
+      // From 2027 the night rule adds on top on Sunday, and the break starts after 3.5 hours.
+      shift(727, shop, "2027-01-02", "23:00", "07:00"),
+      // 3.5 hours: the break would end after the shift, so it ends with the shift at 19:30.
+      shift(731, warehouse, "2026-12-15", "16:00", "19:30"),
+      // Break 19:30-20:00 inside the evening supplement.
+      shift(732, warehouse, "2026-12-16", "16:00", "22:00"),
+      // No offset saved: the break ends with the shift.
+      shift(733, warehouse, "2026-12-21", "08:00", "14:00"),
+    ]),
+    recurring_shifts: [],
+    payroll_adjustments: [],
+    months: [
+      { year: 2026, month: 12 },
+      { year: 2027, month: 1 },
+    ],
+    statsMonths: [],
+    payoutMonths: [],
+    adjustmentCases: [],
+  };
+}
+
 /** No wage snapshots at all: the built-in hourly rate and supplements, no tax. */
 function noSnapshotScenario(): Scenario {
   const job = uuid(501);
@@ -723,6 +853,7 @@ export function buildPayEngineVectors() {
       otherJobSnapshotScenario(),
       noSnapshotScenario(),
       fractionalMinuteScenario(),
+      fixedBreakScenario(),
     ].map((scenario) => scenarioVector(scenario, now)),
   };
 }

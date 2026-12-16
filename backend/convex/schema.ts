@@ -211,9 +211,11 @@ export default defineSchema({
     tax_enabled: v.optional(v.boolean()),
     tax_percentage: optNumber,
     break_enabled: v.optional(v.boolean()),
-    break_method: v.optional(literals("proportional", "base_only", "end_of_shift", "none")),
+    break_method: v.optional(literals("proportional", "base_only", "end_of_shift", "fixed_offset", "none")),
     break_threshold_hours: optNumber,
     break_deduction_minutes: optNumber,
+    // Minutes after the shift starts when a fixed_offset break begins. Set only with that method.
+    break_offset_minutes: optNumber,
     tariff_type_id: optString,
     overtime: json,
     deleted_at: optTs,

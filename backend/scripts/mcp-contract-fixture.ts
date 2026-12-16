@@ -131,6 +131,22 @@ export function buildFixture() {
     tariff_level: 2,
   });
 
+  // Butikk adds the employer's night pay on top of the agreement and takes its break two hours
+  // into the shift. The level change on Dec 14 keeps the local night pay and the break.
+  const shop = job(
+    "Butikk",
+    "kr",
+    {
+      tariff_type_id: "hk_retail",
+      tariff_level: 1,
+      local_supplements: [{ days: [1, 2, 3, 4, 5, 6, 7], from: "00:00", to: "06:00", amount: 110 }],
+      break_method: "fixed_offset",
+      break_offset_minutes: 120,
+    },
+    [custom.row, tariff.row],
+  );
+  const shopRaise = raise(shop.row, [shop.baseline], "2026-12-14", { tariff_type_id: "hk_retail", tariff_level: 2 });
+
   const shifts = [
     // Café: a week over 40 hours with evening and weekend hours, then shifts after the raise.
     shift(custom.row.id, "2026-12-07", "10:00", "19:00"),
@@ -147,10 +163,13 @@ export function buildFixture() {
     shift(tariff.row.id, "2026-12-24", "10:00", "18:00"),
     shift(tariff.row.id, "2026-12-25", "12:00", "20:00"),
     shift(tariff.row.id, "2026-12-31", "21:00", "03:00"),
+    // Butikk: the break falls at midnight on Dec 9, and inside the 22 kr evening hours on Dec 16.
+    shift(shop.row.id, "2026-12-09", "22:00", "06:00"),
+    shift(shop.row.id, "2026-12-16", "16:30", "00:30"),
   ];
 
-  const jobs = [custom.row, tariff.row];
-  const snapshots = [custom.baseline, customRaise, tariff.baseline, tariffRaise];
+  const jobs = [custom.row, tariff.row, shop.row];
+  const snapshots = [custom.baseline, customRaise, tariff.baseline, tariffRaise, shop.baseline, shopRaise];
   const priced = snapshots.map((s) => asSnapshot(s as unknown as Doc<"wage_snapshots">));
   const earnings = workedEarningsReport({
     from: FROM,

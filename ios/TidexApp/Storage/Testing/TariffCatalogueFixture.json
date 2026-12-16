@@ -766,6 +766,76 @@
       }
     },
     {
+      "id": "hk_kiosk",
+      "display_name": "Kiosk, HK–Virke, 37,5 t",
+      "display_name_en": "Kiosk, HK–Virke, 37.5 h",
+      "display_name_nb": "Kiosk, HK–Virke, 37,5 t",
+      "description": "Kioskbilaget til Landsoverenskomsten HK–Virke, 37,5 timers uke. Satsene inkluderer ansiennitetstillegget. Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, og alt arbeid på søndager, bevegelige helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Nattillegget og 115 kr legges sammen. Bilaget nevner ikke første og andre juledag eller nyttårsdag, så de gir 115 kr bare på en søndag. Deltidsansatte får overtid bare utover 37,5 timer den uken eller 9 timer den dagen. Overtid beregnes bare etter uketerskelen.",
+      "country": "NO",
+      "is_default": false,
+      "presentation": {
+        "family_id": "hk_kiosk",
+        "name_en": "Kiosk, HK–Virke",
+        "name_nb": "Kiosk, HK–Virke",
+        "kind": "agreement",
+        "search_terms": [
+          "kiosk",
+          "kiosker",
+          "HK",
+          "Virke",
+          "Landsoverenskomsten"
+        ],
+        "options": [
+          {
+            "dimension_id": "week",
+            "label_en": "Contractual full-time week",
+            "label_nb": "Fulltidsuke etter avtalen",
+            "help_en": "Choose 35.5 hours if you must work at least every third Sunday, or work two shifts or a rota that regularly includes Sundays and holidays.",
+            "help_nb": "Velg 35,5 timer hvis du må jobbe minst hver tredje søndag, eller jobber to skift eller turnus som jevnlig går på søn- og helligdager.",
+            "value": "37.5",
+            "value_en": "37.5 hours",
+            "value_nb": "37,5 timer"
+          }
+        ],
+        "category_group": "hk_kiosk"
+      }
+    },
+    {
+      "id": "hk_kiosk_355",
+      "display_name": "Kiosk, HK–Virke, 35,5 t",
+      "display_name_en": "Kiosk, HK–Virke, 35.5 h",
+      "display_name_nb": "Kiosk, HK–Virke, 35,5 t",
+      "description": "Kioskbilaget til Landsoverenskomsten HK–Virke, 35,5 timers uke. Den gjelder når du må jobbe minst hver tredje søndag, eller to skift eller turnus som jevnlig går på søn- og helligdager. Satsene inkluderer ansiennitetstillegget. Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, og alt arbeid på søndager, bevegelige helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Nattillegget og 115 kr legges sammen. Bilaget nevner ikke første og andre juledag eller nyttårsdag, så de gir 115 kr bare på en søndag. Deltidsansatte får overtid bare utover 37,5 timer den uken eller 9 timer den dagen. Overtid beregnes bare etter uketerskelen.",
+      "country": "NO",
+      "is_default": false,
+      "presentation": {
+        "family_id": "hk_kiosk",
+        "name_en": "Kiosk, HK–Virke",
+        "name_nb": "Kiosk, HK–Virke",
+        "kind": "agreement",
+        "search_terms": [
+          "kiosk",
+          "kiosker",
+          "HK",
+          "Virke",
+          "Landsoverenskomsten"
+        ],
+        "options": [
+          {
+            "dimension_id": "week",
+            "label_en": "Contractual full-time week",
+            "label_nb": "Fulltidsuke etter avtalen",
+            "help_en": "Choose 35.5 hours if you must work at least every third Sunday, or work two shifts or a rota that regularly includes Sundays and holidays.",
+            "help_nb": "Velg 35,5 timer hvis du må jobbe minst hver tredje søndag, eller jobber to skift eller turnus som jevnlig går på søn- og helligdager.",
+            "value": "35.5",
+            "value_en": "35.5 hours",
+            "value_nb": "35,5 timer"
+          }
+        ],
+        "category_group": "hk_kiosk"
+      }
+    },
+    {
       "id": "cleaning_nho_375",
       "display_name": "Renhold, NHO, 37,5 t",
       "display_name_en": "Cleaning, NHO, 37.5 h",
@@ -22678,6 +22748,980 @@
       "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment. Shift overtime depends on the scheduled shift and is entered manually. Company-specific BTA and the 150% combined shift/overtime cap require the local agreement.",
       "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Weekly overtime only. Scheduled daily overtime and minimum call-out payments need manual adjustment. Shift overtime depends on the scheduled shift and is entered manually. Company-specific BTA and the 150% combined shift/overtime cap require the local agreement.",
       "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Bare ukentlig overtid. Overtid etter daglig arbeidsplan og minstebetaling ved tilkalling må tilpasses manuelt. Skiftovertid følger arbeidsplanen og legges inn manuelt. Bedriftstilpasset arbeidstid og grensen på150% for samlet skift/overtid krever lokal avtale."
+    },
+    {
+      "id": "catalogue:2026-11:hk_kiosk",
+      "tariff_type_id": "hk_kiosk",
+      "effective_date": "2026-04-01",
+      "legal_effective_date": "2026-04-01",
+      "name": "Kiosk, HK–Virke, 37,5 t",
+      "categories": [
+        {
+          "level": -1,
+          "label_en": "Under 16, under 1 year in the company",
+          "label_nb": "Under 16 år, under 1 år i bedriften"
+        },
+        {
+          "level": -101,
+          "label_en": "Under 16, 1 year in the company",
+          "label_nb": "Under 16 år, 1 år i bedriften"
+        },
+        {
+          "level": -201,
+          "label_en": "Under 16, 2 years in the company",
+          "label_nb": "Under 16 år, 2 år i bedriften"
+        },
+        {
+          "level": -301,
+          "label_en": "Under 16, 3 years or more in the company",
+          "label_nb": "Under 16 år, 3 år eller mer i bedriften"
+        },
+        {
+          "level": -2,
+          "label_en": "16–17 years, under 1 year in the company",
+          "label_nb": "16–17 år, under 1 år i bedriften"
+        },
+        {
+          "level": -102,
+          "label_en": "16–17 years, 1 year in the company",
+          "label_nb": "16–17 år, 1 år i bedriften"
+        },
+        {
+          "level": -202,
+          "label_en": "16–17 years, 2 years in the company",
+          "label_nb": "16–17 år, 2 år i bedriften"
+        },
+        {
+          "level": -302,
+          "label_en": "16–17 years, 3 years or more in the company",
+          "label_nb": "16–17 år, 3 år eller mer i bedriften"
+        },
+        {
+          "level": 1,
+          "label_en": "Level 1, under 1 year in the company",
+          "label_nb": "Trinn 1, under 1 år i bedriften"
+        },
+        {
+          "level": 101,
+          "label_en": "Level 1, 1 year in the company",
+          "label_nb": "Trinn 1, 1 år i bedriften"
+        },
+        {
+          "level": 201,
+          "label_en": "Level 1, 2 years in the company",
+          "label_nb": "Trinn 1, 2 år i bedriften"
+        },
+        {
+          "level": 301,
+          "label_en": "Level 1, 3 years or more in the company",
+          "label_nb": "Trinn 1, 3 år eller mer i bedriften"
+        },
+        {
+          "level": 2,
+          "label_en": "Level 2, under 1 year in the company",
+          "label_nb": "Trinn 2, under 1 år i bedriften"
+        },
+        {
+          "level": 102,
+          "label_en": "Level 2, 1 year in the company",
+          "label_nb": "Trinn 2, 1 år i bedriften"
+        },
+        {
+          "level": 202,
+          "label_en": "Level 2, 2 years in the company",
+          "label_nb": "Trinn 2, 2 år i bedriften"
+        },
+        {
+          "level": 302,
+          "label_en": "Level 2, 3 years or more in the company",
+          "label_nb": "Trinn 2, 3 år eller mer i bedriften"
+        },
+        {
+          "level": 3,
+          "label_en": "Level 3, under 1 year in the company",
+          "label_nb": "Trinn 3, under 1 år i bedriften"
+        },
+        {
+          "level": 103,
+          "label_en": "Level 3, 1 year in the company",
+          "label_nb": "Trinn 3, 1 år i bedriften"
+        },
+        {
+          "level": 203,
+          "label_en": "Level 3, 2 years in the company",
+          "label_nb": "Trinn 3, 2 år i bedriften"
+        },
+        {
+          "level": 303,
+          "label_en": "Level 3, 3 years or more in the company",
+          "label_nb": "Trinn 3, 3 år eller mer i bedriften"
+        },
+        {
+          "level": 4,
+          "label_en": "Level 4, under 1 year in the company",
+          "label_nb": "Trinn 4, under 1 år i bedriften"
+        },
+        {
+          "level": 104,
+          "label_en": "Level 4, 1 year in the company",
+          "label_nb": "Trinn 4, 1 år i bedriften"
+        },
+        {
+          "level": 204,
+          "label_en": "Level 4, 2 years in the company",
+          "label_nb": "Trinn 4, 2 år i bedriften"
+        },
+        {
+          "level": 304,
+          "label_en": "Level 4, 3 years or more in the company",
+          "label_nb": "Trinn 4, 3 år eller mer i bedriften"
+        },
+        {
+          "level": 5,
+          "label_en": "Level 5, under 1 year in the company",
+          "label_nb": "Trinn 5, under 1 år i bedriften"
+        },
+        {
+          "level": 105,
+          "label_en": "Level 5, 1 year in the company",
+          "label_nb": "Trinn 5, 1 år i bedriften"
+        },
+        {
+          "level": 205,
+          "label_en": "Level 5, 2 years in the company",
+          "label_nb": "Trinn 5, 2 år i bedriften"
+        },
+        {
+          "level": 305,
+          "label_en": "Level 5, 3 years or more in the company",
+          "label_nb": "Trinn 5, 3 år eller mer i bedriften"
+        },
+        {
+          "level": 6,
+          "label_en": "Level 6, under 1 year in the company",
+          "label_nb": "Trinn 6, under 1 år i bedriften"
+        },
+        {
+          "level": 106,
+          "label_en": "Level 6, 1 year in the company",
+          "label_nb": "Trinn 6, 1 år i bedriften"
+        },
+        {
+          "level": 206,
+          "label_en": "Level 6, 2 years in the company",
+          "label_nb": "Trinn 6, 2 år i bedriften"
+        },
+        {
+          "level": 306,
+          "label_en": "Level 6, 3 years or more in the company",
+          "label_nb": "Trinn 6, 3 år eller mer i bedriften"
+        }
+      ],
+      "rates": {
+        "1": 195.04,
+        "2": 195.88,
+        "3": 197.96,
+        "4": 203.55,
+        "5": 221.31,
+        "6": 271.64,
+        "101": 197.04,
+        "102": 197.88,
+        "103": 199.96,
+        "104": 205.55,
+        "105": 223.31,
+        "106": 273.64,
+        "201": 198.04,
+        "202": 198.88,
+        "203": 200.96,
+        "204": 206.55,
+        "205": 224.31,
+        "206": 274.64,
+        "301": 200.04,
+        "302": 200.88,
+        "303": 202.96,
+        "304": 208.55,
+        "305": 226.31,
+        "306": 276.64,
+        "-1": 136.41,
+        "-101": 138.41,
+        "-201": 139.41,
+        "-301": 141.41,
+        "-2": 139.4,
+        "-102": 141.4,
+        "-202": 142.4,
+        "-302": 144.4
+      },
+      "supplements": {
+        "rules": [
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "from": "21:00",
+            "to": "24:00",
+            "rate": 45
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "00:00",
+            "to": "06:00",
+            "rate": 110
+          },
+          {
+            "days": [
+              7
+            ],
+            "from": "00:00",
+            "to": "24:00",
+            "rate": 115,
+            "stackingGroup": "kiosk_sunday_holiday"
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "dates": [
+              "2026-04-02",
+              "2026-04-03",
+              "2026-04-06",
+              "2026-05-14",
+              "2026-05-25",
+              "2027-03-25",
+              "2027-03-26",
+              "2027-03-29",
+              "2027-05-06",
+              "2027-05-17",
+              "2028-04-13",
+              "2028-04-14",
+              "2028-04-17",
+              "2028-05-25",
+              "2028-06-05",
+              "2026-04-04",
+              "2026-05-01",
+              "2026-05-17",
+              "2027-03-27",
+              "2027-05-01",
+              "2027-05-17",
+              "2028-04-15",
+              "2028-05-01",
+              "2028-05-17"
+            ],
+            "from": "00:00",
+            "to": "24:00",
+            "rate": 115,
+            "stackingGroup": "kiosk_sunday_holiday"
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "dates": [
+              "2026-12-24",
+              "2026-12-31",
+              "2026-05-23",
+              "2027-12-24",
+              "2027-12-31",
+              "2027-05-15",
+              "2028-12-24",
+              "2028-12-31",
+              "2028-06-03"
+            ],
+            "from": "13:15",
+            "to": "24:00",
+            "rate": 115,
+            "stackingGroup": "kiosk_sunday_holiday"
+          }
+        ]
+      },
+      "overtime": {
+        "enabled": true,
+        "weeklyThresholdHours": 37.5,
+        "retainSupplements": false,
+        "rules": [
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "from": "00:00",
+            "to": "08:00",
+            "percent": 100,
+            "appliesOnHolidays": false
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "from": "08:00",
+            "to": "21:00",
+            "percent": 50,
+            "appliesOnHolidays": false
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "from": "21:00",
+            "to": "24:00",
+            "percent": 100,
+            "appliesOnHolidays": false
+          },
+          {
+            "days": [
+              7
+            ],
+            "from": "00:00",
+            "to": "24:00",
+            "percent": 100,
+            "appliesOnHolidays": false
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "00:00",
+            "to": "24:00",
+            "percent": 100,
+            "appliesOnHolidays": true
+          }
+        ],
+        "retainedSupplements": [
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "00:00",
+            "to": "06:00",
+            "rate": 110
+          },
+          {
+            "days": [
+              7
+            ],
+            "from": "00:00",
+            "to": "24:00",
+            "rate": 115,
+            "stackingGroup": "kiosk_sunday_holiday"
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "dates": [
+              "2026-04-02",
+              "2026-04-03",
+              "2026-04-06",
+              "2026-05-14",
+              "2026-05-25",
+              "2027-03-25",
+              "2027-03-26",
+              "2027-03-29",
+              "2027-05-06",
+              "2027-05-17",
+              "2028-04-13",
+              "2028-04-14",
+              "2028-04-17",
+              "2028-05-25",
+              "2028-06-05",
+              "2026-04-04",
+              "2026-05-01",
+              "2026-05-17",
+              "2027-03-27",
+              "2027-05-01",
+              "2027-05-17",
+              "2028-04-15",
+              "2028-05-01",
+              "2028-05-17"
+            ],
+            "from": "00:00",
+            "to": "24:00",
+            "rate": 115,
+            "stackingGroup": "kiosk_sunday_holiday"
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "dates": [
+              "2026-12-24",
+              "2026-12-31",
+              "2026-05-23",
+              "2027-12-24",
+              "2027-12-31",
+              "2027-05-15",
+              "2028-12-24",
+              "2028-12-31",
+              "2028-06-03"
+            ],
+            "from": "13:15",
+            "to": "24:00",
+            "rate": 115,
+            "stackingGroup": "kiosk_sunday_holiday"
+          }
+        ]
+      },
+      "source_url": "https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/landsoverenskomsten-hk/landsoverenskomsten-2026-2028-virke-hk2.pdf",
+      "source_urls": [
+        "https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/landsoverenskomsten-hk/landsoverenskomsten-2026-2028-virke-hk2.pdf",
+        "https://www.virke.no/tariff-og-lonn/finn-tariffavtale/landsoverenskomsten-hk/"
+      ],
+      "verified_on": "2026-12-16",
+      "review_on": "2027-03-01",
+      "valid_through": "2028-12-31",
+      "catalogue_revision": "2026-11",
+      "coverage_note": "Kiosk appendix to the HK–Virke retail agreement, 37.5-hour week. Rates include the seniority supplement. There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, and all work on Sundays, movable holidays, Easter Eve, 1 May and 17 May, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. Night pay and the 115 kr add up. The appendix doesn't list Christmas Day, Boxing Day or New Year's Day, so they pay 115 kr only on a Sunday. Part-time staff are paid overtime only beyond 37.5 hours that week or 9 hours that day. Weekly overtime threshold only.",
+      "coverage_note_en": "Kiosk appendix to the HK–Virke retail agreement, 37.5-hour week. Rates include the seniority supplement. There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, and all work on Sundays, movable holidays, Easter Eve, 1 May and 17 May, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. Night pay and the 115 kr add up. The appendix doesn't list Christmas Day, Boxing Day or New Year's Day, so they pay 115 kr only on a Sunday. Part-time staff are paid overtime only beyond 37.5 hours that week or 9 hours that day. Weekly overtime threshold only.",
+      "coverage_note_nb": "Kioskbilaget til Landsoverenskomsten HK–Virke, 37,5 timers uke. Satsene inkluderer ansiennitetstillegget. Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, og alt arbeid på søndager, bevegelige helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Nattillegget og 115 kr legges sammen. Bilaget nevner ikke første og andre juledag eller nyttårsdag, så de gir 115 kr bare på en søndag. Deltidsansatte får overtid bare utover 37,5 timer den uken eller 9 timer den dagen. Overtid beregnes bare etter uketerskelen."
+    },
+    {
+      "id": "catalogue:2026-11:hk_kiosk_355",
+      "tariff_type_id": "hk_kiosk_355",
+      "effective_date": "2026-04-01",
+      "legal_effective_date": "2026-04-01",
+      "name": "Kiosk, HK–Virke, 35,5 t",
+      "categories": [
+        {
+          "level": -1,
+          "label_en": "Under 16, under 1 year in the company",
+          "label_nb": "Under 16 år, under 1 år i bedriften"
+        },
+        {
+          "level": -101,
+          "label_en": "Under 16, 1 year in the company",
+          "label_nb": "Under 16 år, 1 år i bedriften"
+        },
+        {
+          "level": -201,
+          "label_en": "Under 16, 2 years in the company",
+          "label_nb": "Under 16 år, 2 år i bedriften"
+        },
+        {
+          "level": -301,
+          "label_en": "Under 16, 3 years or more in the company",
+          "label_nb": "Under 16 år, 3 år eller mer i bedriften"
+        },
+        {
+          "level": -2,
+          "label_en": "16–17 years, under 1 year in the company",
+          "label_nb": "16–17 år, under 1 år i bedriften"
+        },
+        {
+          "level": -102,
+          "label_en": "16–17 years, 1 year in the company",
+          "label_nb": "16–17 år, 1 år i bedriften"
+        },
+        {
+          "level": -202,
+          "label_en": "16–17 years, 2 years in the company",
+          "label_nb": "16–17 år, 2 år i bedriften"
+        },
+        {
+          "level": -302,
+          "label_en": "16–17 years, 3 years or more in the company",
+          "label_nb": "16–17 år, 3 år eller mer i bedriften"
+        },
+        {
+          "level": 1,
+          "label_en": "Level 1, under 1 year in the company",
+          "label_nb": "Trinn 1, under 1 år i bedriften"
+        },
+        {
+          "level": 101,
+          "label_en": "Level 1, 1 year in the company",
+          "label_nb": "Trinn 1, 1 år i bedriften"
+        },
+        {
+          "level": 201,
+          "label_en": "Level 1, 2 years in the company",
+          "label_nb": "Trinn 1, 2 år i bedriften"
+        },
+        {
+          "level": 301,
+          "label_en": "Level 1, 3 years or more in the company",
+          "label_nb": "Trinn 1, 3 år eller mer i bedriften"
+        },
+        {
+          "level": 2,
+          "label_en": "Level 2, under 1 year in the company",
+          "label_nb": "Trinn 2, under 1 år i bedriften"
+        },
+        {
+          "level": 102,
+          "label_en": "Level 2, 1 year in the company",
+          "label_nb": "Trinn 2, 1 år i bedriften"
+        },
+        {
+          "level": 202,
+          "label_en": "Level 2, 2 years in the company",
+          "label_nb": "Trinn 2, 2 år i bedriften"
+        },
+        {
+          "level": 302,
+          "label_en": "Level 2, 3 years or more in the company",
+          "label_nb": "Trinn 2, 3 år eller mer i bedriften"
+        },
+        {
+          "level": 3,
+          "label_en": "Level 3, under 1 year in the company",
+          "label_nb": "Trinn 3, under 1 år i bedriften"
+        },
+        {
+          "level": 103,
+          "label_en": "Level 3, 1 year in the company",
+          "label_nb": "Trinn 3, 1 år i bedriften"
+        },
+        {
+          "level": 203,
+          "label_en": "Level 3, 2 years in the company",
+          "label_nb": "Trinn 3, 2 år i bedriften"
+        },
+        {
+          "level": 303,
+          "label_en": "Level 3, 3 years or more in the company",
+          "label_nb": "Trinn 3, 3 år eller mer i bedriften"
+        },
+        {
+          "level": 4,
+          "label_en": "Level 4, under 1 year in the company",
+          "label_nb": "Trinn 4, under 1 år i bedriften"
+        },
+        {
+          "level": 104,
+          "label_en": "Level 4, 1 year in the company",
+          "label_nb": "Trinn 4, 1 år i bedriften"
+        },
+        {
+          "level": 204,
+          "label_en": "Level 4, 2 years in the company",
+          "label_nb": "Trinn 4, 2 år i bedriften"
+        },
+        {
+          "level": 304,
+          "label_en": "Level 4, 3 years or more in the company",
+          "label_nb": "Trinn 4, 3 år eller mer i bedriften"
+        },
+        {
+          "level": 5,
+          "label_en": "Level 5, under 1 year in the company",
+          "label_nb": "Trinn 5, under 1 år i bedriften"
+        },
+        {
+          "level": 105,
+          "label_en": "Level 5, 1 year in the company",
+          "label_nb": "Trinn 5, 1 år i bedriften"
+        },
+        {
+          "level": 205,
+          "label_en": "Level 5, 2 years in the company",
+          "label_nb": "Trinn 5, 2 år i bedriften"
+        },
+        {
+          "level": 305,
+          "label_en": "Level 5, 3 years or more in the company",
+          "label_nb": "Trinn 5, 3 år eller mer i bedriften"
+        },
+        {
+          "level": 6,
+          "label_en": "Level 6, under 1 year in the company",
+          "label_nb": "Trinn 6, under 1 år i bedriften"
+        },
+        {
+          "level": 106,
+          "label_en": "Level 6, 1 year in the company",
+          "label_nb": "Trinn 6, 1 år i bedriften"
+        },
+        {
+          "level": 206,
+          "label_en": "Level 6, 2 years in the company",
+          "label_nb": "Trinn 6, 2 år i bedriften"
+        },
+        {
+          "level": 306,
+          "label_en": "Level 6, 3 years or more in the company",
+          "label_nb": "Trinn 6, 3 år eller mer i bedriften"
+        }
+      ],
+      "rates": {
+        "1": 205.81,
+        "2": 206.69,
+        "3": 208.89,
+        "4": 214.79,
+        "5": 233.53,
+        "6": 286.64,
+        "101": 207.81,
+        "102": 208.69,
+        "103": 210.89,
+        "104": 216.79,
+        "105": 235.53,
+        "106": 288.64,
+        "201": 208.81,
+        "202": 209.69,
+        "203": 211.89,
+        "204": 217.79,
+        "205": 236.53,
+        "206": 289.64,
+        "301": 210.81,
+        "302": 211.69,
+        "303": 213.89,
+        "304": 219.79,
+        "305": 238.53,
+        "306": 291.64,
+        "-1": 143.94,
+        "-101": 145.94,
+        "-201": 146.94,
+        "-301": 148.94,
+        "-2": 147.1,
+        "-102": 149.1,
+        "-202": 150.1,
+        "-302": 152.1
+      },
+      "supplements": {
+        "rules": [
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "from": "21:00",
+            "to": "24:00",
+            "rate": 45
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "00:00",
+            "to": "06:00",
+            "rate": 110
+          },
+          {
+            "days": [
+              7
+            ],
+            "from": "00:00",
+            "to": "24:00",
+            "rate": 115,
+            "stackingGroup": "kiosk_sunday_holiday"
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "dates": [
+              "2026-04-02",
+              "2026-04-03",
+              "2026-04-06",
+              "2026-05-14",
+              "2026-05-25",
+              "2027-03-25",
+              "2027-03-26",
+              "2027-03-29",
+              "2027-05-06",
+              "2027-05-17",
+              "2028-04-13",
+              "2028-04-14",
+              "2028-04-17",
+              "2028-05-25",
+              "2028-06-05",
+              "2026-04-04",
+              "2026-05-01",
+              "2026-05-17",
+              "2027-03-27",
+              "2027-05-01",
+              "2027-05-17",
+              "2028-04-15",
+              "2028-05-01",
+              "2028-05-17"
+            ],
+            "from": "00:00",
+            "to": "24:00",
+            "rate": 115,
+            "stackingGroup": "kiosk_sunday_holiday"
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "dates": [
+              "2026-12-24",
+              "2026-12-31",
+              "2026-05-23",
+              "2027-12-24",
+              "2027-12-31",
+              "2027-05-15",
+              "2028-12-24",
+              "2028-12-31",
+              "2028-06-03"
+            ],
+            "from": "13:15",
+            "to": "24:00",
+            "rate": 115,
+            "stackingGroup": "kiosk_sunday_holiday"
+          }
+        ]
+      },
+      "overtime": {
+        "enabled": true,
+        "weeklyThresholdHours": 35.5,
+        "retainSupplements": false,
+        "rules": [
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "from": "00:00",
+            "to": "08:00",
+            "percent": 100,
+            "appliesOnHolidays": false
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "from": "08:00",
+            "to": "21:00",
+            "percent": 50,
+            "appliesOnHolidays": false
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "from": "21:00",
+            "to": "24:00",
+            "percent": 100,
+            "appliesOnHolidays": false
+          },
+          {
+            "days": [
+              7
+            ],
+            "from": "00:00",
+            "to": "24:00",
+            "percent": 100,
+            "appliesOnHolidays": false
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "00:00",
+            "to": "24:00",
+            "percent": 100,
+            "appliesOnHolidays": true
+          }
+        ],
+        "retainedSupplements": [
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "00:00",
+            "to": "06:00",
+            "rate": 110
+          },
+          {
+            "days": [
+              7
+            ],
+            "from": "00:00",
+            "to": "24:00",
+            "rate": 115,
+            "stackingGroup": "kiosk_sunday_holiday"
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "dates": [
+              "2026-04-02",
+              "2026-04-03",
+              "2026-04-06",
+              "2026-05-14",
+              "2026-05-25",
+              "2027-03-25",
+              "2027-03-26",
+              "2027-03-29",
+              "2027-05-06",
+              "2027-05-17",
+              "2028-04-13",
+              "2028-04-14",
+              "2028-04-17",
+              "2028-05-25",
+              "2028-06-05",
+              "2026-04-04",
+              "2026-05-01",
+              "2026-05-17",
+              "2027-03-27",
+              "2027-05-01",
+              "2027-05-17",
+              "2028-04-15",
+              "2028-05-01",
+              "2028-05-17"
+            ],
+            "from": "00:00",
+            "to": "24:00",
+            "rate": 115,
+            "stackingGroup": "kiosk_sunday_holiday"
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "dates": [
+              "2026-12-24",
+              "2026-12-31",
+              "2026-05-23",
+              "2027-12-24",
+              "2027-12-31",
+              "2027-05-15",
+              "2028-12-24",
+              "2028-12-31",
+              "2028-06-03"
+            ],
+            "from": "13:15",
+            "to": "24:00",
+            "rate": 115,
+            "stackingGroup": "kiosk_sunday_holiday"
+          }
+        ]
+      },
+      "source_url": "https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/landsoverenskomsten-hk/landsoverenskomsten-2026-2028-virke-hk2.pdf",
+      "source_urls": [
+        "https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/landsoverenskomsten-hk/landsoverenskomsten-2026-2028-virke-hk2.pdf",
+        "https://www.virke.no/tariff-og-lonn/finn-tariffavtale/landsoverenskomsten-hk/"
+      ],
+      "verified_on": "2026-12-16",
+      "review_on": "2027-03-01",
+      "valid_through": "2028-12-31",
+      "catalogue_revision": "2026-11",
+      "coverage_note": "Kiosk appendix to the HK–Virke retail agreement, 35.5-hour week. It applies where you must work at least every third Sunday, or two shifts or a rota that regularly includes Sundays and holidays. Rates include the seniority supplement. There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, and all work on Sundays, movable holidays, Easter Eve, 1 May and 17 May, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. Night pay and the 115 kr add up. The appendix doesn't list Christmas Day, Boxing Day or New Year's Day, so they pay 115 kr only on a Sunday. Part-time staff are paid overtime only beyond 37.5 hours that week or 9 hours that day. Weekly overtime threshold only.",
+      "coverage_note_en": "Kiosk appendix to the HK–Virke retail agreement, 35.5-hour week. It applies where you must work at least every third Sunday, or two shifts or a rota that regularly includes Sundays and holidays. Rates include the seniority supplement. There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, and all work on Sundays, movable holidays, Easter Eve, 1 May and 17 May, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. Night pay and the 115 kr add up. The appendix doesn't list Christmas Day, Boxing Day or New Year's Day, so they pay 115 kr only on a Sunday. Part-time staff are paid overtime only beyond 37.5 hours that week or 9 hours that day. Weekly overtime threshold only.",
+      "coverage_note_nb": "Kioskbilaget til Landsoverenskomsten HK–Virke, 35,5 timers uke. Den gjelder når du må jobbe minst hver tredje søndag, eller to skift eller turnus som jevnlig går på søn- og helligdager. Satsene inkluderer ansiennitetstillegget. Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, og alt arbeid på søndager, bevegelige helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Nattillegget og 115 kr legges sammen. Bilaget nevner ikke første og andre juledag eller nyttårsdag, så de gir 115 kr bare på en søndag. Deltidsansatte får overtid bare utover 37,5 timer den uken eller 9 timer den dagen. Overtid beregnes bare etter uketerskelen."
     },
     {
       "id": "catalogue:2026-11:cleaning_nho_375",

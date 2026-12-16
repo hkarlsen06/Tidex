@@ -17,6 +17,7 @@ const columnKinds: Record<string, Record<string, Kind>> = {
     tax_percentage: "numeric",
     break_threshold_hours: "numeric",
     break_deduction_minutes: "int4",
+    break_offset_minutes: "int4",
   },
   payroll_adjustments: {
     amount: "numeric",

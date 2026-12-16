@@ -205,6 +205,7 @@ export function computeShift(
       method,
       threshold,
       breakHours,
+      snapshot?.break_offset_minutes,
     );
     periods = afterBreak.periods;
     breakAudit = afterBreak.audit;

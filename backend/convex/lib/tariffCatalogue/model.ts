@@ -91,6 +91,10 @@ export function tariff(input: {
   overtime?: OvertimeConfig;
   noteEn: string;
   noteNb: string;
+  /** When Tidex starts using this version, if not the catalogue's activation date. */
+  activationDate?: string;
+  /** When this entry was last checked against its sources, if not the catalogue's date. */
+  verifiedOn?: string;
 }): CatalogueEntry {
   return {
     type: {
@@ -105,7 +109,7 @@ export function tariff(input: {
     version: {
       id: `catalogue:${CATALOGUE_REVISION}:${input.id}`,
       tariff_type_id: input.id,
-      effective_date: CHECKED_ON,
+      effective_date: input.activationDate ?? CHECKED_ON,
       legal_effective_date: input.legalDate,
       name: input.nb,
       categories: input.categories.map(([level, label_en, label_nb]) => ({
@@ -120,7 +124,7 @@ export function tariff(input: {
       overtime: input.overtime ?? statutoryOvertime(),
       source_url: input.source,
       source_urls: [...new Set([input.source, ...(input.sources ?? [])])],
-      verified_on: VERIFIED_ON,
+      verified_on: input.verifiedOn ?? VERIFIED_ON,
       review_on: REVIEW_ON,
       valid_through: VALID_THROUGH,
       catalogue_revision: CATALOGUE_REVISION,

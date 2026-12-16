@@ -143,6 +143,47 @@ describe("reviewed catalogue payroll outcomes", () => {
     expect(supplement("hk_retail", "2026-12-24", "18:00", "19:00")).toBe(22);
     expect(supplement("hk_retail", "2026-12-24", "13:00", "14:00")).toBe(0);
   });
+  test("kiosk pays 45 kr from 21:00 Monday to Saturday and 110 kr for every hour from midnight to 06:00", () => {
+    // Tuesday 8 and Saturday 12 December 2026: no early evening or Saturday afternoon pay.
+    expect(supplement("hk_kiosk", "2026-12-08", "18:00", "21:00")).toBe(0);
+    expect(supplement("hk_kiosk", "2026-12-08", "21:00", "24:00")).toBe(135);
+    expect(supplement("hk_kiosk", "2026-12-12", "13:00", "21:00")).toBe(0);
+    expect(supplement("hk_kiosk", "2026-12-12", "21:00", "24:00")).toBe(135);
+    expect(supplement("hk_kiosk", "2026-12-08", "22:00", "06:00")).toBe(2 * 45 + 6 * 110);
+    // Saturday night into Sunday: night pay and Sunday pay add up.
+    expect(supplement("hk_kiosk", "2026-12-12", "22:00", "06:00")).toBe(2 * 45 + 6 * (110 + 115));
+    expect(supplement("hk_kiosk", "2026-12-13", "10:00", "12:00")).toBe(230);
+    // The retail agreement itself has no night pay after midnight.
+    expect(supplement("hk_retail", "2026-12-08", "00:00", "06:00")).toBe(0);
+  });
+  test("kiosk pays 115 kr on movable holidays, Easter Eve, 1 and 17 May, and after 13:15 on the other eves", () => {
+    // Maundy Thursday, Easter Eve, Ascension Day and Whit Monday, which is also 17 May, in 2027.
+    for (const date of ["2027-03-25", "2027-03-27", "2027-05-06", "2027-05-17", "2027-05-01"]) {
+      expect(supplement("hk_kiosk", date, "10:00", "12:00")).toBe(230);
+    }
+    expect(supplement("hk_kiosk", "2026-12-24", "12:00", "15:00")).toBeCloseTo(1.75 * 115, 8);
+    expect(supplement("hk_kiosk", "2026-12-31", "13:00", "16:00")).toBeCloseTo(2.75 * 115, 8);
+    expect(supplement("hk_kiosk", "2027-05-15", "12:00", "16:00")).toBeCloseTo(2.75 * 115, 8);
+    // The appendix lists neither Christmas Day nor New Year's Day, so only a Sunday pays.
+    expect(supplement("hk_kiosk", "2026-12-25", "10:00", "12:00")).toBe(0);
+    expect(supplement("hk_kiosk", "2027-12-26", "10:00", "12:00")).toBe(230);
+  });
+  test("kiosk overtime keeps night and Sunday pay but not the 45 kr for ordinary evening hours", () => {
+    const level1 = entry("hk_kiosk").version.rates["1"];
+    expect(overtimeOutcome("hk_kiosk", "2026-12-08", "20:00", "23:00").wagePeriods.at(-1)?.totalRate).toBeCloseTo(level1 * 2, 8);
+    expect(overtimeOutcome("hk_kiosk", "2026-12-08", "23:00", "02:00").wagePeriods.at(-1)?.totalRate).toBeCloseTo(level1 * 2 + 110, 8);
+    expect(overtimeOutcome("hk_kiosk", "2026-12-13", "10:00", "12:00").wagePeriods.at(-1)?.totalRate).toBeCloseTo(level1 * 2 + 115, 8);
+  });
+  test("kiosk rates add the seniority supplement to the retail minimum", () => {
+    const retail = entry("hk_retail").version.rates;
+    const kiosk = entry("hk_kiosk").version.rates;
+    expect(kiosk["1"]).toBe(retail["1"]);
+    expect(kiosk["302"]).toBeCloseTo(retail["2"] + 5, 8);
+    expect(kiosk["-201"]).toBeCloseTo(retail["-1"] + 3, 8);
+    // The 35.5-hour week divides the same monthly pay by 154 hours.
+    expect(entry("hk_kiosk_355").version.rates["1"]).toBe(205.81);
+    expect(entry("hk_kiosk_355").version.rates["106"]).toBe(288.64);
+  });
   test("Riksavtalen pays no weekend UB on a Saturday holiday eve, before or after 15:00", () => {
     expect(supplement("riksavtalen_hotel", "2027-05-15", "14:00", "16:00")).toBe(215.29);
     expect(supplement("riksavtalen_hotel", "2027-05-08", "14:00", "16:00")).toBe(63.04);

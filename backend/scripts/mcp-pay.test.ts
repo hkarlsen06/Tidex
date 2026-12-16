@@ -233,6 +233,78 @@ describe("supplements that add on top", () => {
   });
 });
 
+describe("local supplements on top of an agreement", () => {
+  const night = { days: [1, 2, 3, 4, 5, 6, 7], from: "00:00", to: "06:00", amount: 110 };
+  const retail = tariffCatalogue.find((e) => e.type.id === "hk_retail")!.version;
+  const withNight = () => newPay({ tariff_type_id: "hk_retail", tariff_level: 1, local_supplements: [night], break_enabled: false });
+  const rulesOf = (fields: ReturnType<typeof newPay>) => (fields.supplements as { rules: { origin?: string }[] }).rules;
+
+  test("pays the employer's night supplement next to the agreement's own rules", () => {
+    const pay = withNight();
+    expect(rulesOf(pay).filter((r) => r.origin !== "local")).toEqual(retail.supplements.rules);
+    expect(rulesOf(pay).filter((r) => r.origin === "local")).toHaveLength(1);
+    // Tuesday 22:00 to Wednesday 06:00: 45 kr until midnight, then the local 110 kr.
+    expect(gross([storedSnapshot("w1", undefined, pay)], [["2026-12-08", "22:00", "06:00"]])).toBeCloseTo(8 * 195.04 + 2 * 45 + 6 * 110, 6);
+  });
+
+  test("a level change keeps them, and an empty list removes only them", () => {
+    const base = withNight();
+    const raised = snapshotFields(settings({ tariff_type_id: "hk_retail", tariff_level: 2 }), base, { date: "2026-12-15", currency: "kr" });
+    expect(raised.hourly_wage).toBe(retail.rates["2"]);
+    expect(rulesOf(raised)).toEqual(rulesOf(base));
+    const cleared = snapshotFields(settings({ local_supplements: [] }), base, { date: "2026-12-15", currency: "kr" });
+    expect(rulesOf(cleared)).toEqual(retail.supplements.rules);
+    expect(cleared.wage_level).toBe(1);
+  });
+
+  test("are refused for custom pay, which takes supplements instead", () => {
+    expect(refused(() => newPay({ hourly_wage: 200, local_supplements: [night] }))).toContain("supplements");
+    const custom = newPay({ hourly_wage: 200 });
+    expect(refused(() => snapshotFields(settings({ local_supplements: [night] }), custom, { date: "2026-12-15", currency: "kr" }))).toContain(
+      "custom pay",
+    );
+  });
+
+  test("read back apart from the agreement's rules, so a read then write keeps them", () => {
+    const pay = withNight();
+    const view = paySnapshotView({ ...storedSnapshot("w1", undefined, pay), id: "w1" }, { includeSupplements: true });
+    expect(view.supplements).toHaveLength(retail.supplements.rules.length);
+    expect(view.local_supplements).toEqual([{ days: night.days, from: "00:00", to: "06:00", amount: 110 }]);
+    const rewritten = snapshotFields(settings({ local_supplements: view.local_supplements }), pay, { date: "2026-12-15", currency: "kr" });
+    expect(snapshotUpdate(storedSnapshot("w1", undefined, pay), rewritten)).toBeNull();
+  });
+});
+
+describe("a break at a fixed time after the shift starts", () => {
+  test("needs an offset, and an offset alone chooses the method", () => {
+    expect(refused(() => newPay({ hourly_wage: 200, break_method: "fixed_offset" }))).toContain("break_offset_minutes");
+    const pay = newPay({ hourly_wage: 200, break_offset_minutes: 120 });
+    expect(pay.break_method).toBe("fixed_offset");
+    expect(pay.break_offset_minutes).toBe(120);
+  });
+
+  test("refuses an offset for another method or outside a day", () => {
+    expect(refused(() => newPay({ hourly_wage: 200, break_method: "end_of_shift", break_offset_minutes: 120 }))).toContain("fixed_offset");
+    for (const offset of [-1, 1441, 90.5]) {
+      expect(refused(() => newPay({ hourly_wage: 200, break_offset_minutes: offset }))).toContain("break_offset_minutes");
+    }
+  });
+
+  test("deducts the minutes at that time, and another method clears the offset", () => {
+    const fixed = storedSnapshot(
+      "w1",
+      undefined,
+      newPay({ hourly_wage: 200, supplements: [{ days: [1, 2, 3, 4, 5], from: "18:00", to: "21:00", amount: 22 }], break_offset_minutes: 210 }),
+    );
+    // Monday 15:00-23:00: the break 18:30-19:00 takes half an hour of the evening supplement.
+    expect(gross([fixed], [["2026-12-07", "15:00", "23:00"]])).toBeCloseTo(7.5 * 200 + 2.5 * 22, 6);
+    const view = paySnapshotView({ ...fixed, id: "w1" }, { includeSupplements: false });
+    expect(view.break_offset_minutes).toBe(210);
+    const proportional = snapshotFields(settings({ break_method: "proportional" }), fixed, { date: "2026-12-15", currency: "kr" });
+    expect(snapshotUpdate(fixed, proportional)?.clear).toEqual(["break_offset_minutes"]);
+  });
+});
+
 describe("saving pay", () => {
   test("setting pay that is already stored changes nothing", () => {
     const fields = newPay({ hourly_wage: 200 });

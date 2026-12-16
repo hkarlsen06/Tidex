@@ -1,4 +1,4 @@
-import { needsReviewedPayroll, PAYROLL_REVISION, requirePayrollRevision } from "./lib/payrollCompatibility";
+import { PAYROLL_REVISION, requirePayrollRevision, supportsFixedBreaks, supportsPayroll } from "./lib/payrollCompatibility";
 import { ConvexError, type ObjectType, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
@@ -102,7 +102,8 @@ export async function sharedSchedule(
   payrollRevision?: string,
   preloaded?: SharedSchedulePreloaded,
 ) {
-  const checkAllShiftRules = requestedShowEarnings && payrollRevision !== PAYROLL_REVISION;
+  const isCurrent = payrollRevision !== undefined && payrollRevision >= PAYROLL_REVISION;
+  const checkAllShiftRules = requestedShowEarnings && !isCurrent;
   const [settings, rawShifts, rawRecurring, rawWages, rawJobs, ownerTimeZone] = await Promise.all([
     preloaded?.settings !== undefined ? preloaded.settings : settingsOf(ctx, ownerId),
     ctx.db
@@ -169,7 +170,7 @@ export async function sharedSchedule(
 
   // Older apps can still show the schedule, but must not calculate these earnings.
   const showEarnings = requestedShowEarnings && (
-    payrollRevision === PAYROLL_REVISION || !needsReviewedPayroll({
+    isCurrent || supportsPayroll(payrollRevision, {
       snapshots: wageRows,
       custom_supplements: shiftRows.map((s) => s.custom_supplements),
       date_specific_supplements: recurringRows.map((r) => r.date_specific_supplements),
@@ -212,9 +213,13 @@ export async function sharedSchedule(
       job_id: w.job_id,
       from_date: w.from_date ?? null,
       break_enabled: w.break_enabled ?? null,
-      break_method: w.break_method ?? null,
+      // A fixed break deducts as many minutes as the other methods, so an older build that
+      // reads it as proportional still shows the right hours. Its earnings stay hidden.
+      break_method:
+        w.break_method === "fixed_offset" && !supportsFixedBreaks(payrollRevision) ? "proportional" : (w.break_method ?? null),
       break_threshold_hours: w.break_threshold_hours ?? null,
       break_deduction_minutes: w.break_deduction_minutes ?? null,
+      break_offset_minutes: supportsFixedBreaks(payrollRevision) ? (w.break_offset_minutes ?? null) : null,
       created_at: w.created_at ?? null,
     };
     return showEarnings

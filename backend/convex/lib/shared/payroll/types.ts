@@ -99,12 +99,20 @@ export type SupplementRule = {
   shiftStartBefore?: HHMM;
   minimumRate?: number; // Floor for a percentage supplement.
   percentageBaseRate?: number; // Fixed tariff basis instead of the personal hourly wage.
+  /**
+   * "local" marks a rule the user added on top of a collective agreement, such as an
+   * employer's own night supplement. Pay ignores it. Tariff updates replace the agreement's
+   * rules and keep these. Missing means the agreement's rule on a tariff snapshot, and the
+   * user's own rule on custom pay.
+   */
+  origin?: "local";
 };
 
 export type BreakMethod =
   | "proportional"
   | "base_only"
   | "end_of_shift"
+  | "fixed_offset"
   | "none";
 
 export type WagePeriod = {
@@ -177,6 +185,8 @@ export type WageSnapshot = {
   break_method: BreakMethod;
   break_threshold_hours: number;
   break_deduction_minutes: number;
+  /** Minutes after the shift starts when a `fixed_offset` break begins. */
+  break_offset_minutes?: number | null;
 };
 
 export type OvertimeConfig = {

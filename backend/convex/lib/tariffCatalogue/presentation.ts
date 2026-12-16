@@ -23,6 +23,17 @@ function week(value: "37.5" | "35.5" | "33.6"): TariffPresentationOption {
   };
 }
 
+/** The kiosk appendix sets the shorter week by how often you work Sundays, so it gets its own help. */
+function kioskWeek(value: "37.5" | "35.5"): TariffPresentationOption {
+  return {
+    ...week(value),
+    help_en:
+      "Choose 35.5 hours if you must work at least every third Sunday, or work two shifts or a rota that regularly includes Sundays and holidays.",
+    help_nb:
+      "Velg 35,5 timer hvis du må jobbe minst hver tredje søndag, eller jobber to skift eller turnus som jevnlig går på søn- og helligdager.",
+  };
+}
+
 function employment(
   value: "employee" | "apprentice",
 ): TariffPresentationOption {
@@ -144,6 +155,17 @@ const presentations = new Map<string, TariffPresentation>([
       "Bunnpris",
     ],
     variants: [{ id: "hk_retail" }],
+  }),
+  ...family({
+    family_id: "hk_kiosk",
+    name_en: "Kiosk, HK–Virke",
+    name_nb: "Kiosk, HK–Virke",
+    kind: "agreement",
+    search_terms: ["kiosk", "kiosker", "HK", "Virke", "Landsoverenskomsten"],
+    variants: [
+      { id: "hk_kiosk", options: [kioskWeek("37.5")] },
+      { id: "hk_kiosk_355", options: [kioskWeek("35.5")] },
+    ],
   }),
   ...family({
     family_id: "handel_nho",

@@ -4,7 +4,7 @@ import type { BreakMethod, WageSnapshot } from "./types";
 // Which wage snapshot prices a shift. Port of SharingComputeCore.makePayrollContext,
 // snapshotsForJob and snapshotForDate in ios/Shared/SharingComputeCore.swift.
 
-const BREAK_METHODS = new Set<BreakMethod>(["proportional", "base_only", "end_of_shift", "none"]);
+const BREAK_METHODS = new Set<BreakMethod>(["proportional", "base_only", "end_of_shift", "fixed_offset", "none"]);
 
 /** A synced snapshot row with the app's defaults for missing settings. */
 export function toWageSnapshot(row: PaySnapshotRow): WageSnapshot {
@@ -25,6 +25,7 @@ export function toWageSnapshot(row: PaySnapshotRow): WageSnapshot {
     break_method: method != null && BREAK_METHODS.has(method) ? method : "proportional",
     break_threshold_hours: row.break_threshold_hours ?? 5.5,
     break_deduction_minutes: row.break_deduction_minutes ?? 30,
+    break_offset_minutes: row.break_offset_minutes ?? null,
   };
 }
 

@@ -45,6 +45,7 @@ export type PaySnapshotRow = {
   break_method?: string | null;
   break_threshold_hours?: number | null;
   break_deduction_minutes?: number | null;
+  break_offset_minutes?: number | null;
   deleted_at?: string | null;
 };
 

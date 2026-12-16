@@ -4,40 +4,70 @@ import { PAYROLL_REVISION } from "./shared/payroll/revision";
 
 export { PAYROLL_REVISION };
 
-const ruleFields = new Set([
-  "stackingGroup",
-  "dates",
-  "excludedDates",
-  "shiftStartDates",
-  "shiftStartBefore",
-  "excludedShiftStartDates",
-  "minimumRate",
-  "percentageBaseRate",
-  "retainedSupplements",
+/**
+ * Payroll revisions are "YYYY-MM" strings, so they compare as strings. A client that sends
+ * revision R understands every pay rule introduced in R or earlier. Builds that send none
+ * understand only the original rules.
+ */
+const REVIEWED_RULES = "2026-11";
+/** Local supplements on top of an agreement, and breaks at a fixed time after shift start. */
+const LOCAL_RULES_AND_FIXED_BREAKS = "2026-12";
+
+const ruleFields = new Map<string, string>([
+  ["stackingGroup", REVIEWED_RULES],
+  ["dates", REVIEWED_RULES],
+  ["excludedDates", REVIEWED_RULES],
+  ["shiftStartDates", REVIEWED_RULES],
+  ["shiftStartBefore", REVIEWED_RULES],
+  ["excludedShiftStartDates", REVIEWED_RULES],
+  ["minimumRate", REVIEWED_RULES],
+  ["percentageBaseRate", REVIEWED_RULES],
+  ["retainedSupplements", REVIEWED_RULES],
+  ["origin", LOCAL_RULES_AND_FIXED_BREAKS],
 ]);
 
-export function needsReviewedPayroll(value: unknown): boolean {
-  if (value === null || typeof value !== "object") return false;
-  if (Array.isArray(value)) return value.some(needsReviewedPayroll);
-  return Object.entries(value).some(
-    ([key, item]) =>
-      (ruleFields.has(key) && item !== undefined && item !== null) ||
-      (key === "retainSupplements" && item === true) ||
-      (key === "baseRate" &&
-        typeof item === "number" &&
-        "weeklyThresholdHours" in value) ||
-      (key === "premiumBaseMultiplier" &&
-        typeof item === "number" &&
-        item !== 1) ||
-      needsReviewedPayroll(item),
-  );
+const later = (a: string | undefined, b: string | undefined) =>
+  a === undefined ? b : b === undefined || a >= b ? a : b;
+
+/** The oldest payroll revision that can calculate and keep everything in `value`, or undefined. */
+export function requiredPayrollRevision(value: unknown): string | undefined {
+  if (value === null || typeof value !== "object") return undefined;
+  if (Array.isArray(value)) return value.reduce<string | undefined>((max, item) => later(max, requiredPayrollRevision(item)), undefined);
+  let required: string | undefined;
+  for (const [key, item] of Object.entries(value)) {
+    if (item === undefined || item === null) continue;
+    const field = ruleFields.get(key);
+    if (field !== undefined) required = later(required, field);
+    if (key === "retainSupplements" && item === true) required = later(required, REVIEWED_RULES);
+    if (key === "baseRate" && typeof item === "number" && "weeklyThresholdHours" in value) {
+      required = later(required, REVIEWED_RULES);
+    }
+    if (key === "premiumBaseMultiplier" && typeof item === "number" && item !== 1) {
+      required = later(required, REVIEWED_RULES);
+    }
+    // Older builds read an unknown method as proportional, which moves the break's pay.
+    if (key === "break_method" && item === "fixed_offset") required = later(required, LOCAL_RULES_AND_FIXED_BREAKS);
+    required = later(required, requiredPayrollRevision(item));
+  }
+  return required;
+}
+
+/** Whether a client sending `revision` can calculate and keep everything in `value`. */
+export function supportsPayroll(revision: string | undefined, value: unknown): boolean {
+  const required = requiredPayrollRevision(value);
+  return required === undefined || (revision !== undefined && revision >= required);
+}
+
+/** Whether a client sending `revision` reads a `fixed_offset` break correctly. */
+export function supportsFixedBreaks(revision: string | undefined): boolean {
+  return revision !== undefined && revision >= LOCAL_RULES_AND_FIXED_BREAKS;
 }
 
 export function requirePayrollRevision(
   revision: string | undefined,
   value: unknown,
 ): void {
-  if (revision !== PAYROLL_REVISION && needsReviewedPayroll(value)) {
+  if (!supportsPayroll(revision, value)) {
     throw new ConvexError({
       code: "payroll_update_required",
       message:
@@ -53,7 +83,7 @@ export async function requireCompatibleJob(
   row: Record<string, unknown>,
   revision?: string,
 ): Promise<void> {
-  if (revision === PAYROLL_REVISION) return;
+  if (revision !== undefined && revision >= PAYROLL_REVISION) return;
   requirePayrollRevision(revision, row);
   const jobId = table === "jobs" ? row.id : row.job_id;
   if (

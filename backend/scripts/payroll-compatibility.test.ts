@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import type { MutationCtx } from "../convex/_generated/server";
 import {
-  needsReviewedPayroll,
   PAYROLL_REVISION,
+  requiredPayrollRevision,
   requirePayrollRevision,
 } from "../convex/lib/payrollCompatibility";
 import { syncedTable } from "../convex/lib/syncWrite";
+import { wageSnapshotWrites } from "../convex/wageSnapshots";
 
 test("older clients keep access to legacy wage snapshots", () => {
   const legacy = {
@@ -15,7 +16,7 @@ test("older clients keep access to legacy wage snapshots", () => {
     },
     overtime: { retainSupplements: false },
   };
-  expect(needsReviewedPayroll(legacy)).toBe(false);
+  expect(requiredPayrollRevision(legacy)).toBeUndefined();
   expect(() => requirePayrollRevision(undefined, legacy)).not.toThrow();
 });
 
@@ -45,6 +46,36 @@ test("older clients cannot receive richer pay rules through sync or sharing", ()
   }
 });
 
+test("2026-11 builds cannot receive local supplements or fixed-time breaks", () => {
+  const local = {
+    supplements: {
+      rules: [
+        { days: [7], from: "00:00", to: "24:00", rate: 115 },
+        { days: [1, 2, 3, 4, 5, 6, 7], from: "00:00", to: "06:00", rate: 110, origin: "local" },
+      ],
+    },
+  };
+  const fixed = { break_method: "fixed_offset", break_offset_minutes: 120 };
+  for (const row of [local, fixed]) {
+    expect(requiredPayrollRevision({ snapshots: [row] })).toBe("2026-12");
+    for (const older of [undefined, "2026-11"]) {
+      expect(() => requirePayrollRevision(older, { snapshots: [row] })).toThrow("payroll_update_required");
+    }
+    expect(() => requirePayrollRevision(PAYROLL_REVISION, { snapshots: [row] })).not.toThrow();
+  }
+  // The other break methods are unchanged, so 2026-11 builds keep them.
+  expect(() =>
+    requirePayrollRevision("2026-11", { snapshots: [{ break_method: "end_of_shift", break_offset_minutes: null }] }),
+  ).not.toThrow();
+});
+
+test("a job needs the newest revision any of its rules needs", () => {
+  const reviewed = { supplements: { rules: [{ stackingGroup: "night", rate: 28 }] } };
+  expect(requiredPayrollRevision([reviewed])).toBe("2026-11");
+  expect(requiredPayrollRevision([reviewed, { break_method: "fixed_offset" }])).toBe("2026-12");
+  expect(() => requirePayrollRevision(undefined, [reviewed])).toThrow("payroll_update_required");
+});
+
 /** A ctx.db over in-memory tables, enough for syncedTable's writes. */
 function memoryDb(tables: Record<string, Record<string, unknown>[]>) {
   let nextId = 0;
@@ -54,9 +85,19 @@ function memoryDb(tables: Record<string, Record<string, unknown>[]>) {
       const rows = () => (tables[table] ??= []);
       const filtered = (filters: [string, unknown][]) =>
         rows().filter((row) => filters.every(([key, value]) => row[key] === value));
+      // Filter expressions evaluate against one row: q.field reads it, the operators compare.
+      const expression = (row: Record<string, unknown>) => ({
+        field: (key: string) => row[key],
+        eq: (a: unknown, b: unknown) => a === b,
+        neq: (a: unknown, b: unknown) => a !== b,
+        and: (...terms: unknown[]) => terms.every(Boolean),
+      });
       const reads = (filters: [string, unknown][]) => ({
         unique: async () => filtered(filters)[0] ?? null,
         collect: async () => filtered(filters),
+        filter: (predicate: (q: ReturnType<typeof expression>) => unknown) => ({
+          first: async () => filtered(filters).find((row) => predicate(expression(row))) ?? null,
+        }),
       });
       return {
         ...reads([]),
@@ -132,5 +173,86 @@ describe("an older build saving a shift it has cached", () => {
     const result = await save(memoryDb(tables), { start_time: "09:00" }, PAYROLL_REVISION);
     expect(result.status).toBe("ok");
     expect(tables.user_shifts[0]).toMatchObject({ start_time: "09:00", custom_supplements: grouped });
+  });
+});
+
+describe("an older build saving a shift for a job with a fixed-time break", () => {
+  const shifts = syncedTable("user_shifts");
+  const tables = () => ({
+    user_shifts: [{
+      _id: "shift-doc",
+      id: "shift-1",
+      user_id: "user-1",
+      job_id: "job-1",
+      shift_date: "2026-12-05",
+      start_time: "08:00",
+      end_time: "16:00",
+      updated_at: "2026-11-30T00:00:00.000Z",
+      revision: 3,
+    }],
+    wage_snapshots: [{
+      _id: "wage-doc",
+      id: "wage-1",
+      user_id: "user-1",
+      job_id: "job-1",
+      from_date: "2026-01-01",
+      hourly_wage: 200,
+      break_method: "fixed_offset",
+      break_offset_minutes: 120,
+    }],
+  });
+  const save = (ctx: MutationCtx, payroll_revision?: string) =>
+    shifts.updateFor(ctx, "user-1", { id: "shift-1", expected_revision: 3, set: { start_time: "09:00" }, payroll_revision });
+
+  test("is refused on 2026-11, because it would price the break at the wrong time", async () => {
+    const data = tables();
+    await expect(save(memoryDb(data), "2026-11")).rejects.toThrow("payroll_update_required");
+    expect(data.user_shifts[0].start_time).toBe("08:00");
+  });
+
+  test("saves on the current revision", async () => {
+    const data = tables();
+    expect((await save(memoryDb(data), PAYROLL_REVISION)).status).toBe("ok");
+    expect(data.user_shifts[0].start_time).toBe("09:00");
+  });
+});
+
+describe("the server keeps a fixed-time break valid", () => {
+  const job = { _id: "job-doc", id: "job-1", user_id: "user-1", name: "Butikk", revision: 1 };
+  const row = (fields: Record<string, unknown>) => ({
+    id: "wage-1",
+    job_id: "job-1",
+    hourly_wage: 200,
+    supplements: { rules: [] },
+    break_enabled: true,
+    break_threshold_hours: 5.5,
+    break_deduction_minutes: 30,
+    ...fields,
+  });
+  const insert = (tables: Record<string, Record<string, unknown>[]>, fields: Record<string, unknown>) =>
+    wageSnapshotWrites.insert(memoryDb(tables), "user-1", { row: row(fields), payroll_revision: PAYROLL_REVISION });
+
+  test("refuses a fixed break without a start, or one outside the day", async () => {
+    for (const offset of [undefined, -10, 1441, 90.5]) {
+      await expect(insert({ jobs: [job] }, { break_method: "fixed_offset", break_offset_minutes: offset })).rejects.toThrow("invalid_row");
+    }
+    const tables = { jobs: [job] };
+    expect((await insert(tables, { break_method: "fixed_offset", break_offset_minutes: 120 })).status).toBe("ok");
+  });
+
+  test("drops a leftover start when the method changes", async () => {
+    const tables: Record<string, Record<string, unknown>[]> = { jobs: [job] };
+    await insert(tables, { break_method: "proportional", break_offset_minutes: 120 });
+    expect(tables.wage_snapshots[0]).not.toHaveProperty("break_offset_minutes");
+    const fixedTables: Record<string, Record<string, unknown>[]> = { jobs: [job] };
+    await insert(fixedTables, { break_method: "fixed_offset", break_offset_minutes: 120 });
+    const saved = fixedTables.wage_snapshots[0]!;
+    await wageSnapshotWrites.update(memoryDb(fixedTables), "user-1", {
+      id: "wage-1",
+      expected_revision: saved.revision as number,
+      set: { break_method: "end_of_shift" },
+      payroll_revision: PAYROLL_REVISION,
+    });
+    expect(fixedTables.wage_snapshots[0]).not.toHaveProperty("break_offset_minutes");
   });
 });

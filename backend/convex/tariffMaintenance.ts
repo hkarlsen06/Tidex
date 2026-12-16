@@ -2,6 +2,7 @@ import { v, ConvexError } from "convex/values";
 import { internalQuery } from "./_generated/server";
 import { CATALOGUE_REVISION, tariffCatalogue } from "./lib/tariffCatalogue";
 import { publicRow } from "./lib/syncWrite";
+import type { SupplementRule } from "./lib/shared/payroll/types";
 
 function requireDate(value: string) {
   if (
@@ -150,6 +151,11 @@ export const correctionProposal = internalQuery({
     )
       throw new ConvexError("Category or date is outside verified coverage");
     const proposedWage = Math.max(source.hourly_wage, rate);
+    // The user's local rules stay on top of the new agreement rules.
+    const local = ((source.supplements as { rules?: SupplementRule[] } | undefined)?.rules ?? []).filter(
+      (rule) => rule.origin === "local",
+    );
+    const supplements = { rules: [...entry.version.supplements.rules, ...local] };
     return {
       revision: CATALOGUE_REVISION,
       writes: 0,
@@ -162,20 +168,22 @@ export const correctionProposal = internalQuery({
         id: null,
         from_date: args.from_date,
         hourly_wage: proposedWage,
-        supplements: entry.version.supplements,
+        supplements,
         overtime: entry.version.overtime,
       },
       changes: {
         hourly_wage: { before: source.hourly_wage, after: proposedWage },
         supplements: {
           before: source.supplements,
-          after: entry.version.supplements,
+          after: supplements,
         },
+        local_rules_kept: local.length,
         overtime: { before: source.overtime, after: entry.version.overtime },
       },
       requires_review: [
         "Confirm employment agreement, category and schedule",
         "Reconcile custom supplements rather than replacing them",
+        "Check that kept local supplements don't duplicate a new agreement rule",
         "Release compatible clients before applying rich payroll rules",
         "Historical compensation is a separate reviewed operation",
       ],

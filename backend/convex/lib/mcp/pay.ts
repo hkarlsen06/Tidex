@@ -49,6 +49,7 @@ export type SnapshotFields = {
   break_method: BreakMethod;
   break_threshold_hours: number;
   break_deduction_minutes: number;
+  break_offset_minutes?: number;
 };
 
 /** A stored wage snapshot's pay fields. Rows the app wrote may leave any optional one out. */
@@ -63,10 +64,19 @@ export type PayChoice =
   | { type: "custom"; hourly_wage?: number; supplements?: SupplementRule[]; overtime?: OvertimeChoice };
 export type OvertimeChoice = { enabled: false } | { enabled: true; weekly_threshold_hours?: number };
 export type TaxChoice = { enabled: boolean; percentage?: number };
-export type BreakChoice = { enabled: boolean; method?: BreakMethod; threshold_hours?: number; deduction_minutes?: number };
+export type BreakChoice = {
+  enabled: boolean;
+  method?: BreakMethod;
+  threshold_hours?: number;
+  deduction_minutes?: number;
+  offset_minutes?: number;
+};
 
-/** What set_pay and save_job (create) change. Anything omitted stays from the snapshot in effect. */
-export type PaySettings = { pay?: PayChoice; tax?: TaxChoice; breaks?: BreakChoice };
+/**
+ * What set_pay and save_job (create) change. Anything omitted stays from the snapshot in effect.
+ * `local_supplements` replaces the rules a user added on top of an agreement.
+ */
+export type PaySettings = { pay?: PayChoice; tax?: TaxChoice; breaks?: BreakChoice; local_supplements?: SupplementRule[] };
 
 /** WorkplaceColor.curatedHexPalette, the colors the app offers. */
 export const JOB_COLORS = [
@@ -101,7 +111,7 @@ export function seededOvertime(weeklyThresholdHours = 40): OvertimeConfig {
   };
 }
 
-const BREAK_METHODS = ["proportional", "base_only", "end_of_shift"] as const;
+const BREAK_METHODS = ["proportional", "base_only", "end_of_shift", "fixed_offset"] as const;
 const BREAK_DEFAULTS = { method: "proportional" as BreakMethod, threshold_hours: 5.5, deduction_minutes: 30 };
 const MAX_SUPPLEMENT_RULES = 50;
 
@@ -213,8 +223,15 @@ export function tariffLevelLabel(tariffTypeId: string | undefined, level: number
 const isCustom = (s: StoredSnapshot | null) => s !== null && s.wage_level === undefined;
 const clone = <T>(value: T): T => structuredClone(value);
 
+const storedRules = (snapshot: StoredSnapshot | null): SupplementRule[] =>
+  ((snapshot?.supplements as { rules?: SupplementRule[] } | null | undefined)?.rules ?? []) as SupplementRule[];
+
+/** The rules a user added on top of an agreement. A tariff change keeps them. */
+export const localRules = (rules: SupplementRule[]) => rules.filter((rule) => rule.origin === "local");
+const agreementRules = (rules: SupplementRule[]) => rules.filter((rule) => rule.origin !== "local");
+
 /** A tariff level's pay on `date`, as OnboardingData builds it. Tariff pay is always in kr. */
-function tariffPay(choice: { tariff_type_id: string; level: number }, dateStr: string) {
+function tariffPay(choice: { tariff_type_id: string; level: number }, dateStr: string, local: SupplementRule[]) {
   const { type, version } = tariffEntry(choice.tariff_type_id);
   const rate = version.rates[String(choice.level)];
   if (rate === undefined) {
@@ -231,7 +248,7 @@ function tariffPay(choice: { tariff_type_id: string; level: number }, dateStr: s
     hourly_wage: rate,
     wage_level: choice.level,
     tariff_type_id: type.id,
-    supplements: clone(version.supplements),
+    supplements: { rules: [...clone(version.supplements.rules), ...clone(local)] },
     overtime: clone(version.overtime ?? seededOvertime()),
   };
 }
@@ -243,11 +260,15 @@ function tariffPay(choice: { tariff_type_id: string; level: number }, dateStr: s
  */
 export function snapshotFields(settings: PaySettings, base: StoredSnapshot | null, on: { date: string; currency: string }): SnapshotFields {
   const { pay, tax, breaks } = settings;
+  const local = settings.local_supplements?.map((rule) => ({ ...rule, origin: "local" as const }));
+  if (local !== undefined && (pay?.type === "custom" || (pay === undefined && (base === null || isCustom(base))))) {
+    throw new ToolError("local_supplements are added on top of an agreement. For custom pay, pass supplements.");
+  }
 
   let payFields: Pick<SnapshotFields, "hourly_wage" | "wage_level" | "tariff_type_id" | "supplements" | "overtime">;
   if (pay?.type === "tariff") {
     if (on.currency !== "kr") throw new ToolError("Tariff pay needs a job paid in kr. Pass hourly_wage for custom pay.");
-    payFields = tariffPay(pay, on.date);
+    payFields = tariffPay(pay, on.date, local ?? localRules(storedRules(base)));
   } else if (pay?.type === "custom") {
     const keep = isCustom(base);
     if (pay.hourly_wage === undefined && !keep) {
@@ -278,7 +299,10 @@ export function snapshotFields(settings: PaySettings, base: StoredSnapshot | nul
       hourly_wage: base.hourly_wage,
       ...(base.wage_level === undefined ? {} : { wage_level: base.wage_level }),
       ...(base.tariff_type_id === undefined ? {} : { tariff_type_id: base.tariff_type_id }),
-      supplements: clone(base.supplements as SnapshotFields["supplements"]),
+      supplements:
+        local === undefined
+          ? clone(base.supplements as SnapshotFields["supplements"])
+          : { rules: [...clone(agreementRules(storedRules(base))), ...local] },
       overtime: clone(base.overtime as OvertimeConfig),
     };
   }
@@ -291,15 +315,21 @@ export function snapshotFields(settings: PaySettings, base: StoredSnapshot | nul
   // New pay in a currency other than kr defaults to breaks off (OnboardingData.usesSimpleSetup).
   const breakEnabled = breaks?.enabled ?? (base === null ? on.currency === "kr" : (base.break_enabled ?? true));
   const storedMethod = breaks?.enabled === true && base?.break_method === "none" ? undefined : base?.break_method;
+  const breakMethod = breaks?.method ?? storedMethod ?? BREAK_DEFAULTS.method;
+  const breakOffset = breakMethod === "fixed_offset" ? (breaks?.offset_minutes ?? base?.break_offset_minutes) : undefined;
+  if (breakMethod === "fixed_offset" && breakOffset === undefined) {
+    throw new ToolError("break_offset_minutes is required for fixed_offset: minutes after the shift starts when the break begins.");
+  }
 
   return {
     ...payFields,
     tax_enabled: taxEnabled,
     ...(taxPercentage === undefined ? {} : { tax_percentage: taxPercentage }),
     break_enabled: breakEnabled,
-    break_method: breaks?.method ?? storedMethod ?? BREAK_DEFAULTS.method,
+    break_method: breakMethod,
     break_threshold_hours: breaks?.threshold_hours ?? base?.break_threshold_hours ?? BREAK_DEFAULTS.threshold_hours,
     break_deduction_minutes: breaks?.deduction_minutes ?? base?.break_deduction_minutes ?? BREAK_DEFAULTS.deduction_minutes,
+    ...(breakOffset === undefined ? {} : { break_offset_minutes: breakOffset }),
   };
 }
 
@@ -308,7 +338,7 @@ export function snapshotRow(id: string, jobId: string, fromDate: string | undefi
   return { id, job_id: jobId, ...(fromDate === undefined ? {} : { from_date: fromDate }), ...fields };
 }
 
-const OPTIONAL_SNAPSHOT_FIELDS = ["wage_level", "tariff_type_id", "tax_percentage"] as const;
+const OPTIONAL_SNAPSHOT_FIELDS = ["wage_level", "tariff_type_id", "tax_percentage", "break_offset_minutes"] as const;
 
 /** The update that turns `prev` into `fields`, or null when they already match. */
 export function snapshotUpdate(prev: StoredSnapshot, fields: SnapshotFields) {
@@ -435,7 +465,13 @@ export function paySnapshotView(
         }
       : {}),
     supplement_rules_count: rules.length,
-    ...(options.includeSupplements ? { supplements: rules.map(supplementView) } : {}),
+    // Tariff pay lists the agreement's rules and the user's own apart, as set_pay takes them.
+    ...(options.includeSupplements
+      ? {
+          supplements: (isTariff ? agreementRules(rules) : rules).map(supplementView),
+          ...(isTariff && localRules(rules).length > 0 ? { local_supplements: localRules(rules).map(supplementView) } : {}),
+        }
+      : {}),
     ...overtimeSummary(s.overtime),
     tax_enabled: taxEnabled,
     ...(taxEnabled ? { tax_percent: s.tax_percentage ?? 0 } : {}),
@@ -445,6 +481,7 @@ export function paySnapshotView(
           break_method: s.break_method ?? "proportional",
           break_threshold_hours: s.break_threshold_hours ?? 5.5,
           break_minutes: s.break_deduction_minutes ?? 30,
+          ...(s.break_method === "fixed_offset" ? { break_offset_minutes: s.break_offset_minutes ?? null } : {}),
         }
       : {}),
   };
@@ -604,6 +641,12 @@ export function parseFlatPaySettings(args: Args): PaySettings {
     }
     return items.map((rule, i) => parseSupplement(rule, `supplements[${i}]`));
   });
+  const localSupplements = optional(args.local_supplements, (items) => {
+    if (!Array.isArray(items) || items.length > MAX_SUPPLEMENT_RULES) {
+      throw new ToolError(`local_supplements must be a list of at most ${MAX_SUPPLEMENT_RULES} rules.`);
+    }
+    return items.map((rule, i) => parseSupplement(rule, `local_supplements[${i}]`));
+  });
   const overtimeEnabled = optional(args.overtime_enabled, (v) => boolean(v, "overtime_enabled"));
   const overtimeWeeklyHours = optional(args.overtime_weekly_hours, (v) => positive(v, "overtime_weekly_hours", 168));
 
@@ -649,15 +692,22 @@ export function parseFlatPaySettings(args: Args): PaySettings {
   const breakMethod = optional(args.break_method, (v) => oneOf(v, "break_method", BREAK_METHODS));
   const breakThreshold = optional(args.break_threshold_hours, (v) => numberRange(v, "break_threshold_hours", 1, 12));
   const breakMinutes = optional(args.break_minutes, (v) => integer(v, "break_minutes", 5, 120));
+  const breakOffset = optional(args.break_offset_minutes, (v) => integer(v, "break_offset_minutes", 0, 24 * 60));
+  if (breakOffset !== undefined && breakMethod !== undefined && breakMethod !== "fixed_offset") {
+    throw new ToolError("break_offset_minutes is only for break_method fixed_offset.");
+  }
   let breaks: BreakChoice | undefined;
   if (breakEnabled === false) {
     breaks = { enabled: false };
-  } else if (breakEnabled === true || breakMethod !== undefined || breakThreshold !== undefined || breakMinutes !== undefined) {
+  } else if (
+    breakEnabled === true || breakMethod !== undefined || breakThreshold !== undefined || breakMinutes !== undefined || breakOffset !== undefined
+  ) {
     breaks = {
       enabled: true,
-      ...(breakMethod !== undefined ? { method: breakMethod } : {}),
+      ...(breakMethod !== undefined ? { method: breakMethod } : breakOffset !== undefined ? { method: "fixed_offset" as const } : {}),
       ...(breakThreshold !== undefined ? { threshold_hours: breakThreshold } : {}),
       ...(breakMinutes !== undefined ? { deduction_minutes: breakMinutes } : {}),
+      ...(breakOffset !== undefined ? { offset_minutes: breakOffset } : {}),
     };
   }
 
@@ -665,6 +715,7 @@ export function parseFlatPaySettings(args: Args): PaySettings {
     ...(pay !== undefined ? { pay } : {}),
     ...(tax !== undefined ? { tax } : {}),
     ...(breaks !== undefined ? { breaks } : {}),
+    ...(localSupplements !== undefined ? { local_supplements: localSupplements } : {}),
   };
 }
 
@@ -726,14 +777,37 @@ const flatPayProperties = {
     maxItems: MAX_SUPPLEMENT_RULES,
     description: "Custom supplement rules (replaces existing rules for custom pay).",
   },
+  local_supplements: {
+    type: "array",
+    items: supplementSchema,
+    maxItems: MAX_SUPPLEMENT_RULES,
+    description:
+      "Supplements the employer pays on top of the job's collective agreement, such as a local night supplement. " +
+      "Replaces the job's earlier local supplements and keeps the agreement's own rules. Only for tariff pay. " +
+      "Without adds_on_top, only the higher of an overlapping local and agreement supplement is paid.",
+  },
   overtime_enabled: { type: "boolean", description: "Enable standard weekly overtime rules (50% weekdays before 21:00, 100% evenings/Sundays/holidays)." },
   overtime_weekly_hours: { type: "number", exclusiveMinimum: 0, maximum: 168, description: "Weekly hours before overtime starts (default 40)." },
   tax_enabled: { type: "boolean", description: "Deduct tax percentage to estimate net pay." },
   tax_percent: { type: "number", minimum: 0, maximum: 100, description: "Tax percentage (0-100). Passing this enables tax." },
   break_enabled: { type: "boolean", description: "Deduct an unpaid break on long shifts (default on for kr jobs)." },
-  break_method: { type: "string", enum: BREAK_METHODS, description: "How break time is deducted: proportional (default), base_only, or end_of_shift." },
+  break_method: {
+    type: "string",
+    enum: BREAK_METHODS,
+    description:
+      "How break time is deducted: proportional (default), base_only, end_of_shift, or fixed_offset " +
+      "(the break starts break_offset_minutes after the shift starts and deducts the pay of those exact minutes).",
+  },
   break_threshold_hours: { type: "number", minimum: 1, maximum: 12, description: "Minimum shift length in hours before break deduction applies (default 5.5)." },
   break_minutes: { type: "integer", minimum: 5, maximum: 120, description: "Unpaid break length in minutes (default 30)." },
+  break_offset_minutes: {
+    type: "integer",
+    minimum: 0,
+    maximum: 1440,
+    description:
+      "For fixed_offset: minutes after the shift starts when the break begins, such as 120. " +
+      "When a shift ends before the break would end, the break moves back to end with the shift.",
+  },
 };
 
 const FLAT_PAY_KEYS = Object.keys(flatPayProperties);

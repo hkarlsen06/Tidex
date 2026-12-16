@@ -1,10 +1,48 @@
-import type { BreakAudit, BreakMethod, WagePeriod } from "./types";
+import type { BreakAudit, BreakMethod, PauseWindow, WagePeriod } from "./types";
+
+const DAY_MINUTES = 24 * 60;
+
+/**
+ * Where a `fixed_offset` break starts, in minutes after the shift starts. The break keeps its
+ * full length, so a shift that ends before the break would end moves the break back to end with
+ * the shift. A missing or invalid offset does the same.
+ */
+export function fixedBreakStartMinute(
+  offsetMinutes: number | null | undefined,
+  shiftMinutes: number,
+  breakMinutes: number,
+): number {
+  const latest = Math.max(0, shiftMinutes - breakMinutes);
+  if (offsetMinutes == null || !Number.isFinite(offsetMinutes)) return latest;
+  return Math.min(Math.max(0, Math.round(offsetMinutes)), latest);
+}
+
+/** A clock time for minutes after the shift date's midnight. An end on midnight reads 24:00. */
+function clockTime(minutes: number, isEnd: boolean): PauseWindow["start"] {
+  const normalized = ((minutes % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES;
+  if (isEnd && minutes > 0 && normalized === 0) return "24:00";
+  const hours = Math.floor(normalized / 60);
+  const rest = normalized % 60;
+  return `${String(hours).padStart(2, "0")}:${String(rest).padStart(2, "0")}` as PauseWindow["start"];
+}
+
+/** Removes [from, to) from contiguous periods, keeping every other minute at its own rates. */
+function removeInterval(periods: WagePeriod[], from: number, to: number): WagePeriod[] {
+  return periods.flatMap((period) => {
+    if (to <= period.fromMin || from >= period.toMin) return [period];
+    const parts: WagePeriod[] = [];
+    if (from > period.fromMin) parts.push({ ...period, toMin: from });
+    if (to < period.toMin) parts.push({ ...period, fromMin: to });
+    return parts;
+  });
+}
 
 export function applyBreakDeduction(
   periods: WagePeriod[],
   method: BreakMethod,
   thresholdHours: number,
-  deductionHours: number
+  deductionHours: number,
+  offsetMinutes?: number | null,
 ): { periods: WagePeriod[]; audit: BreakAudit } {
   const totalMinutes = periods.reduce((s, p) => s + Math.max(0, p.toMin - p.fromMin), 0);
   const totalHours = totalMinutes / 60;
@@ -17,6 +55,7 @@ export function applyBreakDeduction(
 
   let adjusted = periods.map(p => ({ ...p }));
   const notes: string[] = [];
+  let appliedPauseWindows: PauseWindow[] | undefined;
 
   if (toDeduct > 0 && method !== "none") {
     let remaining = Math.round(toDeduct * 60);
@@ -53,6 +92,14 @@ export function applyBreakDeduction(
         remaining -= cut;
       }
       notes.push("Deducted from base/lowest supplement periods first");
+    } else if (method === "fixed_offset") {
+      // The break is a real clock interval, so it removes the rates paid in those minutes.
+      const shiftStart = adjusted[0].fromMin;
+      const from = shiftStart + fixedBreakStartMinute(offsetMinutes, totalMinutes, remaining);
+      const to = from + remaining;
+      adjusted = removeInterval(adjusted, from, to);
+      appliedPauseWindows = [{ start: clockTime(from, false), end: clockTime(to, true) }];
+      notes.push("Deducted at a fixed time after shift start");
     }
     // trim empty periods
     adjusted = adjusted.filter(p => p.toMin > p.fromMin);
@@ -65,6 +112,7 @@ export function applyBreakDeduction(
     thresholdHours,
     deductedHours,
     source: deductedHours > 0 ? "automatic_break" : "none",
+    ...(appliedPauseWindows && deductedHours > 0 ? { appliedPauseWindows } : {}),
     notes,
   };
   return { periods: adjusted, audit };

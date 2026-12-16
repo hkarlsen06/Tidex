@@ -85,6 +85,7 @@ export const asSnapshot = (w: Doc<"wage_snapshots">): Snapshot => ({
   break_method: w.break_method ?? "proportional",
   break_threshold_hours: numberValue(w.break_threshold_hours, 5.5),
   break_deduction_minutes: numberValue(w.break_deduction_minutes, 30),
+  break_offset_minutes: w.break_offset_minutes ?? null,
 } as Snapshot);
 
 /** The job's newest snapshot on or before the shift's date, else the job's baseline. */

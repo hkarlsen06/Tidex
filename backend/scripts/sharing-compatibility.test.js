@@ -160,3 +160,30 @@ test("a friend who stopped notifying the viewer says so, so the web app stays qu
   expect(byId("reviewed").sharesWithMe.ownerMuted).toBe(true);
   expect(byId("legacy").sharesWithMe.ownerMuted).toBe(false);
 });
+
+test("a friend's local supplements and fixed-time break reach only apps that price them", async () => {
+  const ctx = context();
+  Object.assign(ctx.tables.wage_snapshots[1], {
+    supplements: { rules: [{ days: [1, 2, 3, 4, 5, 6, 7], from: "00:00", to: "06:00", rate: 110, origin: "local" }] },
+    break_enabled: true,
+    break_method: "fixed_offset",
+    break_offset_minutes: 120,
+    break_threshold_hours: 5.5,
+    break_deduction_minutes: 30,
+  });
+  const args = { owner_id: "legacy", year: 2026, month: 11 };
+  for (const payroll_revision of [undefined, "2026-11"]) {
+    const older = await sharedMonth._handler(ctx, { ...args, payroll_revision });
+    expect(older.show_earnings).toBe(false);
+    expect(older.snapshots[0].supplements.rules).toEqual([]);
+    // The same 30 minutes come off, so the friend's hours still add up.
+    expect(older.snapshots[0].break_method).toBe("proportional");
+    expect(older.snapshots[0].break_deduction_minutes).toBe(30);
+    expect(older.snapshots[0].break_offset_minutes).toBeNull();
+  }
+  const current = await sharedMonth._handler(ctx, { ...args, payroll_revision: "2026-12" });
+  expect(current.show_earnings).toBe(true);
+  expect(current.snapshots[0].break_method).toBe("fixed_offset");
+  expect(current.snapshots[0].break_offset_minutes).toBe(120);
+  expect(current.snapshots[0].supplements.rules[0].origin).toBe("local");
+});

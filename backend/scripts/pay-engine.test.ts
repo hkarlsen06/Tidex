@@ -7,6 +7,7 @@ import {
   type PayrollInput,
   type PayShiftRow,
   type PaySnapshotRow,
+  payoutShiftBreakdown,
   payrollAdjustmentTotals,
   type PricedShift,
   shiftEffectiveTaxPercentage,
@@ -198,6 +199,90 @@ describe("clock and calendar", () => {
       });
     expect(totals(OSLO).completedGross).toBe(1600);
     expect(totals("America/New_York").completedGross).toBe(0);
+  });
+});
+
+describe("a break at a fixed time after the shift starts", () => {
+  const evening = { rules: [{ days: [1, 2, 3, 4, 5], from: "18:00", to: "21:00", rate: 22 }, { days: [1, 2, 3, 4, 5], from: "21:00", to: "24:00", rate: 45 }] };
+  const fixed = (offset: number | null, fields: Partial<PaySnapshotRow> = {}) =>
+    snapshot("pay", "work", {
+      supplements: evening,
+      break_enabled: true,
+      break_method: "fixed_offset",
+      break_offset_minutes: offset,
+      break_threshold_hours: 5.5,
+      break_deduction_minutes: 30,
+      ...fields,
+    });
+  const one = (pay: PaySnapshotRow, date: string, start: string, end: string) =>
+    priced(input({ snapshots: [pay], shifts: [shift("s", "work", date, start, end)] }), Number(date.slice(0, 4)), Number(date.slice(5, 7))).get("s")!;
+
+  test("removes the pay of the minutes it covers, supplements included", () => {
+    // Monday 15:00-23:00. At 120 minutes the break is 17:00-17:30, before the evening supplement.
+    const beforeEvening = one(fixed(120), "2026-12-07", "15:00", "23:00");
+    expect(beforeEvening.computed.breakAudit.appliedPauseWindows).toEqual([{ start: "17:00", end: "17:30" }]);
+    expect(beforeEvening.computed.gross).toBeCloseTo(7.5 * 200 + 3 * 22 + 2 * 45, 6);
+    // At 210 minutes it is 18:30-19:00 and costs half an hour of the 22 kr supplement.
+    const inEvening = one(fixed(210), "2026-12-07", "15:00", "23:00");
+    expect(inEvening.computed.gross).toBeCloseTo(7.5 * 200 + 2.5 * 22 + 2 * 45, 6);
+    expect(payoutShiftBreakdown([inEvening]).postDeductions).toBeCloseTo(0.5 * 200 + 0.5 * 22, 6);
+    // Every method deducts the same time.
+    for (const method of ["proportional", "base_only", "end_of_shift"]) {
+      expect(one(fixed(null, { break_method: method }), "2026-12-07", "15:00", "23:00").computed.paidHours).toBe(7.5);
+    }
+    expect(inEvening.computed.paidHours).toBe(7.5);
+  });
+
+  test("ends with the shift when the shift is too short for the offset, or the offset is missing", () => {
+    const short = one(fixed(210, { break_threshold_hours: 3 }), "2026-12-07", "16:00", "19:30");
+    expect(short.computed.breakAudit.appliedPauseWindows).toEqual([{ start: "19:00", end: "19:30" }]);
+    expect(short.computed.paidHours).toBe(3);
+    for (const offset of [null, Number.NaN, 10_000]) {
+      expect(one(fixed(offset), "2026-12-07", "08:00", "16:00").computed.breakAudit.appliedPauseWindows).toEqual([{ start: "15:30", end: "16:00" }]);
+    }
+    expect(one(fixed(-45), "2026-12-07", "08:00", "16:00").computed.breakAudit.appliedPauseWindows).toEqual([{ start: "08:00", end: "08:30" }]);
+  });
+
+  test("keeps its clock time across midnight", () => {
+    const night = one(fixed(120), "2026-12-07", "22:00", "06:00");
+    expect(night.computed.breakAudit.appliedPauseWindows).toEqual([{ start: "00:00", end: "00:30" }]);
+    // Monday 22:00-24:00 pays 45 kr, and Tuesday has no night supplement in these rules.
+    expect(night.computed.gross).toBeCloseTo(7.5 * 200 + 2 * 45, 6);
+    const toMidnight = one(fixed(210), "2026-12-07", "20:00", "04:00");
+    expect(toMidnight.computed.breakAudit.appliedPauseWindows).toEqual([{ start: "23:30", end: "24:00" }]);
+    expect(toMidnight.computed.gross).toBeCloseTo(7.5 * 200 + 1 * 22 + 2.5 * 45, 6);
+  });
+
+  test("is skipped up to the threshold, and a manual break replaces it", () => {
+    const atThreshold = one(fixed(120), "2026-12-07", "10:00", "15:30");
+    expect(atThreshold.computed.breakAudit.deductedHours).toBe(0);
+    expect(atThreshold.computed.breakAudit.appliedPauseWindows).toBeUndefined();
+    const manual = priced(
+      input({
+        snapshots: [fixed(120)],
+        shifts: [{ ...shift("s", "work", "2026-12-07", "15:00", "23:00"), custom_pause_windows: { windows: [{ start: "19:00", end: "19:15" }] } }],
+      }),
+      2026,
+      12,
+    ).get("s")!;
+    expect(manual.computed.breakAudit.source).toBe("custom_pause_windows");
+    expect(manual.computed.paidHours).toBe(7.75);
+    expect(manual.computed.gross).toBeCloseTo(7.75 * 200 + 2.75 * 22 + 2 * 45, 6);
+  });
+
+  test("moves overtime to the minutes worked after it", () => {
+    const overtime: OvertimeConfig = {
+      enabled: true,
+      weeklyThresholdHours: 3,
+      rules: [
+        { days: [1, 2, 3, 4, 5, 6, 7], appliesOnHolidays: false, from: "00:00", to: "24:00", percent: 50 },
+        { days: [1, 2, 3, 4, 5, 6, 7], appliesOnHolidays: true, from: "00:00", to: "24:00", percent: 50 },
+      ],
+    };
+    // 08:00-16:00 with the break 10:00-10:30: the threshold is reached at 11:30, not 11:00.
+    const shiftWithBreak = one(fixed(120, { supplements: { rules: [] }, overtime }), "2026-12-07", "08:00", "16:00");
+    expect(shiftWithBreak.computed.overtimeMinutes).toBe(270);
+    expect(shiftWithBreak.computed.gross).toBeCloseTo(7.5 * 200 + 4.5 * 100, 6);
   });
 });
 

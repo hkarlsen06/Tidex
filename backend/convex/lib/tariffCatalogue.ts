@@ -1,6 +1,7 @@
 import { existingTariffs } from "./tariffCatalogue/existing";
 import { statutoryTariffs } from "./tariffCatalogue/statutory";
 import { retailTariffs } from "./tariffCatalogue/retail";
+import { kioskTariffs } from "./tariffCatalogue/kiosk";
 import { cleaningTariffs } from "./tariffCatalogue/cleaning";
 import { publicSectorTariffs } from "./tariffCatalogue/publicSector";
 import {
@@ -19,6 +20,7 @@ export type { CatalogueEntry, CatalogueVersion } from "./tariffCatalogue/model";
 export const tariffCatalogue = [
   ...existingTariffs,
   ...retailTariffs,
+  ...kioskTariffs,
   ...cleaningTariffs,
   ...statutoryTariffs,
   ...publicSectorTariffs,
