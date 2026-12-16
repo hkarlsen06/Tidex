@@ -45,6 +45,7 @@
 		476274EAA87579B5D555F33E /* FriendsComposerDraftStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE9C233351B5B4ECB36F8C88 /* FriendsComposerDraftStoreTests.swift */; };
 		49C89D7374B5AC5DFB1FB072 /* StatsServiceUserIsolationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CAD23D585847B9F1CFA03FB /* StatsServiceUserIsolationTests.swift */; };
 		4B15848ACE7F18869FF4DF32 /* SyncPushMergeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3711A751DD492A879351F57 /* SyncPushMergeTests.swift */; };
+		A1D3C0DE5A6E40B7C2F10001 /* WageSnapshotSyncIntegrityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D3C0DE5A6E40B7C2F10002 /* WageSnapshotSyncIntegrityTests.swift */; };
 		4B341BF3B6603B5261A8FFD5 /* StatsYearLatticeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E96BD7AAF0751E8F5D87185 /* StatsYearLatticeTests.swift */; };
 		4B3D7651AE9F32BEEA034C5C /* FriendsThreadChatListProjectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22B2C74EE4D759997785799C /* FriendsThreadChatListProjectionTests.swift */; };
 		8C32C57A26E5177FF32B83EE /* FriendsChatListTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57DCF3687E479C16E7A883F2 /* FriendsChatListTests.swift */; };
@@ -318,6 +319,7 @@
 		F00DC0023059000000ABCDEF /* OnboardingCurrencyResolverTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingCurrencyResolverTests.swift; sourceTree = "<group>"; };
 		F0AE1C90FD39F1346509A1F3 /* SyncServerSnapshotDiffTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncServerSnapshotDiffTests.swift; sourceTree = "<group>"; };
 		F3711A751DD492A879351F57 /* SyncPushMergeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncPushMergeTests.swift; sourceTree = "<group>"; };
+		A1D3C0DE5A6E40B7C2F10002 /* WageSnapshotSyncIntegrityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WageSnapshotSyncIntegrityTests.swift; sourceTree = "<group>"; };
 		F59CB55051D16F41537F400E /* PayrollCalculatorBehaviorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PayrollCalculatorBehaviorTests.swift; sourceTree = "<group>"; };
 		F6595302ED840034D4E34591 /* StatsServiceCurrencyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsServiceCurrencyTests.swift; sourceTree = "<group>"; };
 		F821E1003092000000000002 /* NotificationPermissionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NotificationPermissionTests.swift; sourceTree = "<group>"; };
@@ -601,6 +603,7 @@
 				5E96BD7AAF0751E8F5D87185 /* StatsYearLatticeTests.swift */,
 				5D69F4C5819F949A7FF100C1 /* StatsServiceCalendarMathTests.swift */,
 				F3711A751DD492A879351F57 /* SyncPushMergeTests.swift */,
+				A1D3C0DE5A6E40B7C2F10002 /* WageSnapshotSyncIntegrityTests.swift */,
 				D446AA96D91655E1CD3FCFA3 /* TariffVersionServiceTests.swift */,
 				4D3C9A02310A000000A1B2C3 /* MCPContractFixtureTests.swift */,
 				5E7A1B02310B000000C4D5E6 /* PaydayChangeVectorTests.swift */,
@@ -1203,6 +1206,7 @@
 				4B341BF3B6603B5261A8FFD5 /* StatsYearLatticeTests.swift in Sources */,
 				6F4297BFD94E7970B1B1D546 /* StatsServiceCalendarMathTests.swift in Sources */,
 				4B15848ACE7F18869FF4DF32 /* SyncPushMergeTests.swift in Sources */,
+				A1D3C0DE5A6E40B7C2F10001 /* WageSnapshotSyncIntegrityTests.swift in Sources */,
 				DA35ADCB2BA4CC654F5D621E /* TariffVersionServiceTests.swift in Sources */,
 				4D3C9A01310A000000A1B2C3 /* MCPContractFixtureTests.swift in Sources */,
 				5E7A1B01310B000000C4D5E6 /* PaydayChangeVectorTests.swift in Sources */,

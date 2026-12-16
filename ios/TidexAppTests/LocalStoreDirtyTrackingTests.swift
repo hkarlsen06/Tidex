@@ -1552,6 +1552,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
           rules: [SupplementRule(days: [1], from: "18:00", to: "24:00", rate: 22)]
         )
       ),
+      overtime: try kCanonicalJSONEncoder.encode(OvertimeConfig.seededDefaults),
       taxEnabled: false,
       taxPercentage: 0,
       breakEnabled: false,
@@ -1577,6 +1578,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     XCTAssertEqual(local.hourlyWage, 260)
     XCTAssertEqual(local.wageLevel, 4)
     XCTAssertEqual(local.tariffTypeId, "hk_retail")
+    XCTAssertEqual(local.toWageSnapshot().overtime, .seededDefaults)
     XCTAssertEqual(local.taxEnabled, false)
     XCTAssertEqual(local.taxPercentage, 0)
     XCTAssertEqual(local.breakEnabled, false)
