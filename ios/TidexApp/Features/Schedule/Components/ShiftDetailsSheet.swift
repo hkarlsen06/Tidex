@@ -572,6 +572,7 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     .sheet(isPresented: $showingSupplementsEditor) {
       CustomSupplementsEditorSheet(
         shift: supplementsEditorShift,
+        savedShift: shift.shift,
         currency: currency,
         wageSnapshot: wageSnapshot,
         onSave: { customSupplements in

@@ -78,12 +78,26 @@ struct HolidaySupplementSuggestion: Equatable {
     rules.contains { $0.combination.isAddsOnTop && $0.from == from && $0.to == to }
   }
 
-  /// The supplement this card added before the shift's times changed, moved to these hours. Only
-  /// the card's own group marks it, so the card never changes a rule the user added.
-  func earlierRule(in rules: [CustomSupplementRuleWithId]) -> CustomSupplementRuleWithId? {
-    guard var rule = rules.first(where: { $0.combination == Self.combination }) else { return nil }
+  /// The supplement this card added before the shift's times changed, moved to these hours. The
+  /// card's own group marks it. Before 3.4.1 the card gave each rule a group of its own, so a +100%
+  /// rule on top over exactly the holiday hours of the saved times counts too. The card never takes
+  /// a rule that differs from one it would have added.
+  func earlierRule(
+    in rules: [CustomSupplementRuleWithId], savedWindow: (from: String, to: String)?
+  ) -> CustomSupplementRuleWithId? {
+    let added = { (rule: CustomSupplementRuleWithId) in
+      guard let savedWindow else { return false }
+      return rule.isCustom && !rule.isLocal && rule.combination.isAddsOnTop
+        && rule.percent == Self.percent && rule.from == savedWindow.from
+        && rule.to == savedWindow.to
+    }
+    guard
+      var rule = rules.first(where: { $0.combination == Self.combination })
+        ?? rules.first(where: added)
+    else { return nil }
     rule.from = from
     rule.to = to
+    rule.combination = Self.combination
     return rule
   }
 

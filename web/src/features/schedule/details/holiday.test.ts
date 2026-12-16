@@ -51,7 +51,7 @@ describe("holiday card", () => {
 
   test("a shift that starts earlier gets its holiday supplement moved, so the shared hours are not paid twice", () => {
     const earlier = holidayDraftRule({ from: "10:00", to: "15:00" }, "holiday");
-    const moved = earlierHolidayRule({ from: "09:00", to: "15:00" }, [jobRule, earlier]);
+    const moved = earlierHolidayRule({ from: "09:00", to: "15:00" }, null, [jobRule, earlier]);
     expect(moved?.key).toBe("holiday");
     expect(supplementPay("2026-12-26", "09:00", "15:00", [jobRule, moved!])).toBe(6 * 55 + 6 * 200);
     // Two holiday rules from the card still pay their shared hours once.
@@ -59,9 +59,20 @@ describe("holiday card", () => {
     expect(supplementPay("2026-12-26", "09:00", "15:00", [jobRule, earlier, again])).toBe(6 * 55 + 6 * 200);
   });
 
+  test("a rule the card added in a group of its own moves too, when it covers the saved shift's holiday hours", () => {
+    const legacy = withAddsOnTop({ key: "legacy", from: "10:00", to: "15:00", percent: 100, isCustom: true }, true, key);
+    const moved = earlierHolidayRule({ from: "09:00", to: "15:00" }, { from: "10:00", to: "15:00" }, [jobRule, legacy]);
+    expect(moved?.key).toBe("legacy");
+    expect(supplementPay("2026-12-26", "09:00", "15:00", [jobRule, moved!])).toBe(6 * 55 + 6 * 200);
+    // Moved into the card's group, it pays the shared hours once beside another card rule.
+    const again = holidayDraftRule({ from: "09:00", to: "15:00" }, "again");
+    expect(supplementPay("2026-12-26", "09:00", "15:00", [jobRule, moved!, again])).toBe(6 * 55 + 6 * 200);
+  });
+
   test("the user's own rules stay as they are", () => {
     const evening = withAddsOnTop({ key: "evening", from: "18:00", to: "24:00", percent: 100, isCustom: true }, true, key);
     const holiday = withAddsOnTop({ key: "own-holiday", from: "00:00", to: "24:00", percent: 100, isCustom: true }, true, key);
-    expect(earlierHolidayRule({ from: "00:00", to: "03:00" }, [jobRule, evening, holiday])).toBeNull();
+    const half = withAddsOnTop({ key: "half", from: "00:00", to: "02:00", percent: 50, isCustom: true }, true, key);
+    expect(earlierHolidayRule({ from: "00:00", to: "03:00" }, { from: "00:00", to: "02:00" }, [jobRule, evening, holiday, half])).toBeNull();
   });
 });

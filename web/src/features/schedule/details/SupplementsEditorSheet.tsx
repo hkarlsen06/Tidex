@@ -18,7 +18,7 @@ import {
   supplementsToSave,
   withAddsOnTop,
 } from "./supplements";
-import { earlierHolidayRule, holidayDraftRule } from "./holiday";
+import { earlierHolidayRule, holidayDraftRule, holidayWindow } from "./holiday";
 import { holidaySuggestion, isHolidayAccepted } from "./holidayOffer";
 
 /** `reset` marks a shift that had its own supplements and was set back to the job's, which must stay savable. */
@@ -84,7 +84,8 @@ export function SupplementsEditorSheet({
   const offerHoliday = holiday && !isHolidayAccepted(holiday, state.visible, addsOnTop) ? holiday : null;
   const addHoliday = () => {
     if (!offerHoliday) return;
-    const earlier = earlierHolidayRule(offerHoliday, state.visible);
+    const saved = holidayWindow({ date: priced.shift.shift_date, start: clock(priced.shift.start_time), end: clock(priced.shift.end_time) });
+    const earlier = earlierHolidayRule(offerHoliday, saved, state.visible);
     if (earlier) return setEditing({ rule: earlier });
     setEditing({ rule: holidayDraftRule(offerHoliday, newId()), isNew: true });
   };

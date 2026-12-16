@@ -154,6 +154,9 @@ private enum RuleEditorPresentation: Identifiable {
 struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_acl explicit_top_level_acl line_length type_body_length
   /// The shift being edited
   let shift: ShiftWithComputations
+  /// The shift as saved, when its times are being edited. The holiday card moves the supplement
+  /// it added for those times.
+  var savedShift: ShiftRow?
   /// User's currency for formatting
   let currency: String
   /// The wage snapshot the payroll engine picked for this shift
@@ -428,7 +431,11 @@ struct CustomSupplementsEditorSheet: View {  // swiftlint:disable:this explicit_
 
       Button {
         impactHaptic.impactOccurred()
-        if let earlier = suggestion.earlierRule(in: rules) {
+        let savedWindow = savedShift.flatMap {
+          HolidaySupplementSuggestion.holidayWindow(
+            shiftDate: $0.shift_date, startTime: $0.start_time, endTime: $0.end_time)
+        }
+        if let earlier = suggestion.earlierRule(in: rules, savedWindow: savedWindow) {
           ruleEditor = .edit(earlier)
         } else {
           ruleEditor = .add(prefill: suggestion.draftRule())

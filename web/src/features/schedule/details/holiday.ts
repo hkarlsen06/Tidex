@@ -42,9 +42,24 @@ export function holidayDraftRule(window: { from: string; to: string }, key: stri
 
 /**
  * The supplement the holiday card added before the shift's times changed, moved to the new holiday
- * hours. Only the card's own group marks it, so the card never changes a rule the user added.
+ * hours. The card's own group marks it. The card used to give each rule a group of its own, so a
+ * +100% rule on top over exactly the holiday hours of the saved times counts too. The card never
+ * takes a rule that differs from one it would have added.
  */
-export function earlierHolidayRule(window: { from: string; to: string }, rules: readonly EditorRule[]): EditorRule | null {
-  const rule = rules.find((r) => r.source?.stackingGroup === HOLIDAY_STACKING_GROUP);
-  return rule ? { ...rule, from: window.from, to: window.to } : null;
+export function earlierHolidayRule(
+  window: { from: string; to: string },
+  saved: { from: string; to: string } | null,
+  rules: readonly EditorRule[],
+): EditorRule | null {
+  const added = (r: EditorRule) =>
+    saved !== null &&
+    r.isCustom &&
+    !r.local &&
+    r.percent === HOLIDAY_PERCENT &&
+    r.source?.stackingGroup?.startsWith(ADD_ON_STACKING_GROUP_PREFIX) === true &&
+    r.from === saved.from &&
+    r.to === saved.to;
+  const rule = rules.find((r) => r.source?.stackingGroup === HOLIDAY_STACKING_GROUP) ?? rules.find(added);
+  if (!rule) return null;
+  return { ...rule, from: window.from, to: window.to, source: rule.source && { ...rule.source, stackingGroup: HOLIDAY_STACKING_GROUP } };
 }

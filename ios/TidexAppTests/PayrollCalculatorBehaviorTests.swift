@@ -584,7 +584,7 @@ extension PayrollCalculatorBehaviorTests {
       holidayName: "Boxing Day", from: "09:00", to: "15:00")
     XCTAssertFalse(suggestion.isAccepted(in: [jobRule, earlier]))
 
-    let moved = try XCTUnwrap(suggestion.earlierRule(in: [jobRule, earlier]))
+    let moved = try XCTUnwrap(suggestion.earlierRule(in: [jobRule, earlier], savedWindow: nil))
     XCTAssertEqual(moved.id, earlier.id)
     let expected = 6 * 55 + 6 * 200.0
     XCTAssertEqual(
@@ -594,17 +594,31 @@ extension PayrollCalculatorBehaviorTests {
     XCTAssertEqual(
       try boxingDaySupplementPay([jobRule, earlier, suggestion.draftRule()]), expected,
       accuracy: 0.001)
+
+    // Before 3.4.1 the card gave its rule a group of its own. A +100% rule on top over exactly
+    // the saved shift's holiday hours is that rule.
+    var legacy = CustomSupplementRuleWithId(from: "10:00", to: "15:00", percent: 100)
+    legacy.combination = .newAddOn()
+    let movedLegacy = try XCTUnwrap(
+      suggestion.earlierRule(in: [jobRule, legacy], savedWindow: ("10:00", "15:00")))
+    XCTAssertEqual(movedLegacy.id, legacy.id)
+    XCTAssertEqual(
+      try boxingDaySupplementPay([jobRule, movedLegacy]), expected, accuracy: 0.001)
   }
 
-  /// The card changes only the rule it added, never one the user added, even at +100% on top.
+  /// The card changes only a rule it added, never another one the user added, even at +100% on
+  /// top.
   func testHolidayCardLeavesTheUsersOwnRules() {
     var evening = CustomSupplementRuleWithId(from: "18:00", to: "24:00", percent: 100)
     evening.combination = .newAddOn()
     var ownHoliday = CustomSupplementRuleWithId(from: "00:00", to: "24:00", percent: 100)
     ownHoliday.combination = .newAddOn()
+    var half = CustomSupplementRuleWithId(from: "00:00", to: "02:00", percent: 50)
+    half.combination = .newAddOn()
     let suggestion = HolidaySupplementSuggestion(
       holidayName: "New Year's Day", from: "00:00", to: "03:00")
-    XCTAssertNil(suggestion.earlierRule(in: [evening, ownHoliday]))
+    XCTAssertNil(
+      suggestion.earlierRule(in: [evening, ownHoliday, half], savedWindow: ("00:00", "02:00")))
   }
 
   private func boxingDaySupplementPay(_ rules: [CustomSupplementRuleWithId]) throws -> Double {
