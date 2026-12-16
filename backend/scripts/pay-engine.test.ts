@@ -88,6 +88,8 @@ test("overtime after 9 hours in a day never counts a minute toward the week too"
     "2026-11-12 08:00": 180,
     // The week reaches 37.5 ordinary hours at 13:00, after 4.5 of Friday's 9.5.
     "2026-11-13 08:00": 300,
+    // 10 paid hours after a proportional break: the last one.
+    "2026-11-18 11:40": 60,
   });
   const shop = priced.filter((row) => row.shift.job_id === dailyOvertimeScenario().jobs[0]?.id);
   const worked = shop.reduce((sum, row) => sum + row.computed.paidHours, 0);

@@ -7265,6 +7265,17 @@
           "created_at": "2026-09-01T12:00:00.000Z",
           "updated_at": "2026-09-01T12:00:00.000Z",
           "revision": 2
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000903",
+          "name": "Butikk med pause",
+          "currency": "kr",
+          "is_default": false,
+          "sort_order": 2,
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 3
         }
       ],
       "snapshots": [
@@ -7502,6 +7513,156 @@
           "created_at": "2026-09-01T12:00:00.000Z",
           "updated_at": "2026-09-01T12:00:00.000Z",
           "revision": 2
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000913",
+          "job_id": "00000000-0000-4000-8000-000000000903",
+          "hourly_wage": 195.04,
+          "tariff_type_id": "hk_retail",
+          "wage_level": 1,
+          "supplements": {
+            "rules": [
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "from": "18:00",
+                "to": "21:00",
+                "rate": 22
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "from": "21:00",
+                "to": "24:00",
+                "rate": 45
+              },
+              {
+                "days": [
+                  6
+                ],
+                "from": "13:00",
+                "to": "15:00",
+                "rate": 45
+              },
+              {
+                "days": [
+                  6
+                ],
+                "from": "15:00",
+                "to": "18:00",
+                "rate": 55
+              },
+              {
+                "days": [
+                  6
+                ],
+                "from": "18:00",
+                "to": "24:00",
+                "rate": 110
+              },
+              {
+                "days": [
+                  7
+                ],
+                "from": "00:00",
+                "to": "24:00",
+                "rate": 115
+              }
+            ]
+          },
+          "overtime": {
+            "enabled": true,
+            "weeklyThresholdHours": 37.5,
+            "retainSupplements": false,
+            "rules": [
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "from": "00:00",
+                "to": "08:00",
+                "percent": 100,
+                "appliesOnHolidays": false
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "from": "08:00",
+                "to": "21:00",
+                "percent": 50,
+                "appliesOnHolidays": false
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "from": "21:00",
+                "to": "24:00",
+                "percent": 100,
+                "appliesOnHolidays": false
+              },
+              {
+                "days": [
+                  7
+                ],
+                "from": "00:00",
+                "to": "24:00",
+                "percent": 100,
+                "appliesOnHolidays": false
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "from": "00:00",
+                "to": "24:00",
+                "percent": 100,
+                "appliesOnHolidays": true
+              }
+            ],
+            "dailyThresholdHours": 9
+          },
+          "tax_enabled": false,
+          "break_enabled": true,
+          "break_method": "proportional",
+          "break_threshold_hours": 5.5,
+          "break_deduction_minutes": 30,
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 3
         }
       ],
       "shifts": [
@@ -7589,6 +7750,17 @@
           "created_at": "2026-09-01T12:00:00.000Z",
           "updated_at": "2026-09-01T12:00:00.000Z",
           "revision": 7
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000928",
+          "job_id": "00000000-0000-4000-8000-000000000903",
+          "shift_date": "2026-11-18",
+          "start_time": "11:40",
+          "end_time": "22:10",
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 8
         }
       ],
       "recurring": [],
@@ -7772,14 +7944,39 @@
               "taxSnapshotId": "00000000-0000-4000-8000-000000000911",
               "netPay": 2340.48,
               "taxAmount": 0
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000928",
+              "jobId": "00000000-0000-4000-8000-000000000903",
+              "shiftDate": "2026-11-18",
+              "startTime": "11:40",
+              "endTime": "22:10",
+              "recurringId": null,
+              "durationHours": 10.5,
+              "paidHours": 10,
+              "basePay": 1950.4,
+              "supplementPay": 262.9,
+              "gross": 2213.3,
+              "overtimeMinutes": 60,
+              "preOvertimeGross": 2063.26,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2026-12-20",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000000913",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000000913",
+              "netPay": 2213.3,
+              "taxAmount": 0
             }
           ],
           "totals": {
-            "gross": 11273.16,
-            "net": 11273.16,
-            "supplement": 1273.72,
-            "completedGross": 11273.16,
-            "completedNet": 11273.16
+            "gross": 13486.46,
+            "net": 13486.46,
+            "supplement": 1536.62,
+            "completedGross": 13486.46,
+            "completedNet": 13486.46
           },
           "aggregate": {
             "primary": {
@@ -7787,11 +7984,11 @@
               "jobId": "00000000-0000-4000-8000-000000000901",
               "jobName": "Butikk",
               "currency": "kr",
-              "grossAmount": 11273.16,
-              "netAmount": 11273.16,
-              "displayAmount": 11273.16,
-              "shiftCount": 7,
-              "completedShiftCount": 7,
+              "grossAmount": 13486.46,
+              "netAmount": 13486.46,
+              "displayAmount": 13486.46,
+              "shiftCount": 8,
+              "completedShiftCount": 8,
               "plannedShiftCount": 0,
               "hasTaxEnabled": false
             },

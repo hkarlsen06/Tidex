@@ -378,6 +378,12 @@ export function applyWeeklyOvertime(
   });
 }
 
+/**
+ * A count this close to a limit has reached it. Fractional break ends leave float residue, and a
+ * step that small can't move an instant, so the limit would never start.
+ */
+const LIMIT_TOLERANCE_MINUTES = 1e-6;
+
 function applyOvertimeToSegment(
   segment: OvertimeSegment,
   counters: OvertimeCounters,
@@ -409,8 +415,8 @@ function applyOvertimeToSegment(
   while (cursor < segment.absoluteEnd) {
     const day = calendar.isoDate(cursor);
     const dayMinutes = counters.days.get(day) ?? 0;
-    const weeklyOvertime = counters.week >= weeklyMinutes;
-    const isOvertime = weeklyOvertime || dayMinutes >= dailyMinutes;
+    const weeklyOvertime = counters.week >= weeklyMinutes - LIMIT_TOLERANCE_MINUTES;
+    const isOvertime = weeklyOvertime || dayMinutes >= dailyMinutes - LIMIT_TOLERANCE_MINUTES;
     let next = nextOvertimeBoundary(
       cursor,
       segment.absoluteEnd,

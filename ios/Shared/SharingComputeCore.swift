@@ -647,6 +647,10 @@ enum SharingComputeCore {
     )
   }
 
+  /// A count this close to a limit has reached it. Fractional break ends leave float residue, and
+  /// a step that small can't move a `Date`, so the limit would never start.
+  private static let limitToleranceMinutes = 1e-6
+
   private static func applyOvertime(
     to segment: SharingOvertimeSegment,
     counters: inout SharingOvertimeCounters
@@ -677,8 +681,8 @@ enum SharingComputeCore {
     while cursor < segment.absoluteEnd {
       let day = isoDateString(cursor)
       let dayMinutes = counters.days[day] ?? 0
-      let weeklyOvertime = counters.week >= weeklyMinutes
-      let isOvertime = weeklyOvertime || dayMinutes >= dailyMinutes
+      let weeklyOvertime = counters.week >= weeklyMinutes - limitToleranceMinutes
+      let isOvertime = weeklyOvertime || dayMinutes >= dailyMinutes - limitToleranceMinutes
       var next = nextSharingOvertimeBoundary(
         after: cursor,
         segmentEnd: segment.absoluteEnd,

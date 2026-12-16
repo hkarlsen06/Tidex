@@ -681,6 +681,7 @@ export function payslipScenario(): Scenario {
 export function dailyOvertimeScenario(): Scenario {
   const shop = uuid(901);
   const cafe = uuid(902);
+  const breakShop = uuid(903);
   const retail = agreement("hk_retail");
   const shift = (n: number, job: string, date: string, start: string, end: string, extra: Partial<PayShiftRow> = {}) => ({
     id: uuid(n),
@@ -696,6 +697,7 @@ export function dailyOvertimeScenario(): Scenario {
     jobs: stored([
       { id: shop, name: "Butikk", currency: "kr", is_default: true, sort_order: 0 },
       { id: cafe, name: "Kafé", currency: "kr", is_default: false, sort_order: 1 },
+      { id: breakShop, name: "Butikk med pause", currency: "kr", is_default: false, sort_order: 2 },
     ]),
     wage_snapshots: stored([
       {
@@ -718,6 +720,20 @@ export function dailyOvertimeScenario(): Scenario {
         tax_enabled: false,
         break_enabled: false,
       },
+      {
+        id: uuid(913),
+        job_id: breakShop,
+        hourly_wage: 195.04,
+        tariff_type_id: "hk_retail",
+        wage_level: 1,
+        supplements: { rules: retail.rules },
+        overtime: retail.overtime,
+        tax_enabled: false,
+        break_enabled: true,
+        break_method: "proportional",
+        break_threshold_hours: 5.5,
+        break_deduction_minutes: 30,
+      },
     ]),
     user_shifts: stored([
       // Monday: 10 hours, so 17:00-18:00 is overtime.
@@ -733,6 +749,8 @@ export function dailyOvertimeScenario(): Scenario {
       shift(926, shop, "2026-11-12", "08:00", "16:00"),
       // Friday: 9.5 hours after the break. The week reaches 37.5 ordinary hours at 13:00.
       shift(927, shop, "2026-11-13", "08:00", "18:00", { custom_pause_windows: { windows: [{ start: "11:00", end: "11:30" }] } }),
+      // 10 paid hours after a proportional break. Float residue leaves the day just under 9 hours.
+      shift(928, breakShop, "2026-11-18", "11:40", "22:10"),
     ]),
     recurring_shifts: [],
     payroll_adjustments: [],
