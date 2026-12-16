@@ -79,11 +79,23 @@ struct SupplementsEditorSection: View {
         .foregroundStyle(Color.tidexTextSecondary)
         .fixedSize(horizontal: false, vertical: true)
 
+      let stackingRuleIds = stackingLocalRuleIds
       ForEach(supplements.filter(\.isLocal)) { rule in
-        ruleRow(rule)
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+          ruleRow(rule)
+          if stackingRuleIds.contains(rule.id) { StackingWarning() }
+        }
       }
     }
     .padding(.top, Spacing.sm)
+  }
+
+  /// The user's rules that pay on top of an agreement rule for the same hours.
+  private var stackingLocalRuleIds: Set<UUID> {
+    let localRules = supplements.filter(\.isLocal)
+    let agreementRules = presetRules.agreementRules
+    let conflicts = (agreementRules + localRules.map { $0.toSupplementRule() }).stackingConflicts()
+    return Set(conflicts.map { localRules[$0.localIndex - agreementRules.count].id })
   }
 
   private func ruleRow(_ rule: OnboardingSupplementRule) -> some View {
@@ -111,6 +123,23 @@ struct SupplementsEditorSection: View {
         ruleRow(rule)
       }
     }
+  }
+}
+
+/// Tells the user that a rule of their own is paid in addition to an agreement supplement.
+private struct StackingWarning: View {
+  var body: some View {
+    Label {
+      Text(.supplementsStackingWarning)
+    } icon: {
+      Image(systemName: "exclamationmark.triangle.fill")
+    }
+    .font(.tidexFootnote)
+    .foregroundStyle(Color.tidexWarning)
+    .fixedSize(horizontal: false, vertical: true)
+    .padding(.horizontal, Spacing.sm)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(.supplementsStackingWarningAccessibility))
   }
 }
 

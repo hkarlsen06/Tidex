@@ -19,5 +19,6 @@ export * from "./samplePay";
 export * from "./snapshot";
 export * from "./snapshots";
 export * from "./stats";
+export * from "./supplementStacking";
 export * from "./tax";
 export * from "./totals";

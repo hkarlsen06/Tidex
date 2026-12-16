@@ -89,7 +89,7 @@ bun backend/scripts/tariffs.ts proposal \
   --output /tmp/tidex-tariff-proposal.json
 ```
 
-The private proposal must be written under `/tmp`. It contains the original setup, the proposed rate and rules, and their differences. It performs zero writes. It keeps a saved base wage above the minimum. Tax, breaks, and other source settings remain in the template. Local supplements, the rules tagged `origin: "local"`, follow the proposed agreement rules, and `local_rules_kept` counts them.
+The private proposal must be written under `/tmp`. It contains the original setup, the proposed rate and rules, and their differences. It performs zero writes. It keeps a saved base wage above the minimum. Tax, breaks, and other source settings remain in the template. Local supplements, the rules tagged `origin: "local"`, follow the proposed agreement rules, and `local_rules_kept` counts them. A kept local rule that overlaps a proposed agreement rule in another stacking group would be paid on top of it, so the proposal adds a `requires_review` item for each.
 
 Review custom supplements before using that template. The proposed tariff rules are a comparison, not authorization to replace the worker's own rules. Confirm qualification, work schedule, and the agreement itself. A tariff ID alone cannot establish those facts.
 

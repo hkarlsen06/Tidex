@@ -1,0 +1,1594 @@
+{
+  "cases": [
+    {
+      "name": "a local add-on and a new agreement night supplement for the same hours",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": [
+        {
+          "localIndex": 1,
+          "agreementIndexes": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a local rule in the same named group as the agreement rule",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 40,
+          "stackingGroup": "night"
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "night"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "name": "two rules without a group compete",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 110,
+          "origin": "local"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "name": "an empty group is the same as no group",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 40,
+          "stackingGroup": ""
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 110,
+          "origin": "local"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "name": "an agreement group against a local rule without one",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "22:00",
+          "to": "06:00",
+          "rate": 40,
+          "stackingGroup": "night"
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "00:00",
+          "to": "03:00",
+          "rate": 110,
+          "origin": "local"
+        }
+      ],
+      "conflicts": [
+        {
+          "localIndex": 1,
+          "agreementIndexes": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "windows that only touch",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "06:00",
+          "to": "12:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "name": "a local rule that starts a minute before the agreement rule ends",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "05:59",
+          "to": "08:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": [
+        {
+          "localIndex": 1,
+          "agreementIndexes": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a Friday night window carries into Saturday morning",
+      "rules": [
+        {
+          "days": [
+            6
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            5
+          ],
+          "from": "22:00",
+          "to": "06:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": [
+        {
+          "localIndex": 1,
+          "agreementIndexes": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a Friday night window does not reach back to Friday morning",
+      "rules": [
+        {
+          "days": [
+            5
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            5
+          ],
+          "from": "22:00",
+          "to": "06:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "name": "the agreement window is the one that crosses midnight",
+      "rules": [
+        {
+          "days": [
+            3
+          ],
+          "from": "20:00",
+          "to": "04:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            4
+          ],
+          "from": "02:00",
+          "to": "05:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": [
+        {
+          "localIndex": 1,
+          "agreementIndexes": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sunday night into Monday wraps the week",
+      "rules": [
+        {
+          "days": [
+            1
+          ],
+          "from": "00:00",
+          "to": "03:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            7
+          ],
+          "from": "23:00",
+          "to": "02:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": [
+        {
+          "localIndex": 1,
+          "agreementIndexes": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Monday night does not reach back to the Sunday before",
+      "rules": [
+        {
+          "days": [
+            7
+          ],
+          "from": "00:00",
+          "to": "03:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            1
+          ],
+          "from": "23:00",
+          "to": "02:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "name": "different weekdays at the same hours",
+      "rules": [
+        {
+          "days": [
+            6,
+            7
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "name": "a window that ends at 24:00",
+      "rules": [
+        {
+          "days": [
+            2
+          ],
+          "from": "18:00",
+          "to": "24:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            2
+          ],
+          "from": "23:00",
+          "to": "01:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": [
+        {
+          "localIndex": 1,
+          "agreementIndexes": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a rule whose from and to are equal never applies",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "06:00",
+          "to": "06:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "00:00",
+          "to": "12:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "name": "unreadable times never apply",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "6am",
+          "to": "12:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "07:00",
+          "to": "25:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "name": "a percent rule against a fixed rate rule",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "18:00",
+          "to": "22:00",
+          "percent": 25
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "20:00",
+          "to": "23:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": [
+        {
+          "localIndex": 1,
+          "agreementIndexes": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a local percent rule against a fixed agreement rate",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "18:00",
+          "to": "22:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "20:00",
+          "to": "23:00",
+          "origin": "local",
+          "percent": 30,
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": [
+        {
+          "localIndex": 1,
+          "agreementIndexes": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rules that pay nothing",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 0
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 0,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "01:00",
+          "to": "02:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "03:00",
+          "to": "04:00",
+          "percent": 0
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "03:00",
+          "to": "04:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "name": "a percent rule with a minimum rate still pays",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "03:00",
+          "to": "04:00",
+          "percent": 0,
+          "minimumRate": 12
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "03:00",
+          "to": "04:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": [
+        {
+          "localIndex": 1,
+          "agreementIndexes": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a local rule against two agreement rules in different groups",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "02:00",
+          "to": "08:00",
+          "rate": 40,
+          "stackingGroup": "night"
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "04:00",
+          "to": "05:00",
+          "rate": 40,
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "days": [
+            2
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 40,
+          "stackingGroup": "tuesday"
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "03:00",
+          "to": "04:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": [
+        {
+          "localIndex": 4,
+          "agreementIndexes": [
+            0,
+            1,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "name": "two local rules report separately, in rule order",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "20:00",
+          "to": "22:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "21:00",
+          "to": "23:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "10:00",
+          "to": "11:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "22:30",
+          "to": "23:30",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:22222222-2222-4222-8222-222222222222"
+        }
+      ],
+      "conflicts": [
+        {
+          "localIndex": 0,
+          "agreementIndexes": [
+            1
+          ]
+        },
+        {
+          "localIndex": 3,
+          "agreementIndexes": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "local rules never conflict with each other",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 110,
+          "origin": "local"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "name": "agreement rules never conflict with each other",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 40,
+          "stackingGroup": "night"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "name": "a local rule with no days",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 40
+        },
+        {
+          "days": [],
+          "from": "00:00",
+          "to": "06:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "name": "dates narrow a rule to their weekdays",
+      "rules": [
+        {
+          "days": [
+            5
+          ],
+          "from": "08:00",
+          "to": "12:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            4
+          ],
+          "from": "08:00",
+          "to": "12:00",
+          "rate": 40,
+          "stackingGroup": "thursday"
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "09:00",
+          "to": "10:00",
+          "rate": 110,
+          "origin": "local",
+          "dates": [
+            "2026-12-24"
+          ],
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": [
+        {
+          "localIndex": 2,
+          "agreementIndexes": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dates that are all excluded leave no weekday",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "08:00",
+          "to": "12:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "09:00",
+          "to": "10:00",
+          "rate": 110,
+          "origin": "local",
+          "dates": [
+            "2026-12-24"
+          ],
+          "excludedDates": [
+            "2026-12-24"
+          ],
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "name": "an empty dates list never applies",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "08:00",
+          "to": "12:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "09:00",
+          "to": "10:00",
+          "rate": 110,
+          "origin": "local",
+          "dates": [],
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "name": "excluded dates on a rule without dates are ignored",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "08:00",
+          "to": "12:00",
+          "rate": 40,
+          "excludedDates": [
+            "2026-12-24"
+          ]
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "09:00",
+          "to": "10:00",
+          "rate": 110,
+          "origin": "local",
+          "excludedDates": [
+            "2026-12-24"
+          ],
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": [
+        {
+          "localIndex": 1,
+          "agreementIndexes": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dates that are not calendar dates leave no weekday",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "08:00",
+          "to": "12:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "09:00",
+          "to": "10:00",
+          "rate": 110,
+          "origin": "local",
+          "dates": [
+            "2026-02-30",
+            "2026-13-01",
+            "24 December"
+          ],
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "name": "a leap day is a Tuesday in 2028",
+      "rules": [
+        {
+          "days": [
+            2
+          ],
+          "from": "08:00",
+          "to": "12:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            3
+          ],
+          "from": "08:00",
+          "to": "12:00",
+          "rate": 40,
+          "stackingGroup": "wednesday"
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "09:00",
+          "to": "10:00",
+          "rate": 110,
+          "origin": "local",
+          "dates": [
+            "2028-02-29"
+          ],
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": [
+        {
+          "localIndex": 2,
+          "agreementIndexes": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a 1900 date is not a leap day",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "08:00",
+          "to": "12:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "09:00",
+          "to": "10:00",
+          "rate": 110,
+          "origin": "local",
+          "dates": [
+            "1900-02-29"
+          ],
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "name": "a window from the day before reaches a date",
+      "rules": [
+        {
+          "days": [
+            4
+          ],
+          "from": "22:00",
+          "to": "06:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "01:00",
+          "to": "02:00",
+          "rate": 110,
+          "origin": "local",
+          "dates": [
+            "2026-12-25"
+          ],
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": [
+        {
+          "localIndex": 1,
+          "agreementIndexes": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "shift start dates reach a day either side",
+      "rules": [
+        {
+          "days": [
+            3
+          ],
+          "from": "08:00",
+          "to": "12:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            5
+          ],
+          "from": "08:00",
+          "to": "12:00",
+          "rate": 40,
+          "stackingGroup": "friday"
+        },
+        {
+          "days": [
+            6
+          ],
+          "from": "08:00",
+          "to": "12:00",
+          "rate": 40,
+          "stackingGroup": "saturday"
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "09:00",
+          "to": "10:00",
+          "rate": 110,
+          "origin": "local",
+          "shiftStartDates": [
+            "2026-12-24"
+          ],
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": [
+        {
+          "localIndex": 3,
+          "agreementIndexes": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an empty shift start dates list never applies",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "08:00",
+          "to": "12:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "09:00",
+          "to": "10:00",
+          "rate": 110,
+          "origin": "local",
+          "shiftStartDates": [],
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "name": "excluded shift start dates are ignored",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "08:00",
+          "to": "12:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "09:00",
+          "to": "10:00",
+          "rate": 110,
+          "origin": "local",
+          "excludedShiftStartDates": [
+            "2026-12-24"
+          ],
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": [
+        {
+          "localIndex": 1,
+          "agreementIndexes": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "shift start before is ignored unless no shift can start before it",
+      "rules": [
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "08:00",
+          "to": "12:00",
+          "rate": 40,
+          "shiftStartBefore": "07:00"
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "09:00",
+          "to": "10:00",
+          "rate": 110,
+          "origin": "local",
+          "shiftStartBefore": "00:00",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "09:00",
+          "to": "10:00",
+          "rate": 110,
+          "origin": "local",
+          "shiftStartBefore": "garbage",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "from": "11:00",
+          "to": "12:00",
+          "rate": 110,
+          "origin": "local",
+          "shiftStartBefore": "06:00",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": [
+        {
+          "localIndex": 3,
+          "agreementIndexes": [
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

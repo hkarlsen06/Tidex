@@ -509869,6 +509869,570 @@
         }
       }
     },
+    "supplements.stackingWarning" : {
+      "comment" : "Warning under one of the user's own supplement rules on an agreement. The agreement pays a supplement for some of the same hours, and Tidex adds the two together. Shown in the pay editor on iPhone and the web app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تنص الاتفاقية أيضًا على بدل لبعض هذه الساعات، ويحتسب Tidex البدلين معًا. تأكّد من أن صاحب العمل يدفع كليهما."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Колективният договор също дава надбавка за част от тези часове и Tidex включва и двете. Проверете дали работодателят ви плаща и двете."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "চুক্তিতেও এর কিছু ঘণ্টার জন্য ভাতা আছে, আর Tidex দুটোই হিসাব করে। আপনার নিয়োগকর্তা দুটোই দেন কি না যাচাই করুন।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El conveni també paga un complement per algunes d'aquestes hores, i Tidex compta tots dos. Comprova que l'empresa pagui tots dos."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Za některé z těchto hodin vyplácí příplatek i kolektivní smlouva a Tidex počítá s oběma. Ověřte si, že vám zaměstnavatel vyplácí oba."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overenskomsten giver også et tillæg for nogle af disse timer, og Tidex medregner begge. Tjek, at din arbejdsgiver betaler begge."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Tarifvertrag zahlt für einige dieser Stunden auch einen Zuschlag, und Tidex rechnet beide mit. Prüfe, ob dein Arbeitgeber wirklich beide zahlt."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η σύμβαση πληρώνει επίσης προσαύξηση για ορισμένες από αυτές τις ώρες και το Tidex υπολογίζει και τις δύο. Ελέγξτε ότι ο εργοδότης σας πληρώνει και τις δύο."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agreement also pays a supplement for some of these hours, and Tidex counts both. Check that your employer pays both."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El convenio también paga un complemento por algunas de estas horas, y Tidex cuenta los dos. Comprueba que tu empleador te pague ambos."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lepingus on lisatasu ka osa nende tundide eest ja Tidex arvestab mõlemaga. Kontrolli, kas tööandja maksab mõlemat."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قرارداد هم برای بخشی از این ساعت‌ها فوق‌العاده می‌پردازد و Tidex هر دو را حساب می‌کند. مطمئن شوید که کارفرمایتان هر دو را می‌پردازد."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sopimus maksaa lisän myös osasta näistä tunneista, ja Tidex laskee molemmat mukaan. Tarkista, että työnantajasi maksaa molemmat."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "May dagdag-bayad din ang kasunduan para sa ilan sa mga oras na ito, at binibilang ng Tidex ang dalawa. Tiyaking pareho itong binabayaran ng employer mo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La convention prévoit aussi une majoration pour certaines de ces heures, et Tidex compte les deux. Vérifiez que votre employeur verse bien les deux."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ההסכם משלם גם תוספת על חלק מהשעות האלה, ושתיהן נכללות בחישוב של Tidex. בדקו שהמעסיק משלם את שתיהן."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "समझौते में भी इनमें से कुछ घंटों के लिए भत्ता मिलता है, और Tidex दोनों को जोड़ता है। जाँच लें कि आपका नियोक्ता दोनों देता है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ugovor predviđa dodatak i za neke od ovih sati, a Tidex uračunava oba. Provjeri isplaćuje li ti poslodavac oba."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A megállapodás ezen órák egy részére is fizet pótlékot, és a Tidex mindkettővel számol. Ellenőrizd, hogy a munkáltatód mindkettőt kifizeti-e."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perjanjian juga memberikan tunjangan untuk sebagian jam ini, dan Tidex menghitung keduanya. Periksa apakah pemberi kerja Anda membayar keduanya."
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samningurinn greiðir líka álag fyrir hluta þessara vinnustunda og Tidex reiknar með hvoru tveggja. Athugaðu hvort vinnuveitandinn þinn greiðir hvort tveggja."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il contratto prevede una maggiorazione anche per alcune di queste ore e Tidex le conta entrambe. Controlla che il datore di lavoro le paghi entrambe."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "協約でもこれらの時間の一部に手当がつくため、Tidexは両方を計算に入れています。勤務先が両方を支払っているか確認してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "협약에서도 이 시간 중 일부에 수당을 지급하며, Tidex는 두 수당을 모두 계산합니다. 고용주가 두 수당을 모두 지급하는지 확인하세요."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sutartis taip pat numato priedą už dalį šių valandų, o Tidex įskaičiuoja abu. Patikrinkite, ar darbdavys moka abu."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koplīgums arī paredz piemaksu par daļu no šīm stundām, un Tidex ieskaita abas. Pārbaudi, vai darba devējs maksā abas."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avtalen har også et tillegg for noen av disse timene, og Tidex regner med begge. Sjekk at arbeidsgiveren din betaler begge."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De cao betaalt ook een toeslag voor een deel van deze uren, en Tidex telt beide mee. Controleer of je werkgever ze allebei betaalt."
+          }
+        },
+        "nn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avtalen har òg eit tillegg for nokre av desse timane, og Tidex reknar med begge. Sjekk at arbeidsgivaren din betaler begge."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Układ zbiorowy też przewiduje dodatek za część tych godzin, a Tidex liczy oba. Sprawdź, czy pracodawca wypłaca oba."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O acordo também paga um adicional por algumas destas horas, e o Tidex soma os dois. Confirme se seu empregador paga os dois."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acordul plătește și un spor pentru unele dintre aceste ore, iar Tidex le ia în calcul pe amândouă. Verifică dacă angajatorul tău le plătește pe amândouă."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Соглашение также предусматривает надбавку за часть этих часов, и Tidex учитывает обе. Убедитесь, что работодатель выплачивает обе."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kolektívna zmluva tiež určuje príplatok za niektoré z týchto hodín a Tidex započíta oba. Skontrolujte, či vám zamestnávateľ vypláca oba."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kolektivna pogodba za nekatere od teh ur prav tako plačuje dodatek, Tidex pa upošteva oba. Preveri, ali ti delodajalec plačuje oba."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ugovor takođe predviđa dodatak za neke od ovih sati, a Tidex računa oba. Proveri da li ti poslodavac isplaćuje oba."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avtalet har också ett tillägg för några av de här timmarna, och Tidex räknar med båda. Kontrollera att arbetsgivaren betalar båda."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makubaliano pia yanalipa nyongeza kwa baadhi ya saa hizi, na Tidex inahesabu zote mbili. Hakikisha mwajiri wako analipa zote mbili."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இந்த நேரங்களில் சிலவற்றுக்கு ஒப்பந்தமும் கூடுதல் ஊதியம் வழங்குகிறது, Tidex இரண்டையும் கணக்கில் எடுக்கிறது. உங்கள் பணி வழங்குநர் இரண்டையும் வழங்குகிறாரா என்று சரிபார்க்கவும்."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อตกลงมีเงินเพิ่มสำหรับบางชั่วโมงเหล่านี้ด้วย และ Tidex นับรวมทั้งสองรายการ ตรวจสอบว่านายจ้างของคุณจ่ายให้ทั้งสองรายการจริง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sözleşme bu saatlerin bir kısmı için de ek ücret ödüyor ve Tidex ikisini de hesaba katıyor. İşvereninin ikisini de ödediğini kontrol et."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Угода теж передбачає надбавку за частину цих годин, і Tidex враховує обидві. Перевірте, чи роботодавець виплачує обидві."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "معاہدہ بھی ان میں سے کچھ گھنٹوں کا اضافی معاوضہ دیتا ہے، اور Tidex دونوں کو شمار کرتا ہے۔ چیک کریں کہ آپ کا آجر دونوں ادا کرتا ہے۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thỏa ước cũng có phụ cấp cho một số giờ trong đó, và Tidex tính cả hai khoản. Hãy kiểm tra xem chủ lao động của bạn có trả cả hai không."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "协议也会为其中部分工时支付补贴，Tidex 会把两项都算上。请确认你的雇主两项都会支付。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "協約也會為其中部分時數支付津貼，Tidex 會將兩者都計入。請確認雇主兩項津貼都有支付。"
+          }
+        }
+      }
+    },
+    "supplements.stackingWarningAccessibility" : {
+      "comment" : "VoiceOver label for the warning under one of the user's own supplement rules. Same sentence as supplements.stackingWarning, with the word warning first.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحذير. تنص الاتفاقية أيضًا على بدل لبعض هذه الساعات، ويحتسب Tidex البدلين معًا. تأكّد من أن صاحب العمل يدفع كليهما."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Внимание. Колективният договор също дава надбавка за част от тези часове и Tidex включва и двете. Проверете дали работодателят ви плаща и двете."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সতর্কতা। চুক্তিতেও এর কিছু ঘণ্টার জন্য ভাতা আছে, আর Tidex দুটোই হিসাব করে। আপনার নিয়োগকর্তা দুটোই দেন কি না যাচাই করুন।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avís. El conveni també paga un complement per algunes d'aquestes hores, i Tidex compta tots dos. Comprova que l'empresa pagui tots dos."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varování. Za některé z těchto hodin vyplácí příplatek i kolektivní smlouva a Tidex počítá s oběma. Ověřte si, že vám zaměstnavatel vyplácí oba."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advarsel. Overenskomsten giver også et tillæg for nogle af disse timer, og Tidex medregner begge. Tjek, at din arbejdsgiver betaler begge."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warnung. Der Tarifvertrag zahlt für einige dieser Stunden auch einen Zuschlag, und Tidex rechnet beide mit. Prüfe, ob dein Arbeitgeber wirklich beide zahlt."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Προειδοποίηση. Η σύμβαση πληρώνει επίσης προσαύξηση για ορισμένες από αυτές τις ώρες και το Tidex υπολογίζει και τις δύο. Ελέγξτε ότι ο εργοδότης σας πληρώνει και τις δύο."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warning. The agreement also pays a supplement for some of these hours, and Tidex counts both. Check that your employer pays both."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advertencia. El convenio también paga un complemento por algunas de estas horas, y Tidex cuenta los dos. Comprueba que tu empleador te pague ambos."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoiatus. Lepingus on lisatasu ka osa nende tundide eest ja Tidex arvestab mõlemaga. Kontrolli, kas tööandja maksab mõlemat."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هشدار. قرارداد هم برای بخشی از این ساعت‌ها فوق‌العاده می‌پردازد و Tidex هر دو را حساب می‌کند. مطمئن شوید که کارفرمایتان هر دو را می‌پردازد."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varoitus. Sopimus maksaa lisän myös osasta näistä tunneista, ja Tidex laskee molemmat mukaan. Tarkista, että työnantajasi maksaa molemmat."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Babala. May dagdag-bayad din ang kasunduan para sa ilan sa mga oras na ito, at binibilang ng Tidex ang dalawa. Tiyaking pareho itong binabayaran ng employer mo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avertissement. La convention prévoit aussi une majoration pour certaines de ces heures, et Tidex compte les deux. Vérifiez que votre employeur verse bien les deux."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אזהרה. ההסכם משלם גם תוספת על חלק מהשעות האלה, ושתיהן נכללות בחישוב של Tidex. בדקו שהמעסיק משלם את שתיהן."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चेतावनी। समझौते में भी इनमें से कुछ घंटों के लिए भत्ता मिलता है, और Tidex दोनों को जोड़ता है। जाँच लें कि आपका नियोक्ता दोनों देता है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upozorenje. Ugovor predviđa dodatak i za neke od ovih sati, a Tidex uračunava oba. Provjeri isplaćuje li ti poslodavac oba."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Figyelmeztetés. A megállapodás ezen órák egy részére is fizet pótlékot, és a Tidex mindkettővel számol. Ellenőrizd, hogy a munkáltatód mindkettőt kifizeti-e."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peringatan. Perjanjian juga memberikan tunjangan untuk sebagian jam ini, dan Tidex menghitung keduanya. Periksa apakah pemberi kerja Anda membayar keduanya."
+          }
+        },
+        "is" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viðvörun. Samningurinn greiðir líka álag fyrir hluta þessara vinnustunda og Tidex reiknar með hvoru tveggja. Athugaðu hvort vinnuveitandinn þinn greiðir hvort tveggja."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attenzione. Il contratto prevede una maggiorazione anche per alcune di queste ore e Tidex le conta entrambe. Controlla che il datore di lavoro le paghi entrambe."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "警告。協約でもこれらの時間の一部に手当がつくため、Tidexは両方を計算に入れています。勤務先が両方を支払っているか確認してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "경고. 협약에서도 이 시간 중 일부에 수당을 지급하며, Tidex는 두 수당을 모두 계산합니다. 고용주가 두 수당을 모두 지급하는지 확인하세요."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Įspėjimas. Sutartis taip pat numato priedą už dalį šių valandų, o Tidex įskaičiuoja abu. Patikrinkite, ar darbdavys moka abu."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brīdinājums. Koplīgums arī paredz piemaksu par daļu no šīm stundām, un Tidex ieskaita abas. Pārbaudi, vai darba devējs maksā abas."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advarsel. Avtalen har også et tillegg for noen av disse timene, og Tidex regner med begge. Sjekk at arbeidsgiveren din betaler begge."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waarschuwing. De cao betaalt ook een toeslag voor een deel van deze uren, en Tidex telt beide mee. Controleer of je werkgever ze allebei betaalt."
+          }
+        },
+        "nn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Åtvaring. Avtalen har òg eit tillegg for nokre av desse timane, og Tidex reknar med begge. Sjekk at arbeidsgivaren din betaler begge."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ostrzeżenie. Układ zbiorowy też przewiduje dodatek za część tych godzin, a Tidex liczy oba. Sprawdź, czy pracodawca wypłaca oba."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aviso. O acordo também paga um adicional por algumas destas horas, e o Tidex soma os dois. Confirme se seu empregador paga os dois."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avertisment. Acordul plătește și un spor pentru unele dintre aceste ore, iar Tidex le ia în calcul pe amândouă. Verifică dacă angajatorul tău le plătește pe amândouă."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предупреждение. Соглашение также предусматривает надбавку за часть этих часов, и Tidex учитывает обе. Убедитесь, что работодатель выплачивает обе."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upozornenie. Kolektívna zmluva tiež určuje príplatok za niektoré z týchto hodín a Tidex započíta oba. Skontrolujte, či vám zamestnávateľ vypláca oba."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opozorilo. Kolektivna pogodba za nekatere od teh ur prav tako plačuje dodatek, Tidex pa upošteva oba. Preveri, ali ti delodajalec plačuje oba."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upozorenje. Ugovor takođe predviđa dodatak za neke od ovih sati, a Tidex računa oba. Proveri da li ti poslodavac isplaćuje oba."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varning. Avtalet har också ett tillägg för några av de här timmarna, och Tidex räknar med båda. Kontrollera att arbetsgivaren betalar båda."
+          }
+        },
+        "sw" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onyo. Makubaliano pia yanalipa nyongeza kwa baadhi ya saa hizi, na Tidex inahesabu zote mbili. Hakikisha mwajiri wako analipa zote mbili."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "எச்சரிக்கை. இந்த நேரங்களில் சிலவற்றுக்கு ஒப்பந்தமும் கூடுதல் ஊதியம் வழங்குகிறது, Tidex இரண்டையும் கணக்கில் எடுக்கிறது. உங்கள் பணி வழங்குநர் இரண்டையும் வழங்குகிறாரா என்று சரிபார்க்கவும்."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำเตือน ข้อตกลงมีเงินเพิ่มสำหรับบางชั่วโมงเหล่านี้ด้วย และ Tidex นับรวมทั้งสองรายการ ตรวจสอบว่านายจ้างของคุณจ่ายให้ทั้งสองรายการจริง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uyarı. Sözleşme bu saatlerin bir kısmı için de ek ücret ödüyor ve Tidex ikisini de hesaba katıyor. İşvereninin ikisini de ödediğini kontrol et."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попередження. Угода теж передбачає надбавку за частину цих годин, і Tidex враховує обидві. Перевірте, чи роботодавець виплачує обидві."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انتباہ۔ معاہدہ بھی ان میں سے کچھ گھنٹوں کا اضافی معاوضہ دیتا ہے، اور Tidex دونوں کو شمار کرتا ہے۔ چیک کریں کہ آپ کا آجر دونوں ادا کرتا ہے۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cảnh báo. Thỏa ước cũng có phụ cấp cho một số giờ trong đó, và Tidex tính cả hai khoản. Hãy kiểm tra xem chủ lao động của bạn có trả cả hai không."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "警告。协议也会为其中部分工时支付补贴，Tidex 会把两项都算上。请确认你的雇主两项都会支付。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "警告。協約也會為其中部分時數支付津貼，Tidex 會將兩者都計入。請確認雇主兩項津貼都有支付。"
+          }
+        }
+      }
+    },
     "supplements.tariff" : {
       "comment" : "Badge on a supplement rule card showing the rule comes from the collective agreement. Short.",
       "extractionState" : "manual",

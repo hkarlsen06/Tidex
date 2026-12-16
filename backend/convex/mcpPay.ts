@@ -16,6 +16,7 @@ import {
   snapshotInEffect,
   snapshotRow,
   snapshotUpdate,
+  stackingWarnings,
 } from "./lib/mcp/pay";
 import {
   CALENDAR_MONTH_PERIOD,
@@ -349,8 +350,10 @@ export const setPay = internalMutation({
     const fields = checked(() =>
       snapshotFields(args.settings as PaySettings, base, { date: args.from_date ?? args.today, currency: job.currency }),
     );
+    const warnings = stackingWarnings(fields.supplements.rules);
     const formatResult = (changed: boolean, rows: Doc<"wage_snapshots">[]) => ({
       changed,
+      ...(warnings.length > 0 ? { warnings } : {}),
       job: jobView(job, rows, { today: args.today, includePayHistory: true }),
     });
 

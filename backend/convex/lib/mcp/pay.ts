@@ -1,7 +1,8 @@
 import { PAY_LIMITS } from "../shared/payroll/limits";
 import { ADD_ON_STACKING_GROUP_PREFIX, type BreakMethod, type OvertimeConfig, type SupplementRule } from "../shared/payroll/types";
+import { supplementStackingConflicts } from "../shared/payroll/supplementStacking";
 import { type CatalogueEntry, tariffCatalogue } from "../tariffCatalogue";
-import { canonicalPaydays, parsePaydayHistory, payPeriodsFor } from "./payPeriod";
+import { canonicalPaydays, parsePaydayHistory, payPeriodsFor, WEEKDAYS } from "./payPeriod";
 import {
   allowOnly,
   type Args,
@@ -452,6 +453,29 @@ function supplementView(rule: SupplementRule) {
   };
 }
 
+/** "Mon, Tue 18:00-21:00, 22 kr/h". */
+export function supplementLabel(rule: SupplementRule) {
+  const days =
+    new Set(rule.days).size === 7
+      ? "every day"
+      : [...rule.days]
+          .sort((a, b) => a - b)
+          .map((day) => WEEKDAYS[day % 7]!.slice(0, 3))
+          .join(", ");
+  return `${days} ${rule.from}-${rule.to}, ${rule.rate !== undefined ? `${rule.rate} kr/h` : `${rule.percent ?? 0}%`}`;
+}
+
+/**
+ * One warning for each rule the user added that is paid on top of an agreement supplement for the same
+ * hours, as a newer agreement version can make happen. Empty when nothing stacks.
+ */
+export function stackingWarnings(rules: SupplementRule[]): string[] {
+  return supplementStackingConflicts(rules).map(
+    ({ localIndex, agreementIndexes }) =>
+      `Your own supplement (${supplementLabel(rules[localIndex]!)}) is paid on top of the agreement's supplement for the same hours (${agreementIndexes.map((i) => supplementLabel(rules[i]!)).join("; ")}). Both are paid, so check that your employer pays both.`,
+  );
+}
+
 /** Flat, consistent view of one wage snapshot. Never mixes string and array types. */
 export function paySnapshotView(
   s: StoredSnapshot & { id: string; from_date?: string },
@@ -462,6 +486,7 @@ export function paySnapshotView(
   const tariff = isTariff ? tariffLevelLabel(s.tariff_type_id, s.wage_level) : null;
   const breakEnabled = (s.break_enabled ?? true) && s.break_method !== "none";
   const taxEnabled = s.tax_enabled ?? false;
+  const warnings = stackingWarnings(rules);
   return {
     ...(options.untilDate !== undefined ? { from_date: s.from_date ?? null, until_date: options.untilDate } : {}),
     type: isTariff ? ("tariff" as const) : ("custom" as const),
@@ -482,6 +507,7 @@ export function paySnapshotView(
           ...(isTariff && localRules(rules).length > 0 ? { local_supplements: localRules(rules).map(supplementView) } : {}),
         }
       : {}),
+    ...(warnings.length > 0 ? { warnings } : {}),
     ...overtimeSummary(s.overtime),
     tax_enabled: taxEnabled,
     ...(taxEnabled ? { tax_percent: s.tax_percentage ?? 0 } : {}),
@@ -1047,7 +1073,8 @@ export const setPay = {
     description:
       "Sets a job's base pay (omit from_date), sets or updates pay starting on from_date (e.g. a raise), or removes a dated pay change (pass from_date and remove: true). " +
       "Pass only the fields to change; omitted pay, tax and break fields stay as they are on that date. " +
-      "Omit job to update the default job.",
+      "Omit job to update the default job. " +
+      "The result has a warnings list when a local supplement is paid on top of an agreement supplement for the same hours. Tell the user, because both are paid.",
     inputSchema: {
       type: "object",
       properties: {

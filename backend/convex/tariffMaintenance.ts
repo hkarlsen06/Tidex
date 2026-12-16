@@ -2,6 +2,8 @@ import { v, ConvexError } from "convex/values";
 import { internalQuery } from "./_generated/server";
 import { CATALOGUE_REVISION, tariffCatalogue } from "./lib/tariffCatalogue";
 import { publicRow } from "./lib/syncWrite";
+import { supplementLabel } from "./lib/mcp/pay";
+import { supplementStackingConflicts } from "./lib/shared/payroll/supplementStacking";
 import type { SupplementRule } from "./lib/shared/payroll/types";
 
 function requireDate(value: string) {
@@ -97,6 +99,14 @@ export const impact = internalQuery({
   },
 });
 
+/** Review items for the user's own rules that pay on top of a proposed agreement rule for the same hours. */
+function stackingReviewItems(rules: SupplementRule[]): string[] {
+  return supplementStackingConflicts(rules).map(
+    ({ localIndex, agreementIndexes }) =>
+      `Local supplement (${supplementLabel(rules[localIndex]!)}) would be paid on top of the proposed agreement supplement for the same hours (${agreementIndexes.map((i) => supplementLabel(rules[i]!)).join("; ")}). Ask the user whether their employer pays both.`,
+  );
+}
+
 export const correctionProposal = internalQuery({
   args: {
     job_id: v.string(),
@@ -184,6 +194,7 @@ export const correctionProposal = internalQuery({
         "Confirm employment agreement, category and schedule",
         "Reconcile custom supplements rather than replacing them",
         "Check that kept local supplements don't duplicate a new agreement rule",
+        ...stackingReviewItems(supplements.rules),
         "Release compatible clients before applying rich payroll rules",
         "Historical compensation is a separate reviewed operation",
       ],

@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { convexTest } from "convex-test";
+import { internal } from "../convex/_generated/api";
 import type { Doc } from "../convex/_generated/dataModel";
 import { workedEarningsReport } from "../convex/lib/mcp/earnings";
 import {
@@ -15,13 +17,22 @@ import {
   snapshotInEffect,
   snapshotRow,
   snapshotUpdate,
+  stackingWarnings,
   type StoredSnapshot,
 } from "../convex/lib/mcp/pay";
 import { ToolError } from "../convex/lib/mcp/shiftTimes";
 import type { LiveActivityRegularShift } from "../convex/lib/shared/liveActivityScheduling";
+import type { SupplementRule } from "../convex/lib/shared/payroll/types";
 import { tariffCatalogue } from "../convex/lib/tariffCatalogue";
 import { applicableWageSnapshot, asRegularShift, asSnapshot } from "../convex/liveActivities";
+import schema from "../convex/schema";
 import { buildFixture, FIXTURE_PATH } from "./mcp-contract-fixture";
+
+const modules = Object.fromEntries(
+  [...new Bun.Glob("**/*.{ts,js}").scanSync(new URL("../convex/", import.meta.url).pathname)]
+    .filter((path) => !path.endsWith(".d.ts"))
+    .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
+);
 
 const USER = "user-1";
 const JOB = "job-1";
@@ -457,5 +468,72 @@ describe("changing one part of existing pay", () => {
       currency: "kr",
     });
     expect(fields.break_method).toBe("proportional");
+  });
+});
+
+describe("local supplements that stack on an agreement supplement", () => {
+  const evening = { days: [1, 2, 3, 4, 5], from: "19:00", to: "20:00", amount: 30 };
+  const stacking = () => newPay({ tariff_type_id: "hk_retail", tariff_level: 1, local_supplements: [{ ...evening, adds_on_top: true }], break_enabled: false });
+  const rulesOf = (fields: ReturnType<typeof newPay>) => (fields.supplements as { rules: SupplementRule[] }).rules;
+
+  test("one warning names the local rule and the agreement rule it adds to", () => {
+    const warnings = stackingWarnings(rulesOf(stacking()));
+    expect(warnings).toEqual([
+      "Your own supplement (Mon, Tue, Wed, Thu, Fri 19:00-20:00, 30 kr/h) is paid on top of the agreement's supplement for the same hours " +
+        "(Mon, Tue, Wed, Thu, Fri 18:00-21:00, 22 kr/h). Both are paid, so check that your employer pays both.",
+    ]);
+  });
+
+  test("a local rule that competes with the agreement's, or lies elsewhere, gives none", () => {
+    expect(stackingWarnings(rulesOf(newPay({ tariff_type_id: "hk_retail", tariff_level: 1, local_supplements: [evening] })))).toEqual([]);
+    const night = { days: [1, 2, 3, 4, 5], from: "00:00", to: "06:00", amount: 110, adds_on_top: true };
+    expect(stackingWarnings(rulesOf(newPay({ tariff_type_id: "hk_retail", tariff_level: 1, local_supplements: [night] })))).toEqual([]);
+  });
+
+  test("the pay view in the overview lists them, and a view without any has no warnings key", () => {
+    const view = paySnapshotView({ ...storedSnapshot("w1", undefined, stacking()), id: "w1" }, { includeSupplements: false });
+    expect(view.warnings).toHaveLength(1);
+    const plain = paySnapshotView(
+      { ...storedSnapshot("w2", undefined, newPay({ tariff_type_id: "hk_retail", tariff_level: 1 })), id: "w2" },
+      { includeSupplements: false },
+    );
+    expect("warnings" in plain).toBe(false);
+  });
+
+  test("the warnings are not on the rules, which a read then write sends back", () => {
+    const view = paySnapshotView({ ...storedSnapshot("w1", undefined, stacking()), id: "w1" }, { includeSupplements: true });
+    expect(view.local_supplements).toEqual([{ ...evening, adds_on_top: true }]);
+    expect(view.supplements?.some((rule) => "warnings" in rule)).toBe(false);
+  });
+
+  test("set_pay returns them for the saved entry", async () => {
+    const t = convexTest(schema, modules);
+    await t.run(async (ctx) => {
+      const now = "2026-12-15T00:00:00.000Z";
+      await ctx.db.insert("users", { id: USER, created_at: now, revision: 1 });
+      await ctx.db.insert("jobs", {
+        id: JOB,
+        user_id: USER,
+        name: "Shop",
+        is_default: true,
+        sort_order: 0,
+        currency: "kr",
+        created_at: now,
+        updated_at: now,
+        revision: 1,
+      });
+    });
+    const run = (args: Record<string, unknown>) => {
+      const parsed = setPay.parse({ job: JOB, ...args });
+      if (parsed.action !== "set") throw new Error("expected set");
+      return t.mutation(internal.mcpPay.setPay, { user_id: USER, job: JOB, settings: parsed.settings, today: "2026-12-15" });
+    };
+    const first = await run({ tariff_type_id: "hk_retail", tariff_level: 1, local_supplements: [evening] });
+    expect(first.warnings).toBeUndefined();
+    const stacked = await run({ local_supplements: [{ ...evening, adds_on_top: true }] });
+    expect(stacked.warnings).toHaveLength(1);
+    expect(stacked.job.current_pay?.warnings).toEqual(stacked.warnings);
+    const cleared = await run({ local_supplements: [] });
+    expect(cleared.warnings).toBeUndefined();
   });
 });

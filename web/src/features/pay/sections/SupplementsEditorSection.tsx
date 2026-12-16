@@ -1,4 +1,5 @@
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { supplementStackingConflicts } from "@payroll";
+import { Pencil, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { t } from "@/i18n";
@@ -29,6 +30,16 @@ export function SupplementsEditorSection({ usePreset, presetRules, supplements, 
   const [editing, setEditing] = useState<SupplementRuleDraft | "new" | null>(null);
   const rowMotion = useRowMotion();
 
+  // The user's rules that pay on top of an agreement rule for the same hours.
+  const stackingRuleIds = new Set<string>();
+  if (usePreset) {
+    const locals = supplements.filter(isLocalDraft);
+    const agreement = agreementRules(presetRules);
+    for (const { localIndex } of supplementStackingConflicts([...agreement, ...locals.map(supplementDraftToRule)])) {
+      stackingRuleIds.add(locals[localIndex - agreement.length]!.id);
+    }
+  }
+
   const ruleRow = (rule: SupplementRuleDraft) => {
     const addsOnTop = isAddsOnTop(draftCombination(rule));
     const rate = singleSupplementRate(supplementDraftToRule(rule));
@@ -57,6 +68,12 @@ export function SupplementsEditorSection({ usePreset, presetRules, supplements, 
               </button>
             </span>
           </div>
+          {stackingRuleIds.has(rule.id) && (
+            <p role="note" aria-label={t("supplements.stackingWarningAccessibility")} className="mt-1 flex items-start gap-2 px-3 text-footnote text-warning">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span aria-hidden>{t("supplements.stackingWarning")}</span>
+            </p>
+          )}
         </div>
       </motion.li>
     );
