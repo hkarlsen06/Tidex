@@ -1,6 +1,6 @@
 # Production server, Convex, and retained Supabase operations
 
-Read this guide before accessing `down-south`, deploying Convex, touching dev Colima Convex, or making an authorized legacy Supabase/SQL change.
+Read this guide before accessing `down-south`, deploying Convex, touching dev Convex, or making an authorized legacy Supabase/SQL change.
 
 ## Supabase Production Access
 
@@ -64,9 +64,15 @@ For hosted Convex runtime upgrades, allocator changes, or rollback, read
 uses the pinned November 30, 2026 release with packaged jemalloc. Keep its build
 source and image manifest in recovery config archives.
 
-The dev deployment runs on the Mac under colima, from `backend/dev/compose.yml`
-on `127.0.0.1:3210` (dashboard on 6791). Start it with `colima start` and
-`docker compose -f dev/compose.yml --env-file dev/.env up -d` from `backend/`.
+The dev deployment runs in Docker on `depressed-louis`, from
+`~/code/Tidex/backend/dev/compose.yml`, to keep its CPU and memory off the Mac.
+The Mac's `no.hkarlsen06.tidex-dev-tunnel` launch agent forwards
+`127.0.0.1:3210`, 3211 and the dashboard on 6791 to it, so the Mac,
+simulators and `backend/.env.local` use the same addresses as before. Manage it
+with `ssh depressed-louis 'cd ~/code/Tidex/backend && docker compose -f
+dev/compose.yml --env-file dev/.env <cmd>'`; a `docker compose up` on the Mac
+would take the tunnel's ports. A compose change on `main` takes effect after
+`git pull` and `up -d` there.
 The gitignored `backend/.env.local` points at it, so `bunx convex dev` never
 touches production. It trusts the development Clerk instance. The development
 Clerk secret key is in `Secrets/Tidex/clerk-dev.env` next to `asc.env`.
