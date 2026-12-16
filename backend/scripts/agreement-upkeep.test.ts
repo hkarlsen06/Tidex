@@ -1,6 +1,6 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { convexTest } from "convex-test";
-import { internal } from "../convex/_generated/api";
+import { api, internal } from "../convex/_generated/api";
 import { upkeepAgreement, upkeepEntry } from "../convex/lib/agreementUpkeep";
 import { tariffCatalogue } from "../convex/lib/tariffCatalogue";
 import { supersededDefinitions, withVerifiedDailyLimit } from "../convex/lib/tariffCatalogue/history";
@@ -117,70 +117,282 @@ const modules = Object.fromEntries(
     .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
 );
 const USER = "00000000-0000-4000-8000-000000000001";
+const OTHER = "00000000-0000-4000-8000-000000000009";
 const SHOP = "00000000-0000-4000-8000-000000000002";
 const CAFE = "00000000-0000-4000-8000-000000000003";
+const OTHER_SHOP = "00000000-0000-4000-8000-000000000004";
+const BASE = "00000000-0000-4000-8000-000000000031";
+const FEBRUARY = "00000000-0000-4000-8000-000000000032";
+const JUNE = "00000000-0000-4000-8000-000000000033";
+const OWN = "00000000-0000-4000-8000-000000000034";
+const CUSTOM = "00000000-0000-4000-8000-000000000035";
+const OTHERS = "00000000-0000-4000-8000-000000000036";
 const now = "2026-12-15T00:00:00.000Z";
 
-test("the daily run corrects agreement entries once and leaves wages and custom pay alone", async () => {
+// Supplements before the 2024 increase, as the legacy tariff_versions row holds them.
+const legacySupplements = { rules: retail.supplements.rules.map((rule) => ({ ...rule, rate: rule.rate! - 2 })) };
+
+type T = ReturnType<typeof convexTest>;
+
+function setUsers(value: string | undefined) {
+  if (value === undefined) delete process.env.AGREEMENT_UPKEEP_USERS;
+  else process.env.AGREEMENT_UPKEEP_USERS = value;
+}
+
+const snapshot = (id: string, user: string, job: string, fields: Record<string, unknown>) => ({
+  id,
+  user_id: user,
+  job_id: job,
+  hourly_wage: 230.5,
+  supplements: { rules: [] },
+  overtime: { enabled: false, weeklyThresholdHours: 40, rules: [] },
+  updated_at: now,
+  revision: 1,
+  ...fields,
+});
+
+/** Two users' jobs: entries from each agreement period, the user's own overtime, custom pay and back pay. */
+async function seed() {
   const t = convexTest(schema, modules);
-  const snapshot = (id: string, job: string, fields: Record<string, unknown>) => ({
-    id,
-    user_id: USER,
-    job_id: job,
-    hourly_wage: 230.5,
-    supplements: { rules: [] },
-    overtime: { enabled: false, weeklyThresholdHours: 40, rules: [] },
-    updated_at: now,
-    revision: 1,
-    ...fields,
-  });
   await t.run(async (ctx) => {
-    for (const [id, name] of [[SHOP, "Shop"], [CAFE, "Café"]]) {
-      await ctx.db.insert("jobs", { id, user_id: USER, name, is_default: id === SHOP, sort_order: 0, currency: "kr", created_at: now, updated_at: now, revision: 1 });
+    for (const [id, clerk] of [[USER, "user_a"], [OTHER, "user_b"]]) {
+      await ctx.db.insert("users", { id, clerk_user_id: clerk, created_at: now, revision: 1 });
+    }
+    for (const [id, user, name] of [[SHOP, USER, "Shop"], [CAFE, USER, "Café"], [OTHER_SHOP, OTHER, "Shop"]]) {
+      await ctx.db.insert("jobs", { id, user_id: user, name, is_default: id !== CAFE, sort_order: 0, currency: "kr", created_at: now, updated_at: now, revision: 1 });
     }
     await ctx.db.insert("tariff_versions", {
       id: "00000000-0000-4000-8000-000000000010",
       tariff_type_id: "hk_retail",
       effective_date: "2024-04-01",
       rates: { "1": 200 },
-      supplements: { rules: [] },
+      supplements: legacySupplements,
       overtime: legacyRetailOvertime,
     });
-    await ctx.db.insert("user_shifts", {
-      id: "00000000-0000-4000-8000-000000000020",
+    const agreement = { tariff_type_id: "hk_retail", wage_level: 1 };
+    // The shop's base entry from the database era, February at the old wage with a local night rule,
+    // June from the first catalogue, and September where the user switched the daily limit off.
+    await ctx.db.insert("wage_snapshots", snapshot(BASE, USER, SHOP, { ...agreement, hourly_wage: 190, overtime: legacyRetailOvertime, supplements: legacySupplements }));
+    await ctx.db.insert("wage_snapshots", snapshot(FEBRUARY, USER, SHOP, {
+      ...agreement, from_date: "2026-02-01", hourly_wage: 195.04, overtime: legacyRetailOvertime,
+      supplements: { rules: [...legacySupplements.rules, nightRule] },
+    }));
+    await ctx.db.insert("wage_snapshots", snapshot(JUNE, USER, SHOP, {
+      ...agreement, from_date: "2026-06-01", overtime: retailWithoutDaily, supplements: { rules: [...retail.supplements.rules, nightRule] },
+    }));
+    await ctx.db.insert("wage_snapshots", snapshot(OWN, USER, SHOP, {
+      ...agreement, from_date: "2026-09-01", overtime: { ...retailWithoutDaily, followsAgreement: false }, supplements: retail.supplements,
+    }));
+    await ctx.db.insert("wage_snapshots", snapshot(CUSTOM, USER, CAFE, {}));
+    await ctx.db.insert("wage_snapshots", snapshot(OTHERS, OTHER, OTHER_SHOP, { ...agreement, overtime: retailWithoutDaily, supplements: retail.supplements }));
+    // The HK–Virke 2026 back pay for February to May, paid in June.
+    await ctx.db.insert("payroll_adjustments", {
+      id: "00000000-0000-4000-8000-000000000040",
       user_id: USER,
       job_id: SHOP,
-      shift_date: "2025-02-03",
-      start_time: "10:00",
-      end_time: "18:00",
+      amount: 1840.5,
+      currency: "kr",
+      category: "retro_pay",
+      tax_treatment: "gross_taxable",
+      description: "hk_virke_2026_backpay",
+      earned_from_date: "2026-02-01",
+      earned_to_date: "2026-05-31",
+      payout_date: "2026-06-12",
+      created_at: now,
       updated_at: now,
       revision: 1,
-    } as never);
-    // The shop's base entry from the database era, and a 2026 entry from the first catalogue.
-    await ctx.db.insert("wage_snapshots", snapshot("00000000-0000-4000-8000-000000000031", SHOP, {
-      wage_level: 1, tariff_type_id: "hk_retail", overtime: legacyRetailOvertime,
-    }));
-    await ctx.db.insert("wage_snapshots", snapshot("00000000-0000-4000-8000-000000000032", SHOP, {
-      from_date: "2026-06-01", wage_level: 1, tariff_type_id: "hk_retail", overtime: retailWithoutDaily,
-      supplements: { rules: [...retail.supplements.rules, nightRule] },
-    }));
-    // Custom pay at the café.
-    await ctx.db.insert("wage_snapshots", snapshot("00000000-0000-4000-8000-000000000033", CAFE, {}));
+    });
+  });
+  return t;
+}
+
+const state = (t: T) =>
+  t.run(async (ctx) => ({
+    snapshots: Object.fromEntries((await ctx.db.query("wage_snapshots").collect()).map(({ _id, _creationTime, ...row }) => [row.id, row])),
+    adjustments: (await ctx.db.query("payroll_adjustments").collect()).map(({ _id, _creationTime, ...row }) => row),
+  }));
+
+/** Runs `fn` with the scheduler held, so a page's follow-up waits for the test to run it. */
+async function holdingScheduled<R>(fn: () => Promise<R>): Promise<R> {
+  const real = globalThis.setTimeout;
+  globalThis.setTimeout = (() => 0) as unknown as typeof setTimeout;
+  try {
+    return await fn();
+  } finally {
+    globalThis.setTimeout = real;
+  }
+}
+
+const scheduledPages = async (t: T) =>
+  (await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect()))
+    .filter((s) => s.name.includes("agreementUpkeep") && s.state.kind === "pending")
+    .map((s) => s.args[0] as { cursor: string });
+
+describe("the nightly run", () => {
+  afterEach(() => setUsers(undefined));
+
+  test("writes nothing until switched on, then only for the users it names", async () => {
+    const t = await seed();
+    const before = await state(t);
+    expect(await t.mutation(internal.agreementUpkeep.run, {})).toEqual({ off: true });
+    expect(await state(t)).toEqual(before);
+
+    // The preview covers every user and writes nothing.
+    const preview = await t.action(internal.agreementUpkeep.preview, {});
+    expect(preview.writes.map((w) => w.id).sort()).toEqual([BASE, FEBRUARY, JUNE, OTHERS]);
+    expect(preview.counts.hk_retail).toMatchObject({ overtime_user: 1, supplements_earlier_period: 2 });
+    expect(preview.unrecognised).toEqual([]);
+    expect(await state(t)).toEqual(before);
+
+    setUsers(` ${USER.toUpperCase()} `);
+    const mine = await t.mutation(internal.agreementUpkeep.run, {});
+    expect(mine).toMatchObject({ changed: [BASE, FEBRUARY, JUNE], failed: [], held: 1, done: true });
+    const after = await state(t);
+    expect(after.snapshots[OTHERS]).toEqual(before.snapshots[OTHERS]);
+
+    setUsers("all");
+    expect(await t.mutation(internal.agreementUpkeep.run, {})).toMatchObject({ changed: [OTHERS], held: 0 });
+    expect(await t.mutation(internal.agreementUpkeep.run, {})).toMatchObject({ changed: [], failed: [], held: 0 });
   });
 
-  const preview = await t.query(internal.agreementUpkeep.preview, { cursor: null });
-  expect(preview.writes.map((w) => w.id).sort()).toEqual(["00000000-0000-4000-8000-000000000031", "00000000-0000-4000-8000-000000000032"]);
+  test("keeps wages, dates, local rules, the user's own overtime and back pay", async () => {
+    const t = await seed();
+    const before = await state(t);
+    setUsers("all");
+    await t.mutation(internal.agreementUpkeep.run, {});
+    const after = await state(t);
 
-  expect(await t.mutation(internal.agreementUpkeep.run, {})).toEqual({ corrected: 2, skipped: [], done: true });
-  const rows = await t.run(async (ctx) => await ctx.db.query("wage_snapshots").collect());
-  const byId = new Map(rows.map((row) => [row.id, row]));
-  expect(byId.get("00000000-0000-4000-8000-000000000031")!.overtime).toEqual({ ...legacyRetailOvertime, dailyThresholdHours: 9, dailyThresholdFrom: "2016-04-01", followsAgreement: true });
-  const dated = byId.get("00000000-0000-4000-8000-000000000032")!;
-  expect(dated.overtime).toEqual({ ...retailOvertime, followsAgreement: true });
-  expect(dated.supplements).toEqual({ rules: [...retail.supplements.rules, nightRule] });
-  expect(dated.revision).toBeGreaterThan(1);
-  for (const row of rows) expect(row.hourly_wage).toBe(230.5);
-  expect(byId.get("00000000-0000-4000-8000-000000000033")!.revision).toBe(1);
+    expect(Object.keys(after.snapshots).sort()).toEqual(Object.keys(before.snapshots).sort());
+    expect(after.adjustments).toEqual(before.adjustments);
+    for (const [id, row] of Object.entries(after.snapshots)) {
+      const { overtime: _o, supplements: _s, revision: _r, updated_at: _u, ...facts } = row;
+      const { overtime: _bo, supplements: _bs, revision: _br, updated_at: _bu, ...was } = before.snapshots[id]!;
+      expect(facts).toEqual(was);
+    }
+    // An earlier period keeps its supplement rates, so the back pay isn't counted again.
+    expect(after.snapshots[BASE]!.supplements).toEqual(legacySupplements);
+    expect(after.snapshots[FEBRUARY]!.supplements).toEqual({ rules: [...legacySupplements.rules, nightRule] });
+    expect(after.snapshots[FEBRUARY]!.overtime).toEqual({ ...legacyRetailOvertime, dailyThresholdHours: 9, dailyThresholdFrom: "2016-04-01", followsAgreement: true });
+    expect(after.snapshots[JUNE]!.overtime).toEqual({ ...retailOvertime, followsAgreement: true });
+    expect(after.snapshots[JUNE]!.supplements).toEqual({ rules: [...retail.supplements.rules, nightRule] });
+    expect(after.snapshots[OWN]).toEqual(before.snapshots[OWN]);
+    expect(after.snapshots[CUSTOM]).toEqual(before.snapshots[CUSTOM]);
+  });
 
-  expect(await t.mutation(internal.agreementUpkeep.run, {})).toEqual({ corrected: 0, skipped: [], done: true });
+  test("an edit from a device that read the entry before the run doesn't undo the correction", async () => {
+    const t = await seed();
+    const device = t.withIdentity({ subject: "user_a", sid: "sess_a" });
+    const read = (await state(t)).snapshots[JUNE]!;
+    setUsers("all");
+    await t.mutation(internal.agreementUpkeep.run, {});
+    const corrected = (await state(t)).snapshots[JUNE]!;
+
+    // The device's write names the revision it read, so it comes back as a conflict.
+    const edit = { id: JUNE, expected_user_id: USER, set: { hourly_wage: 240 }, payroll_revision: "2026-12" };
+    expect(await device.mutation(api.wageSnapshots.update, { ...edit, expected_revision: read.revision })).toMatchObject({ status: "conflict" });
+    expect((await state(t)).snapshots[JUNE]).toEqual(corrected);
+    // It sends only the field the user changed again, on top of the corrected entry.
+    expect(await device.mutation(api.wageSnapshots.update, { ...edit, expected_revision: corrected.revision })).toMatchObject({ status: "ok" });
+    const edited = (await state(t)).snapshots[JUNE]!;
+    expect(edited.hourly_wage).toBe(240);
+    expect(edited.overtime).toEqual(corrected.overtime);
+
+    // Switching the daily limit off afterwards makes the overtime the user's, and the next run keeps it.
+    const off = { ...retailWithoutDaily, followsAgreement: false };
+    await device.mutation(api.wageSnapshots.update, { ...edit, set: { overtime: off }, expected_revision: edited.revision });
+    expect(await t.mutation(internal.agreementUpkeep.run, {})).toMatchObject({ changed: [] });
+    expect((await state(t)).snapshots[JUNE]!.overtime).toEqual(off);
+  });
+
+  test("who owns the overtime decides what the run does, whatever its values", async () => {
+    const t = await seed();
+    const device = t.withIdentity({ subject: "user_a", sid: "sess_a" });
+    setUsers("all");
+    await t.mutation(internal.agreementUpkeep.run, {});
+    // The agreement's 9 hours, saved before the catalogue gave the limit its start day.
+    const nine = { ...retailWithoutDaily, dailyThresholdHours: 9 };
+    const save = async (followsAgreement: boolean) => {
+      const { revision } = (await state(t)).snapshots[JUNE]!;
+      const set = { overtime: { ...nine, followsAgreement } };
+      expect(await device.mutation(api.wageSnapshots.update, { id: JUNE, expected_user_id: USER, expected_revision: revision, set, payroll_revision: "2026-12" })).toMatchObject({ status: "ok" });
+      expect((await state(t)).snapshots[JUNE]!.overtime).toEqual(set.overtime);
+    };
+    await save(false);
+    expect(await t.mutation(internal.agreementUpkeep.run, {})).toMatchObject({ changed: [] });
+    // Update from the agreement changes only the owner, and the next run brings the values up to date.
+    await save(true);
+    expect(await t.mutation(internal.agreementUpkeep.run, {})).toMatchObject({ changed: [JUNE] });
+    expect((await state(t)).snapshots[JUNE]!.overtime).toEqual({ ...retailOvertime, followsAgreement: true });
+  });
+
+  test("restores the agreement's rules an older build saved without them", async () => {
+    const t = await seed();
+    const older = t.withIdentity({ subject: "user_b", sid: "sess_b" });
+    setUsers("all");
+    await t.mutation(internal.agreementUpkeep.run, {});
+    // The older build still reads the corrected entry, which it doesn't need to understand.
+    const [row] = (await older.query(api.wageSnapshots.list, { payroll_revision: "2026-11" }))!;
+    expect(row!.overtime).toEqual({ ...retailOvertime, followsAgreement: true });
+    // It drops the keys it doesn't know when it saves the overtime it showed.
+    const saved = await older.mutation(api.wageSnapshots.update, {
+      id: OTHERS,
+      expected_revision: row!.revision,
+      expected_user_id: OTHER,
+      set: { overtime: retailWithoutDaily, hourly_wage: 235 },
+      payroll_revision: "2026-11",
+    });
+    expect(saved).toMatchObject({ status: "ok" });
+
+    expect(await t.mutation(internal.agreementUpkeep.run, {})).toMatchObject({ changed: [OTHERS] });
+    const restored = (await state(t)).snapshots[OTHERS]!;
+    expect(restored.overtime).toEqual({ ...retailOvertime, followsAgreement: true });
+    expect(restored.hourly_wage).toBe(235);
+  });
+
+  test("a rerun finishes a run that stopped partway, and two runs at once write each entry once", async () => {
+    const t = await seed();
+    const job = "00000000-0000-4000-8000-000000000005";
+    const stale = Array.from({ length: 120 }, (_, i) => `00000000-0000-4000-8000-${String(100000000000 + i)}`);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("jobs", { id: job, user_id: USER, name: "Kiosk", is_default: false, sort_order: 1, currency: "kr", created_at: now, updated_at: now, revision: 1 });
+      for (const [i, id] of stale.entries()) {
+        const from = new Date(Date.UTC(2020, 0, 1 + i)).toISOString().slice(0, 10);
+        // The last two share a date, which the write checks refuse.
+        const fromDate = i === stale.length - 1 ? new Date(Date.UTC(2020, 0, i)).toISOString().slice(0, 10) : from;
+        await ctx.db.insert("wage_snapshots", snapshot(id, USER, job, { tariff_type_id: "hk_retail", wage_level: 1, from_date: fromDate, overtime: retailWithoutDaily, supplements: retail.supplements }));
+      }
+    });
+    setUsers("all");
+
+    // The first page is written, and the run stops before its next page.
+    const first = await holdingScheduled(() => t.mutation(internal.agreementUpkeep.run, {}));
+    expect(first).toMatchObject({ done: false, failed: [] });
+    const [stopped] = await scheduledPages(t);
+    expect(stopped).toBeDefined();
+    await t.run(async (ctx) => {
+      for (const page of await ctx.db.system.query("_scheduled_functions").collect()) await ctx.scheduler.cancel(page._id);
+    });
+
+    // The next night starts over. The first page has nothing left, and two chains reach the rest.
+    const again = await holdingScheduled(() => t.mutation(internal.agreementUpkeep.run, {}));
+    expect(again).toMatchObject({ changed: [], done: false });
+    await holdingScheduled(() => t.mutation(internal.agreementUpkeep.run, {}));
+    const pages = await scheduledPages(t);
+    expect(pages.length).toBe(2);
+    const second = await holdingScheduled(() => t.mutation(internal.agreementUpkeep.run, pages[0]!));
+    const afterSecond = await state(t);
+    const third = await holdingScheduled(() => t.mutation(internal.agreementUpkeep.run, pages[1]!));
+    expect(third).toMatchObject({ changed: [], done: true });
+    expect(await state(t)).toEqual(afterSecond);
+
+    const changed = [...(first as { changed: string[] }).changed, ...(second as { changed: string[] }).changed];
+    const failed = [...(first as { failed: { id: string }[] }).failed, ...(second as { failed: { id: string }[] }).failed].map((f) => f.id);
+    const clash = stale.slice(-2);
+    expect(failed).toEqual(clash);
+    expect(new Set(changed).size).toBe(changed.length);
+    expect(changed.sort()).toEqual([BASE, FEBRUARY, JUNE, OTHERS, ...stale.slice(0, -2)].sort());
+    // The refused entries keep what they had, and every run lists them until someone resolves the clash.
+    for (const id of clash) expect(afterSecond.snapshots[id]!.overtime).toEqual(retailWithoutDaily);
+    expect((third as { failed: { id: string }[] }).failed.map((f) => f.id)).toEqual(clash);
+  });
 });

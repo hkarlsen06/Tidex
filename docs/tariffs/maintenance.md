@@ -6,7 +6,7 @@ The 50 stored configurations are grouped into 22 selectable families by explicit
 
 The checked-in catalogue contains source URLs, legal effective dates, the app activation date, category labels, reviewed pay rules, the verification date, and the next review date. The November catalogue activates on 6 November 2026. Saved wages and earlier tariff versions remain unchanged. HK's earlier backpay must not be duplicated.
 
-Corrections to an agreement's rules reach saved entries without review. The nightly agreement upkeep applies them, as [payroll-history.md](../payroll-history.md) describes. When you correct a definition the catalogue has shipped, add the old one to `supersededDefinitions` in `backend/convex/lib/tariffCatalogue/history.ts`. To see what the next run would change, page through `agreementUpkeep:preview` with `npx convex run`.
+Corrections to an agreement's rules reach saved entries without review. The nightly agreement upkeep applies them, as [payroll-history.md](../payroll-history.md) describes. When you correct a definition the catalogue has shipped, add the old one to `supersededDefinitions` in `backend/convex/lib/tariffCatalogue/history.ts`. To see what the next run would change, run `agreementUpkeep:preview` with `bunx convex run`.
 
 ## Validate and export
 
@@ -103,7 +103,7 @@ The catalogue includes standard HK-Virke retail, HK-Virke kiosks, Riksavtalen oc
 
 Each choice describes what the calculation covers. The following work needs facts the app does not yet store:
 
-- Overtime measured against a work schedule needs the ordinary shift boundaries and any averaging agreement. Agreements with a fixed 9-hour day count it per calendar day, and the others use the weekly threshold as an estimate. The agreement upkeep adds the daily limit to saved entries that follow the agreement, from the date the limit is verified for it. KS and Grossist shift overtime are disabled because a clock-based percentage would give a false result.
+- Overtime measured against a work schedule needs the ordinary shift boundaries and any averaging agreement. Agreements with a fixed 9-hour day count it per calendar day, and the others use the weekly threshold as an estimate. The agreement upkeep adds the daily limit to saved entries that follow the agreement, with the first day it counts (`dailyThresholdFrom`). KS and Grossist shift overtime are disabled because a clock-based percentage would give a false result.
 - KS night pay after 06:00 depends on a qualifying night shift. It cannot be applied to every early-morning hour. The current catalogue marks it for manual adjustment.
 - Spekter hospital pay needs the agreement area, union, role, and employer's B agreement. No universal hospital preset is published.
 - Shipyard shift and overnight-assignment allowances need the actual shift arrangement and assignment status. Only the day-work statutory floor is offered.

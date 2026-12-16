@@ -96,7 +96,7 @@ shell history or the chat. `APNS_RECIPIENTS` decides who a deployment may push
 to, browsers included: `all`, or user IDs separated by commas. Unset sends nothing. Production uses
 `all` after cutover, and Supabase's push cron stays disabled. Development must
 stay unset or restricted to a test account because it holds copies of real
-device tokens. APNs provider tokens persist in the internal-only
+device tokens. `AGREEMENT_UPKEEP_USERS` decides whose pay entries the nightly agreement upkeep may change, in the same form, and unset changes nothing ([payroll-history.md](../payroll-history.md#the-agreement-upkeep)). APNs provider tokens persist in the internal-only
 `apns_provider_tokens` table; action-local memory does not preserve them between
 invocations.
 
