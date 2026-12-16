@@ -1,9 +1,9 @@
 // Port of Features/Settings/Pay/Models/WageEditorDraft.swift.
-import type { OvertimeDraft, SnapshotSection, SnapshotSettings, SupplementRule, SupplementRuleDraft, TariffVersion } from "./types";
+import type { OvertimeConfig, OvertimeDraft, SnapshotSection, SnapshotSettings, SupplementRule, SupplementRuleDraft, TariffVersion } from "./types";
 import { PRESET_OVERTIME_CONFIG } from "@payroll";
 import type { WageSnapshotRow } from "@/data/reads";
 import { currentLanguage } from "@/i18n";
-import { DISABLED_OVERTIME, isOvertimeValidForEditing, overtimeConfigFromDraft, overtimeDraftFromConfig } from "./overtime";
+import { DISABLED_OVERTIME, isOvertimeValidForEditing, normalizeOvertime, overtimeConfigFromDraft, overtimeDraftFromConfig } from "./overtime";
 import { copySettings, hasSameSettings, sameValue, settingsFromRow } from "./settings";
 import { agreementRules, isLocalRule } from "./supplementOrigin";
 import { isLocalDraft, supplementDraftFromRule, supplementDraftToRule, withUserCombinations } from "./supplements";
@@ -179,12 +179,24 @@ export function draftHourlyWage(draft: WageDraft): number {
     : draft.customWage;
 }
 
+/** True when the edited overtime is the agreement version's own, so the server may keep it current. False with no version loaded. */
+function followsAgreement(draft: WageDraft, overtime: OvertimeConfig): boolean {
+  if (draft.tariffVersion === null) return false;
+  const { followsAgreement: _marker, ...agreement } = normalizeOvertime(draft.tariffVersion.overtime ?? PRESET_OVERTIME_CONFIG);
+  return sameValue(agreement, overtime);
+}
+
 /** `WageEditorDraft.input(fromDate:)`. */
 export function draftSettings(draft: WageDraft, fromDate: string | null): SnapshotSettings {
   const usesTariff = draft.canUseTariff && draft.usePreset;
   let overtime = overtimeConfig(draft);
   const untouched = draft.untouched.overtime;
   if (untouched !== null && sameValue(overtimeConfigFromDraft(untouched.edited), overtime)) overtime = untouched.saved;
+  else if (usesTariff) overtime = { ...overtime, followsAgreement: followsAgreement(draft, overtime) };
+  if (!usesTariff) {
+    const { followsAgreement: _dropped, ...custom } = overtime;
+    overtime = custom;
+  }
   return {
     fromDate,
     hourlyWage: draftHourlyWage(draft),
@@ -261,5 +273,6 @@ export function rebaseDraft(draft: WageDraft, next: SnapshotRow): WageDraft {
 export function applyTariffOvertimeDefault(draft: WageDraft, force: boolean): WageDraft {
   if (!draft.canUseTariff || !draft.usePreset || !(force || draft.source === null)) return draft;
   const config = draft.tariffVersion?.overtime ?? PRESET_OVERTIME_CONFIG;
-  return { ...draft, overtime: overtimeDraftFromConfig(config) };
+  // Picking the agreement's overtime makes the entry follow it, even where the saved copy matched.
+  return { ...draft, overtime: overtimeDraftFromConfig(config), untouched: { ...draft.untouched, overtime: null } };
 }

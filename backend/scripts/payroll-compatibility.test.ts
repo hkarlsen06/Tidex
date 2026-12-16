@@ -70,6 +70,19 @@ test("2026-11 builds cannot receive local supplements or fixed-time breaks", () 
   ).not.toThrow();
 });
 
+test("older builds keep syncing an agreement entry the server gave its agreement's daily limit", () => {
+  const overtime = (extra: Record<string, unknown>) => ({
+    overtime: { enabled: true, weeklyThresholdHours: 37.5, dailyThresholdHours: 9, rules: [], ...extra },
+  });
+  for (const older of [undefined, "2026-11"]) {
+    expect(() => requirePayrollRevision(older, { snapshots: [overtime({ followsAgreement: true })] })).not.toThrow();
+    // A daily limit the user set stays out of reach of builds that would drop it.
+    expect(() => requirePayrollRevision(older, { snapshots: [overtime({ followsAgreement: false })] })).toThrow(
+      "payroll_update_required",
+    );
+  }
+});
+
 test("a job needs the newest revision any of its rules needs", () => {
   const reviewed = { supplements: { rules: [{ stackingGroup: "night", rate: 28 }] } };
   expect(requiredPayrollRevision([reviewed])).toBe("2026-11");
@@ -261,6 +274,35 @@ describe("the server keeps a fixed-time break valid", () => {
     }
     expect((await insert({ jobs: [job] }, overtime(9))).status).toBe("ok");
     expect((await insert({ jobs: [job] }, overtime(null))).status).toBe("ok");
+  });
+
+  test("keeps the agreement marker readable and off custom pay", async () => {
+    const overtime = (followsAgreement: unknown) => ({ overtime: { enabled: true, weeklyThresholdHours: 37.5, rules: [], followsAgreement } });
+    await expect(insert({ jobs: [job] }, { ...overtime("yes"), tariff_type_id: "hk_retail", wage_level: 1 })).rejects.toThrow("invalid_row");
+    const agreement: Record<string, Record<string, unknown>[]> = { jobs: [job] };
+    await insert(agreement, { ...overtime(true), tariff_type_id: "hk_retail", wage_level: 1 });
+    expect(agreement.wage_snapshots[0]!.overtime).toHaveProperty("followsAgreement", true);
+    const custom: Record<string, Record<string, unknown>[]> = { jobs: [job] };
+    await insert(custom, overtime(true));
+    expect(custom.wage_snapshots[0]!.overtime).not.toHaveProperty("followsAgreement");
+  });
+
+  test("an older build that switches an agreement entry to custom pay keeps syncing it", async () => {
+    const tables: Record<string, Record<string, unknown>[]> = { jobs: [job] };
+    const agreementOvertime = { enabled: true, weeklyThresholdHours: 37.5, rules: [], dailyThresholdHours: 9, followsAgreement: true };
+    await insert(tables, { overtime: agreementOvertime, tariff_type_id: "hk_retail", wage_level: 1 });
+    const saved = tables.wage_snapshots[0]!;
+    // The older build saw no daily limit, and sends only what changed.
+    const result = await wageSnapshotWrites.update(memoryDb(tables), "user-1", {
+      id: "wage-1",
+      expected_revision: saved.revision as number,
+      set: { hourly_wage: 210 },
+      clear: ["tariff_type_id", "wage_level"],
+      payroll_revision: "2026-11",
+    });
+    expect(result.status).toBe("ok");
+    expect(tables.wage_snapshots[0]!.overtime).toEqual({ enabled: true, weeklyThresholdHours: 37.5, rules: [] });
+    expect(() => requirePayrollRevision("2026-11", tables.wage_snapshots)).not.toThrow();
   });
 
   test("drops a leftover start when the method changes", async () => {

@@ -459,6 +459,79 @@ final class WageEditorDraftTests: XCTestCase {
     XCTAssertEqual(input.savedBreakOffsetMinutes, 90)
   }
 
+  // MARK: - Agreement overtime marker
+
+  private var agreementOvertime: OvertimeConfig {
+    OvertimeConfig(
+      enabled: true, weeklyThresholdHours: 40, dailyThresholdHours: 9,
+      rules: OvertimeConfig.seededDefaults.rules)
+  }
+
+  private func agreementDraft(
+    storedFollows: Bool?, loaded: Bool = true
+  ) -> WageEditorDraft {
+    let entry = TestFixtures.agreementWageSnapshot(
+      supplements: [], overtime: agreementOvertime.markingAgreement(storedFollows))
+    var draft = WageEditorDraft(source: entry, canUseTariff: true)
+    if loaded {
+      draft.tariffVersion = TariffVersion(
+        id: "version", tariff_type_id: "hotel", effective_date: "2026-01-01", name: nil,
+        rates: ["3": 220], supplements: SupplementRulesSnapshot(rules: []),
+        overtime: agreementOvertime)
+    }
+    return draft
+  }
+
+  func testUntouchedAgreementOvertimeKeepsItsStoredMarker() {
+    for stored in [nil, true, false] as [Bool?] {
+      let draft = agreementDraft(storedFollows: stored)
+      XCTAssertEqual(draft.input(fromDate: nil).overtime.followsAgreement, stored)
+    }
+  }
+
+  func testEditedAgreementOvertimeIsMarkedFalse() {
+    var draft = agreementDraft(storedFollows: true)
+    draft.overtimeThresholdHours = 37.5
+    XCTAssertEqual(draft.input(fromDate: nil).overtime.followsAgreement, false)
+  }
+
+  func testTurningOffTheDailyLimitOnAnAgreementIsMarkedFalse() {
+    var draft = agreementDraft(storedFollows: true)
+    draft.countsOvertimePerDay = false
+    XCTAssertEqual(draft.input(fromDate: nil).overtime.followsAgreement, false)
+  }
+
+  func testAnEditWithNoAgreementVersionLoadedIsMarkedFalse() {
+    var draft = agreementDraft(storedFollows: nil, loaded: false)
+    draft.overtimeThresholdHours = 37.5
+    XCTAssertEqual(draft.input(fromDate: nil).overtime.followsAgreement, false)
+  }
+
+  func testUpdatingFromTheAgreementAfterAnEditIsMarkedTrue() {
+    var draft = agreementDraft(storedFollows: false)
+    draft.overtimeThresholdHours = 37.5
+    draft.applyTariffOvertimeDefault(force: true)
+    XCTAssertEqual(draft.input(fromDate: nil).overtime, agreementOvertime.markingAgreement(true))
+  }
+
+  func testCustomPayCarriesNoMarker() throws {
+    var draft = agreementDraft(storedFollows: true)
+    draft.usePreset = false
+    XCTAssertNil(draft.input(fromDate: nil).overtime.followsAgreement)
+    draft.overtimeThresholdHours = 37.5
+    let overtime = draft.input(fromDate: nil).overtime
+    XCTAssertNil(overtime.followsAgreement)
+    let json = try JSONEncoder().encode(overtime)
+    XCTAssertFalse(try XCTUnwrap(String(data: json, encoding: .utf8)).contains("followsAgreement"))
+  }
+
+  func testTheMarkerSurvivesAnEncodeAndDecode() throws {
+    let marked = agreementOvertime.markingAgreement(false)
+    let decoded = try JSONDecoder().decode(
+      OvertimeConfig.self, from: JSONEncoder().encode(marked))
+    XCTAssertEqual(decoded, marked)
+  }
+
   // MARK: - Daily overtime limit
 
   private func entryWithDailyLimit() -> WageSnapshot {

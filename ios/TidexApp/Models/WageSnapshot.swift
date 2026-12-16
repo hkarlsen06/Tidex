@@ -39,6 +39,9 @@ struct OvertimeConfig: Codable, Equatable {
   let baseRate: Double?
   let retainedSupplements: [SupplementRule]?
   let rules: [OvertimeRule]
+  /// On an agreement entry, whether these are the agreement's own settings (true) or the user's
+  /// (false). Nil on custom pay and on entries saved before the marker. Pay ignores it.
+  let followsAgreement: Bool?
 
   init(
     enabled: Bool = false,
@@ -48,7 +51,8 @@ struct OvertimeConfig: Codable, Equatable {
     retainSupplements: Bool = false,
     premiumBaseMultiplier: Double? = nil,
     baseRate: Double? = nil,
-    retainedSupplements: [SupplementRule]? = nil
+    retainedSupplements: [SupplementRule]? = nil,
+    followsAgreement: Bool? = nil
   ) {
     self.enabled = enabled
     self.weeklyThresholdHours = weeklyThresholdHours
@@ -58,11 +62,20 @@ struct OvertimeConfig: Codable, Equatable {
     self.premiumBaseMultiplier = premiumBaseMultiplier
     self.baseRate = baseRate
     self.retainedSupplements = retainedSupplements
+    self.followsAgreement = followsAgreement
+  }
+
+  func markingAgreement(_ follows: Bool?) -> OvertimeConfig {
+    OvertimeConfig(
+      enabled: enabled, weeklyThresholdHours: weeklyThresholdHours,
+      dailyThresholdHours: dailyThresholdHours, rules: rules,
+      retainSupplements: retainSupplements, premiumBaseMultiplier: premiumBaseMultiplier,
+      baseRate: baseRate, retainedSupplements: retainedSupplements, followsAgreement: follows)
   }
 
   private enum CodingKeys: String, CodingKey {
     case enabled, weeklyThresholdHours, dailyThresholdHours, rules, retainSupplements
-    case premiumBaseMultiplier, baseRate, retainedSupplements
+    case premiumBaseMultiplier, baseRate, retainedSupplements, followsAgreement
   }
 
   init(from decoder: Decoder) throws {
@@ -76,6 +89,7 @@ struct OvertimeConfig: Codable, Equatable {
     baseRate = try values.decodeIfPresent(Double.self, forKey: .baseRate)
     retainedSupplements = try values.decodeIfPresent(
       [SupplementRule].self, forKey: .retainedSupplements)
+    followsAgreement = try values.decodeIfPresent(Bool.self, forKey: .followsAgreement)
   }
 
   static let disabled = OvertimeConfig()

@@ -8,11 +8,17 @@ import { isValidDailyThreshold, PAY_LIMITS } from "./lib/shared/payroll/limits";
 import { publicRow, reject, requireExpectedUser, requireLiveJob, syncedTable } from "./lib/syncWrite";
 
 const snapshots = syncedTable("wage_snapshots", {
-  // Only a fixed break has a start time, so another method drops a leftover one.
-  canonicalize: (snapshot) =>
-    snapshot.break_method !== "fixed_offset" && snapshot.break_offset_minutes !== undefined
+  canonicalize: (snapshot) => ({
+    // Only a fixed break has a start time, so another method drops a leftover one.
+    ...(snapshot.break_method !== "fixed_offset" && snapshot.break_offset_minutes !== undefined
       ? { break_offset_minutes: undefined }
-      : {},
+      : {}),
+    // Custom pay follows no agreement. An older build that switches an entry to custom pay leaves the
+    // agreement's marker and daily limit in place, and saw no limit, so both go.
+    ...(snapshot.tariff_type_id === undefined && overtimeField(snapshot.overtime, "followsAgreement") !== undefined
+      ? { overtime: customOvertime(snapshot.overtime) }
+      : {}),
+  }),
   check: async (ctx, snapshot, _prev, changed) => {
     if (changed.has("job_id")) await requireLiveJob(ctx, snapshot.user_id, snapshot.job_id);
     const tax = snapshot.tax_percentage;
@@ -38,9 +44,14 @@ const snapshots = syncedTable("wage_snapshots", {
       reject("invalid_row", "wage_snapshots_break_offset_check");
     }
     // Both engines turn a job's overtime off when its daily limit is unreadable.
-    const daily = dailyThresholdOf(snapshot.overtime);
+    const daily = overtimeField(snapshot.overtime, "dailyThresholdHours");
     if (changed.has("overtime") && daily != null && !(typeof daily === "number" && isValidDailyThreshold(daily))) {
       reject("invalid_row", "wage_snapshots_overtime_daily_check");
+    }
+    // The payroll revision gate trusts this marker, and the agreement upkeep reads it.
+    const follows = overtimeField(snapshot.overtime, "followsAgreement");
+    if (changed.has("overtime") && follows !== undefined && typeof follows !== "boolean") {
+      reject("invalid_row", "wage_snapshots_overtime_agreement_check");
     }
     // idx_wage_snapshots_baseline and idx_wage_snapshots_unique_date: one live snapshot
     // per job and from_date, where a missing from_date is the job's baseline.
@@ -60,8 +71,14 @@ const snapshots = syncedTable("wage_snapshots", {
   },
 });
 
-const dailyThresholdOf = (overtime: unknown): unknown =>
-  typeof overtime === "object" && overtime !== null ? (overtime as { dailyThresholdHours?: unknown }).dailyThresholdHours : undefined;
+const overtimeField = (overtime: unknown, key: "dailyThresholdHours" | "followsAgreement"): unknown =>
+  typeof overtime === "object" && overtime !== null ? (overtime as Record<string, unknown>)[key] : undefined;
+
+function customOvertime(overtime: unknown): unknown {
+  const { followsAgreement, ...rest } = overtime as Record<string, unknown>;
+  if (followsAgreement === true) delete rest.dailyThresholdHours;
+  return rest;
+}
 
 export const { insert, update, remove } = snapshots;
 /** The same writes for a known user, for the MCP server. */

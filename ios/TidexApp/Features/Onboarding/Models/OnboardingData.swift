@@ -164,7 +164,7 @@ final class OnboardingData {
   var resolvedOvertime: OvertimeConfig {
     switch wageType {
     case .tariff:
-      return currentTariffVersion?.effectiveOvertime ?? .disabled
+      return currentTariffVersion?.effectiveOvertime.markingAgreement(true) ?? .disabled
 
     case .custom:
       return .disabled

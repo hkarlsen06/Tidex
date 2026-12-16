@@ -581,7 +581,8 @@
             ]
           }
         ],
-        "dailyThresholdHours": 9
+        "dailyThresholdHours": 9,
+        "followsAgreement": true
       },
       "tax_enabled": true,
       "tax_percentage": 30,
@@ -916,7 +917,8 @@
             ]
           }
         ],
-        "dailyThresholdHours": 9
+        "dailyThresholdHours": 9,
+        "followsAgreement": true
       },
       "tax_enabled": true,
       "tax_percentage": 30,
@@ -1082,7 +1084,8 @@
             "appliesOnHolidays": true
           }
         ],
-        "dailyThresholdHours": 9
+        "dailyThresholdHours": 9,
+        "followsAgreement": true
       },
       "tax_enabled": false,
       "break_enabled": true,
@@ -1249,7 +1252,8 @@
             "appliesOnHolidays": true
           }
         ],
-        "dailyThresholdHours": 9
+        "dailyThresholdHours": 9,
+        "followsAgreement": true
       },
       "tax_enabled": false,
       "break_enabled": true,

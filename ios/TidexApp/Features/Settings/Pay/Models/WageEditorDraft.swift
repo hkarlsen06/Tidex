@@ -129,7 +129,11 @@ struct WageEditorDraft {
     var overtime = overtimeConfig
     if let untouchedOvertime, untouchedOvertime.edited == overtime {
       overtime = untouchedOvertime.saved
+    } else if usesTariff {
+      let agreement = tariffVersion?.effectiveOvertime.markingAgreement(nil)
+      overtime = overtime.markingAgreement(agreement == overtime)
     }
+    if !usesTariff { overtime = overtime.markingAgreement(nil) }
     return WageSnapshotEditorInput(
       fromDate: fromDate,
       hourlyWage: wage,
@@ -162,6 +166,8 @@ struct WageEditorDraft {
   mutating func applyTariffOvertimeDefault(force: Bool) {
     guard canUseTariff, usePreset, force || source == nil else { return }
     setOvertime(tariffVersion?.effectiveOvertime ?? PayrollCalculator.presetOvertimeConfig)
+    // Picking the agreement's overtime makes the entry follow it, even where the saved copy matched.
+    untouchedOvertime = nil
   }
 
   private mutating func load(_ input: WageSnapshotEditorInput) {

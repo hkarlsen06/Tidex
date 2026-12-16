@@ -75,7 +75,7 @@ struct WageSnapshotEditorInput: Equatable {
     case .localSupplements:
       supplements.rules.localRules == other.supplements.rules.localRules
     case .overtime:
-      overtime == other.overtime
+      overtime.markingAgreement(nil) == other.overtime.markingAgreement(nil)
     case .tax:
       taxEnabled == other.taxEnabled && (!taxEnabled || taxPercentage == other.taxPercentage)
     case .breaks:

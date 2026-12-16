@@ -197,6 +197,13 @@ export type OvertimeConfig = {
    * Absent means only the weekly threshold applies.
    */
   dailyThresholdHours?: number;
+  /**
+   * On an agreement entry, true when these settings are the agreement's own and false when the
+   * user changed them. The server keeps agreement settings current and leaves the user's alone.
+   * Missing on rows older builds saved, where the server compares against the agreement's
+   * known definitions instead. Pay ignores it.
+   */
+  followsAgreement?: boolean;
   retainSupplements?: boolean;
   premiumBaseMultiplier?: number;
   baseRate?: number;

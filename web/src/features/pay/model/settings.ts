@@ -71,6 +71,12 @@ export function sameValue(a: unknown, b: unknown): boolean {
   return false;
 }
 
+/** The marker says who owns the settings, not what they are, so comparing settings leaves it out. */
+function withoutMarker(overtime: SnapshotSettings["overtime"]) {
+  const { followsAgreement: _marker, ...rest } = normalizeOvertime(overtime);
+  return rest;
+}
+
 export function hasSameSettings(a: SnapshotSettings, b: SnapshotSettings, section: SnapshotSection): boolean {
   switch (section) {
     case "wage":
@@ -80,7 +86,7 @@ export function hasSameSettings(a: SnapshotSettings, b: SnapshotSettings, sectio
     case "localSupplements":
       return sameValue(localRules(a.supplements.rules), localRules(b.supplements.rules));
     case "overtime":
-      return sameValue(normalizeOvertime(a.overtime), normalizeOvertime(b.overtime));
+      return sameValue(withoutMarker(a.overtime), withoutMarker(b.overtime));
     case "tax":
       return a.taxEnabled === b.taxEnabled && (!a.taxEnabled || a.taxPercentage === b.taxPercentage);
     case "breaks":

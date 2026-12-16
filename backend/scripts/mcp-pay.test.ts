@@ -86,7 +86,20 @@ describe("tariff pay", () => {
     expect(pay.wage_level).toBe(level);
     expect(pay.tariff_type_id).toBe("hk_retail");
     expect(pay.supplements).toEqual(retail.version.supplements);
-    expect(pay.overtime).toEqual(retail.version.overtime);
+    expect(pay.overtime).toEqual({ ...retail.version.overtime, followsAgreement: true });
+  });
+
+  test("custom pay carries no agreement marker, also when switched from a tariff", () => {
+    const tariff = newPay({ tariff_type_id: "hk_retail", tariff_level: level });
+    const switched = snapshotFields(settings({ hourly_wage: 200, overtime_weekly_hours: 37.5 }), tariff, { date: "2026-12-01", currency: "kr" });
+    expect(switched.overtime).not.toHaveProperty("followsAgreement");
+    expect(newPay({ hourly_wage: 200 }).overtime).not.toHaveProperty("followsAgreement");
+  });
+
+  test("changing only the tax keeps the stored overtime and its marker", () => {
+    const tariff = newPay({ tariff_type_id: "hk_retail", tariff_level: level });
+    const taxed = snapshotFields(settings({ tax_enabled: true, tax_percent: 30 }), tariff, { date: "2026-12-01", currency: "kr" });
+    expect(taxed.overtime).toEqual(tariff.overtime);
   });
 
   test("negative and three-digit tariff levels are accepted when the tariff has them", () => {

@@ -43,7 +43,8 @@ enum TestFixtures {
   static func agreementWageSnapshot(
     id: String = UUID().uuidString,
     fromDate: String? = nil,
-    supplements: [SupplementRule]
+    supplements: [SupplementRule],
+    overtime: OvertimeConfig = .disabled
   ) -> WageSnapshot {
     WageSnapshot(
       id: id,
@@ -53,6 +54,7 @@ enum TestFixtures {
       wage_level: 3,
       tariff_type_id: "hotel",
       supplements: SupplementRulesSnapshot(rules: supplements),
+      overtime: overtime,
       tax_enabled: nil,
       tax_percentage: nil,
       break_enabled: nil,

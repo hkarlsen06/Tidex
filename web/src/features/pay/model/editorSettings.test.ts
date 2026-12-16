@@ -9,7 +9,7 @@ import { SNAPSHOT_SECTIONS, type SnapshotSection, type SnapshotSettings } from "
 
 // The i18n runtime loads its catalogs with a Vite-only import.
 mock.module("@/i18n", () => ({ currentLanguage: () => "en", currentLocale: () => "en-GB", t: (key: string) => key }));
-const { applyBreakPatch, createDraft, draftSettings } = await import("./draft");
+const { applyBreakPatch, applyTariffOvertimeDefault, createDraft, draftSettings } = await import("./draft");
 const { savedSettings } = await import("./editorSettings");
 
 // Another device saves while the wage editor is open. Saving writes what the person changed and
@@ -139,5 +139,57 @@ describe("break at a set time", () => {
     const edit = correcting(fixed, (d) => applyBreakPatch(d, { offsetMinutes: 150 }));
     const saved = save(edit, [baseline, fixed])("2027-02-15");
     expect(saved.breakOffsetMinutes).toBe(150);
+  });
+});
+
+describe("overtime marker on an agreement entry", () => {
+  const rules = [{ days: [1, 2, 3, 4, 5, 6, 7], appliesOnHolidays: true, from: "00:00", to: "24:00", percent: 50 }] as never;
+  const agreementOvertime = { enabled: true, weeklyThresholdHours: 40, dailyThresholdHours: 9, retainSupplements: false, rules };
+  const version = { id: "v", tariff_type_id: "t", effective_date: "2026-01-01", rates: { "1": 200 }, supplements: { rules: [] }, overtime: agreementOvertime } as never;
+  const agreementRow = (overtime: object) => row("agreement", { wage_level: 1, tariff_type_id: "t", overtime } as never);
+  const open = (overtime: object) => ({ ...createDraft(agreementRow(overtime), true), tariffVersion: version });
+
+  test("untouched overtime saves as stored, with or without a marker", () => {
+    expect(draftSettings(open(agreementOvertime), null).overtime).toEqual(agreementOvertime);
+    const marked = { ...agreementOvertime, followsAgreement: false };
+    expect(draftSettings(open(marked), null).overtime).toEqual(marked);
+  });
+
+  test("edited overtime that differs from the agreement is marked false", () => {
+    const stored = { ...agreementOvertime, dailyThresholdHours: undefined, followsAgreement: true };
+    const draft = open(stored);
+    const edited = { ...draft, overtime: { ...draft.overtime, dailyThresholdHours: 8 } };
+    expect(draftSettings(edited, null).overtime.followsAgreement).toBe(false);
+  });
+
+  test("turning the daily limit off is marked false", () => {
+    const draft = open({ ...agreementOvertime, followsAgreement: true });
+    const edited = { ...draft, overtime: { ...draft.overtime, dailyThresholdHours: undefined } };
+    expect(draftSettings(edited, null).overtime.followsAgreement).toBe(false);
+  });
+
+  test("updating from the agreement after an edit is marked true", () => {
+    const draft = open({ ...agreementOvertime, dailyThresholdHours: 7, followsAgreement: false });
+    const edited = { ...draft, overtime: { ...draft.overtime, thresholdHours: 35 } };
+    const updated = applyTariffOvertimeDefault(edited, true);
+    expect(draftSettings(updated, null).overtime).toEqual({ ...agreementOvertime, followsAgreement: true });
+  });
+
+  test("updating from the agreement marks a saved copy that already matched it", () => {
+    const draft = open({ ...agreementOvertime, followsAgreement: false });
+    expect(draftSettings(applyTariffOvertimeDefault(draft, true), null).overtime).toEqual({ ...agreementOvertime, followsAgreement: true });
+  });
+
+  test("an edit with no agreement version loaded is marked false", () => {
+    const draft = { ...open(agreementOvertime), tariffVersion: null };
+    const edited = { ...draft, overtime: { ...draft.overtime, thresholdHours: 35 } };
+    expect(draftSettings(edited, null).overtime.followsAgreement).toBe(false);
+  });
+
+  test("custom pay carries no marker, also when switched from an agreement", () => {
+    const custom = draftSettings(createDraft(row("custom", { overtime: agreementOvertime }), true), null);
+    expect(custom.overtime).not.toHaveProperty("followsAgreement");
+    const switched = { ...open({ ...agreementOvertime, followsAgreement: true }), usePreset: false };
+    expect(draftSettings(switched, null).overtime).not.toHaveProperty("followsAgreement");
   });
 });

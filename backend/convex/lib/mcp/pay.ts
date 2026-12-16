@@ -253,7 +253,7 @@ function tariffPay(choice: { tariff_type_id: string; level: number }, dateStr: s
     wage_level: choice.level,
     tariff_type_id: type.id,
     supplements: { rules: [...clone(version.supplements.rules), ...clone(local)] },
-    overtime: clone(version.overtime ?? seededOvertime()),
+    overtime: { ...clone(version.overtime ?? seededOvertime()), followsAgreement: true },
   };
 }
 
