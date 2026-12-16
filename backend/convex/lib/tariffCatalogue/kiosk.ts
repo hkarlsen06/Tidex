@@ -2,7 +2,6 @@ import type { SupplementRule } from "../shared/payroll/types";
 import {
   allDays,
   calendars,
-  dateOffset,
   standardOvertime,
   tariff,
   type CategoryInput,
@@ -58,11 +57,12 @@ function categories(hourly: number[]): CategoryInput[] {
 /** Section 3 pays 115 kr for Sundays and holidays, and section 5 the night rate. The two add up. */
 const SUNDAY_HOLIDAY = "kiosk_sunday_holiday";
 
-const movableHolidays = calendars.flatMap((c) => [-3, -2, 1, 39, 50].map((days) => dateOffset(c.easter, days)));
-const wholeDays = [
-  ...movableHolidays,
-  ...calendars.flatMap((c) => [c.easterEve, `${c.year}-05-01`, `${c.year}-05-17`]),
-];
+/**
+ * "Bevegelige helligdager" are the public holidays that can fall on a weekday, Christmas and New Year's
+ * Day included, as Virke's own guidance pays them. With Easter Eve, 1 May and 17 May that is every
+ * public holiday.
+ */
+const wholeDays = calendars.flatMap((c) => [...c.holidays, c.easterEve]);
 const eves = calendars.flatMap((c) => [c.christmasEve, c.newYearEve, c.whitEve]);
 
 /** Night pay and the Sunday and holiday pay apply to all work, overtime included. */
@@ -80,14 +80,12 @@ export const kioskRules: SupplementRule[] = [ordinaryEvening, ...allWork];
 const noteEn = (week: string, extra: string) =>
   `Kiosk appendix to the HK–Virke retail agreement, ${week}-hour week. ${extra}Rates include the seniority supplement. ` +
   "There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, " +
-  "and all work on Sundays, movable holidays, Easter Eve, 1 May and 17 May, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. Night pay and the 115 kr add up. " +
-  "The appendix doesn't list Christmas Day, Boxing Day or New Year's Day, so they pay 115 kr only on a Sunday. " +
+  "and all work on Sundays, public holidays and Easter Eve, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. Night pay and the 115 kr add up. " +
   "Part-time staff are paid overtime only beyond 37.5 hours that week or 9 hours that day. Weekly overtime threshold only.";
 const noteNb = (week: string, extra: string) =>
   `Kioskbilaget til Landsoverenskomsten HK–Virke, ${week} timers uke. ${extra}Satsene inkluderer ansiennitetstillegget. ` +
   "Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, " +
-  "og alt arbeid på søndager, bevegelige helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Nattillegget og 115 kr legges sammen. " +
-  "Bilaget nevner ikke første og andre juledag eller nyttårsdag, så de gir 115 kr bare på en søndag. " +
+  "og alt arbeid på søndager, helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Nattillegget og 115 kr legges sammen. " +
   "Deltidsansatte får overtid bare utover 37,5 timer den uken eller 9 timer den dagen. Overtid beregnes bare etter uketerskelen.";
 
 export const kioskTariffs: CatalogueEntry[] = [

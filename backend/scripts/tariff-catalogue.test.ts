@@ -156,7 +156,7 @@ describe("reviewed catalogue payroll outcomes", () => {
     // The retail agreement itself has no night pay after midnight.
     expect(supplement("hk_retail", "2026-12-08", "00:00", "06:00")).toBe(0);
   });
-  test("kiosk pays 115 kr on movable holidays, Easter Eve, 1 and 17 May, and after 13:15 on the other eves", () => {
+  test("kiosk pays 115 kr on public holidays and Easter Eve, and after 13:15 on the other eves", () => {
     // Maundy Thursday, Easter Eve, Ascension Day and Whit Monday, which is also 17 May, in 2027.
     for (const date of ["2027-03-25", "2027-03-27", "2027-05-06", "2027-05-17", "2027-05-01"]) {
       expect(supplement("hk_kiosk", date, "10:00", "12:00")).toBe(230);
@@ -164,9 +164,12 @@ describe("reviewed catalogue payroll outcomes", () => {
     expect(supplement("hk_kiosk", "2026-12-24", "12:00", "15:00")).toBeCloseTo(1.75 * 115, 8);
     expect(supplement("hk_kiosk", "2026-12-31", "13:00", "16:00")).toBeCloseTo(2.75 * 115, 8);
     expect(supplement("hk_kiosk", "2027-05-15", "12:00", "16:00")).toBeCloseTo(2.75 * 115, 8);
-    // The appendix lists neither Christmas Day nor New Year's Day, so only a Sunday pays.
-    expect(supplement("hk_kiosk", "2026-12-25", "10:00", "12:00")).toBe(0);
+    // Christmas Day and New Year's Day on a weekday are holidays that pay too.
+    expect(supplement("hk_kiosk", "2026-12-25", "10:00", "12:00")).toBe(230);
+    expect(supplement("hk_kiosk", "2027-01-01", "10:00", "12:00")).toBe(230);
     expect(supplement("hk_kiosk", "2027-12-26", "10:00", "12:00")).toBe(230);
+    // An ordinary weekday pays nothing before 21:00.
+    expect(supplement("hk_kiosk", "2026-12-28", "10:00", "12:00")).toBe(0);
   });
   test("kiosk overtime keeps night and Sunday pay but not the 45 kr for ordinary evening hours", () => {
     const level1 = entry("hk_kiosk").version.rates["1"];
