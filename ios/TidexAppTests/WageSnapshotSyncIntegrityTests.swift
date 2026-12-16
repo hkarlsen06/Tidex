@@ -190,13 +190,15 @@ internal final class WageSnapshotSyncIntegrityTests: XCTestCase {
   internal func testStoringAPulledRowOverAnExistingEntryReplacesEveryValue() async throws {
     let store = try makeStoreActor()
     try await pull(serverRow(id: "entry", revision: 1, overtime: Self.customOvertime), into: store)
-    let replacement = try Self.localEntry(
-      from: serverRow(
-        id: "entry", revision: 2, hourlyWage: 250.25, tariffTypeId: "nho_hotel",
-        overtime: Self.serverOvertime))
-    let expected = storedValues(replacement)
+    let row = try serverRow(
+      id: "entry", revision: 2, hourlyWage: 250.25, tariffTypeId: "nho_hotel",
+      overtime: Self.serverOvertime)
+    let localUpdatedAt = Date()
+    // The store takes the row it is sent, so the expected values come from an identical copy.
+    let expected = storedValues(try Self.localEntry(from: row, localUpdatedAt: localUpdatedAt))
 
-    try await store.upsertWageSnapshot(replacement)
+    try await store.upsertWageSnapshot(
+      try Self.localEntry(from: row, localUpdatedAt: localUpdatedAt))
     try await store.save()
 
     let stored = try await storedEntry("entry", in: store)
@@ -406,9 +408,9 @@ extension WageSnapshotSyncIntegrityTests {
   }
 
   /// The row the pull builds for a server row it has not stored yet.
-  nonisolated private static func localEntry(from row: SyncWageSnapshotRow) throws
-    -> LocalWageSnapshot
-  {
+  nonisolated private static func localEntry(
+    from row: SyncWageSnapshotRow, localUpdatedAt: Date
+  ) throws -> LocalWageSnapshot {
     let updatedAt = try XCTUnwrap(ISO8601Timestamp.date(from: row.updated_at))
     let snapshot = WageSnapshotServerSnapshot.from(
       row: row.toWageSnapshot(), updatedAt: updatedAt, revision: row.revision, deletedAt: nil)
@@ -436,7 +438,7 @@ extension WageSnapshotSyncIntegrityTests {
       syncStatus: .clean,
       dirtyFields: LocalWageSnapshot.emptyDirtyFields(),
       lastSyncedSnapshot: try snapshot.encodedOrThrow(),
-      localUpdatedAt: Date()
+      localUpdatedAt: localUpdatedAt
     )
   }
 

@@ -4,7 +4,7 @@ import Foundation
 /// backend/convex/lib/shared/payroll/limits.ts, and `PayEngineVectorTests` fails when they differ.
 /// Saved entries can hold older values outside these ranges, and both engines read those the same way.
 enum PayLimits {
-  struct Range: Equatable, Sendable {
+  struct Range: Equatable, Sendable, Decodable {
     let min: Double
     let max: Double
     let step: Double

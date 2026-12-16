@@ -142,18 +142,6 @@ struct PayEngineVectors: Decodable {
   let scenarios: [PayEngineScenario]
 }
 
-extension PayLimits.Range: Decodable {
-  private enum CodingKeys: String, CodingKey { case min, max, step }
-
-  init(from decoder: Decoder) throws {
-    let values = try decoder.container(keyedBy: CodingKeys.self)
-    self.init(
-      min: try values.decode(Double.self, forKey: .min),
-      max: try values.decode(Double.self, forKey: .max),
-      step: try values.decode(Double.self, forKey: .step))
-  }
-}
-
 struct PayEngineScenario: Decodable {
   let name: String
   let settings: SyncUserSettingsRow
