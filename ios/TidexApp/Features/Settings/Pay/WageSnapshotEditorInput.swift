@@ -75,7 +75,10 @@ struct WageSnapshotEditorInput: Equatable {
     case .localSupplements:
       supplements.rules.localRules == other.supplements.rules.localRules
     case .overtime:
+      // Who owns the rule is state too, so a marker change counts. Custom pay has no marker.
       overtime.markingAgreement(nil) == other.overtime.markingAgreement(nil)
+        && (tariffTypeId == nil || other.tariffTypeId == nil
+          || overtime.followsAgreement == other.overtime.followsAgreement)
     case .tax:
       taxEnabled == other.taxEnabled && (!taxEnabled || taxPercentage == other.taxPercentage)
     case .breaks:
@@ -92,6 +95,8 @@ struct WageSnapshotEditorInput: Equatable {
       hourlyWage = other.hourlyWage
       wageLevel = other.wageLevel
       tariffTypeId = other.tariffTypeId
+      // Custom pay has no marker, and the server would strip the agreement's daily limit if one stayed.
+      if tariffTypeId == nil { overtime = overtime.markingAgreement(nil) }
     case .supplements:
       supplements = SupplementRulesSnapshot(
         rules: other.supplements.rules.agreementRules + supplements.rules.localRules)
@@ -99,7 +104,7 @@ struct WageSnapshotEditorInput: Equatable {
       supplements = SupplementRulesSnapshot(
         rules: supplements.rules.agreementRules + other.supplements.rules.localRules)
     case .overtime:
-      overtime = other.overtime
+      overtime = tariffTypeId == nil ? other.overtime.markingAgreement(nil) : other.overtime
     case .tax:
       taxEnabled = other.taxEnabled
       taxPercentage = other.taxPercentage
@@ -110,6 +115,17 @@ struct WageSnapshotEditorInput: Equatable {
       breakDeductionMinutes = other.breakDeductionMinutes
       breakOffsetMinutes = other.breakOffsetMinutes
     }
+  }
+
+  /// Whether this later entry still has `other`'s settings, so a change to them carries forward.
+  /// An older build saves overtime without its owner, so a missing owner matches either.
+  func sharesSettings(with other: Self, in section: WageSnapshotEditorSection) -> Bool {
+    guard section == .overtime, overtime.followsAgreement == nil else {
+      return hasSameSettings(as: other, in: section)
+    }
+    var assumed = self
+    assumed.overtime = overtime.markingAgreement(other.overtime.followsAgreement)
+    return assumed.hasSameSettings(as: other, in: section)
   }
 
   func sectionsDiffering(from other: Self) -> [WageSnapshotEditorSection] {

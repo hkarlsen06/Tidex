@@ -193,3 +193,73 @@ describe("overtime marker on an agreement entry", () => {
     expect(draftSettings(switched, null).overtime).not.toHaveProperty("followsAgreement");
   });
 });
+
+describe("overtime ownership through the planner", () => {
+  const rules = [{ days: [1, 2, 3, 4, 5, 6, 7], appliesOnHolidays: true, from: "00:00", to: "24:00", percent: 50 }] as never;
+  const agreementOvertime = { enabled: true, weeklyThresholdHours: 40, dailyThresholdHours: 9, retainSupplements: false, rules };
+  const version = { id: "v", tariff_type_id: "t", effective_date: "2026-01-01", rates: { "1": 200 }, supplements: { rules: [] }, overtime: agreementOvertime } as never;
+  const entry = (id: string, follows: boolean | undefined, from?: string) =>
+    row(id, { wage_level: 1, tariff_type_id: "t", ...(from ? { from_date: from } : {}), overtime: { ...agreementOvertime, ...(follows === undefined ? {} : { followsAgreement: follows }) } } as never);
+  const edit = (target: WageSnapshotRow, change: (d: WageDraft) => WageDraft = (d) => d): WageEdit => ({
+    draft: change({ ...createDraft(target, true), tariffVersion: version }),
+    date: target.from_date ?? "2026-12-04",
+    openingDate: target.from_date ?? "2026-12-04",
+    entry: target,
+    sections: new Set(SNAPSHOT_SECTIONS),
+  });
+  const followsOn = (result: ReturnType<typeof save>, date: string) => result(date).overtime.followsAgreement;
+
+  test("an explicit update from the agreement writes the marker when the values already match", () => {
+    for (const stored of [false, undefined]) {
+      const first = entry("first", stored);
+      const result = save(edit(first, (d) => applyTariffOvertimeDefault(d, true)), [first]);
+      expect(followsOn(result, "2026-12-15")).toBe(true);
+    }
+  });
+
+  test("switching an agreement to custom pay drops the marker and keeps the daily limit", () => {
+    const first = entry("first", true);
+    const saved = save(edit(first, (d) => ({ ...d, usePreset: false })), [first])("2026-12-15");
+    expect(saved.tariffTypeId).toBeNull();
+    expect(saved.overtime).not.toHaveProperty("followsAgreement");
+    expect(saved.overtime.dailyThresholdHours).toBe(9);
+  });
+
+  test("untouched overtime is neither written nor carried forward", () => {
+    for (const stored of [true, false, undefined]) {
+      const first = entry("first", stored);
+      const later = entry("later", stored, "2027-01-01");
+      const result = save(edit(first, (d) => ({ ...d, taxPercentage: 30 })), [first, later]);
+      expect(followsOn(result, "2026-12-15")).toBe(stored);
+      expect(followsOn(result, "2027-01-15")).toBe(stored);
+      expect(result("2027-01-15").taxPercentage).toBe(30);
+    }
+  });
+
+  test("a change of owner reaches later entries with the old owner or none, and stops at another owner", () => {
+    const first = entry("first", false);
+    const same = entry("same", false, "2027-01-01");
+    // An older build saved this one without its owner.
+    const unmarked = entry("unmarked", undefined, "2027-02-01");
+    const other = entry("other", true, "2027-03-01");
+    const after = entry("after", false, "2027-04-01");
+    const result = save(edit(first, (d) => applyTariffOvertimeDefault(d, true)), [first, same, unmarked, other, after]);
+    expect(["2026-12-15", "2027-01-15", "2027-02-15", "2027-03-15", "2027-04-15"].map((date) => followsOn(result, date))).toEqual([true, true, true, true, false]);
+  });
+
+  test("an overtime edit reaches a later entry an older build saved without its owner", () => {
+    const first = entry("first", true);
+    const unmarked = entry("unmarked", undefined, "2027-01-01");
+    const result = save(edit(first, (d) => ({ ...d, overtime: { ...d.overtime, thresholdHours: 45 } })), [first, unmarked]);
+    expect(result("2027-01-15").overtime).toMatchObject({ weeklyThresholdHours: 45, followsAgreement: false });
+  });
+
+  test("overtime carried to a later custom pay entry keeps its daily limit without an owner", () => {
+    const first = entry("first", false);
+    const custom = row("custom", { from_date: "2027-01-01", overtime: agreementOvertime } as never);
+    const result = save(edit(first, (d) => applyTariffOvertimeDefault(d, true)), [first, custom]);
+    // The server would drop the daily limit from custom pay marked as the agreement's.
+    expect(result("2027-01-15").overtime).not.toHaveProperty("followsAgreement");
+    expect(result("2027-01-15").overtime.dailyThresholdHours).toBe(9);
+  });
+});

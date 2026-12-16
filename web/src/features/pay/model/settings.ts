@@ -71,10 +71,26 @@ export function sameValue(a: unknown, b: unknown): boolean {
   return false;
 }
 
-/** The marker says who owns the settings, not what they are, so comparing settings leaves it out. */
+/** The overtime values without the marker, which says who owns them. */
 function withoutMarker(overtime: SnapshotSettings["overtime"]) {
   const { followsAgreement: _marker, ...rest } = normalizeOvertime(overtime);
   return rest;
+}
+
+/** Who owns the rule is state too, so a marker change counts. Custom pay has no marker. */
+function sameOvertime(a: SnapshotSettings, b: SnapshotSettings) {
+  if (!sameValue(withoutMarker(a.overtime), withoutMarker(b.overtime))) return false;
+  return a.tariffTypeId == null || b.tariffTypeId == null || sameValue(a.overtime.followsAgreement, b.overtime.followsAgreement);
+}
+
+/**
+ * Whether the later entry still has `other`'s settings, so a change to them carries forward. An
+ * older build saves overtime without its owner, so a missing owner matches either.
+ */
+export function sharesSettings(later: SnapshotSettings, other: SnapshotSettings, section: SnapshotSection): boolean {
+  if (section !== "overtime" || later.overtime.followsAgreement != null) return hasSameSettings(later, other, section);
+  const owner = other.overtime.followsAgreement;
+  return hasSameSettings({ ...later, overtime: { ...later.overtime, ...(owner == null ? {} : { followsAgreement: owner }) } }, other, section);
 }
 
 export function hasSameSettings(a: SnapshotSettings, b: SnapshotSettings, section: SnapshotSection): boolean {
@@ -86,7 +102,7 @@ export function hasSameSettings(a: SnapshotSettings, b: SnapshotSettings, sectio
     case "localSupplements":
       return sameValue(localRules(a.supplements.rules), localRules(b.supplements.rules));
     case "overtime":
-      return sameValue(withoutMarker(a.overtime), withoutMarker(b.overtime));
+      return sameOvertime(a, b);
     case "tax":
       return a.taxEnabled === b.taxEnabled && (!a.taxEnabled || a.taxPercentage === b.taxPercentage);
     case "breaks":
@@ -103,14 +119,22 @@ export function hasSameSettings(a: SnapshotSettings, b: SnapshotSettings, sectio
 /** `copySettings(in:from:)`: `target` with `section` taken from `source`. */
 export function copySettings(target: SnapshotSettings, section: SnapshotSection, source: SnapshotSettings): SnapshotSettings {
   switch (section) {
-    case "wage":
-      return { ...target, hourlyWage: source.hourlyWage, wageLevel: source.wageLevel, tariffTypeId: source.tariffTypeId };
+    case "wage": {
+      const wage = { ...target, hourlyWage: source.hourlyWage, wageLevel: source.wageLevel, tariffTypeId: source.tariffTypeId };
+      // Custom pay has no marker, and the server would strip the agreement's daily limit if one stayed.
+      if (wage.tariffTypeId != null) return wage;
+      const { followsAgreement: _dropped, ...overtime } = wage.overtime;
+      return { ...wage, overtime };
+    }
     case "supplements":
       return { ...target, supplements: { ...source.supplements, rules: [...agreementRules(source.supplements.rules), ...localRules(target.supplements.rules)] } };
     case "localSupplements":
       return { ...target, supplements: { ...target.supplements, rules: [...agreementRules(target.supplements.rules), ...localRules(source.supplements.rules)] } };
-    case "overtime":
-      return { ...target, overtime: source.overtime };
+    case "overtime": {
+      if (target.tariffTypeId != null) return { ...target, overtime: source.overtime };
+      const { followsAgreement: _dropped, ...overtime } = source.overtime;
+      return { ...target, overtime };
+    }
     case "tax":
       return { ...target, taxEnabled: source.taxEnabled, taxPercentage: source.taxPercentage };
     case "breaks":

@@ -2,7 +2,7 @@
 // prices which shift after a pay change, so it follows the Swift line by line.
 import type { WageSnapshotRow } from "@/data/reads";
 import { firstWindowPaidOnOrAfter, type PayoutSchedule, type PayWindow } from "./schedule";
-import { copySettings, hasSameSettings, sectionsDiffering, settingsFromRow, snapshotOn } from "./settings";
+import { copySettings, hasSameSettings, sectionsDiffering, settingsFromRow, sharesSettings, snapshotOn } from "./settings";
 import type { SnapshotSection, SnapshotSettings } from "./types";
 
 /** The planner needs only these columns, so tests can pass plain objects. */
@@ -96,7 +96,7 @@ function carryForward(
   const writes: WageSnapshotWrite[] = [];
   for (const snapshot of later) {
     let input = fromRow(snapshot);
-    carrying = carrying.filter((section) => hasSameSettings(input, oldSettings, section));
+    carrying = carrying.filter((section) => sharesSettings(input, oldSettings, section));
     if (carrying.length === 0) break;
     for (const section of carrying) input = copySettings(input, section, newSettings);
     writes.push({ kind: "update", id: snapshot.id, settings: input });

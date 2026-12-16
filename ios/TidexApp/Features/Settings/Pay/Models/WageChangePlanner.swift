@@ -142,7 +142,7 @@ enum WageChangePlanner {
     var writes: [WageSnapshotWrite] = []
     for snapshot in later {
       var input = WageSnapshotEditorInput(from: snapshot)
-      carrying.removeAll { !input.hasSameSettings(as: old, in: $0) }
+      carrying.removeAll { !input.sharesSettings(with: old, in: $0) }
       guard !carrying.isEmpty else { break }
       for section in carrying {
         input.copySettings(in: section, from: new)

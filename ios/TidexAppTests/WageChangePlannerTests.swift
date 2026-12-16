@@ -363,6 +363,135 @@ extension WageChangePlannerTests {
   }
 }
 
+// MARK: - Who owns an agreement entry's overtime
+
+extension WageChangePlannerTests {
+  private var agreementOvertime: OvertimeConfig {
+    OvertimeConfig(
+      enabled: true, weeklyThresholdHours: 40, dailyThresholdHours: 9,
+      rules: OvertimeConfig.seededDefaults.rules)
+  }
+
+  private func overtimeEntry(id: String, fromDate: String? = nil, follows: Bool?) -> WageSnapshot {
+    TestFixtures.agreementWageSnapshot(
+      id: id, fromDate: fromDate, supplements: [],
+      overtime: agreementOvertime.markingAgreement(follows))
+  }
+
+  func testAnExplicitUpdateFromTheAgreementWritesTheMarkerEvenWhenTheValuesMatch() throws {
+    for stored in [false, nil] as [Bool?] {
+      let entry = overtimeEntry(id: "entry", follows: stored)
+      var settings = WageSnapshotEditorInput(from: entry)
+      settings.overtime = agreementOvertime.markingAgreement(true)
+
+      let writes = try WageChangePlanner.writes(
+        for: .correcting(snapshotId: "entry"), settings: settings, in: [entry])
+
+      guard case .update(_, let written)? = writes.first else {
+        return XCTFail(
+          "The marker change was dropped for a stored marker of \(String(describing: stored))")
+      }
+      XCTAssertEqual(written.overtime, agreementOvertime.markingAgreement(true))
+    }
+  }
+
+  func testSwitchingAnAgreementToCustomPayDropsTheMarkerAndKeepsTheDailyLimit() throws {
+    let entry = overtimeEntry(id: "entry", follows: true)
+    var draft = WageEditorDraft(source: entry, canUseTariff: true)
+    draft.usePreset = false
+
+    let writes = try WageChangePlanner.writes(
+      for: .correcting(snapshotId: "entry"), settings: draft.input(fromDate: nil), in: [entry])
+
+    guard case .update(_, let written)? = writes.first else { return XCTFail("Nothing written") }
+    XCTAssertNil(written.tariffTypeId)
+    XCTAssertEqual(written.overtime, agreementOvertime.markingAgreement(nil))
+    XCTAssertEqual(written.overtime.dailyThresholdHours, 9)
+  }
+
+  func testUntouchedOvertimeIsNeitherWrittenNorCarriedForward() throws {
+    for stored in [true, false, nil] as [Bool?] {
+      let first = overtimeEntry(id: "first", follows: stored)
+      let later = overtimeEntry(id: "later", fromDate: "2027-01-01", follows: stored)
+      var draft = WageEditorDraft(source: first, canUseTariff: true)
+      XCTAssertEqual(
+        try WageChangePlanner.writes(
+          for: .correcting(snapshotId: "first"), settings: draft.input(fromDate: nil),
+          in: [first, later]),
+        [])
+
+      draft.taxEnabled = true
+      draft.taxPercentage = 30
+      let writes = try WageChangePlanner.writes(
+        for: .correcting(snapshotId: "first"), settings: draft.input(fromDate: nil),
+        in: [first, later])
+      let result = applying(writes, to: [first, later])
+      XCTAssertEqual(result.map(\.overtime), [first.overtime, later.overtime])
+      XCTAssertEqual(writes.count, 2, "The tax change still reaches the later entry")
+    }
+  }
+
+  func testAChangeOfOwnerReachesLaterEntriesWithTheOldOwnerOrNone() throws {
+    let first = overtimeEntry(id: "first", follows: false)
+    let same = overtimeEntry(id: "same", fromDate: "2027-01-01", follows: false)
+    // An older build saved this one without its owner.
+    let unmarked = overtimeEntry(id: "unmarked", fromDate: "2027-02-01", follows: nil)
+    var settings = WageSnapshotEditorInput(from: first)
+    settings.overtime = agreementOvertime.markingAgreement(true)
+
+    let writes = try WageChangePlanner.writes(
+      for: .correcting(snapshotId: "first"), settings: settings, in: [first, same, unmarked])
+    let result = applying(writes, to: [first, same, unmarked])
+
+    XCTAssertEqual(result.map(\.overtime.followsAgreement), [true, true, true])
+  }
+
+  func testAChangeOfOwnerStopsAtALaterEntryWithAnotherOwner() throws {
+    let first = overtimeEntry(id: "first", follows: false)
+    let other = overtimeEntry(id: "other", fromDate: "2027-01-01", follows: true)
+    let after = overtimeEntry(id: "after", fromDate: "2027-02-01", follows: false)
+    var settings = WageSnapshotEditorInput(from: first)
+    settings.overtime = agreementOvertime.markingAgreement(true)
+
+    let writes = try WageChangePlanner.writes(
+      for: .correcting(snapshotId: "first"), settings: settings, in: [first, other, after])
+    let result = applying(writes, to: [first, other, after])
+
+    XCTAssertEqual(writes.count, 1)
+    XCTAssertEqual(result.map(\.overtime.followsAgreement), [true, true, false])
+  }
+
+  func testAnOvertimeEditReachesALaterEntryAnOlderBuildSavedWithoutItsOwner() throws {
+    let first = overtimeEntry(id: "first", follows: true)
+    let unmarked = overtimeEntry(id: "unmarked", fromDate: "2027-01-01", follows: nil)
+    var settings = WageSnapshotEditorInput(from: first)
+    settings.overtime = OvertimeConfig(
+      enabled: true, weeklyThresholdHours: 37.5, dailyThresholdHours: 9,
+      rules: OvertimeConfig.seededDefaults.rules, followsAgreement: false)
+
+    let writes = try WageChangePlanner.writes(
+      for: .correcting(snapshotId: "first"), settings: settings, in: [first, unmarked])
+    let result = applying(writes, to: [first, unmarked])
+
+    XCTAssertEqual(result[1].overtime, settings.overtime)
+  }
+
+  func testOvertimeCarriedToALaterCustomPayEntryKeepsItsDailyLimitWithoutAnOwner() throws {
+    let first = overtimeEntry(id: "first", follows: false)
+    let custom = TestFixtures.wageSnapshot(
+      id: "custom", fromDate: "2027-01-01", overtime: agreementOvertime)
+    var settings = WageSnapshotEditorInput(from: first)
+    settings.overtime = agreementOvertime.markingAgreement(true)
+
+    let writes = try WageChangePlanner.writes(
+      for: .correcting(snapshotId: "first"), settings: settings, in: [first, custom])
+    let result = applying(writes, to: [first, custom])
+
+    // The server would drop the daily limit from custom pay marked as the agreement's.
+    XCTAssertEqual(result[1].overtime, agreementOvertime)
+  }
+}
+
 final class WageEditorDraftTests: XCTestCase {
   private let agreement = SupplementRule(days: [6], from: "00:00", to: "24:00", rate: 40)
   private let local = SupplementRule(
@@ -605,6 +734,48 @@ final class WageEditorDraftTests: XCTestCase {
     }
     draft.overtimeDailyThresholdHours = 24
     XCTAssertTrue(draft.canSave)
+  }
+
+  // MARK: - First day of the daily limit
+
+  private func entryWithDailyLimitFrom() -> WageSnapshot {
+    TestFixtures.wageSnapshot(
+      overtime: OvertimeConfig(
+        enabled: true, weeklyThresholdHours: 40, dailyThresholdHours: 9,
+        dailyThresholdFrom: "2027-01-01", rules: OvertimeConfig.seededDefaults.rules))
+  }
+
+  func testTheDailyLimitStartDateSurvivesEditingAnotherOvertimeField() {
+    var draft = WageEditorDraft(source: entryWithDailyLimitFrom(), canUseTariff: false)
+    draft.overtimeThresholdHours = 37.5
+
+    let saved = draft.input(fromDate: nil).overtime
+    XCTAssertEqual(saved.weeklyThresholdHours, 37.5)
+    XCTAssertEqual(saved.dailyThresholdFrom, "2027-01-01")
+  }
+
+  func testTheDailyLimitStartDateIsDroppedWithTheLimitAndRestoredWithIt() {
+    var draft = WageEditorDraft(source: entryWithDailyLimitFrom(), canUseTariff: false)
+    draft.countsOvertimePerDay = false
+    XCTAssertNil(draft.input(fromDate: nil).overtime.dailyThresholdFrom)
+
+    draft.countsOvertimePerDay = true
+    XCTAssertEqual(draft.input(fromDate: nil).overtime.dailyThresholdFrom, "2027-01-01")
+  }
+
+  func testADailyLimitOfOtherHoursCountsOnEveryDay() {
+    var draft = WageEditorDraft(source: entryWithDailyLimitFrom(), canUseTariff: false)
+    draft.overtimeDailyThresholdHours = 8
+    XCTAssertNil(draft.input(fromDate: nil).overtime.dailyThresholdFrom)
+
+    draft.overtimeDailyThresholdHours = 9
+    XCTAssertEqual(draft.input(fromDate: nil).overtime.dailyThresholdFrom, "2027-01-01")
+  }
+
+  func testAnUntouchedDailyLimitStartDateSavesAsStored() {
+    let entry = entryWithDailyLimitFrom()
+    let draft = WageEditorDraft(source: entry, canUseTariff: false)
+    XCTAssertEqual(draft.input(fromDate: nil).overtime, entry.overtime)
   }
   // swiftlint:disable:next file_length
 }
