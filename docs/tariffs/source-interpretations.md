@@ -59,7 +59,7 @@ The appendix doesn't say whether section 3 and section 5 add up when both cover 
 - Retail section 14.3, which the appendix replaces, is one scale with one rate for each hour.
 - No Arbeidsretten ruling on the point was found.
 
-The catalogue therefore puts the kiosk rules in one group and pays the higher rate. Sunday 02:00-04:00 at level 1 under one year pays 2 × (195.04 + 115) = 620.08. If both add up it would be 840.08. The same applies to the 45 kr evening on a public holiday from Monday to Saturday, which pays 115 kr. The coverage note tells a worker whose payslip pays both to add a local night supplement set to add on top.
+The catalogue therefore puts the kiosk rules in one group and pays the higher rate. Sunday 02:00-04:00 at level 1 under one year pays 2 × (195.04 + 115) = 620.08. If both add up it would be 840.08. The same applies to the 45 kr evening on a public holiday from Monday to Saturday, which pays 115 kr. The coverage note tells a worker whose payslip pays both to add a local supplement for only those hours, such as 110 kr on Sundays from 00:00 to 06:00, set to add on top. A local rule on every night would add 110 kr to weekday nights too, which no reading owes.
 
 ### Other open readings
 

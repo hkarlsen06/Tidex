@@ -88,13 +88,13 @@ const noteEn = (week: string, extra: string) =>
   `Kiosk appendix to the HK–Virke retail agreement, ${week}-hour week. ${extra}Rates include the seniority supplement. ` +
   "There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, " +
   "and all work on Sundays, public holidays and Easter Eve, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. " +
-  "The agreement doesn't say whether two of these add up in the same hour, so Tidex pays the higher one. If your payslip pays both, add your own supplement and choose to add it on top of other supplements. " +
+  "The agreement doesn't say whether two of these add up in the same hour, so Tidex pays the higher one. If your payslip pays both, add your own supplement for only those hours, such as 110 kr on Sundays from 00:00 to 06:00, and choose to add it on top of other supplements. " +
   `Overtime starts after 9 hours in a day or ${week} hours in a week.`;
 const noteNb = (week: string, extra: string) =>
   `Kioskbilaget til Landsoverenskomsten HK–Virke, ${week} timers uke. ${extra}Satsene inkluderer ansiennitetstillegget. ` +
   "Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, " +
   "og alt arbeid på søndager, helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. " +
-  "Avtalen sier ikke om to av disse legges sammen i samme time, så Tidex betaler det høyeste. Hvis lønnsslippen din betaler begge, legg til et eget tillegg og velg å legge det oppå andre tillegg. " +
+  "Avtalen sier ikke om to av disse legges sammen i samme time, så Tidex betaler det høyeste. Hvis lønnsslippen din betaler begge, legg til et eget tillegg bare for de timene, for eksempel 110 kr på søndager kl. 00–06, og velg å legge det oppå andre tillegg. " +
   `Overtid begynner etter 9 timer på en dag eller ${week} timer i uken.`;
 
 export const kioskTariffs: CatalogueEntry[] = [
