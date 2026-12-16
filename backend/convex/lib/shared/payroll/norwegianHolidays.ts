@@ -34,10 +34,10 @@ export function getNorwegianHolidays(year: number): NorwegianHoliday[] {
   const holidays: NorwegianHoliday[] = [
     {
       date: `${year}-01-01`,
-      nameNO: "Forste nyttarsdag",
+      nameNO: "Første nyttårsdag",
       nameEN: "New Year's Day",
     },
-    { date: `${year}-05-01`, nameNO: "Forste mai", nameEN: "Labour Day" },
+    { date: `${year}-05-01`, nameNO: "Første mai", nameEN: "Labour Day" },
     {
       date: `${year}-05-17`,
       nameNO: "Grunnlovsdag",
@@ -45,13 +45,13 @@ export function getNorwegianHolidays(year: number): NorwegianHoliday[] {
     },
     {
       date: `${year}-12-25`,
-      nameNO: "Forste juledag",
+      nameNO: "Første juledag",
       nameEN: "Christmas Day",
     },
     { date: `${year}-12-26`, nameNO: "Andre juledag", nameEN: "Boxing Day" },
     {
       date: formatDateISO(addDays(easter, -3)),
-      nameNO: "Skjaertorsdag",
+      nameNO: "Skjærtorsdag",
       nameEN: "Maundy Thursday",
     },
     {
@@ -61,12 +61,12 @@ export function getNorwegianHolidays(year: number): NorwegianHoliday[] {
     },
     {
       date: formatDateISO(easter),
-      nameNO: "Forste paskedag",
+      nameNO: "Første påskedag",
       nameEN: "Easter Sunday",
     },
     {
       date: formatDateISO(addDays(easter, 1)),
-      nameNO: "Andre paskedag",
+      nameNO: "Andre påskedag",
       nameEN: "Easter Monday",
     },
     {
@@ -76,7 +76,7 @@ export function getNorwegianHolidays(year: number): NorwegianHoliday[] {
     },
     {
       date: formatDateISO(addDays(easter, 49)),
-      nameNO: "Forste pinsedag",
+      nameNO: "Første pinsedag",
       nameEN: "Whit Sunday",
     },
     {
