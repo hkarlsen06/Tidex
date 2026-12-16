@@ -151,6 +151,6 @@ Done on 2026-11-21:
 
 OpenAI scans the live server daily, so tool changes reach ChatGPT once they pass its automated checks, with no new ZIP. A change to the package needs a higher `version`, a new ZIP uploaded in the OpenAI Platform dashboard and another review.
 
-## Open questions
+## Claude plugin
 
-- Claude's connector directory listing needs its own review and submission.
+`backend/claude-plugin/` is the listing Anthropic's Claude directory reviews. `.claude-plugin/plugin.json` holds the name (the slug), the one-liner, the author and the links. `README.md` holds the description. `.mcp.json` names the production server. Anthropic's review rejects a listing whose README or manifest doesn't say in plain words which tools send, delete or change access, so a new tool of that kind needs a line in the README's list and a higher `version`.

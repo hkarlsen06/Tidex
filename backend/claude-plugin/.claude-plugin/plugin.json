@@ -1,0 +1,13 @@
+{
+  "name": "tidex",
+  "version": "1.0.1",
+  "description": "Read and manage your Tidex shifts, pay, after-tax earnings and friends from Claude.",
+  "author": {
+    "name": "Tidex",
+    "email": "contact@tidex.no",
+    "url": "https://tidex.no"
+  },
+  "homepage": "https://tidex.no/en/ai/",
+  "license": "Proprietary",
+  "keywords": ["shifts", "schedule", "pay", "salary", "tax", "timesheet", "norway"]
+}
