@@ -16,6 +16,8 @@ export type EditorRule = {
   rate?: number;
   percent?: number;
   isCustom: boolean;
+  /** A copy of a job rule the user added on top of an agreement. It saves as custom and shows as "Added by you". */
+  local?: true;
   source?: RuleSource;
 };
 
@@ -110,14 +112,17 @@ export function applicableTariffRules(
   const rules = ruleWindows(isoWeekdayOf(shift.date), tariff as readonly Rule[], shift.date, shift.start)
     .filter((w) => w.to > start && w.from < end)
     .map((w): EditorRule => {
-      const { days: _, rate, percent, dates: _d, excludedDates: _e, shiftStartDates: _s, excludedShiftStartDates: _x, ...kept } = w.rule;
+      // `origin` never reaches a shift's own rules: the server would treat the shift as needing the newest app.
+      const { days: _, rate, percent, dates: _d, excludedDates: _e, shiftStartDates: _s, excludedShiftStartDates: _x, origin, ...kept } = w.rule;
+      const local = origin === "local";
       return {
         key: key(),
         from: clockTime(Math.max(start, w.from), false),
         to: clockTime(Math.min(end, w.to), true),
         ...(rate !== undefined ? { rate } : {}),
         ...(percent !== undefined ? { percent } : {}),
-        isCustom: false,
+        isCustom: local,
+        ...(local ? { local: true as const } : {}),
         source: { ...kept, from: w.rule.from, to: w.rule.to },
       };
     });
@@ -177,7 +182,7 @@ export function supplementsToSave(state: {
   const { visible, hidden, hadCustom, modified } = state;
   if (visible.length === 0 && hidden.length === 0 && (hadCustom || modified)) return { rules: [] };
   if (visible.length === 0 && !hadCustom) return null;
-  if (!hadCustom && visible.every((rule) => !rule.isCustom) && sameRules(visible, state.tariffApplicable)) return null;
+  if (!hadCustom && visible.every((rule) => !rule.isCustom || rule.local) && sameRules(visible, state.tariffApplicable)) return null;
   return { rules: [...visible, ...hidden].map(stored) };
 }
 

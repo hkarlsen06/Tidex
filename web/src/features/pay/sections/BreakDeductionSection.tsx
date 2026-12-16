@@ -5,10 +5,11 @@ import { cn } from "@/ui/cn";
 import { Collapse } from "@/ui/Collapse";
 import { Toggle } from "@/ui/List";
 import { radioNavigation } from "@/ui/radioNavigation";
+import { DEFAULT_BREAK_OFFSET_MINUTES } from "../model/draft";
 import type { BreakMethod } from "../model/types";
 import { Stepper } from "./controls";
 
-export type BreakDeductionValue = { enabled: boolean; method: BreakMethod; thresholdHours: number; deductionMinutes: number };
+export type BreakDeductionValue = { enabled: boolean; method: BreakMethod; thresholdHours: number; deductionMinutes: number; offsetMinutes: number | null };
 
 export type BreakDeductionSectionProps = BreakDeductionValue & {
   onChange: (patch: Partial<BreakDeductionValue>) => void;
@@ -19,6 +20,7 @@ const METHODS = [
   { value: "proportional", title: "settings.pay.break.method.proportional", description: "settings.pay.break.methodDesc.proportional" },
   { value: "base_only", title: "settings.pay.break.method.baseOnly", description: "settings.pay.break.methodDesc.baseOnly" },
   { value: "end_of_shift", title: "settings.pay.break.method.endOfShift", description: "settings.pay.break.methodDesc.endOfShift" },
+  { value: "fixed_offset", title: "settings.pay.break.method.fixedOffset", description: "settings.pay.break.methodDesc.fixedOffset" },
 ] as const;
 
 const methodTitle = (method: BreakMethod) =>
@@ -30,8 +32,18 @@ function formatThreshold(hours: number): string {
 }
 const formatDeduction = (minutes: number) => t("settings.pay.break.minutes", minutes);
 
+/** "2 hr, 30 min" in the app's language. */
+function formatOffset(totalMinutes: number): string {
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  const DurationFormat = (Intl as unknown as { DurationFormat?: new (locale: string, options: object) => { format(duration: object): string } }).DurationFormat;
+  if (DurationFormat) return new DurationFormat(currentLocale(), { style: "short" }).format({ hours, minutes });
+  const unit = (value: number, name: string) => new Intl.NumberFormat(currentLocale(), { style: "unit", unit: name, unitDisplay: "short" }).format(value);
+  return [hours ? unit(hours, "hour") : null, minutes || !hours ? unit(minutes, "minute") : null].filter(Boolean).join(", ");
+}
+
 /** Port of BreakDeductionSection.swift. */
-export function BreakDeductionSection({ enabled, method, thresholdHours, deductionMinutes, onChange }: BreakDeductionSectionProps) {
+export function BreakDeductionSection({ enabled, method, thresholdHours, deductionMinutes, offsetMinutes, onChange }: BreakDeductionSectionProps) {
   const [advanced, setAdvanced] = useState(false);
   // A break method of `none` with deduction on means proportional.
   const shownMethod: BreakMethod = method === "none" ? "proportional" : method;
@@ -106,6 +118,20 @@ export function BreakDeductionSection({ enabled, method, thresholdHours, deducti
                     );
                   })}
                 </div>
+                <Collapse open={shownMethod === "fixed_offset"}>
+                  <div className="flex flex-col gap-1.5 pb-1">
+                    <StepperField
+                      label={t("settings.pay.editor.breakOffset")}
+                      text={formatOffset(offsetMinutes ?? DEFAULT_BREAK_OFFSET_MINUTES)}
+                      value={offsetMinutes ?? DEFAULT_BREAK_OFFSET_MINUTES}
+                      min={0}
+                      max={720}
+                      step={15}
+                      onChange={(next) => onChange({ offsetMinutes: next })}
+                    />
+                    <p className="text-footnote text-text-2">{t("settings.pay.editor.breakOffsetFooter")}</p>
+                  </div>
+                </Collapse>
                 <p className="text-footnote text-text-2">{t("settings.pay.editor.breakMethodGuidance")}</p>
               </div>
             </Collapse>

@@ -5,7 +5,8 @@ import type { WageSnapshotRow } from "@/data/reads";
 import { currentLanguage } from "@/i18n";
 import { DISABLED_OVERTIME, isOvertimeValidForEditing, overtimeConfigFromDraft, overtimeDraftFromConfig } from "./overtime";
 import { copySettings, hasSameSettings, sameValue, settingsFromRow } from "./settings";
-import { supplementDraftFromRule, supplementDraftToRule, withUserCombinations } from "./supplements";
+import { agreementRules, isLocalRule } from "./supplementOrigin";
+import { isLocalDraft, supplementDraftFromRule, supplementDraftToRule, withUserCombinations } from "./supplements";
 import { SNAPSHOT_SECTIONS } from "./types";
 
 /** The wage editor's working state. Update it only through the functions in this file or plain spreads. */
@@ -21,17 +22,22 @@ export type WageDraft = {
   tariffTypeId: string | null;
   tariffVersion: TariffVersion | null;
   isLoadingTariff: boolean;
+  /** Every row of the entry's rules. On an agreement only the rows tagged `origin: "local"` are saved; the agreement's own rules come from the tariff. */
   supplements: SupplementRuleDraft[];
   overtime: OvertimeDraft;
   breakEnabled: boolean;
   breakMethod: SnapshotSettings["breakMethod"];
   breakThresholdHours: number;
   breakDeductionMinutes: number;
+  /** Minutes after the shift starts when the break begins, for the fixed_offset method. */
+  breakOffsetMinutes: number | null;
   taxEnabled: boolean;
   taxPercentage: number;
   /** What `load` set, so untouched supplements and overtime save exactly as stored. */
   untouched: {
     supplements: { rows: SupplementRuleDraft[]; saved: { rules: SupplementRule[] } } | null;
+    /** The local rows an agreement entry opened with. */
+    local: { rows: SupplementRuleDraft[]; saved: SupplementRule[] } | null;
     overtime: { edited: OvertimeDraft; saved: SnapshotSettings["overtime"] } | null;
   };
 };
@@ -65,7 +71,11 @@ export function offersAgreements(
 }
 
 function load(draft: WageDraft, input: SnapshotSettings): WageDraft {
-  const supplements = withUserCombinations(input.supplements.rules).map(supplementDraftFromRule);
+  // Only the agreement's rules take the user's combinations: a local rule has none to resolve.
+  const supplements = [...withUserCombinations(agreementRules(input.supplements.rules)), ...input.supplements.rules.filter(isLocalRule)].map(
+    supplementDraftFromRule,
+  );
+  const localRows = supplements.filter(isLocalDraft);
   const overtime = overtimeDraftFromConfig(input.overtime);
   return {
     ...draft,
@@ -82,9 +92,11 @@ function load(draft: WageDraft, input: SnapshotSettings): WageDraft {
     breakMethod: input.breakMethod,
     breakThresholdHours: input.breakThresholdHours,
     breakDeductionMinutes: input.breakDeductionMinutes,
+    breakOffsetMinutes: input.breakOffsetMinutes,
     untouched: {
       // Switching an agreement entry to custom pay saves the rows, which carry the user's combinations.
       supplements: input.wageLevel === null ? { rows: supplements, saved: input.supplements } : null,
+      local: { rows: localRows, saved: input.supplements.rules.filter(isLocalRule) },
       overtime: { edited: overtime, saved: input.overtime },
     },
   };
@@ -109,9 +121,10 @@ export function createDraft(source: SnapshotRow | null, canUseTariff: boolean): 
     breakMethod: "proportional",
     breakThresholdHours: 5.5,
     breakDeductionMinutes: 30,
+    breakOffsetMinutes: null,
     taxEnabled: false,
     taxPercentage: 0,
-    untouched: { supplements: null, overtime: null },
+    untouched: { supplements: null, local: null, overtime: null },
   };
   if (source === null) return empty;
   return { ...load(empty, settingsFromRow(source)), usesSavedTariffRates: source.wage_level != null };
@@ -125,8 +138,30 @@ export function resolvedSupplements(draft: WageDraft): { rules: SupplementRule[]
     if (untouched !== null && sameValue(untouched.rows, draft.supplements)) return untouched.saved;
     return { rules: draft.supplements.map(supplementDraftToRule) };
   }
-  if (draft.usesSavedTariffRates) return draft.savedTariffSupplements;
-  return draft.tariffVersion?.supplements ?? { rules: [] };
+  // The agreement's rules follow the tariff level and version. The user's local rules stay.
+  const agreement = draft.usesSavedTariffRates ? draft.savedTariffSupplements : (draft.tariffVersion?.supplements ?? { rules: [] });
+  const rows = draft.supplements.filter(isLocalDraft);
+  const untouched = draft.untouched.local;
+  const local = untouched !== null && sameValue(untouched.rows, rows) ? untouched.saved : rows.map(supplementDraftToRule);
+  return { ...agreement, rules: [...agreementRules(agreement.rules), ...local] };
+}
+
+export type BreakPatch = { enabled?: boolean; method?: SnapshotSettings["breakMethod"]; thresholdHours?: number; deductionMinutes?: number; offsetMinutes?: number | null };
+
+/** The offset the fixed_offset method starts at, in minutes after the shift starts. */
+export const DEFAULT_BREAK_OFFSET_MINUTES = 120;
+
+/** The draft with the break fields the section changed. Picking fixed_offset with no saved offset starts at two hours. */
+export function applyBreakPatch(draft: WageDraft, patch: BreakPatch): WageDraft {
+  const method = patch.method ?? draft.breakMethod;
+  return {
+    ...draft,
+    breakEnabled: patch.enabled ?? draft.breakEnabled,
+    breakMethod: method,
+    breakThresholdHours: patch.thresholdHours ?? draft.breakThresholdHours,
+    breakDeductionMinutes: patch.deductionMinutes ?? draft.breakDeductionMinutes,
+    breakOffsetMinutes: patch.offsetMinutes ?? (method === "fixed_offset" ? (draft.breakOffsetMinutes ?? DEFAULT_BREAK_OFFSET_MINUTES) : draft.breakOffsetMinutes),
+  };
 }
 
 export function canSaveDraft(draft: WageDraft): boolean {
@@ -162,6 +197,7 @@ export function draftSettings(draft: WageDraft, fromDate: string | null): Snapsh
     breakMethod: draft.breakEnabled && draft.breakMethod === "none" ? "proportional" : draft.breakMethod,
     breakThresholdHours: draft.breakThresholdHours,
     breakDeductionMinutes: draft.breakDeductionMinutes,
+    breakOffsetMinutes: draft.breakMethod === "fixed_offset" ? (draft.breakOffsetMinutes ?? DEFAULT_BREAK_OFFSET_MINUTES) : null,
     tariffTypeId: usesTariff ? (draft.usesSavedTariffRates ? (draft.source?.tariff_type_id ?? null) : draft.tariffTypeId) : null,
   };
 }
@@ -201,7 +237,8 @@ export function rebasingUneditedSettings(current: SnapshotSettings, previous: Sn
     const untouched =
       hasSameSettings(current, original, section) ||
       // A custom job's editor shows copied agreement rules with the user's combinations.
-      (section === "supplements" && sameValue(current.supplements.rules, withUserCombinations(original.supplements.rules)));
+      (section === "supplements" &&
+        sameValue(agreementRules(current.supplements.rules), withUserCombinations(agreementRules(original.supplements.rules))));
     if (untouched) result = copySettings(result, section, replacement);
   }
   return result;

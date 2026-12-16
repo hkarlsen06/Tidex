@@ -9,6 +9,21 @@ const night = { days: [1, 2, 3, 4, 5, 6, 7], from: "22:00", to: "06:00", percent
 const saturday = { days: [6], from: "13:00", to: "24:00", rate: 45 } as SupplementRule;
 
 describe("shift supplements editor", () => {
+  test("a shift's copy of the job's rules never carries origin, and a local rule is the user's own", () => {
+    const local = { days: [1, 2, 3, 4, 5], from: "18:00", to: "24:00", rate: 12, origin: "local" } as SupplementRule;
+    const rules = applicableTariffRules({ date: "2026-12-03", start: "16:00", end: "23:00" }, [evening, local], key);
+    const saved = supplementsToSave({ visible: rules, hidden: [], hadCustom: true, modified: true, tariffApplicable: rules });
+    expect(saved!.rules.some((rule) => "origin" in rule)).toBe(false);
+    expect(rules.map((rule) => rule.isCustom)).toEqual([false, true]);
+    expect(rules[1]!.local).toBe(true);
+  });
+
+  test("saving a shift untouched keeps the job's supplements even when some are local", () => {
+    const local = { days: [1, 2, 3, 4, 5], from: "19:00", to: "23:00", rate: 12, origin: "local" } as SupplementRule;
+    const rules = applicableTariffRules({ date: "2026-12-03", start: "16:00", end: "23:00" }, [evening, local], key);
+    expect(supplementsToSave({ visible: rules, hidden: [], hadCustom: false, modified: false, tariffApplicable: rules })).toBeNull();
+  });
+
   test("the job's rules are clipped to a weekday evening shift", () => {
     const rules = applicableTariffRules({ date: "2026-12-03", start: "16:00", end: "23:00" }, [evening, night, saturday], key);
     expect(rules.map(({ from, to, rate, percent }) => ({ from, to, rate, percent }))).toEqual([

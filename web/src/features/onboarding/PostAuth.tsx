@@ -76,6 +76,7 @@ const snapshotOf = (baseline: ReturnType<typeof baselineInput>, jobId: string): 
   break_method: baseline.breakMethod,
   break_threshold_hours: baseline.breakThresholdHours,
   break_deduction_minutes: baseline.breakDeductionMinutes,
+  break_offset_minutes: baseline.breakOffsetMinutes,
 });
 
 /** PostAuthOnboardingView: purpose, job, wage, then the result of the save. */

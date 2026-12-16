@@ -82,7 +82,16 @@ export function supplementDraftToRule(draft: SupplementRuleDraft): SupplementRul
     shiftStartBefore: source?.shiftStartBefore,
     minimumRate: source?.minimumRate,
     percentageBaseRate: source?.percentageBaseRate,
+    origin: source?.origin,
   });
+}
+
+export const isLocalDraft = (draft: SupplementRuleDraft) => draft.sourceRule?.origin === "local";
+
+/** The draft tagged as a rule the user added on top of an agreement. */
+export function markDraftLocal(draft: SupplementRuleDraft): SupplementRuleDraft {
+  if (isLocalDraft(draft)) return draft;
+  return { ...draft, sourceRule: { ...(draft.sourceRule ?? supplementDraftToRule(draft)), origin: "local" } };
 }
 
 export const draftCombination = (draft: SupplementRuleDraft) => combinationOf(draft.sourceRule?.stackingGroup);

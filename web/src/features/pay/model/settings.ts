@@ -4,9 +4,10 @@ import { PRESET_SUPPLEMENT_RULES, snapshotForDate } from "@payroll";
 import type { WageSnapshotRow } from "@/data/reads";
 import type { NewRow, RowChanges, ClearableColumn } from "@/data/writes";
 import { DISABLED_OVERTIME, normalizeOvertime } from "./overtime";
+import { agreementRules, localRules } from "./supplementOrigin";
 import { SNAPSHOT_SECTIONS, type BreakMethod, type SnapshotSection, type SnapshotSettings } from "./types";
 
-const BREAK_METHODS = new Set<BreakMethod>(["proportional", "base_only", "end_of_shift", "none"]);
+const BREAK_METHODS = new Set<BreakMethod>(["proportional", "base_only", "end_of_shift", "fixed_offset", "none"]);
 
 /** The snapshot's break method, proportional when missing or unknown (BreakMethod decoding). */
 export function rowBreakMethod(row: Pick<WageSnapshotRow, "break_method">): BreakMethod {
@@ -29,6 +30,7 @@ export function settingsFromRow(row: WageSnapshotRow): SnapshotSettings {
     breakMethod,
     breakThresholdHours: row.break_threshold_hours ?? 5.5,
     breakDeductionMinutes: row.break_deduction_minutes ?? 30,
+    breakOffsetMinutes: breakMethod === "fixed_offset" ? (row.break_offset_minutes ?? null) : null,
     tariffTypeId: row.tariff_type_id ?? null,
   };
 }
@@ -47,6 +49,7 @@ export function defaultSettings(fromDate: string | null): SnapshotSettings {
     breakMethod: "proportional",
     breakThresholdHours: 5.5,
     breakDeductionMinutes: 30,
+    breakOffsetMinutes: null,
     tariffTypeId: null,
   };
 }
@@ -73,7 +76,9 @@ export function hasSameSettings(a: SnapshotSettings, b: SnapshotSettings, sectio
     case "wage":
       return a.hourlyWage === b.hourlyWage && a.wageLevel === b.wageLevel && a.tariffTypeId === b.tariffTypeId;
     case "supplements":
-      return sameValue(a.supplements, b.supplements);
+      return sameValue(agreementRules(a.supplements.rules), agreementRules(b.supplements.rules));
+    case "localSupplements":
+      return sameValue(localRules(a.supplements.rules), localRules(b.supplements.rules));
     case "overtime":
       return sameValue(normalizeOvertime(a.overtime), normalizeOvertime(b.overtime));
     case "tax":
@@ -83,7 +88,8 @@ export function hasSameSettings(a: SnapshotSettings, b: SnapshotSettings, sectio
         a.breakEnabled === b.breakEnabled &&
         a.breakMethod === b.breakMethod &&
         a.breakThresholdHours === b.breakThresholdHours &&
-        a.breakDeductionMinutes === b.breakDeductionMinutes
+        a.breakDeductionMinutes === b.breakDeductionMinutes &&
+        (a.breakMethod !== "fixed_offset" || a.breakOffsetMinutes === b.breakOffsetMinutes)
       );
   }
 }
@@ -94,7 +100,9 @@ export function copySettings(target: SnapshotSettings, section: SnapshotSection,
     case "wage":
       return { ...target, hourlyWage: source.hourlyWage, wageLevel: source.wageLevel, tariffTypeId: source.tariffTypeId };
     case "supplements":
-      return { ...target, supplements: source.supplements };
+      return { ...target, supplements: { ...source.supplements, rules: [...agreementRules(source.supplements.rules), ...localRules(target.supplements.rules)] } };
+    case "localSupplements":
+      return { ...target, supplements: { ...target.supplements, rules: [...agreementRules(target.supplements.rules), ...localRules(source.supplements.rules)] } };
     case "overtime":
       return { ...target, overtime: source.overtime };
     case "tax":
@@ -106,6 +114,7 @@ export function copySettings(target: SnapshotSettings, section: SnapshotSection,
         breakMethod: source.breakMethod,
         breakThresholdHours: source.breakThresholdHours,
         breakDeductionMinutes: source.breakDeductionMinutes,
+        breakOffsetMinutes: source.breakOffsetMinutes,
       };
   }
 }
@@ -134,6 +143,7 @@ export function snapshotColumns(settings: SnapshotSettings) {
     break_method: settings.breakMethod,
     break_threshold_hours: settings.breakThresholdHours,
     break_deduction_minutes: Math.round(settings.breakDeductionMinutes),
+    break_offset_minutes: settings.breakMethod === "fixed_offset" ? (settings.breakOffsetMinutes ?? undefined) : undefined,
   };
 }
 
@@ -146,6 +156,6 @@ export function snapshotUpdate(settings: SnapshotSettings): {
   clear: ClearableColumn<"wage_snapshots">[];
 } {
   const columns = snapshotColumns(settings);
-  const clear = (["from_date", "wage_level", "tariff_type_id"] as const).filter((k) => columns[k] === undefined);
+  const clear = (["from_date", "wage_level", "tariff_type_id", "break_offset_minutes"] as const).filter((k) => columns[k] === undefined);
   return { set: columns as RowChanges<"wage_snapshots">, clear: clear as ClearableColumn<"wage_snapshots">[] };
 }

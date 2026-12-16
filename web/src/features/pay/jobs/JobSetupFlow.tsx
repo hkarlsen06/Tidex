@@ -39,6 +39,7 @@ export function baselineInput(draft: WageDraft): BaselineInput {
     breakMethod: "proportional",
     breakThresholdHours: 5.5,
     breakDeductionMinutes: 30,
+    breakOffsetMinutes: null,
   };
 }
 

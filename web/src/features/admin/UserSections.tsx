@@ -142,14 +142,15 @@ function SnapshotFacts({ snapshot, currency }: { snapshot: Snapshot; currency: s
   const taxOn = snapshot.tax_enabled ?? false;
   const breakOn = snapshot.break_enabled ?? true;
   const method = snapshot.break_method ?? "proportional";
-  const methodText = { proportional: "proportional", base_only: "from base pay first", end_of_shift: "from end of shift", none: "none" }[method];
+  const methodText = { proportional: "proportional", base_only: "from base pay first", end_of_shift: "from end of shift", fixed_offset: "at a set time", none: "none" }[method];
+  const offset = method === "fixed_offset" ? `, starting ${snapshot.break_offset_minutes ?? "?"} min after the shift starts` : "";
   const hours = new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).format(snapshot.break_threshold_hours ?? 5.5);
   return (
     <>
       <Fact label="Hourly wage">{formatMoney(snapshot.hourly_wage, currency, { decimals: true })}</Fact>
       <Fact label="Wage source">{snapshot.tariff_type_id ? (snapshot.wage_level !== undefined ? `${snapshot.tariff_type_id}, level ${snapshot.wage_level}` : snapshot.tariff_type_id) : "Custom wage"}</Fact>
       <Fact label="Tax">{taxOn ? pct(snapshot.tax_percentage ?? 0) : "Off"}</Fact>
-      <Fact label="Break">{breakOn && method !== "none" ? `${snapshot.break_deduction_minutes ?? 30} min over ${hours} h, ${methodText}` : "Off"}</Fact>
+      <Fact label="Break">{breakOn && method !== "none" ? `${snapshot.break_deduction_minutes ?? 30} min over ${hours} h, ${methodText}${offset}` : "Off"}</Fact>
       <Fact label="Overtime">{overtime?.enabled ? `Over ${new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).format(overtime.weeklyThresholdHours ?? 0)} h a week` : "Off"}</Fact>
       {overtime?.enabled && (overtime.rules ?? []).length > 0 && (
         <div className="px-4 py-1">

@@ -33,8 +33,8 @@ export function changing(item: PayChangeItem, agreement: boolean, paidBiweekly: 
 
 const SECTIONS: Record<PayChangeItem, SnapshotSection[]> = {
   wage: ["wage"],
-  payGrade: ["wage", "supplements"],
-  supplements: ["supplements"],
+  payGrade: ["wage", "supplements", "localSupplements"],
+  supplements: ["supplements", "localSupplements"],
   overtime: ["overtime"],
   tax: ["tax"],
   breaks: ["breaks"],

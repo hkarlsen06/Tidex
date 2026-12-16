@@ -5,7 +5,8 @@ import { t } from "@/i18n";
 import { Collapse } from "@/ui/Collapse";
 import { useRowMotion } from "@/ui/rowMotion";
 import { singleSupplementRate, supplementRates } from "../model/supplementRates";
-import { draftCombination, isAddsOnTop, supplementDraftToRule } from "../model/supplements";
+import { agreementRules } from "../model/supplementOrigin";
+import { draftCombination, isAddsOnTop, isLocalDraft, markDraftLocal, supplementDraftToRule } from "../model/supplements";
 import type { SupplementRule, SupplementRuleDraft } from "../model/types";
 import { SupplementRateRow } from "./SupplementRateRow";
 import { ruleSummary } from "./supplementText";
@@ -19,37 +20,82 @@ export type SupplementsEditorSectionProps = {
   currency: string;
 };
 
-/** Port of WageSupplementsEditorSection.swift. Tariff rules are read-only; custom rules can be added, edited and deleted. */
+/**
+ * Port of WageSupplementsEditorSection.swift. On an agreement the agreement's rules are read-only and
+ * the user's local rules (`origin: "local"`) can be added, edited and deleted. On custom pay every rule can be.
+ */
 export function SupplementsEditorSection({ usePreset, presetRules, supplements, onChange, currency }: SupplementsEditorSectionProps) {
   // `null` is closed, "new" adds a rule, a draft edits that rule.
   const [editing, setEditing] = useState<SupplementRuleDraft | "new" | null>(null);
   const rowMotion = useRowMotion();
 
+  const ruleRow = (rule: SupplementRuleDraft) => {
+    const addsOnTop = isAddsOnTop(draftCombination(rule));
+    const rate = singleSupplementRate(supplementDraftToRule(rule));
+    const summary = ruleSummary(rate, addsOnTop);
+    return (
+      <motion.li key={rule.id} {...rowMotion}>
+        <div className="pt-2">
+          <div className="flex items-center gap-3 rounded-lg bg-surface-2 ps-3 pe-1">
+            <SupplementRateRow rate={rate} currency={currency} style="custom" addsOnTop={addsOnTop} />
+            <span className="flex shrink-0">
+              <button
+                type="button"
+                onClick={() => setEditing(rule)}
+                aria-label={t("supplements.editRuleAccessibility", summary)}
+                className="press-control grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface active:bg-surface"
+              >
+                <Pencil className="size-4" aria-hidden />
+              </button>
+              <button
+                type="button"
+                onClick={() => onChange(supplements.filter((r) => r.id !== rule.id))}
+                aria-label={t("supplements.deleteRuleAccessibility", summary)}
+                className="press-control grid size-11 place-items-center rounded-full text-danger hover:bg-surface active:bg-surface"
+              >
+                <Trash2 className="size-4" aria-hidden />
+              </button>
+            </span>
+          </div>
+        </div>
+      </motion.li>
+    );
+  };
+  const addButton = (
+    <button
+      type="button"
+      onClick={() => setEditing("new")}
+      aria-label={t("supplements.addRule")}
+      className="press-control -me-2 grid size-11 place-items-center rounded-full text-link hover:bg-surface-2 active:bg-surface-2"
+    >
+      <Plus className="size-5" aria-hidden />
+    </button>
+  );
+
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-headline text-text">{t("settings.pay.editor.supplementsTitle")}</h2>
-        {!usePreset && (
-          <button
-            type="button"
-            onClick={() => setEditing("new")}
-            aria-label={t("supplements.addRule")}
-            className="press-control -me-2 grid size-11 place-items-center rounded-full text-link hover:bg-surface-2 active:bg-surface-2"
-          >
-            <Plus className="size-5" aria-hidden />
-          </button>
-        )}
+        {!usePreset && addButton}
       </div>
 
       {usePreset ? (
         <>
           <p className="text-footnote text-text-2">{t("settings.pay.editor.supplementsTariff")}</p>
           <ul className="flex flex-col gap-2">
-            {supplementRates(presetRules).map((rate, index) => (
+            {supplementRates(agreementRules(presetRules)).map((rate, index) => (
               <li key={index} className="rounded-lg bg-surface-2 px-3">
                 <SupplementRateRow rate={rate} currency={currency} style="agreement" />
               </li>
             ))}
+          </ul>
+          <div className="mt-4 flex items-center justify-between gap-2">
+            <h3 className="text-subheadline font-semibold text-text">{t("supplements.local")}</h3>
+            {addButton}
+          </div>
+          <p className="-mt-1 text-footnote text-text-2">{t("supplements.local.hint")}</p>
+          <ul className="-mt-2">
+            <AnimatePresence initial={false}>{supplements.filter(isLocalDraft).map(ruleRow)}</AnimatePresence>
           </ul>
         </>
       ) : (
@@ -61,40 +107,7 @@ export function SupplementsEditorSection({ usePreset, presetRules, supplements, 
             </div>
           </Collapse>
           <ul>
-            <AnimatePresence initial={false}>
-              {supplements.map((rule) => {
-                const addsOnTop = isAddsOnTop(draftCombination(rule));
-                const rate = singleSupplementRate(supplementDraftToRule(rule));
-                const summary = ruleSummary(rate, addsOnTop);
-                return (
-                  <motion.li key={rule.id} {...rowMotion}>
-                    <div className="pt-2">
-                      <div className="flex items-center gap-3 rounded-lg bg-surface-2 ps-3 pe-1">
-                        <SupplementRateRow rate={rate} currency={currency} style="custom" addsOnTop={addsOnTop} />
-                        <span className="flex shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => setEditing(rule)}
-                            aria-label={t("supplements.editRuleAccessibility", summary)}
-                            className="press-control grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface active:bg-surface"
-                          >
-                            <Pencil className="size-4" aria-hidden />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onChange(supplements.filter((r) => r.id !== rule.id))}
-                            aria-label={t("supplements.deleteRuleAccessibility", summary)}
-                            className="press-control grid size-11 place-items-center rounded-full text-danger hover:bg-surface active:bg-surface"
-                          >
-                            <Trash2 className="size-4" aria-hidden />
-                          </button>
-                        </span>
-                      </div>
-                    </div>
-                  </motion.li>
-                );
-              })}
-            </AnimatePresence>
+            <AnimatePresence initial={false}>{supplements.map(ruleRow)}</AnimatePresence>
           </ul>
         </div>
       )}
@@ -106,7 +119,9 @@ export function SupplementsEditorSection({ usePreset, presetRules, supplements, 
         onCancel={() => setEditing(null)}
         onSave={(saved) => {
           const exists = supplements.some((r) => r.id === saved.id);
-          onChange(exists ? supplements.map((r) => (r.id === saved.id ? saved : r)) : [...supplements, saved]);
+          // A rule added on an agreement is the user's own on top of it.
+          const next = usePreset && !exists ? markDraftLocal(saved) : saved;
+          onChange(exists ? supplements.map((r) => (r.id === saved.id ? saved : r)) : [...supplements, next]);
           setEditing(null);
         }}
       />

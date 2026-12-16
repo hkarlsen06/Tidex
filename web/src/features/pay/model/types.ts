@@ -17,11 +17,14 @@ export type SnapshotSettings = {
   breakMethod: BreakMethod;
   breakThresholdHours: number;
   breakDeductionMinutes: number;
+  /** Minutes after the shift starts when the break begins. Set only with the fixed_offset method. */
+  breakOffsetMinutes: number | null;
   tariffTypeId: string | null;
 };
 
-export type SnapshotSection = "wage" | "supplements" | "overtime" | "tax" | "breaks";
-export const SNAPSHOT_SECTIONS: readonly SnapshotSection[] = ["wage", "supplements", "overtime", "tax", "breaks"];
+/** `supplements` holds the rules without `origin`, `localSupplements` the ones the user added on top of an agreement. */
+export type SnapshotSection = "wage" | "supplements" | "localSupplements" | "overtime" | "tax" | "breaks";
+export const SNAPSHOT_SECTIONS: readonly SnapshotSection[] = ["wage", "supplements", "localSupplements", "overtime", "tax", "breaks"];
 
 /** A custom supplement row in the editor (OnboardingSupplementRule.swift). */
 export type SupplementRuleDraft = {

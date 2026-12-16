@@ -6,7 +6,7 @@ import { Button, DateField, ErrorBanner, SheetActions } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
 import { itemTitleKey, type PayChangeItem, sectionsOfAll } from "../model/changeItems";
 import { halfTaxMonthEdit } from "../data/jobColumns";
-import { canSaveDraft, createDraft, offersAgreements, rebaseDraft, type WageDraft } from "../model/draft";
+import { applyBreakPatch, canSaveDraft, createDraft, offersAgreements, rebaseDraft, type WageDraft } from "../model/draft";
 import { savedSettings, type WageEdit } from "../model/editorSettings";
 import {
   createPayoutDraft,
@@ -121,9 +121,9 @@ export function WageSnapshotEditorSheet(props: Props) {
         ? new Set([...changedSections, "supplements", "overtime"])
         : changedSections;
 
-  const editedSections = SNAPSHOT_SECTIONS.filter((section) => changedSections === null || changedSections.has(section));
-  const visibleSections = editedSections.filter(
-    (section) => changedSections === null || !(section === "supplements" && onAgreementRates && changedSections.has("wage")),
+  // The supplements section edits the agreement's rules and the user's local ones together, so the local section has no screen of its own.
+  const editedSections = SNAPSHOT_SECTIONS.filter(
+    (section) => section !== "localSupplements" && (changedSections === null || changedSections.has(section)),
   );
 
   const hasDateConflict = entry !== null && entry.from_date != null && snapshots.some((s) => s.id !== entry.id && s.from_date === date);
@@ -219,64 +219,54 @@ export function WageSnapshotEditorSheet(props: Props) {
 
         {!changesOnlyPayout &&
           editedSections.map((section) => (
-            // An agreement's rates take over its supplements, so that section folds away while the wage is on them.
-            <Collapse key={section} open={visibleSections.includes(section)} gap={24}>
-              <div className="border-t border-separator pt-5">
-                {section === "wage" && <WageEditorWageSection draft={draft} onChange={updateDraft} date={date} currency={currency} />}
-                {section === "supplements" && (
-                  <SupplementsEditorSection
-                    usePreset={onAgreementRates}
-                    presetRules={draft.usesSavedTariffRates ? draft.savedTariffSupplements.rules : (draft.tariffVersion?.supplements.rules ?? [])}
-                    supplements={draft.supplements}
-                    onChange={(supplements) => setDraft((d) => ({ ...d, supplements }))}
-                    currency={currency}
-                  />
-                )}
-                {section === "overtime" && (
-                  <OvertimeEditorSection
-                    value={draft.overtime}
-                    onChange={(overtime) => setDraft((d) => ({ ...d, overtime }))}
-                    currency={currency}
-                    hourlyWage={settings.hourlyWage}
-                  />
-                )}
-                {section === "tax" && (
-                  <>
-                    <TaxDeductionSection
-                      enabled={draft.taxEnabled}
-                      percentage={draft.taxPercentage}
-                      onChange={(patch) =>
-                        setDraft((d) => ({ ...d, taxEnabled: patch.enabled ?? d.taxEnabled, taxPercentage: patch.percentage ?? d.taxPercentage }))
-                      }
-                    />
-                    <Collapse open={draft.taxEnabled}>
-                      <div className="pt-4">
-                        <PaySettingsSection footer={t("settings.pay.editor.halfTaxYearly")}>
-                          <HalfTaxMonthPicker value={selectedHalfTaxMonth} onChange={setSelectedHalfTaxMonth} />
-                        </PaySettingsSection>
-                      </div>
-                    </Collapse>
-                  </>
-                )}
-                {section === "breaks" && (
-                  <BreakDeductionSection
-                    enabled={draft.breakEnabled}
-                    method={draft.breakMethod}
-                    thresholdHours={draft.breakThresholdHours}
-                    deductionMinutes={draft.breakDeductionMinutes}
+            <div key={section} className="border-t border-separator pt-5">
+              {section === "wage" && <WageEditorWageSection draft={draft} onChange={updateDraft} date={date} currency={currency} />}
+              {section === "supplements" && (
+                <SupplementsEditorSection
+                  usePreset={onAgreementRates}
+                  presetRules={draft.usesSavedTariffRates ? draft.savedTariffSupplements.rules : (draft.tariffVersion?.supplements.rules ?? [])}
+                  supplements={draft.supplements}
+                  onChange={(supplements) => setDraft((d) => ({ ...d, supplements }))}
+                  currency={currency}
+                />
+              )}
+              {section === "overtime" && (
+                <OvertimeEditorSection
+                  value={draft.overtime}
+                  onChange={(overtime) => setDraft((d) => ({ ...d, overtime }))}
+                  currency={currency}
+                  hourlyWage={settings.hourlyWage}
+                />
+              )}
+              {section === "tax" && (
+                <>
+                  <TaxDeductionSection
+                    enabled={draft.taxEnabled}
+                    percentage={draft.taxPercentage}
                     onChange={(patch) =>
-                      setDraft((d) => ({
-                        ...d,
-                        breakEnabled: patch.enabled ?? d.breakEnabled,
-                        breakMethod: patch.method ?? d.breakMethod,
-                        breakThresholdHours: patch.thresholdHours ?? d.breakThresholdHours,
-                        breakDeductionMinutes: patch.deductionMinutes ?? d.breakDeductionMinutes,
-                      }))
+                      setDraft((d) => ({ ...d, taxEnabled: patch.enabled ?? d.taxEnabled, taxPercentage: patch.percentage ?? d.taxPercentage }))
                     }
                   />
-                )}
-              </div>
-            </Collapse>
+                  <Collapse open={draft.taxEnabled}>
+                    <div className="pt-4">
+                      <PaySettingsSection footer={t("settings.pay.editor.halfTaxYearly")}>
+                        <HalfTaxMonthPicker value={selectedHalfTaxMonth} onChange={setSelectedHalfTaxMonth} />
+                      </PaySettingsSection>
+                    </div>
+                  </Collapse>
+                </>
+              )}
+              {section === "breaks" && (
+                <BreakDeductionSection
+                  enabled={draft.breakEnabled}
+                  method={draft.breakMethod}
+                  thresholdHours={draft.breakThresholdHours}
+                  deductionMinutes={draft.breakDeductionMinutes}
+                  offsetMinutes={draft.breakOffsetMinutes}
+                  onChange={(patch) => setDraft((d) => applyBreakPatch(d, patch))}
+                />
+              )}
+            </div>
           ))}
 
         {!payoutIsEmpty(payout) && (

@@ -77,6 +77,11 @@ export function ShiftEarnings({ priced, currency, customized }: { priced: Priced
             : "shifts.breakDeduction.explanation.generic",
     none: "shifts.breakDeduction.explanation.generic",
   } as const;
+  const audit = priced.computed.breakAudit;
+  const fixedWindow = audit.source === "automatic_break" && audit.method === "fixed_offset" ? audit.appliedPauseWindows?.[0] : undefined;
+  const explanationText = fixedWindow
+    ? t("shifts.breakDeduction.explanation.fixedOffset", fixedWindow.start, fixedWindow.end)
+    : t(explanation[audit.source]);
   const context = priced.calculationContext;
   const showsCard = breakdown.hasComponents || breakdown.tax !== null;
 
@@ -142,7 +147,7 @@ export function ShiftEarnings({ priced, currency, customized }: { priced: Priced
                         />
                       ),
                     )}
-                    <p className="text-caption text-text-3">{t(explanation[priced.computed.breakAudit.source])}</p>
+                    <p className="text-caption text-text-3">{explanationText}</p>
                   </Expandable>
                 ) : (
                   <Row label={t("shifts.breakDeduction")} value={`−${money(breakdown.breakDeduction.amount)}`} tone="danger" />

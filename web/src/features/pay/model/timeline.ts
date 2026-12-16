@@ -39,6 +39,7 @@ export function effectiveValues(row: WageSnapshotRow) {
     breakMethod: rowBreakMethod(row),
     breakThresholdHours: row.break_threshold_hours ?? 5.5,
     breakDeductionMinutes: row.break_deduction_minutes ?? 30,
+    breakOffsetMinutes: row.break_offset_minutes ?? null,
   };
 }
 
@@ -118,7 +119,8 @@ function detectChanges(current: WageSnapshotRow, previous: WageSnapshotRow | nul
     now.breakEnabled &&
     (now.breakMethod !== before.breakMethod ||
       now.breakThresholdHours !== before.breakThresholdHours ||
-      now.breakDeductionMinutes !== before.breakDeductionMinutes)
+      now.breakDeductionMinutes !== before.breakDeductionMinutes ||
+      (now.breakMethod === "fixed_offset" && now.breakOffsetMinutes !== before.breakOffsetMinutes))
   ) {
     changes.push({ description: t("timeline.breakSettingsChanged"), type: "breaks" });
   }

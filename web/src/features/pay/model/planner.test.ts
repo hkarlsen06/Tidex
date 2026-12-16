@@ -1,6 +1,6 @@
 // Ports ios/TidexAppTests/WageChangePlannerTests.swift.
 import { describe, expect, test } from "bun:test";
-import { CALENDAR_MONTH_PERIOD } from "@payroll";
+import { CALENDAR_MONTH_PERIOD, type SupplementRule } from "@payroll";
 import { applyWrites, laterTaxOverride, planWrites, WageChangePlanError, type PlannerSnapshot, type WageChangeTarget } from "./planner";
 import type { PayoutSchedule } from "./schedule";
 import { settingsFromRow, snapshotColumns, snapshotOn } from "./settings";
@@ -199,5 +199,37 @@ describe("WageChangePlanner", () => {
     expect(on("2026-12-31", result)!.hourlyWage).toBe(200);
     expect(on("2027-01-01", result)!.hourlyWage).toBe(260);
     expect(on("2027-06-30", result)!.hourlyWage).toBe(260);
+  });
+
+  describe("supplements added on top of an agreement", () => {
+    const agreement = { days: [6], from: "00:00", to: "24:00", rate: 40 } as SupplementRule;
+    const newerAgreement = { ...agreement, rate: 45 } as SupplementRule;
+    const night = { days: [1, 2, 3, 4, 5], from: "22:00", to: "24:00", rate: 20, origin: "local" } as SupplementRule;
+    const withRules = (id: string, rules: SupplementRule[], fromDate?: string) => snap(id, { fromDate, supplements: { rules } });
+
+    test("a local rule added to one entry reaches a later entry with a newer agreement", () => {
+      const first = withRules("first", [agreement]);
+      const later = withRules("later", [newerAgreement], "2027-01-01");
+      const settings = { ...input(first), supplements: { rules: [agreement, night] } };
+      const result = run(correcting("first"), settings, [first, later]);
+      expect(on("2026-12-01", result)!.supplements.rules).toEqual([agreement, night]);
+      expect(on("2027-01-15", result)!.supplements.rules).toEqual([newerAgreement, night]);
+    });
+
+    test("an entry whose local rules differ keeps them", () => {
+      const first = withRules("first", [agreement]);
+      const later = withRules("later", [newerAgreement, { ...night, rate: 25 } as SupplementRule], "2027-01-01");
+      const settings = { ...input(first), supplements: { rules: [agreement, night] } };
+      const result = run(correcting("first"), settings, [first, later]);
+      expect(on("2026-12-01", result)!.supplements.rules).toEqual([agreement, night]);
+      expect(on("2027-01-15", result)!.supplements.rules).toEqual([newerAgreement, { ...night, rate: 25 }]);
+    });
+
+    test("an agreement update does not touch the local rules", () => {
+      const first = withRules("first", [agreement, night]);
+      const settings = { ...input(first), supplements: { rules: [newerAgreement, night] } };
+      const [write] = planWrites(correcting("first"), settings, [first]);
+      expect(write!.settings.supplements.rules).toEqual([newerAgreement, night]);
+    });
   });
 });
