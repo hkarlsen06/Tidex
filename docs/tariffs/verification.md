@@ -58,7 +58,7 @@ Screenshots use public tariff data in debug fixtures and production UI component
 
 Deploy the backend before releasing the new client. New clients request `catalogue_revision: 2026-11` and send `payroll_revision: 2026-11` through sync and earnings sharing. Sync and writes reject rich rows for older payroll clients, including writes to a job whose wage snapshots need the newer engine. After the `4b97e4d9` compatibility fix, Friends and schedules remain available to those clients while incompatible earnings and pay rules are withheld. Legacy-only jobs keep their API contract. An older device may still need an app update to sync a job after another device saves reviewed rules.
 
-Existing snapshots are not migrated automatically. The maintenance command produces a private, revision-checked proposal. Historical compensation requires a separate approved transaction and a review of the settlement's exclusions.
+The agreement upkeep keeps the rules saved snapshots copied current, as [payroll-history.md](../payroll-history.md) describes. It never changes a wage. For a wage change, the maintenance command produces a private, revision-checked proposal. Historical compensation requires a separate approved transaction and a review of the settlement's exclusions.
 
 [Coverage notes and unresolved input requirements](maintenance.md#supported-estimates-and-explicit-limits) describe daily and work-plan overtime, KS night extensions and rota overtime, employer-specific Spekter agreements, and shipyard shift allowances. These are not complete payroll implementations and must not be described as such in release notes.
 

@@ -23,6 +23,8 @@ The script supports separate apply modes:
 
 It does not edit shifts, recurring shifts, jobs, historical wage snapshots, or historical tariff versions. If a `2026-06-01` wage snapshot already exists for an eligible tariff job, the operational apply updates only that row's tariff fields (`hourly_wage`, `wage_level`, `tariff_type_id`) and preserves tax, break, and supplement settings.
 
+The agreement upkeep ([payroll-history.md](payroll-history.md)) never changes a wage or a payroll adjustment, so these rows and the `2026-06-01` wages stay valid. It may update the rules those entries copied.
+
 Backpay adjustment rows must use the app-visible payout date for the job, not the raw 15th. For June 2026 this means payroll-day 10 jobs use `2026-06-10`, while payroll-day 15 jobs use `2026-06-12` because `2026-06-15` is a Monday and the app adjusts payroll dates backwards.
 
 ## Tariff Values
@@ -317,4 +319,4 @@ from public.get_tariff_versions('hk_retail')
 limit 1;
 ```
 
-The iOS app now fetches tariff data through Convex `tariffs:types` and `tariffs:versions`. SQL RPC changes no longer update its catalogue. New calculation policies require a compatible app build and an explicit catalogue revision; existing wage snapshots keep their saved rates until deliberately updated.
+The iOS app now fetches tariff data through Convex `tariffs:types` and `tariffs:versions`. SQL RPC changes no longer update its catalogue. New pay rules that an older build can't read require a compatible app build and an explicit catalogue revision. Existing wage snapshots keep their saved rates until deliberately updated, and the agreement upkeep keeps the rules they copied current ([payroll-history.md](payroll-history.md)).

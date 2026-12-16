@@ -4,7 +4,9 @@ The reviewed catalogue is checked in under `backend/convex/lib/tariffCatalogue/`
 
 The 50 stored configurations are grouped into 22 selectable families by explicit presentation metadata. Each configuration keeps its existing tariff ID. Family, option tuples and category compatibility are validated; names are never parsed to infer an agreement.
 
-The checked-in catalogue contains source URLs, legal effective dates, the app activation date, category labels, reviewed pay rules, the verification date, and the next review date. The November catalogue activates on 6 November 2026. Existing wage snapshots and earlier tariff versions remain unchanged. HK's earlier backpay must not be duplicated.
+The checked-in catalogue contains source URLs, legal effective dates, the app activation date, category labels, reviewed pay rules, the verification date, and the next review date. The November catalogue activates on 6 November 2026. Saved wages and earlier tariff versions remain unchanged. HK's earlier backpay must not be duplicated.
+
+Corrections to an agreement's rules reach saved entries without review. The nightly agreement upkeep applies them, as [payroll-history.md](../payroll-history.md) describes. When you correct a definition the catalogue has shipped, add the old one to `supersededDefinitions` in `backend/convex/lib/tariffCatalogue/history.ts`. To see what the next run would change, page through `agreementUpkeep:preview` with `npx convex run`.
 
 ## Validate and export
 
@@ -74,9 +76,9 @@ The query paginates active jobs and emits only aggregate counts. It compares the
 
 Production wage corrections require approval. Read-only inventory is permitted. No production wage inventory or correction was run during this implementation.
 
-## Prepare a future snapshot correction
+## Prepare a future wage correction
 
-A proposal targets one explicit job and the expected source snapshot revision. It refuses stale revisions, an existing snapshot on the proposed date, excluded users, unknown categories, and dates outside verified coverage.
+A proposal moves a job to a new agreement version's wage from a chosen date. A proposal targets one explicit job and the expected source snapshot revision. It refuses stale revisions, an existing snapshot on the proposed date, excluded users, unknown categories, and dates outside verified coverage.
 
 ```sh
 bun backend/scripts/tariffs.ts proposal \
@@ -93,7 +95,7 @@ The private proposal must be written under `/tmp`. It contains the original setu
 
 Review custom supplements before using that template. The proposed tariff rules are a comparison, not authorization to replace the worker's own rules. Confirm qualification, work schedule, and the agreement itself. A tariff ID alone cannot establish those facts.
 
-There is deliberately no automatic snapshot apply command. Release compatible clients first, review each correction and its date, then implement a task-specific transaction with a revision check. Compensation for past earnings remains a separate operation. Protocols can exclude historical recalculation of overtime and allowances, so ordinary rate updates cannot calculate backpay safely.
+There is deliberately no automatic apply command for wages. Release compatible clients first, review each correction and its date, then implement a task-specific transaction with a revision check. The proposal keeps overtime the user changed and gives the agreement's own overtime `followsAgreement: true`. Compensation for past earnings remains a separate operation. Protocols can exclude historical recalculation of overtime and allowances, so ordinary rate updates cannot calculate backpay safely.
 
 ## Supported estimates and explicit limits
 
@@ -101,7 +103,7 @@ The catalogue includes standard HK-Virke retail, HK-Virke kiosks, Riksavtalen oc
 
 Each choice describes what the calculation covers. The following work needs facts the app does not yet store:
 
-- Overtime measured against a work schedule needs the ordinary shift boundaries and any averaging agreement. Agreements with a fixed 9-hour day count it per calendar day, and the others use the weekly threshold as an estimate. Saved entries keep the overtime they were saved with, so existing jobs get the daily limit only through a new save or a reviewed correction. KS and Grossist shift overtime are disabled because a clock-based percentage would give a false result.
+- Overtime measured against a work schedule needs the ordinary shift boundaries and any averaging agreement. Agreements with a fixed 9-hour day count it per calendar day, and the others use the weekly threshold as an estimate. The agreement upkeep adds the daily limit to saved entries that follow the agreement, from the date the limit is verified for it. KS and Grossist shift overtime are disabled because a clock-based percentage would give a false result.
 - KS night pay after 06:00 depends on a qualifying night shift. It cannot be applied to every early-morning hour. The current catalogue marks it for manual adjustment.
 - Spekter hospital pay needs the agreement area, union, role, and employer's B agreement. No universal hospital preset is published.
 - Shipyard shift and overnight-assignment allowances need the actual shift arrangement and assignment status. Only the day-work statutory floor is offered.
