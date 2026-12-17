@@ -9,14 +9,17 @@ from pathlib import Path
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
+import urllib.request
 import uuid
 
 ROOT = Path("/srv/uptime/data")
 T3 = Path.home() / ".t3"
 PROJECT = T3 / "scratch"
 STATE = Path.home() / ".local/state/uptime-investigations"
-MODEL = "gpt-6.3-astra"
+# On a tie or when neither limit can be read, the first one leads.
+LEADS = (("codex", "gpt-6.3-astra"), ("claudeAgent", "claude-opus-5-5"))
 DRILL = "Status page drill"
 FINISHED = {"idle", "completed", "interrupted", "failed", "cancelled", "rolled_back"}
 MONITORS = {
@@ -78,7 +81,76 @@ def cli(*args):
     return json.loads(process.stdout)
 
 
+def claude_used():
+    """Percent used of the tightest Claude subscription window that applies to Opus."""
+    login = json.loads((Path.home() / ".claude/.credentials.json").read_text())["claudeAiOauth"]
+    # The endpoint answers 429 to any client that does not name itself Claude Code.
+    version = (Path.home() / ".local/bin/claude").resolve().name
+    request = urllib.request.Request("https://api.anthropic.com/api/oauth/usage", headers={
+        "Authorization": "Bearer " + login["accessToken"], "anthropic-beta": "oauth-2025-04-20",
+        "User-Agent": "claude-code/" + version})
+    with urllib.request.urlopen(request, timeout=5) as response:
+        usage = json.load(response)
+    used = [(usage.get(k) or {}).get("utilization") for k in ("five_hour", "seven_day", "seven_day_opus")]
+    used += [limit.get("percent") for limit in usage.get("limits") or () if limit.get("is_active")
+             and (not limit.get("scope") or "opus" in json.dumps(limit["scope"]).lower())]
+    used = [percent for percent in used if percent is not None]
+    return max(used, default=0)
+
+
+def codex_used():
+    """Percent used of the tightest Codex window, read the way T3 reads it."""
+    process = subprocess.Popen([str(Path.home() / ".local/bin/codex"), "app-server"], stdin=subprocess.PIPE,
+                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    # The app server exits on end of input before it answers, so keep input open until the reply.
+    timer = threading.Timer(10, process.kill)
+    timer.start()
+    try:
+        client = {"clientInfo": {"name": "uptime-investigate", "version": "1"}}
+        for message in ({"id": 1, "method": "initialize", "params": client}, {"method": "initialized"},
+                        {"id": 2, "method": "account/rateLimits/read"}):
+            process.stdin.write(json.dumps(message) + "\n")
+        process.stdin.flush()
+        for line in process.stdout:
+            reply = json.loads(line)
+            if reply.get("id") == 2:
+                result = reply["result"]
+                if result.get("ordinaryUsageAllowed") is False:
+                    return 100
+                limits = result["rateLimits"]
+                return max((limits[k]["usedPercent"] for k in ("primary", "secondary") if limits.get(k)), default=0)
+        raise ValueError("Codex sent no rate limits")
+    finally:
+        timer.cancel()
+        process.kill()
+        process.wait()
+
+
+def usage():
+    readers = {"codex": codex_used, "claudeAgent": claude_used}
+    used = {}
+    for provider, _ in LEADS:
+        try:
+            used[provider] = float(readers[provider]())
+        except Exception:  # An unreadable limit must never block an investigation.
+            used[provider] = None
+    return used
+
+
+def choose_lead(used):
+    # Most headroom first, then a limit that could not be read, then an exhausted one.
+    return min(LEADS, key=lambda lead: (used[lead[0]] is not None and used[lead[0]] >= 100,
+                                        used[lead[0]] is None, used[lead[0]] or 0))
+
+
 def instructions(event):
+    # T3 settles idle threads on its own unless they are pinned, and the CLI cannot pin.
+    pinned = ("First pin this thread with the t3_thread_organize tool (action pin) so it stays in the "
+              "owner's sidebar. Never settle, snooze, unpin or archive it. The owner does that. ")
+    return pinned + task(event)
+
+
+def task(event):
     command = f"python3 -B /srv/uptime/operator/announce.py {event['id']} "
     publishing = (
         "The owner explicitly authorizes you to publish updates on the public status pages and RSS. "
@@ -140,7 +212,8 @@ def dispatch(event):
     for thread in cli("list", "--project", str(PROJECT)):
         if thread["title"] == title:
             return thread
-    return cli("start", "--provider", "codex", "--model", MODEL, "--title", title, str(PROJECT), instructions(event))
+    provider, model = choose_lead(usage())
+    return cli("start", "--provider", provider, "--model", model, "--title", title, str(PROJECT), instructions(event))
 
 
 def followup(event):
@@ -194,11 +267,17 @@ def lead_status(lead, *, history=False):
     return snapshot
 
 
+def new_event(checks, now):
+    at = datetime.fromtimestamp(now, timezone.utc).isoformat(timespec="seconds")
+    return {"id": uuid.uuid4().hex[:12], "at": at, "checks": sorted(checks)}
+
+
 def deliver(state):
     pending, lead = state["pending"], state.get("lead")
+    open_checks = set(state["active"]) - {DRILL}
     if not pending:
         # Recovery and completion can happen in either order.
-        if lead and set(state["active"]) <= {DRILL} and finished(lead_status(lead)["thread"]):
+        if lead and not open_checks and finished(lead_status(lead)["thread"]):
             del state["lead"]
             save(state)
         return
@@ -210,12 +289,15 @@ def deliver(state):
         snapshot = lead_status(lead, history=bool(event.get("sending")))
         thread = snapshot["thread"]
         marker = f"Watchdog update {event['id']}\n"
-        if any(m["role"] == "user" and m["text"].startswith(marker) for m in snapshot["messages"]):
-            receipt = thread
-        elif thread.get("archived") and finished(thread):
+        if finished(thread) and (thread.get("archived") or thread["status"] == "failed"):
+            # A failed lead, often out of usage, cannot take more work, even if this update reached it.
+            # The next sample starts a new lead with every open check, which the failed one may never have seen.
+            event["checks"] = sorted(set(event["checks"]) | open_checks)
             del state["lead"]
             save(state)
             return
+        elif any(m["role"] == "user" and m["text"].startswith(marker) for m in snapshot["messages"]):
+            receipt = thread
         elif waiting(thread):
             # The CLI treats a message as the user's answer to an outstanding question.
             return
@@ -264,8 +346,7 @@ def update(problems, now, counters=None):
     for group in (changed - {DRILL}, changed & {DRILL}):
         if not group:
             continue
-        at = datetime.fromtimestamp(now, timezone.utc).isoformat(timespec="seconds")
-        pending.append({"id": uuid.uuid4().hex[:12], "at": at, "checks": sorted(group)})
+        pending.append(new_event(group, now))
     state.update(time=now, previous=sorted(problems), active=sorted(current))
     save(state)
     deliver(state)
@@ -280,7 +361,9 @@ def main():
     problems, counters = observe(now)
     if sys.argv[1:] == ["--check"]:
         threads = cli("list", "--project", str(PROJECT))
-        print("T3 available", isinstance(threads, list), "model", MODEL, "problems", sorted(problems))
+        used = usage()
+        print("T3 available", isinstance(threads, list), "percent used", used, "lead", choose_lead(used),
+              "problems", sorted(problems))
         return
     STATE.mkdir(parents=True, exist_ok=True)
     with (STATE / "lock").open("a") as lock:

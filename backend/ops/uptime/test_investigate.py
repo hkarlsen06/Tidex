@@ -17,6 +17,10 @@ class Investigations(unittest.TestCase):
             change = patch.object(app, name, self.root)
             change.start()
             self.addCleanup(change.stop)
+        # Never read live limits. Unreadable limits keep the first lead.
+        change = patch.object(app, "usage", return_value={"codex": None, "claudeAgent": None})
+        change.start()
+        self.addCleanup(change.stop)
 
     def test_group_once_then_rearm_after_recovery(self):
         errors = {"Tidex sign-in", "Paeonia keys"}
@@ -30,6 +34,20 @@ class Investigations(unittest.TestCase):
             app.update(set(), 1070)
             app.update(errors, 1090)
             self.assertEqual(send.call_count, 2)
+
+    def test_lead_with_most_headroom_starts_and_a_failed_lead_is_replaced(self):
+        with patch.object(app, "usage", return_value={"codex": 100, "claudeAgent": 8}), \
+                patch.object(app, "cli", side_effect=[[], {"threadId": "started"}, self.snapshot("failed"),
+                                                       [], {"threadId": "second"}]) as run:
+            app.update({"server network checks"}, 1000)
+            app.update({"server network checks", "Tidex keys"}, 1020)
+            app.update({"server network checks", "Tidex keys"}, 1040)
+        starts = [c.args for c in run.call_args_list if c.args[0] == "start"]
+        claude = ("--provider", "claudeAgent", "--model", "claude-opus-5-5")
+        self.assertEqual([args[1:5] for args in starts], [claude] * 2)
+        self.assertIn("t3_thread_organize", starts[0][-1])
+        self.assertIn("checks were Tidex keys, server network checks", starts[1][-1])
+        self.assertEqual(app.read_state()["lead"], "second")
 
     def test_drill_never_changes_the_real_investigation(self):
         with patch.object(app, "cli", side_effect=[[], {"threadId": "a"}, [], {"threadId": "b"}]) as run:
