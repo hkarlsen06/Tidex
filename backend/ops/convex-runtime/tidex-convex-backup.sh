@@ -18,8 +18,6 @@ convex() { (cd "$CLI_DIR" && ./node_modules/.bin/convex "$@"); }
 
 TS=$(date +%Y%m%d-%H%M%S)
 mkdir -p "$DEST"
-# Convex keeps every export it serves in local storage and never deletes it; the CLI has already downloaded each one.
-find "$STACK_DIR/data/storage/exports" -type f -mmin +1440 -delete
 
 if [ "$MODE" = "db-only" ]; then
   OUT="$DEST/export-hourly-$TS.zip"

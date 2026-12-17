@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Run old/new/rollback application checks on private copies with external networking blocked."""
+"""Run old/new/rollback application checks on private copies with external networking blocked.
+A Postgres project gets its own Postgres per stage, restored from prepare.py's dump."""
 import datetime
 import fcntl
 import argparse,base64,hashlib,json,os,pathlib,shutil,subprocess,time,secrets,urllib.request,urllib.error,uuid
 ROOT=pathlib.Path('/srv/convex-runtime/rehearsal')
 PROJECTS={'paeonia':('/srv/paeonia/convex','convex-backend-1'), 'tidex':('/srv/tidex/convex','tidex-convex-backend-1')}
+# Projects whose documents are in Postgres, and the live container, role and database to copy.
+POSTGRES={'paeonia':{'container':'convex-postgres-1','user':'convex','database':'paeonia'}}
 
 def command(*args):return subprocess.check_output(args,stderr=subprocess.DEVNULL,text=True).strip()
 
@@ -85,6 +88,23 @@ def stop(name,log):
   time.sleep(.1)
  raise RuntimeError('Test container removal did not complete')
 
+def start_postgres(project,folder,name,password):
+ """A fresh Postgres on the rehearsal network, configured like the live one, holding the prepared dump."""
+ live=json.loads(command('docker','inspect',POSTGRES[project]['container']))[0]
+ stop(name,folder/'db-previous.log')
+ pgdata=folder/'pgdata'
+ if pgdata.exists():shutil.rmtree(pgdata)
+ pgdata.mkdir(mode=0o700);os.chown(pgdata,70,70)
+ db=POSTGRES[project]
+ subprocess.run(['docker','run','-d','--name',name,'--label','convex-runtime-rehearsal=true','--network','convex-rehearsal','--user','70:70','--memory','1g','--shm-size','256m','-e','POSTGRES_USER='+db['user'],'-e','POSTGRES_PASSWORD='+password,'-e','POSTGRES_DB='+db['database'],'-v',str(pgdata)+':/var/lib/postgresql/data',live['Config']['Image'],*live['Config']['Cmd']],check=True,stdout=subprocess.DEVNULL)
+ # The entrypoint starts the server once for initdb and then again for real.
+ for _ in range(240):
+  logs=subprocess.run(['docker','logs',name],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True).stdout
+  if 'PostgreSQL init process complete' in logs and 'ready to accept connections' in logs.split('PostgreSQL init process complete')[-1] and subprocess.run(['docker','exec',name,'pg_isready','-U',db['user'],'-d',db['database']],stdout=subprocess.DEVNULL).returncode==0:break
+  time.sleep(.5)
+ else:raise RuntimeError('Rehearsal Postgres did not start')
+ with (folder/'postgres.dump').open('rb') as dump:subprocess.run(['docker','exec','-i',name,'pg_restore','-U',db['user'],'-d',db['database'],'--no-owner','--exit-on-error'],stdin=dump,check=True)
+
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('project',choices=PROJECTS);p.add_argument('--images',type=pathlib.Path,required=True);a=p.parse_args()
  lease=(ROOT/'experiment.lock').open('w');fcntl.flock(lease,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -92,6 +112,9 @@ def main():
  manifest=json.loads(a.images.read_text());key=(pathlib.Path(stack)/'admin-key').read_text().strip()
  live_info=json.loads(command('docker','inspect',live))[0]
  prepared=json.loads((folder/'prepared.json').read_text())
+ postgres='postgres_dump_sha256' in prepared
+ if postgres!=(a.project in POSTGRES):raise SystemExit(str(folder)+' holds a copy of the other kind of database. Delete it and run prepare.py again.')
+ if postgres:assert hashlib.sha256((folder/'postgres.dump').read_bytes()).hexdigest()==prepared['postgres_dump_sha256'],'Prepared dump changed'
  old=prepared['source_reference'];new=manifest['images']['backend']['image']
  name='convex-rehearsal-'+a.project;url='http://127.0.0.1:3320';record={'complete':False,'project':a.project,'old_image':old,'new_image':new,'expected_backend_sha256':manifest['backend_sha256'],'stages':{}}
  out=folder/'result.json';out.write_text(json.dumps(record));os.chmod(out,0o600)
@@ -103,6 +126,10 @@ def main():
  if uses_s3:
   env.update({k:v for k,v in source_env.items() if k.startswith(('S3_','AWS_'))})
   env.update({'AWS_ACCESS_KEY_ID':'rehearsal','AWS_SECRET_ACCESS_KEY':mock_secret,'S3_ENDPOINT_URL':'http://'+gateway+':3340'})
+ db_name=name+'-db'
+ if postgres:
+  # DO_NOT_REQUIRE_SSL and POSTGRES_MAX_CONNECTIONS come from the live environment.
+  db_password=secrets.token_hex(24);env['POSTGRES_URL']='postgresql://'+POSTGRES[a.project]['user']+':'+db_password+'@'+db_name+':5432'
  assert all('\n' not in v for v in env.values())
  env_file=folder/'clone.env';env_file.write_text(''.join(k+'='+v+'\n' for k,v in env.items()));os.chmod(env_file,0o600)
  stop(name,folder/'previous.log')
@@ -117,6 +144,9 @@ def main():
    if stage!='new':
     if working.exists():shutil.rmtree(working)
     shutil.copytree(folder/'data',working)
+    # The new engine opens the database the old one used, as in place on the live server. The
+    # rollback starts from the pristine dump again.
+    if postgres:start_postgres(a.project,folder,db_name,db_password)
    if uses_s3:
     s3=working/'mock-s3';s3.mkdir(exist_ok=True)
     for category in ['modules','files','search','exports','snapshot_imports']:
@@ -159,5 +189,8 @@ def main():
   record['complete']=True;out.write_text(json.dumps(record));print(a.project,'upgrade and rollback verified',flush=True)
  finally:
   stop(name,folder/'final.log');stop_mock()
+  if postgres:
+   stop(db_name,folder/'db-final.log')
+   if (folder/'pgdata').exists():shutil.rmtree(folder/'pgdata')
 
 if __name__=='__main__':main()

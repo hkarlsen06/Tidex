@@ -16,12 +16,15 @@ import threading
 import time
 import urllib.request
 from backup import backup
-from rehearse import PROJECTS
+from rehearse import PROJECTS, api
 from verify import PORTS, verify
 
 GATES = {'paeonia': {'127.0.0.1:3210': '127.0.0.1:33320', '127.0.0.1:3211': '127.0.0.1:33321'},
          'tidex': {'127.0.0.1:3220': '127.0.0.1:33322', '127.0.0.1:3221': '127.0.0.1:33323'}}
 ROOT = pathlib.Path('/srv/convex-runtime/checkpoints')
+# Paeonia's documents live in Postgres since 2026-11-25 (postgres-move.py). Its stopped data
+# directory is the cold snapshot in place of a SQLite file.
+POSTGRES_DATA = {'paeonia': pathlib.Path('/srv/paeonia/postgres')}
 
 
 @contextlib.contextmanager
@@ -87,6 +90,23 @@ def caddy_config():
         return json.load(response)
 
 
+def rows_before(project, names, cutoff):
+    """How many rows of each table in `names` were created at or before `cutoff` (ms). Crons keep
+    running while traffic is gated, so a row one adds after the baseline (a call record from
+    sweep-calls, on 2026-11-26) is left out, while a baseline row that went missing still fails."""
+    url = 'http://127.0.0.1:' + str(PORTS[project])
+    key = (pathlib.Path(PROJECTS[project][0]) / 'admin-key').read_text().strip()
+    counts = {}
+    for name in names:
+        counts[name], cursor = 0, None
+        while True:
+            page = api(url, key, '_system/cli/tableData:default',
+                       {'table': name, 'order': 'asc', 'paginationOpts': {'numItems': 1000, 'cursor': cursor}})
+            counts[name] += sum(1 for row in page['page'] if row['_creationTime'] <= cutoff)
+            if page['isDone']:
+                break
+            cursor = page['continueCursor']
+    return counts
 def gate(project, close):
     mapping = GATES[project] if close else {v: k for k, v in GATES[project].items()}
     config, counts = replace_upstreams(caddy_config(), mapping)
@@ -205,9 +225,16 @@ def apply(project, images_path):
             subprocess.run(['systemctl', 'stop', *active], check=True)
         for timer in timers:
             service = timer.replace('.timer', '.service')
-            if subprocess.run(['systemctl', 'is-active', '--quiet', service]).returncode == 0:
+            # The backup units are oneshot, so a running one is `activating`, which
+            # `systemctl is-active` does not count as running.
+            state_now = subprocess.run(['systemctl', 'show', '-p', 'ActiveState', '--value', service],
+                                       capture_output=True, text=True, check=True).stdout.strip()
+            if state_now in ('active', 'activating', 'deactivating', 'reloading'):
                 raise RuntimeError('A backup is still running; retry after it finishes')
         baseline = verify(project, manifest, identity=False)
+        # A second back, so a commit still in flight at the cutoff is in the cold snapshot too.
+        baseline['cutoff'] = time.time() * 1000 - 1000
+        baseline['rows_before'] = rows_before(project, baseline['counts'], baseline['cutoff'])
         (checkpoint / 'baseline.json').write_text(json.dumps(baseline))
         (checkpoint / 'docker-compose.yml').write_text(original)
         # Set the flag before stopping, so an interrupted stop still restarts the old backend.
@@ -217,11 +244,15 @@ def apply(project, images_path):
         # Node executor Unix sockets are ephemeral and cannot be copied as regular files.
         shutil.copytree(stack / 'data', checkpoint / 'data',
                         ignore=lambda directory, names: ['tmp'] if pathlib.Path(directory) == stack / 'data' else [])
-        databases = list((checkpoint / 'data').glob('*.sqlite3'))
-        assert databases, 'No SQLite database found in the cold snapshot'
-        for database in databases:
-            with sqlite3.connect(database) as connection:
-                assert connection.execute('PRAGMA integrity_check').fetchone() == ('ok',)
+        if 'POSTGRES_URL' in environment:
+            compose(project, 'stop', '-t', '60', 'postgres')
+            subprocess.run(['cp', '-a', str(POSTGRES_DATA[project]), str(checkpoint / 'postgres')], check=True)
+        else:
+            databases = list((checkpoint / 'data').glob('*.sqlite3'))
+            assert databases, 'No SQLite database found in the cold snapshot'
+            for database in databases:
+                with sqlite3.connect(database) as connection:
+                    assert connection.execute('PRAGMA integrity_check').fetchone() == ('ok',)
         object_storage(checkpoint, environment)
         state['cold_snapshot'] = True
         save()
@@ -232,7 +263,8 @@ def apply(project, images_path):
         compose(project, 'up', '-d', '--pull', 'never', 'backend', 'dashboard')
         wait_ready(project)
         result = verify(project, manifest)
-        assert result['counts'] == baseline['counts'], 'Application row counts changed across the engine upgrade'
+        assert rows_before(project, baseline['rows_before'], baseline['cutoff']) == baseline['rows_before'], \
+            'Application rows changed across the engine upgrade'
         assert result['read_hashes'] == baseline['read_hashes'], 'Application reads changed across the engine upgrade'
         result['dashboard'] = dashboard(project)
         (checkpoint / 'verified.json').write_text(json.dumps(result, indent=2))
@@ -248,12 +280,17 @@ def apply(project, images_path):
                     raise RuntimeError('Images changed without a complete snapshot; traffic remains gated')
                 (stack / 'data').rename(checkpoint / 'failed-data')
                 shutil.copytree(checkpoint / 'data', stack / 'data')
+                if (checkpoint / 'postgres').exists():
+                    compose(project, 'stop', '-t', '60', 'postgres')
+                    POSTGRES_DATA[project].rename(checkpoint / 'failed-postgres')
+                    subprocess.run(['cp', '-a', str(checkpoint / 'postgres'), str(POSTGRES_DATA[project])], check=True)
                 object_storage(checkpoint, environment, restore=True)
                 compose_path.write_text(original)
             compose(project, 'up', '-d', '--pull', 'never', 'backend', 'dashboard')
             wait_ready(project)
             restored = verify(project, manifest, identity=False)
-            assert restored['counts'] == baseline['counts'], 'Rollback counts differ'
+            assert rows_before(project, baseline['rows_before'], baseline['cutoff']) == baseline['rows_before'], \
+                'Rollback rows differ'
             state['rolled_back'] = True
             safe_to_reopen = True
             save()
@@ -291,7 +328,8 @@ def recover(project, checkpoint):
     baseline = json.loads((checkpoint / 'baseline.json').read_text())
     if state.get('rolled_back') and result['image'] != baseline['image']:
         raise RuntimeError('Recovery runtime does not match the saved original image')
-    if result['counts'] != baseline['counts'] or result['read_hashes'] != baseline['read_hashes']:
+    if (rows_before(project, baseline['rows_before'], baseline['cutoff']) != baseline['rows_before']
+            or result['read_hashes'] != baseline['read_hashes']):
         raise RuntimeError('Recovery application data differs from its checkpoint')
     dashboard(project)
     gate(project, False)

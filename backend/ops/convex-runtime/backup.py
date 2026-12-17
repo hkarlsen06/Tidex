@@ -40,6 +40,16 @@ def verify_export(archive):
     return count
 
 
+CRYPT_ENV = '/srv/backup/one-s-backup-crypt.env'
+
+
+def crypt_remote_env():
+    '''The variables that define the rclone remote r2crypt, read from the root-only key file.'''
+    values = subprocess.check_output(['bash', '-c', 'set -a; source "$1"; env -0', 'crypt', CRYPT_ENV], env={})
+    pairs = (item.split('=', 1) for item in values.decode().split('\0') if '=' in item)
+    return {key: value for key, value in pairs if key.startswith('RCLONE_CONFIG_R2CRYPT_')}
+
+
 def backup(project, destination, manifest):
     destination.mkdir(parents=True, exist_ok=False, mode=0o700)
     stack = pathlib.Path(PROJECTS[project][0])
@@ -53,6 +63,8 @@ def backup(project, destination, manifest):
                CONVEX_SELF_HOSTED_ADMIN_KEY=(stack / 'admin-key').read_text().strip())
     executable = str(pathlib.Path(cli) / 'node_modules/.bin/convex')
     archive = destination / 'export.zip'
+    # security-watch.py emails an alert for a Paeonia export that nobody announced.
+    subprocess.run(['/srv/backup/expect-snapshot', project, 'runtime upgrade backup.py'], check=True)
     with (destination / 'export.log').open('w') as log:
         subprocess.run([executable, 'export', '--include-file-storage', '--path', str(archive)],
                        cwd=cli, env=env, stdout=log, stderr=log, check=True, timeout=1200)
@@ -71,10 +83,14 @@ def backup(project, destination, manifest):
     (destination / 'sha256.json').write_text(json.dumps(hashes, indent=2) + '\n')
     if not remote:
         raise RuntimeError('Offsite backup destination is required for an upgrade')
-    target = remote + '/convex-upgrades/' + project + '/' + destination.parent.name + '/' + destination.name
+    # The copy goes through the rclone crypt remote r2crypt, like the nightly backups
+    # (/srv/backup/offsite.sh). --download makes check decrypt and compare the contents.
+    rclone_env = os.environ.copy()
+    rclone_env.update(crypt_remote_env())
+    target = 'r2crypt:convex-upgrades/' + project + '/' + destination.parent.name + '/' + destination.name
     for name in ['export.zip', 'config.tar.gz', 'sha256.json']:
-        subprocess.run(['rclone', 'copyto', str(destination / name), target + '/' + name, '--s3-no-check-bucket'], check=True)
-        subprocess.run(['rclone', 'check', str(destination), target, '--include', name, '--one-way', '--download', '--s3-no-check-bucket'], check=True)
+        subprocess.run(['rclone', 'copyto', str(destination / name), target + '/' + name, '--s3-no-check-bucket'], env=rclone_env, check=True)
+        subprocess.run(['rclone', 'check', str(destination), target, '--include', name, '--one-way', '--download', '--s3-no-check-bucket'], env=rclone_env, check=True)
     print(project, 'full export, config and offsite contents verified; storage files:', file_count, flush=True)
     return hashes
 
