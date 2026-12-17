@@ -16,6 +16,8 @@ The scripts run whichever `asc` is on `PATH`. Set `ASC_BIN` to use another binar
 
 An ignored `ios/app-store/.env` file with `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_PRIVATE_KEY_PATH` overrides the keychain for one checkout, and environment variables override the file. The scripts copy that key to a temporary file with mode 0600 and remove it when the command finishes. Credentials and private keys stay outside Git.
 
+Screenshot sets can all report `COMPLETE` while individual images are stuck. Inspect image delivery states as well as set summaries before submitting.
+
 ## Metadata
 
 Run these commands from the repository root:

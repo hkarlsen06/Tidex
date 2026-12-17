@@ -92,8 +92,6 @@
     }
   ],
   "review": {
-    "file": "decision-trail-review.md",
-    "sha256": "a5633ba20e10a3d0b1e4e473c5120f4f15d98adedb84b897ffa2e47df8862ad6",
     "model": "claude-sonnet-5-5",
     "completed_at": "2026-11-07T00:00:59.662Z",
     "thread_link": "<t3-thread://v2/09971d3d-c5db-41d3-9195-0da10b9dcb79/thread:delegated-task:command%3Amcp%3A3ac87020-bae6-46ae-8afc-3f6ad24dcc63%3Adelegate-task%3A4d84dcbb-a381-4ef6-83f4-af64afcd386b>"

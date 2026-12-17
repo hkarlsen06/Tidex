@@ -14,7 +14,7 @@ Completed after the public 3.1.0 release on 2026-10-29. Hjalmar chose to retain 
 - Both obsolete App Store Server Notifications URLs are cleared. The API rejected null and empty URL updates, so they were cleared through App Store Connect. A fresh API read at 22:19:37 UTC confirmed both are null.
 - Saved calendar routes still reach Convex on both legacy hostnames. The public app gate remains `minimumVersion: 3.1.0`, `maintenance: false`.
 
-The monitors check reachability and known responses, not complete authenticated app journeys. The bridge probe confirms that a deliberately invalid refresh token reaches GoTrue; it does not use a real session. Current phone checks remain in the [cutover record](convex-cutover-checklist.md). This aftercare verified APNs acceptance without another phone display check. The home-hosted monitor cannot independently detect its own complete power or internet failure.
+The monitors check reachability and known responses, not complete authenticated app journeys. The bridge probe confirms that a deliberately invalid refresh token reaches GoTrue; it does not use a real session. This aftercare verified APNs acceptance without another phone display check. The home-hosted monitor cannot independently detect its own complete power or internet failure.
 
 ## Retained resources and retirement
 
@@ -34,7 +34,7 @@ Private aftercare artifacts are in:
 
 The one-s archive contains a fresh `pg_dumpall` of databases and roles, plus file storage, configuration, functions and the Postgres configuration volume. The database data directory itself is excluded from the file archive because the logical dump is the database backup. Both gzip archives passed integrity checks. `legacy-SHA256SUMS` records their hashes. The three files were copied to `r2:tidex-supabase-backups/tidex-retirement/20261029T214358Z`; `rclone check --download --one-way` confirmed three matching files and zero differences at 22:06:41 UTC. This prefix is outside the ordinary rolling-backup deletion prefix.
 
-The old resolved Compose config, Caddy config, watchdog, auth check and device exporter are saved privately. The monitoring snapshot includes consistent SQLite backups and its previous source/configuration. Earlier cutover archives remain available. Restoring the old full production stack would restore obsolete writers and push paths, so a production rollback needs a separate plan. Do not rerun the migration importer.
+The old resolved Compose config, Caddy config, watchdog, auth check and device exporter are saved privately. The monitoring snapshot includes consistent SQLite backups and its previous source/configuration. Earlier cutover archives remain available, including the rollback state of the cutover night at `/srv/tidex/cutovers/20261029T195639Z` (root-only, with the Mac copy under `~/Library/Application Support/Tidex/cutovers/`). Restoring the old full production stack would restore obsolete writers and push paths, so a production rollback needs a separate plan. Do not rerun the migration importer.
 
 ## Source and verification
 

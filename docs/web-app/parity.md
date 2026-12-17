@@ -435,7 +435,7 @@ The council's launch checklist, at this commit:
 - Legal and app-config fetched straight from tidex.no, maintenance gate. Done.
 - CSP. Done. The Clerk Protect hosts and actions.tidex.no in connect-src are more than the app needs.
 - One convex version. Done. Web and backend both run 1.49.0.
-- Reload on vite:preloadError, backend deployed before web. The reload runs only online and once per build. The deploy order is written in `web/AGENTS.md` and not enforced.
+- Reload on vite:preloadError, backend deployed before web. The reload runs only online and once per build. The deploy order is written in the `tidex-web` skill and not enforced.
 - payroll_update_required shows a reload screen. Done for reads. A refused write shows generic copy.
 - Uploads re-encoded to JPEG, avatar fallback. Done. The server still accepts any image type for a profile picture, and JPEG, PNG, WebP, HEIC or HEIF for a chat image, as it does for iOS.
 - attachments:record returns metadata for send(). Done.

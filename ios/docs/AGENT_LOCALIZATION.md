@@ -42,6 +42,31 @@ bun run ios:l10n:validate
 - Run `bun test ios/Scripts/translate-xcstrings.test.mjs` for translator regression checks without API calls.
 
 
+## Multi-parameter strings
+
+Xcode String Catalogs may not reliably generate function symbols for strings with
+multiple format specifiers (e.g., `%1$lld h %2$lld min`). When this happens, compose the string
+from individual localized parts:
+
+```swift
+// Instead of this (may not generate symbol):
+String(localized: .notificationReminderHoursMinutes(hours, mins))
+
+// Use composition with single-value symbols:
+"\(hours) \(String(localized: .commonHoursShort)) \(mins) min \(String(localized: .commonBefore))"
+```
+
+This approach:
+- Uses existing single-value localized symbols
+- Avoids hardcoded locale checks
+- Works reliably across all targets
+
+## Adding a language
+
+Open `ios/Resources/Localization/App/Localizable.xcstrings` in Xcode, add the new language
+(Editor -> Add Localization), and fill in translations. Keep `state: translated` for each string unit.
+Add the matching locale directory and both output files to `ios/Scripts/extension-strings.xcfilelist` so Xcode allows the extensions to write them.
+
 ## Validation and conventions
 
 - Dot-separated keys generate camelCase symbols, and underscores also start a new word: `settings.pay.add_job.title` becomes `.settingsPayAddJobTitle`. Older keys mix `snake_case` and `camelCase` segments, so search the catalog with `bun run ios:l10n:search` instead of guessing the key.

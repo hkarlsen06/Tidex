@@ -59,10 +59,12 @@ and R2, and the watchdog checks it. Deploy from `backend/` on `main`
 with `bun run deploy`, which reads the URL and admin key from the
 gitignored `backend/.env.production`.
 
-For hosted Convex runtime upgrades, allocator changes, or rollback, read
-[the runtime upgrade procedure](../../backend/ops/convex-runtime/README.md). Production
-uses the pinned November 30, 2026 release with packaged jemalloc. Keep its build
-source and image manifest in recovery config archives.
+For hosted Convex runtime upgrades, allocator changes, or rollback, use `/srv/convex-runtime/source`
+on `down-south`, which is shared with Paeonia. Its `README.md` has the steps, and edits go to the
+server copy. [`backend/ops/convex-runtime/`](../../backend/ops/convex-runtime/README.md) mirrors
+it, so copy the server directory back into the repo after a change. Production uses the pinned
+November 30, 2026 release with packaged jemalloc. Keep its build source and image manifest in
+recovery config archives.
 
 The dev deployment runs in Docker on `depressed-louis`, from
 `~/code/Tidex/backend/dev/compose.yml`, to keep its CPU and memory off the Mac.
@@ -165,7 +167,6 @@ The router at `supabase/ops/edge-router/main/` (deployed as `volumes/functions/m
 **Locations:**
 
 - SQL function source files: `supabase/sql/functions/<category>/*.sql`
-- Cron job docs: `supabase/sql/cron/*.md`
 - Migration files: `supabase/migrations/*.sql`
 
 - Write migrations to `supabase/migrations/`.
@@ -175,8 +176,6 @@ The router at `supabase/ops/edge-router/main/` (deployed as `volumes/functions/m
 ### Migration-only schema policy
 
 Keep `[db.migrations].schema_paths = []`. Do not introduce `supabase/schemas/`, declarative sync, or a pg-delta gate until the documented prerequisites are met. The existing migration history cannot safely establish a clean baseline. Use exact read-only inventories for production-state comparison. Preserve hand-written transitions and never infer authorization for migration-history repair from ordinary schema work.
-
-Before revisiting adoption or planning a history cutover, read [the decision and prerequisites](../supabase-declarative-schema-decision.md).
 
 **Recommended workflow:**
 

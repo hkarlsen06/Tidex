@@ -13,3 +13,7 @@ Paths are under `ios/TidexApp/` unless they start with `ios/`.
 - Design tokens are in `Shared/`: `Spacing.swift`, `CornerRadius.swift`, `Typography.swift`, `MotionTokens.swift` and `Extensions/Color+Tidex.swift`. `MonthYearPickerSheet` is in `Shared/Animations/MonthTransition.swift`.
 - `Storage/Testing/DesignReviewView.swift` holds the design-review screens. None of them shows a chat thread, the composer or the attachment drawer.
 - After a build, SwiftPM checkouts are at `~/Library/Developer/Xcode/DerivedData/Tidex-*/SourcePackages/checkouts/`. Don't `find /` for them.
+- The app is local-first. Repositories (`ShiftsRepository`, `SettingsRepository` and the rest in `Storage/Repositories/`) read synchronously from SwiftData, mark every write dirty and make no network calls. `SyncCoordinator` in `Storage/Sync/` talks to Convex: it pulls newer server state, merges conflicts field by field and pushes dirty records.
+- Each synced model carries a `SyncStatus` (`clean`, `dirty`, `pendingDelete`, `conflict`), a `lastSyncedSnapshot` and a `serverRevision` for conflict detection. A model also tracks its dirty fields, and a push sends only those.
+- Deletes are soft: `pendingDelete` records wait for the push, and the server keeps a tombstone.
+- Sync runs on manual refresh, app foreground, after sign-in and when the network returns, and is skipped when the last sync was recent.

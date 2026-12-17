@@ -45,6 +45,6 @@ The editors, the web app and MCP write `followsAgreement` on agreement entries. 
 
 - An entry that copied an earlier period's rates keeps them even where its dates fall in a later period. Changing them is a wage correction under rule 4.
 - A daily limit's start day is the earliest agreement text Tidex has checked, not the day the rule began. Shifts before it count weekly overtime only, which can show less overtime than the employer owed.
-- HK–Virke's 2026 back pay up to 31 May 2026 is in `payroll_adjustments` (`docs/hk-virke-2026-backpay.md`). Resolving those months' wages by the agreement's legal effective date would count it twice.
+- HK–Virke's 2026 back pay up to 31 May 2026 is in `payroll_adjustments`. Resolving those months' wages by the agreement's legal effective date would count it twice.
 - Older builds count weekly overtime only, so they show less overtime than current builds for the same shifts.
 - An older build doesn't get an entry with rules it can't read, such as a daily limit the user set. `sync:pull` holds the entry back until the app is updated. Each pull starts again at the held entry, so the build gets the entries before it and a page of entries after it, and the rest wait for the update too. The server refuses that build's edits to the job and its shifts, which the build shows as a failed sync, because it has no message for this.

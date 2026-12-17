@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Copies Tidex from Supabase on one-s into a Convex deployment and a Clerk instance.
-// Phase 1, steps 7 and 8 of docs/convex-migration-plan.md.
+// Phase 1, steps 7 and 8 of the Convex migration plan (docs/convex-migration-plan.md, deleted; see git history).
 //
 //   bun scripts/migrate.ts --env-file .env.local --clerk-env <file with CLERK_SECRET_KEY>
 //

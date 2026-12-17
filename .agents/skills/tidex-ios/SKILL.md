@@ -5,7 +5,7 @@ description: Tidex iOS app rules and code map. Use before changing Swift or Swif
 
 # Tidex iOS
 
-[code-map.md](code-map.md) maps screens and features to files, with the rules that go with them. Read it before you search for where something lives. `ios/docs/ARCHITECTURE.md` has the directory tree and the local-first sync design, `ios/docs/DATA_FLOW.md` the data flow, and `ios/docs/LIQUID_GLASS_FINDINGS.md` what was learned about Liquid Glass. Paths below are under `ios/TidexApp/` unless they start with `ios/`.
+[code-map.md](code-map.md) maps screens and features to files, with the rules that go with them. Read it before you search for where something lives. `ios/docs/LIQUID_GLASS_FINDINGS.md` has what was learned about Liquid Glass. Paths below are under `ios/TidexApp/` unless they start with `ios/`.
 
 Every target deploys to iOS 26.0, because many active users are still on iOS 26. An API newer than iOS 26.0 needs an `#available` check and an iOS 26 fallback. The compiler names each one while the deployment target is right, and pre-commit rejects a `project.pbxproj` that raises `IPHONEOS_DEPLOYMENT_TARGET` above 26.0.
 
@@ -32,9 +32,11 @@ App and extension folders are synchronized groups. `ios/Shared` is synchronized 
 
 Use the existing `ConvexAPI` client for queries, mutations and actions, and `ConvexRealtime` for subscriptions. Clerk provides the session token. Keep authorization and privileged operations in `backend/convex/`. Inspect the affected service and handler before choosing a route. Administrative deployment keys stay out of the app. Supabase remains only for the legacy GoTrue session refresh, so new features use Convex.
 
+Debug and Release builds share one app identity, the production Clerk instance and the production Convex backend (`ios/production-backend.xcconfig`), so a Debug build run from Xcode changes your real account and data. The production Clerk instance has no maximum session lifetime and a one-year inactivity timeout since 2026-11-14, so the Xcode build configuration does not affect session lifetime.
+
 ## Localization
 
-Localize every user-visible string with generated `LocalizedStringResource` symbols, not raw string keys. Use the repository catalog helper and include English, Norwegian and translator context. Read [ios/docs/AGENT_LOCALIZATION.md](../../../ios/docs/AGENT_LOCALIZATION.md) before editing strings or catalogs; `ios/docs/LOCALIZATION.md` has the background. Preserve the system locale and use FormatStyle for numbers, dates and currency.
+Localize every user-visible string with generated `LocalizedStringResource` symbols, not raw string keys. Use the repository catalog helper and include English, Norwegian and translator context. Read [ios/docs/AGENT_LOCALIZATION.md](../../../ios/docs/AGENT_LOCALIZATION.md) before editing strings or catalogs. Preserve the system locale and use FormatStyle for numbers, dates and currency.
 
 ## Layout
 

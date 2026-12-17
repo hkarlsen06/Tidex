@@ -1,6 +1,6 @@
 # Tariff selection design
 
-The 48 calculation configurations must not appear as 48 agreements. Two independent design agents compared a searchable agreement sheet with inline setup choices against a staged wizard. Both chose the sheet and inline form. They also agreed on the night-guard question after checking the existing category and payroll models.
+The 50 calculation configurations must not appear as 50 agreements. Two independent design agents compared a searchable agreement sheet with inline setup choices against a staged wizard. Both chose the sheet and inline form. They also agreed on the night-guard question after checking the existing category and payroll models.
 
 ## Compared wireframes
 

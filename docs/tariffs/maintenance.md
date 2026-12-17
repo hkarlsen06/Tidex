@@ -8,6 +8,8 @@ The checked-in catalogue contains source URLs, legal effective dates, the app ac
 
 Corrections to an agreement's rules reach saved entries without review. The nightly agreement upkeep applies them, as [payroll-history.md](../payroll-history.md) describes. When you correct a definition the catalogue has shipped, add the old one to `supersededDefinitions` in `backend/convex/lib/tariffCatalogue/history.ts`. To see what the next run would change, run `agreementUpkeep:preview` with `bunx convex run`.
 
+Agreements whose rules all compete stay unlabelled. A label would change no pay, but builds without payroll revision `2026-11` cannot edit labelled jobs, and a job switched to custom pay would keep the hidden label, so a rule the user adds would add on top instead of competing. Validation rejects an empty or `add-on:` group in the catalogue.
+
 ## Validate and export
 
 Run these commands from the repository root:

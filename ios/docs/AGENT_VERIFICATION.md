@@ -22,6 +22,7 @@ Agents run builds and tests themselves through the wrappers below. The `tidex-io
   - If present, read the `WARNINGS` and `ERRORS` sections for diagnostics
 
 **iOS Tests:**
+- On the Duo runtime, pass `-collect-test-diagnostics never` to focused wrapper runs. It avoids a separate 600-second diagnostic-collection timeout that failures trigger there; assertion results and xcresults stay available.
 - Run iOS tests with:
 
 ```bash
