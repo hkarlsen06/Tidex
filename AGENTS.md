@@ -1,4 +1,4 @@
 - Tidex is a free iOS app (`ios/`) and web app (`web/`, `app.tidex.no`) on a Convex backend (`backend/`). Do not add purchase, entitlement or StoreKit code.
 - Keep user-facing Convex endpoints compatible with older iOS builds still in use.
-- Other agents share this checkout. Touch only your own files and hunks, leave every other change alone, and never run `git stash`, `git reset`, `git checkout -- <path>` or `git clean` here.
+- Other agents share this checkout. Touch only your own files and hunks, leave every other change alone, and never run `git stash`, `git reset`, `git checkout -- <path>` or `git clean` here. A warning or compile error the user pastes may come from another agent's edit, so check `git diff` for that file first. If unrelated changes block you, work in a fresh worktree off `main`.
 - A push to `main` deploys `tidex.no`.
