@@ -2,6 +2,9 @@
 # Builds with .env.production and uploads to the Cloudflare Pages project tidex-app.
 # Wrangler names each deployment after the current Git
 # branch, and only `main` (the project's production branch) serves app.tidex.no.
+# A push to main does not deploy the web app. Deploy the backend first (cd backend && bun run deploy).
+# tidex-app is a classic Pages project with the domain app.tidex.no. Never recreate it: current Wrangler
+# creates a Worker unless told otherwise.
 set -eu
 cd "$(dirname "$0")/.."
 bun run build

@@ -32,3 +32,14 @@ if [ -n "$(git diff --cached --name-only -- backend/)" ]; then
   bun run --cwd backend typecheck || exit 1
   bun test backend/scripts || exit 1
 fi
+
+# Rules whose error names the fix. See scripts/check-staged-rules.
+./scripts/check-staged-rules || exit 1
+
+if [ -n "$(git diff --cached --name-only -- web/src/i18n/Web.xcstrings)" ]; then
+  bun web/scripts/i18n.ts || exit 1
+fi
+
+if [ -n "$(git diff --cached --name-only -- web/package.json web/patches/)" ]; then
+  (cd web && bun test src/patches.test.ts) || exit 1
+fi

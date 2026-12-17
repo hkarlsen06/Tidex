@@ -8,6 +8,7 @@ const CATALOGS = [
   here("../../ios/Resources/Localization/App/Localizable.xcstrings"),
   here("../src/i18n/Web.xcstrings"),
 ];
+const WEB_CATALOG = CATALOGS[1];
 const OUT = here("../src/i18n/generated");
 // Copy that only Siri, widgets and Live Activities show.
 const DROP_PREFIXES = ["widget.", "salute.", "assistant.", "siriWidgets.", "liveActivity."];
@@ -71,11 +72,18 @@ function readMessage(loc: Localization): Message | null {
 const messages = new Map<string, Map<string, Message>>();
 const specs = new Map<string, ArgKind[]>();
 const warnings: string[] = [];
+const errors: string[] = [];
 
 for (const path of CATALOGS) {
   const catalog = JSON.parse(readFileSync(path, "utf8")) as Catalog;
   for (const [key, entry] of Object.entries(catalog.strings)) {
     if (entry.shouldTranslate === false || entry.extractionState === "stale") continue;
+    if (path === WEB_CATALOG) {
+      if (!key.startsWith("web.")) errors.push(`${key}: keys in Web.xcstrings start with "web."`);
+      for (const lang of ["en", "nb"]) {
+        if (!entry.localizations?.[lang]) errors.push(`${key}: no ${lang} value (Web.xcstrings needs en and nb)`);
+      }
+    }
     if (!entry.localizations || DROP_PREFIXES.some((p) => key.startsWith(p))) continue;
     if (specs.has(key)) throw new Error(`${key} is in more than one catalog`);
     const source = entry.localizations[catalog.sourceLanguage] ?? entry.localizations.en;
@@ -95,6 +103,8 @@ for (const path of CATALOGS) {
     }
   }
 }
+
+if (errors.length > 0) throw new Error(errors.join("\n"));
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });

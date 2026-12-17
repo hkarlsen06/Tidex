@@ -1,0 +1,31 @@
+#!/bin/sh
+# Pre-commit rules that only a staged change can break. Each message names the fix.
+# Run from the repository root; it reads the index, not the working tree.
+set -u
+fail=0
+bad() { echo "check-staged-rules: $1" >&2; fail=1; }
+
+# Tidex is free. The review prompt in MainTabView.swift is the only StoreKit use.
+for f in $(git diff --cached --name-only --diff-filter=d -- 'ios/*.swift'); do
+  [ "$f" = ios/TidexApp/App/MainTabView.swift ] && continue
+  if git show ":$f" | grep -qE '^[[:space:]]*(@_exported[[:space:]]+)?import[[:space:]]+StoreKit'; then
+    bad "$f imports StoreKit. Tidex is free: remove purchase and entitlement code, or ask Hjalmar."
+  fi
+done
+
+# The Motion+ token lives outside the repo. web/.npmrc and web/scripts/install read it from MOTION_TOKEN.
+if git diff --cached -U0 --diff-filter=d -- . ':!scripts/check-staged-rules' | grep -E '^\+[^+]' |
+  grep -qE 'MOTION(_PLUS)?_TOKEN[[:space:]]*[=:][[:space:]]*["'\'']?[A-Za-z0-9]|_authToken=[^$[:space:]]'; then
+  bad "the staged change holds a Motion+ token. Remove it and read MOTION_TOKEN from the environment."
+fi
+
+# Many active users are on iOS 26, so no target may require more.
+if git diff --cached --name-only --diff-filter=d | grep -qx 'ios/Tidex.xcodeproj/project.pbxproj'; then
+  if git show :ios/Tidex.xcodeproj/project.pbxproj |
+    sed -n 's/.*IPHONEOS_DEPLOYMENT_TARGET = \([0-9.]*\);.*/\1/p' |
+    awk -F. '$1 > 26 || ($1 == 26 && $2 > 0) { found = 1 } END { exit !found }'; then
+    bad "project.pbxproj sets IPHONEOS_DEPLOYMENT_TARGET above 26.0. Set it back to 26.0 and guard newer APIs with #available."
+  fi
+fi
+
+exit $fail

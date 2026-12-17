@@ -12,5 +12,6 @@ Supabase retains only Postgres, GoTrue and Envoy on `down-south`, for source dat
 Read [docs/agent-guides/backend-and-supabase-ops.md](../../../docs/agent-guides/backend-and-supabase-ops.md) before accessing `down-south`, deploying Convex, touching the dev Convex deployment, or making a legacy Supabase or SQL change. Use the `supabase-postgres-best-practices` skill for a substantive Postgres query, schema or RLS change.
 
 - On `down-south`, add `</dev/null` or `-T` when `docker compose exec` should not read your stdin, and don't `pkill -f` a pattern that also matches your own ssh command.
+- Admin functions and admin screens need no backwards compatibility, because admins always run the latest build. Endpoints that regular users call do.
 - Hjalmar's account, user ID `032d8c2a-9af6-4777-99f0-24e2c4058bf3`, is the one to use for testing and debugging.
 - The Apple App Review account has the jobs "Harbor Café" and "City Library" in `$` on a Norwegian device. That is demo data on purpose. Leave the account out of production data audits and cleanups, and change its data only when Hjalmar asks.
