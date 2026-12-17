@@ -18,7 +18,7 @@ The monitors check reachability and known responses, not complete authenticated 
 
 ## Retained resources and retirement
 
-Keep GoTrue, Postgres and Envoy until nearly all active users have upgraded, or 2026-11-29. The old `record_app_activity` RPC is blocked after cutover, so use current Convex activity and session-exchange evidence when assessing adoption. Users updating after bridge shutdown must sign in again with Clerk.
+Keep GoTrue, Postgres and Envoy until nearly all active users have upgraded. The first target date, 2026-11-29, passed with the bridge still running. The old `record_app_activity` RPC is blocked after cutover, so use current Convex activity and session-exchange evidence when assessing adoption. Users updating after bridge shutdown must sign in again with Clerk.
 
 Until then, the legacy purge timer deletes the legacy data of every deleted account within a minute. See [the ops guide](agent-guides/backend-and-supabase-ops.md). The cold archives below still hold copies from before each deletion.
 
@@ -40,7 +40,7 @@ The old resolved Compose config, Caddy config, watchdog, auth check and device e
 
 Tidex owns `backend/convex/monitoring.ts`, the public health route in `backend/convex/http.ts`, `backend/ops/healthcheck.py`, and `backend/ops/one-s-watchdog.sh`. The deployed health script is `/srv/tidex/healthcheck.py`; the watchdog is `/srv/backup/watchdog.sh`. The retained `/srv/tidex/auth-smoke.sh` command calls the new health script with `--legacy-refresh`.
 
-The monitoring service lives only at `/srv/uptime` on depressed-louis; its source repository no longer exists. Its `docs/verification.md` records the current checks and APNs evidence. The exporter is root-owned at `/usr/local/libexec/uptime-export-tidex-devices` on one-s. It uses the local Convex admin API through a fixed query. The relay runs it as `uptime-token` through OpenSSH on one-s's tailnet address, port 2222, because Tailscale SSH on port 22 ignores forced commands. Fresh provisioning also reads APNs credentials from Convex.
+The monitoring service is deployed at `/srv/uptime` on depressed-louis. The scripts, relay patch and status pages that Tidex maintains are in `backend/ops/uptime/` (see [CHECKS.md](../backend/ops/CHECKS.md)). The original Kuma and relay installation exists only on the host. Its `docs/verification.md` records the current checks and APNs evidence. The exporter is root-owned at `/usr/local/libexec/uptime-export-tidex-devices` on one-s. It uses the local Convex admin API through a fixed query. The relay runs it as `uptime-token` through OpenSSH on one-s's tailnet address, port 2222, because Tailscale SSH on port 22 ignores forced commands. Fresh provisioning also reads APNs credentials from Convex.
 
 Verification completed:
 

@@ -332,7 +332,7 @@ From `PayrollCalculator.presetWageRates` and `backend/convex/lib/shared/payroll/
 
 ## C) Active App Values Map
 
-The active product surface is the native iOS app. The historical Next.js app components (`components/app/TotalCard.tsx`, `NextPayrollCard`, `ShiftCard`, DAL cache tags, and SSR prefetch windows) are retired and are not part of the live payroll behavior.
+The active product surfaces are the native iOS app and the web app in `web/`. This section maps the iOS views. The web app computes pay through `@payroll` (`computeShiftsForMonth` in `web/src/features/home/data.ts`). The historical Next.js app components (`components/app/TotalCard.tsx`, `NextPayrollCard`, `ShiftCard`, DAL cache tags, and SSR prefetch windows) are retired and are not part of the live payroll behavior.
 
 ### C.1 Dashboard Total Card
 
@@ -371,7 +371,7 @@ Monthly totals remain shift-only. Payroll adjustments are shown in payout cards 
 
 **Representative locations:**
 - `ios/TidexApp/Features/Dashboard/Components/FeaturedShiftCard.swift`
-- `ios/TidexApp/Features/Shifts/`
+- `ios/TidexApp/Features/Schedule/Components/ShiftDetailsSheet.swift`
 - `ios/TidexApp/Shared/Components/EarningsBreakdownCard.swift`
 
 | Displayed Field | Source | Formula |
@@ -506,39 +506,14 @@ type BreakAudit = {
 
 #### Step 1: Load Stored Shifts, Recurring Shifts, Jobs, and Snapshots
 
-The active iOS app reads payroll input from the local SwiftData repositories, then sync fills those local stores from Supabase. Server-side code can make the equivalent Supabase reads, as in the reference sketch below.
+The iOS app reads payroll input from its local SwiftData repositories (`ShiftsRepository`, `RecurringShiftsRepository`, `JobsRepository`, `SnapshotsRepository`) through `MonthlyPayrollReadService`. Sync fills those stores by paging the Convex query `sync:pull` per table (`jobs`, `user_shifts`, `recurring_shifts` and `wage_snapshots`), and `sync:revisions` tells it when to pull. The web app skips the local store and subscribes to the Convex list queries in `web/src/data/reads.ts`.
 
 ```typescript
-// Reference read path for server-side code.
-// iOS equivalent: MonthlyPayrollReadService + local repositories.
-const [shifts, recurringShifts, jobs, allSnapshots] = await Promise.all([
-  supabase.from("user_shifts")
-    .select("*")
-    .eq("user_id", userId)
-    .is("deleted_at", null)
-    .eq("job_id", jobId)    // optional — only if filtering by job
-    .gte("shift_date", startDate)
-    .lte("shift_date", endDate)
-    .limit(limit),
-
-  supabase.from("recurring_shifts")
-    .select("*")
-    .eq("user_id", userId)
-    .is("deleted_at", null)
-    .eq("job_id", jobId),   // optional
-
-  supabase.from("jobs")
-    .select("*")
-    .eq("user_id", userId)
-    .is("deleted_at", null)
-    .order("sort_order", { ascending: true }),
-
-  supabase.from("wage_snapshots")
-    .select("*")
-    .eq("user_id", userId)
-    .is("deleted_at", null)
-    .order("from_date", { ascending: false, nullsFirst: false }),
-]);
+// Web read path. Each query returns the viewer's own non-deleted rows.
+const shifts = useQuery(api.userShifts.list, args);               // useShifts
+const recurringShifts = useQuery(api.recurringShifts.list, args); // useRecurringShifts
+const jobs = useQuery(api.jobs.list, args);                       // useJobs
+const allSnapshots = useQuery(api.wageSnapshots.list, args);      // useWageSnapshots
 ```
 
 **Jobs post-processing:**

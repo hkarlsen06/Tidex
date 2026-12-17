@@ -1,4 +1,4 @@
-// Device state kept across reloads, mirroring the iOS UserDefaults keys in ios-auth-onboarding.md section 5.
+// Device state kept across reloads in localStorage, and per-tab state in sessionStorage.
 
 const local = {
   get: (key: string) => {
