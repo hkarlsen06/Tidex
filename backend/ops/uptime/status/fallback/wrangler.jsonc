@@ -1,0 +1,13 @@
+{
+  "name": "status-fallback",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Keep in sync with the domains in ../services.json.
+  "routes": [
+    { "pattern": "status.tidex.no/*", "zone_name": "tidex.no" },
+    { "pattern": "status.paeonia.no/*", "zone_name": "paeonia.no" },
+    { "pattern": "status.lyriclint.com/*", "zone_name": "lyriclint.com" }
+  ]
+}
