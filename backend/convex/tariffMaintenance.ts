@@ -1,11 +1,14 @@
 import { v, ConvexError } from "convex/values";
-import { internalQuery } from "./_generated/server";
+import { internalMutation, internalQuery } from "./_generated/server";
+import { PAYROLL_REVISION } from "./lib/payrollCompatibility";
+import { wageSnapshotWrites } from "./wageSnapshots";
 import { CATALOGUE_REVISION, tariffCatalogue } from "./lib/tariffCatalogue";
 import { publicRow } from "./lib/syncWrite";
 import { upkeepAgreement, upkeepEntry } from "./lib/agreementUpkeep";
 import { supplementLabel } from "./lib/mcp/pay";
 import { supplementStackingConflicts } from "./lib/shared/payroll/supplementStacking";
 import type { SupplementRule } from "./lib/shared/payroll/types";
+import { roundToCents, wageAdditionFor, wageWithAddition } from "./lib/shared/payroll/wageAddition";
 
 function requireDate(value: string) {
   if (
@@ -161,7 +164,11 @@ export const correctionProposal = internalQuery({
       args.from_date > entry.version.valid_through
     )
       throw new ConvexError("Category or date is outside verified coverage");
-    const proposedWage = Math.max(source.hourly_wage, rate);
+    // A wage addition is the user's own and carries into the new period on top of its rate.
+    const proposedWage =
+      source.wage_addition === undefined
+        ? Math.max(source.hourly_wage, rate)
+        : wageWithAddition(rate, source.wage_addition);
     // The user's local rules stay on top of the new agreement rules.
     const local = ((source.supplements as { rules?: SupplementRule[] } | undefined)?.rules ?? []).filter(
       (rule) => rule.origin === "local",
@@ -213,5 +220,110 @@ export const correctionProposal = internalQuery({
         "Earlier periods keep their saved wages. Back pay for them is a separate reviewed operation",
       ],
     };
+  },
+});
+
+const ALL_DAYS = [1, 2, 3, 4, 5, 6, 7];
+const LIMITING_KEYS = [
+  "percent",
+  "dates",
+  "excludedDates",
+  "shiftStartDates",
+  "excludedShiftStartDates",
+  "shiftStartBefore",
+  "minimumRate",
+  "percentageBaseRate",
+] as const;
+
+/**
+ * A local rule that pays a fixed rate for every hour of every day, with no date limits: a raise
+ * the user entered as a supplement because the editors forced the agreement's table rate.
+ */
+export function isWageTopUp(rule: SupplementRule): boolean {
+  return (
+    rule.origin === "local" &&
+    typeof rule.rate === "number" &&
+    Number.isFinite(rule.rate) &&
+    rule.rate > 0 &&
+    (rule.from === "00:00" || rule.from === "00:01") &&
+    (rule.to === "23:59" || rule.to === "24:00") &&
+    ALL_DAYS.every((day) => rule.days?.includes(day)) &&
+    LIMITING_KEYS.every((key) => rule[key] === undefined || rule[key] === null)
+  );
+}
+
+type TopUpEntry = {
+  user_id: string;
+  job_id: string;
+  snapshot_id: string;
+  from_date: string | null;
+  rate: number;
+  hourly_wage: { before: number; after: number };
+  wage_addition: { before: number | null; after: number | null };
+  status: "planned" | "moved" | "conflict" | "failed";
+  error?: string;
+};
+
+/**
+ * Moves all-day local top-ups on agreement entries into the entry's own wage: raises
+ * `hourly_wage` by the rule's rate, adds the rate to `wage_addition` and removes the rule. Older
+ * builds price from `hourly_wage`, so they handle the result. One page per call; pass the returned
+ * cursor until `done`. `dryRun` lists the entries without writing.
+ */
+export const moveWageTopUps = internalMutation({
+  args: {
+    dryRun: v.boolean(),
+    exclude_user_ids: v.array(v.string()),
+    cursor: v.optional(v.union(v.string(), v.null())),
+  },
+  handler: async (ctx, { dryRun, exclude_user_ids, cursor }) => {
+    requireExclusions(exclude_user_ids);
+    const page = await ctx.db.query("wage_snapshots").paginate({ cursor: cursor ?? null, numItems: 200 });
+    const entries: TopUpEntry[] = [];
+    for (const snapshot of page.page) {
+      if (
+        snapshot.deleted_at !== undefined ||
+        snapshot.tariff_type_id === undefined ||
+        snapshot.wage_level === undefined ||
+        exclude_user_ids.includes(snapshot.user_id)
+      )
+        continue;
+      const rules = (snapshot.supplements as { rules?: SupplementRule[] } | undefined)?.rules ?? [];
+      const topUps = rules.filter(isWageTopUp);
+      if (topUps.length === 0) continue;
+      const rate = roundToCents(topUps.reduce((sum, rule) => sum + rule.rate!, 0));
+      const addition = wageAdditionFor(rate + (snapshot.wage_addition ?? 0), 0);
+      const hourlyWage = roundToCents(snapshot.hourly_wage + rate);
+      const entry: TopUpEntry = {
+        user_id: snapshot.user_id,
+        job_id: snapshot.job_id,
+        snapshot_id: snapshot.id,
+        from_date: snapshot.from_date ?? null,
+        rate,
+        hourly_wage: { before: snapshot.hourly_wage, after: hourlyWage },
+        wage_addition: { before: snapshot.wage_addition ?? null, after: addition ?? null },
+        status: "planned",
+      };
+      entries.push(entry);
+      if (dryRun) continue;
+      try {
+        const result = await wageSnapshotWrites.update(ctx, snapshot.user_id, {
+          id: snapshot.id,
+          expected_revision: snapshot.revision,
+          set: {
+            hourly_wage: hourlyWage,
+            ...(addition === undefined ? {} : { wage_addition: addition }),
+            supplements: { ...(snapshot.supplements as object), rules: rules.filter((rule) => !isWageTopUp(rule)) },
+          },
+          clear: addition === undefined ? ["wage_addition"] : [],
+          payroll_revision: PAYROLL_REVISION,
+        });
+        entry.status = result.status === "ok" ? "moved" : "conflict";
+      } catch (error) {
+        entry.status = "failed";
+        entry.error = String(error);
+      }
+    }
+    return { entries, cursor: page.continueCursor, done: page.isDone };
   },
 });
