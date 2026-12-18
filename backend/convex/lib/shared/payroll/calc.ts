@@ -16,6 +16,7 @@ import type {
   ShiftComputed,
   ShiftRow,
   ShiftWithComputations,
+  SupplementPart,
   SupplementRule,
   UserSettings,
   WagePeriod,
@@ -312,6 +313,8 @@ export function applyWeeklyOvertime(
           minutesBetween(shiftDayStart, partEnd),
           period.baseRate,
           period.supplementRate,
+          undefined,
+          period.supplements,
         );
         const groupKey = [
           options.effectiveJobIdForShift(shift) ?? "__nil__",
@@ -438,13 +441,16 @@ function applyOvertimeToSegment(
 
     const percent = isOvertime ? overtimePercent(segment.config, cursor, calendar) : null;
     const minute = minutesBetween(segment.shiftDayStart, cursor);
-    const retained = segment.config.retainedSupplements != null
-      ? retainedPeriods.find((period) => period.fromMin <= minute && minute < period.toMin)?.supplementRate ?? 0
-      : segment.config.retainSupplements ? segment.period.supplementRate : 0;
+    const retainedPeriod = segment.config.retainedSupplements != null
+      ? retainedPeriods.find((period) => period.fromMin <= minute && minute < period.toMin)
+      : segment.config.retainSupplements ? segment.period : undefined;
+    const retained = retainedPeriod?.supplementRate ?? 0;
     const baseRate = percent == null ? segment.period.baseRate : segment.config.baseRate ?? segment.period.baseRate;
-    const supplementRate = percent == null
-      ? segment.period.supplementRate
-      : baseRate * (segment.config.premiumBaseMultiplier ?? 1) * percent / 100 + retained;
+    const premium = percent == null ? 0 : baseRate * (segment.config.premiumBaseMultiplier ?? 1) * percent / 100;
+    const supplementRate = percent == null ? segment.period.supplementRate : premium + retained;
+    const supplements = percent == null
+      ? segment.period.supplements
+      : overtimeParts(premium, retainedPeriod);
 
     pieces.push({
       shiftId: segment.shift.id,
@@ -455,6 +461,7 @@ function applyOvertimeToSegment(
         baseRate,
         supplementRate,
         percent != null,
+        supplements,
       ),
       overtimeMinutes: percent == null ? 0 : durationMinutes,
     });
@@ -703,6 +710,7 @@ function makePeriod(
   baseRate: number,
   supplementRate: number,
   isOvertime?: boolean,
+  supplements?: SupplementPart[],
 ): WagePeriod {
   return {
     fromMin,
@@ -711,7 +719,27 @@ function makePeriod(
     supplementRate,
     totalRate: baseRate + supplementRate,
     ...(isOvertime == null ? {} : { isOvertime }),
+    ...(supplements == null ? {} : { supplements }),
   };
+}
+
+/**
+ * An overtime period's parts: the premium, then the supplements kept on top of it. Older shared
+ * periods without parts keep their kept supplements as one part.
+ */
+function overtimeParts(premium: number, retained: WagePeriod | undefined): SupplementPart[] {
+  const kept = retained == null || !(retained.supplementRate > 0)
+    ? []
+    : retained.supplements ?? [{ group: "", rate: retained.supplementRate }];
+  return [...(premium > 0 ? [{ group: "", rate: premium, overtime: true as const }] : []), ...kept];
+}
+
+export function sameSupplementParts(a: SupplementPart[] | undefined, b: SupplementPart[] | undefined): boolean {
+  if (a === b) return true;
+  if (a == null || b == null || a.length !== b.length) return false;
+  return a.every((part, index) =>
+    part.group === b[index].group && part.rate === b[index].rate && part.overtime === b[index].overtime
+  );
 }
 
 function mergeAdjacentPeriods(periods: WagePeriod[]): WagePeriod[] {
@@ -724,7 +752,8 @@ function mergeAdjacentPeriods(periods: WagePeriod[]): WagePeriod[] {
       Math.abs(last.toMin - period.fromMin) < 0.0001 &&
       last.baseRate === period.baseRate &&
       last.supplementRate === period.supplementRate &&
-      last.isOvertime === period.isOvertime
+      last.isOvertime === period.isOvertime &&
+      sameSupplementParts(last.supplements, period.supplements)
     ) {
       merged[merged.length - 1] = makePeriod(
         last.fromMin,
@@ -732,6 +761,7 @@ function mergeAdjacentPeriods(periods: WagePeriod[]): WagePeriod[] {
         last.baseRate,
         last.supplementRate,
         last.isOvertime,
+        last.supplements,
       );
     } else {
       merged.push(period);

@@ -565,7 +565,8 @@ enum SharingComputeCore {
             fromMin: minutesBetween(shiftDayStart, partStart),
             toMin: minutesBetween(shiftDayStart, partEnd),
             baseRate: period.baseRate,
-            supplementRate: period.supplementRate
+            supplementRate: period.supplementRate,
+            supplements: period.supplements
           )
           let key = "\(shift.jobId ?? "__nil__")|\(isoDateString(isoWeekStart(for: partStart)))"
           let segment = SharingOvertimeSegment(
@@ -703,17 +704,18 @@ enum SharingComputeCore {
 
       let percent = isOvertime ? sharingOvertimePercent(config: config, at: cursor) : nil
       let minute = minutesBetween(segment.shiftDayStart, cursor)
-      let retained =
+      let retainedPeriod =
         config.retainedSupplements != nil
-        ? retainedPeriods.first { $0.fromMin <= minute && minute < $0.toMin }?.supplementRate ?? 0
-        : config.retainSupplements == true ? segment.period.supplementRate : 0
+        ? retainedPeriods.first { $0.fromMin <= minute && minute < $0.toMin }
+        : config.retainSupplements == true ? segment.period : nil
+      let retained = retainedPeriod?.supplementRate ?? 0
       let baseRate =
         percent == nil ? segment.period.baseRate : config.baseRate ?? segment.period.baseRate
-      let supplementRate =
-        percent.map {
-          baseRate * (config.premiumBaseMultiplier ?? 1) * $0 / 100 + retained
-        }
-        ?? segment.period.supplementRate
+      let premium = percent.map { baseRate * (config.premiumBaseMultiplier ?? 1) * $0 / 100 } ?? 0
+      let supplementRate = percent == nil ? segment.period.supplementRate : premium + retained
+      let supplements =
+        percent == nil
+        ? segment.period.supplements : overtimeParts(premium: premium, retained: retainedPeriod)
 
       pieces.append(
         SharingOvertimePiece(
@@ -724,7 +726,8 @@ enum SharingComputeCore {
             toMin: minutesBetween(segment.shiftDayStart, next),
             baseRate: baseRate,
             supplementRate: supplementRate,
-            isOvertime: percent != nil
+            isOvertime: percent != nil,
+            supplements: supplements
           ),
           overtimeMinutes: percent == nil ? 0 : durationMinutes
         ))
@@ -1000,6 +1003,21 @@ enum SharingComputeCore {
     end.timeIntervalSince(start) / 60
   }
 
+  /// An overtime period's parts: the premium, then the supplements kept on top of it. Older shared
+  /// periods without parts keep their kept supplements as one part.
+  private static func overtimeParts(premium: Double, retained: SharingRPCWagePeriod?)
+    -> [SupplementPart]
+  {
+    let kept: [SupplementPart] =
+      retained.map { period in
+        guard period.supplementRate > 0 else { return [] }
+        return period.supplements ?? [SupplementPart(group: "", rate: period.supplementRate)]
+      } ?? []
+    let premiumPart =
+      premium > 0 ? [SupplementPart(group: "", rate: premium, overtime: true)] : []
+    return premiumPart + kept
+  }
+
   private static func mergeAdjacentSharingPeriods(_ periods: [SharingRPCWagePeriod])
     -> [SharingRPCWagePeriod]
   {
@@ -1009,15 +1027,10 @@ enum SharingComputeCore {
         abs(last.toMin - period.fromMin) < 0.0001,
         last.baseRate == period.baseRate,
         last.supplementRate == period.supplementRate,
-        last.isOvertime == period.isOvertime
+        last.isOvertime == period.isOvertime,
+        last.supplements == period.supplements
       {
-        merged[merged.count - 1] = SharingRPCWagePeriod(
-          fromMin: last.fromMin,
-          toMin: period.toMin,
-          baseRate: last.baseRate,
-          supplementRate: last.supplementRate,
-          isOvertime: last.isOvertime
-        )
+        merged[merged.count - 1] = last.with(fromMin: last.fromMin, toMin: period.toMin)
       } else {
         merged.append(period)
       }
@@ -1124,7 +1137,8 @@ enum SharingComputeCore {
             fromMin: $0.fromMin,
             toMin: $0.toMin,
             baseRate: $0.baseRate,
-            supplementRate: $0.supplementRate
+            supplementRate: $0.supplementRate,
+            supplements: $0.supplements
           )
         }
       )
@@ -1133,7 +1147,8 @@ enum SharingComputeCore {
           fromMin: $0.fromMin,
           toMin: $0.toMin,
           baseRate: $0.baseRate,
-          supplementRate: $0.supplementRate
+          supplementRate: $0.supplementRate,
+          supplements: $0.supplements
         )
       }
       breakAudit = SharingRPCBreakAudit(

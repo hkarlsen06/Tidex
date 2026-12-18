@@ -58,7 +58,7 @@ describe("payout shift breakdown", () => {
     expect(breakdown.postDeductions).toBe(0);
     expect(breakdown.postDeductionParts).toEqual([]);
     expect(breakdown.supplementLines).toEqual([
-      { id: "1080.0-1320.0-30.0-false", fromMin: 1080, toMin: 1320, rate: 30, hours: 4, isOvertime: false, amount: 120 },
+      { id: "1080.0-1320.0-30.0-false-", fromMin: 1080, toMin: 1320, rate: 30, hours: 4, isOvertime: false, group: "", amount: 120 },
     ]);
   });
 
@@ -113,6 +113,71 @@ describe("payout shift breakdown", () => {
     expect(supplementLines[0].hours).toBe(8);
     expect(supplementLines[0].amount).toBe(240);
     expect(supplementPay).toBe(240);
+  });
+});
+
+describe("supplements that overlap", () => {
+  // Trygve's setup: an all-day top-up that adds on top of the agreement's evening supplements.
+  const topUp = { days: ALL_DAYS, from: "00:00", to: "24:00", rate: 18.5, stackingGroup: "add-on:top-up", origin: "local" as const };
+  const agreement = {
+    rules: [
+      { days: ALL_DAYS, from: "18:00", to: "21:00", rate: 22 },
+      { days: ALL_DAYS, from: "21:00", to: "24:00", rate: 45 },
+      topUp,
+    ],
+  };
+  const lineOf = (line: { fromMin: number; toMin: number; rate: number; hours: number; isOvertime: boolean }) =>
+    [line.fromMin, line.toMin, line.rate, line.hours, line.isOvertime];
+
+  test("each supplement is its own line, never their sum", () => {
+    const shifts = price({ supplements: agreement }, [shift("thu", "2026-11-12", "16:00", "24:00")]);
+    const { supplementLines, supplementPay } = payoutShiftBreakdown(shifts);
+    expect(supplementLines.map(lineOf)).toEqual([
+      [960, 1440, 18.5, 8, false],
+      [1080, 1260, 22, 3, false],
+      [1260, 1440, 45, 3, false],
+    ]);
+    expect(supplementLines.reduce((sum, line) => sum + line.amount, 0)).toBeCloseTo(supplementPay, 6);
+    expect(shifts[0].computed.supplementPay).toBe(148 + 201);
+  });
+
+  test("two supplements at the same rate in different groups stay apart", () => {
+    const weekend = { days: ALL_DAYS, from: "18:00", to: "24:00", rate: 18.5, stackingGroup: "weekend" };
+    const shifts = price({ supplements: { rules: [topUp, weekend] } }, [shift("a", "2026-11-12", "16:00", "24:00")]);
+    expect(payoutShiftBreakdown(shifts).supplementLines.map(lineOf)).toEqual([
+      [960, 1440, 18.5, 8, false],
+      [1080, 1440, 18.5, 6, false],
+    ]);
+  });
+
+  test("overtime shows its premium alone and keeps the supplements on their own lines", () => {
+    const overtime: OvertimeConfig = {
+      enabled: true,
+      weeklyThresholdHours: 4,
+      retainSupplements: true,
+      rules: [false, true].map((appliesOnHolidays) => ({ days: ALL_DAYS, appliesOnHolidays, from: "00:00", to: "24:00", percent: 50 })),
+    };
+    const shifts = price({ supplements: agreement, overtime }, [shift("thu", "2026-11-12", "16:00", "24:00")]);
+    const { supplementLines, supplementPay } = payoutShiftBreakdown(shifts);
+    expect(supplementLines.map(lineOf)).toEqual([
+      [960, 1440, 18.5, 8, false],
+      [1080, 1260, 22, 3, false],
+      [1200, 1440, 100, 4, true],
+      [1260, 1440, 45, 3, false],
+    ]);
+    expect(supplementLines.reduce((sum, line) => sum + line.amount, 0)).toBeCloseTo(supplementPay, 6);
+  });
+
+  test("a break takes from each supplement it covers on its own line", () => {
+    const fixedBreak = { break_enabled: true, break_method: "fixed_offset" as const, break_threshold_hours: 5, break_deduction_minutes: 60, break_offset_minutes: 240 };
+    const shifts = price({ supplements: agreement, ...fixedBreak }, [shift("thu", "2026-11-12", "16:00", "24:00")]);
+    const breakdown = payoutShiftBreakdown(shifts);
+    const parts = breakdown.postDeductionParts.filter((part) => part.kind === "supplement");
+    expect(parts.map((part) => [part.segment?.fromMin, part.segment?.toMin, part.rate, part.hours, part.amount])).toEqual([
+      [960, 1440, 18.5, 1, 18.5],
+      [1080, 1260, 22, 1, 22],
+    ]);
+    expect(breakdown.basePay + breakdown.supplementPay - breakdown.postDeductions).toBeCloseTo(shifts[0].computed.gross, 2);
   });
 });
 

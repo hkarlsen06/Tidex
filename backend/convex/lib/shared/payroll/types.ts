@@ -115,6 +115,12 @@ export type BreakMethod =
   | "fixed_offset"
   | "none";
 
+/**
+ * One supplement's share of a period's `supplementRate`: the winning rate of one stacking group
+ * ("" for rules without a group), or the overtime premium. Display only; pay reads the total.
+ */
+export type SupplementPart = { group: string; rate: number; overtime?: true };
+
 export type WagePeriod = {
   fromMin: number;
   toMin: number; // exclusive
@@ -122,6 +128,8 @@ export type WagePeriod = {
   supplementRate: number; // supplement per hour
   totalRate: number; // base + supplement
   isOvertime?: boolean;
+  /** The parts of `supplementRate`, sorted by group with the overtime premium first. Missing on older shared data. */
+  supplements?: SupplementPart[];
 };
 
 export type BreakAudit = {

@@ -62,13 +62,17 @@ struct WagePeriodBuilder {
           groups[group] ?? 0, resolveSupplementRate(rule: window.rule, baseRate: baseRate))
       }
 
+      // Each group's winning rate, sorted by group so both engines add them in one order.
+      let parts = groups.filter { $0.value > 0 }.sorted { $0.key < $1.key }
+        .map { SupplementPart(group: $0.key, rate: $0.value) }
       // Convert Int to Double for WagePeriod (supports fractional break deductions)
       result.append(
         WagePeriod(
           fromMin: Double(start),
           toMin: Double(end),
           baseRate: baseRate,
-          supplementRate: groups.values.reduce(0, +)
+          supplementRate: parts.reduce(0) { $0 + $1.rate },
+          supplements: parts
         ))
     }
 

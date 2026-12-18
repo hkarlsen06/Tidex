@@ -1,10 +1,11 @@
 import { payTotals } from "./calc";
 import type { PricedShift } from "./engine";
-import type { WagePeriod } from "./types";
+import type { SupplementPart, WagePeriod } from "./types";
 
 // Port of the Home payout sheet's derivation in the iOS app (DashboardViewModel+Payroll.swift,
 // ShiftBreakdown.swift, Shift.swift). Keep rounding points, merge keys and sort order identical.
 
+/** One supplement over adjacent minutes at one rate. `group` is its stacking group ("" for none). */
 export type SupplementSegment = {
   id: string;
   fromMin: number;
@@ -12,6 +13,7 @@ export type SupplementSegment = {
   rate: number;
   hours: number;
   isOvertime: boolean;
+  group: string;
 };
 
 export type PayoutSupplementLine = SupplementSegment & { amount: number };
@@ -41,8 +43,22 @@ function swiftDouble(value: number): string {
   return Number.isInteger(value) ? value.toFixed(1) : String(value);
 }
 
-function segmentId(fromMin: number, toMin: number, rate: number, isOvertime: boolean): string {
-  return `${swiftDouble(fromMin)}-${swiftDouble(toMin)}-${swiftDouble(rate)}-${isOvertime}`;
+function segmentId(fromMin: number, toMin: number, rate: number, isOvertime: boolean, group: string): string {
+  return `${swiftDouble(fromMin)}-${swiftDouble(toMin)}-${swiftDouble(rate)}-${isOvertime}-${group}`;
+}
+
+/** A period's supplement parts. Older shared periods without parts count as one part. */
+export function periodSupplementParts(period: WagePeriod): SupplementPart[] {
+  if (period.supplements) return period.supplements;
+  if (!(period.supplementRate > 0)) return [];
+  return [{ group: "", rate: period.supplementRate, ...(period.isOvertime === true ? { overtime: true as const } : {}) }];
+}
+
+const laneOf = (part: SupplementPart) => `${part.overtime === true}|${part.group}`;
+
+/** Sorts rows by time, then rate, then id, as the payout sheet lists them. */
+function compareSegments(a: SupplementSegment, b: SupplementSegment): number {
+  return a.fromMin - b.fromMin || a.toMin - b.toMin || a.rate - b.rate || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
 
 /** Swift's rounded(): halves away from zero. */
@@ -68,7 +84,9 @@ export function classifiedWagePeriods(shift: PricedShift): WagePeriod[] {
   for (const period of [...wagePeriods].reverse()) {
     const overtime = Math.min(Math.max(0, durationMinutes(period)), remaining);
     if (overtime > 0) {
-      result.push({ ...period, fromMin: period.toMin - overtime, isOvertime: true });
+      // The total is all that says what overtime paid here, so it shows as one overtime part.
+      const { supplements: _, ...rates } = period;
+      result.push({ ...rates, fromMin: period.toMin - overtime, isOvertime: true });
       remaining -= overtime;
     }
     if (durationMinutes(period) > overtime) {
@@ -106,30 +124,42 @@ export function preBreakWagePeriods(shift: PricedShift): WagePeriod[] {
         totalRate: earned.totalRate,
       };
       if (earned.isOvertime != null) slice.isOvertime = earned.isOvertime;
+      if (earned.supplements != null) slice.supplements = earned.supplements;
       return slice;
     });
   });
 }
 
+/**
+ * One row per supplement: each part continues its own row while the next minutes pay it at the same
+ * rate, so supplements that overlap stay apart instead of showing as their sum.
+ */
 export function groupedSupplementSegments(periods: WagePeriod[]): SupplementSegment[] {
   const result: SupplementSegment[] = [];
+  const open = new Map<string, SupplementSegment>();
   for (const period of periods) {
-    if (!(durationMinutes(period) > 0 && period.supplementRate > 0)) continue;
-    const isOvertime = period.isOvertime === true;
-    const last = result[result.length - 1];
-    if (last && last.toMin === period.fromMin && last.rate === period.supplementRate && last.isOvertime === isOvertime) {
-      last.toMin = period.toMin;
-      last.hours += durationHours(period);
-      last.id = segmentId(last.fromMin, last.toMin, last.rate, isOvertime);
-    } else {
-      result.push({
-        id: segmentId(period.fromMin, period.toMin, period.supplementRate, isOvertime),
+    if (!(durationMinutes(period) > 0)) continue;
+    for (const part of periodSupplementParts(period)) {
+      if (!(part.rate > 0)) continue;
+      const isOvertime = part.overtime === true;
+      const last = open.get(laneOf(part));
+      if (last && last.toMin === period.fromMin && last.rate === part.rate) {
+        last.toMin = period.toMin;
+        last.hours += durationHours(period);
+        last.id = segmentId(last.fromMin, last.toMin, last.rate, isOvertime, part.group);
+        continue;
+      }
+      const segment: SupplementSegment = {
+        id: segmentId(period.fromMin, period.toMin, part.rate, isOvertime, part.group),
         fromMin: period.fromMin,
         toMin: period.toMin,
-        rate: period.supplementRate,
+        rate: part.rate,
         hours: durationHours(period),
         isOvertime,
-      });
+        group: part.group,
+      };
+      result.push(segment);
+      open.set(laneOf(part), segment);
     }
   }
   return result;
@@ -150,11 +180,16 @@ export function supplementSegmentTimeRange(segment: Pick<SupplementSegment, "fro
   return `${formatTime(segment.fromMin)} – ${formatTime(segment.toMin)}`;
 }
 
-function overlappingMetrics(periods: WagePeriod[], from: number, to: number, supplementRate: number) {
+/** Hours and pay of one row's supplement in [from, to). */
+function overlappingMetrics(periods: WagePeriod[], from: number, to: number, row: SupplementSegment) {
   let hours = 0;
   let pay = 0;
+  const supplementRate = row.rate;
   for (const period of periods) {
-    if (period.supplementRate !== supplementRate) continue;
+    const paysRow = periodSupplementParts(period).some((part) =>
+      part.rate === row.rate && part.group === row.group && (part.overtime === true) === row.isOvertime
+    );
+    if (!paysRow) continue;
     const overlapStart = Math.max(period.fromMin, from);
     const overlapEnd = Math.min(period.toMin, to);
     if (!(overlapEnd > overlapStart)) continue;
@@ -165,32 +200,21 @@ function overlappingMetrics(periods: WagePeriod[], from: number, to: number, sup
   return { hours, pay };
 }
 
-function supplementPart(
-  original: WagePeriod[],
-  adjusted: WagePeriod[],
-  groupStart: number,
-  groupEnd: number,
-  rate: number,
-): PostDeductionPart | null {
-  const originalMetrics = overlappingMetrics(original, groupStart, groupEnd, rate);
-  const adjustedMetrics = overlappingMetrics(adjusted, groupStart, groupEnd, rate);
+function supplementPart(original: WagePeriod[], adjusted: WagePeriod[], row: SupplementSegment): PostDeductionPart | null {
+  const { fromMin, toMin, rate, isOvertime, group } = row;
+  const originalMetrics = overlappingMetrics(original, fromMin, toMin, row);
+  const adjustedMetrics = overlappingMetrics(adjusted, fromMin, toMin, row);
   const deductedHours = Math.max(0, originalMetrics.hours - adjustedMetrics.hours);
   const amount = roundedCurrency(Math.max(0, originalMetrics.pay - adjustedMetrics.pay));
   if (!(deductedHours > 0)) return null;
+  const id = segmentId(fromMin, toMin, rate, isOvertime, group);
   return {
-    id: `supplement-${swiftDouble(groupStart)}-${swiftDouble(groupEnd)}-${swiftDouble(rate)}`,
+    id: `supplement-${id}`,
     kind: "supplement",
     hours: deductedHours,
     rate,
     amount,
-    segment: {
-      id: segmentId(groupStart, groupEnd, rate, false),
-      fromMin: groupStart,
-      toMin: groupEnd,
-      rate,
-      hours: deductedHours,
-      isOvertime: false,
-    },
+    segment: { id, fromMin, toMin, rate, hours: deductedHours, isOvertime, group },
   };
 }
 
@@ -209,26 +233,7 @@ function allocatingRemainder(parts: PostDeductionPart[], original: WagePeriod[],
 }
 
 function supplementParts(original: WagePeriod[], adjusted: WagePeriod[]): PostDeductionPart[] {
-  const parts: PostDeductionPart[] = [];
-  let index = 0;
-  while (index < original.length) {
-    const period = original[index];
-    if (!(period.supplementRate > 0)) {
-      index += 1;
-      continue;
-    }
-    const groupStart = period.fromMin;
-    let groupEnd = period.toMin;
-    const rate = period.supplementRate;
-    let next = index + 1;
-    while (next < original.length && original[next].supplementRate === rate) {
-      groupEnd = original[next].toMin;
-      next += 1;
-    }
-    const part = supplementPart(original, adjusted, groupStart, groupEnd, rate);
-    if (part) parts.push(part);
-    index = next;
-  }
+  const parts = groupedSupplementSegments(original).flatMap((row) => supplementPart(original, adjusted, row) ?? []);
   return allocatingRemainder(parts, original, adjusted);
 }
 
@@ -291,19 +296,12 @@ function mergedPostDeductionParts(shifts: PricedShift[]): PostDeductionPart[] {
       hours,
       rate: hours > 0 ? amount / hours : existing.rate,
       amount,
-      // iOS rebuilds the merged segment without its overtime flag.
-      segment: existing.segment && {
-        id: segmentId(existing.segment.fromMin, existing.segment.toMin, existing.segment.rate, false),
-        fromMin: existing.segment.fromMin,
-        toMin: existing.segment.toMin,
-        rate: existing.segment.rate,
-        hours,
-        isOvertime: false,
-      },
+      segment: existing.segment && { ...existing.segment, hours },
     });
   }
   return [...grouped.values()].sort((a, b) => {
     if (a.kind !== b.kind) return a.kind === "base" ? -1 : 1;
+    if (a.segment && b.segment) return compareSegments(a.segment, b.segment);
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
 }
@@ -319,8 +317,8 @@ function supplementLines(shifts: PricedShift[]): PayoutSupplementLine[] {
     }
   }
   return [...grouped.values()]
-    .map((segment) => ({ ...segment, amount: segment.hours * segment.rate }))
-    .sort((a, b) => a.fromMin - b.fromMin || a.toMin - b.toMin || a.rate - b.rate);
+    .sort(compareSegments)
+    .map((segment) => ({ ...segment, amount: segment.hours * segment.rate }));
 }
 
 export function payoutShiftBreakdown(shifts: PricedShift[]): PayoutShiftBreakdown {

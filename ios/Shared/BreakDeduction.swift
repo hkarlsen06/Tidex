@@ -155,12 +155,8 @@ struct BreakDeduction {
       let span = adjusted[index].durationMinutes
       let cut = min(span, remaining)
 
-      adjusted[index] = WagePeriod(
-        fromMin: adjusted[index].fromMin,
-        toMin: adjusted[index].toMin - cut,
-        baseRate: adjusted[index].baseRate,
-        supplementRate: adjusted[index].supplementRate
-      )
+      adjusted[index] = adjusted[index].with(
+        fromMin: adjusted[index].fromMin, toMin: adjusted[index].toMin - cut)
       remaining -= cut
     }
     return adjusted
@@ -180,13 +176,7 @@ struct BreakDeduction {
       let proportion = span / totalMinutes
       let cutMinutes = proportion * toDeduct * 60  // Exact, no rounding
 
-      newPeriods.append(
-        WagePeriod(
-          fromMin: period.fromMin,
-          toMin: period.toMin - cutMinutes,
-          baseRate: period.baseRate,
-          supplementRate: period.supplementRate
-        ))
+      newPeriods.append(period.with(fromMin: period.fromMin, toMin: period.toMin - cutMinutes))
     }
     return newPeriods
   }
@@ -207,12 +197,8 @@ struct BreakDeduction {
       let span = adjusted[idx].durationMinutes
       let cut = min(span, remaining)
 
-      adjusted[idx] = WagePeriod(
-        fromMin: adjusted[idx].fromMin,
-        toMin: adjusted[idx].toMin - cut,
-        baseRate: adjusted[idx].baseRate,
-        supplementRate: adjusted[idx].supplementRate
-      )
+      adjusted[idx] = adjusted[idx].with(
+        fromMin: adjusted[idx].fromMin, toMin: adjusted[idx].toMin - cut)
       remaining -= cut
     }
     return adjusted

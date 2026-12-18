@@ -1292,7 +1292,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000111",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000111",
               "netPay": 1050,
-              "taxAmount": 450
+              "taxAmount": 450,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 100,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000122",
@@ -1317,7 +1326,38 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000115",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000115",
               "netPay": 87.94500000000001,
-              "taxAmount": 19.305
+              "taxAmount": 19.305,
+              "supplementRows": [
+                {
+                  "fromMin": 600,
+                  "toMin": 960,
+                  "rate": 4.5,
+                  "hours": 6,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 7.5,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 2.25,
+                  "row": {
+                    "fromMin": 600,
+                    "toMin": 960,
+                    "rate": 4.5,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             }
           ],
           "totals": {
@@ -1374,7 +1414,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000111",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000113",
               "netPay": 1004.9999999999999,
-              "taxAmount": 495
+              "taxAmount": 495,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 100,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000124",
@@ -1399,7 +1448,38 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000115",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000115",
               "netPay": 119.92500000000001,
-              "taxAmount": 26.325
+              "taxAmount": 26.325,
+              "supplementRows": [
+                {
+                  "fromMin": 720,
+                  "toMin": 1200,
+                  "rate": 4.5,
+                  "hours": 8,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 7.5,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 2.25,
+                  "row": {
+                    "fromMin": 720,
+                    "toMin": 1200,
+                    "rate": 4.5,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000125",
@@ -1424,7 +1504,9 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000116",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000116",
               "netPay": 0,
-              "taxAmount": 1440
+              "taxAmount": 1440,
+              "supplementRows": [],
+              "breakRows": []
             }
           ],
           "totals": {
@@ -1481,7 +1563,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000115",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000115",
               "netPay": 63.96000000000001,
-              "taxAmount": 14.04
+              "taxAmount": 14.04,
+              "supplementRows": [
+                {
+                  "fromMin": 600,
+                  "toMin": 840,
+                  "rate": 4.5,
+                  "hours": 4,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000151-2026-11-02",
@@ -1506,7 +1599,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 737.55,
-              "taxAmount": 156.45
+              "taxAmount": 156.45,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": "evening"
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000151-2026-11-05",
@@ -1531,7 +1635,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 737.55,
-              "taxAmount": 156.45
+              "taxAmount": 156.45,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": "evening"
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000151-2026-11-09",
@@ -1556,7 +1671,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 737.55,
-              "taxAmount": 156.45
+              "taxAmount": 156.45,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": "evening"
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000127",
@@ -1581,7 +1707,9 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000116",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000116",
               "netPay": 0,
-              "taxAmount": 1440
+              "taxAmount": 1440,
+              "supplementRows": [],
+              "breakRows": []
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000151-2026-11-12",
@@ -1606,7 +1734,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 737.55,
-              "taxAmount": 156.45
+              "taxAmount": 156.45,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": "evening"
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000126",
@@ -1631,7 +1770,38 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000115",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000115",
               "netPay": 119.92500000000001,
-              "taxAmount": 26.325
+              "taxAmount": 26.325,
+              "supplementRows": [
+                {
+                  "fromMin": 600,
+                  "toMin": 1080,
+                  "rate": 4.5,
+                  "hours": 8,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 7.5,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 2.25,
+                  "row": {
+                    "fromMin": 600,
+                    "toMin": 1080,
+                    "rate": 4.5,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000152-2026-11-15",
@@ -1656,7 +1826,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000115",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000115",
               "netPay": 63.96000000000001,
-              "taxAmount": 14.04
+              "taxAmount": 14.04,
+              "supplementRows": [
+                {
+                  "fromMin": 600,
+                  "toMin": 840,
+                  "rate": 4.5,
+                  "hours": 4,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000128",
@@ -1681,7 +1862,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 1238.1187499999999,
-              "taxAmount": 262.63125
+              "taxAmount": 262.63125,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.75,
+                  "amount": 155.25,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000151-2026-11-16",
@@ -1706,7 +1896,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 737.55,
-              "taxAmount": 156.45
+              "taxAmount": 156.45,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": "evening"
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000129",
@@ -1731,7 +1932,38 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 1090.50975,
-              "taxAmount": 231.32025
+              "taxAmount": 231.32025,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1320,
+                  "rate": 50,
+                  "hours": 4,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 103.5,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.3333333333333335,
+                  "amount": 16.67,
+                  "row": {
+                    "fromMin": 1080,
+                    "toMin": 1320,
+                    "rate": 50,
+                    "hours": 0.3333333333333335,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000130",
@@ -1756,7 +1988,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 939.2624999999999,
-              "taxAmount": 199.2375
+              "taxAmount": 199.2375,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 103.5,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000151-2026-11-19",
@@ -1781,7 +2022,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 737.55,
-              "taxAmount": 156.45
+              "taxAmount": 156.45,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": "evening"
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000131",
@@ -1806,7 +2058,9 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000116",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000116",
               "netPay": 0,
-              "taxAmount": 1440
+              "taxAmount": 1440,
+              "supplementRows": [],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000132",
@@ -1831,7 +2085,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000113",
               "netPay": 762.795,
-              "taxAmount": 375.705
+              "taxAmount": 375.705,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 103.5,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000133",
@@ -1856,7 +2119,38 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000115",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000115",
               "netPay": 119.92500000000001,
-              "taxAmount": 26.325
+              "taxAmount": 26.325,
+              "supplementRows": [
+                {
+                  "fromMin": 600,
+                  "toMin": 1080,
+                  "rate": 4.5,
+                  "hours": 8,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 7.5,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 2.25,
+                  "row": {
+                    "fromMin": 600,
+                    "toMin": 1080,
+                    "rate": 4.5,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000151-2026-11-23",
@@ -1881,7 +2175,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 737.55,
-              "taxAmount": 156.45
+              "taxAmount": 156.45,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": "evening"
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000151-2026-11-26",
@@ -1906,7 +2211,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 737.55,
-              "taxAmount": 156.45
+              "taxAmount": 156.45,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": "evening"
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000152-2026-11-29",
@@ -1931,7 +2247,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000115",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000115",
               "netPay": 63.96000000000001,
-              "taxAmount": 14.04
+              "taxAmount": 14.04,
+              "supplementRows": [
+                {
+                  "fromMin": 600,
+                  "toMin": 840,
+                  "rate": 4.5,
+                  "hours": 4,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000134",
@@ -1956,7 +2283,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 1622.3625,
-              "taxAmount": 344.1375
+              "taxAmount": 344.1375,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 103.5,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000151-2026-11-30",
@@ -1981,7 +2317,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 737.55,
-              "taxAmount": 156.45
+              "taxAmount": 156.45,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": "evening"
+                }
+              ],
+              "breakRows": []
             }
           ],
           "totals": {
@@ -2038,7 +2385,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 1278.2250000000001,
-              "taxAmount": 688.275
+              "taxAmount": 688.275,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 103.5,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000136",
@@ -2063,7 +2419,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 1009.125,
-              "taxAmount": 543.375
+              "taxAmount": 543.375,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 103.5,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000137",
@@ -2088,7 +2453,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000115",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000115",
               "netPay": 92.25,
-              "taxAmount": 20.25
+              "taxAmount": 20.25,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 7.5,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000138",
@@ -2113,7 +2487,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 1278.2250000000001,
-              "taxAmount": 688.275
+              "taxAmount": 688.275,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 103.5,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000139",
@@ -2138,7 +2521,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 740.025,
-              "taxAmount": 398.475
+              "taxAmount": 398.475,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 103.5,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000151-2026-12-03",
@@ -2163,7 +2555,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 581.1,
-              "taxAmount": 312.9
+              "taxAmount": 312.9,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": "evening"
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000140",
@@ -2188,7 +2591,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 1278.2250000000001,
-              "taxAmount": 688.275
+              "taxAmount": 688.275,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 103.5,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000141",
@@ -2213,7 +2625,96 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 2476.929,
-              "taxAmount": 1333.731
+              "taxAmount": 1333.731,
+              "supplementRows": [
+                {
+                  "fromMin": 1320,
+                  "toMin": 1440,
+                  "rate": 51.75,
+                  "hours": 2,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1380,
+                  "toMin": 1432.5,
+                  "rate": 207,
+                  "hours": 0.875,
+                  "isOvertime": true,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1440,
+                  "toMin": 1777.5,
+                  "rate": 207,
+                  "hours": 5.625,
+                  "isOvertime": true,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1440,
+                  "toMin": 1800,
+                  "rate": 115,
+                  "hours": 6,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1440,
+                  "toMin": 1800,
+                  "rate": 30,
+                  "hours": 6,
+                  "isOvertime": false,
+                  "group": "add-on:night"
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 103.5,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.125,
+                  "amount": 6.47,
+                  "row": {
+                    "fromMin": 1320,
+                    "toMin": 1440,
+                    "rate": 51.75,
+                    "hours": 0.125,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.375,
+                  "amount": 43.13,
+                  "row": {
+                    "fromMin": 1440,
+                    "toMin": 1800,
+                    "rate": 115,
+                    "hours": 0.375,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.375,
+                  "amount": 11.24,
+                  "row": {
+                    "fromMin": 1440,
+                    "toMin": 1800,
+                    "rate": 30,
+                    "hours": 0.375,
+                    "isOvertime": false,
+                    "group": "add-on:night"
+                  }
+                }
+              ]
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000151-2026-12-07",
@@ -2238,7 +2739,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000113",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 807.3000000000001,
-              "taxAmount": 434.7
+              "taxAmount": 434.7,
+              "supplementRows": [
+                {
+                  "fromMin": 1020,
+                  "toMin": 1260,
+                  "rate": 103.5,
+                  "hours": 4,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000142",
@@ -2263,7 +2775,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000114",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 750.75,
-              "taxAmount": 404.25
+              "taxAmount": 404.25,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 105,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000151-2026-12-10",
@@ -2288,7 +2809,38 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000114",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 513.5,
-              "taxAmount": 276.5
+              "taxAmount": 276.5,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": "evening"
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 105,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 11,
+                  "row": {
+                    "fromMin": 1080,
+                    "toMin": 1260,
+                    "rate": 22,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": "evening"
+                  }
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000143",
@@ -2313,7 +2865,9 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000114",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 546,
-              "taxAmount": 294
+              "taxAmount": 294,
+              "supplementRows": [],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000144",
@@ -2338,7 +2892,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000114",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 750.75,
-              "taxAmount": 404.25
+              "taxAmount": 404.25,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 105,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000152-2026-12-13",
@@ -2363,7 +2926,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000115",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000115",
               "netPay": 63.96000000000001,
-              "taxAmount": 14.04
+              "taxAmount": 14.04,
+              "supplementRows": [
+                {
+                  "fromMin": 600,
+                  "toMin": 840,
+                  "rate": 4.5,
+                  "hours": 4,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000145",
@@ -2388,7 +2962,9 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000116",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000116",
               "netPay": 0,
-              "taxAmount": 1440
+              "taxAmount": 1440,
+              "supplementRows": [],
+              "breakRows": []
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000151-2026-12-14",
@@ -2413,7 +2989,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000114",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 588.9,
-              "taxAmount": 317.1
+              "taxAmount": 317.1,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": "evening"
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000146",
@@ -2438,7 +3025,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000114",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 1023.75,
-              "taxAmount": 551.25
+              "taxAmount": 551.25,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 105,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000147",
@@ -2463,7 +3059,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000114",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 1023.75,
-              "taxAmount": 551.25
+              "taxAmount": 551.25,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 105,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000151-2026-12-17",
@@ -2488,7 +3093,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000114",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 588.9,
-              "taxAmount": 317.1
+              "taxAmount": 317.1,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": "evening"
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000148",
@@ -2513,7 +3129,38 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000115",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000115",
               "netPay": 119.92500000000001,
-              "taxAmount": 26.325
+              "taxAmount": 26.325,
+              "supplementRows": [
+                {
+                  "fromMin": 600,
+                  "toMin": 1080,
+                  "rate": 4.5,
+                  "hours": 8,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 7.5,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 2.25,
+                  "row": {
+                    "fromMin": 600,
+                    "toMin": 1080,
+                    "rate": 4.5,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000151-2026-12-21",
@@ -2538,7 +3185,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000114",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 588.9,
-              "taxAmount": 317.1
+              "taxAmount": 317.1,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": "evening"
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000149",
@@ -2563,7 +3221,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000114",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 750.75,
-              "taxAmount": 404.25
+              "taxAmount": 404.25,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 105,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000152-2026-12-27",
@@ -2588,7 +3255,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000115",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000115",
               "netPay": 63.96000000000001,
-              "taxAmount": 14.04
+              "taxAmount": 14.04,
+              "supplementRows": [
+                {
+                  "fromMin": 600,
+                  "toMin": 840,
+                  "rate": 4.5,
+                  "hours": 4,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000151-2026-12-28",
@@ -2613,7 +3291,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000114",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 588.9,
-              "taxAmount": 317.1
+              "taxAmount": 317.1,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": "evening"
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000151-2026-12-31",
@@ -2638,7 +3327,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000114",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000114",
               "netPay": 588.9,
-              "taxAmount": 317.1
+              "taxAmount": 317.1,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": "evening"
+                }
+              ],
+              "breakRows": []
             }
           ],
           "totals": {
@@ -3661,7 +4361,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000211",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000211",
               "netPay": 900,
-              "taxAmount": 300
+              "taxAmount": 300,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 80,
+                  "row": null
+                }
+              ]
             }
           ],
           "totals": {
@@ -3716,7 +4425,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000211",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000211",
               "netPay": 900,
-              "taxAmount": 300
+              "taxAmount": 300,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 80,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000224",
@@ -3741,7 +4459,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000211",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000211",
               "netPay": 660,
-              "taxAmount": 220
+              "taxAmount": 220,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 80,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000223",
@@ -3766,7 +4493,9 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000211",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000211",
               "netPay": 480,
-              "taxAmount": 160
+              "taxAmount": 160,
+              "supplementRows": [],
+              "breakRows": []
             }
           ],
           "totals": {
@@ -4280,7 +5009,9 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000311",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000311",
               "netPay": 640,
-              "taxAmount": 160
+              "taxAmount": 160,
+              "supplementRows": [],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000322",
@@ -4305,7 +5036,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000311",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000311",
               "netPay": 880,
-              "taxAmount": 220
+              "taxAmount": 220,
+              "supplementRows": [
+                {
+                  "fromMin": 60,
+                  "toMin": 360,
+                  "rate": 100,
+                  "hours": 5,
+                  "isOvertime": true,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000323",
@@ -4330,7 +5072,26 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000311",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000311",
               "netPay": 800,
-              "taxAmount": 200
+              "taxAmount": 200,
+              "supplementRows": [
+                {
+                  "fromMin": 1200,
+                  "toMin": 1260,
+                  "rate": 100,
+                  "hours": 1,
+                  "isOvertime": true,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1260,
+                  "toMin": 1380,
+                  "rate": 150,
+                  "hours": 2,
+                  "isOvertime": true,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000324",
@@ -4355,7 +5116,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000311",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000311",
               "netPay": 720,
-              "taxAmount": 180
+              "taxAmount": 180,
+              "supplementRows": [
+                {
+                  "fromMin": 840,
+                  "toMin": 960,
+                  "rate": 50,
+                  "hours": 2,
+                  "isOvertime": true,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             }
           ],
           "totals": {
@@ -4410,7 +5182,9 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000311",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000311",
               "netPay": 640,
-              "taxAmount": 160
+              "taxAmount": 160,
+              "supplementRows": [],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000326",
@@ -4435,7 +5209,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000311",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000311",
               "netPay": 880,
-              "taxAmount": 220
+              "taxAmount": 220,
+              "supplementRows": [
+                {
+                  "fromMin": 60,
+                  "toMin": 360,
+                  "rate": 100,
+                  "hours": 5,
+                  "isOvertime": true,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000327",
@@ -4460,7 +5245,26 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000311",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000311",
               "netPay": 920,
-              "taxAmount": 230
+              "taxAmount": 230,
+              "supplementRows": [
+                {
+                  "fromMin": 1200,
+                  "toMin": 1260,
+                  "rate": 100,
+                  "hours": 1,
+                  "isOvertime": true,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1260,
+                  "toMin": 1440,
+                  "rate": 150,
+                  "hours": 3,
+                  "isOvertime": true,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000328",
@@ -4485,7 +5289,9 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000311",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000311",
               "netPay": 640,
-              "taxAmount": 160
+              "taxAmount": 160,
+              "supplementRows": [],
+              "breakRows": []
             }
           ],
           "totals": {
@@ -4623,7 +5429,9 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000411",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000411",
               "netPay": 1600,
-              "taxAmount": 400
+              "taxAmount": 400,
+              "supplementRows": [],
+              "breakRows": []
             }
           ],
           "totals": {
@@ -4678,7 +5486,9 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000411",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000411",
               "netPay": 1600,
-              "taxAmount": 400
+              "taxAmount": 400,
+              "supplementRows": [],
+              "breakRows": []
             }
           ],
           "totals": {
@@ -4910,7 +5720,16 @@
               "wageSnapshotId": null,
               "taxSnapshotId": null,
               "netPay": 1384.05,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 92.27,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000522",
@@ -4935,7 +5754,59 @@
               "wageSnapshotId": null,
               "taxSnapshotId": null,
               "netPay": 1157.97,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1260,
+                  "toMin": 1380,
+                  "rate": 45,
+                  "hours": 2,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 92.27,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.25,
+                  "amount": 5.5,
+                  "row": {
+                    "fromMin": 1080,
+                    "toMin": 1260,
+                    "rate": 22,
+                    "hours": 0.25,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.16666666666666674,
+                  "amount": 7.5,
+                  "row": {
+                    "fromMin": 1260,
+                    "toMin": 1380,
+                    "rate": 45,
+                    "hours": 0.16666666666666674,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000523",
@@ -4960,7 +5831,80 @@
               "wageSnapshotId": null,
               "taxSnapshotId": null,
               "netPay": 1829.36,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 780,
+                  "toMin": 900,
+                  "rate": 45,
+                  "hours": 2,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 900,
+                  "toMin": 1080,
+                  "rate": 55,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1080,
+                  "toMin": 1200,
+                  "rate": 110,
+                  "hours": 2,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 92.27,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.125,
+                  "amount": 5.63,
+                  "row": {
+                    "fromMin": 780,
+                    "toMin": 900,
+                    "rate": 45,
+                    "hours": 0.125,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.1875,
+                  "amount": 10.31,
+                  "row": {
+                    "fromMin": 900,
+                    "toMin": 1080,
+                    "rate": 55,
+                    "hours": 0.1875,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.125,
+                  "amount": 13.75,
+                  "row": {
+                    "fromMin": 1080,
+                    "toMin": 1200,
+                    "rate": 110,
+                    "hours": 0.125,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000524",
@@ -4985,7 +5929,38 @@
               "wageSnapshotId": null,
               "taxSnapshotId": null,
               "netPay": 1647.47,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 600,
+                  "toMin": 960,
+                  "rate": 115,
+                  "hours": 6,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 92.27,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 57.5,
+                  "row": {
+                    "fromMin": 600,
+                    "toMin": 960,
+                    "rate": 115,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             }
           ],
           "totals": {
@@ -5040,7 +6015,18 @@
               "wageSnapshotId": null,
               "taxSnapshotId": null,
               "netPay": 782.16,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1200,
+                  "rate": 22,
+                  "hours": 2,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000526",
@@ -5065,7 +6051,16 @@
               "wageSnapshotId": null,
               "taxSnapshotId": null,
               "netPay": 1014.97,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 92.27,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000527",
@@ -5090,7 +6085,59 @@
               "wageSnapshotId": null,
               "taxSnapshotId": null,
               "netPay": 2227.8,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1200,
+                  "toMin": 1440,
+                  "rate": 110,
+                  "hours": 4,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1440,
+                  "toMin": 1680,
+                  "rate": 115,
+                  "hours": 4,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 92.27,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.25,
+                  "amount": 27.5,
+                  "row": {
+                    "fromMin": 1200,
+                    "toMin": 1440,
+                    "rate": 110,
+                    "hours": 0.25,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.25,
+                  "amount": 28.75,
+                  "row": {
+                    "fromMin": 1440,
+                    "toMin": 1680,
+                    "rate": 115,
+                    "hours": 0.25,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             }
           ],
           "totals": {
@@ -5538,7 +6585,38 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000612",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000612",
               "netPay": 1883.09,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1140,
+                  "rate": 30,
+                  "hours": 1,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 100.25,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.05128205127186147,
+                  "amount": 1.54,
+                  "row": {
+                    "fromMin": 1080,
+                    "toMin": 1140,
+                    "rate": 30,
+                    "hours": 0.05128205127186147,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             }
           ],
           "totals": {
@@ -5593,7 +6671,38 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000611",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000611",
               "netPay": 942.12,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 30,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.75,
+                  "amount": 112.5,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.3461538461512985,
+                  "amount": 10.38,
+                  "row": {
+                    "fromMin": 1080,
+                    "toMin": 1260,
+                    "rate": 30,
+                    "hours": 0.3461538461512985,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000623",
@@ -5618,7 +6727,25 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000611",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000611",
               "netPay": 1125,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 570,
+                  "toMin": 675,
+                  "rate": 150,
+                  "hours": 1.75,
+                  "isOvertime": true,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.75,
+                  "amount": 112.5,
+                  "row": null
+                }
+              ]
             }
           ],
           "totals": {
@@ -6220,7 +7347,33 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000711",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000712",
               "netPay": 1133.1599999999999,
-              "taxAmount": 485.64
+              "taxAmount": 485.64,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1260,
+                  "toMin": 1380,
+                  "rate": 45,
+                  "hours": 2,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 97.52,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000722",
@@ -6245,7 +7398,54 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000711",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000712",
               "netPay": 1195.4599999999998,
-              "taxAmount": 512.34
+              "taxAmount": 512.34,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1260,
+                  "toMin": 1440,
+                  "rate": 45,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1440,
+                  "toMin": 1470,
+                  "rate": 110,
+                  "hours": 0.5,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 97.52,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 11,
+                  "row": {
+                    "fromMin": 1080,
+                    "toMin": 1260,
+                    "rate": 22,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000723",
@@ -6270,7 +7470,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000711",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000712",
               "netPay": 1023.9599999999999,
-              "taxAmount": 438.84
+              "taxAmount": 438.84,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 97.52,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000724",
@@ -6295,7 +7504,46 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000711",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000712",
               "netPay": 1510.46,
-              "taxAmount": 647.34
+              "taxAmount": 647.34,
+              "supplementRows": [
+                {
+                  "fromMin": 1320,
+                  "toMin": 1440,
+                  "rate": 45,
+                  "hours": 2,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1440,
+                  "toMin": 1800,
+                  "rate": 110,
+                  "hours": 6,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 97.52,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 55,
+                  "row": {
+                    "fromMin": 1440,
+                    "toMin": 1800,
+                    "rate": 110,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000725",
@@ -6320,7 +7568,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000711",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000712",
               "netPay": 577.612,
-              "taxAmount": 247.548
+              "taxAmount": 247.548,
+              "supplementRows": [
+                {
+                  "fromMin": 780,
+                  "toMin": 840,
+                  "rate": 45,
+                  "hours": 1,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000726",
@@ -6345,7 +7604,46 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000711",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000712",
               "netPay": 1305.7099999999998,
-              "taxAmount": 559.59
+              "taxAmount": 559.59,
+              "supplementRows": [
+                {
+                  "fromMin": 720,
+                  "toMin": 960,
+                  "rate": 115,
+                  "hours": 4,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 960,
+                  "toMin": 1080,
+                  "rate": 195.04,
+                  "hours": 2,
+                  "isOvertime": true,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 97.52,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 57.5,
+                  "row": {
+                    "fromMin": 720,
+                    "toMin": 960,
+                    "rate": 115,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000731",
@@ -6370,7 +7668,38 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000713",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000714",
               "netPay": 570,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1170,
+                  "rate": 30,
+                  "hours": 1.5,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 90,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 15,
+                  "row": {
+                    "fromMin": 1080,
+                    "toMin": 1170,
+                    "rate": 30,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000732",
@@ -6395,7 +7724,38 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000713",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000714",
               "netPay": 1095,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1320,
+                  "rate": 30,
+                  "hours": 4,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 90,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 15,
+                  "row": {
+                    "fromMin": 1080,
+                    "toMin": 1320,
+                    "rate": 30,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000733",
@@ -6420,7 +7780,16 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000714",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000714",
               "netPay": 990,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 90,
+                  "row": null
+                }
+              ]
             }
           ],
           "totals": {
@@ -6475,7 +7844,67 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000712",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000712",
               "netPay": 2047.71,
-              "taxAmount": 877.59
+              "taxAmount": 877.59,
+              "supplementRows": [
+                {
+                  "fromMin": 1380,
+                  "toMin": 1440,
+                  "rate": 110,
+                  "hours": 1,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1440,
+                  "toMin": 1860,
+                  "rate": 115,
+                  "hours": 7,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1440,
+                  "toMin": 1800,
+                  "rate": 110,
+                  "hours": 6,
+                  "isOvertime": false,
+                  "group": "add-on:00000000-0000-4000-8000-000000000703"
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 97.52,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 57.5,
+                  "row": {
+                    "fromMin": 1440,
+                    "toMin": 1860,
+                    "rate": 115,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 55,
+                  "row": {
+                    "fromMin": 1440,
+                    "toMin": 1800,
+                    "rate": 110,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": "add-on:00000000-0000-4000-8000-000000000703"
+                  }
+                }
+              ]
             }
           ],
           "totals": {
@@ -7028,7 +8457,54 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000811",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000811",
               "netPay": 1805.32,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1260,
+                  "toMin": 1440,
+                  "rate": 45,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1440,
+                  "toMin": 1470,
+                  "rate": 110,
+                  "hours": 0.5,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 97.52,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 11,
+                  "row": {
+                    "fromMin": 1080,
+                    "toMin": 1260,
+                    "rate": 22,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000831",
@@ -7053,7 +8529,54 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000812",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000812",
               "netPay": 1805.32,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1260,
+                  "toMin": 1440,
+                  "rate": 45,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1440,
+                  "toMin": 1470,
+                  "rate": 110,
+                  "hours": 0.5,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 97.52,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 11,
+                  "row": {
+                    "fromMin": 1080,
+                    "toMin": 1260,
+                    "rate": 22,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000822",
@@ -7078,7 +8601,25 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000811",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000811",
               "netPay": 1506.8,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1200,
+                  "rate": 22,
+                  "hours": 2,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 97.52,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000832",
@@ -7103,7 +8644,25 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000812",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000812",
               "netPay": 1506.8,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1200,
+                  "rate": 22,
+                  "hours": 2,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 97.52,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000823",
@@ -7128,7 +8687,46 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000811",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000811",
               "netPay": 2177.8,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 960,
+                  "toMin": 1080,
+                  "rate": 55,
+                  "hours": 2,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1080,
+                  "toMin": 1440,
+                  "rate": 110,
+                  "hours": 6,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 97.52,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 55,
+                  "row": {
+                    "fromMin": 1080,
+                    "toMin": 1440,
+                    "rate": 110,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000833",
@@ -7153,7 +8751,46 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000812",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000812",
               "netPay": 2177.8,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 960,
+                  "toMin": 1080,
+                  "rate": 55,
+                  "hours": 2,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1080,
+                  "toMin": 1440,
+                  "rate": 110,
+                  "hours": 6,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 97.52,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 55,
+                  "row": {
+                    "fromMin": 1080,
+                    "toMin": 1440,
+                    "rate": 110,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000824",
@@ -7178,7 +8815,38 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000811",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000811",
               "netPay": 1705.22,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 840,
+                  "toMin": 1200,
+                  "rate": 115,
+                  "hours": 6,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 97.52,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 57.5,
+                  "row": {
+                    "fromMin": 840,
+                    "toMin": 1200,
+                    "rate": 115,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             },
             {
               "id": "00000000-0000-4000-8000-000000000834",
@@ -7203,7 +8871,38 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000812",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000812",
               "netPay": 1705.22,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 840,
+                  "toMin": 1200,
+                  "rate": 115,
+                  "hours": 6,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 97.52,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 57.5,
+                  "row": {
+                    "fromMin": 840,
+                    "toMin": 1200,
+                    "rate": 115,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             }
           ],
           "totals": {
@@ -8061,7 +9760,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000911",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000911",
               "netPay": 2047.92,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1020,
+                  "toMin": 1080,
+                  "rate": 97.52,
+                  "hours": 1,
+                  "isOvertime": true,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000922",
@@ -8086,7 +9796,9 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000912",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000912",
               "netPay": 540,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000923",
@@ -8111,7 +9823,9 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000911",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000911",
               "netPay": 975.2,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000924",
@@ -8136,7 +9850,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000911",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000911",
               "netPay": 1365.28,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1200,
+                  "rate": 97.52,
+                  "hours": 2,
+                  "isOvertime": true,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000925",
@@ -8161,7 +9886,26 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000911",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000911",
               "netPay": 2151.4,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1260,
+                  "toMin": 1440,
+                  "rate": 45,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000926",
@@ -8186,7 +9930,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000911",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000911",
               "netPay": 1852.88,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 780,
+                  "toMin": 960,
+                  "rate": 97.52,
+                  "hours": 3,
+                  "isOvertime": true,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000927",
@@ -8211,7 +9966,25 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000911",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000911",
               "netPay": 2340.48,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 780,
+                  "toMin": 1080,
+                  "rate": 97.52,
+                  "hours": 5,
+                  "isOvertime": true,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 97.52,
+                  "row": null
+                }
+              ]
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000941-2026-11-17",
@@ -8236,7 +10009,9 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000914",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000914",
               "netPay": 2100,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000928",
@@ -8261,7 +10036,75 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000913",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000913",
               "netPay": 2213.3,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1260,
+                  "toMin": 1266.6666666666667,
+                  "rate": 45,
+                  "hours": 0.11111111111111237,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1266.6666666666667,
+                  "toMin": 1326.6666666666667,
+                  "rate": 195.04,
+                  "hours": 1,
+                  "isOvertime": true,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1326.6666666666667,
+                  "toMin": 1330,
+                  "rate": 45,
+                  "hours": 0.05555555555555429,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.49999999999999645,
+                  "amount": 97.52,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.14285714285241147,
+                  "amount": 3.14,
+                  "row": {
+                    "fromMin": 1080,
+                    "toMin": 1260,
+                    "rate": 22,
+                    "hours": 0.14285714285241147,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.05555555555555429,
+                  "amount": 2.5,
+                  "row": {
+                    "fromMin": 1326.6666666666667,
+                    "toMin": 1330,
+                    "rate": 45,
+                    "hours": 0.05555555555555429,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000942-2026-11-20",
@@ -8286,7 +10129,9 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000915",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000915",
               "netPay": 2100,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000931",
@@ -8311,7 +10156,9 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000915",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000915",
               "netPay": 2100,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000000932",
@@ -8336,7 +10183,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000915",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000915",
               "netPay": 2205,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1020,
+                  "toMin": 1080,
+                  "rate": 105,
+                  "hours": 1,
+                  "isOvertime": true,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000942-2026-11-27",
@@ -8361,7 +10219,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000915",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000915",
               "netPay": 2205,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1020,
+                  "toMin": 1080,
+                  "rate": 105,
+                  "hours": 1,
+                  "isOvertime": true,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             }
           ],
           "totals": {
@@ -8416,7 +10285,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000914",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000914",
               "netPay": 2205,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1020,
+                  "toMin": 1080,
+                  "rate": 105,
+                  "hours": 1,
+                  "isOvertime": true,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "virtual-00000000-0000-4000-8000-000000000941-2026-12-08",
@@ -8441,7 +10321,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000000914",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000914",
               "netPay": 2205,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1020,
+                  "toMin": 1080,
+                  "rate": 105,
+                  "hours": 1,
+                  "isOvertime": true,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             }
           ],
           "totals": {
@@ -8614,7 +10505,26 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000001011",
               "taxSnapshotId": "00000000-0000-4000-8000-000000001011",
               "netPay": 1060,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1320,
+                  "toMin": 1560,
+                  "rate": 10,
+                  "hours": 4,
+                  "isOvertime": false,
+                  "group": "add-on:day"
+                },
+                {
+                  "fromMin": 1440,
+                  "toMin": 1560,
+                  "rate": 70,
+                  "hours": 2,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000001022",
@@ -8639,7 +10549,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000001011",
               "taxSnapshotId": "00000000-0000-4000-8000-000000001011",
               "netPay": 2900,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 600,
+                  "toMin": 1200,
+                  "rate": 70,
+                  "hours": 10,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
             },
             {
               "id": "00000000-0000-4000-8000-000000001023",
@@ -8664,7 +10585,18 @@
               "wageSnapshotId": "00000000-0000-4000-8000-000000001011",
               "taxSnapshotId": "00000000-0000-4000-8000-000000001011",
               "netPay": 910,
-              "taxAmount": 0
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 360,
+                  "toMin": 540,
+                  "rate": 10,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": "add-on:day"
+                }
+              ],
+              "breakRows": []
             }
           ],
           "totals": {
@@ -8687,6 +10619,1209 @@
               "plannedShiftCount": 0,
               "hasTaxEnabled": false,
               "displayAmount": 4870
+            },
+            "secondaryKeys": [],
+            "hasMixedCurrency": false
+          }
+        }
+      ],
+      "stats": [],
+      "payoutCards": [],
+      "adjustmentTotals": []
+    },
+    {
+      "name": "each supplement keeps its own row when supplements overlap",
+      "settings": {
+        "user_id": "00000000-0000-4000-8000-000000000001",
+        "theme": "system",
+        "payroll_day": 20,
+        "updated_at": "2026-09-01T12:00:00.000Z",
+        "revision": 1
+      },
+      "jobs": [
+        {
+          "id": "00000000-0000-4000-8000-000000001101",
+          "name": "Butikk",
+          "currency": "kr",
+          "is_default": true,
+          "sort_order": 0,
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 1
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000001102",
+          "name": "Avdeling",
+          "currency": "kr",
+          "is_default": false,
+          "sort_order": 1,
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 2
+        }
+      ],
+      "snapshots": [
+        {
+          "id": "00000000-0000-4000-8000-000000001111",
+          "job_id": "00000000-0000-4000-8000-000000001101",
+          "hourly_wage": 271.64,
+          "wage_level": 6,
+          "tariff_type_id": "hk_retail",
+          "supplements": {
+            "rules": [
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "from": "18:00",
+                "to": "21:00",
+                "rate": 22
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "from": "21:00",
+                "to": "24:00",
+                "rate": 45
+              },
+              {
+                "days": [
+                  6
+                ],
+                "from": "13:00",
+                "to": "15:00",
+                "rate": 45
+              },
+              {
+                "days": [
+                  6
+                ],
+                "from": "15:00",
+                "to": "18:00",
+                "rate": 55
+              },
+              {
+                "days": [
+                  6
+                ],
+                "from": "18:00",
+                "to": "24:00",
+                "rate": 110
+              },
+              {
+                "days": [
+                  7
+                ],
+                "from": "00:00",
+                "to": "24:00",
+                "rate": 115
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "from": "00:00",
+                "to": "24:00",
+                "rate": 18.5,
+                "stackingGroup": "add-on:top-up",
+                "origin": "local"
+              }
+            ]
+          },
+          "overtime": {
+            "enabled": true,
+            "weeklyThresholdHours": 37.5,
+            "retainSupplements": true,
+            "rules": [
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "from": "00:00",
+                "to": "08:00",
+                "percent": 100,
+                "appliesOnHolidays": false
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "from": "08:00",
+                "to": "21:00",
+                "percent": 50,
+                "appliesOnHolidays": false
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "from": "21:00",
+                "to": "24:00",
+                "percent": 100,
+                "appliesOnHolidays": false
+              },
+              {
+                "days": [
+                  7
+                ],
+                "from": "00:00",
+                "to": "24:00",
+                "percent": 100,
+                "appliesOnHolidays": false
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "from": "00:00",
+                "to": "24:00",
+                "percent": 100,
+                "appliesOnHolidays": true
+              }
+            ],
+            "dailyThresholdHours": 9,
+            "dailyThresholdFrom": "2016-04-01"
+          },
+          "tax_enabled": false,
+          "break_enabled": true,
+          "break_method": "fixed_offset",
+          "break_threshold_hours": 5.5,
+          "break_deduction_minutes": 30,
+          "break_offset_minutes": 150,
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 1
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000001112",
+          "job_id": "00000000-0000-4000-8000-000000001102",
+          "hourly_wage": 250,
+          "tariff_type_id": "ks_ch4_355",
+          "supplements": {
+            "rules": [
+              {
+                "days": [
+                  6,
+                  7
+                ],
+                "from": "00:00",
+                "to": "24:00",
+                "percent": 23,
+                "minimumRate": 73,
+                "stackingGroup": "weekend"
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "dates": [
+                  "2026-01-01",
+                  "2026-04-02",
+                  "2026-04-03",
+                  "2026-04-05",
+                  "2026-04-06",
+                  "2026-05-01",
+                  "2026-05-14",
+                  "2026-05-17",
+                  "2026-05-24",
+                  "2026-05-25",
+                  "2026-12-25",
+                  "2026-12-26",
+                  "2027-01-01",
+                  "2027-03-25",
+                  "2027-03-26",
+                  "2027-03-28",
+                  "2027-03-29",
+                  "2027-05-01",
+                  "2027-05-06",
+                  "2027-05-16",
+                  "2027-05-17",
+                  "2027-05-17",
+                  "2027-12-25",
+                  "2027-12-26",
+                  "2028-01-01",
+                  "2028-04-13",
+                  "2028-04-14",
+                  "2028-04-16",
+                  "2028-04-17",
+                  "2028-05-01",
+                  "2028-05-17",
+                  "2028-05-25",
+                  "2028-06-04",
+                  "2028-06-05",
+                  "2028-12-25",
+                  "2028-12-26"
+                ],
+                "from": "00:00",
+                "to": "24:00",
+                "percent": 133.33333333333334,
+                "stackingGroup": "holiday"
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "dates": [
+                  "2026-04-04",
+                  "2027-03-27",
+                  "2028-04-15"
+                ],
+                "from": "00:00",
+                "to": "24:00",
+                "percent": 133.33333333333334,
+                "stackingGroup": "holiday"
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "dates": [
+                  "2026-05-23",
+                  "2026-12-24",
+                  "2026-12-31",
+                  "2026-04-01",
+                  "2027-05-15",
+                  "2027-12-24",
+                  "2027-12-31",
+                  "2027-03-24",
+                  "2028-06-03",
+                  "2028-12-24",
+                  "2028-12-31",
+                  "2028-04-12"
+                ],
+                "from": "12:00",
+                "to": "24:00",
+                "percent": 133.33333333333334,
+                "stackingGroup": "holiday"
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "from": "17:00",
+                "to": "21:00",
+                "percent": 20,
+                "minimumRate": 60,
+                "stackingGroup": "evening"
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "from": "21:00",
+                "to": "06:00",
+                "percent": 25,
+                "minimumRate": 70,
+                "stackingGroup": "evening"
+              }
+            ]
+          },
+          "overtime": {
+            "enabled": false,
+            "weeklyThresholdHours": 35.5,
+            "retainSupplements": false,
+            "rules": [
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "from": "00:00",
+                "to": "06:00",
+                "percent": 100,
+                "appliesOnHolidays": false
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "from": "06:00",
+                "to": "21:00",
+                "percent": 50,
+                "appliesOnHolidays": false
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "from": "21:00",
+                "to": "24:00",
+                "percent": 100,
+                "appliesOnHolidays": false
+              },
+              {
+                "days": [
+                  7
+                ],
+                "from": "00:00",
+                "to": "24:00",
+                "percent": 100,
+                "appliesOnHolidays": false
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "from": "00:00",
+                "to": "24:00",
+                "percent": 133.33333333333334,
+                "appliesOnHolidays": true
+              },
+              {
+                "days": [
+                  6
+                ],
+                "from": "00:00",
+                "to": "24:00",
+                "percent": 100,
+                "appliesOnHolidays": false
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "from": "00:00",
+                "to": "24:00",
+                "percent": 133.33333333333334,
+                "appliesOnHolidays": true,
+                "dates": [
+                  "2026-01-01",
+                  "2026-04-02",
+                  "2026-04-03",
+                  "2026-04-05",
+                  "2026-04-06",
+                  "2026-05-01",
+                  "2026-05-14",
+                  "2026-05-17",
+                  "2026-05-24",
+                  "2026-05-25",
+                  "2026-12-25",
+                  "2026-12-26",
+                  "2027-01-01",
+                  "2027-03-25",
+                  "2027-03-26",
+                  "2027-03-28",
+                  "2027-03-29",
+                  "2027-05-01",
+                  "2027-05-06",
+                  "2027-05-16",
+                  "2027-05-17",
+                  "2027-05-17",
+                  "2027-12-25",
+                  "2027-12-26",
+                  "2028-01-01",
+                  "2028-04-13",
+                  "2028-04-14",
+                  "2028-04-16",
+                  "2028-04-17",
+                  "2028-05-01",
+                  "2028-05-17",
+                  "2028-05-25",
+                  "2028-06-04",
+                  "2028-06-05",
+                  "2028-12-25",
+                  "2028-12-26"
+                ]
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "from": "00:00",
+                "to": "24:00",
+                "percent": 133.33333333333334,
+                "appliesOnHolidays": true,
+                "dates": [
+                  "2026-04-04",
+                  "2027-03-27",
+                  "2028-04-15"
+                ]
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "from": "12:00",
+                "to": "24:00",
+                "percent": 133.33333333333334,
+                "appliesOnHolidays": true,
+                "dates": [
+                  "2026-05-23",
+                  "2026-12-24",
+                  "2026-12-31",
+                  "2026-04-01",
+                  "2027-05-15",
+                  "2027-12-24",
+                  "2027-12-31",
+                  "2027-03-24",
+                  "2028-06-03",
+                  "2028-12-24",
+                  "2028-12-31",
+                  "2028-04-12"
+                ]
+              }
+            ],
+            "premiumBaseMultiplier": 0.9978378378378379
+          },
+          "tax_enabled": false,
+          "break_enabled": false,
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 2
+        }
+      ],
+      "shifts": [
+        {
+          "id": "00000000-0000-4000-8000-000000001121",
+          "job_id": "00000000-0000-4000-8000-000000001101",
+          "shift_date": "2026-12-07",
+          "start_time": "15:00",
+          "end_time": "24:00",
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 1
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000001122",
+          "job_id": "00000000-0000-4000-8000-000000001101",
+          "shift_date": "2026-12-08",
+          "start_time": "15:00",
+          "end_time": "24:00",
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 2
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000001123",
+          "job_id": "00000000-0000-4000-8000-000000001101",
+          "shift_date": "2026-12-09",
+          "start_time": "15:00",
+          "end_time": "24:00",
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 3
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000001124",
+          "job_id": "00000000-0000-4000-8000-000000001101",
+          "shift_date": "2026-12-10",
+          "start_time": "15:00",
+          "end_time": "24:00",
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 4
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000001125",
+          "job_id": "00000000-0000-4000-8000-000000001101",
+          "shift_date": "2026-12-11",
+          "start_time": "15:00",
+          "end_time": "24:00",
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 5
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000001131",
+          "job_id": "00000000-0000-4000-8000-000000001101",
+          "shift_date": "2026-12-12",
+          "start_time": "12:00",
+          "end_time": "20:00",
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 6
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000001132",
+          "job_id": "00000000-0000-4000-8000-000000001102",
+          "shift_date": "2026-12-12",
+          "start_time": "14:00",
+          "end_time": "23:00",
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 7
+        }
+      ],
+      "recurring": [],
+      "adjustments": [],
+      "months": [
+        {
+          "year": 2026,
+          "month": 12,
+          "shifts": [
+            {
+              "id": "00000000-0000-4000-8000-000000001121",
+              "jobId": "00000000-0000-4000-8000-000000001101",
+              "shiftDate": "2026-12-07",
+              "startTime": "15:00",
+              "endTime": "24:00",
+              "recurringId": null,
+              "durationHours": 9,
+              "paidHours": 8.5,
+              "basePay": 2308.94,
+              "supplementPay": 358.25,
+              "gross": 2667.19,
+              "overtimeMinutes": 0,
+              "preOvertimeGross": null,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2027-01-20",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000001111",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000001111",
+              "netPay": 2667.19,
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 900,
+                  "toMin": 1440,
+                  "rate": 18.5,
+                  "hours": 9,
+                  "isOvertime": false,
+                  "group": "add-on:top-up"
+                },
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1260,
+                  "toMin": 1440,
+                  "rate": 45,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 135.82,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 9.25,
+                  "row": {
+                    "fromMin": 900,
+                    "toMin": 1440,
+                    "rate": 18.5,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": "add-on:top-up"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000001122",
+              "jobId": "00000000-0000-4000-8000-000000001101",
+              "shiftDate": "2026-12-08",
+              "startTime": "15:00",
+              "endTime": "24:00",
+              "recurringId": null,
+              "durationHours": 9,
+              "paidHours": 8.5,
+              "basePay": 2308.94,
+              "supplementPay": 358.25,
+              "gross": 2667.19,
+              "overtimeMinutes": 0,
+              "preOvertimeGross": null,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2027-01-20",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000001111",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000001111",
+              "netPay": 2667.19,
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 900,
+                  "toMin": 1440,
+                  "rate": 18.5,
+                  "hours": 9,
+                  "isOvertime": false,
+                  "group": "add-on:top-up"
+                },
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1260,
+                  "toMin": 1440,
+                  "rate": 45,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 135.82,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 9.25,
+                  "row": {
+                    "fromMin": 900,
+                    "toMin": 1440,
+                    "rate": 18.5,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": "add-on:top-up"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000001123",
+              "jobId": "00000000-0000-4000-8000-000000001101",
+              "shiftDate": "2026-12-09",
+              "startTime": "15:00",
+              "endTime": "24:00",
+              "recurringId": null,
+              "durationHours": 9,
+              "paidHours": 8.5,
+              "basePay": 2308.94,
+              "supplementPay": 358.25,
+              "gross": 2667.19,
+              "overtimeMinutes": 0,
+              "preOvertimeGross": null,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2027-01-20",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000001111",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000001111",
+              "netPay": 2667.19,
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 900,
+                  "toMin": 1440,
+                  "rate": 18.5,
+                  "hours": 9,
+                  "isOvertime": false,
+                  "group": "add-on:top-up"
+                },
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1260,
+                  "toMin": 1440,
+                  "rate": 45,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 135.82,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 9.25,
+                  "row": {
+                    "fromMin": 900,
+                    "toMin": 1440,
+                    "rate": 18.5,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": "add-on:top-up"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000001124",
+              "jobId": "00000000-0000-4000-8000-000000001101",
+              "shiftDate": "2026-12-10",
+              "startTime": "15:00",
+              "endTime": "24:00",
+              "recurringId": null,
+              "durationHours": 9,
+              "paidHours": 8.5,
+              "basePay": 2308.94,
+              "supplementPay": 358.25,
+              "gross": 2667.19,
+              "overtimeMinutes": 0,
+              "preOvertimeGross": null,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2027-01-20",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000001111",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000001111",
+              "netPay": 2667.19,
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 900,
+                  "toMin": 1440,
+                  "rate": 18.5,
+                  "hours": 9,
+                  "isOvertime": false,
+                  "group": "add-on:top-up"
+                },
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1260,
+                  "toMin": 1440,
+                  "rate": 45,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 135.82,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 9.25,
+                  "row": {
+                    "fromMin": 900,
+                    "toMin": 1440,
+                    "rate": 18.5,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": "add-on:top-up"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000001125",
+              "jobId": "00000000-0000-4000-8000-000000001101",
+              "shiftDate": "2026-12-11",
+              "startTime": "15:00",
+              "endTime": "24:00",
+              "recurringId": null,
+              "durationHours": 9,
+              "paidHours": 8.5,
+              "basePay": 2308.94,
+              "supplementPay": 1444.81,
+              "gross": 3753.75,
+              "overtimeMinutes": 300,
+              "preOvertimeGross": 2667.19,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2027-01-20",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000001111",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000001111",
+              "netPay": 3753.75,
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 900,
+                  "toMin": 1440,
+                  "rate": 18.5,
+                  "hours": 9,
+                  "isOvertime": false,
+                  "group": "add-on:top-up"
+                },
+                {
+                  "fromMin": 1080,
+                  "toMin": 1260,
+                  "rate": 22,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1140,
+                  "toMin": 1260,
+                  "rate": 135.82,
+                  "hours": 2,
+                  "isOvertime": true,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1260,
+                  "toMin": 1440,
+                  "rate": 271.64,
+                  "hours": 3,
+                  "isOvertime": true,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1260,
+                  "toMin": 1440,
+                  "rate": 45,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 135.82,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 9.25,
+                  "row": {
+                    "fromMin": 900,
+                    "toMin": 1440,
+                    "rate": 18.5,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": "add-on:top-up"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000001131",
+              "jobId": "00000000-0000-4000-8000-000000001101",
+              "shiftDate": "2026-12-12",
+              "startTime": "12:00",
+              "endTime": "20:00",
+              "recurringId": null,
+              "durationHours": 8,
+              "paidHours": 7.5,
+              "basePay": 2037.3,
+              "supplementPay": 1609.9,
+              "gross": 3647.2,
+              "overtimeMinutes": 450,
+              "preOvertimeGross": 2628.55,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2027-01-20",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000001111",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000001111",
+              "netPay": 3647.2,
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 720,
+                  "toMin": 870,
+                  "rate": 135.82,
+                  "hours": 2.5,
+                  "isOvertime": true,
+                  "group": ""
+                },
+                {
+                  "fromMin": 720,
+                  "toMin": 1200,
+                  "rate": 18.5,
+                  "hours": 8,
+                  "isOvertime": false,
+                  "group": "add-on:top-up"
+                },
+                {
+                  "fromMin": 780,
+                  "toMin": 900,
+                  "rate": 45,
+                  "hours": 2,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 900,
+                  "toMin": 1200,
+                  "rate": 135.82,
+                  "hours": 5,
+                  "isOvertime": true,
+                  "group": ""
+                },
+                {
+                  "fromMin": 900,
+                  "toMin": 1080,
+                  "rate": 55,
+                  "hours": 3,
+                  "isOvertime": false,
+                  "group": ""
+                },
+                {
+                  "fromMin": 1080,
+                  "toMin": 1200,
+                  "rate": 110,
+                  "hours": 2,
+                  "isOvertime": false,
+                  "group": ""
+                }
+              ],
+              "breakRows": [
+                {
+                  "kind": "base",
+                  "hours": 0.5,
+                  "amount": 135.82,
+                  "row": null
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 9.25,
+                  "row": {
+                    "fromMin": 720,
+                    "toMin": 1200,
+                    "rate": 18.5,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": "add-on:top-up"
+                  }
+                },
+                {
+                  "kind": "supplement",
+                  "hours": 0.5,
+                  "amount": 22.5,
+                  "row": {
+                    "fromMin": 780,
+                    "toMin": 900,
+                    "rate": 45,
+                    "hours": 0.5,
+                    "isOvertime": false,
+                    "group": ""
+                  }
+                }
+              ]
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000001132",
+              "jobId": "00000000-0000-4000-8000-000000001102",
+              "shiftDate": "2026-12-12",
+              "startTime": "14:00",
+              "endTime": "23:00",
+              "recurringId": null,
+              "durationHours": 9,
+              "paidHours": 9,
+              "basePay": 2250,
+              "supplementPay": 1037,
+              "gross": 3287,
+              "overtimeMinutes": 0,
+              "preOvertimeGross": null,
+              "excluded": true,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2027-01-20",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000001112",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000001112",
+              "netPay": 3287,
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 840,
+                  "toMin": 1380,
+                  "rate": 73,
+                  "hours": 9,
+                  "isOvertime": false,
+                  "group": "weekend"
+                },
+                {
+                  "fromMin": 1020,
+                  "toMin": 1260,
+                  "rate": 60,
+                  "hours": 4,
+                  "isOvertime": false,
+                  "group": "evening"
+                },
+                {
+                  "fromMin": 1260,
+                  "toMin": 1380,
+                  "rate": 70,
+                  "hours": 2,
+                  "isOvertime": false,
+                  "group": "evening"
+                }
+              ],
+              "breakRows": []
+            }
+          ],
+          "totals": {
+            "gross": 18069.71,
+            "net": 18069.71,
+            "supplement": 4487.71,
+            "completedGross": 18069.71,
+            "completedNet": 18069.71
+          },
+          "aggregate": {
+            "primary": {
+              "key": "__currency__|kr",
+              "jobId": "00000000-0000-4000-8000-000000001101",
+              "jobName": "Butikk",
+              "currency": "kr",
+              "grossAmount": 21356.71,
+              "netAmount": 21356.71,
+              "displayAmount": 21356.71,
+              "shiftCount": 7,
+              "completedShiftCount": 7,
+              "plannedShiftCount": 0,
+              "hasTaxEnabled": false
             },
             "secondaryKeys": [],
             "hasMixedCurrency": false

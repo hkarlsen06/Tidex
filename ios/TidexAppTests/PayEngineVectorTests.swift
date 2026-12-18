@@ -292,6 +292,48 @@ extension PayEngineVectorTests {
     XCTAssertEqual(context?.taxSnapshotId, expected.taxSnapshotId, label)
     assertMoney(actual.netPay, expected.netPay, "\(label) net")
     assertMoney(actual.taxAmount, expected.taxAmount, "\(label) tax amount")
+    assertDisplayRows(actual, expected, label)
+  }
+
+  /// The sheets list each supplement on its own row, and each part of a break deduction.
+  fileprivate func assertDisplayRows(
+    _ actual: ShiftWithComputations, _ expected: PayEngineShiftVector, _ label: String
+  ) {
+    let computed = actual.computed
+    let deducted = computed.breakAudit.deductedHours > 0
+    let rows = SupplementSegment.grouped(
+      from: deducted ? computed.preBreakWagePeriods : computed.classifiedWagePeriods)
+    XCTAssertEqual(rows.count, expected.supplementRows.count, "\(label) supplement rows")
+    for (row, expectedRow) in zip(rows, expected.supplementRows) {
+      assertRow(row, expectedRow, "\(label) supplement row")
+    }
+
+    let parts =
+      deducted
+      ? BreakDeductionBreakdown.make(
+        originalPeriods: computed.preBreakWagePeriods, adjustedPeriods: computed.wagePeriods)?
+        .parts ?? [] : []
+    XCTAssertEqual(parts.count, expected.breakRows.count, "\(label) break rows")
+    for (part, expectedPart) in zip(parts, expected.breakRows) {
+      XCTAssertEqual(part.kind == .base ? "base" : "supplement", expectedPart.kind, label)
+      assertMoney(part.hours, expectedPart.hours, "\(label) break hours")
+      assertMoney(part.amount, expectedPart.amount, "\(label) break amount")
+      XCTAssertEqual(part.supplementSegment == nil, expectedPart.row == nil, "\(label) break row")
+      if let segment = part.supplementSegment, let expectedRow = expectedPart.row {
+        assertRow(segment, expectedRow, "\(label) break row")
+      }
+    }
+  }
+
+  fileprivate func assertRow(
+    _ row: SupplementSegment, _ expected: PayEngineRowVector, _ label: String
+  ) {
+    assertMoney(row.fromMin, expected.fromMin, "\(label) start")
+    assertMoney(row.toMin, expected.toMin, "\(label) end")
+    assertMoney(row.rate, expected.rate, "\(label) rate")
+    assertMoney(row.actualHours, expected.hours, "\(label) hours")
+    XCTAssertEqual(row.isOvertime, expected.isOvertime, "\(label) overtime")
+    XCTAssertEqual(row.group, expected.group, "\(label) group")
   }
 
   fileprivate func assertTotals(

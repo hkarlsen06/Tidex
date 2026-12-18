@@ -1,4 +1,12 @@
-import type { SupplementRule, WagePeriod } from "./types";
+import type { SupplementPart, SupplementRule, WagePeriod } from "./types";
+
+/** Each stacking group's winning rate, sorted by group so both engines add them in one order. */
+function supplementParts(groups: Map<string, number>): SupplementPart[] {
+  return [...groups.entries()]
+    .filter(([, rate]) => rate > 0)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([group, rate]) => ({ group, rate }));
+}
 
 function toMin(hhmm: string): number | null {
   if (!/^\d{1,2}:\d{2}$/.test(hhmm)) return null;
@@ -78,8 +86,9 @@ export function buildWagePeriods(
         groups.set(window.group, Math.max(groups.get(window.group) ?? 0, window.rate));
       }
     }
-    const supplementRate = [...groups.values()].reduce((sum, rate) => sum + rate, 0);
-    periods.push({ fromMin, toMin, baseRate, supplementRate, totalRate: baseRate + supplementRate });
+    const supplements = supplementParts(groups);
+    const supplementRate = supplements.reduce((sum, part) => sum + part.rate, 0);
+    periods.push({ fromMin, toMin, baseRate, supplementRate, totalRate: baseRate + supplementRate, supplements });
   }
   return periods;
 }

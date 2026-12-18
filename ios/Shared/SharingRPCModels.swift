@@ -36,6 +36,7 @@ struct PauseClipPeriod: Equatable, Sendable {
   let toMin: Double
   let baseRate: Double
   let supplementRate: Double
+  var supplements: [SupplementPart]?
 }
 
 struct PauseWindowClipResult: Equatable, Sendable {
@@ -119,7 +120,8 @@ enum PauseWindowSupport {
               fromMin: cursor,
               toMin: overlapStart,
               baseRate: period.baseRate,
-              supplementRate: period.supplementRate
+              supplementRate: period.supplementRate,
+              supplements: period.supplements
             ))
         }
 
@@ -135,7 +137,8 @@ enum PauseWindowSupport {
             fromMin: cursor,
             toMin: period.toMin,
             baseRate: period.baseRate,
-            supplementRate: period.supplementRate
+            supplementRate: period.supplementRate,
+            supplements: period.supplements
           ))
       }
     }

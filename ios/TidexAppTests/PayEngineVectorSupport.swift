@@ -180,6 +180,26 @@ struct PayEngineShiftVector: Decodable {
   let taxSnapshotId: String?
   let netPay: Double
   let taxAmount: Double
+  let supplementRows: [PayEngineRowVector]
+  let breakRows: [PayEngineBreakRowVector]
+}
+
+/// A row of the shift details and payout sheets: one supplement over adjacent minutes.
+struct PayEngineRowVector: Decodable {
+  let fromMin: Double
+  let toMin: Double
+  let rate: Double
+  let hours: Double
+  let isOvertime: Bool
+  let group: String
+}
+
+/// What a break took: base pay, or one supplement row.
+struct PayEngineBreakRowVector: Decodable {
+  let kind: String
+  let hours: Double
+  let amount: Double
+  let row: PayEngineRowVector?
 }
 
 struct PayEngineTotalsVector: Decodable {

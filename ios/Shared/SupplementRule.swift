@@ -230,6 +230,16 @@ struct SupplementRulesSnapshot: Codable, Equatable, Sendable {
 
 // MARK: - Wage Period
 
+/// One supplement's share of a period's `supplementRate`: the winning rate of one stacking group
+/// ("" for rules without a group), or the overtime premium. Display only; pay reads the total.
+struct SupplementPart: Codable, Equatable, Hashable, Sendable {
+  let group: String
+  let rate: Double
+  var overtime: Bool?
+
+  var isOvertime: Bool { overtime == true }
+}
+
 /// A time period with associated wage rates after splitting by supplement rules
 /// Note: fromMin/toMin are Double (not Int) to support exact proportional break deductions
 /// as specified in lib/payroll/breaks.ts (TypeScript uses number which allows fractions)
@@ -244,6 +254,18 @@ struct WagePeriod: Codable, Equatable, Sendable {
   let supplementRate: Double
   /// Nil for older shared data that did not identify overtime periods.
   var isOvertime: Bool?
+  /// The parts of `supplementRate`, sorted by group with the overtime premium first. Nil on older
+  /// shared data.
+  var supplements: [SupplementPart]?
+
+  /// The supplement parts, or the whole supplement as one part when the period has none.
+  var supplementParts: [SupplementPart] {
+    if let supplements { return supplements }
+    guard supplementRate > 0 else { return [] }
+    return [
+      SupplementPart(group: "", rate: supplementRate, overtime: isOvertime == true ? true : nil)
+    ]
+  }
 
   /// Total rate (base + supplement)
   var totalRate: Double { baseRate + supplementRate }
@@ -258,7 +280,7 @@ struct WagePeriod: Codable, Equatable, Sendable {
   func with(fromMin: Double, toMin: Double) -> WagePeriod {
     WagePeriod(
       fromMin: fromMin, toMin: toMin, baseRate: baseRate, supplementRate: supplementRate,
-      isOvertime: isOvertime)
+      isOvertime: isOvertime, supplements: supplements)
   }
 }
 

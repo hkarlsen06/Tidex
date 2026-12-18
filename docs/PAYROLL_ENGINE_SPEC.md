@@ -380,7 +380,10 @@ Monthly totals remain shift-only. Payroll adjustments are shown in payout cards 
 | Paid hours | `shift.computed.paidHours` | Raw duration minus exact pause windows or automatic break |
 | Display amount | `ShiftWithComputations` tax settings | Net when tax is enabled, otherwise gross |
 | Breakdown | `basePay`, `supplementPay`, `breakAudit` | Base + supplements, plus pre/post deduction details |
+| Supplement rows | `WagePeriod.supplements` | One row per supplement, never the sum of overlapping ones (see below) |
 | Conflict state | `ConflictExclusion` | Higher-gross overlaps are visible but excluded from totals |
+
+**Supplement rows.** Each period lists its supplement parts: one per stacking group with a rate above 0, sorted by group, and on an overtime period the premium first, then the supplements the agreement keeps on top. `supplementRate` is their sum, added in that order, so pay never reads the parts. A row is one part over adjacent minutes at one rate: a part continues its row while the next period pays the same group at the same rate, and parts that overlap get rows of their own. Overtime rows show the premium alone, and the kept supplements show with the other supplements. A break deduction lists what it took from each row. Periods from older shared data have no parts and show their whole supplement as one row. `SupplementSegment.grouped` (Swift) and `groupedSupplementSegments` (`@payroll`) build the rows, and the pay engine vectors compare them.
 
 ### C.4 Stats Views
 
@@ -491,7 +494,12 @@ type WagePeriod = {
   baseRate: number;     // Job currency per hour
   supplementRate: number;  // Job currency per hour supplement
   totalRate: number;    // baseRate + supplementRate
+  isOvertime?: boolean;
+  supplements?: SupplementPart[];  // The parts of supplementRate, for display
 };
+
+// One stacking group's winning rate ("" for rules without a group), or the overtime premium.
+type SupplementPart = { group: string; rate: number; overtime?: true };
 
 type BreakAudit = {
   method: BreakMethod;

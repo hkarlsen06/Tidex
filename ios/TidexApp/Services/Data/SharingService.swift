@@ -486,7 +486,8 @@ final class SharingService {
         toMin: $0.toMin,
         baseRate: $0.baseRate,
         supplementRate: $0.supplementRate,
-        isOvertime: $0.isOvertime
+        isOvertime: $0.isOvertime,
+        supplements: $0.supplements
       )
     }
   }

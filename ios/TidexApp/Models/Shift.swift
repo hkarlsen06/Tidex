@@ -141,6 +141,7 @@ struct ShiftComputed: Equatable {
       let overtime = min(max(0, period.durationMinutes), remaining)
       if overtime > 0 {
         result.append(
+          // The total is all that says what overtime paid here, so it shows as one overtime part.
           WagePeriod(
             fromMin: period.toMin - overtime, toMin: period.toMin,
             baseRate: period.baseRate, supplementRate: period.supplementRate, isOvertime: true
@@ -151,7 +152,8 @@ struct ShiftComputed: Equatable {
         result.append(
           WagePeriod(
             fromMin: period.fromMin, toMin: period.toMin - overtime,
-            baseRate: period.baseRate, supplementRate: period.supplementRate, isOvertime: false
+            baseRate: period.baseRate, supplementRate: period.supplementRate, isOvertime: false,
+            supplements: period.supplements
           ))
       }
     }
@@ -178,7 +180,7 @@ struct ShiftComputed: Equatable {
         return WagePeriod(
           fromMin: from, toMin: to,
           baseRate: earned.baseRate, supplementRate: earned.supplementRate,
-          isOvertime: earned.isOvertime
+          isOvertime: earned.isOvertime, supplements: earned.supplements
         )
       }
     }

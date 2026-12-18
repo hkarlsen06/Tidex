@@ -5,7 +5,10 @@
 
 import {
   analyzeShiftConflicts,
+  breakDeductionBreakdown,
+  classifiedWagePeriods,
   computeShiftsForMonth,
+  groupedSupplementSegments,
   monthlyEarningsChange,
   monthStats,
   nextYearMonth,
@@ -26,7 +29,9 @@ import {
   previousPassedSelections,
   previousPayoutStartDate,
   previousYearMonth,
+  preBreakWagePeriods,
   resolveJobCurrencyAggregate,
+  type SupplementSegment,
   shiftEffectiveTaxPercentage,
   shiftNetPay,
   shiftTaxAmount,
@@ -862,6 +867,20 @@ function shiftVector(shift: PricedShift, excluded: Set<string>) {
     taxSnapshotId: shift.calculationContext?.taxSnapshotId ?? null,
     netPay: shiftNetPay(shift),
     taxAmount: shiftTaxAmount(shift),
+    ...displayRowsVector(shift),
+  };
+}
+
+const rowVector = (row: SupplementSegment) =>
+  ({ fromMin: row.fromMin, toMin: row.toMin, rate: row.rate, hours: row.hours, isOvertime: row.isOvertime, group: row.group });
+
+/** The rows the shift details and payout sheets list: one per supplement, and what a break took from each. */
+function displayRowsVector(shift: PricedShift) {
+  const deducted = shift.computed.breakAudit.deductedHours > 0;
+  const parts = deducted ? breakDeductionBreakdown(preBreakWagePeriods(shift), shift.computed.wagePeriods)?.parts ?? [] : [];
+  return {
+    supplementRows: groupedSupplementSegments(deducted ? preBreakWagePeriods(shift) : classifiedWagePeriods(shift)).map(rowVector),
+    breakRows: parts.map((part) => ({ kind: part.kind, hours: part.hours, amount: part.amount, row: part.segment ? rowVector(part.segment) : null })),
   };
 }
 
@@ -1072,6 +1091,68 @@ function wholeDayRuleScenario(): Scenario {
   };
 }
 
+/**
+ * Supplements that overlap: an all-day top-up on top of HK retail's evening rates, with a fixed
+ * break and a week that runs into overtime that keeps the supplements, and a KS shift where the
+ * weekend and evening groups add up. Each supplement keeps its own row.
+ */
+function stackedSupplementsScenario(): Scenario {
+  const shop = uuid(1101);
+  const ward = uuid(1102);
+  const retail = agreement("hk_retail");
+  const ks = agreement("ks_ch4_355");
+  const topUp: SupplementRule = {
+    days: [1, 2, 3, 4, 5, 6, 7], from: "00:00", to: "24:00", rate: 18.5, stackingGroup: "add-on:top-up", origin: "local",
+  };
+  const week = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"];
+  return {
+    name: "each supplement keeps its own row when supplements overlap",
+    user_settings: { theme: "system", payroll_day: 20 },
+    jobs: stored([
+      { id: shop, name: "Butikk", currency: "kr", is_default: true, sort_order: 0 },
+      { id: ward, name: "Avdeling", currency: "kr", is_default: false, sort_order: 1 },
+    ]),
+    wage_snapshots: stored([
+      {
+        id: uuid(1111),
+        job_id: shop,
+        hourly_wage: 271.64,
+        wage_level: 6,
+        tariff_type_id: "hk_retail",
+        supplements: { rules: [...retail.rules, topUp] },
+        overtime: { ...retail.overtime, retainSupplements: true },
+        tax_enabled: false,
+        break_enabled: true,
+        break_method: "fixed_offset",
+        break_threshold_hours: 5.5,
+        break_deduction_minutes: 30,
+        break_offset_minutes: 150,
+      },
+      {
+        id: uuid(1112),
+        job_id: ward,
+        hourly_wage: 250,
+        tariff_type_id: "ks_ch4_355",
+        supplements: { rules: ks.rules },
+        overtime: ks.overtime,
+        tax_enabled: false,
+        break_enabled: false,
+      },
+    ]),
+    user_shifts: stored([
+      ...week.map((date, index) => ({ id: uuid(1121 + index), job_id: shop, shift_date: date, start_time: "15:00", end_time: "24:00" })),
+      { id: uuid(1131), job_id: shop, shift_date: "2026-12-12", start_time: "12:00", end_time: "20:00" },
+      { id: uuid(1132), job_id: ward, shift_date: "2026-12-12", start_time: "14:00", end_time: "23:00" },
+    ]),
+    recurring_shifts: [],
+    payroll_adjustments: [],
+    months: [{ year: 2026, month: 12 }],
+    statsMonths: [],
+    payoutMonths: [],
+    adjustmentCases: [],
+  };
+}
+
 export function buildPayEngineVectors() {
   const now = new Date(NOW);
   return {
@@ -1089,6 +1170,7 @@ export function buildPayEngineVectors() {
       payslipScenario(),
       dailyOvertimeScenario(),
       wholeDayRuleScenario(),
+      stackedSupplementsScenario(),
     ].map((scenario) => scenarioVector(scenario, now)),
   };
 }
