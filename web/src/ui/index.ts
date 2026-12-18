@@ -12,7 +12,7 @@ export { ListRow, ListSection, RowChevron, Toggle, ToggleRow } from "./List";
 export { LoadingOverlay } from "./LoadingOverlay";
 export { Logo, LogoMark } from "./Logo";
 export { Money } from "./Money";
-export { amountFormatter, formatAmount, formatEmptyMoney, formatMoney } from "./format";
+export { amountFormatter, formatAmount, formatEmptyMoney, formatMoney, formatRate } from "./format";
 export { Page } from "./Page";
 export { PageHeader } from "./PageHeader";
 export { SegmentedControl } from "./SegmentedControl";

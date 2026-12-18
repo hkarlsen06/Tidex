@@ -12,7 +12,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import type { JobRow, PayrollAdjustmentRow } from "@/data/reads";
 import { t } from "@/i18n";
 import { PayrollAdjustmentFormSheet, type PayrollAdjustmentFormContext } from "@/features/payroll";
-import { Button, cn, formatMoney, Money, RowChevron, Sheet } from "@/ui";
+import { Button, cn, formatMoney, formatRate, Money, RowChevron, Sheet } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
 import { Swap } from "@/ui/Swap";
 import { WorkplaceName } from "./CardParts";
@@ -299,7 +299,7 @@ function DetailLine({ title, detail, amount }: { title: ReactNode; detail?: Reac
   );
 }
 
-const timesRate = (hours: number, rate: number, currency: string) => `${hoursText(hours)} × ${money(rate, currency)}`;
+const timesRate = (hours: number, rate: number, currency: string) => `${hoursText(hours)} × ${formatRate(rate, currency)}`;
 
 function earningsPeriodText(start: string, end: string | null) {
   return isCalendarMonth(start, end)

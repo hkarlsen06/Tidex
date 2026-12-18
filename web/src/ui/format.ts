@@ -34,6 +34,10 @@ export function formatMoney(amount: number, currency: string, options: { decimal
   return display === "prefix" ? `${value}${number}` : `${number} ${value}`;
 }
 
+/** An hourly rate: with øre when it has them, such as 18,50 kr, and whole otherwise (CurrencyConfig.formatRate). */
+export const formatRate = (rate: number, currency: string) =>
+  formatMoney(rate, currency, { decimals: Math.round(rate * 100) / 100 !== Math.round(rate) });
+
 /** The empty placeholder that keeps the symbol in place (CurrencyConfig.formatEmpty). */
 export function formatEmptyMoney(currency: string): string {
   const { value, display } = currencyOption(currency);

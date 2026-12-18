@@ -2,7 +2,7 @@ import type { PricedShift } from "@payroll";
 import { ChevronDown } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { currentLocale, t } from "@/i18n";
-import { cn, formatMoney } from "@/ui";
+import { cn, formatMoney, formatRate } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
 import { formatDate } from "@/features/shifts/dates";
 import { type SupplementSegment, segmentClock, shiftBreakdown } from "./breakdown";
@@ -104,9 +104,9 @@ export function ShiftEarnings({ priced, currency, customized }: { priced: Priced
                 >
                   {breakdown.supplement.segments.map((segment) => (
                     <DetailCard
-                      key={`${segment.fromMin}-${segment.rate}`}
+                      key={segment.id}
                       detail={segmentRange(segment)}
-                      value={`${hoursText(segment.hours)} × ${money(segment.rate)}`}
+                      value={`${hoursText(segment.hours)} × ${formatRate(segment.rate, currency)}`}
                       amount={money(segment.hours * segment.rate)}
                     />
                   ))}
@@ -116,10 +116,10 @@ export function ShiftEarnings({ priced, currency, customized }: { priced: Priced
                 <Expandable label={t("shifts.overtimeLabel")} value={money(breakdown.overtime.amount)}>
                   {breakdown.overtime.segments.map((segment) => (
                     <DetailCard
-                      key={`${segment.fromMin}-${segment.rate}`}
+                      key={segment.id}
                       title={t("shifts.overtimeLabel")}
                       detail={segmentRange(segment)}
-                      value={`${hoursText(segment.hours)} × ${money(segment.rate)}`}
+                      value={`${hoursText(segment.hours)} × ${formatRate(segment.rate, currency)}`}
                       amount={money(segment.hours * segment.rate)}
                     />
                   ))}
@@ -134,15 +134,15 @@ export function ShiftEarnings({ priced, currency, customized }: { priced: Priced
                           key="base"
                           title={t("shifts.breakDeduction.part.basePay")}
                           detail={t("shifts.breakDeduction")}
-                          value={part.rate === null ? hoursText(part.hours) : `${hoursText(part.hours)} × ${money(part.rate)}`}
+                          value={part.rate === null ? hoursText(part.hours) : `${hoursText(part.hours)} × ${formatRate(part.rate, currency)}`}
                           amount={`−${money(part.amount)}`}
                         />
                       ) : (
                         <DetailCard
-                          key={`${part.segment.fromMin}-${part.rate}`}
+                          key={part.segment.id}
                           title={t("shifts.breakDeduction.part.supplement")}
                           detail={segmentRange(part.segment)}
-                          value={`${hoursText(part.hours)} × ${money(part.rate)}`}
+                          value={`${hoursText(part.hours)} × ${formatRate(part.rate, currency)}`}
                           amount={`−${money(part.amount)}`}
                         />
                       ),
