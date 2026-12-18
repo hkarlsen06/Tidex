@@ -325,8 +325,9 @@ struct PayrollSupplementBreakdown: Identifiable, Equatable {  // swiftlint:disab
   let amount: Double  // swiftlint:disable:this explicit_acl
 
   var isOvertime: Bool = false
+  var group: String = ""
 
-  var id: String { "\(fromMin)-\(toMin)-\(rate)-\(isOvertime)" }  // swiftlint:disable:this explicit_acl
+  var id: String { segment.id }  // swiftlint:disable:this explicit_acl
 
   var segment: SupplementSegment {  // swiftlint:disable:this explicit_acl
     SupplementSegment(
@@ -334,7 +335,8 @@ struct PayrollSupplementBreakdown: Identifiable, Equatable {  // swiftlint:disab
       toMin: toMin,
       rate: rate,
       actualHours: hours,
-      isOvertime: isOvertime
+      isOvertime: isOvertime,
+      group: group
     )
   }
 }

@@ -282,9 +282,11 @@ struct ShareableShiftCard: View {
 
         Spacer()
 
-        Text("\(formatHoursValue(segment.actualHours)) × \(formatCurrency(segment.rate))")
-          .font(.tidexSubheadline)
-          .foregroundStyle(Color.tidexTextSecondary)
+        Text(
+          "\(formatHoursValue(segment.actualHours)) × \(CurrencyConfig.formatRate(segment.rate, currency: currency))"
+        )
+        .font(.tidexSubheadline)
+        .foregroundStyle(Color.tidexTextSecondary)
       }
 
       // Supplement label and amount

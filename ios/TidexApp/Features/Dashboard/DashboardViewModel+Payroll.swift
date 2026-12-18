@@ -612,13 +612,10 @@ extension DashboardViewModel {
         grouped[key] = BreakDeductionPart(
           id: key,
           kind: existing.kind,
-          supplementSegment: existing.supplementSegment.map {
+          supplementSegment: existing.supplementSegment.map { segment in
             SupplementSegment(
-              fromMin: $0.fromMin,  // swiftlint:disable:this anonymous_argument_in_multiline_closure
-              toMin: $0.toMin,  // swiftlint:disable:this anonymous_argument_in_multiline_closure
-              rate: $0.rate,  // swiftlint:disable:this anonymous_argument_in_multiline_closure
-              actualHours: hours
-            )
+              fromMin: segment.fromMin, toMin: segment.toMin, rate: segment.rate,
+              actualHours: hours, isOvertime: segment.isOvertime, group: segment.group)
           },
           hours: hours,
           rate: hours > 0 ? amount / hours : existing.rate,
@@ -640,6 +637,9 @@ extension DashboardViewModel {
       if lhs.kind != rhs.kind {
         return lhs.kind == .base
       }
+      if let left = lhs.supplementSegment, let right = rhs.supplementSegment {
+        return SupplementSegment.isOrderedBefore(left, right)
+      }
       return lhs.id < rhs.id
     }
   }
@@ -654,35 +654,24 @@ extension DashboardViewModel {
       return SupplementSegment.grouped(from: periods)
     }
 
-    let grouped = segments.reduce(  // swiftlint:disable:this explicit_type_interface
-      into: [
-        String: (fromMin: Double, toMin: Double, rate: Double, hours: Double, isOvertime: Bool)
-      ]()
-    ) { result, segment in
-      let key = segment.id  // swiftlint:disable:this explicit_type_interface
-      result[key, default: (segment.fromMin, segment.toMin, segment.rate, 0, segment.isOvertime)]
-        .hours +=
-        segment.actualHours
+    var grouped: [String: SupplementSegment] = [:]
+    for segment in segments {
+      let hours = (grouped[segment.id]?.actualHours ?? 0) + segment.actualHours
+      grouped[segment.id] = SupplementSegment(
+        fromMin: segment.fromMin, toMin: segment.toMin, rate: segment.rate, actualHours: hours,
+        isOvertime: segment.isOvertime, group: segment.group)
     }
 
-    return grouped.values.map { segment in
+    return grouped.values.sorted(by: SupplementSegment.isOrderedBefore).map { segment in
       PayrollSupplementBreakdown(
         fromMin: segment.fromMin,
         toMin: segment.toMin,
         rate: segment.rate,
-        hours: segment.hours,
-        amount: segment.hours * segment.rate,
-        isOvertime: segment.isOvertime
+        hours: segment.actualHours,
+        amount: segment.actualHours * segment.rate,
+        isOvertime: segment.isOvertime,
+        group: segment.group
       )
-    }
-    .sorted { lhs, rhs in
-      if lhs.fromMin == rhs.fromMin {
-        if lhs.toMin == rhs.toMin {
-          return lhs.rate < rhs.rate
-        }
-        return lhs.toMin < rhs.toMin
-      }
-      return lhs.fromMin < rhs.fromMin
     }
   }
 

@@ -3,33 +3,53 @@ import SwiftUI
 
 // MARK: - Supplement Segment
 
-/// A grouped supplement segment for display
+/// One supplement over adjacent minutes at one rate, for display. `group` is its stacking group
+/// ("" for none).
 struct SupplementSegment: Identifiable, Equatable {
   let fromMin: Double
   let toMin: Double
   let rate: Double
   let actualHours: Double
   var isOvertime: Bool = false
+  var group: String = ""
 
-  var id: String { "\(fromMin)-\(toMin)-\(rate)-\(isOvertime)" }
+  var id: String { "\(fromMin)-\(toMin)-\(rate)-\(isOvertime)-\(group)" }
 
+  /// Rows by time, then rate, then id, as the payout sheet lists them.
+  static func isOrderedBefore(_ lhs: Self, _ rhs: Self) -> Bool {
+    if lhs.fromMin != rhs.fromMin { return lhs.fromMin < rhs.fromMin }
+    if lhs.toMin != rhs.toMin { return lhs.toMin < rhs.toMin }
+    if lhs.rate != rhs.rate { return lhs.rate < rhs.rate }
+    return lhs.id < rhs.id
+  }
+
+  func pays(_ part: SupplementPart) -> Bool {
+    part.rate == rate && part.group == group && part.isOvertime == isOvertime
+  }
+
+  /// One row per supplement: each part continues its own row while the next minutes pay it at
+  /// the same rate, so supplements that overlap stay apart instead of showing as their sum.
   static func grouped(from periods: [WagePeriod]) -> [Self] {
     var result: [Self] = []
-    for period in periods where period.durationMinutes > 0 && period.supplementRate > 0 {
-      let isOvertime = period.isOvertime == true
-      if let last = result.last, last.toMin == period.fromMin,
-        last.rate == period.supplementRate, last.isOvertime == isOvertime
-      {
-        result[result.count - 1] = Self(
-          fromMin: last.fromMin, toMin: period.toMin, rate: last.rate,
-          actualHours: last.actualHours + period.durationHours, isOvertime: isOvertime
-        )
-      } else {
+    var open: [String: Int] = [:]
+    for period in periods where period.durationMinutes > 0 {
+      for part in period.supplementParts where part.rate > 0 {
+        let lane = "\(part.isOvertime)|\(part.group)"
+        if let index = open[lane], result[index].toMin == period.fromMin,
+          result[index].rate == part.rate
+        {
+          let last = result[index]
+          result[index] = Self(
+            fromMin: last.fromMin, toMin: period.toMin, rate: last.rate,
+            actualHours: last.actualHours + period.durationHours, isOvertime: last.isOvertime,
+            group: last.group)
+          continue
+        }
         result.append(
           Self(
-            fromMin: period.fromMin, toMin: period.toMin, rate: period.supplementRate,
-            actualHours: period.durationHours, isOvertime: isOvertime
-          ))
+            fromMin: period.fromMin, toMin: period.toMin, rate: part.rate,
+            actualHours: period.durationHours, isOvertime: part.isOvertime, group: part.group))
+        open[lane] = result.count - 1
       }
     }
     return result
@@ -122,41 +142,9 @@ struct BreakDeductionBreakdown: Equatable {
     originalPeriods: [WagePeriod],
     adjustedPeriods: [WagePeriod]
   ) -> [BreakDeductionPart] {
-    var parts: [BreakDeductionPart] = []
-    var periodIndex = 0
-
-    while periodIndex < originalPeriods.count {
-      let period = originalPeriods[periodIndex]
-      guard period.supplementRate > 0 else {
-        periodIndex += 1
-        continue
-      }
-
-      let groupStart = period.fromMin
-      var groupEnd = period.toMin
-      let rate = period.supplementRate
-      var nextPeriodIndex = periodIndex + 1
-
-      while nextPeriodIndex < originalPeriods.count,
-        originalPeriods[nextPeriodIndex].supplementRate == rate
-      {
-        groupEnd = originalPeriods[nextPeriodIndex].toMin
-        nextPeriodIndex += 1
-      }
-
-      if let part = supplementPart(
-        originalPeriods: originalPeriods,
-        adjustedPeriods: adjustedPeriods,
-        groupStart: groupStart,
-        groupEnd: groupEnd,
-        rate: rate
-      ) {
-        parts.append(part)
-      }
-
-      periodIndex = nextPeriodIndex
+    let parts = SupplementSegment.grouped(from: originalPeriods).compactMap { row in
+      supplementPart(originalPeriods: originalPeriods, adjustedPeriods: adjustedPeriods, row: row)
     }
-
     return allocatingRemainder(
       to: parts, originalPeriods: originalPeriods, adjustedPeriods: adjustedPeriods)
   }
@@ -164,37 +152,23 @@ struct BreakDeductionBreakdown: Equatable {
   private static func supplementPart(
     originalPeriods: [WagePeriod],
     adjustedPeriods: [WagePeriod],
-    groupStart: Double,
-    groupEnd: Double,
-    rate: Double
+    row: SupplementSegment
   ) -> BreakDeductionPart? {
-    let originalMetrics = overlappingMetrics(
-      periods: originalPeriods,
-      from: groupStart,
-      to: groupEnd,
-      supplementRate: rate
-    )
-    let adjustedMetrics = overlappingMetrics(
-      periods: adjustedPeriods,
-      from: groupStart,
-      to: groupEnd,
-      supplementRate: rate
-    )
+    let originalMetrics = overlappingMetrics(periods: originalPeriods, row: row)
+    let adjustedMetrics = overlappingMetrics(periods: adjustedPeriods, row: row)
     let deductedHours = max(0, originalMetrics.hours - adjustedMetrics.hours)
     let amount = roundedCurrency(max(0, originalMetrics.pay - adjustedMetrics.pay))
 
     guard deductedHours > 0 else { return nil }
+    let segment = SupplementSegment(
+      fromMin: row.fromMin, toMin: row.toMin, rate: row.rate, actualHours: deductedHours,
+      isOvertime: row.isOvertime, group: row.group)
     return BreakDeductionPart(
-      id: "supplement-\(groupStart)-\(groupEnd)-\(rate)",
+      id: "supplement-\(segment.id)",
       kind: .supplement,
-      supplementSegment: SupplementSegment(
-        fromMin: groupStart,
-        toMin: groupEnd,
-        rate: rate,
-        actualHours: deductedHours
-      ),
+      supplementSegment: segment,
       hours: deductedHours,
-      rate: rate,
+      rate: row.rate,
       amount: amount
     )
   }
@@ -222,24 +196,23 @@ struct BreakDeductionBreakdown: Equatable {
     }
   }
 
+  /// Hours and pay of one row's supplement within the row's minutes.
   private static func overlappingMetrics(
     periods: [WagePeriod],
-    from: Double,
-    to: Double,
-    supplementRate: Double
+    row: SupplementSegment
   ) -> (hours: Double, pay: Double) {
     periods
-      .filter { $0.supplementRate == supplementRate }
+      .filter { $0.supplementParts.contains(where: row.pays) }
       .reduce((hours: 0, pay: 0)) { total, current in
-        let overlapStart = max(current.fromMin, from)
-        let overlapEnd = min(current.toMin, to)
+        let overlapStart = max(current.fromMin, row.fromMin)
+        let overlapEnd = min(current.toMin, row.toMin)
         guard overlapEnd > overlapStart else {
           return total
         }
         let hours = (overlapEnd - overlapStart) / 60.0
         return (
           hours: total.hours + hours,
-          pay: total.pay + payFor(hours: hours, rate: supplementRate)
+          pay: total.pay + payFor(hours: hours, rate: row.rate)
         )
       }
   }

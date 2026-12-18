@@ -329,6 +329,10 @@
         supplements: SupplementRulesSnapshot(rules: [
           SupplementRule(days: [6], from: "18:00", to: "24:00", rate: 50),
           SupplementRule(days: [7], from: "00:00", to: "24:00", rate: 100),
+          // An all-day top-up that adds on top, so each supplement shows on its own row.
+          SupplementRule(
+            days: [1, 2, 3, 4, 5, 6, 7], from: "00:00", to: "24:00", rate: 18.5,
+            stackingGroup: "add-on:design", origin: .local),
         ]),
         overtime: OvertimeConfig(
           enabled: true, weeklyThresholdHours: 1,

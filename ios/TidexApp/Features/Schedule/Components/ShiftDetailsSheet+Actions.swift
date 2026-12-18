@@ -209,7 +209,7 @@ extension ShiftDetailsSheet {
       title: String(localized: .shiftsBreakDeductionPartBasePay),
       amount: "−\(formatCurrency(part.amount))",
       detailTitle: String(localized: .shiftsBreakDeduction),
-      detailValue: part.rate.map { "\(formatHoursValue(part.hours)) × \(formatCurrency($0))" }
+      detailValue: part.rate.map { "\(formatHoursValue(part.hours)) × \(formatRate($0))" }
         ?? formatHoursValue(part.hours)
     )
   }
@@ -221,7 +221,7 @@ extension ShiftDetailsSheet {
         title: String(localized: .shiftsBreakDeductionPartSupplement),
         amount: "−\(formatCurrency(part.amount))",
         detailTitle: segmentTimeRange(segment),
-        detailValue: "\(formatHoursValue(part.hours)) × \(formatCurrency(segment.rate))",
+        detailValue: "\(formatHoursValue(part.hours)) × \(formatRate(segment.rate))",
         forcesLeftToRight: true
       )
     } else {
@@ -325,7 +325,7 @@ extension ShiftDetailsSheet {
   private func supplementSegmentRow(_ segment: SupplementSegment) -> some View {
     EarningsSupplementBreakdownDetailCard(
       timeRange: segmentTimeRange(segment),
-      hoursAndRate: "\(formatHoursValue(segment.actualHours)) × \(formatCurrency(segment.rate))",
+      hoursAndRate: "\(formatHoursValue(segment.actualHours)) × \(formatRate(segment.rate))",
       amount: formatCurrency(segment.amount)
     )
   }
@@ -335,7 +335,7 @@ extension ShiftDetailsSheet {
     EarningsSupplementBreakdownDetailCard(
       title: String(localized: .shiftsOvertimeLabel),
       timeRange: segmentTimeRange(segment),
-      hoursAndRate: "\(formatHoursValue(segment.actualHours)) × \(formatCurrency(segment.rate))",
+      hoursAndRate: "\(formatHoursValue(segment.actualHours)) × \(formatRate(segment.rate))",
       amount: formatCurrency(segment.amount)
     )
   }
@@ -451,6 +451,10 @@ extension ShiftDetailsSheet {
 
   func formatCurrency(_ amount: Double) -> String {
     CurrencyConfig.format(amount, currency: currency)
+  }
+
+  func formatRate(_ rate: Double) -> String {
+    CurrencyConfig.formatRate(rate, currency: currency)
   }
 
   var viewerUserId: String? {

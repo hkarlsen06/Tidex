@@ -212,6 +212,12 @@ enum CurrencyConfig {
     }
   }
 
+  /// Format an hourly rate: with øre when it has them, such as 18,50 kr, and whole otherwise.
+  static func formatRate(_ rate: Double, currency: String) -> String {
+    format(
+      rate, currency: currency, includeDecimals: (rate * 100).rounded() / 100 != rate.rounded())
+  }
+
   /// Format an empty/placeholder amount while preserving currency placement.
   static func formatEmpty(currency: String) -> String {
     let config = get(currency)

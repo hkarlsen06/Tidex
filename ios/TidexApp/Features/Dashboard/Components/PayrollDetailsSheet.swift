@@ -551,7 +551,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
       title: supplement.isOvertime ? String(localized: .shiftsOvertimeLabel) : nil,
       timeRange: segment.timeRange,
       hoursAndRate:
-        "\(formatHoursValue(supplement.hours)) × \(formatCurrency(supplement.rate, currency: currency))",
+        "\(formatHoursValue(supplement.hours)) × \(CurrencyConfig.formatRate(supplement.rate, currency: currency))",
       amount: formatCurrency(supplement.amount, currency: currency)
     )
   }
@@ -609,7 +609,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
         amount: "−\(formatCurrency(part.amount, currency: currency))",
         detailTitle: String(localized: .shiftsBreakDeduction),
         detailValue: part.rate.map {
-          "\(formatHoursValue(part.hours)) × \(formatCurrency($0, currency: currency))"  // swiftlint:disable:this anonymous_argument_in_multiline_closure line_length
+          "\(formatHoursValue(part.hours)) × \(CurrencyConfig.formatRate($0, currency: currency))"  // swiftlint:disable:this anonymous_argument_in_multiline_closure line_length
         }
           ?? formatHoursValue(part.hours),
         valueColor: .tidexTextPrimary
@@ -622,7 +622,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
           amount: "−\(formatCurrency(part.amount, currency: currency))",
           detailTitle: segment.timeRange,
           detailValue:
-            "\(formatHoursValue(part.hours)) × \(formatCurrency(segment.rate, currency: currency))",
+            "\(formatHoursValue(part.hours)) × \(CurrencyConfig.formatRate(segment.rate, currency: currency))",
           valueColor: .tidexTextPrimary,
           forcesLeftToRight: true
         )
@@ -631,7 +631,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
           title: String(localized: .shiftsBreakDeductionPartSupplement),
           amount: "−\(formatCurrency(part.amount, currency: currency))",
           detailTitle:
-            "\(formatHoursValue(part.hours)) × \(formatCurrency(part.rate ?? 0, currency: currency))",
+            "\(formatHoursValue(part.hours)) × \(CurrencyConfig.formatRate(part.rate ?? 0, currency: currency))",
           detailValue: nil,
           valueColor: .tidexTextPrimary
         )

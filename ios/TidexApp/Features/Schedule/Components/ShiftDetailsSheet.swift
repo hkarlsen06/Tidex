@@ -342,10 +342,9 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
       : shift.computed.supplementPay
   }
 
+  /// The overtime premium alone. The supplements kept during overtime show with the others.
   var displayedOvertimePay: Double {
-    PayrollCalculator.payTotals(
-      for: shift.computed.classifiedWagePeriods.filter { $0.isOvertime == true }
-    ).supplement
+    roundedCurrency(overtimeSegments.reduce(0) { $0 + $1.amount })
   }
 
   /// Check if shift has custom supplements (including explicitly empty rules)
@@ -500,13 +499,11 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     let periods =
       shouldShowBreakDeductionRow
       ? shift.computed.preBreakWagePeriods : shift.computed.classifiedWagePeriods
-    return SupplementSegment.grouped(from: periods.filter { $0.isOvertime != true })
+    return SupplementSegment.grouped(from: periods).filter { !$0.isOvertime }
   }
 
   var overtimeSegments: [SupplementSegment] {
-    SupplementSegment.grouped(
-      from: shift.computed.classifiedWagePeriods.filter { $0.isOvertime == true }
-    )
+    SupplementSegment.grouped(from: shift.computed.classifiedWagePeriods).filter(\.isOvertime)
   }
 
   func roundedCurrency(_ amount: Double) -> Double {
