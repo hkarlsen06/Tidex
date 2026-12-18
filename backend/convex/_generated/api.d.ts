@@ -69,6 +69,7 @@ import type * as lib_shared_payroll_dates from "../lib/shared/payroll/dates.js";
 import type * as lib_shared_payroll_engine from "../lib/shared/payroll/engine.js";
 import type * as lib_shared_payroll_index from "../lib/shared/payroll/index.js";
 import type * as lib_shared_payroll_limits from "../lib/shared/payroll/limits.js";
+import type * as lib_shared_payroll_midnightEnds from "../lib/shared/payroll/midnightEnds.js";
 import type * as lib_shared_payroll_norwegianHolidays from "../lib/shared/payroll/norwegianHolidays.js";
 import type * as lib_shared_payroll_overtimeRates from "../lib/shared/payroll/overtimeRates.js";
 import type * as lib_shared_payroll_pauseWindows from "../lib/shared/payroll/pauseWindows.js";
@@ -203,6 +204,7 @@ declare const fullApi: ApiFromModules<{
   "lib/shared/payroll/engine": typeof lib_shared_payroll_engine;
   "lib/shared/payroll/index": typeof lib_shared_payroll_index;
   "lib/shared/payroll/limits": typeof lib_shared_payroll_limits;
+  "lib/shared/payroll/midnightEnds": typeof lib_shared_payroll_midnightEnds;
   "lib/shared/payroll/norwegianHolidays": typeof lib_shared_payroll_norwegianHolidays;
   "lib/shared/payroll/overtimeRates": typeof lib_shared_payroll_overtimeRates;
   "lib/shared/payroll/pauseWindows": typeof lib_shared_payroll_pauseWindows;
