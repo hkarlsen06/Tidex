@@ -15,7 +15,7 @@ import {
 // periods and `payTotals`; this file only groups them for display.
 
 export type { SupplementSegment };
-export { isWageAddition } from "@payroll";
+export { isWageAddition, supplementSegmentTimeRange } from "@payroll";
 
 const roundCents = (amount: number) => Math.round(amount * 100) / 100;
 
@@ -75,13 +75,4 @@ export function shiftBreakdown(priced: PricedShift): ShiftBreakdown {
     tax: showsTax ? { gross: shiftGrossPay(priced), amount: taxAmount } : null,
     hasComponents: hasSupplement || hasOvertime || parts !== null,
   };
-}
-
-/** "21:00", or "01:00 (+1)" past midnight, as SupplementSegment.formatTime. */
-export function segmentClock(totalMinutes: number): string {
-  const dayOffset = Math.trunc(totalMinutes / 1440);
-  const remainder = Math.trunc(totalMinutes) % 1440;
-  const normalized = remainder < 0 ? remainder + 1440 : remainder;
-  const base = `${String(Math.floor(normalized / 60)).padStart(2, "0")}:${String(normalized % 60).padStart(2, "0")}`;
-  return dayOffset > 0 ? `${base} (+${dayOffset})` : dayOffset < 0 ? `${base} (${dayOffset})` : base;
 }

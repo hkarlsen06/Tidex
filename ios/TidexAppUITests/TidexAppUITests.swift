@@ -735,7 +735,7 @@ final class TidexAppUITests: XCTestCase {
     XCTAssertTrue(overtime.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     XCTAssertTrue(app.staticTexts["Gross Pay"].exists, app.debugDescription)
     overtime.tap()
-    let midnight = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "(+1)"))
+    let midnight = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "⁺¹"))
       .firstMatch
     XCTAssertTrue(midnight.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     let deduction = app.buttons.matching(

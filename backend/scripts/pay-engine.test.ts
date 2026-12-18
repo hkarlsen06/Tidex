@@ -14,6 +14,7 @@ import {
   shiftNetPay,
   summarizeShiftTotals,
 } from "../convex/lib/shared/payroll";
+import { applyCustomPauseWindowClipping } from "../convex/lib/shared/payroll/pauseWindows";
 import type { OvertimeConfig } from "../convex/lib/shared/payroll/types";
 import { buildPayEngineVectors, dailyOvertimeScenario, PAY_ENGINE_VECTORS_PATH, payslipScenario } from "./pay-engine-vectors";
 
@@ -336,6 +337,15 @@ describe("a break at a fixed time after the shift starts", () => {
     const toMidnight = one(fixed(210), "2026-12-07", "20:00", "04:00");
     expect(toMidnight.computed.breakAudit.appliedPauseWindows).toEqual([{ start: "23:30", end: "24:00" }]);
     expect(toMidnight.computed.gross).toBeCloseTo(7.5 * 200 + 1 * 22 + 2.5 * 45, 6);
+  });
+
+  test("a custom break from midnight starts at 00:00, and one up to midnight ends at 24:00", () => {
+    const night = [{ fromMin: 22 * 60, toMin: 30 * 60, baseRate: 200, supplementRate: 0, supplements: [] }];
+    const clip = (start: string, end: string) =>
+      applyCustomPauseWindowClipping(night, { windows: [{ start, end }] }, "22:00", "06:00").appliedPauseWindows;
+    expect(clip("00:00", "00:30")).toEqual([{ start: "00:00", end: "00:30" }]);
+    expect(clip("23:30", "24:00")).toEqual([{ start: "23:30", end: "24:00" }]);
+    expect(clip("23:30", "00:00")).toEqual([{ start: "23:30", end: "24:00" }]);
   });
 
   test("is skipped up to the threshold, and a manual break replaces it", () => {

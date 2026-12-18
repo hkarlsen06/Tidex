@@ -176,19 +176,30 @@ export function groupedSupplementSegments(periods: WagePeriod[]): SupplementSegm
   return result.sort((a, b) => Number(b.group === WAGE_ADDITION_GROUP) - Number(a.group === WAGE_ADDITION_GROUP));
 }
 
-function formatTime(minutes: number): string {
-  const dayOffset = Math.trunc(minutes / 1440);
-  const remainder = Math.trunc(minutes) % 1440;
-  const normalized = remainder < 0 ? remainder + 1440 : remainder;
-  const base = `${String(Math.floor(normalized / 60)).padStart(2, "0")}:${String(normalized % 60).padStart(2, "0")}`;
-  if (dayOffset > 0) return `${base} (+${dayOffset})`;
-  if (dayOffset < 0) return `${base} (${dayOffset})`;
-  return base;
+const SUPERSCRIPT_DIGITS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+
+/** A day offset as a superscript, such as "⁺¹". */
+function superscriptOffset(offset: number): string {
+  const digits = String(Math.abs(offset)).replace(/\d/g, (digit) => SUPERSCRIPT_DIGITS[Number(digit)]);
+  return `${offset < 0 ? "⁻" : "⁺"}${digits}`;
 }
 
-/** "HH:mm – HH:mm", with a " (+1)" style day offset past midnight. */
+/**
+ * "21:00", or "01:00⁺¹" past midnight. An end on a midnight reads 24:00 of the day before,
+ * so a row that runs to the end of the shift day ends at 24:00 instead of 00:00⁺¹.
+ */
+function segmentClock(minutes: number, isEnd = false): string {
+  const whole = Math.trunc(minutes);
+  const endsOnMidnight = isEnd && whole > 0 && whole % 1440 === 0;
+  const dayOffset = endsOnMidnight ? whole / 1440 - 1 : Math.floor(whole / 1440);
+  const clock = endsOnMidnight ? 1440 : whole - dayOffset * 1440;
+  const base = `${String(Math.floor(clock / 60)).padStart(2, "0")}:${String(clock % 60).padStart(2, "0")}`;
+  return dayOffset === 0 ? base : `${base}${superscriptOffset(dayOffset)}`;
+}
+
+/** "HH:mm – HH:mm", with a superscript day offset past midnight and 24:00 for the end of the day. */
 export function supplementSegmentTimeRange(segment: Pick<SupplementSegment, "fromMin" | "toMin">): string {
-  return `${formatTime(segment.fromMin)} – ${formatTime(segment.toMin)}`;
+  return `${segmentClock(segment.fromMin)} – ${segmentClock(segment.toMin, true)}`;
 }
 
 /** Hours and pay of one row's supplement in [from, to). */

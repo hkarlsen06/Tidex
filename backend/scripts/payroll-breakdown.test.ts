@@ -183,8 +183,15 @@ describe("supplements that overlap", () => {
 
 describe("supplementSegmentTimeRange", () => {
   test("marks the day after midnight", () => {
-    expect(supplementSegmentTimeRange({ fromMin: 1320, toMin: 1500 })).toBe("22:00 – 01:00 (+1)");
+    expect(supplementSegmentTimeRange({ fromMin: 1320, toMin: 1500 })).toBe("22:00 – 01:00⁺¹");
+    expect(supplementSegmentTimeRange({ fromMin: 1440, toMin: 1500 })).toBe("00:00⁺¹ – 01:00⁺¹");
     expect(supplementSegmentTimeRange({ fromMin: 1080, toMin: 1320 })).toBe("18:00 – 22:00");
+  });
+
+  test("an end on midnight is 24:00 of the day it closes", () => {
+    expect(supplementSegmentTimeRange({ fromMin: 1080, toMin: 1440 })).toBe("18:00 – 24:00");
+    expect(supplementSegmentTimeRange({ fromMin: 0, toMin: 1440 })).toBe("00:00 – 24:00");
+    expect(supplementSegmentTimeRange({ fromMin: 1500, toMin: 2880 })).toBe("01:00⁺¹ – 24:00⁺¹");
   });
 
   test("a night supplement on a cross-midnight shift ends on the next day", () => {
@@ -192,7 +199,7 @@ describe("supplementSegmentTimeRange", () => {
     const shifts = price({ supplements: night }, [shift("a", "2026-11-10", "20:00", "02:00")]);
     const lines = payoutShiftBreakdown(shifts).supplementLines;
     expect(lines.length).toBeGreaterThan(0);
-    expect(supplementSegmentTimeRange(lines[lines.length - 1])).toContain("(+1)");
+    expect(supplementSegmentTimeRange(lines[lines.length - 1])).toContain("⁺¹");
   });
 });
 

@@ -64,28 +64,31 @@ struct SupplementSegment: Identifiable, Equatable {
     return result.filter(\.isWageAddition) + result.filter { !$0.isWageAddition }
   }
 
-  /// Format minutes to display time (e.g., "21:00")
-  func formatTime(_ minutes: Double) -> String {
-    let dayOffset = Int(minutes / 1_440)  // swiftlint:disable:this explicit_type_interface no_magic_numbers
-    let remainder = Int(minutes) % 1_440  // swiftlint:disable:this explicit_type_interface no_magic_numbers
-    let normalizedMinutes = remainder < 0 ? remainder + 1_440 : remainder  // swiftlint:disable:this explicit_type_interface line_length no_magic_numbers
-    let hours = normalizedMinutes / 60
-    let mins = normalizedMinutes % 60
-    let base = String(format: "%02d:%02d", hours, mins)
-    if dayOffset > 0 {
-      return "\(base) (+\(dayOffset))"
-    }
-    if dayOffset < 0 {
-      return "\(base) (\(dayOffset))"
-    }
-    return base
+  /// "21:00", or "01:00⁺¹" past midnight. An end on a midnight reads 24:00 of the day before, so a
+  /// row that runs to the end of the shift day ends at 24:00 instead of 00:00⁺¹.
+  /// Matches `segmentClock` in `@payroll` breakdown.ts.
+  static func formatTime(_ minutes: Double, isEnd: Bool = false) -> String {
+    let dayLength = 1_440  // swiftlint:disable:this no_magic_numbers
+    let whole = Int(minutes)
+    let endsOnMidnight = isEnd && whole > 0 && whole % dayLength == 0
+    let dayOffset =
+      endsOnMidnight
+      ? whole / dayLength - 1 : Int((Double(whole) / Double(dayLength)).rounded(.down))
+    let clock = endsOnMidnight ? dayLength : whole - dayOffset * dayLength
+    let base = String(format: "%02d:%02d", clock / 60, clock % 60)
+    return dayOffset == 0 ? base : base + superscriptOffset(dayOffset)
+  }
+
+  /// A day offset as a superscript, such as "⁺¹".
+  private static func superscriptOffset(_ offset: Int) -> String {
+    let digits: [Character] = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]
+    let magnitude = String(abs(offset)).compactMap { $0.wholeNumberValue.map { digits[$0] } }
+    return (offset < 0 ? "⁻" : "⁺") + String(magnitude)
   }
 
   /// Formatted time range string
   var timeRange: String {
-    let from = formatTime(fromMin)
-    let to = formatTime(toMin)
-    return "\(from) – \(to)"
+    "\(Self.formatTime(fromMin)) – \(Self.formatTime(toMin, isEnd: true))"
   }
 
   /// Total supplement amount for this segment

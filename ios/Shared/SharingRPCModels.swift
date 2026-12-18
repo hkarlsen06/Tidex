@@ -147,7 +147,7 @@ enum PauseWindowSupport {
     let appliedWindows = pauseIntervals.map { interval in
       PauseWindow(
         start: minutesToTimeString(interval.start),
-        end: minutesToTimeString(interval.end)
+        end: minutesToTimeString(interval.end, isEnd: true)
       )
     }
 
@@ -269,10 +269,11 @@ enum PauseWindowSupport {
     return (parts[0] * 60) + parts[1]
   }
 
-  private static func minutesToTimeString(_ minutes: Double) -> String {
+  /// An end on a midnight is 24:00 of the day it closes; a start there is 00:00 of the next.
+  private static func minutesToTimeString(_ minutes: Double, isEnd: Bool = false) -> String {
     let rounded = Int(minutes.rounded())
     let normalized = ((rounded % (24 * 60)) + (24 * 60)) % (24 * 60)
-    if rounded > 0, normalized == 0 {
+    if isEnd, rounded > 0, normalized == 0 {
       return "24:00"
     }
     let hours = normalized / 60

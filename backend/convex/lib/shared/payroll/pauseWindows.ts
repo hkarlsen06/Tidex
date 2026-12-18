@@ -21,10 +21,11 @@ function toMinutes(value: string): number {
   return (hours * 60) + minutes;
 }
 
-function toHHMM(value: number): HHMM {
+/** An end on a midnight is 24:00 of the day it closes; a start there is 00:00 of the next. */
+function toHHMM(value: number, isEnd = false): HHMM {
   const rounded = Math.round(value);
   const normalized = ((rounded % (24 * 60)) + (24 * 60)) % (24 * 60);
-  if (rounded > 0 && normalized === 0) {
+  if (isEnd && rounded > 0 && normalized === 0) {
     return "24:00" as HHMM;
   }
   const hours = Math.floor(normalized / 60);
@@ -181,7 +182,7 @@ export function applyCustomPauseWindowClipping(
     deductedHours: deductedMinutes / 60,
     appliedPauseWindows: intervals.map((interval) => ({
       start: toHHMM(interval.start),
-      end: toHHMM(interval.end),
+      end: toHHMM(interval.end, true),
     })),
   };
 }
