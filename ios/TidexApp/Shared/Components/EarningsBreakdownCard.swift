@@ -110,26 +110,27 @@ struct EarningsBreakdownDetailLine: View {
 
   @Environment(\.layoutDirection) private var layoutDirection
 
+  /// The amount sits level with the middle of the title and detail lines.
   var body: some View {
-    VStack(alignment: .leading, spacing: 2) {
-      TidexValueRow {
+    TidexValueRow {
+      VStack(alignment: .leading, spacing: 2) {
         Text(title)
           .font(.tidexSubheadline)
           .foregroundStyle(Color.tidexTextSecondary)
           .environment(\.layoutDirection, forcesLeftToRight ? .leftToRight : layoutDirection)
-      } value: {
-        Text(amount)
-          .font(.tidexSubheadline)
-          .foregroundStyle(valueColor)
-      }
 
-      if let detail {
-        Text(detail)
-          .font(.tidexFootnote)
-          .monospacedDigit()
-          .foregroundStyle(Color.tidexTextMuted)
-          .environment(\.layoutDirection, forcesLeftToRight ? .leftToRight : layoutDirection)
+        if let detail {
+          Text(detail)
+            .font(.tidexFootnote)
+            .monospacedDigit()
+            .foregroundStyle(Color.tidexTextMuted)
+            .environment(\.layoutDirection, forcesLeftToRight ? .leftToRight : layoutDirection)
+        }
       }
+    } value: {
+      Text(amount)
+        .font(.tidexSubheadline)
+        .foregroundStyle(valueColor)
     }
     .padding(.leading, Spacing.md)
     .accessibilityElement(children: .combine)

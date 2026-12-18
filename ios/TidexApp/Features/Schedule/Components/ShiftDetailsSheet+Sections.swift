@@ -278,6 +278,8 @@ extension ShiftDetailsSheet {
           Text(subtitle)
             .font(.tidexFootnote)
             .foregroundStyle(Color.tidexTextSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
         }
       }
     } value: {

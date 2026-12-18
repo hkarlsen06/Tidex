@@ -60,23 +60,23 @@ struct OvertimeEditorSection: View {
     }
   }
 
+  /// The description is part of the toggle's label, so the switch sits level with both lines.
   private var header: some View {
-    VStack(alignment: .leading, spacing: Spacing.xs) {
-      Toggle(
-        isOn: Binding(get: { draft.overtimeEnabled }, set: { draft.setOvertimeEnabled($0) })
-      ) {
+    Toggle(
+      isOn: Binding(get: { draft.overtimeEnabled }, set: { draft.setOvertimeEnabled($0) })
+    ) {
+      VStack(alignment: .leading, spacing: Spacing.xs) {
         Text(.settingsPayEditorOvertimeTitle)
           .font(.tidexButton)
           .foregroundStyle(Color.tidexTextPrimary)
+        Text(.settingsPayEditorOvertimeDescription)
+          .font(.tidexFootnote)
+          .foregroundStyle(Color.tidexTextSecondary)
+          .fixedSize(horizontal: false, vertical: true)
       }
-      .tint(.tidexBrandPrimary)
-      .accessibilityIdentifier("pay-settings.overtime-toggle")
-
-      Text(.settingsPayEditorOvertimeDescription)
-        .font(.tidexFootnote)
-        .foregroundStyle(Color.tidexTextSecondary)
-        .fixedSize(horizontal: false, vertical: true)
     }
+    .tint(.tidexBrandPrimary)
+    .accessibilityIdentifier("pay-settings.overtime-toggle")
   }
 
   // MARK: - Threshold

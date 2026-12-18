@@ -4,19 +4,20 @@ import SwiftUI
 struct SupplementAddOnToggle: View {
   @Binding var isOn: Bool
 
+  /// The footnote is part of the toggle's label, so the switch sits level with both lines.
   var body: some View {
-    VStack(alignment: .leading, spacing: Spacing.xs) {
-      Toggle(isOn: $isOn) {
+    Toggle(isOn: $isOn) {
+      VStack(alignment: .leading, spacing: Spacing.xs) {
         Text(.supplementsAddOnTopLabel)
           .font(.tidexLabel)
           .foregroundStyle(Color.tidexTextPrimary)
+        Text(.supplementsAddOnTopFootnote)
+          .font(.tidexFootnote)
+          .foregroundStyle(Color.tidexTextSecondary)
+          .fixedSize(horizontal: false, vertical: true)
       }
-      .tint(.tidexBlue)
-
-      Text(.supplementsAddOnTopFootnote)
-        .font(.tidexFootnote)
-        .foregroundStyle(Color.tidexTextSecondary)
     }
+    .tint(.tidexBlue)
     .padding(Spacing.sm)
     .background(Color.tidexSurfaceSecondary)
     .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg, style: .continuous))

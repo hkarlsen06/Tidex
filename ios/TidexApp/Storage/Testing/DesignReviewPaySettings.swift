@@ -62,8 +62,8 @@
           VStack(spacing: Spacing.lg) {
             CurrentPayCard(
               date: $date, snapshots: snapshots, currency: "kr", schedule: schedule,
-              halfTaxMonth: 12, today: Self.today, onOpen: { presentation = .setup($0) })
-            AddPayChangeButton { presentation = .whatChanged }
+              halfTaxMonth: 12, today: Self.today, onOpen: { presentation = .setup($0) },
+              onAddChange: { presentation = .whatChanged })
             WageHistoryTimelineView(
               items: PayHistoryItem.merged(
                 wage: entries, payday: payday.changes(periods: .always(.calendarMonth)),

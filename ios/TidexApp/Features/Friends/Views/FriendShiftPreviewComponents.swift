@@ -168,7 +168,8 @@ private struct CompactFriendShiftPreviewTextRow: View {
 
     TimelineView(schedule) { context in
       ViewThatFits(in: .horizontal) {
-        HStack(alignment: .top, spacing: 0) {
+        // The status sits level with the middle of the date and time lines beside it.
+        HStack(spacing: 0) {
           dateColumn
           Spacer(minLength: Spacing.md)
           statusColumn(at: context.date, alignment: .trailing)

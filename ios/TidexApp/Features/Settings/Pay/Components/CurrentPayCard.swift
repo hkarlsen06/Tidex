@@ -9,6 +9,7 @@ struct CurrentPayCard: View {
   let halfTaxMonth: Int?
   var today = Date()
   let onOpen: (PayChangeItem) -> Void
+  let onAddChange: () -> Void
 
   private var context: PaySettingsContext {
     PaySettingsContext(
@@ -19,46 +20,65 @@ struct CurrentPayCard: View {
 
   private var isToday: Bool { Calendar.gregorianCurrent.isDate(date, inSameDayAs: today) }
 
-  private var title: LocalizedStringResource {
-    isToday
-      ? .settingsPayCurrentTitle : .settingsPayCurrentTitleOnDate(PaydayText.date(date, now: today))
-  }
-
   private var nextPayout: PayWindow? {
     schedule.firstUnpaidWindow(today: today.toISODateString())
   }
 
+  /// The date sits above the list as its header, since it picks what every row shows. The
+  /// change button sits inside the card, under the rows it changes.
   var body: some View {
     let context = context
-    PaySettingsSection(title: title) {
-      if let snapshot = context.wageSnapshot {
-        workRows(snapshot)
-      }
-      if context.taxSnapshot != nil {
+    VStack(alignment: .leading, spacing: Spacing.xs) {
+      header
+      VStack(alignment: .leading, spacing: 0) {
+        if let snapshot = context.wageSnapshot {
+          workRows(snapshot)
+        }
+        if context.taxSnapshot != nil {
+          PaySettingsSummaryRow(
+            title: .settingsPayEditorTaxTitle, value: summary.tax(on: context),
+            subtitle: taxPayoutNote(context), action: { onOpen(.tax) }
+          )
+          .accessibilityIdentifier("pay-settings.review-tax")
+          PaySettingsRowDivider()
+        }
+        if context.wageSnapshot == nil || context.taxSnapshot == nil {
+          Text(.settingsPayReviewMissingSettings)
+            .font(.tidexFootnote)
+            .foregroundStyle(Color.tidexWarning)
+            .padding(Spacing.md)
+          PaySettingsRowDivider()
+        }
+        paydayRow
+        PaySettingsRowDivider()
         PaySettingsSummaryRow(
-          title: .settingsPayEditorTaxTitle, value: summary.tax(on: context),
-          subtitle: taxPayoutNote(context), action: { onOpen(.tax) }
+          title: .settingsPayPeriodTitle, value: schedule.period(on: date.toISODateString()).title,
+          action: { onOpen(.payPeriod) }
         )
-        .accessibilityIdentifier("pay-settings.review-tax")
-        PaySettingsRowDivider()
+        .accessibilityIdentifier("pay-settings.current.pay-period")
+        addChangeButton
       }
-      if context.wageSnapshot == nil || context.taxSnapshot == nil {
-        Text(.settingsPayReviewMissingSettings)
-          .font(.tidexFootnote)
-          .foregroundStyle(Color.tidexWarning)
-          .padding(Spacing.md)
-        PaySettingsRowDivider()
-      }
-      paydayRow
-      PaySettingsRowDivider()
-      PaySettingsSummaryRow(
-        title: .settingsPayPeriodTitle, value: schedule.period(on: date.toISODateString()).title,
-        action: { onOpen(.payPeriod) }
-      )
-      .accessibilityIdentifier("pay-settings.current.pay-period")
-      PaySettingsRowDivider()
-      dateRow
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(Color.tidexSurfacePrimary)
+      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.xxl, style: .continuous))
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private var addChangeButton: some View {
+    Button(action: onAddChange) {
+      Label(.settingsPayCurrentSomethingChanged, systemImage: "pencil")
+        .font(.tidexButton)
+        .foregroundStyle(Color.tidexTextOnBrand)
+        .tidexActionLabel()
+        .background(Color.tidexBlue, in: Capsule())
+    }
+    .buttonStyle(TidexPressStyle())
+    .padding(.horizontal, Spacing.md)
+    .padding(.top, Spacing.xs)
+    .padding(.bottom, Spacing.md)
+    .accessibilityIdentifier("pay-history.add-change")
+    .accessibilityHint(Text(.settingsPayTimelineAddChangeHint))
   }
 
   @ViewBuilder
@@ -128,13 +148,17 @@ struct CurrentPayCard: View {
     .accessibilityIdentifier("pay-settings.current.payday")
   }
 
+  /// "Pay" with the date it shows, and a way back to today.
   @ViewBuilder
-  private var dateRow: some View {
+  private var header: some View {
+    let title = Text(.settingsPayCurrentHeader)
+      .font(.tidexLabelStrong)
+      .foregroundStyle(Color.tidexTextSecondary)
+      .accessibilityAddTraits(.isHeader)
     let picker = DatePicker(selection: $date, displayedComponents: .date) {
       Text(.settingsPayCurrentCheckDate)
-        .font(.tidexBody)
-        .foregroundStyle(Color.tidexTextPrimary)
     }
+    .labelsHidden()
     .datePickerStyle(.compact)
     .tint(.tidexBlueText)
     .accessibilityIdentifier("pay-settings.work-date")
@@ -142,19 +166,20 @@ struct CurrentPayCard: View {
     Group {
       if dynamicTypeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: Spacing.xs) {
+          title
           picker
           todayButton
         }
       } else {
         HStack(spacing: Spacing.sm) {
-          picker
+          title
+          Spacer(minLength: Spacing.xs)
           todayButton
+          picker
         }
       }
     }
-    .padding(.horizontal, Spacing.md)
-    .padding(.vertical, Spacing.xs)
-    .frame(minHeight: 52)
+    .padding(.leading, Spacing.md)
   }
 
   @ViewBuilder

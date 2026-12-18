@@ -1,22 +1,5 @@
 import SwiftUI
 
-struct AddPayChangeButton: View {
-  let action: () -> Void
-
-  var body: some View {
-    Button(action: action) {
-      Label(.settingsPayTimelineAddChange, systemImage: "plus")
-        .font(.tidexButton)
-        .foregroundStyle(Color.tidexTextOnBrand)
-        .tidexActionLabel()
-        .background(Color.tidexBlue, in: Capsule())
-    }
-    .buttonStyle(TidexPressStyle())
-    .accessibilityIdentifier("pay-history.add-change")
-    .accessibilityHint(Text(.settingsPayTimelineAddChangeHint))
-  }
-}
-
 struct WageHistoryTimelineView: View {
   let items: [PayHistoryItem]
   let currency: String
@@ -92,6 +75,7 @@ private struct WageEntrySummary {
 
 private struct HistoryRow: View {
   @Environment(\.layoutDirection) private var layoutDirection
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   let id: String
   let title: String
   let headline: String
@@ -99,11 +83,14 @@ private struct HistoryRow: View {
   let type: WageTimelineEntry.EntryType
   let action: () -> Void
 
+  /// The badge sits beside the text, centred on the row like the chevron. At accessibility
+  /// sizes it moves under the date so the text keeps its width.
   var body: some View {
     Button(action: action) {
       HStack(spacing: Spacing.sm) {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
-          dateAndMarker
+          dateLabel
+          if dynamicTypeSize.isAccessibilitySize { marker }
 
           Text(rtlAdjusted(headline))
             .font(type == .past ? .tidexBodyMedium : .tidexHeadline)
@@ -121,6 +108,10 @@ private struct HistoryRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
 
+        if !dynamicTypeSize.isAccessibilitySize {
+          marker.layoutPriority(1)
+        }
+
         Image(systemName: "chevron.forward")
           .font(.tidexCaption)
           .foregroundStyle(Color.tidexTextMuted)
@@ -134,20 +125,6 @@ private struct HistoryRow: View {
     .buttonStyle(TidexPressStyle())
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("pay-history.period.\(id)")
-  }
-
-  private var dateAndMarker: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: Spacing.xs) {
-        dateLabel
-        Spacer(minLength: 0)
-        marker
-      }
-      VStack(alignment: .leading, spacing: Spacing.xxs) {
-        dateLabel
-        marker
-      }
-    }
   }
 
   private var dateLabel: some View {

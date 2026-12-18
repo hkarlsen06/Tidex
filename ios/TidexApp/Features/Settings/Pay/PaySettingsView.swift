@@ -275,13 +275,13 @@ extension PaySettingsView {
       currency: viewModel.userCurrency,
       schedule: viewModel.selectedJobPayoutSchedule,
       halfTaxMonth: viewModel.selectedJobHalfTaxMonth,
-      onOpen: { viewModel.openSetup($0) }
+      onOpen: { viewModel.openSetup($0) },
+      onAddChange: { viewModel.openNewChange() }
     )
   }
 
   @ViewBuilder
   private var payHistory: some View {
-    AddPayChangeButton { viewModel.openNewChange() }
     WageHistoryTimelineView(
       items: viewModel.historyItems,
       currency: viewModel.userCurrency,

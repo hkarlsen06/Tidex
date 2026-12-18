@@ -229,14 +229,18 @@ internal struct InviteConfirmationSheet: View {
   }
 
   private func earningsChoice(isDisabled: Bool) -> some View {
-    VStack(alignment: .leading, spacing: Spacing.xxs) {
-      Toggle(String(localized: .sharingShowEarnings), isOn: $model.showEarnings)
-        .tint(.tidexBlue)
-        .disabled(isDisabled)
-      Text(model.showEarnings ? .sharingInviteEarningsShown : .sharingInviteEarningsHidden)
-        .font(.tidexFootnote)
-        .foregroundStyle(Color.tidexTextMuted)
+    // The footnote is part of the toggle's label, so the switch sits level with both lines.
+    Toggle(isOn: $model.showEarnings) {
+      VStack(alignment: .leading, spacing: Spacing.xxs) {
+        Text(.sharingShowEarnings)
+        Text(model.showEarnings ? .sharingInviteEarningsShown : .sharingInviteEarningsHidden)
+          .font(.tidexFootnote)
+          .foregroundStyle(Color.tidexTextMuted)
+          .fixedSize(horizontal: false, vertical: true)
+      }
     }
+    .tint(.tidexBlue)
+    .disabled(isDisabled)
     .multilineTextAlignment(.leading)
     .padding(Spacing.md)
     .tidexRowSurface(cornerRadius: CornerRadius.card, fillColor: .tidexSurfacePrimary)

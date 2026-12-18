@@ -121,6 +121,56 @@ enum WageTimelineProcessor {
       .flatMap { PayPeriodCalendar.adding(days: -1, to: $0) }
   }
 
+  /// When `item` has had the value it has on `snapshot`: from the first of the entries in a row
+  /// that agree on it to the day before the next entry that changes it. A tax change on
+  /// 1 January doesn't end the supplements that carry on unchanged.
+  static func dateRange(
+    of item: PayChangeItem, at snapshot: WageSnapshot, in snapshots: [WageSnapshot],
+    locale: Locale
+  ) -> String {
+    let ordered = snapshots.sorted { ($0.from_date ?? "") < ($1.from_date ?? "") }
+    guard let index = ordered.firstIndex(where: { $0.id == snapshot.id }) else {
+      return formatDateRange(
+        fromDate: snapshot.from_date, endDate: endDate(of: snapshot, in: snapshots),
+        locale: locale)
+    }
+    var first = index
+    while first > 0, sameSetting(item, ordered[first - 1], ordered[first]) { first -= 1 }
+    var last = index
+    while last < ordered.count - 1, sameSetting(item, ordered[last], ordered[last + 1]) {
+      last += 1
+    }
+    let end =
+      last < ordered.count - 1
+      ? ordered[last + 1].from_date.flatMap { PayPeriodCalendar.adding(days: -1, to: $0) } : nil
+    return formatDateRange(fromDate: ordered[first].from_date, endDate: end, locale: locale)
+  }
+
+  private static func sameSetting(_ item: PayChangeItem, _ lhs: WageSnapshot, _ rhs: WageSnapshot)
+    -> Bool
+  {
+    switch item {
+    case .wage, .payGrade:
+      return lhs.hourly_wage == rhs.hourly_wage && lhs.wage_level == rhs.wage_level
+        && lhs.wage_addition == rhs.wage_addition && lhs.tariff_type_id == rhs.tariff_type_id
+    case .supplements:
+      return lhs.supplements == rhs.supplements
+    case .overtime:
+      return lhs.overtime == rhs.overtime
+    case .breaks:
+      return lhs.effectiveBreakEnabled == rhs.effectiveBreakEnabled
+        && lhs.breakMethod == rhs.breakMethod
+        && lhs.effectiveBreakThresholdHours == rhs.effectiveBreakThresholdHours
+        && lhs.effectiveBreakDeductionMinutes == rhs.effectiveBreakDeductionMinutes
+        && lhs.break_offset_minutes == rhs.break_offset_minutes
+    case .tax:
+      return lhs.effectiveTaxEnabled == rhs.effectiveTaxEnabled
+        && lhs.effectiveTaxPercentage == rhs.effectiveTaxPercentage
+    case .payday, .payPeriod:
+      return false
+    }
+  }
+
   // MARK: - Private Helpers
 
   /// Determine the entry type, marking the first non-future snapshot as current

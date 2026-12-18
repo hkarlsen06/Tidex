@@ -67,7 +67,8 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
   }
 
   var body: some View {  // swiftlint:disable:this explicit_acl
-    ShiftCardContentLayout(topRowAlignment: .center) {
+    // With nothing under the amount, it sits level with the middle of the label and payday.
+    ShiftCardContentLayout(centerTrailing: !showPayout && !isLoading, topRowAlignment: .center) {
       // Row 1: Label (leads with purpose, matches shift card title size)
       if isLoading {
         DashboardPlaceholder(width: 140, height: 20, isEmphasized: true)

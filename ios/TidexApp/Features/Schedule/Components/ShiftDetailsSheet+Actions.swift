@@ -66,6 +66,7 @@ extension ShiftDetailsSheet {
         EarningsBreakdownCard {
           payComponentRows
           taxRows
+          totalRow
         }
       }
 
@@ -180,6 +181,27 @@ extension ShiftDetailsSheet {
         value: "−\(formatCurrency(shift.taxAmount))",
         valueColor: .tidexError
       )
+    }
+  }
+
+  /// What the rows above add up to, the pay in the header, under a heavier line.
+  private var totalRow: some View {
+    VStack(spacing: Spacing.sm) {
+      Rectangle()
+        .fill(Color.tidexBorder)
+        .frame(height: 2)
+        .accessibilityHidden(true)
+      TidexValueRow {
+        Text(verbatim: "= \(String(localized: headlinePayLabel))")
+          .font(.tidexHeadline)
+          .foregroundStyle(Color.tidexTextPrimary)
+      } value: {
+        Text(formatCurrency(headlinePay))
+          .font(.tidexHeadline)
+          .foregroundStyle(Color.tidexTextPrimary)
+      }
+      .accessibilityElement(children: .combine)
+      .accessibilityIdentifier("shift-details.total-pay")
     }
   }
 

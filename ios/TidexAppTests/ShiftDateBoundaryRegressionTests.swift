@@ -125,6 +125,53 @@ final class ShiftDateBoundaryRegressionTests: XCTestCase {
 
     XCTAssertEqual(entries.first { $0.id == "baseline" }?.endDate, "2026-02-28")
   }
+
+  /// A tax change on 1 January ends the tax rate's range, not the supplements', which carry on.
+  func testSettingRangeSpansEntriesThatKeepTheSetting() {
+    let locale = Locale(identifier: "en_US")
+    let night = SupplementRule(days: [1, 2, 3, 4, 5], from: "21:00", to: "24:00", rate: 45)
+    let snapshots = [
+      TestFixtures.wageSnapshot(
+        id: "baseline", supplements: [night], taxEnabled: true, taxPercentage: 5),
+      TestFixtures.wageSnapshot(
+        id: "december", fromDate: "2026-12-01", supplements: [night], taxEnabled: true,
+        taxPercentage: 5),
+      TestFixtures.wageSnapshot(
+        id: "january", fromDate: "2027-01-01", supplements: [night], taxEnabled: true,
+        taxPercentage: 9),
+    ]
+    let december = snapshots[1]
+
+    XCTAssertEqual(
+      WageTimelineProcessor.dateRange(
+        of: .supplements, at: december, in: snapshots, locale: locale),
+      String(localized: .settingsPayPeriodAllShifts))
+    XCTAssertEqual(
+      WageTimelineProcessor.dateRange(of: .tax, at: december, in: snapshots, locale: locale),
+      String(
+        localized: .settingsPayPeriodThrough(
+          WageTimelineProcessor.formatDate("2026-12-31", locale: locale))))
+    XCTAssertEqual(
+      WageTimelineProcessor.dateRange(of: .tax, at: snapshots[2], in: snapshots, locale: locale),
+      String(
+        localized: .settingsPayPeriodFrom(
+          WageTimelineProcessor.formatDate("2027-01-01", locale: locale))))
+  }
+
+  /// A break taken a set time into the shift says when, besides which shifts get it.
+  func testBreakSummaryNamesWhereTheBreakIsTaken() {
+    let summary = PaySettingsSummary(currency: "kr")
+    let fixed = TestFixtures.wageSnapshot(
+      breakEnabled: true, breakMethod: "fixed_offset", breakThresholdHours: 5.5,
+      breakDeductionMinutes: 30, breakOffsetMinutes: 120)
+    let proportional = TestFixtures.wageSnapshot(
+      breakEnabled: true, breakMethod: "proportional", breakThresholdHours: 5.5,
+      breakDeductionMinutes: 30)
+
+    XCTAssertNotEqual(summary.breaks(fixed), summary.breaks(proportional))
+    XCTAssertTrue(summary.breaks(fixed).contains("2"), summary.breaks(fixed))
+    XCTAssertTrue(summary.breaks(fixed).contains("5"), summary.breaks(fixed))
+  }
 }
 
 extension ShiftDateBoundaryRegressionTests {

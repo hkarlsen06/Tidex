@@ -18,14 +18,16 @@ struct PaySettingsSummary {
       ? "\(currency)\(number)" : "\(number) \(currency)"
   }
 
-  /// The level, and how far the user's wage is from the table when it differs.
+  /// The level, and the fixed supplement the wage beside it includes. A wage below the table
+  /// shows how far below it is.
   func wageSource(_ snapshot: WageSnapshot) -> String {
     guard let level = snapshot.wage_level else {
       return String(localized: .settingsPayCurrentCustomRate)
     }
     let levelText = String(localized: .onboardingWageLevel(level))
     guard let addition = snapshot.wage_addition, addition != 0 else { return levelText }
-    return "\(levelText) · \(addition > 0 ? "+" : "−")\(amount(abs(addition)))"
+    guard addition > 0 else { return "\(levelText) · −\(perHour(abs(addition)))" }
+    return String(localized: .settingsPayCurrentWageWithAddition(levelText, perHour(addition)))
   }
 
   func supplements(_ snapshot: WageSnapshot) -> String {
@@ -51,15 +53,28 @@ struct PaySettingsSummary {
       localized: .settingsPayReviewOvertimeRateDaily(percent, week, duration(daily, unit: .hours)))
   }
 
+  /// The break, which shifts get it and where in the shift it is taken, as the engine deducts it.
   func breaks(_ snapshot: WageSnapshot) -> String {
     guard snapshot.effectiveBreakEnabled, snapshot.breakMethod != .none else {
       return String(localized: .settingsPayReviewOff)
     }
-    return String(
-      localized: .settingsPayReviewBreakShort(
-        duration(Double(snapshot.effectiveBreakDeductionMinutes), unit: .minutes),
-        duration(snapshot.effectiveBreakThresholdHours, unit: .hours)
-      ))
+    let length = duration(Double(snapshot.effectiveBreakDeductionMinutes), unit: .minutes)
+    let threshold = duration(snapshot.effectiveBreakThresholdHours, unit: .hours)
+    switch snapshot.breakMethod {
+    case .fixedOffset:
+      guard let offset = snapshot.break_offset_minutes else {
+        return String(localized: .settingsPayReviewBreakProportional(length, threshold))
+      }
+      return String(
+        localized: .settingsPayReviewBreakFixedOffset(
+          length, duration(Double(offset) / 60, unit: .hours), threshold))
+    case .endOfShift:
+      return String(localized: .settingsPayReviewBreakEndOfShift(length, threshold))
+    case .baseOnly:
+      return String(localized: .settingsPayReviewBreakBaseOnly(length, threshold))
+    case .proportional, .none:
+      return String(localized: .settingsPayReviewBreakProportional(length, threshold))
+    }
   }
 
   func tax(_ snapshot: WageSnapshot) -> String {
@@ -136,19 +151,23 @@ struct PaySettingsSummaryRow: View {
     }
   }
 
+  /// The subtitle sits under the title, so a one-line value stays level with the chevron.
+  /// It wraps beside the value rather than pushing the value onto its own line.
   private var content: some View {
-    VStack(alignment: .leading, spacing: Spacing.xxs) {
-      TidexValueRow {
+    TidexValueRow {
+      VStack(alignment: .leading, spacing: Spacing.xxs) {
         label
-      } value: {
-        valueText
+        if let subtitle {
+          Text(subtitle)
+            .font(.tidexFootnote)
+            .foregroundStyle(Color.tidexTextMuted)
+            .monospacedDigit()
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+        }
       }
-      if let subtitle {
-        Text(subtitle)
-          .font(.tidexFootnote)
-          .foregroundStyle(Color.tidexTextMuted)
-          .monospacedDigit()
-      }
+    } value: {
+      valueText
     }
     .fixedSize(horizontal: false, vertical: true)
     .padding(.vertical, Spacing.xs)

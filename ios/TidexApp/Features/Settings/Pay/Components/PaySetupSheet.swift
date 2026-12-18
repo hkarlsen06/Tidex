@@ -76,7 +76,7 @@ struct PaySetupSheet: View {
       case .overtime:
         overtime(snapshot)
       case .breaks:
-        PaySetupText(text: breaks(snapshot))
+        PaySetupText(text: summary.breaks(snapshot))
         PaySettingsRowDivider()
       default:
         PaySettingsSummaryRow(
@@ -129,16 +129,6 @@ struct PaySetupSheet: View {
     }
   }
 
-  private func breaks(_ snapshot: WageSnapshot) -> String {
-    guard snapshot.effectiveBreakEnabled, snapshot.breakMethod != .none else {
-      return String(localized: .settingsPayReviewOff)
-    }
-    return String(
-      localized: .settingsPayReviewBreakSummary(
-        duration(Double(snapshot.effectiveBreakDeductionMinutes), unit: .minutes),
-        duration(snapshot.effectiveBreakThresholdHours, unit: .hours)))
-  }
-
   private func tax(_ snapshot: WageSnapshot, context: PaySettingsContext) -> some View {
     let payout = schedule.window(containing: context.workDate)
     return PaySettingsSection(title: sectionTitle) {
@@ -167,13 +157,12 @@ struct PaySetupSheet: View {
     }
   }
 
-  @ViewBuilder
+  /// How long this part of the pay stays as shown, not the whole entry it comes from.
   private func appliesRow(_ snapshot: WageSnapshot) -> some View {
-    let entries = WageTimelineProcessor.processSnapshots(
-      snapshots, locale: .appLocale, currency: currency, today: today)
-    if let entry = entries.first(where: { $0.id == snapshot.id }) {
-      PaySettingsSummaryRow(title: .settingsPayEntryPeriod, value: entry.dateRange)
-    }
+    PaySettingsSummaryRow(
+      title: .settingsPayEntryPeriod,
+      value: WageTimelineProcessor.dateRange(
+        of: item, at: snapshot, in: snapshots, locale: .appLocale))
   }
 
   private var payday: some View {
@@ -227,15 +216,6 @@ struct PaySetupSheet: View {
     }
     .buttonStyle(TidexPressStyle())
     .accessibilityIdentifier("pay-setup.change")
-  }
-
-  private func duration(_ value: Double, unit: UnitDuration) -> String {
-    Measurement(value: value, unit: unit).formatted(
-      .measurement(
-        width: .abbreviated, usage: .asProvided,
-        numberFormatStyle: .number.precision(.fractionLength(0...2))
-      )
-      .locale(.appLocale))
   }
 }
 

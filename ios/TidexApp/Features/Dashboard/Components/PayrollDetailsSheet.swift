@@ -654,38 +654,41 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
     onEdit: @escaping () -> Void
   ) -> some View {
     let isLargeText = dynamicTypeSize.isAccessibilitySize  // swiftlint:disable:this explicit_type_interface
-    let headerLayout =  // swiftlint:disable:this explicit_type_interface
-      isLargeText
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
-      : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.sm))
+    let title = Text(adjustmentSubtitle(adjustment))
+      .font(.tidexLabelStrong)
+      .foregroundStyle(Color.tidexTextPrimary)
+      .lineLimit(isLargeText ? nil : 1)
+    let amount = Text(formatCurrency(adjustment.amount, currency: currency))
+      .font(.tidexLabelStrong)
+      .foregroundStyle(Color.tidexTextPrimary)
+      .monospacedDigit()
+      .lineLimit(isLargeText ? nil : 1)
+    let description = Text(adjustment.description)
+      .font(.tidexFootnote)
+      .foregroundStyle(Color.tidexTextSecondary)
+      .multilineTextAlignment(.leading)
+      .lineLimit(isLargeText ? nil : 3)  // swiftlint:disable:this no_magic_numbers
+    // The amount sits level with the middle of the type and description beside it.
     return VStack(alignment: .leading, spacing: Spacing.xs) {
       Button(action: onEdit) {
         EarningsBreakdownDetailCard {
-          headerLayout {
-            Text(adjustmentSubtitle(adjustment))
-              .font(.tidexLabelStrong)
-              .foregroundStyle(Color.tidexTextPrimary)
-              .lineLimit(isLargeText ? nil : 1)
-
-            if !isLargeText {
-              Spacer(minLength: Spacing.sm)
+          if isLargeText {
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+              title
+              amount
+              description
             }
-
-            Text(formatCurrency(adjustment.amount, currency: currency))
-              .font(.tidexLabelStrong)
-              .foregroundStyle(Color.tidexTextPrimary)
-              .lineLimit(isLargeText ? nil : 1)
-              .layoutPriority(1)
-          }
-          .monospacedDigit()
-          .frame(maxWidth: .infinity, alignment: .leading)
-
-          Text(adjustment.description)
-            .font(.tidexFootnote)
-            .foregroundStyle(Color.tidexTextSecondary)
-            .multilineTextAlignment(.leading)
-            .lineLimit(isLargeText ? nil : 3)  // swiftlint:disable:this no_magic_numbers
             .frame(maxWidth: .infinity, alignment: .leading)
+          } else {
+            HStack(spacing: Spacing.sm) {
+              VStack(alignment: .leading, spacing: Spacing.xxxs) {
+                title.monospacedDigit()
+                description
+              }
+              .frame(maxWidth: .infinity, alignment: .leading)
+              amount.layoutPriority(1)
+            }
+          }
         }
         .contentShape(Rectangle())
       }
@@ -1312,7 +1315,7 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
     Button {
       taxTreatment = option
     } label: {
-      HStack(alignment: .top, spacing: Spacing.sm) {
+      HStack(spacing: Spacing.sm) {
         VStack(alignment: .leading, spacing: Spacing.xxxs) {
           Text(label(for: option))
             .font(.tidexBodyMedium)
