@@ -15,7 +15,7 @@ mock.module("@/i18n", () => ({
     return (catalog[key] ?? key).replace(/%(\d\$)?(@|lld|d)/g, (_, position) => String(args[position ? Number(position[0]) - 1 : next++]));
   },
 }));
-const { endDateOf, mergeHistory, otherChangesOf, paySettingsContext, processSnapshots, wageChangeOf } = await import("./timeline");
+const { endDateOf, mergeHistory, settingRangeText, otherChangesOf, paySettingsContext, processSnapshots, wageChangeOf } = await import("./timeline");
 
 const TODAY = "2026-12-04";
 
@@ -105,5 +105,35 @@ describe("paySettingsContext", () => {
     expect(paySettingsContext("2026-11-10", [baseline], s, 12).effectiveTaxPercentage).toBe(10);
     expect(paySettingsContext("2026-11-10", [baseline], s, 12).appliesHalfTax).toBe(true);
     expect(paySettingsContext("2026-10-10", [baseline], s, 12).effectiveTaxPercentage).toBe(20);
+  });
+});
+
+describe("settingRangeText", () => {
+  const start = snap("start", null, { tax_enabled: true, tax_percentage: 20 });
+  const june = snap("june", "2026-06-01", { hourly_wage: 220, tax_enabled: true, tax_percentage: 20 });
+  const newYear = snap("newYear", "2027-01-01", { hourly_wage: 220, tax_enabled: true, tax_percentage: 25 });
+  const all = [newYear, start, june];
+
+  test("supplements that a tax-only change on 1 Jan leaves alone run on without an end", () => {
+    expect(settingRangeText(all, "newYear", "supplements", TODAY)).toBe("All shifts");
+    const rule = { id: "r", days: [1], from: "18:00", to: "24:00", amount: 20, type: "fixed" };
+    const withRule = [start, snap("dec", "2026-12-01", { supplements: { rules: [rule] } }), snap("jan", "2027-01-01", { supplements: { rules: [rule] }, tax_percentage: 25 })];
+    expect(settingRangeText(withRule, "dec", "supplements", TODAY)).toBe("From 1 Dec");
+    expect(settingRangeText(withRule, "dec", "tax", TODAY)).toBe("1 Dec – 31 Dec");
+  });
+
+  test("the baseline, unchanged by every later entry, applies to all shifts", () => {
+    const same = [start, snap("a", "2026-06-01", { tax_enabled: true, tax_percentage: 20 })];
+    expect(settingRangeText(same, "start", "supplements", TODAY)).toBe("All shifts");
+  });
+
+  test("a setting ends the day before the next entry that differs", () => {
+    expect(settingRangeText(all, "june", "tax", TODAY)).toBe("Until 31 Dec");
+    expect(settingRangeText(all, "newYear", "tax", TODAY)).toBe("From 1 Jan 2027");
+    expect(settingRangeText(all, "start", "wage", TODAY)).toBe("Until 31 May");
+  });
+
+  test("payday and pay period never merge", () => {
+    expect(settingRangeText(all, "june", "payday", TODAY)).toBe("1 Jun – 31 Dec");
   });
 });

@@ -65,7 +65,7 @@ async function settled(dialog: Locator) {
 async function openBreakEditor(page: Page) {
   await page.goto("/settings/jobs");
   await page.getByRole("button", { name: /^Harbor Cafe\b/ }).tap();
-  await page.getByRole("button", { name: "Add a change" }).tap();
+  await page.getByRole("button", { name: "Something here has changed" }).tap();
   const checklist = page.getByRole("dialog", { name: "What changed?" });
   await settled(checklist);
   await checklist.getByText("Break deduction", { exact: true }).tap();

@@ -145,12 +145,12 @@ async function openJob(page: Page, name: string) {
   await page.goto("/settings/jobs");
   await expect(heading(page, "Manage jobs")).toBeVisible();
   await jobRow(page, name).click();
-  await expect(page.getByText("Add a change")).toBeVisible();
+  await expect(page.getByText("Something here has changed")).toBeVisible();
 }
 
-/** Opens "Add a change", ticks the items and continues to the editor. */
+/** Opens "Something here has changed", ticks the items and continues to the editor. */
 async function startChange(page: Page, items: string[]) {
-  await page.getByRole("button", { name: "Add a change" }).click();
+  await page.getByRole("button", { name: "Something here has changed" }).click();
   const checklist = await sheet(page, "What changed?");
   for (const item of items) await tap(checklist, checklist.getByText(item, { exact: true }));
   await tap(checklist, checklist.getByRole("button", { name: "Continue" }));

@@ -11,7 +11,7 @@ import { overtimeRows, runtimeEnabledConfig } from "../model/overtime";
 import { settingsFromRow } from "../model/settings";
 import { adjustedPayout, firstUnpaidWindow, paydayForWindowEnding, periodOn, windowContaining, type PayoutSchedule } from "../model/schedule";
 import { supplementRates } from "../model/supplementRates";
-import { paySettingsContext, processSnapshots, type PaySettingsContext } from "../model/timeline";
+import { paySettingsContext, settingRangeText, type PaySettingsContext } from "../model/timeline";
 import { everyMonth, formatLongDate, formatWindow } from "../payout/format";
 import { SupplementRateRow } from "../sections/SupplementRateRow";
 import { overtimeDays, overtimeRateSubtitle, overtimeRateTitle } from "../sections/overtimeText";
@@ -44,10 +44,10 @@ export function PaySetupSheet({ open, item, date, today, snapshots, schedule, cu
   const sectionTitle = isToday ? undefined : t("settings.pay.current.titleOnDate", formatLongDate(date, today));
   const context = paySettingsContext(date, snapshots, schedule, halfTaxMonth);
 
-  /** The "Applies to" row: the dates of the history entry holding the snapshot. */
+  /** The "Applies to" row: how long this setting keeps its value, not the dates of the whole pay entry. */
   const appliesRow = (snapshot: WageSnapshotRow) => {
-    const entry = processSnapshots(snapshots, currency, today).find((e) => e.id === snapshot.id);
-    return entry ? <PaySettingsSummaryRow title={t("settings.pay.entry.period")} value={entry.dateRange} /> : null;
+    const range = settingRangeText(snapshots, snapshot.id, item, today);
+    return range ? <PaySettingsSummaryRow title={t("settings.pay.entry.period")} value={range} /> : null;
   };
 
   const work = (snapshot: WageSnapshotRow): ReactNode => {

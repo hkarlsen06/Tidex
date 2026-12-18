@@ -163,6 +163,11 @@ export function ShiftEarnings({ priced, currency, customized }: { priced: Priced
               <Row label={t("shifts.taxDeduction")} value={`−${money(breakdown.tax.amount)}`} tone="danger" />
             </>
           )}
+          {/* The total: a heavier line, then the pay the headline shows. */}
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t-2! border-border! py-3" data-testid="shift-earnings.total">
+            <span className="min-w-0 text-body font-semibold wrap-anywhere text-text">= {t("shifts.netPay")}</span>
+            <span className="ms-auto text-end text-body font-semibold tabular text-text">{money(breakdown.headline.amount)}</span>
+          </div>
         </div>
       )}
       {context && (

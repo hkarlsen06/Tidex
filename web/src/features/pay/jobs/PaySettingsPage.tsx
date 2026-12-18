@@ -30,7 +30,6 @@ import { PAYDAY_HISTORY_LIMIT, PAY_PERIOD_HISTORY_LIMIT } from "@payroll";
 import { PaySheetHost } from "../PaySheet";
 import { PaydayChangeDetailSheet, PaydayCorrectionSheet } from "../payout";
 import {
-  AddPayChangeButton,
   CurrentPayCard,
   isBiweekly,
   PayChangeChecklistSheet,
@@ -269,20 +268,18 @@ function JobPaySettings({ job, data, workDate }: { job: JobRow; data: PayData; w
       <Swap id={isConfigured ? "pay" : "finishSetup"}>
         {isConfigured ? (
           <div className="flex flex-col gap-6">
-            {/* A change starts from the pay shown above it, so the button sits with that card, not over the history's heading. */}
-            <div className="flex flex-col gap-3">
-              <CurrentPayCard
-                date={reviewDate}
-                onDateChange={setReviewDate}
-                snapshots={snapshots}
-                currency={currency}
-                schedule={schedule}
-                halfTaxMonth={halfTaxMonth}
-                today={today}
-                onOpen={(item) => sheet.present({ kind: "setup", item })}
-              />
-              <AddPayChangeButton onClick={() => sheet.present({ kind: "whatChanged" })} />
-            </div>
+            {/* A change starts from the pay shown in the card, so its button sits inside the card under the rows. */}
+            <CurrentPayCard
+              date={reviewDate}
+              onDateChange={setReviewDate}
+              snapshots={snapshots}
+              currency={currency}
+              schedule={schedule}
+              halfTaxMonth={halfTaxMonth}
+              today={today}
+              onOpen={(item) => sheet.present({ kind: "setup", item })}
+              onSomethingChanged={() => sheet.present({ kind: "whatChanged" })}
+            />
             <WageHistoryTimeline
               items={history}
               currency={currency}

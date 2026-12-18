@@ -1,6 +1,5 @@
 // Port of PaySettingsSummary in Components/PaySettingsSummaryRow.swift: the one-line text for each part of a snapshot.
 import { currentLocale, t } from "@/i18n";
-import { formatMoney } from "@/ui";
 import type { WageSnapshotRow } from "@/data/reads";
 import { normalizeOvertime, runtimeEnabledConfig } from "../model/overtime";
 import type { OvertimeConfig } from "../model/types";
@@ -48,12 +47,14 @@ export function paySettingsSummary(currency: string) {
   return {
     perHour: (amount: number) => hourlyAmount(amount, currency),
     hourlyWage: (snapshot: WageSnapshotRow) => hourlyAmount(snapshot.hourly_wage, currency),
+    /** The level, and the fixed supplement the wage beside it includes. */
     wageSource(snapshot: WageSnapshotRow) {
       if (snapshot.wage_level == null) return t("settings.pay.current.customRate");
+      const levelText = t("onboarding.wage.level", snapshot.wage_level);
       const addition = snapshot.tariff_type_id == null ? undefined : snapshot.wage_addition;
-      if (addition == null || addition === 0) return t("onboarding.wage.level", snapshot.wage_level);
-      const amount = formatMoney(Math.abs(addition), currency, { decimals: true });
-      return `${t("onboarding.wage.level", snapshot.wage_level)} · ${addition > 0 ? "+" : "−"}${amount}`;
+      if (addition == null || addition === 0) return levelText;
+      const perHour = hourlyAmount(Math.abs(addition), currency);
+      return addition > 0 ? t("settings.pay.current.wageWithAddition", levelText, perHour) : `${levelText} · −${perHour}`;
     },
     supplements: (snapshot: WageSnapshotRow) => t("settings.pay.review.rules", supplementRates(snapshot.supplements?.rules ?? []).length),
     overtime(snapshot: WageSnapshotRow) {
@@ -61,16 +62,27 @@ export function paySettingsSummary(currency: string) {
       if (!config) return t("settings.pay.review.off");
       return overtimeRateText(config);
     },
+    /** The break, which shifts get it and where in the shift it is taken, as the engine deducts it. */
     breaks(snapshot: WageSnapshotRow) {
       const value = effectiveValues(snapshot);
       if (!value.breakEnabled || value.breakMethod === "none") return t("settings.pay.review.off");
-      return t("settings.pay.review.breakShort", duration(value.breakDeductionMinutes, "minute"), duration(value.breakThresholdHours, "hour"));
+      const length = duration(value.breakDeductionMinutes, "minute");
+      const threshold = duration(value.breakThresholdHours, "hour");
+      switch (value.breakMethod) {
+        case "fixed_offset":
+          if (value.breakOffsetMinutes == null) return t("settings.pay.review.breakProportional", length, threshold);
+          return t("settings.pay.review.breakFixedOffset", length, duration(value.breakOffsetMinutes / 60, "hour"), threshold);
+        case "end_of_shift":
+          return t("settings.pay.review.breakEndOfShift", length, threshold);
+        case "base_only":
+          return t("settings.pay.review.breakBaseOnly", length, threshold);
+        default:
+          return t("settings.pay.review.breakProportional", length, threshold);
+      }
     },
     /** The break sentence on the break setup sheet. */
     breakSummary(snapshot: WageSnapshotRow) {
-      const value = effectiveValues(snapshot);
-      if (!value.breakEnabled || value.breakMethod === "none") return t("settings.pay.review.off");
-      return t("settings.pay.review.breakSummary", duration(value.breakDeductionMinutes, "minute"), duration(value.breakThresholdHours, "hour"));
+      return this.breaks(snapshot);
     },
     tax(snapshot: WageSnapshotRow) {
       const value = effectiveValues(snapshot);

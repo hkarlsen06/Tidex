@@ -1,9 +1,6 @@
-import { Plus } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useId } from "react";
 import type { WageSnapshotRow } from "@/data/reads";
 import { t } from "@/i18n";
-import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
 import { RowChevron } from "@/ui/List";
 import { fade } from "@/ui/motion";
@@ -13,22 +10,6 @@ import { isBaseline, otherChangesOf, wageChangeOf, type EntryType, type PayHisto
 import { formatDate, paydayText } from "../payout/format";
 import { PaySettingsSection } from "./PaySettingsSection";
 import { paySettingsSummary } from "./PaySettingsSummary";
-
-/** The button under the history that starts a dated pay change (AddPayChangeButton). */
-export function AddPayChangeButton({ onClick }: { onClick: () => void }) {
-  const hintId = useId();
-  return (
-    <>
-      <Button block onClick={onClick} aria-describedby={hintId} data-testid="pay-history.add-change">
-        <Plus className="size-5" aria-hidden />
-        {t("settings.pay.timeline.addChange")}
-      </Button>
-      <span id={hintId} className="sr-only">
-        {t("settings.pay.timeline.addChangeHint")}
-      </span>
-    </>
-  );
-}
 
 export type WageHistoryTimelineProps = {
   items: PayHistoryItem[];

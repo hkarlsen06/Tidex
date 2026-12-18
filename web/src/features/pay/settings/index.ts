@@ -6,5 +6,5 @@ export { PaySettingsRow, PaySettingsSection, PaySettingsText } from "./PaySettin
 export { duration, isBiweekly, paySettingsSummary, percentRange, percentText, periodTitle, type PaySettingsSummary } from "./PaySettingsSummary";
 export { PaySettingsSummaryRow } from "./PaySettingsSummaryRow";
 export { PaySetupSheet, type PaySetupSheetProps } from "./PaySetupSheet";
-export { AddPayChangeButton, WageHistoryTimeline, type WageHistoryTimelineProps } from "./WageHistoryTimeline";
+export { WageHistoryTimeline, type WageHistoryTimelineProps } from "./WageHistoryTimeline";
 export { WageEntryDetailSheet, type WageEntryDetailSheetProps } from "./WageEntryDetailSheet";

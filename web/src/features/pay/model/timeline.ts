@@ -7,6 +7,7 @@ import { formatMoney } from "@/ui/format";
 import { supplementRates } from "./supplementRates";
 import { rowBreakMethod, settingsFromRow, sameValue, snapshotOn } from "./settings";
 import type { PaydayTimelineChange, PayoutSchedule } from "./schedule";
+import type { PayChangeItem } from "./changeItems";
 
 export type EntryType = "future" | "current" | "past";
 export type WageChangeType = "wage" | "tariffLevel" | "tax" | "breaks" | "supplements" | "overtime";
@@ -78,7 +79,7 @@ export function endDateOf(snapshot: Pick<WageSnapshotRow, "from_date">, snapshot
   return next === null ? null : addDays(next, -1);
 }
 
-function formatDateRange(fromDate: string | null, endDate: string | null, today: string): string {
+export function formatDateRange(fromDate: string | null, endDate: string | null, today: string): string {
   if (fromDate === null) {
     return endDate !== null ? t("settings.pay.period.through", formatTimelineDate(endDate, today)) : t("settings.pay.period.allShifts");
   }
@@ -174,6 +175,66 @@ export function processSnapshots(snapshots: readonly WageSnapshotRow[], currency
       changes: detectChanges(snapshot, older, currency),
     };
   });
+}
+
+// MARK: - How long one setting keeps its value
+
+/** Whether two snapshots hold the same value for one part of pay. Payday and pay period never merge. */
+export function sameSetting(item: PayChangeItem, a: WageSnapshotRow, b: WageSnapshotRow): boolean {
+  switch (item) {
+    case "supplements":
+      return sameValue(settingsFromRow(a).supplements, settingsFromRow(b).supplements);
+    case "overtime":
+      return sameValue(settingsFromRow(a).overtime, settingsFromRow(b).overtime);
+    case "breaks": {
+      const x = effectiveValues(a);
+      const y = effectiveValues(b);
+      return (
+        x.breakEnabled === y.breakEnabled &&
+        x.breakMethod === y.breakMethod &&
+        x.breakThresholdHours === y.breakThresholdHours &&
+        x.breakDeductionMinutes === y.breakDeductionMinutes &&
+        x.breakOffsetMinutes === y.breakOffsetMinutes
+      );
+    }
+    case "tax": {
+      const x = effectiveValues(a);
+      const y = effectiveValues(b);
+      return x.taxEnabled === y.taxEnabled && x.taxPercentage === y.taxPercentage;
+    }
+    case "wage":
+      return (
+        a.hourly_wage === b.hourly_wage &&
+        (a.wage_level ?? null) === (b.wage_level ?? null) &&
+        (a.wage_addition ?? null) === (b.wage_addition ?? null) &&
+        (a.tariff_type_id ?? null) === (b.tariff_type_id ?? null)
+      );
+    default:
+      return false;
+  }
+}
+
+/**
+ * The first day the snapshot's `item` has its value and the last one, or null when it still has it
+ * (a baseline starts with null). Neighbours with an equal setting extend the stretch both ways.
+ */
+export function settingSpan(snapshots: readonly WageSnapshotRow[], snapshotId: string, item: PayChangeItem): { from: string | null; end: string | null } | null {
+  const sorted = [...snapshots].sort((a, b) => (a.from_date ?? "").localeCompare(b.from_date ?? ""));
+  const index = sorted.findIndex((row) => row.id === snapshotId);
+  if (index < 0) return null;
+  const shown = sorted[index]!;
+  let first = index;
+  while (first > 0 && sameSetting(item, sorted[first - 1]!, shown)) first -= 1;
+  let next = index + 1;
+  while (next < sorted.length && sameSetting(item, sorted[next]!, shown)) next += 1;
+  const nextStart = sorted[next]?.from_date;
+  return { from: sorted[first]!.from_date ?? null, end: nextStart != null ? addDays(nextStart, -1) : null };
+}
+
+/** The "Applies to" text for one setting of a snapshot, formatted like a history entry's dates. */
+export function settingRangeText(snapshots: readonly WageSnapshotRow[], snapshotId: string, item: PayChangeItem, today: string): string | null {
+  const span = settingSpan(snapshots, snapshotId, item);
+  return span && formatDateRange(span.from, span.end, today);
 }
 
 // MARK: - Pay history
