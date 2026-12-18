@@ -8,6 +8,7 @@ import { currentLocale, t } from "@/i18n";
 import { Button, confirm, JobBadge, ListRow, ListSection, Money, Sheet, SheetActions, toast } from "@/ui";
 import { formatDate } from "@/features/shifts/dates";
 import { formatTimeRange } from "@/features/shifts/format";
+import { endTimeText } from "@/features/shifts/time";
 import { useJobLookup } from "@/features/shifts/jobs";
 import { notesOf } from "@/features/shifts/occurrences";
 import { RecurringEditorSheet } from "@/features/shifts/RecurringEditorSheet";
@@ -276,7 +277,7 @@ export function ShiftDetailsSheet({
           title={t("shifts.details.breakRow")}
           subtitle={
             appliedWindows.length > 0
-              ? new Intl.ListFormat(currentLocale(), { type: "conjunction", style: "narrow" }).format(appliedWindows.map((w) => `${w.start} – ${w.end}`))
+              ? new Intl.ListFormat(currentLocale(), { type: "conjunction", style: "narrow" }).format(appliedWindows.map((w) => `${w.start} – ${endTimeText(w.end)}`))
               : pauseWindows
                 ? t("shifts.pause.section.editWindows")
                 : t("shifts.pause.section.addExactWindows")

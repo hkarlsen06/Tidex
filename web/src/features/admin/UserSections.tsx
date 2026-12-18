@@ -1,6 +1,7 @@
 import type { SupplementRule } from "@payroll";
 import { supplementRates } from "@/features/pay/model/supplementRates";
 import { SupplementRateRow } from "@/features/pay/sections/SupplementRateRow";
+import { endTimeText } from "@/features/shifts/time";
 import { formatMoney } from "@/ui/format";
 import { type AdminUserStats, type AdminWageSetup, dayText, humanize, number, relativeTime } from "./api";
 import { Disclosure, Fact, FactGroup, GroupHeader } from "./components";
@@ -155,7 +156,7 @@ function SnapshotFacts({ snapshot, currency }: { snapshot: Snapshot; currency: s
       {overtime?.enabled && (overtime.rules ?? []).length > 0 && (
         <div className="px-4 py-1">
           {(overtime.rules ?? []).map((rule, i) => (
-            <RuleRow key={i} days={daysText(rule.days, rule.appliesOnHolidays)} time={`${rule.from} - ${rule.to}`} value={`+${pct(rule.percent ?? 0)}`} />
+            <RuleRow key={i} days={daysText(rule.days, rule.appliesOnHolidays)} time={`${rule.from} - ${endTimeText(rule.to)}`} value={`+${pct(rule.percent ?? 0)}`} />
           ))}
         </div>
       )}

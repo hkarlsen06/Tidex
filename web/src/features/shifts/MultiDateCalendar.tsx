@@ -10,7 +10,8 @@ import { FittedNumber } from "@/ui/FittedNumber";
 import { fade, spring } from "@/ui/motion";
 import { formatDate, isoWeekNumber, monthGridDays, weekdayIndex } from "./dates";
 import { type Drag, dragSelection, startDrag } from "./dragSelection";
-import { formatClock } from "./format";
+import { formatClock, formatEndClock } from "./format";
+import { endTimeText } from "./time";
 import { MonthSlide } from "./MonthSlide";
 import { WeekdayHeader } from "./WeekdayHeader";
 
@@ -233,7 +234,7 @@ export function MultiDateCalendar({
                   aria-label={[
                     formatDate(date, { weekday: "long", day: "numeric", month: "long" }),
                     date === today ? t("common.today") : null,
-                    shift ? `${t("shifts.accessibility.existingShift")}, ${formatClock(shift.start)}-${formatClock(shift.end)}` : null,
+                    shift ? `${t("shifts.accessibility.existingShift")}, ${formatClock(shift.start)}-${formatEndClock(shift.end)}` : null,
                     isProjected ? t("common.accessibility.repeatDay") : null,
                     conflict ? t("shifts.accessibility.conflict") : null,
                   ]
@@ -285,7 +286,7 @@ export function MultiDateCalendar({
                   {mark === null && shift && (
                     <span className="mt-auto flex flex-col text-[min(0.75rem,34cqw)] leading-[1.1] tabular text-text-2" dir="ltr">
                       <span>{shift.start}</span>
-                      <span>{shift.end}</span>
+                      <span>{endTimeText(shift.end)}</span>
                     </span>
                   )}
                   {conflict && (

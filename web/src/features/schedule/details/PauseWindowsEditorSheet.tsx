@@ -4,8 +4,9 @@ import { CirclePause, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { newId } from "@/data/ids";
 import { t } from "@/i18n";
-import { Button, Sheet, SheetActions, TimeField } from "@/ui";
-import { clockMinutes } from "@/features/shifts/time";
+import { Button, Sheet, SheetActions } from "@/ui";
+import { clockMinutes, endTimeText } from "@/features/shifts/time";
+import { TimeTextField } from "@/features/shifts/TimeTextField";
 import { Collapse } from "@/ui/Collapse";
 import { useRowMotion } from "@/ui/rowMotion";
 import { type PauseDraft, pauseMinutes, validatePauseDrafts } from "./pauseWindows";
@@ -89,7 +90,7 @@ export function PauseWindowsEditorSheet({
                     className="text-danger"
                     aria-label={t(
                       "shifts.accessibility.deleteItem",
-                      draft.start && draft.end ? t("calendar.accessibility.timeRange", draft.start, draft.end) : t("settings.pay.editor.breakTitle"),
+                      draft.start && draft.end ? t("calendar.accessibility.timeRange", draft.start, endTimeText(draft.end)) : t("settings.pay.editor.breakTitle"),
                     )}
                     onClick={() => setDrafts((all) => all.filter((d) => d.key !== draft.key))}
                   >
@@ -97,8 +98,8 @@ export function PauseWindowsEditorSheet({
                   </Button>
                 </div>
                 <div className="time-field-pair">
-                  <TimeField label={t("common.start")} value={draft.start} onValueChange={(start) => change(draft.key, { start })} />
-                  <TimeField label={t("common.end")} value={draft.end} onValueChange={(end) => change(draft.key, { end })} />
+                  <TimeTextField field="start" label={t("common.start")} value={draft.start} onValueChange={(start) => change(draft.key, { start })} />
+                  <TimeTextField field="end" label={t("common.end")} value={draft.end} onValueChange={(end) => change(draft.key, { end })} />
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-footnote text-text-3">{t("shifts.pause.editor.durationLabel")}</span>

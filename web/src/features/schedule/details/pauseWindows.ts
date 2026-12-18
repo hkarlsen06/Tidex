@@ -1,4 +1,5 @@
 import { type CustomPauseWindows, normalizeCustomPauseWindows, type PauseWindow } from "@payroll";
+import { storedEndTime } from "@/features/shifts/time";
 
 // CustomPauseWindowsEditorSheet's rules and PauseWindowSupport.isWithinShift.
 
@@ -46,7 +47,9 @@ export function validatePauseDrafts(
 ): PauseValidation {
   if (drafts.length === 0) return hadWindows ? { ok: true, windows: null } : { ok: false, reason: "unchanged" };
   if (drafts.some((draft) => !draft.start || !draft.end)) return { ok: false, reason: "setTimes" };
-  const normalized = normalizeCustomPauseWindows({ windows: drafts.map((draft) => ({ start: draft.start!, end: draft.end! })) } as CustomPauseWindows);
+  // An end at midnight closes the window's day, so it saves as 24:00, like a shift and like iOS.
+  const windows = drafts.map((draft) => ({ start: draft.start!, end: storedEndTime(draft.end!, draft.start!) }));
+  const normalized = normalizeCustomPauseWindows({ windows } as CustomPauseWindows);
   if (!normalized) return { ok: false, reason: "differentTime" };
   if (normalized.windows.length !== drafts.length) return { ok: false, reason: "uniqueWindows" };
   if (!normalized.windows.every((window) => isWithinShift(window, shift.start, shift.end))) return { ok: false, reason: "withinShift" };

@@ -1,5 +1,6 @@
 import type { jsPDF } from "jspdf";
 import { t } from "@/i18n";
+import { endTimeText } from "@/features/shifts/time";
 import { formatDay, formatNumber } from "./format";
 import { type DateRange, periodText } from "./period";
 import { type ExportedShift, type ShiftReport, totalsOf } from "./report";
@@ -278,7 +279,7 @@ export async function buildPdf(input: PdfInput): Promise<Blob> {
     text(formatDay(shift.date, locale, { weekday: "short" }), { ...dateRect, x: dateRect.x + 22, w: dateRect.w - 22 }, S.row);
 
     const values = [
-      `${shift.startTime}–${shift.endTime}`,
+      `${shift.startTime}–${endTimeText(shift.endTime)}`,
       ...(showsJob ? [shift.jobName] : []),
       formatNumber(shift.hours, 2, locale),
       formatNumber(shift.baseWage, 0, locale),

@@ -18,6 +18,12 @@ describe("pause window validation", () => {
     expect(validatePauseDrafts([draft("23:45", "00:15")], night, false).ok).toBe(true);
   });
 
+  test("a window ending at midnight saves its end as 24:00", () => {
+    const evening = { start: "18:00", end: "24:00" };
+    expect(validatePauseDrafts([draft("23:30", "00:00")], evening, false)).toEqual({ ok: true, windows: { windows: [{ start: "23:30", end: "24:00" }] } });
+    expect(validatePauseDrafts([draft("23:30", "24:00")], evening, false)).toEqual({ ok: true, windows: { windows: [{ start: "23:30", end: "24:00" }] } });
+  });
+
   test("a window outside the shift is refused", () => {
     expect(validatePauseDrafts([draft("16:00", "16:30")], day, false)).toEqual({ ok: false, reason: "withinShift" });
     expect(validatePauseDrafts([draft("07:00", "08:30")], night, false)).toEqual({ ok: false, reason: "withinShift" });

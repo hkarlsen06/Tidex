@@ -1,3 +1,4 @@
+import { endTimeText } from "@/features/shifts/time";
 import { t } from "@/i18n";
 import { currencyOption } from "@/ui/currency";
 import { weekdayInitial, weekdayName } from "../model/weekdays";
@@ -26,7 +27,7 @@ export function supplementSubtitle({ kind, rule }: SupplementRate): string {
   if (kind === "holidayShift") return t("settings.pay.supplements.wholeShift");
   if (kind === "holidayEve") return t("settings.pay.supplements.fromTime", rule.from);
   if (rule.shiftStartBefore && rule.from === "00:00" && rule.to === "24:00") return t("settings.pay.supplements.startBefore", rule.shiftStartBefore);
-  return `${rule.from}–${rule.to}`;
+  return `${rule.from}–${endTimeText(rule.to)}`;
 }
 
 const numberFormat = (locale: string) => new Intl.NumberFormat(locale, { minimumFractionDigits: 0, maximumFractionDigits: 2 });

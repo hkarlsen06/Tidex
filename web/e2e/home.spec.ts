@@ -238,7 +238,7 @@ test("a clock-in from the day before saves its time up to a stored shift that ta
   const shifts = (await accounts.seed(user, (convex) => convex.query(api.userShifts.list, { payroll_revision: PAYROLL_REVISION }))) as Row[];
   // The half hour before the stored shift is its own shift; nothing overlaps it.
   expect(shifts.map((s) => [s.id, `${s.shift_date} ${s.start_time}-${s.end_time}`])).toEqual([
-    [sessionId, `${yesterday} 23:30-00:00`],
+    [sessionId, `${yesterday} 23:30-24:00`],
     [running.id, `${today} 00:00-${running.end_time}`],
   ]);
 });

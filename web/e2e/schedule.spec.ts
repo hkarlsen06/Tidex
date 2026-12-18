@@ -530,17 +530,6 @@ async function openShift(page: Page, name: RegExp) {
   return dialog;
 }
 
-/** Types a time into a segmented time field (en-US: hour, minute, AM/PM). */
-async function setTime(field: Locator, time: string) {
-  const [hours, minutes] = time.split(":").map(Number) as [number, number];
-  await field.locator('[data-type="hour"]').click();
-  await field.page().keyboard.type(String(hours % 12 === 0 ? 12 : hours % 12).padStart(2, "0"));
-  await field.locator('[data-type="minute"]').click();
-  await field.page().keyboard.type(String(minutes).padStart(2, "0"));
-  await field.locator('[data-type="dayPeriod"]').click();
-  await field.page().keyboard.type(hours < 12 ? "A" : "P");
-}
-
 const longDay = (date: string) => new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 
 test("edit a shift's time and note, then its pause windows and supplements", async ({ page, accounts }) => {
@@ -564,7 +553,7 @@ test("edit a shift's time and note, then its pause windows and supplements", asy
   await expect(dialog).toBeVisible();
   const save = dialog.getByRole("button", { name: "Save" });
   await expect(save).toBeDisabled();
-  await setTime(dialog.locator("label, div").filter({ has: page.locator('[data-type="hour"]') }).filter({ hasText: "End" }).last(), "20:00");
+  await dialog.getByRole("textbox", { name: "End" }).fill("2000");
   await dialog.getByPlaceholder("Add a private note").fill("Inventory night");
   await shot(page, "schedule", "shift-edit");
   await save.click();
@@ -630,7 +619,7 @@ test("a recurring occurrence: edit converts it, exclude one date, stop after a d
   await dialog.getByRole("button", { name: "Edit", exact: true }).click();
   dialog = page.getByRole("dialog", { name: "Edit Shift" });
   await expect(dialog).toContainText("Changes will create a new shift");
-  await setTime(dialog.locator("label, div").filter({ has: page.locator('[data-type="hour"]') }).filter({ hasText: "Start" }).last(), "09:00");
+  await dialog.getByRole("textbox", { name: "Start" }).fill("0900");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
   await expect.poll(async () => (await rows<DetailRow>(accounts, user, "userShifts")).map((s) => `${s.shift_date} ${s.start_time}-${s.end_time}`)).toEqual([`${second} 09:00-16:00`]);

@@ -260,7 +260,7 @@ export function viewerDated(shifts: FriendShift[], ownerZone: string | null, zon
       if (!interval) return shift.shiftDate >= start && shift.shiftDate <= end ? [shift] : [];
       const date = dateIn(interval.start, zone);
       if (date < start || date > end) return [];
-      return [{ ...shift, shiftDate: date, startTime: clockIn(interval.start, zone), endTime: clockIn(interval.end, zone) }];
+      return [{ ...shift, shiftDate: date, startTime: clockIn(interval.start, zone), endTime: endClock(interval, zone) }];
     })
     .sort((a, b) => a.shiftDate.localeCompare(b.shiftDate) || a.startTime.localeCompare(b.startTime));
 }

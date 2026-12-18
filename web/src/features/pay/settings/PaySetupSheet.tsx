@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { WageSnapshotRow } from "@/data/reads";
+import { endTimeText } from "@/features/shifts/time";
 import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
 import { itemTitleKey, type PayChangeItem } from "../model/changeItems";
@@ -79,7 +80,7 @@ export function PaySetupSheet({ open, item, date, today, snapshots, schedule, cu
           <div key={row.ruleIds[0]} className="flex min-h-13 items-center gap-3 px-4 py-2">
             <span className="min-w-0 flex-1">
               <span className="block text-body text-text">{row.rate ? overtimeRateTitle(row.rate) : overtimeDays(row.rule.days)}</span>
-              <span className="block text-footnote text-text-2">{row.rate ? overtimeRateSubtitle(row.rate) : `${row.rule.from}–${row.rule.to}`}</span>
+              <span className="block text-footnote text-text-2">{row.rate ? overtimeRateSubtitle(row.rate) : `${row.rule.from}–${endTimeText(row.rule.to)}`}</span>
             </span>
             <span className="flex shrink-0 flex-col items-end tabular">
               <span className="text-body font-medium text-link">{percentRange([row.rule.percent])}</span>

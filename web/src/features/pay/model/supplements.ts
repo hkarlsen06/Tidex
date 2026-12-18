@@ -60,7 +60,7 @@ export function supplementDraftFromRule(rule: SupplementRule): SupplementRuleDra
 }
 
 const asHHMM = (time: string) => time as SupplementRule["from"];
-/** A time field can't show 24:00, so an end at midnight saves as 24:00 and a rule from 00:00 covers the whole day. */
+/** The end field holds midnight as 00:00, which saves as 24:00, so a rule from 00:00 covers the whole day. */
 const endHHMM = (time: string) => asHHMM(time === "00:00" ? "24:00" : time);
 
 /** Keys with an undefined value never reach the server (it rejects null and wants omitted keys). */

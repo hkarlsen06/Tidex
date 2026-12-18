@@ -43,6 +43,20 @@ describe("clock session", () => {
     expect(durationParts(range.start, range.end)).toEqual({ hours: 8, minutes: 0 });
   });
 
+  test("a session clocked out at midnight saves its end as 24:00 on its own day", () => {
+    const start = at("2026-03-10", "22:00");
+    const s = session(start);
+    // The review's end field holds 24:00 as 00:00.
+    const range = resolveReviewRange("22:00", "00:00", { start, end: at("2026-03-10", "23:00") }, OSLO);
+    expect(range.crossesMidnight).toBe(false);
+    expect(durationParts(range.start, range.end)).toEqual({ hours: 2, minutes: 0 });
+    expect(clockOutShift(s, range.start, range.end, "j1", OSLO)).toEqual({
+      shift: { id: "s1", job_id: "j1", shift_date: "2026-03-10", start_time: "22:00", end_time: "24:00" },
+    });
+    const shift = { shift_date: "2026-03-10", start_time: "22:00", end_time: "06:00" };
+    expect(endNowTime(shift, at("2026-03-11", "00:00"), OSLO)).toEqual({ endTime: "24:00" });
+  });
+
   test("a night across the spring DST change is one hour shorter", () => {
     const range = resolveReviewRange("22:00", "06:00", { start: at("2026-03-28", "22:00"), end: at("2026-03-29", "06:00") }, OSLO);
     expect(durationParts(range.start, range.end)).toEqual({ hours: 7, minutes: 0 });
@@ -185,7 +199,7 @@ describe("clock session", () => {
     const next = handOver({ ...session(at("2026-03-10", "23:30")), jobId: null }, early, OSLO);
     expect(next).toEqual({
       kind: "split",
-      shifts: [{ id: "s1", job_id: "j2", shift_date: "2026-03-10", start_time: "23:30", end_time: "00:00" }],
+      shifts: [{ id: "s1", job_id: "j2", shift_date: "2026-03-10", start_time: "23:30", end_time: "24:00" }],
     });
     if (next.kind !== "split") return;
     const [saved] = next.shifts;
@@ -238,7 +252,7 @@ describe("clock session", () => {
     expect(next.kind).toBe("split");
     if (next.kind !== "split") return;
     expect(next.shifts.map((s) => `${s.shift_date} ${s.start_time}-${s.end_time} ${s.job_id}`)).toEqual([
-      "2026-03-28 02:30-00:00 j1",
+      "2026-03-28 02:30-24:00 j1",
       "2026-03-29 00:00-03:00 j1",
     ]);
     // The rows cover the session's 23.5 hours with no gap or overlap. Pay counts wall-clock minutes

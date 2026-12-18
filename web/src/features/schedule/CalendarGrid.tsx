@@ -2,7 +2,7 @@ import { AlertTriangle, CirclePlus, CircleUserRound, Crosshair, User, Users } fr
 import { useEffect, useRef } from "react";
 import { t } from "@/i18n";
 import { formatDate, type GridDay, isoWeekNumber, weekdayIndex } from "@/features/shifts/dates";
-import { formatClock } from "@/features/shifts/format";
+import { formatClock, formatEndClock } from "@/features/shifts/format";
 import { MonthSlide } from "@/features/shifts/MonthSlide";
 import { WeekdayHeader } from "@/features/shifts/WeekdayHeader";
 import { cn, formatAmount, formatMoney, parseJobColor } from "@/ui";
@@ -26,7 +26,7 @@ function cellLabel(date: string, summary: DaySummary | undefined, today: boolean
   if (summary && summary.shiftCount > 0) {
     parts.push(t("common.shiftCount", summary.shiftCount));
     for (const { start, end, nextDay } of summary.times) {
-      const range = t("calendar.accessibility.timeRange", formatClock(start), formatClock(end));
+      const range = t("calendar.accessibility.timeRange", formatClock(start), formatEndClock(end));
       parts.push(nextDay ? `${range}, ${t("calendar.accessibility.endsNextDay")}` : range);
     }
     const money = (amounts: DaySummary["net"]) => amounts.map((n) => formatMoney(n.amount, n.currency)).join(", ");

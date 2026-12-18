@@ -1,6 +1,6 @@
 import { addDays, isoWeekMonday, type PricedShift, shiftGrossPay, shiftNetPay } from "@payroll";
 import type { EventRow } from "@/data/reads";
-import { clock, clockMinutes } from "@/features/shifts/time";
+import { clock, clockMinutes, endsNextDay } from "@/features/shifts/time";
 
 /** DayPresentationItem: what one date of the schedule holds. */
 export type DayItem =
@@ -136,7 +136,7 @@ export function summarizeDay(
     openJobId: opens?.jobId ?? null,
     closeJobId: closes?.jobId ?? null,
     hasConflict: shifts.some((shift) => rules.conflicting.has(shift.shift.id)),
-    times: sorted.map(({ start, end }) => ({ start, end, nextDay: clockMinutes(end) <= clockMinutes(start) })),
+    times: sorted.map(({ start, end }) => ({ start, end, nextDay: endsNextDay(start, end) })),
     workplaces: [...new Set(sorted.flatMap((shift) => rules.workplaceOf?.(shift.jobId) ?? []))],
     hasExcluded: shifts.some((shift) => rules.excluded.has(shift.shift.id)),
     recurringOnly: shifts.length > 0 && shifts.every((shift) => shift.shift.recurring_id),

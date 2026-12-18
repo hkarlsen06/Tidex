@@ -5,8 +5,9 @@ import { useState } from "react";
 import { newId } from "@/data/ids";
 import { useWageSnapshots } from "@/data/reads";
 import { currentLocale, t } from "@/i18n";
-import { Button, confirm, currencyOption, ListSection, MoneyField, NumberField, SegmentedControl, Sheet, SheetActions, TimeField, ToggleRow } from "@/ui";
-import { clock } from "@/features/shifts/time";
+import { Button, confirm, currencyOption, ListSection, MoneyField, NumberField, SegmentedControl, Sheet, SheetActions, ToggleRow } from "@/ui";
+import { clock, endTimeText } from "@/features/shifts/time";
+import { TimeTextField } from "@/features/shifts/TimeTextField";
 import { Collapse } from "@/ui/Collapse";
 import { useRowMotion } from "@/ui/rowMotion";
 import { Swap } from "@/ui/Swap";
@@ -153,13 +154,13 @@ export function SupplementsEditorSheet({
               <ul className="flex flex-col gap-2">
                 <AnimatePresence initial={false}>
                   {state.visible.map((rule) => {
-                    const range = t("calendar.accessibility.timeRange", rule.from, rule.to);
+                    const range = t("calendar.accessibility.timeRange", rule.from, endTimeText(rule.to));
                     return (
                       <motion.li key={rule.key} data-testid="supplement-rule" {...ruleMotion}>
                         <div className="flex items-center gap-2 rounded-lg bg-surface py-2 ps-4 pe-1">
                           <div className="min-w-0 flex-1">
                             <p className="text-body font-medium text-text tabular" dir="ltr">
-                              {rule.from} – {rule.to}
+                              {rule.from} – {endTimeText(rule.to)}
                             </p>
                             <p className="text-footnote text-text-2">
                               {[
@@ -253,7 +254,8 @@ function RuleEditorSheet({
 
   function save() {
     if (!form.from || !form.to || !(form.value > 0)) return;
-    const to = form.to === "00:00" && rule?.to.startsWith("24:00") ? "24:00" : form.to;
+    // An end at midnight closes the rule's own day, so it saves as 24:00.
+    const to = form.to === "00:00" ? "24:00" : form.to;
     const rate = form.type === "fixed" ? form.value : undefined;
     const percent = form.type === "percent" ? form.value : undefined;
     // A changed amount drops the source's percentage floor and basis, as SupplementRuleCard.editedSourceRule.
@@ -283,8 +285,8 @@ function RuleEditorSheet({
     >
       <div className="flex flex-col gap-4" data-testid="supplement-rule-editor">
         <div className="time-field-pair">
-          <TimeField label={t("onboarding.supplements.from")} value={form.from} onValueChange={(from) => from && setForm({ ...form, from })} />
-          <TimeField label={t("onboarding.supplements.to")} value={form.to} onValueChange={(to) => to && setForm({ ...form, to })} />
+          <TimeTextField field="start" label={t("onboarding.supplements.from")} value={form.from} onValueChange={(from) => from && setForm({ ...form, from })} />
+          <TimeTextField field="end" label={t("onboarding.supplements.to")} value={form.to} onValueChange={(to) => to && setForm({ ...form, to })} />
         </div>
         <SegmentedControl
           aria-label={t("onboarding.supplements.typeLabel")}

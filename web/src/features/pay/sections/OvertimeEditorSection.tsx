@@ -2,6 +2,7 @@ import { ChevronDown, Plus, TriangleAlert } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { overtimeHourlyPay, overtimePremiumBase, PAY_LIMITS } from "@payroll";
+import { endTimeText } from "@/features/shifts/time";
 import { currentLanguage, currentLocale, t } from "@/i18n";
 import { cn } from "@/ui/cn";
 import { Collapse } from "@/ui/Collapse";
@@ -143,7 +144,7 @@ export function OvertimeEditorSection({ value, onChange, onEnabledChange, curren
                   <motion.div key={rowId(row)} {...rowMotion}>
                     <ListRow
                       title={row.rate ? overtimeRateTitle(row.rate) : overtimeDays(row.rule.days)}
-                      subtitle={row.rate ? overtimeRateSubtitle(row.rate) : `${row.rule.from}–${row.rule.to}`}
+                      subtitle={row.rate ? overtimeRateSubtitle(row.rate) : `${row.rule.from}–${endTimeText(row.rule.to)}`}
                       trailing={<RateFigures percent={row.rule.percent} pay={hourlyPay(row.rule.percent)} />}
                       chevron
                       onClick={() => setSheet({ open: true, row })}

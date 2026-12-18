@@ -4,7 +4,7 @@ import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
 import { Collapse } from "@/ui/Collapse";
 import { currencyOption, type WageTier } from "@/ui/currency";
-import { TimeField } from "@/ui/DateTimeField";
+import { TimeTextField } from "@/features/shifts/TimeTextField";
 import { NumberField } from "@/ui/Field";
 import { ListSection, ToggleRow } from "@/ui/List";
 import { Sheet, SheetActions } from "@/ui/Sheet";
@@ -96,8 +96,8 @@ function Editor({ open, rule, currency, onSave, onCancel }: SupplementRuleEditor
 
         <Group title={t("onboarding.supplements.timeLabel")}>
           <div className="time-field-pair">
-            <TimeField label={t("onboarding.supplements.from")} value={draft.fromTime || null} onValueChange={(v) => patch({ fromTime: v ?? "" })} />
-            <TimeField label={t("onboarding.supplements.to")} value={draft.toTime === "24:00" ? "00:00" : draft.toTime || null} onValueChange={(v) => patch({ toTime: v ?? "" })} />
+            <TimeTextField field="start" label={t("onboarding.supplements.from")} value={draft.fromTime || null} onValueChange={(v) => patch({ fromTime: v ?? "" })} />
+            <TimeTextField field="end" label={t("onboarding.supplements.to")} value={draft.toTime || null} onValueChange={(v) => patch({ toTime: v ?? "" })} />
           </div>
         </Group>
 

@@ -47,6 +47,11 @@ describe("re-dating to the viewer's clock", () => {
     expect([moved.shiftDate, moved.startTime, moved.endTime]).toEqual(["2026-01-14", "20:00", "04:00"]);
   });
 
+  test("a shift that ends at the viewer's midnight ends at 24:00", () => {
+    const [moved] = viewerDated([shift("2026-01-16", "00:00", "06:00")], OSLO, NEW_YORK, "2026-01-01", "2026-01-31");
+    expect([moved.shiftDate, moved.startTime, moved.endTime]).toEqual(["2026-01-15", "18:00", "24:00"]);
+  });
+
   test("a shift that moves out of the visible range is dropped", () => {
     expect(viewerDated([shift("2026-02-01", "02:00", "10:00")], OSLO, NEW_YORK, "2026-02-01", "2026-02-28")).toEqual([]);
   });

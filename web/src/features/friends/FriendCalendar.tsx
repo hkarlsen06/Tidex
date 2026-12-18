@@ -8,7 +8,7 @@ import { IDLE, toggled, withDragged } from "@/features/schedule/interaction";
 import type { CellMode } from "@/features/schedule/prefs";
 import { useScheduleData } from "@/features/schedule/useScheduleData";
 import { formatDate, monthGridDays } from "@/features/shifts/dates";
-import { formatClock } from "@/features/shifts/format";
+import { formatClock, formatEndClock } from "@/features/shifts/format";
 import { clock } from "@/features/shifts/time";
 import type { Amount } from "@/features/schedule/model";
 import { Button, cn, formatMoney, Money } from "@/ui";
@@ -111,7 +111,7 @@ export function FriendCalendar({
     if (today) parts.push(t("common.today"));
     const friend = friendByDate.get(date) ?? [];
     const mine = ownByDate.get(date) ?? [];
-    const range = (s: { startTime: string; endTime: string }) => t("calendar.accessibility.timeRange", formatClock(s.startTime), formatClock(s.endTime));
+    const range = (s: { startTime: string; endTime: string }) => t("calendar.accessibility.timeRange", formatClock(s.startTime), formatEndClock(s.endTime));
     if (superimposing && mine.length > 0) {
       parts.push(t("calendar.accessibility.yourShift"), ...mine.map(range));
       const net = own?.summaries.get(date)?.net ?? [];

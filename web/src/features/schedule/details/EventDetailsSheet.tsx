@@ -2,7 +2,8 @@ import { CalendarDays, Clock, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { EventRow } from "@/data/reads";
 import { t } from "@/i18n";
-import { Button, cn, confirm, DateField, inputBox, ListSection, Sheet, SheetActions, TimeField, Toggle } from "@/ui";
+import { TimeTextField } from "@/features/shifts/TimeTextField";
+import { Button, cn, confirm, DateField, inputBox, ListSection, Sheet, SheetActions, Toggle } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
 import { Swap } from "@/ui/Swap";
 import { formatDate } from "@/features/shifts/dates";
@@ -250,8 +251,8 @@ export function EventDetailsSheet({
                           onValueChange={(date) => date && setDraft({ ...draft, date, startDate: date, endDate: date })}
                         />
                         <div className="time-field-pair">
-                          <TimeField label={t("common.start")} value={draft.start} onValueChange={(start) => setDraft({ ...draft, start })} />
-                          <TimeField label={t("common.end")} value={draft.end} onValueChange={(end) => setDraft({ ...draft, end })} />
+                          <TimeTextField field="start" label={t("common.start")} value={draft.start} onValueChange={(start) => setDraft({ ...draft, start })} />
+                          <TimeTextField field="end" label={t("common.end")} value={draft.end} onValueChange={(end) => setDraft({ ...draft, end })} />
                         </div>
                         <Collapse open={!!timedInvalid} gap={12}>
                           <p role="alert" className="text-caption text-danger">{t("addShift.submitRequirements.eventSameDay")}</p>

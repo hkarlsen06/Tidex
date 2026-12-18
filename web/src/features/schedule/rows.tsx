@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { EventRow, JobRow } from "@/data/reads";
 import { currentLocale, t } from "@/i18n";
 import { formatDate } from "@/features/shifts/dates";
-import { formatClock, formatTimeRange } from "@/features/shifts/format";
+import { formatClock, formatEndClock, formatTimeRange } from "@/features/shifts/format";
 import { type PricedShift, shiftGrossPay, shiftNetPay } from "@/features/shifts/pricing";
 import { shiftTaxAmount } from "@payroll";
 import { cn, formatAmount, formatMoney, JOB_BADGE_FALLBACK, JobBadge, parseJobColor } from "@/ui";
@@ -49,7 +49,7 @@ function rowLabel(shift: PricedShift, flags: ShiftRowFlags): string {
   const parts = [
     date,
     ...(flags.today ? [t("common.today")] : []),
-    t("calendar.accessibility.timeRange", formatClock(shift.shift.start_time), formatClock(shift.shift.end_time)),
+    t("calendar.accessibility.timeRange", formatClock(shift.shift.start_time), formatEndClock(shift.shift.end_time)),
     `${shift.taxEnabled ? t("shifts.netPay") : t("shifts.grossPay")} ${formatMoney(shiftNetPay(shift), flags.currency)}`,
   ];
   if (shift.shift.recurring_id) parts.push(t("shifts.recurringShift"));

@@ -1,3 +1,4 @@
+import { endTimeText } from "@/features/shifts/time";
 import { currentLocale, t } from "@/i18n";
 import type { RelativeCountdown } from "./model";
 
@@ -42,7 +43,7 @@ export const monthName = (year: number, month: number) =>
   dateFormat({ month: "long" }).format(new Date(Date.UTC(year, month - 1, 1)));
 
 /** "08:00–16:00", 24-hour, en dash, no spaces. */
-export const timeRange = (start: string, end: string) => `${start.slice(0, 5)}–${end.slice(0, 5)}`;
+export const timeRange = (start: string, end: string) => `${start.slice(0, 5)}–${endTimeText(end)}`;
 
 export function relativeText(countdown: RelativeCountdown): string {
   if (countdown.kind === "nextDay") return t(countdown.future ? "common.tomorrow" : "common.yesterday");

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
 import { Collapse } from "@/ui/Collapse";
-import { TimeField } from "@/ui/DateTimeField";
+import { TimeTextField } from "@/features/shifts/TimeTextField";
 import { NumberField } from "@/ui/Field";
 import { ListSection, ToggleRow } from "@/ui/List";
 import { SegmentedControl } from "@/ui/SegmentedControl";
@@ -141,8 +141,8 @@ function Editor({ open, initial, pay, premiumBase, onSave, onDelete, onCancel }:
             />
             <Collapse open={!allDay}>
               <div className="time-field-pair px-4 py-3">
-                <TimeField label={t("common.start")} value={timeValue(rate.start)} onValueChange={setStart} />
-                <TimeField label={t("common.end")} value={timeValue(rate.end)} onValueChange={setEnd} />
+                <TimeTextField field="start" label={t("common.start")} value={timeValue(rate.start)} onValueChange={setStart} />
+                <TimeTextField field="end" label={t("common.end")} value={timeValue(rate.end)} onValueChange={setEnd} />
               </div>
             </Collapse>
             <Collapse open={rate.days.kind === "week" && rate.days.days.length !== ALL_DAYS.length}>

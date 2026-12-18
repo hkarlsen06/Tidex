@@ -1,6 +1,7 @@
 import { Info, Moon, NotebookPen, PencilLine, PlusCircle, SlidersHorizontal } from "lucide-react";
 import { t } from "@/i18n";
-import { cn, DateField, inputBox, TimeField } from "@/ui";
+import { TimeTextField } from "@/features/shifts/TimeTextField";
+import { cn, DateField, inputBox } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
 import type { EditDraft } from "./editDraft";
 
@@ -27,8 +28,8 @@ export function ShiftEditForm({
       <div className="flex flex-col gap-3">
         <DateField label={t("shifts.date")} value={draft.date} onValueChange={(date) => date && onChange({ ...draft, date })} />
         <div className="time-field-pair">
-          <TimeField label={t("common.start")} value={draft.start} onValueChange={(start) => onChange({ ...draft, start })} />
-          <TimeField label={t("common.end")} value={draft.end} onValueChange={(end) => onChange({ ...draft, end })} />
+          <TimeTextField field="start" label={t("common.start")} value={draft.start} onValueChange={(start) => onChange({ ...draft, start })} />
+          <TimeTextField field="end" label={t("common.end")} value={draft.end} onValueChange={(end) => onChange({ ...draft, end })} />
         </div>
         <Collapse open={crossesMidnight} gap={12}>
           <p className="flex items-center gap-2 text-footnote text-text-2">

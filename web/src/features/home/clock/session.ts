@@ -1,4 +1,5 @@
 import { addDays, shiftEndInstant, zonedInstant, zonedISODate, zonedWallClock } from "@payroll";
+import { storedEndTime } from "@/features/shifts/time";
 
 // TemporaryClockSession and ClockSessionRules (ios/TidexApp/Features/Dashboard/TemporaryClockSession.swift).
 // A clock-in lives only in this browser until clock-out saves it as a shift.
@@ -178,7 +179,8 @@ export function resolveReviewRange(
         ? lastBefore(original.end, startTime, timeZone)
         : instantAt(isoDate(original.start, timeZone), startTime, timeZone);
   const end = endKept ? original.end : firstAfter(start, endTime, timeZone);
-  return { start, end, crossesMidnight: isoDate(end, timeZone) !== isoDate(start, timeZone) };
+  // An end on a midnight closes the start's day (24:00), so only a later end crosses midnight.
+  return { start, end, crossesMidnight: isoDate(end - 1, timeZone) !== isoDate(start, timeZone) };
 }
 
 export type ClockOutError =
@@ -203,7 +205,7 @@ export function paysEndOnItsDate(row: WallRow, end: number, timeZone: string): b
 
 /** The end time "end now" writes on a running shift (endShiftNow), or why it can't. */
 export function endNowTime(shift: WallRow, now: number, timeZone: string): { endTime: string } | { error: ClockOutError } {
-  const endTime = timeString(now, timeZone);
+  const endTime = storedEndTime(timeString(now, timeZone), shift.start_time.slice(0, 5));
   // An end equal to the start reads as a 24-hour shift, so a shift can't end in its first minute.
   if (endTime === shift.start_time.slice(0, 5)) return { error: "invalidRange" };
   if (!paysEndOnItsDate({ ...shift, end_time: endTime }, now, timeZone)) return { error: "clockChangedEndNow" };
@@ -263,12 +265,13 @@ function clockedDays(session: ClockSession, end: number, jobId: string, timeZone
   const days: (ClockedShift & { job_id: string })[] = [];
   for (let from = session.startedAt; from < end; ) {
     const to = Math.min(end, instantAt(addDays(isoDate(from, timeZone), 1), "00:00", timeZone));
+    const startTime = timeString(from, timeZone);
     const day = {
       id: dayId(session.id, days.length),
       job_id: jobId,
       shift_date: isoDate(from, timeZone),
-      start_time: timeString(from, timeZone),
-      end_time: timeString(to, timeZone),
+      start_time: startTime,
+      end_time: storedEndTime(timeString(to, timeZone), startTime),
     };
     if (!paysEndOnItsDate(day, to, timeZone)) return null;
     days.push(day);
@@ -288,12 +291,14 @@ export function clockOutShift(
   if (session === null) return { error: "noActiveSession" };
   if (end <= start) return { error: "invalidRange" };
   if (exceedsMaxDuration(session.startedAt, end) || exceedsMaxDuration(start, end)) return { error: "maxDurationExceeded" };
+  const startTime = timeString(start, timeZone);
   const shift = {
     id: session.id,
     job_id: jobId,
     shift_date: isoDate(start, timeZone),
-    start_time: timeString(start, timeZone),
-    end_time: timeString(end, timeZone),
+    start_time: startTime,
+    // A shift ending at midnight is stored as 24:00, as the add screen saves it.
+    end_time: storedEndTime(timeString(end, timeZone), startTime),
   };
   if (!paysEndOnItsDate(shift, end, timeZone)) return { error: "clockChanged" };
   return { shift };
