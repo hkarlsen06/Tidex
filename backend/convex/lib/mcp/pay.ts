@@ -1,6 +1,7 @@
 import { PAY_LIMITS } from "../shared/payroll/limits";
 import { ADD_ON_STACKING_GROUP_PREFIX, type BreakMethod, type OvertimeConfig, type SupplementRule } from "../shared/payroll/types";
 import { supplementStackingConflicts } from "../shared/payroll/supplementStacking";
+import { roundToCents, WAGE_ADDITION_LIMIT, wageAdditionFor, wageWithAddition } from "../shared/payroll/wageAddition";
 import { type CatalogueEntry, tariffCatalogue } from "../tariffCatalogue";
 import { canonicalPaydays, parsePaydayHistory, payPeriodsFor, WEEKDAYS } from "./payPeriod";
 import {
@@ -43,6 +44,8 @@ export type SnapshotFields = {
   hourly_wage: number;
   wage_level?: number;
   tariff_type_id?: string;
+  /** hourly_wage minus the level's table rate, on agreement pay only. Never 0. */
+  wage_addition?: number;
   supplements: { rules: SupplementRule[] };
   overtime: OvertimeConfig;
   tax_enabled: boolean;
@@ -62,7 +65,8 @@ export type StoredSnapshot = Partial<Omit<SnapshotFields, "hourly_wage" | "suppl
 };
 
 export type PayChoice =
-  | { type: "tariff"; tariff_type_id: string; level: number }
+  /** `hourly_wage` is the whole wage on the agreement, above or below the level's table rate. */
+  | { type: "tariff"; tariff_type_id: string; level: number; hourly_wage?: number }
   | { type: "custom"; hourly_wage?: number; supplements?: SupplementRule[]; overtime?: OvertimeChoice };
 /** `daily_threshold_hours` 0 removes the daily threshold. */
 export type OvertimeChoice = { enabled: false } | { enabled: true; weekly_threshold_hours?: number; daily_threshold_hours?: number };
@@ -234,8 +238,17 @@ const storedRules = (snapshot: StoredSnapshot | null): SupplementRule[] =>
 export const localRules = (rules: SupplementRule[]) => rules.filter((rule) => rule.origin === "local");
 const agreementRules = (rules: SupplementRule[]) => rules.filter((rule) => rule.origin !== "local");
 
-/** A tariff level's pay on `date`, as OnboardingData builds it. Tariff pay is always in kr. */
-function tariffPay(choice: { tariff_type_id: string; level: number }, dateStr: string, local: SupplementRule[]) {
+/**
+ * A tariff level's pay on `date`, as OnboardingData builds it. Tariff pay is always in kr. The wage
+ * is `choice.hourly_wage` when given, else the table rate plus `addition`, the user's own wage
+ * above or below the table that a level change on the same agreement keeps.
+ */
+function tariffPay(
+  choice: { tariff_type_id: string; level: number; hourly_wage?: number },
+  dateStr: string,
+  local: SupplementRule[],
+  addition: number | undefined,
+) {
   const { type, version } = tariffEntry(choice.tariff_type_id);
   const rate = version.rates[String(choice.level)];
   if (rate === undefined) {
@@ -248,10 +261,15 @@ function tariffPay(choice: { tariff_type_id: string; level: number }, dateStr: s
         "Pass hourly_wage for custom pay on that date.",
     );
   }
+  const wageAddition = choice.hourly_wage === undefined ? addition : wageAdditionFor(choice.hourly_wage, rate);
+  if (wageAddition !== undefined && Math.abs(wageAddition) > WAGE_ADDITION_LIMIT) {
+    throw new ToolError(`hourly_wage can be at most ${WAGE_ADDITION_LIMIT} kr above or below the agreement rate (${rate} kr).`);
+  }
   return {
-    hourly_wage: rate,
+    hourly_wage: wageWithAddition(rate, wageAddition),
     wage_level: choice.level,
     tariff_type_id: type.id,
+    ...(wageAddition === undefined ? {} : { wage_addition: wageAddition }),
     supplements: { rules: [...clone(version.supplements.rules), ...clone(local)] },
     overtime: { ...clone(version.overtime ?? seededOvertime()), followsAgreement: true },
   };
@@ -269,10 +287,13 @@ export function snapshotFields(settings: PaySettings, base: StoredSnapshot | nul
     throw new ToolError("local_supplements are added on top of an agreement. For custom pay, pass supplements.");
   }
 
-  let payFields: Pick<SnapshotFields, "hourly_wage" | "wage_level" | "tariff_type_id" | "supplements" | "overtime">;
+  let payFields: Pick<SnapshotFields, "hourly_wage" | "wage_level" | "tariff_type_id" | "wage_addition" | "supplements" | "overtime">;
   if (pay?.type === "tariff") {
     if (on.currency !== "kr") throw new ToolError("Tariff pay needs a job paid in kr. Pass hourly_wage for custom pay.");
-    payFields = tariffPay(pay, on.date, local ?? localRules(storedRules(base)));
+    // Another level on the same agreement keeps the user's own wage above the table. Another
+    // agreement has another table, so it starts at the table rate.
+    const kept = !isCustom(base) && base?.tariff_type_id === pay.tariff_type_id ? base.wage_addition : undefined;
+    payFields = tariffPay(pay, on.date, local ?? localRules(storedRules(base)), kept);
   } else if (pay?.type === "custom") {
     const keep = isCustom(base);
     if (pay.hourly_wage === undefined && !keep) {
@@ -306,6 +327,7 @@ export function snapshotFields(settings: PaySettings, base: StoredSnapshot | nul
       hourly_wage: base.hourly_wage,
       ...(base.wage_level === undefined ? {} : { wage_level: base.wage_level }),
       ...(base.tariff_type_id === undefined ? {} : { tariff_type_id: base.tariff_type_id }),
+      ...(base.wage_addition === undefined ? {} : { wage_addition: base.wage_addition }),
       supplements:
         local === undefined
           ? clone(base.supplements as SnapshotFields["supplements"])
@@ -345,7 +367,8 @@ export function snapshotRow(id: string, jobId: string, fromDate: string | undefi
   return { id, job_id: jobId, ...(fromDate === undefined ? {} : { from_date: fromDate }), ...fields };
 }
 
-const OPTIONAL_SNAPSHOT_FIELDS = ["wage_level", "tariff_type_id", "tax_percentage", "break_offset_minutes"] as const;
+const OPTIONAL_SNAPSHOT_FIELDS = ["wage_level", "tariff_type_id", "wage_addition", "tax_percentage", "break_offset_minutes"] as const;
+const WAGE_FIELDS = ["hourly_wage", "wage_level", "tariff_type_id"];
 
 /** The update that turns `prev` into `fields`, or null when they already match. */
 export function snapshotUpdate(prev: StoredSnapshot, fields: SnapshotFields) {
@@ -354,6 +377,10 @@ export function snapshotUpdate(prev: StoredSnapshot, fields: SnapshotFields) {
     if (canonical(value) !== canonical(prev[key as keyof StoredSnapshot])) set[key] = value;
   }
   const clear = OPTIONAL_SNAPSHOT_FIELDS.filter((key) => prev[key] !== undefined && fields[key] === undefined);
+  // The server drops a saved wage_addition when a write changes the wage without it, as older
+  // builds do. So a wage change carries the addition even when it is unchanged. Clearing an
+  // addition `prev` has is in `clear` above.
+  if (fields.wage_addition !== undefined && WAGE_FIELDS.some((key) => key in set)) set.wage_addition = fields.wage_addition;
   return Object.keys(set).length === 0 && clear.length === 0 ? null : { set, clear: [...clear] };
 }
 
@@ -495,6 +522,10 @@ export function paySnapshotView(
       ? {
           tariff_type_id: s.tariff_type_id ?? null,
           tariff_level: s.wage_level,
+          // hourly_wage is the whole wage. The agreement's table rate and the user's own part above
+          // (or below, when negative) it.
+          agreement_rate: roundToCents(s.hourly_wage - (s.wage_addition ?? 0)),
+          ...(s.wage_addition !== undefined ? { wage_addition: s.wage_addition } : {}),
           ...(tariff?.tariff_name ? { tariff_name: tariff.tariff_name } : {}),
           ...(tariff?.level_label ? { level_label: tariff.level_label } : {}),
         }
@@ -689,11 +720,14 @@ export function parseFlatPaySettings(args: Args): PaySettings {
     v === 0 ? 0 : numberRange(v, "overtime_daily_hours", PAY_LIMITS.dailyOvertimeHours.min, PAY_LIMITS.dailyOvertimeHours.max));
 
   const hasTariff = tariffId !== undefined || tariffLevel !== undefined;
+  // With tariff fields, hourly_wage is the user's own wage on that agreement.
   const hasCustom =
-    hourlyWage !== undefined || supplements !== undefined || overtimeEnabled !== undefined || overtimeWeeklyHours !== undefined ||
+    (hourlyWage !== undefined && !hasTariff) || supplements !== undefined || overtimeEnabled !== undefined || overtimeWeeklyHours !== undefined ||
     overtimeDailyHours !== undefined;
   if (hasTariff && hasCustom) {
-    throw new ToolError("Give either tariff fields (tariff_type_id, tariff_level) or custom pay fields (hourly_wage, supplements, overtime), not both.");
+    throw new ToolError(
+      "Give either tariff fields (tariff_type_id, tariff_level, optionally hourly_wage) or custom pay fields (hourly_wage, supplements, overtime), not both.",
+    );
   }
 
   let pay: PayChoice | undefined;
@@ -701,7 +735,7 @@ export function parseFlatPaySettings(args: Args): PaySettings {
     if (tariffId === undefined || tariffLevel === undefined) {
       throw new ToolError("Tariff pay requires both tariff_type_id and tariff_level.");
     }
-    pay = { type: "tariff", tariff_type_id: tariffId, level: tariffLevel };
+    pay = { type: "tariff", tariff_type_id: tariffId, level: tariffLevel, ...(hourlyWage !== undefined ? { hourly_wage: hourlyWage } : {}) };
   } else if (hasCustom) {
     let overtime: OvertimeChoice | undefined;
     if (overtimeEnabled === false) {
@@ -816,7 +850,14 @@ const supplementSchema = {
 };
 
 const flatPayProperties = {
-  hourly_wage: { type: "number", exclusiveMinimum: 0, description: "Custom hourly wage in the job currency." },
+  hourly_wage: {
+    type: "number",
+    exclusiveMinimum: 0,
+    description:
+      "Hourly wage in the job currency. Alone, it sets custom pay. With tariff_type_id and tariff_level, it is the user's whole wage on the agreement, " +
+      "such as the table rate plus a trade certificate supplement, and keeps the agreement's supplements and overtime. It may be below the table rate. " +
+      "Without it, tariff pay uses the level's table rate, and a new level on the same agreement keeps the user's amount above the table (wage_addition).",
+  },
   tariff_type_id: { type: "string", description: "Norwegian tariff ID from find_tariffs (use with tariff_level; job must be in kr)." },
   tariff_level: { type: "integer", description: "Tariff level from find_tariffs (use with tariff_type_id)." },
   supplements: {
