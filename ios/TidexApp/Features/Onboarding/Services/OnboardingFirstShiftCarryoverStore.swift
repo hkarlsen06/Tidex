@@ -24,7 +24,11 @@ internal enum OnboardingFirstShiftCarryoverStore {
     let draft = ShiftDraft(
       mode: .single,
       startTime: startTime?.toHourMinuteString(),
-      endTime: endTime?.toHourMinuteString(),
+      // A demo shift that ends at midnight is saved as 24:00, like one from Add Shift.
+      endTime: endTime.map {
+        ShiftSchedule.storedEndTime(
+          $0.toHourMinuteString(), start: startTime?.toHourMinuteString() ?? "")
+      },
       jobId: nil,
       selectedDates: dates.sorted(),
       selectedDays: [:],

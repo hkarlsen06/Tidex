@@ -68,7 +68,14 @@ enum ShiftCardFormatter {
     format: String = "HH:mm"
   ) -> String {
     return
-      "\(localizedTime(start, locale: locale, format: format))\(separator)\(localizedTime(end, locale: locale, format: format))"
+      "\(localizedTime(start, locale: locale, format: format))\(separator)\(localizedTime(closingTime(end), locale: locale, format: format))"
+  }
+
+  /// An end time as it reads: an end at midnight closes its day, so it is 24:00, also when an older
+  /// entry stored it as 00:00.
+  static func closingTime(_ end: String) -> String {
+    let hhmm = String(end.prefix(5))
+    return hhmm == "00:00" ? "24:00" : hhmm
   }
 
   private static func localizedTimeComponents(hours: Int, minutes: Int, locale: Locale) -> String {

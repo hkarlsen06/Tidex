@@ -942,7 +942,7 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
           color: secondaryTextColor
         )
 
-        var values = ["\(shift.startTime)–\(shift.endTime)"]
+        var values = ["\(shift.startTime)–\(ShiftCardFormatter.closingTime(shift.endTime))"]
         if showsJob {
           values.append(shift.jobName)
         }

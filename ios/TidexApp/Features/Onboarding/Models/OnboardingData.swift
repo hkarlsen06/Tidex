@@ -430,7 +430,7 @@ struct OnboardingSupplementRule: Identifiable, Equatable {
 
   /// Human-readable time range
   var timeDescription: String {
-    "\(fromTime) - \(toTime)"
+    "\(fromTime) - \(ShiftCardFormatter.closingTime(toTime))"
   }
 
   /// Human-readable value with localization and currency

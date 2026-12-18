@@ -68,7 +68,9 @@ struct ClockOutReviewSheet: View {
 
   private var showsCrossMidnightHint: Bool {
     guard let startTime, let resolvedEndTime else { return false }  // swiftlint:disable:this conditional_returns_on_newline line_length
-    return !Calendar.gregorianCurrent.isDate(startTime, inSameDayAs: resolvedEndTime)
+    // An end at midnight closes the start's day (24:00), so only a later end runs into the next day.
+    return !Calendar.gregorianCurrent.isDate(
+      startTime, inSameDayAs: resolvedEndTime.addingTimeInterval(-1))
   }
 
   private var isWorking: Bool {

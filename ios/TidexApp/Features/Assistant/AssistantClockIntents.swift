@@ -106,7 +106,8 @@ struct ExtendShiftIntent: AppIntent, LiveActivityIntent {
   static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
   @Parameter(
-    title: "assistant.extendShift.minutes", description: "assistant.extendShift.minutes.description",
+    title: "assistant.extendShift.minutes",
+    description: "assistant.extendShift.minutes.description",
     default: 30, inclusiveRange: (1, 720))
   var minutes: Int
 
@@ -136,7 +137,7 @@ struct ExtendShiftIntent: AppIntent, LiveActivityIntent {
     guard let end = ClockSessionRules.extendedEnd(of: shift.shift, byMinutes: minutes) else {
       throw AssistantError.shiftTooLong
     }
-    let endTime = ClockSessionRules.timeString(from: end)
+    let endTime = ClockSessionRules.endTimeString(from: end, start: shift.shift.start_time)
 
     try await requestConfirmation(
       actionName: .set,

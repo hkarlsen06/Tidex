@@ -54,7 +54,7 @@ enum SharedScheduleProjection {
         shift: ShiftRow(
           id: recorded.id, user_id: recorded.user_id, job_id: recorded.job_id, shift_date: date,
           start_time: interval.clock(interval.start, in: viewerZone, locale: posix),
-          end_time: interval.clock(interval.end, in: viewerZone, locale: posix),
+          end_time: interval.endClock(in: viewerZone, locale: posix),
           note: recorded.note, custom_pause_windows: recorded.custom_pause_windows,
           custom_supplements: recorded.custom_supplements, created_at: recorded.created_at,
           updated_at: recorded.updated_at, recurring_id: recorded.recurring_id,

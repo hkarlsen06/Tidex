@@ -41,7 +41,8 @@ extension DashboardViewModel {
     at referenceDate: Date = Date()
   ) -> ShiftWithComputations {
     let snapshot = (shift.shift.user_id ?? cachedUserId).flatMap { userId in  // swiftlint:disable:this explicit_type_interface line_length
-      snapshotsRepository.snapshotForDate(shift.shiftDate, userId: userId, jobId: shift.shift.job_id)
+      snapshotsRepository.snapshotForDate(
+        shift.shiftDate, userId: userId, jobId: shift.shift.job_id)
     }
     return ClockSessionRules.shiftSoFar(shift, snapshot: snapshot, at: referenceDate)
   }
@@ -70,7 +71,8 @@ extension DashboardViewModel {
         requestedJobId: resolvedJobId
       )
     } catch {
-      dashboardViewModelLogger.info("Clock in requires pay setup before starting a temporary session")
+      dashboardViewModelLogger.info(
+        "Clock in requires pay setup before starting a temporary session")
       return
     }
 
@@ -161,7 +163,7 @@ extension DashboardViewModel {
       jobId: resolvedJobId,
       shiftDate: shiftDate,
       startTime: Self.timeString(from: start),
-      endTime: Self.timeString(from: end),
+      endTime: ClockSessionRules.endTimeString(from: end, start: Self.timeString(from: start)),
       customSupplements: nil,
       creationMethod: "clock"
     )
@@ -237,7 +239,8 @@ extension DashboardViewModel {
       Haptics.play(.success)
       return true
     } catch {
-      dashboardViewModelLogger.error("❌ Failed to complete clock pay setup: \(error.localizedDescription)")
+      dashboardViewModelLogger.error(
+        "❌ Failed to complete clock pay setup: \(error.localizedDescription)")
       return false
     }
   }

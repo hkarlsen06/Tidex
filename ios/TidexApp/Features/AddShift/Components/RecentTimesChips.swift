@@ -93,12 +93,11 @@ struct RecentTimesChips: View {
     var counts: [String: (startTime: String, endTime: String, count: Int)] = [:]
 
     for shift in shifts {
-      let key = "\(shift.start_time)-\(shift.end_time)"
-      if let existing = counts[key] {
-        counts[key] = (shift.start_time, shift.end_time, existing.count + 1)
-      } else {
-        counts[key] = (shift.start_time, shift.end_time, 1)
-      }
+      // A midnight end counts as 24:00, whether the shift stored 00:00 or 24:00.
+      let start = String(shift.start_time.prefix(5))
+      let end = ShiftSchedule.storedEndTime(String(shift.end_time.prefix(5)), start: start)
+      let key = "\(start)-\(end)"
+      counts[key] = (start, end, (counts[key]?.count ?? 0) + 1)
     }
 
     // Convert to array and sort by count (most used first)

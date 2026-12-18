@@ -289,35 +289,26 @@ extension OvertimeRateSheet {
       identifier: "overtime-rate.all-day")
   }
 
+  /// Typed fields, so an end of 24:00 can be written. The end field shows midnight as 24:00.
   @ViewBuilder
   private var timeRows: some View {
     PaySettingsRowDivider()
-    timeRow(.commonStart, minutes: \.start, identifier: "overtime-rate.start")
-    PaySettingsRowDivider()
-    timeRow(.commonEnd, minutes: \.end, identifier: "overtime-rate.end")
-  }
-
-  private func timeRow(
-    _ title: LocalizedStringResource, minutes: WritableKeyPath<OvertimeRate, Int>,
-    identifier: String
-  ) -> some View {
-    PaySettingsRow(title: title) {
-      DatePicker(
-        String(localized: title),
-        selection: Binding(
-          get: { Self.date(minutes: rate[keyPath: minutes]) },
-          set: { date in
-            let value = Self.minutes(of: date)
-            // An end at midnight is the end of the day.
-            rate[keyPath: minutes] =
-              minutes == \.end && value == 0 ? OvertimeRate.dayMinutes : value
-          }),
-        displayedComponents: .hourAndMinute
-      )
-      .labelsHidden()
-      .tint(.tidexBlueText)
-      .accessibilityIdentifier(identifier)
-    }
+    TimeRangePicker(
+      startTime: Binding(
+        get: { Self.date(minutes: rate.start) },
+        set: { if let date = $0 { rate.start = Self.minutes(of: date) } }),
+      endTime: Binding(
+        get: { Self.date(minutes: rate.end) },
+        set: { date in
+          guard let date else { return }
+          let value = Self.minutes(of: date)
+          // An end at midnight is the end of the day.
+          rate.end = value == 0 ? OvertimeRate.dayMinutes : value
+        }),
+      showsRecentTimeChips: false
+    )
+    .padding(.horizontal, Spacing.md)
+    .padding(.vertical, Spacing.sm)
   }
 
   private func toggleRow(

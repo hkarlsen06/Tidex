@@ -184,9 +184,10 @@ struct CountdownFormatter {
   private static func parseShiftDateTime(date: String, time: String, crossesMidnight: Bool = false)
     -> Date?
   {
-    let dateFormatter = FormatterCache.shiftDateTimeFormatter(timeZone: Date.localTimeZone)
-    let dateTimeString = "\(date) \(time)"
-    guard var result = dateFormatter.date(from: dateTimeString) else { return nil }
+    guard
+      var result = FormatterCache.shiftDateTime(
+        date: date, time: time, timeZone: Date.localTimeZone)
+    else { return nil }
 
     // If shift crosses midnight, add one day to the end time
     if crossesMidnight {

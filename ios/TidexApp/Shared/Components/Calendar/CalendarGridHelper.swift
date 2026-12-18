@@ -184,10 +184,12 @@ enum CalendarGridHelper {
 
   /// Spoken time range for a stored shift ("HH:mm:ss" times).
   static func shiftTimesAccessibilityText(startTime: String, endTime: String) -> String {
-    timeRangeAccessibilityText(
+    // An end at midnight is 24:00 on the same day, also when an older entry stored 00:00.
+    let end = ShiftCardFormatter.closingTime(endTime)
+    return timeRangeAccessibilityText(
       start: formatTime(startTime),
-      end: formatTime(endTime),
-      crossesMidnight: timeToMinutes(endTime) <= timeToMinutes(startTime)
+      end: formatTime(end),
+      crossesMidnight: end != "24:00" && timeToMinutes(endTime) <= timeToMinutes(startTime)
     )
   }
 

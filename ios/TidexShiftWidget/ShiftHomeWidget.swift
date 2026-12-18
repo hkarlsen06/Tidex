@@ -754,7 +754,8 @@ internal struct ShiftWidgetProviderHelper {
       date: now,
       shiftDate: formattedDate,
       startTime: shift.startTime,
-      endTime: shift.endTime,
+      // A shift that ends at midnight ends at 24:00, also when an older entry stored 00:00.
+      endTime: shift.endTime.hasPrefix("00:00") ? "24:00" : shift.endTime,
       netEarnings: formattedEarnings,
       salute: salute,
       hasShift: true,

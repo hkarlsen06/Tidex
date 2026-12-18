@@ -59,7 +59,8 @@ struct SharedShiftInterval: Equatable, Sendable {
 
   func datedTimeRange(in zone: TimeZone = .current, locale: Locale = .current) -> String {
     let calendar = Calendar.gregorian(in: zone)
-    return calendar.isDate(start, inSameDayAs: end)
+    // A shift that ends at midnight ends at 24:00 on its own day, not at 00:00 on the next.
+    return calendar.isDate(start, inSameDayAs: end) || endsAtMidnight(in: zone)
       ? dateLabel(in: zone, locale: locale) + " " + timeRange(in: zone, locale: locale)
       : dateLabel(in: zone, locale: locale) + " " + clock(start, in: zone, locale: locale)
         + " – " + dateLabel(end, in: zone, locale: locale) + " "
@@ -77,7 +78,9 @@ struct SharedShiftInterval: Equatable, Sendable {
   {
     let calendar = Calendar.gregorian(in: zone)
     let otherCalendar = Calendar.gregorian(in: other)
-    let sameDates = [start, end].allSatisfy { date in
+    // A 24:00 end belongs to the day before it.
+    let shownEnd = endsAtMidnight(in: zone) ? end.addingTimeInterval(-1) : end
+    let sameDates = [start, shownEnd].allSatisfy { date in
       calendar.dateComponents([.year, .month, .day], from: date)
         == otherCalendar.dateComponents([.year, .month, .day], from: date)
     }
@@ -85,7 +88,7 @@ struct SharedShiftInterval: Equatable, Sendable {
     var style = Date.FormatStyle().day().month(.abbreviated).locale(locale)
     style.calendar = calendar
     style.timeZone = zone
-    if calendar.isDate(start, inSameDayAs: end) {
+    if calendar.isDate(start, inSameDayAs: shownEnd) {
       return start.formatted(style) + " " + timeRange(in: zone, locale: locale)
     }
     return start.formatted(style) + " " + clock(start, in: zone, locale: locale)

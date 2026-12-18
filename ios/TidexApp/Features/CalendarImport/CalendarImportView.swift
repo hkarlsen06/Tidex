@@ -276,9 +276,13 @@ internal struct CalendarImportView: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
             : AnyLayout(HStackLayout(spacing: Spacing.xs))
           detailLayout {
-            Text(shift.start..<shift.end, format: .interval.hour().minute())
-              .monospacedDigit()
-              .layoutPriority(1)
+            // From the stored times, so a shift that ends at midnight reads 24:00.
+            Text(
+              verbatim: ShiftCardFormatter.localizedTimeRange(
+                start: shift.startTime, end: shift.endTime, locale: .appLocale)
+            )
+            .monospacedDigit()
+            .layoutPriority(1)
             if let title = shift.title {
               Text(verbatim: title)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)

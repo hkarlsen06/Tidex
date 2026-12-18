@@ -42,10 +42,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     Self.shared = self
   }
 
-  private func shiftDateTimeFormatter() -> DateFormatter {
-    FormatterCache.shiftDateTimeFormatter(timeZone: .current)
-  }
-
   private func minutes(from time: String) -> Int? {
     let parts = time.split(separator: ":").compactMap { Int($0) }
     guard parts.count >= 2 else { return nil }
@@ -437,13 +433,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   }
 
   private func shiftDateRange(for shift: StoredShift) -> (startDate: Date, endDate: Date)? {
-    let formatter = shiftDateTimeFormatter()
-
-    guard let startDate = formatter.date(from: "\(shift.shiftDate) \(shift.startTime)") else {
+    guard let startDate = FormatterCache.shiftDateTime(date: shift.shiftDate, time: shift.startTime)
+    else {
       return nil
     }
 
-    var endDate = formatter.date(from: "\(shift.shiftDate) \(shift.endTime)") ?? startDate
+    var endDate =
+      FormatterCache.shiftDateTime(date: shift.shiftDate, time: shift.endTime) ?? startDate
     if isCrossMidnight(startTime: shift.startTime, endTime: shift.endTime) {
       endDate = Calendar.gregorianCurrent.date(byAdding: .day, value: 1, to: endDate) ?? endDate
     }
@@ -470,7 +466,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     return attributes.shiftDate != shift.shiftDate
       || attributes.startTime != shift.startTime
-      || attributes.endTime != shift.endTime
+      || attributes.endTime != ShiftCardFormatter.closingTime(shift.endTime)
       || !doublesMatch(attributes.hourlyWage, shift.hourlyWage)
       || !doublesMatch(attributes.supplementRatePerHour, shift.supplementRatePerHour)
       || !doublesMatch(attributes.totalGrossEstimate, shift.totalGrossEstimate)
@@ -505,7 +501,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
       shiftId: shift.shiftId,
       shiftDate: shift.shiftDate,
       startTime: shift.startTime,
-      endTime: shift.endTime,
+      endTime: ShiftCardFormatter.closingTime(shift.endTime),
       hourlyWage: shift.hourlyWage,
       supplementRatePerHour: shift.supplementRatePerHour,
       totalGrossEstimate: shift.totalGrossEstimate,

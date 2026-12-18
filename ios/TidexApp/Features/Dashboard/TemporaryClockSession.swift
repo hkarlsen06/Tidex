@@ -35,6 +35,11 @@ enum ClockSessionRules {  // swiftlint:disable:this explicit_acl explicit_top_le
     date.toHourMinuteString()
   }
 
+  /// The end to store for a shift that ends at `date`: 24:00 when it ends at midnight, like Add Shift.
+  static func endTimeString(from date: Date, start: String) -> String {  // swiftlint:disable:this explicit_acl
+    ShiftSchedule.storedEndTime(timeString(from: date), start: String(start.prefix(5)))  // swiftlint:disable:this no_magic_numbers
+  }
+
   /// Shifts store only HH:mm start and end times, so a clocked shift must end within 24 hours.
   static let maxClockDuration: TimeInterval = 24 * 60 * 60  // swiftlint:disable:this explicit_acl no_magic_numbers
 

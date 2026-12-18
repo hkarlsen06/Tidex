@@ -359,7 +359,7 @@ extension ShiftDetailsSheet {
   }
 
   func formatPauseWindow(_ window: PauseWindow) -> String {
-    "\(window.start) – \(window.end)"
+    "\(window.start) – \(ShiftCardFormatter.closingTime(window.end))"
   }
 
   func durationMinutes(for window: PauseWindow) -> Int {

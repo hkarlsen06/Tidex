@@ -298,7 +298,8 @@ final class ShiftReminderScheduler {
     // Body: "Today/Tomorrow at {start}-{end}"
     let dayText = formatDayText(for: shift.shiftDate, relativeTo: referenceDate)
     let atTime = String(localized: .notificationAtTime)
-    content.body = "\(dayText) \(atTime) \(shift.startTime)-\(shift.endTime)"
+    content.body =
+      "\(dayText) \(atTime) \(shift.startTime)-\(ShiftCardFormatter.closingTime(shift.endTime))"
 
     // Sound
     content.sound = UNNotificationSound(named: UNNotificationSoundName("tidex_notification.caf"))
@@ -379,7 +380,8 @@ final class ShiftReminderScheduler {
     }
 
     // Mixed hours and minutes
-    return "\(hours) \(String(localized: .commonHoursShort)) \(mins) \(String(localized: .commonMinShort))"
+    return
+      "\(hours) \(String(localized: .commonHoursShort)) \(mins) \(String(localized: .commonMinShort))"
   }
 
   /// Get stored shifts from App Group UserDefaults

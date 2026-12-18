@@ -31,7 +31,7 @@ extension SyncConflictRow {
   }
 
   private static func timeRange(_ start: String, _ end: String) -> String {
-    "\(start.prefix(5)) - \(end.prefix(5))"
+    "\(start.prefix(5)) - \(ShiftCardFormatter.closingTime(end))"
   }
 
   internal static func make(job: LocalJob) -> Self {
@@ -91,7 +91,8 @@ extension SyncConflictRow {
       kind: .payrollAdjustment, entityId: adjustment.id,
       title: label.isEmpty ? String(localized: .syncConflictsAdjustmentTitle) : label,
       detail: join([
-        CurrencyConfig.format(adjustment.amount, currency: adjustment.currency, includeDecimals: true),
+        CurrencyConfig.format(
+          adjustment.amount, currency: adjustment.currency, includeDecimals: true),
         adjustment.payoutDate.formatted(date: .abbreviated, time: .omitted),
       ]),
       hasServerVersion: adjustment.conflictServerSnapshot != nil)

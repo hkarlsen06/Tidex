@@ -20,10 +20,10 @@ private struct PauseWindowDraft: Identifiable, Equatable {
 
   func toPauseWindow() -> PauseWindow? {
     guard let startTime, let endTime else { return nil }
+    let start = startTime.toHourMinuteString()
+    // A break that ends at midnight is saved as 24:00, like a shift.
     return PauseWindow(
-      start: startTime.toHourMinuteString(),
-      end: endTime.toHourMinuteString()
-    )
+      start: start, end: ShiftSchedule.storedEndTime(endTime.toHourMinuteString(), start: start))
   }
 
   var durationMinutes: Int? {
@@ -174,7 +174,7 @@ struct CustomPauseWindowsEditorSheet: View {
     }
     return String(
       localized: .calendarAccessibilityTimeRange(
-        start.toHourMinuteString(), end.toHourMinuteString()))
+        start.toHourMinuteString(), ShiftCardFormatter.closingTime(end.toHourMinuteString())))
   }
 
   private var draftsList: some View {

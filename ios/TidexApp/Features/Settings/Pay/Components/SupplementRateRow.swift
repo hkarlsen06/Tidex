@@ -28,10 +28,12 @@ extension SupplementRate {
     case .holidayShift: return String(localized: .settingsPaySupplementsWholeShift)
     case .holidayEve: return String(localized: .settingsPaySupplementsFromTime(rule.from))
     case .other:
-      if let before = rule.shiftStartBefore, rule.from == "00:00", rule.to == "24:00" {
+      if let before = rule.shiftStartBefore, rule.from == "00:00",
+        ShiftCardFormatter.closingTime(rule.to) == "24:00"
+      {
         return String(localized: .settingsPaySupplementsStartBefore(before))
       }
-      return "\(rule.from)–\(rule.to)"
+      return "\(rule.from)–\(ShiftCardFormatter.closingTime(rule.to))"
     }
   }
 }
@@ -147,7 +149,9 @@ private struct SupplementDatesSheet: View {
       if (rule.dates != nil || rule.shiftStartDates != nil) && Set(rule.days) != Set(1...7) {
         Text(OnboardingSupplementRule(from: rule).spokenDaysDescription)
       }
-      if let before = rule.shiftStartBefore, rule.from != "00:00" || rule.to != "24:00" {
+      if let before = rule.shiftStartBefore,
+        rule.from != "00:00" || ShiftCardFormatter.closingTime(rule.to) != "24:00"
+      {
         Text(.settingsPaySupplementsStartBefore(before))
       }
       dates(rule.shiftStartDates, heading: .settingsPaySupplementsStartDates)

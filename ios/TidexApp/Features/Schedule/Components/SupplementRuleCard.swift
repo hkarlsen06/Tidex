@@ -141,7 +141,9 @@ struct ShiftSupplementRuleCard: View {
 
   /// Spoken time range, for example "21:00 to 06:00".
   private var timeRangeDescription: String {
-    String(localized: .calendarAccessibilityTimeRange(rule.from, rule.to))
+    String(
+      localized: .calendarAccessibilityTimeRange(rule.from, ShiftCardFormatter.closingTime(rule.to))
+    )
   }
 
   private var badgeTitle: LocalizedStringResource {
@@ -168,7 +170,7 @@ struct ShiftSupplementRuleCard: View {
     layout {
       VStack(alignment: .leading, spacing: Spacing.xs) {
         badges
-        Text(verbatim: "\(rule.from) – \(rule.to)")
+        Text(verbatim: "\(rule.from) – \(ShiftCardFormatter.closingTime(rule.to))")
           .font(.tidexBodyMedium)
           .foregroundStyle(Color.tidexTextPrimary)
           .environment(\.layoutDirection, .leftToRight)
@@ -246,8 +248,8 @@ struct SupplementRuleEditorSheet: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @ScaledMetric(relativeTo: .subheadline) private var quickChoiceWidth: CGFloat = 96
-  @State private var fromTime = Date()  // swiftlint:disable:this explicit_type_interface
-  @State private var toTime = Date()  // swiftlint:disable:this explicit_type_interface
+  @State private var fromTime: Date?
+  @State private var toTime: Date?
   @State private var supplementType: CustomSupplementRuleWithId.SupplementType = .fixed
   @State private var value: Double = 45
   @State private var valueInputText: String = ""
@@ -293,35 +295,31 @@ struct SupplementRuleEditorSheet: View {
 
     // Initialize state from the rule being edited, or from the suggestion being added
     if let existingRule = rule ?? prefill {
-      _fromTime = State(initialValue: parseTime(existingRule.from) ?? Date())
-      _toTime = State(initialValue: parseTime(existingRule.to) ?? Date())
+      _fromTime = State(initialValue: parseTime(existingRule.from))
+      _toTime = State(initialValue: parseTime(existingRule.to))
       _supplementType = State(initialValue: existingRule.supplementType)
       _value = State(initialValue: existingRule.value)
       _addsOnTop = State(initialValue: existingRule.combination.isAddsOnTop)
     } else {
       // Defaults for new rule
-      _fromTime = State(initialValue: parseTime("21:00") ?? Date())
-      _toTime = State(initialValue: parseTime("06:00") ?? Date())
+      _fromTime = State(initialValue: parseTime("21:00"))
+      _toTime = State(initialValue: parseTime("06:00"))
       _supplementType = State(initialValue: .fixed)
       _value = State(initialValue: defaultValue(for: .fixed))
     }
   }
 
   private func parseTime(_ timeString: String) -> Date? {
-    // A picker holds a time of day, so 24:00 shows as midnight.
+    // The fields hold a time of day; the end field shows midnight as 24:00.
     let clock = timeString.hasPrefix("24:00") ? "00:00" : String(timeString.prefix(5))
     return FormatterCache.hourMinuteFormatter().date(from: clock)
   }
 
-  /// The end time to store. A rule that ended at 24:00 keeps it when the picker stays at midnight.
-  private var savedToTime: String {
-    let picked = formatTime(toTime)
-    guard picked == "00:00", seed?.to.hasPrefix("24:00") == true else { return picked }
-    return "24:00"
-  }
-
-  private func formatTime(_ date: Date) -> String {
-    date.toHourMinuteString()
+  /// The end time to store. An end at midnight is 24:00, and a rule from 00:00 to 24:00 covers the
+  /// whole day.
+  private func savedToTime(_ toTime: Date) -> String {
+    let picked = toTime.toHourMinuteString()
+    return picked == "00:00" ? "24:00" : picked
   }
 
   private func defaultValue(for type: CustomSupplementRuleWithId.SupplementType) -> Double {
@@ -341,7 +339,7 @@ struct SupplementRuleEditorSheet: View {
   }
 
   private var canSave: Bool {
-    value > 0
+    value > 0 && fromTime != nil && toTime != nil
   }
 
   var body: some View {
@@ -387,30 +385,9 @@ struct SupplementRuleEditorSheet: View {
         .font(.tidexLabel)
         .foregroundStyle(Color.tidexTextSecondary)
 
-      stackedAtAccessibilitySizes(spacing: Spacing.md) {
-        timeControl(.onboardingSupplementsFrom, selection: $fromTime)
-        timeControl(.onboardingSupplementsTo, selection: $toTime)
-      }
+      // Typed fields, so an end of 24:00 can be written.
+      TimeRangePicker(startTime: $fromTime, endTime: $toTime, showsRecentTimeChips: false)
     }
-  }
-
-  private func timeControl(_ label: LocalizedStringResource, selection: Binding<Date>) -> some View
-  {
-    VStack(alignment: .leading, spacing: Spacing.xxs) {
-      Text(label)
-        .font(.tidexCaptionRegular)
-        .foregroundStyle(Color.tidexTextMuted)
-        .accessibilityHidden(true)
-      DatePicker(
-        String(localized: label), selection: selection, displayedComponents: .hourAndMinute
-      )
-      .datePickerStyle(.compact)
-      .labelsHidden()
-      .tint(.tidexBlueText)
-    }
-    .frame(maxWidth: .infinity)
-    .padding(Spacing.sm)
-    .background(Color.tidexSurfaceSecondary, in: .rect(cornerRadius: CornerRadius.md))
   }
 
   // MARK: - Type Section
@@ -727,12 +704,13 @@ struct SupplementRuleEditorSheet: View {
   }
 
   private func saveRule() {
+    guard let fromTime, let toTime else { return }
     UINotificationFeedbackGenerator().notificationOccurred(.success)
 
     var newRule = CustomSupplementRuleWithId(
       id: rule?.id ?? UUID().uuidString,
-      from: formatTime(fromTime),
-      to: savedToTime,
+      from: fromTime.toHourMinuteString(),
+      to: savedToTime(toTime),
       rate: supplementType == .fixed ? value : nil,
       percent: supplementType == .percent ? value : nil,
       isCustom: true,

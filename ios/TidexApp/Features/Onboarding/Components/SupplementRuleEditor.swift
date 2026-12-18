@@ -385,8 +385,8 @@ extension SupplementRuleEditor {
     Binding(
       get: { parseSupplementTime(editedRule.toTime) },
       set: { newValue in
-        // The picker can't show 24:00, so an end at midnight saves as 24:00 and a rule from 00:00
-        // covers the whole day.
+        // The end field shows midnight as 24:00 and it saves as 24:00, so a rule from 00:00 covers
+        // the whole day.
         let time = formatSupplementTime(newValue)
         editedRule.toTime = time == "00:00" ? "24:00" : time
       }

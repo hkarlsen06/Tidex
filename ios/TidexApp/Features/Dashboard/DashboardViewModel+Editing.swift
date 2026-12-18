@@ -103,7 +103,7 @@ extension DashboardViewModel {
       shiftId: shift.id,
       shiftDate: shift.shiftDate,
       startTime: String(shift.startTime.prefix(5)),  // swiftlint:disable:this no_magic_numbers
-      endTime: Self.timeString(from: now),
+      endTime: ClockSessionRules.endTimeString(from: now, start: shift.startTime),
       isVirtualShiftConversion: shift.isVirtual,
       recurringId: shift.shift.recurring_id,
       originalDate: shift.shiftDate,
@@ -129,7 +129,7 @@ extension DashboardViewModel {
       shiftId: shift.id,
       shiftDate: shift.shift_date,
       startTime: String(shift.start_time.prefix(5)),  // swiftlint:disable:this no_magic_numbers
-      endTime: Self.timeString(from: now),
+      endTime: ClockSessionRules.endTimeString(from: now, start: shift.start_time),
       isVirtualShiftConversion: false,
       recurringId: nil,
       originalDate: shift.shift_date,

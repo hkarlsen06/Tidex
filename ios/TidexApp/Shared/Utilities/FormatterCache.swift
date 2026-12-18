@@ -86,6 +86,16 @@ enum FormatterCache {
     }
   }
 
+  /// The instant of `time` on `date`. A strict formatter has no hour 24, so 24:00 is read as midnight
+  /// at the end of that day.
+  static func shiftDateTime(date: String, time: String, timeZone: TimeZone = .current) -> Date? {
+    let formatter = shiftDateTimeFormatter(timeZone: timeZone)
+    guard time.hasPrefix("24:00") else { return formatter.date(from: "\(date) \(time)") }
+    return formatter.date(from: "\(date) 00:00").flatMap {
+      Calendar.gregorian(in: timeZone).date(byAdding: .day, value: 1, to: $0)
+    }
+  }
+
   static func weekdayFormatter(locale: Locale = .appLocale) -> DateFormatter {
     cached("tidex.weekdayFormatter.\(locale.identifier)") {
       let formatter = DateFormatter()

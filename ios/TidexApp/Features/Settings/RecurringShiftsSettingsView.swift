@@ -105,14 +105,15 @@ struct RecurringShiftsSettingsView: View {
       details.append(String(localized: .settingsRecurringShiftsExcludedCount(exclusionCount)))
     }
 
+    let endTime = ShiftCardFormatter.closingTime(recurring.cleanEndTime)
     let timeRange = String(
-      localized: .calendarAccessibilityTimeRange(recurring.cleanStartTime, recurring.cleanEndTime))
+      localized: .calendarAccessibilityTimeRange(recurring.cleanStartTime, endTime))
 
     return Button {
       recurringShiftToEdit = recurring
     } label: {
       VStack(alignment: .leading, spacing: Spacing.xxs) {
-        Text(verbatim: "\(recurring.cleanStartTime) – \(recurring.cleanEndTime)")
+        Text(verbatim: "\(recurring.cleanStartTime) – \(endTime)")
           .font(.tidexBodyMedium)
           .foregroundStyle(Color.tidexTextPrimary)
           .monospacedDigit()

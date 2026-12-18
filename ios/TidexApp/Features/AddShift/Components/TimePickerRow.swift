@@ -424,7 +424,8 @@ struct TimeRangePicker: View {
   private var activeRangeId: String? {
     guard let start = startTime, let end = endTime else { return nil }
     let startHHmm = start.toHourMinuteString()
-    let endHHmm = end.toHourMinuteString()
+    // Chips store a midnight end as 24:00.
+    let endHHmm = ShiftSchedule.storedEndTime(end.toHourMinuteString(), start: startHHmm)
     return "\(startHHmm)-\(endHHmm)"
   }
 
