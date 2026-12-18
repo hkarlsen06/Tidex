@@ -97,7 +97,7 @@ function Editor({ open, rule, currency, onSave, onCancel }: SupplementRuleEditor
         <Group title={t("onboarding.supplements.timeLabel")}>
           <div className="time-field-pair">
             <TimeField label={t("onboarding.supplements.from")} value={draft.fromTime || null} onValueChange={(v) => patch({ fromTime: v ?? "" })} />
-            <TimeField label={t("onboarding.supplements.to")} value={draft.toTime || null} onValueChange={(v) => patch({ toTime: v ?? "" })} />
+            <TimeField label={t("onboarding.supplements.to")} value={draft.toTime === "24:00" ? "00:00" : draft.toTime || null} onValueChange={(v) => patch({ toTime: v ?? "" })} />
           </div>
         </Group>
 

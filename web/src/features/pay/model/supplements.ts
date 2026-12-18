@@ -60,6 +60,8 @@ export function supplementDraftFromRule(rule: SupplementRule): SupplementRuleDra
 }
 
 const asHHMM = (time: string) => time as SupplementRule["from"];
+/** A time field can't show 24:00, so an end at midnight saves as 24:00 and a rule from 00:00 covers the whole day. */
+const endHHMM = (time: string) => asHHMM(time === "00:00" ? "24:00" : time);
 
 /** Keys with an undefined value never reach the server (it rejects null and wants omitted keys). */
 function omitUndefined<T extends object>(value: T): T {
@@ -71,7 +73,7 @@ export function supplementDraftToRule(draft: SupplementRuleDraft): SupplementRul
   return omitUndefined<SupplementRule>({
     days: [...new Set(draft.days)].sort((a, b) => a - b),
     from: asHHMM(draft.fromTime),
-    to: asHHMM(draft.toTime),
+    to: endHHMM(draft.toTime),
     rate: draft.type === "fixed" ? draft.value : undefined,
     percent: draft.type === "percent" ? draft.value : undefined,
     stackingGroup: source?.stackingGroup,
@@ -104,7 +106,7 @@ export function setDraftCombination(draft: SupplementRuleDraft, combination: Sup
     : omitUndefined<SupplementRule>({
         days: [...draft.days].sort((a, b) => a - b),
         from: asHHMM(draft.fromTime),
-        to: asHHMM(draft.toTime),
+        to: endHHMM(draft.toTime),
         rate: draft.type === "fixed" ? draft.value : undefined,
         percent: draft.type === "percent" ? draft.value : undefined,
       });
