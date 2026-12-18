@@ -86,6 +86,7 @@ import type * as lib_shared_payroll_supplementStacking from "../lib/shared/payro
 import type * as lib_shared_payroll_tax from "../lib/shared/payroll/tax.js";
 import type * as lib_shared_payroll_totals from "../lib/shared/payroll/totals.js";
 import type * as lib_shared_payroll_types from "../lib/shared/payroll/types.js";
+import type * as lib_shared_payroll_wageAddition from "../lib/shared/payroll/wageAddition.js";
 import type * as lib_shared_recurring_types from "../lib/shared/recurring/types.js";
 import type * as lib_shared_recurring_utils from "../lib/shared/recurring/utils.js";
 import type * as lib_shared_timeUtils from "../lib/shared/timeUtils.js";
@@ -219,6 +220,7 @@ declare const fullApi: ApiFromModules<{
   "lib/shared/payroll/tax": typeof lib_shared_payroll_tax;
   "lib/shared/payroll/totals": typeof lib_shared_payroll_totals;
   "lib/shared/payroll/types": typeof lib_shared_payroll_types;
+  "lib/shared/payroll/wageAddition": typeof lib_shared_payroll_wageAddition;
   "lib/shared/recurring/types": typeof lib_shared_recurring_types;
   "lib/shared/recurring/utils": typeof lib_shared_recurring_utils;
   "lib/shared/timeUtils": typeof lib_shared_timeUtils;
