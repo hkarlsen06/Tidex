@@ -548,8 +548,10 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
   ) -> some View {
     let segment = supplement.segment  // swiftlint:disable:this explicit_type_interface
     return EarningsSupplementBreakdownDetailCard(
-      title: supplement.isOvertime ? String(localized: .shiftsOvertimeLabel) : nil,
-      timeRange: segment.timeRange,
+      title: supplement.isOvertime
+        ? String(localized: .shiftsOvertimeLabel)
+        : segment.isWageAddition ? String(localized: .shiftsWageAddition) : nil,
+      timeRange: segment.isWageAddition ? nil : segment.timeRange,
       hoursAndRate:
         "\(formatHoursValue(supplement.hours)) × \(CurrencyConfig.formatRate(supplement.rate, currency: currency))",
       amount: formatCurrency(supplement.amount, currency: currency)
@@ -618,9 +620,12 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
     case .supplement:
       if let segment = part.supplementSegment {
         EarningsBreakDeductionDetailCard(
-          title: String(localized: .shiftsBreakDeductionPartSupplement),
+          title: String(
+            localized: segment.isWageAddition
+              ? .shiftsWageAddition : .shiftsBreakDeductionPartSupplement),
           amount: "−\(formatCurrency(part.amount, currency: currency))",
-          detailTitle: segment.timeRange,
+          detailTitle: segment.isWageAddition
+            ? String(localized: .shiftsBreakDeduction) : segment.timeRange,
           detailValue:
             "\(formatHoursValue(part.hours)) × \(CurrencyConfig.formatRate(segment.rate, currency: currency))",
           valueColor: .tidexTextPrimary,

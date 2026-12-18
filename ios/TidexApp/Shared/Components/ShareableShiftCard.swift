@@ -275,7 +275,7 @@ struct ShareableShiftCard: View {
     VStack(spacing: Spacing.xxxs) {
       // Time range and hours × rate
       HStack {
-        Text(segmentTimeRange(segment))
+        Text(verbatim: segment.isWageAddition ? "" : segmentTimeRange(segment))
           .font(.tidexSubheadline)
           .foregroundStyle(Color.tidexTextPrimary)
           .environment(\.layoutDirection, .leftToRight)
@@ -291,9 +291,13 @@ struct ShareableShiftCard: View {
 
       // Supplement label and amount
       HStack {
-        Text(segment.isOvertime ? .shiftsOvertimeLabel : .shiftsSupplementLabel)
-          .font(.tidexLabelStrong)
-          .foregroundStyle(Color.tidexTextPrimary)
+        Text(
+          segment.isOvertime
+            ? .shiftsOvertimeLabel
+            : segment.isWageAddition ? .shiftsWageAddition : .shiftsSupplementLabel
+        )
+        .font(.tidexLabelStrong)
+        .foregroundStyle(Color.tidexTextPrimary)
 
         Spacer()
 

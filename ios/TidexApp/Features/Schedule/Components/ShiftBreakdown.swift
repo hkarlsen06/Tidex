@@ -15,8 +15,16 @@ struct SupplementSegment: Identifiable, Equatable {
 
   var id: String { "\(fromMin)-\(toMin)-\(rate)-\(isOvertime)-\(group)" }
 
-  /// Rows by time, then rate, then id, as the payout sheet lists them.
+  /// The own-wage addition over the agreement's table rate, shown as «Fast tillegg».
+  var isWageAddition: Bool { group == SupplementPart.wageAdditionGroup }
+
+  /// The payout sheet's merge key: the wage addition by rate alone, as its times follow each shift.
+  var payoutKey: String { isWageAddition ? "\(group)-\(rate)" : id }
+
+  /// The wage addition first, as it spans the shift, then rows by time, rate and id, as the
+  /// payout sheet lists them.
   static func isOrderedBefore(_ lhs: Self, _ rhs: Self) -> Bool {
+    if lhs.isWageAddition != rhs.isWageAddition { return lhs.isWageAddition }
     if lhs.fromMin != rhs.fromMin { return lhs.fromMin < rhs.fromMin }
     if lhs.toMin != rhs.toMin { return lhs.toMin < rhs.toMin }
     if lhs.rate != rhs.rate { return lhs.rate < rhs.rate }
@@ -52,7 +60,8 @@ struct SupplementSegment: Identifiable, Equatable {
         open[lane] = result.count - 1
       }
     }
-    return result
+    // The wage addition spans the shift, so it leads; the rest keep their time order.
+    return result.filter(\.isWageAddition) + result.filter { !$0.isWageAddition }
   }
 
   /// Format minutes to display time (e.g., "21:00")

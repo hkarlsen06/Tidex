@@ -325,7 +325,7 @@
       )
       let snapshot = WageSnapshot(
         id: "design-wage", user_id: "design-preview", from_date: nil,
-        hourly_wage: 200, wage_level: nil, tariff_type_id: nil,
+        hourly_wage: 225, wage_level: nil, tariff_type_id: nil,
         supplements: SupplementRulesSnapshot(rules: [
           SupplementRule(days: [6], from: "18:00", to: "24:00", rate: 50),
           SupplementRule(days: [7], from: "00:00", to: "24:00", rate: 100),
@@ -339,7 +339,9 @@
           rules: OvertimeConfig.seededDefaults.rules),
         tax_enabled: false, tax_percentage: 0, break_enabled: true,
         break_method: "end_of_shift", break_threshold_hours: 0,
-        break_deduction_minutes: 30, created_at: nil
+        break_deduction_minutes: 30,
+        // An own wage 25 over the table rate, shown as «Fast tillegg».
+        wage_addition: 25, created_at: nil
       )
       return PayrollEngine.computeShiftsForMonth(
         .init(

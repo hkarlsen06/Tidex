@@ -218,9 +218,12 @@ extension ShiftDetailsSheet {
   private func breakDeductionSupplementCard(_ part: BreakDeductionPart) -> some View {
     if let segment = part.supplementSegment {
       EarningsBreakDeductionDetailCard(
-        title: String(localized: .shiftsBreakDeductionPartSupplement),
+        title: String(
+          localized: segment.isWageAddition
+            ? .shiftsWageAddition : .shiftsBreakDeductionPartSupplement),
         amount: "−\(formatCurrency(part.amount))",
-        detailTitle: segmentTimeRange(segment),
+        detailTitle: segment.isWageAddition
+          ? String(localized: .shiftsBreakDeduction) : segmentTimeRange(segment),
         detailValue: "\(formatHoursValue(part.hours)) × \(formatRate(segment.rate))",
         forcesLeftToRight: true
       )
@@ -324,7 +327,8 @@ extension ShiftDetailsSheet {
   @ViewBuilder
   private func supplementSegmentRow(_ segment: SupplementSegment) -> some View {
     EarningsSupplementBreakdownDetailCard(
-      timeRange: segmentTimeRange(segment),
+      title: segment.isWageAddition ? String(localized: .shiftsWageAddition) : nil,
+      timeRange: segment.isWageAddition ? nil : segmentTimeRange(segment),
       hoursAndRate: "\(formatHoursValue(segment.actualHours)) × \(formatRate(segment.rate))",
       amount: formatCurrency(segment.amount)
     )

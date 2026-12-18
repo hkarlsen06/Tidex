@@ -603,7 +603,7 @@ extension DashboardViewModel {
         key = "base"
 
       case .supplement:
-        key = "supplement-\(part.supplementSegment?.id ?? "\(part.rate ?? 0)")"
+        key = "supplement-\(part.supplementSegment?.payoutKey ?? "\(part.rate ?? 0)")"
       }
 
       if let existing = grouped[key] {
@@ -656,10 +656,11 @@ extension DashboardViewModel {
 
     var grouped: [String: SupplementSegment] = [:]
     for segment in segments {
-      let hours = (grouped[segment.id]?.actualHours ?? 0) + segment.actualHours
-      grouped[segment.id] = SupplementSegment(
-        fromMin: segment.fromMin, toMin: segment.toMin, rate: segment.rate, actualHours: hours,
-        isOvertime: segment.isOvertime, group: segment.group)
+      let first = grouped[segment.payoutKey] ?? segment
+      let hours = (grouped[segment.payoutKey]?.actualHours ?? 0) + segment.actualHours
+      grouped[segment.payoutKey] = SupplementSegment(
+        fromMin: first.fromMin, toMin: first.toMin, rate: first.rate, actualHours: hours,
+        isOvertime: first.isOvertime, group: first.group)
     }
 
     return grouped.values.sorted(by: SupplementSegment.isOrderedBefore).map { segment in
