@@ -1153,6 +1153,62 @@ function stackedSupplementsScenario(): Scenario {
   };
 }
 
+function wageAdditionScenario(): Scenario {
+  const shop = uuid(1201);
+  const ward = uuid(1202);
+  const retail = agreement("hk_retail");
+  const ks = agreement("ks_ch4_355");
+  const week = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"];
+  return {
+    name: "an own-wage addition shows as its own supplement and keeps gross",
+    user_settings: { theme: "system", payroll_day: 20 },
+    jobs: stored([
+      { id: shop, name: "Butikk", currency: "kr", is_default: true, sort_order: 0 },
+      { id: ward, name: "Avdeling", currency: "kr", is_default: false, sort_order: 1 },
+    ]),
+    wage_snapshots: stored([
+      {
+        id: uuid(1211),
+        job_id: shop,
+        hourly_wage: 290.14,
+        wage_addition: 18.5,
+        wage_level: 6,
+        tariff_type_id: "hk_retail",
+        supplements: { rules: retail.rules },
+        overtime: { ...retail.overtime, retainSupplements: true },
+        tax_enabled: false,
+        break_enabled: true,
+        break_method: "fixed_offset",
+        break_threshold_hours: 5.5,
+        break_deduction_minutes: 30,
+        break_offset_minutes: 150,
+      },
+      {
+        id: uuid(1212),
+        job_id: ward,
+        hourly_wage: 240,
+        wage_addition: -10,
+        tariff_type_id: "ks_ch4_355",
+        supplements: { rules: ks.rules },
+        overtime: ks.overtime,
+        tax_enabled: false,
+        break_enabled: false,
+      },
+    ]),
+    user_shifts: stored([
+      ...week.map((date, index) => ({ id: uuid(1221 + index), job_id: shop, shift_date: date, start_time: "15:00", end_time: "24:00" })),
+      { id: uuid(1231), job_id: shop, shift_date: "2026-12-12", start_time: "12:00", end_time: "20:00" },
+      { id: uuid(1232), job_id: ward, shift_date: "2026-12-12", start_time: "14:00", end_time: "23:00" },
+    ]),
+    recurring_shifts: [],
+    payroll_adjustments: [],
+    months: [{ year: 2026, month: 12 }],
+    statsMonths: [],
+    payoutMonths: [],
+    adjustmentCases: [],
+  };
+}
+
 export function buildPayEngineVectors() {
   const now = new Date(NOW);
   return {
@@ -1171,6 +1227,7 @@ export function buildPayEngineVectors() {
       dailyOvertimeScenario(),
       wholeDayRuleScenario(),
       stackedSupplementsScenario(),
+      wageAdditionScenario(),
     ].map((scenario) => scenarioVector(scenario, now)),
   };
 }

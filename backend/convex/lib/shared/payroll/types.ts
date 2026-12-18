@@ -178,6 +178,8 @@ export type WageSnapshot = {
   job_id?: string | null;
   from_date: string | null; // ISO date (YYYY-MM-DD) or NULL for baseline
   hourly_wage: number;
+  /** The part of `hourly_wage` over the agreement's table rate. Pay ignores it; display shows it as a supplement. */
+  wage_addition?: number | null;
   wage_level: number | null; // NULL = custom wage, NUMBER (1-9) = tariff level
   tariff_type_id: string | null; // e.g., "hk_retail", NULL for custom wage
   supplements: { rules: SupplementRule[] };

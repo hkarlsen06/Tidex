@@ -237,6 +237,9 @@ struct SupplementPart: Codable, Equatable, Hashable, Sendable {
   let rate: Double
   var overtime: Bool?
 
+  /// The group of the part that shows a positive own-wage addition apart from the table rate.
+  static let wageAdditionGroup = "wage-addition"
+
   var isOvertime: Bool { overtime == true }
 }
 

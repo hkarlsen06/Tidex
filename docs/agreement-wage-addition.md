@@ -14,8 +14,11 @@ level in its agreement period, in the job's currency per hour.
 - It can be negative, for a wage below the table. It is never 0: an entry at the table rate omits it.
 - Only entries with both `tariff_type_id` and `wage_level` carry it.
 - `hourly_wage` stays the whole wage, so `hourly_wage = round2(table rate + wage_addition)`. Both pay
-  engines price from `hourly_wage` and ignore `wage_addition`, so no engine changes and no payroll
-  revision gate. Older builds see a correct `hourly_wage` and ignore the key.
+  engines price from `hourly_wage`, so gross needs no payroll revision gate. Older builds see a
+  correct `hourly_wage` and ignore the key.
+- A positive addition shows as its own supplement, «Fast tillegg», with base pay at the table rate.
+  The engines split it out after overtime, so gross stays the same. A negative one stays in the base.
+  See **Own-wage addition** in [PAYROLL_ENGINE_SPEC.md](PAYROLL_ENGINE_SPEC.md).
 - It is a user choice. The agreement upkeep never changes it. A new agreement period carries it: the
   dated entry `tariffMaintenance:correctionProposal` prepares gets `round2(new rate + wage_addition)`
   and the same `wage_addition`. Users correct it if their local pay didn't follow the table.

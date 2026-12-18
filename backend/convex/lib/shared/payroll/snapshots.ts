@@ -15,6 +15,7 @@ export function toWageSnapshot(row: PaySnapshotRow): WageSnapshot {
     job_id: row.job_id ?? null,
     from_date: row.from_date ?? null,
     hourly_wage: row.hourly_wage,
+    ...(row.wage_addition == null ? {} : { wage_addition: row.wage_addition }),
     wage_level: row.wage_level ?? null,
     tariff_type_id: row.tariff_type_id ?? null,
     supplements: { rules: row.supplements?.rules ?? [] },

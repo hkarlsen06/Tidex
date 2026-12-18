@@ -667,6 +667,8 @@ struct SharingRPCWageSnapshot: Codable, Sendable {
   let breakDeductionMinutes: Int?
   /// For a `fixed_offset` break, minutes after the shift starts when the break begins.
   var breakOffsetMinutes: Double?
+  /// The part of `hourlyWage` over the agreement's table rate. Pay ignores it.
+  var wageAddition: Double?
 
   var effectiveTaxEnabled: Bool {
     taxEnabled ?? false

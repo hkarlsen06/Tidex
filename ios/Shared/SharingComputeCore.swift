@@ -243,7 +243,7 @@ enum SharingComputeCore {
       ) + ordered.filter { excludedIds.contains($0.id) }
     let visible = overtimeAdjusted.filter { shift in
       shift.shiftDate >= startDate && shift.shiftDate <= endDate
-    }
+    }.map { withWageAddition($0, context: context, mode: mode) }
 
     let sorted = visible.sorted(by: isInOutputOrder)
 
@@ -1526,5 +1526,63 @@ enum SharingComputeCore {
   private static func roundTo(_ value: Double, decimals: Int) -> Double {
     let precision = pow(10.0, Double(decimals))
     return round(value * precision) / precision
+  }
+}
+
+// MARK: - Wage addition
+
+extension SharingComputeCore {
+  /// Shows the shift's own-wage addition as a supplement, once overtime has read the whole wage.
+  fileprivate static func withWageAddition(
+    _ shift: SharingComputedShift, context: SharingPayrollContext, mode: SharingRPCMode
+  ) -> SharingComputedShift {
+    guard mode == .visible else { return shift }
+    let scoped = snapshotsForJob(jobId: shift.jobId, context: context)
+    guard let addition = snapshotForDate(shift.shiftDate, from: scoped)?.wageAddition,
+      addition > 0
+    else { return shift }
+    return SharingComputedShift(
+      id: shift.id, userId: shift.userId, jobId: shift.jobId, jobName: shift.jobName,
+      jobColor: shift.jobColor, shiftDate: shift.shiftDate, startTime: shift.startTime,
+      endTime: shift.endTime, customPauseWindows: shift.customPauseWindows,
+      customSupplements: shift.customSupplements, recurringId: shift.recurringId,
+      recurringAnchorWeekday: shift.recurringAnchorWeekday,
+      computed: withWageAdditionPart(shift.computed, addition: addition),
+      taxEnabled: shift.taxEnabled, taxPercentage: shift.taxPercentage,
+      calculationContext: shift.calculationContext)
+  }
+
+  /// Shows a positive wage addition as its own supplement instead of inside the base rate. Gross
+  /// stays the same; the addition moves from `basePay` to `supplementPay`. An addition below the
+  /// table rate stays in the base. Port of `withWageAdditionPart` in `@payroll`.
+  static func withWageAdditionPart(
+    _ computed: SharingComputedShiftComputed, addition: Double?
+  ) -> SharingComputedShiftComputed {
+    guard let addition, addition > 0 else { return computed }
+    let periods = computed.wagePeriods.map { splitWageAddition($0, addition: addition) }
+    let basePay = payTotals(for: periods).base
+    return SharingComputedShiftComputed(
+      durationHours: computed.durationHours, paidHours: computed.paidHours,
+      basePay: basePay, supplementPay: roundTo(computed.gross - basePay, decimals: 2),
+      gross: computed.gross, wagePeriods: periods,
+      originalWagePeriods: computed.originalWagePeriods.map {
+        splitWageAddition($0, addition: addition)
+      },
+      breakAudit: computed.breakAudit, overtimeApplied: computed.overtimeApplied,
+      overtimeMinutes: computed.overtimeMinutes, preOvertimeGross: computed.preOvertimeGross)
+  }
+
+  private static func splitWageAddition(_ period: WagePeriod, addition: Double) -> WagePeriod {
+    guard period.baseRate > addition else { return period }
+    let parts = period.supplementParts
+    let others =
+      (parts.filter { !$0.isOvertime }
+      + [SupplementPart(group: SupplementPart.wageAdditionGroup, rate: addition)])
+      .sorted { $0.group < $1.group }
+    return WagePeriod(
+      fromMin: period.fromMin, toMin: period.toMin,
+      baseRate: roundTo(period.baseRate - addition, decimals: 2),
+      supplementRate: period.supplementRate + addition, isOvertime: period.isOvertime,
+      supplements: parts.filter(\.isOvertime) + others)
   }
 }

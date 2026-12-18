@@ -195,3 +195,51 @@ describe("supplementSegmentTimeRange", () => {
     expect(supplementSegmentTimeRange(lines[lines.length - 1])).toContain("(+1)");
   });
 });
+
+describe("an own-wage addition", () => {
+  const evening = { rules: [{ days: ALL_DAYS, from: "18:00", to: "21:00", rate: 22 }] };
+  const lineOf = (line: { fromMin: number; toMin: number; rate: number; hours: number; group: string }) =>
+    [line.fromMin, line.toMin, line.rate, line.hours, line.group];
+
+  test("shows as its own supplement and keeps gross", () => {
+    const withAddition = price({ hourly_wage: 218.5, wage_addition: 18.5, supplements: evening }, [shift("a", "2026-11-12", "16:00", "22:00")]);
+    const without = price({ hourly_wage: 218.5, supplements: evening }, [shift("a", "2026-11-12", "16:00", "22:00")]);
+    const { basePay, supplementPay, gross } = withAddition[0].computed;
+    expect(gross).toBe(without[0].computed.gross);
+    expect([basePay, supplementPay]).toEqual([6 * 200, 6 * 18.5 + 3 * 22]);
+    expect(payoutShiftBreakdown(withAddition).supplementLines.map(lineOf)).toEqual([
+      [960, 1320, 18.5, 6, "wage-addition"],
+      [1080, 1260, 22, 3, ""],
+    ]);
+  });
+
+  test("a wage below the table rate stays in the base", () => {
+    const shifts = price({ hourly_wage: 190, wage_addition: -10, supplements: evening }, [shift("a", "2026-11-12", "16:00", "22:00")]);
+    expect(shifts[0].computed.basePay).toBe(6 * 190);
+    expect(payoutShiftBreakdown(shifts).supplementLines.map(lineOf)).toEqual([[1080, 1260, 22, 3, ""]]);
+  });
+
+  test("overtime reads the whole wage before the addition moves out", () => {
+    const overtime: OvertimeConfig = {
+      enabled: true,
+      weeklyThresholdHours: 4,
+      rules: [false, true].map((appliesOnHolidays) => ({ days: ALL_DAYS, appliesOnHolidays, from: "00:00", to: "24:00", percent: 50 })),
+    };
+    const shifts = price({ hourly_wage: 218.5, wage_addition: 18.5, overtime }, [shift("a", "2026-11-12", "16:00", "22:00")]);
+    const lines = payoutShiftBreakdown(shifts).supplementLines;
+    expect(lines.map(lineOf)).toEqual([
+      [960, 1320, 18.5, 6, "wage-addition"],
+      [1200, 1320, 109.25, 2, ""],
+    ]);
+    expect(shifts[0].computed.gross).toBe(6 * 218.5 + 2 * 109.25);
+  });
+
+  test("the payout sheet sums the addition into one line across shifts at different times", () => {
+    const shifts = price({ hourly_wage: 218.5, wage_addition: 18.5 }, [
+      shift("a", "2026-11-12", "16:00", "22:00"),
+      shift("b", "2026-11-13", "08:00", "12:00"),
+    ]);
+    const lines = payoutShiftBreakdown(shifts).supplementLines;
+    expect(lines.map((line) => [line.rate, line.hours, line.amount, line.group])).toEqual([[18.5, 10, 185, "wage-addition"]]);
+  });
+});

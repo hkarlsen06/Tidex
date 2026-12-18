@@ -17,6 +17,7 @@ import type { RecurringDraft } from "../recurring/types";
 import { makePayrollContext, type PayrollContext, snapshotForDate, snapshotsForJob, toWageSnapshot } from "./snapshots";
 import { clampTaxPercentage, resolveHalfTaxMonth } from "./tax";
 import type { ShiftComputed, ShiftRow, WageSnapshot } from "./types";
+import { withWageAdditionPart } from "./wageAddition";
 
 // The app's pay engine: SharingComputeCore.computeShiftsInRange in
 // ios/Shared/SharingComputeCore.swift, with PayrollEngine.computeShiftsForMonth's mapping.
@@ -128,6 +129,7 @@ export function computeShiftsInRange(
   ];
   return adjusted
     .filter((shift) => shift.shift.shift_date >= startDate && shift.shift.shift_date <= endDate)
+    .map((shift) => withWageAddition(shift, context))
     .sort(inOutputOrder);
 }
 
@@ -243,6 +245,14 @@ function pricingSnapshot(snapshot: WageSnapshot | null): WageSnapshot | null {
   if (snapshot === null) return null;
   const threshold = snapshot.break_threshold_hours;
   return Number.isFinite(threshold) && threshold >= 0 ? snapshot : { ...snapshot, break_threshold_hours: 5.5 };
+}
+
+/** Shows the shift's own-wage addition as a supplement, once overtime has read the whole wage. */
+function withWageAddition(shift: PricedShift, context: PayrollContext): PricedShift {
+  const snapshot = snapshotForDate(shift.shift.shift_date, snapshotsForJob(shift.jobId, context));
+  const addition = snapshot?.wage_addition;
+  if (addition == null || !(addition > 0)) return shift;
+  return { ...shift, computed: { ...shift.computed, ...withWageAdditionPart(shift.computed, addition) } };
 }
 
 /** Weekly overtime per job and ISO week, walked on the user's calendar. */

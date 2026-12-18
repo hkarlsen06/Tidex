@@ -148,7 +148,7 @@ The TypeScript `settings` and `job` parameters are compatibility arguments for o
 | `hourly_wage` | `numeric` | No | - | Base hourly wage in the job currency |
 | `wage_level` | `integer` | Yes | - | Tariff level (1-9) or `NULL` for custom wage |
 | `tariff_type_id` | `text` | Yes | - | Tariff type identifier such as `hk_retail`, or `NULL` for custom wage |
-| `wage_addition` | `numeric` | Yes | - | On an agreement entry with a level, `hourly_wage` minus the level's table rate in its agreement period. Never 0, and missing at the table rate. Both engines price from `hourly_wage` and ignore it. See [agreement-wage-addition.md](agreement-wage-addition.md) |
+| `wage_addition` | `numeric` | Yes | - | On an agreement entry with a level, `hourly_wage` minus the level's table rate in its agreement period. Never 0, and missing at the table rate. Both engines price from `hourly_wage`. A positive one shows as its own supplement once pay is set (see **Own-wage addition** below). See [agreement-wage-addition.md](agreement-wage-addition.md) |
 | `supplements` | `jsonb` | No | `{ "rules": [] }` | Object containing an array of `SupplementRule` objects |
 | `tax_enabled` | `boolean` | Yes | `false` | Whether tax deduction is enabled |
 | `tax_percentage` | `numeric` | Yes | `0` | Tax percentage (0-100) |
@@ -384,6 +384,8 @@ Monthly totals remain shift-only. Payroll adjustments are shown in payout cards 
 | Conflict state | `ConflictExclusion` | Higher-gross overlaps are visible but excluded from totals |
 
 **Supplement rows.** Each period lists its supplement parts: one per stacking group with a rate above 0, sorted by group, and on an overtime period the premium first, then the supplements the agreement keeps on top. `supplementRate` is their sum, added in that order, so pay never reads the parts. A row is one part over adjacent minutes at one rate: a part continues its row while the next period pays the same group at the same rate, and parts that overlap get rows of their own. Overtime rows show the premium alone, and the kept supplements show with the other supplements. A break deduction lists what it took from each row. Periods from older shared data have no parts and show their whole supplement as one row. `SupplementSegment.grouped` (Swift) and `groupedSupplementSegments` (`@payroll`) build the rows, and the pay engine vectors compare them.
+
+**Own-wage addition.** After overtime, the range engine moves a positive `wage_addition` out of the base rate: every period whose base rate is above it gets `baseRate − addition` (rounded to cents) and a supplement part in group `wage-addition` at the addition's rate. Overtime premiums, percentage supplements and break deductions have already read the whole wage, so gross never changes. `basePay` is recomputed from the periods and `supplementPay` is gross minus it. An addition of 0 or below stays in the base. The row is labelled «Fast tillegg» without times and listed first; the payout sheet sums it into one row per rate across shifts. `withWageAdditionPart` (`@payroll`) and `SharingComputeCore.withWageAdditionPart` (Swift) do the split.
 
 ### C.4 Stats Views
 

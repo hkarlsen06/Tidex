@@ -1,6 +1,7 @@
 import { payTotals } from "./calc";
 import type { PricedShift } from "./engine";
 import type { SupplementPart, WagePeriod } from "./types";
+import { WAGE_ADDITION_GROUP } from "./wageAddition";
 
 // Port of the Home payout sheet's derivation in the iOS app (DashboardViewModel+Payroll.swift,
 // ShiftBreakdown.swift, Shift.swift). Keep rounding points, merge keys and sort order identical.
@@ -57,8 +58,17 @@ export function periodSupplementParts(period: WagePeriod): SupplementPart[] {
 const laneOf = (part: SupplementPart) => `${part.overtime === true}|${part.group}`;
 
 /** Sorts rows by time, then rate, then id, as the payout sheet lists them. */
+/** The own-wage addition over the agreement's table rate, shown as «Fast tillegg» without times. */
+export const isWageAddition = (segment: Pick<SupplementSegment, "group">) => segment.group === WAGE_ADDITION_GROUP;
+
+/** The payout sheet's merge key: the wage addition by rate alone, as its times follow each shift. */
+const payoutKey = (segment: SupplementSegment) =>
+  isWageAddition(segment) ? `${WAGE_ADDITION_GROUP}-${swiftDouble(segment.rate)}` : segment.id;
+
+/** The wage addition first, as it spans the shift, then by time. */
 function compareSegments(a: SupplementSegment, b: SupplementSegment): number {
-  return a.fromMin - b.fromMin || a.toMin - b.toMin || a.rate - b.rate || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const addition = Number(b.group === WAGE_ADDITION_GROUP) - Number(a.group === WAGE_ADDITION_GROUP);
+  return addition || a.fromMin - b.fromMin || a.toMin - b.toMin || a.rate - b.rate || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
 
 /** Swift's rounded(): halves away from zero. */
@@ -162,7 +172,8 @@ export function groupedSupplementSegments(periods: WagePeriod[]): SupplementSegm
       open.set(laneOf(part), segment);
     }
   }
-  return result;
+  // The wage addition spans the shift, so it leads; the rest keep their time order.
+  return result.sort((a, b) => Number(b.group === WAGE_ADDITION_GROUP) - Number(a.group === WAGE_ADDITION_GROUP));
 }
 
 function formatTime(minutes: number): string {
@@ -282,7 +293,9 @@ function displayedSupplementPay(shift: PricedShift): number {
 function mergedPostDeductionParts(shifts: PricedShift[]): PostDeductionPart[] {
   const grouped = new Map<string, PostDeductionPart>();
   for (const part of shifts.flatMap((shift) => deductionFor(shift)?.parts ?? [])) {
-    const key = part.kind === "base" ? "base" : `supplement-${part.segment?.id ?? swiftDouble(part.rate ?? 0)}`;
+    const key = part.kind === "base"
+      ? "base"
+      : `supplement-${part.segment ? payoutKey(part.segment) : swiftDouble(part.rate ?? 0)}`;
     const existing = grouped.get(key);
     if (!existing) {
       grouped.set(key, { ...part, id: key });
@@ -311,9 +324,9 @@ function supplementLines(shifts: PricedShift[]): PayoutSupplementLine[] {
   for (const shift of shifts) {
     const periods = shift.computed.breakAudit.deductedHours > 0 ? preBreakWagePeriods(shift) : classifiedWagePeriods(shift);
     for (const segment of groupedSupplementSegments(periods)) {
-      const existing = grouped.get(segment.id);
+      const existing = grouped.get(payoutKey(segment));
       if (existing) existing.hours += segment.hours;
-      else grouped.set(segment.id, { ...segment });
+      else grouped.set(payoutKey(segment), { ...segment });
     }
   }
   return [...grouped.values()]

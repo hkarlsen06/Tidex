@@ -35,6 +35,8 @@ export type PaySnapshotRow = {
   /** Missing for the job's base snapshot. */
   from_date?: string | null;
   hourly_wage: number;
+  /** The part of `hourly_wage` over the agreement's table rate. */
+  wage_addition?: number | null;
   wage_level?: number | null;
   tariff_type_id?: string | null;
   supplements: { rules: SupplementRule[] };
