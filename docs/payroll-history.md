@@ -11,6 +11,7 @@ These are facts or choices, and they stay as saved:
 - shifts, their breaks and per-shift supplements
 - payroll adjustments, such as back pay
 - each pay entry's hourly wage, wage level and start date
+- an agreement entry's own wage above or below the table rate (`wage_addition`, see [agreement-wage-addition.md](agreement-wage-addition.md)). The upkeep never changes it, and a new agreement period carries it on top of the new rate
 - local supplements (`origin: "local"`) and custom pay
 - overtime the user changed, marked `followsAgreement: false` or matching no known agreement definition, except the switched-off overtime pay setup saved on an agreement whose week isn't 40 hours (see the agreement upkeep)
 - tax and break settings
@@ -25,7 +26,7 @@ These are derived, and Tidex recalculates them:
 1. An engine bug fix applies to every past shift as soon as it ships. Don't put it behind a version or a setting. Describe the change in `docs/PAYROLL_ENGINE_SPEC.md`.
 2. A newly supported agreement rule applies to entries saved before Tidex supported it, including entries that copied an earlier period. When the agreement text is verified only from a date, the rule carries that date, as `dailyThresholdFrom` does for a daily overtime limit, and the engines apply it only to shifts from that day. One entry can span the date. `tariffs:versions` serves earlier versions with the rule added, so the editors offer what the upkeep writes.
 3. When you correct an agreement definition the catalogue has shipped, add the old definition to `supersededDefinitions` in the same file. The upkeep then replaces it in every entry that copied it.
-4. Never move an amount across agreement periods. An entry keeps its period's wage and supplement amounts. A newer version's rates reach a user only through a dated entry from its legal effective date, because back pay may already cover the months between. `tariffMaintenance:correctionProposal` prepares such an entry for review.
+4. Never move an amount across agreement periods. An entry keeps its period's wage and supplement amounts. A newer version's rates reach a user only through a dated entry from its legal effective date, because back pay may already cover the months between. `tariffMaintenance:correctionProposal` prepares such an entry for review. When the entry has a `wage_addition`, the proposal's wage is the new rate plus that addition, and it keeps the addition.
 5. Don't ask the user to confirm a correction that follows from the agreement text. Don't make them pick their agreement again. Ask only when the answer needs a fact Tidex doesn't have, such as whether an employer pays two supplements for the same hours.
 6. Older app builds keep working. They calculate with the rules they know. A server correction must not need a newer build to sync, so `payrollCompatibility.ts` lets an agreement's own daily limit and its start day through to older builds.
 

@@ -27,7 +27,8 @@ level in its agreement period, in the job's currency per hour.
 - Drop it when a write changes `hourly_wage`, `wage_level` or `tariff_type_id` and neither sets nor
   clears `wage_addition`. That write comes from an older build, whose `hourly_wage` is then the whole
   wage. So new clients must send `wage_addition` (or clear it) with every write that sets any of those
-  three fields, even when its value did not change.
+  three fields, even when its value did not change. A field counts as changed only when its value
+  differs from the saved one, because older builds resend fields they marked dirty.
 
 ## Editors (iOS, web, onboarding on both)
 
@@ -53,4 +54,7 @@ About a dozen users on an agreement added a local supplement of a fixed rate for
 day (00:00/00:01 to 23:59/24:00, all seven days, no date limits) to raise their wage.
 `tariffMaintenance:moveWageTopUps` lists them (`dryRun: true`) and, when run, raises each matching
 entry's `hourly_wage` by the rule's rate, adds the rate to `wage_addition` and removes the rule. Older
-builds handle the result, because they price from `hourly_wage`.
+builds handle the result, because they price from `hourly_wage`. It matches only local rules with a
+fixed rate and no dates or percentage, on live entries with an agreement and a level. Like the other
+`tariffMaintenance` functions it takes `exclude_user_ids` (the App Review account), and it reads one
+page of entries per call: pass the returned `cursor` until `done`.

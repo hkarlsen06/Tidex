@@ -148,6 +148,7 @@ The TypeScript `settings` and `job` parameters are compatibility arguments for o
 | `hourly_wage` | `numeric` | No | - | Base hourly wage in the job currency |
 | `wage_level` | `integer` | Yes | - | Tariff level (1-9) or `NULL` for custom wage |
 | `tariff_type_id` | `text` | Yes | - | Tariff type identifier such as `hk_retail`, or `NULL` for custom wage |
+| `wage_addition` | `numeric` | Yes | - | On an agreement entry with a level, `hourly_wage` minus the level's table rate in its agreement period. Never 0, and missing at the table rate. Both engines price from `hourly_wage` and ignore it. See [agreement-wage-addition.md](agreement-wage-addition.md) |
 | `supplements` | `jsonb` | No | `{ "rules": [] }` | Object containing an array of `SupplementRule` objects |
 | `tax_enabled` | `boolean` | Yes | `false` | Whether tax deduction is enabled |
 | `tax_percentage` | `numeric` | Yes | `0` | Tax percentage (0-100) |

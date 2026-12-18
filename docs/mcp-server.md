@@ -82,6 +82,8 @@ A recurring series that ends at midnight is stored with the end `24:00`, as the 
 
 Tariff pay uses the catalogue's current version only, so a tariff change dated outside that version's validity window is refused with a suggestion to pass `hourly_wage` for custom pay.
 
+`hourly_wage` alone sets custom pay. Passed with `tariff_type_id` and `tariff_level`, it is the user's whole wage on that agreement, for example the table rate plus a trade certificate supplement, and may be below the table. The entry stores the difference to the table as `wage_addition`. Without `hourly_wage`, tariff pay uses the level's table rate plus the entry's saved addition when the agreement stays the same, so a new level keeps the user's own amount. Another agreement starts at its table rate. Each tariff pay view in `get_overview` and the tool results has `agreement_rate` and, when the wage differs from the table, `wage_addition`.
+
 On tariff pay, `local_supplements` holds the rules the employer pays on top of the agreement. They are stored with `origin: "local"` among the agreement's rules, so a new level or agreement version replaces only the agreement's rules. `get_overview` lists them apart from the agreement's `supplements`. Custom pay refuses them and takes `supplements` instead. When a local rule overlaps an agreement rule in another stacking group, pay adds the two together, so `set_pay` returns a `warnings` list and each pay view in `get_overview` lists the same warnings.
 
 ### Friends and messages
