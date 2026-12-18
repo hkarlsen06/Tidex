@@ -5,11 +5,19 @@ import { requireViewer } from "./lib/auth";
 import { byKeys, ownRowsQuery } from "./lib/ownRows";
 import { requirePayrollRevision } from "./lib/payrollCompatibility";
 import { isValidDailyThreshold, isValidDailyThresholdFrom, PAY_LIMITS } from "./lib/shared/payroll/limits";
+import { rulesWithMidnightEnds } from "./lib/shared/payroll/midnightEnds";
 import { isValidWageAddition } from "./lib/shared/payroll/wageAddition";
 import { publicRow, reject, requireExpectedUser, requireLiveJob, syncedTable } from "./lib/syncWrite";
 
+/** Supplements saved with a 00:00 end, from an older build, are kept ending at 24:00. */
+const midnightSupplements = (supplements: unknown) => {
+  const rules = rulesWithMidnightEnds(supplements);
+  return rules === undefined ? {} : { supplements: rules };
+};
+
 const snapshots = syncedTable("wage_snapshots", {
   canonicalize: (snapshot, prev, changed) => ({
+    ...(changed.has("supplements") ? midnightSupplements(snapshot.supplements) : {}),
     ...(snapshot.wage_addition !== undefined && dropsWageAddition(snapshot, prev, changed) ? { wage_addition: undefined } : {}),
     // Only a fixed break has a start time, so another method drops a leftover one.
     ...(snapshot.break_method !== "fixed_offset" && snapshot.break_offset_minutes !== undefined

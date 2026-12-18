@@ -7,11 +7,16 @@ import { byKeys, ownRowsQuery } from "./lib/ownRows";
 import { isValidISODate } from "./lib/shared/payroll/dates";
 import type { EndCondition, RecurringDraft, SelectedDays } from "./lib/shared/recurring/types";
 import { generateVirtualShiftsForMonth } from "./lib/shared/recurring/utils";
+import { rulesWithMidnightEnds } from "./lib/shared/payroll/midnightEnds";
 import { cleanTime } from "./lib/shared/timeUtils";
 import { reject, requireExpectedUser, requireLiveJob, syncedTable } from "./lib/syncWrite";
 import { recurringWrites } from "./recurringShifts";
 
 const shifts = syncedTable("user_shifts", {
+  canonicalize: (shift, _prev, changed) => {
+    const rules = changed.has("custom_supplements") ? rulesWithMidnightEnds(shift.custom_supplements) : undefined;
+    return rules === undefined ? {} : { custom_supplements: rules };
+  },
   check: async (ctx, shift, _prev, changed) => {
     if (changed.has("job_id")) await requireLiveJob(ctx, shift.user_id, shift.job_id);
   },

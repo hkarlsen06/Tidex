@@ -968,7 +968,7 @@ function resolveSupplementRules(
 Implemented in `ios/Shared/WagePeriodBuilder.swift` and `backend/convex/lib/shared/payroll/periods.ts`.
 
 1. Times are minutes from midnight of the shift date. An end at or before the start adds 24 hours.
-2. A rule applies on the weekdays in `days` (1 is Monday). The builder tries each rule from the day before, the shift's day and the day after, so its window can reach into the shift across midnight. A window whose `to` is before its `from` ends the next day. A window whose `to` equals its `from`, such as `00:00`-`00:00`, lasts 24 hours. The editors save an end at midnight as `24:00`, but before they did, people saved all-day supplements as `00:00`-`00:00`, and older builds pay nothing for such a rule.
+2. A rule applies on the weekdays in `days` (1 is Monday). The builder tries each rule from the day before, the shift's day and the day after, so its window can reach into the shift across midnight. A window whose `to` is before its `from` ends the next day. A window whose `to` equals its `from`, such as `00:00`-`00:00`, lasts 24 hours. The editors save an end at midnight as `24:00`, but before they did, people saved all-day supplements as `00:00`-`00:00`, and older builds pay nothing for such a rule. The backend keeps `24:00` as the one saved form: a pay entry, shift or recurring shift written with a supplement ending at `00:00` is saved with `24:00` (`lib/shared/payroll/midnightEnds.ts`), so `00:00`-`00:00` from an older build becomes `00:00`-`24:00`.
 3. Some rules apply to a subset of shifts:
    - `dates` and `excludedDates` match the date the window starts on.
    - `shiftStartDates` and `excludedShiftStartDates` match the shift's date.
