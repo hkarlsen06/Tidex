@@ -53,7 +53,7 @@ export function paySettingsSummary(currency: string) {
       const addition = snapshot.tariff_type_id == null ? undefined : snapshot.wage_addition;
       if (addition == null || addition === 0) return t("onboarding.wage.level", snapshot.wage_level);
       const amount = formatMoney(Math.abs(addition), currency, { decimals: true });
-      return t("web.pay.levelWithAddition", snapshot.wage_level, `${addition > 0 ? "+" : "−"}${amount}`);
+      return `${t("onboarding.wage.level", snapshot.wage_level)} · ${addition > 0 ? "+" : "−"}${amount}`;
     },
     supplements: (snapshot: WageSnapshotRow) => t("settings.pay.review.rules", supplementRates(snapshot.supplements?.rules ?? []).length),
     overtime(snapshot: WageSnapshotRow) {

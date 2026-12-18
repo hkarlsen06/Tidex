@@ -1027,24 +1027,6 @@
         }
       }
     },
-    "web.pay.levelWithAddition": {
-      "comment": "Pay summary for agreement pay with an own wage. %1$lld is the wage level, %2$@ the signed amount above or below the table, e.g. +18.50 kr.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Level %1$lld · %2$@"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trinn %1$lld · %2$@"
-          }
-        }
-      }
-    },
     "web.push.blockedHint": {
       "comment": "Shown when the browser has blocked notifications for the site.",
       "extractionState": "manual",
