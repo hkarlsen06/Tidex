@@ -22,3 +22,4 @@ export * from "./stats";
 export * from "./supplementStacking";
 export * from "./tax";
 export * from "./totals";
+export * from "./wageAddition";

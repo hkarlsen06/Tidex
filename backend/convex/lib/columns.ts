@@ -14,6 +14,7 @@ const columnKinds: Record<string, Record<string, Kind>> = {
     from_date: "date",
     hourly_wage: "numeric",
     wage_level: "int4",
+    wage_addition: "numeric",
     tax_percentage: "numeric",
     break_threshold_hours: "numeric",
     break_deduction_minutes: "int4",

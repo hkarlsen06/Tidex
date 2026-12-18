@@ -35,8 +35,12 @@ type SyncedRow<T extends IdTable> = { [K in IdTable]: Omit<Doc<K>, "_id" | "_cre
 export type Hooks<T extends IdTable> = {
   /** Values for columns with a Postgres default, used when the insert leaves them out. */
   defaults?: (ctx: MutationCtx, userId: string) => Promise<Partial<SyncedRow<T>>>;
-  /** Fields to rewrite before check, so a value stays canonical against another. undefined clears. */
-  canonicalize?: (row: SyncedRow<T>) => Partial<SyncedRow<T>>;
+  /**
+   * Fields to rewrite before check, so a value stays canonical against another. undefined clears.
+   * `changed` holds the keys the write sets or clears, every provided key on insert. `prev` is
+   * null on insert.
+   */
+  canonicalize?: (row: SyncedRow<T>, prev: SyncedDoc<T> | null, changed: ReadonlySet<string>) => Partial<SyncedRow<T>>;
   /** Throws via reject() when the row breaks a rule. `prev` is null on insert. */
   check?: (
     ctx: MutationCtx,
@@ -134,8 +138,8 @@ export function syncedTable<T extends IdTable>(
       updated_at: now,
       revision,
     } as SyncedRow<T>;
-    rewrite(doc, hooks.canonicalize?.(doc));
     const changed = new Set(Object.keys(row));
+    rewrite(doc, hooks.canonicalize?.(doc, null, changed));
     await hooks.check?.(ctx, doc, null, changed);
     const saved = (await ctx.db.get(await ctx.db.insert(table as IdTable, doc)))! as SyncedDoc<T>;
     await hooks.afterWrite?.(ctx, saved, changed);
@@ -168,7 +172,7 @@ export function syncedTable<T extends IdTable>(
     const changed = new Set([...Object.keys(args.set), ...Object.keys(cleared)]);
     const next = { ...prev, ...patch };
     for (const k of Object.keys(cleared)) delete next[k];
-    const fixes = hooks.canonicalize?.(next);
+    const fixes = hooks.canonicalize?.(next, prev, changed);
     Object.assign(patch, fixes);
     rewrite(next, fixes);
     await hooks.check?.(ctx, next, prev, changed);

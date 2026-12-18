@@ -207,6 +207,9 @@ export default defineSchema({
     from_date: optDate,
     hourly_wage: v.number(),
     wage_level: optNumber,
+    // The entry's own hourly_wage minus its agreement level's table rate. Only on agreement
+    // entries with a level, never 0. Both engines price from hourly_wage and ignore it.
+    wage_addition: optNumber,
     supplements: json,
     tax_enabled: v.optional(v.boolean()),
     tax_percentage: optNumber,

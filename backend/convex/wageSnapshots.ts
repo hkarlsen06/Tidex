@@ -5,10 +5,12 @@ import { requireViewer } from "./lib/auth";
 import { byKeys, ownRowsQuery } from "./lib/ownRows";
 import { requirePayrollRevision } from "./lib/payrollCompatibility";
 import { isValidDailyThreshold, isValidDailyThresholdFrom, PAY_LIMITS } from "./lib/shared/payroll/limits";
+import { isValidWageAddition } from "./lib/shared/payroll/wageAddition";
 import { publicRow, reject, requireExpectedUser, requireLiveJob, syncedTable } from "./lib/syncWrite";
 
 const snapshots = syncedTable("wage_snapshots", {
-  canonicalize: (snapshot) => ({
+  canonicalize: (snapshot, prev, changed) => ({
+    ...(snapshot.wage_addition !== undefined && dropsWageAddition(snapshot, prev, changed) ? { wage_addition: undefined } : {}),
     // Only a fixed break has a start time, so another method drops a leftover one.
     ...(snapshot.break_method !== "fixed_offset" && snapshot.break_offset_minutes !== undefined
       ? { break_offset_minutes: undefined }
@@ -21,6 +23,10 @@ const snapshots = syncedTable("wage_snapshots", {
   }),
   check: async (ctx, snapshot, _prev, changed) => {
     if (changed.has("job_id")) await requireLiveJob(ctx, snapshot.user_id, snapshot.job_id);
+    const addition = snapshot.wage_addition;
+    if (changed.has("wage_addition") && addition !== undefined && !isValidWageAddition(addition)) {
+      reject("invalid_row", "wage_snapshots_wage_addition_check");
+    }
     const tax = snapshot.tax_percentage;
     if (tax !== undefined && !(tax >= 0 && tax <= 100)) {
       reject("invalid_row", "wage_snapshots_tax_percentage_check");
@@ -74,6 +80,24 @@ const snapshots = syncedTable("wage_snapshots", {
     }
   },
 });
+
+const WAGE_FIELDS = ["hourly_wage", "wage_level", "tariff_type_id"] as const;
+
+/**
+ * Whether a saved wage addition goes. Only an agreement entry with a level has one. A write that
+ * changes the wage, level or agreement without setting or clearing the addition comes from an older
+ * build, whose hourly_wage is then the whole wage. Sending an unchanged value is no change, because
+ * older builds resend fields they marked dirty.
+ */
+export function dropsWageAddition(
+  snapshot: { tariff_type_id?: string; wage_level?: number } & Record<string, unknown>,
+  prev: Record<string, unknown> | null,
+  changed: ReadonlySet<string>,
+): boolean {
+  if (snapshot.tariff_type_id === undefined || snapshot.wage_level === undefined) return true;
+  if (changed.has("wage_addition") || prev === null) return false;
+  return WAGE_FIELDS.some((key) => changed.has(key) && snapshot[key] !== prev[key]);
+}
 
 const overtimeField = (overtime: unknown, key: "dailyThresholdHours" | "dailyThresholdFrom" | "followsAgreement"): unknown =>
   typeof overtime === "object" && overtime !== null ? (overtime as Record<string, unknown>)[key] : undefined;
