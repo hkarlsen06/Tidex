@@ -38,7 +38,7 @@ function newDraft(currency: string, saved: ReturnType<typeof onboardingDraft.rea
     usePreset: false,
     customWage: saved?.customWage ?? defaultHourlyWage(currency),
     ...(saved
-      ? { usePreset: canUseTariff && saved.usePreset, wageLevel: saved.wageLevel, tariffTypeId: saved.tariffTypeId }
+      ? { usePreset: canUseTariff && saved.usePreset, wageLevel: saved.wageLevel, tariffTypeId: saved.tariffTypeId, wageAddition: saved.wageAddition }
       : {}),
   };
 }
@@ -123,10 +123,11 @@ export function PostAuthOnboarding() {
       usePreset: draft.usePreset,
       wageLevel: draft.wageLevel,
       customWage: draft.customWage,
+      wageAddition: draft.wageAddition,
       tariffTypeId: draft.tariffTypeId,
       wageInitialized,
     });
-  }, [screen, jobName, jobColor, currency, draft.usePreset, draft.wageLevel, draft.customWage, draft.tariffTypeId, wageInitialized]);
+  }, [screen, jobName, jobColor, currency, draft.usePreset, draft.wageLevel, draft.customWage, draft.wageAddition, draft.tariffTypeId, wageInitialized]);
 
   useEffect(() => {
     if (screen !== "loading") void funnel.record(`postauth_${screen === "result" ? "success" : screen}`, viewer.id);

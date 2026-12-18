@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { api, clerkApi, shot, type TestUser, TEST_CODE, test } from "./fixtures";
+import { api, clerkApi, settleForShot, shot, type TestUser, TEST_CODE, test } from "./fixtures";
 
 type Row = Record<string, unknown> & { id: string; deleted_at?: string | null };
 type Accounts = { seed: <T>(user: TestUser, run: (convex: import("convex/browser").ConvexHttpClient, id: string) => Promise<T>) => Promise<T> };
@@ -272,6 +272,20 @@ test.describe("tariff", () => {
     await category.click();
     await expect(categories).toBeHidden();
     await shot(page, "onboarding", "wage-tariff");
+
+    // The hourly wage starts at the level's table rate. A trade certificate supplement raises it,
+    // and the job stays on the agreement.
+    const wage = page.getByRole("textbox", { name: "Hourly wage" });
+    await expect(wage).toBeVisible();
+    await expect(page.getByText("If a trade certificate supplement or similar raises your hourly wage, change it here.")).toBeVisible();
+    const tableRate = Number(await wage.inputValue());
+    const raised = Math.round((tableRate + 18.5) * 100) / 100;
+    await wage.fill(raised.toFixed(2));
+    await expect(page.getByText(/^18\.50 kr above the agreement rate/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Use agreement rate" })).toBeVisible();
+    await settleForShot(page, 400);
+    await shot(page, "onboarding", "wage-tariff-own-wage");
+
     await expect(page.getByTestId("onboarding.wage.continue")).toBeEnabled();
     await page.getByTestId("onboarding.wage.continue").click();
 
@@ -282,7 +296,8 @@ test.describe("tariff", () => {
     expect(rows.snapshots).toHaveLength(1);
     expect(rows.snapshots[0]!.tariff_type_id).toBeTruthy();
     expect(rows.snapshots[0]!.wage_level).toBe(level);
-    expect(rows.snapshots[0]!.hourly_wage as number).toBeGreaterThan(0);
+    expect(rows.snapshots[0]!.hourly_wage).toBe(raised);
+    expect(rows.snapshots[0]!.wage_addition).toBe(18.5);
     await page.getByTestId("onboarding.result.finish").click();
     await expect(heading(page, "Home")).toBeVisible();
   });

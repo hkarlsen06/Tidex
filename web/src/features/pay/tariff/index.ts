@@ -24,6 +24,7 @@ export {
   type TariffPresentationOption,
 } from "./catalogueModel";
 export { parseHourlyRate, typedHourlyRate } from "./hourlyRate";
+export { AgreementWageField } from "./AgreementWageField";
 export { RateSlider } from "./RateSlider";
 export {
   canPreserveCategory,

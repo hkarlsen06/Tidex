@@ -955,6 +955,96 @@
         }
       }
     },
+    "web.pay.agreementWage.above": {
+      "comment": "Under the hourly wage on agreement pay when it is above the table rate. %1$@ is the difference, %2$@ the agreement's rate for the level, both with currency, e.g. 18.50 kr and 271.64 kr.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ above the agreement rate (%2$@)"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ over tariff (%2$@)"
+          }
+        }
+      }
+    },
+    "web.pay.agreementWage.below": {
+      "comment": "Under the hourly wage on agreement pay when it is below the table rate. %1$@ is the difference, %2$@ the agreement's rate for the level, both with currency.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ below the agreement rate (%2$@)"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ under tariff (%2$@)"
+          }
+        }
+      }
+    },
+    "web.pay.agreementWage.hint": {
+      "comment": "Always shown under the hourly wage field on agreement pay, in the pay editor and job setup.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If a trade certificate supplement or similar raises your hourly wage, change it here."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Har du fagbrevstillegg eller lignende som øker timelønnen, endre timelønnen her."
+          }
+        }
+      }
+    },
+    "web.pay.agreementWage.reset": {
+      "comment": "Button that sets the hourly wage on agreement pay back to the agreement's table rate for the level.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use agreement rate"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bruk tarifflønn"
+          }
+        }
+      }
+    },
+    "web.pay.levelWithAddition": {
+      "comment": "Pay summary for agreement pay with an own wage. %1$lld is the wage level, %2$@ the signed amount above or below the table, e.g. +18.50 kr.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Level %1$lld · %2$@"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trinn %1$lld · %2$@"
+          }
+        }
+      }
+    },
     "web.push.blockedHint": {
       "comment": "Shown when the browser has blocked notifications for the site.",
       "extractionState": "manual",

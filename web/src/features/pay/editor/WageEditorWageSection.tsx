@@ -4,8 +4,19 @@ import { t } from "@/i18n";
 import { Button, ErrorBanner, Spinner } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
 import { SkeletonRows } from "@/ui/Skeleton";
-import { applyTariffOvertimeDefault, overtimeConfig, type WageDraft } from "../model/draft";
 import {
+  applyTariffOvertimeDefault,
+  draftHourlyWage,
+  draftTableRate,
+  overtimeConfig,
+  resetWageAddition,
+  selectAgreement,
+  selectWageLevel,
+  setAgreementWage,
+  type WageDraft,
+} from "../model/draft";
+import {
+  AgreementWageField,
   canPreserveCategory,
   rateForLevel,
   TariffCalculationCoverage,
@@ -47,6 +58,7 @@ export function WageEditorWageSection({ draft, onChange, date, currency }: { dra
   }, [lookup.version, lookup.loading, onChange]);
 
   const onAgreementRates = draft.canUseTariff && draft.usePreset;
+  const tableRate = draftTableRate(draft);
 
   return (
     <WageSourceSelector
@@ -55,15 +67,23 @@ export function WageEditorWageSection({ draft, onChange, date, currency }: { dra
         onChange((d) => (d.usePreset === usePreset ? d : { ...d, usePreset, usesSavedTariffRates: false }))
       }
       wageLevel={draft.wageLevel}
-      onWageLevelChange={(wageLevel) =>
-        onChange((d) => (d.wageLevel === wageLevel ? d : { ...d, wageLevel, usesSavedTariffRates: false }))
-      }
+      onWageLevelChange={(wageLevel) => onChange((d) => selectWageLevel(d, wageLevel))}
       customWage={draft.customWage}
       onCustomWageChange={(customWage) => onChange((d) => ({ ...d, customWage }))}
       currency={currency}
       showTariffOption={draft.canUseTariff}
       tariffVersion={draft.tariffVersion}
-      savedTariffRate={draft.usesSavedTariffRates ? draft.customWage : null}
+      savedTariffRate={draft.usesSavedTariffRates ? (tableRate ?? null) : null}
+      agreementWage={
+        onAgreementRates && tableRate !== undefined ? (
+          <AgreementWageField
+            wage={draftHourlyWage(draft)}
+            tableRate={tableRate}
+            onChange={(wage) => onChange((d) => setAgreementWage(d, wage))}
+            onReset={() => onChange(resetWageAddition)}
+          />
+        ) : undefined
+      }
       footer={
         onAgreementRates ? (
           <div className="flex flex-col gap-2">
@@ -93,14 +113,7 @@ export function WageEditorWageSection({ draft, onChange, date, currency }: { dra
                     const previous = types.find((type) => type.id === previousId);
                     const next = types.find((type) => type.id === id);
                     applyOvertime.current = true;
-                    onChange((d) => ({
-                      ...d,
-                      tariffTypeId: id,
-                      tariffVersion: null,
-                      isLoadingTariff: false,
-                      wageLevel: id !== null && !canPreserveCategory(previous, next) ? 0 : d.wageLevel,
-                      usesSavedTariffRates: false,
-                    }));
+                    onChange((d) => selectAgreement(d, id, previousId, canPreserveCategory(previous, next)));
                   }}
                 />
               )}

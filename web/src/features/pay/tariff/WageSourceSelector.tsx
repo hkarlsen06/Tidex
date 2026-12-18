@@ -22,8 +22,10 @@ export type WageSourceSelectorProps = {
   showTariffOption: boolean;
   /** The version matching the editor date, once loaded. */
   tariffVersion: TariffVersion | null;
-  /** A saved snapshot's rate, kept until the user picks a rate from the agreement. */
+  /** A saved snapshot's table rate, kept until the user picks a rate from the agreement. */
   savedTariffRate: number | null;
+  /** The editable hourly wage under the level list, on an agreement once a rate is known. */
+  agreementWage?: ReactNode;
   /** Shown between the switch and the inputs. */
   footer?: ReactNode;
   /** Shown under the inputs. */
@@ -42,6 +44,7 @@ export function WageSourceSelector({
   showTariffOption,
   tariffVersion,
   savedTariffRate,
+  agreementWage,
   footer,
   details,
 }: WageSourceSelectorProps) {
@@ -70,6 +73,9 @@ export function WageSourceSelector({
       </Collapse>
       <Collapse open={showTariff && levels.length > 0} gap={16}>
         <TariffCategorySelector version={tariffVersion} levels={levels} level={wageLevel} onChange={onWageLevelChange} />
+      </Collapse>
+      <Collapse open={showTariff && !!agreementWage} gap={16}>
+        {agreementWage}
       </Collapse>
       <Collapse open={!showTariff} gap={16}>
         <RateSlider value={customWage} onChange={onCustomWageChange} currency={currency} />

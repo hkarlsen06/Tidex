@@ -89,6 +89,8 @@ export type OnboardingDraft = {
   usePreset: boolean;
   wageLevel: number;
   customWage: number;
+  /** The agreement wage above or below the level's table rate, 0 at the table rate. */
+  wageAddition: number;
   tariffTypeId: string | null;
   /** True once the wage was set from the currency's tier, so it is not reset again. */
   wageInitialized: boolean;
@@ -112,6 +114,7 @@ export const onboardingDraft = {
         usePreset: value.usePreset === true,
         wageLevel: typeof value.wageLevel === "number" ? value.wageLevel : 1,
         customWage: typeof value.customWage === "number" ? value.customWage : 200,
+        wageAddition: typeof value.wageAddition === "number" && Number.isFinite(value.wageAddition) ? value.wageAddition : 0,
         tariffTypeId: typeof value.tariffTypeId === "string" ? value.tariffTypeId : null,
         wageInitialized: value.wageInitialized === true,
       };
