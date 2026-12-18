@@ -109,14 +109,24 @@ export const STACKING_CASES: StackingCase[] = [
     expected: [],
   },
   {
+    name: "a local rule that starts and ends at midnight covers the whole day",
+    rules: [agreement([6], "18:00", "24:00"), local([6], "00:00", "00:00", { stackingGroup: ADD_ON })],
+    expected: [{ localIndex: 1, agreementIndexes: [0] }],
+  },
+  {
+    name: "a whole-day rule from 06:00 reaches the next morning",
+    rules: [agreement([2], "00:00", "05:00"), local([1], "06:00", "06:00", { stackingGroup: ADD_ON })],
+    expected: [{ localIndex: 1, agreementIndexes: [0] }],
+  },
+  {
     name: "a window that ends at 24:00",
     rules: [agreement([2], "18:00", "24:00"), local([2], "23:00", "01:00", { stackingGroup: ADD_ON })],
     expected: [{ localIndex: 1, agreementIndexes: [0] }],
   },
   {
-    name: "a rule whose from and to are equal never applies",
+    name: "an agreement rule whose from and to are equal covers the whole day",
     rules: [agreement(ALL_DAYS, "06:00", "06:00"), local(ALL_DAYS, "00:00", "12:00", { stackingGroup: ADD_ON })],
-    expected: [],
+    expected: [{ localIndex: 1, agreementIndexes: [0] }],
   },
   {
     name: "unreadable times never apply",

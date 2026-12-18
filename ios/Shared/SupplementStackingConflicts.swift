@@ -65,7 +65,7 @@ private struct SupplementRuleWindow {
 
   init?(rule: SupplementRule) {
     guard Self.paysSomething(rule), let from = Self.clockMinutes(rule.from),
-      let to = Self.clockMinutes(rule.to), from != to
+      let to = Self.clockMinutes(rule.to)
     else { return nil }
     if let limit = rule.shiftStartBefore {
       guard let before = Self.clockMinutes(limit), before > 0 else { return nil }
@@ -83,7 +83,8 @@ private struct SupplementRuleWindow {
     guard !weekdays.isEmpty else { return nil }
     self.weekdays = weekdays
     self.from = from
-    length = to < from ? to + Self.minutesPerDay - from : to - from
+    // The same start and end is a whole day, as in WagePeriodBuilder.
+    length = to > from ? to - from : to + Self.minutesPerDay - from
   }
 
   /// True when some minute is in both windows. Weekdays name the day each window starts.

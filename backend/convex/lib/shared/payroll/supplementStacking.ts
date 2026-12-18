@@ -85,7 +85,7 @@ function applicability(rule: SupplementRule): Applicability | null {
   if (!paysSomething(rule)) return null;
   const from = clockMinutes(rule.from);
   const to = clockMinutes(rule.to);
-  if (from == null || to == null || from === to) return null;
+  if (from == null || to == null) return null;
   if (rule.shiftStartBefore != null) {
     const before = clockMinutes(rule.shiftStartBefore);
     if (before == null || before === 0) return null;
@@ -101,7 +101,7 @@ function applicability(rule: SupplementRule): Applicability | null {
   }
   if (rule.shiftStartDates != null) restrictTo(weekdaysOf(rule.shiftStartDates, 1));
   if (weekdays.size === 0) return null;
-  return { weekdays, from, length: to < from ? to + MINUTES_PER_DAY - from : to - from };
+  return { weekdays, from, length: to > from ? to - from : to + MINUTES_PER_DAY - from };
 }
 
 /** True when some minute is in both windows. Weekdays name the day each window starts. */

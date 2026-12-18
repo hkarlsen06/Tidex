@@ -63,12 +63,14 @@ export function ruleWindows(weekday: number, rules: readonly Rule[], shiftDate?:
     }
     const from = toMinutes(rule.from);
     const to = toMinutes(rule.to);
-    if (from === null || to === null || from === to) return [];
+    if (from === null || to === null) return [];
+    // The same start and end is a whole day.
+    const length = to > from ? to - from : to + 1440 - from;
     return [-1, 0, 1].flatMap((dayOffset) => {
       const ruleWeekday = ((weekday - 1 + dayOffset + 7) % 7) + 1;
       if (!rule.days.includes(ruleWeekday) || !ruleMatchesDate(rule, shiftDate, dayOffset)) return [];
       const offset = dayOffset * 1440;
-      return [{ from: from + offset, to: to + offset + (to < from ? 1440 : 0), rule }];
+      return [{ from: from + offset, to: from + offset + length, rule }];
     });
   });
 }

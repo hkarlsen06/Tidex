@@ -444,6 +444,68 @@
       "conflicts": []
     },
     {
+      "name": "a local rule that starts and ends at midnight covers the whole day",
+      "rules": [
+        {
+          "days": [
+            6
+          ],
+          "from": "18:00",
+          "to": "24:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            6
+          ],
+          "from": "00:00",
+          "to": "00:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": [
+        {
+          "localIndex": 1,
+          "agreementIndexes": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a whole-day rule from 06:00 reaches the next morning",
+      "rules": [
+        {
+          "days": [
+            2
+          ],
+          "from": "00:00",
+          "to": "05:00",
+          "rate": 40
+        },
+        {
+          "days": [
+            1
+          ],
+          "from": "06:00",
+          "to": "06:00",
+          "rate": 110,
+          "origin": "local",
+          "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
+        }
+      ],
+      "conflicts": [
+        {
+          "localIndex": 1,
+          "agreementIndexes": [
+            0
+          ]
+        }
+      ]
+    },
+    {
       "name": "a window that ends at 24:00",
       "rules": [
         {
@@ -475,7 +537,7 @@
       ]
     },
     {
-      "name": "a rule whose from and to are equal never applies",
+      "name": "an agreement rule whose from and to are equal covers the whole day",
       "rules": [
         {
           "days": [
@@ -508,7 +570,14 @@
           "stackingGroup": "add-on:11111111-1111-4111-8111-111111111111"
         }
       ],
-      "conflicts": []
+      "conflicts": [
+        {
+          "localIndex": 1,
+          "agreementIndexes": [
+            0
+          ]
+        }
+      ]
     },
     {
       "name": "unreadable times never apply",

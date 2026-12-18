@@ -92,20 +92,17 @@ struct WagePeriodBuilder {
           let before = toMinutes(limit), start < before
         else { return [] }
       }
-      guard let from = toMinutes(rule.from), let to = toMinutes(rule.to), from != to else {
-        return []
-      }
+      guard let from = toMinutes(rule.from), let to = toMinutes(rule.to) else { return [] }
+      // The same start and end, such as 00:00-00:00, is a whole day. The editors could not set an
+      // end of 24:00, so that is how people saved an all-day supplement.
+      let length = to > from ? to - from : to + 24 * 60 - from
       return (-1...1).compactMap { dayOffset in
         let ruleWeekday = (weekday - 1 + dayOffset + 7) % 7 + 1
         guard rule.days.contains(ruleWeekday),
           ruleMatchesDate(rule, shiftDate: shiftDate, dayOffset: dayOffset)
         else { return nil }
         let offset = dayOffset * 24 * 60
-        return RuleWindow(
-          from: from + offset,
-          to: to + offset + (to < from ? 24 * 60 : 0),
-          rule: rule
-        )
+        return RuleWindow(from: from + offset, to: from + offset + length, rule: rule)
       }
     }
   }

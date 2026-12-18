@@ -43,7 +43,10 @@ export function buildWagePeriods(
     if (shiftDate && rule.excludedShiftStartDates?.includes(shiftDate)) continue;
     const from = toMin(rule.from);
     const to = toMin(rule.to);
-    if (from == null || to == null || from === to) continue;
+    if (from == null || to == null) continue;
+    // The same start and end, such as 00:00-00:00, is a whole day. The editors could not set an end
+    // of 24:00, so that is how people saved an all-day supplement.
+    const length = to > from ? to - from : to + 24 * 60 - from;
     // Weekdays identify the rule's start day, including overnight carry from yesterday.
     for (const dayOffset of [-1, 0, 1]) {
       const ruleWeekday = ((weekday - 1 + dayOffset + 7) % 7) + 1;
@@ -54,7 +57,7 @@ export function buildWagePeriods(
       if (rule.dates && (!isoDate || !rule.dates.includes(isoDate))) continue;
       if (isoDate && rule.excludedDates?.includes(isoDate)) continue;
       const windowFrom = from + dayOffset * 24 * 60;
-      const windowTo = to + dayOffset * 24 * 60 + (to < from ? 24 * 60 : 0);
+      const windowTo = windowFrom + length;
       if (windowTo <= start || windowFrom >= end) continue;
       windows.push({ from: windowFrom, to: windowTo, rate: resolveSupplementRate(rule, baseRate), group: rule.stackingGroup ?? "" });
     }

@@ -8473,6 +8473,229 @@
       "stats": [],
       "payoutCards": [],
       "adjustmentTotals": []
+    },
+    {
+      "name": "a rule that starts and ends at the same time covers the whole day",
+      "settings": {
+        "user_id": "00000000-0000-4000-8000-000000000001",
+        "theme": "system",
+        "payroll_day": 20,
+        "updated_at": "2026-09-01T12:00:00.000Z",
+        "revision": 1
+      },
+      "jobs": [
+        {
+          "id": "00000000-0000-4000-8000-000000001001",
+          "name": "Bemanning",
+          "currency": "kr",
+          "is_default": true,
+          "sort_order": 0,
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 1
+        }
+      ],
+      "snapshots": [
+        {
+          "id": "00000000-0000-4000-8000-000000001011",
+          "job_id": "00000000-0000-4000-8000-000000001001",
+          "hourly_wage": 220,
+          "supplements": {
+            "rules": [
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "from": "17:00",
+                "to": "21:00",
+                "rate": 60
+              },
+              {
+                "days": [
+                  6,
+                  7
+                ],
+                "from": "00:00",
+                "to": "00:00",
+                "rate": 70
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "from": "06:00",
+                "to": "06:00",
+                "rate": 10,
+                "stackingGroup": "add-on:day"
+              }
+            ]
+          },
+          "tax_enabled": false,
+          "break_enabled": false,
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 1
+        }
+      ],
+      "shifts": [
+        {
+          "id": "00000000-0000-4000-8000-000000001021",
+          "job_id": "00000000-0000-4000-8000-000000001001",
+          "shift_date": "2026-12-04",
+          "start_time": "22:00",
+          "end_time": "02:00",
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 1
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000001022",
+          "job_id": "00000000-0000-4000-8000-000000001001",
+          "shift_date": "2026-12-05",
+          "start_time": "10:00",
+          "end_time": "20:00",
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 2
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000001023",
+          "job_id": "00000000-0000-4000-8000-000000001001",
+          "shift_date": "2026-12-07",
+          "start_time": "05:00",
+          "end_time": "09:00",
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 3
+        }
+      ],
+      "recurring": [],
+      "adjustments": [],
+      "months": [
+        {
+          "year": 2026,
+          "month": 12,
+          "shifts": [
+            {
+              "id": "00000000-0000-4000-8000-000000001021",
+              "jobId": "00000000-0000-4000-8000-000000001001",
+              "shiftDate": "2026-12-04",
+              "startTime": "22:00",
+              "endTime": "02:00",
+              "recurringId": null,
+              "durationHours": 4,
+              "paidHours": 4,
+              "basePay": 880,
+              "supplementPay": 180,
+              "gross": 1060,
+              "overtimeMinutes": 0,
+              "preOvertimeGross": null,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2027-01-20",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000001011",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000001011",
+              "netPay": 1060,
+              "taxAmount": 0
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000001022",
+              "jobId": "00000000-0000-4000-8000-000000001001",
+              "shiftDate": "2026-12-05",
+              "startTime": "10:00",
+              "endTime": "20:00",
+              "recurringId": null,
+              "durationHours": 10,
+              "paidHours": 10,
+              "basePay": 2200,
+              "supplementPay": 700,
+              "gross": 2900,
+              "overtimeMinutes": 0,
+              "preOvertimeGross": null,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2027-01-20",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000001011",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000001011",
+              "netPay": 2900,
+              "taxAmount": 0
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000001023",
+              "jobId": "00000000-0000-4000-8000-000000001001",
+              "shiftDate": "2026-12-07",
+              "startTime": "05:00",
+              "endTime": "09:00",
+              "recurringId": null,
+              "durationHours": 4,
+              "paidHours": 4,
+              "basePay": 880,
+              "supplementPay": 30,
+              "gross": 910,
+              "overtimeMinutes": 0,
+              "preOvertimeGross": null,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2027-01-20",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000001011",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000001011",
+              "netPay": 910,
+              "taxAmount": 0
+            }
+          ],
+          "totals": {
+            "gross": 4870,
+            "net": 4870,
+            "supplement": 910,
+            "completedGross": 4870,
+            "completedNet": 4870
+          },
+          "aggregate": {
+            "primary": {
+              "key": "00000000-0000-4000-8000-000000001001|kr",
+              "jobId": "00000000-0000-4000-8000-000000001001",
+              "jobName": "Bemanning",
+              "currency": "kr",
+              "grossAmount": 4870,
+              "netAmount": 4870,
+              "shiftCount": 3,
+              "completedShiftCount": 3,
+              "plannedShiftCount": 0,
+              "hasTaxEnabled": false,
+              "displayAmount": 4870
+            },
+            "secondaryKeys": [],
+            "hasMixedCurrency": false
+          }
+        }
+      ],
+      "stats": [],
+      "payoutCards": [],
+      "adjustmentTotals": []
     }
   ]
 }

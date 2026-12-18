@@ -1033,6 +1033,45 @@ function scenarioVector(scenario: Scenario, now: Date) {
   };
 }
 
+/** A rule with the same start and end covers a whole day, the way people saved all-day supplements. */
+function wholeDayRuleScenario(): Scenario {
+  const job = uuid(1001);
+  return {
+    name: "a rule that starts and ends at the same time covers the whole day",
+    user_settings: { theme: "system", payroll_day: 20 },
+    jobs: stored([{ id: job, name: "Bemanning", currency: "kr", is_default: true, sort_order: 0 }]),
+    wage_snapshots: stored([
+      {
+        id: uuid(1011),
+        job_id: job,
+        hourly_wage: 220,
+        supplements: {
+          rules: [
+            { days: [1, 2, 3, 4, 5, 6, 7], from: "17:00", to: "21:00", rate: 60 },
+            { days: [6, 7], from: "00:00", to: "00:00", rate: 70 },
+            { days: [1, 2, 3, 4, 5], from: "06:00", to: "06:00", rate: 10, stackingGroup: "add-on:day" },
+          ],
+        },
+        tax_enabled: false,
+        break_enabled: false,
+      },
+    ]),
+    user_shifts: stored([
+      // Friday night into Saturday: the weekend rule starts at midnight.
+      { id: uuid(1021), job_id: job, shift_date: "2026-12-04", start_time: "22:00", end_time: "02:00" },
+      { id: uuid(1022), job_id: job, shift_date: "2026-12-05", start_time: "10:00", end_time: "20:00" },
+      // Monday from 05:00: the 06:00-06:00 add-on starts at 06:00 and Sunday's carries none.
+      { id: uuid(1023), job_id: job, shift_date: "2026-12-07", start_time: "05:00", end_time: "09:00" },
+    ]),
+    recurring_shifts: [],
+    payroll_adjustments: [],
+    months: [{ year: 2026, month: 12 }],
+    statsMonths: [],
+    payoutMonths: [],
+    adjustmentCases: [],
+  };
+}
+
 export function buildPayEngineVectors() {
   const now = new Date(NOW);
   return {
@@ -1049,6 +1088,7 @@ export function buildPayEngineVectors() {
       fixedBreakScenario(),
       payslipScenario(),
       dailyOvertimeScenario(),
+      wholeDayRuleScenario(),
     ].map((scenario) => scenarioVector(scenario, now)),
   };
 }
