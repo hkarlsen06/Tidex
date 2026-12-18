@@ -331433,284 +331433,284 @@
         }
       }
     },
-    "settings.pay.agreementWage.above" : {
-      "comment" : "Shown under the hourly wage on collective agreement pay when the typed wage is higher than the agreement's table rate. %@ is the difference as an amount with currency, for example 18,50 kr. The table rate follows in parentheses.",
+    "settings.pay.agreementWage.additionLabel" : {
+      "comment" : "Label of the editable fixed supplement per hour on collective agreement pay, above the hourly wage. A trade certificate supplement or similar that people know as an amount per hour. Typing it sets the hourly wage to the agreement's rate plus this. Pay breakdowns show it under the same name.",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "أعلى بـ%@ من أجر الاتفاقية"
+            "value" : "بدل ثابت"
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ над ставката по договора"
+            "value" : "Фиксирана добавка"
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "চুক্তির হারের চেয়ে %@ বেশি"
+            "value" : "স্থায়ী ভাতা"
           }
         },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ per sobre del salari del conveni"
+            "value" : "Complement fix"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ nad sazbou ze smlouvy"
+            "value" : "Pevný příplatek"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ over overenskomstsatsen"
+            "value" : "Fast tillæg"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ über dem Tariflohn"
+            "value" : "Fester Zuschlag"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ πάνω από το ωρομίσθιο της σύμβασης"
+            "value" : "Σταθερή προσαύξηση"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ above the agreement rate"
+            "value" : "Fixed supplement"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ por encima del convenio"
+            "value" : "Complemento fijo"
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ üle lepingumäära"
+            "value" : "Püsiv lisatasu"
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ بیشتر از نرخ قرارداد"
+            "value" : "فوق‌العاده ثابت"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ yli sopimuspalkan"
+            "value" : "Kiinteä lisä"
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ na mas mataas sa rate ng kasunduan"
+            "value" : "Fixed na dagdag"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ au-dessus du taux conventionnel"
+            "value" : "Supplément fixe"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ מעל תעריף ההסכם"
+            "value" : "תוספת קבועה"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "समझौते की दर से %@ ज़्यादा"
+            "value" : "निश्चित अतिरिक्त वेतन"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ iznad satnice iz ugovora"
+            "value" : "Fiksni dodatak"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ a tarifabér felett"
+            "value" : "Fix pótlék"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ di atas tarif perjanjian"
+            "value" : "Tunjangan tetap"
           }
         },
         "is" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ yfir taxta kjarasamnings"
+            "value" : "Fast álag"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ sopra la tariffa contrattuale"
+            "value" : "Superminimo"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "協約の時給より%@高い"
+            "value" : "固定手当"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "협약 시급보다 %@ 높음"
+            "value" : "고정 수당"
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ virš sutarties įkainio"
+            "value" : "Fiksuotas priedas"
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Par %@ virs koplīguma likmes"
+            "value" : "Fiksēta piemaksa"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ over tariff"
+            "value" : "Fast tillegg"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ boven het cao-loon"
+            "value" : "Vaste toeslag"
           }
         },
         "nn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ over tariff"
+            "value" : "Fast tillegg"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ powyżej stawki układowej"
+            "value" : "Dodatek stały"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ acima do valor do acordo"
+            "value" : "Adicional fixo"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ peste salariul din contract"
+            "value" : "Spor fix"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "На %@ выше ставки по соглашению"
+            "value" : "Фиксированная надбавка"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O %@ nad sadzbou kolektívnej zmluvy"
+            "value" : "Pevný príplatok"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ nad pogodbeno postavko"
+            "value" : "Stalni dodatek"
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ iznad tarifne satnice"
+            "value" : "Fiksni dodatak"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ över avtalslönen"
+            "value" : "Fast tillägg"
           }
         },
         "sw" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ zaidi ya kiwango cha makubaliano"
+            "value" : "Nyongeza ya kudumu"
           }
         },
         "ta" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ஒப்பந்த ஊதியத்தை விட %@ அதிகம்"
+            "value" : "நிலையான கூடுதல் ஊதியம்"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "สูงกว่าอัตราตามข้อตกลง %@"
+            "value" : "ค่าตอบแทนเพิ่มคงที่"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sözleşme ücretinin %@ üzerinde"
+            "value" : "Sabit ek ücret"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "На %@ вище за ставку угоди"
+            "value" : "Фіксована надбавка"
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "معاہدے کی شرح سے %@ زیادہ"
+            "value" : "مقررہ اضافی رقم"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cao hơn %@ so với mức thỏa ước"
+            "value" : "Phụ cấp cố định"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "比协议时薪高 %@"
+            "value" : "固定津贴"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "比協約時薪高 %@"
+            "value" : "固定津貼"
           }
         }
       }
@@ -331997,284 +331997,284 @@
         }
       }
     },
-    "settings.pay.agreementWage.hint" : {
-      "comment" : "Always shown under the editable hourly wage on collective agreement pay. Tells people who earn more than the agreement's table rate, for example with a trade certificate supplement, that they can type their real wage here and keep the agreement's evening and weekend supplements.",
+    "settings.pay.agreementWage.hintEither" : {
+      "comment" : "Always shown under the fixed supplement and hourly wage fields on collective agreement pay. People who earn more than the agreement's table rate, for example with a trade certificate supplement, can type either the supplement per hour or their whole hourly wage.",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إذا كان لديك بدل شهادة مهنية أو ما شابه يرفع أجرك بالساعة، فغيّره هنا."
+            "value" : "إذا كان لديك بدل شهادة مهنية أو ما شابه، فأدخل البدل أو أجرك بالساعة كاملًا."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ако добавка за професионална квалификация или подобна увеличава почасовото ви възнаграждение, променете го тук."
+            "value" : "Ако получавате добавка за професионална квалификация или подобна, въведете добавката или цялото си почасово възнаграждение."
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ট্রেড সার্টিফিকেট ভাতা বা এ ধরনের কিছুর কারণে আপনার ঘণ্টাপ্রতি মজুরি বেশি হলে, এখানে তা পরিবর্তন করুন।"
+            "value" : "পেশাগত সনদের ভাতা বা এ ধরনের কিছু পেলে, ভাতাটি অথবা আপনার পুরো ঘণ্টাপ্রতি মজুরি লিখুন।"
           }
         },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si un complement per títol professional o similar augmenta el teu salari per hora, canvia'l aquí."
+            "value" : "Si tens un complement de titulació o similar, introdueix el complement o el teu salari per hora complet."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pokud vaši hodinovou mzdu zvyšuje příplatek za výuční list nebo podobný příplatek, změňte ji zde."
+            "value" : "Pokud máte příplatek za výuční list nebo podobný, zadejte buď příplatek, nebo celou hodinovou mzdu."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Får du tillæg som faglært eller lignende, der hæver din timeløn, så ret den her."
+            "value" : "Har du et faglært tillæg eller lignende, så indtast tillægget eller hele din timeløn."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn eine Zulage für deinen Berufsabschluss oder Ähnliches deinen Stundenlohn erhöht, ändere ihn hier."
+            "value" : "Bekommst du einen Facharbeiterzuschlag oder Ähnliches, gib den Zuschlag oder deinen ganzen Stundenlohn ein."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Αν μια προσαύξηση για δίπλωμα ειδικότητας ή κάτι παρόμοιο αυξάνει το ωρομίσθιό σου, άλλαξέ το εδώ."
+            "value" : "Αν έχετε προσαύξηση για πτυχίο ειδικότητας ή κάτι παρόμοιο, εισαγάγετε την προσαύξηση ή ολόκληρο το ωρομίσθιό σας."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If a trade certificate supplement or similar raises your hourly wage, change it here."
+            "value" : "If you have a trade certificate supplement or similar, enter the supplement or your whole hourly wage."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si un complemento por titulación o similar sube tu salario por hora, cámbialo aquí."
+            "value" : "Si cobras un complemento por titulación o similar, introduce el complemento o tu salario por hora completo."
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kui kutsetunnistuse lisatasu või muu sarnane tõstab sinu tunnitasu, muuda seda siin."
+            "value" : "Kui saad kutsetunnistuse eest lisatasu või midagi sarnast, sisesta lisatasu või kogu oma tunnitasu."
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اگر فوق‌العادهٔ مدرک فنی‌وحرفه‌ای یا مورد مشابهی دستمزد ساعتی شما را بالا می‌برد، آن را اینجا تغییر دهید."
+            "value" : "اگر فوق‌العاده مدرک فنی یا چیزی مشابه دارید، مبلغ فوق‌العاده یا کل دستمزد ساعتی خود را وارد کنید."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jos ammattitutkintolisä tai vastaava nostaa tuntipalkkaasi, muuta se tässä."
+            "value" : "Jos sinulla on ammattitutkintolisä tai vastaava, syötä lisä tai koko tuntipalkkasi."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kung may dagdag-bayad ka para sa trade certificate o katulad nito na nagpapataas sa sahod mo kada oras, baguhin ito rito."
+            "value" : "Kung may dagdag-bayad ka para sa trade certificate o katulad nito, ilagay ang dagdag-bayad o ang buo mong sahod kada oras."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si une prime de qualification professionnelle ou similaire augmente votre salaire horaire, modifiez-le ici."
+            "value" : "Si vous touchez une prime de qualification ou similaire, saisissez ce supplément ou votre salaire horaire complet."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "אם תוספת תעודה מקצועית או תוספת דומה מעלה את השכר השעתי שלכם, שנו אותו כאן."
+            "value" : "אם יש לכם תוספת תעודת מקצוע או תוספת דומה, הזינו את התוספת או את כל השכר השעתי שלכם."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "अगर व्यावसायिक प्रमाणपत्र भत्ते या ऐसी किसी वजह से आपका प्रति घंटा वेतन ज़्यादा है, तो उसे यहां बदलें।"
+            "value" : "अगर आपको ट्रेड सर्टिफिकेट के लिए अतिरिक्त वेतन या ऐसा कुछ मिलता है, तो वह अतिरिक्त वेतन या अपना पूरा प्रति घंटा वेतन दर्ज करें।"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ako ti dodatak za stručnu kvalifikaciju ili nešto slično povećava satnicu, promijeni je ovdje."
+            "value" : "Ako imaš dodatak za stručnu kvalifikaciju ili sličan dodatak, unesi dodatak ili cijelu satnicu."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ha szakképzettségi pótlék vagy hasonló emeli az órabéredet, itt módosítsd."
+            "value" : "Ha szakképesítési vagy hasonló pótlékot kapsz, add meg a pótlékot vagy a teljes órabéredet."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jika tunjangan sertifikat keahlian atau sejenisnya menaikkan upah per jam Anda, ubah di sini."
+            "value" : "Jika Anda mendapat tunjangan sertifikat keahlian atau sejenisnya, masukkan tunjangan tersebut atau seluruh upah per jam Anda."
           }
         },
         "is" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ef sveinsprófsálag eða annað hækkar tímakaupið þitt geturðu breytt því hér."
+            "value" : "Ef þú færð álag vegna sveinsbréfs eða annað slíkt álag skaltu slá inn álagið eða allt tímakaupið þitt."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se hai un’indennità per qualifica professionale o simile che aumenta la tua paga oraria, modificala qui."
+            "value" : "Se ricevi un'indennità per la qualifica professionale o simili, inserisci il superminimo o tutta la tua paga oraria."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "資格手当などで時給が上がる場合は、ここで変更してください。"
+            "value" : "資格手当などがある場合は、手当額か手当込みの時給を入力してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "자격증 수당 등으로 시급이 더 높다면 여기에서 시급을 변경하세요."
+            "value" : "자격증 수당 등을 받는다면 수당 금액이나 시급 전체를 입력하세요."
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jei kvalifikacijos ar panašus priedas didina jūsų valandinį atlygį, pakeiskite jį čia."
+            "value" : "Jei gaunate priedą už profesinę kvalifikaciją ar panašų, įveskite priedą arba visą savo valandinį atlygį."
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ja piemaksa par kvalifikāciju vai kas līdzīgs paaugstina tavu stundas likmi, maini to šeit."
+            "value" : "Ja tev ir piemaksa par kvalifikāciju vai kāda līdzīga, ievadi piemaksu vai visu savu stundas likmi."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Har du fagbrevstillegg eller lignende som øker timelønnen, endre timelønnen her."
+            "value" : "Har du fagbrevstillegg eller lignende, skriv inn tillegget eller hele timelønnen din."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verhoogt een vakdiplomatoeslag of iets vergelijkbaars je uurloon? Pas het dan hier aan."
+            "value" : "Krijg je een vakdiplomatoeslag of iets vergelijkbaars? Vul dan de toeslag of je hele uurloon in."
           }
         },
         "nn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Har du fagbrevtillegg eller liknande som aukar timeløna, kan du endre ho her."
+            "value" : "Har du fagbrevtillegg eller liknande, skriv inn tillegget eller heile timeløna di."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jeśli dodatek za kwalifikacje zawodowe lub podobny podnosi Twoją stawkę godzinową, zmień ją tutaj."
+            "value" : "Jeśli masz dodatek za kwalifikacje zawodowe lub podobny, wpisz dodatek albo całą swoją stawkę godzinową."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se um adicional por formação técnica ou algo parecido aumenta seu salário por hora, altere-o aqui."
+            "value" : "Se você recebe adicional por certificado profissional ou algo parecido, informe o adicional ou seu salário por hora completo."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dacă ai un spor pentru certificat de calificare sau ceva similar care îți mărește salariul orar, modifică-l aici."
+            "value" : "Dacă ai spor pentru certificat de calificare sau ceva similar, introdu sporul sau întregul tău salariu orar."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Если ваша почасовая ставка выше из-за надбавки за квалификацию или похожей доплаты, измените её здесь."
+            "value" : "Если у вас есть надбавка за квалификацию или похожая, укажите надбавку или всю свою почасовую ставку."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ak máte príplatok za výučný list alebo podobný, ktorý zvyšuje hodinovú mzdu, upravte ju tu."
+            "value" : "Ak máte príplatok za výučný list alebo podobný, zadajte tento príplatok alebo celú svoju hodinovú mzdu."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Če ti dodatek za poklicno izobrazbo ali kaj podobnega zviša urno postavko, jo spremeni tukaj."
+            "value" : "Če imaš dodatek za poklicno izobrazbo ali kaj podobnega, vnesi ta dodatek ali celotno urno postavko."
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ako vam dodatak za stručnu spremu ili nešto slično povećava satnicu, promenite je ovde."
+            "value" : "Ako imaš dodatak za stručnu kvalifikaciju ili sličan, unesi taj dodatak ili celu svoju satnicu."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Har du tillägg för yrkesbevis eller liknande som höjer timlönen? Ändra den här."
+            "value" : "Har du tillägg för yrkesbevis eller liknande, ange tillägget eller hela din timlön."
           }
         },
         "sw" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kama nyongeza ya cheti cha ufundi au nyingine kama hiyo inaongeza mshahara wako wa saa, ubadilishe hapa."
+            "value" : "Ukiwa na nyongeza ya cheti cha ufundi au inayofanana nayo, weka nyongeza hiyo au mshahara wako kamili wa saa."
           }
         },
         "ta" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "தொழில் சான்றிதழ் கூடுதல் கொடுப்பனவு அல்லது அதுபோன்ற ஒன்று உங்கள் மணிநேர ஊதியத்தை உயர்த்தினால், அதை இங்கே மாற்றவும்."
+            "value" : "உங்களுக்குத் தொழில் சான்றிதழ் கூடுதல் ஊதியம் அல்லது அதுபோன்றது கிடைத்தால், அந்தக் கூடுதல் ஊதியத்தையோ உங்கள் முழு மணிநேர ஊதியத்தையோ உள்ளிடவும்."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "หากมีเงินเพิ่มจากใบรับรองวิชาชีพหรือเงินเพิ่มอื่นที่ทำให้ค่าจ้างรายชั่วโมงสูงขึ้น ให้แก้ไขที่นี่"
+            "value" : "หากคุณได้ค่าตอบแทนเพิ่มจากใบรับรองวิชาชีพหรือค่าตอบแทนเพิ่มอื่นทำนองเดียวกัน ให้กรอกค่าตอบแทนเพิ่มนั้น หรือค่าจ้างรายชั่วโมงเต็มจำนวนของคุณ"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ustalık belgesi zammı gibi bir ek ödeme saatlik ücretinizi artırıyorsa, ücretinizi burada değiştirin."
+            "value" : "Ustalık belgesi veya benzeri için ek ücret alıyorsan, ek ücreti ya da saatlik ücretinin tamamını gir."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Якщо надбавка за фахове свідоцтво чи щось подібне підвищує вашу погодинну ставку, змініть її тут."
+            "value" : "Якщо у вас є надбавка за фахову кваліфікацію чи подібна, введіть надбавку або всю свою погодинну ставку."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اگر ٹریڈ سرٹیفکیٹ الاؤنس یا اس جیسی کوئی چیز آپ کی فی گھنٹہ اجرت بڑھاتی ہے تو اسے یہاں بدلیں۔"
+            "value" : "اگر آپ کو پیشہ ورانہ سرٹیفکیٹ کا اضافی معاوضہ یا اس جیسا کچھ ملتا ہے تو اضافی رقم یا اپنی پوری فی گھنٹہ اجرت درج کریں۔"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nếu bạn có phụ cấp chứng chỉ nghề hoặc khoản tương tự giúp tăng lương theo giờ, hãy sửa lại ở đây."
+            "value" : "Nếu bạn có phụ cấp chứng chỉ nghề hoặc tương tự, hãy nhập khoản phụ cấp đó hoặc toàn bộ lương theo giờ của bạn."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如果技能证书补贴等让你的时薪更高，请在这里修改时薪。"
+            "value" : "如果您有职业资格证书津贴或类似津贴，请输入津贴金额或您的完整时薪。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如果你有技術證照津貼或類似津貼讓時薪提高，請在這裡修改時薪。"
+            "value" : "如果你有證照津貼或類似津貼，請輸入津貼金額或你的完整時薪。"
           }
         }
       }

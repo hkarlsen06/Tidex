@@ -37,13 +37,15 @@ level in its agreement period, in the job's currency per hour.
 
 On agreement pay, below the level list:
 
-- An editable **Timelønn / Hourly wage** amount, prefilled with the table rate for the chosen level.
-- Directly under it, always: «Har du fagbrevstillegg eller lignende som øker timelønnen, endre
-  timelønnen her.» / "If a trade certificate supplement or similar raises your hourly wage, change it
-  here."
-- When the wage differs from the table: «18,50 kr over tariff (271,64 kr)» or «… under tariff (…)»
-  / "18.50 kr above the agreement rate (271.64 kr)" or "… below …", with a **Bruk tarifflønn / Use
-  agreement rate** button that sets the addition back to 0.
+- Two editable amounts per hour that set the same addition: **Fast tillegg / Fixed supplement**
+  (0 at the table rate) and **Timelønn / Hourly wage**, prefilled with the table rate for the chosen
+  level. Some people know their supplement, others their whole wage. Typing in one updates the other.
+- Directly under them, always: «Har du fagbrevstillegg eller lignende, skriv inn tillegget eller hele
+  timelønnen din.» / "If you have a trade certificate supplement or similar, enter the supplement or
+  your whole hourly wage."
+- When the wage is below the table, the supplement shows 0 and a line reads «10,00 kr under tariff
+  (240 kr)» / "10.00 kr below the agreement rate (240 kr)", with a **Bruk tarifflønn / Use agreement
+  rate** button that sets the addition back to 0. Above the table, the supplement field says it.
 - A wage below the table is allowed.
 - Changing the level keeps the addition, so the wage follows the new level's rate.
 - Choosing another agreement resets the addition to 0, since its table is different.
