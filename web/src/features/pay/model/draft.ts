@@ -1,6 +1,6 @@
 // Port of Features/Settings/Pay/Models/WageEditorDraft.swift.
 import type { OvertimeConfig, OvertimeDraft, SnapshotSection, SnapshotSettings, SupplementRule, SupplementRuleDraft, TariffVersion } from "./types";
-import { PRESET_OVERTIME_CONFIG } from "@payroll";
+import { PRESET_OVERTIME_CONFIG, roundToCents, WAGE_ADDITION_LIMIT, wageWithAddition } from "@payroll";
 import type { WageSnapshotRow } from "@/data/reads";
 import { currentLanguage } from "@/i18n";
 import {
@@ -26,6 +26,11 @@ export type WageDraft = {
   usePreset: boolean;
   wageLevel: number;
   customWage: number;
+  /**
+   * On an agreement, the user's own wage above (or below, when negative) the level's table rate,
+   * such as a trade certificate supplement. 0 at the table rate. A level change keeps it.
+   */
+  wageAddition: number;
   usesSavedTariffRates: boolean;
   savedTariffSupplements: { rules: SupplementRule[] };
   tariffTypeId: string | null;
@@ -91,6 +96,7 @@ function load(draft: WageDraft, input: SnapshotSettings): WageDraft {
     usePreset: draft.canUseTariff && input.wageLevel !== null,
     wageLevel: input.wageLevel ?? 1,
     customWage: input.hourlyWage,
+    wageAddition: input.wageAddition ?? 0,
     tariffTypeId: input.tariffTypeId,
     supplements,
     savedTariffSupplements: input.supplements,
@@ -119,6 +125,7 @@ export function createDraft(source: SnapshotRow | null, canUseTariff: boolean): 
     usePreset: canUseTariff,
     wageLevel: 1,
     customWage: 200,
+    wageAddition: 0,
     usesSavedTariffRates: false,
     savedTariffSupplements: { rules: [] },
     tariffTypeId: null,
@@ -176,16 +183,71 @@ export function applyBreakPatch(draft: WageDraft, patch: BreakPatch): WageDraft 
 export function canSaveDraft(draft: WageDraft): boolean {
   if (!isOvertimeValidForEditing(overtimeConfig(draft))) return false;
   if (draft.canUseTariff && draft.usePreset) {
-    return draft.usesSavedTariffRates || (!draft.isLoadingTariff && rateFor(draft.tariffVersion, draft.wageLevel) !== undefined);
+    const wage = draftHourlyWage(draft);
+    const rated = draft.usesSavedTariffRates || (!draft.isLoadingTariff && rateFor(draft.tariffVersion, draft.wageLevel) !== undefined);
+    return rated && Number.isFinite(wage) && wage > 0 && Math.abs(draft.wageAddition) <= WAGE_ADDITION_LIMIT;
   }
   return Number.isFinite(draft.customWage) && draft.customWage > 0;
 }
 
-/** The hourly wage this entry saves. */
+/**
+ * The agreement's table rate the entry's wage builds on: the selected level's, or while the entry
+ * keeps its saved rates, the saved wage less its addition. undefined off an agreement or before the
+ * rates load.
+ */
+export function draftTableRate(draft: WageDraft): number | undefined {
+  if (!(draft.canUseTariff && draft.usePreset)) return undefined;
+  if (draft.usesSavedTariffRates) return roundToCents(draft.customWage - draft.wageAddition);
+  return rateFor(draft.tariffVersion, draft.wageLevel);
+}
+
+/** The hourly wage this entry saves. On an agreement, the table rate plus the user's addition. */
 export function draftHourlyWage(draft: WageDraft): number {
-  return draft.canUseTariff && draft.usePreset && !draft.usesSavedTariffRates
-    ? (rateFor(draft.tariffVersion, draft.wageLevel) ?? draft.customWage)
-    : draft.customWage;
+  if (!(draft.canUseTariff && draft.usePreset) || draft.usesSavedTariffRates) return draft.customWage;
+  const rate = rateFor(draft.tariffVersion, draft.wageLevel);
+  return rate === undefined ? draft.customWage : wageWithAddition(rate, draft.wageAddition);
+}
+
+/** The addition this entry saves: null off an agreement, at the table rate, or before the rates load. */
+function draftWageAddition(draft: WageDraft): number | null {
+  if (draftTableRate(draft) === undefined) return null;
+  return draft.wageAddition === 0 ? null : draft.wageAddition;
+}
+
+/** The draft with the agreement wage the person typed. A wage below the table is allowed. */
+export function setAgreementWage(draft: WageDraft, wage: number): WageDraft {
+  const rate = draftTableRate(draft);
+  if (rate === undefined || !Number.isFinite(wage)) return draft;
+  const wageAddition = roundToCents(wage - rate);
+  return draft.usesSavedTariffRates ? { ...draft, wageAddition, customWage: roundToCents(wage) } : { ...draft, wageAddition };
+}
+
+/** Use agreement rate: the table rate with no addition. */
+export function resetWageAddition(draft: WageDraft): WageDraft {
+  const rate = draftTableRate(draft);
+  if (rate === undefined) return { ...draft, wageAddition: 0 };
+  return draft.usesSavedTariffRates ? { ...draft, wageAddition: 0, customWage: rate } : { ...draft, wageAddition: 0 };
+}
+
+/** Another level on the same agreement. The wage follows the new level's rate and keeps the addition. */
+export const selectWageLevel = (draft: WageDraft, wageLevel: number): WageDraft =>
+  draft.wageLevel === wageLevel ? draft : { ...draft, wageLevel, usesSavedTariffRates: false };
+
+/**
+ * The agreement the picker resolved to, or null while its questions are open. `previousId` is the
+ * last one it resolved to. Another agreement has another table, so the addition starts over at 0.
+ * `keepLevel` is false when the level means something else there.
+ */
+export function selectAgreement(draft: WageDraft, tariffTypeId: string | null, previousId: string | null, keepLevel: boolean): WageDraft {
+  return {
+    ...draft,
+    tariffTypeId,
+    tariffVersion: null,
+    isLoadingTariff: false,
+    wageLevel: tariffTypeId !== null && !keepLevel ? 0 : draft.wageLevel,
+    wageAddition: tariffTypeId === null || tariffTypeId === previousId ? draft.wageAddition : 0,
+    usesSavedTariffRates: false,
+  };
 }
 
 /** True when the edited overtime is the agreement version's own, so the server may keep it current. False with no version loaded. */
@@ -210,6 +272,7 @@ export function draftSettings(draft: WageDraft, fromDate: string | null): Snapsh
     fromDate,
     hourlyWage: draftHourlyWage(draft),
     wageLevel: usesTariff ? draft.wageLevel : null,
+    wageAddition: usesTariff ? draftWageAddition(draft) : null,
     supplements: resolvedSupplements(draft),
     overtime,
     taxEnabled: draft.taxEnabled,
@@ -273,7 +336,8 @@ export function rebaseDraft(draft: WageDraft, next: SnapshotRow): WageDraft {
   const inheritsWage =
     current.hourlyWage === previous.hourly_wage &&
     current.wageLevel === (previous.wage_level ?? null) &&
-    current.tariffTypeId === (previous.tariff_type_id ?? null);
+    current.tariffTypeId === (previous.tariff_type_id ?? null) &&
+    current.wageAddition === (previous.wage_addition ?? null);
   const loaded = load({ ...draft, source: next }, rebasingUneditedSettings(current, previous, next));
   return inheritsWage ? { ...loaded, usesSavedTariffRates: loaded.usePreset } : loaded;
 }

@@ -22,6 +22,7 @@ export function settingsFromRow(row: WageSnapshotRow): SnapshotSettings {
     fromDate: row.from_date ?? null,
     hourlyWage: row.hourly_wage,
     wageLevel: row.wage_level ?? null,
+    wageAddition: row.wage_level != null && row.tariff_type_id != null ? (row.wage_addition ?? null) : null,
     supplements: { rules: row.supplements?.rules ?? [] },
     overtime: normalizeOvertime(row.overtime),
     taxEnabled: row.tax_enabled ?? false,
@@ -41,6 +42,7 @@ export function defaultSettings(fromDate: string | null): SnapshotSettings {
     fromDate,
     hourlyWage: 184.54,
     wageLevel: 1,
+    wageAddition: null,
     supplements: { rules: PRESET_SUPPLEMENT_RULES },
     overtime: DISABLED_OVERTIME,
     taxEnabled: false,
@@ -96,7 +98,7 @@ export function sharesSettings(later: SnapshotSettings, other: SnapshotSettings,
 export function hasSameSettings(a: SnapshotSettings, b: SnapshotSettings, section: SnapshotSection): boolean {
   switch (section) {
     case "wage":
-      return a.hourlyWage === b.hourlyWage && a.wageLevel === b.wageLevel && a.tariffTypeId === b.tariffTypeId;
+      return a.hourlyWage === b.hourlyWage && a.wageLevel === b.wageLevel && a.tariffTypeId === b.tariffTypeId && a.wageAddition === b.wageAddition;
     case "supplements":
       return sameValue(agreementRules(a.supplements.rules), agreementRules(b.supplements.rules));
     case "localSupplements":
@@ -120,7 +122,7 @@ export function hasSameSettings(a: SnapshotSettings, b: SnapshotSettings, sectio
 export function copySettings(target: SnapshotSettings, section: SnapshotSection, source: SnapshotSettings): SnapshotSettings {
   switch (section) {
     case "wage": {
-      const wage = { ...target, hourlyWage: source.hourlyWage, wageLevel: source.wageLevel, tariffTypeId: source.tariffTypeId };
+      const wage = { ...target, hourlyWage: source.hourlyWage, wageLevel: source.wageLevel, tariffTypeId: source.tariffTypeId, wageAddition: source.wageAddition };
       // Custom pay has no marker, and the server would strip the agreement's daily limit if one stayed.
       if (wage.tariffTypeId != null) return wage;
       const { followsAgreement: _dropped, ...overtime } = wage.overtime;
@@ -165,6 +167,9 @@ export function snapshotColumns(settings: SnapshotSettings) {
     hourly_wage: settings.hourlyWage,
     wage_level: settings.wageLevel ?? undefined,
     tariff_type_id: settings.tariffTypeId ?? undefined,
+    // Sent, or cleared, with every write: the server drops a saved addition when a write changes the
+    // wage without it, as older builds do.
+    wage_addition: settings.wageLevel != null && settings.tariffTypeId != null ? (settings.wageAddition ?? undefined) : undefined,
     supplements: settings.supplements,
     overtime: settings.overtime,
     tax_enabled: settings.taxEnabled,
@@ -186,6 +191,6 @@ export function snapshotUpdate(settings: SnapshotSettings): {
   clear: ClearableColumn<"wage_snapshots">[];
 } {
   const columns = snapshotColumns(settings);
-  const clear = (["from_date", "wage_level", "tariff_type_id", "break_offset_minutes"] as const).filter((k) => columns[k] === undefined);
+  const clear = (["from_date", "wage_level", "tariff_type_id", "wage_addition", "break_offset_minutes"] as const).filter((k) => columns[k] === undefined);
   return { set: columns as RowChanges<"wage_snapshots">, clear: clear as ClearableColumn<"wage_snapshots">[] };
 }

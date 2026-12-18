@@ -9,6 +9,8 @@ export type SnapshotSettings = {
   hourlyWage: number;
   /** null for a custom wage. */
   wageLevel: number | null;
+  /** hourlyWage minus the agreement level's table rate. null at the table rate and on custom pay. */
+  wageAddition: number | null;
   supplements: { rules: SupplementRule[] };
   overtime: OvertimeConfig;
   taxEnabled: boolean;
