@@ -44,13 +44,15 @@ enum TestFixtures {
     id: String = UUID().uuidString,
     fromDate: String? = nil,
     supplements: [SupplementRule],
-    overtime: OvertimeConfig = .disabled
+    overtime: OvertimeConfig = .disabled,
+    hourlyWage: Double = 220,
+    wageAddition: Double? = nil
   ) -> WageSnapshot {
     WageSnapshot(
       id: id,
       user_id: "user-1",
       from_date: fromDate,
-      hourly_wage: 220,
+      hourly_wage: hourlyWage,
       wage_level: 3,
       tariff_type_id: "hotel",
       supplements: SupplementRulesSnapshot(rules: supplements),
@@ -61,6 +63,7 @@ enum TestFixtures {
       break_method: nil,
       break_threshold_hours: nil,
       break_deduction_minutes: nil,
+      wage_addition: wageAddition,
       created_at: nil
     )
   }

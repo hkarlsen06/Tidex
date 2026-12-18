@@ -270,7 +270,8 @@ final class WageChangePlannerTests: XCTestCase {
       break_method: input.breakMethod.rawValue,
       break_threshold_hours: input.breakThresholdHours,
       break_deduction_minutes: input.breakDeductionMinutes,
-      break_offset_minutes: input.savedBreakOffsetMinutes, created_at: nil)
+      break_offset_minutes: input.savedBreakOffsetMinutes,
+      wage_addition: input.savedWageAddition, created_at: nil)
   }
 }
 
@@ -787,6 +788,73 @@ final class WageEditorDraftTests: XCTestCase {
     let entry = entryWithDailyLimitFrom()
     let draft = WageEditorDraft(source: entry, canUseTariff: false)
     XCTAssertEqual(draft.input(fromDate: nil).overtime, entry.overtime)
+  }
+}
+
+// MARK: - Own wage on an agreement
+
+extension WageEditorDraftTests {
+  /// 18,50 above level 3's table rate of 220.
+  private func entryAboveTheTable() -> WageSnapshot {
+    TestFixtures.agreementWageSnapshot(
+      supplements: [agreement], hourlyWage: 238.5, wageAddition: 18.5)
+  }
+
+  func testASavedEntryKeepsItsWageAndAdditionUntilEdited() {
+    let draft = WageEditorDraft(source: entryAboveTheTable(), canUseTariff: true)
+
+    XCTAssertEqual(draft.tableRate, 220)
+    XCTAssertEqual(draft.hourlyWage, 238.5)
+    XCTAssertEqual(draft.input(fromDate: nil).savedWageAddition, 18.5)
+  }
+
+  func testANewLevelMovesTheWageByTheTableAndKeepsTheAddition() {
+    var draft = WageEditorDraft(source: entryAboveTheTable(), canUseTariff: true)
+    draft.tariffVersion = version([agreement])
+    draft.usesSavedTariffRates = false
+    draft.wageLevel = 4
+
+    let input = draft.input(fromDate: nil)
+    XCTAssertEqual(input.hourlyWage, 258.5)
+    XCTAssertEqual(input.savedWageAddition, 18.5)
+  }
+
+  func testATypedWageBelowTheTableSavesANegativeAddition() {
+    var draft = WageEditorDraft(source: entryAboveTheTable(), canUseTariff: true)
+    draft.setAgreementWage(210)
+
+    let input = draft.input(fromDate: nil)
+    XCTAssertEqual(input.hourlyWage, 210)
+    XCTAssertEqual(input.savedWageAddition, -10)
+  }
+
+  func testTheTableRateSavesNoAddition() {
+    var draft = WageEditorDraft(source: entryAboveTheTable(), canUseTariff: true)
+    draft.resetWageAddition()
+
+    let input = draft.input(fromDate: nil)
+    XCTAssertEqual(input.hourlyWage, 220)
+    XCTAssertNil(input.savedWageAddition)
+  }
+
+  func testAnEntrySavedBeforeAdditionsKeepsItsWageUntilALevelIsPicked() {
+    let entry = TestFixtures.agreementWageSnapshot(supplements: [agreement], hourlyWage: 231)
+    var draft = WageEditorDraft(source: entry, canUseTariff: true)
+    XCTAssertEqual(draft.hourlyWage, 231)
+    XCTAssertNil(draft.input(fromDate: nil).savedWageAddition)
+
+    draft.tariffVersion = version([agreement])
+    draft.usesSavedTariffRates = false
+    XCTAssertEqual(draft.hourlyWage, 220)
+  }
+
+  func testCustomPaySavesNoAddition() {
+    var draft = WageEditorDraft(source: entryAboveTheTable(), canUseTariff: true)
+    draft.usePreset = false
+
+    let input = draft.input(fromDate: nil)
+    XCTAssertEqual(input.hourlyWage, 238.5)
+    XCTAssertNil(input.savedWageAddition)
   }
   // swiftlint:disable:next file_length
 }

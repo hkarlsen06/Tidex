@@ -23,6 +23,10 @@ final class OnboardingData {
   /// Category ID within the selected agreement.
   var selectedTariffLevel: Int = 0
 
+  /// How much the user's hourly wage differs from the agreement's table rate, such as a trade
+  /// certificate supplement. Kept across levels, and reset when the agreement changes.
+  var tariffWageAddition: Double = 0
+
   /// Custom hourly wage when using custom wage type
   var customHourlyWage: Double = 200.0
 
@@ -99,16 +103,26 @@ final class OnboardingData {
   var resolvedHourlyWage: Double {
     switch wageType {
     case .tariff:
-      if let version = currentTariffVersion, version.tariff_type_id == selectedTariffTypeId,
-        let rate = version.rate(forLevel: selectedTariffLevel)
-      {
-        return rate
-      }
-      return 0
+      guard let rate = resolvedTariffRate else { return 0 }
+      return AgreementWage.wage(tableRate: rate, addition: tariffWageAddition)
 
     case .custom:
       return customHourlyWage
     }
+  }
+
+  /// The agreement's table rate for the selected level, before the user's addition.
+  var resolvedTariffRate: Double? {
+    guard let version = currentTariffVersion, version.tariff_type_id == selectedTariffTypeId
+    else { return nil }
+    return version.rate(forLevel: selectedTariffLevel)
+  }
+
+  /// The addition the job saves: none on custom pay or at the table rate.
+  var resolvedWageAddition: Double? {
+    guard wageType == .tariff, resolvedTariffRate != nil else { return nil }
+    let addition = AgreementWage.rounded(tariffWageAddition)
+    return addition == 0 ? nil : addition
   }
 
   var hasValidWageSelection: Bool {
@@ -191,6 +205,7 @@ final class OnboardingData {
       jobColor: jobColor,
       wageType: wageType,
       selectedTariffLevel: selectedTariffLevel,
+      tariffWageAddition: tariffWageAddition,
       customHourlyWage: customHourlyWage,
       hasInitializedWageForLocale: hasInitializedWageForLocale,
       selectedTariffTypeId: selectedTariffTypeId,
@@ -222,6 +237,7 @@ final class OnboardingData {
     self.jobName = persisted.jobName ?? ""
     self.jobColor = persisted.jobColor ?? Self.defaultJobColor
     self.selectedTariffLevel = persisted.selectedTariffLevel
+    self.tariffWageAddition = persisted.tariffWageAddition ?? 0
     self.customHourlyWage = persisted.customHourlyWage
     self.hasInitializedWageForLocale = persisted.hasInitializedWageForLocale
     self.selectedTariffTypeId = persisted.selectedTariffTypeId ?? "hk_retail"
@@ -255,6 +271,7 @@ private struct PersistedOnboardingData: Codable {
   let jobColor: String?
   let wageType: OnboardingData.WageType
   let selectedTariffLevel: Int
+  let tariffWageAddition: Double?
   let customHourlyWage: Double
   let hasInitializedWageForLocale: Bool
   let selectedTariffTypeId: String?

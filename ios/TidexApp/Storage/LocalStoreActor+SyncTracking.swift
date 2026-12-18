@@ -233,6 +233,7 @@ extension LocalWageSnapshot: SyncPushTrackedModel {
       breakThresholdHours: breakThresholdHours,
       breakDeductionMinutes: breakDeductionMinutes,
       breakOffsetMinutes: breakOffsetMinutes,
+      wageAddition: wageAddition,
       updatedAt: serverUpdatedAt,
       revision: serverRevision,
       deletedAt: serverDeletedAt

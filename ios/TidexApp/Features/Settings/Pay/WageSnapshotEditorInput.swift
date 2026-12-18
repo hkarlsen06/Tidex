@@ -32,11 +32,20 @@ struct WageSnapshotEditorInput: Equatable {
   var breakOffsetMinutes: Int?
   /// Tariff type ID when using tariff rates (e.g., "hk_retail")
   var tariffTypeId: String?
+  /// On an agreement, how much `hourlyWage` differs from the table rate of the level.
+  var wageAddition: Double?
 
   /// The offset to store. Only a fixed break has one, so another method saves none. It stays
   /// while breaks are off, because the server requires it with the method.
   var savedBreakOffsetMinutes: Int? {
     breakMethod == .fixedOffset ? breakOffsetMinutes : nil
+  }
+
+  /// The addition to store. Only an agreement entry has one, and the table rate stores none.
+  var savedWageAddition: Double? {
+    guard wageLevel != nil, tariffTypeId != nil, let wageAddition else { return nil }
+    let rounded = (wageAddition * 100).rounded() / 100
+    return rounded == 0 ? nil : rounded
   }
 
   init(effectiveDate: Date, snapshots: [WageSnapshot]) {
@@ -69,7 +78,7 @@ struct WageSnapshotEditorInput: Equatable {
     switch section {
     case .wage:
       hourlyWage == other.hourlyWage && wageLevel == other.wageLevel
-        && tariffTypeId == other.tariffTypeId
+        && tariffTypeId == other.tariffTypeId && savedWageAddition == other.savedWageAddition
     case .supplements:
       supplements.rules.agreementRules == other.supplements.rules.agreementRules
     case .localSupplements:
@@ -95,6 +104,7 @@ struct WageSnapshotEditorInput: Equatable {
       hourlyWage = other.hourlyWage
       wageLevel = other.wageLevel
       tariffTypeId = other.tariffTypeId
+      wageAddition = other.wageAddition
       // Custom pay has no marker, and the server would strip the agreement's daily limit if one stayed.
       if tariffTypeId == nil { overtime = overtime.markingAgreement(nil) }
     case .supplements:
@@ -151,6 +161,7 @@ struct WageSnapshotEditorInput: Equatable {
     self.breakDeductionMinutes = snapshot.effectiveBreakDeductionMinutes
     self.breakOffsetMinutes = snapshot.break_offset_minutes
     self.tariffTypeId = snapshot.tariff_type_id
+    self.wageAddition = snapshot.wage_addition
   }
 
   /// Create default input for new snapshot
@@ -170,6 +181,7 @@ struct WageSnapshotEditorInput: Equatable {
       self.breakDeductionMinutes = snapshot.effectiveBreakDeductionMinutes
       self.breakOffsetMinutes = snapshot.break_offset_minutes
       self.tariffTypeId = snapshot.tariff_type_id
+      self.wageAddition = snapshot.wage_addition
     } else {
       self.hourlyWage = 184.54
       self.wageLevel = 1
@@ -203,7 +215,8 @@ extension WageSnapshotEditorInput {
     breakThresholdHours: Double,
     breakDeductionMinutes: Int,
     breakOffsetMinutes: Int? = nil,
-    tariffTypeId: String? = nil
+    tariffTypeId: String? = nil,
+    wageAddition: Double? = nil
   ) {
     self.fromDate = fromDate
     self.hourlyWage = hourlyWage
@@ -218,5 +231,6 @@ extension WageSnapshotEditorInput {
     self.breakDeductionMinutes = breakDeductionMinutes
     self.breakOffsetMinutes = breakOffsetMinutes
     self.tariffTypeId = tariffTypeId
+    self.wageAddition = wageAddition
   }
 }

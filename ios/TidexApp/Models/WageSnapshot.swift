@@ -268,6 +268,9 @@ struct WageSnapshot: Codable, Identifiable, Equatable {
   let break_deduction_minutes: Int?
   /// For a `fixed_offset` break, minutes after the shift starts when the break begins.
   let break_offset_minutes: Int?
+  /// On an agreement, how much the hourly wage differs from the table rate of its level. Negative
+  /// below the table, nil at the table rate or on custom pay. Pay reads only `hourly_wage`.
+  let wage_addition: Double?
 
   let created_at: String?
 
@@ -288,6 +291,7 @@ struct WageSnapshot: Codable, Identifiable, Equatable {
     break_threshold_hours breakThresholdHours: Double?,
     break_deduction_minutes breakDeductionMinutes: Int?,
     break_offset_minutes breakOffsetMinutes: Int? = nil,
+    wage_addition wageAddition: Double? = nil,
     created_at createdAt: String?
   ) {
     self.id = id
@@ -306,6 +310,7 @@ struct WageSnapshot: Codable, Identifiable, Equatable {
     self.break_threshold_hours = breakThresholdHours
     self.break_deduction_minutes = breakDeductionMinutes
     self.break_offset_minutes = breakOffsetMinutes
+    self.wage_addition = wageAddition
     self.created_at = createdAt
   }
 
@@ -326,6 +331,7 @@ struct WageSnapshot: Codable, Identifiable, Equatable {
     case breakThresholdHours = "break_threshold_hours"
     case breakDeductionMinutes = "break_deduction_minutes"
     case breakOffsetMinutes = "break_offset_minutes"
+    case wageAddition = "wage_addition"
     case createdAt = "created_at"
   }
 
@@ -350,6 +356,7 @@ struct WageSnapshot: Codable, Identifiable, Equatable {
     break_deduction_minutes = try container.decodeIfPresent(
       Int.self, forKey: .breakDeductionMinutes)
     break_offset_minutes = try container.decodeIfPresent(Int.self, forKey: .breakOffsetMinutes)
+    wage_addition = try container.decodeIfPresent(Double.self, forKey: .wageAddition)
     created_at = try container.decodeIfPresent(String.self, forKey: .createdAt)
   }
 
@@ -371,6 +378,7 @@ struct WageSnapshot: Codable, Identifiable, Equatable {
     try container.encodeIfPresent(break_threshold_hours, forKey: .breakThresholdHours)
     try container.encodeIfPresent(break_deduction_minutes, forKey: .breakDeductionMinutes)
     try container.encodeIfPresent(break_offset_minutes, forKey: .breakOffsetMinutes)
+    try container.encodeIfPresent(wage_addition, forKey: .wageAddition)
     try container.encodeIfPresent(created_at, forKey: .createdAt)
   }
 

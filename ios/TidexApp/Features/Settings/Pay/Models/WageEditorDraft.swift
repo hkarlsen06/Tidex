@@ -8,6 +8,11 @@ struct WageEditorDraft {
   var wageLevel = 1
   var customWage: Double = 200
   var usesSavedTariffRates = false
+  /// On an agreement, how much the wage differs from the table rate. Kept when the level or the
+  /// agreement period changes, and reset when the agreement changes.
+  var wageAddition: Double = 0
+  /// The table rate the saved entry's wage builds on, while `usesSavedTariffRates` holds.
+  private(set) var savedTableRate: Double?
   var savedTariffSupplements = SupplementRulesSnapshot(rules: [])
   var tariffTypeId: String?
   var tariffVersion: TariffVersion?
@@ -102,16 +107,35 @@ struct WageEditorDraft {
   var canSave: Bool {
     guard overtimeConfig.isValidForEditing else { return false }
     if canUseTariff, usePreset {
-      return usesSavedTariffRates
-        || (!isLoadingTariff && tariffVersion?.rate(forLevel: wageLevel) != nil)
+      guard usesSavedTariffRates || !isLoadingTariff, tableRate != nil else { return false }
+      return hourlyWage.isFinite && hourlyWage > 0
     }
     return customWage.isFinite && customWage > 0
   }
 
+  /// The agreement's table rate for the level, which the user's addition goes on top of. Nil on
+  /// custom pay and while the agreement's rates are loading.
+  var tableRate: Double? {
+    guard canUseTariff, usePreset else { return nil }
+    return usesSavedTariffRates ? savedTableRate : tariffVersion?.rate(forLevel: wageLevel)
+  }
+
   /// The hourly wage this entry saves.
   var hourlyWage: Double {
-    canUseTariff && usePreset && !usesSavedTariffRates
-      ? tariffVersion?.rate(forLevel: wageLevel) ?? customWage : customWage
+    guard canUseTariff, usePreset else { return customWage }
+    guard let tableRate else { return customWage }
+    return AgreementWage.wage(tableRate: tableRate, addition: wageAddition)
+  }
+
+  /// Sets the agreement wage the user typed, as an addition to the table rate.
+  mutating func setAgreementWage(_ wage: Double) {
+    guard let tableRate, wage.isFinite, wage > 0 else { return }
+    wageAddition = AgreementWage.addition(wage: wage, tableRate: tableRate)
+  }
+
+  /// Another agreement has another table, so the user's addition starts over.
+  mutating func resetWageAddition() {
+    wageAddition = 0
   }
 
   /// Whether the daily limit is on. Off removes it, so the entry saves without one.
@@ -163,7 +187,8 @@ struct WageEditorDraft {
       breakDeductionMinutes: breakDeductionMinutes,
       breakOffsetMinutes: breakMethod == .fixedOffset ? breakOffsetMinutes : nil,
       tariffTypeId: usesTariff
-        ? (usesSavedTariffRates ? source?.tariff_type_id : tariffTypeId) : nil
+        ? (usesSavedTariffRates ? source?.tariff_type_id : tariffTypeId) : nil,
+      wageAddition: usesTariff ? wageAddition : nil
     )
   }
 
@@ -190,6 +215,9 @@ struct WageEditorDraft {
     wageLevel = input.wageLevel ?? 1
     customWage = input.hourlyWage
     tariffTypeId = input.tariffTypeId
+    wageAddition = input.wageLevel == nil ? 0 : input.wageAddition ?? 0
+    savedTableRate =
+      input.wageLevel == nil ? nil : AgreementWage.rounded(input.hourlyWage - wageAddition)
     // A custom job's copied agreement rules show with the user's combinations. A local rule has
     // none to resolve.
     let rules = input.supplements.rules

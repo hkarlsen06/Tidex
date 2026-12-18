@@ -157,9 +157,13 @@ internal final class WageSnapshotSyncIntegrityTests: XCTestCase {
 
     let update = try sync.wageSnapshotUpdatePayload(for: edited, dirtyFields: edited.dirtyFieldKeys)
 
+    // The server drops the addition from a write that changes the agreement without it.
     XCTAssertEqual(
       update,
-      ["tariff_type_id": .string("nho_hotel"), "overtime": try AnyJSON(Self.editedOvertime)])
+      [
+        "tariff_type_id": .string("nho_hotel"), "overtime": try AnyJSON(Self.editedOvertime),
+        "wage_addition": .double(18.5),
+      ])
   }
 
   // MARK: - Pull
@@ -255,7 +259,7 @@ internal final class WageSnapshotSyncIntegrityTests: XCTestCase {
             "percent": 100, "dates": ["2026-12-24"]}]},
        "tax_enabled": true, "tax_percentage": 32.5, "break_enabled": true,
        "break_method": "fixed_offset", "break_threshold_hours": 5.5,
-       "break_deduction_minutes": 30, "break_offset_minutes": 180,
+       "break_deduction_minutes": 30, "break_offset_minutes": 180, "wage_addition": 18.5,
        "created_at": "2026-11-01T08:00:00.000Z", "updated_at": "2026-12-01T10:00:00.000Z",
        "revision": 3}
       """
@@ -355,7 +359,7 @@ extension WageSnapshotSyncIntegrityTests {
         rules: [SupplementRule(days: [1, 2, 3, 4, 5], from: "18:00", to: "24:00", rate: 22.5)]),
       overtime: Self.customOvertime, taxEnabled: true, taxPercentage: 32.5, breakEnabled: true,
       breakMethod: "fixed_offset", breakThresholdHours: 5.5, breakDeductionMinutes: 30,
-      breakOffsetMinutes: 180)
+      breakOffsetMinutes: 180, wageAddition: 18.5)
   }
 
   /// Saves a correction of one entry the way the pay editor does.
@@ -478,4 +482,33 @@ private func storedValues(_ row: LocalWageSnapshot) -> [AnyHashable?] {
     row.serverUpdatedAt, row.serverRevision, row.serverDeletedAt, row.syncStatusRaw,
     row.dirtyFields, row.lastSyncedSnapshot, row.localUpdatedAt, row.conflictServerSnapshot,
   ]
+}
+
+extension WageSnapshotSyncIntegrityTests {
+  internal func testAWageChangeAlwaysSendsTheAddition() async throws {
+    let store = try makeStoreActor()
+    let created = try await createOfflineEntry(in: store)
+    let offline = try await storedEntry(created.id, in: store)
+    XCTAssertEqual(offline.wageAddition, 18.5)
+    let insert = try sync.wageSnapshotInsertPayload(for: offline, userId: userId)
+    try await acknowledgePush(of: offline, payload: insert, revision: 1, in: store)
+
+    try await correct(created.id, in: store) { $0.hourlyWage += 10 }
+    let raised = try await storedEntry(created.id, in: store)
+    XCTAssertEqual(
+      try sync.wageSnapshotUpdatePayload(for: raised, dirtyFields: raised.dirtyFieldKeys),
+      ["hourly_wage": .double(270.5), "wage_addition": .double(18.5)])
+
+    XCTAssertEqual(
+      try sync.wageSnapshotUpdatePayload(for: raised, dirtyFields: [.taxEnabled]),
+      ["tax_enabled": .bool(true)],
+      "A change that leaves the wage alone does not send the addition")
+
+    try await correct(created.id, in: store) { $0.wageAddition = nil }
+    let cleared = try await storedEntry(created.id, in: store)
+    XCTAssertNil(cleared.wageAddition)
+    XCTAssertEqual(
+      try sync.wageSnapshotUpdatePayload(for: cleared, dirtyFields: [.wageAddition]),
+      ["wage_addition": .null])
+  }
 }

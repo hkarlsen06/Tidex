@@ -8,18 +8,24 @@ struct PaySettingsSummary {
   }
 
   func perHour(_ amount: Double) -> String {
-    let number = CurrencyConfig.formatPlain(amount, includeDecimals: true)
-    let money =
-      CurrencyConfig.get(currency).display == .prefix
-      ? "\(currency)\(number)" : "\(number) \(currency)"
-    return "\(money)\(String(localized: .commonPerHourShort))"
+    "\(self.amount(amount))\(String(localized: .commonPerHourShort))"
   }
 
+  /// An amount with the currency on the side it belongs.
+  func amount(_ amount: Double) -> String {
+    let number = CurrencyConfig.formatPlain(amount, includeDecimals: true)
+    return CurrencyConfig.get(currency).display == .prefix
+      ? "\(currency)\(number)" : "\(number) \(currency)"
+  }
+
+  /// The level, and how far the user's wage is from the table when it differs.
   func wageSource(_ snapshot: WageSnapshot) -> String {
     guard let level = snapshot.wage_level else {
       return String(localized: .settingsPayCurrentCustomRate)
     }
-    return String(localized: .onboardingWageLevel(level))
+    let levelText = String(localized: .onboardingWageLevel(level))
+    guard let addition = snapshot.wage_addition, addition != 0 else { return levelText }
+    return "\(levelText) · \(addition > 0 ? "+" : "−")\(amount(abs(addition)))"
   }
 
   func supplements(_ snapshot: WageSnapshot) -> String {

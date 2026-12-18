@@ -64,6 +64,7 @@ struct PostAuthOnboardingView: View {
     .onChange(of: onboardingData.wageType) { _, _ in saveProgressIfEditing() }
     .onChange(of: onboardingData.customHourlyWage) { _, _ in saveProgressIfEditing() }
     .onChange(of: onboardingData.selectedTariffLevel) { _, _ in saveProgressIfEditing() }
+    .onChange(of: onboardingData.tariffWageAddition) { _, _ in saveProgressIfEditing() }
     .onChange(of: onboardingData.currency) { _, _ in saveProgressIfEditing() }
   }
 

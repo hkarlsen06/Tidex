@@ -44,7 +44,7 @@ struct WageEditorWageSection: View {
       currency: currency,
       showTariffOption: draft.canUseTariff,
       tariffVersion: draft.tariffVersion,
-      savedTariffRate: draft.usesSavedTariffRates ? draft.customWage : nil,
+      savedTariffRate: draft.usesSavedTariffRates ? draft.savedTableRate : nil,
       selectorFooterContent: draft.canUseTariff && draft.usePreset
         ? AnyView(tariffVersionIndicator)
         : nil,
@@ -55,7 +55,10 @@ struct WageEditorWageSection: View {
             if let tariffVersion = draft.tariffVersion {
               TariffSourceDetails(version: tariffVersion)
             }
-          }) : nil
+          }) : nil,
+      agreementWage: draft.tableRate.map { ($0, draft.hourlyWage) },
+      onAgreementWageChange: { draft.setAgreementWage($0) },
+      onAgreementWageReset: { draft.resetWageAddition() }
     )
   }
 
@@ -125,6 +128,7 @@ struct WageEditorWageSection: View {
     ) { id, previousID in
       let previous = tariffTypes.first { $0.id == previousID }
       let next = tariffTypes.first { $0.id == id }
+      if id != draft.tariffTypeId { draft.resetWageAddition() }
       draft.tariffTypeId = id
       draft.tariffVersion = nil
       draft.isLoadingTariff = false

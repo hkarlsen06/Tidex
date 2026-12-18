@@ -340,3 +340,22 @@ extension TariffVersionServiceTests {
         }))
   }
 }
+
+extension TariffVersionServiceTests {
+  @MainActor
+  func testSignUpSavesTheOwnWageAsAnAdditionToTheAgreementRate() {
+    let data = OnboardingData()
+    data.wageType = .tariff
+    data.selectedTariffTypeId = "hk_retail"
+    data.currentTariffVersion = version("retail", effective: "2026-06-01", level1: 195.04)
+    data.selectedTariffLevel = 1
+    data.tariffWageAddition = AgreementWage.addition(wage: 213.54, tableRate: 195.04)
+
+    XCTAssertEqual(data.resolvedHourlyWage, 213.54)
+    XCTAssertEqual(data.baselineSnapshotInput.hourlyWage, 213.54)
+    XCTAssertEqual(data.baselineSnapshotInput.wageAddition, 18.5)
+
+    data.wageType = .custom
+    XCTAssertNil(data.baselineSnapshotInput.wageAddition)
+  }
+}

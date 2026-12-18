@@ -246,7 +246,8 @@ extension JobsRepository {
       breakMethod: input.breakMethod,
       breakThresholdHours: input.breakThresholdHours,
       breakDeductionMinutes: input.breakDeductionMinutes,
-      breakOffsetMinutes: input.breakOffsetMinutes
+      breakOffsetMinutes: input.breakOffsetMinutes,
+      wageAddition: input.wageAddition
     )
   }
 
@@ -459,7 +460,7 @@ extension JobsRepository {
     }
   }
 
-  // swiftlint:disable:next function_parameter_count
+  // swiftlint:disable:next function_parameter_count function_body_length
   func completePaySetup(
     userId: String,
     jobId: String,
@@ -509,7 +510,8 @@ extension JobsRepository {
       breakMethod: baselineSnapshot.breakMethod,
       breakThresholdHours: baselineSnapshot.breakThresholdHours,
       breakDeductionMinutes: baselineSnapshot.breakDeductionMinutes,
-      breakOffsetMinutes: baselineSnapshot.breakOffsetMinutes
+      breakOffsetMinutes: baselineSnapshot.breakOffsetMinutes,
+      wageAddition: baselineSnapshot.wageAddition
     )
 
     triggerSync(userId: userId)

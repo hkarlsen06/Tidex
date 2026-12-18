@@ -14,7 +14,8 @@ extension OnboardingData {
       breakEnabled: breakEnabled,
       breakMethod: "proportional",
       breakThresholdHours: 5.5,
-      breakDeductionMinutes: 30
+      breakDeductionMinutes: 30,
+      wageAddition: resolvedWageAddition
     )
   }
 }

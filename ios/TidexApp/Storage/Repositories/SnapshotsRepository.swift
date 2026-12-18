@@ -284,6 +284,7 @@ extension SnapshotsRepository {
   ///   - breakThresholdHours: Break threshold hours
   ///   - breakDeductionMinutes: Break deduction minutes
   ///   - breakOffsetMinutes: For a fixed break, minutes after the shift starts
+  ///   - wageAddition: On an agreement, how much the wage differs from the table rate
   /// - Returns: Created WageSnapshot
   func createSnapshot(
     userId: String,
@@ -300,7 +301,8 @@ extension SnapshotsRepository {
     breakMethod: String? = nil,
     breakThresholdHours: Double? = nil,
     breakDeductionMinutes: Int? = nil,
-    breakOffsetMinutes: Int? = nil
+    breakOffsetMinutes: Int? = nil,
+    wageAddition: Double? = nil
   ) async throws -> WageSnapshot {
     let createdSnapshot = try await localStore.storeActor.createWageSnapshot(
       userId: userId,
@@ -317,7 +319,8 @@ extension SnapshotsRepository {
       breakMethod: breakMethod,
       breakThresholdHours: breakThresholdHours,
       breakDeductionMinutes: breakDeductionMinutes,
-      breakOffsetMinutes: breakOffsetMinutes
+      breakOffsetMinutes: breakOffsetMinutes,
+      wageAddition: wageAddition
     )
 
     logger.info("Created new local snapshot: \(createdSnapshot.id)")
@@ -344,6 +347,7 @@ extension SnapshotsRepository {
   ///   - breakThresholdHours: New break threshold (optional)
   ///   - breakDeductionMinutes: New break deduction (optional)
   ///   - updateBreakOffset: Whether to apply `breakOffsetMinutes`, including nil clears
+  ///   - updateWageAddition: Whether to apply `wageAddition`, including nil clears
   /// - Returns: Updated WageSnapshot if successful
   func updateSnapshot(
     id: String,
@@ -364,7 +368,9 @@ extension SnapshotsRepository {
     breakThresholdHours: Double? = nil,
     breakDeductionMinutes: Int? = nil,
     breakOffsetMinutes: Int? = nil,
-    updateBreakOffset: Bool = false
+    updateBreakOffset: Bool = false,
+    wageAddition: Double? = nil,
+    updateWageAddition: Bool = false
   ) async throws -> WageSnapshot? {
     do {
       let updatedSnapshot = try await localStore.storeActor.updateWageSnapshot(
@@ -386,7 +392,9 @@ extension SnapshotsRepository {
         breakThresholdHours: breakThresholdHours,
         breakDeductionMinutes: breakDeductionMinutes,
         breakOffsetMinutes: breakOffsetMinutes,
-        updateBreakOffset: updateBreakOffset
+        updateBreakOffset: updateBreakOffset,
+        wageAddition: wageAddition,
+        updateWageAddition: updateWageAddition
       )
 
       logger.info("Updated local snapshot: \(id)")

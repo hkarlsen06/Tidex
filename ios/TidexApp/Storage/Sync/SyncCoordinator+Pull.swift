@@ -1066,6 +1066,7 @@ extension SyncCoordinator {
       breakThresholdHours: serverRow.break_threshold_hours,
       breakDeductionMinutes: serverRow.break_deduction_minutes,
       breakOffsetMinutes: serverRow.break_offset_minutes,
+      wageAddition: serverRow.wage_addition,
       serverUpdatedAt: serverUpdatedAt,
       serverRevision: serverRow.revision,
       serverDeletedAt: serverDeletedAt,

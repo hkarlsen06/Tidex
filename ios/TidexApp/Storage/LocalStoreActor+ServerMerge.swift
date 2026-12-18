@@ -611,6 +611,7 @@ extension LocalStoreActor {
     existing.breakThresholdHours = serverRow.break_threshold_hours
     existing.breakDeductionMinutes = serverRow.break_deduction_minutes
     existing.breakOffsetMinutes = serverRow.break_offset_minutes
+    existing.wageAddition = serverRow.wage_addition
     existing.serverUpdatedAt = serverUpdatedAt
     existing.serverRevision = serverRevision
     existing.serverDeletedAt = serverDeletedAt
@@ -707,6 +708,7 @@ extension LocalStoreActor {
     mergeUnlessDirty(.breakOffsetMinutes) {
       existing.breakOffsetMinutes = serverRow.break_offset_minutes
     }
+    mergeUnlessDirty(.wageAddition) { existing.wageAddition = serverRow.wage_addition }
 
     existing.serverUpdatedAt = serverUpdatedAt
     existing.serverRevision = serverRevision

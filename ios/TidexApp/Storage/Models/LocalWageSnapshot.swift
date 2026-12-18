@@ -63,6 +63,11 @@ final class LocalWageSnapshot {
   /// `SchemaV4`.
   var breakOffsetMinutes: Int?
 
+  /// On an agreement, how much the hourly wage differs from the table rate of its level. Negative
+  /// below the table, nil at the table rate or on custom pay. Pay reads only `hourlyWage`. Added in
+  /// `SchemaV5`.
+  var wageAddition: Double?
+
   // MARK: - Server Metadata
 
   /// Server's updated_at timestamp
@@ -223,6 +228,7 @@ final class LocalWageSnapshot {
     breakThresholdHours: Double? = nil,
     breakDeductionMinutes: Int? = nil,
     breakOffsetMinutes: Int? = nil,
+    wageAddition: Double? = nil,
     serverUpdatedAt: Date,
     serverRevision: Int64,
     serverDeletedAt: Date? = nil,
@@ -248,6 +254,7 @@ final class LocalWageSnapshot {
     self.breakThresholdHours = breakThresholdHours
     self.breakDeductionMinutes = breakDeductionMinutes
     self.breakOffsetMinutes = breakOffsetMinutes
+    self.wageAddition = wageAddition
     self.serverUpdatedAt = serverUpdatedAt
     self.serverRevision = serverRevision
     self.serverDeletedAt = serverDeletedAt
@@ -282,6 +289,7 @@ struct WageSnapshotServerSnapshot: Codable, Equatable {
   let breakThresholdHours: Double?
   let breakDeductionMinutes: Int?
   let breakOffsetMinutes: Int?
+  let wageAddition: Double?
   let updatedAt: Date
   let revision: Int64
   let deletedAt: Date?
@@ -301,6 +309,7 @@ struct WageSnapshotServerSnapshot: Codable, Equatable {
     breakThresholdHours: Double?,
     breakDeductionMinutes: Int?,
     breakOffsetMinutes: Int? = nil,
+    wageAddition: Double? = nil,
     updatedAt: Date,
     revision: Int64,
     deletedAt: Date?
@@ -319,6 +328,7 @@ struct WageSnapshotServerSnapshot: Codable, Equatable {
     self.breakThresholdHours = breakThresholdHours
     self.breakDeductionMinutes = breakDeductionMinutes
     self.breakOffsetMinutes = breakOffsetMinutes
+    self.wageAddition = wageAddition
     self.updatedAt = updatedAt
     self.revision = revision
     self.deletedAt = deletedAt
@@ -339,6 +349,7 @@ struct WageSnapshotServerSnapshot: Codable, Equatable {
     case breakThresholdHours
     case breakDeductionMinutes
     case breakOffsetMinutes
+    case wageAddition
     case updatedAt
     case revision
     case deletedAt
@@ -362,6 +373,7 @@ struct WageSnapshotServerSnapshot: Codable, Equatable {
     breakThresholdHours = try container.decodeIfPresent(Double.self, forKey: .breakThresholdHours)
     breakDeductionMinutes = try container.decodeIfPresent(Int.self, forKey: .breakDeductionMinutes)
     breakOffsetMinutes = try container.decodeIfPresent(Int.self, forKey: .breakOffsetMinutes)
+    wageAddition = try container.decodeIfPresent(Double.self, forKey: .wageAddition)
     updatedAt = try container.decode(Date.self, forKey: .updatedAt)
     revision = try container.decode(Int64.self, forKey: .revision)
     deletedAt = try container.decodeIfPresent(Date.self, forKey: .deletedAt)
@@ -389,6 +401,7 @@ struct WageSnapshotServerSnapshot: Codable, Equatable {
       breakThresholdHours: row.break_threshold_hours,
       breakDeductionMinutes: row.break_deduction_minutes,
       breakOffsetMinutes: row.break_offset_minutes,
+      wageAddition: row.wage_addition,
       updatedAt: updatedAt,
       revision: revision,
       deletedAt: deletedAt
@@ -435,6 +448,7 @@ struct WageSnapshotServerSnapshot: Codable, Equatable {
     compare(\.breakThresholdHours, .breakThresholdHours)
     compare(\.breakDeductionMinutes, .breakDeductionMinutes)
     compare(\.breakOffsetMinutes, .breakOffsetMinutes)
+    compare(\.wageAddition, .wageAddition)
 
     return changed
   }
@@ -462,6 +476,7 @@ extension LocalWageSnapshot {
       break_threshold_hours: breakThresholdHours,
       break_deduction_minutes: breakDeductionMinutes,
       break_offset_minutes: breakOffsetMinutes,
+      wage_addition: wageAddition,
       created_at: nil
     )
   }
@@ -502,6 +517,7 @@ extension LocalWageSnapshot {
       breakThresholdHours: serverRow.break_threshold_hours,
       breakDeductionMinutes: serverRow.break_deduction_minutes,
       breakOffsetMinutes: serverRow.break_offset_minutes,
+      wageAddition: serverRow.wage_addition,
       serverUpdatedAt: serverUpdatedAt,
       serverRevision: serverRevision,
       serverDeletedAt: serverDeletedAt,

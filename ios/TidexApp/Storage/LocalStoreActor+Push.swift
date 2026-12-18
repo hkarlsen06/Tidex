@@ -721,6 +721,7 @@ extension LocalStoreActor {
     existing.breakThresholdHours = serverRow.break_threshold_hours
     existing.breakDeductionMinutes = serverRow.break_deduction_minutes
     existing.breakOffsetMinutes = serverRow.break_offset_minutes
+    existing.wageAddition = serverRow.wage_addition
     existing.serverUpdatedAt = serverUpdatedAt
     existing.serverRevision = serverRevision
     existing.syncStatus = .clean
@@ -818,6 +819,7 @@ extension LocalStoreActor {
     existing.breakThresholdHours = serverSnapshot.breakThresholdHours
     existing.breakDeductionMinutes = serverSnapshot.breakDeductionMinutes
     existing.breakOffsetMinutes = serverSnapshot.breakOffsetMinutes
+    existing.wageAddition = serverSnapshot.wageAddition
     existing.serverUpdatedAt = serverSnapshot.updatedAt
     existing.serverRevision = serverSnapshot.revision
     existing.serverDeletedAt = serverSnapshot.deletedAt

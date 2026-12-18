@@ -33,6 +33,18 @@ struct WageTariffSelector: View {
     return []
   }
 
+  /// The agreement's rate for the chosen level, which the user can raise to their own wage.
+  @ViewBuilder private var agreementWageField: some View {
+    if let tableRate = data.resolvedTariffRate {
+      AgreementWageField(
+        tableRate: tableRate, wage: data.resolvedHourlyWage, currency: data.currency,
+        onWageChange: {
+          data.tariffWageAddition = AgreementWage.addition(wage: $0, tableRate: tableRate)
+        },
+        onReset: { data.tariffWageAddition = 0 })
+    }
+  }
+
   var body: some View {
     VStack(spacing: Spacing.md) {
       if !data.availableTariffTypes.isEmpty {
@@ -43,6 +55,8 @@ struct WageTariffSelector: View {
           id, previousID in
           let previous = data.availableTariffTypes.first { $0.id == previousID }
           let next = data.availableTariffTypes.first { $0.id == id }
+          // Another agreement has another table, so the user's own wage starts over.
+          if (id ?? "") != data.selectedTariffTypeId { data.tariffWageAddition = 0 }
           data.selectedTariffTypeId = id ?? ""
           data.currentTariffVersion = nil
           if let id {
@@ -57,6 +71,7 @@ struct WageTariffSelector: View {
       if !tariffLevels.isEmpty {
         TariffCategorySelector(levels: tariffLevels, selectedLevel: $data.selectedTariffLevel)
       }
+      agreementWageField
       if let version = data.currentTariffVersion {
         TariffCalculationCoverage(overtime: version.effectiveOvertime)
         TariffSourceDetails(version: version)

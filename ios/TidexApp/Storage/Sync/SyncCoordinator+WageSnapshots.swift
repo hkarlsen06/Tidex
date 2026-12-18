@@ -71,6 +71,11 @@ extension SyncCoordinator {
   func wageSnapshotUpdatePayload(
     for snapshot: LocalWageSnapshot, dirtyFields: Set<WageSnapshotField>
   ) throws -> [String: AnyJSON] {
+    // The server drops the addition from a write that changes the wage, level or agreement without
+    // it, because older builds send those alone. So it always goes with them.
+    let wageFields: Set<WageSnapshotField> = [.hourlyWage, .wageLevel, .tariffTypeId]
+    var dirtyFields = dirtyFields
+    if !dirtyFields.isDisjoint(with: wageFields) { dirtyFields.insert(.wageAddition) }
     var update = PartialUpdatePayload(dirtyFields: dirtyFields)
     update.set(.jobId, "job_id", snapshot.jobId.jsonOrNull { .string($0) })
     update.set(.fromDate, "from_date", snapshot.fromDateString.jsonOrNull { .string($0) })
@@ -98,6 +103,7 @@ extension SyncCoordinator {
     update.set(
       .breakOffsetMinutes, "break_offset_minutes",
       snapshot.breakOffsetMinutes.jsonOrNull { .integer($0) })
+    update.set(.wageAddition, "wage_addition", snapshot.wageAddition.jsonOrNull { .double($0) })
     return update.data
   }
 

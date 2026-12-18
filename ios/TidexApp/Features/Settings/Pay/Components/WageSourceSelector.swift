@@ -19,6 +19,10 @@ struct WageSourceSelector: View {
   /// Optional content shown between selector buttons and the tariff/custom input list.
   var selectorFooterContent: AnyView?  // swiftlint:disable:this explicit_acl
   var selectorDetailsContent: AnyView?  // swiftlint:disable:this explicit_acl
+  /// The agreement wage under the level list: the level's table rate and the wage the entry saves.
+  var agreementWage: (tableRate: Double, wage: Double)?
+  var onAgreementWageChange: (Double) -> Void = { _ in }
+  var onAgreementWageReset: () -> Void = {}
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -86,10 +90,17 @@ struct WageSourceSelector: View {
   @ViewBuilder
   private var tariffLevelPicker: some View {
     if !tariffLevels.isEmpty {
-      TariffCategorySelector(
-        levels: tariffLevels.map {
-          TariffLevel(level: $0.level, rate: wageRate(for: $0.level), label: $0.label)
-        }, selectedLevel: $wageLevel)
+      VStack(alignment: .leading, spacing: Spacing.md) {
+        TariffCategorySelector(
+          levels: tariffLevels.map {
+            TariffLevel(level: $0.level, rate: wageRate(for: $0.level), label: $0.label)
+          }, selectedLevel: $wageLevel)
+        if let agreementWage {
+          AgreementWageField(
+            tableRate: agreementWage.tableRate, wage: agreementWage.wage, currency: currency,
+            onWageChange: onAgreementWageChange, onReset: onAgreementWageReset)
+        }
+      }
     }
   }
 

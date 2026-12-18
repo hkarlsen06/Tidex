@@ -48,7 +48,9 @@ final class OnboardingSaveManager {
   }
 
   typealias ShiftCreator =
-    @MainActor (_ userId: String, _ jobId: String, _ date: Date, _ startTime: String, _ endTime: String)
+    @MainActor (
+      _ userId: String, _ jobId: String, _ date: Date, _ startTime: String, _ endTime: String
+    )
     async throws -> Void
 
   // MARK: - Dependencies
@@ -270,7 +272,7 @@ final class OnboardingSaveManager {
       breakEnabled: data.breakEnabled,
       breakMethod: "proportional",
       breakThresholdHours: 5.5,
-      breakDeductionMinutes: 30
+      breakDeductionMinutes: 30, wageAddition: data.resolvedWageAddition
     )
   }
 
@@ -292,7 +294,8 @@ final class OnboardingSaveManager {
       breakEnabled: data.breakEnabled,
       breakMethod: "proportional",
       breakThresholdHours: 5.5,
-      breakDeductionMinutes: 30
+      breakDeductionMinutes: 30,
+      wageAddition: data.resolvedWageAddition, updateWageAddition: true
     )
   }
 
