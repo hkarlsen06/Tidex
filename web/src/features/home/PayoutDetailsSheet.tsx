@@ -5,6 +5,7 @@ import {
   type PostDeductionPart,
   payoutShiftBreakdown,
   payoutTotalsByCurrency,
+  isWageAddition,
   supplementSegmentTimeRange,
 } from "@payroll";
 import { ChevronDown, Plus, SlidersHorizontal } from "lucide-react";
@@ -317,8 +318,8 @@ function partLine(part: PostDeductionPart, currency: string) {
     return (
       <DetailLine
         key={part.id}
-        title={t("shifts.breakDeduction.part.supplement")}
-        detail={`${supplementSegmentTimeRange(part.segment)} · ${timesRate(part.hours, part.segment.rate, currency)}`}
+        title={t(isWageAddition(part.segment) ? "shifts.wageAddition" : "shifts.breakDeduction.part.supplement")}
+        detail={`${isWageAddition(part.segment) ? t("shifts.breakDeduction") : supplementSegmentTimeRange(part.segment)} · ${timesRate(part.hours, part.segment.rate, currency)}`}
         amount={amount}
       />
     );
@@ -382,7 +383,11 @@ function SectionView({
           {shiftParts.supplementLines.map((line) => (
             <DetailLine
               key={line.id}
-              title={[line.isOvertime ? t("shifts.overtimeLabel") : null, supplementSegmentTimeRange(line)].filter(Boolean).join(" · ")}
+              title={
+                isWageAddition(line)
+                  ? t("shifts.wageAddition")
+                  : [line.isOvertime ? t("shifts.overtimeLabel") : null, supplementSegmentTimeRange(line)].filter(Boolean).join(" · ")
+              }
               detail={timesRate(line.hours, line.rate, currency)}
               amount={money(line.amount, currency)}
             />

@@ -3,7 +3,7 @@ import { currentLocale, t, textDirection } from "@/i18n";
 import { formatMoney } from "@/ui";
 import { formatDate } from "@/features/shifts/dates";
 import { formatTimeRange } from "@/features/shifts/format";
-import { segmentClock, shiftBreakdown } from "./breakdown";
+import { isWageAddition, segmentClock, shiftBreakdown } from "./breakdown";
 
 // ShareableShiftCard.swift drawn on a canvas: the iOS card is rendered by SwiftUI's ImageRenderer,
 // which has no browser counterpart, so the same rows are laid out by hand at the same 360 pt width
@@ -50,7 +50,10 @@ function earningsRows(priced: PricedShift, currency: string): Row[] {
   const hours = new Intl.NumberFormat(currentLocale(), { maximumFractionDigits: 2 });
   const rows: Row[] = [];
   const segments = [
-    ...breakdown.supplement.segments.map((segment) => ({ segment, label: t("shifts.supplementLabel") })),
+    ...breakdown.supplement.segments.map((segment) => ({
+      segment,
+      label: isWageAddition(segment) ? t("shifts.wageAddition") : t("shifts.supplementLabel"),
+    })),
     ...breakdown.overtime.segments.map((segment) => ({ segment, label: t("shifts.overtimeLabel") })),
   ];
   const hasSupplements = segments.length > 0;
@@ -64,7 +67,7 @@ function earningsRows(priced: PricedShift, currency: string): Row[] {
     for (const { segment, label } of segments) {
       rows.push({
         kind: "tile",
-        range: `${segmentClock(segment.fromMin)} – ${segmentClock(segment.toMin)}`,
+        range: isWageAddition(segment) ? "" : `${segmentClock(segment.fromMin)} – ${segmentClock(segment.toMin)}`,
         detail: `${hours.format(segment.hours)} × ${money(segment.rate)}`,
         label,
         amount: money(segment.hours * segment.rate),

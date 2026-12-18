@@ -15,6 +15,7 @@ import {
 // periods and `payTotals`; this file only groups them for display.
 
 export type { SupplementSegment };
+export { isWageAddition } from "@payroll";
 
 const roundCents = (amount: number) => Math.round(amount * 100) / 100;
 

@@ -5,7 +5,7 @@ import { currentLocale, t } from "@/i18n";
 import { cn, formatMoney, formatRate } from "@/ui";
 import { Collapse } from "@/ui/Collapse";
 import { formatDate } from "@/features/shifts/dates";
-import { type SupplementSegment, segmentClock, shiftBreakdown } from "./breakdown";
+import { isWageAddition, type SupplementSegment, segmentClock, shiftBreakdown } from "./breakdown";
 
 const hoursText = (hours: number) =>
   `${new Intl.NumberFormat(currentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(hours)} ${t("common.hours.short")}`;
@@ -44,14 +44,16 @@ function Expandable({ label, value, tone, badge, children }: { label: string; va
   );
 }
 
-function DetailCard({ title, detail, value, amount }: { title?: string; detail: string; value: string; amount: string }) {
+function DetailCard({ title, detail, value, amount }: { title?: string; detail?: string; value: string; amount: string }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-2 px-3 py-2">
       <div className="min-w-0">
         {title && <p className="text-footnote text-text-3">{title}</p>}
-        <p className="text-footnote text-text-2" dir="ltr">
-          {detail}
-        </p>
+        {detail && (
+          <p className="text-footnote text-text-2" dir="ltr">
+            {detail}
+          </p>
+        )}
         <p className="text-footnote text-text-3 tabular">{value}</p>
       </div>
       <span className="text-footnote font-medium text-text tabular">{amount}</span>
@@ -105,7 +107,8 @@ export function ShiftEarnings({ priced, currency, customized }: { priced: Priced
                   {breakdown.supplement.segments.map((segment) => (
                     <DetailCard
                       key={segment.id}
-                      detail={segmentRange(segment)}
+                      title={isWageAddition(segment) ? t("shifts.wageAddition") : undefined}
+                      detail={isWageAddition(segment) ? undefined : segmentRange(segment)}
                       value={`${hoursText(segment.hours)} × ${formatRate(segment.rate, currency)}`}
                       amount={money(segment.hours * segment.rate)}
                     />
@@ -140,8 +143,8 @@ export function ShiftEarnings({ priced, currency, customized }: { priced: Priced
                       ) : (
                         <DetailCard
                           key={part.segment.id}
-                          title={t("shifts.breakDeduction.part.supplement")}
-                          detail={segmentRange(part.segment)}
+                          title={t(isWageAddition(part.segment) ? "shifts.wageAddition" : "shifts.breakDeduction.part.supplement")}
+                          detail={isWageAddition(part.segment) ? t("shifts.breakDeduction") : segmentRange(part.segment)}
                           value={`${hoursText(part.hours)} × ${formatRate(part.rate, currency)}`}
                           amount={`−${money(part.amount)}`}
                         />
