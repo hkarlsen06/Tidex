@@ -21,6 +21,7 @@ import {
   richContentKind,
   threadAccess,
   threadSummary,
+  toWireSnapshot,
 } from "./lib/messaging";
 import { queueReaction, queueThreadMessage } from "./lib/notify";
 import { nextRevision, reserveRevisions } from "./lib/revision";
@@ -344,7 +345,7 @@ export async function sendFor(
   }
   const metadataProblem = metadataError(args.metadata ?? {});
   if (metadataProblem !== null) reject("invalid", metadataProblem);
-  const metadata = await withVisibleEarnings(ctx, args.thread_id, userId, args.metadata ?? {});
+  const metadata = await withVisibleEarnings(ctx, args.thread_id, userId, toWireSnapshot(args.metadata ?? {}));
 
   if (existing !== null) return await messagePayload(ctx, existing, userId);
   // A picture's pixels can't be stripped like a snapshot's fields, so the app redraws it without pay and sends again.

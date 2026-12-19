@@ -161,6 +161,8 @@ const isNonBlank = (v: unknown) => typeof v === "string" && v.trim() !== "";
 const stringOrNull = (v: unknown) => v === undefined || v === null || typeof v === "string";
 const numberOrNull = (v: unknown) => v === undefined || v === null || typeof v === "number";
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** iOS sends the 24:00 its shifts are saved with; toWireSnapshot stores it as 00:00. */
+const END_TIME = /^(([01]\d|2[0-3]):[0-5]\d|24:00)$/;
 
 /** message_supported_rich_content_kind: "shift_snapshot" for a valid snapshot, else null. */
 export function richContentKind(metadata: unknown): "shift_snapshot" | null {
@@ -186,7 +188,7 @@ export function richContentKind(metadata: unknown): "shift_snapshot" | null {
     typeof s.start_time === "string" &&
     TIME.test(s.start_time) &&
     typeof s.end_time === "string" &&
-    TIME.test(s.end_time) &&
+    END_TIME.test(s.end_time) &&
     typeof s.paid_hours === "number" &&
     isNonBlank(s.currency) &&
     typeof s.includes_earnings === "boolean" &&
@@ -198,6 +200,18 @@ export function richContentKind(metadata: unknown): "shift_snapshot" | null {
     typeof s.tax_enabled === "boolean" &&
     isNonBlank(s.source);
   return ok ? "shift_snapshot" : null;
+}
+
+/**
+ * A snapshot ending at 24:00 is stored ending at 00:00, as the web app sends it, so builds
+ * that read only 00:00-23:59 still show it. Call after metadataError has passed.
+ */
+export function toWireSnapshot(metadata: unknown): unknown {
+  if (richContentKind(metadata) === null) return metadata;
+  const content = (metadata as { content: Record<string, unknown> }).content;
+  const snapshot = content.shift_snapshot as Record<string, unknown>;
+  if (snapshot.end_time !== "24:00") return metadata;
+  return { ...(metadata as object), content: { ...content, shift_snapshot: { ...snapshot, end_time: "00:00" } } };
 }
 
 /** assert_message_metadata_validity. Returns an error message, or null when valid. */

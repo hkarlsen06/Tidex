@@ -138,3 +138,12 @@ describe("shift snapshot earnings on send", () => {
     expect(JSON.stringify(seen)).not.toContain("1600");
   });
 });
+
+// iOS saves a shift ending at midnight with end_time 24:00 and sends it as is.
+test("a snapshot ending at 24:00 is accepted and stored ending at 00:00", async () => {
+  const { a, b, send, sent } = await setup(true);
+  const message = await send(a, { ...snapshot(a.id), start_time: "16:00", end_time: "24:00" });
+  expect(sent(message)).toMatchObject({ start_time: "16:00", end_time: "00:00" });
+  const seen = await b.as.query(api.messages.get, { message_id: message.id });
+  expect(JSON.stringify(seen)).toContain('"end_time":"00:00"');
+});
