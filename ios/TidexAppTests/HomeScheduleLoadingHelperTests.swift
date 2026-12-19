@@ -33,6 +33,28 @@ final class HomeScheduleLoadingHelperTests: XCTestCase {
   }
 
   @MainActor
+  func testAShiftEndingAt2400IsTheNextUpcomingShift() async throws {
+    let suite = "HomeScheduleLoadingHelperTests.\(UUID().uuidString)"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let model = ShiftsViewModel(
+      authSessionManager: try await storedIdentity(isImpersonating: false, defaults: defaults))
+    let calendar = Calendar.gregorianCurrent
+    let today = Date().toISODateString()
+    let tomorrow = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: Date()))
+      .toISODateString()
+    // Today's shift ends at the coming midnight, so it has not ended whenever this runs.
+    let shifts = [
+      TestFixtures.computedShift(
+        id: "tomorrow", shiftDate: tomorrow, startTime: "08:00", endTime: "12:00", gross: 0),
+      TestFixtures.computedShift(
+        id: "tonight", shiftDate: today, startTime: "16:00", endTime: "24:00", gross: 0),
+    ]
+
+    XCTAssertEqual(model.findNextUpcomingShift(in: shifts)?.id, "tonight")
+  }
+
+  @MainActor
   private func storedIdentity(isImpersonating: Bool, defaults: UserDefaults) async throws
     -> AuthSessionManager
   {

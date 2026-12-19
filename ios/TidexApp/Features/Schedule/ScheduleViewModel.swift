@@ -10,9 +10,6 @@ private let kScheduleMonthNameFormatter: DateFormatter = FormatterCache.monthNam
 let kScheduleISODateFormatter: DateFormatter = FormatterCache.isoDateFormatter(
   timeZone: Date.localTimeZone
 )
-let kScheduleHourMinuteFormatter: DateFormatter = FormatterCache.hourMinuteFormatter(
-  timeZone: Date.localTimeZone
-)
 
 // MARK: - Shifts Error
 

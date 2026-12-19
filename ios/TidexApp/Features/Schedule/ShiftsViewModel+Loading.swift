@@ -575,62 +575,20 @@ extension ShiftsViewModel {
     let now = Date()
     let calendar = Calendar.gregorianCurrent
 
-    // Filter to shifts that haven't ended yet
-    let upcomingShifts = shifts.filter { shift in
-      guard let shiftDate = Date.fromISODateString(shift.shiftDate),
-        let endTime = parseTime(shift.endTime)
+    // Date.fromDateAndTime reads a 24:00 end as the next day's midnight.
+    let upcoming: [(shift: ShiftWithComputations, start: Date)] = shifts.compactMap { shift in
+      guard let start = Date.fromDateAndTime(shift.shiftDate, time: shift.startTime),
+        var end = Date.fromDateAndTime(shift.shiftDate, time: shift.endTime)
       else {
-        return false
+        return nil
       }
-
-      // Combine date and time
-      var shiftEndComponents = calendar.dateComponents([.year, .month, .day], from: shiftDate)
-      shiftEndComponents.hour = calendar.component(.hour, from: endTime)
-      shiftEndComponents.minute = calendar.component(.minute, from: endTime)
-
-      // Handle cross-midnight shifts
-      if shift.endTime <= shift.startTime {
-        shiftEndComponents.day = (shiftEndComponents.day ?? 0) + 1
+      if end <= start, let nextDay = calendar.date(byAdding: .day, value: 1, to: end) {
+        end = nextDay
       }
-
-      guard let shiftEnd = calendar.date(from: shiftEndComponents) else {
-        return false
-      }
-      return shiftEnd > now
+      return end > now ? (shift, start) : nil
     }
 
-    // Sort by start datetime and take the first one
-    let sorted = upcomingShifts.sorted { a, b in
-      guard let dateA = Date.fromISODateString(a.shiftDate),
-        let dateB = Date.fromISODateString(b.shiftDate),
-        let timeA = parseTime(a.startTime),
-        let timeB = parseTime(b.startTime)
-      else {
-        return false
-      }
-
-      var componentsA = calendar.dateComponents([.year, .month, .day], from: dateA)
-      componentsA.hour = calendar.component(.hour, from: timeA)
-      componentsA.minute = calendar.component(.minute, from: timeA)
-
-      var componentsB = calendar.dateComponents([.year, .month, .day], from: dateB)
-      componentsB.hour = calendar.component(.hour, from: timeB)
-      componentsB.minute = calendar.component(.minute, from: timeB)
-
-      guard let startA = calendar.date(from: componentsA),
-        let startB = calendar.date(from: componentsB)
-      else {
-        return false
-      }
-
-      return startA < startB
-    }
-
-    return sorted.first
-  }
-
-  private func parseTime(_ time: String) -> Date? {
-    kScheduleHourMinuteFormatter.date(from: String(time.prefix(5)))
+    return upcoming.min { $0.start < $1.start }?.shift
   }
 
   // MARK: - Conflict Detection
