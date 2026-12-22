@@ -68,7 +68,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Pay assumptions | Same as iOS | Both show them in onboarding only. |
 | Featured shift or event card and its actions | Same as iOS | |
 | Clock in, clock-out review, clock buttons setting | Same as iOS | The web also guards against a DST jump during a session. |
-| Editing the times of an overnight clock session | Differs | Both keep the session's dates when one time is edited. When both are edited and the start moves across midnight, the web saves the shift a day off. iOS picks the dates nearest the clocked times. |
+| Editing the times of an overnight clock session | Same as iOS | Both keep the session's dates when one time is edited, and pick the dates nearest the clocked times when both are. |
 | A clock session when a stored shift starts | Differs | Low gap. A session from earlier the same day moves the shift's start back on both. When it can't, as for a session from the day before, the web saves the earlier time as its own shift where iOS drops it. A code comment says why. |
 | Clock session storage and elapsed time | Differs | Sessions are per device on both, logged 05:10. The web shows elapsed time in the tab title because it has no Live Activity. |
 | First-shift prompt with a carried demo shift | Same as iOS | |

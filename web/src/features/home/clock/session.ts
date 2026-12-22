@@ -160,10 +160,11 @@ function lastBefore(before: number, time: string, timeZone: string): number {
 }
 
 /**
- * The review sheet's range (ClockOutReviewSheet.resolvedEnd). A time still showing its original
+ * The review sheet's range (ClockSessionRules.reviewRange). A time still showing its original
  * instant keeps it, as iOS keeps its Dates. An edited start is the last time before the untouched
- * end that the clock shows it, or that time on the session's date when the end was edited too. An
- * edited end is the first time after the start that the clock shows it.
+ * end that the clock shows it. An edited end is the first time after the start that the clock shows
+ * it. When both were edited, the start may have moved across midnight either way, so the range
+ * nearest the clocked one counts.
  */
 export function resolveReviewRange(
   startTime: string,
@@ -172,13 +173,18 @@ export function resolveReviewRange(
   timeZone: string,
 ): { start: number; end: number; crossesMidnight: boolean } {
   const endKept = timeString(original.end, timeZone) === endTime;
-  const start =
+  const day = isoDate(original.start, timeZone);
+  const starts =
     timeString(original.start, timeZone) === startTime
-      ? original.start
+      ? [original.start]
       : endKept
-        ? lastBefore(original.end, startTime, timeZone)
-        : instantAt(isoDate(original.start, timeZone), startTime, timeZone);
-  const end = endKept ? original.end : firstAfter(start, endTime, timeZone);
+        ? [lastBefore(original.end, startTime, timeZone)]
+        : [0, -1, 1].map((offset) => instantAt(addDays(day, offset), startTime, timeZone));
+  const distance = (range: { start: number; end: number }) => Math.abs(range.start - original.start) + Math.abs(range.end - original.end);
+  // The session's own day comes first, so it wins a tie.
+  const { start, end } = starts
+    .map((from) => ({ start: from, end: endKept ? original.end : firstAfter(from, endTime, timeZone) }))
+    .reduce((nearest, range) => (distance(range) < distance(nearest) ? range : nearest));
   // An end on a midnight closes the start's day (24:00), so only a later end crosses midnight.
   return { start, end, crossesMidnight: isoDate(end - 1, timeZone) !== isoDate(start, timeZone) };
 }

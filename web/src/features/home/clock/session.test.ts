@@ -115,6 +115,39 @@ describe("clock session", () => {
     });
   });
 
+  // The same cases as ClockSessionRulesTests on iOS.
+  test("correcting both clocked times keeps the shift on the night it was worked", () => {
+    const review = (original: [number, number], start: string, end: string) => {
+      const range = resolveReviewRange(start, end, { start: original[0], end: original[1] }, OSLO);
+      return [range.start, range.end];
+    };
+    const mon = (time: string) => at("2026-03-10", time);
+    const tue = (time: string) => at("2026-03-11", time);
+    // Clocked in before midnight, started after it.
+    expect(review([mon("23:50"), tue("08:30")], "00:10", "08:00")).toEqual([tue("00:10"), tue("08:00")]);
+    // Clocked in after midnight, started before it.
+    expect(review([tue("00:10"), tue("08:30")], "23:50", "08:00")).toEqual([mon("23:50"), tue("08:00")]);
+    expect(review([mon("22:00"), tue("00:20")], "21:00", "23:45")).toEqual([mon("21:00"), mon("23:45")]);
+    expect(review([tue("08:00"), tue("16:00")], "12:00", "20:00")).toEqual([tue("12:00"), tue("20:00")]);
+    // A clock-out that was forgotten until the next morning.
+    expect(review([mon("08:00"), tue("07:00")], "08:05", "16:00")).toEqual([mon("08:05"), mon("16:00")]);
+  });
+
+  test("correcting both times across midnight keeps the night when the clocks change", () => {
+    const saved = (startedAt: number, endedAt: number, start: string, end: string) => {
+      const range = resolveReviewRange(start, end, { start: startedAt, end: endedAt }, OSLO);
+      return clockOutShift(session(startedAt), range.start, range.end, "j1", OSLO);
+    };
+    const row = (shift_date: string, start_time: string, end_time: string) => ({
+      shift: { id: "s1", job_id: "j1", shift_date, start_time, end_time },
+    });
+    // Oslo skips 02:00-03:00 on 2026-03-29 and repeats it on 2026-10-25.
+    expect(saved(at("2026-03-28", "23:50"), at("2026-03-29", "08:30"), "00:10", "08:00")).toEqual(row("2026-03-29", "00:10", "08:00"));
+    expect(saved(at("2026-03-29", "00:10"), at("2026-03-29", "08:30"), "23:50", "08:00")).toEqual(row("2026-03-28", "23:50", "08:00"));
+    expect(saved(at("2026-10-24", "23:50"), at("2026-10-25", "08:30"), "00:10", "08:00")).toEqual(row("2026-10-25", "00:10", "08:00"));
+    expect(saved(at("2026-10-25", "00:10"), at("2026-10-25", "08:30"), "23:50", "08:00")).toEqual(row("2026-10-24", "23:50", "08:00"));
+  });
+
   test("a night across the autumn clock change saves as its wall clocks show", () => {
     const start = at("2026-10-24", "22:00");
     const end = at("2026-10-25", "06:00");
