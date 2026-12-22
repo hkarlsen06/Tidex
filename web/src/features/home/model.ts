@@ -3,11 +3,16 @@ import {
   adjustedPayoutDate,
   daysBetween,
   daysInMonth,
+  earningsTotals,
   formatYMD,
   hasShiftEnded,
+  type JobCurrencyAggregate,
+  monthlyEarningsChange,
+  partitionConflicts,
   type PayAdjustmentRow,
   type PayJobRow,
   type PayoutCardCurrencyVariant,
+  payoutCardVariantsByCurrency,
   type PayoutCardVariant,
   type PayoutSelection,
   payoutSelections,
@@ -18,6 +23,7 @@ import {
   type PaySettingsRow,
   type PaySnapshotRow,
   previousPayoutStartDate,
+  previousYearMonth,
   type PricedShift,
   shiftEndInstant,
   shiftGrossPay,
@@ -392,4 +398,94 @@ export function isCalendarMonth(start: string, end: string | null): boolean {
   if (start.slice(8, 10) !== "01") return false;
   if (end === null) return true;
   return end.slice(0, 7) === start.slice(0, 7) && addDays(end, 1).slice(8, 10) === "01";
+}
+
+// MARK: Month total and payout
+
+export type TotalFigures = {
+  gross: number;
+  /** Null when the month's main currency has no tax. */
+  net: number | null;
+  completedGross: number;
+  completedNet: number | null;
+  shiftCount: number;
+  plannedCount: number;
+  taxEnabled: boolean;
+  currency: string;
+  /** Percent change in gross from the previous month, null when that month earned nothing. */
+  change: number | null;
+  aggregate: JobCurrencyAggregate;
+};
+
+export type HomePay = {
+  total: TotalFigures;
+  payout: HomePayout;
+  /** This month's payouts already paid, latest first, for "See previous". */
+  previousPayout: HomePayout | null;
+  /** The shifts a payout on this page can pay: two months back to one ahead, without excluded overlaps. */
+  payoutShifts: PricedShift[];
+};
+
+const withTitle = (variant: PayoutCardCurrencyVariant): HomePayout => ({
+  ...variant,
+  usesDefaultTitle: variant.jobName === null,
+});
+
+/**
+ * The month total and the payouts. Overlapping shifts count once, and the engine only sees an
+ * overlap when it gets both shifts. The payout sums each job on its own and the totals pick a
+ * currency first, so the overlaps between jobs are dropped here, before either.
+ */
+export function homePay(input: {
+  settings: PaySettingsRow | null;
+  jobs: PayJobRow[];
+  snapshots: PaySnapshotRow[];
+  adjustments: PayAdjustmentRow[];
+  /** Every priced shift of each month. */
+  months: { earlier: PricedShift[]; previous: PricedShift[]; current: PricedShift[]; next: PricedShift[] };
+  displayYM: YearMonth;
+  now: number;
+  timeZone: string;
+}): HomePay {
+  const { settings, jobs, snapshots, adjustments, displayYM, timeZone } = input;
+  const now = new Date(input.now);
+  const counted = (shifts: PricedShift[]) => partitionConflicts(shifts).includedShifts;
+  const previous = counted(input.months.previous);
+  const current = counted(input.months.current);
+  const fallbackCurrency = settings?.currency ?? "kr";
+  const halfTaxMonth = settings?.half_tax_month ?? null;
+
+  const earnings = earningsTotals([{ month: displayYM.month, shifts: current }], jobs, fallbackCurrency, halfTaxMonth, now, timeZone);
+  const primary = earnings.aggregate.primary;
+  const taxEnabled = primary.hasTaxEnabled;
+  const total: TotalFigures = {
+    gross: earnings.totals.gross,
+    net: taxEnabled ? earnings.totals.net : null,
+    completedGross: earnings.totals.completedGross,
+    completedNet: taxEnabled ? earnings.totals.completedNet : null,
+    shiftCount: primary.shiftCount,
+    plannedCount: primary.plannedShiftCount,
+    taxEnabled,
+    currency: primary.currency,
+    change: monthlyEarningsChange(current, previous, jobs, fallbackCurrency, {
+      halfTaxMonth,
+      currentMonth: displayYM.month,
+      previousMonth: previousYearMonth(displayYM).month,
+      now,
+      timeZone,
+    }),
+    aggregate: earnings.aggregate,
+  };
+
+  const payoutShifts = [...counted(input.months.earlier), ...previous, ...current, ...counted(input.months.next)];
+  // A web account may have no settings row yet; it pays on the defaults, like a new iOS install.
+  const payoutInput = { shifts: payoutShifts, adjustments, snapshots, settings: settings ?? {}, jobs, displayYM, now, timeZone };
+  const upcoming = payoutCardVariantsByCurrency(payoutInput)[0];
+  const passed = payoutCardVariantsByCurrency(payoutInput, "previousPassed")[0];
+  return {
+    total,
+    payout: upcoming ? withTitle(upcoming) : fallbackPayout({ displayYM, previousMonthShifts: previous, adjustments, snapshots, settings, jobs, now, timeZone }),
+    previousPayout: passed ? withTitle(passed) : null,
+    payoutShifts,
+  };
 }

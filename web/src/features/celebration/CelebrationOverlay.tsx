@@ -1,4 +1,4 @@
-import { earningsTotals } from "@payroll";
+import { earningsTotals, partitionConflicts } from "@payroll";
 import { useReducedMotion } from "motion/react";
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { useQueuedWrites } from "@/data/connection";
@@ -159,7 +159,7 @@ function useCelebrationChecks() {
     if (!busy) {
       const key = celebrationStateKey(userId, year, month);
       const totals = earningsTotals(
-        [{ month, shifts }],
+        [{ month, shifts: partitionConflicts(shifts).includedShifts }],
         rows.jobs,
         rows.settings?.currency ?? "kr",
         rows.settings?.half_tax_month ?? null,

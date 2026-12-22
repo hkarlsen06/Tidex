@@ -8,7 +8,7 @@ import { FadeKey, PlaceholderBar } from "./CardParts";
 import { MixedCurrencyPopover } from "./MixedCurrencyPopover";
 import { monthName, percentText } from "./format";
 import { wholePercent } from "./model";
-import type { TotalFigures } from "./useHomeData";
+import type { TotalFigures } from "./model";
 
 /**
  * The month's pay at the top of Home (TotalCard): after tax when the main currency has tax, with

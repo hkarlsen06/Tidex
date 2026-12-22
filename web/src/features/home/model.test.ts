@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { computeShiftsForMonth, type PayAdjustmentRow, type PayJobRow, payoutCardVariantsByCurrency, type PayrollInput } from "@payroll";
-import { payoutContext } from "./model";
+import { homePay, payoutContext } from "./model";
 
 const OSLO = "Europe/Oslo";
 
@@ -47,5 +47,58 @@ describe("a payout with pay in one currency and a correction in another", () => 
       timeZone: OSLO,
     });
     expect(context.showsReceivedToggle).toBe(true);
+  });
+});
+
+describe("overlapping shifts in two jobs", () => {
+  // The bar pays 1000 kr and the shop 1600 kr for hours that overlap on 12 October, so the bar's shift counts.
+  const jobs: PayJobRow[] = [
+    { id: "bar", name: "Bar", currency: "kr", is_default: true, sort_order: 0, payroll_day: 20 },
+    { id: "shop", name: "Shop", currency: "kr", is_default: false, sort_order: 1, payroll_day: 20 },
+  ];
+  const wage = (jobId: string, hourly: number) => ({
+    id: `pay-${jobId}`,
+    job_id: jobId,
+    hourly_wage: hourly,
+    supplements: { rules: [] },
+    tax_enabled: false,
+    tax_percentage: 0,
+    break_enabled: false,
+  });
+  const input: PayrollInput = {
+    settings: { payroll_day: 20, currency: "kr" },
+    jobs,
+    snapshots: [wage("bar", 125), wage("shop", 200)],
+    shifts: [
+      { id: "bar", job_id: "bar", shift_date: "2026-10-12", start_time: "08:00", end_time: "16:00" },
+      { id: "shop", job_id: "shop", shift_date: "2026-10-12", start_time: "12:00", end_time: "20:00" },
+      { id: "alone", job_id: "shop", shift_date: "2026-10-14", start_time: "12:00", end_time: "20:00" },
+    ],
+    recurring: [],
+  };
+  const priced = (month: number) => computeShiftsForMonth(input, 2026, month, OSLO);
+  const home = (month: number, jobRows = jobs) =>
+    homePay({
+      settings: input.settings,
+      jobs: jobRows,
+      snapshots: input.snapshots,
+      adjustments: [],
+      months: { earlier: priced(month - 2), previous: priced(month - 1), current: priced(month), next: priced(month + 1) },
+      displayYM: { year: 2026, month },
+      now: Date.parse("2026-11-10T10:00:00Z"),
+      timeZone: OSLO,
+    });
+
+  test("the payout pays what the month total says", () => {
+    expect(home(10).total).toMatchObject({ gross: 2600, shiftCount: 2 });
+    const { payout, payoutShifts } = home(11);
+    expect(payout).toMatchObject({ payoutDate: "2026-11-20", gross: 2600 });
+    expect(payoutShifts.map((s) => s.shift.id)).toEqual(["bar", "alone"]);
+  });
+
+  test("a left-out shift in another currency adds no pay to that currency", () => {
+    const { aggregate } = home(10, [jobs[0]!, { ...jobs[1]!, currency: "$" }]).total;
+    const counts = Object.fromEntries([aggregate.primary, ...aggregate.secondary].map((c) => [c.currency, c.shiftCount]));
+    expect(counts).toEqual({ kr: 1, $: 1 });
   });
 });
