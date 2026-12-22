@@ -9,7 +9,7 @@ import tempfile
 
 
 wrapper = Path(__file__).with_name("xcode-test-agent.sh").read_text()
-parser = wrapper.split("<<'PY'\n", 1)[1].split("\nPY\n", 1)[0]
+parser = wrapper.split("<<'PY'", 1)[1].split("\n", 1)[1].split("\nPY\n", 1)[0]
 
 # The two phases must build and run products for the same platform.
 destination_selection = wrapper.split("BUILD_DESTINATION=", 1)[1].split("esac", 1)[0]
@@ -35,8 +35,8 @@ def issue(message, kind="TestIssueSummary"):
     }
 
 
-# queued, compiled, tested, simulator
-timings = ["312", "95", "140", "Shared iPhone 2"]
+# queued, compiled, tested, simulator, then the tree of tests, which only a passed run has
+timings = ["312", "95", "140", "Shared iPhone 2", "/dev/null"]
 
 
 with tempfile.TemporaryDirectory() as directory:

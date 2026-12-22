@@ -98,6 +98,20 @@ if args[:4] == ["simctl", "list", "devices", "available"]:
     ]}}))
 elif args[:3] == ["simctl", "list", "devices"]:
     print("Booted")
+elif args[:4] == ["xcresulttool", "get", "test-results", "tests"]:
+    # POLICY_TESTS names each test that ran and its result. By default every selection matched one.
+    if "POLICY_TESTS" in os.environ:
+        results = json.loads(os.environ["POLICY_TESTS"])
+    else:
+        commands = [json.loads(line) for line in open(os.environ["POLICY_LOG"])]
+        run = [command for command in commands if "test-without-building" in command][-1]
+        picked = [arg.split(":", 1)[1] for arg in run if arg.startswith("-only-testing:")]
+        results = {name if name.count("/") == 2 else name + "/Example/passes()": "Passed" for name in picked or ["AppTests"]}
+    print(json.dumps({"testNodes": [{"nodeType": "Test Plan", "name": "App", "children": [
+        {"nodeType": "Unit test bundle", "name": name.split("/", 1)[0], "children": [
+            {"nodeType": "Test Suite", "name": "Example", "children": [
+                {"nodeType": "Test Case", "nodeIdentifier": name.split("/", 1)[1], "result": result}]}]}
+        for name, result in results.items()]}]}))
 elif args and args[0] == "xcresulttool":
     print(json.dumps({"metrics": {"testsCount": {"_value": "1"}, "testsFailedCount": {"_value": "0"}}}))
 elif args[:2] == ["simctl", "uninstall"]:
@@ -194,6 +208,29 @@ elif args[:2] == ["simctl", "io"] and "screenshot" in args:
         summary = json.loads(result.stdout.splitlines()[-1])
         assert summary["status"] == "SUCCESS" and summary["queued"] <= 1, summary
         assert len(builds(commands)) == phases and all(build[build.index("-jobs") + 1] == "6" for build in builds(commands)), commands
+    # xcodebuild passes when a selection matches no test, so the wrapper must not.
+    suite = REPO + "AppTests/Example"
+    for selections, ran, reasons in (
+        ([suite + "/passes"], {}, [suite + "/passes matched no test. A Swift Testing function needs its parentheses"]),
+        ([suite, suite + "Gone"], {suite + "/passes()": "Passed"}, [suite + "Gone matched no test"]),
+        ([suite], {suite + "/passes()": "Skipped"}, [suite + " ran nothing, because every test it matched was skipped"]),
+        ([], {}, ["This run ran no test"]),
+    ):
+        arguments = ["-only-testing:" + selection for selection in selections]
+        result, _ = run("xcode-test-agent.sh", "--json", *arguments, expected=1, POLICY_TESTS=json.dumps(ran))
+        summary = json.loads(result.stdout.splitlines()[-1])
+        assert summary["status"] == "FAILURE" and len(summary["errors"]) == len(reasons), summary
+        assert all(reason in error for reason, error in zip(reasons, summary["errors"])), summary
+        result, _ = run("xcode-test-agent.sh", *arguments, expected=1, POLICY_TESTS=json.dumps(ran))
+        assert reasons[0] in result.stdout and result.stdout.splitlines()[-1].startswith("SUMMARY: FAILURE"), result.stdout
+    for selection, ran in (
+        (suite + "/passes()", {suite + "/passes()": "Passed", suite + "/live()": "Skipped"}),
+        (suite + "/testXCTest", {suite + "/testXCTest()": "Passed"}),
+        (REPO + "AppTests", {suite + "/passes()": "Passed", suite + "/live()": "Skipped"}),
+    ):
+        run("xcode-test-agent.sh", "-only-testing:" + selection, POLICY_TESTS=json.dumps(ran))
+    # A failure keeps xcodebuild's own exit code.
+    run("xcode-test-agent.sh", "-only-testing:" + suite, expected=9, POLICY_BUILD_FAIL="1")
     for wrapper in ("xcode-test-agent.sh", "xcode-build-agent.sh"):
         result, commands = run(wrapper, "--devices")
         assert json.loads(result.stdout)["devices"][0]["allowed"] is True

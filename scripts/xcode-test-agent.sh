@@ -17,6 +17,10 @@ fi
 # Audited suites prefer the approved spare returned by ios-agent; full suites
 # and UI tests use the simulator. An explicit destination is preserved.
 # Physical app data is never reset.
+#
+# xcodebuild passes when an -only-testing id matches no test. This wrapper fails
+# instead, for each id that ran nothing or only skipped tests, and for any run
+# that ran no test at all.
 
 MODE="text"
 EXTRA_ARGS=()
@@ -49,6 +53,7 @@ RESULT_BUNDLE="${TMPDIR:-/tmp}/tidex-test-$(date +%s)-$$.xcresult"
 LOG_FILE="$(mktemp "${TMPDIR:-/tmp}/tidex-test-log.XXXXXX")"
 JSON_FILE="$(mktemp "${TMPDIR:-/tmp}/tidex-test-json.XXXXXX")"
 PARSED_FILE="$(mktemp "${TMPDIR:-/tmp}/tidex-test-parsed.XXXXXX")"
+TESTS_FILE="$(mktemp "${TMPDIR:-/tmp}/tidex-test-tree.XXXXXX")"
 SIMULATOR_FILE="$(mktemp "${TMPDIR:-/tmp}/tidex-test-simulator.XXXXXX")"
 XCODEBUILD_PID=""
 KEEP_ARTIFACTS="${XCODE_TEST_AGENT_KEEP_ARTIFACTS:-0}"
@@ -84,7 +89,7 @@ cleanup() {
   if [ "$KEEP_ARTIFACTS" = "1" ]; then
     return
   fi
-  rm -f "$LOG_FILE" "$JSON_FILE" "$PARSED_FILE"
+  rm -f "$LOG_FILE" "$JSON_FILE" "$PARSED_FILE" "$TESTS_FILE"
   rm -rf "$BUILD_BUNDLE" "$RESULT_BUNDLE"
 }
 trap cleanup EXIT
@@ -303,9 +308,16 @@ if [ -d "$PARSED_BUNDLE" ]; then
   fi
 fi
 
+# Which tests ran, by name. Only a run that passed needs the proof.
+if [ "$STATUS" = "SUCCESS" ]; then
+  xcrun xcresulttool get test-results tests --path "$PARSED_BUNDLE" >"$TESTS_FILE" 2>/dev/null || true
+fi
+
+# Exits 1 when it turns a pass into a failure.
 python3 - "$MODE" "$STATUS" "$JSON_FILE" "$PARSED_FILE" "$LOG_FILE" "$XCRESULT_OK" \
   "$DESTINATION" "$SCHEME_NAME" "$PARSED_BUNDLE" "$KEEP_ARTIFACTS" \
-  "$QUEUED" "$COMPILED" "$TESTED" "$SIMULATOR" <<'PY'
+  "$QUEUED" "$COMPILED" "$TESTED" "$SIMULATOR" "$TESTS_FILE" \
+  ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} <<'PY' || EXIT_CODE=$((EXIT_CODE == 0 ? 1 : EXIT_CODE))
 import json
 import sys
 from pathlib import Path
@@ -326,7 +338,9 @@ from urllib.parse import parse_qs, unquote, urlparse
     compiled,
     tested,
     simulator,
-) = sys.argv[1:15]
+    tests_path,
+) = sys.argv[1:16]
+only_testing = [arg[len("-only-testing:"):] for arg in sys.argv[16:] if arg.startswith("-only-testing:")]
 xcresult_ok = xcresult_ok == "1"
 keep_artifacts = keep_artifacts == "1"
 
@@ -472,12 +486,54 @@ if test_failures:
     for failure in test_failures:
         add_unique(errors, failure)
 
+def test_cases(nodes, bundle=""):
+    """Each test in the result as (bundle/suite/test(), whether it was skipped)."""
+    for node in nodes:
+        kind = node.get("nodeType", "")
+        if kind == "Test Case":
+            yield f"{bundle}/{node.get('nodeIdentifier', '')}", node.get("result") == "Skipped"
+            continue
+        inside = node.get("name", "") if kind.lower().endswith("test bundle") else bundle
+        yield from test_cases(node.get("children", []), inside)
+
+def reasons_nothing_ran():
+    """Why a run that xcodebuild passed proves less than it was asked to."""
+    try:
+        cases = list(test_cases(json.loads(Path(tests_path).read_text(encoding="utf-8"))["testNodes"]))
+    except (ValueError, KeyError):
+        return None, ["The result bundle does not say which tests ran, so this run proves nothing."]
+    reasons = []
+    for wanted in only_testing:
+        # An XCTest id works with or without its parentheses.
+        ran = [skipped for name, skipped in cases
+               if name in (wanted, wanted + "()") or name.startswith(wanted + "/")]
+        if not ran:
+            reason = f"-only-testing:{wanted} matched no test."
+            if wanted.count("/") >= 2 and not wanted.endswith(")"):
+                reason += (f" A Swift Testing function needs its parentheses: '-only-testing:{wanted}()',"
+                           " or its argument labels, such as 'name(seed:)'.")
+            reasons.append(reason)
+        elif all(ran):
+            reasons.append(f"-only-testing:{wanted} ran nothing, because every test it matched was skipped.")
+    if not reasons and all(skipped for _, skipped in cases):
+        reasons.append("This run ran no test.")
+    return sum(skipped for _, skipped in cases), reasons
+
+tests_skipped = None
+xcodebuild_passed = status == "SUCCESS"
+if xcodebuild_passed:
+    tests_skipped, reasons = reasons_nothing_ran()
+    if reasons:
+        status = "FAILURE"
+        errors = reasons + errors
+
 payload = {
     "status": status,
     "scheme": scheme_name,
     "destination": destination,
     "tests_count": tests_count,
     "tests_failed": tests_failed,
+    "tests_skipped": tests_skipped,
     "warnings": warnings,
     "errors": errors,
     "test_failures": test_failures,
@@ -498,8 +554,9 @@ else:
     print(f"SCHEME: {scheme_name}")
     print(f"DESTINATION: {destination}")
     if tests_count is not None or tests_failed is not None:
-        print(f"TESTS: total={tests_count if tests_count is not None else 'unknown'} failed={tests_failed if tests_failed is not None else 'unknown'}")
-    if status != "SUCCESS" and not tests_count:
+        print(f"TESTS: total={tests_count if tests_count is not None else 'unknown'} failed={tests_failed if tests_failed is not None else 'unknown'}"
+              + (f" skipped={tests_skipped}" if tests_skipped else ""))
+    if not xcodebuild_passed and not tests_count:
         print("NO TESTS RAN: the build or the test launch failed. See ERRORS below.")
     print()
     if errors:
@@ -530,6 +587,9 @@ else:
     print()
     summary = f"SUMMARY: {status} queued={queued}s compiled={compiled}s tested={tested}s"
     print(summary + (f' simulator="{simulator}"' if simulator else ""))
+
+if xcodebuild_passed and status != "SUCCESS":
+    sys.exit(1)
 PY
 
 exit "$EXIT_CODE"
