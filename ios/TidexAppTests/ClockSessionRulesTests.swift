@@ -47,7 +47,8 @@ internal final class ClockSessionRulesTests: XCTestCase {
 
     XCTAssertEqual(extended, Date.fromDateAndTime("2026-03-03", time: "07:30"))
     XCTAssertNotNil(ClockSessionRules.extendedEnd(of: shift, byMinutes: 16 * 60 - 1))
-    XCTAssertNil(ClockSessionRules.extendedEnd(of: shift, byMinutes: 16 * 60), "24 hours fits no HH:mm")
+    XCTAssertNil(
+      ClockSessionRules.extendedEnd(of: shift, byMinutes: 16 * 60), "24 hours fits no HH:mm")
   }
 
   @MainActor
@@ -65,6 +66,23 @@ internal final class ClockSessionRulesTests: XCTestCase {
 
     XCTAssertEqual(twoHoursIn.grossPay, 400, accuracy: 0.001)
     XCTAssertEqual(firstMinute.grossPay, 0, "a zero-length session must not read as 24 hours")
+  }
+
+  @MainActor
+  internal func testARunningShiftKeepsItsManualBreak() throws {
+    let now: Date = try XCTUnwrap(Date.fromDateAndTime("2026-03-02", time: "16:00"))
+    let snapshot: WageSnapshot = TestFixtures.wageSnapshot(hourlyWage: 200, breakEnabled: false)
+    let row: ShiftRow = TestFixtures.shift(
+      shiftDate: "2026-03-02", startTime: "08:00", endTime: "18:00",
+      customPauseWindows: CustomPauseWindows(windows: [PauseWindow(start: "11:00", end: "12:00")]))
+    let shift: ShiftWithComputations = ShiftWithComputations(
+      shift: row, computed: PayrollCalculator.computeShift(row, snapshot: snapshot),
+      taxEnabled: false, taxPercentage: 0)
+
+    let soFar: ShiftWithComputations = ClockSessionRules.shiftSoFar(
+      shift, snapshot: snapshot, at: now)
+
+    XCTAssertEqual(soFar.grossPay, 1_400, accuracy: 0.001)
   }
 
   internal func testAnOpenClockSessionComesBeforeARunningShiftUntilItExpires() throws {
@@ -85,9 +103,13 @@ internal final class ClockSessionRulesTests: XCTestCase {
       session: session(startedHoursAgo: 25), shifts: [later, night], at: now)
     let idle: ActiveWork? = ActiveWork.find(session: nil, shifts: [later], at: now)
 
-    guard case .clockedIn(let open) = clockedIn else { return XCTFail("\(String(describing: clockedIn))") }
+    guard case .clockedIn(let open) = clockedIn else {
+      return XCTFail("\(String(describing: clockedIn))")
+    }
     XCTAssertEqual(open.id, "clock-1")
-    guard case .onShift(let running) = expired else { return XCTFail("\(String(describing: expired))") }
+    guard case .onShift(let running) = expired else {
+      return XCTFail("\(String(describing: expired))")
+    }
     XCTAssertEqual(running.id, "night")
     XCTAssertNil(idle)
   }

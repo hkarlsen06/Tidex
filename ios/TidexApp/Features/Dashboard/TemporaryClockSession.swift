@@ -99,6 +99,7 @@ enum ClockSessionRules {  // swiftlint:disable:this explicit_acl explicit_top_le
       shift_date: shift.shiftDate,
       start_time: shift.startTime,
       end_time: timeString(from: minuteAligned(referenceDate)),
+      custom_pause_windows: shift.shift.custom_pause_windows,
       custom_supplements: shift.shift.custom_supplements
     )
     return ShiftWithComputations(
