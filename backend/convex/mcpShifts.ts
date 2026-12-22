@@ -464,10 +464,12 @@ export const updateShift = internalMutation({
           end_time: seriesRow.end_time,
           exclusions: series.exclusions,
           date_specific_notes: recurringNotesOf(seriesRow),
+          date_specific_pause_windows: seriesRow.date_specific_pause_windows as Record<string, unknown> | null | undefined,
+          date_specific_supplements: seriesRow.date_specific_supplements as Record<string, unknown> | null | undefined,
         },
         parsedId.date,
         moves
-          ? { kind: "change", date: args.date, start: args.start, end: args.end, note: args.note, forceDetach: jobChanged }
+          ? { kind: "change", date: args.date, start: args.start, end: args.end, note: args.note, jobChanged }
           : { kind: "note", note: args.note ?? "" },
       ),
     );

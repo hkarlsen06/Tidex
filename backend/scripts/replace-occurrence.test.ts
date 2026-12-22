@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { ConvexError } from "convex/values";
-import { api } from "../convex/_generated/api";
+import { api, internal } from "../convex/_generated/api";
 import schema from "../convex/schema";
 
 // userShifts.replaceOccurrence, the web app's edit of one recurring occurrence, in convex-test.
@@ -350,5 +350,41 @@ describe("replacing a recurring occurrence with a stored shift", () => {
       "2026-12-21 22:00-24:00",
       "2026-12-28 22:00-05:59",
     ]);
+  });
+});
+
+// mcpShifts.updateShift, the AI assistant's edit of one date, follows the same rules.
+describe("the assistant changing a date that has its own break and supplements", () => {
+  const date = "2026-12-21";
+  const breaks = { windows: [{ start: "12:00", end: "13:00" }] };
+  const supplements = { rules: [{ from: "13:00", to: "15:00", rate: 50, isCustom: true }] };
+  const change = async (args: { date?: string; end?: string; job?: string }) => {
+    const t = convexTest(schema, modules);
+    const user = await addUser(t);
+    const shop = uuid();
+    await user.as.mutation(api.jobs.insert, { row: { id: shop, name: "Shop" }, expected_user_id: user.id, payroll_revision: PAYROLL });
+    // The assistant only saves shifts on jobs with pay.
+    await t.run(async (ctx) => {
+      for (const [index, job_id] of [user.job, shop].entries()) {
+        await ctx.db.insert("wage_snapshots", { id: uuid(), user_id: user.id, job_id, hourly_wage: 200, supplements: null, overtime: null, updated_at: new Date().toISOString(), revision: index + 1 });
+      }
+    });
+    const dated = { date_specific_pause_windows: { [date]: breaks }, date_specific_supplements: { [date]: supplements } };
+    await movePattern(user, dated);
+    await t.mutation(internal.mcpShifts.updateShift, { user_id: user.id, id: `recurring:${user.pattern}:${date}`, ...args });
+    // replaceOccurrence leaves the date's entries on the pattern, where the exclusion makes them unused.
+    expect(await patternOf(user)).toMatchObject({ exclusions: ["2026-12-14", date], ...dated });
+    return (await shiftsOf(user))[0]!;
+  };
+
+  test("new times or a new day keep both", async () => {
+    expect(await change({ end: "18:00" })).toMatchObject({ end_time: "18:00", custom_pause_windows: breaks, custom_supplements: supplements });
+    expect(await change({ date: "2026-12-22" })).toMatchObject({ shift_date: "2026-12-22", custom_pause_windows: breaks, custom_supplements: supplements });
+  });
+
+  test("another job keeps the break and leaves the supplements", async () => {
+    const shift = await change({ job: "Shop" });
+    expect(shift.custom_pause_windows).toEqual(breaks);
+    expect(shift.custom_supplements ?? null).toBeNull();
   });
 });

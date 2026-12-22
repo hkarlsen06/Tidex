@@ -323,14 +323,23 @@ export type OccurrenceChange =
   /** "" removes the note. */
   | { kind: "note"; note: string }
   /** Becomes a one-off shift. Absent fields keep the date's values. */
-  | { kind: "change"; date?: string; start?: string; end?: string; note?: string; forceDetach?: boolean };
+  | { kind: "change"; date?: string; start?: string; end?: string; note?: string; jobChanged?: boolean };
 
 /**
  * ShiftsViewModel+Editing.convertVirtualShift: the series columns to write, and the
- * one-off shift to add when the date's day, times or job change.
+ * one-off shift to add when the date's day, times or job change. As in userShifts.replaceOccurrence,
+ * that shift takes the break and supplements set for the date alone, but not the supplements when
+ * the job changes, and the series keeps its own copy of both.
  */
 export function planOccurrence(
-  series: { start_time: string; end_time: string; exclusions: string[]; date_specific_notes: Record<string, string> },
+  series: {
+    start_time: string;
+    end_time: string;
+    exclusions: string[];
+    date_specific_notes: Record<string, string>;
+    date_specific_pause_windows?: Record<string, unknown> | null;
+    date_specific_supplements?: Record<string, unknown> | null;
+  },
   dateStr: string,
   change: OccurrenceChange,
 ) {
@@ -343,7 +352,7 @@ export function planOccurrence(
   if (change.kind === "change") {
     const times = movedTimes({ start: series.start_time, end: series.end_time }, change.start, change.end);
     const unchanged =
-      !change.forceDetach &&
+      !change.jobChanged &&
       (change.date ?? dateStr) === dateStr &&
       times.start_time === clockTime(series.start_time) &&
       minutes(times.end_time) % MINUTES_PER_DAY === minutes(clockTime(series.end_time)) % MINUTES_PER_DAY;
@@ -351,10 +360,18 @@ export function planOccurrence(
     if (!unchanged) {
       const shiftNote = note === undefined ? notes[dateStr] : note || undefined;
       delete notes[dateStr];
+      const pauseWindows = series.date_specific_pause_windows?.[dateStr];
+      const supplements = change.jobChanged ? null : series.date_specific_supplements?.[dateStr];
       return {
         exclusions: excluded(),
         date_specific_notes: notesColumn(),
-        shift: { shift_date: change.date ?? dateStr, ...times, ...(shiftNote ? { note: shiftNote } : {}) },
+        shift: {
+          shift_date: change.date ?? dateStr,
+          ...times,
+          ...(shiftNote ? { note: shiftNote } : {}),
+          ...(pauseWindows == null ? {} : { custom_pause_windows: pauseWindows }),
+          ...(supplements == null ? {} : { custom_supplements: supplements }),
+        },
       };
     }
     if (note === undefined) return {};
