@@ -11,6 +11,8 @@ struct WageScreen: View {
   var onTopTrailingAction: (() -> Void)?  // swiftlint:disable:this explicit_acl type_contents_order
   /// Where the user is in a multi-step setup, shown above the title.
   var stepLabel: LocalizedStringResource?  // swiftlint:disable:this explicit_acl type_contents_order
+  /// False once the job exists, because the server keeps the currency it was created with.
+  var offersCurrency = true
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var isLoadingTariffData = false
@@ -242,8 +244,9 @@ struct WageScreen: View {
   @ViewBuilder
   private var customWageContent: some View {
     VStack(spacing: Spacing.mlg) {
-      // Currency selector
-      CurrencySelector(selectedCurrency: $data.currency)
+      if offersCurrency {
+        CurrencySelector(selectedCurrency: $data.currency)
+      }
 
       // Wage slider
       OnboardingRateSlider(

@@ -136,7 +136,6 @@ extension AddShiftViewModel {
         createdJob = try await jobsRepository.completePaySetup(
           userId: userId,
           jobId: existingJobSetup.id,
-          currency: input.currency,
           payrollDay: input.payrollDay,
           halfTaxMonth: input.halfTaxMonth,
           monthlyGoal: activeJobs.first(where: { $0.id == existingJobSetup.id })?.monthly_goal,
@@ -206,7 +205,6 @@ extension AddShiftViewModel {
       let configuredJob = try await jobsRepository.completePaySetup(
         userId: userId,
         jobId: job.id,
-        currency: input.currency,
         payrollDay: input.payrollDay,
         halfTaxMonth: input.halfTaxMonth,
         monthlyGoal: job.monthly_goal,

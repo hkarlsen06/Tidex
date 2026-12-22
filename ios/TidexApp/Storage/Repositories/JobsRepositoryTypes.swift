@@ -20,7 +20,6 @@ enum JobsRepositoryError: LocalizedError {
   case jobNameEmpty
   case jobNotFound
   case jobDeleted
-  case cannotChangeTariffJobCurrency
   case cannotArchiveLastActiveJob
   case cannotArchiveDefaultJob
   case cannotDeleteUnarchivedJob
@@ -41,9 +40,6 @@ enum JobsRepositoryError: LocalizedError {
 
     case .jobDeleted:
       return String(localized: .settingsPayErrorJobDeleted)
-
-    case .cannotChangeTariffJobCurrency:
-      return String(localized: .settingsPayErrorTariffCurrencyLocked)
 
     case .cannotArchiveLastActiveJob:
       return String(localized: .settingsPayErrorCannotArchiveLastActiveJob)

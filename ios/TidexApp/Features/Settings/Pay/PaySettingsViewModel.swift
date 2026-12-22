@@ -81,11 +81,6 @@ final class PaySettingsViewModel {
     snapshots.contains { $0.wage_level != nil || $0.tariff_type_id != nil }
   }
 
-  /// Whether the selected job can change currency.
-  var canChangeCurrency: Bool {
-    !hasTariffSnapshots
-  }
-
   var presentedSheet: PaySettingsPresentation?
 
   // MARK: - Delete Confirmation State
@@ -404,7 +399,6 @@ extension PaySettingsViewModel {
       let configuredJob = try await jobsRepository.completePaySetup(
         userId: userId,
         jobId: job.id,
-        currency: input.currency,
         payrollDay: input.payrollDay,
         halfTaxMonth: input.halfTaxMonth,
         monthlyGoal: job.monthly_goal,
@@ -454,39 +448,6 @@ extension PaySettingsViewModel {
       logger.error("Failed to update selected job metadata: \(error.localizedDescription)")
       errorMessage = ErrorTranslations.translate(error)
       return false
-    }
-  }
-
-  func updateCurrency(_ value: String) async {
-    guard let userId = currentLocalUserId() else {
-      errorMessage = String(localized: .settingsPayErrorNotAuthenticated)
-      return
-    }
-    guard let selectedJob else {
-      errorMessage = String(localized: .settingsPayErrorLoadFailed)
-      return
-    }
-    guard selectedJob.currency != value else { return }
-    guard canChangeCurrency else { return }
-
-    do {
-      guard
-        try await jobsRepository.updateJobCurrency(
-          userId: userId,
-          jobId: selectedJob.id,
-          currency: value
-        ) != nil
-      else {
-        errorMessage = String(localized: .settingsPayErrorLoadFailed)
-        return
-      }
-
-      refreshData()
-      notifyDashboardDataChanged()
-      Haptics.play(.success)
-    } catch {
-      logger.error("Failed to update selected job currency: \(error.localizedDescription)")
-      errorMessage = ErrorTranslations.translate(error)
     }
   }
 

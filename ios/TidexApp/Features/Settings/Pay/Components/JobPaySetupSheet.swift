@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct JobPaySetupInput {
-  let currency: String
   let payrollDay: Int
   let halfTaxMonth: Int?
   let baselineSnapshot: JobBaselineSnapshotInput
@@ -92,10 +91,7 @@ struct JobPaySetupSheet: View {
   private var scheduleStep: some View {
     JobPayScheduleSetupScreen(
       job: job,
-      currency: Binding(
-        get: { onboardingData.currency.isEmpty ? initialCurrency : onboardingData.currency },
-        set: { onboardingData.currency = $0 }
-      ),
+      currency: initialCurrency,
       payrollDay: $payrollDay,
       halfTaxMonth: $halfTaxMonth,
       dismissTitle: dismissTitle,
@@ -127,7 +123,8 @@ struct JobPaySetupSheet: View {
       topTrailingTitle: dismissTitle,
       onTopTrailingAction: {
         dismiss()
-      }
+      },
+      offersCurrency: false
     )
   }
 
@@ -154,7 +151,6 @@ struct JobPaySetupSheet: View {
 
     let didSave = await onSave(
       JobPaySetupInput(
-        currency: onboardingData.currency.isEmpty ? initialCurrency : onboardingData.currency,
         payrollDay: payrollDay,
         halfTaxMonth: halfTaxMonth,
         baselineSnapshot: snapshotInput
@@ -171,7 +167,7 @@ struct JobPaySetupSheet: View {
 
 private struct JobPayScheduleSetupScreen: View {
   let job: Job
-  @Binding var currency: String
+  let currency: String
   @Binding var payrollDay: Int
   @Binding var halfTaxMonth: Int?
   let dismissTitle: String
@@ -275,8 +271,7 @@ private struct JobPayScheduleSetupScreen: View {
       payrollDay: payrollDay,
       halfTaxMonth: halfTaxMonth,
       onUpdatePayrollDay: { payrollDay = $0 },
-      onUpdateHalfTaxMonth: { halfTaxMonth = $0 },
-      onUpdateCurrency: { currency = $0 }
+      onUpdateHalfTaxMonth: { halfTaxMonth = $0 }
     )
     .tidexContainerMargins()
     .adaptiveContentWidth()

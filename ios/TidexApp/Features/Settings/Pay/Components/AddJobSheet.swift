@@ -154,6 +154,11 @@ extension AddJobSheet {
     } cards: {
       jobNameCard
       colorCard
+      CurrencySelector(
+        selectedCurrency: $onboardingData.currency,
+        isLocked: savedBasicJob != nil || shouldSetupExistingJob
+      )
+      .addJobCardChrome()
       payDetailsCard
     }
   }
@@ -249,7 +254,8 @@ extension AddJobSheet {
       topTrailingTitle: dismissTitle,
       onTopTrailingAction: {
         dismiss()
-      }
+      },
+      offersCurrency: false
     )
   }
 

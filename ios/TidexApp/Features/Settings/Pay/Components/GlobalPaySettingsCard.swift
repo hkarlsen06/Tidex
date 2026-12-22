@@ -10,12 +10,9 @@ struct GlobalPaySettingsCard: View {
   let halfTaxMonth: Int?
   let onUpdatePayrollDay: (Int) -> Void
   let onUpdateHalfTaxMonth: (Int?) -> Void
-  let onUpdateCurrency: (String) -> Void
 
-  @State private var selectedCurrency: String = "kr"
   @State private var selectedPayrollDay: Int = 1
   @State private var selectedHalfTaxMonth: Int?
-  @State private var showingCurrencyPicker = false
 
   var body: some View {
     VStack(spacing: Spacing.lg) {
@@ -27,50 +24,28 @@ struct GlobalPaySettingsCard: View {
       PaySettingsSection(title: nil) {
         HalfTaxMonthPicker(selection: $selectedHalfTaxMonth)
         PaySettingsRowDivider()
-        currencyInput
+        currencyRow
       }
     }
     .onAppear(perform: load)
     .onChange(of: jobId) { _, _ in load() }
     .onChange(of: selectedPayrollDay) { _, newValue in onUpdatePayrollDay(newValue) }
     .onChange(of: selectedHalfTaxMonth) { _, newValue in onUpdateHalfTaxMonth(newValue) }
-    .sheet(isPresented: $showingCurrencyPicker) {
-      CurrencyPickerSheet(
-        selectedCurrency: $selectedCurrency,
-        isPresented: $showingCurrencyPicker,
-        onSelect: onUpdateCurrency
-      )
-      .presentationDetents([.medium, .large])
-      .presentationDragIndicator(.visible)
-    }
   }
 
   private func load() {
-    selectedCurrency = currency
     selectedPayrollDay = payrollDay
     selectedHalfTaxMonth = halfTaxMonth
   }
 
-  private var currencyInput: some View {
-    Button {
-      showingCurrencyPicker = true
-    } label: {
-      PaySettingsRow(title: .settingsPayGlobalCurrency) {
-        HStack(spacing: Spacing.xs) {
-          Text(CurrencyConfig.get(selectedCurrency).label)
-            .font(.tidexBody)
-            .foregroundStyle(Color.tidexTextSecondary)
-            .fixedSize(horizontal: false, vertical: true)
-
-          Image(systemName: "chevron.forward")
-            .font(.tidexCaption)
-            .foregroundStyle(Color.tidexTextMuted)
-            .accessibilityHidden(true)
-        }
-      }
+  /// Shown without a picker, because the server keeps the currency a job was created with.
+  private var currencyRow: some View {
+    PaySettingsRow(title: .settingsPayGlobalCurrency) {
+      Text(CurrencyConfig.get(currency).label)
+        .font(.tidexBody)
+        .foregroundStyle(Color.tidexTextSecondary)
+        .fixedSize(horizontal: false, vertical: true)
     }
-    .buttonStyle(TidexPressStyle())
-    .sensoryFeedback(.impact(weight: .light), trigger: showingCurrencyPicker) { _, new in new }
   }
 }
 
@@ -80,7 +55,6 @@ struct CurrencyPickerSheet: View {
   @Binding var selectedCurrency: String
   @Binding var isPresented: Bool
   var title: LocalizedStringResource = .settingsPayGlobalCurrencyTitle
-  var onSelect: (String) -> Void = { _ in }
 
   var body: some View {
     NavigationStack {
@@ -122,7 +96,6 @@ struct CurrencyPickerSheet: View {
           isSelected: selectedCurrency == option.value,
           action: {
             selectedCurrency = option.value
-            onSelect(option.value)
             isPresented = false
           }
         )
@@ -185,8 +158,7 @@ private struct CurrencyRow: View {
       payrollDay: 15,
       halfTaxMonth: nil,
       onUpdatePayrollDay: { _ in },
-      onUpdateHalfTaxMonth: { _ in },
-      onUpdateCurrency: { _ in }
+      onUpdateHalfTaxMonth: { _ in }
     )
     .padding()
   }

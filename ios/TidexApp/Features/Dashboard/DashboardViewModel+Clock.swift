@@ -228,7 +228,6 @@ extension DashboardViewModel {
       _ = try await jobsRepository.completePaySetup(
         userId: userId,
         jobId: job.id,
-        currency: input.currency,
         payrollDay: input.payrollDay,
         halfTaxMonth: input.halfTaxMonth,
         monthlyGoal: job.monthly_goal,

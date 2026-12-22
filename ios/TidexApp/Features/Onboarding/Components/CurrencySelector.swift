@@ -4,6 +4,8 @@ import SwiftUI
 /// Shows current currency with a dropdown to select from available options
 struct CurrencySelector: View {
   @Binding var selectedCurrency: String
+  /// A saved job keeps the currency it was created with.
+  var isLocked = false
 
   @State private var showingPicker = false
 
@@ -27,7 +29,7 @@ struct CurrencySelector: View {
 
           Spacer()
 
-          Image(systemName: "chevron.down")
+          Image(systemName: isLocked ? "lock.fill" : "chevron.down")
             .font(.tidexLabelStrong)
             .foregroundStyle(Color.tidexTextMuted)
             .accessibilityHidden(true)
@@ -39,6 +41,7 @@ struct CurrencySelector: View {
         .tidexFieldOutline(isFocused: showingPicker)
       }
       .buttonStyle(TidexPressStyle())
+      .disabled(isLocked)
       .accessibilityLabel(Text(.onboardingCurrencyLabel))
       .accessibilityValue(Text(CurrencyConfig.get(selectedCurrency).label))
       .accessibilityInputLabels([CurrencyConfig.get(selectedCurrency).label])

@@ -444,6 +444,40 @@ final class TidexAppUITests: XCTestCase {
     verifyWorkplaceDeductionsSetup(screen: "add-job-setup")
   }
 
+  /// The server keeps the currency a job is created with, so Add job asks for it first.
+  @MainActor
+  func testANewJobIsCreatedWithTheChosenCurrency() {
+    let app = makeApp(scenario: "design-review")
+    app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "add-job"
+    app.launch()
+    let name = app.textFields["Job name"]
+    XCTAssertTrue(name.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    name.tap()
+    name.typeText("Corner Shop\n")
+    let currency = app.buttons["Currency"]
+    XCTAssertTrue(currency.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    if !currency.isHittable { app.swipeUp() }
+    currency.tap()
+    let euro = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "€")).firstMatch
+    for _ in 0..<4 where !euro.isHittable { app.swipeUp() }
+    euro.tap()
+    attachAppStoreScreenshot(app, name: "add-job-currency")
+    app.buttons["Continue"].tap()
+    let saved = app.staticTexts["pay-history.saved-result"]
+    XCTAssertTrue(saved.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    XCTAssertEqual(saved.label, "€")
+  }
+
+  @MainActor
+  func testASavedJobsCurrencyCannotBeEdited() {
+    let app = makeApp(scenario: "design-review")
+    app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "edit-job"
+    app.launch()
+    let currency = app.descendants(matching: .any)["edit-job.currency"].firstMatch
+    XCTAssertTrue(currency.waitForExistence(timeout: defaultTimeout), app.debugDescription)
+    XCTAssertFalse(currency.isEnabled && currency.elementType == .button)
+  }
+
   @MainActor
   private func verifyWorkplaceDeductionsSetup(screen: String) {
     let app = makeApp(scenario: "design-review")

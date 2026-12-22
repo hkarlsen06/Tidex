@@ -19,11 +19,10 @@ struct PaySettingsSheet: View {
   }
 }
 
-/// A job's currency. Agreement pay is in Norwegian kroner, so a job with it can't change.
+/// A job's currency, shown without a picker because the server keeps the one it was created with.
 struct JobCurrencySetting {
   let value: String
-  let canChange: Bool
-  let save: (String) async -> Void
+  let usesAgreement: Bool
 }
 
 struct EditWorkplaceSheet: View {
@@ -34,8 +33,6 @@ struct EditWorkplaceSheet: View {
 
   @State private var name: String
   @State private var selectedColor: Color
-  @State private var selectedCurrency: String
-  @State private var showingCurrencyPicker = false
   @State private var isSaving = false
   @State private var saveError: String?
 
@@ -47,7 +44,6 @@ struct EditWorkplaceSheet: View {
   ) {
     self.currency = currency
     self.onSave = onSave
-    _selectedCurrency = State(initialValue: currency?.value ?? "kr")
     _name = State(initialValue: initialName)
     _selectedColor = State(
       initialValue: Self.colorFromHex(initialColorHex)
@@ -62,13 +58,6 @@ struct EditWorkplaceSheet: View {
         .navigationTitle(String(localized: .settingsPayEditJobTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbarContent }
-        .sheet(isPresented: $showingCurrencyPicker) {
-          CurrencyPickerSheet(
-            selectedCurrency: $selectedCurrency, isPresented: $showingCurrencyPicker
-          )
-          .presentationDetents([.medium, .large])
-          .presentationDragIndicator(.visible)
-        }
     }
   }
 
@@ -128,29 +117,17 @@ struct EditWorkplaceSheet: View {
 
   private func currencySection(_ currency: JobCurrencySetting) -> some View {
     Section {
-      Button {
-        showingCurrencyPicker = true
-      } label: {
-        HStack(spacing: Spacing.xs) {
-          TidexValueRow {
-            Text(.settingsPayGlobalCurrency)
-              .foregroundStyle(Color.tidexTextPrimary)
-          } value: {
-            Text(CurrencyConfig.get(selectedCurrency).label)
-              .foregroundStyle(Color.tidexTextSecondary)
-          }
-          Image(systemName: currency.canChange ? "chevron.forward" : "lock.fill")
-            .font(.tidexCaption)
-            .foregroundStyle(Color.tidexTextMuted)
-            .accessibilityHidden(true)
-        }
-        .contentShape(Rectangle())
+      TidexValueRow {
+        Text(.settingsPayGlobalCurrency)
+          .foregroundStyle(Color.tidexTextPrimary)
+      } value: {
+        Text(CurrencyConfig.get(currency.value).label)
+          .foregroundStyle(Color.tidexTextSecondary)
       }
-      .buttonStyle(TidexPressStyle())
-      .disabled(!currency.canChange)
+      .accessibilityElement(children: .combine)
       .accessibilityIdentifier("edit-job.currency")
     } footer: {
-      if !currency.canChange {
+      if currency.usesAgreement {
         Text(.settingsPayCurrencyTariffWarning)
       }
     }
@@ -165,9 +142,6 @@ struct EditWorkplaceSheet: View {
 
     isSaving = true
     let didSave = await onSave(trimmedName, Self.normalizedHex(from: selectedColor))
-    if didSave, let currency, currency.canChange, selectedCurrency != currency.value {
-      await currency.save(selectedCurrency)
-    }
     isSaving = false
 
     if didSave {

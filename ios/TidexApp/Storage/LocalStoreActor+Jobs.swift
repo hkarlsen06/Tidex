@@ -234,38 +234,6 @@ extension LocalStoreActor {
     return localJob.toJob()
   }
 
-  internal func updateJobCurrency(
-    id: String,
-    currency: String
-  ) throws -> Job {
-    let descriptor = FetchDescriptor<LocalJob>(
-      predicate: #Predicate { $0.id == id }
-    )
-
-    guard let localJob = try modelContext.fetch(descriptor).first else {
-      throw LocalStoreWriteError.notFound
-    }
-
-    guard localJob.currency != currency else {
-      return localJob.toJob()
-    }
-
-    var newDirtyFields = localJob.dirtyFieldKeys
-    let now = Date()
-
-    localJob.currency = currency
-    newDirtyFields.insert(.currency)
-    localJob.dirtyFieldKeys = newDirtyFields
-    localJob.localUpdatedAt = now
-
-    if !newDirtyFields.isEmpty, localJob.syncStatus == .clean {
-      localJob.syncStatus = .dirty
-    }
-
-    try modelContext.save()
-    return localJob.toJob()
-  }
-
   /// A nil `payrollDay` leaves the payday and its history as they are.
   internal func updateJobPaySettings(
     id: String,

@@ -33,12 +33,6 @@ final class JobsRepository {
     snapshot.wageLevel != nil || snapshot.tariffTypeId != nil
   }
 
-  private func jobUsesTariffRates(userId: String, jobId: String) -> Bool {
-    snapshotsRepository.getSnapshots(for: userId, jobId: jobId).contains {
-      $0.wage_level != nil || $0.tariff_type_id != nil
-    }
-  }
-
   private func deletionDependencyCounts(
     userId: String,
     jobId: String
@@ -95,10 +89,6 @@ final class JobsRepository {
       logger.error("Failed to count job dependencies: \(error.localizedDescription)")
       throw error
     }
-  }
-
-  private func usesTariffRates(_ snapshot: WageSnapshot) -> Bool {
-    snapshot.wage_level != nil || snapshot.tariff_type_id != nil
   }
 
   func getAllJobs(
@@ -333,55 +323,6 @@ extension JobsRepository {
     }
   }
 
-  func updateJobCurrency(
-    userId: String,
-    jobId: String,
-    currency: String
-  ) async throws -> Job? {
-    if jobUsesTariffRates(userId: userId, jobId: jobId) {
-      if let existingJob = getJob(id: jobId), existingJob.currency == currency {
-        return existingJob
-      }
-      throw JobsRepositoryError.cannotChangeTariffJobCurrency
-    }
-
-    do {
-      let updated = try await localStore.storeActor.updateJobCurrency(
-        id: jobId,
-        currency: currency
-      )
-      logger.info("Updated job currency for job: \(jobId)")
-      triggerSync(userId: userId)
-      return updated
-    } catch LocalStoreWriteError.notFound {
-      logger.warning("Job not found for currency update: \(jobId)")
-      return nil
-    } catch {
-      throw error
-    }
-  }
-
-  private func updateJobCurrencyDuringPaySetup(
-    userId: String,
-    jobId: String,
-    currency: String
-  ) async throws -> Job? {
-    do {
-      let updated = try await localStore.storeActor.updateJobCurrency(
-        id: jobId,
-        currency: currency
-      )
-      logger.info("Updated job currency during pay setup for job: \(jobId)")
-      triggerSync(userId: userId)
-      return updated
-    } catch LocalStoreWriteError.notFound {
-      logger.warning("Job not found for pay setup currency update: \(jobId)")
-      return nil
-    } catch {
-      throw error
-    }
-  }
-
   // swiftlint:disable:next function_parameter_count
   func updateJobPaySettings(
     userId: String,
@@ -443,31 +384,10 @@ extension JobsRepository {
     return existingJob
   }
 
-  private func applyPaySetupCurrency(
-    _ currency: String, replacing currentCurrency: String, userId: String, jobId: String,
-    requiresTariffCurrency: Bool
-  ) async throws {
-    guard currentCurrency != currency else { return }
-    if requiresTariffCurrency {
-      _ = try await updateJobCurrencyDuringPaySetup(
-        userId: userId,
-        jobId: jobId,
-        currency: currency
-      )
-    } else {
-      _ = try await updateJobCurrency(
-        userId: userId,
-        jobId: jobId,
-        currency: currency
-      )
-    }
-  }
-
-  // swiftlint:disable:next function_parameter_count function_body_length
+  // swiftlint:disable:next function_parameter_count
   func completePaySetup(
     userId: String,
     jobId: String,
-    currency: String,
     payrollDay: Int,
     halfTaxMonth: Int?,
     monthlyGoal: Int?,
@@ -476,14 +396,6 @@ extension JobsRepository {
     let existingJob = try existingLiveJob(id: jobId, userId: userId)
 
     let existingBaseline = snapshotsRepository.getBaselineSnapshot(for: userId, jobId: jobId)
-    let requiresTariffCurrency =
-      usesTariffRates(baselineSnapshot)
-      || existingBaseline.map(usesTariffRates) == true
-    let resolvedCurrency = requiresTariffCurrency ? "kr" : currency
-
-    try await applyPaySetupCurrency(
-      resolvedCurrency, replacing: existingJob.currency, userId: userId, jobId: jobId,
-      requiresTariffCurrency: requiresTariffCurrency)
 
     _ = try await updateJobPaySettings(
       userId: userId,

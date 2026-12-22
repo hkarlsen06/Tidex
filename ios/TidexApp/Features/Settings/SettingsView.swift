@@ -681,7 +681,6 @@ extension SettingsView {
       let configuredJob = try await jobsRepository.completePaySetup(
         userId: userId,
         jobId: existingJobSetup.id,
-        currency: input.currency,
         payrollDay: input.payrollDay,
         halfTaxMonth: input.halfTaxMonth,
         monthlyGoal: jobsRepository.getJob(id: existingJobSetup.id)?.monthly_goal,
@@ -953,7 +952,6 @@ extension SettingsView {
       let configuredJob = try await jobsRepository.completePaySetup(
         userId: userId,
         jobId: job.id,
-        currency: input.currency,
         payrollDay: input.payrollDay,
         halfTaxMonth: input.halfTaxMonth,
         monthlyGoal: job.monthly_goal,

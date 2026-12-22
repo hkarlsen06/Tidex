@@ -51,8 +51,7 @@ struct PaySettingsView: View {
           initialName: job.name,
           initialColorHex: job.color,
           currency: JobCurrencySetting(
-            value: viewModel.userCurrency, canChange: viewModel.canChangeCurrency
-          ) { await viewModel.updateCurrency($0) }
+            value: viewModel.userCurrency, usesAgreement: viewModel.hasTariffSnapshots)
         ) { name, color in
           await viewModel.updateSelectedJobMetadata(name: name, color: color)
         }

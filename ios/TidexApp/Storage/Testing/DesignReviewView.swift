@@ -148,7 +148,7 @@
         case "edit-job":
           EditWorkplaceSheet(
             initialName: "Nord", initialColorHex: nil,
-            currency: JobCurrencySetting(value: "kr", canChange: true, save: { _ in })
+            currency: JobCurrencySetting(value: "kr", usesAgreement: false)
           ) { _, _ in true }
         case "job-pay-setup":
           if savedPayDescription.isEmpty {
@@ -157,6 +157,17 @@
                 "\(input.baselineSnapshot.breakEnabled ?? false)|\(input.baselineSnapshot.taxEnabled ?? false)"
               return true
             }
+          } else {
+            Text(verbatim: savedPayDescription).accessibilityIdentifier("pay-history.saved-result")
+          }
+        case "add-job":
+          if savedPayDescription.isEmpty {
+            AddJobSheet(
+              initialCurrency: "kr",
+              onSaveBasics: { input in
+                savedPayDescription = input.currency
+                return Self.payReviewJob
+              }, onSave: { _ in true })
           } else {
             Text(verbatim: savedPayDescription).accessibilityIdentifier("pay-history.saved-result")
           }
