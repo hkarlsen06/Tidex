@@ -13,7 +13,7 @@ enum WageSnapshotWrite: Equatable {
 /// Everything one save in the pay editor writes.
 struct PayChange {
   var snapshot: (target: WageChangeTarget, settings: WageSnapshotEditorInput)?
-  var payday: PaydayTimeline?
+  var payday: PaydayEdit?
   var payPeriod: NewPayPeriod?
 }
 

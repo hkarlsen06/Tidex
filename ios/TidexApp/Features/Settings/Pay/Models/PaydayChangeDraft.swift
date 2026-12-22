@@ -1,6 +1,9 @@
 import Foundation
 
-struct PaydayChangeDraft {
+/// A payday edit made over the job's paydays as they are when it is saved.
+typealias PaydayEdit = @Sendable (PayoutSchedule) -> PaydayTimeline
+
+struct PaydayChangeDraft: Sendable {
   enum Mode: Equatable {
     case change
     case fix
@@ -18,8 +21,8 @@ struct PaydayChangeDraft {
     let firstAfter: PayWindow
   }
 
-  let current: PaydayTimeline
-  let periods: PayPeriodTimeline
+  private(set) var current: PaydayTimeline
+  private(set) var periods: PayPeriodTimeline
   let windowOptions: [PayWindow]
   var mode: Mode = .change
   var newDay: Int
@@ -72,6 +75,25 @@ struct PaydayChangeDraft {
         to: newDay, fromFirstWindowOnOrAfter: chosenWindow.start, periods: periods)
     case .fix:
       return current.correctingPayday(to: newDay, forWindowEnding: chosenWindow.end)
+    }
+  }
+
+  /// The change or correction, made again over newer paydays so the others stay. When the chosen
+  /// window already has the new payday, the later paydays another device set stay too, except a
+  /// later change this draft listed as replaced.
+  var edit: PaydayEdit {
+    { [self] schedule in
+      var rebased = self
+      rebased.current = PaydayTimeline(
+        payrollDay: schedule.payrollDay, history: schedule.paydayHistory)
+      rebased.periods = schedule.periods
+      let saved = rebased.current.changes(periods: schedule.periods)
+      let replacesSaved = replacedChanges.contains { replaced in
+        saved.contains {
+          $0.lastWindowEnd == replaced.lastWindowEnd && $0.newDay == replaced.newDay
+        }
+      }
+      return replacesSaved || rebased.hasChanges ? rebased.result : rebased.current
     }
   }
 

@@ -243,7 +243,7 @@ struct WageSnapshotEditorSheet: View {
   private var change: PayChange {
     PayChange(
       snapshot: changesOnlyPayout ? nil : (target, settings),
-      payday: payout.paydayResult, payPeriod: payout.periodResult)
+      payday: payout.paydayEdit, payPeriod: payout.periodResult)
   }
 
   private var target: WageChangeTarget {

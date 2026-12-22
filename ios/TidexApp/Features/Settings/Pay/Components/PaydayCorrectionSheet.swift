@@ -3,7 +3,7 @@ import SwiftUI
 /// Corrects the payday of a saved payday change for every pay period it covers.
 struct PaydayCorrectionSheet: View {
   let saveError: String?
-  let onSave: (PaydayTimeline) async -> Bool
+  let onSave: (@escaping PaydayEdit) async -> Bool
   let onCancel: () -> Void
 
   @State private var draft: PaydayChangeDraft
@@ -12,7 +12,7 @@ struct PaydayCorrectionSheet: View {
   init(
     timeline: PaydayTimeline, periods: PayPeriodTimeline, today: Date = Date(),
     correcting change: PaydayTimeline.Change, saveError: String? = nil,
-    onSave: @escaping (PaydayTimeline) async -> Bool, onCancel: @escaping () -> Void
+    onSave: @escaping (@escaping PaydayEdit) async -> Bool, onCancel: @escaping () -> Void
   ) {
     self.saveError = saveError
     self.onSave = onSave
@@ -72,7 +72,7 @@ struct PaydayCorrectionSheet: View {
   private func save() async {
     guard draft.hasChanges, !isSaving else { return }
     isSaving = true
-    if !(await onSave(draft.result)) {
+    if !(await onSave(draft.edit)) {
       isSaving = false
     }
   }

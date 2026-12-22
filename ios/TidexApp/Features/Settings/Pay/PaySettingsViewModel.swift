@@ -730,28 +730,26 @@ extension PaySettingsViewModel {
 
   // MARK: - Global Settings Updates
 
-  func savePayday(_ timeline: PaydayTimeline) async -> Bool {
-    guard await writePayday(timeline) else { return false }
+  func savePayday(_ edit: @escaping PaydayEdit) async -> Bool {
+    guard await writePayday(edit) else { return false }
     finishSnapshotChange()
     return true
   }
 
-  private func writePayday(_ timeline: PaydayTimeline) async -> Bool {
+  private func writePayday(_ edit: @escaping PaydayEdit) async -> Bool {
     guard let userId = currentLocalUserId(), let selectedJobId else {
       errorMessage = String(localized: .settingsPayErrorNotAuthenticated)
-      return false
-    }
-    guard timeline != selectedJobPaydayTimeline else { return true }
-    guard timeline.history.count <= PaydayChange.historyLimit else {
-      errorMessage = String(localized: .settingsPayPaydayLimit(PaydayChange.historyLimit))
       return false
     }
 
     do {
       _ = try await jobsRepository.updateJobPayday(
-        userId: userId, jobId: selectedJobId, timeline: timeline)
+        userId: userId, jobId: selectedJobId, fallbackPayrollDay: selectedJobPayrollDay, edit: edit)
       refreshData()
       return true
+    } catch LocalStoreWriteError.historyLimit {
+      errorMessage = String(localized: .settingsPayPaydayLimit(PaydayChange.historyLimit))
+      return false
     } catch {
       logger.error("Failed to save payday: \(error.localizedDescription)")
       errorMessage = ErrorTranslations.translate(error, fallback: .settingsPayErrorSaveFailed)
@@ -760,7 +758,10 @@ extension PaySettingsViewModel {
   }
 
   func removePaydayChange(_ change: PaydayTimeline.Change) async {
-    if !(await savePayday(selectedJobPaydayTimeline.removing(change))) {
+    let removal: PaydayEdit = {
+      PaydayTimeline(payrollDay: $0.payrollDay, history: $0.paydayHistory).removing(change)
+    }
+    if !(await savePayday(removal)) {
       closeSheet()
     }
   }

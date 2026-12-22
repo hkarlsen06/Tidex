@@ -47,6 +47,8 @@ struct PayoutChangeDraft {
     showsPayday && payday.hasChanges ? payday.result : nil
   }
 
+  var paydayEdit: PaydayEdit? { paydayResult == nil ? nil : payday.edit }
+
   var periodResult: NewPayPeriod? {
     guard changesPeriod, period != periodInEffect else { return nil }
     return NewPayPeriod(

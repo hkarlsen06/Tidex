@@ -350,6 +350,23 @@ extension LocalStoreActor {
     return localJob.toJob()
   }
 
+  /// Makes `edit` over the paydays the job has now. A sheet keeps the paydays it opened with, and
+  /// a sync may have brought another device's change since.
+  internal func editJobPayday(id: String, fallbackPayrollDay: Int, edit: PaydayEdit) throws -> Job {
+    let descriptor = FetchDescriptor<LocalJob>(
+      predicate: #Predicate { $0.id == id }
+    )
+    guard let localJob = try modelContext.fetch(descriptor).first else {
+      throw LocalStoreWriteError.notFound
+    }
+    let timeline = edit(
+      PayoutSchedule(job: localJob.toJob(), fallbackPayrollDay: fallbackPayrollDay))
+    guard timeline.history.count <= PaydayChange.historyLimit else {
+      throw LocalStoreWriteError.historyLimit
+    }
+    return try updateJobPayday(id: id, timeline: timeline)
+  }
+
   internal func updateJobPayday(id: String, timeline: PaydayTimeline) throws -> Job {
     let descriptor = FetchDescriptor<LocalJob>(
       predicate: #Predicate { $0.id == id }

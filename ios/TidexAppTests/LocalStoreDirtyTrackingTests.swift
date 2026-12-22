@@ -925,6 +925,68 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
   }
 
   /// Another device corrects January to March from the 5th to the 7th while a payday sheet is open.
+  internal func testAPaydaySheetLeftOpenKeepsAnotherDevicesCorrection() async throws {
+    let opened = PaydayTimeline(
+      payrollDay: 20,
+      history: [
+        PaydayChange(lastWindowEnd: "2026-03-31", payrollDay: 5),
+        PaydayChange(lastWindowEnd: "2026-08-31", payrollDay: 10),
+      ])
+    let corrected = opened.correctingPayday(to: 7, forWindowEnding: "2026-03-31")
+    let periods = PayPeriodTimeline.always(.calendarMonth)
+    let april = try XCTUnwrap(opened.changes(periods: periods).first)
+    var newPayday = PaydayChangeDraft(current: opened, periods: periods, today: "2026-11-10")
+    newPayday.newDay = 25
+    var correction = PaydayChangeDraft(
+      current: opened, periods: periods, today: "2026-11-10", editing: april)
+    correction.newDay = 12
+
+    let store = try makeStoreActor()
+    for (draft, day, history) in [
+      (
+        newPayday, 25,
+        corrected.history + [PaydayChange(lastWindowEnd: "2026-09-30", payrollDay: 20)]
+      ),
+      (
+        correction, 20,
+        [corrected.history[0], PaydayChange(lastWindowEnd: "2026-08-31", payrollDay: 12)]
+      ),
+    ] {
+      let job = try await store.createJob(
+        userId: userId, name: "Store", color: nil, currency: "kr", isDefault: false, sortOrder: 0,
+        payrollDay: 20, halfTaxMonth: nil, monthlyGoal: nil)
+      _ = try await store.updateJobPayday(id: job.id, timeline: corrected)
+
+      let saved = try await store.editJobPayday(
+        id: job.id, fallbackPayrollDay: 15, edit: draft.edit)
+
+      XCTAssertEqual(
+        PaydayTimeline(job: saved, fallbackPayrollDay: 15),
+        PaydayTimeline(payrollDay: day, history: history))
+    }
+  }
+
+  /// The other device already set the new payday and a later one, which the sheet never showed.
+  internal func testAPaydayAnotherDeviceAlreadySetLeavesItsLaterPaydays() throws {
+    let periods = PayPeriodTimeline.always(.calendarMonth)
+    var draft = PaydayChangeDraft(
+      current: PaydayTimeline(payrollDay: 20, history: []), periods: periods, today: "2026-11-10")
+    draft.newDay = 25
+    let saved = PaydayTimeline(
+      payrollDay: 10,
+      history: [
+        PaydayChange(lastWindowEnd: "2026-09-30", payrollDay: 20),
+        PaydayChange(lastWindowEnd: "2026-10-31", payrollDay: 25),
+      ])
+
+    XCTAssertEqual(
+      draft.edit(
+        PayoutSchedule(
+          periods: periods, payrollDay: saved.payrollDay, paydayHistory: saved.history)),
+      saved)
+  }
+
+  /// The payout sheet edits an adjustment from the 5th on a payout paid on the 15th, tax off.
   internal func testEditingAnAdjustmentsAmountChangesNothingElse() async throws {
     let store = try makeStoreActor()
     let created = try await store.createPayrollAdjustment(

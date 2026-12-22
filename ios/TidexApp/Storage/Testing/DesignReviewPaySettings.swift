@@ -112,8 +112,8 @@
       case .correctPayday(let change):
         PaydayCorrectionSheet(
           timeline: payday, periods: .always(.calendarMonth), today: Self.today, correcting: change,
-          onSave: { timeline in
-            payday = timeline
+          onSave: { edit in
+            payday = edit(schedule)
             self.presentation = nil
             return true
           }, onCancel: { self.presentation = nil })
@@ -146,8 +146,8 @@
         halfTaxMonth: HalfTaxMonthSetting(month: 12) { _ in true }, shiftCount: { _ in 4 },
         today: Self.today,
         onSave: { change in
-          saved = Self.describe(change)
-          if let timeline = change.payday { payday = timeline }
+          saved = Self.describe(change, over: schedule)
+          if let edit = change.payday { payday = edit(schedule) }
           presentation = nil
           return true
         }, onCancel: { presentation = nil })
@@ -166,12 +166,12 @@
     }
 
     /// Snapshot writes, then "payday|<day>|<last old window ends>" and "period|<period>|<after>".
-    private static func describe(_ change: PayChange) -> String {
+    private static func describe(_ change: PayChange, over schedule: PayoutSchedule) -> String {
       var parts =
         change.snapshot.map {
           plannedWrites($0.target, $0.settings, snapshots).map(describe)
         } ?? []
-      if let payday = change.payday {
+      if let payday = change.payday?(schedule) {
         parts.append(
           "payday|\(payday.payrollDay)|"
             + payday.history.map(\.lastWindowEnd).joined(separator: ","))

@@ -422,9 +422,12 @@ extension JobsRepository {
     return updated
   }
 
-  func updateJobPayday(userId: String, jobId: String, timeline: PaydayTimeline) async throws -> Job
-  {
-    let updated = try await localStore.storeActor.updateJobPayday(id: jobId, timeline: timeline)
+  /// Throws `LocalStoreWriteError.historyLimit` when the edit leaves too many payday changes.
+  func updateJobPayday(
+    userId: String, jobId: String, fallbackPayrollDay: Int, edit: @escaping PaydayEdit
+  ) async throws -> Job {
+    let updated = try await localStore.storeActor.editJobPayday(
+      id: jobId, fallbackPayrollDay: fallbackPayrollDay, edit: edit)
     logger.info("Updated payday for job: \(jobId)")
     triggerSync(userId: userId)
     return updated
