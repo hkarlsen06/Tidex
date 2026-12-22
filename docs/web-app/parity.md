@@ -58,13 +58,13 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Feature | Web | Note |
 |---|---|---|
 | Month total card and mixed-currency popover | Same as iOS | Both leave overlapping shifts out before they count shifts or split pay by currency. |
-| Payout card, details sheet and previous payout | Same as iOS | Overlapping shifts count once, also when they belong to different jobs. When the next payday has no pay, both show the next one that does, up to three months ahead, and the empty payday when none has any. The web prices the shifts of all three months for that search, so the payout it shows is always whole. |
+| Payout card, details sheet and previous payout | Same as iOS | Overlapping shifts count once, also when they belong to different jobs. When the next payday has no pay, both show the next one that does, up to three months ahead, and the empty payday when none has any. Both price the shifts of all three months for that search, so the payout shown is always whole. |
 | Payout totals across currencies | Differs | The web shows one total per currency where iOS adds every job together, and it keeps a job whose currencies cancel out. Comments in the shared engine call the iOS sum wrong. |
 | Mark a payout received | Same as iOS | Both store it per device under the same key. |
 | Pay settings link in payout details | Same as iOS | It opens the rates of the earnings period. Back returns to Home rather than the sheet, because pay settings is a page. |
 | Fallback payout with no job breakdowns | Differs | The section takes the card's label, as on iOS. The web hides Add adjustment on purpose, because iOS would pass the job id "default". |
 | Add and delete payroll adjustments, curated note and link | Same as iOS | Neither platform confirms a delete. |
-| Editing an adjustment | Differs | The web keeps the stored payout date and tax treatment. iOS rewrites both, which can move or re-tax the adjustment. A code comment says this is on purpose. |
+| Editing an adjustment | Same as iOS | Both keep the stored payout date, tax treatment and currency. |
 | Pay assumptions | Same as iOS | Both show them in onboarding only. |
 | Featured shift or event card and its actions | Same as iOS | |
 | Clock in, clock-out review, clock buttons setting | Same as iOS | The web also guards against a DST jump during a session. |
@@ -149,7 +149,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Pay settings row | Same as iOS | It opens the rates of the shift's date. |
 | Calendar subscription prompt | Same as iOS | |
 | Change a shift's job | Differs | Web only. With two or more jobs, Edit Shift has a Job picker listing the active jobs with pay set up. Changing the job removes supplements set on the shift itself, and the form says so. On a repeating shift only that date changes. iOS receives the change through sync but can't make it. |
-| Pay label in shift details | Same as iOS | Both say Gross Pay when the job has no tax deduction. |
+| Pay label in shift details | Differs | The web says Gross Pay when the job has no tax deduction. iOS says Net Pay there on purpose (192f9b956), though its schedule rows say Gross Pay. |
 | Event details | Same as iOS | |
 | Recurring series editor and the recurring shifts list in Settings | Same as iOS | |
 | Switching a series to no end date | Same as iOS | |
@@ -275,9 +275,9 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Reorder jobs | Differs | Up and down buttons replace drag, with the same result. |
 | Unconfigured job opens pay setup first | Same as iOS | |
 | Add job flow | Same as iOS | |
-| Currency for a new job | Differs | The web asks on the details step, before the job exists. iOS asks on the wage step, after the job row is created, so the choice never reaches the job. Logged 10:15. |
+| Currency for a new job | Same as iOS | Asked on the first step, before the job exists. |
 | Default payday for a new job | Same as iOS | The default job's payday, then the settings', then the 15th. |
-| Currency on the pay setup and Edit job sheets | Differs | The web shows it read-only, because the backend refuses currency changes, logged 05:55. |
+| Currency on the pay setup and Edit job sheets | Same as iOS | Read-only, because the backend refuses currency changes, logged 05:55. |
 | Current pay card, finish setup panel, job actions | Same as iOS | |
 | Opening an archived or missing job | Differs | The web shows the same copy with a link to Manage jobs instead of a job picker sheet. |
 | Pay settings for a shift's or payout's date | Same as iOS | |
@@ -288,7 +288,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Tariffs | Same as iOS | |
 | Supplement, overtime, break and tax rules | Same as iOS | |
 | Payday and pay period changes | Same as iOS | |
-| A payday edit while another device changes the paydays | Differs | The web applies the edit to the job's current paydays, so a correction made elsewhere survives. iOS saves the paydays its sheet built when it opened. A code comment says why. |
+| A payday edit while another device changes the paydays | Differs | Both apply the edit to the paydays the job has now, so a correction that has arrived survives. A phone that edits a payday before it has synced the other device's change still keeps its own paydays when the two merge. |
 | Editing pay offline | Differs | Writes fail with an error, logged 01:24. |
 
 ## Admin and impersonation
@@ -355,13 +355,11 @@ On purpose according to a code comment or the launch checklist:
 
 - Payout totals show one total per currency, and a job whose currencies cancel out stays on the payout. The engine comments call the iOS sum wrong.
 - The fallback payout hides Add adjustment, because iOS passes the job id "default".
-- Editing a payroll adjustment keeps its payout date and tax treatment. iOS rewrites both.
 - Copy preview totals add 0 for a date where the copy would overlap a shift. iOS counts the lower-paid of the two there.
 - Smart notifications are left out because the phone schedules them.
 - The celebration amount uses the month's primary currency, because the amount is that currency's total.
 - A clock session that can't move a stored shift's start is saved as its own shift up to that start, so no clocked time is lost or paid twice.
 - An occurrence edit takes the times it left alone from the live pattern and refuses a merge that changes whether the shift crosses midnight.
-- A payday edit applies to the job's current paydays, because another device may have changed them.
 - A session that ends anywhere also takes the browser push subscriptions saved under it, through the Clerk webhook in `backend/convex/http.ts`.
 - A signed-in onboarding funnel step waits under its own account until it is sent.
 - The session-unavailable screen has a Log out button, which the launch checklist asks for on every blocking screen.
@@ -407,13 +405,10 @@ Paths are under `ios/TidexApp/`. The last column says what the web does.
 | iOS file | What goes wrong | Web |
 |---|---|---|
 | `Features/Dashboard/TemporaryClockSession.swift` (ClockSessionReconciler) | A clock-in from the day before a shift that starts at 00:00 is dropped when the shift starts. A session from 00:30 before a 23:00 to 01:00 shift turns that shift into 00:30 to 01:00. | Saves the earlier time as its own shift. |
-| `Features/Settings/Pay/PaySettingsWorkplaceSheets.swift` | Edit job offers a currency change on a job without agreement pay, which the server refuses with currency_immutable, so it never syncs. | Shows the currency read-only. |
-| `Features/Settings/Pay/Components/AddJobSheet.swift` | Add job asks for the currency on the wage step, after the job row exists, so the choice never reaches the job. | Asks on the details step. |
 | `Features/Dashboard/Components/PayrollDetailsSheet.swift`, `Features/Dashboard/DashboardPayrollCard.swift` | A payout adds jobs in different currencies into one total, and drops a job whose amounts cancel out across currencies, such as 1000 kr and a -$1000 correction. | One total per currency, and the job stays. |
 | `Features/Dashboard/DashboardViewModel+Payroll.swift` | The fallback payout passes the job id "default" to Add adjustment. | Hides Add adjustment there. |
-| `Features/Dashboard/Components/PayrollDetailsSheet.swift` | Editing an adjustment saves it with the open payout's date, and as net_manual while tax is off, which can move or re-tax it. | Keeps the stored date and tax treatment. |
 | `Features/Settings/Data/DataSettingsViewModel.swift`, `Features/Stats/StatsView.swift` | The Data PDF, CSV and Stats PDF add amounts in different currencies into one total. | Same as iOS until both are fixed, logged 04:35. |
-| `Features/Settings/Pay/PaySettingsViewModel.swift` (saveChange, writePayday) | A payday sheet saves the paydays it built when it opened, so a payday another device corrected meanwhile is lost. | Applies the edit to the current paydays. |
+| `Storage/LocalStoreActor+ServerMerge.swift` (autoMergeJob) | A payday saved before the phone has pulled another device's payday change replaces all of the job's paydays when the two merge. `SyncPushMergeTests` expects this. | Applies the edit to the current paydays, because it is always online. |
 | `Features/Schedule/ShiftsViewModel+Editing.swift` (convertVirtualShift) | Editing one time of a recurring occurrence saves both times as the phone saw them, undoing another device's change to the other time. | Takes the untouched time from the live pattern. |
 | `Storage/Repositories/NotificationPreferencesRepository.swift`, `Storage/Sync/SyncCoordinator+NotificationPreferences.swift` | An iPhone with its own notification settings ignores server changes, and its next edit sends every field back, undoing a web change to friend shift alerts. | The Settings note says so. |
 | `Features/AddShift/AddShiftViewModel+Loading.swift` | With Add already loaded, a link with a mode and a date opens Single, because the date is applied after the mode and forces Single. | Applies the date, then the mode. |
