@@ -1,6 +1,6 @@
 ---
 name: tidex-ios
-description: Tidex iOS app rules and code map. Use before changing Swift or SwiftUI code in ios/: persisted models, state, colors, accessibility, user-visible strings, backend calls, or project.pbxproj.
+description: "Tidex iOS app rules and code map. Use before changing Swift or SwiftUI code in ios/: persisted models, state, colors, accessibility, user-visible strings, backend calls, or project.pbxproj."
 ---
 
 # Tidex iOS

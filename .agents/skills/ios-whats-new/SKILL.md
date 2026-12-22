@@ -33,7 +33,7 @@ Split changes into two buckets:
 Rules:
 
 - List user-facing items individually.
-- Collapse non-user-facing work into one final generic line.
+- Collapse non-user-facing work into one final generic line, and leave that line out when nothing user-facing changed.
 - Do not expose technical implementation details.
 - Put the most important user benefit first.
 - If the user wants expedited review messaging, lead with the critical bug fix or reliability issue they need to highlight.
