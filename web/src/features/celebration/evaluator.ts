@@ -66,6 +66,16 @@ export function completedShiftIds(shifts: PricedShift[], now: Date, timeZone: st
   );
 }
 
+/**
+ * True when a stored shift took the place of a repeating occurrence that already counted as ended.
+ * Editing an occurrence gives it a new id, and correcting its hours is not a newly finished shift.
+ */
+function replacesCounted(shift: PricedShift, completed: Set<string>, previousIds: Set<string>): boolean {
+  if (isVirtual(shift)) return false;
+  const suffix = `-${shift.shift.shift_date}`;
+  return [...previousIds].some((id) => id.startsWith("virtual-") && id.endsWith(suffix) && !completed.has(id));
+}
+
 /** The highest gross, earliest date on ties; the earliest when all earned nothing. */
 export function selectHighestEarningShift(shifts: PricedShift[]): PricedShift | null {
   if (shifts.length === 0) return null;
@@ -133,7 +143,9 @@ export function evaluateCelebration(input: {
   const previous = input.previous;
   if (previous === null) return { kind: "store", state };
   const previousIds = new Set(previous.completedShiftIds);
-  const newlyCompleted = input.shifts.filter((s) => completed.has(s.shift.id) && !previousIds.has(s.shift.id));
+  const newlyCompleted = input.shifts.filter(
+    (s) => completed.has(s.shift.id) && !previousIds.has(s.shift.id) && !replacesCounted(s, completed, previousIds),
+  );
   const featured = selectHighestEarningShift(newlyCompleted);
   if (featured === null) return { kind: "store", state };
   const newIds = new Set(newlyCompleted.map((s) => s.shift.id));

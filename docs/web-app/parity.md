@@ -75,14 +75,14 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Empty shift card, loading and error | Same as iOS | |
 | Work-setup placeholder with friends' next shifts | Same as iOS | The friends list shows on Home only, and a tap opens the friend's calendar. |
 | Month pager and its + button | Same as iOS | The label measures what fits and shows the full month, then the short month, then a two-digit year, as ViewThatFits does. Stats gives the pill less room, because the Month and Year switch shares its row. Below 768 px the controls keep to the tab bar's side edges. |
-| Pull to refresh and sync indicator | Differs | The web is online-only with live queries and has no pull to refresh, logged 01:24. A sync pill stands in for the iOS sync indicator and shows Syncing, Offline or Reconnecting. Like the iOS indicator, it stays off the Friends screens. |
+| Pull to refresh and sync indicator | Differs | The web is online-only with live queries and has no pull to refresh, logged 01:24. A sync pill stands in for the iOS sync indicator and shows Syncing, Offline or Reconnecting. Like the iOS indicator, it stays off the Friends screens. When a change waits for the connection, a Not saved yet notice takes the pill's place, over any open sheet, and closing the tab asks first. |
 | Siri clock-out link, Live Activities, push registration alert | Out of scope | |
 
 ## Celebrations
 
 | Feature | Web | Note |
 |---|---|---|
-| Shift-done celebration | Same as iOS | The web ports the evaluator and its state keys. |
+| Shift-done celebration | Differs | The web ports the evaluator and its state keys. It also waits until every shift in a batch has saved, and it doesn't celebrate again when an edit turns a counted repeating occurrence into a stored shift. |
 | Payday celebration | Same as iOS | |
 | Celebration amount currency | Differs | The web uses the month's primary currency, iOS the settings currency. A code comment says the amount is that currency's total. |
 | Overlay and reveal timing | Differs | The web shows the shift card and message 1.5 s after the sheet opens, where iOS waits 2 s. It skips the reveal only for reduced motion, because a page can't detect a screen reader. iOS also skips it under VoiceOver. The web draws the amount in the text colour at large-title size, not in the blue iOS hero font. |
@@ -328,7 +328,7 @@ Browser limits:
 
 Logged decisions:
 
-- The web is online-only with no offline edit queue, logged 01:24. It has no pull to refresh, no sync conflicts screen and no unsynced-changes warning. A sync pill stands in for the iOS sync indicator and shows Syncing, Offline or Reconnecting. A refused write shows an error. A shift, series or event save that still conflicts after the automatic retry opens a sheet to keep either version. The chat outbox stays in memory, logged 06:40.
+- The web is online-only with no offline edit queue, logged 01:24. It has no pull to refresh, no sync conflicts screen and no unsynced-changes warning at log out. A sync pill stands in for the iOS sync indicator and shows Syncing, Offline or Reconnecting. A change made while the connection is down waits in memory and saves when it returns, so a Not saved yet notice says to keep the page open, and closing the tab asks first. A refused write shows an error. A shift, series or event save that still conflicts after the automatic retry opens a sheet to keep either version. The chat outbox stays in memory, logged 06:40.
 - Terms and onboarding gates skip while impersonating, logged 01:24.
 - The web never calls appActivity:record, logged 01:24, or sharing:setLastSyncedAt, logged 08:50. It sends users:setLocale once per language per device, logged 01:57.
 - Invites share tidex.no/invite links, logged 01:24.
