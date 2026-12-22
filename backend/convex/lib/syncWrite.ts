@@ -4,7 +4,7 @@ import { type MutationCtx, mutation } from "../_generated/server";
 import schema from "../schema";
 import { requireViewer } from "./auth";
 import { checkColumns } from "./columns";
-import { rowForBuild, writeFromBuild } from "./olderBuilds";
+import { entryFromBuild, readsDatedRules, rowForBuild, writeFromBuild } from "./olderBuilds";
 import { requireCompatibleJob } from "./payrollCompatibility";
 import { nextRevision } from "./revision";
 
@@ -119,13 +119,21 @@ export function syncedTable<T extends IdTable>(
   const insertFor = async (
     ctx: MutationCtx,
     userId: string,
-    { row, payroll_revision }: { row: Record<string, unknown> & { id: string }; payroll_revision?: string },
+    { row: sent, payroll_revision }: { row: Record<string, unknown> & { id: string }; payroll_revision?: string },
   ) => {
-    const existing = await byUuid(ctx, row.id);
+    const existing = await byUuid(ctx, sent.id);
     if (existing !== null) {
       if (existing.user_id !== userId) reject("id_taken");
       await requireCompatibleJob(ctx, userId, table, existing, payroll_revision);
       return { status: "exists" as const, row: publicRow(rowForBuild(payroll_revision, existing)) };
+    }
+    let row: Record<string, unknown> = sent;
+    if (table === "wage_snapshots" && !readsDatedRules(payroll_revision)) {
+      const jobEntries = await ctx.db
+        .query("wage_snapshots")
+        .withIndex("by_user_job_from_date", (q) => q.eq("user_id", userId).eq("job_id", sent.job_id as string))
+        .collect();
+      row = entryFromBuild(payroll_revision, sent, jobEntries);
     }
     await requireCompatibleJob(ctx, userId, table, row, payroll_revision);
     checkColumns(table, row);

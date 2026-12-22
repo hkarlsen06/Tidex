@@ -5,6 +5,7 @@ import type { OvertimeConfig, SupplementRule } from "../convex/lib/shared/payrol
 import { rowForBuild } from "../convex/lib/olderBuilds";
 import { tariffCatalogue } from "../convex/lib/tariffCatalogue";
 import { supersededDefinitions } from "../convex/lib/tariffCatalogue/history";
+import { retailDateLists } from "../convex/lib/tariffCatalogue/retailHolidays";
 import schema from "../convex/schema";
 
 // Phones on builds before 3.1.2, on accounts with an HK retail job. Those builds send no payroll
@@ -299,6 +300,33 @@ describe("what a phone on 3.1.1 changes on such an entry", () => {
     expect((await stored(t)).supplements.rules).toEqual([]);
   });
 
+  test("a raise with the rules it copied keeps the holiday rules, on custom pay and on HK retail", async () => {
+    const { overtime: agreementOvertime, supplements } = withHolidays;
+    const { followsAgreement: _m, dailyThresholdHours: _h, dailyThresholdFrom: _s, ...customOvertime } = agreementOvertime as Json;
+    const raise = id(5);
+    for (const custom of [true, false]) {
+      const agreement = custom ? { tariff_type_id: undefined, wage_level: undefined } : {};
+      const { t, phone } = await seeded({ ...agreement, supplements, overtime: custom ? customOvertime : agreementOvertime });
+      const copied = phone.one("wage_snapshots", ENTRY);
+      await phone.insert("wage_snapshots", { ...pick(copied, ["job_id", "tariff_type_id", "wage_level", "supplements", "overtime"]), id: raise, from_date: "2027-01-01", hourly_wage: 260 });
+      expect(await stored(t, "wage_snapshots", raise)).toMatchObject({ hourly_wage: 260, supplements, overtime: custom ? customOvertime : agreementOvertime });
+      expectPlain(phone.one("wage_snapshots", raise));
+      // A second raise copies the first, and rules the user changed on the way stay as sent.
+      const edited = { rules: plainRules.map((rule, i) => (i === 0 ? { ...rule, rate: 30 } : rule)) };
+      await phone.insert("wage_snapshots", { ...pick(copied, ["job_id", "tariff_type_id", "wage_level", "overtime"]), id: id(6), from_date: "2027-02-01", hourly_wage: 270, supplements: edited });
+      expect(await stored(t, "wage_snapshots", id(6))).toMatchObject({ supplements: edited, overtime: custom ? customOvertime : agreementOvertime });
+    }
+  });
+
+  test("a raise after an entry without the holiday rules gets none from an earlier entry", async () => {
+    const { t, phone } = await seeded();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("wage_snapshots", { id: id(7), user_id: USER, job_id: SHOP, from_date: "2026-12-01", hourly_wage: 240, supplements: plain.supplements, overtime: plainOvertime, updated_at: now, revision: 2 } as never);
+    });
+    await phone.insert("wage_snapshots", { id: id(5), job_id: SHOP, from_date: "2027-01-01", hourly_wage: 260, supplements: plain.supplements, overtime: overtime(plainOvertime) });
+    expect((await stored(t, "wage_snapshots", id(5))).supplements).toEqual(plain.supplements);
+  });
+
   test("moving to another agreement leaves no HK rule behind", async () => {
     const { t, phone } = await seeded();
     // Its overtime is the same as shown, so the phone sends only the agreement and the supplements.
@@ -362,6 +390,12 @@ test("a friend on 3.1.1 still sees earnings, without the holiday rules", async (
   };
   expect(await seen()).toEqual({ show: true, rules: plainRules });
   expect(await seen("2026-12")).toEqual({ show: true, rules: full.supplements.rules });
+});
+
+test("the date lists in retailHolidays.ts are the ones retail's rules have", () => {
+  const rules = definitions.flatMap((d) => [...d.supplements.rules, ...d.overtime.rules]).filter(isDated);
+  const lists = (dates: string[][]) => [...new Set(dates.map((list) => list.join()))].sort();
+  expect(lists(retailDateLists)).toEqual(lists(rules.map((rule) => rule.dates!)));
 });
 
 test("no other agreement's entry reaches an old build short of rules", () => {

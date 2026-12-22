@@ -1,6 +1,5 @@
-import { sameOvertimeOrRules } from "./agreementUpkeep";
-import { tariffCatalogue } from "./tariffCatalogue";
-import { supersededDefinitions } from "./tariffCatalogue/history";
+import { asObject, sameOvertimeOrRules } from "./savedRules";
+import { retailDateLists } from "./tariffCatalogue/retailHolidays";
 
 /**
  * How builds before 3.1.2 keep using HK retail jobs. They can't read a rule for set dates and would
@@ -10,6 +9,8 @@ import { supersededDefinitions } from "./tariffCatalogue/history";
  *
  * Only retail's rules are left out. An entry whose other rules a build can't read is still held back
  * by `payrollCompatibility.ts`.
+ *
+ * Every sync call loads this file, so it must not import the catalogue.
  */
 
 /** The payroll revision 3.1.2 sends, the first build that reads rules for set dates. */
@@ -24,9 +25,6 @@ const RULE_FIELDS = ["supplements", "overtime", "custom_supplements"] as const;
 /** Rules per occurrence date of a repeating shift. */
 const RULES_BY_DATE = "date_specific_supplements";
 
-const asObject = (value: unknown): Row | undefined =>
-  typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Row) : undefined;
-
 const hasRules = (value: unknown): value is Row & Rules => Array.isArray(asObject(value)?.rules);
 
 const dateList = (rule: unknown): string | undefined => {
@@ -34,25 +32,16 @@ const dateList = (rule: unknown): string | undefined => {
   return Array.isArray(dates) ? dates.join() : undefined;
 };
 
+const knownLists = new Set(retailDateLists.map((dates) => dates.join()));
+
 /**
- * The date lists retail's rules have had. The list identifies the rule, because a user can change
+ * Whether a rule is one of retail's holiday rules. The date list identifies the rule, because a user can change
  * its rate on one shift or in custom pay copied from the agreement, but not its dates. Other
  * agreements have the same lists, so an entry on one of them is never changed here.
  */
-const retailDateLists = new Set(
-  [
-    ...tariffCatalogue.filter((entry) => entry.type.id === RETAIL).map((entry) => entry.version),
-    ...supersededDefinitions.filter((definition) => definition.tariff_type_id === RETAIL),
-  ]
-    .flatMap(({ supplements, overtime }) => [supplements, overtime])
-    .flatMap((value) => (hasRules(value) ? (value.rules as unknown[]) : []))
-    .map(dateList)
-    .filter((dates) => dates !== undefined),
-);
-
 const isHoliday = (rule: unknown) => {
   const dates = dateList(rule);
-  return dates !== undefined && retailDateLists.has(dates);
+  return dates !== undefined && knownLists.has(dates);
 };
 
 const withoutHolidays = (value: unknown): unknown =>
@@ -63,9 +52,11 @@ const byDate = (value: unknown, change: (rules: unknown, date: string) => unknow
   return dates && Object.fromEntries(Object.entries(dates).map(([date, rules]) => [date, change(rules, date)]));
 };
 
+export const readsDatedRules = (revision: string | undefined) => revision !== undefined && revision >= DATED_RULES;
+
 /** The row as a client sending `revision` can use it. The same object when nothing is left out. */
 export function rowForBuild<R extends object>(revision: string | undefined, row: R): R {
-  if (revision !== undefined && revision >= DATED_RULES) return row;
+  if (readsDatedRules(revision)) return row;
   const agreement = (row as Row).tariff_type_id;
   if (agreement !== undefined && agreement !== RETAIL) return row;
   const changes: Row = {};
@@ -105,6 +96,25 @@ export function writeFromBuild(revision: string | undefined, prev: Row, set: Row
       const stored = asObject(prev[field]);
       next[field] = byDate(set[field], (rules, date) => keepHolidays(rules, stored?.[date], true)) ?? set[field];
     } else next[field] = keepHolidays(set[field], prev[field], agreement === undefined);
+  }
+  return next;
+}
+
+/**
+ * What to store when a client sending `revision` adds a pay entry to a job. The build copies the entry
+ * in effect on the new one's start date, so rules it copied unchanged keep the ones it never saw. Rules
+ * it changed are stored as sent.
+ */
+export function entryFromBuild(revision: string | undefined, entry: Row, jobEntries: Row[]): Row {
+  const start = (row: Row) => (row.from_date as string | undefined) ?? "";
+  const copied = jobEntries
+    .filter((row) => row.deleted_at === undefined && start(row) <= start(entry))
+    .reduce<Row | undefined>((latest, row) => (latest && start(latest) >= start(row) ? latest : row), undefined);
+  if (!copied || (entry.tariff_type_id !== undefined && entry.tariff_type_id !== copied.tariff_type_id)) return entry;
+  const shown = rowForBuild(revision, copied);
+  const next = { ...entry };
+  for (const field of ["supplements", "overtime"]) {
+    if (shown[field] !== copied[field]) next[field] = keepHolidays(entry[field], copied[field], false);
   }
   return next;
 }

@@ -50,6 +50,7 @@ Builds before 3.1.2 send no payroll revision and drop `dates` when they read a r
 
 - `sync:pull` keeps the cursor before the first such row. After the update the app pulls the whole row again, although its revision is the same.
 - When the build sends the rules back unchanged, the server keeps the stored ones. When it changes them in custom pay or on one shift, the server adds the holiday rules to what it sent. When it changes overtime on an agreement entry, the next upkeep run adds them. When it moves the entry to another agreement, they go.
+- When it adds a pay entry and sends the rules of the entry before it unchanged, the server stores that entry's full rules.
 - A friend on such a build sees earnings without the holiday rules.
 
 Code from before `lib/olderBuilds.ts` holds these entries back and refuses those builds' saves on the job. So once a stored entry has the holiday rules, never deploy such code. Undo the rules with a change that keeps `lib/olderBuilds.ts` and lists the dated definition in `supersededDefinitions`, and let the upkeep run.
@@ -59,6 +60,6 @@ Code from before `lib/olderBuilds.ts` holds these entries back and refuses those
 - An entry that copied an earlier period's rates keeps them even where its dates fall in a later period. Changing them is a wage correction under rule 4.
 - A daily limit's start day is the earliest agreement text Tidex has checked, not the day the rule began. Shifts before it count weekly overtime only, which can show less overtime than the employer owed.
 - HK–Virke's 2026 back pay up to 31 May 2026 is in `payroll_adjustments`. Resolving those months' wages by the agreement's legal effective date would count it twice.
-- A build before 3.1.2 pays HK retail's eves and red days as ordinary days. A new pay entry it makes on custom pay copied from HK retail doesn't get the holiday rules, because the upkeep leaves custom pay alone.
+- A build before 3.1.2 pays HK retail's eves and red days as ordinary days. When it edits the rules while it adds an entry with custom pay copied from HK retail, the new entry doesn't get the holiday rules, because the upkeep leaves custom pay alone.
 - Older builds count weekly overtime only, so they show less overtime than current builds for the same shifts.
 - An older build doesn't get an entry with rules it can't read, such as a daily limit the user set, or for builds before 3.1.2 an entry on an agreement other than HK retail with dated rules. `sync:pull` holds the entry back until the app is updated. Each pull starts again at the held entry, so the build gets every other entry, and only the held one waits for the update. The server refuses that build's edits to the job and its shifts, which the build shows as a failed sync, because it has no message for this.
