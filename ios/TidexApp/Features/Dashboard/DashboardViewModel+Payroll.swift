@@ -393,6 +393,22 @@ extension DashboardViewModel {
     ]
   }
 
+  /// Home's payouts. Overlapping shifts count once, as in the month total. A payout sums each job
+  /// on its own, so the left-out shift goes before the shifts are split by job.
+  nonisolated static func buildHomePayrollCards(  // swiftlint:disable:this type_contents_order
+    _ input: PayrollCardVariantBuildInput
+  ) -> DashboardPayrollCardSnapshot {
+    func counted(_ shifts: [ShiftWithComputations]) -> [ShiftWithComputations] {
+      ConflictExclusion.partition(shifts: shifts).includedShifts
+    }
+    var input = input
+    input.displayedMonthShifts = counted(input.displayedMonthShifts)
+    input.previousMonthShifts = counted(input.previousMonthShifts)
+    input.earlierMonthShifts = counted(input.earlierMonthShifts)
+    input.nextMonthShifts = counted(input.nextMonthShifts)
+    return buildPayrollCardSnapshot(input)
+  }
+
   nonisolated static func buildPayrollCardSnapshot(  // swiftlint:disable:this type_contents_order
     _ input: PayrollCardVariantBuildInput
   ) -> DashboardPayrollCardSnapshot {

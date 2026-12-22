@@ -23,6 +23,9 @@ internal struct SharedShiftsCalendarView: View {  // swiftlint:disable:this type
   /// the friend's month.
   var recordedShifts: [ShiftWithComputations]?
 
+  /// Shifts left out of the pay totals because they overlap a lower-paid one.
+  var excludedFromTotalIds: Set<String> = []
+
   /// Whether `shifts` and the viewer's own shifts are on the same clock, so their times compare.
   var canMarkOverlap = true
 
@@ -103,15 +106,16 @@ internal struct SharedShiftsCalendarView: View {  // swiftlint:disable:this type
     var hasTaxEnabled = false
 
     for shift in shifts {
+      shiftsByDate[shift.shiftDate, default: []].append(shift)
+      guard !excludedFromTotalIds.contains(shift.id) else { continue }
       let net = shift.taxEnabled ? shift.netPay : shift.grossPay
       netByDate[shift.shiftDate, default: 0] += net
       grossByDate[shift.shiftDate, default: 0] += shift.grossPay
       hasTaxByDate[shift.shiftDate, default: false] =
         hasTaxByDate[shift.shiftDate, default: false] || shift.taxEnabled
-      shiftsByDate[shift.shiftDate, default: []].append(shift)
     }
 
-    for shift in recordedShifts ?? shifts {
+    for shift in recordedShifts ?? shifts where !excludedFromTotalIds.contains(shift.id) {
       guard let date = Date.fromISODateString(shift.shiftDate) else { continue }
       let components = calendar.dateComponents([.year, .month], from: date)
       guard components.year == year, components.month == month else { continue }

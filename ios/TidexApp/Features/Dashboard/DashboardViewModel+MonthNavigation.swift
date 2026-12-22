@@ -71,7 +71,8 @@ extension DashboardViewModel {
     }
 
     if removedCount > 0 {
-      dashboardViewModelLogger.info("♻️ Invalidated \(removedCount) dashboard cache entries (\(reason))")
+      dashboardViewModelLogger.info(
+        "♻️ Invalidated \(removedCount) dashboard cache entries (\(reason))")
     }
 
     return removedCount
@@ -236,7 +237,7 @@ extension DashboardViewModel {
               currency: capturedCurrency,
               jobs: capturedJobs
             ))  // swiftlint:disable:this multiline_arguments_brackets
-          let payrollCardSnapshot = Self.buildPayrollCardSnapshot(  // swiftlint:disable:this explicit_type_interface
+          let payrollCardSnapshot = Self.buildHomePayrollCards(  // swiftlint:disable:this explicit_type_interface
             .init(
               displayedMonthShifts: capturedDisplay,
               previousMonthShifts: capturedPrevious,
@@ -259,7 +260,8 @@ extension DashboardViewModel {
             ))  // swiftlint:disable:this multiline_arguments_brackets
           await MainActor.run {
             guard self.displayYear == targetYear, self.displayMonth == targetMonth else {
-              dashboardViewModelLogger.info("⏭️ Skipping stale cached dashboard payload for \(displayKey)")
+              dashboardViewModelLogger.info(
+                "⏭️ Skipping stale cached dashboard payload for \(displayKey)")
               return
             }
             self.applyDashboardData(data, payrollCardSnapshot: payrollCardSnapshot)
@@ -324,7 +326,8 @@ extension DashboardViewModel {
       } catch is CancellationError {
         dashboardViewModelLogger.info("⏭️ Navigation task was cancelled for \(displayKey)")
       } catch {
-        dashboardViewModelLogger.error("Navigation task failed for \(displayKey): \(error.localizedDescription)")
+        dashboardViewModelLogger.error(
+          "Navigation task failed for \(displayKey): \(error.localizedDescription)")
       }
     }
   }

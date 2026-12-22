@@ -20,12 +20,12 @@ extension DashboardViewModel {
   }
 
   struct PayrollCardVariantBuildInput {
-    let displayedMonthShifts: [ShiftWithComputations]
-    let previousMonthShifts: [ShiftWithComputations]
+    var displayedMonthShifts: [ShiftWithComputations]
+    var previousMonthShifts: [ShiftWithComputations]
     /// Two months before the displayed month. Needed for periods such as the 16th to the 15th
     /// paid the month after.
     var earlierMonthShifts: [ShiftWithComputations] = []
-    let nextMonthShifts: [ShiftWithComputations]
+    var nextMonthShifts: [ShiftWithComputations]
     let payrollAdjustmentsByPayoutMonth: [PayrollReadMonth: [PayrollAdjustment]]
     let previousPayrollAdjustments: [PayrollAdjustment]
     let snapshots: [WageSnapshot]
@@ -794,7 +794,7 @@ extension DashboardViewModel {
             jobs: capturedJobs
           ))  // swiftlint:disable:this multiline_arguments_brackets
 
-        let payrollCardSnapshot = Self.buildPayrollCardSnapshot(  // swiftlint:disable:this explicit_type_interface
+        let payrollCardSnapshot = Self.buildHomePayrollCards(  // swiftlint:disable:this explicit_type_interface
           .init(
             displayedMonthShifts: displayComputed,
             previousMonthShifts: previousComputed,

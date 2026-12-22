@@ -648,6 +648,47 @@ internal final class PayPeriodTests: XCTestCase {
     }
   }
 
+  internal func testDashboardPayoutLeavesOutAShiftThatAnotherJobReplaces() throws {
+    let jobs = [
+      TestFixtures.job(id: "a", isDefault: true, payrollDay: 15),
+      TestFixtures.job(id: "b", isDefault: false, payrollDay: 15),
+    ]
+    let cards = try payoutCards(
+      jobs: jobs, now: "2027-01-05",
+      decemberShifts: [
+        TestFixtures.computedShift(
+          id: "kept", shiftDate: "2026-12-21", startTime: "09:00", endTime: "17:00", jobId: "a",
+          gross: 1_600),
+        TestFixtures.computedShift(
+          id: "replaced", shiftDate: "2026-12-22", startTime: "09:00", endTime: "17:00",
+          jobId: "a", gross: 1_600),
+        TestFixtures.computedShift(
+          id: "replacing", shiftDate: "2026-12-22", startTime: "12:00", endTime: "18:00",
+          jobId: "b", gross: 1_200),
+      ])
+
+    XCTAssertEqual(try XCTUnwrap(cards.variants.first).gross, 2_800, accuracy: 0.001)
+  }
+
+  /// Home's payout cards for the month `now` is in, December or the January after.
+  private func payoutCards(jobs: [Job], now: String, decemberShifts: [ShiftWithComputations])
+    throws -> DashboardPayrollCardSnapshot
+  {
+    let now = try XCTUnwrap(Date.fromISODateString(now))
+    let month = now.yearMonth()
+    let inDecember = month.month == 12
+    return DashboardViewModel.buildHomePayrollCards(
+      .init(
+        displayedMonthShifts: inDecember ? decemberShifts : [],
+        previousMonthShifts: inDecember ? [] : decemberShifts, nextMonthShifts: [],
+        payrollAdjustmentsByPayoutMonth: [:], previousPayrollAdjustments: [], snapshots: [],
+        settings: UserSettings.defaults(for: "user-1"), jobs: jobs, displayYM: month,
+        fallbackCurrency: "kr",
+        fallbackPayrollDate: now, fallbackPreviousGross: 0, fallbackPreviousNet: nil,
+        fallbackPreviousTax: nil, fallbackPreviousTaxEnabled: false,
+        fallbackPreviousHasPayrollAdjustments: false, now: now))
+  }
+
   internal func testDashboardShowsEachTwoWeeklyPayoutSeparately() throws {
     let job = TestFixtures.job(
       id: "job", isDefault: true,

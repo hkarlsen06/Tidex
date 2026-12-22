@@ -11,7 +11,8 @@ struct EarningsTotals {
   var currency: String { aggregate.primary.currency }
 
   /// `shiftsByMonth` holds each month's computed shifts. Half-tax applies per payout month, so
-  /// each month is summed on its own.
+  /// each month is summed on its own. Overlapping shifts count once, also between jobs, so the
+  /// left-out shift is dropped before the currency is picked.
   static func compute(
     shiftsByMonth: [(month: Int, shifts: [ShiftWithComputations])],
     jobs: [Job],
@@ -19,6 +20,12 @@ struct EarningsTotals {
     halfTaxMonth: Int?,
     now: Date
   ) -> Self {
+    let shiftsByMonth = shiftsByMonth.map { month in
+      (
+        month: month.month,
+        shifts: ConflictExclusion.partition(shifts: month.shifts).includedShifts
+      )
+    }
     let aggregate = JobCurrencyAggregateResolver.resolve(
       shifts: shiftsByMonth.flatMap(\.shifts),
       jobs: jobs,

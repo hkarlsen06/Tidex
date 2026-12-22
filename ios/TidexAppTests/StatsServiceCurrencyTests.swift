@@ -70,6 +70,22 @@ final class StatsServiceCurrencyTests: XCTestCase {
     }
   }
 
+  func testOneJobsStatsLeaveOutAShiftThatAnotherJobReplaces() async throws {
+    try await withFixture(shifts: [
+      ShiftInput(job: 0, date: "2026-05-04"),
+      ShiftInput(job: 0, date: "2026-05-05"),
+      ShiftInput(job: 1, date: "2026-05-05", start: "12:00", end: "16:00"),
+    ]) { service, _, jobs in
+      let all = try await service.computeStats(year: 2_026, month: 5)
+      let first = try await service.computeStats(year: 2_026, month: 5, jobId: jobs[0])
+      let second = try await service.computeStats(year: 2_026, month: 5, jobId: jobs[1])
+
+      XCTAssertEqual(all.currentMonth.totalEarnings, 2_400, accuracy: 0.01)
+      XCTAssertEqual(first.currentMonth.totalEarnings, 1_600, accuracy: 0.01)
+      XCTAssertEqual(second.currentMonth.totalEarnings, 800, accuracy: 0.01)
+    }
+  }
+
   func testTodayUsesPrimaryCurrencyAndPreservesBreakdown() async throws {
     let today = Date()
     let yearMonth = today.yearMonth()

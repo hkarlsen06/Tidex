@@ -111,6 +111,13 @@ struct SharedShiftsListView: View {
       visibleDates: visibleRange.start.toISODateString()...visibleRange.end.toISODateString())
   }
 
+  /// Overlapping shifts count once, as in the friend's own totals. Without pay there is no
+  /// total to leave a shift out of.
+  private var excludedFromTotalIds: Set<String> {
+    guard sharer.showEarnings else { return [] }
+    return ConflictExclusion.buildExcludedShiftIds(shifts: shifts + boundaryShifts)
+  }
+
   /// A shown shift may be a copy dated for the viewer. The details sheet takes the recorded one.
   private func select(_ shown: ShiftWithComputations) {
     selectedShift = (shifts + boundaryShifts).first { $0.id == shown.id } ?? shown
@@ -256,6 +263,7 @@ extension SharedShiftsListView {
       showEarnings: sharer.showEarnings,
       friendFirstName: sharer.firstNameOnly,
       recordedShifts: shifts + boundaryShifts,
+      excludedFromTotalIds: excludedFromTotalIds,
       canMarkOverlap: timeControl == .none
         || (timeControl == .choice && effectiveTimeDisplay == .viewer),
       timeControl: timeControl,
@@ -282,6 +290,7 @@ extension SharedShiftsListView {
     return ShiftRowCard(
       shift: shift,
       isToday: shift.shiftDate == todayISO(),
+      excludedFromTotal: excludedFromTotalIds.contains(shift.id),
       showJobIndicator: showJobIndicator,
       jobName: shiftJob?.name,
       jobColorHex: shiftJob?.color,
@@ -325,13 +334,15 @@ extension SharedShiftsListView {
 
     var weekMap: [String: (weekNumber: Int, totalGross: Double, shifts: [ShiftWithComputations])] =
       [:]
+    let excludedIds = excludedFromTotalIds
 
     for shift in shownShifts {
       guard let date = Date.fromISODateString(shift.shiftDate) else { continue }
       let weekOfYear = calendar.component(.weekOfYear, from: date)
       let yearForWeek = calendar.component(.yearForWeekOfYear, from: date)
       let weekKey = "\(yearForWeek)-W\(String(format: "%02d", weekOfYear))"
-      let gross = shift.taxEnabled ? shift.netPay : shift.grossPay
+      let gross =
+        excludedIds.contains(shift.id) ? 0 : shift.taxEnabled ? shift.netPay : shift.grossPay
 
       if var existing = weekMap[weekKey] {
         existing.shifts.append(shift)

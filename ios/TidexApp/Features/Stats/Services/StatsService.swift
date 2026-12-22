@@ -6,7 +6,6 @@ private let logger = Logger(subsystem: "com.tidex.app", category: "StatsService"
 private struct FullYearCacheKey: Hashable {
   let userId: String
   let year: Int
-  let jobId: String
   let settingsFingerprint: Int
   let snapshotsFingerprint: Int
   let recurringFingerprint: Int
@@ -27,6 +26,38 @@ struct FullYearComputedData {  // swiftlint:disable:this explicit_acl explicit_t
       return shiftsByMonth[request.month] ?? []
     }
     return PayrollEngine.computeShiftsForMonth(request)
+  }
+
+  /// The counted shifts of one job. Overlaps are resolved against every job first, so a shift
+  /// the month total leaves out doesn't count on its own job's page.
+  func scoped(to job: StatsJobScope?) -> Self {
+    guard let job else { return self }
+    let includedIds = Set(includedShifts.map(\.id))
+    return Self(
+      year: year,
+      shiftsByMonth: shiftsByMonth.mapValues { shifts in
+        shifts.filter { includedIds.contains($0.id) && job.contains(jobId: $0.shift.job_id) }
+      },
+      shifts: shifts.filter { includedIds.contains($0.id) && job.contains(jobId: $0.shift.job_id) },
+      includedShifts: includedShifts.filter { job.contains(jobId: $0.shift.job_id) }
+    )
+  }
+}
+
+/// The job filter in Stats. Rows without a job belong to the default job.
+struct StatsJobScope {
+  let jobId: String
+  let includesRowsWithoutJob: Bool
+
+  init?(jobId: String?, jobs: [Job]) {
+    guard let jobId else { return nil }
+    self.jobId = jobId
+    let defaultJob = jobs.first { $0.is_default && $0.archived_at == nil && $0.deleted_at == nil }
+    includesRowsWithoutJob = defaultJob?.id == jobId
+  }
+
+  func contains(jobId: String?) -> Bool {
+    jobId.map { $0 == self.jobId } ?? includesRowsWithoutJob
   }
 }
 
@@ -128,12 +159,10 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
       let userId = try await userIdProvider()  // swiftlint:disable:this explicit_type_interface
       try checkCurrentComputation(generation)
 
-      // Load shared payroll inputs through the DAL-backed read service
+      // Every job's rows, also under a job filter: an overlap with another job decides whether
+      // a shift counts.
       let readContext: PayrollReadContext =
-        await monthlyPayrollReadService.loadContextUsingStoreActor(
-          for: userId,
-          jobId: jobId
-        )
+        await monthlyPayrollReadService.loadContextUsingStoreActor(for: userId)
       try checkCurrentComputation(generation)
 
       guard let settings = readContext.settings else {
@@ -159,8 +188,7 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
       async let yearShiftsRaw = monthlyPayrollReadService.loadShiftRows(  // swiftlint:disable:this explicit_type_interface line_length
         for: userId,
         startDate: yearStartDate,
-        endDate: yearEndDate,
-        jobId: jobId
+        endDate: yearEndDate
       )
 
       let resolvedPreviousYearShiftsRaw: [ShiftRow]
@@ -168,8 +196,7 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
         resolvedPreviousYearShiftsRaw = await monthlyPayrollReadService.loadShiftRows(
           for: userId,
           startDate: previousStartDate,
-          endDate: previousEndDate,
-          jobId: jobId
+          endDate: previousEndDate
         )
       } else {
         resolvedPreviousYearShiftsRaw = []
@@ -179,9 +206,11 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
 
       // Build a deterministic fingerprint so we only recompute full-year data when inputs changed.
       let cacheKey = Self.fullYearCacheKey(  // swiftlint:disable:this explicit_type_interface
-        userId: userId, year: targetYear, jobId: jobId, context: readContext,
+        userId: userId, year: targetYear, context: readContext,
         shifts: resolvedYearShiftsRaw)
       let cachedFullYearData = fullYearCache[cacheKey]  // swiftlint:disable:this explicit_type_interface
+      let jobScope = StatsJobScope(jobId: jobId, jobs: jobs)
+      let scopedSnapshots = snapshots.filter { jobScope?.contains(jobId: $0.job_id) ?? true }
 
       try Task.checkCancellation()
 
@@ -206,8 +235,9 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
           newFullYearCacheData = computedData
         }
 
-        let currentMonthShifts = fullYearData.shiftsByMonth[currentYM.month] ?? []  // swiftlint:disable:this explicit_type_interface line_length
-        let previousMonthShifts = fullYearData.shifts(  // swiftlint:disable:this explicit_type_interface
+        let scopedYearData = fullYearData.scoped(to: jobScope)
+        let currentMonthShifts = scopedYearData.shiftsByMonth[currentYM.month] ?? []  // swiftlint:disable:this explicit_type_interface line_length
+        let previousMonthShifts = scopedYearData.shifts(  // swiftlint:disable:this explicit_type_interface
           for: .init(
             year: previousYM.year,
             month: previousYM.month,
@@ -222,7 +252,10 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
         let currentMonthPartition = ConflictExclusion.partition(shifts: currentMonthShifts)  // swiftlint:disable:this explicit_type_interface line_length
         let previousMonthPartition = ConflictExclusion.partition(shifts: previousMonthShifts)  // swiftlint:disable:this explicit_type_interface line_length
         let currentMonthIncluded = currentMonthPartition.includedShifts  // swiftlint:disable:this explicit_type_interface line_length
-        let previousMonthIncluded = previousMonthPartition.includedShifts  // swiftlint:disable:this explicit_type_interface line_length
+        // December is computed for every job when January is on screen, so it is scoped here.
+        let previousMonthIncluded = previousMonthPartition.includedShifts.filter {
+          jobScope?.contains(jobId: $0.shift.job_id) ?? true
+        }
 
         let fallbackCurrency = settings.currency ?? "kr"  // swiftlint:disable:this explicit_type_interface
         let aggregateJobs = jobId.map { selectedId in jobs.filter { $0.id == selectedId } } ?? jobs
@@ -265,7 +298,7 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
         let previousHours = previousMonthIncluded.reduce(0) { $0 + $1.paidHours }  // swiftlint:disable:this explicit_type_interface line_length
 
         let primaryYearShifts = JobCurrencyAggregateResolver.shifts(  // swiftlint:disable:this explicit_type_interface line_length
-          in: fullYearData.includedShifts,
+          in: scopedYearData.includedShifts,
           currency: currentMonthAggregate.primary.currency,
           jobs: jobs,
           fallbackCurrency: fallbackCurrency
@@ -274,7 +307,7 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
           currentMonthIncluded.isEmpty
           ? Self.emptyPeriodTax(
             firstDay: Date.firstDayOfMonthDate(year: targetYear, month: targetMonth),
-            yearShifts: primaryYearShifts, snapshots: snapshots, jobs: jobs,
+            yearShifts: primaryYearShifts, snapshots: scopedSnapshots, jobs: jobs,
             jobId: jobId ?? currentMonthAggregate.primary.jobId)
           : TaxSettings(
             enabled: currentMonthAggregate.primary.hasTaxEnabled,
@@ -317,8 +350,8 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
         // Build employment data for the focus year from shifts that count toward totals
         let employmentData = Self.buildEmploymentData(  // swiftlint:disable:this explicit_type_interface
           focusYear: targetYear,
-          shifts: fullYearData.includedShifts,
-          snapshots: snapshots
+          shifts: scopedYearData.includedShifts,
+          snapshots: scopedSnapshots
         )
 
         let yearlyIncomeData = Self.buildYearlyIncomeData(  // swiftlint:disable:this explicit_type_interface
@@ -415,7 +448,7 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
       try checkCurrentComputation(generation)
 
       let readContext: PayrollReadContext =
-        await monthlyPayrollReadService.loadContextUsingStoreActor(for: userId, jobId: jobId)
+        await monthlyPayrollReadService.loadContextUsingStoreActor(for: userId)
       try checkCurrentComputation(generation)
 
       guard let settings = readContext.settings else {
@@ -428,25 +461,24 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
       async let focusRowsRead = monthlyPayrollReadService.loadShiftRows(  // swiftlint:disable:this explicit_type_interface line_length
         for: userId,
         startDate: Date.firstDayOfMonthDate(year: year, month: 1),
-        endDate: Date.lastDayOfMonthDate(year: year, month: 12),  // swiftlint:disable:this no_magic_numbers
-        jobId: jobId
+        endDate: Date.lastDayOfMonthDate(year: year, month: 12)  // swiftlint:disable:this no_magic_numbers
       )
       // swiftlint:disable:next explicit_type_interface
       let previousRows = await monthlyPayrollReadService.loadShiftRows(
         for: userId,
         startDate: Date.firstDayOfMonthDate(year: year - 1, month: 1),
-        endDate: Date.lastDayOfMonthDate(year: year - 1, month: 12),  // swiftlint:disable:this no_magic_numbers
-        jobId: jobId
+        endDate: Date.lastDayOfMonthDate(year: year - 1, month: 12)  // swiftlint:disable:this no_magic_numbers
       )
       let focusRows = await focusRowsRead  // swiftlint:disable:this explicit_type_interface
       try checkCurrentComputation(generation)
 
       let focusKey = Self.fullYearCacheKey(  // swiftlint:disable:this explicit_type_interface
-        userId: userId, year: year, jobId: jobId, context: readContext, shifts: focusRows)
+        userId: userId, year: year, context: readContext, shifts: focusRows)
       let previousKey = Self.fullYearCacheKey(  // swiftlint:disable:this explicit_type_interface
-        userId: userId, year: year - 1, jobId: jobId, context: readContext, shifts: previousRows)
+        userId: userId, year: year - 1, context: readContext, shifts: previousRows)
       let cachedFocus = fullYearCache[focusKey]  // swiftlint:disable:this explicit_type_interface
       let cachedPrevious = fullYearCache[previousKey]  // swiftlint:disable:this explicit_type_interface
+      let jobScope = StatsJobScope(jobId: jobId, jobs: jobs)
 
       try Task.checkCancellation()
 
@@ -463,13 +495,13 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
             year: year - 1, shifts: previousRows, recurring: recurringShifts,
             snapshots: snapshots, settings: settings, jobs: jobs)
         let data = Self.buildYearStats(  // swiftlint:disable:this explicit_type_interface
-          focus: focus,
-          previous: previous,
+          focus: focus.scoped(to: jobScope),
+          previous: previous.scoped(to: jobScope),
           jobs: jobs,
           aggregateJobs: jobId.map { selectedId in jobs.filter { $0.id == selectedId } } ?? jobs,
           fallbackCurrency: settings.currency ?? "kr",
           halfTaxMonth: settings.half_tax_month,
-          snapshots: snapshots,
+          snapshots: snapshots.filter { jobScope?.contains(jobId: $0.job_id) ?? true },
           now: now
         )
         return (
@@ -527,14 +559,12 @@ final class StatsService {  // swiftlint:disable:this explicit_acl explicit_top_
   private static func fullYearCacheKey(
     userId: String,
     year: Int,
-    jobId: String?,
     context: PayrollReadContext,
     shifts: [ShiftRow]
   ) -> FullYearCacheKey {
     FullYearCacheKey(
       userId: userId,
       year: year,
-      jobId: jobId ?? "__all__",
       settingsFingerprint: context.settings.map(fingerprintSettingsForCaching) ?? 0,
       snapshotsFingerprint: fingerprintSnapshotsForCaching(context.snapshots),
       recurringFingerprint: fingerprintRecurringShiftsForCaching(context.recurringShifts),

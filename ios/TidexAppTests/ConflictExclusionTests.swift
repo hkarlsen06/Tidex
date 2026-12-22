@@ -3,6 +3,31 @@ import XCTest
 @testable import Tidex
 
 final class ConflictExclusionTests: XCTestCase {
+  func testEarningsTotalsPickTheCurrencyFromCountedShiftsOnly() {
+    let jobs = [
+      TestFixtures.job(id: "kroner", isDefault: true),
+      TestFixtures.job(id: "dollars", isDefault: false, currency: "$"),
+    ]
+    let totals = EarningsTotals.compute(
+      shiftsByMonth: [
+        (
+          month: 2,
+          shifts: [
+            TestFixtures.computedShift(
+              id: "left-out", shiftDate: "2026-02-10", startTime: "09:00", endTime: "17:00",
+              jobId: "kroner", gross: 1_600),
+            TestFixtures.computedShift(
+              id: "counted", shiftDate: "2026-02-10", startTime: "12:00", endTime: "16:00",
+              jobId: "dollars", gross: 100),
+          ]
+        )
+      ],
+      jobs: jobs, fallbackCurrency: "kr", halfTaxMonth: nil, now: Date())
+
+    XCTAssertEqual(totals.currency, "$")
+    XCTAssertEqual(totals.totals.gross, 100, accuracy: 0.001)
+  }
+
   func testAnalyzeExcludesHigherGrossShiftInOverlapCluster() {
     let keep = TestFixtures.computedShift(
       id: "keep",
