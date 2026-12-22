@@ -195,13 +195,15 @@ function scheduledPayoutDate(job: Parameters<typeof payoutScheduleFor>[0], fallb
   return payWindowForDate(payoutScheduleFor(job, fallbackPayrollDay), dateISO)?.payoutDate ?? dateISO;
 }
 
-/** SharingComputeCore.computeShiftWithTax: wage on the shift's date, tax on its payout date. */
-function priceShift(shift: PayShiftRow, context: PayrollContext): PricedShift {
-  const jobId = shift.job_id ?? context.defaultJobId;
+/** The tax on work done on `shiftDate`: the payout date's, halved in the half-tax month. */
+export function payoutTax(
+  jobId: string | null,
+  shiftDate: string,
+  context: PayrollContext,
+): Pick<PricedShift, "taxEnabled" | "taxPercentage"> & { calculationContext: ShiftCalculationContext } {
   const scoped = snapshotsForJob(jobId, context);
   const job = jobId === null ? undefined : context.jobsById.get(jobId);
-  const payoutDate = scheduledPayoutDate(job, context.fallbackPayrollDay, shift.shift_date);
-  const wageSnapshot = snapshotForDate(shift.shift_date, scoped);
+  const payoutDate = scheduledPayoutDate(job, context.fallbackPayrollDay, shiftDate);
   const taxSnapshot = snapshotForDate(payoutDate, scoped);
 
   const taxEnabled = taxSnapshot?.tax_enabled ?? false;
@@ -211,18 +213,27 @@ function priceShift(shift: PayShiftRow, context: PayrollContext): PricedShift {
   const halfTax = halfTaxMonth !== null && halfTaxMonth === payoutMonth;
 
   return {
-    shift,
-    jobId,
-    computed: computeShift(pricingRow(shift), {}, PRESET_SUPPLEMENT_RULES, pricingSnapshot(wageSnapshot), null),
     taxEnabled,
     taxPercentage: savedTaxPercentage,
     calculationContext: {
-      wageSnapshotId: wageSnapshot?.id ?? null,
+      wageSnapshotId: snapshotForDate(shiftDate, scoped)?.id ?? null,
       taxSnapshotId: taxSnapshot?.id ?? null,
       scheduledPayoutDate: payoutDate,
       effectiveTaxPercentage: taxEnabled ? clampTaxPercentage(savedTaxPercentage) / (halfTax ? 2 : 1) : 0,
       halfTaxApplied: taxEnabled && halfTax,
     },
+  };
+}
+
+/** SharingComputeCore.computeShiftWithTax: wage on the shift's date, tax on its payout date. */
+function priceShift(shift: PayShiftRow, context: PayrollContext): PricedShift {
+  const jobId = shift.job_id ?? context.defaultJobId;
+  const wageSnapshot = snapshotForDate(shift.shift_date, snapshotsForJob(jobId, context));
+  return {
+    shift,
+    jobId,
+    computed: computeShift(pricingRow(shift), {}, PRESET_SUPPLEMENT_RULES, pricingSnapshot(wageSnapshot), null),
+    ...payoutTax(jobId, shift.shift_date, context),
   };
 }
 

@@ -60,12 +60,39 @@ internal final class ClockSessionRulesTests: XCTestCase {
     let snapshot: WageSnapshot = TestFixtures.wageSnapshot(hourlyWage: 200)
 
     let twoHoursIn: ShiftWithComputations = ClockSessionRules.shiftSoFar(
-      session, snapshot: snapshot, at: startedAt.addingTimeInterval(2 * 3_600 + 45))
+      session, snapshots: [snapshot], job: nil, settings: nil,
+      at: startedAt.addingTimeInterval(2 * 3_600 + 45))
     let firstMinute: ShiftWithComputations = ClockSessionRules.shiftSoFar(
-      session, snapshot: snapshot, at: startedAt.addingTimeInterval(50))
+      session, snapshots: [snapshot], job: nil, settings: nil,
+      at: startedAt.addingTimeInterval(50))
 
     XCTAssertEqual(twoHoursIn.grossPay, 400, accuracy: 0.001)
     XCTAssertEqual(firstMinute.grossPay, 0, "a zero-length session must not read as 24 hours")
+  }
+
+  /// `soFar.test.ts` in the web app checks the same three cases.
+  @MainActor
+  internal func testClockSessionTaxIsItsPayoutDates() throws {
+    let snapshots: [WageSnapshot] = [
+      TestFixtures.wageSnapshot(
+        taxEnabled: true, taxPercentage: 30, breakEnabled: false, jobId: "job"),
+      TestFixtures.wageSnapshot(
+        fromDate: "2027-01-01", taxEnabled: true, taxPercentage: 40, breakEnabled: false,
+        jobId: "job"),
+    ]
+    // Paid on the 25th of the next month. November's work is paid in December's half-tax month,
+    // and December's work in January, with that month's tax and no halving.
+    for (date, net) in [("2026-10-20", 280.0), ("2026-11-20", 340.0), ("2026-12-20", 240.0)] {
+      let start: Date = try XCTUnwrap(Date.fromDateAndTime(date, time: "09:00"))
+      let soFar: ShiftWithComputations = ClockSessionRules.shiftSoFar(
+        TemporaryClockSession(
+          id: "clock-1", userId: "user-1", jobId: "job", startedAt: start, createdAt: start),
+        snapshots: snapshots,
+        job: TestFixtures.job(id: "job", isDefault: true, halfTaxMonth: 12),
+        settings: nil, at: start.addingTimeInterval(2 * 3_600))
+      XCTAssertEqual(soFar.grossPay, 400, accuracy: 0.001, date)
+      XCTAssertEqual(soFar.netPay, net, accuracy: 0.001, date)
+    }
   }
 
   @MainActor

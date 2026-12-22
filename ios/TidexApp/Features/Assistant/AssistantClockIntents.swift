@@ -32,19 +32,24 @@ enum ActiveWork {
   }
 
   @MainActor
-  func earnedSoFar(userId: String, at now: Date, snapshots: SnapshotsRepository = .shared)
+  func earnedSoFar(
+    at now: Date, context: PayrollReadContext, snapshots: SnapshotsRepository = .shared
+  )
     -> ShiftWithComputations
   {
     switch self {
     case .clockedIn(let session):
-      let snapshot = snapshots.snapshotForDate(
-        ClockSessionRules.minuteAligned(session.startedAt).toISODateString(),
-        userId: userId, jobId: session.jobId)
-      return ClockSessionRules.shiftSoFar(session, snapshot: snapshot, at: now)
+      let jobs = context.jobs
+      return ClockSessionRules.shiftSoFar(
+        session,
+        snapshots: snapshots.getSnapshots(for: context.userId, jobId: session.jobId),
+        job: session.jobId.map { id in jobs.first { $0.id == id } }
+          ?? jobs.first(where: \.is_default),
+        settings: context.settings, at: now)
 
     case .onShift(let shift):
       let snapshot = snapshots.snapshotForDate(
-        shift.shiftDate, userId: userId, jobId: shift.shift.job_id)
+        shift.shiftDate, userId: context.userId, jobId: shift.shift.job_id)
       return ClockSessionRules.shiftSoFar(shift, snapshot: snapshot, at: now)
     }
   }
@@ -62,7 +67,7 @@ struct EarnedSoFarIntent: AppIntent, LiveActivityIntent {
     guard let active = try await ActiveWork.load(userId: userId, now: now) else {
       throw AssistantError.notWorking
     }
-    let soFar = active.work.earnedSoFar(userId: userId, at: now)
+    let soFar = active.work.earnedSoFar(at: now, context: active.context)
     let jobs = active.context.jobs
     let currency =
       (soFar.shift.job_id.flatMap { id in jobs.first { $0.id == id } }

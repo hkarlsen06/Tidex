@@ -1,6 +1,7 @@
 import {
   computeShift,
   makePayrollContext,
+  payoutTax,
   type PricedShift,
   PRESET_SUPPLEMENT_RULES,
   snapshotForDate,
@@ -11,7 +12,7 @@ import type { PayrollRows } from "../data";
 import { type ClockSession, sessionShiftSoFar, minuteAligned, timeString } from "./session";
 
 // ClockSessionRules.shiftSoFar: a running shift priced from its start to now. Like iOS it prices
-// the one shift on its own, without weekly overtime, conflicts or the payout date's tax.
+// the one shift on its own, without weekly overtime or conflicts.
 
 const ZERO = {
   durationHours: 0,
@@ -68,21 +69,14 @@ function price(row: Row, rows: PayrollRows) {
           snapshot,
           null,
         );
-  return { jobId, snapshot, computed };
+  return { jobId, ctx, computed };
 }
 
-/** The clock session as a shift priced to `now`, taxed at its wage snapshot's rate. */
+/** The clock session as a shift priced to `now`, with the tax its payout will get. */
 export function sessionSoFar(session: ClockSession, rows: PayrollRows, now: number, timeZone: string): PricedShift {
   const row = sessionShiftSoFar(session, now, timeZone);
-  const { jobId, snapshot, computed } = price(row, rows);
-  return {
-    shift: row,
-    jobId,
-    computed,
-    taxEnabled: snapshot?.tax_enabled ?? false,
-    taxPercentage: snapshot?.tax_percentage ?? 0,
-    calculationContext: null,
-  };
+  const { jobId, ctx, computed } = price(row, rows);
+  return { shift: row, jobId, computed, ...payoutTax(jobId, row.shift_date, ctx) };
 }
 
 /** A scheduled shift running now, cut off at `now`, keeping its own tax. */

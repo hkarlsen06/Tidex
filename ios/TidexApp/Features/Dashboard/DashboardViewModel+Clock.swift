@@ -28,12 +28,13 @@ extension DashboardViewModel {
     from session: TemporaryClockSession,
     at referenceDate: Date = Date()
   ) -> ShiftWithComputations {
-    let snapshot = snapshotsRepository.snapshotForDate(  // swiftlint:disable:this explicit_type_interface
-      ClockSessionRules.minuteAligned(session.startedAt).toISODateString(),
-      userId: session.userId,
-      jobId: session.jobId
+    ClockSessionRules.shiftSoFar(
+      session,
+      snapshots: snapshotsRepository.getSnapshots(for: session.userId, jobId: session.jobId),
+      job: jobForTemporarySession(session),
+      settings: settings,
+      at: referenceDate
     )
-    return ClockSessionRules.shiftSoFar(session, snapshot: snapshot, at: referenceDate)
   }
 
   func liveFeaturedShiftWhileOngoing(  // swiftlint:disable:this explicit_acl type_contents_order

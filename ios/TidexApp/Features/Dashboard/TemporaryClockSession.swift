@@ -61,10 +61,14 @@ enum ClockSessionRules {  // swiftlint:disable:this explicit_acl explicit_top_le
     return calendar.date(from: components) ?? date
   }
 
-  /// The clock session from its start to `referenceDate`, priced like Home's featured card.
+  /// The clock session from its start to `referenceDate`, priced like Home's featured card. As on
+  /// a saved shift, the wage is the start date's and the tax is the payout date's. `snapshots` and
+  /// `job` are the session's own job's.
   static func shiftSoFar(  // swiftlint:disable:this explicit_acl
     _ session: TemporaryClockSession,
-    snapshot: WageSnapshot?,
+    snapshots: [WageSnapshot],
+    job: Job?,
+    settings: UserSettings?,
     at referenceDate: Date
   ) -> ShiftWithComputations {
     let alignedStart = minuteAligned(session.startedAt)  // swiftlint:disable:this explicit_type_interface
@@ -78,11 +82,18 @@ enum ClockSessionRules {  // swiftlint:disable:this explicit_acl explicit_top_le
       end_time: timeString(from: alignedReference),
       custom_supplements: nil
     )
+    let payrollDay: Int = settings?.effectivePayrollDay ?? 15  // swiftlint:disable:this no_magic_numbers
+    let payoutDate: String = PayoutSchedule(job: job, fallbackPayrollDay: payrollDay)
+      .payoutDate(for: shift.shift_date)
+    let tax: PayoutTaxSettings = PayoutTaxSettings(
+      snapshot: SnapshotsService.snapshotForDate(payoutDate, from: snapshots),
+      payoutDate: payoutDate, job: job, settings: settings)
     return ShiftWithComputations(
       shift: shift,
-      computed: computedSoFar(shift, snapshot: snapshot),
-      taxEnabled: snapshot?.effectiveTaxEnabled ?? false,
-      taxPercentage: snapshot?.effectiveTaxPercentage ?? 0
+      computed: computedSoFar(
+        shift, snapshot: SnapshotsService.snapshotForDate(shift.shift_date, from: snapshots)),
+      taxEnabled: tax.enabled,
+      taxPercentage: tax.percentage
     )
   }
 
