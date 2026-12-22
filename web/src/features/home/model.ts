@@ -7,6 +7,7 @@ import {
   formatYMD,
   hasShiftEnded,
   type JobCurrencyAggregate,
+  laterPayoutSelections,
   monthlyEarningsChange,
   partitionConflicts,
   type PayAdjustmentRow,
@@ -347,7 +348,8 @@ export function payoutContext(input: {
   const multi = payout.jobName === null && payout.breakdowns.length > 1;
   let progress: number | null = null;
   if (live && (multi ? now < midnight(selected, timeZone) + DAY_MS : !effectiveHasPassed)) {
-    const selection = currentSelections.find((s) => s.payoutDate === selected);
+    const later = laterPayoutSelections({ displayYM: currentYM, jobs: sortedJobs, fallbackPayrollDay });
+    const selection = [...currentSelections, ...later].find((s) => s.payoutDate === selected);
     const startDate =
       (selection ? previousPayoutStartDate(selection, sortedJobs, fallbackPayrollDay) : null) ??
       formatYMD(currentYM.year, currentYM.month, 1);

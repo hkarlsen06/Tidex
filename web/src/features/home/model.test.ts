@@ -102,3 +102,53 @@ describe("overlapping shifts in two jobs", () => {
     expect(counts).toEqual({ kr: 1, $: 1 });
   });
 });
+
+// PayPeriodTests.testDashboardSkipsAPaydayWithNothingToPay runs the first case on iOS.
+describe("the next payout when the first payday has no pay", () => {
+  const jobs: PayJobRow[] = [
+    { id: "old", name: "Old", currency: "kr", is_default: true, sort_order: 0, payroll_day: 15 },
+    { id: "new", name: "New", currency: "kr", is_default: false, sort_order: 1, payroll_day: 25 },
+  ];
+  const home = (shifts: PayrollInput["shifts"], jobRows = jobs) => {
+    const input: PayrollInput = {
+      settings: { payroll_day: 15, currency: "kr" },
+      jobs: jobRows,
+      snapshots: jobRows.map(({ id }) => ({ id: `pay-${id}`, job_id: id, hourly_wage: 200, supplements: { rules: [] }, tax_enabled: false, tax_percentage: 0, break_enabled: false })),
+      shifts,
+      recurring: [],
+    };
+    const now = Date.parse("2026-12-22T10:00:00Z");
+    const priced = (year: number, month: number) => computeShiftsForMonth(input, year, month, OSLO);
+    const { payout } = homePay({
+      settings: input.settings,
+      jobs: jobRows,
+      snapshots: input.snapshots,
+      adjustments: [],
+      months: { earlier: priced(2026, 10), previous: priced(2026, 11), current: priced(2026, 12), next: priced(2027, 1) },
+      displayYM: { year: 2026, month: 12 },
+      now,
+      timeZone: OSLO,
+    });
+    const context = payoutContext({ payout, displayYM: { year: 2026, month: 12 }, jobs: jobRows, settings: input.settings, markedReceived: false, now, timeZone: OSLO });
+    return { payout, context };
+  };
+  const day = (job_id: string, shift_date: string) => ({ id: shift_date, job_id, shift_date, start_time: "09:00", end_time: "17:00" });
+
+  test("is the next payday with money in it, with its own progress", () => {
+    const { payout, context } = home([day("old", "2026-12-21")]);
+    expect(payout).toMatchObject({ jobName: "Old", payoutDate: "2027-01-15", gross: 1600 });
+    expect(context.label).toBe("nextPayout");
+    // One week of the month from 15 December has passed, not three weeks of December.
+    expect(context.progress).toBeCloseTo((7.46 / 31) * 100, 0);
+  });
+
+  test("can be two months ahead", () => {
+    const { payout } = home([day("new", "2027-01-12")], [jobs[1]!]);
+    expect(payout).toMatchObject({ payoutDate: "2027-02-25", gross: 1600 });
+  });
+
+  test("stays the first payday when no payout has any pay", () => {
+    expect(home([]).payout).toMatchObject({ jobName: "New", gross: 0 });
+    expect(home([]).payout.payoutDate.slice(0, 7)).toBe("2026-12");
+  });
+});

@@ -115,6 +115,17 @@ export function payoutSelections(input: PayoutSelectionInput & { isViewingCurren
   return [];
 }
 
+/** The payouts in the months after `displayYM`, soonest first. */
+export function laterPayoutSelections({ displayYM, jobs, fallbackPayrollDay }: Omit<PayoutSelectionInput, "today">): PayoutSelection[] {
+  const selections: PayoutSelection[] = [];
+  let payoutYM = displayYM;
+  for (let month = 0; month < MONTHS_SEARCHED_FOR_NEXT_PAYOUT; month++) {
+    payoutYM = nextYearMonth(payoutYM);
+    selections.push(...makeSelections(payoutYM, payoutCandidates(payoutYM, jobs, fallbackPayrollDay)));
+  }
+  return selections;
+}
+
 /** This month's payouts already paid, latest first. */
 export function previousPassedSelections(input: PayoutSelectionInput): PayoutSelection[] {
   return makeSelections(
@@ -244,7 +255,8 @@ export type PayoutCardInput = {
 };
 
 /**
- * The payout card for the displayed month: one variant per job paid on the first payout with pay,
+ * The payout card for the displayed month: one variant per job paid on the first payout with pay
+ * (for the current month, also one of the next three months),
  * merged into one when several jobs share it. `previousPassed` gives this month's payouts already
  * paid. An empty result means the card falls back to last month's totals.
  */
@@ -297,7 +309,7 @@ function buildPayoutCardVariants(
         ? previousPassedSelections(selectionInput)
         : [];
 
-  const groups = selections.map((selection) => {
+  const jobVariants = (selection: PayoutSelection): PayoutCardCurrencyVariant[] => {
     const payoutYM = { year: selection.payoutYear, month: selection.payoutMonth };
     const monthKey = formatYMD(payoutYM.year, payoutYM.month, 1).slice(0, 7);
     const payoutAdjustments = adjustments.filter((adjustment) => adjustment.payout_date.slice(0, 7) === monthKey);
@@ -387,9 +399,16 @@ function buildPayoutCardVariants(
         },
       ];
     });
-  });
+  };
 
-  const payable = groups.map((group) => group.filter(isPayable)).find((group) => group.length > 0);
+  const groups = selections.map(jobVariants);
+  const firstPayable = (candidates: PayoutCardCurrencyVariant[][]) =>
+    candidates.map((group) => group.filter(isPayable)).find((group) => group.length > 0);
+  // A new job's first payday can come before it has earned anything. The card then shows the next
+  // payout with money in it, even in a later month, and the empty payday only when there is none.
+  const payable =
+    firstPayable(groups) ??
+    (mode === "primary" && current ? firstPayable(laterPayoutSelections(selectionInput).map(jobVariants)) : undefined);
   const chosen = payable ?? groups.find((group) => group.length > 0);
   if (chosen === undefined) return [];
   if (chosen.length === 1) {
