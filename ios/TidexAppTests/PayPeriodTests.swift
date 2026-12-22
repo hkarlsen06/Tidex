@@ -670,6 +670,25 @@ internal final class PayPeriodTests: XCTestCase {
     XCTAssertEqual(try XCTUnwrap(cards.variants.first).gross, 2_800, accuracy: 0.001)
   }
 
+  internal func testDashboardSkipsAPaydayWithNothingToPay() throws {
+    // The new job's payday on the 25th comes first, but it has no shifts in November.
+    let jobs = [
+      TestFixtures.job(id: "old", isDefault: true, payrollDay: 15),
+      TestFixtures.job(id: "new", isDefault: false, payrollDay: 25),
+    ]
+    let cards = try payoutCards(
+      jobs: jobs, now: "2026-12-22",
+      decemberShifts: [
+        TestFixtures.computedShift(
+          id: "old", shiftDate: "2026-12-21", startTime: "09:00", endTime: "17:00", jobId: "old",
+          gross: 1_600)
+      ])
+
+    let next = try XCTUnwrap(cards.variants.first)
+    XCTAssertEqual(next.gross, 1_600, accuracy: 0.001)
+    XCTAssertEqual(next.payoutDate.toISODateString(), "2027-01-15")
+  }
+
   /// Home's payout cards for the month `now` is in, December or the January after.
   private func payoutCards(jobs: [Job], now: String, decemberShifts: [ShiftWithComputations])
     throws -> DashboardPayrollCardSnapshot

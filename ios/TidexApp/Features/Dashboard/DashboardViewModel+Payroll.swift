@@ -47,13 +47,16 @@ extension DashboardViewModel {
 
     let fallbackPayrollDay = settings?.effectivePayrollDay ?? 15  // swiftlint:disable:this explicit_type_interface line_length no_magic_numbers
     let sortedJobs = sortedPayrollSelectionJobs(jobs, displayYM: current)  // swiftlint:disable:this explicit_type_interface line_length
-    let selections = DashboardPayrollSelector.selections(  // swiftlint:disable:this explicit_type_interface
-      displayYM: current,
-      jobs: sortedJobs,
-      fallbackPayrollDay: fallbackPayrollDay,
-      isViewingCurrentMonth: true,
-      now: now
-    )
+    let selections =
+      DashboardPayrollSelector.selections(  // swiftlint:disable:this explicit_type_interface
+        displayYM: current,
+        jobs: sortedJobs,
+        fallbackPayrollDay: fallbackPayrollDay,
+        isViewingCurrentMonth: true,
+        now: now
+      )
+      + DashboardPayrollSelector.laterSelections(
+        after: current, jobs: sortedJobs, fallbackPayrollDay: fallbackPayrollDay, now: now)
 
     guard
       let selection = selections.first(where: {
@@ -206,7 +209,7 @@ extension DashboardViewModel {
       }
     }()
 
-    let candidateJobVariantGroups = candidateSelections.map { selection in  // swiftlint:disable:this closure_body_length explicit_type_interface line_length
+    let jobVariants: (DashboardPayrollSelection) -> [PayrollCardVariant] = { selection in  // swiftlint:disable:this closure_body_length line_length
       let selectedJobIds = Set(selection.jobIds)  // swiftlint:disable:this explicit_type_interface
       let selectedJobs = sortedJobs.filter { selectedJobIds.contains($0.id) }  // swiftlint:disable:this explicit_type_interface line_length
       let payoutYM = (year: selection.payoutYear, month: selection.payoutMonth)  // swiftlint:disable:this explicit_type_interface line_length
@@ -338,8 +341,18 @@ extension DashboardViewModel {
       }
     }
 
+    let candidateJobVariantGroups: [[PayrollCardVariant]] = candidateSelections.map(jobVariants)
+    // A new job's first payday can come before it has earned anything. Show the next payout
+    // with money in it, even when that is in a later month.
+    let laterJobVariantGroups =
+      (selectionMode == .primary && isViewingCurrentMonth
+      ? DashboardPayrollSelector.laterSelections(
+        after: displayYM, jobs: sortedJobs, fallbackPayrollDay: fallbackPayrollDay, now: now)
+      : []).lazy.map(jobVariants)
+
     let selectedPayoutJobs =  // swiftlint:disable:this explicit_type_interface
       DashboardPayrollVariantPicker.firstPayableVariants(in: candidateJobVariantGroups)
+      ?? DashboardPayrollVariantPicker.firstPayableVariants(in: laterJobVariantGroups)
       ?? candidateJobVariantGroups.first { !$0.isEmpty }
 
     guard let selectedPayoutJobs, let payoutDate = selectedPayoutJobs.first?.payoutDate else {

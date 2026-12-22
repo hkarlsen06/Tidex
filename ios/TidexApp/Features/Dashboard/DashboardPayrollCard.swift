@@ -161,6 +161,22 @@ enum DashboardPayrollSelector {  // swiftlint:disable:this explicit_acl explicit
     )
   }
 
+  /// The payouts in the months after `payoutYM`, soonest first.
+  static func laterSelections(  // swiftlint:disable:this explicit_acl type_contents_order
+    after payoutYM: (year: Int, month: Int),
+    jobs: [Job],
+    fallbackPayrollDay: Int,
+    now: Date = Date()
+  ) -> [DashboardPayrollSelection] {
+    var month = payoutYM  // swiftlint:disable:this explicit_type_interface
+    return (0..<monthsSearchedForNextPayout).flatMap { _ in
+      month = Date.nextYearMonth(from: month)
+      return selections(
+        displayYM: month, jobs: jobs, fallbackPayrollDay: fallbackPayrollDay,
+        isViewingCurrentMonth: false, now: now)
+    }
+  }
+
   static func previousPassedSelections(  // swiftlint:disable:this explicit_acl type_contents_order
     displayYM: (year: Int, month: Int),
     jobs: [Job],
@@ -272,7 +288,7 @@ enum DashboardPayrollSelector {  // swiftlint:disable:this explicit_acl explicit
 
 enum DashboardPayrollVariantPicker {  // swiftlint:disable:this explicit_acl explicit_top_level_acl
   static func firstPayableVariants(  // swiftlint:disable:this explicit_acl
-    in candidateGroups: [[PayrollCardVariant]]
+    in candidateGroups: some Sequence<[PayrollCardVariant]>
   ) -> [PayrollCardVariant]? {  // swiftlint:disable:this discouraged_optional_collection
     candidateGroups.lazy
       .map { $0.filter(\.isPayableForDashboardPayroll) }
