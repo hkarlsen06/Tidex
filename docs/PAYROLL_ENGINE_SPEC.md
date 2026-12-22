@@ -1292,6 +1292,8 @@ for (const job of jobsSortedByNextPayoutDate) {
 }
 ```
 
+**Overlaps between jobs:** Overlapping shifts count once whatever their jobs, so exclude the higher-gross shift from the whole set before any grouping by job or currency, here and in G.1. `summarizeShiftTotals` only sees the overlaps inside the list it gets. The web does this in `homePay`. iOS still analyses each group on its own, as the code above shows, so its payout pays both shifts when two jobs overlap.
+
 Only payable job variants with non-zero gross are considered for the visible payroll card. If multiple payable jobs share the same next adjusted payout date, the card combines them and exposes per-job breakdown rows. Otherwise the next payable job variant is shown.
 
 ### G.2.1 Payroll Adjustment Totals
