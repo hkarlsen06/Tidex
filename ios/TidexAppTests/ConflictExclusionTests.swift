@@ -52,6 +52,34 @@ final class ConflictExclusionTests: XCTestCase {
     XCTAssertEqual(try XCTUnwrap(earnings["2026-07-06"]).gross, 800, accuracy: 0.001)
   }
 
+  @MainActor
+  func testYourRepeatingShiftOnAFriendsCalendarPaysItsOwnJobsWage() async throws {
+    let settings = try JSONDecoder().decode(
+      UserSettings.self, from: Data(#"{"user_id":"user-1","theme":"system"}"#.utf8))
+    // Mondays 08:00-16:00 on the second job.
+    let recurring = RecurringShiftRow(
+      id: "series", user_id: "user-1", job_id: "second", start_time: "08:00", end_time: "16:00",
+      repeat_interval_weeks: 0, selected_days: ["1": "2026-07-06"], end_condition: nil,
+      exclusions: nil)
+
+    let result = await SharingViewModel.computeUserShiftsForMonthOffMain(
+      .init(
+        userId: "user-1", year: 2_026, month: 7,
+        visibleRange: Date.visibleCalendarRange(year: 2_026, month: 7),
+        monthsInVisibleRange: [(year: 2_026, month: 7)],
+        shifts: [], recurringShifts: [recurring], settings: settings,
+        snapshots: [
+          TestFixtures.wageSnapshot(hourlyWage: 200, breakEnabled: false, jobId: "default"),
+          TestFixtures.wageSnapshot(hourlyWage: 300, breakEnabled: false, jobId: "second"),
+        ],
+        jobs: [
+          TestFixtures.job(id: "default", isDefault: true),
+          TestFixtures.job(id: "second", isDefault: false),
+        ]))
+
+    XCTAssertEqual(try XCTUnwrap(result.earningsByDate["2026-07-06"]).gross, 2_400, accuracy: 0.001)
+  }
+
   func testAnalyzeExcludesHigherGrossShiftInOverlapCluster() {
     let keep = TestFixtures.computedShift(
       id: "keep",

@@ -225,7 +225,7 @@ final class SharingViewModel: MonthNavigable {
   @ObservationIgnored private var inFlightRequestKey: String?
   @ObservationIgnored private var userShiftsComputationGeneration: UInt64 = 0
 
-  private struct UserShiftComputationInput {
+  struct UserShiftComputationInput {
     let userId: String
     let year: Int
     let month: Int
@@ -238,7 +238,7 @@ final class SharingViewModel: MonthNavigable {
     let jobs: [Job]
   }
 
-  private struct UserShiftComputationResult {
+  struct UserShiftComputationResult {
     let shifts: [ShiftRow]
     let earningsByDate: [String: CalendarEarningsData]
   }
@@ -1068,7 +1068,7 @@ final class SharingViewModel: MonthNavigable {
     }.value
   }
 
-  private nonisolated static func computeUserShiftsForMonthOffMain(
+  nonisolated static func computeUserShiftsForMonthOffMain(
     _ input: UserShiftComputationInput
   ) async -> UserShiftComputationResult {
     await Task.detached(priority: .userInitiated) {
@@ -1094,19 +1094,7 @@ final class SharingViewModel: MonthNavigable {
             realShiftKeys.insert(key)
 
             allShifts.append(
-              ShiftRow(
-                id: "virtual-\(recurring.id)-\(virtual.date)",
-                user_id: recurring.user_id,
-                shift_date: virtual.date,
-                start_time: recurring.cleanStartTime,
-                end_time: recurring.cleanEndTime,
-                custom_pause_windows: recurring.date_specific_pause_windows?[virtual.date],
-                custom_supplements: recurring.date_specific_supplements?[virtual.date],
-                created_at: nil,
-                recurring_id: recurring.id,
-                recurring_anchor_weekday: virtual.weekday
-              )
-            )
+              recurring.makeVirtualShift(date: virtual.date, weekday: virtual.weekday))
           }
         }
       }
