@@ -21,9 +21,7 @@ final class PayrollEngineOvertimeTests: XCTestCase {
     ).computed
     let beforeBreak = PayrollCalculator.payTotals(for: computed.preBreakWagePeriods)
     let deduction = try XCTUnwrap(
-      BreakDeductionBreakdown.make(
-        originalPeriods: computed.preBreakWagePeriods, adjustedPeriods: computed.wagePeriods
-      ))
+      BreakDeductionBreakdown.make(for: computed))
     XCTAssertEqual(computed.gross, 970, accuracy: 0.001)
     XCTAssertEqual(deduction.totalAmount, 110, accuracy: 0.001)
     XCTAssertEqual(beforeBreak.gross - deduction.totalAmount, computed.gross, accuracy: 0.001)

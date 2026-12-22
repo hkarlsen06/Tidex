@@ -1509,18 +1509,19 @@ enum SharingComputeCore {
   static func payTotals(for periods: [WagePeriod]) -> PayrollPayTotals {
     let base = periods.reduce(0) { $0 + max(0, $1.durationHours) * $1.baseRate }
     let supplement = periods.reduce(0) { $0 + max(0, $1.durationHours) * $1.supplementRate }
-    let basePay = roundedPay(base, periodCount: periods.count)
-    let supplementPay = roundedPay(supplement, periodCount: periods.count)
+    let basePay = roundedPay(base)
+    let supplementPay = roundedPay(supplement)
     return PayrollPayTotals(
       base: basePay, supplement: supplementPay, gross: roundTo(basePay + supplementPay, decimals: 2)
     )
   }
 
-  private static func roundedPay(_ amount: Double, periodCount: Int) -> Double {
-    let cents = amount * 100
-    // Allow for floating-point error from each contribution and the final scaling.
-    let tolerance = abs(cents) * Double.ulpOfOne * Double(periodCount + 2)
-    return round(cents + tolerance) / 100
+  /// A sum on exactly half a cent rounds up. Overtime takes the periods through absolute seconds
+  /// and back, which leaves about 1e-9 minutes on each edge, so such a sum can land just below the
+  /// half. Matches `payTotals` in `@payroll` calc.ts.
+  private static func roundedPay(_ amount: Double) -> Double {
+    let halfCentTolerance = 1e-5
+    return round(amount * 100 + halfCentTolerance) / 100
   }
 
   private static func roundTo(_ value: Double, decimals: Int) -> Double {

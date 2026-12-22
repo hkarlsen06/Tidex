@@ -343,8 +343,10 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
   }
 
   /// The overtime premium alone. The supplements kept during overtime show with the others.
+  /// With no other supplement it is the whole supplement pay, already rounded.
   var displayedOvertimePay: Double {
-    roundedCurrency(overtimeSegments.reduce(0) { $0 + $1.amount })
+    if !overtimeSegments.isEmpty, supplementSegments.isEmpty { return displayedTotalSupplementPay }
+    return roundedCurrency(overtimeSegments.reduce(0) { $0 + $1.amount })
   }
 
   /// Check if shift has custom supplements (including explicitly empty rules)
@@ -428,14 +430,11 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
   }
 
   var breakDeductionBreakdown: BreakDeductionBreakdown? {
-    BreakDeductionBreakdown.make(
-      originalPeriods: shift.computed.preBreakWagePeriods,
-      adjustedPeriods: shift.computed.wagePeriods
-    )
+    BreakDeductionBreakdown.make(for: shift.computed)
   }
 
   var shouldShowBreakDeductionRow: Bool {
-    shift.computed.breakAudit.deductedHours > 0 && breakDeductionBreakdown != nil
+    breakDeductionBreakdown != nil
   }
 
   var breakDeductionLabel: String {

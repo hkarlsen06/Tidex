@@ -535,6 +535,12 @@ function recomputeWithPeriods(
   };
 }
 
+/**
+ * A sum on exactly half a cent rounds up. Overtime takes the periods through absolute seconds and
+ * back, which leaves about 1e-9 minutes on each edge, so such a sum can land just below the half.
+ */
+const HALF_CENT_TOLERANCE = 1e-5;
+
 // Round once per pay component, never round hours or intermediate period amounts.
 export function payTotals(periods: WagePeriod[]) {
   let basePay = 0;
@@ -546,9 +552,7 @@ export function payTotals(periods: WagePeriod[]) {
   }
   const roundPay = (amount: number) => {
     const cents = amount * CURRENCY_PRECISION;
-    // Allow for floating-point error from each contribution and the final scaling.
-    const tolerance = Math.abs(cents) * Number.EPSILON * (periods.length + 2);
-    return Math.round(cents + tolerance) / CURRENCY_PRECISION;
+    return Math.round(cents + HALF_CENT_TOLERANCE) / CURRENCY_PRECISION;
   };
   basePay = roundPay(basePay);
   supplementPay = roundPay(supplementPay);

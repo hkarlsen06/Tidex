@@ -16,7 +16,7 @@ import {
 } from "../convex/lib/shared/payroll";
 import { applyCustomPauseWindowClipping } from "../convex/lib/shared/payroll/pauseWindows";
 import type { OvertimeConfig } from "../convex/lib/shared/payroll/types";
-import { buildPayEngineVectors, dailyOvertimeScenario, PAY_ENGINE_VECTORS_PATH, payslipScenario } from "./pay-engine-vectors";
+import { buildPayEngineVectors, dailyOvertimeScenario, PAY_ENGINE_VECTORS_PATH, payslipScenario, roundingScenario } from "./pay-engine-vectors";
 
 test("the committed pay engine vectors are what the engine produces", async () => {
   // Rewrite them with: bun backend/scripts/pay-engine-vectors.ts
@@ -68,6 +68,23 @@ describe("reconciled payslip shifts on HK-Virke retail with the employer's own n
   test("the fixed-time break and the manual break price every shift the same", () => {
     expect(byJob("Butikk").map((row) => row.computed.gross)).toEqual(byJob("Butikk 2").map((row) => row.computed.gross));
   });
+});
+
+test("half a cent rounds up, and the payout sheet's rows add up to gross", () => {
+  const rows = pricedScenario(roundingScenario()).map((row) => {
+    const sheet = payoutShiftBreakdown([row]);
+    return [row.shift.start_time, row.computed.gross, sheet.basePay, sheet.supplementPay, sheet.postDeductions].map((value) =>
+      typeof value === "number" ? Math.round(value * 100) / 100 : value,
+    );
+  });
+  expect(rows).toEqual([
+    // 8.25 paid hours at 213.55, and 15 minutes of 22 kr cut by the proportional break.
+    ["09:30", 1766.98, 1706.6, 167.46, 107.08],
+    // 1600 base, 2.5 h of 22 kr and 3.5 h of 100 kr overtime, less a break of 100 + 11 kr.
+    ["16:00", 1894, 1600, 405, 111],
+    // 17.25 h at 219.26 is 3782.235.
+    ["06:15", 3782.24, 3891.87, 0, 109.63],
+  ]);
 });
 
 test("overtime after 9 hours in a day never counts a minute toward the week too", () => {

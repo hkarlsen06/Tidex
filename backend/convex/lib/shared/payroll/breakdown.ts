@@ -36,6 +36,8 @@ export type PayoutShiftBreakdown = {
   postDeductionParts: PostDeductionPart[];
 };
 
+type Computed = Pick<PricedShift, "computed">;
+
 const durationMinutes = (period: WagePeriod) => period.toMin - period.fromMin;
 const durationHours = (period: WagePeriod) => durationMinutes(period) / 60;
 
@@ -83,7 +85,7 @@ const isDisplayable = (amount: number) => roundedCurrency(amount) > 0;
  * Preserve explicit overtime intervals. Older shared payloads only supply a total, so
  * retain their trailing-hours fallback.
  */
-export function classifiedWagePeriods(shift: PricedShift): WagePeriod[] {
+export function classifiedWagePeriods(shift: Computed): WagePeriod[] {
   const { wagePeriods, overtimeApplied, overtimeMinutes } = shift.computed;
   if (!overtimeApplied || !(overtimeMinutes > 0) || wagePeriods.some((period) => period.isOvertime != null)) {
     return wagePeriods;
@@ -110,7 +112,7 @@ export function classifiedWagePeriods(shift: PricedShift): WagePeriod[] {
  * Rates actually earned on paid intervals, with unpaid intervals restored at their original
  * rates. The displayed break deduction then excludes supplements replaced by overtime.
  */
-export function preBreakWagePeriods(shift: PricedShift): WagePeriod[] {
+export function preBreakWagePeriods(shift: Computed): WagePeriod[] {
   const { originalWagePeriods, overtimeApplied } = shift.computed;
   if (!overtimeApplied) return originalWagePeriods;
 
@@ -240,11 +242,13 @@ function supplementPart(original: WagePeriod[], adjusted: WagePeriod[], row: Sup
   };
 }
 
-/** The visible deduction must equal the difference of the rounded pay components, so the remainder lands on the last part. */
-function allocatingRemainder(parts: PostDeductionPart[], original: WagePeriod[], adjusted: WagePeriod[]): PostDeductionPart[] {
-  let remaining = roundedCurrency(
-    Math.max(0, payTotals(original).supplementPay - payTotals(adjusted).supplementPay),
-  );
+/**
+ * The visible deduction must equal the difference of the rounded pay components, so the remainder
+ * lands on the last part. The shift's own supplement pay is the component to land on: an own-wage
+ * addition makes it gross minus base pay, which can be a cent off the rounded sum of its periods.
+ */
+function allocatingRemainder(parts: PostDeductionPart[], original: WagePeriod[], paidSupplementPay: number): PostDeductionPart[] {
+  let remaining = roundedCurrency(Math.max(0, payTotals(original).supplementPay - paidSupplementPay));
   const result: PostDeductionPart[] = [];
   parts.forEach((part, index) => {
     const amount = index === parts.length - 1 ? remaining : Math.min(part.amount, remaining);
@@ -254,15 +258,16 @@ function allocatingRemainder(parts: PostDeductionPart[], original: WagePeriod[],
   return result;
 }
 
-function supplementParts(original: WagePeriod[], adjusted: WagePeriod[]): PostDeductionPart[] {
+function supplementParts(original: WagePeriod[], adjusted: WagePeriod[], paidSupplementPay: number): PostDeductionPart[] {
   const parts = groupedSupplementSegments(original).flatMap((row) => supplementPart(original, adjusted, row) ?? []);
-  return allocatingRemainder(parts, original, adjusted);
+  return allocatingRemainder(parts, original, paidSupplementPay);
 }
 
-export function breakDeductionBreakdown(
-  original: WagePeriod[],
-  adjusted: WagePeriod[],
-): { totalAmount: number; parts: PostDeductionPart[] } | null {
+/** What the break took, from base pay and each supplement. Null when it took nothing. */
+export function breakDeductionBreakdown(shift: Computed): { totalAmount: number; parts: PostDeductionPart[] } | null {
+  if (!(shift.computed.breakAudit.deductedHours > 0)) return null;
+  const original = preBreakWagePeriods(shift);
+  const adjusted = shift.computed.wagePeriods;
   const parts: PostDeductionPart[] = [];
   const baseAmount = roundedCurrency(Math.max(0, payTotals(original).basePay - payTotals(adjusted).basePay));
   const sumHours = (periods: WagePeriod[]) => periods.reduce((total, period) => total + Math.max(0, durationHours(period)), 0);
@@ -278,18 +283,13 @@ export function breakDeductionBreakdown(
       segment: null,
     });
   }
-  parts.push(...supplementParts(original, adjusted));
+  parts.push(...supplementParts(original, adjusted, shift.computed.supplementPay));
 
   if (parts.length === 0) return null;
   return { totalAmount: parts.reduce((total, part) => total + part.amount, 0), parts };
 }
 
-function deductionFor(shift: PricedShift) {
-  if (!(shift.computed.breakAudit.deductedHours > 0)) return null;
-  return breakDeductionBreakdown(preBreakWagePeriods(shift), shift.computed.wagePeriods);
-}
-
-const breakDeductionAmount = (shift: PricedShift) => deductionFor(shift)?.totalAmount ?? 0;
+const breakDeductionAmount = (shift: PricedShift) => breakDeductionBreakdown(shift)?.totalAmount ?? 0;
 
 function displayedBasePay(shift: PricedShift): number {
   return breakDeductionAmount(shift) > 0 ? payTotals(preBreakWagePeriods(shift)).basePay : shift.computed.basePay;
@@ -303,7 +303,7 @@ function displayedSupplementPay(shift: PricedShift): number {
 
 function mergedPostDeductionParts(shifts: PricedShift[]): PostDeductionPart[] {
   const grouped = new Map<string, PostDeductionPart>();
-  for (const part of shifts.flatMap((shift) => deductionFor(shift)?.parts ?? [])) {
+  for (const part of shifts.flatMap((shift) => breakDeductionBreakdown(shift)?.parts ?? [])) {
     const key = part.kind === "base"
       ? "base"
       : `supplement-${part.segment ? payoutKey(part.segment) : swiftDouble(part.rate ?? 0)}`;

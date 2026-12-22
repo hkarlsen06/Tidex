@@ -840,6 +840,75 @@ function noSnapshotScenario(): Scenario {
   };
 }
 
+/** Shifts whose rows or total come out a cent off when half-cents or an own-wage addition are rounded apart. */
+export function roundingScenario(): Scenario {
+  const halfCent = uuid(1301);
+  const addition = uuid(1302);
+  const overtime = uuid(1303);
+  const allDay = (percent: number) =>
+    [false, true].map((appliesOnHolidays) => ({ days: [1, 2, 3, 4, 5, 6, 7], appliesOnHolidays, from: "00:00", to: "24:00", percent }));
+  const evening: SupplementRule[] = [
+    { days: [1, 2, 3, 4, 5], from: "18:00", to: "21:00", rate: 22 },
+    { days: [1, 2, 3, 4, 5], from: "21:00", to: "24:00", rate: 45 },
+  ];
+  const breaks = { break_enabled: true, break_threshold_hours: 5.5, break_deduction_minutes: 30 };
+  return {
+    name: "totals on half a cent and rows that add up",
+    user_settings: { theme: "system", payroll_day: 20 },
+    jobs: stored([
+      { id: halfCent, name: "Halvøre", currency: "kr", is_default: true, sort_order: 0 },
+      { id: addition, name: "Tillegg", currency: "kr", is_default: false, sort_order: 1 },
+      { id: overtime, name: "Overtid", currency: "kr", is_default: false, sort_order: 2 },
+    ]),
+    wage_snapshots: stored([
+      {
+        id: uuid(1311),
+        job_id: halfCent,
+        hourly_wage: 219.26,
+        supplements: { rules: [] },
+        overtime: { enabled: true, weeklyThresholdHours: 37.5, rules: allDay(50) },
+        tax_enabled: false,
+        ...breaks,
+        break_method: "end_of_shift",
+      },
+      {
+        id: uuid(1312),
+        job_id: addition,
+        hourly_wage: 213.55,
+        wage_addition: 18.51,
+        supplements: { rules: evening },
+        tax_enabled: false,
+        ...breaks,
+        break_method: "proportional",
+      },
+      {
+        id: uuid(1313),
+        job_id: overtime,
+        hourly_wage: 200,
+        supplements: { rules: evening },
+        overtime: { enabled: true, weeklyThresholdHours: 4, rules: allDay(50) },
+        tax_enabled: false,
+        ...breaks,
+        break_method: "fixed_offset",
+        break_offset_minutes: 120,
+      },
+    ]),
+    user_shifts: stored([
+      // 17.25 paid hours at 219.26 is 3782.235.
+      { id: uuid(1321), job_id: halfCent, shift_date: "2026-12-22", start_time: "06:15", end_time: "24:00" },
+      { id: uuid(1322), job_id: addition, shift_date: "2026-12-16", start_time: "09:30", end_time: "18:15" },
+      // Break 18:00-18:30, then overtime from 20:30.
+      { id: uuid(1323), job_id: overtime, shift_date: "2026-12-17", start_time: "16:00", end_time: "24:00" },
+    ]),
+    recurring_shifts: [],
+    payroll_adjustments: [],
+    months: [{ year: 2026, month: 12 }],
+    statsMonths: [],
+    payoutMonths: [],
+    adjustmentCases: [],
+  };
+}
+
 const sameMonth = (a: YearMonth, b: YearMonth) => a.year === b.year && a.month === b.month;
 
 function shiftVector(shift: PricedShift, excluded: Set<string>) {
@@ -877,7 +946,7 @@ const rowVector = (row: SupplementSegment) =>
 /** The rows the shift details and payout sheets list: one per supplement, and what a break took from each. */
 function displayRowsVector(shift: PricedShift) {
   const deducted = shift.computed.breakAudit.deductedHours > 0;
-  const parts = deducted ? breakDeductionBreakdown(preBreakWagePeriods(shift), shift.computed.wagePeriods)?.parts ?? [] : [];
+  const parts = breakDeductionBreakdown(shift)?.parts ?? [];
   return {
     supplementRows: groupedSupplementSegments(deducted ? preBreakWagePeriods(shift) : classifiedWagePeriods(shift)).map(rowVector),
     breakRows: parts.map((part) => ({ kind: part.kind, hours: part.hours, amount: part.amount, row: part.segment ? rowVector(part.segment) : null })),
@@ -1228,6 +1297,7 @@ export function buildPayEngineVectors() {
       wholeDayRuleScenario(),
       stackedSupplementsScenario(),
       wageAdditionScenario(),
+      roundingScenario(),
     ].map((scenario) => scenarioVector(scenario, now)),
   };
 }

@@ -1108,14 +1108,16 @@ for (const period of periods) {
 }
 
 // Round once per pay component, after summing exact-minute contributions.
-basePay = Math.round(basePay * 100) / 100;
-supplementPay = Math.round(supplementPay * 100) / 100;
+basePay = Math.round(basePay * 100 + 1e-5) / 100;
+supplementPay = Math.round(supplementPay * 100 + 1e-5) / 100;
 const gross = Math.round((basePay + supplementPay) * 100) / 100;
 ```
 
 Break audits report the time actually removed. Disabled deductions, the `none` method and shifts at or below the threshold report zero deducted hours and `source = "none"`.
 
-The earnings breakdown preserves explicit overtime intervals, including weekly resets at midnight. It restores only unpaid intervals at their original rates for the pre-deduction display, so an ordinary supplement replaced by overtime is never presented as a break deduction. Displayed deductions reconcile to the rounded pay components.
+The earnings breakdown preserves explicit overtime intervals, including weekly resets at midnight. It restores only unpaid intervals at their original rates for the pre-deduction display, so an ordinary supplement replaced by overtime is never presented as a break deduction. Displayed deductions reconcile to the rounded pay components: the supplement part of a break deduction ends at the shift's own `supplementPay`, also when an own-wage addition makes that gross minus base. So base, supplements and overtime less the break deduction add up to gross on every surface.
+
+The 1e-5 makes a sum on exactly half a cent round up. The overtime walk takes period edges through absolute seconds and back, which moves each by about 1e-9 minutes, and 17.25 hours at 219.26 would otherwise pay 3782.23 instead of 3782.24. `payTotals` (`@payroll`) and `SharingComputeCore.roundedPay` (Swift) use the same tolerance.
 
 ### F.11 Tax Calculation
 

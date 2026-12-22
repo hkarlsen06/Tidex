@@ -25,14 +25,10 @@ internal struct CarriedShiftPay: Equatable {
 
     for date in shift.dates {
       let computed = Self.compute(shift, on: date, snapshots: snapshots)
-      let deduction = BreakDeductionBreakdown.make(
-        originalPeriods: computed.preBreakWagePeriods,
-        adjustedPeriods: computed.wagePeriods
-      )
       workedHours += computed.durationHours
       gross += computed.gross
       dailyGross[date] = computed.gross
-      if computed.breakAudit.deductedHours > 0, let deduction {
+      if let deduction = BreakDeductionBreakdown.make(for: computed) {
         basePay += BreakDeductionBreakdown.basePay(for: computed.preBreakWagePeriods)
         supplementPay += BreakDeductionBreakdown.supplementPay(for: computed.preBreakWagePeriods)
         breakDeduction += deduction.totalAmount

@@ -112,10 +112,11 @@ struct BreakDeductionBreakdown: Equatable {
     PayrollCalculator.payTotals(for: periods).supplement
   }
 
-  static func make(
-    originalPeriods: [WagePeriod],
-    adjustedPeriods: [WagePeriod]
-  ) -> Self? {
+  /// What the break took, from base pay and each supplement. Nil when it took nothing.
+  static func make(for computed: ShiftComputed) -> Self? {
+    guard computed.breakAudit.deductedHours > 0 else { return nil }
+    let originalPeriods = computed.preBreakWagePeriods
+    let adjustedPeriods = computed.wagePeriods
     var parts: [BreakDeductionPart] = []
 
     let baseAmount = roundedCurrency(
@@ -140,7 +141,8 @@ struct BreakDeductionBreakdown: Equatable {
     parts.append(
       contentsOf: supplementParts(
         originalPeriods: originalPeriods,
-        adjustedPeriods: adjustedPeriods
+        adjustedPeriods: adjustedPeriods,
+        paidSupplementPay: computed.supplementPay
       )
     )
 
@@ -152,13 +154,14 @@ struct BreakDeductionBreakdown: Equatable {
 
   private static func supplementParts(
     originalPeriods: [WagePeriod],
-    adjustedPeriods: [WagePeriod]
+    adjustedPeriods: [WagePeriod],
+    paidSupplementPay: Double
   ) -> [BreakDeductionPart] {
     let parts = SupplementSegment.grouped(from: originalPeriods).compactMap { row in
       supplementPart(originalPeriods: originalPeriods, adjustedPeriods: adjustedPeriods, row: row)
     }
     return allocatingRemainder(
-      to: parts, originalPeriods: originalPeriods, adjustedPeriods: adjustedPeriods)
+      to: parts, originalPeriods: originalPeriods, paidSupplementPay: paidSupplementPay)
   }
 
   private static func supplementPart(
@@ -188,15 +191,14 @@ struct BreakDeductionBreakdown: Equatable {
   private static func allocatingRemainder(
     to parts: [BreakDeductionPart],
     originalPeriods: [WagePeriod],
-    adjustedPeriods: [WagePeriod]
+    paidSupplementPay: Double
   ) -> [BreakDeductionPart] {
     // The visible deduction must equal the difference of the rounded pay components.
     // Allocate any fractional-cent remainder without inventing an extra deduction row.
+    // The shift's own supplement pay is the component to land on: an own-wage addition makes it
+    // gross minus base pay, which can be a cent off the rounded sum of its periods.
     var remaining = roundedCurrency(
-      max(
-        0,
-        supplementPay(for: originalPeriods) - supplementPay(for: adjustedPeriods)
-      ))
+      max(0, supplementPay(for: originalPeriods) - paidSupplementPay))
     return parts.enumerated().compactMap { index, part in
       let amount = index == parts.count - 1 ? remaining : min(part.amount, remaining)
       remaining = roundedCurrency(remaining - amount)

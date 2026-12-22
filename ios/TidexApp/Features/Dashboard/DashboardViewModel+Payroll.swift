@@ -574,24 +574,14 @@ extension DashboardViewModel {
   nonisolated private static func breakDeductionAmount(  // swiftlint:disable:this type_contents_order
     for shift: ShiftWithComputations
   ) -> Double {
-    guard shift.computed.breakAudit.deductedHours > 0 else {
-      return 0
-    }
-    return BreakDeductionBreakdown.make(
-      originalPeriods: shift.computed.preBreakWagePeriods,
-      adjustedPeriods: shift.computed.wagePeriods
-    )?.totalAmount ?? 0
+    BreakDeductionBreakdown.make(for: shift.computed)?.totalAmount ?? 0
   }
 
   nonisolated private static func payrollBreakDeductionParts(for shifts: [ShiftWithComputations])  // swiftlint:disable:this function_body_length line_length type_contents_order
     -> [BreakDeductionPart]
   {
     let parts = shifts.flatMap { shift -> [BreakDeductionPart] in  // swiftlint:disable:this explicit_type_interface
-      guard shift.computed.breakAudit.deductedHours > 0 else { return [] }  // swiftlint:disable:this conditional_returns_on_newline line_length
-      return BreakDeductionBreakdown.make(
-        originalPeriods: shift.computed.preBreakWagePeriods,
-        adjustedPeriods: shift.computed.wagePeriods
-      )?.parts ?? []
+      BreakDeductionBreakdown.make(for: shift.computed)?.parts ?? []
     }
 
     var grouped: [String: BreakDeductionPart] = [:]

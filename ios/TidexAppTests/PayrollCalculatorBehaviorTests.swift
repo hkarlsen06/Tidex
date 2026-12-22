@@ -207,9 +207,7 @@ final class PayrollCalculatorBehaviorTests: XCTestCase {
     )
     let beforeBreak = PayrollCalculator.payTotals(for: computed.preBreakWagePeriods)
     let deduction = try XCTUnwrap(
-      BreakDeductionBreakdown.make(
-        originalPeriods: computed.preBreakWagePeriods, adjustedPeriods: computed.wagePeriods
-      ))
+      BreakDeductionBreakdown.make(for: computed))
     XCTAssertEqual(beforeBreak.gross - deduction.totalAmount, computed.gross, accuracy: 0.001)
   }
 

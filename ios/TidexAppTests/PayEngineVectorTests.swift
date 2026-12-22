@@ -310,9 +310,7 @@ extension PayEngineVectorTests {
 
     let parts =
       deducted
-      ? BreakDeductionBreakdown.make(
-        originalPeriods: computed.preBreakWagePeriods, adjustedPeriods: computed.wagePeriods)?
-        .parts ?? [] : []
+      ? BreakDeductionBreakdown.make(for: computed)?.parts ?? [] : []
     XCTAssertEqual(parts.count, expected.breakRows.count, "\(label) break rows")
     for (part, expectedPart) in zip(parts, expected.breakRows) {
       XCTAssertEqual(part.kind == .base ? "base" : "supplement", expectedPart.kind, label)

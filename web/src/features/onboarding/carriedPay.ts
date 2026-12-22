@@ -33,7 +33,7 @@ export function carriedShiftPay(shift: CarriedShift, snapshots: WageSnapshot[], 
     workedHours += computed.durationHours;
     gross += computed.gross;
     dailyGross.set(date, computed.gross);
-    const deduction = computed.breakAudit.deductedHours > 0 ? breakDeductionBreakdown(computed.originalWagePeriods, computed.wagePeriods) : null;
+    const deduction = breakDeductionBreakdown({ computed });
     if (deduction) {
       const before = payTotals(computed.originalWagePeriods);
       basePay += before.basePay;
