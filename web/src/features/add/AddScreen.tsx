@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useNotificationPreferences, useRecurringShifts, useShifts } from "@/data/reads";
 import { useViewer } from "@/data/viewer";
+import { asOneWrite } from "@/data/writes";
 import { useNeedsWorkSetup } from "@/features/home/useHomeData";
 import { WorkSetupPlaceholder } from "@/features/home/WorkSetupPlaceholder";
 import { celebrateDates, celebrateFirstShift, isFirstShiftSave } from "@/features/celebration";
@@ -151,10 +152,12 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
     const rows = draft.dates.map((date) => ({ job_id: jobId!, shift_date: date, start_time: start, end_time: end }));
     const { ids, rowIds, keepId } = keepRowIds(rows);
     const saved: string[] = [];
-    for (const [i, row] of rows.entries()) {
-      if (!(await writes.insertShift({ ...row, id: ids[i] }, keepId(i)))) break;
-      saved.push(row.shift_date);
-    }
+    await asOneWrite(async () => {
+      for (const [i, row] of rows.entries()) {
+        if (!(await writes.insertShift({ ...row, id: ids[i] }, keepId(i)))) break;
+        saved.push(row.shift_date);
+      }
+    });
     const remaining = rows.filter((row) => !saved.includes(row.shift_date));
     if (remaining.length === 0) return finish(draft.dates[0]!, { dates: saved, first });
     // Only the dates that did not save stay chosen, with their ids, so a retry finishes the job

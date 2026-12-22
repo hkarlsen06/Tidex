@@ -6,6 +6,7 @@ import { type RecurringShiftRow, type ShiftRow, useRecurringShifts, useShifts } 
 import { newId } from "@/data/ids";
 import { useViewer } from "@/data/viewer";
 import {
+  asOneWrite,
   type Change,
   type ClearableColumn,
   type IdTable,
@@ -133,10 +134,12 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
     /** Inserts one shift per row in order; returns the rows that failed, empty when all saved. */
     async function insertShifts(rows: readonly NewShiftRow[]): Promise<NewShiftRow[]> {
       const failed: NewShiftRow[] = [];
-      for (const row of rows) {
-        const result = await shiftWrites.insert(row as NewRow<"user_shifts">);
-        if (result.status !== "ok" && result.status !== "exists") failed.push(row);
-      }
+      await asOneWrite(async () => {
+        for (const row of rows) {
+          const result = await shiftWrites.insert(row as NewRow<"user_shifts">);
+          if (result.status !== "ok" && result.status !== "exists") failed.push(row);
+        }
+      });
       created(failed.length < rows.length);
       return failed;
     }
@@ -176,11 +179,13 @@ export function useShiftWrites(options: { reportInsertError?: (message: string) 
       async deleteShifts(selection: readonly Shown[]) {
         const plan = planDeletion(selection);
         let ok = true;
-        for (const id of plan.remove) {
-          const row = storedShift(id);
-          ok = (row ? await remove("user_shifts", row) : missing()) && ok;
-        }
-        for (const [recurringId, dates] of plan.exclude) ok = (await excludeDates(recurringId, dates)) && ok;
+        await asOneWrite(async () => {
+          for (const id of plan.remove) {
+            const row = storedShift(id);
+            ok = (row ? await remove("user_shifts", row) : missing()) && ok;
+          }
+          for (const [recurringId, dates] of plan.exclude) ok = (await excludeDates(recurringId, dates)) && ok;
+        });
         return saved(ok, "shifts.accessibility.shiftsDeleted");
       },
 

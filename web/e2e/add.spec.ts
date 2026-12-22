@@ -60,6 +60,29 @@ async function settled(locator: Locator) {
 
 const mode = (page: Page, name: "Single" | "Events" | "Fixed") => page.getByRole("radio", { name, exact: true }).click();
 
+test("past shifts added together are celebrated once, with all of their pay", async ({ page, accounts }) => {
+  await page.clock.setFixedTime(new Date(`${day(20)}T12:00:00`));
+  const user = await accounts.create();
+  await seedJob(accounts, user);
+  await accounts.signIn(page, user);
+  // The month's baseline is stored first, so the shifts that follow count as newly finished.
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith("celebration_state.")))).toBe(true);
+  await page.goto("/add");
+  await expect(cell(page, day(6))).toBeVisible();
+  for (const d of [4, 5, 6]) await cell(page, day(d)).click();
+  // Two digits and Enter are enough: Enter completes the hour and moves on.
+  await page.getByRole("textbox", { name: "Start" }).click();
+  await page.keyboard.type("10");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("14");
+  await expect(cell(page, day(4))).toContainText("800");
+  await page.getByTestId("add-submit").click();
+
+  const sheet = page.getByTestId("celebration-sheet");
+  await expect(sheet).toContainText("2,400 kr");
+  await shot(page, "add", "celebration-batch");
+});
+
 test("single mode: three days, one time range, one shift per day, with the totals from the engine", async ({ page, accounts }) => {
   const user = await accounts.create();
   await seedJob(accounts, user);

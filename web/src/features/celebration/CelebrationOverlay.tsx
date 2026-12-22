@@ -1,6 +1,7 @@
 import { earningsTotals } from "@payroll";
 import { useReducedMotion } from "motion/react";
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { useQueuedWrites } from "@/data/connection";
 import { useViewer } from "@/data/viewer";
 import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
@@ -126,6 +127,9 @@ function useCelebrationChecks() {
   }, []);
   const { year, month } = pinned ?? todayIn(timeZone, tick);
   const shifts = usePricedMonth(rows, year, month, timeZone);
+  // Shifts added together are saved one by one. A check between two of them would celebrate with
+  // only some of the month's pay, so it waits for the last one.
+  const writing = useQueuedWrites() > 0;
 
   useEffect(() => {
     // A check skipped while a sheet was up runs again for the same month once it closes.
@@ -138,7 +142,7 @@ function useCelebrationChecks() {
   }, [recheck]);
 
   useEffect(() => {
-    if (!rows || !shifts || userId === "") return;
+    if (!rows || !shifts || userId === "" || writing) return;
     const now = new Date();
     const next = nextShiftEnd(shifts, now, timeZone);
     // setTimeout fires at once for delays past 2^31-1 ms (about 24.8 days), so cap it.
@@ -181,7 +185,7 @@ function useCelebrationChecks() {
     // After the pinned month has had its check, go back to watching the current one.
     if (pinned && !busy) setPinned(null);
     return () => window.clearTimeout(timer);
-  }, [rows, shifts, userId, year, month, timeZone, tick, pinned]);
+  }, [rows, shifts, userId, year, month, timeZone, tick, pinned, writing]);
 }
 
 function CelebrationSheet({ celebration, open }: { celebration: Celebration | null; open: boolean }) {
