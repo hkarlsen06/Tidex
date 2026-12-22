@@ -9,6 +9,8 @@ import {
   type JobCurrencyAggregate,
   laterPayoutSelections,
   monthlyEarningsChange,
+  MONTHS_SEARCHED_FOR_NEXT_PAYOUT,
+  nextYearMonth,
   partitionConflicts,
   type PayAdjustmentRow,
   type PayJobRow,
@@ -424,7 +426,7 @@ export type HomePay = {
   payout: HomePayout;
   /** This month's payouts already paid, latest first, for "See previous". */
   previousPayout: HomePayout | null;
-  /** The shifts a payout on this page can pay: two months back to one ahead, without excluded overlaps. */
+  /** The shifts a payout on this page can pay, without excluded overlaps. */
   payoutShifts: PricedShift[];
 };
 
@@ -432,6 +434,17 @@ const withTitle = (variant: PayoutCardCurrencyVariant): HomePayout => ({
   ...variant,
   usesDefaultTitle: variant.jobName === null,
 });
+
+/**
+ * The months after the displayed one whose shifts Home prices. The current month's card searches
+ * three months ahead for a payout with pay. No pay window ends after its payout's month, so these
+ * months hold every shift that payout pays.
+ */
+export function laterMonths(displayYM: YearMonth, isViewingCurrentMonth: boolean): YearMonth[] {
+  const months = [nextYearMonth(displayYM)];
+  while (isViewingCurrentMonth && months.length < MONTHS_SEARCHED_FOR_NEXT_PAYOUT) months.push(nextYearMonth(months.at(-1)!));
+  return months;
+}
 
 /**
  * The month total and the payouts. Overlapping shifts count once, and the engine only sees an
@@ -443,8 +456,8 @@ export function homePay(input: {
   jobs: PayJobRow[];
   snapshots: PaySnapshotRow[];
   adjustments: PayAdjustmentRow[];
-  /** Every priced shift of each month. */
-  months: { earlier: PricedShift[]; previous: PricedShift[]; current: PricedShift[]; next: PricedShift[] };
+  /** Every priced shift of each month: the displayed one, the two before it and those in `laterMonths`. */
+  months: { earlier: PricedShift[]; previous: PricedShift[]; current: PricedShift[]; later: PricedShift[][] };
   displayYM: YearMonth;
   now: number;
   timeZone: string;
@@ -479,7 +492,7 @@ export function homePay(input: {
     aggregate: earnings.aggregate,
   };
 
-  const payoutShifts = [...counted(input.months.earlier), ...previous, ...current, ...counted(input.months.next)];
+  const payoutShifts = [...counted(input.months.earlier), ...previous, ...current, ...input.months.later.flatMap(counted)];
   // A web account may have no settings row yet; it pays on the defaults, like a new iOS install.
   const payoutInput = { shifts: payoutShifts, adjustments, snapshots, settings: settings ?? {}, jobs, displayYM, now, timeZone };
   const upcoming = payoutCardVariantsByCurrency(payoutInput)[0];

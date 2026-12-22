@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { computeShiftsForMonth, type PayAdjustmentRow, type PayJobRow, payoutCardVariantsByCurrency, type PayrollInput } from "@payroll";
-import { homePay, payoutContext } from "./model";
+import { homePay, laterMonths, payoutContext } from "./model";
 
 const OSLO = "Europe/Oslo";
 
@@ -83,7 +83,7 @@ describe("overlapping shifts in two jobs", () => {
       jobs: jobRows,
       snapshots: input.snapshots,
       adjustments: [],
-      months: { earlier: priced(month - 2), previous: priced(month - 1), current: priced(month), next: priced(month + 1) },
+      months: { earlier: priced(month - 2), previous: priced(month - 1), current: priced(month), later: [priced(month + 1)] },
       displayYM: { year: 2026, month },
       now: Date.parse("2026-11-10T10:00:00Z"),
       timeZone: OSLO,
@@ -124,7 +124,7 @@ describe("the next payout when the first payday has no pay", () => {
       jobs: jobRows,
       snapshots: input.snapshots,
       adjustments: [],
-      months: { earlier: priced(2026, 10), previous: priced(2026, 11), current: priced(2026, 12), next: priced(2027, 1) },
+      months: { earlier: priced(2026, 10), previous: priced(2026, 11), current: priced(2026, 12), later: laterMonths({ year: 2026, month: 12 }, true).map(({ year, month }) => priced(year, month)) },
       displayYM: { year: 2026, month: 12 },
       now,
       timeZone: OSLO,
@@ -145,6 +145,15 @@ describe("the next payout when the first payday has no pay", () => {
   test("can be two months ahead", () => {
     const { payout } = home([day("new", "2027-01-12")], [jobs[1]!]);
     expect(payout).toMatchObject({ payoutDate: "2027-02-25", gross: 1600 });
+  });
+
+  // Paid on the 25th for the 16th to the 15th, so a payout spans two months.
+  const midMonth: PayJobRow = { ...jobs[1]!, pay_period: { type: "monthly", startDay: 16, payoutMonthOffset: 0 } };
+
+  test("pays all of its shifts two and three months ahead", () => {
+    expect(home([day("new", "2027-01-20"), day("new", "2027-02-10")], [midMonth]).payout).toMatchObject({ payoutDate: "2027-02-25", gross: 3200 });
+    // 25 March 2027 is Maundy Thursday, so that payday moves to the day before.
+    expect(home([day("new", "2027-02-20"), day("new", "2027-03-10")], [midMonth]).payout).toMatchObject({ payoutDate: "2027-03-24", gross: 3200 });
   });
 
   test("stays the first payday when no payout has any pay", () => {

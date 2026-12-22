@@ -1,9 +1,9 @@
-import { nextYearMonth, previousYearMonth, type PricedShift, type YearMonth, zonedISODate } from "@payroll";
+import { computeShiftsForMonth, previousYearMonth, type PricedShift, type YearMonth, zonedISODate } from "@payroll";
 import { useMemo } from "react";
 import { type EventRow, type JobRow, useJobs, useWageSnapshots, type WageSnapshotRow } from "@/data/reads";
 import { monthBounds } from "@/features/month/store";
-import { type PayrollRows, useEvents, usePricedMonth } from "./data";
-import { type FeaturedItem, type HomePay, homePay, selectFeatured } from "./model";
+import { payrollInput, type PayrollRows, useEvents, usePricedMonth } from "./data";
+import { type FeaturedItem, type HomePay, homePay, laterMonths, selectFeatured } from "./model";
 
 export type HomeData = HomePay & {
   displayYM: YearMonth;
@@ -55,27 +55,30 @@ export function useHomeData(
   const events = useEvents();
   const prev = previousYearMonth(displayYM);
   const earlier = previousYearMonth(prev);
-  const next = nextYearMonth(displayYM);
+  const { year, month: monthNumber } = displayYM;
+  const isViewingCurrentMonth = zonedISODate(new Date(now), timeZone).slice(0, 7) === `${year}-${String(monthNumber).padStart(2, "0")}`;
   const month = usePricedMonth(rows, displayYM.year, displayYM.month, timeZone);
   const previousMonth = usePricedMonth(rows, prev.year, prev.month, timeZone);
   const earlierMonth = usePricedMonth(rows, earlier.year, earlier.month, timeZone);
-  const nextMonth = usePricedMonth(rows, next.year, next.month, timeZone);
+  const later = useMemo(
+    () =>
+      rows &&
+      laterMonths({ year, month: monthNumber }, isViewingCurrentMonth).map((ym) => computeShiftsForMonth(payrollInput(rows), ym.year, ym.month, timeZone)),
+    [rows, year, monthNumber, isViewingCurrentMonth, timeZone],
+  );
 
   return useMemo(() => {
-    if (!rows || !events || !month || !previousMonth || !earlierMonth || !nextMonth) return undefined;
-    const today = zonedISODate(new Date(now), timeZone);
-    const isViewingCurrentMonth = today.slice(0, 7) === `${displayYM.year}-${String(displayYM.month).padStart(2, "0")}`;
-
+    if (!rows || !events || !month || !previousMonth || !earlierMonth || !later) return undefined;
     const { start, end } = monthBounds(displayYM.year, displayYM.month);
     const monthEvents = events.filter((e) => overlaps(e, start, end));
 
     return {
       displayYM,
       isViewingCurrentMonth,
-      ...homePay({ ...rows, months: { earlier: earlierMonth, previous: previousMonth, current: month, next: nextMonth }, displayYM, now, timeZone }),
+      ...homePay({ ...rows, months: { earlier: earlierMonth, previous: previousMonth, current: month, later }, displayYM, now, timeZone }),
       featured: selectFeatured(month, monthEvents, isViewingCurrentMonth, now, timeZone),
       monthShifts: month,
       hasAnyShifts: rows.shifts.length > 0 || rows.recurring.length > 0,
     };
-  }, [rows, events, month, previousMonth, earlierMonth, nextMonth, displayYM, now, timeZone]);
+  }, [rows, events, month, previousMonth, earlierMonth, later, isViewingCurrentMonth, displayYM, now, timeZone]);
 }

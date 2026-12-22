@@ -241,7 +241,8 @@ export type PayoutCardCurrencyVariant = Omit<PayoutCardVariant, "breakdowns"> & 
 export type PayoutCardInput = {
   /**
    * Priced shifts of the displayed month, the two months before it and the month after, each
-   * priced with `computeShiftsForMonth`. A payout can pay any of them.
+   * priced with `computeShiftsForMonth`. A payout can pay any of them. For the current month, give
+   * all `MONTHS_SEARCHED_FOR_NEXT_PAYOUT` months after it, or a later payout is missing shifts.
    */
   shifts: PricedShift[];
   adjustments: PayAdjustmentRow[];
