@@ -47,6 +47,39 @@ enum ClockSessionRules {  // swiftlint:disable:this explicit_acl explicit_top_le
     end.timeIntervalSince(start) >= maxClockDuration
   }
 
+  /// The dates for the times shown when clocking out. The time fields put an edited time on today's
+  /// date, which is wrong for a shift that began before midnight. A time still showing its original
+  /// clock time keeps its date. An edited start is the last such time before the untouched end, or
+  /// falls on the session's date when the end was edited too. An edited end is the first such time
+  /// after the start. The web's `resolveReviewRange` does the same.
+  static func reviewRange(  // swiftlint:disable:this explicit_acl
+    start: Date, end: Date, original: DateInterval
+  ) -> DateInterval? {
+    let calendar: Calendar = .gregorianCurrent
+    func clock(_ date: Date) -> DateComponents {
+      calendar.dateComponents([.hour, .minute], from: date)
+    }
+    func next(_ time: Date, after date: Date, _ direction: Calendar.SearchDirection) -> Date? {
+      calendar.nextDate(
+        after: date, matching: clock(time), matchingPolicy: .nextTime, direction: direction)
+    }
+    let endKept: Bool = clock(end) == clock(original.end)
+    let resolvedStart: Date?
+    if clock(start) == clock(original.start) {
+      resolvedStart = original.start
+    } else if endKept {
+      resolvedStart = next(start, after: original.end, .backward)
+    } else {
+      resolvedStart = next(
+        start, after: calendar.startOfDay(for: original.start).addingTimeInterval(-1), .forward)
+    }
+    guard let resolvedStart,
+      let resolvedEnd = endKept ? original.end : next(end, after: resolvedStart, .forward),
+      resolvedEnd > resolvedStart
+    else { return nil }
+    return DateInterval(start: resolvedStart, end: resolvedEnd)
+  }
+
   static func hasExceededMaxDuration(  // swiftlint:disable:this explicit_acl
     _ session: TemporaryClockSession,
     at referenceDate: Date

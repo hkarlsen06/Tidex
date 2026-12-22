@@ -112,6 +112,33 @@ internal final class ClockSessionRulesTests: XCTestCase {
     XCTAssertEqual(soFar.grossPay, 1_400, accuracy: 0.001)
   }
 
+  internal func testEditedClockOutTimesStayOnTheNightTheShiftWasWorked() throws {
+    func at(_ date: String, _ time: String) throws -> Date {
+      try XCTUnwrap(Date.fromDateAndTime(date, time: time))
+    }
+    let session: DateInterval = DateInterval(
+      start: try at("2026-03-10", "22:00"), end: try at("2026-03-11", "06:10"))
+    // The time fields put every edited time on the day the sheet is open.
+    let earlierStart: DateInterval? = ClockSessionRules.reviewRange(
+      start: try at("2026-03-11", "21:45"), end: session.end, original: session)
+    let startAfterMidnight: DateInterval? = ClockSessionRules.reviewRange(
+      start: try at("2026-03-11", "00:15"), end: session.end, original: session)
+    let endBeforeMidnight: DateInterval? = ClockSessionRules.reviewRange(
+      start: session.start, end: try at("2026-03-11", "23:30"), original: session)
+    let both: DateInterval? = ClockSessionRules.reviewRange(
+      start: try at("2026-03-11", "21:45"), end: try at("2026-03-11", "06:00"), original: session)
+
+    XCTAssertEqual(
+      earlierStart, DateInterval(start: try at("2026-03-10", "21:45"), end: session.end))
+    XCTAssertEqual(
+      startAfterMidnight, DateInterval(start: try at("2026-03-11", "00:15"), end: session.end))
+    XCTAssertEqual(
+      endBeforeMidnight, DateInterval(start: session.start, end: try at("2026-03-10", "23:30")))
+    XCTAssertEqual(
+      both,
+      DateInterval(start: try at("2026-03-10", "21:45"), end: try at("2026-03-11", "06:00")))
+  }
+
   internal func testAnOpenClockSessionComesBeforeARunningShiftUntilItExpires() throws {
     let now: Date = try XCTUnwrap(Date.fromDateAndTime("2026-03-03", time: "01:00"))
     let night: ShiftWithComputations = TestFixtures.computedShift(

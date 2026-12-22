@@ -10,6 +10,7 @@ struct ClockOutReviewSheet: View {
   @Environment(\.dismiss) private var dismiss  // swiftlint:disable:this explicit_type_interface
   @Environment(\.accessibilityReduceMotion) private var reduceMotion  // swiftlint:disable:this explicit_type_interface
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize  // swiftlint:disable:this explicit_type_interface
+  private let original: DateInterval
   @State private var availableJobs: [Job]
   @State private var startTime: Date?
   @State private var endTime: Date?
@@ -38,6 +39,7 @@ struct ClockOutReviewSheet: View {
 
     let initialStart = session.startedAt  // swiftlint:disable:this explicit_type_interface
     let initialEnd = max(Date(), initialStart.addingTimeInterval(60))  // swiftlint:disable:this explicit_type_interface line_length no_magic_numbers
+    original = DateInterval(start: initialStart, end: initialEnd)
     let fallbackJobId =  // swiftlint:disable:this explicit_type_interface
       initialSelectedJobId
       ?? initialAvailableJobs.first(where: \.is_default)?.id
@@ -55,22 +57,17 @@ struct ClockOutReviewSheet: View {
     return availableJobs.first(where: { $0.id == selectedJobId }) ?? availableJobs.first
   }
 
-  private var resolvedEndTime: Date? {
+  /// The start and end to save, or nil while a time is missing or they make no shift.
+  private var range: DateInterval? {
     guard let startTime, let endTime else { return nil }  // swiftlint:disable:this conditional_returns_on_newline
-    guard endTime <= startTime else { return endTime }  // swiftlint:disable:this conditional_returns_on_newline
-    return Calendar.gregorianCurrent.date(byAdding: .day, value: 1, to: endTime) ?? endTime
-  }
-
-  private var isValidRange: Bool {
-    guard let startTime, let resolvedEndTime else { return false }  // swiftlint:disable:this conditional_returns_on_newline line_length
-    return resolvedEndTime > startTime
+    return ClockSessionRules.reviewRange(start: startTime, end: endTime, original: original)
   }
 
   private var showsCrossMidnightHint: Bool {
-    guard let startTime, let resolvedEndTime else { return false }  // swiftlint:disable:this conditional_returns_on_newline line_length
+    guard let range else { return false }  // swiftlint:disable:this conditional_returns_on_newline
     // An end at midnight closes the start's day (24:00), so only a later end runs into the next day.
     return !Calendar.gregorianCurrent.isDate(
-      startTime, inSameDayAs: resolvedEndTime.addingTimeInterval(-1))
+      range.start, inSameDayAs: range.end.addingTimeInterval(-1))
   }
 
   private var isWorking: Bool {
@@ -78,9 +75,9 @@ struct ClockOutReviewSheet: View {
   }
 
   private var durationText: String {
-    guard isValidRange, let startTime, let resolvedEndTime else { return "--" }  // swiftlint:disable:this conditional_returns_on_newline line_length
+    guard let range else { return "--" }  // swiftlint:disable:this conditional_returns_on_newline
     // swiftlint:disable:next explicit_type_interface no_magic_numbers
-    let wholeMinutes = Duration.seconds(Int(resolvedEndTime.timeIntervalSince(startTime) / 60) * 60)
+    let wholeMinutes = Duration.seconds(Int(range.duration / 60) * 60)
     return wholeMinutes.formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
   }
 
@@ -92,11 +89,11 @@ struct ClockOutReviewSheet: View {
             Text(durationText)
               .font(.tidexAmountLarge)
               .monospacedDigit()
-              .foregroundStyle(isValidRange ? Color.tidexTextPrimary : Color.tidexTextMuted)
+              .foregroundStyle(range != nil ? Color.tidexTextPrimary : Color.tidexTextMuted)
               .contentTransition(reduceMotion ? .identity : .numericText())
               .animation(reduceMotion ? nil : .snappy, value: durationText)
-            if let startTime {
-              Text(startTime, format: .dateTime.weekday(.wide).day().month(.wide))
+            if let range {
+              Text(range.start, format: .dateTime.weekday(.wide).day().month(.wide))
                 .font(.tidexSubheadline)
                 .foregroundStyle(Color.tidexTextSecondary)
             }
@@ -185,7 +182,7 @@ struct ClockOutReviewSheet: View {
           .disabled(isWorking)
         }
         ToolbarItem(placement: .confirmationAction) {
-          TidexSaveButton(isSaving: isSaving, canSave: isValidRange && !isDiscarding) {
+          TidexSaveButton(isSaving: isSaving, canSave: range != nil && !isDiscarding) {
             Task { await save() }
           }
         }
@@ -229,21 +226,20 @@ struct ClockOutReviewSheet: View {
 
   private func save() async {
     guard !isSaving else { return }  // swiftlint:disable:this conditional_returns_on_newline
-    guard isValidRange else { return }  // swiftlint:disable:this conditional_returns_on_newline
-    guard let startTime, let resolvedEndTime else { return }  // swiftlint:disable:this conditional_returns_on_newline
+    guard let range else { return }  // swiftlint:disable:this conditional_returns_on_newline
 
     isSaving = true
     errorMessage = nil
 
     do {
       if let job = await jobRequiringPaySetup(selectedJobId) {
-        onPaySetupRequired(startTime, resolvedEndTime, selectedJobId, job)
+        onPaySetupRequired(range.start, range.end, selectedJobId, job)
         isSaving = false
         dismiss()
         return
       }
 
-      try await onSave(startTime, resolvedEndTime, selectedJobId)
+      try await onSave(range.start, range.end, selectedJobId)
       dismiss()
     } catch {
       errorMessage = ErrorTranslations.translate(error)
