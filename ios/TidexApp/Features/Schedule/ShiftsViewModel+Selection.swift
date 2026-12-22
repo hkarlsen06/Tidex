@@ -246,13 +246,10 @@ extension ShiftsViewModel {
     )
 
     let computed = PayrollCalculator.computeShift(shift, snapshot: wageSnapshot)
-    let taxEnabled = taxSnapshot?.effectiveTaxEnabled ?? false
-    let net = computed.netPay(
-      taxEnabled: taxEnabled,
-      taxPercentage: taxSnapshot?.effectiveTaxPercentage ?? 0
-    )
-
-    return CalendarEarningsData(net: net, gross: computed.gross, hasTaxEnabled: taxEnabled)
+    let tax = PayoutTaxSettings(
+      snapshot: taxSnapshot, payoutDate: payoutDate,
+      job: activeJobs.first { $0.id == jobId }, settings: settings)
+    return CalendarEarningsData(gross: computed.gross, tax: tax)
   }
 
   private func snapshotsForJob(_ jobId: String?) -> [WageSnapshot] {

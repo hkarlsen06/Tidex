@@ -107,6 +107,13 @@ struct CalendarEarningsData: Equatable {
   let hasTaxEnabled: Bool
 }
 
+extension CalendarEarningsData {
+  /// A day's pay after the tax of its payout.
+  init(gross: Double, tax: PayoutTaxSettings) {
+    self.init(net: tax.netAmount(from: gross), gross: gross, hasTaxEnabled: tax.enabled)
+  }
+}
+
 // MARK: - Calendar View Mode
 
 /// Mode for displaying data in calendar cells (hours or money)

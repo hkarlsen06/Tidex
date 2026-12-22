@@ -32,6 +32,31 @@ final class AddShiftSubmissionTests: XCTestCase {
     }
   }
 
+  func testCalendarPreviewHalvesTaxInTheHalfTaxMonth() async throws {
+    let settings = try JSONDecoder().decode(
+      UserSettings.self, from: Data(#"{"user_id":"user-1","theme":"system"}"#.utf8))
+    // Paid on the 25th of the next month, so November's shift gets December's half tax.
+    let job = TestFixtures.job(id: "job", isDefault: true, halfTaxMonth: 12)
+    let snapshot = TestFixtures.wageSnapshot(
+      taxEnabled: true, taxPercentage: 30, breakEnabled: false, jobId: job.id)
+    func net(month: Int, date: String) async -> Double? {
+      await AddShiftViewModel.computeCalendarDisplayDataOffMain(
+        .init(
+          year: 2_026, month: month,
+          shifts: [
+            TestFixtures.shift(shiftDate: date, startTime: "08:00", endTime: "16:00", jobId: job.id)
+          ],
+          recurringShifts: [], snapshots: [snapshot], jobs: [job], settings: settings)
+      ).existingShiftEarnings[date]?.net
+    }
+
+    let november = await net(month: 11, date: "2026-11-25")
+    let december = await net(month: 12, date: "2026-12-02")
+
+    XCTAssertEqual(try XCTUnwrap(november), 1_360, accuracy: 0.001)
+    XCTAssertEqual(try XCTUnwrap(december), 1_120, accuracy: 0.001)
+  }
+
   func testPartialSaveRetainsOnlyUnsavedDatesAndRetryDoesNotDuplicateShifts() async throws {
     let (model, defaults) = try makeModel()
     defer { model.clearDraft() }

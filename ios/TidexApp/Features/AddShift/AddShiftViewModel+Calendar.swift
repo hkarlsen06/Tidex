@@ -103,13 +103,10 @@ extension AddShiftViewModel {
     )
 
     let computed = PayrollCalculator.computeShift(shift, snapshot: wageSnapshot)
-    let gross = computed.gross
-    let taxEnabled = taxSnapshot?.effectiveTaxEnabled ?? false
-    let net = computed.netPay(
-      taxEnabled: taxSnapshot?.effectiveTaxEnabled ?? false,
-      taxPercentage: taxSnapshot?.effectiveTaxPercentage ?? 0
-    )
-    return CalendarEarningsData(net: net, gross: gross, hasTaxEnabled: taxEnabled)
+    let tax = PayoutTaxSettings(
+      snapshot: taxSnapshot, payoutDate: payoutDate,
+      job: activeJobs.first { $0.id == jobId }, settings: cachedSettings)
+    return CalendarEarningsData(gross: computed.gross, tax: tax)
   }
 
   nonisolated static func computeCalendarDisplayDataOffMain(
@@ -222,14 +219,13 @@ extension AddShiftViewModel {
         jobs: input.jobs
       )
 
-      let taxEnabled = taxSnapshot?.effectiveTaxEnabled ?? false
-      accumulator.netEarnings[shift.shift_date, default: 0] += computed.netPay(
-        taxEnabled: taxEnabled,
-        taxPercentage: taxSnapshot?.effectiveTaxPercentage ?? 0
-      )
+      let tax = PayoutTaxSettings(
+        snapshot: taxSnapshot, payoutDate: payoutDate,
+        job: input.jobs.first { $0.id == shift.job_id }, settings: input.settings)
+      accumulator.netEarnings[shift.shift_date, default: 0] += tax.netAmount(from: computed.gross)
       accumulator.grossEarnings[shift.shift_date, default: 0] += computed.gross
       accumulator.hasTax[shift.shift_date, default: false] =
-        accumulator.hasTax[shift.shift_date, default: false] || taxEnabled
+        accumulator.hasTax[shift.shift_date, default: false] || tax.enabled
       accumulator.shiftTimesByDate[shift.shift_date, default: []].append(
         (start: shift.start_time, end: shift.end_time)
       )
@@ -301,16 +297,10 @@ extension AddShiftViewModel {
       jobs: input.jobs
     )
 
-    let taxEnabled = taxSnapshot?.effectiveTaxEnabled ?? false
-    let netEarnings = computed.netPay(
-      taxEnabled: taxEnabled,
-      taxPercentage: taxSnapshot?.effectiveTaxPercentage ?? 0
-    )
-    return CalendarEarningsData(
-      net: netEarnings,
-      gross: computed.gross,
-      hasTaxEnabled: taxEnabled
-    )
+    let tax = PayoutTaxSettings(
+      snapshot: taxSnapshot, payoutDate: payoutDate,
+      job: input.jobs.first { $0.id == recurring.job_id }, settings: input.settings)
+    return CalendarEarningsData(gross: computed.gross, tax: tax)
   }
 
   private nonisolated static func buildExistingShiftHours(
@@ -520,17 +510,10 @@ extension AddShiftViewModel {
     )
 
     let computed = PayrollCalculator.computeShift(shift, snapshot: wageSnapshot)
-    let job = context.jobs.first { $0.id == effectiveJobId }
-    let taxSettings = PayoutTaxSettings(
-      enabled: taxSnapshot?.effectiveTaxEnabled ?? false,
-      percentage: taxSnapshot?.effectiveTaxPercentage ?? 0
-    ).adjusted(
-      payoutMonth: PayPeriodCalendar.components(payoutDate)?.month ?? 1,
-      halfTaxMonth: job.map(\.half_tax_month) ?? context.settings?.half_tax_month)
-
-    return CalendarEarningsData(
-      net: taxSettings.netAmount(from: computed.gross), gross: computed.gross,
-      hasTaxEnabled: taxSettings.enabled)
+    let tax = PayoutTaxSettings(
+      snapshot: taxSnapshot, payoutDate: payoutDate,
+      job: context.jobs.first { $0.id == effectiveJobId }, settings: context.settings)
+    return CalendarEarningsData(gross: computed.gross, tax: tax)
   }
 
   private nonisolated static func snapshotsForJob(
@@ -623,20 +606,14 @@ extension AddShiftViewModel {
         let payoutDate = payoutSchedule(for: recurring.job_id).payoutDate(for: virtualShift.date)
         let taxSnapshot = snapshotForDate(payoutDate, jobId: recurring.job_id)
 
-        let taxEnabled = taxSnapshot?.effectiveTaxEnabled ?? false
-        let net = computed.netPay(
-          taxEnabled: taxEnabled,
-          taxPercentage: taxSnapshot?.effectiveTaxPercentage ?? 0
-        )
+        let tax = PayoutTaxSettings(
+          snapshot: taxSnapshot, payoutDate: payoutDate,
+          job: activeJobs.first { $0.id == recurring.job_id }, settings: cachedSettings)
 
         results.append(
           VirtualShiftWithEarnings(
             date: virtualShift.date,
-            earnings: CalendarEarningsData(
-              net: net,
-              gross: computed.gross,
-              hasTaxEnabled: taxEnabled
-            )
+            earnings: CalendarEarningsData(gross: computed.gross, tax: tax)
           ))
       }
     }

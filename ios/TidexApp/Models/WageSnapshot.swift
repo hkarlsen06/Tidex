@@ -433,6 +433,22 @@ struct PayoutTaxSettings: Equatable {
   let enabled: Bool
   let percentage: Double
 
+  init(enabled: Bool, percentage: Double) {
+    self.enabled = enabled
+    self.percentage = percentage
+  }
+
+  /// The tax a payout on `payoutDate` gets from the snapshot in force that day, halved in the
+  /// half-tax month. A job's own half-tax month wins even when unset.
+  init(snapshot: WageSnapshot?, payoutDate: String, job: Job?, settings: UserSettings?) {
+    self = Self(
+      enabled: snapshot?.effectiveTaxEnabled ?? false,
+      percentage: snapshot?.effectiveTaxPercentage ?? 0
+    ).adjusted(
+      payoutMonth: PayPeriodCalendar.components(payoutDate)?.month ?? 1,
+      halfTaxMonth: job.map(\.half_tax_month) ?? settings?.half_tax_month)
+  }
+
   func adjusted(payoutMonth: Int, halfTaxMonth: Int?) -> PayoutTaxSettings {
     let rate = percentage.isFinite ? min(max(percentage, 0), 100) : 0
     return PayoutTaxSettings(
