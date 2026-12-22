@@ -896,6 +896,19 @@ struct PayrollAdjustmentFormContext: Identifiable {
     self.prefill = prefill
     self.allowsPayoutDateEditing = true
   }
+
+  // An edit keeps what the form doesn't offer: the stored currency and payment day, and the tax
+  // treatment while tax is off.
+
+  var savedCurrency: String { adjustment?.currency ?? currency }
+
+  var savedPayoutDate: Date {
+    adjustment.flatMap { Date.fromISODateString($0.payout_date) } ?? payoutDate
+  }
+
+  func savedTaxTreatment(_ chosen: PayrollAdjustmentTaxTreatment) -> PayrollAdjustmentTaxTreatment {
+    taxEnabled ? chosen : adjustment?.tax_treatment ?? .netManual
+  }
 }
 
 private struct PayrollAdjustmentCuratedContext: Identifiable {
@@ -1016,7 +1029,7 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
     let earnedFrom = adjustment?.earned_from_date.flatMap { Date.fromISODateString($0) }  // swiftlint:disable:this explicit_type_interface line_length
     let earnedTo = adjustment?.earned_to_date.flatMap { Date.fromISODateString($0) }  // swiftlint:disable:this explicit_type_interface line_length
     _useEarnedRange = State(initialValue: earnedFrom != nil || earnedTo != nil)
-    _payoutDate = State(initialValue: context.payoutDate)
+    _payoutDate = State(initialValue: context.savedPayoutDate)
     _earnedFromDate = State(initialValue: earnedFrom ?? context.payoutDate)
     _earnedToDate = State(initialValue: earnedTo ?? context.payoutDate)
   }
@@ -1065,7 +1078,7 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
                 }
               }
 
-              Text(context.currency)
+              Text(context.savedCurrency)
                 .font(.tidexBodyMedium)
                 .foregroundStyle(Color.tidexTextSecondary)
                 .opacity(focusedField != .amount && !amountText.isEmpty ? 1 : 0)
@@ -1201,9 +1214,9 @@ struct PayrollAdjustmentFormSheet: View {  // swiftlint:disable:this type_body_l
     let draft = PayrollAdjustmentDraft(  // swiftlint:disable:this explicit_type_interface
       jobId: selectedJobId,
       amount: parsedAmount,
-      currency: context.currency,
+      currency: context.savedCurrency,
       category: category,
-      taxTreatment: context.taxEnabled ? taxTreatment : .netManual,
+      taxTreatment: context.savedTaxTreatment(taxTreatment),
       description: descriptionText.trimmingCharacters(in: .whitespacesAndNewlines),
       note: normalizedNote(),
       earnedFromDate: useEarnedRange ? earnedFromDate : nil,

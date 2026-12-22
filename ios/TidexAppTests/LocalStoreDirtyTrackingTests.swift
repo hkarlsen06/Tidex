@@ -924,6 +924,36 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
       "2026-10-10")
   }
 
+  /// Another device corrects January to March from the 5th to the 7th while a payday sheet is open.
+  internal func testEditingAnAdjustmentsAmountChangesNothingElse() async throws {
+    let store = try makeStoreActor()
+    let created = try await store.createPayrollAdjustment(
+      userId: userId, jobId: "job-1", amount: 1_000, currency: "€", category: .bonus,
+      taxTreatment: .grossTaxable, description: "Bonus", note: nil, earnedFromDate: nil,
+      earnedToDate: nil, payoutDate: makeDate("2026-10-05"))
+    await store.markPayrollAdjustmentClean(id: created.id)
+    let context = PayrollAdjustmentFormContext(
+      breakdown: PayrollCardJobBreakdown(
+        id: "job-1", title: "Store", colorHex: nil, currency: "kr", basePay: 0, supplementPay: 0,
+        supplementBreakdowns: [], postDeductions: 0, postDeductionParts: [],
+        payoutDate: makeDate("2026-10-15"), gross: 0, net: nil, tax: nil, taxEnabled: false,
+        adjustments: [created]),
+      jobOptions: [], adjustment: created)
+
+    let edited = try await store.updatePayrollAdjustment(
+      id: created.id, jobId: created.job_id, amount: 1_200, currency: context.savedCurrency,
+      category: created.category,
+      taxTreatment: context.savedTaxTreatment(created.tax_treatment),
+      description: created.description, note: nil, earnedFromDate: nil, earnedToDate: nil,
+      payoutDate: context.savedPayoutDate)
+
+    XCTAssertEqual(edited.payout_date, "2026-10-05")
+    XCTAssertEqual(edited.tax_treatment, .grossTaxable)
+    XCTAssertEqual(edited.currency, "€")
+    let copies = try await store.allPayrollAdjustmentCopies(userId: userId)
+    XCTAssertEqual(copies.first?.dirtyFieldKeys, [.amount])
+  }
+
   internal func testChangeJobPayPeriodSavesThePeriodAndItsHistoryTogether() async throws {
     let store = try makeStoreActor()
     let created = try await store.createJob(
