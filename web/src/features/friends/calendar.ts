@@ -16,11 +16,11 @@ export const groupByDate = <T extends { shiftDate: string }>(shifts: readonly T[
   return byDate;
 };
 
-/** The priced shifts' pay per currency, in the order the currencies first appear. */
+/** The priced shifts' pay per currency, in the order the currencies first appear. Overlapping shifts count once. */
 export function earningsOf(shifts: readonly FriendShift[], currencyOf: (shift: FriendShift) => string): Earnings[] {
   const totals = new Map<string, Earnings>();
   for (const shift of shifts) {
-    if (!shift.pay) continue;
+    if (!shift.pay || shift.excluded) continue;
     const currency = currencyOf(shift);
     const total = totals.get(currency) ?? { currency, net: 0, gross: 0, hasTax: false };
     total.net += shownAmount(shift);
@@ -75,7 +75,7 @@ export function friendDaySummary(shifts: readonly FriendShift[], currency: (shif
     const spanEnd = endMinutes <= startMinutes ? endMinutes + 1440 : endMinutes;
     if (!opens || startMinutes < opens.minutes) opens = { start, minutes: startMinutes, jobId: shift.jobId };
     if (!closes || spanEnd > closes.minutes) closes = { end, minutes: spanEnd, jobId: shift.jobId };
-    if (shift.pay) {
+    if (shift.pay && !shift.excluded) {
       const code = currency(shift);
       add(net, code, shownAmount(shift));
       add(gross, code, shift.pay.gross);
@@ -97,7 +97,7 @@ export function friendDaySummary(shifts: readonly FriendShift[], currency: (shif
     // The friend calendar speaks its own label (FriendCalendar.labelOf).
     times: [],
     workplaces: [],
-    hasExcluded: false,
+    hasExcluded: shifts.some((shift) => shift.excluded),
     recurringOnly: false,
   };
 }

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { friendDaySummary, monthEarnings } from "./calendar";
 import { priceFriendShifts } from "./pay";
 import type { SchedulePayload } from "./schedule";
 
@@ -35,5 +36,25 @@ describe("a week split across two month payloads", () => {
 
   test("the Sunday row is dropped from the result when it is outside the range", () => {
     expect(priceFriendShifts([may, june], "2026-06-01", "2026-06-07").map((s) => s.id)).toEqual(["monday"]);
+  });
+});
+
+describe("a friend's overlapping shifts", () => {
+  const shifts = [
+    { id: "short", shift_date: "2026-06-02", start_time: "08:00", end_time: "12:00" },
+    { id: "long", shift_date: "2026-06-02", start_time: "10:00", end_time: "15:00" },
+  ];
+  const kr = () => "kr";
+
+  test("count once in the day and the month, as in the friend's own app", () => {
+    const priced = priceFriendShifts([payload(shifts)], "2026-06-01", "2026-06-30");
+    expect(priced.filter((s) => s.excluded).map((s) => s.id)).toEqual(["long"]);
+    expect(monthEarnings(priced, 2026, 6, kr)[0]).toMatchObject({ gross: 400 });
+    expect(friendDaySummary(priced, kr)).toMatchObject({ shiftCount: 2, gross: [{ currency: "kr", amount: 400 }] });
+  });
+
+  test("nothing says which one pays less when earnings are hidden", () => {
+    const hidden = { ...payload(shifts), show_earnings: false } as SchedulePayload;
+    expect(priceFriendShifts([hidden], "2026-06-01", "2026-06-30").some((s) => s.excluded)).toBe(false);
   });
 });

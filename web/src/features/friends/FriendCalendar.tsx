@@ -123,7 +123,10 @@ export function FriendCalendar({
       parts.push(...names);
       if (!superimposing) {
         parts.push(...friend.map(range));
-        if (mode === "money" && showEarnings) parts.push(...earningsOf(friend, currencyOf).map((e) => formatMoney(e.net, e.currency)));
+        if (mode === "money" && showEarnings) {
+          parts.push(...earningsOf(friend, currencyOf).map((e) => formatMoney(e.net, e.currency)));
+          if (friend.some((shift) => shift.excluded)) parts.push(t("shifts.excludedFromTotal"));
+        }
       }
     }
     if (markers?.get(date) === "both") parts.push(t("sharing.superimpose.legendBoth"));

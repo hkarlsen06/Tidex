@@ -1,4 +1,4 @@
-import { computeShiftsInRange, type PricedShift, shiftGrossPay, shiftNetPay, shiftTaxAmount } from "@payroll";
+import { computeShiftsInRange, partitionConflicts, type PricedShift, shiftGrossPay, shiftNetPay, shiftTaxAmount } from "@payroll";
 import { type FriendShift, type SchedulePayload, shiftsInRange } from "./schedule";
 
 /**
@@ -26,6 +26,7 @@ export function priceShifts(payload: SchedulePayload, shifts: FriendShift[], fro
     if (payload.show_earnings) throw error;
     return shifts;
   }
+  const excludedIds = partitionConflicts(priced).analysis.excludedIds;
   const byId = new Map(priced.map((shift) => [shift.shift.id, shift]));
   return shifts.map((shift) => {
     const match = byId.get(shift.id);
@@ -34,7 +35,7 @@ export function priceShifts(payload: SchedulePayload, shifts: FriendShift[], fro
     const pay = payload.show_earnings
       ? { gross: shiftGrossPay(match), net: shiftNetPay(match), taxEnabled: match.taxEnabled, tax: shiftTaxAmount(match) }
       : null;
-    return { ...shift, pay, priced: match };
+    return { ...shift, pay, excluded: pay !== null && excludedIds.has(shift.id), priced: match };
   });
 }
 

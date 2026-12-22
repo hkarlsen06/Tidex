@@ -22,6 +22,8 @@ export type FriendShift = {
   recurringId: string | null;
   /** Pay figures, only when the owner shares earnings and the pay engine priced the shift. */
   pay: { gross: number; net: number; taxEnabled: boolean; tax: number } | null;
+  /** A better paid shift that overlaps another one the friend shares, so its pay stays out of every total. Set only with `pay`. */
+  excluded?: boolean;
   /** The engine's pricing, for the paid hours and the details sheet's breakdown. Its amounts are blank unless `pay` is set. */
   priced?: PricedShift;
 };

@@ -457,8 +457,9 @@ export function ShiftRow({
           {!showEarnings ? (
             <span className="tabular text-title3 font-semibold text-text-3">{formatEmptyMoney(currency)}</span>
           ) : amount !== null ? (
-            <Money amount={amount} currency={currency} className="text-title3 font-semibold text-text" />
+            <Money amount={amount} currency={currency} className={cn("text-title3 font-semibold", shift.excluded ? "text-text-3 line-through" : "text-text")} />
           ) : null}
+          {shift.excluded && <span className="text-end text-caption2 text-warning">{t("shifts.excludedFromTotal")}</span>}
           {job?.name ? (
             <JobBadge color={job.color} className="max-w-32 truncate text-caption">
               {job.name}
