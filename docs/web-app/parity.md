@@ -57,8 +57,8 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 
 | Feature | Web | Note |
 |---|---|---|
-| Month total card and mixed-currency popover | Differs | The web leaves overlapping shifts out of the shift counts and of each currency's pay. iOS picks the currency first, so both can include a shift the total leaves out. |
-| Payout card, details sheet and previous payout | Differs | Overlapping shifts count once on the web, also when they belong to different jobs. iOS sums each job on its own and pays both. |
+| Month total card and mixed-currency popover | Same as iOS | Both leave overlapping shifts out before they count shifts or split pay by currency. |
+| Payout card, details sheet and previous payout | Differs | Overlapping shifts count once on both, also when they belong to different jobs. When the next payday has no pay, iOS shows the next payday that does. The web shows the empty one. |
 | Payout totals across currencies | Differs | The web shows one total per currency where iOS adds every job together, and it keeps a job whose currencies cancel out. Comments in the shared engine call the iOS sum wrong. |
 | Mark a payout received | Same as iOS | Both store it per device under the same key. |
 | Pay settings link in payout details | Same as iOS | It opens the rates of the earnings period. Back returns to Home rather than the sheet, because pay settings is a page. |
@@ -68,7 +68,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Pay assumptions | Same as iOS | Both show them in onboarding only. |
 | Featured shift or event card and its actions | Same as iOS | |
 | Clock in, clock-out review, clock buttons setting | Same as iOS | The web also guards against a DST jump during a session. |
-| Editing the start of an overnight clock session | Differs | The web keeps the session's date. iOS moves it to today, logged 05:10. |
+| Editing the start of an overnight clock session | Same as iOS | Both keep the session's date. |
 | A clock session when a stored shift starts | Differs | Low gap. A session from earlier the same day moves the shift's start back on both. When it can't, as for a session from the day before, the web saves the earlier time as its own shift where iOS drops it. A code comment says why. |
 | Clock session storage and elapsed time | Differs | Sessions are per device on both, logged 05:10. The web shows elapsed time in the tab title because it has no Live Activity. |
 | First-shift prompt with a carried demo shift | Same as iOS | |
@@ -95,7 +95,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 |---|---|---|
 | Month and year periods, year picker, re-tap and swipe | Same as iOS | |
 | Hero, pace chart, weeks grid, year section and months ledger | Same as iOS | The pace chart scrubs on hover or touch hold and works from the keyboard. Employment info opens a sheet instead of a popover. |
-| Job filter | Differs | A shift left out because it overlaps another job's stays out under the web's filter. iOS loads only the filtered job, so it counts there. |
+| Job filter | Same as iOS | A shift left out because it overlaps another job's stays out under the filter. |
 | Add-shift row for empty periods, screen-reader period announcements | Same as iOS | |
 | Loading, error and empty states | Differs | The web shows a skeleton where iOS renders local data. The noLocalData and notAuthenticated states and the stale-data error copy can't occur, logged 06:40. |
 | Detail space kept on an empty period | Same as iOS | |
@@ -125,7 +125,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Push and deep links that open a shift in Schedule or a date in Add | Same as iOS | Schedule lights the linked shifts for 8 seconds or opens the one shift, and Add opens the linked date and mode. |
 | Multi-select copy, move and delete | Same as iOS | Touch long-press matches iOS. A mouse has no long press, so the web adds modifier-click and a select mode, which also shows the grid in place of the list. Escape ends a selection, copy or move. |
 | Selection tip, tap outside to clear | Same as iOS | A mouse gets its own tip wording, because touch and hold doesn't apply. |
-| Copy preview totals | Differs | The web prices copies with the full engine, overtime included, and adds 0 for a date where the copy would overlap a shift. iOS keeps the lower-paying of the two there. A code comment says this is on purpose. |
+| Copy preview totals | Differs | Both price copies with the full engine, overtime included. The web adds 0 for a date where the copy would overlap a shift. iOS keeps the lower-paying of the two there. A code comment says this is on purpose. |
 | Single-day bar Edit and Details | Differs | Details lists only shifts, and Edit asks which shift when a day has two. |
 | List view, week groups, empty months, job filter chips | Same as iOS | |
 | List row actions | Differs | Hover buttons and a menu replace the swipe actions the browser lacks. |
@@ -143,16 +143,16 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Edit in place, recurring occurrence edits, note-only save | Same as iOS | |
 | Editing one time of a recurring occurrence | Differs | The web takes the times it didn't edit from the pattern as it is now, so another device's change survives, and refuses a save the merge would wrap past midnight. iOS saves both times as it saw them. A code comment says why. |
 | Supplement and pause window editors | Same as iOS | The web reports a failed pause window save in a toast. iOS only logs it. |
-| Reset to standard supplements on a stored shift | Differs | The web clears the shift's custom rules. iOS can leave them in place. |
+| Reset to standard supplements on a stored shift | Same as iOS | Both clear the shift's custom rules. |
 | Manage a recurring series, stop after a date, remove a date | Same as iOS | |
 | Share as image or send to chat, from Schedule or Home | Same as iOS | |
 | Pay settings row | Same as iOS | It opens the rates of the shift's date. |
 | Calendar subscription prompt | Same as iOS | |
 | Change a shift's job | Differs | Web only. With two or more jobs, Edit Shift has a Job picker listing the active jobs with pay set up. Changing the job removes supplements set on the shift itself, and the form says so. On a repeating shift only that date changes. iOS receives the change through sync but can't make it. |
-| Pay label in shift details | Differs | The web says Gross Pay when the job has no tax deduction. iOS always says Net Pay there, though its schedule rows say Gross Pay. |
+| Pay label in shift details | Same as iOS | Both say Gross Pay when the job has no tax deduction. |
 | Event details | Same as iOS | |
 | Recurring series editor and the recurring shifts list in Settings | Same as iOS | |
-| Switching a series to no end date | Differs | The web can clear an end date. iOS keeps the old one. |
+| Switching a series to no end date | Same as iOS | |
 
 ## Add and calendar
 
@@ -194,7 +194,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Invite links and pending invites | Same as iOS | The web shares tidex.no/invite links, logged 01:24. |
 | Notification permission after sharing, inviting or chatting | Same as iOS | The browser shows its prompt only during a click, so the web asks at the click. After the system share sheet, a toast offers it instead. |
 | Friend profile settings, stop sharing, block | Same as iOS | |
-| Friend calendar and list, own shifts superimposed | Differs | Low gap. Overlapping shifts count once in the web's totals and the left-out one says so. The iOS calendar and list add up every shift. The web friend calendar keeps its own month with prev and next arrows. iOS moves the shared month and shows the month pill. The web also has no month swipe and no card for the friend's current or next shift under the calendar. |
+| Friend calendar and list, own shifts superimposed | Differs | Low gap. Overlapping shifts count once in both platforms' totals. The web friend calendar keeps its own month with prev and next arrows. iOS moves the shared month and shows the month pill. The web also has no month swipe and no card for the friend's current or next shift under the calendar. |
 | Friend shift details | Same as iOS | |
 | Share a friend's shift | Differs | Send to chat never carries the friend's pay. iOS includes it when the friend shares earnings with you, and the server keeps it only for a recipient who may see it too. |
 | Opening a friend's calendar from a shared-shift push | Same as iOS | The pushed days light up for 3 seconds once their month has loaded. |
@@ -219,7 +219,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Full-screen gallery | Same as iOS | Save downloads the file. |
 | Gallery zoom | Same as iOS | Pinch, double-tap, ctrl+wheel and the Safari trackpad pinch zoom from 1x to 4x. The web has no rubber-band bounce at the limits. |
 | Shift snapshot messages, Send to chat from Schedule | Same as iOS | |
-| A shift ending at midnight sent to chat | Differs | The web sends it as ending at 00:00. iOS sends 24:00, which the server refuses. |
+| A shift ending at midnight sent to chat | Same as iOS | The web sends it as ending at 00:00. iOS sends 24:00, which the server stores as 00:00. |
 | Share a photo from another app into a chat | Differs | Only an installed web app in a Chromium browser can receive it, through Web Share Target. One image, an optional message and one friend, ordered as in the iOS share extension. After sending, the web opens the chat. |
 
 ## Notifications
@@ -356,25 +356,22 @@ On purpose according to a code comment or the launch checklist:
 - Payout totals show one total per currency, and a job whose currencies cancel out stays on the payout. The engine comments call the iOS sum wrong.
 - The fallback payout hides Add adjustment, because iOS passes the job id "default".
 - Editing a payroll adjustment keeps its payout date and tax treatment. iOS rewrites both.
-- Copy preview totals use full engine pricing and add 0 for a date where the copy would overlap a shift. iOS counts the lower-paid of the two there.
+- Copy preview totals add 0 for a date where the copy would overlap a shift. iOS counts the lower-paid of the two there.
 - Smart notifications are left out because the phone schedules them.
 - The celebration amount uses the month's primary currency, because the amount is that currency's total.
 - A clock session that can't move a stored shift's start is saved as its own shift up to that start, so no clocked time is lost or paid twice.
 - An occurrence edit takes the times it left alone from the live pattern and refuses a merge that changes whether the shift crosses midnight.
 - A payday edit applies to the job's current paydays, because another device may have changed them.
-- A shift ending at midnight goes to chat as ending at 00:00, the form the server takes.
 - A session that ends anywhere also takes the browser push subscriptions saved under it, through the Clerk webhook in `backend/convex/http.ts`.
 - A signed-in onboarding funnel step waits under its own account until it is sent.
 - The session-unavailable screen has a Log out button, which the launch checklist asks for on every blocking screen.
 
 No reason recorded:
 
-- Reset to standard supplements clears a stored shift's custom rules. iOS can leave them, so iOS may need to match.
 - Import calendar from the onboarding result finishes onboarding first.
 - Onboarding counts as finished only on Done, Save or Not now.
 - The single-day bar's Details lists only shifts, and Edit asks which shift.
 - List rows show a note line and a repeat icon.
-- A recurring series can switch back to no end date.
 - The job chooser's Pay settings leaves Add.
 - Add lands on the first saved day's month.
 - A /friends/chat inbox page exists that nothing links to.
@@ -409,7 +406,6 @@ Paths are under `ios/TidexApp/`. The last column says what the web does.
 
 | iOS file | What goes wrong | Web |
 |---|---|---|
-| `Features/Dashboard/ClockOutReviewSheet.swift` | Editing the start of a session that began before midnight moves the session to today. | Keeps its date. |
 | `Features/Dashboard/TemporaryClockSession.swift` (ClockSessionReconciler) | A clock-in from the day before a shift that starts at 00:00 is dropped when the shift starts. A session from 00:30 before a 23:00 to 01:00 shift turns that shift into 00:30 to 01:00. | Saves the earlier time as its own shift. |
 | `Features/Settings/Pay/PaySettingsWorkplaceSheets.swift` | Edit job offers a currency change on a job without agreement pay, which the server refuses with currency_immutable, so it never syncs. | Shows the currency read-only. |
 | `Features/Settings/Pay/Components/AddJobSheet.swift` | Add job asks for the currency on the wage step, after the job row exists, so the choice never reaches the job. | Asks on the details step. |
@@ -419,15 +415,8 @@ Paths are under `ios/TidexApp/`. The last column says what the web does.
 | `Features/Settings/Data/DataSettingsViewModel.swift`, `Features/Stats/StatsView.swift` | The Data PDF, CSV and Stats PDF add amounts in different currencies into one total. | Same as iOS until both are fixed, logged 04:35. |
 | `Features/Settings/Pay/PaySettingsViewModel.swift` (saveChange, writePayday) | A payday sheet saves the paydays it built when it opened, so a payday another device corrected meanwhile is lost. | Applies the edit to the current paydays. |
 | `Features/Schedule/ShiftsViewModel+Editing.swift` (convertVirtualShift) | Editing one time of a recurring occurrence saves both times as the phone saw them, undoing another device's change to the other time. | Takes the untouched time from the live pattern. |
-| `Features/Schedule/Components/ShiftSnapshotBuilders.swift` | A shift that ends at midnight goes to chat as ending at 24:00, which the server refuses, so it can't be sent. | Sends 00:00. |
 | `Storage/Repositories/NotificationPreferencesRepository.swift`, `Storage/Sync/SyncCoordinator+NotificationPreferences.swift` | An iPhone with its own notification settings ignores server changes, and its next edit sends every field back, undoing a web change to friend shift alerts. | The Settings note says so. |
-| `Features/Schedule/Components/CustomSupplementsEditorSheet.swift` | Reset to standard on a stored shift saves nil, which the edit reads as no change, so the custom supplements can stay. | Clears them. |
-| `Features/Schedule/Components/RecurringShiftEditorSheet.swift` | A series with an end date can't go back to no end. The old end stays. | Clears the end. |
 | `Features/AddShift/AddShiftViewModel+Loading.swift` | With Add already loaded, a link with a mode and a date opens Single, because the date is applied after the mode and forces Single. | Applies the date, then the mode. |
-| `Features/Dashboard/DashboardViewModel+Payroll.swift` | The payout sums each job on its own, so when shifts in two jobs overlap it pays both. The month total pays one. Its base pay and supplement rows also add up excluded shifts within a job. | Overlaps count once, and the rows cover the shifts the payout pays. |
-| `Services/Payroll/EarningsTotals.swift` | Home's shift counts and each currency's pay include shifts that are left out for overlapping. | Leaves them out. |
-| `Services/Payroll/MonthlyPayrollReadService.swift` (loadContext) | Stats under a job filter loads only that job, so a shift left out for overlapping another job's counts there. | Stays out. |
-| `Features/Friends/Views/SharedShiftsCalendarView.swift`, `Features/Friends/Views/SharedShiftsListView.swift` | A friend's day, week and month totals pay every overlapping shift, though `FriendsViewModel.paidSharedShifts` leaves them out. | Overlaps count once. |
 | `Services/Auth/AuthService.swift` (signOutGlobal) | Log out everywhere leaves the other phones' push tokens registered, so a lost phone keeps showing the user's chat previews until the app opens there. | The Clerk webhook drops other browsers' subscriptions. |
 
 ## Checked at launch
