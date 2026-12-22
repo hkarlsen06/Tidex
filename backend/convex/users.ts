@@ -86,8 +86,9 @@ export const linkOrCreate = internalMutation({
     const existing = await userByClerkId(ctx, args.clerk_user_id);
     if (existing !== null) return existing.id;
     // A Clerk user whose account is being deleted must not sign up again into a new one.
-    const deleting = (await ctx.db.query("account_deletions").collect()).some((j) => j.clerk_user_ids.includes(args.clerk_user_id));
-    if (deleting) throw new ConvexError({ code: "account_deleted", message: "This account is being deleted" });
+    const deletions = await ctx.db.query("account_deletions").collect();
+    const deleting = () => new ConvexError({ code: "account_deleted", message: "This account is being deleted" });
+    if (deletions.some((job) => job.clerk_user_ids.includes(args.clerk_user_id))) throw deleting();
 
     for (const account of args.accounts) {
       const provider = account.provider.replace(/^oauth_/, "");
@@ -100,6 +101,8 @@ export const linkOrCreate = internalMutation({
         .unique();
       const user = legacy === null ? null : await userByUuid(ctx, legacy.user_id);
       if (user === null) continue;
+      // A new provider login is absent from the job's Clerk id snapshot.
+      if (deletions.some((job) => job.user_id === user.id)) throw deleting();
       if (user.clerk_user_id === undefined) {
         // Phone-only GoTrue users got no Clerk user at import.
         await ctx.db.patch(user._id, {

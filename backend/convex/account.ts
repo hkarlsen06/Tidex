@@ -300,8 +300,9 @@ export const legacyUserIds = internalQuery({
   },
 });
 
-/** Who may delete: the user themselves, not an admin impersonating them. */
-export const deletionTarget = internalQuery({
+// Authorize, snapshot Clerk identities and mark the account as deleting in
+// one transaction. A concurrent linkOrCreate must be included or refused.
+export const begin = internalMutation({
   args: {},
   handler: async (ctx) => {
     const viewer = await getViewer(ctx);
@@ -315,13 +316,21 @@ export const deletionTarget = internalQuery({
       .query("clerk_user_aliases")
       .withIndex("by_user", (q) => q.eq("user_id", viewer.user.id))
       .collect();
-    return {
-      user_id: viewer.user.id,
-      clerk_user_ids: [
-        ...(viewer.user.clerk_user_id === undefined ? [] : [viewer.user.clerk_user_id]),
-        ...aliases.map((a) => a.clerk_user_id),
-      ],
-    };
+    const user_id = viewer.user.id;
+    const clerk_user_ids = [
+      ...(viewer.user.clerk_user_id === undefined ? [] : [viewer.user.clerk_user_id]),
+      ...aliases.map((a) => a.clerk_user_id),
+    ];
+    const job = await ctx.db
+      .query("account_deletions")
+      .withIndex("by_user", (q) => q.eq("user_id", user_id))
+      .unique();
+    if (job === null) {
+      await ctx.db.insert("account_deletions", { user_id, clerk_user_ids, created_at: new Date().toISOString() });
+      return { user_id, first: true };
+    }
+    await ctx.db.patch(job._id, { clerk_user_ids: [...new Set([...job.clerk_user_ids, ...clerk_user_ids])] });
+    return { user_id, first: false };
   },
 });
 
@@ -350,23 +359,6 @@ export const step = internalMutation({
     }
     await ctx.db.delete(user._id);
     return true;
-  },
-});
-
-/** Records the deletion before anything goes, with every Clerk user of the account. */
-export const begin = internalMutation({
-  args: { user_id: v.string(), clerk_user_ids: v.array(v.string()) },
-  handler: async (ctx, { user_id, clerk_user_ids }) => {
-    const job = await ctx.db
-      .query("account_deletions")
-      .withIndex("by_user", (q) => q.eq("user_id", user_id))
-      .unique();
-    if (job === null) {
-      await ctx.db.insert("account_deletions", { user_id, clerk_user_ids, created_at: new Date().toISOString() });
-      return true;
-    }
-    await ctx.db.patch(job._id, { clerk_user_ids: [...new Set([...job.clerk_user_ids, ...clerk_user_ids])] });
-    return false;
   },
 });
 
@@ -422,10 +414,9 @@ export const resume = internalMutation({
 export const deleteAccount = action({
   args: {},
   handler: async (ctx): Promise<{ success: boolean; error?: string }> => {
-    const target = await ctx.runQuery(internal.account.deletionTarget, {});
+    const target = await ctx.runMutation(internal.account.begin, {});
     if ("error" in target) throw new ConvexError({ code: "forbidden", message: target.error });
-    const first = await ctx.runMutation(internal.account.begin, target);
-    await ctx.runAction(internal.account.process, { user_id: target.user_id, first });
+    await ctx.runAction(internal.account.process, { user_id: target.user_id, first: target.first });
     return { success: true };
   },
 });

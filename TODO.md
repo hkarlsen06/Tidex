@@ -43,7 +43,10 @@ Each was accepted as lower risk when the migration finished.
     session. `AppCoordinator` retries after 15 seconds on the login screen and
     the next attempt refreshes GoTrue before requesting another ticket.
 - [ ] The app holds an impersonation's expiry only in memory. When the app reopens offline, the impersonation outlives its expiry.
-- [ ] A new Google or Apple Clerk user can link to an account while that account is being deleted, and survive the deletion.
+- [x] Self-service deletion now snapshots Clerk identities in the transaction
+  that starts deletion. Apple and Google sign-ins cannot link to a user with a
+  pending job. Deploy `account` and `users` together. This prevents new races
+  and cannot recover missing identities from already completed deletions.
 - [ ] A phone that stays offline for more than 30 days misses deletions whose tombstones the purge has already removed.
 - [x] `diagnostics:recordAuthEvent` counts signed-out events by install and shares
   a rolling 3,000/hour cap across all supplied ids. Changing ids can still bypass
