@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
-import { internalAction, internalMutation, internalQuery } from "./_generated/server";
+import { type ActionCtx, internalAction, internalMutation, internalQuery } from "./_generated/server";
 import {
   buildLiveActivityEndPayload,
   buildLiveActivityHeaders,
@@ -29,6 +29,7 @@ import { allowedRecipients, apnsConfigured, mayPush, sendToApns } from "./push";
 
 const MAX_ATTEMPTS = 10;
 const STALE_CLAIM_MS = 15 * 60_000;
+const DEVICES_PER_PAGE = 200;
 
 export type Snapshot = WageSnapshot & { user_id: string; job_id: string | null };
 
@@ -167,17 +168,22 @@ const fallbackEndPresentation = (shiftId: string, now: Date): LiveActivityPresen
 
 // ---------- Inputs and state changes ----------
 
-/** iOS devices that can start an activity or have one open, with their owners' shifts. */
+/**
+ * One page of the iOS devices that can start an activity or have one open, with their owners'
+ * shifts. Each device takes several reads, and Convex allows 4096 in one function, so reading
+ * every device at once would stop Live Activities for everyone as Tidex grows.
+ */
 export const inputs = internalQuery({
-  args: {},
-  handler: async (ctx) => {
+  args: { cursor: v.union(v.string(), v.null()) },
+  handler: async (ctx, { cursor }) => {
     const now = new Date();
     // Shifts from the start of the overtime week count toward the current shift's pay.
     const from = overtimeWeekStart(isoDateOffset(now, -2));
     const to = isoDateOffset(now, 2);
     const people = new Map<string, unknown>();
     const devices = [];
-    for (const d of await ctx.db.query("push_devices").collect()) {
+    const page = await ctx.db.query("push_devices").paginate({ cursor, numItems: DEVICES_PER_PAGE });
+    for (const d of page.page) {
       if (d.platform !== "ios") continue;
       const open = (
         await ctx.db
@@ -242,6 +248,8 @@ export const inputs = internalQuery({
     return {
       devices,
       people: Object.fromEntries(people) as Record<string, Person>,
+      cursor: page.continueCursor,
+      done: page.isDone,
     };
   },
 });
@@ -411,7 +419,6 @@ export const failEnd = internalMutation({
 
 // ---------- The pass ----------
 
-/** One pass of process-live-activities. crons.ts runs it at :01, :16, :31 and :46. */
 type Inputs = {
   devices: {
     id: string;
@@ -424,6 +431,20 @@ type Inputs = {
   people: Record<string, Person>;
 };
 
+/** Every page of `inputs`. */
+async function allInputs(ctx: ActionCtx): Promise<Inputs> {
+  const all: Inputs = { devices: [], people: {} };
+  let cursor: string | null = null;
+  for (;;) {
+    const page: Inputs & { cursor: string; done: boolean } = await ctx.runQuery(internal.liveActivities.inputs, { cursor });
+    all.devices.push(...page.devices);
+    Object.assign(all.people, page.people);
+    if (page.done) return all;
+    cursor = page.cursor;
+  }
+}
+
+/** One pass of process-live-activities. crons.ts runs it at :01, :16, :31 and :46. */
 export const run = internalAction({
   args: {},
   handler: async (ctx): Promise<Record<string, unknown>> => {
@@ -431,7 +452,7 @@ export const run = internalAction({
     const allowed = allowedRecipients();
     if (allowed !== "all" && allowed.size === 0) return { skipped: "APNS_RECIPIENTS is not set" };
     const now = new Date();
-    const inputs: Inputs = await ctx.runQuery(internal.liveActivities.inputs, {});
+    const inputs: Inputs = await allInputs(ctx);
     const people = inputs.people;
     const devices = inputs.devices.filter((d) => mayPush(allowed, d.user_id));
     const summary = { devices: devices.length, started: 0, ended: 0, failed: 0, waitingForUpdateToken: 0 };
