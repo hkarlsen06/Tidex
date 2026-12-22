@@ -1,6 +1,6 @@
 import type { OvertimeConfig, SupplementRule } from "./shared/payroll/types";
 import type { CatalogueVersion } from "./tariffCatalogue";
-import { supersededDefinitions, withVerifiedDailyLimit } from "./tariffCatalogue/history";
+import { type SupersededDefinition, supersededDefinitions, withVerifiedDailyLimit } from "./tariffCatalogue/history";
 
 /**
  * Keeps the agreement rules saved pay entries copied in line with the catalogue, as
@@ -12,7 +12,7 @@ type Definition = { overtime?: unknown; supplements?: unknown };
 export type UpkeepAgreement = {
   current: Pick<CatalogueVersion, "overtime" | "supplements">;
   /** Earlier definitions of the current version, corrected since. */
-  superseded: Definition[];
+  superseded: (Definition & Pick<SupersededDefinition, "only_with_current_supplements">)[];
   /** Definitions of earlier agreement periods, such as rows of the legacy `tariff_versions` table. */
   older: Definition[];
 };
@@ -42,6 +42,22 @@ export function upkeepAgreement(
   };
 }
 
+/**
+ * An earlier version as the editors should offer it: with the rules the upkeep would give an entry
+ * that copied it, so an entry the upkeep corrected still matches the version for its date.
+ */
+export function correctedVersion<T extends Definition>(
+  version: T,
+  current: Parameters<typeof upkeepAgreement>[0],
+): T {
+  const { overtime, supplements } = upkeepEntry(version, upkeepAgreement(current, [version])).set;
+  return {
+    ...version,
+    ...(supplements === undefined ? {} : { supplements }),
+    ...(overtime === undefined ? {} : { overtime: withoutMarker(overtime) }),
+  };
+}
+
 /** What the upkeep changes on one agreement entry. */
 export function upkeepEntry(entry: UpkeepEntry, agreement: UpkeepAgreement): Upkeep {
   const set: Upkeep["set"] = {};
@@ -56,7 +72,8 @@ function upkeepOvertime(
   entry: UpkeepEntry,
   agreement: UpkeepAgreement,
 ): { outcome: OvertimeOutcome; value?: OvertimeConfig } {
-  const { current, superseded, older } = agreement;
+  const { current, older } = agreement;
+  const superseded = supersededFor(entry, agreement);
   const stored = asObject(entry.overtime);
   if (stored === undefined) return { outcome: "unrecognised" };
   if (stored.followsAgreement === false) return { outcome: "user" };
@@ -97,15 +114,26 @@ function restoredOvertime(
   entry: UpkeepEntry,
   { current, superseded, older }: UpkeepAgreement,
 ): { outcome: OvertimeOutcome; value?: OvertimeConfig } {
-  const rules = asObject(entry.supplements)?.rules;
-  const agreementRules = Array.isArray(rules) ? rules.filter((rule) => asObject(rule)?.origin !== "local") : undefined;
-  const copies = (definition: Definition) => sameJSON(agreementRules, asObject(definition.supplements)?.rules);
+  const copies = copiesSupplements(entry);
   const period = [current, ...superseded].some(copies) ? current : older.find(copies);
   if (period === undefined) return { outcome: "unrecognised" };
   const overtime = asObject(period.overtime);
   if (overtime?.weeklyThresholdHours === SETUP_DEFAULT.weeklyThresholdHours) return { outcome: "unrecognised" };
   if (overtime?.enabled !== true) return { outcome: "current" };
   return { outcome: "restored", value: { ...withoutMarker(overtime), followsAgreement: true } as OvertimeConfig };
+}
+
+/** Whether the entry's supplements, without the local rules, copy a definition's. */
+function copiesSupplements(entry: UpkeepEntry): (definition: Definition) => boolean {
+  const rules = asObject(entry.supplements)?.rules;
+  const agreementRules = Array.isArray(rules) ? rules.filter((rule) => asObject(rule)?.origin !== "local") : undefined;
+  return (definition) => agreementRules !== undefined && sameJSON(agreementRules, asObject(definition.supplements)?.rules);
+}
+
+/** The superseded definitions whose overtime this entry can hold a copy of. */
+function supersededFor(entry: UpkeepEntry, { current, superseded }: UpkeepAgreement): Definition[] {
+  const inCurrentVersion = [current, ...superseded].some(copiesSupplements(entry));
+  return superseded.filter((definition) => !definition.only_with_current_supplements || inCurrentVersion);
 }
 
 /**

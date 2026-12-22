@@ -493,14 +493,15 @@ describe("local supplements that stack on an agreement supplement", () => {
     const warnings = stackingWarnings(rulesOf(stacking()));
     expect(warnings).toEqual([
       "Your own supplement (Mon, Tue, Wed, Thu, Fri 19:00-20:00, 30 kr/h) is paid on top of the agreement's supplement for the same hours " +
-        "(Mon, Tue, Wed, Thu, Fri 18:00-21:00, 22 kr/h). Both are paid, so check that your employer pays both.",
+        "(Mon, Tue, Wed, Thu, Fri 18:00-21:00, 22 kr/h; certain dates 00:00-24:00, 115 kr/h; certain dates 13:15-24:00, 100%). Both are paid, so check that your employer pays both.",
     ]);
   });
 
   test("a local rule that competes with the agreement's, or lies elsewhere, gives none", () => {
     expect(stackingWarnings(rulesOf(newPay({ tariff_type_id: "hk_retail", tariff_level: 1, local_supplements: [evening] })))).toEqual([]);
     const night = { days: [1, 2, 3, 4, 5], from: "00:00", to: "06:00", amount: 110, adds_on_top: true };
-    expect(stackingWarnings(rulesOf(newPay({ tariff_type_id: "hk_retail", tariff_level: 1, local_supplements: [night] })))).toEqual([]);
+    // Retail pays whole red days, which a night rule meets. Butikkoverenskomsten pays nothing at night.
+    expect(stackingWarnings(rulesOf(newPay({ tariff_type_id: "butikk_nho", tariff_level: 1, local_supplements: [night] })))).toEqual([]);
   });
 
   test("the pay view in the overview lists them, and a view without any has no warnings key", () => {

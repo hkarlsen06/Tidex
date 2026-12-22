@@ -16,7 +16,8 @@ const USER = "00000000-0000-4000-8000-000000000001";
 const JOB = "00000000-0000-4000-8000-000000000002";
 const SNAPSHOT = "00000000-0000-4000-8000-000000000003";
 const EXCLUDED = ["00000000-0000-4000-8000-0000000000ff"];
-const retail = tariffCatalogue.find((entry) => entry.type.id === "hk_retail")!.version;
+const version = (id: string) => tariffCatalogue.find((entry) => entry.type.id === id)!.version;
+const retail = version("hk_retail");
 
 const local = (extra: Partial<SupplementRule>): SupplementRule => ({
   days: [1, 2, 3, 4, 5],
@@ -27,7 +28,7 @@ const local = (extra: Partial<SupplementRule>): SupplementRule => ({
   ...extra,
 });
 
-async function proposalFor(localRules: SupplementRule[], overtime: unknown = retail.overtime ?? { enabled: false }) {
+async function proposalFor(localRules: SupplementRule[], overtime?: unknown, agreement = retail) {
   const t = convexTest(schema, modules);
   const now = "2026-12-15T00:00:00.000Z";
   await t.run(async (ctx) => {
@@ -46,11 +47,11 @@ async function proposalFor(localRules: SupplementRule[], overtime: unknown = ret
       id: SNAPSHOT,
       user_id: USER,
       job_id: JOB,
-      hourly_wage: retail.rates["1"]!,
+      hourly_wage: agreement.rates["1"]!,
       wage_level: 1,
-      tariff_type_id: "hk_retail",
-      supplements: { rules: [...retail.supplements.rules, ...localRules] },
-      overtime,
+      tariff_type_id: agreement.tariff_type_id,
+      supplements: { rules: [...agreement.supplements.rules, ...localRules] },
+      overtime: overtime ?? agreement.overtime,
       updated_at: now,
       revision: 1,
     });
@@ -59,7 +60,7 @@ async function proposalFor(localRules: SupplementRule[], overtime: unknown = ret
     job_id: JOB,
     expected_snapshot_id: SNAPSHOT,
     expected_revision: 1,
-    from_date: retail.effective_date,
+    from_date: agreement.effective_date,
     exclude_user_ids: EXCLUDED,
   });
 }
@@ -69,14 +70,17 @@ test("a proposal asks for review of a kept local rule that stacks on a proposed 
   const stacking = proposal.requires_review.filter((item) => item.startsWith("Local supplement"));
   expect(stacking).toEqual([
     "Local supplement (Mon, Tue, Wed, Thu, Fri 19:00-20:00, 30 kr/h) would be paid on top of the proposed agreement supplement for the same hours " +
-      "(Mon, Tue, Wed, Thu, Fri 18:00-21:00, 22 kr/h). Ask the user whether their employer pays both.",
+      "(Mon, Tue, Wed, Thu, Fri 18:00-21:00, 22 kr/h; certain dates 00:00-24:00, 115 kr/h; certain dates 13:15-24:00, 100%). Ask the user whether their employer pays both.",
   ]);
   expect(proposal.changes.local_rules_kept).toBe(1);
 });
 
 test("a local rule that competes with the agreement's or lies elsewhere adds no review item", async () => {
-  const proposal = await proposalFor([local({}), local({ from: "00:00", to: "06:00", stackingGroup: "add-on:22222222-2222-4222-8222-222222222222" })]);
-  expect(proposal.requires_review.some((item) => item.startsWith("Local supplement"))).toBe(false);
+  const elsewhere = local({ from: "00:00", to: "06:00", stackingGroup: "add-on:22222222-2222-4222-8222-222222222222" });
+  // Butikkoverenskomsten pays nothing at night, where retail pays whole red days.
+  for (const proposal of [await proposalFor([local({})]), await proposalFor([local({}), elsewhere], undefined, version("butikk_nho"))]) {
+    expect(proposal.requires_review.some((item) => item.startsWith("Local supplement"))).toBe(false);
+  }
 });
 
 test("a proposal keeps overtime the user changed and marks the agreement's own", async () => {

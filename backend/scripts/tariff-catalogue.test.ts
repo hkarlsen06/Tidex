@@ -151,9 +151,41 @@ describe("reviewed catalogue payroll outcomes", () => {
       expect(tenHours(id)).toBe(0);
     }
   });
-  test("HK pays a part-timer's Christmas Eve evening as ordinary UB", () => {
-    expect(supplement("hk_retail", "2026-12-24", "18:00", "19:00")).toBe(22);
-    expect(supplement("hk_retail", "2026-12-24", "13:00", "14:00")).toBe(0);
+  test("HK pays all work after 13:15 on the eves 100%, without evening or weekend pay", () => {
+    const level1 = entry("hk_retail").version.rates["1"];
+    expect(ordinaryGross("hk_retail", "2026-12-24", "10:00", "16:00")).toBeCloseTo(6 * level1 + 2.75 * level1, 2);
+    expect(supplement("hk_retail", "2026-12-24", "18:00", "19:00")).toBeCloseTo(level1, 8);
+    expect(supplement("hk_retail", "2026-12-24", "12:00", "13:15")).toBe(0);
+    // Whit Eve 2027 is a Saturday, and Christmas Eve 2028 a Sunday, which pays 115 until 13:15.
+    expect(supplement("hk_retail", "2027-05-15", "13:00", "14:00")).toBeCloseTo(0.25 * 45 + 0.75 * level1, 8);
+    expect(ordinaryGross("hk_retail", "2028-12-24", "13:00", "14:00")).toBeCloseTo(level1 + 0.25 * 115 + 0.75 * level1, 2);
+    // Easter Eve is an ordinary Saturday, and the day before a red day an ordinary weekday.
+    expect(supplement("hk_retail", "2027-03-27", "13:00", "15:00")).toBe(90);
+    expect(supplement("hk_retail", "2026-12-23", "18:00", "19:00")).toBe(22);
+  });
+  test("HK overtime after 13:15 on the eves is 100%, the same as other work then", () => {
+    const level1 = entry("hk_retail").version.rates["1"];
+    // The tenth hour falls after 13:15 on Christmas Eve and on an ordinary Wednesday.
+    const last = (date: string) => overtimeOutcome("hk_retail", date, "06:00", "16:00", 1, true).wagePeriods.at(-1)?.totalRate;
+    expect(last("2026-12-24")).toBeCloseTo(2 * level1, 8);
+    expect(last("2026-12-23")).toBeCloseTo(1.5 * level1, 8);
+    // Before 13:15 overtime keeps its weekday rate.
+    const morning = overtimeOutcome("hk_retail", "2026-12-24", "09:00", "13:00");
+    expect(morning.wagePeriods.at(-1)?.totalRate).toBeCloseTo(1.5 * level1, 8);
+  });
+  test("HK pays the Sunday rate on the red days Virke's guidance names", () => {
+    const red = ["2026-12-25", "2026-12-26", "2027-01-01", "2027-03-25", "2027-03-26", "2027-03-28", "2027-03-29", "2027-05-01", "2027-05-17"];
+    for (const date of red) expect([date, supplement("hk_retail", date, "10:00", "18:00")]).toEqual([date, 8 * 115]);
+    // The Sunday rate replaces evening and Saturday pay.
+    expect(supplement("hk_retail", "2026-12-26", "18:00", "20:00")).toBe(230);
+    // A New Year's Eve night keeps 100% until midnight.
+    expect(supplement("hk_retail", "2026-12-31", "22:00", "02:00")).toBeCloseTo(2 * entry("hk_retail").version.rates["1"] + 2 * 115, 8);
+    // Ascension Day and Whit Monday have no source. In 2027 Whit Monday is 17 May, which has.
+    for (const date of ["2027-05-06", "2026-05-25", "2028-06-05"]) expect(supplement("hk_retail", date, "10:00", "18:00")).toBe(0);
+    // Overtime on a red day is 100% without the Sunday rate.
+    const overtime = overtimeOutcome("hk_retail", "2026-12-25", "08:00", "20:00", 1, true);
+    expect(overtime.overtimeMinutes).toBe(180);
+    expect(overtime.wagePeriods.at(-1)?.totalRate).toBeCloseTo(2 * entry("hk_retail").version.rates["1"], 8);
   });
   test("kiosk pays 45 kr from 21:00 Monday to Saturday and 110 kr for every hour from midnight to 06:00", () => {
     // Tuesday 8 and Saturday 12 December 2026: no early evening or Saturday afternoon pay.
@@ -412,6 +444,7 @@ describe("catalogue stacking groups", () => {
   // before overtime. Captured from the catalogue before Handel's eve rules got a group.
   // Handel's Christmas Eve shift since gained two hours of evening UB, 44.00.
   // Butikk's Christmas Eve shift since pays 100% overtime from 13:00.
+  // HK's Christmas Day shift since pays the Sunday rate, and its Christmas Eve shift 100% from 13:15.
   const shifts: [string, string, string][] = [
     ["2026-11-09", "17:00", "23:00"],
     ["2026-11-14", "12:00", "20:00"],
@@ -421,7 +454,7 @@ describe("catalogue stacking groups", () => {
     ["2026-12-24", "12:00", "20:00"],
   ];
   const pinnedPay: [string, ...number[]][] = [
-    ["hk_retail", 1326.24, 2035.32, 1240.16, 1650.32, 1560.32, 1604.32, 2242.96, 2242.96],
+    ["hk_retail", 1326.24, 2035.32, 1240.16, 1650.32, 2480.32, 2876.84, 2242.96, 2901.22],
     ["renhold_allmenngjort", 1541.74, 1978.32, 989.16, 2210.32, 1978.32, 1978.32, 2670.73, 2670.73],
     ["riksavtalen_hotel", 1324.92, 1911.44, 987.24, 2103.74, 3444.64, 2798.77, 2664.96, 3552.29],
     ["riksavtalen_guard_375", 1324.92, 1911.44, 987.24, 2019.14, 3444.64, 2798.77, 2664.96, 3552.29],

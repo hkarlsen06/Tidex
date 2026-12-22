@@ -104,7 +104,12 @@ describe("the server keeps a wage addition only where it describes the wage", ()
 
   test("an older build pulls an entry with an addition", async () => {
     const { insert, device } = await seed();
-    await insert(agreementEntry());
+    // Dated rules need a newer build on their own, so this entry has none.
+    const undated = <T extends { dates?: string[] | null }>(rules: T[]) => rules.filter((rule) => rule.dates == null);
+    await insert(agreementEntry({
+      supplements: { rules: undated(retail.supplements.rules) },
+      overtime: { ...retail.overtime, rules: undated(retail.overtime.rules), followsAgreement: true },
+    }));
     const page = await device.query(api.sync.pull, { table: "wage_snapshots", after: 0 });
     expect(page.rows).toHaveLength(1);
     expect(page.rows[0]).toMatchObject({ hourly_wage: 290.14, wage_addition: 18.5 });

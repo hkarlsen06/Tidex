@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { api, internal } from "../convex/_generated/api";
-import { upkeepAgreement, upkeepEntry } from "../convex/lib/agreementUpkeep";
+import { correctedVersion, upkeepAgreement, upkeepEntry } from "../convex/lib/agreementUpkeep";
 import { tariffCatalogue } from "../convex/lib/tariffCatalogue";
 import { supersededDefinitions, withVerifiedDailyLimit } from "../convex/lib/tariffCatalogue/history";
 import type { OvertimeConfig, SupplementRule } from "../convex/lib/shared/payroll/types";
@@ -12,13 +12,15 @@ const retail = version("hk_retail");
 const handel = version("handel_nho");
 const retailOvertime = retail.overtime as OvertimeConfig;
 const { dailyThresholdHours: _daily, dailyThresholdFrom: _from, ...retailWithoutDaily } = retailOvertime;
+/** The rules without retail's holiday rules, which older copies don't have. */
+const undated = <R extends { dates?: string[] | null }>(rules: R[]) => rules.filter((rule) => rule.dates == null);
 
 // What the 2026-06-29 migration saved on HK entries before the catalogue: Sunday overtime also
 // marked as applying on holidays, and no retainSupplements key.
 const legacyRetailOvertime = {
   enabled: true,
   weeklyThresholdHours: 37.5,
-  rules: retailOvertime.rules.map((rule) => (rule.days.length === 1 && rule.days[0] === 7 ? { ...rule, appliesOnHolidays: true } : rule)),
+  rules: undated(retailOvertime.rules).map((rule) => (rule.days.length === 1 && rule.days[0] === 7 ? { ...rule, appliesOnHolidays: true } : rule)),
 };
 const nightRule: SupplementRule = { days: [1, 2, 3, 4, 5, 6, 7], from: "00:00", to: "06:00", rate: 110, origin: "local" };
 
@@ -156,7 +158,48 @@ const OTHERS = "00000000-0000-4000-8000-000000000036";
 const now = "2026-12-15T00:00:00.000Z";
 
 // Supplements before the 2024 increase, as the legacy tariff_versions row holds them.
-const legacySupplements = { rules: retail.supplements.rules.map((rule) => ({ ...rule, rate: rule.rate! - 2 })) };
+const legacySupplements = { rules: undated(retail.supplements.rules).map((rule) => ({ ...rule, rate: rule.rate! - 2 })) };
+
+// Copies saved before retail's holiday rules: what the November catalogue shipped, and the
+// database's June 2026 version, whose overtime the 2024 version shares.
+const novemberOvertime = { ...retailOvertime, rules: undated(retailOvertime.rules) };
+const juneOvertime = legacyRetailOvertime;
+const plainSupplements = { rules: undated(retail.supplements.rules) };
+const daily = { dailyThresholdHours: 9, dailyThresholdFrom: "2016-04-01" };
+
+describe("retail's holiday rules", () => {
+  const june = { effective_date: "2026-06-01", rates: { "1": 195.04 }, overtime: juneOvertime, supplements: plainSupplements };
+  const earlier = { effective_date: "2024-04-01", rates: { "1": 190 }, overtime: juneOvertime, supplements: legacySupplements };
+  const agreement = upkeepAgreement(retail, [june, earlier]);
+
+  test("reach every copy of the 2026 version and keep local rules", () => {
+    for (const overtime of [
+      novemberOvertime,
+      { ...novemberOvertime, followsAgreement: true },
+      juneOvertime,
+      // What an earlier upkeep run made of a June copy.
+      { ...juneOvertime, ...daily, followsAgreement: true },
+    ]) {
+      const entry = { overtime, supplements: { rules: [...plainSupplements.rules, nightRule] } };
+      const { set } = upkeepEntry(entry, agreement);
+      expect(set.overtime).toEqual({ ...retailOvertime, followsAgreement: true });
+      expect(set.supplements).toEqual({ rules: [...retail.supplements.rules, nightRule] });
+      expect(upkeepEntry(set, agreement).set).toEqual({});
+    }
+  });
+
+  test("leave an earlier period's copy and the user's own overtime as they are", () => {
+    const old = { overtime: { ...juneOvertime, ...daily, followsAgreement: true }, supplements: legacySupplements };
+    expect(upkeepEntry(old, agreement)).toMatchObject({ overtime: "current", supplements: "earlier_period", set: {} });
+    const own = { overtime: { ...novemberOvertime, weeklyThresholdHours: 35, followsAgreement: false }, supplements: plainSupplements };
+    expect(upkeepEntry(own, agreement).set).toEqual({ supplements: retail.supplements });
+  });
+
+  test("are in the June version the editors compare with, and not in the 2024 one", () => {
+    expect(correctedVersion(june, retail)).toEqual({ ...june, overtime: retailOvertime, supplements: retail.supplements });
+    expect(correctedVersion(earlier, retail)).toEqual({ ...earlier, overtime: { ...juneOvertime, ...daily } });
+  });
+});
 
 type T = ReturnType<typeof convexTest>;
 
@@ -373,6 +416,23 @@ describe("the nightly run", () => {
     const restored = (await state(t)).snapshots[OTHERS]!;
     expect(restored.overtime).toEqual({ ...retailOvertime, followsAgreement: true });
     expect(restored.hourly_wage).toBe(235);
+  });
+
+  test("a corrected retail entry waits for a build that sends a payroll revision", async () => {
+    const t = await seed();
+    const device = t.withIdentity({ subject: "user_b", sid: "sess_b" });
+    const pulled = async (payroll_revision?: string) =>
+      (await device.query(api.sync.pull, { table: "wage_snapshots", after: 0, payroll_revision })).rows.map((row) => row.id);
+    await t.run(async (ctx) => {
+      const row = (await ctx.db.query("wage_snapshots").withIndex("by_uuid", (q) => q.eq("id", OTHERS)).unique())!;
+      await ctx.db.patch(row._id, { overtime: { ...novemberOvertime, followsAgreement: true }, supplements: plainSupplements });
+    });
+    expect(await pulled()).toEqual([OTHERS]);
+    setUsers("all");
+    await t.mutation(internal.agreementUpkeep.run, {});
+    expect((await state(t)).snapshots[OTHERS]!.supplements).toEqual(retail.supplements);
+    expect(await pulled()).toEqual([]);
+    expect(await pulled("2026-11")).toEqual([OTHERS]);
   });
 
   test("a rerun finishes a run that stopped partway, and two runs at once write each entry once", async () => {

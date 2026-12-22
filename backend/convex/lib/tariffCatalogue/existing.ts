@@ -8,6 +8,7 @@ import {
   holidayDates,
   holidayRules,
   minimumSource,
+  overtimeRule,
   scopeEn,
   scopeNb,
   standardOvertime,
@@ -19,14 +20,32 @@ import {
 
 const hkSource =
   "https://www.virke.no/tariff-og-lonn/finn-tariffavtale/landsoverenskomsten-hk/";
-export const hkRules: SupplementRule[] = [
+/** Ordinary time ends at 13:15 on these days (section 2.17), so all later work is 100% overtime. */
+const hkEves = calendars.flatMap((c) => [c.christmasEve, c.newYearEve, c.whitEve]);
+/**
+ * The red days Virke's guidance gives the Sunday rate: 25 and 26 December, 1 January, the Easter
+ * holidays, and 1 and 17 May. No source says so for Ascension Day and Whit Monday.
+ */
+const hkRedDays = calendars.flatMap((c) =>
+  c.holidays.filter(
+    (date) =>
+      /-05-(01|17)$/.test(date) ||
+      (date !== dateOffset(c.easter, 39) && date !== dateOffset(c.easter, 50)),
+  ),
+);
+const hkRules: SupplementRule[] = [
   { days: weekdays, from: "18:00", to: "21:00", rate: 22 },
   { days: weekdays, from: "21:00", to: "24:00", rate: 45 },
   { days: [6], from: "13:00", to: "15:00", rate: 45 },
   { days: [6], from: "15:00", to: "18:00", rate: 55 },
   { days: [6], from: "18:00", to: "24:00", rate: 110 },
   { days: [7], from: "00:00", to: "24:00", rate: 115 },
+  { days: allDays, dates: hkRedDays, from: "00:00", to: "24:00", rate: 115 },
+  // One group with the rules above, so the 100% replaces evening, Saturday and Sunday pay.
+  datedPercent(hkEves, "13:15", "24:00", 100),
 ];
+const hkOvertime = standardOvertime(37.5, "08:00");
+hkOvertime.rules.push({ ...overtimeRule(allDays, "13:15", "24:00", 100), dates: hkEves });
 export const existingTariffs: CatalogueEntry[] = [
   tariff({
     id: "hk_retail",
@@ -36,6 +55,7 @@ export const existingTariffs: CatalogueEntry[] = [
     source: hkSource,
     sources: [
       "https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/landsoverenskomsten-hk/landsoverenskomsten-2026-2028-virke-hk2.pdf",
+      "https://www.virke.no/arbeidsgiverstotte/arbeidstid-overtid/helligdager/",
     ],
     categories: [
       [-1, "Under 16", "Under 16 år", 136.41],
@@ -51,11 +71,11 @@ export const existingTariffs: CatalogueEntry[] = [
     ],
     rules: hkRules,
     // The Landsoverenskomst has had the 9-hour rule since at least 2016-2018 (section 3.1).
-    overtime: { ...standardOvertime(37.5, "08:00"), dailyThresholdHours: 9, dailyThresholdFrom: "2016-04-01" },
+    overtime: { ...hkOvertime, dailyThresholdHours: 9, dailyThresholdFrom: "2016-04-01" },
     noteEn:
-      "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. Overtime starts after 9 hours in a day or 37.5 hours in a week. With a written averaging agreement a day can be 10 hours, so change the daily limit. On Christmas Eve, New Year's Eve and Whit Saturday ordinary time ends at 13:15. Full-time staff are paid 100% overtime after that, but Tidex can't tell who works full time, so no eve pay is added.",
+      "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. Overtime starts after 9 hours in a day or 37.5 hours in a week. With a written averaging agreement a day can be 10 hours, so change the daily limit. Work after 13:15 on Christmas Eve, New Year's Eve and Whit Saturday is paid as 100% overtime, without evening or weekend pay. Christmas Day, Boxing Day, New Year's Day, the Easter holidays, 1 May and 17 May pay the Sunday rate. Tidex adds nothing on Ascension Day or Whit Monday, because no source settles it. If your payslip has Sunday pay on those days, add it as a local supplement.",
     noteNb:
-      "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Med skriftlig avtale om gjennomsnittsberegning kan en dag være 10 timer, så endre dagsgrensen. Julaften, nyttårsaften og pinseaften slutter ordinær arbeidstid kl. 13.15. Heltidsansatte får 100 % overtid etter det, men Tidex vet ikke hvem som jobber heltid, så det legges ikke til aftentillegg.",
+      "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Med skriftlig avtale om gjennomsnittsberegning kan en dag være 10 timer, så endre dagsgrensen. Arbeid etter kl. 13.15 julaften, nyttårsaften og pinseaften betales som overtid med 100 %, uten kvelds- eller helgetillegg. 1. og 2. juledag, 1. nyttårsdag, helligdagene i påsken, 1. mai og 17. mai gir søndagstillegg. Tidex legger ikke til noe på Kristi himmelfartsdag eller 2. pinsedag, fordi ingen kilde avklarer det. Har du søndagstillegg på lønnsslippen de dagene, legger du det til som et lokalt tillegg.",
   }),
   tariff({
     id: "bygg_allmenngjort",

@@ -1278,6 +1278,44 @@ function wageAdditionScenario(): Scenario {
   };
 }
 
+/** Retail over Christmas: eves after 13:15, red days on a weekday and a Saturday, and overtime on both. */
+function retailHolidayScenario(): Scenario {
+  const shop = uuid(1301);
+  const retail = agreement("hk_retail");
+  return {
+    name: "retail pays 100% after 13:15 on the eves and the Sunday rate on red days",
+    user_settings: { theme: "system", payroll_day: 20 },
+    jobs: stored([{ id: shop, name: "Butikk", currency: "kr", is_default: true, sort_order: 0 }]),
+    wage_snapshots: stored([
+      {
+        id: uuid(1311),
+        job_id: shop,
+        hourly_wage: 195.04,
+        wage_level: 1,
+        tariff_type_id: "hk_retail",
+        supplements: { rules: retail.rules },
+        overtime: { ...retail.overtime, followsAgreement: true },
+        tax_enabled: false,
+        break_enabled: false,
+      },
+    ]),
+    user_shifts: stored([
+      // The tenth hour is overtime at 100%, like the ordinary hours after 13:15.
+      { id: uuid(1321), job_id: shop, shift_date: "2026-12-24", start_time: "06:00", end_time: "16:00" },
+      { id: uuid(1322), job_id: shop, shift_date: "2026-12-25", start_time: "08:00", end_time: "20:00" },
+      { id: uuid(1323), job_id: shop, shift_date: "2026-12-26", start_time: "10:00", end_time: "18:00" },
+      // New Year's Eve into New Year's Day.
+      { id: uuid(1324), job_id: shop, shift_date: "2026-12-31", start_time: "20:00", end_time: "03:00" },
+    ]),
+    recurring_shifts: [],
+    payroll_adjustments: [],
+    months: [{ year: 2026, month: 12 }],
+    statsMonths: [],
+    payoutMonths: [],
+    adjustmentCases: [],
+  };
+}
+
 export function buildPayEngineVectors() {
   const now = new Date(NOW);
   return {
@@ -1297,6 +1335,7 @@ export function buildPayEngineVectors() {
       wholeDayRuleScenario(),
       stackedSupplementsScenario(),
       wageAdditionScenario(),
+      retailHolidayScenario(),
       roundingScenario(),
     ].map((scenario) => scenarioVector(scenario, now)),
   };

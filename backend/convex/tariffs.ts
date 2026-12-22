@@ -5,7 +5,7 @@ import {
   requireCatalogueRevision,
   tariffCatalogue,
 } from "./lib/tariffCatalogue";
-import { withVerifiedDailyLimit } from "./lib/tariffCatalogue/history";
+import { correctedVersion } from "./lib/agreementUpkeep";
 
 export const types = query({
   args: { catalogue_revision: v.optional(v.string()) },
@@ -60,12 +60,12 @@ export const versions = query({
     );
     if (!entry)
       throw new ConvexError("Unsupported tariff in this catalogue revision");
-    // Editors compare an entry with the version for its date, so an earlier version carries the
-    // daily limit the agreement upkeep adds to entries from that period.
+    // Editors compare an entry with the version for its date, so an earlier version carries what
+    // the agreement upkeep writes on entries from that period.
     const historical = legacy
       .filter((row) => row.effective_date < entry.version.effective_date)
       .map((row) => ({
-        ...withVerifiedDailyLimit(row, entry.version),
+        ...correctedVersion(row, entry.version),
         categories: entry.version.categories.filter((category) =>
           Object.hasOwn(row.rates, String(category.level)),
         ),

@@ -12,6 +12,11 @@ export type SupersededDefinition = {
   replaced_on: string;
   overtime?: OvertimeConfig;
   supplements?: { rules: SupplementRule[] };
+  /**
+   * Set when an earlier period had the same overtime. A copy then counts as this one only on an
+   * entry whose supplements copy the current version.
+   */
+  only_with_current_supplements?: true;
 };
 
 const retailOvertime = [
@@ -27,6 +32,17 @@ const handelEasterSaturdays = ["2026-04-04", "2027-03-27", "2028-04-15"];
 const handelEveRules: SupplementRule[] = [
   { days: allDays, dates: handelEves, from: "13:15", to: "24:00", percent: 100 },
   { days: allDays, dates: handelEasterSaturdays, from: "00:00", to: "24:00", percent: 100 },
+];
+
+const HK_RETAIL_HOLIDAYS_ON = "2026-12-22";
+const hkDailyLimit = { dailyThresholdHours: 9, dailyThresholdFrom: "2016-04-01" };
+const hkRulesBeforeHolidays: SupplementRule[] = [
+  { days: [1, 2, 3, 4, 5], from: "18:00", to: "21:00", rate: 22 },
+  { days: [1, 2, 3, 4, 5], from: "21:00", to: "24:00", rate: 45 },
+  { days: [6], from: "13:00", to: "15:00", rate: 45 },
+  { days: [6], from: "15:00", to: "18:00", rate: 55 },
+  { days: [6], from: "18:00", to: "24:00", rate: 110 },
+  { days: [7], from: "00:00", to: "24:00", rate: 115 },
 ];
 
 export const supersededDefinitions: SupersededDefinition[] = [
@@ -89,6 +105,26 @@ export const supersededDefinitions: SupersededDefinition[] = [
         { days: [6], from: "16:00", to: "24:00", rate: 84 },
       ],
     },
+  },
+  {
+    // Work after 13:15 on the eves is 100% overtime, and red days pay the Sunday rate.
+    tariff_type_id: "hk_retail",
+    replaced_on: HK_RETAIL_HOLIDAYS_ON,
+    overtime: { enabled: true, weeklyThresholdHours: 37.5, retainSupplements: false, rules: retailOvertime, ...hkDailyLimit },
+    supplements: { rules: hkRulesBeforeHolidays },
+  },
+  {
+    // The database's June 2026 row, whose rates and supplements are the current version's. Its
+    // overtime, with Sunday also marked as a holiday, is the 2024 row's too.
+    tariff_type_id: "hk_retail",
+    replaced_on: HK_RETAIL_HOLIDAYS_ON,
+    overtime: {
+      enabled: true,
+      weeklyThresholdHours: 37.5,
+      rules: retailOvertime.map((rule) => (rule.days.length === 1 ? { ...rule, appliesOnHolidays: true } : rule)),
+      ...hkDailyLimit,
+    },
+    only_with_current_supplements: true,
   },
 ];
 

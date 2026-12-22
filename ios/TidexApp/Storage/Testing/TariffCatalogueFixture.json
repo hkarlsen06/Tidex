@@ -5,7 +5,7 @@
       "display_name": "Butikk, HK–Virke (Coop, Kiwi, Bunnpris m.fl.)",
       "display_name_en": "Retail, HK–Virke (Coop, Kiwi, Bunnpris and others)",
       "display_name_nb": "Butikk, HK–Virke (Coop, Kiwi, Bunnpris m.fl.)",
-      "description": "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Med skriftlig avtale om gjennomsnittsberegning kan en dag være 10 timer, så endre dagsgrensen. Julaften, nyttårsaften og pinseaften slutter ordinær arbeidstid kl. 13.15. Heltidsansatte får 100 % overtid etter det, men Tidex vet ikke hvem som jobber heltid, så det legges ikke til aftentillegg.",
+      "description": "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Med skriftlig avtale om gjennomsnittsberegning kan en dag være 10 timer, så endre dagsgrensen. Arbeid etter kl. 13.15 julaften, nyttårsaften og pinseaften betales som overtid med 100 %, uten kvelds- eller helgetillegg. 1. og 2. juledag, 1. nyttårsdag, helligdagene i påsken, 1. mai og 17. mai gir søndagstillegg. Tidex legger ikke til noe på Kristi himmelfartsdag eller 2. pinsedag, fordi ingen kilde avklarer det. Har du søndagstillegg på lønnsslippen de dagene, legger du det til som et lokalt tillegg.",
       "country": "NO",
       "is_default": true,
       "presentation": {
@@ -1970,6 +1970,78 @@
             "from": "00:00",
             "to": "24:00",
             "rate": 115
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "dates": [
+              "2026-01-01",
+              "2026-04-02",
+              "2026-04-03",
+              "2026-04-05",
+              "2026-04-06",
+              "2026-05-01",
+              "2026-05-17",
+              "2026-05-24",
+              "2026-12-25",
+              "2026-12-26",
+              "2027-01-01",
+              "2027-03-25",
+              "2027-03-26",
+              "2027-03-28",
+              "2027-03-29",
+              "2027-05-01",
+              "2027-05-16",
+              "2027-05-17",
+              "2027-05-17",
+              "2027-12-25",
+              "2027-12-26",
+              "2028-01-01",
+              "2028-04-13",
+              "2028-04-14",
+              "2028-04-16",
+              "2028-04-17",
+              "2028-05-01",
+              "2028-05-17",
+              "2028-06-04",
+              "2028-12-25",
+              "2028-12-26"
+            ],
+            "from": "00:00",
+            "to": "24:00",
+            "rate": 115
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "dates": [
+              "2026-12-24",
+              "2026-12-31",
+              "2026-05-23",
+              "2027-12-24",
+              "2027-12-31",
+              "2027-05-15",
+              "2028-12-24",
+              "2028-12-31",
+              "2028-06-03"
+            ],
+            "from": "13:15",
+            "to": "24:00",
+            "percent": 100
           }
         ]
       },
@@ -2043,6 +2115,32 @@
             "to": "24:00",
             "percent": 100,
             "appliesOnHolidays": true
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "13:15",
+            "to": "24:00",
+            "percent": 100,
+            "appliesOnHolidays": false,
+            "dates": [
+              "2026-12-24",
+              "2026-12-31",
+              "2026-05-23",
+              "2027-12-24",
+              "2027-12-31",
+              "2027-05-15",
+              "2028-12-24",
+              "2028-12-31",
+              "2028-06-03"
+            ]
           }
         ],
         "dailyThresholdHours": 9,
@@ -2051,15 +2149,16 @@
       "source_url": "https://www.virke.no/tariff-og-lonn/finn-tariffavtale/landsoverenskomsten-hk/",
       "source_urls": [
         "https://www.virke.no/tariff-og-lonn/finn-tariffavtale/landsoverenskomsten-hk/",
-        "https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/landsoverenskomsten-hk/landsoverenskomsten-2026-2028-virke-hk2.pdf"
+        "https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/landsoverenskomsten-hk/landsoverenskomsten-2026-2028-virke-hk2.pdf",
+        "https://www.virke.no/arbeidsgiverstotte/arbeidstid-overtid/helligdager/"
       ],
       "verified_on": "2026-12-01",
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. Overtime starts after 9 hours in a day or 37.5 hours in a week. With a written averaging agreement a day can be 10 hours, so change the daily limit. On Christmas Eve, New Year's Eve and Whit Saturday ordinary time ends at 13:15. Full-time staff are paid 100% overtime after that, but Tidex can't tell who works full time, so no eve pay is added.",
-      "coverage_note_en": "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. Overtime starts after 9 hours in a day or 37.5 hours in a week. With a written averaging agreement a day can be 10 hours, so change the daily limit. On Christmas Eve, New Year's Eve and Whit Saturday ordinary time ends at 13:15. Full-time staff are paid 100% overtime after that, but Tidex can't tell who works full time, so no eve pay is added.",
-      "coverage_note_nb": "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Med skriftlig avtale om gjennomsnittsberegning kan en dag være 10 timer, så endre dagsgrensen. Julaften, nyttårsaften og pinseaften slutter ordinær arbeidstid kl. 13.15. Heltidsansatte får 100 % overtid etter det, men Tidex vet ikke hvem som jobber heltid, så det legges ikke til aftentillegg."
+      "coverage_note": "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. Overtime starts after 9 hours in a day or 37.5 hours in a week. With a written averaging agreement a day can be 10 hours, so change the daily limit. Work after 13:15 on Christmas Eve, New Year's Eve and Whit Saturday is paid as 100% overtime, without evening or weekend pay. Christmas Day, Boxing Day, New Year's Day, the Easter holidays, 1 May and 17 May pay the Sunday rate. Tidex adds nothing on Ascension Day or Whit Monday, because no source settles it. If your payslip has Sunday pay on those days, add it as a local supplement.",
+      "coverage_note_en": "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. Overtime starts after 9 hours in a day or 37.5 hours in a week. With a written averaging agreement a day can be 10 hours, so change the daily limit. Work after 13:15 on Christmas Eve, New Year's Eve and Whit Saturday is paid as 100% overtime, without evening or weekend pay. Christmas Day, Boxing Day, New Year's Day, the Easter holidays, 1 May and 17 May pay the Sunday rate. Tidex adds nothing on Ascension Day or Whit Monday, because no source settles it. If your payslip has Sunday pay on those days, add it as a local supplement.",
+      "coverage_note_nb": "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Med skriftlig avtale om gjennomsnittsberegning kan en dag være 10 timer, så endre dagsgrensen. Arbeid etter kl. 13.15 julaften, nyttårsaften og pinseaften betales som overtid med 100 %, uten kvelds- eller helgetillegg. 1. og 2. juledag, 1. nyttårsdag, helligdagene i påsken, 1. mai og 17. mai gir søndagstillegg. Tidex legger ikke til noe på Kristi himmelfartsdag eller 2. pinsedag, fordi ingen kilde avklarer det. Har du søndagstillegg på lønnsslippen de dagene, legger du det til som et lokalt tillegg."
     },
     {
       "id": "catalogue:2026-11:bygg_allmenngjort",

@@ -480,10 +480,12 @@ function supplementView(rule: SupplementRule) {
   };
 }
 
-/** "Mon, Tue 18:00-21:00, 22 kr/h". */
+/** "Mon, Tue 18:00-21:00, 22 kr/h", or "certain dates 00:00-24:00, 115 kr/h" for a rule with dates. */
 export function supplementLabel(rule: SupplementRule) {
   const days =
-    new Set(rule.days).size === 7
+    rule.dates != null
+      ? "certain dates"
+      : new Set(rule.days).size === 7
       ? "every day"
       : [...rule.days]
           .sort((a, b) => a - b)
