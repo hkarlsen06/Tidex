@@ -1,3 +1,4 @@
+import { rowForBuild } from "./lib/olderBuilds";
 import { PAYROLL_REVISION, requirePayrollRevision, supportsFixedBreaks, supportsPayroll } from "./lib/payrollCompatibility";
 import { ConvexError, type ObjectType, v } from "convex/values";
 import { internal } from "./_generated/api";
@@ -157,14 +158,15 @@ export async function sharedSchedule(
 
   const shiftRows = rawShifts
     .filter((s) => s.deleted_at === undefined)
+    .map((s) => rowForBuild(payrollRevision, s))
     .sort(
       (a, b) =>
         a.shift_date.localeCompare(b.shift_date) ||
         a.start_time.localeCompare(b.start_time) ||
         a.id.localeCompare(b.id),
     );
-  const recurringRows = [...rawRecurring].sort((a, b) => a.id.localeCompare(b.id));
-  const wageRows = [...rawWages].sort(
+  const recurringRows = rawRecurring.map((r) => rowForBuild(payrollRevision, r)).sort((a, b) => a.id.localeCompare(b.id));
+  const wageRows = rawWages.map((w) => rowForBuild(payrollRevision, w)).sort(
     (a, b) => (b.from_date ?? "").localeCompare(a.from_date ?? "") || a.id.localeCompare(b.id),
   );
 

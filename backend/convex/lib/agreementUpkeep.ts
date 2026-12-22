@@ -12,7 +12,7 @@ type Definition = { overtime?: unknown; supplements?: unknown };
 export type UpkeepAgreement = {
   current: Pick<CatalogueVersion, "overtime" | "supplements">;
   /** Earlier definitions of the current version, corrected since. */
-  superseded: (Definition & Pick<SupersededDefinition, "only_with_current_supplements">)[];
+  superseded: (Definition & Pick<SupersededDefinition, "only_with_current_supplements" | "dates_reach_own_overtime">)[];
   /** Definitions of earlier agreement periods, such as rows of the legacy `tariff_versions` table. */
   older: Definition[];
 };
@@ -76,7 +76,7 @@ function upkeepOvertime(
   const superseded = supersededFor(entry, agreement);
   const stored = asObject(entry.overtime);
   if (stored === undefined) return { outcome: "unrecognised" };
-  if (stored.followsAgreement === false) return { outcome: "user" };
+  if (stored.followsAgreement === false) return { outcome: "user", ...ownOvertimeDates(entry, stored, agreement) };
   const currentOvertime = current.overtime as OvertimeConfig;
   let next: Record<string, unknown>;
   if (copiesAny(stored, [current, ...superseded])) {
@@ -91,12 +91,39 @@ function upkeepOvertime(
   } else if (sameJSON(stored, SETUP_DEFAULT)) {
     return restoredOvertime(entry, agreement);
   } else {
-    return { outcome: "unrecognised" };
+    return { outcome: "unrecognised", ...ownOvertimeDates(entry, stored, agreement) };
   }
   // The marker alone is no reason to write, unless older builds need it to sync the daily limit.
   const unmarkedDaily = stored.followsAgreement !== true && next.dailyThresholdHours != null;
   if (sameJSON(next, withoutMarker(stored)) && !unmarkedDaily) return { outcome: "current" };
   return { outcome: "corrected", value: { ...next, followsAgreement: true } as OvertimeConfig };
+}
+
+/**
+ * Overtime the user set, with the agreement's rules for set dates. The editors show those rules but
+ * can't add, change or remove them, so a missing one is never the user's choice. Without it, an
+ * overtime hour would pay less than an ordinary hour, which gets the supplement for the same dates.
+ * The user's limits and percentages stay, and the highest percentage applies where rules overlap.
+ */
+function ownOvertimeDates(
+  entry: UpkeepEntry,
+  stored: Record<string, unknown>,
+  { current, superseded }: UpkeepAgreement,
+): { value?: OvertimeConfig } {
+  const corrected = superseded.filter((definition) => definition.dates_reach_own_overtime);
+  if (corrected.length === 0 || !Array.isArray(stored.rules)) return {};
+  const rules: unknown[] = stored.rules;
+  const dated = ({ overtime }: Definition) =>
+    ((asObject(overtime)?.rules ?? []) as unknown[]).filter((rule) => asObject(rule)?.dates != null);
+  const has = (list: unknown[], rule: unknown) => list.some((other) => sameJSON(other, rule));
+  const now = dated(current);
+  const before = corrected.flatMap(dated).filter((rule) => !has(now, rule));
+  // Overtime that keeps supplements already pays the one for the date.
+  const applies = stored.enabled === true && stored.retainSupplements !== true && [current, ...superseded].some(copiesSupplements(entry));
+  const kept = rules.filter((rule) => !has(before, rule));
+  const missing = applies ? now.filter((rule) => !has(rules, rule)) : [];
+  if (kept.length === rules.length && missing.length === 0) return {};
+  return { value: { ...stored, rules: [...kept, ...clone(missing)] } as OvertimeConfig };
 }
 
 /**
@@ -184,6 +211,9 @@ function withoutDaily(overtime: unknown): Record<string, unknown> {
   const { dailyThresholdHours: _daily, dailyThresholdFrom: _from, followsAgreement: _follows, ...rest } = asObject(overtime) ?? {};
   return rest;
 }
+
+/** Whether two saved rule sets match, apart from the overtime keys builds before 3.5.0 drop. */
+export const sameOvertimeOrRules = (a: unknown, b: unknown) => sameJSON(withoutDaily(a), withoutDaily(b));
 
 const sameJSON = (a: unknown, b: unknown) => canonical(a) === canonical(b);
 

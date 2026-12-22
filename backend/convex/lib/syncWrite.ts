@@ -4,6 +4,7 @@ import { type MutationCtx, mutation } from "../_generated/server";
 import schema from "../schema";
 import { requireViewer } from "./auth";
 import { checkColumns } from "./columns";
+import { rowForBuild, writeFromBuild } from "./olderBuilds";
 import { requireCompatibleJob } from "./payrollCompatibility";
 import { nextRevision } from "./revision";
 
@@ -124,7 +125,7 @@ export function syncedTable<T extends IdTable>(
     if (existing !== null) {
       if (existing.user_id !== userId) reject("id_taken");
       await requireCompatibleJob(ctx, userId, table, existing, payroll_revision);
-      return { status: "exists" as const, row: publicRow(existing) };
+      return { status: "exists" as const, row: publicRow(rowForBuild(payroll_revision, existing)) };
     }
     await requireCompatibleJob(ctx, userId, table, row, payroll_revision);
     checkColumns(table, row);
@@ -144,7 +145,7 @@ export function syncedTable<T extends IdTable>(
     const saved = (await ctx.db.get(await ctx.db.insert(table as IdTable, doc)))! as SyncedDoc<T>;
     await hooks.afterWrite?.(ctx, saved, changed);
     await hooks.afterInsert?.(ctx, saved);
-    return { status: "ok" as const, row: publicRow(saved) };
+    return { status: "ok" as const, row: publicRow(rowForBuild(payroll_revision, saved)) };
   };
 
   const updateFor = async (
@@ -162,14 +163,15 @@ export function syncedTable<T extends IdTable>(
     if (prev === null || prev.user_id !== userId) return { status: "conflict" as const, row: null };
     await requireCompatibleJob(ctx, userId, table, prev, args.payroll_revision);
     if (prev.deleted_at !== undefined || prev.revision !== args.expected_revision) {
-      return { status: "conflict" as const, row: publicRow(prev) };
+      return { status: "conflict" as const, row: publicRow(rowForBuild(args.payroll_revision, prev)) };
     }
-    await requireCompatibleJob(ctx, userId, table, { ...prev, ...args.set }, args.payroll_revision);
-    checkColumns(table, args.set);
+    const set = writeFromBuild(args.payroll_revision, prev, args.set, args.clear);
+    await requireCompatibleJob(ctx, userId, table, { ...prev, ...set }, args.payroll_revision);
+    checkColumns(table, set);
     const cleared = Object.fromEntries((args.clear ?? []).map((k) => [k, undefined]));
     const revision = await nextRevision(ctx);
-    const patch = { ...args.set, ...cleared, updated_at: new Date().toISOString(), revision };
-    const changed = new Set([...Object.keys(args.set), ...Object.keys(cleared)]);
+    const patch = { ...set, ...cleared, updated_at: new Date().toISOString(), revision };
+    const changed = new Set([...Object.keys(set), ...Object.keys(cleared)]);
     const next = { ...prev, ...patch };
     for (const k of Object.keys(cleared)) delete next[k];
     const fixes = hooks.canonicalize?.(next, prev, changed);
@@ -179,7 +181,7 @@ export function syncedTable<T extends IdTable>(
     await ctx.db.patch(prev._id as Id<IdTable>, patch);
     const saved = (await ctx.db.get(prev._id))! as SyncedDoc<T>;
     await hooks.afterWrite?.(ctx, saved, changed);
-    return { status: "ok" as const, row: publicRow(saved) };
+    return { status: "ok" as const, row: publicRow(rowForBuild(args.payroll_revision, saved)) };
   };
 
   /** Soft delete. The purge job removes the row later. */
@@ -192,7 +194,7 @@ export function syncedTable<T extends IdTable>(
     if (prev === null || prev.user_id !== userId) return { status: "conflict" as const, row: null };
     await requireCompatibleJob(ctx, userId, table, prev, args.payroll_revision);
     if (prev.deleted_at !== undefined || prev.revision !== args.expected_revision) {
-      return { status: "conflict" as const, row: publicRow(prev) };
+      return { status: "conflict" as const, row: publicRow(rowForBuild(args.payroll_revision, prev)) };
     }
     await hooks.beforeRemove?.(ctx, prev);
     const now = new Date().toISOString();
@@ -200,7 +202,7 @@ export function syncedTable<T extends IdTable>(
     await ctx.db.patch(prev._id as Id<IdTable>, { ...hooks.removePatch, deleted_at: now, updated_at: now, revision });
     const saved = (await ctx.db.get(prev._id))! as SyncedDoc<T>;
     await hooks.afterRemove?.(ctx, saved);
-    return { status: "ok" as const, row: publicRow(saved) };
+    return { status: "ok" as const, row: publicRow(rowForBuild(args.payroll_revision, saved)) };
   };
 
   const insert = mutation({

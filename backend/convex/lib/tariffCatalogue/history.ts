@@ -17,6 +17,11 @@ export type SupersededDefinition = {
    * entry whose supplements copy the current version.
    */
   only_with_current_supplements?: true;
+  /**
+   * Set when the correction changed the overtime for set dates in a way overtime the user set must
+   * have too. The upkeep then swaps only those dated rules and keeps the user's own.
+   */
+  dates_reach_own_overtime?: true;
 };
 
 const retailOvertime = [
@@ -112,6 +117,7 @@ export const supersededDefinitions: SupersededDefinition[] = [
     replaced_on: HK_RETAIL_HOLIDAYS_ON,
     overtime: { enabled: true, weeklyThresholdHours: 37.5, retainSupplements: false, rules: retailOvertime, ...hkDailyLimit },
     supplements: { rules: hkRulesBeforeHolidays },
+    dates_reach_own_overtime: true,
   },
   {
     // The database's June 2026 row, whose rates and supplements are the current version's. Its

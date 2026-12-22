@@ -4,7 +4,8 @@ import { api, internal } from "../convex/_generated/api";
 import { correctedVersion, upkeepAgreement, upkeepEntry } from "../convex/lib/agreementUpkeep";
 import { tariffCatalogue } from "../convex/lib/tariffCatalogue";
 import { supersededDefinitions, withVerifiedDailyLimit } from "../convex/lib/tariffCatalogue/history";
-import type { OvertimeConfig, SupplementRule } from "../convex/lib/shared/payroll/types";
+import { applyWeeklyOvertime, computeShift } from "../convex/lib/shared/payroll/calc";
+import type { OvertimeConfig, ShiftRow, SupplementRule, WageSnapshot } from "../convex/lib/shared/payroll/types";
 import schema from "../convex/schema";
 
 const version = (id: string) => tariffCatalogue.find((entry) => entry.type.id === id)!.version;
@@ -188,11 +189,57 @@ describe("retail's holiday rules", () => {
     }
   });
 
-  test("leave an earlier period's copy and the user's own overtime as they are", () => {
+  test("leave an earlier period's copy as it is", () => {
     const old = { overtime: { ...juneOvertime, ...daily, followsAgreement: true }, supplements: legacySupplements };
     expect(upkeepEntry(old, agreement)).toMatchObject({ overtime: "current", supplements: "earlier_period", set: {} });
-    const own = { overtime: { ...novemberOvertime, weeklyThresholdHours: 35, followsAgreement: false }, supplements: plainSupplements };
-    expect(upkeepEntry(own, agreement).set).toEqual({ supplements: retail.supplements });
+    const own = { overtime: { ...juneOvertime, weeklyThresholdHours: 35, followsAgreement: false }, supplements: legacySupplements };
+    expect(upkeepEntry(own, agreement)).toMatchObject({ overtime: "user", set: {} });
+  });
+
+  const eveRule = retailOvertime.rules.find((rule) => rule.dates != null)!;
+  const ownPercent = novemberOvertime.rules.map((rule) => (rule.percent === 50 ? { ...rule, percent: 60 } : rule));
+
+  test("join overtime the user set, whose limits and percentages stay", () => {
+    for (const own of [
+      { ...novemberOvertime, dailyThresholdHours: 7, followsAgreement: false },
+      { ...novemberOvertime, rules: ownPercent, followsAgreement: false },
+      // Saved by a build that writes no marker.
+      { ...juneOvertime, weeklyThresholdHours: 35 },
+    ]) {
+      const first = upkeepEntry({ overtime: own, supplements: plainSupplements }, agreement).set;
+      expect(first.overtime).toEqual({ ...own, rules: [...own.rules, eveRule] } as OvertimeConfig);
+      expect(upkeepEntry(first, agreement).set).toEqual({});
+    }
+  });
+
+  test("stay out of overtime that is off, keeps supplements, or belongs to pay the user set", () => {
+    const own = { ...novemberOvertime, weeklyThresholdHours: 35, followsAgreement: false };
+    for (const overtime of [{ ...own, enabled: false }, { ...own, retainSupplements: true }]) {
+      expect(upkeepEntry({ overtime, supplements: plainSupplements }, agreement).set.overtime).toBeUndefined();
+    }
+    const supplements = { rules: [{ days: [7], from: "00:00", to: "24:00", rate: 90 }] };
+    expect(upkeepEntry({ overtime: own, supplements }, agreement).set).toEqual({});
+  });
+
+  test("an overtime hour after 13:15 on an eve pays at least an ordinary one, with the user's own limits", () => {
+    const wage = 200;
+    const lastHour = (overtime: OvertimeConfig, from: string, to: string) => {
+      const entry = upkeepEntry({ overtime, supplements: plainSupplements }, agreement).set;
+      const snapshot = {
+        id: "wage", user_id: "user", job_id: "job", from_date: null, hourly_wage: wage, wage_level: 1, tariff_type_id: "hk_retail",
+        supplements: entry.supplements!, overtime: entry.overtime!, tax_enabled: false, tax_percentage: 0,
+        break_enabled: false, break_method: "none", break_threshold_hours: 0, break_deduction_minutes: 0,
+      } as WageSnapshot;
+      const shift = { id: "shift", user_id: "user", job_id: "job", shift_date: "2026-12-24", start_time: from, end_time: to } as ShiftRow;
+      const [priced] = applyWeeklyOvertime([{ ...shift, computed: computeShift(shift, {}, [], snapshot) }], {
+        snapshotForShift: () => snapshot, effectiveJobIdForShift: () => "job",
+      });
+      return priced!.computed.wagePeriods.at(-1)!.totalRate;
+    };
+    const own = { ...novemberOvertime, dailyThresholdHours: 6, followsAgreement: false };
+    expect(lastHour(own, "10:00", "15:00")).toBe(2 * wage);
+    expect(lastHour(own, "08:00", "16:00")).toBe(2 * wage);
+    expect(lastHour({ ...own, rules: ownPercent }, "08:00", "16:00")).toBe(2 * wage);
   });
 
   test("are in the June version the editors compare with, and not in the 2024 one", () => {
@@ -418,21 +465,21 @@ describe("the nightly run", () => {
     expect(restored.hourly_wage).toBe(235);
   });
 
-  test("a corrected retail entry waits for a build that sends a payroll revision", async () => {
+  test("a corrected retail entry still reaches a build that sends no payroll revision, without the holiday rules", async () => {
     const t = await seed();
     const device = t.withIdentity({ subject: "user_b", sid: "sess_b" });
     const pulled = async (payroll_revision?: string) =>
-      (await device.query(api.sync.pull, { table: "wage_snapshots", after: 0, payroll_revision })).rows.map((row) => row.id);
+      (await device.query(api.sync.pull, { table: "wage_snapshots", after: 0, payroll_revision })).rows.map((row) => [row.id, (row as { supplements?: unknown }).supplements]);
     await t.run(async (ctx) => {
       const row = (await ctx.db.query("wage_snapshots").withIndex("by_uuid", (q) => q.eq("id", OTHERS)).unique())!;
       await ctx.db.patch(row._id, { overtime: { ...novemberOvertime, followsAgreement: true }, supplements: plainSupplements });
     });
-    expect(await pulled()).toEqual([OTHERS]);
+    expect(await pulled()).toEqual([[OTHERS, plainSupplements]]);
     setUsers("all");
     await t.mutation(internal.agreementUpkeep.run, {});
     expect((await state(t)).snapshots[OTHERS]!.supplements).toEqual(retail.supplements);
-    expect(await pulled()).toEqual([]);
-    expect(await pulled("2026-11")).toEqual([OTHERS]);
+    expect(await pulled()).toEqual([[OTHERS, plainSupplements]]);
+    expect(await pulled("2026-11")).toEqual([[OTHERS, retail.supplements]]);
   });
 
   test("a rerun finishes a run that stopped partway, and two runs at once write each entry once", async () => {

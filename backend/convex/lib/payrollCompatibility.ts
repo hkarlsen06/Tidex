@@ -1,5 +1,6 @@
 import { ConvexError } from "convex/values";
 import type { MutationCtx } from "../_generated/server";
+import { rowForBuild } from "./olderBuilds";
 import { PAYROLL_REVISION } from "./shared/payroll/revision";
 
 export { PAYROLL_REVISION };
@@ -95,7 +96,7 @@ export async function requireCompatibleJob(
   revision?: string,
 ): Promise<void> {
   if (revision !== undefined && revision >= PAYROLL_REVISION) return;
-  requirePayrollRevision(revision, row);
+  requirePayrollRevision(revision, rowForBuild(revision, row));
   const jobId = table === "jobs" ? row.id : row.job_id;
   if (
     typeof jobId !== "string" ||
@@ -112,6 +113,6 @@ export async function requireCompatibleJob(
     .collect();
   requirePayrollRevision(
     revision,
-    snapshots.filter((snapshot) => snapshot.deleted_at === undefined),
+    snapshots.filter((snapshot) => snapshot.deleted_at === undefined).map((snapshot) => rowForBuild(revision, snapshot)),
   );
 }
