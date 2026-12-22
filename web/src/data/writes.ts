@@ -75,6 +75,19 @@ const writeCount = (change: number) => {
   for (const listener of writeListeners) listener();
 };
 
+/**
+ * Runs writes made one after another as one write, so nothing that waits for them to finish
+ * (the Syncing pill, the celebration check) takes the gap between two of them for the end.
+ */
+export async function asOneWrite<R>(run: () => Promise<R>): Promise<R> {
+  writeCount(1);
+  try {
+    return await run();
+  } finally {
+    writeCount(-1);
+  }
+}
+
 export function enqueue<R>(id: string, task: () => Promise<R>): Promise<R> {
   writeCount(1);
   const result = (rowQueues.get(id) ?? Promise.resolve()).then(task, task);

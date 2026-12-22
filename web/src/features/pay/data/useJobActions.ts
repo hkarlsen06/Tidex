@@ -7,7 +7,7 @@ import { useMemo } from "react";
 import { errorCode } from "@/data/errors";
 import type { JobRow, WageSnapshotRow } from "@/data/reads";
 import { useViewer } from "@/data/viewer";
-import { type ClearableColumn, PAYROLL_REVISION, type RowChanges, type RowVersion, useWrites, type WriteResult } from "@/data/writes";
+import { asOneWrite, type ClearableColumn, PAYROLL_REVISION, type RowChanges, type RowVersion, useWrites, type WriteResult } from "@/data/writes";
 import { type MessageKey, t } from "@/i18n";
 import { payErrorMessage } from "../errors";
 import { WageChangePlanError, type WageSnapshotWrite } from "../model/planner";
@@ -118,7 +118,7 @@ export function useJobActions() {
       /** JobsRepository.setDefaultJob: the server swaps the default in one transaction, as the iOS store does. */
       async setDefault(target: JobRow): Promise<ActionResult> {
         try {
-          await setDefaultJob({ expected_user_id: viewer.id, id: target.id, payroll_revision: PAYROLL_REVISION });
+          await asOneWrite(() => setDefaultJob({ expected_user_id: viewer.id, id: target.id, payroll_revision: PAYROLL_REVISION }));
           return null;
         } catch (error) {
           return payErrorMessage(errorCode(error));
@@ -188,15 +188,17 @@ export function useJobActions() {
         const columns = payChangeJobColumns(change);
         try {
           const saved = await sendPlannedChange(job.id, change.rows, change.plan, columns !== null, (planned) =>
-            applyChange({
-              expected_user_id: viewer.id,
-              payroll_revision: PAYROLL_REVISION,
-              job_id: job.id,
-              ...planned,
-              ...(columns
-                ? { job: { id: job.id, expected_revision: job.revision as number, set: columns.set, ...(columns.clear.length ? { clear: columns.clear } : {}) } }
-                : {}),
-            }),
+            asOneWrite(() =>
+              applyChange({
+                expected_user_id: viewer.id,
+                payroll_revision: PAYROLL_REVISION,
+                job_id: job.id,
+                ...planned,
+                ...(columns
+                  ? { job: { id: job.id, expected_revision: job.revision as number, set: columns.set, ...(columns.clear.length ? { clear: columns.clear } : {}) } }
+                  : {}),
+              }),
+            ),
           );
           return saved ? null : payErrorMessage("conflict");
         } catch (error) {

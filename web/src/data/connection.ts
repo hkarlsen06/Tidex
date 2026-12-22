@@ -43,10 +43,13 @@ export function useAfter(active: boolean, ms: number, restartKey?: number): bool
   return active && shown;
 }
 
+/** How many writes this tab has made that the server has not answered. */
+export const useQueuedWrites = () => useSyncExternalStore(writeActivity.subscribe, writeActivity.get);
+
 export function useSyncState(): SyncState {
   const offline = useOffline();
   const connection = useConvexConnectionState();
-  const queued = useSyncExternalStore(writeActivity.subscribe, writeActivity.get);
+  const queued = useQueuedWrites();
   const socketDown = connection.hasEverConnected && !connection.isWebSocketConnected;
   const reconnecting = useAfter(!offline && socketDown, RECONNECTING_AFTER_MS);
   const syncing = useAfter(!offline && !socketDown && (queued > 0 || connection.inflightMutations > 0), SYNCING_AFTER_MS);

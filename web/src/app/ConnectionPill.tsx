@@ -6,16 +6,19 @@ import { t } from "@/i18n";
 import { cn } from "@/ui/cn";
 import { fade, RISE, spring } from "@/ui/motion";
 import { Spinner } from "@/ui/Spinner";
+import { useUnsavedNotice } from "./useUnsavedNotice";
 
 /**
  * SyncStatusIndicator for the web: a pill that shows only while something is off or in flight.
  * Convex keeps the queries live and runs the writes, so "Offline" and "Reconnecting" stand in
  * for iOS's offline and failed states, and "Syncing" for pending writes.
+ * While a change waits for the connection, a notice in the same place says so instead.
  * Friends screens don't show it, as on iOS. Their headers put the friend's name where it floats.
  */
 export function ConnectionPill() {
   const state = useSyncState();
   const onFriends = useRouterState({ select: (s) => /^\/friends(\/|$)/.test(s.location.pathname) });
+  const notice = useUnsavedNotice();
   const warning = state === "reconnecting";
   return (
     <div
@@ -25,7 +28,7 @@ export function ConnectionPill() {
     >
       {/* It drops in from the top and goes back up, and between states it glides to its new width. */}
       <AnimatePresence>
-        {state !== "synced" && !onFriends && (
+        {state !== "synced" && !onFriends && !notice && (
           <motion.div
             key="pill"
             layout

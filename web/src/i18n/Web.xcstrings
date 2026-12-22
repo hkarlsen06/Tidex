@@ -1315,6 +1315,42 @@
         }
       }
     },
+    "web.sync.unsaved.message": {
+      "comment": "Under web.sync.unsaved.title. Tidex sends the change by itself on reconnect, as long as the page stays open.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidex can't reach the server. Your change is saved when the connection is back. Keep this page open until then."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidex får ikke kontakt med serveren. Endringen lagres når tilkoblingen er tilbake. La siden stå åpen til da."
+          }
+        }
+      }
+    },
+    "web.sync.unsaved.title": {
+      "comment": "Title of the notice shown while a change the person made waits for a connection.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not saved yet"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ikke lagret ennå"
+          }
+        }
+      }
+    },
     "web.update.message": {
       "comment": "Explains that reloading the page loads the new version.",
       "extractionState": "manual",

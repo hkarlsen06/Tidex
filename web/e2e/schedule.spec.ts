@@ -85,7 +85,7 @@ async function expectRowFits(row: Locator) {
   for (const other of others) expect(apart(amount, other)).toBe(true);
   expect(apart(time, await box(row.getByText("Not included in total")))).toBe(true);
 }
-const settled = (locator: ReturnType<Page["locator"]>) => locator.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+const settled = (locator: ReturnType<Page["locator"]>) => locator.evaluate((el) => Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished)));
 
 test("shifts on three dates show in the calendar and the list with the engine's pay", async ({ page, accounts }, info) => {
   const user = await accounts.create();
@@ -1098,4 +1098,41 @@ test("a month paged to in the list starts at its first week", async ({ page, acc
   await page.getByRole("button", { name: "Next month" }).last().click();
   const firstDay = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${next}T00:00:00Z`));
   await expect(page.getByTestId("schedule-list").getByRole("button", { name: new RegExp(`^${firstDay},`) })).toBeInViewport();
+});
+
+test("a shift edited offline says it isn't saved yet, and saves when the connection is back", async ({ page, accounts, context }) => {
+  const user = await accounts.create();
+  const date = addDays(monday, 2);
+  await seedShifts(accounts, user, [[date, "16:00", "22:00"]]);
+  await accounts.signIn(page, user);
+  await page.goto("/schedule");
+  await showCalendar(page);
+  await cell(page, date).click();
+  const sheet = page.getByRole("dialog", { name: "Shift Details" });
+  await settled(sheet);
+  await sheet.getByRole("button", { name: "Edit" }).click();
+  const editor = page.getByRole("dialog", { name: "Edit Shift" });
+  await settled(editor);
+  await editor.getByRole("textbox", { name: "End" }).fill("23");
+  // The hour alone is a whole time, so Save doesn't wait for the field to lose focus.
+  const save = editor.getByRole("button", { name: "Save" });
+  await expect(save).toBeEnabled();
+
+  await page.waitForLoadState("networkidle");
+  await context.setOffline(true);
+  await save.click();
+  const notice = page.locator('[data-slot="toast"]', { hasText: "Not saved yet" });
+  await expect(notice).toBeVisible();
+  await expect(page.getByTestId("sync-pill")).toHaveCount(0);
+  await shot(page, "schedule", "offline-unsaved");
+  // Closing the tab now would lose the change, so the browser asks first.
+  const asks = () => page.evaluate(() => !window.dispatchEvent(new Event("beforeunload", { cancelable: true })));
+  expect(await asks()).toBe(true);
+
+  await context.setOffline(false);
+  await expect(editor).toBeHidden();
+  await expect(notice).toBeHidden();
+  await expect(cell(page, date)).toHaveAttribute("aria-label", /16:00 to 23:00/);
+  expect(await liveShifts(accounts, user)).toEqual([`${date} 16:00-23:00`]);
+  expect(await asks()).toBe(false);
 });
