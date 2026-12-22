@@ -128,8 +128,7 @@ internal final class SyncPushMergeTests: XCTestCase {
       id: shiftId,
       shiftDate: nil,
       startTime: "10:00",
-      endTime: nil,
-      customSupplements: nil
+      endTime: nil
     )
     await markPushed(store, startTime: "09:00", revision: 1, baseline: baseline)
 
@@ -149,7 +148,7 @@ internal final class SyncPushMergeTests: XCTestCase {
 
     // The push of start 10:00 is in flight when the user changes the end time.
     _ = try await store.updateUserShift(
-      id: shiftId, shiftDate: nil, startTime: nil, endTime: "18:00", customSupplements: nil)
+      id: shiftId, shiftDate: nil, startTime: nil, endTime: "18:00")
     await markPushed(store, startTime: "10:00", revision: 2, baseline: baseline)
 
     // The server acknowledged 10:00. If start stayed dirty, a later edit of the start time on
@@ -215,8 +214,7 @@ internal final class SyncPushMergeTests: XCTestCase {
       id: shiftId,
       shiftDate: nil,
       startTime: "10:00",
-      endTime: nil,
-      customSupplements: nil
+      endTime: nil
     )
     return try await storedShift(in: store)
   }
@@ -287,7 +285,7 @@ internal final class SyncPushMergeTests: XCTestCase {
 
     // A push of 10:00 is in flight. The user edits again before it reaches the server.
     _ = try await store.updateUserShift(
-      id: shiftId, shiftDate: nil, startTime: "11:00", endTime: nil, customSupplements: nil)
+      id: shiftId, shiftDate: nil, startTime: "11:00", endTime: nil)
     let edited = try await storedShift(in: store)
     let serverUpdatedAt = edited.localUpdatedAt.addingTimeInterval(60)
 

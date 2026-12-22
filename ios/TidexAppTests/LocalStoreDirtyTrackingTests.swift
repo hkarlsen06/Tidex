@@ -89,8 +89,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
       jobId: nil,
       shiftDate: nil,
       startTime: "10:00",
-      endTime: nil,
-      customSupplements: nil
+      endTime: nil
     )
 
     let localRecord = try await store.userShiftCopy(id: "shift-2")
@@ -99,6 +98,28 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     XCTAssertEqual(local.syncStatus, .dirty)
     XCTAssertEqual(local.startTime, "10:00")
     XCTAssertEqual(local.dirtyFieldKeys, Set([.startTime]))
+  }
+
+  internal func testResettingSupplementsClearsTheShiftsOwnAndSendsTheChange() async throws {
+    let store = try makeStoreActor()
+    let own = CustomSupplementsData(rules: [
+      CustomSupplementRule(from: "18:00", to: "21:00", rate: 50, percent: nil, isCustom: true)
+    ])
+    _ = try await store.createUserShift(
+      id: "shift-reset", userId: userId, jobId: "job-1", shiftDate: makeDate("2026-03-02"),
+      startTime: "13:00", endTime: "21:00", customSupplements: own)
+    await store.markShiftClean(id: "shift-reset")
+    try await store.save()
+
+    let untouched = try await store.updateUserShift(
+      id: "shift-reset", shiftDate: nil, startTime: "12:00", endTime: nil)
+    let reset = try await store.updateUserShift(
+      id: "shift-reset", shiftDate: nil, startTime: nil, endTime: nil, supplements: .changed(nil))
+
+    XCTAssertEqual(untouched.custom_supplements, own)
+    XCTAssertNil(reset.custom_supplements)
+    let copy = try await store.userShiftCopy(id: "shift-reset")
+    XCTAssertEqual(try XCTUnwrap(copy).dirtyFieldKeys, [.startTime, .customSupplements])
   }
 
   internal func testUpdateUserShiftCustomPauseWindowsMarksOnlyPauseFieldDirty() async throws {
@@ -216,8 +237,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
       jobId: nil,
       shiftDate: nil,
       startTime: "09:30",
-      endTime: nil,
-      customSupplements: nil
+      endTime: nil
     )
 
     let serverUpdatedAt = makeDate("2026-03-04", "16:00")
@@ -274,8 +294,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
       startTime: nil,
       endTime: nil,
       note: " Dentist ",
-      noteWasEdited: true,
-      customSupplements: nil
+      noteWasEdited: true
     )
 
     let localRecord = try await store.userShiftCopy(id: "shift-note-1")
@@ -308,8 +327,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
       startTime: nil,
       endTime: nil,
       note: "   ",
-      noteWasEdited: true,
-      customSupplements: nil
+      noteWasEdited: true
     )
 
     let localRecord = try await store.userShiftCopy(id: "shift-note-2")
@@ -392,7 +410,7 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
       endTime: nil,
       repeatIntervalWeeks: nil,
       selectedDays: nil,
-      endCondition: .endDate(date: "2026-03-16"),
+      endCondition: .changed(.endDate(date: "2026-03-16")),
       exclusions: nil,
       dateSpecificSupplements: nil
     )
@@ -406,6 +424,11 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     XCTAssertEqual(local.syncStatus, .dirty)
     XCTAssertEqual(local.dirtyFieldKeys, Set([.endCondition]))
     XCTAssertNil(local.serverDeletedAt)
+
+    let endless = try await store.updateRecurringShift(
+      id: created.id, startTime: nil, endTime: nil, repeatIntervalWeeks: nil, selectedDays: nil,
+      endCondition: .changed(nil), exclusions: nil, dateSpecificSupplements: nil)
+    XCTAssertNil(endless.end_condition)
   }
 
   internal func testUpdateRecurringShiftDateSpecificNotesMarksOnlyNoteFieldDirty() async throws {

@@ -241,7 +241,7 @@ extension RecurringShiftsRepository {
   ///   - endTime: New end time (optional)
   ///   - repeatIntervalWeeks: New repeat interval (optional)
   ///   - selectedDays: New selected days (optional)
-  ///   - endCondition: New end condition (optional)
+  ///   - endCondition: Change to the end condition. Nil repeats for ever
   ///   - exclusions: New exclusions (optional)
   ///   - dateSpecificSupplements: New date-specific supplements (optional)
   /// - Returns: Updated RecurringShiftRow if successful
@@ -252,7 +252,7 @@ extension RecurringShiftsRepository {
     endTime: String? = nil,
     repeatIntervalWeeks: Int? = nil,
     selectedDays: SelectedDays? = nil,
-    endCondition: EndCondition? = nil,
+    endCondition: OptionalEdit<EndCondition> = .unchanged,
     exclusions: [String]? = nil,
     dateSpecificSupplements: [String: CustomSupplementsData]? = nil,
     dateSpecificNotes: [String: String]? = nil

@@ -312,7 +312,7 @@ extension ShiftsRepository {
   ///   - shiftDate: New shift date (optional)
   ///   - startTime: New start time (optional)
   ///   - endTime: New end time (optional)
-  ///   - customSupplements: New custom supplements (optional)
+  ///   - supplements: Change to the shift's own supplements
   /// - Returns: Updated ShiftRow if successful
   func updateShift(
     id: String,
@@ -322,7 +322,7 @@ extension ShiftsRepository {
     endTime: String? = nil,
     note: String? = nil,
     noteWasEdited: Bool = false,
-    customSupplements: CustomSupplementsData? = nil
+    supplements: OptionalEdit<CustomSupplementsData> = .unchanged
   ) async throws -> ShiftRow? {
     do {
       let updatedShift = try await localStore.storeActor.updateUserShift(
@@ -333,7 +333,7 @@ extension ShiftsRepository {
         endTime: endTime,
         note: note,
         noteWasEdited: noteWasEdited,
-        customSupplements: customSupplements
+        supplements: supplements
       )
 
       logger.info("Updated local shift: \(id)")

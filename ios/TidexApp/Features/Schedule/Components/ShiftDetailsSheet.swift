@@ -15,8 +15,7 @@ struct ShiftEditResult {
   let originalDate: String  // Original date (for exclusion when converting virtual)
   let note: String?
   let noteWasEdited: Bool
-  /// Custom supplements for this shift. nil = no change, empty rules = clear supplements
-  let customSupplements: CustomSupplementsData?
+  let supplements: OptionalEdit<CustomSupplementsData>
 
   init(
     shiftId: String,
@@ -28,7 +27,7 @@ struct ShiftEditResult {
     originalDate: String,
     note: String? = nil,
     noteWasEdited: Bool = false,
-    customSupplements: CustomSupplementsData? = nil
+    supplements: OptionalEdit<CustomSupplementsData> = .unchanged
   ) {
     self.shiftId = shiftId
     self.shiftDate = shiftDate
@@ -39,7 +38,7 @@ struct ShiftEditResult {
     self.originalDate = originalDate
     self.note = note
     self.noteWasEdited = noteWasEdited
-    self.customSupplements = customSupplements
+    self.supplements = supplements
   }
 }
 
@@ -144,25 +143,9 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
   /// Whether the note editor is focused
   @FocusState var isNoteFieldFocused: Bool
 
-  private enum SupplementsEdit {
-    case unchanged
-    /// Nil keeps the tariff's supplements. An empty rule list means none.
-    case changed(CustomSupplementsData?)
-
-    var isChanged: Bool {
-      if case .changed = self { return true }
-      return false
-    }
-
-    /// What `ShiftEditResult.customSupplements` sends. Nil leaves the supplements as they are.
-    var saved: CustomSupplementsData? {
-      if case .changed(let supplements) = self { return supplements }
-      return nil
-    }
-  }
-
-  /// Supplements chosen in edit mode, saved when the user taps Save.
-  @State private var supplementsEdit = SupplementsEdit.unchanged
+  /// Supplements chosen in edit mode, saved when the user taps Save. Nil goes back to the job's
+  /// standard supplements, and an empty rule list means none.
+  @State private var supplementsEdit = OptionalEdit<CustomSupplementsData>.unchanged
 
   /// Edited note text
   @State private var editedNote = ""
@@ -988,7 +971,7 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
       originalDate: shift.shiftDate,
       note: noteWasEdited ? trimmedEditedNote : nil,
       noteWasEdited: noteWasEdited,
-      customSupplements: supplementsEdit.saved
+      supplements: supplementsEdit
     )
 
     Task {
@@ -1034,7 +1017,7 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
       originalDate: shift.shiftDate,
       note: noteWasEdited ? trimmedEditedNote : nil,
       noteWasEdited: noteWasEdited,
-      customSupplements: customSupplements
+      supplements: .changed(customSupplements)
     )
     errorMessage = nil
     isSaving = true

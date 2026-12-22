@@ -132,7 +132,7 @@ struct DashboardView: View {  // swiftlint:disable:this explicit_acl explicit_to
     originalShift: ShiftWithComputations
   ) -> Bool {
     editResult.noteWasEdited
-      && editResult.customSupplements == nil
+      && !editResult.supplements.isChanged
       && editResult.shiftDate == originalShift.shiftDate
       && editResult.startTime == String(originalShift.startTime.prefix(5))  // swiftlint:disable:this no_magic_numbers
       && editResult.endTime == String(originalShift.endTime.prefix(5))  // swiftlint:disable:this no_magic_numbers

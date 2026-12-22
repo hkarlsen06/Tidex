@@ -101,7 +101,7 @@ internal struct ShiftsView: View {  // swiftlint:disable:this type_body_length
     originalShift: ShiftWithComputations
   ) -> Bool {
     editResult.noteWasEdited
-      && editResult.customSupplements == nil
+      && !editResult.supplements.isChanged
       && editResult.shiftDate == originalShift.shiftDate
       && editResult.startTime == String(originalShift.startTime.prefix(5))
       && editResult.endTime == String(originalShift.endTime.prefix(5))

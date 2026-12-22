@@ -166,7 +166,7 @@ extension LocalStoreActor {
     endTime: String?,
     repeatIntervalWeeks: Int?,
     selectedDays: SelectedDays?,
-    endCondition: EndCondition?,
+    endCondition: OptionalEdit<EndCondition> = .unchanged,
     exclusions: [String]?,
     dateSpecificSupplements: [String: CustomSupplementsData]?,
     dateSpecificNotes: [String: String]? = nil
@@ -210,8 +210,8 @@ extension LocalStoreActor {
       }
     }
 
-    if let newCondition = endCondition {
-      let newData = try? kCanonicalJSONEncoder.encode(newCondition)
+    if case .changed(let newCondition) = endCondition {
+      let newData = try newCondition.map { try kCanonicalJSONEncoder.encode($0) }
       if newData != localShift.endCondition {
         localShift.endCondition = newData
         newDirtyFields.insert(.endCondition)

@@ -187,7 +187,7 @@ extension LocalStoreActor {
     endTime: String?,
     note: String? = nil,
     noteWasEdited: Bool = false,
-    customSupplements: CustomSupplementsData?
+    supplements: OptionalEdit<CustomSupplementsData> = .unchanged
   ) throws -> ShiftRow {
     let descriptor = FetchDescriptor<LocalUserShift>(
       predicate: #Predicate { $0.id == id }
@@ -228,8 +228,8 @@ extension LocalStoreActor {
       }
     }
 
-    if let newSupplements = customSupplements {
-      let newData = try? kCanonicalJSONEncoder.encode(newSupplements)
+    if case .changed(let newSupplements) = supplements {
+      let newData = try newSupplements.map { try kCanonicalJSONEncoder.encode($0) }
       if newData != localShift.customSupplements {
         localShift.customSupplements = newData
         newDirtyFields.insert(.customSupplements)

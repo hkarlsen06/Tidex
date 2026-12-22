@@ -21,7 +21,7 @@ extension DashboardViewModel {
 
     _ = try await recurringShiftsRepository.updateRecurringShift(
       id: recurringId,
-      endCondition: .endDate(date: occurrenceDate)
+      endCondition: .changed(.endDate(date: occurrenceDate))
     )
 
     resetDashboardDependencies(preservingDisplayJobs: true)
@@ -106,8 +106,7 @@ extension DashboardViewModel {
       endTime: ClockSessionRules.endTimeString(from: now, start: shift.startTime),
       isVirtualShiftConversion: shift.isVirtual,
       recurringId: shift.shift.recurring_id,
-      originalDate: shift.shiftDate,
-      customSupplements: nil
+      originalDate: shift.shiftDate
     )
 
     do {
@@ -132,8 +131,7 @@ extension DashboardViewModel {
       endTime: ClockSessionRules.endTimeString(from: now, start: shift.start_time),
       isVirtualShiftConversion: false,
       recurringId: nil,
-      originalDate: shift.shift_date,
-      customSupplements: nil
+      originalDate: shift.shift_date
     )
 
     do {
@@ -187,7 +185,7 @@ extension DashboardViewModel {
           recurringShifts.first(where: { $0.id == recurringId })
           ?? recurringShiftsRepository.getRecurringShift(id: recurringId)
 
-        if !hasTimeOrDateChanges, editResult.customSupplements == nil, editResult.noteWasEdited {
+        if !hasTimeOrDateChanges, !editResult.supplements.isChanged, editResult.noteWasEdited {
           var updatedNotes = recurringShift?.date_specific_notes ?? [:]  // swiftlint:disable:this explicit_type_interface line_length
           if let resolvedNote {
             updatedNotes[editResult.originalDate] = resolvedNote
@@ -228,7 +226,7 @@ extension DashboardViewModel {
             startTime: editResult.startTime,
             endTime: editResult.endTime,
             note: resolvedNote,
-            customSupplements: editResult.customSupplements
+            customSupplements: editResult.supplements.newValue
           )
           dashboardViewModelLogger.info("✅ Created new shift on \(editResult.shiftDate)")
 
@@ -250,7 +248,7 @@ extension DashboardViewModel {
           endTime: editResult.endTime,
           note: editResult.note,
           noteWasEdited: editResult.noteWasEdited,
-          customSupplements: editResult.customSupplements
+          supplements: editResult.supplements
         )
         dashboardViewModelLogger.info("✅ Updated shift \(editResult.shiftId)")
       }

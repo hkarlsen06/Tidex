@@ -26,7 +26,7 @@ extension ShiftsViewModel {
         endTime: editResult.endTime,
         repeatIntervalWeeks: editResult.repeatIntervalWeeks,
         selectedDays: editResult.selectedDays,
-        endCondition: editResult.endCondition,
+        endCondition: .changed(editResult.endCondition),
         exclusions: editResult.exclusions
       )
 
@@ -59,7 +59,7 @@ extension ShiftsViewModel {
     do {
       _ = try await recurringShiftsRepository.updateRecurringShift(
         id: recurringId,
-        endCondition: .endDate(date: occurrenceDate)
+        endCondition: .changed(.endDate(date: occurrenceDate))
       )
 
       recurringShifts = []
@@ -251,7 +251,7 @@ extension ShiftsViewModel {
       endTime: editResult.endTime,
       note: editResult.note,
       noteWasEdited: editResult.noteWasEdited,
-      customSupplements: editResult.customSupplements
+      supplements: editResult.supplements
     )
     kScheduleLogger.info("✅ Updated shift \(editResult.shiftId)")
   }
@@ -282,7 +282,7 @@ extension ShiftsViewModel {
       recurringShifts.first(where: { $0.id == recurringId })
       ?? recurringShiftsRepository.getRecurringShift(id: recurringId)
 
-    if !hasTimeOrDateChanges, editResult.customSupplements == nil, editResult.noteWasEdited {
+    if !hasTimeOrDateChanges, !editResult.supplements.isChanged, editResult.noteWasEdited {
       var updatedNotes = recurringShift?.date_specific_notes ?? [:]
       if let resolvedNote {
         updatedNotes[editResult.originalDate] = resolvedNote
@@ -334,7 +334,7 @@ extension ShiftsViewModel {
       startTime: editResult.startTime,
       endTime: editResult.endTime,
       note: note,
-      customSupplements: editResult.customSupplements
+      customSupplements: editResult.supplements.newValue
     )
     kScheduleLogger.info("✅ Created new shift on \(editResult.shiftDate)")
   }
