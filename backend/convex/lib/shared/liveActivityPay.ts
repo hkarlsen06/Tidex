@@ -5,6 +5,7 @@ import {
   projectedRecurringShifts,
 } from "./liveActivityScheduling";
 import { applyWeeklyOvertime, computeShift } from "./payroll/calc";
+import { zonedCalendar } from "./payroll/dates";
 import type { ShiftComputed, UserSettings, WageSnapshot } from "./payroll/types";
 
 // Weekly overtime for a Live Activity shift, computed the way the app's
@@ -92,7 +93,7 @@ export function excludedConflictIds(shifts: ConflictShift[]): Set<string> {
  * Pay for `target` with weekly overtime from the user's other shifts in its overtime week.
  * `regular` and `recurring` may hold shifts outside that week; they are filtered here.
  * Only shifts up to the target's date are needed, because later shifts cannot change
- * the overtime of an earlier one.
+ * the overtime of an earlier one. Overtime days and weeks follow `timeZone`, or UTC.
  */
 export function computeLiveActivityShift(
   target: LiveActivityRegularShift,
@@ -100,6 +101,7 @@ export function computeLiveActivityShift(
   recurring: LiveActivityRecurringShift[],
   snapshotFor: (shift: LiveActivityRegularShift) => WageSnapshot | null,
   settings: UserSettings,
+  timeZone?: string,
 ): ShiftComputed {
   const from = overtimeWeekStart(target.shift_date);
   const dates: string[] = [];
@@ -127,6 +129,7 @@ export function computeLiveActivityShift(
     {
       snapshotForShift: (shift) => snapshotFor(shift as LiveActivityRegularShift),
       effectiveJobIdForShift: (shift) => shift.job_id ?? null,
+      ...(timeZone ? { calendar: zonedCalendar(timeZone) } : {}),
     },
   );
   return adjusted.find((shift) => shift.id === target.id)?.computed ?? own;

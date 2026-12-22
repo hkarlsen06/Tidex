@@ -14,6 +14,7 @@ import { addShifts, deleteShifts, getEarnings, getSchedule, updateShift } from "
 import { movedTimes, parseRange, parseShiftId, recurringOccurrenceId, shiftTimes } from "../convex/lib/mcp/shiftTimes";
 import { checkKeySet, verifyAccessToken } from "../convex/lib/mcp/token";
 import type { LiveActivityRegularShift } from "../convex/lib/shared/liveActivityScheduling";
+import { computeShiftsInRange, type PayrollInput } from "../convex/lib/shared/payroll";
 import type { WageSnapshot } from "../convex/lib/shared/payroll/types";
 import { openaiAppsChallenge } from "../convex/mcp";
 import { getOverview as getOverviewHandler, payTools } from "../convex/mcpPay";
@@ -510,6 +511,32 @@ describe("MCP pay periods, tax and earnings", () => {
     expect(dec.half_tax_applied).toBe(false);
     expect(dec.effective_tax_percent).toBe(30);
     expect(dec.net_pay).toBe(1120);
+  });
+
+  test("an own-wage addition counts as a supplement, as the app shows it", () => {
+    const [computed] = computeShiftsWithPay({
+      from: "2026-12-16",
+      to: "2026-12-16",
+      regular: [shift("s", "2026-12-16", "08:00", "12:00")],
+      recurring: [],
+      jobs: [job],
+      snapshotFor: () => ({ ...snapshot(218.5), wage_addition: 18.5 }),
+    }).shifts;
+    expect([computed!.base_pay, computed!.supplement_pay, computed!.gross_pay]).toEqual([800, 74, 874]);
+  });
+
+  test("a shift ending at midnight on the spring clock change counts toward the same overtime as in the app", () => {
+    const wage = snapshot(200, { threshold: 10 });
+    const regular = [shift("sunday", "2026-03-29", "16:00", "24:00"), shift("monday", "2026-03-30", "08:00", "18:00")];
+    const input = { from: "2026-03-29", to: "2026-03-30", regular, recurring: [], jobs: [job], snapshotFor: () => wage };
+    const app = computeShiftsInRange(
+      { settings: {}, jobs: [{ ...job, is_default: true, sort_order: 0 }], snapshots: [wage], shifts: regular, recurring: [] } as unknown as PayrollInput,
+      input.from,
+      input.to,
+      "Europe/Oslo",
+    );
+    const pay = computeShiftsWithPay({ ...input, timeZone: "Europe/Oslo" }).shifts;
+    expect(pay.map((s) => s.gross_pay)).toEqual(app.map((s) => s.computed.gross));
   });
 
   test("payout mode calculates exact December paycheck from November work window plus adjustments", () => {

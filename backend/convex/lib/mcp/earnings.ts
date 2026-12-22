@@ -5,7 +5,9 @@ import {
   projectedRecurringShifts,
 } from "../shared/liveActivityScheduling";
 import { applyWeeklyOvertime, computeShift } from "../shared/payroll/calc";
+import { zonedCalendar } from "../shared/payroll/dates";
 import type { UserSettings, WageSnapshot } from "../shared/payroll/types";
+import { withWageAdditionPart } from "../shared/payroll/wageAddition";
 import {
   payoutScheduleFor,
   payoutDateForDate,
@@ -128,21 +130,35 @@ function taxForPayout(
   return { taxEnabled, effectiveTaxPercent, halfTaxApplied };
 }
 
-/**
- * Prices every shift (one-off and projected recurring) in `from..to`, matching
- * SharingComputeCore.computeShiftsInRange: weekly overtime from the Monday/Sunday
- * before `from`, overlap exclusion (keeping the lowest paid shift), payout-date
- * tax snapshot lookup, and Norwegian half-tax month.
- */
-export function computeShiftsWithPay(input: {
-  from: string;
-  to: string;
-  regular: LiveActivityRegularShift[];
-  recurring: LiveActivityRecurringShift[];
+type PayTaxInput = {
   jobs: JobPayMeta[];
   snapshotFor: (shift: LiveActivityRegularShift) => WageSnapshot | null;
   fallbackPayrollDay?: number;
   fallbackHalfTaxMonth?: 11 | 12 | null;
+};
+
+/** The tax a shift's pay gets on its payout date, halved when that falls in the half-tax month. */
+export function shiftPayoutTax(shift: LiveActivityRegularShift, input: PayTaxInput) {
+  const job = input.jobs.find((j) => j.id === shift.job_id);
+  const payoutDate = payoutDateForDate(payoutScheduleFor(job, input.fallbackPayrollDay), shift.shift_date);
+  const taxSnapshot = input.snapshotFor({ ...shift, shift_date: payoutDate });
+  return { payoutDate, ...taxForPayout(payoutDate, taxSnapshot, resolvedHalfTaxMonth(job, input.fallbackHalfTaxMonth)) };
+}
+
+/**
+ * Prices every shift (one-off and projected recurring) in `from..to`, matching
+ * SharingComputeCore.computeShiftsInRange: weekly overtime from the Monday/Sunday
+ * before `from`, overlap exclusion (keeping the lowest paid shift), payout-date
+ * tax snapshot lookup, Norwegian half-tax month, and a positive own-wage addition
+ * in supplement pay instead of base pay. `timeZone` is the user's zone, which overtime
+ * days and weeks follow across a clock change. UTC when unknown.
+ */
+export function computeShiftsWithPay(input: PayTaxInput & {
+  from: string;
+  to: string;
+  regular: LiveActivityRegularShift[];
+  recurring: LiveActivityRecurringShift[];
+  timeZone?: string | null;
 }): { shifts: ComputedShiftPay[]; shifts_without_pay_setup: number } {
   const start = overtimeWeekStart(input.from);
   const dates: string[] = [];
@@ -189,6 +205,7 @@ export function computeShiftsWithPay(input: {
     {
       snapshotForShift: (shift) => input.snapshotFor(shift as LiveActivityRegularShift),
       effectiveJobIdForShift: (shift) => shift.job_id ?? null,
+      ...(input.timeZone ? { calendar: zonedCalendar(input.timeZone) } : {}),
     },
   );
   const excludedShifts = priced.filter((s) => excluded.has(s.id));
@@ -199,10 +216,8 @@ export function computeShiftsWithPay(input: {
   ): ComputedShiftPay => {
     const baseShift = shift as LiveActivityRegularShift;
     const job = jobsById.get(baseShift.job_id);
-    const payoutDate = payoutDateForDate(payoutScheduleFor(job, input.fallbackPayrollDay), baseShift.shift_date);
-    const taxSnapshot = input.snapshotFor({ ...baseShift, shift_date: payoutDate });
-    const halfTaxMonth = resolvedHalfTaxMonth(job, input.fallbackHalfTaxMonth);
-    const { taxEnabled, effectiveTaxPercent, halfTaxApplied } = taxForPayout(payoutDate, taxSnapshot, halfTaxMonth);
+    const { payoutDate, taxEnabled, effectiveTaxPercent, halfTaxApplied } = shiftPayoutTax(baseShift, input);
+    const { basePay, supplementPay } = withWageAdditionPart(shift.computed, input.snapshotFor(baseShift)?.wage_addition);
     const rawGross = shift.computed.gross;
     const rawNet = rawGross * (1 - effectiveTaxPercent / 100);
     const grossPay = round(rawGross);
@@ -222,8 +237,8 @@ export function computeShiftsWithPay(input: {
       duration_hours: round(shift.computed.durationHours),
       paid_hours: round(shift.computed.paidHours),
       break_minutes: breakMinutes,
-      base_pay: round(shift.computed.basePay),
-      supplement_pay: round(shift.computed.supplementPay),
+      base_pay: round(basePay),
+      supplement_pay: round(supplementPay),
       gross_pay: grossPay,
       net_pay: netPay,
       tax_deducted: round(grossPay - netPay),
@@ -235,8 +250,8 @@ export function computeShiftsWithPay(input: {
       payout_date: payoutDate,
       raw: {
         paidHours: shift.computed.paidHours,
-        basePay: shift.computed.basePay,
-        supplementPay: shift.computed.supplementPay,
+        basePay,
+        supplementPay,
         gross: rawGross,
         net: rawNet,
         overtimeMinutes: shift.computed.overtimeMinutes,
@@ -463,6 +478,7 @@ export function workedEarningsReport(input: {
   snapshotForJobDate: (jobId: string, date: string) => WageSnapshot | null;
   fallbackPayrollDay?: number;
   fallbackHalfTaxMonth?: 11 | 12 | null;
+  timeZone?: string | null;
   filterJobId?: string;
 }) {
   const computed = computeShiftsWithPay(input);
@@ -527,6 +543,7 @@ export function payoutEarningsReport(input: {
   snapshotForJobDate: (jobId: string, date: string) => WageSnapshot | null;
   fallbackPayrollDay?: number;
   fallbackHalfTaxMonth?: 11 | 12 | null;
+  timeZone?: string | null;
   filterJobId?: string;
 }) {
   const targetJobs = input.filterJobId ? input.jobs.filter((j) => j.id === input.filterJobId) : input.jobs;
@@ -550,6 +567,7 @@ export function payoutEarningsReport(input: {
       snapshotFor: input.snapshotFor,
       fallbackPayrollDay: input.fallbackPayrollDay,
       fallbackHalfTaxMonth: input.fallbackHalfTaxMonth,
+      timeZone: input.timeZone,
     }).shifts;
   }
 

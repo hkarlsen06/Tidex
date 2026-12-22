@@ -239,6 +239,7 @@ export const friendSchedule = internalQuery({
         snapshotFor: (shift) => applicableWageSnapshot(shift, snapshots),
         fallbackPayrollDay: friendSettings?.payroll_day,
         fallbackHalfTaxMonth: friendSettings?.half_tax_month,
+        timeZone,
       });
 
       return {

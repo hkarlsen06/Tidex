@@ -176,6 +176,7 @@ export const getSchedule = internalQuery({
       snapshotFor: (shift) => applicableWageSnapshot(shift, snapshots),
       fallbackPayrollDay: settings?.payroll_day,
       fallbackHalfTaxMonth: settings?.half_tax_month,
+      timeZone,
     });
 
     const visibleShifts = filterJobId
@@ -277,6 +278,7 @@ export const getEarnings = internalQuery({
         snapshotForJobDate,
         fallbackPayrollDay: settings?.payroll_day,
         fallbackHalfTaxMonth: settings?.half_tax_month,
+        timeZone,
         filterJobId,
       });
     }
@@ -302,6 +304,7 @@ export const getEarnings = internalQuery({
       snapshotForJobDate,
       fallbackPayrollDay: settings?.payroll_day,
       fallbackHalfTaxMonth: settings?.half_tax_month,
+      timeZone,
       filterJobId,
     });
   },

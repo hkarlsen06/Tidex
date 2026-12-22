@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { computeLiveActivityShift, overtimeWeekStart } from "../convex/lib/shared/liveActivityPay";
+import { presentationForShift } from "../convex/liveActivities";
 import type { LiveActivityRecurringShift, LiveActivityRegularShift } from "../convex/lib/shared/liveActivityScheduling";
 import type { OvertimeConfig, UserSettings, WageSnapshot } from "../convex/lib/shared/payroll/types";
 
@@ -91,4 +92,24 @@ describe("Live Activity pay includes weekly overtime", () => {
     const pay = liveActivityPay(1, [shift("thursday", "2026-02-05", "08:00", "18:00")]);
     expect(pay.overtimeMinutes).toBe(60);
   });
+});
+
+test("Live Activity net pay uses the payday's tax, halved in the half-tax month, in the job's currency", () => {
+  const taxed = { ...wage(40), tax_enabled: true, tax_percentage: 30 };
+  const net = (shift_date: string) => {
+    const { net, currency } = presentationForShift(shift("s", shift_date, "08:00", "16:00"), "Europe/Oslo", {
+      currency: "kr",
+      jobs: [{ id: "job", name: "Job", currency: "€", payroll_day: 15, half_tax_month: 12 }],
+      regular: [],
+      recurring: [],
+      snapshots: [
+        { ...taxed, job_id: "job" },
+        { ...taxed, id: "january", job_id: "job", from_date: "2027-01-01", tax_percentage: 40 },
+      ],
+    });
+    return [net, currency];
+  };
+  // Paid 15 December at half of 30%, and 15 January at 40%.
+  expect(net("2026-11-25")).toEqual([1360, "€"]);
+  expect(net("2026-12-02")).toEqual([960, "€"]);
 });

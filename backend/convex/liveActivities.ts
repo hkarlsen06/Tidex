@@ -17,6 +17,7 @@ import {
 } from "./lib/shared/liveActivityScheduling";
 import { isOpenDelivery } from "./lib/liveActivityDelivery";
 import { computeLiveActivityShift, overtimeWeekStart } from "./lib/shared/liveActivityPay";
+import { type JobPayMeta, shiftPayoutTax } from "./lib/mcp/earnings";
 import type { UserSettings, WageSnapshot } from "./lib/shared/payroll/types";
 import { allowedRecipients, apnsConfigured, mayPush, sendToApns } from "./push";
 
@@ -74,6 +75,7 @@ export const asSnapshot = (w: Doc<"wage_snapshots">): Snapshot => ({
   job_id: w.job_id ?? null,
   from_date: w.from_date ?? null,
   hourly_wage: numberValue(w.hourly_wage),
+  wage_addition: w.wage_addition ?? null,
   wage_level: w.wage_level ?? null,
   tariff_type_id: w.tariff_type_id ?? null,
   supplements: w.supplements,
@@ -102,25 +104,37 @@ export function applicableWageSnapshot(shift: LiveActivityRegularShift, snapshot
 
 type Person = {
   currency?: string;
+  payrollDay?: number;
+  halfTaxMonth?: 11 | 12;
+  jobs: JobPayMeta[];
   regular: LiveActivityRegularShift[];
   recurring: LiveActivityRecurringShift[];
   snapshots: Snapshot[];
 };
 
-function presentationForShift(
+export function presentationForShift(
   shift: LiveActivityRegularShift,
   timeZone: string,
   person: Person,
 ): LiveActivityPresentationInput {
-  const { currency, snapshots } = person;
-  const snapshot = applicableWageSnapshot(shift, snapshots);
+  const { snapshots } = person;
+  const currency = person.jobs.find((j) => j.id === shift.job_id)?.currency ?? person.currency;
+  const snapshotFor = (s: LiveActivityRegularShift) => applicableWageSnapshot(s, snapshots);
+  const snapshot = snapshotFor(shift);
   const computed = computeLiveActivityShift(
     shift,
     person.regular,
     person.recurring,
-    (s) => applicableWageSnapshot(s, snapshots),
+    snapshotFor,
     { currency } as UserSettings,
+    timeZone,
   );
+  const tax = shiftPayoutTax(shift, {
+    jobs: person.jobs,
+    snapshotFor,
+    fallbackPayrollDay: person.payrollDay,
+    fallbackHalfTaxMonth: person.halfTaxMonth,
+  });
   const range = zonedShiftRange(shift, timeZone);
   return {
     shiftId: shift.id,
@@ -130,7 +144,7 @@ function presentationForShift(
     hourly: computed.paidHours > 0 ? computed.basePay / computed.paidHours : numberValue(snapshot?.hourly_wage),
     supplement: computed.paidHours > 0 ? computed.supplementPay / computed.paidHours : 0,
     gross: computed.gross,
-    net: snapshot?.tax_enabled ? computed.gross * (1 - numberValue(snapshot.tax_percentage) / 100) : null,
+    net: tax.taxEnabled ? computed.gross * (1 - tax.effectiveTaxPercent / 100) : null,
     currency: currency ?? "kr",
     startDate: range.startDate,
     endDate: range.endDate,
@@ -197,6 +211,14 @@ export const inputs = internalQuery({
         .unique();
       people.set(d.user_id, {
         currency: settings?.currency,
+        payrollDay: settings?.payroll_day,
+        halfTaxMonth: settings?.half_tax_month,
+        jobs: live(
+          await ctx.db
+            .query("jobs")
+            .withIndex("by_user_revision", (q) => q.eq("user_id", d.user_id))
+            .collect(),
+        ),
         regular: live(
           await ctx.db
             .query("user_shifts")
@@ -421,7 +443,7 @@ export const run = internalAction({
     const worker = async () => {
       while (next < devices.length) {
         const device = devices[next++]!;
-        const person = people[device.user_id] ?? { regular: [], recurring: [], snapshots: [] };
+        const person = people[device.user_id] ?? { jobs: [], regular: [], recurring: [], snapshots: [] };
         const ongoing = findOngoingShift(now, device.time_zone, person.regular, person.recurring);
         const delivery = device.delivery;
 
