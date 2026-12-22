@@ -13,12 +13,10 @@ stable. See [the runtime procedure](backend/ops/convex-runtime/README.md), which
   delivery on the developer's own device after the runtime upgrade. Cover
   foreground, background and terminated-app behavior. Backend subscription tests
   did not verify phone delivery; do not use customer accounts for test messages.
-- [ ] Reproduce simultaneous `devices:registerPush` and
-  `devices:registerLiveActivityDevice` calls on an isolated copy, then reduce
-  contention in `backend/convex/devices.ts`. A post-upgrade burst exhausted retries
-  for seven calls before both tokens persisted. Verify that reconnect bursts
-  complete both registrations without retry exhaustion and preserve older iOS
-  clients' contracts.
+- [x] Coalesce duplicate push and Live Activity registrations on reconnect.
+  In local Convex, one of 64 simultaneous calls exhausted retries before the fix.
+  All 64 then succeeded and both rotated tokens persisted on one row. Deploy
+  the `push_devices.by_user_device` index with the handlers. No data rewrite.
 - [ ] Trace the `usage_tracking` message `Failed to find component path despite
   thresholds being exceeded` to the operation that emits it and check for an
   upstream fix. It appeared around successful exports and exists in the old

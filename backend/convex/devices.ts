@@ -28,7 +28,29 @@ async function ownDevices(ctx: MutationCtx, userId: string) {
     .collect();
 }
 
-const newest = (rows: Doc<"push_devices">[]) =>
+async function matchingDevices(ctx: MutationCtx, userId: string, deviceId: string) {
+  return await ctx.db
+    .query("push_devices")
+    .withIndex("by_user_device", (q) => q.eq("user_id", userId).eq("device_id", deviceId))
+    .collect();
+}
+
+// Push and ActivityKit replay the same registrations on reconnect. Only one
+// needs to refresh last_seen_at per minute. Always persist changed fields.
+async function updateRegistration(
+  ctx: MutationCtx,
+  device: Doc<"push_devices">,
+  fields: Partial<Doc<"push_devices">>,
+) {
+  const now = new Date();
+  const age = now.getTime() - Date.parse(device.last_seen_at);
+  const unchanged = (Object.keys(fields) as (keyof typeof fields)[]).every((key) => fields[key] === device[key]);
+  if (unchanged && age >= 0 && age < 60_000) return;
+  const iso = now.toISOString();
+  await ctx.db.patch(device._id, { ...fields, last_seen_at: iso, updated_at: iso });
+}
+
+const newest = (rows: Doc<"push_devices">[]): Doc<"push_devices"> | undefined =>
   [...rows].sort((a, b) => b.updated_at.localeCompare(a.updated_at) || a.id.localeCompare(b.id))[0];
 
 export const registerPush = mutation({
@@ -45,7 +67,6 @@ export const registerPush = mutation({
     const apns = args.apns_token || undefined;
     const fcm = args.fcm_token || undefined;
     if (apns === undefined && fcm === undefined) reject("invalid", "Either apnsToken or fcmToken is required");
-    const now = new Date().toISOString();
 
     // A device token belongs to whoever registered it last.
     if (apns !== undefined) {
@@ -56,11 +77,15 @@ export const registerPush = mutation({
         if (d.user_id !== user.id) await ctx.db.delete(d._id);
       }
     }
-    const mine = await ownDevices(ctx, user.id);
-    const existing =
-      (args.device_id !== undefined ? newest(mine.filter((d) => d.device_id === args.device_id)) : undefined) ??
-      (fcm !== undefined ? mine.find((d) => d.fcm_token === fcm) : undefined) ??
-      (apns !== undefined && fcm === undefined ? newest(mine.filter((d) => d.platform === args.platform)) : undefined);
+    const matches = args.device_id === undefined ? [] : await matchingDevices(ctx, user.id, args.device_id);
+    let existing = newest(matches);
+    if (existing === undefined) {
+      // Older clients can omit the device id, or supply a new one after a reinstall.
+      const mine = await ownDevices(ctx, user.id);
+      existing = fcm !== undefined
+        ? mine.find((d) => d.fcm_token === fcm)
+        : newest(mine.filter((d) => d.platform === args.platform));
+    }
 
     if (existing !== undefined) {
       // fcm_token is unique in Postgres, so an update could not take another row's token.
@@ -71,20 +96,16 @@ export const registerPush = mutation({
           .first();
         if (holder !== null) reject("conflict", "fcm token is registered to another device");
       }
-      await ctx.db.patch(existing._id, {
+      await updateRegistration(ctx, existing, {
         device_id: args.device_id,
         device_model: args.device_model,
         app_version: args.app_version,
-        last_seen_at: now,
-        updated_at: now,
         apns_environment: apns !== undefined && apns !== existing.apns_token ? undefined : existing.apns_environment,
         apns_token: apns ?? existing.apns_token,
         fcm_token: fcm ?? existing.fcm_token,
       });
-      if (args.device_id !== undefined) {
-        for (const d of mine) {
-          if (d.device_id === args.device_id && d._id !== existing._id) await ctx.db.delete(d._id);
-        }
+      for (const d of matches) {
+        if (d._id !== existing._id) await ctx.db.delete(d._id);
       }
       return { success: true, action: "updated" };
     }
@@ -95,6 +116,7 @@ export const registerPush = mutation({
       .withIndex("by_fcm_token", (q) => q.eq("fcm_token", fcmToken))
       .first();
     if (taken !== null) return { success: true, action: "already_registered" };
+    const now = new Date().toISOString();
     await ctx.db.insert("push_devices", {
       id: crypto.randomUUID(),
       user_id: user.id,
@@ -126,7 +148,7 @@ export const unregisterPush = mutation({
 });
 
 async function deviceFor(ctx: MutationCtx, userId: string, deviceId: string) {
-  return newest((await ownDevices(ctx, userId)).filter((d) => d.device_id === deviceId));
+  return newest(await matchingDevices(ctx, userId, deviceId));
 }
 
 export const registerLiveActivityDevice = mutation({
@@ -162,13 +184,10 @@ export const registerLiveActivityDevice = mutation({
         await ctx.db.patch(d._id, { live_activity_push_to_start_token: undefined, updated_at: new Date().toISOString() });
       }
     }
-    const now = new Date().toISOString();
-    await ctx.db.patch(device._id, {
+    await updateRegistration(ctx, device, {
       live_activity_push_to_start_token: token,
       time_zone: args.time_zone,
       app_version: args.app_version ?? device.app_version,
-      last_seen_at: now,
-      updated_at: now,
     });
     return null;
   },
