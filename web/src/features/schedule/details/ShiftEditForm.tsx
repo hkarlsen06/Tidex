@@ -55,7 +55,7 @@ export function ShiftEditForm({
             onValueChange={(id) => onChange(withJob(draft, id === jobId && draft.base.jobId === null ? null : id, hasOwnSupplements))}
           />
         )}
-        <Collapse open={jobChanged && hasOwnSupplements} gap={12}>
+        <Collapse open={jobChanged && draft.supplements.kind === "changed"} gap={12}>
           <p className="flex items-start gap-2 text-footnote text-text-2">
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
             {t("web.shifts.edit.jobResetsSupplements")}

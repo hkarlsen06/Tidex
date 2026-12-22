@@ -42,10 +42,11 @@ export function draftFrom(shift: { shift_date: string; start_time: string; end_t
 
 /**
  * The draft moved to another job. Supplements set on the shift itself replaced the old job's rules
- * and would replace the new job's too, so they are removed. Going back to the first job keeps them.
+ * and would replace the new job's too, so they are removed, also when they were set in this edit and
+ * not saved yet. Going back to the first job keeps the saved ones.
  */
 export function withJob(draft: EditDraft, jobId: string | null, hasOwnSupplements: boolean): EditDraft {
-  const reset = jobId !== draft.base.jobId && hasOwnSupplements;
+  const reset = jobId !== draft.base.jobId && (hasOwnSupplements || draft.supplements.kind === "changed");
   return { ...draft, jobId, supplements: reset ? { kind: "changed", value: null } : { kind: "unchanged" } };
 }
 

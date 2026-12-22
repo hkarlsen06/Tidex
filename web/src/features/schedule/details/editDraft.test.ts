@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import type { CustomSupplementsData } from "@payroll";
 import { draftChanged, draftChanges, draftFrom, withJob } from "./editDraft";
 
 const shift = { shift_date: "2026-12-07", start_time: "08:00", end_time: "16:00" };
@@ -28,4 +29,13 @@ test("another job is sent alone, and drops the supplements set on the shift", ()
   expect(draftChanges(withJob(draft, "shop", false))).toEqual({ set: { job_id: "shop" }, clear: [] });
   // Picking the first job again leaves the shift as it was.
   expect(draftChanged(withJob(moved, "cafe", true))).toBe(false);
+});
+
+test("supplements set in the same edit go with the old job, and the draft still says so", () => {
+  const rules: CustomSupplementsData = { rules: [{ from: "08:00", to: "16:00", rate: 50 }] };
+  const draft = { ...draftFrom({ ...shift, job_id: "cafe" }, null), supplements: { kind: "changed" as const, value: rules } };
+  const moved = withJob(draft, "shop", false);
+  // The form's notice shows while a job change comes with changed supplements.
+  expect(moved.supplements).toEqual({ kind: "changed", value: null });
+  expect(withJob(moved, "bakery", false).supplements).toEqual({ kind: "changed", value: null });
 });
