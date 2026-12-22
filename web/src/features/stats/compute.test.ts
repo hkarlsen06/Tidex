@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { PayJobRow, PayrollInput, PaySnapshotRow, PayShiftRow, PricedShift } from "@payroll";
-import { buildCumulativeData, buildDayStats, buildEmploymentData, computeFullYear, computeStats, computeYearStats, filterPayrollInput, yearToDate } from "./compute";
+import { buildCumulativeData, buildDayStats, buildEmploymentData, computeFullYear, computeStats, computeYearStats, yearToDate } from "./compute";
 import { buildStatsLattice } from "./lattice";
 import type { Today } from "./types";
 import { buildYearLattice } from "./yearLattice";
@@ -145,7 +145,7 @@ describe("through the engine", () => {
     shift("5", "a", "2026-11-20"),
   ]);
   const stats = (jobId: string | null, payrollInput = input) =>
-    computeStats({ payroll: filterPayrollInput(payrollInput, jobId), year: 2026, month: 11, jobId, now: NOV_12, timeZone: ZONE });
+    computeStats({ payroll: payrollInput, year: 2026, month: 11, jobId, now: NOV_12, timeZone: ZONE });
 
   test("sums the month, compares with the month before, and splits what is earned from what is planned", () => {
     const data = stats(null);
@@ -168,6 +168,17 @@ describe("through the engine", () => {
     expect(onlyB.percentageChange).toBeNull();
     expect(onlyB.earnedSoFar).toBeNull();
     expect(stats("a").currentMonth.totalEarnings).toBe(4500);
+  });
+
+  test("a shift left out for overlapping another job's stays out under its own job's filter", () => {
+    // B's shift runs an hour longer on 3 November, so A's cheaper one counts.
+    const overlapping = payroll([...input.shifts, { ...shift("6", "b", "2026-11-03"), end_time: "17:00" }]);
+    const [all, a, b] = [null, "a", "b"].map((jobId) => stats(jobId, overlapping).currentMonth);
+    expect(all).toMatchObject({ totalEarnings: 6000, shiftCount: 4 });
+    expect(a).toMatchObject({ totalEarnings: 4500, shiftCount: 3 });
+    expect(b).toMatchObject({ totalEarnings: 1500, shiftCount: 1 });
+    const year = computeYearStats({ payroll: overlapping, year: 2026, jobId: "b", now: NOV_12, timeZone: ZONE });
+    expect(year.months[10]).toMatchObject({ earnings: 1500, shifts: 1 });
   });
 
   test("after tax the days, the pace and the year add up to the net total", () => {
@@ -200,7 +211,7 @@ describe("through the engine", () => {
   });
 
   test("a full year computed once serves both pages", () => {
-    const fullYear = computeFullYear(input, 2026, ZONE);
+    const fullYear = computeFullYear(input, 2026, ZONE, null);
     const month = computeStats({ payroll: input, fullYear, year: 2026, month: 11, jobId: null, now: NOV_12, timeZone: ZONE });
     expect(month.currentMonth.totalEarnings).toBe(6000);
   });

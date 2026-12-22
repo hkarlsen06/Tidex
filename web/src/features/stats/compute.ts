@@ -5,10 +5,8 @@ import {
   partitionConflicts,
   payInBasis,
   type PayrollInput,
-  type PayRecurringRow,
   payrollTaxSettingsFromShifts,
   type PaySnapshotRow,
-  type PayShiftRow,
   type PricedShift,
   previousYearMonth,
   resolveJobCurrencyAggregate,
@@ -44,65 +42,67 @@ export function todayIn(now: Date, timeZone: string): Today {
 const monthOf = (shift: PricedShift) => Number(shift.shift.shift_date.slice(5, 7));
 const dayOf = (shift: PricedShift) => Number(shift.shift.shift_date.slice(8, 10));
 
-/** The rows the screen prices for a job filter: that job's, plus rows with no job when it is the default job. */
-export function filterPayrollInput(input: PayrollInput, jobId: string | null): PayrollInput {
-  if (jobId === null) return input;
-  const defaultJob = input.jobs.find((job) => job.deleted_at == null && job.archived_at == null && job.is_default);
+/** Whether a row belongs to the filtered job: its own rows, plus rows with no job when it is the default job. */
+function jobFilter(jobs: PayrollInput["jobs"], jobId: string | null): (row: { job_id?: string | null }) => boolean {
+  if (jobId === null) return () => true;
+  const defaultJob = jobs.find((job) => job.deleted_at == null && job.archived_at == null && job.is_default);
   const legacy = defaultJob?.id === jobId;
-  const keep = (row: { job_id?: string | null; deleted_at?: string | null }) =>
-    row.job_id === jobId || (legacy && row.job_id == null);
-  return {
-    ...input,
-    shifts: input.shifts.filter(keep) as PayShiftRow[],
-    recurring: input.recurring.filter(keep) as PayRecurringRow[],
-    snapshots: input.snapshots.filter(keep) as PaySnapshotRow[],
-  };
+  return (row) => row.job_id === jobId || (legacy && row.job_id == null);
+}
+
+/**
+ * The priced shifts a page counts: without excluded overlaps, then only the filtered job's. In
+ * that order, or an overlap with another job would go unseen and the shift would count here while
+ * the month total leaves it out.
+ */
+function countedShifts(priced: PricedShift[], jobs: PayrollInput["jobs"], jobId: string | null): PricedShift[] {
+  const keep = jobFilter(jobs, jobId);
+  return partitionConflicts(priced).includedShifts.filter((shift) => keep(shift.shift));
 }
 
 export type FullYear = {
   year: number;
+  /** The counted shifts of each month. */
   shiftsByMonth: Map<number, PricedShift[]>;
-  /** Without conflicts, every month of the year. */
+  /** The counted shifts of the whole year. */
   includedShifts: PricedShift[];
 };
 
-/** Every month of the year priced, like `computeFullYearPayrollData`. */
-export function computeFullYear(input: PayrollInput, year: number, timeZone: string): FullYear {
+/** Every month of the year priced, like `computeFullYearPayrollData`, then narrowed to the job. */
+export function computeFullYear(input: PayrollInput, year: number, timeZone: string, jobId: string | null): FullYear {
   const shiftsByMonth = new Map<number, PricedShift[]>();
-  const all: PricedShift[] = [];
   for (let month = 1; month <= 12; month++) {
-    const priced = computeShiftsForMonth(input, year, month, timeZone);
-    shiftsByMonth.set(month, priced);
-    all.push(...priced);
+    shiftsByMonth.set(month, countedShifts(computeShiftsForMonth(input, year, month, timeZone), input.jobs, jobId));
   }
-  return { year, shiftsByMonth, includedShifts: partitionConflicts(all).includedShifts };
+  return { year, shiftsByMonth, includedShifts: [...shiftsByMonth.values()].flat() };
 }
 
 type ComputeInput = {
-  /** Already filtered by the job filter. */
+  /** Every job's rows. An overlap with another job decides whether a shift counts. */
   payroll: PayrollInput;
   year: number;
   month: number;
   jobId: string | null;
   now: Date;
   timeZone: string;
-  /** The year's priced shifts, shared with the year page. */
+  /** The year's counted shifts for the same job, shared with the year page. */
   fullYear?: FullYear;
 };
 
 export function computeStats(input: ComputeInput): StatsData {
   const { payroll, year, month, jobId, now, timeZone } = input;
-  const { jobs, snapshots, settings } = payroll;
+  const { jobs, settings } = payroll;
+  const snapshots = payroll.snapshots.filter(jobFilter(jobs, jobId));
   const fallbackCurrency = settings?.currency ?? "kr";
   const halfTaxMonth = settings?.half_tax_month ?? null;
-  const fullYear = input.fullYear ?? computeFullYear(payroll, year, timeZone);
+  const fullYear = input.fullYear ?? computeFullYear(payroll, year, timeZone, jobId);
   const previous = previousYearMonth({ year, month });
 
   const monthShifts = fullYear.shiftsByMonth.get(month) ?? [];
   const previousMonthShifts =
     previous.year === year
       ? (fullYear.shiftsByMonth.get(previous.month) ?? [])
-      : computeShiftsForMonth(payroll, previous.year, previous.month, timeZone);
+      : countedShifts(computeShiftsForMonth(payroll, previous.year, previous.month, timeZone), jobs, jobId);
 
   const stats = monthStats({
     monthShifts,
@@ -118,8 +118,7 @@ export function computeStats(input: ComputeInput): StatsData {
     timeZone,
   });
   const currency = stats.aggregate.primary.currency;
-  const included = partitionConflicts(monthShifts).includedShifts;
-  const previousPrimary = shiftsInCurrency(partitionConflicts(previousMonthShifts).includedShifts, currency, jobs, fallbackCurrency);
+  const previousPrimary = shiftsInCurrency(previousMonthShifts, currency, jobs, fallbackCurrency);
   const primaryYear = shiftsInCurrency(fullYear.includedShifts, currency, jobs, fallbackCurrency);
   const pay = (shift: PricedShift) => payInBasis(shift, stats.tax.enabled, halfTaxMonth);
 
@@ -150,7 +149,7 @@ export function computeStats(input: ComputeInput): StatsData {
       today: todayIn(now, timeZone),
       pay,
     }),
-    days: buildDayStats({ primaryShifts: stats.primaryShifts, includedShifts: included, year, month, pay }),
+    days: buildDayStats({ primaryShifts: stats.primaryShifts, includedShifts: monthShifts, year, month, pay }),
     employment: buildEmploymentData(year, fullYear.includedShifts, snapshots),
     yearlyIncome: buildYearlyIncomeData(year, primaryYear, pay),
   };
@@ -309,11 +308,12 @@ type YearInput = Omit<ComputeInput, "month" | "fullYear"> & { fullYear?: FullYea
 /** One year of Stats: the primary currency is resolved over the focus year, and the previous year uses it too. */
 export function computeYearStats(input: YearInput): YearStatsData {
   const { payroll, year, jobId, now, timeZone } = input;
-  const { jobs, snapshots, settings } = payroll;
+  const { jobs, settings } = payroll;
+  const snapshots = payroll.snapshots.filter(jobFilter(jobs, jobId));
   const fallbackCurrency = settings?.currency ?? "kr";
   const halfTaxMonth = settings?.half_tax_month ?? null;
-  const focus = input.fullYear ?? computeFullYear(payroll, year, timeZone);
-  const previous = input.previousYear ?? computeFullYear(payroll, year - 1, timeZone);
+  const focus = input.fullYear ?? computeFullYear(payroll, year, timeZone, jobId);
+  const previous = input.previousYear ?? computeFullYear(payroll, year - 1, timeZone, jobId);
   const aggregateJobs = jobId === null ? jobs : jobs.filter((job) => job.id === jobId);
   const aggregate = resolveJobCurrencyAggregate(focus.includedShifts, aggregateJobs, fallbackCurrency, now, timeZone);
   const primary = (shifts: PricedShift[]) => shiftsInCurrency(shifts, aggregate.primary.currency, jobs, fallbackCurrency);

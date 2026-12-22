@@ -4,7 +4,7 @@ import { useUserSettings } from "@/data/settings";
 import { type JobRow, useJobs, useRecurringShifts, useShifts, useWageSnapshots } from "@/data/reads";
 import { useSharedMonth } from "@/features/month/store";
 import { browserTimeZone, useNow } from "./clock";
-import { computeFullYear, computeStats, computeYearStats, filterPayrollInput, todayIn } from "./compute";
+import { computeFullYear, computeStats, computeYearStats, todayIn } from "./compute";
 import { buildStatsLattice, type StatsLattice } from "./lattice";
 import { statsPrefs, useStatsPrefs } from "./prefs";
 import type { StatsData, YearStatsData } from "./types";
@@ -55,34 +55,33 @@ export function useStatsModel(): StatsModel {
     () => (loaded ? ({ settings: settings ?? null, jobs: jobs!, snapshots: snapshots!, shifts: shifts!, recurring: recurring! } as PayrollInput) : null),
     [loaded, settings, jobs, snapshots, shifts, recurring],
   );
-  const filtered = useMemo(() => (payroll ? filterPayrollInput(payroll, jobId) : null), [payroll, jobId]);
   const fullYear = useMemo(() => {
-    if (!filtered) return null;
+    if (!payroll) return null;
     try {
-      return { value: computeFullYear(filtered, year, timeZone) };
+      return { value: computeFullYear(payroll, year, timeZone, jobId) };
     } catch (error) {
       return { error };
     }
     // `attempt` forces a recompute when the user presses "Try again".
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filtered, year, timeZone, attempt]);
+  }, [payroll, year, timeZone, jobId, attempt]);
 
   const today = todayIn(now, timeZone);
   const result = useMemo(() => {
-    if (!filtered || !fullYear || "error" in fullYear || !fullYear.value) return null;
+    if (!payroll || !fullYear || "error" in fullYear || !fullYear.value) return null;
     try {
       if (period === "month") {
-        const stats = computeStats({ payroll: filtered, fullYear: fullYear.value, year, month, jobId, now, timeZone });
+        const stats = computeStats({ payroll, fullYear: fullYear.value, year, month, jobId, now, timeZone });
         return { page: { period: "month", stats, lattice: buildStatsLattice(stats, today) } satisfies MonthPage };
       }
-      const stats = computeYearStats({ payroll: filtered, fullYear: fullYear.value, year, jobId, now, timeZone });
+      const stats = computeYearStats({ payroll, fullYear: fullYear.value, year, jobId, now, timeZone });
       return { page: { period: "year", stats, lattice: buildYearLattice(stats, today) } satisfies YearPage };
     } catch (error) {
       return { error };
     }
     // `today` follows `now`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filtered, fullYear, period, year, month, jobId, now, timeZone]);
+  }, [payroll, fullYear, period, year, month, jobId, now, timeZone]);
 
   if (!loaded || !payroll) return { kind: "loading" };
   if (!workSetupComplete(payroll.jobs as JobRow[], payroll.snapshots)) return { kind: "setup" };
