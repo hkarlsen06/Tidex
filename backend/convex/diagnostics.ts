@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { mutation } from "./_generated/server";
+import { type MutationCtx, mutation } from "./_generated/server";
 import { getViewer } from "./lib/auth";
 import { queueAuthDiagnostic } from "./lib/notify";
 import { reject } from "./lib/syncWrite";
@@ -7,6 +7,45 @@ import { literals } from "./lib/validators";
 
 const PER_INSTALL_PER_HOUR = 120;
 const ANONYMOUS_PER_HOUR = 3000;
+const SHARDS = 50;
+
+function rateLimited(): never {
+  reject("rate_limited", "Diagnostic rate limit exceeded");
+}
+
+// Install ids are caller-controlled. Share one rolling limit across all ids,
+// but spread writes across small independent rows. Try another shard if full
+// so one busy shard cannot block an install while there is still capacity.
+async function reserveAnonymousEvent(ctx: MutationCtx, now: number, since: number) {
+  const start = Math.floor(Math.random() * SHARDS);
+  for (let i = 0; i < SHARDS; i++) {
+    const shard = (start + i) % SHARDS;
+    const row = await ctx.db.query("anonymous_diagnostic_limits")
+      .withIndex("by_shard", (q) => q.eq("shard", shard))
+      .unique();
+    if (row === null) {
+      // First write after rollout. Carry over the old window and create every
+      // shard atomically. Concurrent initializers will retry against these rows.
+      const prior = await ctx.db.query("auth_diagnostic_events")
+        .withIndex("by_user_occurred_at", (q) => q.eq("user_id", undefined).gte("occurred_at", new Date(since).toISOString()))
+        .take(ANONYMOUS_PER_HOUR);
+      if (prior.length >= ANONYMOUS_PER_HOUR) rateLimited();
+      const buckets = Array.from({ length: SHARDS }, (): number[] => []);
+      prior.forEach((event, index) => buckets[index % SHARDS].push(Date.parse(event.occurred_at)));
+      buckets[prior.length % SHARDS].push(now);
+      for (const [shard, timestamps] of buckets.entries()) {
+        await ctx.db.insert("anonymous_diagnostic_limits", { shard, timestamps });
+      }
+      return;
+    }
+    const recent = row.timestamps.filter((timestamp) => timestamp >= since);
+    if (recent.length < ANONYMOUS_PER_HOUR / SHARDS) {
+      await ctx.db.patch(row._id, { timestamps: [...recent, now] });
+      return;
+    }
+  }
+  rateLimited();
+}
 
 const text = (value: string | undefined, max: number) => value?.slice(0, max) || undefined;
 
@@ -62,19 +101,18 @@ export const recordAuthEvent = mutation({
       }
       userId = viewer.user.id;
     } else {
-      const installId = typeof metadata.install_id === "string" ? metadata.install_id.slice(0, 80) : "";
+      const installId = typeof metadata.install_id === "string" ? metadata.install_id.trim().slice(0, 80) : "";
       if (installId === "") reject("invalid", "Anonymous diagnostics require an install id");
-      const hourAgo = new Date(now.getTime() - 3_600_000).toISOString();
-      const anonymous = await ctx.db
+      metadata = { ...metadata, install_id: installId };
+      const since = now.getTime() - 3_600_000;
+      const recent = await ctx.db
         .query("auth_diagnostic_events")
-        .withIndex("by_user_occurred_at", (q) => q.eq("user_id", undefined).gte("occurred_at", hourAgo))
-        .take(ANONYMOUS_PER_HOUR);
-      if (
-        anonymous.length >= ANONYMOUS_PER_HOUR ||
-        anonymous.filter((e) => e.metadata?.install_id === installId).length >= PER_INSTALL_PER_HOUR
-      ) {
-        reject("rate_limited", "Diagnostic rate limit exceeded");
-      }
+        .withIndex("by_user_install_time", (q) =>
+          q.eq("user_id", undefined).eq("metadata.install_id", installId).gte("occurred_at", new Date(since).toISOString()),
+        )
+        .take(PER_INSTALL_PER_HOUR);
+      if (recent.length >= PER_INSTALL_PER_HOUR) rateLimited();
+      await reserveAnonymousEvent(ctx, now.getTime(), since);
       if (args.user_id !== undefined) metadata = { ...metadata, reported_user_id: args.user_id };
     }
     const iso = now.toISOString();

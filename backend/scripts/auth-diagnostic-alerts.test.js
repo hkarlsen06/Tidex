@@ -9,6 +9,7 @@ function context() {
   const tables = {
     users: [{ id: "user-a", clerk_user_id: "clerk-a", role: "user" }],
     auth_diagnostic_events: [],
+    anonymous_diagnostic_limits: [],
     notifications_outbox: [],
   };
   return {

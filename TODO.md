@@ -37,4 +37,9 @@ Each was accepted as lower risk when the migration finished.
 - [ ] The app holds an impersonation's expiry only in memory. When the app reopens offline, the impersonation outlives its expiry.
 - [ ] A new Google or Apple Clerk user can link to an account while that account is being deleted, and survive the deletion.
 - [ ] A phone that stays offline for more than 30 days misses deletions whose tombstones the purge has already removed.
-- [ ] `diagnostics:record` rate-limits anonymous events by reading every anonymous event from the past hour, so concurrent anonymous writes conflict ("Caught occ error" for `auth_diagnostic_events`). A per-install index for the limit would keep installs apart.
+- [x] `diagnostics:recordAuthEvent` counts signed-out events by install and shares
+  a rolling 3,000/hour cap across all supplied ids. Changing ids can still bypass
+  the 120/hour per-id limit because anonymous clients supply no trusted identity.
+  Deploy the new install index and `anonymous_diagnostic_limits` table with the
+  handler. The first accepted anonymous event seeds the shards from the previous
+  hour automatically. Keep all shards together on restore.

@@ -599,6 +599,12 @@ export default defineSchema({
     .index("by_user", ["user_id"])
     .index("by_last_active_at", ["last_active_at"]),
 
+  // Fixed-size rolling quota shared by all signed-out installations.
+  anonymous_diagnostic_limits: defineTable({
+    shard: v.number(),
+    timestamps: v.array(v.number()),
+  }).index("by_shard", ["shard"]),
+
   auth_diagnostic_events: defineTable({
     id: uuid,
     user_id: optUuid,
@@ -619,6 +625,7 @@ export default defineSchema({
   })
     .index("by_uuid", ["id"])
     .index("by_occurred_at", ["occurred_at"])
+    .index("by_user_install_time", ["user_id", "metadata.install_id", "occurred_at"])
     .index("by_user_occurred_at", ["user_id", "occurred_at"]),
 
   // Only the hash of the feed token is stored. At most one unrevoked row per user.
