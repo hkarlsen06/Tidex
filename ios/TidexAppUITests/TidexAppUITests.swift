@@ -733,8 +733,9 @@ final class TidexAppUITests: XCTestCase {
     app.launch()
     let overtime = app.buttons["Overtime"]
     XCTAssertTrue(overtime.waitForExistence(timeout: defaultTimeout), app.debugDescription)
-    // No tax is deducted, so the gross pay is the net pay the card adds up to.
-    XCTAssertTrue(app.staticTexts["Net Pay"].exists, app.debugDescription)
+    // No tax is deducted, so the card names its amount gross, as the schedule rows do.
+    XCTAssertTrue(app.staticTexts["Gross Pay"].exists, app.debugDescription)
+    XCTAssertFalse(app.staticTexts["Net Pay"].exists, app.debugDescription)
     XCTAssertTrue(
       app.descendants(matching: .any)["shift-details.total-pay"].exists, app.debugDescription)
     overtime.tap()
