@@ -1,5 +1,5 @@
 import { type ChangeEvent, type KeyboardEvent, type Ref, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { completeTimeDigits, digitsOf, formatTimeDigits, type Hhmm, parseTime, timeText } from "./timeInput";
+import { completeTimeDigits, digitsOf, formatTimeDigits, heldTime, type Hhmm, parseTime, timeText } from "./timeInput";
 
 /** Digit index the caret is after, so the caret can be put back once the text is reformatted. */
 const digitsBefore = (text: string, caret: number) => digitsOf(text.slice(0, caret)).length;
@@ -19,7 +19,7 @@ type Options = {
 
 /**
  * The iOS time field's typing (TimeInputTextField): four digits become HH:MM, a partial entry
- * completes when the field loses focus, and an end field shows and takes 24:00.
+ * completes on Enter or when the field loses focus, and an end field shows and takes 24:00.
  */
 export function useTimeText({ field, value: given, onValueChange, onAdvance, onRetreat, inputRef }: Options) {
   const value = given === "24:00" ? "00:00" : given;
@@ -29,8 +29,9 @@ export function useTimeText({ field, value: given, onValueChange, onAdvance, onR
   const caret = useRef<number | null>(null);
 
   // A time chosen elsewhere (a chip, a draft) replaces the text; an emptied value only clears an unfocused field.
+  // Digits still being typed stay as they are while the value is the time they stand for.
   useEffect(() => {
-    if (value !== null) setText((current) => (parseTime(current) === value ? current : timeText(value, field)));
+    if (value !== null) setText((current) => (parseTime(current) === value || (focused && heldTime(digitsOf(current)) === value) ? current : timeText(value, field)));
     else if (!focused) setText("");
   }, [value, field, focused]);
 
@@ -45,9 +46,18 @@ export function useTimeText({ field, value: given, onValueChange, onAdvance, onR
     const formatted = formatTimeDigits(digits);
     setText(formatted);
     caret.current = caretFor(caretDigits, digits.length);
-    const parsed = digits.length === 4 ? parseTime(formatted) : null;
-    onValueChange(parsed);
-    return parsed;
+    const held = heldTime(digits);
+    if (held !== value) onValueChange(held);
+    return digits.length === 4 ? held : null;
+  };
+
+  /** Turns a partial entry into the time it stands for, as leaving the field does. */
+  const complete = () => {
+    const completed = completeTimeDigits(digitsOf(text));
+    if (!completed) return false;
+    setText(completed.text);
+    if (completed.value !== value) onValueChange(completed.value);
+    return true;
   };
 
   const onChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -59,6 +69,10 @@ export function useTimeText({ field, value: given, onValueChange, onAdvance, onR
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+      if (complete() || parseTime(text) !== null) onAdvance?.();
+      return;
+    }
     if (event.key !== "Backspace") return;
     const input = event.currentTarget;
     const digits = digitsOf(input.value);
@@ -75,13 +89,7 @@ export function useTimeText({ field, value: given, onValueChange, onAdvance, onR
 
   const onBlur = () => {
     setFocused(false);
-    const digits = digitsOf(text);
-    if (digits.length === 0 || digits.length === 4) return;
-    const completed = completeTimeDigits(digits);
-    if (completed) {
-      setText(completed.text);
-      onValueChange(completed.value);
-    }
+    complete();
   };
 
   const digitCount = digitsOf(text).length;

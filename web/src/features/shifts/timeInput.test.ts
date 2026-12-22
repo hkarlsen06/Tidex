@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { completeTimeDigits, formatTimeDigits, isPairActive, pairTimes, parseTime, timePairCounts } from "./timeInput";
+import { completeTimeDigits, formatTimeDigits, heldTime, isPairActive, pairTimes, parseTime, timePairCounts } from "./timeInput";
 
 describe("typing a time", () => {
   test("digits become HH:MM as they come", () => {
@@ -14,6 +14,11 @@ describe("typing a time", () => {
     expect(completed("143")).toBe("14:30");
     expect(completed("253")).toBe("02:53");
     expect(completed("99")).toBeNull();
+  });
+
+  test("a field holds the time its digits stand for, and none while the hour is still open", () => {
+    expect(["", "0", "1", "2", "3", "9"].map(heldTime)).toEqual([null, null, null, null, "03:00", "09:00"]);
+    expect(["23", "163", "1630", "2400", "99", "2560"].map(heldTime)).toEqual(["23:00", "16:30", "16:30", "00:00", null, null]);
   });
 
   test("24:00 is only the end of the day", () => {

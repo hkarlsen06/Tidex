@@ -37,6 +37,16 @@ export function completeTimeDigits(digits: string): { text: string; value: Hhmm 
   return value === null ? null : { text, value };
 }
 
+/**
+ * The time a field holds while it is typed in: what the digits so far would complete to, so a save
+ * or a pay preview doesn't wait for the field to lose focus. A lone 0, 1 or 2 is the start of a
+ * two-digit hour, so it holds none yet.
+ */
+export function heldTime(digits: string): Hhmm | null {
+  if (digits.length === 4) return parseTime(formatTimeDigits(digits));
+  return /^[012]?$/.test(digits) ? null : (completeTimeDigits(digits)?.value ?? null);
+}
+
 export type TimePair = { start: string; end: string; count: number };
 
 /** The user's own start-end pairs by use, most used first, as RecentTimesChips counts them. */
