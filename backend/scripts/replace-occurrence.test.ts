@@ -388,3 +388,41 @@ describe("the assistant changing a date that has its own break and supplements",
     expect(shift.custom_supplements ?? null).toBeNull();
   });
 });
+
+// The web's withJob: supplements set on a shift replaced the old job's rules, so they don't follow it to another job.
+describe("the assistant changing a one-off shift that has its own break and supplements", () => {
+  const breaks = { windows: [{ start: "12:00", end: "13:00" }] };
+  const supplements = { rules: [{ from: "13:00", to: "15:00", rate: 50, isCustom: true }] };
+  const change = async (args: { end?: string; job?: string }) => {
+    const t = convexTest(schema, modules);
+    const user = await addUser(t);
+    const shop = uuid();
+    await user.as.mutation(api.jobs.insert, { row: { id: shop, name: "Shop" }, expected_user_id: user.id, payroll_revision: PAYROLL });
+    // The assistant only saves shifts on jobs with pay.
+    await t.run(async (ctx) => {
+      for (const [index, job_id] of [user.job, shop].entries()) {
+        await ctx.db.insert("wage_snapshots", { id: uuid(), user_id: user.id, job_id, hourly_wage: 200, supplements: null, overtime: null, updated_at: new Date().toISOString(), revision: index + 1 });
+      }
+    });
+    const id = uuid();
+    await user.as.mutation(api.userShifts.insert, {
+      row: { id, job_id: user.job, shift_date: "2026-12-21", start_time: "08:00", end_time: "16:00", custom_pause_windows: breaks, custom_supplements: supplements },
+      expected_user_id: user.id,
+      payroll_revision: PAYROLL,
+    });
+    await t.mutation(internal.mcpShifts.updateShift, { user_id: user.id, id, ...args });
+    return { shift: (await shiftsOf(user)).find((s) => s.id === id)!, user, shop };
+  };
+
+  test("another job keeps the break and drops the supplements", async () => {
+    const { shift, shop } = await change({ job: "Shop" });
+    expect(shift.job_id).toBe(shop);
+    expect(shift.custom_pause_windows).toEqual(breaks);
+    expect(shift.custom_supplements ?? null).toBeNull();
+  });
+
+  test("new times, or naming the job it is already on, keep both", async () => {
+    expect((await change({ end: "18:00" })).shift).toMatchObject({ end_time: "18:00", custom_pause_windows: breaks, custom_supplements: supplements });
+    expect((await change({ job: "Café", end: "17:00" })).shift).toMatchObject({ end_time: "17:00", custom_pause_windows: breaks, custom_supplements: supplements });
+  });
+});

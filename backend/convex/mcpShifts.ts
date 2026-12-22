@@ -418,7 +418,11 @@ export const updateShift = internalMutation({
       }
       if (args.job !== undefined) {
         const targetJob = await jobForShift(ctx, user.id, args.job);
-        if (targetJob.id !== prev.job_id) set.job_id = targetJob.id;
+        if (targetJob.id !== prev.job_id) {
+          set.job_id = targetJob.id;
+          // Supplements set on the shift replaced the old job's rules and would replace the new job's too.
+          if (prev.custom_supplements != null) clear.push("custom_supplements");
+        }
       }
       if (args.note !== undefined) {
         const note = args.note.trim();
