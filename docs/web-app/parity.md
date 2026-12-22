@@ -325,6 +325,7 @@ Browser limits:
 - The browser can't read Dynamic Type, so large text doesn't switch Schedule to the list. The marker for new days follows the increased-contrast setting in place of Differentiate Without Color.
 - A page can't detect a screen reader, so the celebration skips its timed reveal only for reduced motion, where iOS also skips it under VoiceOver.
 - Legal links open a new tab.
+- In Chrome and other Chromium browsers on Android, Back closes the open sheet, dialog or menu inside it. Safari and Firefox have no such event, so Back there leaves the page.
 
 Logged decisions:
 

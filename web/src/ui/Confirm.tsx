@@ -9,6 +9,7 @@ import {
 } from "@ui-sdk/react/alert-dialog";
 import { t } from "@/i18n";
 import { buttonClass } from "./Button";
+import { useBackCloses } from "./useBackCloses";
 
 export type ConfirmRequest = {
   title: string;
@@ -24,6 +25,12 @@ const controller = createConfirm<ConfirmRequest>();
 /** Asks a yes/no question and resolves true when the person confirms. Needs <ConfirmHost /> mounted. */
 export const confirm = (request: ConfirmRequest): Promise<boolean> => controller(request);
 
+/** Mounted while a question shows. */
+function BackCloses() {
+  useBackCloses(true);
+  return null;
+}
+
 export function ConfirmHost() {
   return (
     <AlertDialog controller={controller.controller}>
@@ -34,6 +41,7 @@ export function ConfirmHost() {
           if (!request) return null;
           return (
             <>
+              <BackCloses />
               <AlertDialogTitle className="text-headline font-semibold text-balance wrap-anywhere text-text">{request.title}</AlertDialogTitle>
               {request.message && (
                 <AlertDialogDescription className="mt-2 text-subheadline whitespace-pre-line text-pretty wrap-anywhere text-text-2">

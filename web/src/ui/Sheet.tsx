@@ -8,6 +8,7 @@ import { Button } from "./Button";
 import { cn } from "./cn";
 import { Collapse } from "./Collapse";
 import { fade, spring } from "./motion";
+import { useBackCloses } from "./useBackCloses";
 import { WIDE } from "./useMediaQuery";
 
 export type SheetProps = {
@@ -180,6 +181,7 @@ export function Sheet({
   initialFocus,
 }: SheetProps) {
   const covered = useCovered(useId(), open);
+  useBackCloses(open);
   const opener = useOpener(open);
   const reduce = useReducedMotion() ?? false;
   const presentation = typeof window !== "undefined" && matchMedia(WIDE).matches ? "dialog" : "sheet";
