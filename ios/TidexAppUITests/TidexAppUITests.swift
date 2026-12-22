@@ -1475,6 +1475,23 @@ final class TidexAppUITests: XCTestCase {
   }
 
   @MainActor
+  func testTypingOverACompleteTimeReplacesIt() {
+    let app = makeApp(scenario: "design-review")
+    app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "time-input"
+    app.launch()
+
+    let start = app.textFields.element(boundBy: 0)
+    let end = app.textFields.element(boundBy: 1)
+    XCTAssertTrue(start.waitForExistence(timeout: defaultTimeout))
+    start.tap()
+    start.typeText("2145")
+    XCTAssertEqual(start.value as? String, "21:45")
+    app.typeText("0600")
+    XCTAssertEqual(end.value as? String, "06:00")
+    XCTAssertEqual(start.value as? String, "21:45")
+  }
+
+  @MainActor
   func testTimeInputCompletesPartialTimeWhenFocusMoves() {
     let app = makeApp(scenario: "design-review")
     app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "time-input"

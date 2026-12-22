@@ -106,6 +106,9 @@ struct TimeTextField: UIViewRepresentable {
   final class Coordinator: NSObject, UITextFieldDelegate {
     var parent: TimeTextField
     var pendingText: String?
+    /// The field opened on a complete time and nothing has been edited. A digit typed now starts
+    /// a new time, because there is no room to insert one.
+    private var replacesTimeOnInsert = false
     private weak var textField: TimeInputTextField?
 
     init(parent: TimeTextField) {
@@ -119,7 +122,8 @@ struct TimeTextField: UIViewRepresentable {
       }
     }
 
-    func textFieldDidBeginEditing(_: UITextField) {
+    func textFieldDidBeginEditing(_ textField: UITextField) {
+      replacesTimeOnInsert = (textField.text ?? "").filter(\.isNumber).count == 4
       parent.focusController.focus(parent.field)
     }
 
@@ -137,7 +141,12 @@ struct TimeTextField: UIViewRepresentable {
       // swiftlint:disable:next explicit_type_interface
       let currentDigits = currentText.filter(\.isNumber)
 
-      let adjustedRange = adjustRangeForColonBackspace(range, in: currentText, replacement: string)
+      let replacesTime = replacesTimeOnInsert && string.contains(where: \.isNumber)
+      replacesTimeOnInsert = false
+      let adjustedRange =
+        replacesTime
+        ? NSRange(location: 0, length: (currentText as NSString).length)
+        : adjustRangeForColonBackspace(range, in: currentText, replacement: string)
       let proposedText = (currentText as NSString).replacingCharacters(
         in: adjustedRange, with: string)
 
