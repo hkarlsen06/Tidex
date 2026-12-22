@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 
 @testable import Tidex
@@ -116,6 +117,35 @@ final class AddShiftSubmissionTests: XCTestCase {
     // The cheaper shift counts, as in the saved month, so the draft adds nothing.
     XCTAssertEqual(try XCTUnwrap(pricing.totals.primary), 800, accuracy: 0.001)
     XCTAssertNil(pricing.totals.secondary)
+  }
+
+  func testTypingOverSelectedMinutesKeepsTheHour() {
+    var text = "08:45"
+    func field() -> (TimeTextField.Coordinator, UITextField) {
+      let coordinator = TimeTextField(
+        text: Binding(get: { text }, set: { text = $0 }), field: .start,
+        focusController: TimeInputFocusController(), placeholder: "", label: "",
+        onTextChange: { _ in }
+      ).makeCoordinator()
+      let textField = UITextField()
+      textField.text = text
+      coordinator.textFieldDidBeginEditing(textField)
+      return (coordinator, textField)
+    }
+
+    let (minutes, minutesField) = field()
+    _ = minutes.textField(
+      minutesField, shouldChangeCharactersIn: NSRange(location: 3, length: 2),
+      replacementString: "3")
+    _ = minutes.textField(
+      minutesField, shouldChangeCharactersIn: NSRange(location: text.count, length: 0),
+      replacementString: "0")
+    XCTAssertEqual(text, "08:30")
+
+    let (whole, wholeField) = field()
+    _ = whole.textField(
+      wholeField, shouldChangeCharactersIn: NSRange(location: 5, length: 0), replacementString: "2")
+    XCTAssertEqual(text, "2")
   }
 
   func testPartialSaveRetainsOnlyUnsavedDatesAndRetryDoesNotDuplicateShifts() async throws {

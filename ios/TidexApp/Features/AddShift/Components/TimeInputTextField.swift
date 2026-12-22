@@ -106,8 +106,9 @@ struct TimeTextField: UIViewRepresentable {
   final class Coordinator: NSObject, UITextFieldDelegate {
     var parent: TimeTextField
     var pendingText: String?
-    /// The field opened on a complete time and nothing has been edited. A digit typed now starts
-    /// a new time, because there is no room to insert one.
+    /// The field opened on a complete time and nothing has been edited. A digit typed at the caret
+    /// now starts a new time, because there is no room to insert one. Over a selection it replaces
+    /// only what is selected.
     private var replacesTimeOnInsert = false
     private weak var textField: TimeInputTextField?
 
@@ -141,7 +142,8 @@ struct TimeTextField: UIViewRepresentable {
       // swiftlint:disable:next explicit_type_interface
       let currentDigits = currentText.filter(\.isNumber)
 
-      let replacesTime = replacesTimeOnInsert && string.contains(where: \.isNumber)
+      let replacesTime =
+        replacesTimeOnInsert && range.length == 0 && string.contains(where: \.isNumber)
       replacesTimeOnInsert = false
       let adjustedRange =
         replacesTime
