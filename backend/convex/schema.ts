@@ -666,6 +666,14 @@ export default defineSchema({
     .index("by_admin_ended_at", ["admin_user_id", "ended_at"])
     .index("by_admin_created_at", ["admin_user_id", "created_at"]),
 
+  // Single-use legacy exchange. Never store the bearer token or Clerk ticket.
+  exchanged_gotrue_tokens: defineTable({
+    token_hash: v.bytes(),
+    expires_at: v.number(),
+  })
+    .index("by_hash", ["token_hash"])
+    .index("by_expiry", ["expires_at"]),
+
   // GoTrue session ids that impersonation sessions on N used, copied by the migration.
   // The session exchange refuses them, so an admin's phone that updates mid-impersonation
   // can't turn the target's GoTrue session into a Clerk session.

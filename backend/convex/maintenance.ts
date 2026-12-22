@@ -105,6 +105,19 @@ export const purgeEndedSessions = internalMutation({
   },
 });
 
+export const purgeExchangedTokens = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const expired = await ctx.db
+      .query("exchanged_gotrue_tokens")
+      .withIndex("by_expiry", (q) => q.lte("expires_at", Date.now()))
+      .take(BATCH);
+    if ((await deleteAll(ctx, expired.map((r) => r._id))) >= BATCH) {
+      await ctx.scheduler.runAfter(0, internal.maintenance.purgeExchangedTokens, {});
+    }
+  },
+});
+
 /** purge-auth-diagnostic-events: older than 90 days. */
 export const purgeDiagnostics = internalMutation({
   args: {},
