@@ -16,7 +16,8 @@ export function ToastHost() {
         const Icon = type ? icons[type] : null;
         return (
           // Its motion is in app.css. The padding sits inside, so the height ui-sdk measures for it holds while it opens and closes.
-          <Toast className="pointer-events-auto block max-w-full glass-floating rounded-card">
+          // It lands over whatever the page shows, so its fill is opaque. Through glass, headings and amounts showed behind the text.
+          <Toast className="pointer-events-auto block max-w-full rounded-card bg-surface shadow-floating dark:bg-surface-2">
             <div className="flex items-start gap-3 px-4 py-3">
               {Icon && <Icon className={`mt-0.5 size-5 shrink-0 ${type ? tints[type] : ""}`} aria-hidden />}
               <div className="min-w-0 flex-1 text-pretty wrap-anywhere">

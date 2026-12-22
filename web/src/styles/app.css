@@ -358,7 +358,7 @@
   }
   [data-slot="toast"] {
     height: var(--toast-height);
-    /* The glass draws its own edge. */
+    /* The shadow sets it off the page. */
     padding: 0;
     border: 0;
     overflow: hidden;
