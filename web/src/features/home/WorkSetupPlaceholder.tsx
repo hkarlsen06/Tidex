@@ -79,7 +79,7 @@ export function WorkSetupPlaceholder({ friends = false }: { friends?: boolean })
         ))}
       </ul>
       <div className="flex flex-col gap-2 text-center">
-        <h2 className="text-title3 font-semibold text-text">{t("settings.pay.setup.invite.title")}</h2>
+        <h2 className="text-title3 font-semibold text-balance text-text">{t("settings.pay.setup.invite.title")}</h2>
         <p className="text-subheadline leading-relaxed text-text-2">{t("settings.pay.setup.invite.body")}</p>
       </div>
       <button type="button" onClick={() => setOpen(true)} className={cn(buttonClass("primary", { block: true }), "min-h-12 rounded-full")}>
