@@ -148,6 +148,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Share as image or send to chat, from Schedule or Home | Same as iOS | |
 | Pay settings row | Same as iOS | It opens the rates of the shift's date. |
 | Calendar subscription prompt | Same as iOS | |
+| Pay label in shift details | Differs | The web says Gross Pay when the job has no tax deduction. iOS always says Net Pay there, though its schedule rows say Gross Pay. |
 | Event details | Same as iOS | |
 | Recurring series editor and the recurring shifts list in Settings | Same as iOS | |
 | Switching a series to no end date | Differs | The web can clear an end date. iOS keeps the old one. |

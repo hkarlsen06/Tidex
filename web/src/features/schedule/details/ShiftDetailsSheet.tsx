@@ -187,7 +187,7 @@ export function ShiftDetailsSheet({
         )}
       </p>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-separator pt-3">
-        <span className="text-subheadline text-text-2">{t("shifts.netPay")}</span>
+        <span className="text-subheadline text-text-2">{t(breakdown.headline.net ? "shifts.netPay" : "shifts.grossPay")}</span>
         <Money amount={breakdown.headline.amount} currency={currency} className="ms-auto text-large-title font-bold tracking-tight text-text" />
       </div>
     </div>

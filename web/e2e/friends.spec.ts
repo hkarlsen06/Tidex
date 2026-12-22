@@ -390,7 +390,8 @@ test("A's calendar of B: day totals, multi-day selection, details, and A's own s
   const sheet = page.getByRole("dialog", { name: "Shift Details" });
   await settled(sheet);
   await expect(sheet.getByText("09:00–17:00")).toBeVisible();
-  await expect(sheet.getByText("Net Pay").or(sheet.getByText("Gross Pay"))).toBeVisible();
+  await expect(sheet.getByTestId("friend-shift-header")).toContainText("Gross Pay");
+  await expect(sheet.getByTestId("shift-earnings.total")).toContainText("= Gross Pay");
   await expect(sheet.getByText(money(1500)).first()).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Edit" })).toHaveCount(0);
   await shot(page, "friends-schedule", "shift-details");
