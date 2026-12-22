@@ -139,6 +139,39 @@ internal final class ClockSessionRulesTests: XCTestCase {
       DateInterval(start: try at("2026-03-10", "21:45"), end: try at("2026-03-11", "06:00")))
   }
 
+  internal func testCorrectingBothClockedTimesKeepsTheShiftOnTheNightItWasWorked() throws {
+    func at(_ day: Int, _ time: String) throws -> Date {
+      try XCTUnwrap(Date.fromDateAndTime("2026-03-\(day)", time: time))
+    }
+    func review(
+      _ original: (Date, Date), start: String, end: String
+    ) throws -> DateInterval? {
+      // The time fields put every edited time on the day the sheet is open.
+      ClockSessionRules.reviewRange(
+        start: try at(11, start), end: try at(11, end),
+        original: DateInterval(start: original.0, end: original.1))
+    }
+
+    XCTAssertEqual(
+      try review((at(10, "23:50"), at(11, "08:30")), start: "00:10", end: "08:00"),
+      DateInterval(start: try at(11, "00:10"), end: try at(11, "08:00")),
+      "clocked in before midnight, started after it")
+    XCTAssertEqual(
+      try review((at(11, "00:10"), at(11, "08:30")), start: "23:50", end: "08:00"),
+      DateInterval(start: try at(10, "23:50"), end: try at(11, "08:00")),
+      "clocked in after midnight, started before it")
+    XCTAssertEqual(
+      try review((at(10, "22:00"), at(11, "00:20")), start: "21:00", end: "23:45"),
+      DateInterval(start: try at(10, "21:00"), end: try at(10, "23:45")))
+    XCTAssertEqual(
+      try review((at(11, "08:00"), at(11, "16:00")), start: "12:00", end: "20:00"),
+      DateInterval(start: try at(11, "12:00"), end: try at(11, "20:00")))
+    XCTAssertEqual(
+      try review((at(10, "08:00"), at(11, "07:00")), start: "08:05", end: "16:00"),
+      DateInterval(start: try at(10, "08:05"), end: try at(10, "16:00")),
+      "a clock-out that was forgotten until the next morning")
+  }
+
   internal func testAnOpenClockSessionComesBeforeARunningShiftUntilItExpires() throws {
     let now: Date = try XCTUnwrap(Date.fromDateAndTime("2026-03-03", time: "01:00"))
     let night: ShiftWithComputations = TestFixtures.computedShift(

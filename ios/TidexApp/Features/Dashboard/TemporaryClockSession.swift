@@ -49,9 +49,9 @@ enum ClockSessionRules {  // swiftlint:disable:this explicit_acl explicit_top_le
 
   /// The dates for the times shown when clocking out. The time fields put an edited time on today's
   /// date, which is wrong for a shift that began before midnight. A time still showing its original
-  /// clock time keeps its date. An edited start is the last such time before the untouched end, or
-  /// falls on the session's date when the end was edited too. An edited end is the first such time
-  /// after the start. The web's `resolveReviewRange` does the same.
+  /// clock time keeps its date. An edited start is the last such time before the untouched end. An
+  /// edited end is the first such time after the start. When both were edited, the start may have
+  /// moved across midnight either way, so the range nearest the clocked one counts.
   static func reviewRange(  // swiftlint:disable:this explicit_acl
     start: Date, end: Date, original: DateInterval
   ) -> DateInterval? {
@@ -63,21 +63,31 @@ enum ClockSessionRules {  // swiftlint:disable:this explicit_acl explicit_top_le
       calendar.nextDate(
         after: date, matching: clock(time), matchingPolicy: .nextTime, direction: direction)
     }
-    let endKept: Bool = clock(end) == clock(original.end)
-    let resolvedStart: Date?
-    if clock(start) == clock(original.start) {
-      resolvedStart = original.start
-    } else if endKept {
-      resolvedStart = next(start, after: original.end, .backward)
-    } else {
-      resolvedStart = next(
-        start, after: calendar.startOfDay(for: original.start).addingTimeInterval(-1), .forward)
+    func distance(_ range: DateInterval) -> TimeInterval {
+      abs(range.start.timeIntervalSince(original.start))
+        + abs(range.end.timeIntervalSince(original.end))
     }
-    guard let resolvedStart,
-      let resolvedEnd = endKept ? original.end : next(end, after: resolvedStart, .forward),
-      resolvedEnd > resolvedStart
-    else { return nil }
-    return DateInterval(start: resolvedStart, end: resolvedEnd)
+    let endKept: Bool = clock(end) == clock(original.end)
+    let starts: [Date?]
+    if clock(start) == clock(original.start) {
+      starts = [original.start]
+    } else if endKept {
+      starts = [next(start, after: original.end, .backward)]
+    } else {
+      let sessionDay: Date = calendar.startOfDay(for: original.start)
+      starts = [0, -1, 1].map { offset in
+        calendar.date(byAdding: .day, value: offset, to: sessionDay)
+          .flatMap { next(start, after: $0.addingTimeInterval(-1), .forward) }
+      }
+    }
+    let ranges: [DateInterval] = starts.compactMap { resolvedStart in
+      guard let resolvedStart,
+        let resolvedEnd = endKept ? original.end : next(end, after: resolvedStart, .forward),
+        resolvedEnd > resolvedStart
+      else { return nil }
+      return DateInterval(start: resolvedStart, end: resolvedEnd)
+    }
+    return ranges.min { distance($0) < distance($1) }
   }
 
   static func hasExceededMaxDuration(  // swiftlint:disable:this explicit_acl
