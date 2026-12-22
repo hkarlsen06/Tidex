@@ -142,7 +142,7 @@ export type NumberFieldProps = FieldProps &
   };
 
 /** A locale-aware number input. Keeps what the person typed until it parses to another number. */
-export function NumberField({ value, onValueChange, maxDecimals = 2, ...props }: NumberFieldProps) {
+export function NumberField({ value, onValueChange, maxDecimals = 2, onBlur, ...props }: NumberFieldProps) {
   const [text, setText] = useState(() => formatForEditing(value, maxDecimals));
   useEffect(() => {
     if (parseDecimal(text) !== value) setText(formatForEditing(value, maxDecimals));
@@ -161,6 +161,11 @@ export function NumberField({ value, onValueChange, maxDecimals = 2, ...props }:
         const parsed = parseDecimal(e.target.value);
         const factor = 10 ** maxDecimals;
         onValueChange(parsed === null ? null : Math.round(parsed * factor) / factor);
+      }}
+      // Typing after the 0 a field opens with leaves "05" behind.
+      onBlur={(e) => {
+        if (/^0\d/.test(text) && parseDecimal(text) === value) setText(formatForEditing(value, maxDecimals));
+        onBlur?.(e);
       }}
     />
   );
