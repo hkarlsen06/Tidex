@@ -1285,7 +1285,7 @@ final class SharingViewModel: MonthNavigable {
     }
   }
 
-  private nonisolated static func calculateUserEarningsByDate(
+  nonisolated static func calculateUserEarningsByDate(
     shifts: [ShiftRow],
     year: Int,
     month: Int,
@@ -1311,7 +1311,8 @@ final class SharingViewModel: MonthNavigable {
     var grossByDate: [String: Double] = [:]
     var hasTaxByDate: [String: Bool] = [:]
 
-    for shift in computedShifts {
+    // Your own calendar pays overlapping shifts once, so this must too.
+    for shift in ConflictExclusion.partition(shifts: computedShifts).includedShifts {
       let net = shift.taxEnabled ? shift.netPay : shift.grossPay
       netByDate[shift.shiftDate, default: 0] += net
       grossByDate[shift.shiftDate, default: 0] += shift.grossPay

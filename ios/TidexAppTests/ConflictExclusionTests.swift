@@ -28,6 +28,30 @@ final class ConflictExclusionTests: XCTestCase {
     XCTAssertEqual(totals.totals.gross, 100, accuracy: 0.001)
   }
 
+  @MainActor
+  func testYourPayOnAFriendsCalendarCountsAnOverlapOnce() throws {
+    let settings = try JSONDecoder().decode(
+      UserSettings.self, from: Data(#"{"user_id":"user-1","theme":"system"}"#.utf8))
+    let jobs = [
+      TestFixtures.job(id: "a", isDefault: true), TestFixtures.job(id: "b", isDefault: false),
+    ]
+
+    let earnings = SharingViewModel.calculateUserEarningsByDate(
+      shifts: [
+        TestFixtures.shift(
+          shiftDate: "2026-07-06", startTime: "08:00", endTime: "16:00", jobId: "a"),
+        TestFixtures.shift(
+          shiftDate: "2026-07-06", startTime: "12:00", endTime: "16:00", jobId: "b"),
+      ],
+      year: 2_026, month: 7, settings: settings,
+      snapshots: jobs.map {
+        TestFixtures.wageSnapshot(hourlyWage: 200, breakEnabled: false, jobId: $0.id)
+      },
+      jobs: jobs)
+
+    XCTAssertEqual(try XCTUnwrap(earnings["2026-07-06"]).gross, 800, accuracy: 0.001)
+  }
+
   func testAnalyzeExcludesHigherGrossShiftInOverlapCluster() {
     let keep = TestFixtures.computedShift(
       id: "keep",
