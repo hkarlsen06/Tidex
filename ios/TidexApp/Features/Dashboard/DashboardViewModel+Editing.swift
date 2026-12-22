@@ -219,6 +219,7 @@ extension DashboardViewModel {
             ?? recurringShifts.first(where: { $0.id == recurringId })?.job_id
 
           // Step 2: Create a new regular shift with the edited values
+          let rules = editResult.replacementRules(from: recurringShift)
           _ = try await shiftsRepository.createShift(
             userId: userId,
             jobId: sourceJobId,
@@ -226,7 +227,8 @@ extension DashboardViewModel {
             startTime: editResult.startTime,
             endTime: editResult.endTime,
             note: resolvedNote,
-            customSupplements: editResult.supplements.newValue
+            customPauseWindows: rules.breaks,
+            customSupplements: rules.supplements
           )
           dashboardViewModelLogger.info("✅ Created new shift on \(editResult.shiftDate)")
 

@@ -40,6 +40,17 @@ struct ShiftEditResult {
     self.noteWasEdited = noteWasEdited
     self.supplements = supplements
   }
+
+  /// The breaks and supplements for the shift that replaces an occurrence of `pattern`. What was
+  /// set on that date alone moves along, because the date leaves the pattern.
+  func replacementRules(from pattern: RecurringShiftRow?) -> (
+    breaks: CustomPauseWindows?, supplements: CustomSupplementsData?
+  ) {
+    (
+      pattern?.date_specific_pause_windows?[originalDate],
+      supplements.applied(to: pattern?.date_specific_supplements?[originalDate])
+    )
+  }
 }
 
 enum ShiftSaveError: Error, LocalizedError {

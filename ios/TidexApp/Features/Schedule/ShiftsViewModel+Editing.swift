@@ -308,7 +308,7 @@ extension ShiftsViewModel {
 
       // Step 2: Create a new regular shift with the edited values
       try await createRegularShift(
-        from: editResult, recurringId: recurringId, userId: userId,
+        from: editResult, recurringShift: recurringShift, userId: userId,
         newDate: newDate, note: resolvedNote)
 
       try await clearDateSpecificNote(
@@ -318,14 +318,15 @@ extension ShiftsViewModel {
 
   private func createRegularShift(
     from editResult: ShiftEditResult,
-    recurringId: String,
+    recurringShift: RecurringShiftRow?,
     userId: String,
     newDate: Date,
     note: String?
   ) async throws {
     let sourceJobId =
       shifts.first(where: { $0.id == editResult.shiftId })?.shift.job_id
-      ?? recurringShifts.first(where: { $0.id == recurringId })?.job_id
+      ?? recurringShift?.job_id
+    let rules = editResult.replacementRules(from: recurringShift)
 
     _ = try await shiftsRepository.createShift(
       userId: userId,
@@ -334,7 +335,8 @@ extension ShiftsViewModel {
       startTime: editResult.startTime,
       endTime: editResult.endTime,
       note: note,
-      customSupplements: editResult.supplements.newValue
+      customPauseWindows: rules.breaks,
+      customSupplements: rules.supplements
     )
     kScheduleLogger.info("✅ Created new shift on \(editResult.shiftDate)")
   }

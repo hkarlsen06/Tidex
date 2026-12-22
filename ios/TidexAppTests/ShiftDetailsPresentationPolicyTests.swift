@@ -12,6 +12,32 @@ internal final class ShiftDetailsPresentationPolicyTests: XCTestCase {
     XCTAssertFalse(policy.showsEarningsDetails)
   }
 
+  internal func testAnOccurrenceKeepsItsOwnBreakAndSupplementsWhenItsTimesChange() {
+    let ownBreak = CustomPauseWindows(windows: [PauseWindow(start: "12:00", end: "13:00")])
+    let ownSupplements = CustomSupplementsData(rules: [
+      CustomSupplementRule(from: "13:00", to: "15:00", rate: 50, percent: nil, isCustom: true)
+    ])
+    let pattern = RecurringShiftRow(
+      id: "pattern", user_id: "user-1", job_id: "job-1", start_time: "10:00", end_time: "15:00",
+      repeat_interval_weeks: 0, selected_days: ["2": "2027-01-05"], end_condition: nil,
+      exclusions: nil, date_specific_pause_windows: ["2027-01-12": ownBreak],
+      date_specific_supplements: ["2027-01-12": ownSupplements])
+    func rules(on date: String, supplements: OptionalEdit<CustomSupplementsData> = .unchanged)
+      -> (breaks: CustomPauseWindows?, supplements: CustomSupplementsData?)
+    {
+      ShiftEditResult(
+        shiftId: "virtual", shiftDate: "2027-01-13", startTime: "10:00", endTime: "16:00",
+        isVirtualShiftConversion: true, recurringId: pattern.id, originalDate: date,
+        supplements: supplements
+      ).replacementRules(from: pattern)
+    }
+
+    XCTAssertEqual(rules(on: "2027-01-12").breaks, ownBreak)
+    XCTAssertEqual(rules(on: "2027-01-12").supplements, ownSupplements)
+    XCTAssertNil(rules(on: "2027-01-12", supplements: .changed(nil)).supplements)
+    XCTAssertNil(rules(on: "2027-01-19").breaks)
+  }
+
   private func makeSharedUser(showEarnings: Bool = true) -> SharedUser {
     SharedUser(
       id: "11111111-2222-4333-8444-555555555555",

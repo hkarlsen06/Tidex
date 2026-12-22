@@ -141,7 +141,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 |---|---|---|
 | Details content | Same as iOS | |
 | Edit in place, recurring occurrence edits, note-only save | Same as iOS | |
-| Editing one time of a recurring occurrence | Differs | The web takes the times it didn't edit from the pattern as it is now, so another device's change survives, and refuses a save the merge would wrap past midnight. iOS saves both times as it saw them. A code comment says why. |
+| Editing one time of a recurring occurrence | Differs | The web takes the times it didn't edit from the pattern as it is now, so another device's change survives, and refuses a save the merge would wrap past midnight. iOS saves both times as it saw them. A code comment says why. iOS keeps a break or supplements set on that date alone. The web's edit and the server's end-now drop them. |
 | Supplement and pause window editors | Same as iOS | The web reports a failed pause window save in a toast. iOS only logs it. |
 | Reset to standard supplements on a stored shift | Same as iOS | Both clear the shift's custom rules. |
 | Manage a recurring series, stop after a date, remove a date | Same as iOS | |

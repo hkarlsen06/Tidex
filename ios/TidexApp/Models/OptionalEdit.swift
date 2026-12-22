@@ -5,9 +5,9 @@ enum OptionalEdit<Value: Equatable & Sendable>: Equatable, Sendable {
 
   var isChanged: Bool { self != .unchanged }
 
-  /// The value for a new row, which has nothing to leave alone.
-  var newValue: Value? {
+  /// The value after the edit, for a field that held `current`.
+  func applied(to current: Value?) -> Value? {
     if case .changed(let value) = self { return value }
-    return nil
+    return current
   }
 }
