@@ -25,7 +25,8 @@ extension DashboardViewModel {
     /// Two months before the displayed month. Needed for periods such as the 16th to the 15th
     /// paid the month after.
     var earlierMonthShifts: [ShiftWithComputations] = []
-    var nextMonthShifts: [ShiftWithComputations]
+    /// One entry per month in `DashboardPayrollSelector.laterMonths`.
+    var laterMonthShifts: [[ShiftWithComputations]]
     let payrollAdjustmentsByPayoutMonth: [PayrollReadMonth: [PayrollAdjustment]]
     let previousPayrollAdjustments: [PayrollAdjustment]
     let snapshots: [WageSnapshot]
@@ -396,10 +397,11 @@ extension DashboardViewModel {
   private func fetchMonthRawWindows(  // swiftlint:disable:this type_contents_order
     for userId: String,
     displayYM: (year: Int, month: Int),
-    previousYM: (year: Int, month: Int)
+    previousYM: (year: Int, month: Int),
+    laterYMs: [(year: Int, month: Int)]
   ) async -> (  // swiftlint:disable:this large_tuple
     display: PayrollRawWindowData, previous: PayrollRawWindowData, earlier: PayrollRawWindowData,
-    next: PayrollRawWindowData
+    later: [PayrollRawWindowData]
   ) {
     let displayWindow = PayrollReadWindow.month(year: displayYM.year, month: displayYM.month)  // swiftlint:disable:this explicit_type_interface line_length
     let previousWindow = PayrollReadWindow.month(year: previousYM.year, month: previousYM.month)  // swiftlint:disable:this explicit_type_interface line_length
@@ -419,11 +421,14 @@ extension DashboardViewModel {
       window: earlierWindow
     )
 
-    let nextYM = Date.nextYearMonth(from: displayYM)
-    async let nextData = monthlyPayrollReadService.loadRawWindow(
-      for: userId, window: .month(year: nextYM.year, month: nextYM.month))
+    var laterData: [PayrollRawWindowData] = []
+    for laterYM in laterYMs {
+      laterData.append(
+        await monthlyPayrollReadService.loadRawWindow(
+          for: userId, window: .month(year: laterYM.year, month: laterYM.month)))
+    }
 
-    return await (displayData, previousData, earlierData, nextData)
+    return await (displayData, previousData, earlierData, laterData)
   }
 
   private func fetchPayrollAdjustmentsForPayoutMonth(  // swiftlint:disable:this type_contents_order
@@ -698,12 +703,15 @@ extension DashboardViewModel {
         return
       }
       let previousYM = Date.previousYearMonth(from: displayYM)  // swiftlint:disable:this explicit_type_interface
+      let now = Date()
+      let laterYMs = DashboardPayrollSelector.laterMonths(after: displayYM, now: now)
 
       // Load shifts through the repository/DAL path (after settings retry to avoid stale empty reads)
       let fetchedRawWindows = await fetchMonthRawWindows(  // swiftlint:disable:this explicit_type_interface
         for: userId,
         displayYM: displayYM,
-        previousYM: previousYM
+        previousYM: previousYM,
+        laterYMs: laterYMs
       )
       let displayShifts = fetchedRawWindows.display.shifts  // swiftlint:disable:this explicit_type_interface
       dashboardViewModelLogger.info(
@@ -711,8 +719,7 @@ extension DashboardViewModel {
       let fetchedPreviousShifts = fetchedRawWindows.previous.shifts  // swiftlint:disable:this explicit_type_interface
       let fetchedEarlierShifts = fetchedRawWindows.earlier.shifts  // swiftlint:disable:this explicit_type_interface
       let earlierYM = Date.previousYearMonth(from: previousYM)  // swiftlint:disable:this explicit_type_interface
-      let nextYM = Date.nextYearMonth(from: displayYM)
-      let fetchedNextShifts = fetchedRawWindows.next.shifts
+      let fetchedLaterShifts = fetchedRawWindows.later.map(\.shifts)
       let displayEvents = fetchedRawWindows.display.events  // swiftlint:disable:this explicit_type_interface
       let previousEvents = fetchedRawWindows.previous.events  // swiftlint:disable:this explicit_type_interface
       let fetchedPayrollAdjustmentsByMonth = fetchPayrollAdjustmentsForPayoutMonths(  // swiftlint:disable:this explicit_type_interface line_length
@@ -774,11 +781,13 @@ extension DashboardViewModel {
           )
         )
 
-        let nextComputed = PayrollEngine.computeShiftsForMonth(
-          .init(
-            year: nextYM.year, month: nextYM.month, shifts: fetchedNextShifts,
-            recurring: capturedRecurring, snapshots: capturedSnapshots,
-            settings: currentSettings, jobs: capturedJobs))
+        let laterComputed = zip(laterYMs, fetchedLaterShifts).map { laterYM, shifts in
+          PayrollEngine.computeShiftsForMonth(
+            .init(
+              year: laterYM.year, month: laterYM.month, shifts: shifts,
+              recurring: capturedRecurring, snapshots: capturedSnapshots,
+              settings: currentSettings, jobs: capturedJobs))
+        }
 
         let dashboardData = Self.buildDashboardDataOffMain(  // swiftlint:disable:this explicit_type_interface
           .init(
@@ -799,7 +808,7 @@ extension DashboardViewModel {
             displayedMonthShifts: displayComputed,
             previousMonthShifts: previousComputed,
             earlierMonthShifts: earlierComputed,
-            nextMonthShifts: nextComputed,
+            laterMonthShifts: laterComputed,
             payrollAdjustmentsByPayoutMonth: capturedPayrollAdjustmentsByPayoutMonth,
             previousPayrollAdjustments: capturedPayrollAdjustments,
             snapshots: capturedSnapshots,
@@ -813,7 +822,7 @@ extension DashboardViewModel {
             fallbackPreviousTax: dashboardData.previousMonthTax,
             fallbackPreviousTaxEnabled: dashboardData.previousMonthTaxEnabled,
             fallbackPreviousHasPayrollAdjustments: dashboardData.previousMonthHasPayrollAdjustments,
-            now: Date()
+            now: now
           ))  // swiftlint:disable:this multiline_arguments_brackets
 
         return (
@@ -822,7 +831,7 @@ extension DashboardViewModel {
           previous: previousComputed,
           previousEvents: previousEvents,
           earlier: earlierComputed,
-          next: nextComputed,
+          later: laterComputed,
           dashboardData: dashboardData,
           payrollCardSnapshot: payrollCardSnapshot
         )
@@ -867,9 +876,11 @@ extension DashboardViewModel {
         events: fetchedRawWindows.earlier.events,
         timestamp: Date()
       )
-      monthCache[monthCacheKey(nextYM)] = MonthCacheEntry(
-        year: nextYM.year, month: nextYM.month, shifts: result.next,
-        events: fetchedRawWindows.next.events, timestamp: Date())
+      for (index, laterYM) in laterYMs.enumerated() {
+        monthCache[monthCacheKey(laterYM)] = MonthCacheEntry(
+          year: laterYM.year, month: laterYM.month, shifts: result.later[index],
+          events: fetchedRawWindows.later[index].events, timestamp: Date())
+      }
 
       // Evict old cache entries if over limit
       evictCacheIfNeeded()

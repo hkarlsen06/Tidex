@@ -133,9 +133,10 @@ extension DashboardViewModel {
   ) -> [PayrollCardVariant] {
     let displayedMonthShifts = input.displayedMonthShifts  // swiftlint:disable:this explicit_type_interface
     let previousMonthShifts = input.previousMonthShifts  // swiftlint:disable:this explicit_type_interface
-    // The next payout can include next month's shifts or reach two months back.
+    // The next payout can be three months ahead or reach two months back.
     let payoutShiftPool =
-      displayedMonthShifts + previousMonthShifts + input.earlierMonthShifts + input.nextMonthShifts
+      displayedMonthShifts + previousMonthShifts + input.earlierMonthShifts
+      + input.laterMonthShifts.joined()
     let payrollAdjustmentsByPayoutMonth = input.payrollAdjustmentsByPayoutMonth  // swiftlint:disable:this explicit_type_interface line_length
     let previousPayrollAdjustments = input.previousPayrollAdjustments  // swiftlint:disable:this explicit_type_interface
     let snapshots = input.snapshots  // swiftlint:disable:this explicit_type_interface
@@ -418,7 +419,7 @@ extension DashboardViewModel {
     input.displayedMonthShifts = counted(input.displayedMonthShifts)
     input.previousMonthShifts = counted(input.previousMonthShifts)
     input.earlierMonthShifts = counted(input.earlierMonthShifts)
-    input.nextMonthShifts = counted(input.nextMonthShifts)
+    input.laterMonthShifts = input.laterMonthShifts.map(counted)
     return buildPayrollCardSnapshot(input)
   }
 

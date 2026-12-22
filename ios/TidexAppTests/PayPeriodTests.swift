@@ -635,7 +635,7 @@ internal final class PayPeriodTests: XCTestCase {
       let cards = DashboardViewModel.buildPayrollCardSnapshot(
         .init(
           displayedMonthShifts: [september], previousMonthShifts: [],
-          nextMonthShifts: [october, outside], payrollAdjustmentsByPayoutMonth: [:],
+          laterMonthShifts: [[october, outside]], payrollAdjustmentsByPayoutMonth: [:],
           previousPayrollAdjustments: [], snapshots: [], settings: settings, jobs: [job],
           displayYM: (year: 2_026, month: 9), fallbackCurrency: "kr",
           fallbackPayrollDate: now, fallbackPreviousGross: 0, fallbackPreviousNet: nil,
@@ -655,7 +655,7 @@ internal final class PayPeriodTests: XCTestCase {
     ]
     let cards = try payoutCards(
       jobs: jobs, now: "2027-01-05",
-      decemberShifts: [
+      shifts: [
         TestFixtures.computedShift(
           id: "kept", shiftDate: "2026-12-21", startTime: "09:00", endTime: "17:00", jobId: "a",
           gross: 1_600),
@@ -678,7 +678,7 @@ internal final class PayPeriodTests: XCTestCase {
     ]
     let cards = try payoutCards(
       jobs: jobs, now: "2026-12-22",
-      decemberShifts: [
+      shifts: [
         TestFixtures.computedShift(
           id: "old", shiftDate: "2026-12-21", startTime: "09:00", endTime: "17:00", jobId: "old",
           gross: 1_600)
@@ -689,17 +689,89 @@ internal final class PayPeriodTests: XCTestCase {
     XCTAssertEqual(next.payoutDate.toISODateString(), "2027-01-15")
   }
 
-  /// Home's payout cards for the month `now` is in, December or the January after.
-  private func payoutCards(jobs: [Job], now: String, decemberShifts: [ShiftWithComputations])
+  internal func testDashboardPaysEveryShiftOfAPayoutMonthsAhead() throws {
+    // Paid on the 25th for the 16th to the 15th, so a payout spans two months.
+    let job = TestFixtures.job(
+      id: "job", isDefault: true, payrollDay: 25,
+      payPeriod: .monthly(startDay: 16, payoutMonthOffset: 0))
+    // 25 March 2027 is Maundy Thursday, so that payday moves to the day before.
+    for (days, payday) in [
+      (["2027-01-20", "2027-02-10"], "2027-02-25"), (["2027-02-20", "2027-03-10"], "2027-03-24"),
+    ] {
+      let cards = try payoutCards(
+        jobs: [job], now: "2026-12-22",
+        shifts: days.map {
+          TestFixtures.computedShift(
+            id: $0, shiftDate: $0, startTime: "09:00", endTime: "17:00", jobId: "job",
+            gross: 1_600)
+        })
+
+      let next = try XCTUnwrap(cards.variants.first)
+      XCTAssertEqual(next.gross, 3_200, accuracy: 0.001, payday)
+      XCTAssertEqual(next.payoutDate.toISODateString(), payday)
+    }
+  }
+
+  /// Home prices two months before a payout's month up to that month. A longer pay period would
+  /// show only part of the payout.
+  internal func testEveryPayPeriodFitsInTheMonthsHomeLoads() {
+    var periods: [PayPeriod] = [0, 5, 14].map {
+      .biweekly(anchorEnd: "2026-10-04", payoutDelayDays: $0)
+    }
+    for startDay in 1...28 {
+      periods.append(.monthly(startDay: startDay, payoutMonthOffset: 0))
+      periods.append(.monthly(startDay: startDay, payoutMonthOffset: 1))
+    }
+    let histories: [[PaydayChange]] = [
+      [], [PaydayChange(lastWindowEnd: "2027-04-15", payrollDay: 25)],
+      [PaydayChange(lastWindowEnd: "2027-04-15", payrollDay: 1)],
+    ]
+    let jobs: [Job] = periods.flatMap { period in
+      histories.flatMap { history in
+        [1, 10, 15, 25, 31].map { payrollDay in
+          TestFixtures.job(
+            id: "job", isDefault: true, payrollDay: payrollDay, payPeriod: period,
+            paydayHistory: history)
+        }
+      }
+    }
+    var checked = 0
+    for month in 1...12 {
+      let previous = Date.previousYearMonth(from: (year: 2_027, month: month))
+      let earliest = Date.previousYearMonth(from: previous)
+      let firstDay: String = Date.firstDayOfMonth(year: earliest.year, month: earliest.month)
+      let after = Date.nextYearMonth(from: (year: 2_027, month: month))
+      let dayAfter: String = Date.firstDayOfMonth(year: after.year, month: after.month)
+      for job in jobs {
+        let schedule = PayoutSchedule(job: job, fallbackPayrollDay: 15)
+        for window in schedule.windows(paidInYear: 2_027, month: month) {
+          checked += 1
+          XCTAssertGreaterThanOrEqual(window.start, firstDay)
+          XCTAssertLessThan(window.end, dayAfter)
+        }
+      }
+    }
+    XCTAssertGreaterThan(checked, 9_000)
+  }
+
+  /// Home's payout cards for the month `now` is in, from the months Home loads.
+  private func payoutCards(jobs: [Job], now: String, shifts: [ShiftWithComputations])
     throws -> DashboardPayrollCardSnapshot
   {
     let now = try XCTUnwrap(Date.fromISODateString(now))
     let month = now.yearMonth()
-    let inDecember = month.month == 12
+    let previous = Date.previousYearMonth(from: month)
+    func shiftsIn(_ month: (year: Int, month: Int)) -> [ShiftWithComputations] {
+      shifts.filter {
+        $0.shiftDate.hasPrefix(String(format: "%04d-%02d-", month.year, month.month))
+      }
+    }
     return DashboardViewModel.buildHomePayrollCards(
       .init(
-        displayedMonthShifts: inDecember ? decemberShifts : [],
-        previousMonthShifts: inDecember ? [] : decemberShifts, nextMonthShifts: [],
+        displayedMonthShifts: shiftsIn(month), previousMonthShifts: shiftsIn(previous),
+        earlierMonthShifts: shiftsIn(Date.previousYearMonth(from: previous)),
+        laterMonthShifts: DashboardPayrollSelector.laterMonths(after: month, now: now)
+          .map(shiftsIn),
         payrollAdjustmentsByPayoutMonth: [:], previousPayrollAdjustments: [], snapshots: [],
         settings: UserSettings.defaults(for: "user-1"), jobs: jobs, displayYM: month,
         fallbackCurrency: "kr",

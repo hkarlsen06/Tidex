@@ -47,13 +47,18 @@ extension DashboardViewModel {
     let previousPreviousYM = Date.previousYearMonth(from: previousYM)  // swiftlint:disable:this explicit_type_interface
     let nextPreviousYM = Date.previousYearMonth(from: nextYM)  // swiftlint:disable:this explicit_type_interface
 
-    return Set([
-      monthCacheKey(displayYM),
-      monthCacheKey(previousYM),
-      monthCacheKey(nextYM),
-      monthCacheKey(previousPreviousYM),
-      monthCacheKey(nextPreviousYM),
-    ])
+    // The current month's payroll card uses these, also when another month is on screen now.
+    let now = Date()
+    let laterYMs = DashboardPayrollSelector.laterMonths(after: now.yearMonth(), now: now)
+
+    return Set(
+      [
+        monthCacheKey(displayYM),
+        monthCacheKey(previousYM),
+        monthCacheKey(nextYM),
+        monthCacheKey(previousPreviousYM),
+        monthCacheKey(nextPreviousYM),
+      ] + laterYMs.map(monthCacheKey))
   }
 
   @discardableResult
@@ -168,13 +173,16 @@ extension DashboardViewModel {
     let previousKey = "\(previousYM.year)-\(previousYM.month)"  // swiftlint:disable:this explicit_type_interface
     let earlierKey = monthCacheKey(Date.previousYearMonth(from: previousYM))  // swiftlint:disable:this explicit_type_interface line_length
 
-    let nextKey = monthCacheKey(Date.nextYearMonth(from: (year: targetYear, month: targetMonth)))
+    let now = Date()
+    let laterYMs = DashboardPayrollSelector.laterMonths(
+      after: (year: targetYear, month: targetMonth), now: now)
+    let laterCaches = laterYMs.compactMap { monthCache[monthCacheKey($0)] }.filter(\.isValid)
 
     // Require every month used to calculate the payout cards.
     if var displayCache = monthCache[displayKey], displayCache.isValid,
       var previousCache = monthCache[previousKey], previousCache.isValid,
       let earlierCache = monthCache[earlierKey], earlierCache.isValid,
-      let nextCache = monthCache[nextKey], nextCache.isValid
+      laterCaches.count == laterYMs.count
     {
       // Use cached data - instant navigation!
       dashboardViewModelLogger.info("📦 Using cached data for \(displayKey)")
@@ -210,7 +218,7 @@ extension DashboardViewModel {
         let capturedDisplayEvents = displayCache.events  // swiftlint:disable:this explicit_type_interface
         let capturedPrevious = previousCache.shifts  // swiftlint:disable:this explicit_type_interface
         let capturedEarlier = earlierCache.shifts  // swiftlint:disable:this explicit_type_interface
-        let capturedNext = nextCache.shifts
+        let capturedLater = laterCaches.map(\.shifts)
         let capturedCurrency = currentSettings.currency ?? "kr"  // swiftlint:disable:this explicit_type_interface
         let capturedJobs = displayJobs  // swiftlint:disable:this explicit_type_interface
         let capturedAdjustments = previousPayrollAdjustments  // swiftlint:disable:this explicit_type_interface
@@ -221,7 +229,7 @@ extension DashboardViewModel {
           [
             displayYM = (year: targetYear, month: targetMonth), previousYM, currentSettings,
             capturedCurrency, capturedJobs, capturedDisplay, capturedDisplayEvents,
-            capturedPrevious, capturedEarlier, capturedNext, capturedAdjustments,
+            capturedPrevious, capturedEarlier, capturedLater, capturedAdjustments,
             capturedAdjustmentsByPayoutMonth, capturedSnapshots
           ] in
           let data = Self.buildDashboardDataOffMain(  // swiftlint:disable:this explicit_type_interface
@@ -242,7 +250,7 @@ extension DashboardViewModel {
               displayedMonthShifts: capturedDisplay,
               previousMonthShifts: capturedPrevious,
               earlierMonthShifts: capturedEarlier,
-              nextMonthShifts: capturedNext,
+              laterMonthShifts: capturedLater,
               payrollAdjustmentsByPayoutMonth: capturedAdjustmentsByPayoutMonth,
               previousPayrollAdjustments: capturedAdjustments,
               snapshots: capturedSnapshots,
@@ -256,7 +264,7 @@ extension DashboardViewModel {
               fallbackPreviousTax: data.previousMonthTax,
               fallbackPreviousTaxEnabled: data.previousMonthTaxEnabled,
               fallbackPreviousHasPayrollAdjustments: data.previousMonthHasPayrollAdjustments,
-              now: Date()
+              now: now
             ))  // swiftlint:disable:this multiline_arguments_brackets
           await MainActor.run {
             guard self.displayYear == targetYear, self.displayMonth == targetMonth else {

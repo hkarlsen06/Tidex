@@ -110,6 +110,19 @@ final class HomeScheduleLoadingHelperTests: XCTestCase {
     XCTAssertFalse(try dependsOn(month: 2))
   }
 
+  func testCurrentMonthDependsOnTheMonthsSearchedForTheNextPayout() throws {
+    let now = try XCTUnwrap(Date.fromISODateString("2026-05-20"))
+    func dependsOn(month: Int) throws -> Bool {
+      HomeScheduleAffectedMonthResolver.dashboardDisplayedMonthDepends(
+        on: [try XCTUnwrap(ShiftChangeAffectedMonth(year: 2_026, month: month))],
+        displayYear: 2_026, displayMonth: 5, now: now)
+    }
+
+    XCTAssertTrue(try dependsOn(month: 6))
+    XCTAssertTrue(try dependsOn(month: 8))
+    XCTAssertFalse(try dependsOn(month: 9))
+  }
+
   func testScheduleInvalidatesAffectedMonthAndAdjacentDisplayMonths() throws {
     let april: ShiftChangeAffectedMonth = try XCTUnwrap(
       ShiftChangeAffectedMonth(year: 2_026, month: 4)

@@ -91,6 +91,22 @@ enum DashboardPayrollSelector {  // swiftlint:disable:this explicit_acl explicit
   /// month can be two months ahead. The window and payday rules keep it within three.
   static let monthsSearchedForNextPayout = 3  // swiftlint:disable:this explicit_acl
 
+  /// The months after `displayYM` whose shifts Home prices. For the current month these are the
+  /// months searched for the next payout. No pay period ends after the month it is paid in, so
+  /// they hold every shift that payout pays.
+  static func laterMonths(  // swiftlint:disable:this explicit_acl type_contents_order
+    after displayYM: (year: Int, month: Int),
+    now: Date
+  ) -> [(year: Int, month: Int)] {
+    let current = now.yearMonth()
+    let searched = displayYM == current ? monthsSearchedForNextPayout : 1
+    var months = [Date.nextYearMonth(from: displayYM)]
+    while months.count < searched {
+      months.append(Date.nextYearMonth(from: months[months.count - 1]))
+    }
+    return months
+  }
+
   static func select(  // swiftlint:disable:this explicit_acl type_contents_order
     displayYM: (year: Int, month: Int),
     jobs: [Job],

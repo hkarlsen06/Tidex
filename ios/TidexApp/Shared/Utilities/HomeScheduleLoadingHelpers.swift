@@ -389,7 +389,8 @@ enum HomeScheduleAffectedMonthResolver {
   static func dashboardDisplayedMonthDepends(
     on affectedMonths: Set<ShiftChangeAffectedMonth>,
     displayYear: Int,
-    displayMonth: Int
+    displayMonth: Int,
+    now: Date = Date()
   ) -> Bool {
     guard let displayedMonth = ShiftChangeAffectedMonth(year: displayYear, month: displayMonth)
     else {
@@ -410,8 +411,17 @@ enum HomeScheduleAffectedMonthResolver {
     let earlierYM = Date.previousYearMonth(from: previousYM)
     let earlierMonth = ShiftChangeAffectedMonth(year: earlierYM.year, month: earlierYM.month)
 
+    // The current month's payroll card searches later months for the next payout.
+    let displayYM = (year: displayYear, month: displayMonth)
+    let laterMonths =
+      displayYM == now.yearMonth()
+      ? DashboardPayrollSelector.laterMonths(after: displayYM, now: now).compactMap {
+        ShiftChangeAffectedMonth(year: $0.year, month: $0.month)
+      } : []
+
     return affectedMonths.contains(displayedMonth) || affectedMonths.contains(previousMonth)
       || earlierMonth.map(affectedMonths.contains) == true
+      || !affectedMonths.isDisjoint(with: laterMonths)
   }
 
   static func scheduleDisplayMonthsAffected(

@@ -172,7 +172,7 @@ extension PayEngineVectorTests {
     assertVariants(snapshot.previousPayoutVariants, card.previousVariants, "\(label) previous")
   }
 
-  /// Home's input: four months of shifts, and adjustments for the months it loads. Those are the
+  /// Home's input: the months of shifts it loads, and adjustments for the months it loads. Those are the
   /// displayed month and, for the current month, the months it searches for the next payout.
   fileprivate func cardInput(
     app: PayEngineAppRows, priced: PayEnginePricedMonths, displayYM: (year: Int, month: Int),
@@ -193,7 +193,8 @@ extension PayEngineVectorTests {
     return .init(
       displayedMonthShifts: priced.shifts(displayYM), previousMonthShifts: priced.shifts(previous),
       earlierMonthShifts: priced.shifts(Date.previousYearMonth(from: previous)),
-      nextMonthShifts: priced.shifts(Date.nextYearMonth(from: displayYM)),
+      laterMonthShifts: DashboardPayrollSelector.laterMonths(after: displayYM, now: now)
+        .map(priced.shifts),
       payrollAdjustmentsByPayoutMonth: adjustmentsByMonth,
       previousPayrollAdjustments: app.adjustments(paidIn: displayYM), snapshots: app.snapshots,
       settings: app.settings, jobs: app.jobs, displayYM: displayYM,
