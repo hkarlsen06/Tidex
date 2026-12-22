@@ -28,20 +28,10 @@ internal struct AddShiftPaySetupRequest: Identifiable, Equatable {
 
 /// Pre-computed display data for calendar cells to avoid redundant computation
 internal struct CalendarDisplayData {
-  /// Virtual shift with computed earnings
-  internal struct VirtualShiftWithEarnings {
-    internal let date: String
-    internal let earnings: CalendarEarningsData
-  }
-
   /// Set of dates that have existing shifts
   internal let existingShiftDates: Set<String>
-  /// Earnings by date for existing shifts
-  internal let existingShiftEarnings: [String: CalendarEarningsData]
   /// Start/end hour range by date for existing shifts
   internal let existingShiftHours: [String: HoursData]
-  /// Virtual shifts with computed earnings (cached)
-  internal let virtualShifts: [VirtualShiftWithEarnings]
   /// Year and month this data is for
   internal let year: Int
   internal let month: Int
@@ -88,6 +78,7 @@ internal final class AddShiftViewModel {
       if mode == .events {
         selectedDays.removeAll()
       }
+      scheduleConflictsAndPreviewsRecompute()
       publishStateToCoordinator()
       scheduleDraftSave()
     }
@@ -263,9 +254,6 @@ internal final class AddShiftViewModel {
   /// Guards against applying stale async preview/conflict computations.
   var previewComputationVersion: UInt64 = 0
 
-  /// Guards against applying stale async calendar display computations.
-  var displayComputationVersion: UInt64 = 0
-
   /// Debounce delay when user is actively typing (partial input)
   static let activeTypingDelay: UInt64 = 150_000_000  // 150ms
 
@@ -274,16 +262,6 @@ internal final class AddShiftViewModel {
 
   static let defaultStartHour: Int = 9
   static let defaultEndHour: Int = 17
-
-  struct CalendarDisplayComputationInput {
-    let year: Int
-    let month: Int
-    let shifts: [ShiftRow]
-    let recurringShifts: [RecurringShiftRow]
-    let snapshots: [WageSnapshot]
-    let jobs: [Job]
-    let settings: UserSettings?
-  }
 
   struct ConflictsAndPreviewsComputationInput {
     let mode: AddShiftMode
@@ -308,9 +286,8 @@ internal final class AddShiftViewModel {
 
   struct ConflictsAndPreviewsComputationResult {
     let projectedRecurringDates: [String]?
-    let anchorEarnings: [String: CalendarEarningsData]?
     let conflictDates: Set<String>
-    let previewEarnings: [String: CalendarEarningsData]
+    let pricing: DraftShiftPricing
   }
 
   struct EarningsComputationContext {
@@ -427,6 +404,8 @@ internal final class AddShiftViewModel {
   // MARK: - Cached Data
 
   @ObservationIgnored var cachedShifts: [ShiftRow] = []
+  /// `cachedShifts` and the weeks around them, which overtime and overnight overlaps need
+  @ObservationIgnored var cachedNearbyShifts: [ShiftRow] = []
   @ObservationIgnored var cachedRecurringShifts: [RecurringShiftRow] = []
   @ObservationIgnored var cachedSnapshots: [WageSnapshot] = []
   @ObservationIgnored var cachedSettings: UserSettings?
@@ -445,8 +424,8 @@ internal final class AddShiftViewModel {
   /// Cached projected recurring dates for calendar display (current month only)
   var cachedProjectedRecurringDates: [String] = []
 
-  /// Cached earnings per anchor weekday - computed once per anchor, shared by all projected dates
-  var cachedAnchorEarnings: [String: CalendarEarningsData] = [:]
+  /// The displayed month's total with the form's shifts in it
+  var cachedTotals: CalendarHeaderTotals?
 
   // MARK: - Preview Cache (computed only when preview sheet is shown)
 

@@ -11,16 +11,12 @@ extension AddShiftViewModel {
 
   /// Toggle anchor date for a weekday
   func toggleAnchorDate(_ dateISO: String) {
-    let weekday = RecurringAnchorSelection.weekdayKey(for: dateISO)
     let updatedSelectedDays = RecurringAnchorSelection.toggledSelectedDays(
       selectedDays,
       dateISO: dateISO,
       requiresAtLeastOneAnchor: false
     )
 
-    if selectedDays[weekday] == dateISO, updatedSelectedDays[weekday] == nil {
-      cachedAnchorEarnings.removeValue(forKey: weekday)
-    }
     selectedDays = updatedSelectedDays
 
     // Update projected dates for the new anchor configuration
@@ -34,7 +30,6 @@ extension AddShiftViewModel {
   /// Remove anchor for a specific weekday
   func removeAnchor(weekday: String) {
     selectedDays.removeValue(forKey: weekday)
-    cachedAnchorEarnings.removeValue(forKey: weekday)
 
     // Update projected dates
     updateProjectedRecurringDates()
@@ -47,7 +42,7 @@ extension AddShiftViewModel {
   /// Clear all anchors
   func clearAnchors() {
     selectedDays.removeAll()
-    cachedAnchorEarnings.removeAll()
+    cachedPreviewEarnings.removeAll()
     cachedProjectedRecurringDates.removeAll()
     cachedConflictDatesForCalendar.removeAll()
   }
@@ -70,16 +65,28 @@ extension AddShiftViewModel {
       endCondition: endCondition
     )
 
-    // Compute conflicts once
+    // Compute conflicts once, against the saved shifts of every month the pattern reaches
     cachedConflictDates = ShiftConflictDetector.detectConflicts(
       dates: cachedProjectedDates,
       startTime: startTimeString,
       endTime: endTimeString,
-      existingShifts: cachedShifts,
+      existingShifts: savedShifts(around: cachedProjectedDates),
       existingRecurringShifts: cachedRecurringShifts
     )
 
     showPreviewSheet = true
+  }
+
+  /// Saved shifts from the day before the first date, for overnight shifts, to the day after the last.
+  private func savedShifts(around dates: [String]) -> [ShiftRow] {
+    let calendar = Calendar.gregorianCurrent
+    guard let userId = AppCoordinator.shared.getCurrentUserId(),
+      let first = dates.min().flatMap({ Date.fromISODateString($0) }),
+      let last = dates.max().flatMap({ Date.fromISODateString($0) }),
+      let start = calendar.date(byAdding: .day, value: -1, to: first),
+      let end = calendar.date(byAdding: .day, value: 1, to: last)
+    else { return cachedNearbyShifts }
+    return shiftsRepository.getShifts(for: userId, startDate: start, endDate: end)
   }
 
   /// Submit recurring shift

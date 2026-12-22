@@ -175,7 +175,11 @@ final class ShiftsViewModel: MonthNavigable {
   // MARK: - Published State
 
   /// All shifts for the displayed month (computed with payroll)
-  var shifts: [ShiftWithComputations] = []
+  var shifts: [ShiftWithComputations] = [] {
+    didSet {
+      if isCopyMode { refreshCopyPreview() }
+    }
+  }
   /// Private events overlapping the currently visible calendar range.
   var events: [EventRow] = []
   /// Event presentations keyed by covered ISO date for the displayed calendar range.
@@ -289,7 +293,9 @@ final class ShiftsViewModel: MonthNavigable {
   var isMoving: Bool = false
 
   /// Target dates selected while choosing where to copy a shift.
-  var copyTargetDates: Set<String> = []
+  var copyTargetDates: Set<String> = [] {
+    didSet { refreshCopyPreview() }
+  }
 
   /// Whether a recurring shift update is in progress
   var isUpdatingRecurring: Bool = false
@@ -331,20 +337,8 @@ final class ShiftsViewModel: MonthNavigable {
     selectionSummary?.currencyAggregate
   }
 
-  /// Earnings preview for the shift currently being copied to selected target dates.
-  var copyPreviewEarnings: [String: CalendarEarningsData] {
-    guard isCopyMode, let sourceShift = shiftForOperation else {
-      return [:]
-    }
-
-    var result: [String: CalendarEarningsData] = [:]
-    for dateISO in copyTargetDates {
-      if let earnings = computeCopyPreviewEarnings(for: dateISO, sourceShift: sourceShift) {
-        result[dateISO] = earnings
-      }
-    }
-    return result
-  }
+  /// What the shift being copied would pay on each chosen date, and the month's total with it.
+  var copyPreview: DraftShiftPricing?
 
   /// Target dates where the copied shift would overlap an existing shift.
   var copyPreviewConflictDates: Set<String> {

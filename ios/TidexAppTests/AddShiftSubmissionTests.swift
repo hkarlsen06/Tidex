@@ -32,29 +32,90 @@ final class AddShiftSubmissionTests: XCTestCase {
     }
   }
 
-  func testCalendarPreviewHalvesTaxInTheHalfTaxMonth() async throws {
+  func testCalendarPreviewHalvesTaxInTheHalfTaxMonth() throws {
     let settings = try JSONDecoder().decode(
       UserSettings.self, from: Data(#"{"user_id":"user-1","theme":"system"}"#.utf8))
     // Paid on the 25th of the next month, so November's shift gets December's half tax.
     let job = TestFixtures.job(id: "job", isDefault: true, halfTaxMonth: 12)
     let snapshot = TestFixtures.wageSnapshot(
       taxEnabled: true, taxPercentage: 30, breakEnabled: false, jobId: job.id)
-    func net(month: Int, date: String) async -> Double? {
-      await AddShiftViewModel.computeCalendarDisplayDataOffMain(
-        .init(
-          year: 2_026, month: month,
-          shifts: [
-            TestFixtures.shift(shiftDate: date, startTime: "08:00", endTime: "16:00", jobId: job.id)
-          ],
-          recurringShifts: [], snapshots: [snapshot], jobs: [job], settings: settings)
-      ).existingShiftEarnings[date]?.net
+    func net(month: Int, date: String) -> Double? {
+      DraftShiftPricing.compute(
+        year: 2_026, month: month, shifts: [], recurring: [],
+        draft: .shifts([
+          DraftShiftPricing.draftShift(
+            date: date, startTime: "08:00", endTime: "16:00", jobId: job.id)
+        ]),
+        snapshots: [snapshot], jobs: [job], settings: settings
+      ).earningsByDate[date]?.net
     }
 
-    let november = await net(month: 11, date: "2026-11-25")
-    let december = await net(month: 12, date: "2026-12-02")
+    let november = net(month: 11, date: "2026-11-25")
+    let december = net(month: 12, date: "2026-12-02")
 
     XCTAssertEqual(try XCTUnwrap(november), 1_360, accuracy: 0.001)
     XCTAssertEqual(try XCTUnwrap(december), 1_120, accuracy: 0.001)
+  }
+
+  func testPreviewPaysTheOvertimeTheShiftWillGetOnceSaved() throws {
+    let job = TestFixtures.job(id: "job", isDefault: true)
+    let snapshot = TestFixtures.wageSnapshot(
+      hourlyWage: 200, breakEnabled: false, jobId: job.id, overtime: .seededDefaults)
+    // Forty hours from Monday 29 June to Thursday 2 July, so the whole Friday is overtime.
+    let saved = ["2026-06-29", "2026-06-30", "2026-07-01", "2026-07-02"].map {
+      TestFixtures.shift(shiftDate: $0, startTime: "08:00", endTime: "18:00", jobId: job.id)
+    }
+    func price(_ draft: DraftShiftPricing.Draft) -> DraftShiftPricing {
+      DraftShiftPricing.compute(
+        year: 2_026, month: 7, shifts: saved, recurring: [], draft: draft,
+        snapshots: [snapshot], jobs: [job], settings: nil)
+    }
+    let friday = "2026-07-03"
+    let single = price(
+      .shifts([
+        DraftShiftPricing.draftShift(
+          date: friday, startTime: "08:00", endTime: "12:00", jobId: job.id)
+      ]))
+    let repeating = price(
+      .pattern(
+        DraftShiftPricing.draftPattern(
+          startTime: "08:00", endTime: "12:00", jobId: job.id, repeatInterval: 0,
+          selectedDays: [RecurringAnchorSelection.weekdayKey(for: friday): friday],
+          endCondition: nil)))
+
+    let gross = try XCTUnwrap(single.earningsByDate[friday]).gross
+    XCTAssertGreaterThan(gross, 800, "Four hours at 200 is 800 before overtime")
+    XCTAssertEqual(try XCTUnwrap(single.totals.secondary), gross, accuracy: 0.001)
+    XCTAssertEqual(try XCTUnwrap(single.totals.primary), 4_000 + gross, accuracy: 0.001)
+    // The first Friday follows the full week. The next one stands alone in its week.
+    XCTAssertEqual(try XCTUnwrap(repeating.earningsByDate[friday]).gross, gross, accuracy: 0.001)
+    XCTAssertEqual(
+      try XCTUnwrap(repeating.earningsByDate["2026-07-10"]).gross, 800, accuracy: 0.001)
+  }
+
+  func testPreviewTotalCountsAnOverlapBetweenTwoJobsOnce() throws {
+    let jobs = [
+      TestFixtures.job(id: "a", isDefault: true), TestFixtures.job(id: "b", isDefault: false),
+    ]
+    let pricing = DraftShiftPricing.compute(
+      year: 2_026, month: 7,
+      shifts: [
+        TestFixtures.shift(
+          shiftDate: "2026-07-06", startTime: "08:00", endTime: "16:00", jobId: "a")
+      ],
+      recurring: [],
+      draft: .shifts([
+        DraftShiftPricing.draftShift(
+          date: "2026-07-06", startTime: "12:00", endTime: "16:00", jobId: "b")
+      ]),
+      snapshots: jobs.map {
+        TestFixtures.wageSnapshot(hourlyWage: 200, breakEnabled: false, jobId: $0.id)
+      },
+      jobs: jobs, settings: nil)
+
+    // The cheaper shift counts, as in the saved month, so the draft adds nothing.
+    XCTAssertEqual(try XCTUnwrap(pricing.totals.primary), 800, accuracy: 0.001)
+    XCTAssertNil(pricing.totals.secondary)
   }
 
   func testPartialSaveRetainsOnlyUnsavedDatesAndRetryDoesNotDuplicateShifts() async throws {

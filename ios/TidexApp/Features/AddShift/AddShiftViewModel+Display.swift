@@ -160,7 +160,8 @@ extension AddShiftViewModel {
       Haptics.play(.success)
       return true
     } catch {
-      addShiftViewModelLogger.error("Failed to create configured job from Add Shift: \(error.localizedDescription)")
+      addShiftViewModelLogger.error(
+        "Failed to create configured job from Add Shift: \(error.localizedDescription)")
       self.error = ErrorTranslations.translate(error)
       return false
     }
@@ -186,7 +187,8 @@ extension AddShiftViewModel {
       await refreshData()
       return createdJob
     } catch {
-      addShiftViewModelLogger.error("Failed to create basic job from Add Shift: \(error.localizedDescription)")
+      addShiftViewModelLogger.error(
+        "Failed to create basic job from Add Shift: \(error.localizedDescription)")
       self.error = ErrorTranslations.translate(error)
       return nil
     }
@@ -233,7 +235,8 @@ extension AddShiftViewModel {
       Haptics.play(.success)
       return true
     } catch {
-      addShiftViewModelLogger.error("Failed to complete Add Shift pay setup: \(error.localizedDescription)")
+      addShiftViewModelLogger.error(
+        "Failed to complete Add Shift pay setup: \(error.localizedDescription)")
       self.error = ErrorTranslations.translate(error)
       return false
     }
@@ -393,11 +396,6 @@ extension AddShiftViewModel {
     cachedDisplayData?.existingShiftDates ?? Set<String>()
   }
 
-  /// Computed earnings for existing shifts by date - uses cached data for performance
-  var existingShiftEarnings: [String: CalendarEarningsData] {
-    cachedDisplayData?.existingShiftEarnings ?? [:]
-  }
-
   /// Start/end hours for existing shifts by date - uses cached data for performance
   var existingShiftHours: [String: HoursData] {
     cachedDisplayData?.existingShiftHours ?? [:]
@@ -444,70 +442,12 @@ extension AddShiftViewModel {
 
   // MARK: - Toolbar Monthly Total
 
-  /// Combined monthly total (existing shifts + preview earnings) for toolbar display.
-  /// Uses `ConflictExclusion.combinedEarnings` so the "lowest gross wins" rule
-  /// is applied consistently with the rest of the app.
+  /// The displayed month's total with the form's shifts in it, for the calendar header.
   var toolbarTotals: CalendarHeaderTotals? {
-    if mode == .events {
-      return nil
-    }
-
-    let existingEarnings = cachedDisplayData?.existingShiftEarnings ?? [:]
-
-    // Build preview earnings map for the current mode
-    let previewByDate: [String: CalendarEarningsData] = {
-      switch mode {
-      case .single:
-        return cachedPreviewEarnings
-
-      case .recurring:
-        var map: [String: CalendarEarningsData] = [:]
-        for dateISO in cachedProjectedRecurringDates {
-          let weekday = RecurringAnchorSelection.weekdayKey(for: dateISO)
-          if let earnings = cachedAnchorEarnings[weekday] {
-            map[dateISO] = earnings
-          }
-        }
-        return map
-
-      case .events:
-        return [:]
-      }
-    }()
-
-    let totals = ConflictExclusion.combinedEarnings(
-      existingByDate: existingEarnings,
-      previewByDate: previewByDate,
-      conflictDates: cachedConflictDatesForCalendar
-    )
-
-    let baselineTotals = ConflictExclusion.combinedEarnings(
-      existingByDate: existingEarnings,
-      previewByDate: [:],
-      conflictDates: []
-    )
-
-    let primaryAmount = totals.hasTaxEnabled ? totals.net : totals.gross
-    let baselinePrimary = baselineTotals.hasTaxEnabled ? baselineTotals.net : baselineTotals.gross
-    let secondaryAmount: Double? = {
-      guard !previewByDate.isEmpty else {
-        return nil
-      }
-      let delta = max(primaryAmount - baselinePrimary, 0)
-      return delta > 0 ? delta : nil
-    }()
-
-    return CalendarHeaderTotals(
-      primary: primaryAmount,
-      secondary: secondaryAmount,
-      primaryIsAfterTax: totals.hasTaxEnabled
-    )
+    mode == .events ? nil : cachedTotals
   }
 
-  /// Get earnings for a recurring date by looking up its anchor's earnings
-  /// All dates on the same weekday share the same earnings
   func earningsForRecurringDate(_ dateISO: String) -> CalendarEarningsData? {
-    let weekday = RecurringAnchorSelection.weekdayKey(for: dateISO)
-    return cachedAnchorEarnings[weekday]
+    cachedPreviewEarnings[dateISO]
   }
 }

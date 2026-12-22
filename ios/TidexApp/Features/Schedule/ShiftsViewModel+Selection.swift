@@ -224,52 +224,30 @@ extension ShiftsViewModel {
     }
   }
 
-  func computeCopyPreviewEarnings(
-    for dateISO: String,
-    sourceShift: ShiftWithComputations
-  ) -> CalendarEarningsData? {
-    let jobId = sourceShift.shift.job_id
-    let scopedSnapshots = snapshotsForJob(jobId)
-
-    let wageSnapshot = SnapshotsService.snapshotForDate(dateISO, from: scopedSnapshots)
-    let payoutDate = payoutSchedule(for: jobId).payoutDate(for: dateISO)
-    let taxSnapshot = SnapshotsService.snapshotForDate(payoutDate, from: scopedSnapshots)
-
-    let shift = ShiftRow(
-      id: "copy-preview-\(dateISO)",
-      user_id: sourceShift.shift.user_id,
-      job_id: jobId,
-      shift_date: dateISO,
-      start_time: sourceShift.startTime,
-      end_time: sourceShift.endTime,
-      custom_supplements: sourceShift.shift.custom_supplements
-    )
-
-    let computed = PayrollCalculator.computeShift(shift, snapshot: wageSnapshot)
-    let tax = PayoutTaxSettings(
-      snapshot: taxSnapshot, payoutDate: payoutDate,
-      job: activeJobs.first { $0.id == jobId }, settings: settings)
-    return CalendarEarningsData(gross: computed.gross, tax: tax)
-  }
-
-  private func snapshotsForJob(_ jobId: String?) -> [WageSnapshot] {
-    let jobSnapshots = snapshots.filter { $0.job_id == jobId }
-    if !jobSnapshots.isEmpty {
-      return jobSnapshots
+  func refreshCopyPreview() {
+    guard isCopyMode, let source = shiftForOperation, !copyTargetDates.isEmpty,
+      let userId = cachedUserId ?? AppCoordinator.shared.getCurrentUserId()
+    else {
+      copyPreview = nil
+      return
     }
-
-    let defaultJobId = activeJobs.first(where: \.is_default)?.id  // swiftlint:disable:this explicit_type_interface
-    if defaultJobId == jobId {
-      return snapshots.filter { $0.job_id == nil }
-    }
-
-    return []
-  }
-
-  private func payoutSchedule(for jobId: String?) -> PayoutSchedule {
-    PayoutSchedule(
-      job: jobId.flatMap { id in activeJobs.first { $0.id == id } },
-      fallbackPayrollDay: settings?.effectivePayrollDay ?? 1
+    let window = PayrollReadWindow.visibleCalendarMonth(year: displayYear, month: displayMonth)
+      .expandedForOvertime
+    copyPreview = DraftShiftPricing.compute(
+      year: displayYear,
+      month: displayMonth,
+      shifts: shiftsRepository.getShifts(
+        for: userId, startDate: window.startDate, endDate: window.endDate),
+      recurring: recurringShifts,
+      draft: .shifts(
+        copyTargetDates.map {
+          DraftShiftPricing.draftShift(
+            date: $0, startTime: source.startTime, endTime: source.endTime,
+            jobId: source.shift.job_id, supplements: source.shift.custom_supplements)
+        }),
+      snapshots: snapshots,
+      jobs: activeJobs,
+      settings: settings
     )
   }
 

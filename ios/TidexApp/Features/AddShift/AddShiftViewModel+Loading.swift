@@ -40,16 +40,12 @@ extension AddShiftViewModel {
     // Load snapshots
     cachedSnapshots = snapshotsRepository.getSnapshots(for: userId)
 
-    // Load existing shifts for displayed month (for conflict detection)
-    reloadShiftsForDisplayedMonth()
-    refreshDistinctShiftTimePairCount(for: userId)
-
     // Load recurring shifts
     cachedRecurringShifts = recurringRepository.getRecurringShifts(for: userId)
 
-    // Build cached display data for the current month
-    scheduleCalendarDisplayRebuild()
-    scheduleConflictsAndPreviewsRecompute()
+    // Load the displayed month's shifts, its calendar and the previews
+    reloadShiftsForDisplayedMonth()
+    refreshDistinctShiftTimePairCount(for: userId)
 
     // Check for pre-selected date from SharedMonthContext (e.g., tapping empty day in Shifts tab)
     applyPreselectedDate()
@@ -168,24 +164,18 @@ extension AddShiftViewModel {
       return
     }
 
-    let startDate = Date.firstDayOfMonthDate(year: year, month: month)
-    let endDate = Date.lastDayOfMonthDate(year: year, month: month)
+    // Pricing needs the full weeks around the calendar, because overtime counts per week.
+    let window = PayrollReadWindow.visibleCalendarMonth(year: year, month: month)
+      .expandedForOvertime
+    cachedNearbyShifts = shiftsRepository.getShifts(
+      for: userId, startDate: window.startDate, endDate: window.endDate)
+    let monthPrefix = String(format: "%04d-%02d-", year, month)
+    cachedShifts = cachedNearbyShifts.filter { $0.shift_date.hasPrefix(monthPrefix) }
 
-    cachedShifts = shiftsRepository.getShifts(for: userId, startDate: startDate, endDate: endDate)
+    cachedDisplayData = Self.makeCalendarDisplayData(
+      year: year, month: month, shifts: cachedShifts, recurringShifts: cachedRecurringShifts)
 
-    let displayInput = CalendarDisplayComputationInput(
-      year: year,
-      month: month,
-      shifts: cachedShifts,
-      recurringShifts: cachedRecurringShifts,
-      snapshots: cachedSnapshots,
-      jobs: activeJobs,
-      settings: cachedSettings
-    )
-    cachedDisplayData = Self.makeImmediateCalendarDisplayData(displayInput)
-
-    // Rebuild full display data and previews asynchronously to avoid blocking UI
-    scheduleCalendarDisplayRebuild()
+    // Price previews asynchronously to avoid blocking UI
     scheduleConflictsAndPreviewsRecompute()
   }
 

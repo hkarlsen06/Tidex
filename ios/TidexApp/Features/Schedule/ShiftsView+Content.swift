@@ -166,7 +166,7 @@ extension ShiftsView {
               isCopying: viewModel.isCopying,
               isMoving: viewModel.isMoving,
               copyTargetDates: viewModel.copyTargetDates,
-              copyPreviewEarnings: viewModel.copyPreviewEarnings,
+              copyPreview: viewModel.copyPreview,
               copyPreviewConflictDates: viewModel.copyPreviewConflictDates,
               onCopyToDate: { targetDateISO in
                 viewModel.toggleCopyTargetDate(targetDateISO)
@@ -432,7 +432,7 @@ extension ShiftsView {
           isCopying: viewModel.isCopying,
           isMoving: viewModel.isMoving,
           copyTargetDates: viewModel.copyTargetDates,
-          copyPreviewEarnings: viewModel.copyPreviewEarnings,
+          copyPreview: viewModel.copyPreview,
           copyPreviewConflictDates: viewModel.copyPreviewConflictDates,
           onCopyToDate: { targetDateISO in
             viewModel.toggleCopyTargetDate(targetDateISO)

@@ -36,41 +36,6 @@ extension AddShiftViewModel {
     }
   }
 
-  func scheduleCalendarDisplayRebuild() {
-    displayComputationVersion &+= 1
-    let computationVersion = displayComputationVersion
-    let input = CalendarDisplayComputationInput(
-      year: displayYear,
-      month: displayMonthNumber,
-      shifts: cachedShifts,
-      recurringShifts: cachedRecurringShifts,
-      snapshots: cachedSnapshots,
-      jobs: activeJobs,
-      settings: cachedSettings
-    )
-
-    Task { [weak self] in
-      guard let self else {
-        return
-      }
-      let displayData = await Self.computeCalendarDisplayDataOffMain(input)
-      guard !Task.isCancelled else {
-        return
-      }
-      guard displayComputationVersion == computationVersion else {
-        return
-      }
-
-      cachedDisplayData = displayData
-      addShiftViewModelLogger.info(
-        """
-        Rebuilt calendar display data: \(displayData.existingShiftDates.count) dates, \
-        \(displayData.virtualShifts.count) virtual shifts
-        """
-      )
-    }
-  }
-
   func scheduleConflictsAndPreviewsRecompute() {
     previewComputationVersion &+= 1
     let computationVersion = previewComputationVersion
@@ -99,7 +64,7 @@ extension AddShiftViewModel {
       requiresExplicitJobSelection: requiresExplicitJobSelection,
       selectedJobId: selectedJobId,
       effectiveJobId: effectiveSelectedJobId,
-      existingShifts: cachedShifts,
+      existingShifts: cachedNearbyShifts,
       existingRecurringShifts: cachedRecurringShifts,
       snapshots: cachedSnapshots,
       jobs: activeJobs,
@@ -118,14 +83,12 @@ extension AddShiftViewModel {
     if let projectedDates = result.projectedRecurringDates {
       cachedProjectedRecurringDates = projectedDates
     }
-    if let anchorEarnings = result.anchorEarnings {
-      cachedAnchorEarnings = anchorEarnings
-    }
     cachedConflictDatesForCalendar = result.conflictDates
-    cachedPreviewEarnings = result.previewEarnings
+    cachedPreviewEarnings = result.pricing.earningsByDate
+    cachedTotals = result.pricing.totals
   }
 
-  /// Incrementally update preview earnings when a single date is added
+  /// Shows the added date's pay at once. The recompute that follows adds any overtime.
   func updatePreviewEarningsIncrementally(addedDate: String) {
     guard hasValidTimes else {
       return
@@ -147,7 +110,7 @@ extension AddShiftViewModel {
       dates: [addedDate],
       startTime: startTimeString,
       endTime: endTimeString,
-      existingShifts: cachedShifts,
+      existingShifts: cachedNearbyShifts,
       existingRecurringShifts: cachedRecurringShifts
     )
 
@@ -163,9 +126,11 @@ extension AddShiftViewModel {
 
   /// Update projected recurring dates when recurring settings change
   func updateProjectedRecurringDates() {
+    // Pays the pattern and refreshes the month total.
+    defer { scheduleConflictsAndPreviewsRecompute() }
+
     guard !selectedDays.isEmpty else {
       cachedProjectedRecurringDates = []
-      cachedAnchorEarnings = [:]
       return
     }
 
@@ -177,22 +142,13 @@ extension AddShiftViewModel {
       endCondition: endCondition
     )
 
-    // Compute earnings once per anchor
     if hasValidTimes {
-      var anchorEarnings: [String: CalendarEarningsData] = [:]
-      for (weekday, anchorISO) in selectedDays {
-        if let earnings = computeEarningsForDate(anchorISO) {
-          anchorEarnings[weekday] = earnings
-        }
-      }
-      cachedAnchorEarnings = anchorEarnings
-
       // Update conflicts for the projected dates
       cachedConflictDatesForCalendar = ShiftConflictDetector.detectConflicts(
         dates: cachedProjectedRecurringDates,
         startTime: startTimeString,
         endTime: endTimeString,
-        existingShifts: cachedShifts,
+        existingShifts: cachedNearbyShifts,
         existingRecurringShifts: cachedRecurringShifts
       )
     }

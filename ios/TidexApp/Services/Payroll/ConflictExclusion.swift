@@ -58,67 +58,6 @@ struct ConflictExclusion {
     return ShiftPartition(includedShifts: included, analysis: analysis)
   }
 
-  // MARK: - Earnings Totals with Conflict Exclusion
-
-  /// Aggregated earnings result from combining existing and preview earnings.
-  struct EarningsTotals {
-    let net: Double
-    let gross: Double
-    let hasTaxEnabled: Bool
-  }
-
-  /// Compute combined monthly earnings from existing shifts and preview (to-be-created) shifts,
-  /// applying the same "lowest gross wins" conflict exclusion rule.
-  ///
-  /// For each date:
-  /// - No conflict: both existing and preview earnings contribute.
-  /// - Conflict: only the earnings with the lower gross are kept.
-  ///
-  /// - Parameters:
-  ///   - existingByDate: Earnings per ISO date from existing (committed) shifts.
-  ///   - previewByDate: Earnings per ISO date from preview (uncommitted) shifts.
-  ///   - conflictDates: ISO dates where the preview shift overlaps an existing shift.
-  /// - Returns: Aggregated totals with conflict exclusion applied.
-  static func combinedEarnings(
-    existingByDate: [String: CalendarEarningsData],
-    previewByDate: [String: CalendarEarningsData],
-    conflictDates: Set<String>
-  ) -> EarningsTotals {
-    var totalNet: Double = 0
-    var totalGross: Double = 0
-    var hasTax = false
-
-    let allDates = Set(existingByDate.keys).union(previewByDate.keys)
-
-    for date in allDates {
-      let existing = existingByDate[date]
-      let preview = previewByDate[date]
-      let isConflict = conflictDates.contains(date)
-
-      if let existing, let preview, isConflict {
-        // Both exist and overlap: keep the one with lower gross
-        let winner = preview.gross < existing.gross ? preview : existing
-        totalNet += winner.net
-        totalGross += winner.gross
-        hasTax = hasTax || winner.hasTaxEnabled
-      } else {
-        // No conflict: both contribute
-        if let existing {
-          totalNet += existing.net
-          totalGross += existing.gross
-          hasTax = hasTax || existing.hasTaxEnabled
-        }
-        if let preview {
-          totalNet += preview.net
-          totalGross += preview.gross
-          hasTax = hasTax || preview.hasTaxEnabled
-        }
-      }
-    }
-
-    return EarningsTotals(net: totalNet, gross: totalGross, hasTaxEnabled: hasTax)
-  }
-
   /// Check same-date intervals, including shifts that finish after midnight.
   static func shiftsOverlap(_ a: ShiftWithComputations, _ b: ShiftWithComputations) -> Bool {
     conflictShift(a).overlaps(conflictShift(b))

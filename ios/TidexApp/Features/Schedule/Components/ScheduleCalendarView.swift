@@ -72,7 +72,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
   let isCopying: Bool
   let isMoving: Bool
   let copyTargetDates: Set<String>
-  let copyPreviewEarnings: [String: CalendarEarningsData]
+  let copyPreview: DraftShiftPricing?
   let copyPreviewConflictDates: Set<String>
 
   // Copy/Move callbacks
@@ -162,7 +162,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     isCopying: Bool,
     isMoving: Bool,
     copyTargetDates: Set<String> = [],
-    copyPreviewEarnings: [String: CalendarEarningsData] = [:],
+    copyPreview: DraftShiftPricing? = nil,
     copyPreviewConflictDates: Set<String> = [],
     onCopyToDate: ((String) -> Void)? = nil,
     onFinishCopy: (() -> Void)? = nil,
@@ -210,7 +210,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     self.isCopying = isCopying
     self.isMoving = isMoving
     self.copyTargetDates = copyTargetDates
-    self.copyPreviewEarnings = copyPreviewEarnings
+    self.copyPreview = copyPreview
     self.copyPreviewConflictDates = copyPreviewConflictDates
     self.onCopyToDate = onCopyToDate
     self.onFinishCopy = onFinishCopy
@@ -378,8 +378,8 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
       return nil
     }
 
-    if isCopyMode, !copyPreviewEarnings.isEmpty {
-      return copyPreviewHeaderTotals
+    if isCopyMode, let copyPreview {
+      return copyPreview.totals
     }
 
     // The month total stays on the leading side. While dates are selected, the trailing side
@@ -417,57 +417,11 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     return amount > 0 ? amount : nil
   }
 
-  private var copyPreviewHeaderTotals: CalendarHeaderTotals? {
-    let existingByDate = earningsByDate.filter { dateISO, _ in
-      isDateInDisplayedMonth(dateISO)
-    }
-    let previewByDate = copyPreviewEarnings.filter { dateISO, _ in
-      isDateInDisplayedMonth(dateISO)
-    }
-    guard !previewByDate.isEmpty else {
-      return nil
-    }
-
-    let totals = ConflictExclusion.combinedEarnings(
-      existingByDate: existingByDate,
-      previewByDate: previewByDate,
-      conflictDates: copyPreviewConflictDates
-    )
-    guard totals.gross > 0 else {
-      return nil
-    }
-
-    let baselineTotals = ConflictExclusion.combinedEarnings(
-      existingByDate: existingByDate,
-      previewByDate: [:],
-      conflictDates: []
-    )
-
-    let primaryAmount = totals.hasTaxEnabled ? totals.net : totals.gross
-    let baselinePrimary =
-      baselineTotals.hasTaxEnabled ? baselineTotals.net : baselineTotals.gross
-    let delta = max(primaryAmount - baselinePrimary, 0)
-
-    return CalendarHeaderTotals(
-      primary: primaryAmount,
-      secondary: delta > 0 ? delta : nil,
-      primaryIsAfterTax: totals.hasTaxEnabled
-    )
-  }
-
   private var headerSecondaryStyle: CalendarHeaderSecondaryStyle {
-    if isCopyMode && !copyPreviewEarnings.isEmpty {
+    if isCopyMode && copyPreview != nil {
       return .delta
     }
     return selectedDates.isEmpty ? .detail : .selection
-  }
-
-  private func isDateInDisplayedMonth(_ dateISO: String) -> Bool {
-    guard let date = Date.fromISODateString(dateISO) else {
-      return false
-    }
-    let components = calendar.dateComponents([.year, .month], from: date)
-    return components.year == year && components.month == monthNumber
   }
 
   private var monthlyCurrencyAggregate: JobCurrencyAggregateResolution {
@@ -803,7 +757,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     }
 
     if isCopyMode, copyTargetDates.contains(dateISO) {
-      if let earnings = copyPreviewEarnings[dateISO] {
+      if let earnings = copyPreview?.earningsByDate[dateISO] {
         return .earningsBreakdown(
           earnings,
           color: copyPreviewConflictDates.contains(dateISO) ? .tidexWarning : .tidexBlueText,

@@ -109,31 +109,26 @@ extension AddShiftViewModel {
     return CalendarEarningsData(gross: computed.gross, tax: tax)
   }
 
-  nonisolated static func computeCalendarDisplayDataOffMain(
-    _ input: CalendarDisplayComputationInput
-  ) async -> CalendarDisplayData {
-    await Task.detached(priority: .userInitiated) {
-      Self.buildCalendarDisplayData(input)
-    }.value
-  }
-
-  nonisolated static func makeImmediateCalendarDisplayData(
-    _ input: CalendarDisplayComputationInput
+  nonisolated static func makeCalendarDisplayData(
+    year: Int,
+    month: Int,
+    shifts: [ShiftRow],
+    recurringShifts: [RecurringShiftRow]
   ) -> CalendarDisplayData {
     var existingDates = Set<String>()
     var shiftTimesByDate: [String: [(start: String, end: String)]] = [:]
 
-    for shift in input.shifts {
+    for shift in shifts {
       existingDates.insert(shift.shift_date)
       shiftTimesByDate[shift.shift_date, default: []].append(
         (start: shift.start_time, end: shift.end_time)
       )
     }
 
-    for recurring in input.recurringShifts {
+    for recurring in recurringShifts {
       let virtualShifts = RecurringShiftGenerator.generateVirtualShiftsForMonth(
-        year: input.year,
-        month: input.month,
+        year: year,
+        month: month,
         recurring: recurring
       )
 
@@ -147,160 +142,11 @@ extension AddShiftViewModel {
 
     return CalendarDisplayData(
       existingShiftDates: existingDates,
-      existingShiftEarnings: [:],
       existingShiftHours: buildExistingShiftHours(from: shiftTimesByDate),
-      virtualShifts: [],
-      year: input.year,
-      month: input.month,
+      year: year,
+      month: month,
       timestamp: Date()
     )
-  }
-
-  private struct CalendarDisplayAccumulator {
-    var existingDates = Set<String>()
-    var netEarnings: [String: Double] = [:]
-    var grossEarnings: [String: Double] = [:]
-    var hasTax: [String: Bool] = [:]
-    var shiftTimesByDate: [String: [(start: String, end: String)]] = [:]
-    var virtualShiftsWithEarnings: [CalendarDisplayData.VirtualShiftWithEarnings] = []
-  }
-
-  private nonisolated static func buildCalendarDisplayData(
-    _ input: CalendarDisplayComputationInput
-  ) -> CalendarDisplayData {
-    var accumulator = CalendarDisplayAccumulator()
-    accumulateExistingShifts(input, into: &accumulator)
-    accumulateVirtualShifts(input, into: &accumulator)
-
-    var existingEarnings: [String: CalendarEarningsData] = [:]
-    for (date, net) in accumulator.netEarnings {
-      existingEarnings[date] = CalendarEarningsData(
-        net: net,
-        gross: accumulator.grossEarnings[date] ?? net,
-        hasTaxEnabled: accumulator.hasTax[date] ?? false
-      )
-    }
-
-    let existingHours = buildExistingShiftHours(from: accumulator.shiftTimesByDate)
-
-    return CalendarDisplayData(
-      existingShiftDates: accumulator.existingDates,
-      existingShiftEarnings: existingEarnings,
-      existingShiftHours: existingHours,
-      virtualShifts: accumulator.virtualShiftsWithEarnings,
-      year: input.year,
-      month: input.month,
-      timestamp: Date()
-    )
-  }
-
-  private nonisolated static func accumulateExistingShifts(
-    _ input: CalendarDisplayComputationInput,
-    into accumulator: inout CalendarDisplayAccumulator
-  ) {
-    for shift in input.shifts {
-      accumulator.existingDates.insert(shift.shift_date)
-
-      let wageSnapshot = Self.snapshotForDate(
-        shift.shift_date,
-        jobId: shift.job_id,
-        snapshots: input.snapshots,
-        jobs: input.jobs
-      )
-      let computed = PayrollCalculator.computeShift(shift, snapshot: wageSnapshot)
-
-      let payoutDate = Self.payoutSchedule(
-        for: shift.job_id, jobs: input.jobs, settings: input.settings
-      ).payoutDate(for: shift.shift_date)
-      let taxSnapshot = Self.snapshotForDate(
-        payoutDate,
-        jobId: shift.job_id,
-        snapshots: input.snapshots,
-        jobs: input.jobs
-      )
-
-      let tax = PayoutTaxSettings(
-        snapshot: taxSnapshot, payoutDate: payoutDate,
-        job: input.jobs.first { $0.id == shift.job_id }, settings: input.settings)
-      accumulator.netEarnings[shift.shift_date, default: 0] += tax.netAmount(from: computed.gross)
-      accumulator.grossEarnings[shift.shift_date, default: 0] += computed.gross
-      accumulator.hasTax[shift.shift_date, default: false] =
-        accumulator.hasTax[shift.shift_date, default: false] || tax.enabled
-      accumulator.shiftTimesByDate[shift.shift_date, default: []].append(
-        (start: shift.start_time, end: shift.end_time)
-      )
-    }
-  }
-
-  private nonisolated static func accumulateVirtualShifts(
-    _ input: CalendarDisplayComputationInput,
-    into accumulator: inout CalendarDisplayAccumulator
-  ) {
-    for recurring in input.recurringShifts {
-      let virtualShifts = RecurringShiftGenerator.generateVirtualShiftsForMonth(
-        year: input.year,
-        month: input.month,
-        recurring: recurring
-      )
-
-      for virtualShift in virtualShifts {
-        accumulator.existingDates.insert(virtualShift.date)
-
-        let shift = recurring.makeVirtualShift(
-          date: virtualShift.date,
-          weekday: virtualShift.weekday,
-          id: "virtual-\(virtualShift.date)",
-          userId: nil
-        )
-
-        let earnings = Self.virtualShiftEarnings(
-          shift, on: virtualShift.date, recurring: recurring, input: input)
-
-        accumulator.virtualShiftsWithEarnings.append(
-          CalendarDisplayData.VirtualShiftWithEarnings(date: virtualShift.date, earnings: earnings)
-        )
-
-        accumulator.netEarnings[virtualShift.date, default: 0] += earnings.net
-        accumulator.grossEarnings[virtualShift.date, default: 0] += earnings.gross
-        accumulator.hasTax[virtualShift.date, default: false] =
-          accumulator.hasTax[virtualShift.date, default: false] || earnings.hasTaxEnabled
-        accumulator.shiftTimesByDate[virtualShift.date, default: []].append(
-          (start: recurring.cleanStartTime, end: recurring.cleanEndTime)
-        )
-      }
-    }
-  }
-
-  private nonisolated static func virtualShiftEarnings(
-    _ shift: ShiftRow,
-    on date: String,
-    recurring: RecurringShiftRow,
-    input: CalendarDisplayComputationInput
-  ) -> CalendarEarningsData {
-    let wageSnapshot = Self.snapshotForDate(
-      date,
-      jobId: recurring.job_id,
-      snapshots: input.snapshots,
-      jobs: input.jobs
-    )
-    let computed = PayrollCalculator.computeShift(shift, snapshot: wageSnapshot)
-
-    let payoutDate = Self.payoutSchedule(
-      for: recurring.job_id,
-      jobs: input.jobs,
-      settings: input.settings
-    ).payoutDate(for: date)
-    let taxSnapshot = Self.snapshotForDate(
-      payoutDate,
-      jobId: recurring.job_id,
-      snapshots: input.snapshots,
-      jobs: input.jobs
-    )
-
-    let tax = PayoutTaxSettings(
-      snapshot: taxSnapshot, payoutDate: payoutDate,
-      job: input.jobs.first { $0.id == recurring.job_id }, settings: input.settings)
-    return CalendarEarningsData(gross: computed.gross, tax: tax)
   }
 
   private nonisolated static func buildExistingShiftHours(
@@ -317,102 +163,52 @@ extension AddShiftViewModel {
     }.value
   }
 
-  private struct RecurringProjection {
-    let projectedRecurringDates: [String]?
-    let anchorEarnings: [String: CalendarEarningsData]?
-    let datesToCheck: [String]
-  }
-
-  /// Earnings for each selected weekday anchor, or nil when the times are not valid yet.
-  nonisolated static func anchorEarnings(
-    for input: ConflictsAndPreviewsComputationInput,
-    earningsContext: EarningsComputationContext
-  ) -> [String: CalendarEarningsData]? {
-    guard input.hasValidTimes else { return nil }
-
-    var computedByAnchor: [String: CalendarEarningsData] = [:]
-    for (weekday, anchorISO) in input.selectedDays {
-      if let earnings = Self.computeEarningsForDate(
-        anchorISO,
-        startTime: input.startTime,
-        endTime: input.endTime,
-        context: earningsContext
-      ) {
-        computedByAnchor[weekday] = earnings
-      }
-    }
-    return computedByAnchor
-  }
-
-  private nonisolated static func recurringProjection(
-    for input: ConflictsAndPreviewsComputationInput,
-    earningsContext: EarningsComputationContext
-  ) -> RecurringProjection {
-    let projectedRecurringDates: [String]?
-    let anchorEarnings: [String: CalendarEarningsData]?
-    let datesToCheck: [String]
-
-    switch input.mode {
-    case .single:
-      projectedRecurringDates = nil
-      anchorEarnings = nil
-      datesToCheck = input.selectedDates
-
-    case .recurring:
-      if !input.selectedDays.isEmpty {
-        let generated = RecurringShiftProjector.generateDatesForCalendarDisplay(
-          selectedDays: input.selectedDays,
-          repeatInterval: input.repeatInterval,
-          displayMonth: input.displayMonth,
-          endCondition: input.endCondition
-        )
-        projectedRecurringDates = generated
-        datesToCheck = generated
-
-        anchorEarnings = Self.anchorEarnings(for: input, earningsContext: earningsContext)
-      } else {
-        projectedRecurringDates = []
-        anchorEarnings = [:]
-        datesToCheck = []
-      }
-
-    case .events:
-      projectedRecurringDates = nil
-      anchorEarnings = nil
-      datesToCheck = []
-    }
-
-    return RecurringProjection(
-      projectedRecurringDates: projectedRecurringDates,
-      anchorEarnings: anchorEarnings,
-      datesToCheck: datesToCheck
-    )
-  }
-
-  private nonisolated static func singleModePreviewEarnings(
-    for input: ConflictsAndPreviewsComputationInput,
-    earningsContext: EarningsComputationContext
-  ) -> [String: CalendarEarningsData] {
-    var previewEarnings: [String: CalendarEarningsData] = [:]
-    if input.mode == .single {
-      for dateISO in input.selectedDates {
-        if let earnings = Self.computeEarningsForDate(
-          dateISO,
-          startTime: input.startTime,
-          endTime: input.endTime,
-          context: earningsContext
-        ) {
-          previewEarnings[dateISO] = earnings
-        }
-      }
-    }
-    return previewEarnings
-  }
-
   private nonisolated static func buildConflictsAndPreviews(
     _ input: ConflictsAndPreviewsComputationInput
   ) -> ConflictsAndPreviewsComputationResult {
-    let earningsContext = EarningsComputationContext(
+    let projectedRecurringDates: [String]? =
+      input.mode == .recurring
+      ? RecurringShiftProjector.generateDatesForCalendarDisplay(
+        selectedDays: input.selectedDays,
+        repeatInterval: input.repeatInterval,
+        displayMonth: input.displayMonth,
+        endCondition: input.endCondition
+      ) : nil
+    let datesToCheck = input.mode == .single ? input.selectedDates : projectedRecurringDates ?? []
+
+    let conflicts =
+      input.hasValidTimes && !datesToCheck.isEmpty
+      ? ShiftConflictDetector.detectConflicts(
+        dates: datesToCheck,
+        startTime: input.startTime,
+        endTime: input.endTime,
+        existingShifts: input.existingShifts,
+        existingRecurringShifts: input.existingRecurringShifts
+      ) : []
+
+    let displayed = input.displayMonth.yearMonth()
+    let pricing = DraftShiftPricing.compute(
+      year: displayed.year,
+      month: displayed.month,
+      shifts: input.existingShifts,
+      recurring: input.existingRecurringShifts,
+      draft: Self.pricingDraft(for: input),
+      snapshots: input.snapshots,
+      jobs: input.jobs,
+      settings: input.settings
+    )
+
+    return ConflictsAndPreviewsComputationResult(
+      projectedRecurringDates: projectedRecurringDates,
+      conflictDates: conflicts,
+      pricing: pricing
+    )
+  }
+
+  private nonisolated static func pricingDraft(
+    for input: ConflictsAndPreviewsComputationInput
+  ) -> DraftShiftPricing.Draft {
+    let context = EarningsComputationContext(
       requiresExplicitJobSelection: input.requiresExplicitJobSelection,
       selectedJobId: input.selectedJobId,
       effectiveJobId: input.effectiveJobId,
@@ -421,38 +217,26 @@ extension AddShiftViewModel {
       configuredJobIds: input.configuredJobIds,
       settings: input.settings
     )
+    guard input.hasValidTimes, let jobId = Self.previewableJobId(in: context) else { return .none }
 
-    let projection = Self.recurringProjection(for: input, earningsContext: earningsContext)
-    let projectedRecurringDates = projection.projectedRecurringDates
-    let anchorEarnings = projection.anchorEarnings
-    let datesToCheck = projection.datesToCheck
+    switch input.mode {
+    case .single:
+      return .shifts(
+        input.selectedDates.map {
+          DraftShiftPricing.draftShift(
+            date: $0, startTime: input.startTime, endTime: input.endTime, jobId: jobId)
+        })
 
-    guard input.hasValidTimes, !datesToCheck.isEmpty else {
-      return ConflictsAndPreviewsComputationResult(
-        projectedRecurringDates: projectedRecurringDates,
-        anchorEarnings: anchorEarnings,
-        conflictDates: [],
-        previewEarnings: [:]
-      )
+    case .recurring:
+      return .pattern(
+        DraftShiftPricing.draftPattern(
+          startTime: input.startTime, endTime: input.endTime, jobId: jobId,
+          repeatInterval: input.repeatInterval, selectedDays: input.selectedDays,
+          endCondition: input.endCondition))
+
+    case .events:
+      return .none
     }
-
-    let conflicts = ShiftConflictDetector.detectConflicts(
-      dates: datesToCheck,
-      startTime: input.startTime,
-      endTime: input.endTime,
-      existingShifts: input.existingShifts,
-      existingRecurringShifts: input.existingRecurringShifts
-    )
-
-    let previewEarnings = Self.singleModePreviewEarnings(
-      for: input, earningsContext: earningsContext)
-
-    return ConflictsAndPreviewsComputationResult(
-      projectedRecurringDates: projectedRecurringDates,
-      anchorEarnings: anchorEarnings,
-      conflictDates: conflicts,
-      previewEarnings: previewEarnings
-    )
   }
 
   /// The job to preview earnings for, or nil when no configured job is selected.
@@ -560,65 +344,6 @@ extension AddShiftViewModel {
       job: jobId.flatMap { id in jobs.first { $0.id == id } },
       fallbackPayrollDay: settings?.effectivePayrollDay ?? 1
     )
-  }
-
-  /// Virtual shift with computed earnings
-  struct VirtualShiftWithEarnings {
-    let date: String
-    let earnings: CalendarEarningsData
-  }
-
-  /// Generate virtual shift dates from recurring patterns for display
-  private func generateVirtualShiftDatesForDisplay() -> Set<String> {
-    Set(generateVirtualShiftsForDisplay().map(\.date))
-  }
-
-  /// Generate virtual shifts with computed earnings from recurring patterns (net after tax)
-  /// Uses wage snapshot from shift date, tax snapshot from payout date (shift month + 1)
-  private func generateVirtualShiftsForDisplay() -> [VirtualShiftWithEarnings] {
-    var results: [VirtualShiftWithEarnings] = []
-
-    // Only generate for the currently displayed month
-    let year = displayYear
-    let month = displayMonthNumber
-
-    for recurring in cachedRecurringShifts {
-      let virtualShifts = RecurringShiftGenerator.generateVirtualShiftsForMonth(
-        year: year,
-        month: month,
-        recurring: recurring
-      )
-
-      for virtualShift in virtualShifts {
-        // Create a temporary shift to compute earnings
-        let shift = recurring.makeVirtualShift(
-          date: virtualShift.date,
-          weekday: virtualShift.weekday,
-          id: "virtual-\(virtualShift.date)",
-          userId: nil
-        )
-
-        // Wage/supplements from shift date
-        let wageSnapshot = snapshotForDate(virtualShift.date, jobId: recurring.job_id)
-        let computed = PayrollCalculator.computeShift(shift, snapshot: wageSnapshot)
-
-        // Tax settings from the payout date of the job's pay period
-        let payoutDate = payoutSchedule(for: recurring.job_id).payoutDate(for: virtualShift.date)
-        let taxSnapshot = snapshotForDate(payoutDate, jobId: recurring.job_id)
-
-        let tax = PayoutTaxSettings(
-          snapshot: taxSnapshot, payoutDate: payoutDate,
-          job: activeJobs.first { $0.id == recurring.job_id }, settings: cachedSettings)
-
-        results.append(
-          VirtualShiftWithEarnings(
-            date: virtualShift.date,
-            earnings: CalendarEarningsData(gross: computed.gross, tax: tax)
-          ))
-      }
-    }
-
-    return results
   }
 
   /// Default start time (09:00)
