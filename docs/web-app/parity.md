@@ -58,7 +58,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Feature | Web | Note |
 |---|---|---|
 | Month total card and mixed-currency popover | Same as iOS | Both leave overlapping shifts out before they count shifts or split pay by currency. |
-| Payout card, details sheet and previous payout | Same as iOS | Overlapping shifts count once, also when they belong to different jobs. When the next payday has no pay, both show the next one that does, up to three months ahead, and the empty payday when none has any. |
+| Payout card, details sheet and previous payout | Same as iOS | Overlapping shifts count once, also when they belong to different jobs. When the next payday has no pay, both show the next one that does, up to three months ahead, and the empty payday when none has any. The web prices the shifts of all three months for that search, so the payout it shows is always whole. |
 | Payout totals across currencies | Differs | The web shows one total per currency where iOS adds every job together, and it keeps a job whose currencies cancel out. Comments in the shared engine call the iOS sum wrong. |
 | Mark a payout received | Same as iOS | Both store it per device under the same key. |
 | Pay settings link in payout details | Same as iOS | It opens the rates of the earnings period. Back returns to Home rather than the sheet, because pay settings is a page. |
