@@ -385,10 +385,8 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     showTaxBreakdown ? shift.netPay : shift.grossPay
   }
 
-  /// The same names as the schedule rows, which call pay without a tax deduction gross.
-  var headlinePayLabel: LocalizedStringResource {
-    showTaxBreakdown ? .shiftsNetPay : .shiftsGrossPay
-  }
+  /// Net pay either way: with no tax deducted, the gross pay is what the user gets.
+  var headlinePayLabel: LocalizedStringResource { .shiftsNetPay }
 
   var showsPayBreakdownCard: Bool {
     hasEarningsBreakdown || showTaxBreakdown
