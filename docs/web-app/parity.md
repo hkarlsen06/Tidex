@@ -58,7 +58,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Feature | Web | Note |
 |---|---|---|
 | Month total card and mixed-currency popover | Same as iOS | Both leave overlapping shifts out before they count shifts or split pay by currency. |
-| Payout card, details sheet and previous payout | Differs | Overlapping shifts count once on both, also when they belong to different jobs. When the next payday has no pay, iOS shows the next payday that does. The web shows the empty one. |
+| Payout card, details sheet and previous payout | Same as iOS | Overlapping shifts count once, also when they belong to different jobs. When the next payday has no pay, both show the next one that does, up to three months ahead, and the empty payday when none has any. |
 | Payout totals across currencies | Differs | The web shows one total per currency where iOS adds every job together, and it keeps a job whose currencies cancel out. Comments in the shared engine call the iOS sum wrong. |
 | Mark a payout received | Same as iOS | Both store it per device under the same key. |
 | Pay settings link in payout details | Same as iOS | It opens the rates of the earnings period. Back returns to Home rather than the sheet, because pay settings is a page. |
@@ -141,7 +141,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 |---|---|---|
 | Details content | Same as iOS | |
 | Edit in place, recurring occurrence edits, note-only save | Same as iOS | |
-| Editing one time of a recurring occurrence | Differs | The web takes the times it didn't edit from the pattern as it is now, so another device's change survives, and refuses a save the merge would wrap past midnight. iOS saves both times as it saw them. A code comment says why. iOS keeps a break or supplements set on that date alone. The web's edit and the server's end-now drop them. |
+| Editing one time of a recurring occurrence | Differs | The web takes the times it didn't edit from the pattern as it is now, so another device's change survives, and refuses a save the merge would wrap past midnight. iOS saves both times as it saw them. A code comment says why. Both keep a break and supplements set on that date alone, and Reset to standard drops those supplements. The web keeps the break and supplements when it ends a running occurrence now, too. |
 | Supplement and pause window editors | Same as iOS | The web reports a failed pause window save in a toast. iOS only logs it. |
 | Reset to standard supplements on a stored shift | Same as iOS | Both clear the shift's custom rules. |
 | Manage a recurring series, stop after a date, remove a date | Same as iOS | |
