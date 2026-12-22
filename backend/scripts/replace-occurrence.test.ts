@@ -48,7 +48,7 @@ const replace = (
   user: Awaited<ReturnType<typeof addUser>>,
   date: string,
   row: Record<string, unknown>,
-  extra: { note_from_pattern?: boolean; from_pattern?: ("job_id" | "start_time" | "end_time")[]; end_now?: boolean } = {},
+  extra: { note_from_pattern?: boolean; from_pattern?: ("job_id" | "start_time" | "end_time" | "custom_pause_windows" | "custom_supplements")[]; end_now?: boolean } = {},
 ) =>
   user.as.mutation(api.userShifts.replaceOccurrence, {
     expected_user_id: user.id,
@@ -280,6 +280,40 @@ describe("replacing a recurring occurrence with a stored shift", () => {
     expect(await refusal(replace(user, "2026-12-21", sent, { from_pattern: ["job_id", "start_time"] }))).toBe("conflict");
     expect(await shiftsOf(user)).toEqual([]);
     expect((await patternOf(user)).exclusions).toEqual(["2026-12-14"]);
+  });
+
+  describe("a break and supplements set on that date alone", () => {
+    const date = "2026-12-21";
+    const breaks = { windows: [{ start: "12:00", end: "13:00" }] };
+    const supplements = { rules: [{ from: "13:00", to: "15:00", rate: 50, isCustom: true }] };
+    const setup = async () => {
+      const t = convexTest(schema, modules);
+      const user = await addUser(t);
+      await movePattern(user, { date_specific_pause_windows: { [date]: breaks }, date_specific_supplements: { [date]: supplements } });
+      return user;
+    };
+
+    test("go to the shift that replaces it", async () => {
+      const user = await setup();
+      await replace(user, date, { id: uuid(), end_time: "18:00" }, { from_pattern: ["job_id", "custom_pause_windows", "custom_supplements"] });
+      expect((await shiftsOf(user))[0]).toMatchObject({ end_time: "18:00", custom_pause_windows: breaks, custom_supplements: supplements });
+    });
+
+    test("stay behind when the edit doesn't ask for them", async () => {
+      const user = await setup();
+      await replace(user, date, { id: uuid() }, { from_pattern: ["custom_pause_windows"] });
+      const [shift] = await shiftsOf(user);
+      expect(shift!.custom_pause_windows).toEqual(breaks);
+      expect(shift!.custom_supplements ?? null).toBeNull();
+    });
+
+    test("another date gets neither", async () => {
+      const user = await setup();
+      await replace(user, "2026-12-28", { id: uuid() }, { from_pattern: ["custom_pause_windows", "custom_supplements"] });
+      const [shift] = await shiftsOf(user);
+      expect(shift!.custom_pause_windows ?? null).toBeNull();
+      expect(shift!.custom_supplements ?? null).toBeNull();
+    });
   });
 
   test("ending an occurrence now keeps the start and job another device moved it to", async () => {

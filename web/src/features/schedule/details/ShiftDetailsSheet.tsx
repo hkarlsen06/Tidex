@@ -115,8 +115,7 @@ export function ShiftDetailsSheet({
         ...schedule,
         note: trimmed,
         noteEdited: next.noteEdited,
-        // iOS treats "reset to standard" on an occurrence as no change.
-        supplements: supplements ?? undefined,
+        supplements,
         jobId: next.jobId !== next.base.jobId ? (next.jobId ?? undefined) : undefined,
       },
       draftChanges(next),

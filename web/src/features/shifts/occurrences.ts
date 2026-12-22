@@ -1,4 +1,5 @@
 import type { CustomSupplementsData } from "@payroll";
+import type { PatternColumn } from "@/data/writes";
 import { storedEndTime } from "./time";
 
 // Recurring patterns are never materialized: an occurrence is a (pattern, date) pair the engine
@@ -53,8 +54,8 @@ export type ShiftEdit = {
   /** Trimmed; null or empty means no note. */
   note: string | null;
   noteEdited: boolean;
-  /** undefined leaves supplements as they are. */
-  supplements?: CustomSupplementsData;
+  /** undefined leaves supplements as they are, null goes back to the job's own. */
+  supplements?: CustomSupplementsData | null;
   /** Set when the person picked another job. */
   jobId?: string;
 };
@@ -67,9 +68,6 @@ export type NewShiftRow = {
   note?: string;
   custom_supplements?: CustomSupplementsData;
 };
-
-/** Columns a converted occurrence can take from its pattern as the server has it. */
-export type PatternColumn = "job_id" | "start_time" | "end_time";
 
 export type OccurrenceEditPlan =
   /** Only the note changed: it is kept on the pattern for that date. */
@@ -94,8 +92,9 @@ export function withNote(row: PatternRow, date: string, note: string | null): Re
  * began. A conversion carries the edited note to the new shift, or when the note was left
  * alone, the pattern's note for that date as the server has it when the shift saves. The
  * server drops it from the pattern. The job and any time left alone also come from the
- * pattern as the server has it, so an edit made on another device meanwhile is kept. Pause
- * windows set for the date are not carried over.
+ * pattern as the server has it, so an edit made on another device meanwhile is kept. So do a
+ * break and supplements set for that date alone. Supplements don't follow the shift to another
+ * job, because they replaced the old job's rules.
  */
 export function planOccurrenceEdit(
   row: PatternRow,
@@ -120,10 +119,16 @@ export function planOccurrenceEdit(
       start_time: edit.start,
       end_time: storedEndTime(edit.end, edit.start),
       ...(note ? { note } : {}),
-      ...(edit.supplements !== undefined ? { custom_supplements: edit.supplements } : {}),
+      ...(edit.supplements ? { custom_supplements: edit.supplements } : {}),
     },
     noteFromPattern: !edit.noteEdited,
-    fromPattern: [...(jobChanged ? [] : ["job_id" as const]), ...(startChanged ? [] : ["start_time" as const]), ...(endChanged ? [] : ["end_time" as const])],
+    fromPattern: [
+      ...(jobChanged ? [] : ["job_id" as const]),
+      ...(startChanged ? [] : ["start_time" as const]),
+      ...(endChanged ? [] : ["end_time" as const]),
+      "custom_pause_windows",
+      ...(jobChanged || edit.supplements !== undefined ? [] : ["custom_supplements" as const]),
+    ],
   };
 }
 

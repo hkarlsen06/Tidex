@@ -62,6 +62,9 @@ const minutesAfter = (start: string, time: string) => minutesOf(time) - minutesO
 /** ShiftSchedule.storedEndTime: a midnight end after a later start stays on the shift's day. */
 const storedEnd = (start: string, end: string) => (end === "00:00" && start !== "00:00" ? "24:00" : end);
 
+/** The columns an edited occurrence can take from its pattern. */
+const PATTERN_COLUMNS = ["job_id", "start_time", "end_time", "custom_pause_windows", "custom_supplements"] as const;
+
 /** Whether `pattern` still puts a shift on `date`, as the app's schedule projects it. */
 function hasOccurrence(pattern: Doc<"recurring_shifts">, date: string): boolean {
   if (pattern.deleted_at != null) return false;
@@ -85,7 +88,8 @@ function hasOccurrence(pattern: Doc<"recurring_shifts">, date: string): boolean 
  * "occurrence_gone" and writes nothing. With `note_from_pattern` the shift takes the date's
  * note as the pattern holds it now instead of `row.note`, so a note edited elsewhere survives.
  * `from_pattern` names the columns the edit left alone; the shift takes those from the pattern
- * as it is now, so a time changed on another device meanwhile survives too. A merged range that
+ * as it is now, so a time changed on another device meanwhile survives too. Its breaks and
+ * supplements are the ones set for that date alone, which would otherwise be lost with the date. A merged range that
  * crosses midnight where the sent one doesn't, or the other way round, throws "conflict".
  * `end_now` says `row.end_time` is now, for ending a running occurrence: an occurrence the
  * pattern no longer has running then throws "occurrence_gone".
@@ -98,7 +102,7 @@ export const replaceOccurrence = mutation({
     date: v.string(),
     row: shifts.insertRow,
     note_from_pattern: v.optional(v.boolean()),
-    from_pattern: v.optional(v.array(v.union(v.literal("job_id"), v.literal("start_time"), v.literal("end_time")))),
+    from_pattern: v.optional(v.array(v.union(...PATTERN_COLUMNS.map((column) => v.literal(column))))),
     end_now: v.optional(v.boolean()),
   },
   handler: async (ctx, { expected_user_id, payroll_revision, recurring_id, date, row, note_from_pattern, from_pattern = [], end_now }) => {
@@ -135,7 +139,7 @@ export const replaceOccurrence = mutation({
       const note = typeof current === "string" ? current.trim() : "";
       shift = note ? { ...rest, note } : rest;
     }
-    if (from_pattern.length > 0) {
+    if (from_pattern.some((column) => column === "job_id" || column === "start_time" || column === "end_time")) {
       const start = from_pattern.includes("start_time") ? cleanTime(pattern.start_time) : cleanTime(shift.start_time as string);
       const end = storedEnd(start, from_pattern.includes("end_time") ? cleanTime(pattern.end_time) : cleanTime(shift.end_time as string));
       const sentStart = cleanTime(sent.start_time as string);
@@ -150,6 +154,15 @@ export const replaceOccurrence = mutation({
         start_time: start,
         end_time: end,
       };
+    }
+    for (const [column, dated] of [
+      ["custom_pause_windows", pattern.date_specific_pause_windows],
+      ["custom_supplements", pattern.date_specific_supplements],
+    ] as const) {
+      if (!from_pattern.includes(column)) continue;
+      const { [column]: _stale, ...rest } = shift;
+      const own = (dated as Record<string, unknown> | null | undefined)?.[date];
+      shift = (own == null ? rest : { ...rest, [column]: own }) as typeof sent;
     }
     const saved = await shifts.insertFor(ctx, user.id, { row: shift, payroll_revision });
 

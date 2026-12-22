@@ -193,13 +193,16 @@ export function useWrites<T extends IdTable>(table: T) {
   }, [table, viewer.id, insertMutation, updateMutation, removeMutation]);
 }
 
+/** Columns a converted occurrence can take from its pattern as the server has it. Breaks and supplements are those set for its date alone. */
+export type PatternColumn = "job_id" | "start_time" | "end_time" | "custom_pause_windows" | "custom_supplements";
+
 /**
  * Saves an edited recurring occurrence as a stored shift and excludes its date from the
  * pattern in one server transaction. Send the same row id on a retry: the server then
  * answers "exists" and changes nothing. An occurrence another device changed or deleted first
  * comes back as an error with code "occurrence_gone". `noteFromPattern` gives the shift the
  * date's note as the server has it, for an edit that left the note alone, and `fromPattern`
- * does the same for the job and times it names. `endNow` says the row's end is now, and the
+ * does the same for the columns it names. `endNow` says the row's end is now, and the
  * server refuses with "occurrence_gone" when the pattern no longer has the occurrence running then.
  */
 export function useReplaceOccurrence() {
@@ -210,7 +213,7 @@ export function useReplaceOccurrence() {
       recurringId: string,
       date: string,
       row: NewRow<"user_shifts"> & { id: string },
-      options: { noteFromPattern?: boolean; fromPattern?: ("job_id" | "start_time" | "end_time")[]; endNow?: boolean } = {},
+      options: { noteFromPattern?: boolean; fromPattern?: PatternColumn[]; endNow?: boolean } = {},
     ) =>
       enqueue(recurringId, async (): Promise<WriteResult<"user_shifts">> => {
         try {

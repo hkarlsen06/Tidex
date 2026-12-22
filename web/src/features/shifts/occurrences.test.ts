@@ -10,6 +10,8 @@ const pattern = {
 const original = { date: "2026-12-08", start: "08:00", end: "16:00" };
 const unchanged = { date: "2026-12-08", start: "08:00", end: "16:00", note: "Inventory", noteEdited: false };
 
+const ownRules = ["custom_pause_windows", "custom_supplements"] as const;
+
 describe("editing one recurring occurrence", () => {
   test("a note-only change stays on the pattern for that date", () => {
     const plan = planOccurrenceEdit(pattern, original, { ...unchanged, note: "Stocktake", noteEdited: true });
@@ -41,7 +43,7 @@ describe("editing one recurring occurrence", () => {
       kind: "convert",
       insert: { job_id: "job", shift_date: "2026-12-08", start_time: "09:00", end_time: "24:00" },
       noteFromPattern: true,
-      fromPattern: ["job_id"],
+      fromPattern: ["job_id", ...ownRules],
     });
   });
 
@@ -49,18 +51,18 @@ describe("editing one recurring occurrence", () => {
     expect(planOccurrenceEdit(pattern, original, { ...unchanged, jobId: "shop" })).toMatchObject({
       kind: "convert",
       insert: { job_id: "shop" },
-      fromPattern: ["start_time", "end_time"],
+      fromPattern: ["start_time", "end_time", "custom_pause_windows"],
     });
   });
 
   test("a time left alone is the one the pattern has when the shift saves", () => {
     // Only the start changed, so an end moved on another device meanwhile is kept.
-    expect(planOccurrenceEdit(pattern, original, { ...unchanged, start: "10:00" })).toMatchObject({ fromPattern: ["job_id", "end_time"] });
-    expect(planOccurrenceEdit(pattern, original, { ...unchanged, end: "17:00" })).toMatchObject({ fromPattern: ["job_id", "start_time"] });
-    expect(planOccurrenceEdit(pattern, original, { ...unchanged, date: "2026-12-09" })).toMatchObject({ fromPattern: ["job_id", "start_time", "end_time"] });
+    expect(planOccurrenceEdit(pattern, original, { ...unchanged, start: "10:00" })).toMatchObject({ fromPattern: ["job_id", "end_time", ...ownRules] });
+    expect(planOccurrenceEdit(pattern, original, { ...unchanged, end: "17:00" })).toMatchObject({ fromPattern: ["job_id", "start_time", ...ownRules] });
+    expect(planOccurrenceEdit(pattern, original, { ...unchanged, date: "2026-12-09" })).toMatchObject({ fromPattern: ["job_id", "start_time", "end_time", ...ownRules] });
     // A later start with the midnight end left as it was leaves the end to the pattern too.
     const evening = { date: "2026-12-08", start: "18:00", end: "24:00" };
-    expect(planOccurrenceEdit(pattern, evening, { ...unchanged, start: "19:00", end: "00:00" })).toMatchObject({ fromPattern: ["job_id", "end_time"] });
+    expect(planOccurrenceEdit(pattern, evening, { ...unchanged, start: "19:00", end: "00:00" })).toMatchObject({ fromPattern: ["job_id", "end_time", ...ownRules] });
   });
 
   test("a time change with an edited note stores that note", () => {
@@ -74,8 +76,26 @@ describe("editing one recurring occurrence", () => {
       kind: "convert",
       insert: { job_id: "job", shift_date: "2026-12-08", start_time: "09:00", end_time: "16:00" },
       noteFromPattern: false,
-      fromPattern: ["job_id", "end_time"],
+      fromPattern: ["job_id", "end_time", ...ownRules],
     });
+  });
+
+  test("the date's own break and supplements go to the shift", () => {
+    const plan = planOccurrenceEdit(pattern, original, { ...unchanged, end: "17:00" });
+    expect(plan).toMatchObject({ fromPattern: ["job_id", "start_time", "custom_pause_windows", "custom_supplements"] });
+  });
+
+  test("changed or reset supplements replace the date's own, and the break still goes along", () => {
+    const fromPattern = ["job_id", "start_time", "end_time", "custom_pause_windows"];
+    expect(planOccurrenceEdit(pattern, original, { ...unchanged, supplements: { rules: [] } })).toMatchObject({ insert: { custom_supplements: { rules: [] } }, fromPattern });
+    const reset = planOccurrenceEdit(pattern, original, { ...unchanged, supplements: null });
+    expect(reset).toMatchObject({ kind: "convert", fromPattern });
+    expect(reset).not.toHaveProperty("insert.custom_supplements");
+  });
+
+  test("another job doesn't take the date's own supplements", () => {
+    const plan = planOccurrenceEdit(pattern, original, { ...unchanged, jobId: "shop" });
+    expect(plan).toMatchObject({ fromPattern: ["start_time", "end_time", "custom_pause_windows"] });
   });
 
   test("changed supplements convert even when the times are the same", () => {
