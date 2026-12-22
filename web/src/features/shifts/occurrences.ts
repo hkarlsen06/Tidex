@@ -55,6 +55,8 @@ export type ShiftEdit = {
   noteEdited: boolean;
   /** undefined leaves supplements as they are. */
   supplements?: CustomSupplementsData;
+  /** Set when the person picked another job. */
+  jobId?: string;
 };
 
 export type NewShiftRow = {
@@ -104,14 +106,16 @@ export function planOccurrenceEdit(
   const startChanged = edit.start !== original.start;
   // A legacy pattern stores a midnight end as 00:00 and the editor as 24:00; both are the same shift.
   const endChanged = storedEndTime(edit.end, edit.start) !== storedEndTime(original.end, original.start);
-  const timesOrDateChanged = edit.date !== original.date || startChanged || endChanged;
+  const jobChanged = edit.jobId !== undefined && edit.jobId !== row.job_id;
+  const scheduleOrJobChanged = edit.date !== original.date || startChanged || endChanged || jobChanged;
 
-  if (!timesOrDateChanged && edit.supplements === undefined && edit.noteEdited) return { kind: "note", note };
+  if (!scheduleOrJobChanged && edit.supplements === undefined && edit.noteEdited) return { kind: "note", note };
 
+  const jobId = jobChanged ? edit.jobId : row.job_id;
   return {
     kind: "convert",
     insert: {
-      ...(row.job_id ? { job_id: row.job_id } : {}),
+      ...(jobId ? { job_id: jobId } : {}),
       shift_date: edit.date,
       start_time: edit.start,
       end_time: storedEndTime(edit.end, edit.start),
@@ -119,7 +123,7 @@ export function planOccurrenceEdit(
       ...(edit.supplements !== undefined ? { custom_supplements: edit.supplements } : {}),
     },
     noteFromPattern: !edit.noteEdited,
-    fromPattern: ["job_id", ...(startChanged ? [] : ["start_time" as const]), ...(endChanged ? [] : ["end_time" as const])],
+    fromPattern: [...(jobChanged ? [] : ["job_id" as const]), ...(startChanged ? [] : ["start_time" as const]), ...(endChanged ? [] : ["end_time" as const])],
   };
 }
 

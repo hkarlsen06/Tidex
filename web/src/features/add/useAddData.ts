@@ -11,6 +11,7 @@ import {
 import { useMemo } from "react";
 import { type JobRow, useJobs, useRecurringShifts, useShifts, useWageSnapshots } from "@/data/reads";
 import { gridRange, monthGridDays } from "@/features/shifts/dates";
+import { configuredJobIds } from "@/features/shifts/jobs";
 import { browserTimeZone, usePayrollInput, usePricedRange } from "@/features/shifts/pricing";
 import type { Slot } from "@/features/shifts/projection";
 import { clock, storedEndTime } from "@/features/shifts/time";
@@ -26,8 +27,7 @@ export function useAddData() {
   return useMemo(() => {
     if (!jobs || !snapshots || !shifts || !patterns) return undefined;
     const active = jobs.filter((job) => job.archived_at == null && job.deleted_at == null);
-    // A job takes shifts once its base wage snapshot exists: JobPaySetupStatusService.configuredJobIds.
-    const configured = new Set(snapshots.filter((s) => s.deleted_at == null && s.from_date == null).map((s) => s.job_id));
+    const configured = configuredJobIds(snapshots);
     const live = shifts.filter((s) => s.deleted_at == null);
     const pairs: TimePair[] = timePairCounts(live);
     return { jobs: active as JobRow[], configured, shifts: live, patterns: patterns.filter((p) => p.deleted_at == null), pairs };

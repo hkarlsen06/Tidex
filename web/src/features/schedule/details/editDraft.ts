@@ -14,8 +14,9 @@ export type EditDraft = {
   note: string;
   noteEdited: boolean;
   supplements: SupplementsEdit;
+  jobId: string | null;
   /** The shift's schedule when editing began. A save sends only what differs from it, so it keeps what another device changed meanwhile. */
-  base: Schedule;
+  base: Schedule & { jobId: string | null };
 };
 
 const scheduleOf = (shift: { shift_date: string; start_time: string; end_time: string }): Schedule => ({
@@ -24,8 +25,9 @@ const scheduleOf = (shift: { shift_date: string; start_time: string; end_time: s
   end: storedEndTime(clock(shift.end_time), clock(shift.start_time)),
 });
 
-export function draftFrom(shift: { shift_date: string; start_time: string; end_time: string }, note: string | null): EditDraft {
+export function draftFrom(shift: { shift_date: string; start_time: string; end_time: string; job_id?: string | null }, note: string | null): EditDraft {
   const end = clock(shift.end_time);
+  const jobId = shift.job_id ?? null;
   return {
     date: shift.shift_date,
     start: clock(shift.start_time),
@@ -33,8 +35,18 @@ export function draftFrom(shift: { shift_date: string; start_time: string; end_t
     note: note ?? "",
     noteEdited: false,
     supplements: { kind: "unchanged" },
-    base: scheduleOf(shift),
+    jobId,
+    base: { ...scheduleOf(shift), jobId },
   };
+}
+
+/**
+ * The draft moved to another job. Supplements set on the shift itself replaced the old job's rules
+ * and would replace the new job's too, so they are removed. Going back to the first job keeps them.
+ */
+export function withJob(draft: EditDraft, jobId: string | null, hasOwnSupplements: boolean): EditDraft {
+  const reset = jobId !== draft.base.jobId && hasOwnSupplements;
+  return { ...draft, jobId, supplements: reset ? { kind: "changed", value: null } : { kind: "unchanged" } };
 }
 
 /** The draft's schedule as it would be stored, or null while a time is missing. */
@@ -48,14 +60,15 @@ export function draftChanged(draft: EditDraft): boolean {
   const next = draftSchedule(draft);
   if (!next) return false;
   const { base } = draft;
-  return next.date !== base.date || next.start !== base.start || next.end !== base.end || draft.supplements.kind === "changed" || draft.noteEdited;
+  return next.date !== base.date || next.start !== base.start || next.end !== base.end || draft.jobId !== base.jobId || draft.supplements.kind === "changed" || draft.noteEdited;
 }
 
 /** The stored shift's columns the person changed since editing began. */
 export function draftChanges(draft: EditDraft) {
   const next = draftSchedule(draft);
-  const set: { shift_date?: string; start_time?: string; end_time?: string; note?: string; custom_supplements?: CustomSupplementsData } = {};
+  const set: { job_id?: string; shift_date?: string; start_time?: string; end_time?: string; note?: string; custom_supplements?: CustomSupplementsData } = {};
   const clear: ("note" | "custom_supplements")[] = [];
+  if (draft.jobId && draft.jobId !== draft.base.jobId) set.job_id = draft.jobId;
   if (next && next.date !== draft.base.date) set.shift_date = next.date;
   if (next && next.start !== draft.base.start) set.start_time = next.start;
   if (next && next.end !== draft.base.end) set.end_time = next.end;

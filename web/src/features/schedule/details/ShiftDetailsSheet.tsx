@@ -9,7 +9,7 @@ import { Button, confirm, JobBadge, ListRow, ListSection, Money, Sheet, SheetAct
 import { formatDate } from "@/features/shifts/dates";
 import { formatTimeRange } from "@/features/shifts/format";
 import { endTimeText } from "@/features/shifts/time";
-import { useJobLookup } from "@/features/shifts/jobs";
+import { useJobLookup, useShiftJobs } from "@/features/shifts/jobs";
 import { notesOf } from "@/features/shifts/occurrences";
 import { RecurringEditorSheet } from "@/features/shifts/RecurringEditorSheet";
 import { useShiftWrites } from "@/features/shifts/useShiftWrites";
@@ -64,6 +64,7 @@ export function ShiftDetailsSheet({
   const stored = useShifts();
   const patterns = useRecurringShifts();
   const jobs = useJobLookup();
+  const shiftJobs = useShiftJobs(shown?.jobId ?? null);
   const writes = useShiftWrites();
   const sendToChat = useSendShiftToChat(() => onOpenChange(false));
   // iOS offers it from the details sheet, not from the one a row's Edit opens.
@@ -116,6 +117,7 @@ export function ShiftDetailsSheet({
         noteEdited: next.noteEdited,
         // iOS treats "reset to standard" on an occurrence as no change.
         supplements: supplements ?? undefined,
+        jobId: next.jobId !== next.base.jobId ? (next.jobId ?? undefined) : undefined,
       },
       draftChanges(next),
     );
@@ -337,6 +339,9 @@ export function ShiftDetailsSheet({
             <ShiftEditForm
               draft={draft}
               onChange={setDraft}
+              jobs={shiftJobs}
+              jobId={shown.jobId ?? null}
+              hasOwnSupplements={!isOccurrence && row.custom_supplements != null}
               isOccurrence={isOccurrence}
               hasPauseWindows={pauseWindows !== null}
               onEditSupplements={() => setPanel("supplements")}

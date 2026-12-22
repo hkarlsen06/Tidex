@@ -1225,6 +1225,24 @@
         }
       }
     },
+    "web.shifts.edit.jobResetsSupplements": {
+      "comment": "Shown in the shift editor when the person picks another job for a shift that has its own supplements.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This shift's own supplements will be removed. The new job's supplements apply instead."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaktens egne tillegg fjernes. Tilleggene i den nye jobben gjelder i stedet."
+          }
+        }
+      }
+    },
     "web.shifts.occurrenceGone": {
       "comment": "Error after saving a recurring shift's single date when another device changed or deleted that date first. Nothing was saved.",
       "extractionState": "manual",

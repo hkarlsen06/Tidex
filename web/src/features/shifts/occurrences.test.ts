@@ -45,6 +45,14 @@ describe("editing one recurring occurrence", () => {
     });
   });
 
+  test("another job goes with the occurrence, and the pattern keeps its own", () => {
+    expect(planOccurrenceEdit(pattern, original, { ...unchanged, jobId: "shop" })).toMatchObject({
+      kind: "convert",
+      insert: { job_id: "shop" },
+      fromPattern: ["start_time", "end_time"],
+    });
+  });
+
   test("a time left alone is the one the pattern has when the shift saves", () => {
     // Only the start changed, so an end moved on another device meanwhile is kept.
     expect(planOccurrenceEdit(pattern, original, { ...unchanged, start: "10:00" })).toMatchObject({ fromPattern: ["job_id", "end_time"] });
