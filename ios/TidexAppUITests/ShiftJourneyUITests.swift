@@ -234,9 +234,8 @@ final class ShiftJourneyUITests: XCTestCase {
     app.buttons["Continue"].tap()
     let saved = app.staticTexts["tariff.saved-result"]
     XCTAssertTrue(saved.waitForExistence(timeout: timeout), app.debugDescription)
-    XCTAssertTrue(saved.label.hasPrefix("ks_ch4_375|1|"))
-    XCTAssertEqual(
-      Double(saved.label.split(separator: "|").last ?? "") ?? 0, 418_600 / 1_950, accuracy: 0.001)
+    // 418,600 kr a year over 1,950 hours, in whole øre as the server stores wages.
+    XCTAssertEqual(saved.label, "ks_ch4_375|1|214.67")
   }
 
   func testSwedishUserPayingInKronerIsOfferedOnlyAnHourlyWage() {

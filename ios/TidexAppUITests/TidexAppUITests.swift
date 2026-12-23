@@ -1218,12 +1218,9 @@ final class TidexAppUITests: XCTestCase {
         .tap()
     }
     // Four deletes empty "HH:mm"; a fifth would move focus back to the start field.
-    let keyboard = app.keyboards.firstMatch
-    let deleteKey = keyboard.keys.matching(NSPredicate(format: "label IN %@", ["Delete", "Slett"]))
-      .firstMatch
+    // Typed rather than tapped, because a simulator with a hardware keyboard hides the keys.
     func enterTime(_ digits: String) {
-      for _ in 0..<4 { deleteKey.tap() }
-      for digit in digits { keyboard.keys[String(digit)].tap() }
+      app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + digits)
     }
     let focused = NSPredicate(format: "hasKeyboardFocus == true")
     start.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
