@@ -364,17 +364,16 @@ On purpose according to a code comment or the launch checklist:
 - A signed-in onboarding funnel step waits under its own account until it is sent.
 - The session-unavailable screen has a Log out button, which the launch checklist asks for on every blocking screen.
 
-Found in the web audit of 2026-12-24 and kept as they are, decided that day. In the first four the web is the correct one, and the iOS side is in the table of iOS bugs below:
+Found in the web audit of 2026-12-24 and kept as they are, decided that day. In the delete and wage-change entries the web is the correct one, and the iOS side is in the table of iOS bugs below:
 
-- Schedule's week totals show one total per currency. iOS adds the currencies together.
-- Schedule's list rows show each amount in its job's currency. iOS shows the settings currency.
+- Schedule's week totals show one total per currency. iOS shows only the month's main currency, or the chosen job's. It added the currencies together until `5ae0c875c`, which also gave its list rows the job's currency, as on the web.
 - Delete with days selected in more than one month deletes every selected day's shifts. iOS counts them all and deletes only the shown month's.
 - A new wage change keeps what the person edited when its date moves across other entries. iOS lets an edited value that equals the entry before follow the next entry.
 - Chat shows an email address as plain text, where iOS links it with mailto, and opens an `http://` link as `https://`.
 - A legacy shift without a job shows the default job's badge in Schedule.
 - The conflict badge counts conflicts in the shown month only.
 - A touch drag over Schedule selects only the days the finger crosses. iOS selects the whole range from the first day, deselects when that day was selected, and takes days back when the finger returns. Not checked on a phone.
-- The shared month image leaves out other months' days and week numbers and shows only the primary currency, and its before-tax line differs. The shared shift image has no Customized badge and no units. iOS has one Share menu item.
+- The shared month image leaves out other months' days and week numbers, and its before-tax line differs. The shared shift image has no Customized badge and no units. iOS has one Share menu item.
 - Small formatting differences: sentence case of dates, the spacing around the dash in a time range, multi-day event intervals, arrows and ordinals in payday text in right-to-left languages, the weekday in a friend's preview, the export file name's prefix, and line breaks in a maintenance message.
 - Add job lists Tariff before Custom, where iOS lists Custom first. Both start on Custom.
 - The pay editor writes only the sections that changed and leaves an unchanged pay period alone.
@@ -412,7 +411,7 @@ No reason recorded:
 - A clock session left running through a whole stored shift, or whose split the server refused, is saved beside that shift on clock-out. Conflict analysis groups overlaps by date, so when the two rows have different dates both are paid. iOS does the same.
 - Add's calendar has no month swipe, though iOS has one and the web Schedule does.
 - In the PDF report, a name or job name written in a script its font lacks (Arabic, Bengali, Chinese, Hebrew, Hindi, Japanese, Korean, Persian, Tamil, Thai, Urdu) comes out blank. Found 2026-12-24, with the owner.
-- The copy preview adds a copy's amount in another currency to the primary currency's total. iOS does the same. Rare, left alone 2026-12-24.
+- The copy preview adds a copy's amount in another currency to the primary currency's total. iOS did the same until `a6b42d4ab` and now shows what the copies add in their own currency. Rare, left alone 2026-12-24.
 - A text message deleted while offline is still sent when the connection returns and then removed, because it is already in Convex's queue. The friend can get a notification for it. Accepted 2026-12-24.
 - Any website can open `/share` with its own picture through a form post to `/share-target`, which the Web Share Target has to accept. The person still has to pick a friend and press Send. Accepted 2026-12-24.
 - Whether a screen reader reads the animated money amounts has not been checked with one.
@@ -438,7 +437,6 @@ Paths are under `ios/TidexApp/`. The last column says what the web does.
 | `Storage/LocalStoreActor+ServerMerge.swift` (autoMergeJob) | A payday saved before the phone has pulled another device's payday change replaces all of the job's paydays when the two merge. `SyncPushMergeTests` expects this. | Applies the edit to the current paydays, because it is always online. |
 | `Features/Schedule/ShiftsViewModel+Editing.swift` (convertVirtualShift) | Editing one time of a recurring occurrence saves both times as the phone saw them, undoing another device's change to the other time. | Takes the untouched time from the live pattern. |
 | `Storage/Repositories/NotificationPreferencesRepository.swift`, `Storage/Sync/SyncCoordinator+NotificationPreferences.swift` | An iPhone with its own notification settings ignores server changes, and its next edit sends every field back, undoing a web change to friend shift alerts. | The Settings note says so. |
-| `Features/Schedule/Components/WeekHeaderView.swift` and the Schedule list rows | A week's total adds amounts in different currencies together, and a list row shows its amount in the settings currency, not the job's. Found 2026-12-24. | One total per currency, and the job's currency on the row. |
 | `Features/Schedule/ShiftsViewModel+Selection.swift`, `Features/Schedule/ShiftsView+Actions.swift` | A selection kept across months is counted in full, but Delete removes only the shown month's shifts. Found 2026-12-24. | Deletes every selected day's shifts. |
 | `Features/Settings/Pay/Models/WageEditorDraft.swift` (rebase), `Features/Settings/Pay/WageSnapshotEditorInput.swift` (rebasingUneditedSettings) | Moving a new wage change's date across other entries undoes an edit whose value equals the entry it was opened on or passed. Found 2026-12-24. | Keeps what the person edited. |
 | `Features/AddShift/AddShiftViewModel+Loading.swift` | With Add already loaded, a link with a mode and a date opens Single, because the date is applied after the mode and forces Single. | Applies the date, then the mode. |
