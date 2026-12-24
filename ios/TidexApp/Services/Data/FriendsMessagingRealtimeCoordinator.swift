@@ -443,7 +443,8 @@ final class FriendsMessagingRealtimeCoordinator {
 
   // MARK: - Thread sync
 
-  private func refreshThreadSnapshot(
+  /// Internal so tests can run a thread sync without a live subscription.
+  func refreshThreadSnapshot(
     threadId: String,
     viewerUserId: String,
     shouldNotify: Bool = true,
@@ -472,29 +473,25 @@ final class FriendsMessagingRealtimeCoordinator {
   ) async {
     guard authenticatedViewerUserId == viewerUserId else { return }
 
-    // True when the stored cursor predates the move to Convex, so deletions since are unknown.
-    var eventHistoryExpired = false
+    // A cursor from before the move to Convex can't be replayed.
     if allowIncrementalSync,
       let syncState = await repository.getMessagingSyncState(
         viewerUserId: viewerUserId,
         scope: .thread(threadId: threadId)
-      )
+      ),
+      syncState.retainedFromVersion == FriendsMessagingService.revisionCursorMarker
     {
-      if syncState.retainedFromVersion == FriendsMessagingService.revisionCursorMarker {
-        do {
-          try await replayThreadEvents(
-            threadId: threadId,
-            viewerUserId: viewerUserId,
-            startingAt: syncState
-          )
-          return
-        } catch {
-          realtimeLogger.error(
-            "Failed to replay thread changes for \(threadId, privacy: .private): \(error.localizedDescription)"
-          )
-        }
-      } else {
-        eventHistoryExpired = true
+      do {
+        try await replayThreadEvents(
+          threadId: threadId,
+          viewerUserId: viewerUserId,
+          startingAt: syncState
+        )
+        return
+      } catch {
+        realtimeLogger.error(
+          "Failed to replay thread changes for \(threadId, privacy: .private): \(error.localizedDescription)"
+        )
       }
     }
 
@@ -510,9 +507,12 @@ final class FriendsMessagingRealtimeCoordinator {
         in: threadId,
         for: viewerUserId
       )
+      // This snapshot starts a new cursor, and no replay joined the cached rows to it. Rows older
+      // than its page may sit behind a hole (a notification prefetch stores only the newest
+      // page) or miss deletions, so they go and the thread pages them in again.
       await repository.deleteSentMessagesMissingFromSnapshot(
         snapshot,
-        includingOlderHistory: eventHistoryExpired,
+        includingOlderHistory: true,
         writtenBefore: requestedAt,
         for: viewerUserId
       )

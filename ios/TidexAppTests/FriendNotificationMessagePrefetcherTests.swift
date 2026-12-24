@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import XCTest
 
 @testable import Tidex
@@ -103,6 +104,79 @@ final class FriendNotificationMessagePrefetcherTests: XCTestCase {
 
     XCTAssertEqual(outcome, .skipped(.impersonating))
     XCTAssertEqual(service.fetchMessagePayloadCallCount, 0)
+  }
+
+  /// A silent push stores the newest page of a thread this device has never opened. More than a
+  /// page of messages then arrives before the thread is opened, and the user scrolls to the top.
+  func testOpeningThreadAfterPrefetchLeavesNoHoleInHistory() async throws {
+    let repository = try makeStoreRepository()
+    let service = MockFriendsMessagingService()
+    func cachedIds() -> [String] {
+      repository.getMessages(threadId: "thread-1", viewerUserId: "viewer-1").map(\.id)
+    }
+
+    service.serverMessages = (1...60).map(serverMessage)
+    let prefetcher = FriendNotificationMessagePrefetcher(
+      context: MockPrefetchContext(),
+      repository: repository,
+      service: service,
+      notificationCenter: NotificationCenter()
+    )
+    let outcome = await prefetcher.prefetchBackgroundMessage(
+      threadId: "thread-1", messageId: "m060")
+    XCTAssertEqual(outcome, .newData)
+    XCTAssertEqual(cachedIds().count, 50)
+
+    service.serverMessages = (1...120).map(serverMessage)
+    let coordinator = FriendsMessagingRealtimeCoordinator(service: service, repository: repository)
+    await coordinator.startForAuthenticatedUser(viewerUserId: "viewer-1")
+    await coordinator.refreshThreadSnapshot(threadId: "thread-1", viewerUserId: "viewer-1")
+    await coordinator.stopForAuthenticatedUser()
+
+    // The thread pages the way FriendsThreadViewModel does: before its oldest cached message.
+    var hasMore = true
+    while hasMore,
+      let oldest = repository.getMessages(threadId: "thread-1", viewerUserId: "viewer-1").first
+    {
+      let page = try await service.listThreadMessagesV2(
+        threadId: "thread-1", limit: 50, before: oldest.paginationCursor)
+      hasMore = page.hasMore
+      await repository.saveMessages(page.messages, in: "thread-1", for: "viewer-1")
+    }
+
+    XCTAssertEqual(cachedIds(), service.serverMessages.map(\.id))
+  }
+
+  private func serverMessage(_ number: Int) -> FriendMessage {
+    FriendMessage(
+      id: String(format: "m%03d", number),
+      threadId: "thread-1",
+      senderUserId: "friend-1",
+      messageType: .user,
+      body: "Message \(number)",
+      clientId: "client-\(number)",
+      replyToMessageId: nil,
+      createdAt: Date(timeIntervalSince1970: 1_700_000_000 + Double(number)),
+      editedAt: nil,
+      deletedAt: nil
+    )
+  }
+
+  private func makeStoreRepository() throws -> FriendsMessagesRepository {
+    let schema = Schema([
+      LocalThread.self,
+      LocalThreadState.self,
+      LocalThreadFeedPlacement.self,
+      LocalMessage.self,
+      LocalMessageAttachment.self,
+      LocalMessageReaction.self,
+      LocalFriendMessagingSyncState.self,
+    ])
+    let configuration = ModelConfiguration(
+      schema: schema, isStoredInMemoryOnly: true, allowsSave: true)
+    let container = try ModelContainer(for: schema, configurations: [configuration])
+    return FriendsMessagesRepository(
+      container: container, storeActor: LocalStoreActor(modelContainer: container))
   }
 
   private func makeThread(id: String, lastMessageId: String?) -> FriendThread {
@@ -272,6 +346,9 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
     muted: false,
     createdAt: Date(timeIntervalSince1970: 1_700_000_000)
   )
+  /// When set, the thread's messages on the server, oldest first. A message's revision is its
+  /// position in the list.
+  var serverMessages: [FriendMessage] = []
   var fetchMessageError: Error?
   var fetchThreadSummaryCallCount = 0
   var fetchMessagePayloadCallCount = 0
@@ -422,21 +499,40 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
     throw TestError.failed
   }
 
-  func listThreadEventsV2(threadId _: String, afterVersion _: Int64, limit _: Int) async throws
+  func listThreadEventsV2(threadId _: String, afterVersion: Int64, limit: Int) async throws
     -> FriendThreadSyncEventsPage
   {
     await Task.yield()
-    throw TestError.failed
+    guard !serverMessages.isEmpty else { throw TestError.failed }
+    let changed = serverMessages.enumerated().filter { Int64($0.offset + 1) > afterVersion }
+    let page = changed.prefix(limit)
+    return FriendThreadSyncEventsPage(
+      requiresSnapshot: false,
+      latestVersion: page.last.map { Int64($0.offset + 1) } ?? afterVersion,
+      retainedFromVersion: 0,
+      hasMore: changed.count > page.count,
+      events: page.map {
+        FriendThreadSyncEvent(
+          id: $0.element.id, version: Int64($0.offset + 1), eventType: .messageUpserted,
+          message: $0.element, deletedMessageId: nil)
+      }
+    )
   }
 
-  func listThreadMessagesV2(threadId _: String, limit _: Int, before _: FriendMessageCursor?)
+  func listThreadMessagesV2(threadId _: String, limit: Int, before: FriendMessageCursor?)
     async throws -> FriendThreadMessagesPage
   {
     await Task.yield()
-    throw TestError.failed
+    guard !serverMessages.isEmpty else { throw TestError.failed }
+    let older = serverMessages.filter { message in
+      guard let before else { return true }
+      return (message.createdAt, message.id) < (before.createdAt, before.messageId)
+    }
+    return FriendThreadMessagesPage(
+      messages: Array(older.suffix(limit)), nextCursor: nil, hasMore: older.count > limit)
   }
 
-  func fetchThreadSyncSnapshotV2(threadId: String, messageLimit _: Int) async throws
+  func fetchThreadSyncSnapshotV2(threadId: String, messageLimit: Int) async throws
     -> FriendThreadSyncSnapshot
   {
     let thread = await fetchThreadSummary(threadId: threadId)
@@ -451,11 +547,11 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
         updatedAt: Date()
       ),
       counterpartPresence: nil,
-      messages: [],
+      messages: Array(serverMessages.suffix(messageLimit)),
       nextCursor: nil,
-      snapshotVersion: 0,
+      snapshotVersion: Int64(serverMessages.count),
       retainedFromVersion: 0,
-      hasMore: false
+      hasMore: serverMessages.count > messageLimit
     )
   }
 
