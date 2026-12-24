@@ -166,6 +166,18 @@ internal final class ICSShiftParserTests: XCTestCase {
       times(ICSShiftParser.shifts(from: ics, timeZone: oslo)), ["2026-03-01 08:00 16:00"])
   }
 
+  internal func testAShiftSavedWithAMidnightEndAsZeroHoursIsTheSameShift() {
+    // Older builds and the server store an evening shift's midnight end as "00:00".
+    let imported: String = CalendarImportShift.key(
+      date: "2026-03-01", startTime: "16:00", endTime: "24:00")
+
+    XCTAssertEqual(
+      CalendarImportShift.key(date: "2026-03-01", startTime: "16:00:00", endTime: "00:00:00"),
+      imported)
+    XCTAssertNotEqual(
+      CalendarImportShift.key(date: "2026-03-01", startTime: "16:00", endTime: "23:00"), imported)
+  }
+
   // MARK: - Links
 
   internal func testFeedURLNormalizesSchemes() {

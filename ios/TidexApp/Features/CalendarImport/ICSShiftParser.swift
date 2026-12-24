@@ -12,7 +12,15 @@ internal struct CalendarImportShift: Identifiable, Equatable {
   internal let endTime: String
   internal let title: String?
 
-  internal var id: String { "\(date) \(startTime) \(endTime)" }
+  internal var id: String { Self.key(date: date, startTime: startTime, endTime: endTime) }
+
+  /// Identifies a shift by date, start and end. A midnight end reads the same whether it was
+  /// stored as "24:00" or, by older builds and the server, as "00:00".
+  internal static func key(date: String, startTime: String, endTime: String) -> String {
+    let start = String(startTime.prefix(5))
+    return
+      "\(date) \(start) \(ShiftSchedule.storedEndTime(String(endTime.prefix(5)), start: start))"
+  }
 }
 
 /// Reads shifts from iCalendar (.ics) text such as Planday, Quinyx, Tamigo or MinGat feeds.

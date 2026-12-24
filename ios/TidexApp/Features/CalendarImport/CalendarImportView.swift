@@ -120,7 +120,8 @@ internal final class CalendarImportModel {
     }
     existingShiftKeys = Set(
       ShiftsRepository.shared.getAllShifts(for: userId, jobId: selectedJobId).map { shift in
-        "\(shift.shift_date) \(shift.start_time.prefix(5)) \(shift.end_time.prefix(5))"
+        CalendarImportShift.key(
+          date: shift.shift_date, startTime: shift.start_time, endTime: shift.end_time)
       }
     )
   }
