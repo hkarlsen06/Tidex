@@ -1322,7 +1322,7 @@ The retired Next.js app previously used React request caching and Next.js tag in
 
 ## H) Active Data Access and Sync
 
-The active iOS app is local-first. Payroll reads are assembled from SwiftData repositories and are recalculated in memory from local rows. Supabase remains the sync backend and the shared server-side source for server tools, but the retired Next.js SSR windowing and cache-tag invalidation model is no longer part of the app behavior.
+The active iOS app is local-first. Payroll reads are assembled from SwiftData repositories and are recalculated in memory from local rows. Convex is the sync backend and the shared server-side source for server tools, and the retired Next.js SSR windowing and cache-tag invalidation model is no longer part of the app behavior.
 
 ### H.1 iOS Local Read Context
 
@@ -1862,7 +1862,7 @@ The app and widget use the same Foundation-only payroll code in `ios/Shared`. Th
 | `applyBreakDeduction` | `backend/convex/lib/shared/payroll/breaks.ts` | Shared TypeScript break deduction |
 | `applyCustomPauseWindowClipping` | `backend/convex/lib/shared/payroll/pauseWindows.ts` | Exact pause-window clipping |
 | `computeShiftsForMonth` | `backend/convex/lib/shared/payroll/engine.ts` | TypeScript port of `SharingComputeCore`'s range pricing |
-| `payroll_adjustments` SQL | `supabase/migrations/20260514000516_add_payroll_adjustments.sql` | Manual payout corrections |
+| `payroll_adjustments` table | `backend/convex/schema.ts` | Manual payout corrections |
 | Public docs page | `marketing/app/docs/payroll/page.tsx` | Public rendered payroll documentation |
 
 ---
@@ -1904,8 +1904,8 @@ The app and widget use the same Foundation-only payroll code in `ios/Shared`. Th
 Verified this document against:
 - iOS payroll services in `ios/TidexApp/Services/Payroll/`
 - iOS local models/repositories for wage snapshots, jobs, shifts, recurring shifts, and payroll adjustments
-- Shared TypeScript payroll helpers in `supabase/functions/_shared/payroll/`
-- Supabase migrations for multi-job support, exact pause windows, shift notes, job currencies, monthly goal overrides, and payroll adjustments
+- Shared TypeScript payroll helpers in `backend/convex/lib/shared/payroll/`
+- Database migrations for multi-job support, exact pause windows, shift notes, job currencies, monthly goal overrides, and payroll adjustments
 - Public payroll docs page in `marketing/app/docs/payroll/page.tsx`
 
 ### Changes Made
@@ -1922,7 +1922,7 @@ Verified this document against:
 ## Verification Checklist
 
 ### Schema (Section B)
-- [x] All tables verified against Supabase schema
+- [x] All tables verified against the database schema
 - [x] All columns verified with correct types and nullability
 - [x] No missing payroll-related tables
 - [x] No missing payroll-related columns
@@ -1973,7 +1973,7 @@ Verified this document against:
 - `ios/TidexApp/Services/Payroll/JobCurrencyAggregateResolver.swift`
 - `ios/TidexApp/Storage/Repositories/SnapshotsRepository.swift`
 - `ios/TidexApp/Features/Dashboard/DashboardViewModel+Payroll.swift`
-- `supabase/functions/_shared/payroll/calc.ts`
+- `backend/convex/lib/shared/payroll/calc.ts`
 - `marketing/app/docs/payroll/page.tsx`
 
 ### Changes Made

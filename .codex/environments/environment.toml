@@ -35,16 +35,10 @@ for file in \
   ios/.env \
   ios/.env.local \
   ios/.env.local.sh \
-  ios/BuildNumber.xcconfig \
-  supabase/.env.keys \
-  supabase/.env.local
+  ios/BuildNumber.xcconfig
 do
   copy_file "$file"
 done
-
-# Supabase CLI link state
-copy_dir supabase/.branches
-copy_dir supabase/.temp
 
 # Optional local signing/cert material if present
 copy_dir certificates
@@ -64,6 +58,5 @@ rm -rf \
   "$WORKTREE_ROOT/node_modules" \
   "$WORKTREE_ROOT/marketing/.next" \
   "$WORKTREE_ROOT/dev-site/.next" \
-  "$WORKTREE_ROOT/ios/build" \
-  "$WORKTREE_ROOT/supabase/functions/node_modules"
+  "$WORKTREE_ROOT/ios/build"
 '''
