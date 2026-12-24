@@ -51,9 +51,8 @@ final class ShiftCompletionCelebrationManager {
     userId: String,
     month: (year: Int, month: Int),
     shifts: [ShiftWithComputations],
-    displayValue: Double,
-    displayTaxEnabled: Bool,
-    currency: String,
+    total: CelebrationTotal,
+    jobs: [Job],
     includeVirtual: Bool = true
   ) {
     guard !userId.isEmpty else { return }
@@ -65,9 +64,10 @@ final class ShiftCompletionCelebrationManager {
       userId: userId,
       month: month,
       shifts: shifts,
-      displayValue: displayValue,
-      displayTaxEnabled: displayTaxEnabled,
-      currency: currency,
+      displayValue: total.value,
+      displayTaxEnabled: total.taxEnabled,
+      currency: total.currency,
+      jobs: jobs,
       includeVirtual: includeVirtual
     )
 
@@ -159,9 +159,10 @@ final class ShiftCompletionCelebrationManager {
           userId: input.userId,
           month: input.month,
           shifts: input.shifts,
-          displayValue: input.displayValue,
-          displayTaxEnabled: input.displayTaxEnabled,
-          currency: input.currency,
+          total: CelebrationTotal(
+            value: input.displayValue, taxEnabled: input.displayTaxEnabled,
+            currency: input.currency),
+          jobs: input.jobs,
           includeVirtual: input.includeVirtual
         )
       }
@@ -233,6 +234,7 @@ private struct CelebrationInput {
   let displayValue: Double
   let displayTaxEnabled: Bool
   let currency: String
+  let jobs: [Job]
   let includeVirtual: Bool
 
   var stateKey: String {
@@ -252,6 +254,7 @@ private struct CelebrationInput {
       featuredShift: featuredShift,
       completedShiftCount: completedShiftCount,
       currency: currency,
+      featuredShiftCurrency: CelebrationDetector.currency(of: featuredShift, jobs: jobs),
       animateFrom: taxBasisChanged ? displayValue : nil,
       message: message
     )
@@ -425,21 +428,16 @@ private struct LocalCelebrationData {
       )
     )
 
-    let totals = PayrollEngine.summarizeShiftTotals(
-      shifts: computedShifts,
-      halfTaxMonth: settings.half_tax_month,
-      earningsMonth: month.month,
-      now: Date()
-    )
-
-    let displayTaxEnabled = computedShifts.first?.taxEnabled ?? false
+    let earned = CelebrationDetector.earnedToDate(
+      shifts: computedShifts, jobs: jobs, settings: settings, month: month.month)
     return CelebrationInput(
       userId: userId,
       month: month,
       shifts: computedShifts,
-      displayValue: displayTaxEnabled ? totals.completedNet : totals.completedGross,
-      displayTaxEnabled: displayTaxEnabled,
-      currency: settings.currency ?? "kr",
+      displayValue: earned.value,
+      displayTaxEnabled: earned.taxEnabled,
+      currency: earned.currency,
+      jobs: jobs,
       includeVirtual: true
     )
   }

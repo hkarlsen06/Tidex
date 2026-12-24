@@ -20,8 +20,17 @@ struct CelebrationData: Equatable {
   let featuredShift: ShiftWithComputations?
   let completedShiftCount: Int
   let currency: String
+  /// The featured shift's own currency. Its job can pay in another currency than the total's.
+  var featuredShiftCurrency: String?
   let animateFrom: Double?
   let message: CelebrationMessage
+}
+
+/// The total the celebration sheet counts up to.
+internal struct CelebrationTotal: Equatable {
+  internal let value: Double
+  internal let taxEnabled: Bool
+  internal let currency: String
 }
 
 struct CelebrationState: Codable, Equatable {
@@ -131,6 +140,26 @@ internal enum CelebrationDetector {
       }
       .filter { $0 > now }
       .min()
+  }
+
+  /// Home's "earned to date" from a month's computed shifts: the main currency only, on its tax
+  /// basis. The sheet counts up to this, so it must be the figure Home shows.
+  internal static func earnedToDate(
+    shifts: [ShiftWithComputations], jobs: [Job], settings: UserSettings, month: Int,
+    now: Date = Date()
+  ) -> CelebrationTotal {
+    let earnings: EarningsTotals = EarningsTotals.compute(
+      shiftsByMonth: [(month, shifts)], jobs: jobs, fallbackCurrency: settings.currency ?? "kr",
+      halfTaxMonth: settings.half_tax_month, now: now)
+    return CelebrationTotal(
+      value: earnings.taxEnabled ? earnings.totals.completedNet : earnings.totals.completedGross,
+      taxEnabled: earnings.taxEnabled, currency: earnings.currency)
+  }
+
+  /// The currency a shift is paid in: its job's, or the default job's for a shift without one.
+  internal static func currency(of shift: ShiftWithComputations, jobs: [Job]) -> String? {
+    let jobId: String? = shift.shift.job_id ?? jobs.first(where: \.is_default)?.id
+    return jobs.first { $0.id == jobId }?.currency
   }
 
   /// Compute the TotalCard "earned to date" display value.

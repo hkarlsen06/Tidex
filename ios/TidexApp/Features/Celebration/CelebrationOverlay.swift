@@ -140,6 +140,7 @@ struct CelebrationOverlay: View {
               showIncreaseHighlight: true,
               showFooter: isMonthRecord
             )
+            .userCurrency(data.featuredShiftCurrency ?? data.currency)
           }
 
           Text(messageText)

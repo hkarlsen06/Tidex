@@ -1080,7 +1080,7 @@ extension DashboardViewModel {
     let resolvedUserId = cachedUserId ?? resolveUserIdForPayrollVariants()  // swiftlint:disable:this explicit_type_interface line_length
     guard let userId = resolvedUserId, !userId.isEmpty else { return }  // swiftlint:disable:this conditional_returns_on_newline line_length
     cachedUserId = userId
-    guard let dashboardData, let settings else { return }  // swiftlint:disable:this conditional_returns_on_newline
+    guard let dashboardData, settings != nil else { return }  // swiftlint:disable:this conditional_returns_on_newline
 
     let current = Date.currentYearMonth()  // swiftlint:disable:this explicit_type_interface
     guard displayYear == current.year, displayMonth == current.month else { return }  // swiftlint:disable:this conditional_returns_on_newline line_length
@@ -1091,7 +1091,6 @@ extension DashboardViewModel {
     }
 
     let display = CelebrationDetector.displayValue(dashboardData: dashboardData)  // swiftlint:disable:this explicit_type_interface line_length
-    let currency = settings.currency ?? dashboardData.currency  // swiftlint:disable:this explicit_type_interface
     let currentMonthShifts = displayedMonthShifts.filter { shift in  // swiftlint:disable:this explicit_type_interface
       guard let date = Date.fromISODateString(shift.shiftDate) else { return false }  // swiftlint:disable:this conditional_returns_on_newline line_length
       let components = Self.gregorianCalendar.dateComponents([.year, .month], from: date)  // swiftlint:disable:this explicit_type_interface line_length
@@ -1102,9 +1101,9 @@ extension DashboardViewModel {
       userId: userId,
       month: current,
       shifts: currentMonthShifts,
-      displayValue: display.value,
-      displayTaxEnabled: display.taxEnabled,
-      currency: currency,
+      total: CelebrationTotal(
+        value: display.value, taxEnabled: display.taxEnabled, currency: dashboardData.currency),
+      jobs: displayJobs,
       includeVirtual: true
     )
   }
