@@ -30,8 +30,10 @@ export function TextEditSheet({
   hint?: ReactNode;
   inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
 }) {
+  // A sheet closed mid-save would lose the error, and the late success would close whichever sheet is open by then.
+  const [saving, setSaving] = useState(false);
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title={title} size="sm" dismissible hideClose>
+    <Sheet open={open} onOpenChange={onOpenChange} title={title} size="sm" dismissible={!saving} hideClose>
       {open && (
         <Editor
           label={label}
@@ -41,6 +43,8 @@ export function TextEditSheet({
           save={save}
           hint={hint}
           inputProps={inputProps}
+          saving={saving}
+          setSaving={setSaving}
           close={() => onOpenChange(false)}
         />
       )}
@@ -56,6 +60,8 @@ function Editor({
   save,
   hint,
   inputProps,
+  saving,
+  setSaving,
   close,
 }: {
   label: string;
@@ -65,11 +71,12 @@ function Editor({
   save: (value: string) => Promise<string | null>;
   hint?: ReactNode;
   inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
+  saving: boolean;
+  setSaving: (saving: boolean) => void;
   close: () => void;
 }) {
   const [value, setValue] = useState(initial);
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
 
   const submit = async () => {
     setSaving(true);
