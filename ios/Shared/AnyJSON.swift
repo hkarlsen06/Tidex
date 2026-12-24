@@ -1,7 +1,6 @@
 import Foundation
 
-/// Any JSON value. It has the cases and helpers of the Supabase type the app used before
-/// N+1, so payload and diagnostics code kept its shape when Supabase went away.
+/// Any JSON value, for payloads and diagnostics without a fixed shape.
 enum AnyJSON: Codable, Hashable, Sendable {
   case null
   case bool(Bool)

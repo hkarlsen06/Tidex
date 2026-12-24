@@ -1,6 +1,6 @@
 import Foundation
 
-/// ISO 8601 timestamps as Supabase, PostgREST and Convex send them, with or without fractional seconds.
+/// ISO 8601 timestamps as Convex sends them, with or without fractional seconds.
 enum ISO8601Timestamp {
   private static let fractional = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
   private static let whole = Date.ISO8601FormatStyle()

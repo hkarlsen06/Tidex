@@ -83,8 +83,6 @@ final class AuthService: EmailAuthProviding {
   /// - Returns: `.signedIn` when Clerk created the session, or `.needsEmailCode` when it sent
   ///   a code that `verifySignInCode` must check.
   func signInWithPassword(email: String, password: String) async throws -> EmailSignInResult {
-    LegacySessionExchange.manualSignInDidStart()
-
     let signIn = try await Clerk.shared.auth.signInWithPassword(
       identifier: email, password: password)
     switch signIn.status {
@@ -135,8 +133,6 @@ final class AuthService: EmailAuthProviding {
     firstName: String? = nil,
     lastName: String? = nil
   ) async throws -> EmailSignupResult {
-    LegacySessionExchange.manualSignInDidStart()
-
     do {
       let signUp = try await Clerk.shared.auth.signUp(
         emailAddress: email,
@@ -195,8 +191,6 @@ final class AuthService: EmailAuthProviding {
 
   /// Send a password reset code to the email address.
   func sendPasswordResetEmail(email: String) async throws {
-    LegacySessionExchange.manualSignInDidStart()
-
     let signIn = try await Clerk.shared.auth.signIn(email)
     pendingSignIn = try await signIn.sendResetPasswordEmailCode()
   }
@@ -236,8 +230,6 @@ final class AuthService: EmailAuthProviding {
   /// Sign in with Apple using the ID token from the native sheet.
   /// - Parameter fullName: Name components from Apple, which sends them only on the first sign-in.
   func signInWithApple(idToken: String, fullName: PersonNameComponents? = nil) async throws {
-    LegacySessionExchange.manualSignInDidStart()
-
     // The same order as Clerk's own Apple flow: a sign-up, which Clerk turns into a sign-in
     // for an existing account, and a plain sign-in only when sign-ups are closed. Starting
     // with the sign-in made production Clerk refuse the token.
@@ -260,8 +252,6 @@ final class AuthService: EmailAuthProviding {
 
   /// Sign in with Google in a web sheet. Clerk has no native Google ID token path.
   func signInWithGoogle() async throws {
-    LegacySessionExchange.manualSignInDidStart()
-
     let result = try await Clerk.shared.auth.signInWithOAuth(provider: .google)
     _ = try await finish(result)
   }

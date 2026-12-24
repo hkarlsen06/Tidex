@@ -1,50 +1,13 @@
 import Foundation
-import os.log
 
-private let logger = Logger(subsystem: "no.tidex.app", category: "APIConfiguration")
-
-/// API configuration loaded from Info.plist
-/// Required keys: SUPABASE_URL, SUPABASE_ANON_KEY
+/// Fixed addresses and identifiers the app uses.
 enum APIConfiguration {
-
-  // MARK: - Supabase Configuration
-
   private static func staticURL(_ string: String) -> URL {
     guard let url = URL(string: string) else {
       preconditionFailure("Invalid static URL: \(string)")
     }
     return url
   }
-
-  /// Cached Supabase URL - loaded once at app startup
-  /// Falls back to production URL if Info.plist is misconfigured (should never happen in release builds)
-  static let supabaseURL: URL = {
-    #if DEBUG
-      if AppStoreScreenshotFixture.isActive {
-        // Keep every Supabase request from the screenshot app off production.
-        return staticURL("http://127.0.0.1:1")
-      }
-    #endif
-    guard let urlString = Bundle.main.infoDictionary?["SUPABASE_URL"] as? String else {
-      logger.error("SUPABASE_URL not found in Info.plist - using fallback")
-      return staticURL("https://api.tidex.no")
-    }
-    guard let url = URL(string: urlString) else {
-      logger.error("Invalid SUPABASE_URL in Info.plist: \(urlString) - using fallback")
-      return staticURL("https://api.tidex.no")
-    }
-    return url
-  }()
-
-  /// Cached Supabase anon key - loaded once at app startup
-  /// Falls back to empty string if missing (auth will fail gracefully)
-  static let supabaseAnonKey: String = {
-    guard let key = Bundle.main.infoDictionary?["SUPABASE_ANON_KEY"] as? String, !key.isEmpty else {
-      logger.error("SUPABASE_ANON_KEY not found in Info.plist")
-      return ""
-    }
-    return key
-  }()
 
   // MARK: - Marketing Configuration
 

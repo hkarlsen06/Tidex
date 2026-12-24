@@ -135,7 +135,7 @@ final class LoginViewModel {
     do {
       try await authService.signInWithGoogle()
       await handleSuccessfulLogin()
-    } catch where AuthService.isCancellation(error) {
+    } catch  where AuthService.isCancellation(error) {
       // User cancelled - do nothing
     } catch {
       handleError(error)
@@ -144,8 +144,6 @@ final class LoginViewModel {
 
   /// Sign in with Apple
   func signInWithApple() async {
-    // Before Apple's sheet, so the GoTrue exchange can't sign in the old account meanwhile.
-    LegacySessionExchange.manualSignInDidStart()
     clearMessages()
     isLoading = true
     defer { isLoading = false }
@@ -157,7 +155,7 @@ final class LoginViewModel {
         fullName: result.fullName
       )
       await handleSuccessfulLogin()
-    } catch where AuthService.isCancellation(error) {
+    } catch  where AuthService.isCancellation(error) {
       // User cancelled - do nothing
     } catch {
       handleError(error)
@@ -182,7 +180,8 @@ final class LoginViewModel {
       successMessage = String(localized: .signupVerifyResendSent)
     } catch {
       if AuthService.isRateLimited(error) {
-        errorMessage = ErrorTranslations.translate(error, fallback: .signupVerifyErrorsTooManyRequests)
+        errorMessage = ErrorTranslations.translate(
+          error, fallback: .signupVerifyErrorsTooManyRequests)
       } else {
         handleError(error)
       }

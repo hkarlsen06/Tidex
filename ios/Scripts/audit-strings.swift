@@ -496,19 +496,19 @@ private func findLocalizationReferences(in directory: String) -> LocalizationRef
   return result
 }
 
-/// TypeScript sources of the Supabase edge functions, which send localized push notifications.
+/// TypeScript sources of the Convex backend, which sends localized push notifications.
 private func findServerFiles() -> [String] {
-  let functionsDirectory = URL(fileURLWithPath: #filePath)
+  let backendDirectory = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent()
-    .appendingPathComponent("../../supabase/functions")
+    .appendingPathComponent("../../backend/convex")
     .standardizedFileURL
     .path
-  guard let enumerator = FileManager.default.enumerator(atPath: functionsDirectory) else {
+  guard let enumerator = FileManager.default.enumerator(atPath: backendDirectory) else {
     return []
   }
   return enumerator.compactMap { $0 as? String }
     .filter { $0.hasSuffix(".ts") && !$0.contains("node_modules/") }
-    .map { (functionsDirectory as NSString).appendingPathComponent($0) }
+    .map { (backendDirectory as NSString).appendingPathComponent($0) }
 }
 
 // MARK: - Orphaned Key Detection

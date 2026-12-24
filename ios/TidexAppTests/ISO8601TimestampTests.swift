@@ -5,7 +5,7 @@ import XCTest
 internal final class ISO8601TimestampTests: XCTestCase {
   private let expected = Date(timeIntervalSince1970: 1_790_590_530)  // 2026-09-28T10:15:30Z
 
-  internal func testParsesSupabaseForms() throws {
+  internal func testParsesServerForms() throws {
     let inputs = [
       "2026-09-28T10:15:30Z",
       "2026-09-28T10:15:30+00:00",

@@ -157,7 +157,7 @@ final class AppCoordinator {
   private(set) var userDisplayName: String = ""
   /// User's profile picture URL (for the profile tab)
   private(set) var userAvatarUrl: String?
-  /// Whether the user has already completed onboarding (from Supabase user metadata)
+  /// Whether the user has already completed onboarding (from the server)
   private(set) var hasFinishedOnboardingRemotely: Bool = false
 
   // MARK: - Sync State
@@ -177,7 +177,6 @@ final class AppCoordinator {
   // MARK: - Private
 
   @ObservationIgnored private var authStateTask: Task<Void, Never>?
-  @ObservationIgnored private var legacyExchangeRetryTask: Task<Void, Never>?
   @ObservationIgnored private var friendsRealtimeTask: Task<Void, Never>?
   @ObservationIgnored private var appActiveObserver: AnyCancellable?
   @ObservationIgnored private var backgroundTasks: [UUID: Task<Void, Never>] = [:]
@@ -347,12 +346,7 @@ final class AppCoordinator {
         guard let self else { return }
         switch event {
         case .signInCompleted, .signUpCompleted:
-          legacyExchangeRetryTask?.cancel()
           recordAuthStateEvent("signed_in", hasSession: true)
-          // A manual sign-in replaces any GoTrue session the exchange could not use.
-          if LegacySessionExchange.hasLegacySession {
-            await LegacySessionExchange.discardLegacySession()
-          }
           // Skip if already authenticated or in terms flow to prevent duplicate checks
           guard appState != .authenticated, appState != .termsRequired else { break }
           await checkSignInAndUpdateState()
@@ -382,26 +376,8 @@ final class AppCoordinator {
     }
   }
 
-  /// Routes the app at launch. A GoTrue session left by version N is exchanged for a Clerk
-  /// session first, so updating keeps the user signed in.
+  /// Routes the app at launch.
   private func handleInitialSession() async {
-    var exchangeOutcome: LegacySessionExchange.Outcome?
-    if legacySessionLaunchStep() == .exchange {
-      let outcome = await LegacySessionExchange.run()
-      exchangeOutcome = outcome
-      AuthDiagnosticsReporter.shared.record(
-        .authStateChanged,
-        severity: outcome == .failed ? .warning : .info,
-        appState: String(describing: appState),
-        authEvent: "legacy_session_exchange",
-        metadata: ["outcome": .string(String(describing: outcome))]
-      )
-    }
-    // A sign-in by hand can finish while the exchange waits, before the events loop listens,
-    // and the app can quit between the ticket sign-in and its discard.
-    if legacySessionLaunchStep() == .discard {
-      LegacySessionExchange.discardLeftoverSession()
-    }
     didReceiveInitialSession = true
     recordAuthStateEvent("initial_session", hasSession: Clerk.shared.session != nil)
 
@@ -415,7 +391,6 @@ final class AppCoordinator {
       )
       await AssistantSpotlight.removeAll()
       appState = .unauthenticated
-      if exchangeOutcome == .retryLater { retryLegacyExchange() }
       return
     }
     resetLaunchSessionTimeoutCount()
@@ -423,31 +398,9 @@ final class AppCoordinator {
       AuthDiagnosticsReporter.shared.rememberAuthenticatedUserId(session.normalizedUserId)
       await checkTermsAndUpdateState(initialSession: session, allowProactiveRefresh: false)
     } else {
-      // Signed in to Clerk, but the Tidex user was never resolved on this device, as after
-      // the exchange. That needs the network.
+      // Signed in to Clerk, but the Tidex user was never resolved on this device. That needs
+      // the network.
       await checkSignInAndUpdateState()
-    }
-  }
-
-  private func legacySessionLaunchStep() -> LegacySessionExchange.LaunchStep {
-    LegacySessionExchange.launchStep(
-      hasClerkSession: Clerk.shared.session != nil,
-      hasLegacySession: LegacySessionExchange.hasLegacySession)
-  }
-
-  /// An update installed offline could not exchange the GoTrue session at launch. Try again
-  /// every 15 seconds while the sign-in screen shows. A sign-in by ticket reaches the events
-  /// loop as `signInCompleted`, which routes into the app.
-  private func retryLegacyExchange() {
-    legacyExchangeRetryTask?.cancel()
-    legacyExchangeRetryTask = Task { [weak self] in
-      while !Task.isCancelled {
-        try? await Task.sleep(for: .seconds(15))
-        guard let self, appState == .unauthenticated, Clerk.shared.session == nil,
-          LegacySessionExchange.hasLegacySession
-        else { return }
-        if await LegacySessionExchange.run() != .retryLater { return }
-      }
     }
   }
 
@@ -1258,13 +1211,6 @@ final class AppCoordinator {
     await LiveActivityPushTokenService.shared.unregisterCurrentDevice()
     // Same for APNs, so the next user of this device doesn't get this user's pushes.
     await AppDelegate.shared?.unregisterCachedAPNsToken()
-    if global {
-      // A device still on a GoTrue session could trade it for a new Clerk session afterwards.
-      // Best-effort. It runs before the cleanup, because the call saves a token to the shared
-      // keychain.
-      _ = try? await ConvexAPI.app.mutation(
-        "users:endLegacySessions", as: ConvexAPI.Ignored.self)
-    }
 
     // Clear all cached data
     await clearAllCachedData(retainingLocalDataFor: retainedUserId)
@@ -1391,8 +1337,6 @@ final class AppCoordinator {
     WidgetAppGroup.markSignedOut()
     // A sign-out that keeps unsynced data keeps UserDefaults, so clear the demo shift here.
     OnboardingFirstShiftCarryoverStore.clear()
-    // A GoTrue session still in the keychain would sign this account in at the next launch.
-    LegacySessionExchange.discardLeftoverSession()
 
     // After the cached user is gone, so a refresh still in flight can't index again.
     await AssistantSpotlight.removeAll()

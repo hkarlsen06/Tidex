@@ -169,7 +169,8 @@ final class SignupViewModel {
         fieldErrors.otp = String(localized: .signupVerifyErrorsInvalidCode)
         Haptics.play(.error)
       } else if AuthService.isRateLimited(error) {
-        errorMessage = ErrorTranslations.translate(error, fallback: .signupVerifyErrorsTooManyRequests)
+        errorMessage = ErrorTranslations.translate(
+          error, fallback: .signupVerifyErrorsTooManyRequests)
       } else {
         handleError(error)
       }
@@ -191,7 +192,8 @@ final class SignupViewModel {
       startResendCooldown()
     } catch {
       if AuthService.isRateLimited(error) {
-        errorMessage = ErrorTranslations.translate(error, fallback: .signupVerifyErrorsTooManyRequests)
+        errorMessage = ErrorTranslations.translate(
+          error, fallback: .signupVerifyErrorsTooManyRequests)
         startResendCooldown()
       } else {
         handleError(error)
@@ -236,7 +238,7 @@ final class SignupViewModel {
     do {
       try await authService.signInWithGoogle()
       await handleSuccessfulSignup()
-    } catch where AuthService.isCancellation(error) {
+    } catch  where AuthService.isCancellation(error) {
       // User cancelled - do nothing
     } catch {
       handleError(error)
@@ -245,8 +247,6 @@ final class SignupViewModel {
 
   /// Sign up with Apple
   func signUpWithApple() async {
-    // Before Apple's sheet, so the GoTrue exchange can't sign in the old account meanwhile.
-    LegacySessionExchange.manualSignInDidStart()
     clearMessages()
     fieldErrors.clear()
 
@@ -260,7 +260,7 @@ final class SignupViewModel {
         fullName: result.fullName
       )
       await handleSuccessfulSignup()
-    } catch where AuthService.isCancellation(error) {
+    } catch  where AuthService.isCancellation(error) {
       // User cancelled - do nothing
     } catch {
       handleError(error)
