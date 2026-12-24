@@ -348,9 +348,8 @@ struct DashboardView: View {  // swiftlint:disable:this explicit_acl explicit_to
   private func payrollDetailsSheet(for variant: PayrollCardVariant) -> some View {  // swiftlint:disable:this line_length type_contents_order
     PayrollDetailsSheet(
       variant: variant,
-      onCreateAdjustment: { draft in
-        try await viewModel.createPayrollAdjustment(draft)
-      },
+      onCreateAdjustment: variant.acceptsAdjustments
+        ? { draft in try await viewModel.createPayrollAdjustment(draft) } : nil,
       onUpdateAdjustment: { id, draft in
         try await viewModel.updatePayrollAdjustment(id, draft)
       },

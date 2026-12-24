@@ -754,6 +754,34 @@ internal final class PayPeriodTests: XCTestCase {
     XCTAssertGreaterThan(checked, 9_000)
   }
 
+  internal func testAMonthWithoutAPayoutTakesNoAdjustment() throws {
+    // Moving the payday from the 25th to the 10th leaves October 2026 with nothing paid.
+    let job = TestFixtures.job(
+      id: "job", isDefault: true, payrollDay: 10, payPeriod: Self.sixteenth,
+      paydayHistory: [PaydayChange(lastWindowEnd: "2026-09-15", payrollDay: 25)])
+    let now = try XCTUnwrap(Date.fromISODateString("2026-12-01"))
+    func card(month: Int) throws -> PayrollCardVariant {
+      let shift = TestFixtures.computedShift(
+        id: "shift", shiftDate: "2026-09-01", startTime: "08:00", endTime: "16:00",
+        jobId: job.id, gross: 1_600)
+      let cards = DashboardViewModel.buildPayrollCardSnapshot(
+        .init(
+          displayedMonthShifts: month == 9 ? [shift] : [],
+          previousMonthShifts: month == 9 ? [] : [shift],
+          laterMonthShifts: [], payrollAdjustmentsByPayoutMonth: [:],
+          previousPayrollAdjustments: [], snapshots: [],
+          settings: UserSettings.defaults(for: "user-1"), jobs: [job],
+          displayYM: (year: 2_026, month: month), fallbackCurrency: "kr",
+          fallbackPayrollDate: now, fallbackPreviousGross: 0, fallbackPreviousNet: nil,
+          fallbackPreviousTax: nil, fallbackPreviousTaxEnabled: false,
+          fallbackPreviousHasPayrollAdjustments: false, now: now))
+      return try XCTUnwrap(cards.variants.first)
+    }
+
+    XCTAssertFalse(try card(month: 10).acceptsAdjustments, "nothing is paid in October")
+    XCTAssertTrue(try card(month: 9).acceptsAdjustments, "25 September pays the job")
+  }
+
   /// Home's payout cards for the month `now` is in, from the months Home loads.
   private func payoutCards(jobs: [Job], now: String, shifts: [ShiftWithComputations])
     throws -> DashboardPayrollCardSnapshot

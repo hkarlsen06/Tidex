@@ -21,6 +21,10 @@ struct PayrollCardVariant: Identifiable, Equatable {  // swiftlint:disable:this 
 }
 
 extension PayrollCardVariant {  // swiftlint:disable:this file_types_order no_grouping_extension
+  /// A month nothing is paid in gets a placeholder payout with no job behind it, so an adjustment
+  /// added there would belong to no job.
+  internal var acceptsAdjustments: Bool { !jobBreakdowns.isEmpty }
+
   func resolvingDefaultTitle(_ defaultTitle: String) -> PayrollCardVariant {  // swiftlint:disable:this explicit_acl
     guard usesDefaultTitle else { return self }  // swiftlint:disable:this conditional_returns_on_newline
 
