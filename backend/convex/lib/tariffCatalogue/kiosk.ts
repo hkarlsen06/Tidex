@@ -1,4 +1,5 @@
 import type { SupplementRule } from "../shared/payroll/types";
+import { hkAfternoonOvertime } from "./existing";
 import {
   allDays,
   calendars,
@@ -89,13 +90,18 @@ const noteEn = (week: string, extra: string) =>
   "There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, " +
   "and all work on Sundays, public holidays and Easter Eve, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. " +
   "The agreement doesn't say whether two of these add up in the same hour, so Tidex pays the higher one. If your payslip pays both, add your own supplement for only those hours, such as 110 kr on Sundays from 00:00 to 06:00, and choose to add it on top of other supplements. " +
-  `Overtime starts after 9 hours in a day or ${week} hours in a week.`;
+  `Overtime starts after 9 hours in a day or ${week} hours in a week. Overtime from 13:00 on Saturdays and on the days before a public holiday is 100%, but not on 30 April or 16 May.`;
 const noteNb = (week: string, extra: string) =>
   `Kioskbilaget til Landsoverenskomsten HK–Virke, ${week} timers uke. ${extra}Satsene inkluderer ansiennitetstillegget. ` +
   "Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, " +
   "og alt arbeid på søndager, helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. " +
   "Avtalen sier ikke om to av disse legges sammen i samme time, så Tidex betaler det høyeste. Hvis lønnsslippen din betaler begge, legg til et eget tillegg bare for de timene, for eksempel 110 kr på søndager kl. 00–06, og velg å legge det oppå andre tillegg. " +
-  `Overtid begynner etter 9 timer på en dag eller ${week} timer i uken.`;
+  `Overtid begynner etter 9 timer på en dag eller ${week} timer i uken. Overtid fra kl. 13 på lørdager og dagen før en helligdag gir 100 %, men ikke 30. april og 16. mai.`;
+
+function kioskOvertime(week: number) {
+  const overtime = standardOvertime(week, "08:00");
+  return { ...overtime, rules: [...overtime.rules, ...hkAfternoonOvertime()] };
+}
 
 export const kioskTariffs: CatalogueEntry[] = [
   { id: "hk_kiosk", week: 37.5 },
@@ -115,7 +121,8 @@ export const kioskTariffs: CatalogueEntry[] = [
     categories: categories(hourlyRates(week)),
     rules: kioskRules,
     // The Landsoverenskomst has had the 9-hour rule since at least 2016-2018 (section 3.1).
-    overtime: { ...standardOvertime(week, "08:00"), dailyThresholdHours: 9, dailyThresholdFrom: "2016-04-01", retainedSupplements: allWork },
+    // The appendix leaves section 3.3 of the retail agreement in place.
+    overtime: { ...kioskOvertime(week), dailyThresholdHours: 9, dailyThresholdFrom: "2016-04-01", retainedSupplements: allWork },
     noteEn: noteEn(
       weekEn,
       week === 35.5 ? "It applies where you must work at least every third Sunday, or two shifts or a rota that regularly includes Sundays and holidays. " : "",

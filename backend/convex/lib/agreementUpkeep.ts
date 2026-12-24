@@ -101,9 +101,10 @@ function upkeepOvertime(
 }
 
 /**
- * Overtime the user set, with the agreement's rules for set dates. The editors show those rules but
- * can't add, change or remove them, so a missing one is never the user's choice. Without it, an
- * overtime hour would pay less than an ordinary hour, which gets the supplement for the same dates.
+ * Overtime the user set, with the agreement's rules for the dates that also have a supplement. The
+ * editors show those rules but can't add, change or remove them, so a missing one is never the
+ * user's choice. Without it, an overtime hour would pay less than an ordinary hour, which gets the
+ * supplement for the same dates. The agreement's other dated rules stay out of the user's overtime.
  * The user's limits and percentages stay, and the highest percentage applies where rules overlap.
  */
 function ownOvertimeDates(
@@ -117,7 +118,8 @@ function ownOvertimeDates(
   const dated = ({ overtime }: Definition) =>
     ((asObject(overtime)?.rules ?? []) as unknown[]).filter((rule) => asObject(rule)?.dates != null);
   const has = (list: unknown[], rule: unknown) => list.some((other) => sameJSON(other, rule));
-  const now = dated(current);
+  const supplementDates = ((asObject(current.supplements)?.rules ?? []) as unknown[]).map((rule) => asObject(rule)?.dates).filter((dates) => dates != null);
+  const now = dated(current).filter((rule) => has(supplementDates, asObject(rule)?.dates));
   const before = corrected.flatMap(dated).filter((rule) => !has(now, rule));
   // Overtime that keeps supplements already pays the one for the date.
   const applies = stored.enabled === true && stored.retainSupplements !== true && [current, ...superseded].some(copiesSupplements(entry));

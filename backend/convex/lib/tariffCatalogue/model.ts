@@ -205,6 +205,21 @@ export const calendars = [2026, 2027, 2028].map((year) => {
   };
 });
 export const holidayDates = calendars.flatMap((c) => c.holidays);
+/**
+ * The days before a helligdag. The agreements name 1 and 17 May apart from the helligdager, so
+ * 30 April and 16 May are not here unless the next day is also Ascension Day or a Whit holiday.
+ * docs/tariffs/source-interpretations.md has the reading.
+ */
+export const daysBeforeHolidays = [
+  ...new Set(
+    calendars.flatMap((c) => {
+      const movable = [39, 49, 50].map((days) => dateOffset(c.easter, days));
+      return c.holidays
+        .filter((date) => !/-05-(01|17)$/.test(date) || movable.includes(date))
+        .map((date) => dateOffset(date, -1));
+    }),
+  ),
+];
 export function datedPercent(
   dates: string[],
   from: `${number}:${number}`,

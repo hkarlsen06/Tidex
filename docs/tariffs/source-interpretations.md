@@ -59,6 +59,22 @@ Source: [Virke on holiday pay](https://www.virke.no/arbeidsgiverstotte/arbeidsti
 
 When an agreement can be read two ways and no source settles it, the catalogue pays the amount owed under both readings, and the coverage note names the other reading. A worker whose payslip follows the other reading adds a local supplement. The editor marks it as their own and warns when it adds to an agreement supplement for the same hours, so the app never shows the higher amount as a verified entitlement. The absence of a clause that forbids two supplements in the same hour isn't enough evidence that they add up.
 
+## HK-Virke overtime from 13:00 before a Sunday or helligdag
+
+Section 3.3 says: "Overtidsarbeid betales med 100 %: 1. i tidsrommet 21.00 til 08.00 på hverdager 2. etter ordinær arbeidstids slutt på dager før en søn- eller helligdag 3. etter 13.00 på fridager før en søn- eller helligdag 4. på søndager, helligdager, 1. og 17. mai 5. etter kl. 13.15 på jul-, nyttårs- og pinseaften. For overtidsarbeid til andre tider er tillegget 50 %, herunder overtidsarbeid på en fridag før søn- og helligdager frem til kl 13.00."
+
+Tidex doesn't store whether such a day was a scheduled day or a day off, or when ordinary time ended. On a day off, item 3 pays an overtime hour from 13:00 100%. On a scheduled day, item 2 pays every overtime hour after ordinary time 100%. An overtime hour from 13:00 is 100% under both, so the catalogue pays 100% from 13:00 on Saturdays and on the days before a helligdag. Before 13:00 it pays 50%, which is what a day off is owed. A worker whose ordinary time ends earlier is owed 100% from then, and the coverage note tells them to change the overtime rates.
+
+Item 4 names "1. og 17. mai" apart from "helligdager", and items 2 and 3 name only "søn- eller helligdag". The text therefore gives no 100% on 30 April or 16 May, and the rule leaves them out unless the next day is also Ascension Day or a Whit holiday.
+
+The kiosk appendix replaces sections 1.1.1, 2.8, 2.17 and 14.3 and adds to section 14.1. Section 3.3 stays, so the two kiosk entries have the same rule.
+
+At level 1, five overtime hours from 13:00 to 18:00 on a Saturday pay 5 × 390.08 = 1,950.40 instead of 5 × 292.56 = 1,462.80.
+
+The 1 December 2026 decision left this out because a dated rule would have locked builds before 3.1.2 out of every HK job. `lib/olderBuilds.ts` now sends those builds the entry without retail's dated rules, so they get the Saturday rate and not the one for the days before a helligdag. The agreement upkeep gives the rule to every entry that copied the earlier definition. Overtime a user set keeps its own rates. Only the eve rule, which has a supplement for the same dates, reaches it.
+
+Source: [HK-Virke 2026-2028 section 3.3 and the kiosk appendix on pages 75-76](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/landsoverenskomsten-hk/landsoverenskomsten-2026-2028-virke-hk2.pdf), read on 24 December 2026.
+
 ## HK-Virke kiosks
 
 The kiosk appendix, "Kiosker" on pages 75-76 of Landsoverenskomsten 2026-2028, replaces sections 1.1.1, 2.8, 2.17 and 14.3 of the retail agreement and adds a seniority supplement to section 14.1. It is its own pair of tariffs, `hk_kiosk` and `hk_kiosk_355`, and `hk_retail` is unchanged. The readings below were checked on 16 December 2026 against the PDF with SHA-256 `c01a2bffe53382497c28f579d5e9986033cc6d8ab17a623aac3a1766014b6d6d`.

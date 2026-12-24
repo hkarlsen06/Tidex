@@ -5,7 +5,7 @@
       "display_name": "Butikk, HK–Virke (Coop, Kiwi, Bunnpris m.fl.)",
       "display_name_en": "Retail, HK–Virke (Coop, Kiwi, Bunnpris and others)",
       "display_name_nb": "Butikk, HK–Virke (Coop, Kiwi, Bunnpris m.fl.)",
-      "description": "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Med skriftlig avtale om gjennomsnittsberegning kan en dag være 10 timer, så endre dagsgrensen. Arbeid etter kl. 13.15 julaften, nyttårsaften og pinseaften betales som overtid med 100 %, uten kvelds- eller helgetillegg. 1. og 2. juledag, 1. nyttårsdag, helligdagene i påsken, 1. mai og 17. mai gir søndagstillegg. Tidex legger ikke til noe på Kristi himmelfartsdag eller 2. pinsedag, fordi ingen kilde avklarer det. Har du søndagstillegg på lønnsslippen de dagene, legger du det til som et lokalt tillegg.",
+      "description": "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Med skriftlig avtale om gjennomsnittsberegning kan en dag være 10 timer, så endre dagsgrensen. Overtid fra kl. 13 på lørdager og dagen før en helligdag gir 100 %, men ikke 30. april og 16. mai. Slutter den ordinære arbeidstiden din tidligere en slik dag, gir overtid 100 % fra da, så endre overtidssatsene. Arbeid etter kl. 13.15 julaften, nyttårsaften og pinseaften betales som overtid med 100 %, uten kvelds- eller helgetillegg. 1. og 2. juledag, 1. nyttårsdag, helligdagene i påsken, 1. mai og 17. mai gir søndagstillegg. Tidex legger ikke til noe på Kristi himmelfartsdag eller 2. pinsedag, fordi ingen kilde avklarer det. Har du søndagstillegg på lønnsslippen de dagene, legger du det til som et lokalt tillegg.",
       "country": "NO",
       "is_default": true,
       "presentation": {
@@ -770,7 +770,7 @@
       "display_name": "Kiosk, HK–Virke, 37,5 t",
       "display_name_en": "Kiosk, HK–Virke, 37.5 h",
       "display_name_nb": "Kiosk, HK–Virke, 37,5 t",
-      "description": "Kioskbilaget til Landsoverenskomsten HK–Virke, 37,5 timers uke. Satsene inkluderer ansiennitetstillegget. Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, og alt arbeid på søndager, helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Avtalen sier ikke om to av disse legges sammen i samme time, så Tidex betaler det høyeste. Hvis lønnsslippen din betaler begge, legg til et eget tillegg bare for de timene, for eksempel 110 kr på søndager kl. 00–06, og velg å legge det oppå andre tillegg. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken.",
+      "description": "Kioskbilaget til Landsoverenskomsten HK–Virke, 37,5 timers uke. Satsene inkluderer ansiennitetstillegget. Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, og alt arbeid på søndager, helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Avtalen sier ikke om to av disse legges sammen i samme time, så Tidex betaler det høyeste. Hvis lønnsslippen din betaler begge, legg til et eget tillegg bare for de timene, for eksempel 110 kr på søndager kl. 00–06, og velg å legge det oppå andre tillegg. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Overtid fra kl. 13 på lørdager og dagen før en helligdag gir 100 %, men ikke 30. april og 16. mai.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -805,7 +805,7 @@
       "display_name": "Kiosk, HK–Virke, 35,5 t",
       "display_name_en": "Kiosk, HK–Virke, 35.5 h",
       "display_name_nb": "Kiosk, HK–Virke, 35,5 t",
-      "description": "Kioskbilaget til Landsoverenskomsten HK–Virke, 35,5 timers uke. Den gjelder når du må jobbe minst hver tredje søndag, eller to skift eller turnus som jevnlig går på søn- og helligdager. Satsene inkluderer ansiennitetstillegget. Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, og alt arbeid på søndager, helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Avtalen sier ikke om to av disse legges sammen i samme time, så Tidex betaler det høyeste. Hvis lønnsslippen din betaler begge, legg til et eget tillegg bare for de timene, for eksempel 110 kr på søndager kl. 00–06, og velg å legge det oppå andre tillegg. Overtid begynner etter 9 timer på en dag eller 35,5 timer i uken.",
+      "description": "Kioskbilaget til Landsoverenskomsten HK–Virke, 35,5 timers uke. Den gjelder når du må jobbe minst hver tredje søndag, eller to skift eller turnus som jevnlig går på søn- og helligdager. Satsene inkluderer ansiennitetstillegget. Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, og alt arbeid på søndager, helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Avtalen sier ikke om to av disse legges sammen i samme time, så Tidex betaler det høyeste. Hvis lønnsslippen din betaler begge, legg til et eget tillegg bare for de timene, for eksempel 110 kr på søndager kl. 00–06, og velg å legge det oppå andre tillegg. Overtid begynner etter 9 timer på en dag eller 35,5 timer i uken. Overtid fra kl. 13 på lørdager og dagen før en helligdag gir 100 %, men ikke 30. april og 16. mai.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -2141,6 +2141,62 @@
               "2028-12-31",
               "2028-06-03"
             ]
+          },
+          {
+            "days": [
+              6
+            ],
+            "from": "13:00",
+            "to": "24:00",
+            "percent": 100,
+            "appliesOnHolidays": false
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "13:00",
+            "to": "24:00",
+            "percent": 100,
+            "appliesOnHolidays": false,
+            "dates": [
+              "2025-12-31",
+              "2026-04-01",
+              "2026-04-02",
+              "2026-04-04",
+              "2026-04-05",
+              "2026-05-13",
+              "2026-05-23",
+              "2026-05-24",
+              "2026-12-24",
+              "2026-12-25",
+              "2026-12-31",
+              "2027-03-24",
+              "2027-03-25",
+              "2027-03-27",
+              "2027-03-28",
+              "2027-05-05",
+              "2027-05-15",
+              "2027-05-16",
+              "2027-12-24",
+              "2027-12-25",
+              "2027-12-31",
+              "2028-04-12",
+              "2028-04-13",
+              "2028-04-15",
+              "2028-04-16",
+              "2028-05-24",
+              "2028-06-03",
+              "2028-06-04",
+              "2028-12-24",
+              "2028-12-25"
+            ]
           }
         ],
         "dailyThresholdHours": 9,
@@ -2156,9 +2212,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. Overtime starts after 9 hours in a day or 37.5 hours in a week. With a written averaging agreement a day can be 10 hours, so change the daily limit. Work after 13:15 on Christmas Eve, New Year's Eve and Whit Saturday is paid as 100% overtime, without evening or weekend pay. Christmas Day, Boxing Day, New Year's Day, the Easter holidays, 1 May and 17 May pay the Sunday rate. Tidex adds nothing on Ascension Day or Whit Monday, because no source settles it. If your payslip has Sunday pay on those days, add it as a local supplement.",
-      "coverage_note_en": "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. Overtime starts after 9 hours in a day or 37.5 hours in a week. With a written averaging agreement a day can be 10 hours, so change the daily limit. Work after 13:15 on Christmas Eve, New Year's Eve and Whit Saturday is paid as 100% overtime, without evening or weekend pay. Christmas Day, Boxing Day, New Year's Day, the Easter holidays, 1 May and 17 May pay the Sunday rate. Tidex adds nothing on Ascension Day or Whit Monday, because no source settles it. If your payslip has Sunday pay on those days, add it as a local supplement.",
-      "coverage_note_nb": "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Med skriftlig avtale om gjennomsnittsberegning kan en dag være 10 timer, så endre dagsgrensen. Arbeid etter kl. 13.15 julaften, nyttårsaften og pinseaften betales som overtid med 100 %, uten kvelds- eller helgetillegg. 1. og 2. juledag, 1. nyttårsdag, helligdagene i påsken, 1. mai og 17. mai gir søndagstillegg. Tidex legger ikke til noe på Kristi himmelfartsdag eller 2. pinsedag, fordi ingen kilde avklarer det. Har du søndagstillegg på lønnsslippen de dagene, legger du det til som et lokalt tillegg."
+      "coverage_note": "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. Overtime starts after 9 hours in a day or 37.5 hours in a week. With a written averaging agreement a day can be 10 hours, so change the daily limit. Overtime from 13:00 on Saturdays and on the days before a public holiday is 100%, but not on 30 April or 16 May. If your ordinary hours end earlier on such a day, overtime is 100% from then, so change the overtime rates. Work after 13:15 on Christmas Eve, New Year's Eve and Whit Saturday is paid as 100% overtime, without evening or weekend pay. Christmas Day, Boxing Day, New Year's Day, the Easter holidays, 1 May and 17 May pay the Sunday rate. Tidex adds nothing on Ascension Day or Whit Monday, because no source settles it. If your payslip has Sunday pay on those days, add it as a local supplement.",
+      "coverage_note_en": "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. Overtime starts after 9 hours in a day or 37.5 hours in a week. With a written averaging agreement a day can be 10 hours, so change the daily limit. Overtime from 13:00 on Saturdays and on the days before a public holiday is 100%, but not on 30 April or 16 May. If your ordinary hours end earlier on such a day, overtime is 100% from then, so change the overtime rates. Work after 13:15 on Christmas Eve, New Year's Eve and Whit Saturday is paid as 100% overtime, without evening or weekend pay. Christmas Day, Boxing Day, New Year's Day, the Easter holidays, 1 May and 17 May pay the Sunday rate. Tidex adds nothing on Ascension Day or Whit Monday, because no source settles it. If your payslip has Sunday pay on those days, add it as a local supplement.",
+      "coverage_note_nb": "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Med skriftlig avtale om gjennomsnittsberegning kan en dag være 10 timer, så endre dagsgrensen. Overtid fra kl. 13 på lørdager og dagen før en helligdag gir 100 %, men ikke 30. april og 16. mai. Slutter den ordinære arbeidstiden din tidligere en slik dag, gir overtid 100 % fra da, så endre overtidssatsene. Arbeid etter kl. 13.15 julaften, nyttårsaften og pinseaften betales som overtid med 100 %, uten kvelds- eller helgetillegg. 1. og 2. juledag, 1. nyttårsdag, helligdagene i påsken, 1. mai og 17. mai gir søndagstillegg. Tidex legger ikke til noe på Kristi himmelfartsdag eller 2. pinsedag, fordi ingen kilde avklarer det. Har du søndagstillegg på lønnsslippen de dagene, legger du det til som et lokalt tillegg."
     },
     {
       "id": "catalogue:2026-11:bygg_allmenngjort",
@@ -23247,6 +23303,62 @@
             "to": "24:00",
             "percent": 100,
             "appliesOnHolidays": true
+          },
+          {
+            "days": [
+              6
+            ],
+            "from": "13:00",
+            "to": "24:00",
+            "percent": 100,
+            "appliesOnHolidays": false
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "13:00",
+            "to": "24:00",
+            "percent": 100,
+            "appliesOnHolidays": false,
+            "dates": [
+              "2025-12-31",
+              "2026-04-01",
+              "2026-04-02",
+              "2026-04-04",
+              "2026-04-05",
+              "2026-05-13",
+              "2026-05-23",
+              "2026-05-24",
+              "2026-12-24",
+              "2026-12-25",
+              "2026-12-31",
+              "2027-03-24",
+              "2027-03-25",
+              "2027-03-27",
+              "2027-03-28",
+              "2027-05-05",
+              "2027-05-15",
+              "2027-05-16",
+              "2027-12-24",
+              "2027-12-25",
+              "2027-12-31",
+              "2028-04-12",
+              "2028-04-13",
+              "2028-04-15",
+              "2028-04-16",
+              "2028-05-24",
+              "2028-06-03",
+              "2028-06-04",
+              "2028-12-24",
+              "2028-12-25"
+            ]
           }
         ],
         "dailyThresholdHours": 9,
@@ -23365,9 +23477,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Kiosk appendix to the HK–Virke retail agreement, 37.5-hour week. Rates include the seniority supplement. There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, and all work on Sundays, public holidays and Easter Eve, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. The agreement doesn't say whether two of these add up in the same hour, so Tidex pays the higher one. If your payslip pays both, add your own supplement for only those hours, such as 110 kr on Sundays from 00:00 to 06:00, and choose to add it on top of other supplements. Overtime starts after 9 hours in a day or 37.5 hours in a week.",
-      "coverage_note_en": "Kiosk appendix to the HK–Virke retail agreement, 37.5-hour week. Rates include the seniority supplement. There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, and all work on Sundays, public holidays and Easter Eve, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. The agreement doesn't say whether two of these add up in the same hour, so Tidex pays the higher one. If your payslip pays both, add your own supplement for only those hours, such as 110 kr on Sundays from 00:00 to 06:00, and choose to add it on top of other supplements. Overtime starts after 9 hours in a day or 37.5 hours in a week.",
-      "coverage_note_nb": "Kioskbilaget til Landsoverenskomsten HK–Virke, 37,5 timers uke. Satsene inkluderer ansiennitetstillegget. Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, og alt arbeid på søndager, helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Avtalen sier ikke om to av disse legges sammen i samme time, så Tidex betaler det høyeste. Hvis lønnsslippen din betaler begge, legg til et eget tillegg bare for de timene, for eksempel 110 kr på søndager kl. 00–06, og velg å legge det oppå andre tillegg. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken."
+      "coverage_note": "Kiosk appendix to the HK–Virke retail agreement, 37.5-hour week. Rates include the seniority supplement. There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, and all work on Sundays, public holidays and Easter Eve, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. The agreement doesn't say whether two of these add up in the same hour, so Tidex pays the higher one. If your payslip pays both, add your own supplement for only those hours, such as 110 kr on Sundays from 00:00 to 06:00, and choose to add it on top of other supplements. Overtime starts after 9 hours in a day or 37.5 hours in a week. Overtime from 13:00 on Saturdays and on the days before a public holiday is 100%, but not on 30 April or 16 May.",
+      "coverage_note_en": "Kiosk appendix to the HK–Virke retail agreement, 37.5-hour week. Rates include the seniority supplement. There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, and all work on Sundays, public holidays and Easter Eve, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. The agreement doesn't say whether two of these add up in the same hour, so Tidex pays the higher one. If your payslip pays both, add your own supplement for only those hours, such as 110 kr on Sundays from 00:00 to 06:00, and choose to add it on top of other supplements. Overtime starts after 9 hours in a day or 37.5 hours in a week. Overtime from 13:00 on Saturdays and on the days before a public holiday is 100%, but not on 30 April or 16 May.",
+      "coverage_note_nb": "Kioskbilaget til Landsoverenskomsten HK–Virke, 37,5 timers uke. Satsene inkluderer ansiennitetstillegget. Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, og alt arbeid på søndager, helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Avtalen sier ikke om to av disse legges sammen i samme time, så Tidex betaler det høyeste. Hvis lønnsslippen din betaler begge, legg til et eget tillegg bare for de timene, for eksempel 110 kr på søndager kl. 00–06, og velg å legge det oppå andre tillegg. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Overtid fra kl. 13 på lørdager og dagen før en helligdag gir 100 %, men ikke 30. april og 16. mai."
     },
     {
       "id": "catalogue:2026-11:hk_kiosk_355",
@@ -23760,6 +23872,62 @@
             "to": "24:00",
             "percent": 100,
             "appliesOnHolidays": true
+          },
+          {
+            "days": [
+              6
+            ],
+            "from": "13:00",
+            "to": "24:00",
+            "percent": 100,
+            "appliesOnHolidays": false
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "13:00",
+            "to": "24:00",
+            "percent": 100,
+            "appliesOnHolidays": false,
+            "dates": [
+              "2025-12-31",
+              "2026-04-01",
+              "2026-04-02",
+              "2026-04-04",
+              "2026-04-05",
+              "2026-05-13",
+              "2026-05-23",
+              "2026-05-24",
+              "2026-12-24",
+              "2026-12-25",
+              "2026-12-31",
+              "2027-03-24",
+              "2027-03-25",
+              "2027-03-27",
+              "2027-03-28",
+              "2027-05-05",
+              "2027-05-15",
+              "2027-05-16",
+              "2027-12-24",
+              "2027-12-25",
+              "2027-12-31",
+              "2028-04-12",
+              "2028-04-13",
+              "2028-04-15",
+              "2028-04-16",
+              "2028-05-24",
+              "2028-06-03",
+              "2028-06-04",
+              "2028-12-24",
+              "2028-12-25"
+            ]
           }
         ],
         "dailyThresholdHours": 9,
@@ -23878,9 +24046,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Kiosk appendix to the HK–Virke retail agreement, 35.5-hour week. It applies where you must work at least every third Sunday, or two shifts or a rota that regularly includes Sundays and holidays. Rates include the seniority supplement. There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, and all work on Sundays, public holidays and Easter Eve, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. The agreement doesn't say whether two of these add up in the same hour, so Tidex pays the higher one. If your payslip pays both, add your own supplement for only those hours, such as 110 kr on Sundays from 00:00 to 06:00, and choose to add it on top of other supplements. Overtime starts after 9 hours in a day or 35.5 hours in a week.",
-      "coverage_note_en": "Kiosk appendix to the HK–Virke retail agreement, 35.5-hour week. It applies where you must work at least every third Sunday, or two shifts or a rota that regularly includes Sundays and holidays. Rates include the seniority supplement. There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, and all work on Sundays, public holidays and Easter Eve, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. The agreement doesn't say whether two of these add up in the same hour, so Tidex pays the higher one. If your payslip pays both, add your own supplement for only those hours, such as 110 kr on Sundays from 00:00 to 06:00, and choose to add it on top of other supplements. Overtime starts after 9 hours in a day or 35.5 hours in a week.",
-      "coverage_note_nb": "Kioskbilaget til Landsoverenskomsten HK–Virke, 35,5 timers uke. Den gjelder når du må jobbe minst hver tredje søndag, eller to skift eller turnus som jevnlig går på søn- og helligdager. Satsene inkluderer ansiennitetstillegget. Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, og alt arbeid på søndager, helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Avtalen sier ikke om to av disse legges sammen i samme time, så Tidex betaler det høyeste. Hvis lønnsslippen din betaler begge, legg til et eget tillegg bare for de timene, for eksempel 110 kr på søndager kl. 00–06, og velg å legge det oppå andre tillegg. Overtid begynner etter 9 timer på en dag eller 35,5 timer i uken."
+      "coverage_note": "Kiosk appendix to the HK–Virke retail agreement, 35.5-hour week. It applies where you must work at least every third Sunday, or two shifts or a rota that regularly includes Sundays and holidays. Rates include the seniority supplement. There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, and all work on Sundays, public holidays and Easter Eve, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. The agreement doesn't say whether two of these add up in the same hour, so Tidex pays the higher one. If your payslip pays both, add your own supplement for only those hours, such as 110 kr on Sundays from 00:00 to 06:00, and choose to add it on top of other supplements. Overtime starts after 9 hours in a day or 35.5 hours in a week. Overtime from 13:00 on Saturdays and on the days before a public holiday is 100%, but not on 30 April or 16 May.",
+      "coverage_note_en": "Kiosk appendix to the HK–Virke retail agreement, 35.5-hour week. It applies where you must work at least every third Sunday, or two shifts or a rota that regularly includes Sundays and holidays. Rates include the seniority supplement. There is no evening pay before 21:00 and no Saturday afternoon pay. Ordinary hours from 21:00 to 24:00 Monday to Saturday pay 45 kr, all work from 00:00 to 06:00 pays 110 kr, and all work on Sundays, public holidays and Easter Eve, and after 13:15 on Christmas Eve, New Year's Eve and Whit Eve pays 115 kr. The agreement doesn't say whether two of these add up in the same hour, so Tidex pays the higher one. If your payslip pays both, add your own supplement for only those hours, such as 110 kr on Sundays from 00:00 to 06:00, and choose to add it on top of other supplements. Overtime starts after 9 hours in a day or 35.5 hours in a week. Overtime from 13:00 on Saturdays and on the days before a public holiday is 100%, but not on 30 April or 16 May.",
+      "coverage_note_nb": "Kioskbilaget til Landsoverenskomsten HK–Virke, 35,5 timers uke. Den gjelder når du må jobbe minst hver tredje søndag, eller to skift eller turnus som jevnlig går på søn- og helligdager. Satsene inkluderer ansiennitetstillegget. Det er ikke kveldstillegg før kl. 21 og ikke lørdagstillegg på ettermiddagen. Ordinær arbeidstid kl. 21–24 mandag til lørdag gir 45 kr, alt arbeid kl. 00–06 gir 110 kr, og alt arbeid på søndager, helligdager, påskeaften, 1. og 17. mai, og etter kl. 13.15 på jul-, nyttårs- og pinseaften gir 115 kr. Avtalen sier ikke om to av disse legges sammen i samme time, så Tidex betaler det høyeste. Hvis lønnsslippen din betaler begge, legg til et eget tillegg bare for de timene, for eksempel 110 kr på søndager kl. 00–06, og velg å legge det oppå andre tillegg. Overtid begynner etter 9 timer på en dag eller 35,5 timer i uken. Overtid fra kl. 13 på lørdager og dagen før en helligdag gir 100 %, men ikke 30. april og 16. mai."
     },
     {
       "id": "catalogue:2026-11:cleaning_nho_375",

@@ -39,7 +39,25 @@ const handelEveRules: SupplementRule[] = [
   { days: allDays, dates: handelEasterSaturdays, from: "00:00", to: "24:00", percent: 100 },
 ];
 
+/** Every public holiday and Easter Eve, as the kiosk rules list them. */
+const kioskWholeDays = [
+  "2026-01-01", "2026-04-02", "2026-04-03", "2026-04-05", "2026-04-06", "2026-05-01", "2026-05-14",
+  "2026-05-17", "2026-05-24", "2026-05-25", "2026-12-25", "2026-12-26", "2026-04-04", "2027-01-01",
+  "2027-03-25", "2027-03-26", "2027-03-28", "2027-03-29", "2027-05-01", "2027-05-06", "2027-05-16",
+  "2027-05-17", "2027-05-17", "2027-12-25", "2027-12-26", "2027-03-27", "2028-01-01", "2028-04-13",
+  "2028-04-14", "2028-04-16", "2028-04-17", "2028-05-01", "2028-05-17", "2028-05-25", "2028-06-04",
+  "2028-06-05", "2028-12-25", "2028-12-26", "2028-04-15",
+];
+const kioskRetained: SupplementRule[] = [
+  { days: allDays, from: "00:00", to: "06:00", rate: 110 },
+  { days: [7], from: "00:00", to: "24:00", rate: 115 },
+  { days: allDays, dates: kioskWholeDays, from: "00:00", to: "24:00", rate: 115 },
+  { days: allDays, dates: handelEves, from: "13:15", to: "24:00", rate: 115 },
+];
+
 const HK_RETAIL_HOLIDAYS_ON = "2026-12-22";
+/** HK–Virke: overtime from 13:00 on Saturdays and the days before a helligdag is 100% (section 3.3). */
+const HK_AFTERNOONS_ON = "2026-12-24";
 const hkDailyLimit = { dailyThresholdHours: 9, dailyThresholdFrom: "2016-04-01" };
 const hkRulesBeforeHolidays: SupplementRule[] = [
   { days: [1, 2, 3, 4, 5], from: "18:00", to: "21:00", rate: 22 },
@@ -132,6 +150,28 @@ export const supersededDefinitions: SupersededDefinition[] = [
     },
     only_with_current_supplements: true,
   },
+  {
+    // Before the 100% from 13:00 on Saturdays and the days before a helligdag.
+    tariff_type_id: "hk_retail",
+    replaced_on: HK_AFTERNOONS_ON,
+    overtime: {
+      enabled: true,
+      weeklyThresholdHours: 37.5,
+      retainSupplements: false,
+      rules: [...retailOvertime, { days: allDays, from: "13:15", to: "24:00", percent: 100, appliesOnHolidays: false, dates: handelEves }],
+      ...hkDailyLimit,
+    },
+  },
+  ...[
+    ["hk_kiosk", 37.5] as const,
+    ["hk_kiosk_355", 35.5] as const,
+  ].map(
+    ([tariff_type_id, weeklyThresholdHours]): SupersededDefinition => ({
+      tariff_type_id,
+      replaced_on: HK_AFTERNOONS_ON,
+      overtime: { enabled: true, weeklyThresholdHours, retainSupplements: false, rules: retailOvertime, ...hkDailyLimit, retainedSupplements: kioskRetained },
+    }),
+  ),
 ];
 
 /**

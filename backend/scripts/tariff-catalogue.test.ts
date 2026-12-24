@@ -169,9 +169,22 @@ describe("reviewed catalogue payroll outcomes", () => {
     const last = (date: string) => overtimeOutcome("hk_retail", date, "06:00", "16:00", 1, true).wagePeriods.at(-1)?.totalRate;
     expect(last("2026-12-24")).toBeCloseTo(2 * level1, 8);
     expect(last("2026-12-23")).toBeCloseTo(1.5 * level1, 8);
-    // Before 13:15 overtime keeps its weekday rate.
+    // Before 13:00 overtime keeps its weekday rate.
     const morning = overtimeOutcome("hk_retail", "2026-12-24", "09:00", "13:00");
     expect(morning.wagePeriods.at(-1)?.totalRate).toBeCloseTo(1.5 * level1, 8);
+  });
+  test("HK overtime is 100% from 13:00 on Saturdays and the days before a helligdag, and 50% before 13:00", () => {
+    for (const id of ["hk_retail", "hk_kiosk", "hk_kiosk_355"]) {
+      const level1 = entry(id).version.rates["1"];
+      // The first hour of each shift is ordinary time, and the hour after it is overtime.
+      const percent = (date: string, start: string, end: string) =>
+        Math.round((overtimeOutcome(id, date, start, end).wagePeriods.at(-1)!.totalRate / level1 - 1) * 100);
+      const day = (date: string) => [percent(date, "11:00", "13:00"), percent(date, "12:00", "14:00")];
+      // Saturday 14 November 2026, and the Wednesdays before Maundy Thursday and Ascension Day.
+      for (const date of ["2026-11-14", "2026-04-01", "2026-05-13", "2028-05-24"]) expect([id, date, ...day(date)]).toEqual([id, date, 50, 100]);
+      // An ordinary Wednesday, and the days before 1 and 17 May, which section 3.3 names apart from the helligdager.
+      for (const date of ["2026-11-11", "2026-04-30", "2027-04-30", "2028-05-16"]) expect([id, date, ...day(date)]).toEqual([id, date, 50, 50]);
+    }
   });
   test("HK pays the Sunday rate on the red days Virke's guidance names", () => {
     const red = ["2026-12-25", "2026-12-26", "2027-01-01", "2027-03-25", "2027-03-26", "2027-03-28", "2027-03-29", "2027-05-01", "2027-05-17"];
@@ -464,6 +477,7 @@ describe("catalogue stacking groups", () => {
   // Handel's Christmas Eve shift since gained two hours of evening UB, 44.00.
   // Butikk's Christmas Eve shift since pays 100% overtime from 13:00.
   // HK's Christmas Day shift since pays the Sunday rate, and its Christmas Eve shift 100% from 13:15.
+  // HK's overtime on the Saturday and on Christmas Eve since pays 100% from 13:00.
   const shifts: [string, string, string][] = [
     ["2026-11-09", "17:00", "23:00"],
     ["2026-11-14", "12:00", "20:00"],
@@ -473,7 +487,7 @@ describe("catalogue stacking groups", () => {
     ["2026-12-24", "12:00", "20:00"],
   ];
   const pinnedPay: [string, ...number[]][] = [
-    ["hk_retail", 1326.24, 2035.32, 1240.16, 1650.32, 2480.32, 2876.84, 2242.96, 2901.22],
+    ["hk_retail", 1326.24, 2035.32, 1240.16, 1650.32, 2480.32, 2876.84, 2925.6, 2925.6],
     ["renhold_allmenngjort", 1541.74, 1978.32, 989.16, 2210.32, 1978.32, 1978.32, 2670.73, 2670.73],
     ["riksavtalen_hotel", 1324.92, 1911.44, 987.24, 2103.74, 3444.64, 2798.77, 2664.96, 3552.29],
     ["riksavtalen_guard_375", 1324.92, 1911.44, 987.24, 2019.14, 3444.64, 2798.77, 2664.96, 3552.29],

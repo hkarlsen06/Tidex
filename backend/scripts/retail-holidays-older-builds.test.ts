@@ -41,6 +41,10 @@ const plainRules = plain.supplements.rules;
 const redDay = full.supplements.rules.find((rule) => rule.rate === 115 && isDated(rule))!;
 const eve = full.supplements.rules.find((rule) => rule.percent === 100)!;
 const { dailyThresholdHours: _d, dailyThresholdFrom: _f, ...plainOvertime } = plain.overtime;
+/** The current overtime as a build before 3.1.2 reads it: every rate that isn't for set dates. */
+const shownOvertime = { ...plainOvertime, rules: full.overtime.rules.filter((rule) => !isDated(rule)) };
+/** The overtime rule for the eves, the only dated one that also reaches overtime the user set. */
+const eveOvertime = full.overtime.rules.filter((rule) => isDated(rule) && rule.dates!.join() === eve.dates!.join());
 
 const pick = (value: Json, keys: string[]) => Object.fromEntries(keys.filter((key) => value[key] != null).map((key) => [key, value[key]]));
 const supplementRule = (rule: Json) => pick(rule, ["days", "from", "to", "rate", "percent"]);
@@ -154,10 +158,15 @@ async function put(t: T, fields: Json) {
 const before = { supplements: plain.supplements, overtime: { ...plain.overtime, followsAgreement: true } };
 /** The entry as the server holds it once it has the holiday rules. */
 const withHolidays = { supplements: full.supplements, overtime: { ...full.overtime, followsAgreement: true } };
-/** What a build before 3.1.2 must be left with: the rules it had before, and nothing that pays every day. */
+/** The entry a build before 3.1.2 had before the holiday rules came. */
 function expectPlain(entry: Json) {
   expect(entry.supplements.rules).toEqual(plainRules);
   expect(entry.overtime).toEqual(overtime(plainOvertime));
+}
+/** What a build before 3.1.2 must be left with: the rules it can read, and nothing that pays every day. */
+function expectShown(entry: Json) {
+  expect(entry.supplements.rules).toEqual(plainRules);
+  expect(entry.overtime).toEqual(overtime(shownOvertime));
 }
 async function everydayUse(phone: Phone) {
   const shift = id(50 + Math.floor(Math.random() * 1e6));
@@ -193,9 +202,9 @@ describe("a phone on 3.1.1 with an HK retail entry that has the holiday rules", 
       await ctx.db.patch(row!._id, { ...withHolidays, revision: 2 } as never);
     });
     await phone.pull("wage_snapshots");
-    expectPlain(phone.one("wage_snapshots", ENTRY));
+    expectShown(phone.one("wage_snapshots", ENTRY));
     await everydayUse(phone);
-    expectPlain(phone.one("wage_snapshots", ENTRY));
+    expectShown(phone.one("wage_snapshots", ENTRY));
     expect(await stored(t)).toMatchObject({ hourly_wage: 240, ...withHolidays });
   });
 
@@ -213,7 +222,7 @@ describe("a phone on 3.1.1 with an HK retail entry that has the holiday rules", 
       if (unsent) {
         // Sync pulls before it pushes, and an unsent row skips a server row at its own revision.
         await phone.pull("wage_snapshots");
-        expectPlain(parsers.wage_snapshots!(phone.one("wage_snapshots", ENTRY)));
+        expectShown(parsers.wage_snapshots!(phone.one("wage_snapshots", ENTRY)));
         await phone.save("wage_snapshots", ENTRY, phone.dirty.get(ENTRY)!);
         phone.dirty.clear();
       }
@@ -229,7 +238,7 @@ describe("a phone on 3.1.1 with an HK retail entry that has the holiday rules", 
     await current.insert("wage_snapshots", { ...agreementEntry, ...withHolidays });
     const old = new Phone(t);
     await old.pull("wage_snapshots");
-    expectPlain(old.one("wage_snapshots", ENTRY));
+    expectShown(old.one("wage_snapshots", ENTRY));
     await everydayUse(old);
 
     await current.pull("wage_snapshots");
@@ -237,7 +246,7 @@ describe("a phone on 3.1.1 with an HK retail entry that has the holiday rules", 
     await current.save("wage_snapshots", ENTRY, { hourly_wage: 245 });
     await old.pull("wage_snapshots");
     expect(old.one("wage_snapshots", ENTRY).hourly_wage).toBe(245);
-    expectPlain(old.one("wage_snapshots", ENTRY));
+    expectShown(old.one("wage_snapshots", ENTRY));
   });
 
   test("builds from 3.1.2 get the holiday rules", async () => {
@@ -310,7 +319,7 @@ describe("what a phone on 3.1.1 changes on such an entry", () => {
       const copied = phone.one("wage_snapshots", ENTRY);
       await phone.insert("wage_snapshots", { ...pick(copied, ["job_id", "tariff_type_id", "wage_level", "supplements", "overtime"]), id: raise, from_date: "2027-01-01", hourly_wage: 260 });
       expect(await stored(t, "wage_snapshots", raise)).toMatchObject({ hourly_wage: 260, supplements, overtime: custom ? customOvertime : agreementOvertime });
-      expectPlain(phone.one("wage_snapshots", raise));
+      expectShown(phone.one("wage_snapshots", raise));
       // A second raise copies the first, and rules the user changed on the way stay as sent.
       const edited = { rules: plainRules.map((rule, i) => (i === 0 ? { ...rule, rate: 30 } : rule)) };
       await phone.insert("wage_snapshots", { ...pick(copied, ["job_id", "tariff_type_id", "wage_level", "overtime"]), id: id(6), from_date: "2027-02-01", hourly_wage: 270, supplements: edited });
@@ -333,7 +342,7 @@ describe("what a phone on 3.1.1 changes on such an entry", () => {
     await phone.save("wage_snapshots", ENTRY, { tariff_type_id: "riksavtalen_hotel", supplements: { rules: [{ days: [7], from: "00:00", to: "24:00", rate: 30 }] } });
     const { supplements, overtime: saved } = await stored(t);
     expect([...supplements.rules, ...saved.rules].filter(isDated)).toEqual([]);
-    expect(saved.rules).toEqual(plain.overtime.rules);
+    expect(saved.rules).toEqual(shownOvertime.rules);
   });
 
   test("a shift whose supplements a newer build changed on an eve still syncs both ways", async () => {
@@ -421,17 +430,20 @@ describe("a phone on 3.1.1 that picks HK retail itself", () => {
     expect(await stored(t)).toMatchObject({ supplements: retail.supplements, overtime: { ...retail.overtime, followsAgreement: true } });
 
     await phone.pull("wage_snapshots");
-    expectPlain(phone.one("wage_snapshots", ENTRY));
+    expectShown(phone.one("wage_snapshots", ENTRY));
     await everydayUse(phone);
 
     // Its own weekly limit, saved without the rules it never saw, gets them back the next night.
-    await phone.save("wage_snapshots", ENTRY, { overtime: { ...overtime(plainOvertime), weeklyThresholdHours: 35 } });
+    await phone.save("wage_snapshots", ENTRY, { overtime: { ...overtime(shownOvertime), weeklyThresholdHours: 35 } });
     await upkeep(t);
     const saved = (await stored(t)).overtime;
     expect(saved.weeklyThresholdHours).toBe(35);
-    expect(saved.rules.filter(isDated)).toEqual((retail.overtime as OvertimeConfig).rules.filter(isDated));
+    // The eve rule keeps an overtime hour from paying less than the eve supplement. The agreement's
+    // other dated rate, for the days before a helligdag, stays out of overtime the user set.
+    expect(eveOvertime.length).toBe(1);
+    expect(saved.rules.filter(isDated)).toEqual(eveOvertime);
     await phone.pull("wage_snapshots");
-    expect(phone.one("wage_snapshots", ENTRY).overtime).toEqual({ ...overtime(plainOvertime), weeklyThresholdHours: 35 });
+    expect(phone.one("wage_snapshots", ENTRY).overtime).toEqual({ ...overtime(shownOvertime), weeklyThresholdHours: 35 });
     await everydayUse(phone);
   });
 });

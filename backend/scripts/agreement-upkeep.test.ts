@@ -15,13 +15,15 @@ const retailOvertime = retail.overtime as OvertimeConfig;
 const { dailyThresholdHours: _daily, dailyThresholdFrom: _from, ...retailWithoutDaily } = retailOvertime;
 /** The rules without retail's holiday rules, which older copies don't have. */
 const undated = <R extends { dates?: string[] | null }>(rules: R[]) => rules.filter((rule) => rule.dates == null);
+/** Retail's overtime rates until 22 December 2026: 100% at night, on Sundays and on holidays, 50% otherwise. */
+const standardRules = supersededDefinitions.find((d) => d.tariff_type_id === "hk_retail")!.overtime!.rules;
 
 // What the 2026-06-29 migration saved on HK entries before the catalogue: Sunday overtime also
 // marked as applying on holidays, and no retainSupplements key.
 const legacyRetailOvertime = {
   enabled: true,
   weeklyThresholdHours: 37.5,
-  rules: undated(retailOvertime.rules).map((rule) => (rule.days.length === 1 && rule.days[0] === 7 ? { ...rule, appliesOnHolidays: true } : rule)),
+  rules: standardRules.map((rule) => (rule.days.length === 1 && rule.days[0] === 7 ? { ...rule, appliesOnHolidays: true } : rule)),
 };
 const nightRule: SupplementRule = { days: [1, 2, 3, 4, 5, 6, 7], from: "00:00", to: "06:00", rate: 110, origin: "local" };
 
@@ -163,7 +165,7 @@ const legacySupplements = { rules: undated(retail.supplements.rules).map((rule) 
 
 // Copies saved before retail's holiday rules: what the November catalogue shipped, and the
 // database's June 2026 version, whose overtime the 2024 version shares.
-const novemberOvertime = { ...retailOvertime, rules: undated(retailOvertime.rules) };
+const novemberOvertime = { ...retailOvertime, rules: standardRules };
 const juneOvertime = legacyRetailOvertime;
 const plainSupplements = { rules: undated(retail.supplements.rules) };
 const daily = { dailyThresholdHours: 9, dailyThresholdFrom: "2016-04-01" };
@@ -249,6 +251,38 @@ describe("retail's holiday rules", () => {
 });
 
 type T = ReturnType<typeof convexTest>;
+
+describe("HK–Virke's 100% overtime from 13:00 on Saturdays and the days before a helligdag", () => {
+  const cases = ["hk_retail", "hk_kiosk", "hk_kiosk_355"].map((id) => {
+    const current = version(id);
+    const before = supersededDefinitions.find((d) => d.tariff_type_id === id && d.replaced_on === "2026-12-24")!.overtime!;
+    return { current, before, agreement: upkeepAgreement(current, []) };
+  });
+
+  test("reaches every copy of the definition it replaces", () => {
+    for (const { current, before, agreement } of cases) {
+      const { dailyThresholdHours: _hours, dailyThresholdFrom: _start, ...withoutDaily } = before;
+      for (const overtime of [before, { ...before, followsAgreement: true }, withoutDaily]) {
+        const { set } = upkeepEntry({ overtime, supplements: current.supplements }, agreement);
+        expect(set).toEqual({ overtime: { ...(current.overtime as OvertimeConfig), followsAgreement: true } });
+        expect(upkeepEntry({ ...set, supplements: current.supplements }, agreement).set).toEqual({});
+      }
+    }
+  });
+
+  test("stays out of overtime the user set", () => {
+    for (const { current, before, agreement } of cases) {
+      for (const overtime of [
+        { ...before, followsAgreement: false },
+        { ...before, weeklyThresholdHours: 35, followsAgreement: false },
+        // Saved by a build that writes no marker.
+        { ...before, weeklyThresholdHours: 35 },
+      ]) {
+        expect(upkeepEntry({ overtime, supplements: current.supplements }, agreement).set).toEqual({});
+      }
+    }
+  });
+});
 
 function setUsers(value: string | undefined) {
   if (value === undefined) delete process.env.AGREEMENT_UPKEEP_USERS;
