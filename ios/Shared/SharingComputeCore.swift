@@ -553,9 +553,7 @@ enum SharingComputeCore {
       let scoped = snapshotsForJob(jobId: shift.jobId, context: context)
       let snapshot = snapshotForDate(shift.shiftDate, from: scoped)
       let config = runtimeOvertimeConfig(snapshot?.effectiveOvertime)
-      guard let shiftDayStart = dateFromISO(shift.shiftDate).map(dayCalendar.dayStart) else {
-        continue
-      }
+      guard let shiftDayStart = dayStartFromISO(shift.shiftDate) else { continue }
 
       for period in shift.computed.wagePeriods {
         let absoluteStart = shiftDayStart.addingTimeInterval(period.fromMin * 60)
@@ -1432,6 +1430,11 @@ enum SharingComputeCore {
 
   private static func dateFromISO(_ dateString: String) -> Date? {
     isoDateFormatter.date(from: dateString)
+  }
+
+  /// The first instant of a date. `dateFromISO` gives the second 00:00 where midnight repeats.
+  private static func dayStartFromISO(_ dateString: String) -> Date? {
+    dateFromISO(dateString).map(dayCalendar.dayStart)
   }
 
   private static func daysBetween(_ from: String, _ to: String) -> Int {

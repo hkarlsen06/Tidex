@@ -58,7 +58,7 @@ final class PayEngineVectorTests: XCTestCase {
       XCTAssertEqual(
         calendar.isoWeekStart(for: dayStart), instants.date(from: row.weekStart), label)
       XCTAssertEqual(
-        calendar.isoWeekStart(for: dayStart.addingTimeInterval(23.5 * 3600)),
+        calendar.isoWeekStart(for: dayStart.addingTimeInterval(23.5 * 3_600)),
         instants.date(from: row.lateWeekStart), label)
     }
   }
