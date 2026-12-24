@@ -79,16 +79,31 @@ final class SyncCoordinator: Sendable {
   private let isSendingLocale = Mutex(false)
 
   /// Cancelling an account's work prevents its rows using the next account's token.
-  private let runningWork = Mutex<Task<SyncResult, Never>?>(nil)
+  let runningWork = Mutex<Task<SyncResult, Never>?>(nil)
+
+  /// How long an account change waits for a cancelled sync to stop.
+  static let cancelledWorkWaitLimit: Duration = .seconds(3)
 
   init() {}
 
   /// Reset sync state when user changes (e.g., sign out)
   /// Clears the interval guard so the next user's initial sync isn't blocked
+  ///
+  /// Returns once the cancelled sync has stopped. A page it was applying when the cancel arrived
+  /// still saves its rows, and the caller wipes the local store next, so those rows would land
+  /// in the emptied store. A cancelled request returns at once. `limit` keeps sign-out from
+  /// hanging on work that does not.
   @MainActor
-  func resetForUserChange() async {
-    runningWork.withLock { $0 }?.cancel()
+  func resetForUserChange(waitingUpTo limit: Duration = SyncCoordinator.cancelledWorkWaitLimit)
+    async
+  {
+    let cancelledWork = runningWork.withLock { $0 }
+    cancelledWork?.cancel()
+    // Reset first, so the cancelled sync ends as a stale one and starts no follow-up sync.
     await stateStore.reset()
+    if let cancelledWork {
+      await Self.waitForEnd(of: cancelledWork, upTo: limit)
+    }
     isSyncing = false
     lastError = nil
     lastSyncedAt = nil
@@ -453,6 +468,22 @@ final class SyncCoordinator: Sendable {
       group.cancelAll()
       return first
     }
+  }
+
+  /// Returns when `work` ends or `limit` passes, whichever comes first. A task group cannot do
+  /// this, because it waits for every child and a child that awaits `work` cannot be cancelled.
+  private static func waitForEnd(of work: Task<SyncResult, Never>, upTo limit: Duration) async {
+    let (ended, signal) = AsyncStream<Void>.makeStream()
+    Task {
+      _ = await work.value
+      signal.finish()
+    }
+    let timer = Task {
+      try? await Task.sleep(for: limit)
+      signal.finish()
+    }
+    for await _ in ended {}
+    timer.cancel()
   }
 
   /// Whether the error comes from cancelling the sync, including a cancelled URL request.

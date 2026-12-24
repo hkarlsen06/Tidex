@@ -1308,6 +1308,11 @@ final class AppCoordinator {
     ShiftCompletionCelebrationManager.shared.resetForUserChange()
     CelebrationManager.shared.resetForUserChange()
 
+    // Stop the previous user's sync before the wipe. A page it is still applying would save
+    // that user's rows into the emptied store. This also clears the interval guard, so the
+    // next user's initial sync isn't blocked.
+    await syncCoordinator.resetForUserChange()
+
     // Clear all local data (shifts, settings, sync state, etc.)
     if retainedUserId == nil {
       await LocalStore.shared.resetAllData()
@@ -1329,10 +1334,6 @@ final class AppCoordinator {
         UserDefaults.standard.set(value, forKey: key)
       }
     }
-
-    // Reset sync coordinator state for new user
-    // This clears the interval guard so the next user's initial sync isn't blocked
-    await syncCoordinator.resetForUserChange()
 
     retainLocalData(for: retainedUserId)
     SyncStatusManager.shared.resetInitialSync()

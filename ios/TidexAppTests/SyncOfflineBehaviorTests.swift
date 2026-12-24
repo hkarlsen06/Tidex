@@ -1,4 +1,5 @@
 import SwiftData
+import Synchronization
 import XCTest
 
 @testable import Tidex
@@ -527,6 +528,48 @@ internal final class SyncOfflineBehaviorTests: XCTestCase {
     XCTAssertFalse(canClear)
   }
 
+  // An account change cancels the running sync and then wipes the local store. A page the sync
+  // was applying when the cancel arrived still saves its rows, so the reset has to outlast it.
+
+  internal func testAccountChangeWaitsForTheCancelledSyncToStopWriting() async {
+    let coordinator = SyncCoordinator()
+    let order = EventOrder()
+    let work = Task<SyncResult, Never> {
+      // Runs until the cancel, then finishes the page it was applying.
+      try? await Task.sleep(for: .seconds(600))
+      await Task.detached { try? await Task.sleep(for: .milliseconds(200)) }.value
+      await order.record("previous user's rows saved")
+      return SyncResult(outcome: .cancelled)
+    }
+    coordinator.runningWork.withLock { $0 = work }
+
+    await coordinator.resetForUserChange(waitingUpTo: .seconds(60))
+    await order.record("local store wiped")
+
+    let events = await order.events
+    XCTAssertEqual(events, ["previous user's rows saved", "local store wiped"])
+  }
+
+  internal func testAccountChangeDoesNotHangOnASyncThatIgnoresTheCancel() async {
+    let coordinator = SyncCoordinator()
+    let order = EventOrder()
+    let (release, releaseSignal) = AsyncStream<Void>.makeStream()
+    let work = Task<SyncResult, Never> {
+      // A request that does not return when it is cancelled.
+      await Task.detached { for await _ in release {} }.value
+      await order.record("sync ended")
+      return SyncResult(outcome: .cancelled)
+    }
+    coordinator.runningWork.withLock { $0 = work }
+
+    await coordinator.resetForUserChange(waitingUpTo: .milliseconds(50))
+
+    let events = await order.events
+    XCTAssertEqual(events, [], "The reset returned while the sync was still running")
+    releaseSignal.finish()
+    _ = await work.value
+  }
+
   // MARK: - Never pushed delete
 
   internal func testRetiredNeverPushedShiftIsNoLongerDirty() async throws {
@@ -937,6 +980,14 @@ internal final class SyncOfflineBehaviorTests: XCTestCase {
 
   deinit {
     // Required by SwiftLint for XCTestCase subclasses.
+  }
+}
+
+private actor EventOrder {
+  private(set) var events: [String] = []
+
+  func record(_ event: String) {
+    events.append(event)
   }
 }
 
