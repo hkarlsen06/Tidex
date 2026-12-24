@@ -69,7 +69,8 @@ const bonus = (amount: number, currency: string, taxTreatment: PayAdjustmentRow[
 describe("payout totals by currency", () => {
   test("a payout from a kr job and a $ job keeps 1000 kr and $50 apart", () => {
     const variant = card("$", [snapshot("shop", 125, null), snapshot("cafe", 6.25, null)]);
-    expect(variant.gross).toBe(1050);
+    // The card's own total is the default job's currency, as on the app's Home.
+    expect([variant.currency, variant.gross]).toEqual(["kr", 1000]);
     expect(payoutTotalsByCurrency(variant)).toEqual([
       { currency: "kr", gross: 1000, net: null, tax: null, taxEnabled: false },
       { currency: "$", gross: 50, net: null, tax: null, taxEnabled: false },

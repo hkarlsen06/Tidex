@@ -265,17 +265,41 @@ export function payoutCardVariants(
   input: PayoutCardInput,
   mode: "primary" | "previousPassed" = "primary",
 ): PayoutCardVariant[] {
+  const defaultJobId = input.jobs.find((job) => job.is_default)?.id ?? null;
   // Swift drops a job whose pay adds up to zero across currencies.
-  return buildPayoutCardVariants(input, mode, (variant) => variant.gross !== 0).map((variant) => ({
+  return buildPayoutCardVariants(input, mode, (variant) => variant.gross !== 0).map((built) => {
+    const variant = withMainCurrencyTotals(built, defaultJobId);
+    return { ...variant, breakdowns: variant.breakdowns.map(({ totalsByCurrency: _, ...breakdown }) => breakdown) };
+  });
+}
+
+/**
+ * A combined payout with the totals the Swift card shows: the jobs paid in the default job's
+ * currency, or in the first job's when the default job is not on the payout. Jobs paid in another
+ * currency count only in the breakdowns.
+ */
+function withMainCurrencyTotals(variant: PayoutCardCurrencyVariant, defaultJobId: string | null): PayoutCardCurrencyVariant {
+  const main = variant.breakdowns.find((breakdown) => breakdown.jobId === defaultJobId) ?? variant.breakdowns[0];
+  if (variant.jobIds.length < 2 || main === undefined) return variant;
+  const paid = variant.breakdowns.filter((breakdown) => breakdown.currency === main.currency);
+  const taxEnabled = paid.some((breakdown) => breakdown.taxEnabled);
+  const gross = paid.reduce((sum, breakdown) => sum + breakdown.gross, 0);
+  const net = paid.reduce((sum, breakdown) => sum + (breakdown.net ?? breakdown.gross), 0);
+  return {
     ...variant,
-    breakdowns: variant.breakdowns.map(({ totalsByCurrency: _, ...breakdown }) => breakdown),
-  }));
+    currency: main.currency,
+    gross,
+    net: taxEnabled ? net : null,
+    tax: taxEnabled ? gross - net : null,
+    taxEnabled,
+  };
 }
 
 /**
  * payoutCardVariants with each workplace's totals per currency. A job is paid when any of its
  * currencies has pay, so 1000 kr and a -$1000 correction don't cancel out. Its own gross, net and
- * tax still add the currencies together, as the Swift card does.
+ * tax still add the currencies together, which the Swift card stopped doing for a payout that
+ * combines jobs.
  */
 export function payoutCardVariantsByCurrency(
   input: PayoutCardInput,
@@ -449,8 +473,8 @@ export type PayoutCurrencyTotal = {
 
 /**
  * A payout's totals per currency, in the order of its workplaces. A combined variant's own
- * totals add every workplace together, as the Swift card does, so they are wrong when the
- * currencies differ; show these instead. Amounts are never converted. An adjustment counts in
+ * totals from payoutCardVariantsByCurrency add every workplace together, so they are wrong when
+ * the currencies differ; show these instead. Amounts are never converted. An adjustment counts in
  * its own currency only in a variant from payoutCardVariantsByCurrency.
  */
 export function payoutTotalsByCurrency(variant: PayoutCardVariant | PayoutCardCurrencyVariant): PayoutCurrencyTotal[] {
