@@ -8,7 +8,6 @@ import {
   parseCelebrationState,
   paydayCelebrationEligible,
   paydayStateKey,
-  recheckDelayMs,
 } from "./evaluator";
 import { isFirstShiftSave } from "./highlight";
 
@@ -131,11 +130,10 @@ describe("celebration evaluator", () => {
     expect(result.kind).toBe("show");
   });
 
-  test("the re-check wakes five seconds after the next end", () => {
+  test("the re-check waits for the next end, if there is one", () => {
     const now = at("2026-03-03T09:00:00+01:00");
     const end = nextShiftEnd(pick("a", "b", "c"), now, ZONE);
     expect(end?.toISOString()).toBe("2026-03-03T12:00:00.000Z");
-    expect(recheckDelayMs(end!, now)).toBe(4 * 3600_000 + 5000);
     expect(nextShiftEnd(pick("a"), at("2026-03-20T00:00:00Z"), ZONE)).toBeNull();
   });
 

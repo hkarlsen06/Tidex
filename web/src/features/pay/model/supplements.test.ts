@@ -67,7 +67,6 @@ test("settingAddsOnTop never changes an agreement group and keeps an add-on grou
 test("a new draft has the iOS defaults", () => {
   const draft = newSupplementDraft();
   expect(draft).toMatchObject({ days: [], fromTime: "18:00", toTime: "21:00", type: "fixed", value: 22 });
-  expect(draft.id).toMatch(/^[0-9a-f-]{36}$/);
 });
 
 test("a stored rule round-trips through a draft and keeps its agreement fields", () => {

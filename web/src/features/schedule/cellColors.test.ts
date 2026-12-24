@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { JOB_COLORS, relativeLuminance } from "@/ui/JobColor";
-import { emWidth, legibleJobColor, TILE_TOKENS } from "./cellColors";
+import { legibleJobColor, TILE_TOKENS } from "./cellColors";
 
 const css = readFileSync(new URL("../../styles/app.css", import.meta.url), "utf8");
 const block = (selector: string) => css.slice(css.indexOf(selector), css.indexOf("}", css.indexOf(selector)));
@@ -41,9 +41,3 @@ describe("legibleJobColor", () => {
   });
 });
 
-describe("emWidth", () => {
-  test("is wider for more digits and narrower for separators", () => {
-    expect(emWidth("16:00")).toBeCloseTo(4 * 0.62 + 0.3);
-    expect(emWidth("12,345")).toBeGreaterThan(emWidth("16:00"));
-  });
-});

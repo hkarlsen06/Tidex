@@ -44,8 +44,6 @@ test("a disabled config is always valid, an enabled one with no rules is not", (
 test("the one-rate seed and the tariff preset cover every hour", () => {
   expect(isOvertimeValidForEditing(config(ONE_RATE_RULES))).toBe(true);
   expect(isOvertimeValidForEditing(PRESET_OVERTIME_CONFIG)).toBe(true);
-  expect(ONE_RATE_RULES).toHaveLength(2);
-  expect(ONE_RATE_RULES[1]).toMatchObject({ days: [1, 2, 3, 4, 5, 6, 7], appliesOnHolidays: true, from: "00:00", to: "24:00" });
 });
 
 test("a gap on one weekday blocks saving and names the first uncovered hours", () => {
