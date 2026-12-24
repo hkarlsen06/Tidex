@@ -49,9 +49,11 @@ export function NotificationsScreen() {
   const savePicked = (picked: number) => {
     const current = picker!;
     setPicker(null);
-    const next = withReminder(minutes, picked, current.editing ?? undefined);
+    const replacing = current.editing ?? undefined;
+    const next = withReminder(minutes, picked, replacing);
     if (next.length === minutes.length && next.every((m, i) => m === minutes[i])) return;
-    void persist({ minutes: next, reminders: true });
+    // An earlier save may still be on its way, so the list is built from what it leaves behind.
+    void persist((saved) => ({ minutes: withReminder(saved.minutes, picked, replacing), reminders: true }));
   };
 
   const cancelPicker = () => {
@@ -62,9 +64,12 @@ export function NotificationsScreen() {
   const deletePicked = () => {
     const current = picker!;
     setPicker(null);
-    if (current.editing === null) return;
-    const next = withoutReminder(minutes, current.editing);
-    void persist({ minutes: next, reminders: next.length > 0 });
+    const { editing } = current;
+    if (editing === null) return;
+    void persist((saved) => {
+      const next = withoutReminder(saved.minutes, editing);
+      return { minutes: next, reminders: next.length > 0 };
+    });
   };
 
   return (

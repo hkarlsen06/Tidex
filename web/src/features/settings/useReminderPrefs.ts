@@ -4,9 +4,7 @@ import { useCallback, useRef } from "react";
 import { useNotificationPreferences } from "@/data/reads";
 import { errorMessage } from "@/data/errors";
 import { useViewer } from "@/data/viewer";
-import { DEFAULT_REMINDERS } from "./reminders";
-
-export type Prefs = { reminders: boolean; minutes: number[]; shared: boolean };
+import { changedPrefs, DEFAULT_REMINDERS, type Prefs, type PrefsChange } from "./reminders";
 
 /**
  * The viewer's notification preferences, with the iOS defaults before a first write, and `save`.
@@ -33,12 +31,12 @@ export function useReminderPrefs() {
 
   /** Resolves to an error message, or null when saved. */
   const save = useCallback(
-    (changes: Partial<Prefs>): Promise<string | null> => {
+    (change: PrefsChange): Promise<string | null> => {
       inFlight.current += 1;
       const run = async () => {
         const base = latest.current;
         if (!base) return errorMessage(null);
-        const next = { ...base, ...changes };
+        const next = changedPrefs(base, change);
         try {
           await upsert({
             expected_user_id: viewer.id,
