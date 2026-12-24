@@ -24,7 +24,7 @@ export function buildCsv(report: ShiftReport, locale: string): string {
   ];
 
   const rows = report.shifts.map((shift) => [
-    formatDay(shift.date, locale, { year: "numeric", month: "2-digit", day: "2-digit" }),
+    formatDay(shift.date, locale, { year: "numeric", month: "numeric", day: "numeric" }),
     formatDay(shift.date, locale, { weekday: "short" }),
     shift.jobName,
     shift.startTime,

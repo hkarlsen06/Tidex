@@ -179,7 +179,7 @@ test("CSV export of a month matches the engine's rows and totals", async ({ page
   included.forEach((priced, index) => {
     const [date, day, job, start, end, hours, base, supplement, total] = rows[index];
     const [y, m, d] = priced.shift.shift_date.split("-");
-    expect(date).toBe(`${m}/${d}/${y}`);
+    expect(date).toBe(`${Number(m)}/${Number(d)}/${y}`);
     expect(day).toBe(new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" }).format(new Date(`${priced.shift.shift_date}T00:00:00Z`)));
     expect(job).toBe(jobNames.get(priced.shift.job_id!) ?? "");
     expect([start, end]).toEqual([priced.shift.start_time, priced.shift.end_time]);
@@ -340,7 +340,7 @@ test.describe("in Norwegian", () => {
 
     const csv = (await exportAs(page, /Eksporter til CSV/)).bytes.toString("utf8").trimEnd().split("\n");
     expect(csv[0]).toBe("Dato;Dag;Jobb;Start;Slutt;Timer;Grunnlønn;Tillegg;Total");
-    const [y, m, d] = [month.year, pad(month.month), pad(firstWeekday(month.year, month.month, 1))];
+    const [y, m, d] = [month.year, month.month, firstWeekday(month.year, month.month, 1)];
     expect(csv[1].startsWith(`${d}.${m}.${y};man.;`)).toBe(true);
     expect(csv.at(-1)!.startsWith("Sum;;;;;")).toBe(true);
 
