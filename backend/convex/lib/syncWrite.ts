@@ -115,11 +115,13 @@ export function syncedTable<T extends IdTable>(
     await ctx.db.query(table as IdTable).withIndex("by_uuid", (q) => q.eq("id", id)).unique() as SyncedDoc<T> | null;
 
   // The writes take the user they act for. The app's mutations below pass the viewer, and
-  // the MCP server passes the user its OAuth token names.
+  // the MCP server passes the user its OAuth token names. A caller that writes many rows can
+  // pass its own afterInsert or afterRemove to collect them and run the hook's work once.
   const insertFor = async (
     ctx: MutationCtx,
     userId: string,
     { row: sent, payroll_revision }: { row: Record<string, unknown> & { id: string }; payroll_revision?: string },
+    afterInsert = hooks.afterInsert,
   ) => {
     const existing = await byUuid(ctx, sent.id);
     if (existing !== null) {
@@ -152,7 +154,7 @@ export function syncedTable<T extends IdTable>(
     await hooks.check?.(ctx, doc, null, changed);
     const saved = (await ctx.db.get(await ctx.db.insert(table as IdTable, doc)))! as SyncedDoc<T>;
     await hooks.afterWrite?.(ctx, saved, changed);
-    await hooks.afterInsert?.(ctx, saved);
+    await afterInsert?.(ctx, saved);
     return { status: "ok" as const, row: publicRow(rowForBuild(payroll_revision, saved)) };
   };
 
@@ -197,6 +199,7 @@ export function syncedTable<T extends IdTable>(
     ctx: MutationCtx,
     userId: string,
     args: { id: string; expected_revision: number; payroll_revision?: string },
+    afterRemove = hooks.afterRemove,
   ) => {
     const prev = await byUuid(ctx, args.id);
     if (prev === null || prev.user_id !== userId) return { status: "conflict" as const, row: null };
@@ -209,7 +212,7 @@ export function syncedTable<T extends IdTable>(
     const revision = await nextRevision(ctx);
     await ctx.db.patch(prev._id as Id<IdTable>, { ...hooks.removePatch, deleted_at: now, updated_at: now, revision });
     const saved = (await ctx.db.get(prev._id))! as SyncedDoc<T>;
-    await hooks.afterRemove?.(ctx, saved);
+    await afterRemove?.(ctx, saved);
     return { status: "ok" as const, row: publicRow(rowForBuild(args.payroll_revision, saved)) };
   };
 

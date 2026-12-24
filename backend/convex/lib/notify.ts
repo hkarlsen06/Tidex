@@ -481,14 +481,18 @@ function shiftBatchFields(ownerId: string, changes: ShiftChange[], count: number
 
 /**
  * queue_shift_added_notification. Shifts a user adds within 90 seconds go out as one
- * push per viewer, and each new shift pushes the batch back by 90 seconds.
+ * push per viewer, and each new shift pushes the batch back by 90 seconds. Takes every shift
+ * the mutation added, all of one user's: each viewer's batch grows with every shift, so
+ * reading and saving it per shift ran imports into Convex's limits.
  */
-export async function queueShiftAdded(ctx: MutationCtx, shift: Doc<"user_shifts">) {
-  if (shift.deleted_at !== undefined) return;
-  const from = await sender(ctx, shift.user_id);
+export async function queueShiftsAdded(ctx: MutationCtx, shifts: Doc<"user_shifts">[]) {
+  const added = shifts.filter((s) => s.deleted_at === undefined);
+  if (added.length === 0) return;
+  const ownerId = added[0]!.user_id;
+  const from = await sender(ctx, ownerId);
   const shares = await ctx.db
     .query("shift_shares")
-    .withIndex("by_owner_revision", (q) => q.eq("owner_id", shift.user_id))
+    .withIndex("by_owner_revision", (q) => q.eq("owner_id", ownerId))
     .collect();
   const now = new Date();
   const dueAt = new Date(now.getTime() + 90_000).toISOString();
@@ -496,14 +500,16 @@ export async function queueShiftAdded(ctx: MutationCtx, shift: Doc<"user_shifts"
     await ctx.db
       .query("notifications_outbox")
       .withIndex("by_owner_type_status", (q) =>
-        q.eq("owner_id", shift.user_id).eq("notification_type", "shared_shift_added").eq("status", "pending"),
+        q.eq("owner_id", ownerId).eq("notification_type", "shared_shift_added").eq("status", "pending"),
       )
       .collect()
   ).filter((n) => n.attempts === 0 && !n.retry_destinations && n.due_at > now.toISOString());
-  const blockedIds = await blockedCounterpartIds(ctx, shift.user_id);
+  const blockedIds = await blockedCounterpartIds(ctx, ownerId);
+  const additions = added.map((s): ShiftChange => ({ shift_id: s.id, date: s.shift_date, op: "added" }));
+  let queued = false;
   for (const share of shares) {
     if (
-      share.viewer_id === shift.user_id ||
+      share.viewer_id === ownerId ||
       blockedIds.has(share.viewer_id) ||
       share.hidden ||
       share.muted ||
@@ -517,66 +523,79 @@ export async function queueShiftAdded(ctx: MutationCtx, shift: Doc<"user_shifts"
       .unique();
     if (prefs?.shared_shifts_enabled === false) continue;
     const locale = (await userByUuid(ctx, share.viewer_id))?.locale;
-    const change: ShiftChange = { shift_id: shift.id, date: shift.shift_date, op: "added" };
     const existing = pendingForOwner
       .filter((n) => n.recipient_id === share.viewer_id)
       .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
     const base = {
       type: "shared_shift_added",
-      owner_id: shift.user_id,
+      owner_id: ownerId,
       owner_name: from.name,
-      sender_user_id: shift.user_id,
+      sender_user_id: ownerId,
       sender_name: from.name,
       sender_avatar_url: from.avatarUrl,
     };
     if (existing !== undefined) {
       const payload = existing.data_payload as Record<string, unknown>;
-      let changes = (payload._internal_changes ?? payload.changes ?? []) as ShiftChange[];
+      const changes = (payload._internal_changes ?? payload.changes ?? []) as ShiftChange[];
       const before = Math.max(
         Number(payload.total_change_count) || 0,
         Number(payload.shift_count) || 0,
         changes.length,
       );
-      const duplicate = changes.some((c) => c.shift_id === shift.id);
-      if (!duplicate) changes = [...changes, change];
-      const count = before + (duplicate ? 0 : 1);
+      const known = new Set(changes.map((c) => c.shift_id));
+      const fresh = additions.filter((c) => !known.has(c.shift_id));
+      const count = before + fresh.length;
       await ctx.db.patch(existing._id, {
         due_at: dueAt,
         title: from.name,
         body: shiftAddedBody(locale, count),
-        data_payload: { ...base, ...shiftBatchFields(shift.user_id, changes, count, (payload.shift_dates ?? []) as string[]) },
+        data_payload: {
+          ...base,
+          ...shiftBatchFields(ownerId, [...changes, ...fresh], count, (payload.shift_dates ?? []) as string[]),
+        },
         updated_at: now.toISOString(),
       });
-      await scheduleSender(ctx, dueAt);
-    } else {
-      await enqueue(ctx, {
-        owner_id: shift.user_id,
+      queued = true;
+      continue;
+    }
+    // The first shift names the batch. One whose key is taken was announced before, so the next starts it.
+    for (let i = 0; i < additions.length; i++) {
+      const changes = additions.slice(i);
+      const inserted = await insertPush(ctx, {
+        owner_id: ownerId,
         recipient_id: share.viewer_id,
         notification_type: "shared_shift_added",
         due_at: dueAt,
         title: from.name,
-        body: shiftAddedBody(locale, 1),
-        data_payload: { ...base, ...shiftBatchFields(shift.user_id, [change], 1) },
-        idempotency_key: `shared_shift_added:${shift.user_id}:${share.viewer_id}:${shift.id}`,
+        body: shiftAddedBody(locale, changes.length),
+        data_payload: { ...base, ...shiftBatchFields(ownerId, changes, changes.length) },
+        idempotency_key: `shared_shift_added:${ownerId}:${share.viewer_id}:${changes[0]!.shift_id}`,
       });
+      if (inserted === null) continue;
+      queued = true;
+      break;
     }
   }
+  if (queued) await scheduleSender(ctx, dueAt);
 }
 
-/** cancel_shift_added_notification_for_deleted_shift: takes the shift out of queued batches. */
-export async function cancelShiftAdded(ctx: MutationCtx, shift: Doc<"user_shifts">) {
+/** cancel_shift_added_notification_for_deleted_shift: takes one user's deleted shifts out of queued batches. */
+export async function cancelShiftsAdded(ctx: MutationCtx, shifts: Doc<"user_shifts">[]) {
+  if (shifts.length === 0) return;
+  const ownerId = shifts[0]!.user_id;
+  const removed = new Set(shifts.map((s) => s.id));
   const now = new Date().toISOString();
   for (const status of ["pending", "sending"] as const) {
     for (const n of await ctx.db
       .query("notifications_outbox")
       .withIndex("by_owner_type_status", (q) =>
-        q.eq("owner_id", shift.user_id).eq("notification_type", "shared_shift_added").eq("status", status),
+        q.eq("owner_id", ownerId).eq("notification_type", "shared_shift_added").eq("status", status),
       )
       .collect()) {
       const payload = n.data_payload as Record<string, unknown>;
       const changes = (payload._internal_changes ?? payload.changes ?? []) as ShiftChange[];
-      if (!changes.some((c) => c.shift_id === shift.id)) continue;
-      const remaining = changes.filter((c) => c.shift_id !== shift.id).sort(byDateThenId);
+      const remaining = changes.filter((c) => !removed.has(c.shift_id)).sort(byDateThenId);
+      if (remaining.length === changes.length) continue;
       if (remaining.length === 0) {
         await ctx.db.patch(n._id, {
           status: "skipped",
@@ -598,7 +617,7 @@ export async function cancelShiftAdded(ctx: MutationCtx, shift: Doc<"user_shifts
       const locale = (await userByUuid(ctx, n.recipient_id))?.locale;
       await ctx.db.patch(n._id, {
         body: shiftAddedBody(locale, remaining.length),
-        data_payload: { ...payload, ...shiftBatchFields(shift.user_id, remaining, remaining.length) },
+        data_payload: { ...payload, ...shiftBatchFields(ownerId, remaining, remaining.length) },
         updated_at: now,
       });
     }

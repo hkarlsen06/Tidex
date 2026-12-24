@@ -3,7 +3,7 @@ import type { Doc } from "./_generated/dataModel";
 import { type MutationCtx, mutation } from "./_generated/server";
 import { requireViewer } from "./lib/auth";
 import { canonicalPayPeriodHistoryFix, isPayPeriodHistory, isPaydayHistory } from "./lib/mcp/payPeriod";
-import { cancelShiftAdded } from "./lib/notify";
+import { cancelShiftsAdded } from "./lib/notify";
 import { nextRevision } from "./lib/revision";
 import { byKeys, ownRowsQuery } from "./lib/ownRows";
 import { chars, reject, requireExpectedUser, syncedTable } from "./lib/syncWrite";
@@ -278,7 +278,7 @@ export async function deleteArchivedFor(
       revision: await nextRevision(ctx),
     });
   }
-  for (const shift of history.user_shifts) await cancelShiftAdded(ctx, shift);
+  await cancelShiftsAdded(ctx, history.user_shifts);
   const jobRevision = await nextRevision(ctx);
   await ctx.db.patch(job._id, {
     deleted_at: deletedAt,

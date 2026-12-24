@@ -32,6 +32,7 @@ import {
   storedEndTime,
 } from "./lib/mcp/shiftTimes";
 import * as specs from "./lib/mcp/shifts";
+import { cancelShiftsAdded, queueShiftsAdded } from "./lib/notify";
 import { PAYROLL_REVISION } from "./lib/payrollCompatibility";
 import { scheduleTimeZone } from "./lib/scheduleTimeZone";
 import { overtimeWeekStart } from "./lib/shared/liveActivityPay";
@@ -360,6 +361,7 @@ export const addShifts = internalMutation({
     const rows: ShiftFields[] = [];
     let added = 0;
     let alreadyExisted = 0;
+    const saved: Doc<"user_shifts">[] = [];
 
     for (const draft of args.shifts) {
       const job = await jobForShift(ctx, user.id, draft.job);
@@ -384,13 +386,14 @@ export const addShifts = internalMutation({
           ...(note ? { note } : {}),
         },
         payroll_revision: PAYROLL_REVISION,
-      });
+      }, async (_ctx, shift) => void saved.push(shift));
       const inserted = row as ShiftFields;
       dayShifts.push(inserted);
       existingByDate.set(draft.date, dayShifts);
       added += 1;
       rows.push(inserted);
     }
+    await queueShiftsAdded(ctx, saved);
 
     // Hours and pay as get_schedule gives them for each shift's week, Monday to Sunday, now that
     // the batch is saved: overtime and overlaps depend on the week's other shifts.
@@ -586,16 +589,18 @@ export const deleteShifts = internalMutation({
     }
 
     const deleted: Record<string, unknown>[] = [];
+    const removed: Doc<"user_shifts">[] = [];
 
     for (const prev of oneOffRows) {
       const result = await shiftWrites.remove(ctx, user.id, {
         id: prev.id,
         expected_revision: prev.revision,
         payroll_revision: PAYROLL_REVISION,
-      });
+      }, async (_ctx, shift) => void removed.push(shift));
       if (result.status !== "ok") fail("A shift changed during deletion. Try again.");
       deleted.push(basicShiftOut(result.row as ShiftFields, jobs));
     }
+    await cancelShiftsAdded(ctx, removed);
 
     for (const [recurringId, dates] of recurringSkips.entries()) {
       const seriesRow = await ctx.db
