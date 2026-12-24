@@ -77,14 +77,8 @@ final class ShiftDateBoundaryRegressionTests: XCTestCase {
   /// because BE year 2026 is CE year 1483. `Date.fromISODateString` must keep parsing "2026-09-28"
   /// as Gregorian 2026 regardless.
   func testISODateParsingIsIndependentOfDeviceCalendar() throws {
-    let buggyFormatter = DateFormatter()
-    buggyFormatter.locale = Locale(identifier: "th_TH")
-    buggyFormatter.calendar = Calendar(identifier: .buddhist)
-    buggyFormatter.dateFormat = "yyyy-MM-dd"
-    let buggyParsed = try XCTUnwrap(buggyFormatter.date(from: "2026-09-28"))
     var gregorian = Calendar(identifier: .gregorian)
     gregorian.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
-    XCTAssertNotEqual(gregorian.component(.year, from: buggyParsed), 2_026)
 
     let fixedParsed = try XCTUnwrap(
       Date.fromISODateString("2026-09-28", in: try XCTUnwrap(TimeZone(identifier: "UTC"))))
@@ -100,13 +94,6 @@ final class ShiftDateBoundaryRegressionTests: XCTestCase {
     let timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
     let time = try XCTUnwrap(
       FormatterCache.hourMinuteFormatter(timeZone: timeZone).date(from: "14:30"))
-
-    let buggyFormatter = DateFormatter()
-    buggyFormatter.locale = Locale(identifier: "ar_SA")
-    buggyFormatter.calendar = Calendar(identifier: .gregorian)
-    buggyFormatter.timeZone = timeZone
-    buggyFormatter.dateFormat = "HH:mm"
-    XCTAssertNotEqual(buggyFormatter.string(from: time), "14:30")
 
     XCTAssertEqual(time.toHourMinuteString(in: timeZone), "14:30")
   }

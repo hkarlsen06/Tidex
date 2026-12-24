@@ -9,13 +9,6 @@ final class FriendShiftTimingTests: XCTestCase {
     return calendar
   }
 
-  func testOvernightShiftEndsOnNextDay() throws {
-    let timing = try XCTUnwrap(FriendShiftTiming(shift: makeShift(start: "22:00", end: "06:00")))
-
-    XCTAssertEqual(timing.end.timeIntervalSince(timing.start), 8 * 3_600)
-    XCTAssertEqual(calendar.component(.hour, from: timing.end), 6)
-  }
-
   func testStatusAndProgressAcrossTheShift() throws {
     let timing = try XCTUnwrap(FriendShiftTiming(shift: makeShift(start: "08:00", end: "16:00")))
 

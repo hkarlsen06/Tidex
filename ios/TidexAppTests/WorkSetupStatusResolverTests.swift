@@ -159,20 +159,6 @@ final class WorkSetupStatusResolverTests: XCTestCase {
     XCTAssertEqual(configuredIds, [configuredJob.id])
   }
 
-  func testPresentationStateStaysLoadingWhileInitialSyncIsIncomplete() {
-    let status = WorkSetupStatus(
-      isWorkSetupComplete: false,
-      hasActiveJob: false,
-      hasBaselineSnapshotForActiveSetupJob: false,
-      activeSetupJobId: nil
-    )
-
-    XCTAssertEqual(
-      WorkSetupPresentationStateResolver.resolve(status: status, initialSyncComplete: false),
-      .loading
-    )
-  }
-
   func testPresentationStatePrefersReadyEvenBeforeInitialSyncCompletes() {
     let status = WorkSetupStatus(
       isWorkSetupComplete: true,

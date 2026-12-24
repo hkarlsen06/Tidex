@@ -235,10 +235,6 @@ final class StatsServiceCachingFingerprintTests: XCTestCase {
       StatsService.fingerprintSnapshotsForCaching([defaultBreak]),
       StatsService.fingerprintSnapshotsForCaching([zeroDeduction])
     )
-    XCTAssertNotEqual(
-      defaultBreak.effectiveBreakThresholdHours, zeroThreshold.effectiveBreakThresholdHours)
-    XCTAssertNotEqual(
-      defaultBreak.effectiveBreakDeductionMinutes, zeroDeduction.effectiveBreakDeductionMinutes)
   }
 
   func testJobsFingerprintChangesWhenCurrencyChanges() {

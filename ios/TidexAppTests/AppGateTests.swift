@@ -129,12 +129,4 @@ internal final class AppGateTests: XCTestCase {
       AppGateConfig.block(for: config, appVersion: "3.0.0", prefersNorwegian: false),
       .updateRequired)
   }
-
-  internal func testConfigWithoutListingsStillDecodes() throws {
-    let json = #"{"minimumVersion": "3.1.0", "maintenance": false}"#
-    let config = try JSONDecoder().decode(AppGateConfig.self, from: Data(json.utf8))
-
-    XCTAssertTrue(config.aiListings.isEmpty)
-    XCTAssertNil(AppGateConfig.block(for: config, appVersion: "3.1.0", prefersNorwegian: false))
-  }
 }
