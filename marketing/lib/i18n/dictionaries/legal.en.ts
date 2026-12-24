@@ -177,7 +177,7 @@ export const legalEn = {
     },
     title: 'Privacy policy',
     lastUpdatedLabel: 'Last updated',
-    lastUpdatedDate: '2026-12-10',
+    lastUpdatedDate: '2026-12-24',
     dateLocale: 'en-US',
     sections: [
       {
@@ -245,14 +245,6 @@ export const legalEn = {
             text: 'Hosting provider. Gigahost rents us the servers in Norway where your data is stored. Read their {link}.',
             link: {
               href: 'https://gigahost.no/en/personvern',
-              text: 'privacy policy',
-            },
-          },
-          {
-            boldLabel: 'one.com:',
-            text: 'Our previous hosting provider. A copy of your data stays on the server we rented from one.com in Germany until 24 December 2026, when we delete it. Read their {link}.',
-            link: {
-              href: 'https://www.one.com/en-gb/legal/privacy/',
               text: 'privacy policy',
             },
           },

@@ -177,7 +177,7 @@ export const legalNo = {
     },
     title: 'Personvernerklæring',
     lastUpdatedLabel: 'Sist oppdatert',
-    lastUpdatedDate: '2026-12-10',
+    lastUpdatedDate: '2026-12-24',
     dateLocale: 'nb-NO',
     sections: [
       {
@@ -245,14 +245,6 @@ export const legalNo = {
             text: 'Serverleverandør. Gigahost leier ut serverne i Norge der dataene dine lagres. Les deres {link}.',
             link: {
               href: 'https://gigahost.no/personvern',
-              text: 'personvernerklæring',
-            },
-          },
-          {
-            boldLabel: 'one.com:',
-            text: 'Vår tidligere serverleverandør. En kopi av dataene dine blir liggende på serveren vi leide av one.com i Tyskland til 24. desember 2026, da vi sletter den. Les deres {link}.',
-            link: {
-              href: 'https://www.one.com/en-gb/legal/privacy/',
               text: 'personvernerklæring',
             },
           },
