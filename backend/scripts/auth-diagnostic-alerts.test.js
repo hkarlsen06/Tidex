@@ -227,6 +227,6 @@ test("debug and expected sign-out events remain quiet", async () => {
   await recordAuthEvent._handler(ctx, {
     event_type: "signed_out_received", severity: "warning", metadata: { is_expected_sign_out: true },
   });
-  expect(ctx.tables.auth_diagnostic_events).toHaveLength(3);
+  expect(ctx.tables.auth_diagnostic_events).toHaveLength(2);
   expect(ctx.tables.notifications_outbox).toHaveLength(0);
 });

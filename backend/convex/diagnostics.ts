@@ -90,6 +90,8 @@ export const recordAuthEvent = mutation({
     metadata: v.optional(v.record(v.string(), v.any())),
   },
   handler: async (ctx, args) => {
+    // Older apps still send debug events. No alert or statistic uses them, so accept and drop them.
+    if (args.severity === "debug") return { success: true };
     let metadata: Record<string, unknown> = args.metadata ?? {};
     if (JSON.stringify(metadata).length > 4096) reject("invalid", "Diagnostic metadata is too large");
     const viewer = await getViewer(ctx);
