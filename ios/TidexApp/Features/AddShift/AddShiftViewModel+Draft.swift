@@ -131,6 +131,14 @@ extension AddShiftViewModel {
   /// The calendar opens on the month the other tabs showed. Restored dates in another month
   /// would be saved without ever being seen, so the calendar opens on the earliest of them.
   private func showMonthOfEarliestRestoredDate() {
+    if mode == .events, pendingDeepLinkMode == .single {
+      // Add was opened to record a shift in the month on screen. Switching modes selects the
+      // drafted event's date, so clear it and stay on that month.
+      mode = .single
+      selectedDates = []
+      return
+    }
+
     let earliest: Date?
     switch mode {
     case .single:

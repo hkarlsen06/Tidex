@@ -276,6 +276,29 @@ final class AddShiftSubmissionTests: XCTestCase {
     XCTAssertEqual([restored.displayYear, restored.displayMonthNumber], [2_027, 2])
   }
 
+  func testAddingAShiftIgnoresTheDateOfADraftedEvent() throws {
+    let (first, defaults) = try makeModel()
+    let shown = (year: first.displayYear, month: first.displayMonthNumber)
+    defer {
+      first.clearDraft()
+      first.monthContext.navigateTo(year: shown.year, month: shown.month)
+    }
+    first.mode = .events
+    first.eventDate = try XCTUnwrap(Date.fromISODateString("2027-02-20"))
+    first.saveDraft()
+
+    // "Add shift" in an empty month asks for a single shift and names no date.
+    let opened = AddShiftViewModel(draftDefaults: defaults)
+    defer { opened.clearDraft() }
+    opened.monthContext.navigateTo(year: 2_025, month: 12)
+    opened.applyDeepLink(mode: .single, date: nil)
+    opened.loadDraft()
+
+    XCTAssertEqual(opened.mode, .single)
+    XCTAssertEqual(opened.selectedDates, [])
+    XCTAssertEqual([opened.displayYear, opened.displayMonthNumber], [2_025, 12])
+  }
+
   func testPaymentNamesMatchWholeWordsAndKeepRealEmployerNamesPossible() {
     XCTAssertTrue(AddShiftViewModel.hasPaymentLikeName("NAV"))
     XCTAssertTrue(AddShiftViewModel.hasPaymentLikeName("Quarterly bonuses"))
