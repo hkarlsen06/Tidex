@@ -947,6 +947,44 @@ internal final class SyncOfflineBehaviorTests: XCTestCase {
     XCTAssertEqual(stored.shiftReminderMinutesArray, [60])
   }
 
+  internal func testChangingOnlySmartNotificationsLeavesThePreferencesInSync() throws {
+    let context = ModelContext(try makeContainer())
+    let preferences = LocalNotificationPreferences.defaults(for: userId)
+    context.insert(preferences)
+    try context.save()
+    let editedAt = preferences.localUpdatedAt
+
+    let edit = preferences.applyLocalEdit(smartNotificationsEnabled: false)
+    try context.save()
+
+    XCTAssertEqual(edit, .deviceOnly)
+    XCTAssertEqual(preferences.syncStatus, .clean, "The server holds no smart notifications")
+    XCTAssertEqual(preferences.localUpdatedAt, editedAt)
+    // Still clean, the row takes a change made on the web and keeps the phone's own setting.
+    try NotificationPreferencesRepository.applyServerRow(
+      serverPreferences(sharedShiftsEnabled: false, reminderMinutes: [60]),
+      serverUpdatedAt: Date(), in: context)
+    let stored = try storedPreferences(in: context)
+    XCTAssertFalse(stored.sharedShiftsEnabled)
+    XCTAssertEqual(stored.shiftReminderMinutesArray, [60])
+    XCTAssertEqual(stored.smartNotificationsEnabled, false)
+  }
+
+  internal func testChangingASyncedPreferenceWithSmartNotificationsMarksThemUnsent() throws {
+    let context = ModelContext(try makeContainer())
+    let preferences = LocalNotificationPreferences.defaults(for: userId)
+    context.insert(preferences)
+    try context.save()
+
+    let edit = preferences.applyLocalEdit(
+      sharedShiftsEnabled: false, smartNotificationsEnabled: false)
+
+    XCTAssertEqual(edit, .synced)
+    XCTAssertEqual(preferences.syncStatus, .dirty)
+    XCTAssertFalse(preferences.sharedShiftsEnabled)
+    XCTAssertEqual(preferences.smartNotificationsEnabled, false)
+  }
+
   internal func testNotificationPreferencesPullStartsOverOnceForAPhoneThatMissedAChange()
     async throws
   {

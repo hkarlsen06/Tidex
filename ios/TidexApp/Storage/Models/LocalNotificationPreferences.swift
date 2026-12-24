@@ -147,6 +147,51 @@ extension LocalNotificationPreferences {
     self.serverUpdatedAt = serverUpdatedAt
   }
 
+  /// What an edit on this phone changed.
+  enum LocalEdit {
+    case nothing
+    /// Only smart notifications, which are a setting of this phone and never reach the server.
+    case deviceOnly
+    /// A setting the server holds, so the row is now unsent.
+    case synced
+  }
+
+  /// Applies an edit made on this phone. A nil argument leaves that setting as it is.
+  ///
+  /// A change of only smart notifications keeps the row clean. Marked as unsent, the row would
+  /// stop taking pulled changes, and its push would send this phone's copy of the other settings
+  /// over a change made elsewhere.
+  func applyLocalEdit(
+    remindersEnabled: Bool? = nil,
+    reminderMinutes: [Int]? = nil,
+    sharedShiftsEnabled: Bool? = nil,
+    smartNotificationsEnabled: Bool? = nil
+  ) -> LocalEdit {
+    var edit = LocalEdit.nothing
+    if let smartNotificationsEnabled,
+      smartNotificationsEnabled != (self.smartNotificationsEnabled ?? true)
+    {
+      self.smartNotificationsEnabled = smartNotificationsEnabled
+      edit = .deviceOnly
+    }
+    if let remindersEnabled, remindersEnabled != shiftRemindersEnabled {
+      shiftRemindersEnabled = remindersEnabled
+      edit = .synced
+    }
+    if let reminderMinutes, reminderMinutes != shiftReminderMinutesArray {
+      shiftReminderMinutesArray = reminderMinutes
+      edit = .synced
+    }
+    if let sharedShiftsEnabled, sharedShiftsEnabled != self.sharedShiftsEnabled {
+      self.sharedShiftsEnabled = sharedShiftsEnabled
+      edit = .synced
+    }
+    if edit == .synced {
+      markDirty()
+    }
+    return edit
+  }
+
   /// Mark as dirty after local modification
   func markDirty() {
     syncStatus = .dirty

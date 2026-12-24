@@ -137,40 +137,13 @@ final class NotificationPreferencesRepository {
   ) -> LocalNotificationPreferences? {
     let preferences = getOrCreatePreferences(for: userId)
 
-    var hasChanges = false
+    let edit = preferences.applyLocalEdit(
+      remindersEnabled: remindersEnabled,
+      reminderMinutes: reminderMinutes,
+      sharedShiftsEnabled: sharedShiftsEnabled,
+      smartNotificationsEnabled: smartNotificationsEnabled)
 
-    if let remindersEnabled,
-      remindersEnabled != preferences.shiftRemindersEnabled
-    {
-      preferences.shiftRemindersEnabled = remindersEnabled
-      hasChanges = true
-    }
-
-    if let reminderMinutes,
-      reminderMinutes != preferences.shiftReminderMinutesArray
-    {
-      preferences.shiftReminderMinutesArray = reminderMinutes
-      hasChanges = true
-    }
-
-    if let sharedShiftsEnabled,
-      sharedShiftsEnabled != preferences.sharedShiftsEnabled
-    {
-      preferences.sharedShiftsEnabled = sharedShiftsEnabled
-      hasChanges = true
-    }
-
-    let currentSmartEnabled = preferences.smartNotificationsEnabled ?? true
-    if let smartNotificationsEnabled,
-      smartNotificationsEnabled != currentSmartEnabled
-    {
-      preferences.smartNotificationsEnabled = smartNotificationsEnabled
-      hasChanges = true
-    }
-
-    if hasChanges {
-      preferences.markDirty()
-
+    if edit != .nothing {
       // Use the context that contains the preferences object
       guard let context = preferences.modelContext else {
         logger.error("Preferences object has no model context")
@@ -181,8 +154,10 @@ final class NotificationPreferencesRepository {
         try context.save()
         logger.info("Updated notification preferences for user: \(userId)")
 
-        // Trigger sync to upload immediately
-        triggerSync(userId: userId)
+        // Smart notifications stay on this phone, so only a synced setting needs an upload.
+        if edit == .synced {
+          triggerSync(userId: userId)
+        }
       } catch {
         logger.error("Failed to save notification preferences: \(error.localizedDescription)")
         return nil
