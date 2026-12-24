@@ -105,16 +105,21 @@ export const purgeEndedSessions = internalMutation({
   },
 });
 
-export const purgeExchangedTokens = internalMutation({
+/**
+ * One-off: clears what only the retired Supabase sign-in used, so the next deploy can drop it
+ * from the schema. Run it with `convex run` until it returns 0.
+ */
+export const clearSupabaseSignIn = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const expired = await ctx.db
-      .query("exchanged_gotrue_tokens")
-      .withIndex("by_expiry", (q) => q.lte("expires_at", Date.now()))
+    const users = await ctx.db
+      .query("users")
+      .withIndex("by_supabase_user_id", (q) => q.gt("supabase_user_id", undefined))
       .take(BATCH);
-    if ((await deleteAll(ctx, expired.map((r) => r._id))) >= BATCH) {
-      await ctx.scheduler.runAfter(0, internal.maintenance.purgeExchangedTokens, {});
-    }
+    for (const u of users) await ctx.db.patch(u._id, { supabase_user_id: undefined, legacy_sessions_ended_at: undefined });
+    const tokens = await ctx.db.query("exchanged_gotrue_tokens").take(BATCH);
+    const impersonations = await ctx.db.query("legacy_impersonation_sessions").take(BATCH);
+    return users.length + (await deleteAll(ctx, [...tokens, ...impersonations].map((r) => r._id)));
   },
 });
 

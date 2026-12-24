@@ -640,9 +640,8 @@ function apnsCredentials(environment: ApnsEnvironment) {
 
 /**
  * Who this deployment may push to, from APNS_RECIPIENTS: "all", or user ids separated by
- * commas for testing on your own phone. Unset sends nothing. The dev deployment and the
- * production rehearsal hold copies of real device tokens while Supabase still sends the real
- * pushes, so keep it unset or a test list there. Cutover night sets "all" on production.
+ * commas for testing on your own phone. Unset sends nothing. Production has "all". The dev
+ * deployment holds copies of real device tokens, so keep it unset or a test list there.
  */
 export function allowedRecipients(): "all" | Set<string> {
   const value = process.env.APNS_RECIPIENTS?.trim() ?? "";

@@ -2,8 +2,6 @@ import { generateVirtualShiftsForMonth } from "../shared/recurring/utils";
 import { compareISODate, monthsBetweenInclusive } from "./date";
 import type { CalendarRecurringShiftRow, CalendarShiftRow, FeedWindow, ProjectedRecurringShift } from "./types";
 
-// projectRecurringShifts from supabase/functions/calendar-feed/data.ts, unchanged.
-
 export function projectRecurringShifts(
   recurringShifts: CalendarRecurringShiftRow[],
   window: FeedWindow,

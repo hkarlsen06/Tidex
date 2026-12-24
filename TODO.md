@@ -33,15 +33,6 @@ stable. See [the runtime procedure](backend/ops/convex-runtime/README.md), which
 Each was accepted as lower risk when the migration finished.
 
 - [ ] A Clerk alias user, created when Google or Apple sign-in can't link by email, keeps its own password, email and sessions. Changing the password or the email, or signing out everywhere, doesn't reach it.
-- [x] `sessionExchange.exchange` claims each verified GoTrue access token once
-  before requesting a Clerk ticket. Deploy `exchanged_gotrue_tokens`, both indexes,
-  the exchange and the daily expiry purge together. No backfill is possible for
-  earlier exchanges. An unexpired token first used before rollout can still be
-  exchanged once after rollout.
-  - iOS 3.1.0 through current can resend the same body on HTTP 401. A replay gets
-    a message without an error code so `LegacySessionExchange` keeps the stored
-    session. `AppCoordinator` retries after 15 seconds on the login screen and
-    the next attempt refreshes GoTrue before requesting another ticket.
 - [ ] The app holds an impersonation's expiry only in memory. When the app reopens offline, the impersonation outlives its expiry.
 - [x] Self-service deletion now snapshots Clerk identities in the transaction
   that starts deletion. Apple and Google sign-ins cannot link to a user with a

@@ -1,6 +1,6 @@
 # Web app parity with iOS
 
-This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`ios/`) as of 2026-12-05. It covers every screen and flow a user or admin reaches on iOS, push delivery, and the council's launch checklist. Out of scope are the Assistant, Siri and App Intents, widgets, Spotlight, Live Activities, App Store review prompts, iOS debug settings, the storage-unavailable screen and the legacy GoTrue session exchange. A note that starts with "Low gap" or "Medium gap" marks a row listed again under [Known gaps](#known-gaps). "Logged 05:10" points to the row of [decisions.tsv](decisions.tsv) whose ts holds that time.
+This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`ios/`) as of 2026-12-05. It covers every screen and flow a user or admin reaches on iOS, push delivery, and the council's launch checklist. Out of scope are the Assistant, Siri and App Intents, widgets, Spotlight, Live Activities, App Store review prompts, iOS debug settings and the storage-unavailable screen. A note that starts with "Low gap" or "Medium gap" marks a row listed again under [Known gaps](#known-gaps). "Logged 05:10" points to the row of [decisions.tsv](decisions.tsv) whose ts holds that time.
 
 ## Sign-in and terms
 
@@ -30,7 +30,7 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Loading screen while Clerk and the Tidex user resolve | Same as iOS | |
 | Sign out | Differs | Low gap. Sign-out clears device state, keeps the pre-auth flag and removes the push subscription on both. The web keeps the currency picked before sign-in, which iOS clears, and forgets a dismissed Connect AI card, which iOS keeps for the next account. |
 | App language for push text, app activity | Differs | The web never calls appActivity:record and sends users:setLocale once per language per device, logged 01:24 and 01:57. |
-| Storage-unavailable screen, legacy GoTrue session exchange | Out of scope | The web keeps no local store and has no GoTrue sessions. |
+| Storage-unavailable screen | Out of scope | The web keeps no local store. |
 | Tabs and startup tab | Same as iOS | The web shows a sidebar from 768 px and a floating tab bar capsule below. |
 | Profile tab avatar, Friends unread badge | Same as iOS | The web caps the badge at 99+. |
 | Re-tap the open tab | Same as iOS | |

@@ -71,10 +71,7 @@ export type RecurringVirtualShift = {
   earnings?: number;
 };
 
-/**
- * Database row shape for recurring_shifts table
- * Maps to the Supabase table schema
- */
+/** Database row shape for the recurring_shifts table */
 export type RecurringShiftRow = {
   id: string;
   user_id: string;

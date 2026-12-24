@@ -9,7 +9,7 @@ const cut = (value: string | undefined, max: number) => value?.slice(0, max);
 
 /**
  * Port of record_app_activity. The app calls it each time it comes to the foreground, and
- * right after a sign-in with `signed_in`, which GoTrue's last_sign_in_at used to cover.
+ * right after a sign-in with `signed_in`.
  */
 export const record = mutation({
   args: {

@@ -104,7 +104,7 @@ export const linkOrCreate = internalMutation({
       // A new provider login is absent from the job's Clerk id snapshot.
       if (deletions.some((job) => job.user_id === user.id)) throw deleting();
       if (user.clerk_user_id === undefined) {
-        // Phone-only GoTrue users got no Clerk user at import.
+        // Phone-only users got no Clerk user at import.
         await ctx.db.patch(user._id, {
           clerk_user_id: args.clerk_user_id,
           revision: await nextRevision(ctx),
@@ -150,8 +150,8 @@ export const linkOrCreate = internalMutation({
 });
 
 /**
- * The app's language, for push text. GoTrue kept it in user metadata. The app sends
- * it after sign-in and when the user changes language.
+ * The app's language, for push text. The app sends it after sign-in and when the user
+ * changes language.
  */
 export const setLocale = mutation({
   args: { locale: v.string() },
@@ -161,23 +161,6 @@ export const setLocale = mutation({
     const value = locale.trim().slice(0, 32);
     if (value !== "" && value !== actor.locale) {
       await ctx.db.patch(actor._id, { locale: value, revision: await nextRevision(ctx) });
-    }
-    return null;
-  },
-});
-
-/**
- * Log out everywhere calls this before it ends the Clerk sessions. A device that still holds
- * a GoTrue session could otherwise trade it for a new Clerk session. GoTrue signs a new
- * token on every refresh, so no time on the token tells an old session from a new one, and
- * the exchange refuses them all. Marks the signed-in user, also during impersonation.
- */
-export const endLegacySessions = mutation({
-  args: {},
-  handler: async (ctx) => {
-    const { actor } = await requireViewer(ctx);
-    if (actor.supabase_user_id !== undefined && actor.legacy_sessions_ended_at === undefined) {
-      await ctx.db.patch(actor._id, { legacy_sessions_ended_at: new Date().toISOString(), revision: await nextRevision(ctx) });
     }
     return null;
   },

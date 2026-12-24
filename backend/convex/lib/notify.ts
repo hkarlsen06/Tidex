@@ -727,7 +727,7 @@ export async function queueAbuseReport(ctx: MutationCtx, report: Doc<"abuse_repo
   }
 }
 
-// Hjalmar's account, as in the Postgres trigger. Users keep their Supabase uuid.
+// Hjalmar's account.
 const DIAGNOSTIC_ALERT_USER_ID = "032d8c2a-9af6-4777-99f0-24e2c4058bf3";
 const DIAGNOSTIC_ALERT_COOLDOWN_MS = 15 * 60_000;
 const SESSION_ATTEMPT_MS = 20_000;

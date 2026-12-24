@@ -21,10 +21,8 @@ import { publicRow } from "./lib/syncWrite";
 import { literals } from "./lib/validators";
 import { softDeleteMessage } from "./messages";
 
-// Ports of the admin_*_api functions in supabase/sql/functions/admin/mobile_admin_api.sql
-// and the admin-user-ban and admin-user-role Edge Functions. The JSON keys match, so the
-// app's admin screens decode them unchanged. Postgres also required a TOTP-verified
-// session (aal2). N+1 has no TOTP, so the admin role is the check.
+// The functions behind the app's admin screens, which decode their JSON keys. The admin
+// role is the check.
 //
 // ponytail: the stats and user list read whole tables in one query. The largest,
 // user_shifts, had 3,283 rows in October 2026. Move them to a paginating action when a
@@ -126,8 +124,7 @@ async function avatarOf(ctx: QueryCtx, user: Doc<"users"> | null) {
 }
 
 /**
- * internal.admin_user_last_active: the last recorded app open, else the last sign-in.
- * GoTrue's session refreshes have no Convex equivalent.
+ * The last recorded app open, else the last sign-in.
  */
 async function lastActiveByUser(ctx: QueryCtx) {
   const activity = new Map((await ctx.db.query("user_app_activity").collect()).map((a) => [a.user_id, a.last_active_at]));
@@ -1474,7 +1471,7 @@ export const setAdmin = mutation({
 });
 
 /**
- * Gives an imported user without a Clerk user, such as a phone-only GoTrue account, a
+ * Gives an imported user without a Clerk user, such as a phone-only account, a
  * Clerk user: one made by hand in Clerk, or the one behind an account they made after
  * cutover, which is then deleted. The old uuid stays, so shifts, shares and threads need
  * no rewriting. Run by hand:
