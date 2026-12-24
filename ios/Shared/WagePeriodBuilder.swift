@@ -116,13 +116,23 @@ struct WagePeriodBuilder {
   ) -> Bool {
     if let required = rule.shiftStartDates, !required.contains(shiftDate ?? "") { return false }
     if let shiftDate, rule.excludedShiftStartDates?.contains(shiftDate) == true { return false }
-    guard let shiftDate, let date = isoDateFormatter.date(from: shiftDate) else {
+    guard rule.dates != nil || rule.excludedDates != nil else { return true }
+    guard let shiftDate, let iso = isoDate(shiftDate, addingDays: dayOffset) else {
       return rule.dates == nil
     }
-    let shifted = date.addingTimeInterval(Double(dayOffset * 24 * 60 * 60))
-    let iso = String(shifted.ISO8601Format().prefix(10))
     if let dates = rule.dates, !dates.contains(iso) { return false }
     return !(rule.excludedDates?.contains(iso) ?? false)
+  }
+
+  /// The formatter reads only text that `PayrollDayCalendar` does not, so an odd saved date keeps
+  /// the pay it has.
+  private static func isoDate(_ date: String, addingDays days: Int) -> String? {
+    if let day = PayrollDayCalendar.dayNumber(ofISODate: date) {
+      return PayrollDayCalendar.isoDate(ofDayNumber: day + days)
+    }
+    guard let parsed = isoDateFormatter.date(from: date) else { return nil }
+    let shifted = parsed.addingTimeInterval(Double(days * 24 * 60 * 60))
+    return String(shifted.ISO8601Format().prefix(10))
   }
 
   private static var isoDateFormatter: ISO8601DateFormatter {

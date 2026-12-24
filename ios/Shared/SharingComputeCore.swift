@@ -470,7 +470,7 @@ enum SharingComputeCore {
     let taxEnabled = mode == .hidden ? false : (taxSnapshot?.effectiveTaxEnabled ?? false)
     let job = effectiveJobId.flatMap { context.jobsById[$0] }
     let halfTaxMonth = job.map(\.halfTaxMonth) ?? context.fallbackHalfTaxMonth
-    let payoutMonth = dateFromISO(payoutDate).map { sharingCalendar.component(.month, from: $0) }
+    let payoutMonth = monthFromISO(payoutDate)
     let savedTaxPercentage = taxSnapshot?.effectiveTaxPercentage ?? 0
     let clampedTaxPercentage =
       savedTaxPercentage.isFinite ? min(max(savedTaxPercentage, 0), 100) : 0
@@ -1398,7 +1398,29 @@ enum SharingComputeCore {
 
   // MARK: - Date + Time Helpers
 
+  /// The date's day number and the zone's offset that day. Nil when `dateFromISO` has to read the
+  /// date, so that its pay stays as it was: text that is not a plain date, a time zone that changed
+  /// since the formatter was made, and a day when the clock changes, because some zones skip
+  /// midnight then.
+  private static func civilDay(_ dateString: String) -> (number: Int, utcOffset: Int)? {
+    guard let day = PayrollDayCalendar.dayNumber(ofISODate: dateString),
+      let zone = isoDateFormatter.timeZone, zone == .current, zone == sharingCalendar.timeZone
+    else { return nil }
+    // Zones run from UTC-12 to UTC+14, so local midnight falls inside these hours.
+    let utcMidnight = Date(timeIntervalSince1970: Double(day) * 86_400)
+    let utcOffset = zone.secondsFromGMT(for: utcMidnight.addingTimeInterval(-15 * 3_600))
+    guard utcOffset == zone.secondsFromGMT(for: utcMidnight.addingTimeInterval(13 * 3_600))
+    else { return nil }
+    return (day, utcOffset)
+  }
+
+  private static func monthFromISO(_ dateString: String) -> Int? {
+    if civilDay(dateString) != nil { return Int(dateString.dropFirst(5).prefix(2)) }
+    return dateFromISO(dateString).map { sharingCalendar.component(.month, from: $0) }
+  }
+
   private static func weekdayFromISO(_ dateString: String) -> Int {
+    if let day = civilDay(dateString) { return PayrollDayCalendar.weekday(ofDayNumber: day.number) }
     guard let date = dateFromISO(dateString) else { return 1 }
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = .current
@@ -1411,6 +1433,13 @@ enum SharingComputeCore {
   }
 
   private static func daysBetween(_ from: String, _ to: String) -> Int {
+    // A zone that moved across the date line, as Samoa did in 2011, skipped a date. The calendar
+    // below leaves that date out of the count.
+    if let fromDay = civilDay(from), let toDay = civilDay(to),
+      abs(toDay.utcOffset - fromDay.utcOffset) < 12 * 3_600
+    {
+      return toDay.number - fromDay.number
+    }
     guard let fromDate = dateFromISO(from),
       let toDate = dateFromISO(to)
     else {
@@ -1562,6 +1591,50 @@ struct PayrollDayCalendar {
     calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
     return calendar
   }()
+
+  /// Days from 1970-01-01 to a real YYYY-MM-DD date in the years 1970 to 2199, or nil for any
+  /// other text.
+  static func dayNumber(ofISODate dateString: String) -> Int? {
+    var text = dateString
+    let digits = text.withUTF8 { bytes -> [Int]? in
+      guard bytes.count == 10, bytes[4] == 45, bytes[7] == 45 else { return nil }
+      let values = [0, 1, 2, 3, 5, 6, 8, 9].map { Int(bytes[$0]) - 48 }
+      return values.allSatisfy((0...9).contains) ? values : nil
+    }
+    guard let digits else { return nil }
+    let year = digits[0] * 1_000 + digits[1] * 100 + digits[2] * 10 + digits[3]
+    let month = digits[4] * 10 + digits[5]
+    let day = digits[6] * 10 + digits[7]
+    guard (1_970...2_199).contains(year), (1...12).contains(month), day >= 1 else { return nil }
+    let isLeap = year.isMultiple(of: 4) && (!year.isMultiple(of: 100) || year.isMultiple(of: 400))
+    let monthLength = month == 2 ? (isLeap ? 29 : 28) : [4, 6, 9, 11].contains(month) ? 30 : 31
+    guard day <= monthLength else { return nil }
+    // Years start in March here, so a leap day is the last day of its year.
+    let marchYear = month > 2 ? year : year - 1
+    let dayOfYear = (153 * ((month + 9) % 12) + 2) / 5 + day - 1
+    return marchYear * 365 + marchYear / 4 - marchYear / 100 + marchYear / 400 + dayOfYear - 719_468
+  }
+
+  /// The YYYY-MM-DD date of a day number near those `dayNumber(ofISODate:)` returns.
+  static func isoDate(ofDayNumber dayNumber: Int) -> String {
+    let days = dayNumber + 719_468
+    let era = days / 146_097
+    let dayOfEra = days % 146_097
+    let yearOfEra =
+      (dayOfEra - dayOfEra / 1_460 + dayOfEra / 36_524 - dayOfEra / 146_096) / 365
+    let dayOfYear = dayOfEra - (365 * yearOfEra + yearOfEra / 4 - yearOfEra / 100)
+    let marchMonth = (5 * dayOfYear + 2) / 153
+    let day = dayOfYear - (153 * marchMonth + 2) / 5 + 1
+    let month = marchMonth < 10 ? marchMonth + 3 : marchMonth - 9
+    let year = era * 400 + yearOfEra + (month <= 2 ? 1 : 0)
+    func padded(_ value: Int) -> String { value < 10 ? "0\(value)" : "\(value)" }
+    return "\(year)-\(padded(month))-\(padded(day))"
+  }
+
+  /// 1 is Monday and 7 is Sunday. 1970-01-01 was a Thursday.
+  static func weekday(ofDayNumber dayNumber: Int) -> Int {
+    (dayNumber % 7 + 10) % 7 + 1
+  }
 
   /// Midnight of a YYYY-MM-DD date, or nil for text that is not a real date.
   func dayStart(ofISODate dateString: String) -> Date? {
