@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { insertRow, onlyChanges, updateRow } from "./changes";
+import { insertRow, onlyChanges, removeRow, updateRow } from "./changes";
 
 const shift = { id: "s1", revision: 4, note: "Opening", start_time: "08:00", end_time: "16:00", custom_pause_windows: [{ a: 1 }] };
 
@@ -113,5 +113,24 @@ describe("an insert that resends an earlier try's id", () => {
     await insertRow(monday as never, remote.send as never, keep);
     expect((await insertRow({ ...monday, id: kept } as never, remote.send as never, keep)).status).toBe("exists");
     expect(remote.live()).toEqual(["2026-12-07"]);
+  });
+});
+
+describe("a write to a row another device deleted", () => {
+  const deleted = { id: "s1", revision: 9, deleted_at: "2026-12-01T10:00:00Z" };
+  const send = async () => ({ status: "conflict" as const, row: deleted as never });
+
+  test("an update reads as a row that is gone, so there is nothing to keep mine over", async () => {
+    expect(await updateRow(shift, undefined, { note: "x" }, undefined, undefined, send)).toEqual({ status: "conflict", row: null });
+  });
+
+  test("a delete seen only on the retry reads as gone too", async () => {
+    const replies = [{ ...deleted, deleted_at: undefined }, deleted];
+    const result = await updateRow(shift, undefined, { note: "x" }, undefined, undefined, async () => ({ status: "conflict", row: replies.shift() as never }));
+    expect(result).toEqual({ status: "conflict", row: null });
+  });
+
+  test("removing it has already happened", async () => {
+    expect((await removeRow(4, send)).status).toBe("ok");
   });
 });

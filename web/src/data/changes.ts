@@ -18,6 +18,13 @@ export function onlyChanges(current: object, set: object, clear: readonly string
 }
 
 /**
+ * A conflict on a soft-deleted row (the server returns it) reads as a row that is gone: it has
+ * no saved version to keep or to write over.
+ */
+const asGone = <T extends IdTable>(result: WriteResult<T>): WriteResult<T> =>
+  result.status === "conflict" && result.row?.deleted_at != null ? { status: "conflict", row: null } : result;
+
+/**
  * One update and its automatic retry: `send` writes `changes` against `revision`. A plain change
  * goes against the newer of `current` and `settled`, the revision this tab's last write to the
  * row got back, and is resent unchanged after a conflict. A rebased change goes against the
@@ -33,15 +40,31 @@ export async function updateRow<T extends IdTable>(
   send: (revision: number, changes: ReturnType<typeof onlyChanges>) => Promise<WriteResult<T>>,
 ): Promise<WriteResult<T>> {
   const revision = rebase ? current.revision : Math.max(current.revision, settled ?? -Infinity);
-  const first = await send(revision, onlyChanges(current, set, clear));
-  if (first.status !== "conflict" || first.row === null || first.row.deleted_at != null) return first;
+  const first = asGone(await send(revision, onlyChanges(current, set, clear)));
+  if (first.status !== "conflict" || first.row === null) return first;
   const server = first.row;
-  if (!rebase) return await send(server.revision as number, onlyChanges(current, set, clear));
+  if (!rebase) return asGone(await send(server.revision as number, onlyChanges(current, set, clear)));
   const rebuilt = rebase(server);
   const changes = onlyChanges(server, rebuilt.set as object, rebuilt.clear);
   // The server row already holds the change, from another device.
   if (Object.keys(changes.set).length === 0 && changes.clear.length === 0) return { status: "ok", row: server };
-  return await send(server.revision as number, changes);
+  return asGone(await send(server.revision as number, changes));
+}
+
+/**
+ * One remove and its automatic retry on the server's revision. A row another device already
+ * deleted is what the person asked for, so that counts as done.
+ */
+export async function removeRow<T extends IdTable>(
+  revision: number,
+  send: (revision: number) => Promise<WriteResult<T>>,
+): Promise<WriteResult<T>> {
+  let result = await send(revision);
+  if (result.status === "conflict" && result.row !== null && result.row.deleted_at == null) {
+    result = await send(result.row.revision as number);
+  }
+  if (result.status === "conflict" && result.row?.deleted_at != null) return { status: "ok", row: result.row };
+  return result;
 }
 
 /**

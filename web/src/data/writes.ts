@@ -4,7 +4,7 @@ import { useMutation } from "convex/react";
 import { useCallback, useMemo } from "react";
 import { PAYROLL_REVISION } from "@payroll/revision";
 import { errorCode, errorMessage } from "./errors";
-import { updateRow } from "./changes";
+import { removeRow, updateRow } from "./changes";
 import { newId } from "./ids";
 import { useViewer } from "./viewer";
 
@@ -34,7 +34,7 @@ export type WriteResult<T extends IdTable> =
   | { status: "ok"; row: Row<T> }
   /** Insert only: a row with this id already exists. `row` is the server's. */
   | { status: "exists"; row: Row<T> }
-  /** Update/remove only: the row changed or was deleted since `revision`. `row` is the server's, null when gone. */
+  /** Update/remove only: the row changed or was deleted since `revision`. `row` is the server's, null when gone or deleted. */
   | { status: "conflict"; row: Row<T> | null }
   /** The server refused the write. `message` is already localized. */
   | { status: "error"; code: string | null; message: string };
@@ -173,9 +173,7 @@ export function useWrites<T extends IdTable>(table: T) {
               payroll_revision: PAYROLL_REVISION,
             }),
           );
-        const first = await attempt(expectedRevision(current));
-        if (first.status !== "conflict" || first.row === null || first.row.deleted_at != null) return first;
-        return await attempt(first.row.revision as number);
+        return await removeRow(expectedRevision(current), attempt);
       });
     const insert = (row: NewRow<T>) => {
       const id = row.id ?? newId();
