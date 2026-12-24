@@ -1,14 +1,26 @@
+import type { MutationCtx } from "./_generated/server";
 import { byKeys, ownRowsQuery } from "./lib/ownRows";
-import { chars, reject, requireLiveJob, syncedTable } from "./lib/syncWrite";
+import { chars, reject, syncedTable } from "./lib/syncWrite";
 
 const within = (value: string | undefined, max: number) => value === undefined || chars(value) <= max;
 const trimmedWithin = (value: string | undefined, max: number) =>
   value === undefined || (chars(value.trim()) >= 1 && chars(value.trim()) <= max);
 
+/** An adjustment's job may be archived: a payout of an archived job still gets corrections. */
+async function requireOwnJob(ctx: MutationCtx, userId: string, jobId: string) {
+  const job = await ctx.db
+    .query("jobs")
+    .withIndex("by_uuid", (q) => q.eq("id", jobId))
+    .unique();
+  if (job === null || job.user_id !== userId || job.deleted_at !== undefined) {
+    reject("job_not_available", "job_id must belong to same user");
+  }
+}
+
 const adjustments = syncedTable("payroll_adjustments", {
   check: async (ctx, adjustment, _prev, changed) => {
     if (changed.has("job_id") && adjustment.job_id !== undefined) {
-      await requireLiveJob(ctx, adjustment.user_id, adjustment.job_id);
+      await requireOwnJob(ctx, adjustment.user_id, adjustment.job_id);
     }
     const a = adjustment;
     const broken = [
