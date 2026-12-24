@@ -96,7 +96,8 @@ final class NotificationSettingsViewModel {
 
     // Get current user
     do {
-      userId = try await AuthSessionManager.shared.getUserId()
+      // The preferences are stored on the device, so they load and save without a connection.
+      userId = try await AuthSessionManager.shared.localDataUserId()
     } catch {
       logger.error("Failed to get user session: \(error.localizedDescription)")
       isLoading = false
