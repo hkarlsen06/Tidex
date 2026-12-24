@@ -69,6 +69,25 @@ struct FriendWithShift: Sendable {
 
 // MARK: - Errors
 
+/// Sends one message under one client id, with a second attempt after a network error. The
+/// server stores a message once per client id, so a send whose reply was lost is answered with
+/// the stored message instead of arriving twice. A resend the user starts later gets a new id:
+/// the text may have changed by then, and the server would answer with the old message.
+enum SingleMessageSend {
+  static func run(
+    isolation: isolated (any Actor)? = #isolation,
+    isNetworkError: (Error) -> Bool,
+    attempt: (_ clientId: String) async throws -> Void
+  ) async throws {
+    let clientId = UUID().uuidString.lowercased()
+    do {
+      try await attempt(clientId)
+    } catch  where isNetworkError(error) {
+      try await attempt(clientId)
+    }
+  }
+}
+
 enum FriendsAPIError: Error, LocalizedError, Sendable {
   case noAccessToken
   case networkError(underlying: String)
@@ -626,12 +645,15 @@ enum FriendsAPIClient {
       }
 
       let thread = try await getOrCreateDirectThread(otherUserId: recipientUserId)
-      try await send(
-        SendArgs(
-          thread_id: thread.threadId,
-          client_id: UUID().uuidString.lowercased(),
-          body: trimmedMessage
-        ))
+      try await SingleMessageSend.run(
+        isNetworkError: { error in
+          if case .offline = error as? FriendsAPIError { return true }
+          return false
+        },
+        attempt: { clientId in
+          try await send(
+            SendArgs(thread_id: thread.threadId, client_id: clientId, body: trimmedMessage))
+        })
     }
 
     /// `clientId` names this share. Pass the same one when the user retries after a failure:

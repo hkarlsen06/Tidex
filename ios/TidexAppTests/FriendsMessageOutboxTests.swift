@@ -18,7 +18,8 @@ final class FriendsMessageOutboxTests: XCTestCase {
 
     await outbox.drain(userId: viewerId)
 
-    XCTAssertEqual(service.sentClientIds, ["client-local-a1", "client-local-b1", "client-local-a2"])
+    XCTAssertEqual(
+      service.sentClientIds, ["client-local-a1", "client-local-b1", "client-local-a2"])
     XCTAssertEqual(
       repository.getMessages(threadId: "thread-a", viewerUserId: viewerId).map(\.sendState),
       [.sent, .sent]
@@ -46,7 +47,8 @@ final class FriendsMessageOutboxTests: XCTestCase {
 
     outbox.release("local-a1")
     await outbox.drain(userId: viewerId)
-    XCTAssertEqual(service.sentClientIds, ["client-local-b1", "client-local-a1", "client-local-a2"])
+    XCTAssertEqual(
+      service.sentClientIds, ["client-local-b1", "client-local-a1", "client-local-a2"])
   }
 
   func testOverlappingDrainsDoNotSendTheSameMessageTwice() async throws {
@@ -76,7 +78,8 @@ final class FriendsMessageOutboxTests: XCTestCase {
 
     await outbox.drain(userId: viewerId)
     await outbox.drain(userId: viewerId)
-    XCTAssertEqual(repository.getMessage(id: "local-a1", viewerUserId: viewerId)?.sendState, .sending)
+    XCTAssertEqual(
+      repository.getMessage(id: "local-a1", viewerUserId: viewerId)?.sendState, .sending)
 
     await outbox.drain(userId: viewerId)
     let message = try XCTUnwrap(repository.getMessage(id: "local-a1", viewerUserId: viewerId))
@@ -130,7 +133,8 @@ final class FriendsMessageOutboxTests: XCTestCase {
       service.sendError = nil
       await outbox.drain(userId: viewerId)
       XCTAssertEqual(
-        repository.getMessages(threadId: "thread-a", viewerUserId: viewerId).map(\.sendState), [.sent])
+        repository.getMessages(threadId: "thread-a", viewerUserId: viewerId).map(\.sendState),
+        [.sent])
       XCTAssertTrue(repository.getQueuedMessages(viewerUserId: viewerId).isEmpty)
     }
   }
@@ -144,7 +148,8 @@ final class FriendsMessageOutboxTests: XCTestCase {
 
     await outbox.drain(userId: viewerId)
 
-    XCTAssertEqual(repository.getMessage(id: "local-a1", viewerUserId: viewerId)?.sendState, .failed)
+    XCTAssertEqual(
+      repository.getMessage(id: "local-a1", viewerUserId: viewerId)?.sendState, .failed)
   }
 
   /// A drain that outlives an account switch sends the old account's messages with the new
@@ -275,7 +280,8 @@ final class FriendsMessageOutboxTests: XCTestCase {
 
     await outbox.drain(userId: viewerId)
 
-    XCTAssertEqual(repository.getMessage(id: "local-a1", viewerUserId: viewerId)?.sendState, .failed)
+    XCTAssertEqual(
+      repository.getMessage(id: "local-a1", viewerUserId: viewerId)?.sendState, .failed)
     XCTAssertTrue(service.sentClientIds.isEmpty)
   }
 
@@ -294,6 +300,49 @@ final class FriendsMessageOutboxTests: XCTestCase {
   }
 
   // MARK: - Inbox refresh
+
+  func testSendWhoseReplyWasLostIsRetriedOnceUnderTheSameClientId() async throws {
+    var clientIds: [String] = []
+
+    try await SingleMessageSend.run(
+      isNetworkError: { $0 is URLError },
+      attempt: { clientId in
+        clientIds.append(clientId)
+        if clientIds.count == 1 { throw URLError(.networkConnectionLost) }
+      })
+
+    // The server stores one message per client id, so the second attempt can't add another.
+    XCTAssertEqual(clientIds.count, 2)
+    XCTAssertEqual(Set(clientIds).count, 1)
+  }
+
+  func testRefusedSendAndSecondNetworkFailureAreReported() async {
+    var attempts = 0
+    do {
+      try await SingleMessageSend.run(
+        isNetworkError: { $0 is URLError },
+        attempt: { _ in
+          attempts += 1
+          throw OutboxStubError.unsupported
+        })
+      XCTFail("A refused send must be reported")
+    } catch {
+      XCTAssertEqual(attempts, 1)
+    }
+
+    attempts = 0
+    do {
+      try await SingleMessageSend.run(
+        isNetworkError: { $0 is URLError },
+        attempt: { _ in
+          attempts += 1
+          throw URLError(.timedOut)
+        })
+      XCTFail("A send that fails twice must be reported")
+    } catch {
+      XCTAssertEqual(attempts, 2)
+    }
+  }
 
   func testInboxRefreshKeepsThreadWithQueuedMessage() async throws {
     let repository = try makeRepository()

@@ -217,15 +217,7 @@ final class NotificationService {
 
     // Send first so a failed mark-read can't drop the reply.
     do {
-      _ = try await FriendsMessagingService.shared.sendMessage(
-        senderUserId: senderUserId,
-        threadId: threadId,
-        clientId: UUID().uuidString.lowercased(),
-        body: trimmedBody,
-        replyToMessageId: nil,
-        attachments: [],
-        metadataData: nil
-      )
+      try await sendQuickReply(senderUserId: senderUserId, threadId: threadId, body: trimmedBody)
     } catch {
       logger.error("Failed to send quick reply from notification: \(error.localizedDescription)")
       await scheduleQuickReplyFailedNotification(threadId: threadId, body: trimmedBody)
@@ -242,6 +234,22 @@ final class NotificationService {
     }
     await refreshApplicationBadgeCount(viewerUserId: AppCoordinator.shared.getCurrentUserId())
     await clearDeliveredFriendChatNotifications(for: threadId)
+  }
+
+  private func sendQuickReply(senderUserId: String, threadId: String, body: String) async throws {
+    try await SingleMessageSend.run(
+      isNetworkError: FriendsMessageOutbox.isConnectivityError,
+      attempt: { clientId in
+        _ = try await FriendsMessagingService.shared.sendMessage(
+          senderUserId: senderUserId,
+          threadId: threadId,
+          clientId: clientId,
+          body: body,
+          replyToMessageId: nil,
+          attachments: [],
+          metadataData: nil
+        )
+      })
   }
 
   /// Tells the user that a reply typed on another account's notification wasn't sent. It names
