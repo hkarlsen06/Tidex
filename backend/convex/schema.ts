@@ -40,40 +40,32 @@ export default defineSchema({
     expires_at: v.number(),
   }).index("by_key_team", ["key_id", "team_id"]),
 
-  // Replaces auth.users. Convex finds the row from the Clerk token by clerk_user_id.
-  // `id` is the uuid every other table uses. Users from Postgres keep their Supabase
-  // uuid in both `id` and `supabase_user_id`. Users who sign up on N+1 get a new uuid
-  // and no supabase_user_id.
+  // Convex finds the row from the Clerk token by clerk_user_id. `id` is the uuid every
+  // other table uses.
   users: defineTable({
     id: uuid,
-    supabase_user_id: optUuid,
-    // Missing for GoTrue users who signed in only by phone. N+1 has no SMS sign-in, so
-    // they get no Clerk user. An admin can link one by hand if they get in touch.
+    // Missing for users from before Clerk who signed in only by phone, because the app has
+    // no SMS sign-in. An admin can link one by hand if they get in touch.
     clerk_user_id: optString,
     email: optString,
     // From the sign-in provider (raw_user_meta_data name/full_name and avatar_url/picture).
     name: optString,
     avatar_url: optString,
     locale: optString,
-    // raw_user_meta_data.terms_accepted_at in GoTrue. users.acceptTerms sets it.
+    // Set by users.acceptTerms.
     terms_accepted_at: optTs,
-    // raw_user_meta_data.finishedOnboarding in GoTrue. users.finishOnboarding sets it.
+    // Set by users.finishOnboarding.
     finished_onboarding: v.optional(v.boolean()),
-    // raw_app_meta_data.role in GoTrue.
     role: v.optional(v.literal("admin")),
-    // Sign-in methods, such as "apple", "google" and "email". GoTrue's
-    // raw_app_meta_data.providers for migrated users, Clerk's accounts for new ones.
+    // Sign-in methods, such as "apple", "google" and "email".
     providers: v.optional(v.array(v.string())),
     banned_at: optTs,
-    // Set by Log out everywhere. sessionExchange refuses the user's GoTrue sessions from then on.
-    legacy_sessions_ended_at: optTs,
     last_sign_in_at: optTs,
     created_at: ts,
     revision: v.number(),
   })
     .index("by_uuid", ["id"])
     .index("by_clerk_user_id", ["clerk_user_id"])
-    .index("by_supabase_user_id", ["supabase_user_id"])
     .index("by_email", ["email"])
     .index("by_role", ["role"])
     .index("by_revision", ["revision"]),
@@ -677,19 +669,6 @@ export default defineSchema({
     .index("by_uuid", ["id"])
     .index("by_admin_ended_at", ["admin_user_id", "ended_at"])
     .index("by_admin_created_at", ["admin_user_id", "created_at"]),
-
-  // Single-use legacy exchange. Never store the bearer token or Clerk ticket.
-  exchanged_gotrue_tokens: defineTable({
-    token_hash: v.bytes(),
-    expires_at: v.number(),
-  })
-    .index("by_hash", ["token_hash"])
-    .index("by_expiry", ["expires_at"]),
-
-  // GoTrue session ids that impersonation sessions on N used, copied by the migration.
-  // The session exchange refuses them, so an admin's phone that updates mid-impersonation
-  // can't turn the target's GoTrue session into a Clerk session.
-  legacy_impersonation_sessions: defineTable({ auth_session_id: v.string() }).index("by_auth_session_id", ["auth_session_id"]),
 
   impersonation_audit_log: defineTable({
     id: uuid,
