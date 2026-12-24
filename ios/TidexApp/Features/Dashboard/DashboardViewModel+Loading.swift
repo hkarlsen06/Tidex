@@ -1233,7 +1233,6 @@ extension DashboardViewModel {
     )
   }
 
-  /// Build dashboard data off the main actor to avoid blocking animations.
   /// The previous month's shifts and adjustments in one currency. Their sum is shown in that
   /// currency, so pay in another currency stays out of it.
   nonisolated static func previousMonthPay(  // swiftlint:disable:this type_contents_order
@@ -1250,6 +1249,7 @@ extension DashboardViewModel {
     )
   }
 
+  /// Build dashboard data off the main actor to avoid blocking animations.
   nonisolated static func buildDashboardDataOffMain(  // swiftlint:disable:this function_body_length line_length type_contents_order
     _ input: DashboardDataBuildInput
   ) -> DashboardData {

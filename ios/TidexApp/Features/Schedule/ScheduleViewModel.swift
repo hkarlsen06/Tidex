@@ -346,14 +346,14 @@ final class ShiftsViewModel: MonthNavigable {
     return (net: summary.net, gross: summary.gross)
   }
 
-  /// Whether any selected shift has tax enabled (for header display)
-  /// Looks across ALL cached months, not just the currently displayed month
   /// The shifts on the selected days in every month visited, each once. Delete removes these, and
   /// its dialog counts them.
   var selectedShifts: [ShiftWithComputations] {
     selectionSummary?.shifts ?? []
   }
 
+  /// Whether any selected shift has tax enabled (for header display)
+  /// Looks across ALL cached months, not just the currently displayed month
   var selectedHasTaxEnabled: Bool {
     selectionSummary?.hasTaxEnabled ?? false
   }
