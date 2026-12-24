@@ -19,6 +19,13 @@ internal final class CalendarImportModel {
   internal private(set) var errorMessage: String?
   internal private(set) var hasFetched: Bool = false
   private var existingShiftKeys: Set<String> = []
+  private var hasActiveJobs: Bool = false
+
+  /// Why nothing can be imported yet: there is no job, or none with pay set up.
+  internal var missingJobReason: LocalizedStringResource? {
+    guard selectedJobId == nil else { return nil }
+    return hasActiveJobs ? .addShiftErrorPaySetupRequired : .addShiftSubmitRequirementsAddJobFirst
+  }
 
   /// Found shifts that the selected job does not already have (same date, start and end).
   internal var newShifts: [CalendarImportShift] {
@@ -35,7 +42,9 @@ internal final class CalendarImportModel {
     }
     // Only jobs with pay set up can take shifts. createShift rejects the rest.
     let configured: Set<String> = JobPaySetupStatusService.shared.configuredJobIds(for: userId)
-    jobs = JobsRepository.shared.getActiveJobs(for: userId).filter { configured.contains($0.id) }
+    let activeJobs: [Job] = JobsRepository.shared.getActiveJobs(for: userId)
+    hasActiveJobs = !activeJobs.isEmpty
+    jobs = activeJobs.filter { configured.contains($0.id) }
     selectedJobId = (jobs.first(where: \.is_default) ?? jobs.first)?.id
   }
 
@@ -323,6 +332,10 @@ internal struct CalendarImportView: View {
             .monospacedDigit()
         }
         .disabled(model.selectedJobId == nil)
+      } footer: {
+        if let reason = model.missingJobReason {
+          Text(reason)
+        }
       }
     }
   }
