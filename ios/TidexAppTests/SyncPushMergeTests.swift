@@ -617,3 +617,195 @@ extension SyncPushMergeTests {
     XCTAssertEqual(merged.syncStatus, .clean)
   }
 }
+
+// MARK: - I: new shifts are created in batches
+
+/// The server side of `userShifts:insert` and `userShifts:insertMany`, with its rollback of a
+/// batch that holds a refused row.
+private actor FakeShiftServer {
+  private(set) var requests = 0
+  private(set) var rows: [String: SyncShiftRow] = [:]
+  private let rejectedIds: Set<String>
+  private let batchError: ConvexAPI.Failure?
+  private let beforeReply: @Sendable () async throws -> Void
+
+  init(
+    rejectedIds: Set<String> = [],
+    batchError: ConvexAPI.Failure? = nil,
+    beforeReply: @escaping @Sendable () async throws -> Void = {}
+  ) {
+    self.rejectedIds = rejectedIds
+    self.batchError = batchError
+    self.beforeReply = beforeReply
+  }
+
+  nonisolated var inserts: UserShiftInserts {
+    UserShiftInserts(
+      one: { _, row in
+        let outcomes = try await self.insert([row], isBatch: false)
+        return try XCTUnwrap(outcomes.first)
+      },
+      many: { _, rows in try await self.insert(rows, isBatch: true) })
+  }
+
+  func insert(
+    _ sent: [[String: AnyJSON]], isBatch: Bool
+  ) async throws -> [UserShiftInserts.Outcome] {
+    requests += 1
+    if isBatch, let batchError { throw batchError }
+    var saved = rows
+    var outcomes: [UserShiftInserts.Outcome] = []
+    for columns in sent {
+      var columns = columns
+      columns["updated_at"] = .string("2026-03-01T12:00:00.000Z")
+      columns["revision"] = .integer(saved.count + 1)
+      let row: SyncShiftRow = try AnyJSON.object(columns).decode()
+      if rejectedIds.contains(row.id) {
+        throw ConvexAPI.Failure.server(code: "job_not_available", message: "rejected")
+      }
+      if let existing = saved[row.id] {
+        outcomes.append(.exists(existing))
+      } else {
+        saved[row.id] = row
+        outcomes.append(.ok(row))
+      }
+    }
+    rows = saved
+    try await beforeReply()
+    return outcomes
+  }
+}
+
+extension SyncPushMergeTests {
+
+  private func makeNewShifts(_ count: Int, in store: LocalStoreActor) async throws {
+    for number in 0..<count {
+      _ = try await store.createUserShift(
+        id: "new-\(number)", userId: userId, jobId: "job-1",
+        shiftDate: Date.fromDateAndTime("2026-03-02", time: "00:00") ?? Date(),
+        startTime: "09:00", endTime: "17:00", customSupplements: nil)
+    }
+  }
+
+  private func push(
+    _ store: LocalStoreActor, to server: FakeShiftServer
+  ) async throws -> TablePushResult {
+    try await SyncCoordinator().pushUserShifts(
+      userId: userId, storeActor: store, inserts: server.inserts)
+  }
+
+  /// One request per shift can't save a whole imported schedule before the sync times out.
+  internal func testNewShiftsAreAllSavedInFewRequests() async throws {
+    for (count, expectedRequests) in [(1, 1), (2, 1), (50, 1), (319, 7)] {
+      let store = try makeStoreActor()
+      try await makeNewShifts(count, in: store)
+      let server = FakeShiftServer()
+
+      let result = try await push(store, to: server)
+
+      XCTAssertEqual(result.rowsPushed, count)
+      let hasDirty = try await store.hasDirtyUserShifts(userId: userId)
+      XCTAssertFalse(hasDirty, "\(count) shifts")
+      let saved = await server.rows.count
+      XCTAssertEqual(saved, count)
+      let requests = await server.requests
+      XCTAssertEqual(requests, expectedRequests, "\(count) shifts")
+    }
+  }
+
+  internal func testARefusedShiftIsTheOnlyOneNotSaved() async throws {
+    let store = try makeStoreActor()
+    try await makeNewShifts(319, in: store)
+    let server = FakeShiftServer(rejectedIds: ["new-60"])
+
+    let result = try await push(store, to: server)
+
+    XCTAssertEqual(result.rowsPushed, 318)
+    XCTAssertEqual(result.newConflicts, 1)
+    let unsent = try await store.dirtyUserShiftCopies(userId: userId)
+    XCTAssertEqual(unsent.map(\.id), ["new-60"])
+    XCTAssertEqual(unsent.first?.syncStatus, .conflict)
+    // The batch of 50 that held it was sent again one by one.
+    let requests = await server.requests
+    XCTAssertLessThanOrEqual(requests, 57)
+  }
+
+  internal func testShiftsAlreadyOnTheServerAfterALostReplySettle() async throws {
+    let store = try makeStoreActor()
+    try await makeNewShifts(3, in: store)
+    let server = FakeShiftServer()
+    // An earlier insert of the first shift was saved, but its reply never arrived.
+    _ = try await server.insert(
+      [
+        [
+          "id": .string("new-0"), "user_id": .string(userId), "job_id": .string("job-1"),
+          "shift_date": .string("2026-03-02"), "start_time": .string("09:00"),
+          "end_time": .string("17:00"),
+        ]
+      ], isBatch: false)
+
+    let result = try await push(store, to: server)
+
+    XCTAssertEqual(result.newConflicts, 0)
+    XCTAssertEqual(result.failedRows, 0)
+    let unsent = try await store.dirtyUserShiftCopies(userId: userId)
+    XCTAssertEqual(unsent.map(\.id), [])
+    let storedRecord = try await store.userShiftCopy(id: "new-0")
+    XCTAssertEqual(try XCTUnwrap(storedRecord).serverRevision, 1)
+  }
+
+  internal func testAnEditMadeWhileABatchIsSentStaysPending() async throws {
+    let store = try makeStoreActor()
+    try await makeNewShifts(3, in: store)
+    let server = FakeShiftServer(beforeReply: {
+      _ = try await store.updateUserShift(
+        id: "new-1", shiftDate: nil, startTime: "10:00", endTime: nil)
+    })
+
+    _ = try await push(store, to: server)
+
+    let unsent = try await store.dirtyUserShiftCopies(userId: userId)
+    XCTAssertEqual(unsent.map(\.id), ["new-1"])
+    let edited = try XCTUnwrap(unsent.first)
+    XCTAssertEqual(edited.startTime, "10:00")
+    XCTAssertEqual(edited.dirtyFieldKeys, [.startTime])
+    XCTAssertGreaterThan(edited.serverRevision, 0, "The next push must update, not insert again")
+  }
+
+  internal func testABatchOverAServerLimitIsSentOneByOne() async throws {
+    let store = try makeStoreActor()
+    try await makeNewShifts(3, in: store)
+    let server = FakeShiftServer(batchError: .server(code: nil, message: "Server Error"))
+
+    let result = try await push(store, to: server)
+
+    XCTAssertEqual(result.rowsPushed, 3)
+    let hasDirty = try await store.hasDirtyUserShifts(userId: userId)
+    XCTAssertFalse(hasDirty)
+  }
+
+  internal func testABatchForAnotherAccountOrWithoutAConnectionLeavesEveryShiftQueued()
+    async throws
+  {
+    let failures: [ConvexAPI.Failure] = [
+      .server(code: "wrong_user", message: "Wrong user"), .notSignedIn, .badResponse(status: 502),
+    ]
+    for failure in failures {
+      let store = try makeStoreActor()
+      try await makeNewShifts(3, in: store)
+      let server = FakeShiftServer(batchError: failure)
+
+      do {
+        _ = try await push(store, to: server)
+        XCTFail("\(failure) must stop the push")
+      } catch {
+        XCTAssertFalse(SyncCoordinator.canPushOneByOne(after: error))
+      }
+
+      let unsent = try await store.dirtyUserShiftCopies(userId: userId)
+      XCTAssertEqual(unsent.map(\.syncStatus), [.dirty, .dirty, .dirty])
+      let saved = await server.rows.count
+      XCTAssertEqual(saved, 0)
+    }
+  }
+}

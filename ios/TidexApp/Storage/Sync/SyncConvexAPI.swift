@@ -28,6 +28,23 @@ internal enum SyncInsertOutcome<Row> {
   case exists(Row)
 }
 
+extension SyncInsertOutcome: Sendable where Row: Sendable {}
+
+/// The calls that create shifts on the server. Tests pass their own.
+internal struct UserShiftInserts: Sendable {
+  internal typealias Outcome = SyncInsertOutcome<SyncShiftRow>
+
+  internal var one: @Sendable (_ owner: String, _ row: [String: AnyJSON]) async throws -> Outcome
+  /// Creates every row or none, and answers with one outcome per row, in order.
+  internal var many:
+    @Sendable (_ owner: String, _ rows: [[String: AnyJSON]]) async throws -> [Outcome]
+
+  internal static let server = Self(
+    one: { owner, row in try await SyncConvex.insert(.userShifts, owner: owner, row: row) },
+    many: { owner, rows in try await SyncConvex.insertUserShifts(owner: owner, rows: rows) }
+  )
+}
+
 extension SyncTable {
   /// The Convex module that holds this table's write functions.
   fileprivate var convexModule: String {
@@ -87,6 +104,18 @@ internal enum SyncConvex {
 
     enum CodingKeys: String, CodingKey {
       case row
+      case payrollRevision = "payroll_revision"
+      case expectedUserId = "expected_user_id"
+    }
+  }
+
+  private struct InsertManyArgs: Encodable, Sendable {
+    let expectedUserId: String
+    let rows: [[String: AnyJSON]]
+    let payrollRevision = PayrollRevision.current
+
+    enum CodingKeys: String, CodingKey {
+      case rows
       case payrollRevision = "payroll_revision"
       case expectedUserId = "expected_user_id"
     }
@@ -173,12 +202,32 @@ internal enum SyncConvex {
   static func insert<Row: Decodable>(
     _ table: SyncTable, owner: String, row: [String: AnyJSON]
   ) async throws -> SyncInsertOutcome<Row> {
-    let sent = row.filter { isSent($0.key) && $0.value != .null }
     let reply: WriteReply<Row> = try await ConvexAPI.app.mutation(
       "\(table.convexModule):insert",
       InsertArgs(
-        expectedUserId: owner.lowercased(), row: sent, payrollRevision: payrollRevision(for: table))
+        expectedUserId: owner.lowercased(), row: insertColumns(row),
+        payrollRevision: payrollRevision(for: table))
     )
+    return try insertOutcome(reply)
+  }
+
+  /// `insert` for several shifts in one transaction. One refused row saves none of them.
+  static func insertUserShifts(
+    owner: String, rows: [[String: AnyJSON]]
+  ) async throws -> [SyncInsertOutcome<SyncShiftRow>] {
+    let replies: [WriteReply<SyncShiftRow>] = try await ConvexAPI.app.mutation(
+      "userShifts:insertMany",
+      InsertManyArgs(expectedUserId: owner.lowercased(), rows: rows.map(insertColumns)))
+    return try replies.map { try insertOutcome($0) }
+  }
+
+  private static func insertColumns(_ row: [String: AnyJSON]) -> [String: AnyJSON] {
+    row.filter { isSent($0.key) && $0.value != .null }
+  }
+
+  private static func insertOutcome<Row: Decodable>(_ reply: WriteReply<Row>) throws
+    -> SyncInsertOutcome<Row>
+  {
     switch (reply.status, reply.row) {
     case ("ok", .some(let saved)): return .ok(saved)
     case ("exists", .some(let existing)): return .exists(existing)
