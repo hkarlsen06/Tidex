@@ -1322,7 +1322,9 @@ function retailHolidayScenario(): Scenario {
  * Overtime counts hours per local day and ISO week. On these days the clocks skip midnight, so the
  * day starts at 01:00, or repeat it, so the day has two. The Greenland days are in the week after
  * its spring change, where Foundation has no week for the day's last hour. The app's calendar must
- * start each day and week where this engine's does. Oslo is here as the ordinary case.
+ * start each day and week where this engine's does. Oslo is here as the ordinary case. Every date
+ * has passed, because a country can still move a clock change that lies ahead, and the app and
+ * this engine then learn of it at different times.
  */
 const CALENDAR_DAYS: [timeZone: string, date: string][] = [
   ["Europe/Oslo", "2026-03-29"],
@@ -1333,9 +1335,8 @@ const CALENDAR_DAYS: [timeZone: string, date: string][] = [
   ["Asia/Beirut", "2026-03-29"],
   ["America/Havana", "2026-03-08"],
   ["Atlantic/Azores", "2026-03-29"],
-  ["America/Havana", "2026-11-01"],
-  ["America/Havana", "2027-11-06"],
-  ["America/Havana", "2027-11-07"],
+  ["America/Havana", "2025-11-01"],
+  ["America/Havana", "2025-11-02"],
   ["Atlantic/Azores", "2026-10-24"],
   ["Atlantic/Azores", "2026-10-25"],
   ["America/Nuuk", "2026-03-29"],

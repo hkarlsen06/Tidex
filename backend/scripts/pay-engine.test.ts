@@ -313,9 +313,9 @@ describe("clock and calendar", () => {
     expect(shifts.get("saturday")!.computed.gross).toBe(3206.25);
   });
 
-  // Havana's clocks go from 01:00 back to 00:00 on Sunday 7 November 2027, so Sunday is 25 hours
-  // long and Monday starts at the night shift's minute 1500. Monday has 3 hours when the second
-  // shift starts, and reaches 7.5 hours 270 minutes into it.
+  // The Azores' clocks went from 01:00 back to 00:00 on Sunday 25 October 2026, so Sunday was 25
+  // hours long and Monday started at the night shift's minute 1500. Monday has 3 hours when the
+  // second shift starts, and reaches 7.5 hours 270 minutes into it.
   test("a day whose midnight repeats starts at the first one", () => {
     const shifts = priced(
       input({
@@ -326,13 +326,13 @@ describe("clock and calendar", () => {
           }),
         ],
         shifts: [
-          shift("sunday-night", "work", "2027-11-07", "20:00", "04:00"),
-          shift("monday", "work", "2027-11-08", "05:00", "13:00"),
+          shift("sunday-night", "work", "2026-10-25", "20:00", "04:00"),
+          shift("monday", "work", "2026-10-26", "05:00", "13:00"),
         ],
       }),
-      2027,
-      11,
-      "America/Havana",
+      2026,
+      10,
+      "Atlantic/Azores",
     );
     expect(shifts.get("sunday-night")!.computed.overtimeMinutes).toBe(0);
     expect(shifts.get("monday")!.computed.overtimeMinutes).toBe(210);
