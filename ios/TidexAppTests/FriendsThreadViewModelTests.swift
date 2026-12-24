@@ -924,6 +924,48 @@ final class FriendsThreadViewModelTests: XCTestCase {
     XCTAssertEqual(viewModel.messages.map(\.id), [olderMessage.id, newestMessage.id])
   }
 
+  func testQuotedMessageIsFetchedOnLoadAndNotOnInit() async throws {
+    let repository = try makeRepository()
+    let route = makeRoute()
+    let mockService = MockFriendsMessagingService()
+    func message(_ id: String, replyingTo replyToMessageId: String?, at seconds: TimeInterval)
+      -> FriendMessage
+    {
+      FriendMessage(
+        id: id, threadId: route.threadId, senderUserId: "friend-1", messageType: .user, body: id,
+        clientId: "client-\(id)", replyToMessageId: replyToMessageId,
+        createdAt: Date(timeIntervalSince1970: seconds), editedAt: nil, deletedAt: nil,
+        metadataData: nil, attachments: [])
+    }
+    let quoted = message("message-0", replyingTo: nil, at: 1_700_000_000)
+    let reply = message("message-1", replyingTo: quoted.id, at: 1_700_000_001)
+    await repository.saveThread(makeThread(), for: "viewer-1")
+    await repository.saveMessages([reply], in: route.threadId, for: "viewer-1")
+    mockService.threadSummary = makeThread()
+    mockService.threadMessages = [reply]
+    mockService.syncPayloadMessage = quoted
+
+    let viewModel = FriendsThreadViewModel(
+      route: route,
+      viewerUserId: "viewer-1",
+      service: mockService,
+      sharingPreviewService: MockSharingPreviewService(previews: []),
+      repository: repository,
+      realtimeCoordinator: MockFriendsRealtimeCoordinator()
+    )
+    // Let any task that init queued on the main actor run.
+    for _ in 0..<5 { await Task { @MainActor in }.value }
+
+    XCTAssertEqual(viewModel.messages.map(\.id), [reply.id])
+    XCTAssertEqual(mockService.fetchMessageSyncPayloadCallCount, 0)
+
+    await viewModel.load()
+    await waitUntil { viewModel.quotedMessage(for: reply) != nil }
+
+    XCTAssertEqual(viewModel.quotedMessage(for: reply)?.id, quoted.id)
+    XCTAssertEqual(mockService.fetchMessageSyncPayloadCallCount, 1)
+  }
+
   func testRefreshShowsMessagesBeforeSlowCounterpartStateReturns() async throws {
     let repository = try makeRepository()
     let route = makeRoute()
@@ -2048,6 +2090,7 @@ private final class MockSharedShiftsCache: SharedShiftsCaching {
 @MainActor
 private final class MockFriendsMessagingService: FriendsMessagingServiceProviding {
   var sentMessage: FriendMessage?
+  var syncPayloadMessage: FriendMessage?
   var editedMessage: FriendMessage?
   var threadSummary: FriendThread?
   var deletedThread: FriendThread?
@@ -2063,6 +2106,7 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
   var markThreadReadError: Error?
   var queueThreadTypingNotificationError: Error?
   var sendMessageCallCount = 0
+  var fetchMessageSyncPayloadCallCount = 0
   var markThreadReadCallCount = 0
   var queueThreadTypingNotificationResult = false
   var queueThreadTypingNotificationCallCount = 0
@@ -2217,8 +2261,9 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
   }
 
   func fetchMessageSyncPayloadV2(messageId _: String) async throws -> FriendMessage {
+    fetchMessageSyncPayloadCallCount += 1
     await Task.yield()
-    return try XCTUnwrap(sentMessage)
+    return try XCTUnwrap(syncPayloadMessage ?? sentMessage)
   }
 
   func toggleMessageReaction(

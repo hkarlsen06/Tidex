@@ -316,7 +316,8 @@ internal final class FriendsThreadViewModel {
     )
 
     if !self.viewerUserId.isEmpty {
-      loadFromCache()
+      // SwiftUI can build a model and drop it on each parent update, so init sends no requests.
+      loadFromCache(prefetchingQuotes: false)
     }
     syncCounterpartShiftPreviewFromCache()
   }
@@ -1117,7 +1118,7 @@ internal final class FriendsThreadViewModel {
     )
   }
 
-  private func loadFromCache() {
+  private func loadFromCache(prefetchingQuotes: Bool = true) {
     let previousCounterpartMessageId = latestCounterpartMessageId
 
     if let cachedThread = repository.getThread(id: route.threadId, viewerUserId: viewerUserId),
@@ -1159,7 +1160,9 @@ internal final class FriendsThreadViewModel {
     }
     syncCounterpartShiftPreviewFromCache()
     syncComposerStateWithCachedMessages()
-    prefetchQuotedMessagesIfNeeded()
+    if prefetchingQuotes {
+      prefetchQuotedMessagesIfNeeded()
+    }
   }
 
   /// A sync that starts from a new snapshot drops the rows older than its page. Paging that had
