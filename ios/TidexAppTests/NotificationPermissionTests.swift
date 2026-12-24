@@ -55,6 +55,20 @@ final class NotificationPermissionTests: XCTestCase {
       NotificationRecipientPrivacy.redactedContent(userInfo: payload, signedInUserId: "ACCOUNT-A"))
   }
 
+  func testNotificationOfAnotherAccountIsNotActedOn() {
+    let push: [AnyHashable: Any] = ["recipient_user_id": "Account-A", "thread_id": "thread-1"]
+    for stored in ["account-b", WidgetAppGroup.signedOutMarker] {
+      XCTAssertTrue(
+        NotificationRecipientPrivacy.isForAnotherAccount(userInfo: push, storedUserId: stored))
+    }
+    XCTAssertFalse(
+      NotificationRecipientPrivacy.isForAnotherAccount(userInfo: push, storedUserId: "account-a"))
+    // A local reminder names no recipient and stays the signed-in user's own.
+    XCTAssertFalse(
+      NotificationRecipientPrivacy.isForAnotherAccount(
+        userInfo: ["type": "shift_reminder"], storedUserId: "account-b"))
+  }
+
   func testContextualRequestPromptsOnceAndRegistersAfterGrant() async {
     var status = UNAuthorizationStatus.notDetermined
     var requests = 0

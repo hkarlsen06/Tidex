@@ -244,20 +244,30 @@ final class NotificationService {
     await clearDeliveredFriendChatNotifications(for: threadId)
   }
 
+  /// Tells the user that a reply typed on another account's notification wasn't sent. It names
+  /// no thread, because that thread belongs to the other account.
+  func reportQuickReplyNotSent(body: String) async {
+    let trimmedBody = body.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmedBody.isEmpty else { return }
+    await scheduleQuickReplyFailedNotification(threadId: nil, body: trimmedBody)
+  }
+
   /// Tells the user a notification quick reply wasn't sent. The body repeats the reply
-  /// so it isn't lost, and tapping opens the thread.
-  private func scheduleQuickReplyFailedNotification(threadId: String, body: String) async {
+  /// so it isn't lost, and tapping opens the thread when one is given.
+  private func scheduleQuickReplyFailedNotification(threadId: String?, body: String) async {
     let content = UNMutableNotificationContent()
     content.title = String(localized: .notificationsChatQuickReplyFailedTitle)
     content.body = body
     content.sound = .default
-    content.userInfo = [
-      "type": "thread_message",
-      "thread_id": threadId,
-    ]
+    if let threadId {
+      content.userInfo = [
+        "type": "thread_message",
+        "thread_id": threadId,
+      ]
+    }
 
     let request = UNNotificationRequest(
-      identifier: "quick-reply-failed-\(threadId)-\(UUID().uuidString)",
+      identifier: "quick-reply-failed-\(threadId ?? "other-account")-\(UUID().uuidString)",
       content: content,
       trigger: nil
     )

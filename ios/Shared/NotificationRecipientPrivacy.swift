@@ -37,6 +37,18 @@ enum NotificationRecipientPrivacy {
     return content
   }
 
+  /// True when the push names a recipient and the user stored as signed in is someone else, so
+  /// the app must not show it, open it, mark it read or reply from it. A device token that moved
+  /// between accounts can still get the old account's push. Without a stored user id, the push
+  /// counts as the user's own.
+  static func isForAnotherAccount(userInfo: [AnyHashable: Any], storedUserId: String?) -> Bool {
+    guard let recipient = (userInfo["recipient_user_id"] as? String)?.lowercased(),
+      !recipient.isEmpty,
+      let storedUserId, !storedUserId.isEmpty
+    else { return false }
+    return recipient != storedUserId.lowercased()
+  }
+
   static func redactedContent(
     userInfo: [AnyHashable: Any], signedInUserId: String?
   ) -> UNNotificationContent? {

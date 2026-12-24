@@ -815,17 +815,11 @@ extension AppDelegate: @preconcurrency UNUserNotificationCenterDelegate {
     }
   }
 
-  /// True when the push names a recipient and the stored signed-in user is someone else.
-  /// A device token that moved between accounts can still get the old account's push.
-  /// Without a stored user id, the push counts as the user's own.
   private func isForAnotherAccount(_ userInfo: [AnyHashable: Any]) -> Bool {
-    guard let recipient = (userInfo["recipient_user_id"] as? String)?.lowercased(),
-      !recipient.isEmpty,
-      let signedIn = WidgetAppGroup.sharedUserDefaults()?
-        .string(forKey: WidgetAppGroup.signedInUserIdKey),
-      !signedIn.isEmpty
-    else { return false }
-    return recipient != signedIn.lowercased()
+    NotificationRecipientPrivacy.isForAnotherAccount(
+      userInfo: userInfo,
+      storedUserId: WidgetAppGroup.sharedUserDefaults()?
+        .string(forKey: WidgetAppGroup.signedInUserIdKey))
   }
 
   // Handle notification when app is in foreground
@@ -871,6 +865,21 @@ extension AppDelegate: @preconcurrency UNUserNotificationCenterDelegate {
     withCompletionHandler completionHandler: @escaping () -> Void
   ) {
     let userInfo = response.notification.request.content.userInfo
+    // A notification that outlived its account must not open, read or send anything as the
+    // account signed in now. A typed reply is reported, so it isn't lost without a word.
+    if isForAnotherAccount(userInfo) {
+      guard response.actionIdentifier == NotificationService.threadMessageReplyActionIdentifier
+      else {
+        completionHandler()
+        return
+      }
+      let replyText = (response as? UNTextInputNotificationResponse)?.userText ?? ""
+      Task { @MainActor in
+        await NotificationService.shared.reportQuickReplyNotSent(body: replyText)
+        completionHandler()
+      }
+      return
+    }
     let type = userInfo["type"] as? String ?? ""
 
     if type == "thread_message",
