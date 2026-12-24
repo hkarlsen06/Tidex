@@ -415,3 +415,114 @@ extension SyncPushMergeTests {
     XCTAssertEqual(try XCTUnwrap(storedRecord).dirtyFieldKeys, [.halfTaxMonth])
   }
 }
+
+// MARK: - F: each date of a repeating shift merges on its own
+
+extension SyncPushMergeTests {
+
+  private func makeRepeatingShift(
+    in store: LocalStoreActor, removedDates: [String]? = nil
+  ) async throws -> String {
+    let created = try await store.createRecurringShift(
+      userId: userId, jobId: "job-1", startTime: "09:00", endTime: "17:00",
+      repeatIntervalWeeks: 1, selectedDays: ["1": "2026-05-04"], endCondition: nil,
+      exclusions: removedDates, dateSpecificSupplements: nil)
+    await store.markRecurringShiftClean(id: created.id)
+    return created.id
+  }
+
+  /// Merges the row another device saved, as a pull and a push conflict both do.
+  private func mergeServerRepeatingShift(
+    _ store: LocalStoreActor, id: String, removedDates: [String]? = nil,
+    notes: [String: String]? = nil
+  ) async throws -> LocalRecurringShift {
+    let updatedAt = Date()
+    let row = SyncRecurringShiftRow(
+      id: id, user_id: userId, job_id: "job-1", start_time: "09:00", end_time: "17:00",
+      repeat_interval_weeks: 1, selected_days: ["1": "2026-05-04"], end_condition: nil,
+      exclusions: removedDates, date_specific_pause_windows: nil,
+      date_specific_supplements: nil, date_specific_notes: notes,
+      updated_at: ISO8601DateFormatter().string(from: updatedAt), revision: 2, deleted_at: nil)
+    await store.autoMergeRecurringShift(
+      id: id, serverRow: row, serverUpdatedAt: updatedAt, serverRevision: 2,
+      serverDeletedAt: nil,
+      newSnapshot: RecurringShiftServerSnapshot.from(
+        row: row.toRecurringShiftRow(), updatedAt: updatedAt, revision: 2, deletedAt: nil))
+    let stored = try await store.recurringShiftCopy(id: id)
+    return try XCTUnwrap(stored)
+  }
+
+  internal func testDatesRemovedOnTwoDevicesBothStayRemoved() async throws {
+    let store = try makeStoreActor()
+    let id = try await makeRepeatingShift(in: store)
+
+    // This phone removes 11 May before it has seen that another device removed 4 May.
+    _ = try await store.addRecurringShiftExclusion(id: id, date: "2026-05-11")
+    let merged = try await mergeServerRepeatingShift(store, id: id, removedDates: ["2026-05-04"])
+
+    XCTAssertEqual(merged.decodedExclusions, ["2026-05-04", "2026-05-11"])
+    XCTAssertEqual(merged.syncStatus, .dirty)
+    XCTAssertEqual(merged.dirtyFieldKeys, [.exclusions])
+  }
+
+  internal func testADatePutBackHereStaysWhenAnotherDeviceRemovesAnotherDate() async throws {
+    let store = try makeStoreActor()
+    let id = try await makeRepeatingShift(in: store, removedDates: ["2026-05-04", "2026-05-11"])
+
+    // This phone puts 4 May back. Another device removed 18 May as well.
+    _ = try await store.updateRecurringShift(
+      id: id, startTime: nil, endTime: nil, repeatIntervalWeeks: nil, selectedDays: nil,
+      exclusions: ["2026-05-11"], dateSpecificSupplements: nil)
+    let merged = try await mergeServerRepeatingShift(
+      store, id: id, removedDates: ["2026-05-04", "2026-05-11", "2026-05-18"])
+
+    XCTAssertEqual(merged.decodedExclusions, ["2026-05-11", "2026-05-18"])
+    XCTAssertEqual(merged.dirtyFieldKeys, [.exclusions])
+  }
+
+  internal func testARemovedDateTheServerAlreadyHasDoesNotUndoAnotherDevicesDate() async throws {
+    let store = try makeStoreActor()
+    let id = try await makeRepeatingShift(in: store)
+
+    // The push that removed 11 May reached the server, but its response was lost. Another
+    // device then removed 4 May.
+    _ = try await store.addRecurringShiftExclusion(id: id, date: "2026-05-11")
+    let merged = try await mergeServerRepeatingShift(
+      store, id: id, removedDates: ["2026-05-04", "2026-05-11"])
+
+    XCTAssertEqual(merged.decodedExclusions, ["2026-05-04", "2026-05-11"])
+    XCTAssertEqual(merged.syncStatus, .clean)
+    XCTAssertEqual(merged.dirtyFieldKeys, [])
+  }
+
+  internal func testADatePutBackAfterALostResponseStaysPutBack() async throws {
+    let store = try makeStoreActor()
+    let id = try await makeRepeatingShift(in: store)
+
+    // The push that removed 11 May reached the server, but its response was lost. The user
+    // then put 11 May back, so the list equals the last server row this phone saw.
+    _ = try await store.addRecurringShiftExclusion(id: id, date: "2026-05-11")
+    _ = try await store.updateRecurringShift(
+      id: id, startTime: nil, endTime: nil, repeatIntervalWeeks: nil, selectedDays: nil,
+      exclusions: [], dateSpecificSupplements: nil)
+    let merged = try await mergeServerRepeatingShift(store, id: id, removedDates: ["2026-05-11"])
+
+    XCTAssertEqual(merged.decodedExclusions, [])
+    XCTAssertEqual(merged.dirtyFieldKeys, [.exclusions])
+  }
+
+  internal func testNotesOnDifferentDatesFromTwoDevicesBothStay() async throws {
+    let store = try makeStoreActor()
+    let id = try await makeRepeatingShift(in: store)
+
+    _ = try await store.updateRecurringShiftDateSpecificNotes(
+      id: id, dateSpecificNotes: ["2026-05-11": "Bring keys"])
+    let merged = try await mergeServerRepeatingShift(
+      store, id: id, notes: ["2026-05-04": "Leave early"])
+
+    XCTAssertEqual(
+      merged.decodedDateSpecificNotes,
+      ["2026-05-04": "Leave early", "2026-05-11": "Bring keys"])
+    XCTAssertEqual(merged.dirtyFieldKeys, [.dateSpecificNotes])
+  }
+}

@@ -53,6 +53,36 @@ internal enum SyncMerge {
     row.dirtyFieldKeys.intersection(
       row.localValuesSnapshot.changedFields(from: server))
   }
+
+  /// Merges a list that this device and another both changed since `base`, the last server
+  /// value this device saw: the server's list without the items removed here, then the items
+  /// added here.
+  /// Returns nil when the local list equals `base`. The column is dirty, so the user undid an
+  /// edit that may already have reached the server, and the local list stands as it is.
+  internal static func mergedList(
+    local: [String], base: [String], server: [String]
+  ) -> [String]? {
+    let localItems = Set(local)
+    let baseItems = Set(base)
+    guard localItems != baseItems else { return nil }
+    let serverItems = Set(server)
+    let kept = server.filter { !baseItems.contains($0) || localItems.contains($0) }
+    let added = local.filter { !baseItems.contains($0) && !serverItems.contains($0) }
+    return kept + added
+  }
+
+  /// The same merge for a column with one entry per key. A key changed here keeps its local
+  /// value or stays removed, and every other key takes the server's.
+  internal static func mergedEntries<Value: Equatable>(
+    local: [String: Value], base: [String: Value], server: [String: Value]
+  ) -> [String: Value]? {
+    guard local != base else { return nil }
+    var merged = server
+    for key in Set(local.keys).union(base.keys) where local[key] != base[key] {
+      merged[key] = local[key]
+    }
+    return merged
+  }
 }
 
 extension LocalStoreActor {
@@ -120,6 +150,66 @@ extension LocalStoreActor {
     guard row.syncStatus != .pendingDelete else { return }
     row.syncStatus = row.dirtyFieldKeys.isEmpty ? .clean : .dirty
   }
+
+  /// Merges a repeating shift's per-date columns that this device and another both changed.
+  /// Each date is its own edit, so a date changed elsewhere survives an edit to another date
+  /// here. A column that ends up equal to the server's leaves `keep` and is no longer pending.
+  internal func mergeDatesChangedOnBothSides(
+    _ shift: LocalRecurringShift,
+    serverRow: SyncRecurringShiftRow,
+    keepingLocal keep: inout Set<RecurringShiftField>
+  ) {
+    guard let base = RecurringShiftServerSnapshot.decode(from: shift.lastSyncedSnapshot) else {
+      return
+    }
+    if keep.contains(.exclusions) {
+      let server = serverRow.exclusions ?? []
+      let merged = SyncMerge.mergedList(
+        local: shift.decodedExclusions, base: decodedColumn(base.exclusions) ?? [], server: server)
+      settle(.exclusions, merged, server: server, keep: &keep) { shift.decodedExclusions = $0 }
+    }
+    if keep.contains(.dateSpecificPauseWindows) {
+      let basePauses: DateSpecificPauseWindows? = decodedColumn(base.dateSpecificPauseWindows)
+      let server = PauseWindowSupport.normalize(serverRow.date_specific_pause_windows) ?? [:]
+      let merged = SyncMerge.mergedEntries(
+        local: shift.decodedDateSpecificPauseWindows,
+        base: PauseWindowSupport.normalize(basePauses) ?? [:], server: server)
+      settle(.dateSpecificPauseWindows, merged, server: server, keep: &keep) {
+        shift.decodedDateSpecificPauseWindows = $0
+      }
+    }
+    if keep.contains(.dateSpecificSupplements) {
+      let server = serverRow.date_specific_supplements ?? [:]
+      let merged = SyncMerge.mergedEntries(
+        local: shift.decodedDateSpecificSupplements,
+        base: decodedColumn(base.dateSpecificSupplements) ?? [:], server: server)
+      settle(.dateSpecificSupplements, merged, server: server, keep: &keep) {
+        shift.decodedDateSpecificSupplements = $0
+      }
+    }
+    if keep.contains(.dateSpecificNotes) {
+      let baseNotes: [String: String]? = decodedColumn(base.dateSpecificNotes)
+      let server = ShiftNoteSupport.normalizeDateSpecificNotes(serverRow.date_specific_notes) ?? [:]
+      let merged = SyncMerge.mergedEntries(
+        local: shift.decodedDateSpecificNotes,
+        base: ShiftNoteSupport.normalizeDateSpecificNotes(baseNotes) ?? [:], server: server)
+      settle(.dateSpecificNotes, merged, server: server, keep: &keep) {
+        shift.decodedDateSpecificNotes = $0
+      }
+    }
+  }
+}
+
+private func decodedColumn<Value: Decodable>(_ data: Data?) -> Value? {
+  data.flatMap { try? kSyncJSONDecoder.decode(Value.self, from: $0) }
+}
+
+/// Stores a merged column, or takes `field` out of `keep` when the merge equals the server's.
+private func settle<Field: Hashable, Value: Equatable>(
+  _ field: Field, _ merged: Value?, server: Value, keep: inout Set<Field>, store: (Value) -> Void
+) {
+  guard let merged else { return }
+  if merged == server { keep.remove(field) } else { store(merged) }
 }
 
 extension JobServerSnapshot: SyncFieldSnapshot {
