@@ -1144,6 +1144,7 @@ internal final class FriendsThreadViewModel {
       playReceivedReactionHapticIfNeeded(for: cachedMessages)
     }
     if messagesDidChange {
+      allowPagingIfOldestRowIsGone(from: cachedMessages)
       messages = cachedMessages
     }
 
@@ -1157,6 +1158,15 @@ internal final class FriendsThreadViewModel {
     syncCounterpartShiftPreviewFromCache()
     syncComposerStateWithCachedMessages()
     prefetchQuotedMessagesIfNeeded()
+  }
+
+  /// A sync that starts from a new snapshot drops the rows older than its page. Paging that had
+  /// reached the top must be able to fetch them again while the thread stays open.
+  private func allowPagingIfOldestRowIsGone(from cachedMessages: [FriendMessage]) {
+    guard let previousOldestId = messages.first?.id,
+      !cachedMessages.contains(where: { $0.id == previousOldestId })
+    else { return }
+    hasMoreHistoricalMessages = true
   }
 
   private func playReceivedReactionHapticIfNeeded(for cachedMessages: [FriendMessage]) {

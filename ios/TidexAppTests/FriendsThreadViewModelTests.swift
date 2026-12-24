@@ -1051,6 +1051,45 @@ final class FriendsThreadViewModelTests: XCTestCase {
     XCTAssertFalse(viewModel.hasMoreHistoricalMessages)
   }
 
+  func testOpenThreadPagesAgainAfterSyncDropsItsOlderRows() async throws {
+    let repository = try makeRepository()
+    let mockService = MockFriendsMessagingService()
+    func message(_ id: String, at seconds: TimeInterval) -> FriendMessage {
+      FriendMessage(
+        id: id, threadId: "thread-1", senderUserId: "friend-1", messageType: .user, body: id,
+        clientId: "client-\(id)", replyToMessageId: nil,
+        createdAt: Date(timeIntervalSince1970: seconds), editedAt: nil, deletedAt: nil,
+        metadataData: nil, attachments: [])
+    }
+    let olderMessage = message("message-0", at: 1_700_000_000)
+    let newestMessage = message("message-1", at: 1_700_000_001)
+    mockService.threadSummary = makeThread()
+    mockService.listThreadMessagesHandler = { _, _, cursor in
+      cursor == nil ? [newestMessage] : [olderMessage]
+    }
+    let realtimeCoordinator = FriendsMessagingRealtimeCoordinator(
+      service: mockService, repository: repository)
+    let viewModel = FriendsThreadViewModel(
+      route: makeRoute(),
+      viewerUserId: "viewer-1",
+      service: mockService,
+      repository: repository,
+      realtimeCoordinator: realtimeCoordinator
+    )
+    await viewModel.load()
+    await viewModel.loadOlderMessages()
+    XCTAssertEqual(viewModel.messages.map(\.id), [olderMessage.id, newestMessage.id])
+
+    // The replay fails in this mock, so the sync takes a new snapshot and drops the older row.
+    await realtimeCoordinator.refreshThreadSnapshot(threadId: "thread-1", viewerUserId: "viewer-1")
+    viewModel.reloadFromCache()
+    XCTAssertEqual(viewModel.messages.map(\.id), [newestMessage.id])
+
+    await viewModel.loadOlderMessages()
+
+    XCTAssertEqual(viewModel.messages.map(\.id), [olderMessage.id, newestMessage.id])
+  }
+
   func testRefreshShowsMessagesBeforeSlowCounterpartStateReturns() async throws {
     let repository = try makeRepository()
     let route = makeRoute()
