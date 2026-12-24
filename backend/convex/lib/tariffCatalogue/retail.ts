@@ -10,6 +10,8 @@ import {
   mayEvesNoteEn,
   mayEvesNoteNb,
   overtimeRule,
+  pastMidnightNoteEn,
+  pastMidnightNoteNb,
   scopeEn,
   scopeNb,
   standardOvertime,
@@ -88,8 +90,8 @@ export const retailTariffs: CatalogueEntry[] = [
         (rule) => rule.dates !== undefined,
       ),
     },
-    noteEn: `${dailyNoteEn(37.5)} ${mayEvesNoteEn("13:00")}`,
-    noteNb: `${dailyNoteNb(37.5)} ${mayEvesNoteNb("13")}`,
+    noteEn: `${dailyNoteEn(37.5)} ${mayEvesNoteEn("13:00")} ${pastMidnightNoteEn}`,
+    noteNb: `${dailyNoteNb(37.5)} ${mayEvesNoteNb("13")} ${pastMidnightNoteNb}`,
   }),
   tariff({
     id: "butikk_nho",
@@ -127,8 +129,8 @@ export const retailTariffs: CatalogueEntry[] = [
       datedPercent(butikkEves, "13:00", "24:00", 100),
     ],
     overtime: butikkOvertime,
-    noteEn: `${retailNoteEn} UB excludes holiday substitutes. Work after 13:00 on Christmas Eve and New Year's Eve is paid as 100% overtime without UB. On other days before a public holiday, overtime after your ordinary working day is 100%, which Tidex does not apply. The night-overtime start condition and scheduled time off must be checked against your contract.`,
-    noteNb: `${retailNoteNb} Ferievikarer har ikke UB. Arbeid etter kl. 13.00 julaften og nyttårsaften betales som overtid med 100 % uten UB. Andre dager før en helligdag er overtid etter den ordinære arbeidsdagen 100 %, noe Tidex ikke beregner. Vilkåret om når nattovertid begynner og oppsatte fridager må kontrolleres mot avtalen din.`,
+    noteEn: `${retailNoteEn} UB excludes holiday substitutes. Work after 13:00 on Christmas Eve and New Year's Eve is paid as 100% overtime without UB. On other days before a public holiday, overtime after your ordinary working day is 100%, which Tidex does not apply. The night-overtime start condition and scheduled time off must be checked against your contract. ${pastMidnightNoteEn}`,
+    noteNb: `${retailNoteNb} Ferievikarer har ikke UB. Arbeid etter kl. 13.00 julaften og nyttårsaften betales som overtid med 100 % uten UB. Andre dager før en helligdag er overtid etter den ordinære arbeidsdagen 100 %, noe Tidex ikke beregner. Vilkåret om når nattovertid begynner og oppsatte fridager må kontrolleres mot avtalen din. ${pastMidnightNoteNb}`,
   }),
 ];
 retailTariffs[0].version.overtime.rules.push({

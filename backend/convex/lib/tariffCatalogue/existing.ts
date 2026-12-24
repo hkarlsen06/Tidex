@@ -10,6 +10,8 @@ import {
   holidayRules,
   minimumSource,
   overtimeRule,
+  pastMidnightNoteEn,
+  pastMidnightNoteNb,
   scopeEn,
   scopeNb,
   standardOvertime,
@@ -81,9 +83,11 @@ export const existingTariffs: CatalogueEntry[] = [
     // The Landsoverenskomst has had the 9-hour rule since at least 2016-2018 (section 3.1).
     overtime: { ...hkOvertime, dailyThresholdHours: 9, dailyThresholdFrom: "2016-04-01" },
     noteEn:
-      "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. Overtime starts after 9 hours in a day or 37.5 hours in a week. With a written averaging agreement a day can be 10 hours, so change the daily limit. Overtime from 13:00 on Saturdays and on the days before a public holiday is 100%, but not on 30 April or 16 May. If your ordinary hours end earlier on such a day, overtime is 100% from then, so change the overtime rates. Work after 13:15 on Christmas Eve, New Year's Eve and Whit Saturday is paid as 100% overtime, without evening or weekend pay. Christmas Day, Boxing Day, New Year's Day, the Easter holidays, 1 May and 17 May pay the Sunday rate. Tidex adds nothing on Ascension Day or Whit Monday, because no source settles it. If your payslip has Sunday pay on those days, add it as a local supplement.",
+      "Standard retail table. Earlier 2026 increases were handled separately as backpay. Local pay and apprentices require your contract. Overtime starts after 9 hours in a day or 37.5 hours in a week. With a written averaging agreement a day can be 10 hours, so change the daily limit. Overtime from 13:00 on Saturdays and on the days before a public holiday is 100%, but not on 30 April or 16 May. If your ordinary hours end earlier on such a day, overtime is 100% from then, so change the overtime rates. Work after 13:15 on Christmas Eve, New Year's Eve and Whit Saturday is paid as 100% overtime, without evening or weekend pay. Christmas Day, Boxing Day, New Year's Day, the Easter holidays, 1 May and 17 May pay the Sunday rate. Tidex adds nothing on Ascension Day or Whit Monday, because no source settles it. If your payslip has Sunday pay on those days, add it as a local supplement. " +
+      pastMidnightNoteEn,
     noteNb:
-      "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Med skriftlig avtale om gjennomsnittsberegning kan en dag være 10 timer, så endre dagsgrensen. Overtid fra kl. 13 på lørdager og dagen før en helligdag gir 100 %, men ikke 30. april og 16. mai. Slutter den ordinære arbeidstiden din tidligere en slik dag, gir overtid 100 % fra da, så endre overtidssatsene. Arbeid etter kl. 13.15 julaften, nyttårsaften og pinseaften betales som overtid med 100 %, uten kvelds- eller helgetillegg. 1. og 2. juledag, 1. nyttårsdag, helligdagene i påsken, 1. mai og 17. mai gir søndagstillegg. Tidex legger ikke til noe på Kristi himmelfartsdag eller 2. pinsedag, fordi ingen kilde avklarer det. Har du søndagstillegg på lønnsslippen de dagene, legger du det til som et lokalt tillegg.",
+      "Vanlig butikktabell. Tidligere tillegg i 2026 ble håndtert som etterbetaling. Lokal lønn og lærlinger krever arbeidsavtalen din. Overtid begynner etter 9 timer på en dag eller 37,5 timer i uken. Med skriftlig avtale om gjennomsnittsberegning kan en dag være 10 timer, så endre dagsgrensen. Overtid fra kl. 13 på lørdager og dagen før en helligdag gir 100 %, men ikke 30. april og 16. mai. Slutter den ordinære arbeidstiden din tidligere en slik dag, gir overtid 100 % fra da, så endre overtidssatsene. Arbeid etter kl. 13.15 julaften, nyttårsaften og pinseaften betales som overtid med 100 %, uten kvelds- eller helgetillegg. 1. og 2. juledag, 1. nyttårsdag, helligdagene i påsken, 1. mai og 17. mai gir søndagstillegg. Tidex legger ikke til noe på Kristi himmelfartsdag eller 2. pinsedag, fordi ingen kilde avklarer det. Har du søndagstillegg på lønnsslippen de dagene, legger du det til som et lokalt tillegg. " +
+      pastMidnightNoteNb,
   }),
   tariff({
     id: "bygg_allmenngjort",
@@ -305,9 +309,9 @@ for (const week of [37.5, 35.5])
         rules,
         overtime: riksOvertime(week),
         noteEn:
-          "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only. Overtime is 50%, and 100% from 21:00 to 06:00, on every day. On your ordinary days off every hour pays 100%, and a public holiday on a day off pays both holiday pay and 100% overtime. Tidex doesn't know your days off, so change the overtime rates if you work them.",
+          "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only. Overtime is 50%, and 100% from 21:00 to 06:00, on every day. On your ordinary days off every hour pays 100%, and a public holiday on a day off pays both holiday pay and 100% overtime. Tidex doesn't know your days off, so change the overtime rates if you work them. Part-timers get overtime past a full daily shift, at least 7 hours 5 minutes, or past 35.5 hours in a week. Tidex uses only your schedule's weekly limit, so change the overtime limits if you work part-time.",
         noteNb:
-          "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen. Overtid gir 50 %, og 100 % kl. 21–06, alle dager. På ordinære fridager gir hver time 100 %, og en helligdag på en fridag gir både helligdagstillegg og 100 % overtid. Tidex kjenner ikke fridagene dine, så endre overtidssatsene hvis du jobber på dem.",
+          "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen. Overtid gir 50 %, og 100 % kl. 21–06, alle dager. På ordinære fridager gir hver time 100 %, og en helligdag på en fridag gir både helligdagstillegg og 100 % overtid. Tidex kjenner ikke fridagene dine, så endre overtidssatsene hvis du jobber på dem. Deltidsansatte får overtid ut over full daglig vakt, minst 7 timer og 5 minutter, eller ut over 35,5 timer i uken. Tidex bruker bare ukegrensen for arbeidstidsordningen din, så endre overtidsgrensene hvis du jobber deltid.",
       }),
     );
   }
@@ -456,9 +460,9 @@ for (const [week, rates] of [
     ],
     overtime,
     noteEn:
-      "Choose the schedule in your contract. Qualified categories include 14.50 fagbrev pay. Apprentices use the published 37.5-hour amounts. Work-plan overtime, same-shift call-outs, service allowances and continuous shift arrangements require manual adjustment.",
+      "Choose the schedule in your contract. Qualified categories include 14.50 fagbrev pay. Apprentices use the published 37.5-hour amounts. Work-plan overtime, same-shift call-outs, service allowances and continuous shift arrangements require manual adjustment. Part-timers are paid by the 37.5-hour rates for day work and the 35.5-hour rates for night and weekend work, but Tidex uses the schedule you choose for every hour. A shift under 3 hours is paid as 3 hours, which Tidex does not add.",
     noteNb:
-      "Velg arbeidstidsordningen i avtalen din. Fagbrev er inkludert med 14,50 i fagarbeidersatsene. Lærlinger bruker publiserte satser for 37,5 timer. Overtid etter arbeidsplan, tilkalling samme vakt, tjenestetillegg og kontinuerlig skift må tilpasses manuelt.",
+      "Velg arbeidstidsordningen i avtalen din. Fagbrev er inkludert med 14,50 i fagarbeidersatsene. Lærlinger bruker publiserte satser for 37,5 timer. Overtid etter arbeidsplan, tilkalling samme vakt, tjenestetillegg og kontinuerlig skift må tilpasses manuelt. Deltidsansatte lønnes etter 37,5 timer for dagtid og 35,5 timer for natt- og helgearbeid, men Tidex bruker ordningen du velger for alle timer. En vakt under 3 timer betales som 3 timer, noe Tidex ikke legger til.",
   });
   existingTariffs.push(adult);
   if (week === 37.5) {

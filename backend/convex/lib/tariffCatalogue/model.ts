@@ -225,6 +225,11 @@ export const mayEvesNoteEn = (from = "") =>
   `Overtime on 30 April and 16 May pays 50%, because the agreement names 1 and 17 May apart from the public holidays. If your employer counts them as days before a holiday, overtime is 100% then${from && ` from ${from}`}.`;
 export const mayEvesNoteNb = (from = "") =>
   `Overtid 30. april og 16. mai gir 50 %, fordi avtalen nevner 1. og 17. mai ved siden av helligdagene. Regner arbeidsgiveren din dem som dager før helligdag, gir overtiden 100 %${from && ` fra kl. ${from}`}.`;
+/** For retail agreements that give evening pay "etter kl. 21.00" with no end time: the other reading of the hours past midnight. */
+export const pastMidnightNoteEn =
+  'Supplements given "after" a time stop at midnight in Tidex, because the agreement states no end time. If you work past midnight and your payslip has the supplement then, add it as a local supplement.';
+export const pastMidnightNoteNb =
+  "Tillegg som gis «etter» et klokkeslett, stopper ved midnatt i Tidex, fordi avtalen ikke oppgir noen sluttid. Jobber du over midnatt og har tillegget på lønnsslippen da, legger du det til som et lokalt tillegg.";
 /** For reduced-week entries whose fagbrev supplement is added after the wage is converted: the other reading. */
 export const flatFagbrevEn = (amount: number) =>
   `The ${amount.toFixed(2)} for fagbrev is added without converting it for the shorter week. If your payslip converts it, enter your own hourly wage.`;
