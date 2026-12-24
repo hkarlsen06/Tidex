@@ -8,8 +8,10 @@
 #   scripts/app-typecheck --all            every file of the app target
 #
 # It needs one earlier build in this worktree, passed or failed, for the
-# package modules and the asset symbols. It reads the target's files and
-# compiler flags from the project on every run, so files you added or deleted
+# package modules and the asset symbols. Asking Xcode for the target's files
+# and compiler flags takes about 15 seconds, so it keeps the answer in
+# ~/Library/Caches/tidex-app-typecheck for every worktree with the same
+# project, packages, Xcode and Swift file names. Files you added or deleted
 # count. It generates the String Catalog symbols again, so a key you added
 # works before the next build. A new image or color gets its symbol only at
 # the next build.
@@ -22,11 +24,12 @@
 set -euo pipefail
 
 case "${1:-}" in
-  -h|--help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  -h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 esac
 
 exec python3 - "$@" <<'PY'
 import glob
+import hashlib
 import json
 import os
 import plistlib
@@ -43,6 +46,9 @@ SCHEME = "App"
 CATALOGS = "ios"
 # Xcode's own cache of SDK modules for compiles outside a build, shared by every worktree.
 MODULE_CACHE = os.path.expanduser("~/Library/Developer/Xcode/DerivedData/ModuleCache.noindex")
+PACKAGE_RESOLVED = "project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+ANSWERS = os.path.expanduser("~/Library/Caches/tidex-app-typecheck")
+KEPT_ANSWERS = 40
 ROOT = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip()
 
 
@@ -51,17 +57,26 @@ def stop(message):
     sys.exit(2)
 
 
-def has_build_folder():
-    """Whether Xcode has built this worktree's project. Asking Xcode instead would fetch every package first."""
+def read(path):
+    try:
+        with open(path, "rb") as stream:
+            return stream.read()
+    except OSError:
+        return None
+
+
+def build_folders():
+    """The DerivedData folders where Xcode built this worktree's project. Asking Xcode instead would fetch every package first."""
     project = os.path.realpath(os.path.join(ROOT, PROJECT))
+    found = []
     for record in glob.glob(os.path.expanduser("~/Library/Developer/Xcode/DerivedData/*/info.plist")):
         try:
             with open(record, "rb") as stream:
                 if os.path.realpath(plistlib.load(stream).get("WorkspacePath", "")) == project:
-                    return True
+                    found.append(os.path.realpath(os.path.dirname(record)))
         except (OSError, ValueError):
             pass
-    return False
+    return found
 
 
 def target_arguments():
@@ -85,6 +100,50 @@ def target_arguments():
         query.kill()
         query.wait()
     stop(f"Xcode gave no compiler arguments for the {SCHEME} scheme")
+
+
+def answer_key(kind):
+    """What Xcode's answer depends on: the project, its settings and packages, the selected Xcode, and the
+    names of the files in the target's folders, which Xcode reads from the disk. Not what the files say."""
+    digest = hashlib.sha256()
+    # The build number changes with every commit and reaches no compiler flag.
+    settings = sorted([path for path in glob.glob(f"{ROOT}/ios/**/*.xcconfig", recursive=True)
+                       if not path.endswith("/BuildNumber.xcconfig")] + glob.glob(f"{ROOT}/{PROJECT}/**/*.xcscheme", recursive=True))
+    for path in (f"{ROOT}/{PROJECT}/project.pbxproj", f"{ROOT}/{PROJECT}/{PACKAGE_RESOLVED}", *settings):
+        digest.update(path[len(ROOT):].encode() + b"\0" + (read(path) or b"missing") + b"\0")
+    names = []
+    for folder, folders, files in os.walk(f"{ROOT}/ios"):
+        folders[:] = [name for name in folders if name not in (".build", "node_modules")]
+        names += [os.path.join(folder, name)[len(ROOT):] for name in files + folders
+                  if name.endswith((".swift", ".xcstrings", ".xcassets", ".intentdefinition", ".mlmodel", ".metal"))]
+    digest.update("\0".join([kind, COMPILER, DEVELOPER, *sorted(names)]).encode())
+    return digest.hexdigest()
+
+
+def remembered(kind, places, ask):
+    """Xcode's answer from an earlier run of any worktree, or a new one from `ask`. The answer is kept with
+    names in place of this worktree's folders, which `places` maps to their paths."""
+    path = f"{ANSWERS}/{answer_key(kind)}.json"
+    try:
+        kept = json.loads(read(path) or b"null")
+    except ValueError:
+        kept = None
+    if kept:
+        os.utime(path)
+        for name, place in places.items():
+            kept = [argument.replace(name, place) for argument in kept]
+        return kept
+    arguments = kept = ask()
+    # The longest path first, because one folder can hold another.
+    for name, place in sorted(places.items(), key=lambda item: -len(item[1])):
+        kept = [argument.replace(place, name) for argument in kept]
+    os.makedirs(ANSWERS, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", dir=ANSWERS, delete=False) as stream:
+        json.dump(kept, stream)
+    os.replace(stream.name, path)
+    for old in sorted(glob.glob(f"{ANSWERS}/*.json"), key=os.path.getmtime)[:-KEPT_ANSWERS]:
+        os.unlink(old)
+    return arguments
 
 
 def for_simulator_build(arguments):
@@ -168,9 +227,15 @@ if not everything and not requested:
     print("app-typecheck: this worktree changed no Swift files")
     sys.exit(0)
 NO_BUILD = "this worktree has no build yet. Run a wrapper once. After that this check takes seconds."
-if not has_build_folder():
+folders = build_folders()
+if not folders:
     stop(NO_BUILD)
-arguments = for_simulator_build(target_arguments())
+version = subprocess.run(["xcrun", "swiftc", "--version"], capture_output=True, text=True).stdout
+COMPILER = (re.search(r"swiftlang-[\d.]+", version) or stop("swiftc printed no swiftlang version"))[0]
+DEVELOPER = os.environ.get("DEVELOPER_DIR") or subprocess.run(["xcode-select", "-p"], capture_output=True, text=True).stdout.strip()
+# Several folders mean the project moved, and then only Xcode knows which one it uses now.
+arguments = for_simulator_build(
+    remembered("own", {"@ROOT@": ROOT, "@DERIVED@": folders[0]}, target_arguments) if len(folders) == 1 else target_arguments())
 sources = [argument for argument in arguments if argument.endswith(".swift")]
 # The symbols a build generates are among the sources, and a build that stopped early has not written them.
 if any(not os.path.exists(path) for path in sources if not path.startswith(ROOT + "/")):
