@@ -204,7 +204,8 @@ final class NotificationService {
 
     // A reply can cold-launch the app before the coordinator has loaded the user, so fall back
     // to the session stored on the device, then to a fresh lookup.
-    var senderUserId = AppCoordinator.shared.getCurrentUserId()
+    var senderUserId =
+      AppCoordinator.shared.getCurrentUserId()
       ?? AuthSessionManager.shared.localSession()?.normalizedUserId
     if senderUserId == nil {
       senderUserId = await AuthSessionManager.shared.getUserIdIfAvailable()
@@ -273,6 +274,12 @@ final class NotificationService {
 // MARK: - Delivered notifications
 
 extension NotificationService {
+  /// Remove every delivered notification at sign-out. Setting the badge to 0 leaves them in
+  /// Notification Center, where the last account's chat previews would stay readable.
+  func clearDeliveredNotifications() {
+    UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+  }
+
   /// Remove delivered friend-chat notifications for a thread after the user opens it.
   func clearDeliveredFriendChatNotifications(for threadId: String) async {
     guard !threadId.isEmpty else { return }

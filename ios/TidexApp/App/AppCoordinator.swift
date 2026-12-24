@@ -1396,6 +1396,7 @@ final class AppCoordinator {
     hasFinishedOnboardingRemotely = false
     SyncStatusManager.shared.resetInitialSync()
     NotificationService.shared.setApplicationBadgeCount(0)
+    NotificationService.shared.clearDeliveredNotifications()
   }
 
   /// Force a session check (useful for debugging or manual refresh)
