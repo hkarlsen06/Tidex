@@ -295,6 +295,24 @@ extension NotificationService {
     center.removePendingNotificationRequests(withIdentifiers: identifiers)
   }
 
+  /// Remove the delivered notification of a chat message that was deleted. The server asks for
+  /// this with a silent push, which iOS may delay or drop.
+  func clearDeliveredFriendChatNotification(forMessageId messageId: String) async {
+    guard !messageId.isEmpty else { return }
+
+    let center = UNUserNotificationCenter.current()
+    let identifiers = await center.deliveredNotifications().compactMap { notification -> String? in
+      let userInfo = notification.request.content.userInfo
+      guard userInfo["type"] as? String == "thread_message",
+        userInfo["message_id"] as? String == messageId
+      else { return nil }
+      return notification.request.identifier
+    }
+    guard !identifiers.isEmpty else { return }
+
+    center.removeDeliveredNotifications(withIdentifiers: identifiers)
+  }
+
   /// Remove delivered shared-shift notifications for a friend after their calendar is opened.
   func clearDeliveredSharedShiftNotifications(for ownerId: String) async {
     guard !ownerId.isEmpty else { return }

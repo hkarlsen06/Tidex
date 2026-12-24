@@ -619,7 +619,18 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     didReceiveRemoteNotification userInfo: [AnyHashable: Any],
     fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
   ) {
-    guard (userInfo["delivery_mode"] as? String) == "prefetch" else {
+    let deliveryMode = userInfo["delivery_mode"] as? String
+    if deliveryMode == "withdraw" {
+      // The message was deleted, so its notification leaves the lock screen.
+      let messageId = userInfo["message_id"] as? String ?? ""
+      Task { @MainActor in
+        await NotificationService.shared.clearDeliveredFriendChatNotification(
+          forMessageId: messageId)
+        completionHandler(.newData)
+      }
+      return
+    }
+    guard deliveryMode == "prefetch" else {
       completionHandler(.noData)
       return
     }
