@@ -1,4 +1,5 @@
 // Event rules shared by the details sheet: EventDetailsSheet.swift and EventReminderPlanner.
+import { DEFAULT_REMINDER_ANCHOR } from "@/features/shifts/reminders";
 
 export type EventShape = {
   start_date: string;
@@ -29,6 +30,12 @@ export type EventDraft = {
   reminders: number[];
   anchorTime: string | null;
 };
+
+/** EventDetailsSheet.handleAllDayChanged: the draft with All day switched. */
+export function withAllDay(draft: EventDraft, allDay: boolean): EventDraft {
+  const anchorTime = allDay && draft.reminders.length > 0 ? (draft.anchorTime ?? DEFAULT_REMINDER_ANCHOR) : draft.anchorTime;
+  return { ...draft, allDay, anchorTime };
+}
 
 const stored = (end: string | null, start: string | null) => (end === "00:00" && start && start !== "00:00" ? "24:00" : end);
 

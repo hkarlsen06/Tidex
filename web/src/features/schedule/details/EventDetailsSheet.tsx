@@ -13,7 +13,7 @@ import { useClock } from "@/features/shifts/pricing";
 import { normalizeReminderMinutes } from "@/features/shifts/reminders";
 import { useShiftWrites } from "@/features/shifts/useShiftWrites";
 import { CalendarSubscriptionRow, useCalendarSubscriptionOffer } from "./CalendarSubscriptionRow";
-import { type EventColumn, type EventDraft, eventChanges, eventRowFromDraft, hasEventPassed, REMINDER_COLUMNS } from "./events";
+import { type EventColumn, type EventDraft, eventChanges, eventRowFromDraft, hasEventPassed, REMINDER_COLUMNS, withAllDay } from "./events";
 
 const longDate = (date: string) => formatDate(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
@@ -229,7 +229,7 @@ export function EventDetailsSheet({
                 <div className="flex flex-col gap-4">
                   <label className="flex min-h-11 items-center justify-between gap-3 border-y border-separator px-3">
                     <span className="text-body font-medium text-text">{t("addShift.event.allDay")}</span>
-                    <Toggle checked={draft.allDay} onCheckedChange={(allDay) => setDraft({ ...draft, allDay })} aria-label={t("addShift.event.allDay")} />
+                    <Toggle checked={draft.allDay} onCheckedChange={(allDay) => setDraft(withAllDay(draft, allDay))} aria-label={t("addShift.event.allDay")} />
                   </label>
                   {/* The date range and the date with times crossfade, and what is under them slides to the new height. */}
                   <Swap id={draft.allDay ? "all-day" : "timed"}>
