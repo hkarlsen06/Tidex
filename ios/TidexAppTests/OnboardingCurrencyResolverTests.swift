@@ -31,6 +31,17 @@ final class OnboardingCurrencyResolverTests: XCTestCase {
     XCTAssertEqual(HourlyRateInputFormatter.roundedToCents(184.545), 184.55)
   }
 
+  func testATaxRateOrHourCountTypedWithACommaKeepsItsDecimals() {
+    // The decimal pad types a comma in Norway, also with the app in English.
+    XCTAssertEqual(TypedNumber.parse("37,5"), 37.5)
+    XCTAssertEqual(TypedNumber.parse("33,33"), 33.33)
+    XCTAssertEqual(TypedNumber.parse("37.5"), 37.5)
+    XCTAssertEqual(TypedNumber.parse("22,"), 22)
+    XCTAssertEqual(TypedNumber.parse("33,55", maxFractionDigits: 1), 33.6)
+    XCTAssertNil(TypedNumber.parse(""))
+    XCTAssertNil(TypedNumber.parse(","))
+  }
+
   func testHourlyRateInputParserHandlesGroupedDecimalValues() {
     XCTAssertEqual(HourlyRateInputFormatter.parse("1,234"), 1_234)
     XCTAssertEqual(HourlyRateInputFormatter.parse("1.234"), 1_234)

@@ -301,27 +301,24 @@ extension OvertimeEditorSection {
     identifier: String
   ) -> some View {
     // A text field already reads as one, so the tap that focuses it adds no button trait.
-    TextField(
-      "", value: hours,
-      format: .number.precision(.fractionLength(0...2)).locale(.appLocale)
-    )
-    .font(.tidexBodyMedium)
-    .foregroundStyle(Color.tidexBlueText)
-    .multilineTextAlignment(.trailing)
-    .keyboardType(.decimalPad)
-    .monospacedDigit()
-    .focused($focusedHours, equals: field)
-    .frame(idealWidth: thresholdWidth, maxWidth: thresholdWidth)
-    .padding(.horizontal, Spacing.xs)
-    .frame(minHeight: 44)
-    .background(Color.tidexSurfaceSecondary)
-    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
-    .tidexFieldOutline(isFocused: focusedHours == field, cornerRadius: CornerRadius.sm)
-    // The whole box focuses the field, not just the number inside it.
-    .contentShape(Rectangle())
-    .onTapGesture { focusedHours = field }
-    .accessibilityLabel(Text(label))
-    .accessibilityIdentifier(identifier)
+    TypedNumberField(value: hours, isFocused: focusedHours == field)
+      .font(.tidexBodyMedium)
+      .foregroundStyle(Color.tidexBlueText)
+      .multilineTextAlignment(.trailing)
+      .keyboardType(.decimalPad)
+      .monospacedDigit()
+      .focused($focusedHours, equals: field)
+      .frame(idealWidth: thresholdWidth, maxWidth: thresholdWidth)
+      .padding(.horizontal, Spacing.xs)
+      .frame(minHeight: 44)
+      .background(Color.tidexSurfaceSecondary)
+      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
+      .tidexFieldOutline(isFocused: focusedHours == field, cornerRadius: CornerRadius.sm)
+      // The whole box focuses the field, not just the number inside it.
+      .contentShape(Rectangle())
+      .onTapGesture { focusedHours = field }
+      .accessibilityLabel(Text(label))
+      .accessibilityIdentifier(identifier)
   }
 
   // MARK: - Supplements

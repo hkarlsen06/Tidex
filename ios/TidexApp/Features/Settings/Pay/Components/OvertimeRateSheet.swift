@@ -137,27 +137,24 @@ struct OvertimeRateSheet: View {
         .accessibilityHidden(true)
       // A text field already reads as one, so the tap that focuses it adds no button trait.
       // swiftlint:disable:next accessibility_trait_for_button
-      TextField(
-        "", value: $rate.percent,
-        format: .number.precision(.fractionLength(0...2)).locale(.appLocale)
-      )
-      .font(.tidexTitle2)
-      .foregroundStyle(Color.tidexBlueText)
-      .multilineTextAlignment(.trailing)
-      .keyboardType(.decimalPad)
-      .monospacedDigit()
-      .focused($isPercentFocused)
-      .frame(idealWidth: percentWidth, maxWidth: percentWidth)
-      .padding(.horizontal, Spacing.xs)
-      .frame(minHeight: 44)
-      .background(Color.tidexSurfaceSecondary)
-      .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
-      .tidexFieldOutline(isFocused: isPercentFocused, cornerRadius: CornerRadius.sm)
-      // The whole box focuses the field, not just the number inside it.
-      .contentShape(Rectangle())
-      .onTapGesture { isPercentFocused = true }
-      .accessibilityLabel(Text(.settingsPayEditorOvertimeRateExtra))
-      .accessibilityIdentifier("overtime-rate.percent")
+      TypedNumberField(value: $rate.percent, isFocused: isPercentFocused)
+        .font(.tidexTitle2)
+        .foregroundStyle(Color.tidexBlueText)
+        .multilineTextAlignment(.trailing)
+        .keyboardType(.decimalPad)
+        .monospacedDigit()
+        .focused($isPercentFocused)
+        .frame(idealWidth: percentWidth, maxWidth: percentWidth)
+        .padding(.horizontal, Spacing.xs)
+        .frame(minHeight: 44)
+        .background(Color.tidexSurfaceSecondary)
+        .clipShape(RoundedRectangle(cornerRadius: CornerRadius.sm, style: .continuous))
+        .tidexFieldOutline(isFocused: isPercentFocused, cornerRadius: CornerRadius.sm)
+        // The whole box focuses the field, not just the number inside it.
+        .contentShape(Rectangle())
+        .onTapGesture { isPercentFocused = true }
+        .accessibilityLabel(Text(.settingsPayEditorOvertimeRateExtra))
+        .accessibilityIdentifier("overtime-rate.percent")
       Text(verbatim: "%")
         .font(.tidexBody)
         .foregroundStyle(Color.tidexTextSecondary)

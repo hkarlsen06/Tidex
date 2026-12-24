@@ -137,10 +137,8 @@ struct TaxDeductionSection: View {
   }
 
   private var percentageInputField: some View {
-    TextField(
-      "",
-      value: $percentage,
-      format: .number.precision(.fractionLength(0...1)).locale(.appLocale)
+    TypedNumberField(
+      value: $percentage, maxFractionDigits: 1, isFocused: isPercentageInputFocused
     )
     .font(.tidexTitle2)
     .foregroundStyle(Color.tidexBlueText)
