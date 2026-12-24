@@ -61,7 +61,7 @@ The app reads each synced table in pages and one row it can't decode stops that 
 
 | Tool | Kind | What it does |
 | --- | --- | --- |
-| `save_recurring_shift` | overwrites | Creates a repeating shift series (omit `id`) or updates/stops an existing series (pass `id`). Uses flat end fields (`end_date`, `end_after_months`, `end_after_years`, `never_ends`). Overlapping dates are skipped on creation and returned as `skipped_dates`. |
+| `save_recurring_shift` | overwrites | Creates a repeating shift series (omit `id`) or updates/stops an existing series (pass `id`). An update to times, job, `first_dates` or `every_weeks` changes every date of the series, past ones included, as editing a series in the app does. Uses flat end fields (`end_date`, `end_after_months`, `end_after_years`, `never_ends`). Overlapping dates are skipped on creation and returned as `skipped_dates`. |
 | `delete_recurring_shift` | deletes | Deletes a whole repeating series, past dates included. |
 | `save_event` | overwrites | Creates (omit `id`) or updates (pass `id`) a private calendar event, timed or all-day, with up to four local phone reminders. |
 | `delete_event` | deletes | Deletes an event by `id`. |

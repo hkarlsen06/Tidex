@@ -185,6 +185,8 @@ export const saveRecurringShift = {
       "Creates a repeating shift series (omit id) or updates/stops an existing series (pass id from get_overview or a shift's recurring_id). " +
       "When creating: pass first_dates, start and end (overlapping existing shifts are automatically skipped). " +
       "When updating: pass id plus only what changes; pass end_date to stop future shifts after that date while keeping past ones. " +
+      "A new start, end, job, first_dates or every_weeks applies to every date of the series, past dates and their pay included. " +
+      "To change only future dates, stop the series with end_date and create a new one. " +
       "To edit or delete a single date of a series, use update_shift or delete_shifts with that date's shift id from get_schedule.",
     inputSchema: {
       type: "object",
