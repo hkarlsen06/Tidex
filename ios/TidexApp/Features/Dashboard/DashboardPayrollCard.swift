@@ -74,7 +74,15 @@ struct PayrollCardJobBreakdown: Identifiable, Equatable {  // swiftlint:disable:
   /// Set on a section that holds a job's adjustments entered in another currency than the job's.
   /// Such a section has no shifts and takes no new adjustments.
   internal var otherCurrencyOfJobId: String?
+  /// Set when the job has adjustments in another currency than its own: the job's own currency
+  /// first, then a section for each other currency. The breakdown's own figures then add the
+  /// currencies together, as the shared pay engine's do, and are never shown.
+  internal var currencySections: [PayrollCardJobBreakdown] = []
 
+  /// What the payout details show for the job: one section per currency.
+  internal var sections: [PayrollCardJobBreakdown] {
+    currencySections.isEmpty ? [self] : currencySections
+  }
   /// The job the section belongs to.
   internal var jobId: String { otherCurrencyOfJobId ?? id }
   internal var isJobCurrency: Bool { otherCurrencyOfJobId == nil }
@@ -121,7 +129,7 @@ internal protocol PayrollCurrencyAmounts {
 extension PayrollCardVariant {  // swiftlint:disable:this no_grouping_extension
   /// What the payout holds in other currencies than the card's amount, which never includes them.
   internal var otherCurrencyTotals: [PayrollCurrencyTotal] {
-    PayrollCurrencyTotal.byCurrency(jobBreakdowns).filter {
+    PayrollCurrencyTotal.byCurrency(jobBreakdowns.flatMap(\.sections)).filter {
       $0.currency != currency && $0.gross != 0
     }
   }
@@ -139,7 +147,8 @@ extension PayrollCardVariant {  // swiftlint:disable:this no_grouping_extension
 }
 
 extension PayrollCardVariant: PayrollCurrencyAmounts {}
-extension PayrollCardJobBreakdown: PayrollCurrencyAmounts {}
+// A type that holds itself is not found Sendable on its own.
+extension PayrollCardJobBreakdown: PayrollCurrencyAmounts, Sendable {}
 
 struct DashboardPayrollCardSnapshot: Equatable {  // swiftlint:disable:this explicit_acl explicit_top_level_acl
   let displayedYear: Int  // swiftlint:disable:this explicit_acl
@@ -387,7 +396,7 @@ enum DashboardPayrollVariantPicker {  // swiftlint:disable:this explicit_acl exp
 extension PayrollCardVariant {  // swiftlint:disable:this file_types_order no_grouping_extension
   /// Money in any currency counts, so 1000 kr and a correction of -$1000 don't cancel out.
   var isPayableForDashboardPayroll: Bool {  // swiftlint:disable:this explicit_acl
-    gross != 0 || jobBreakdowns.contains { $0.gross != 0 }
+    gross != 0 || jobBreakdowns.contains { $0.sections.contains { $0.gross != 0 } }
   }
 }
 

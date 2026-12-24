@@ -280,8 +280,8 @@ extension DashboardViewModel {
             jobs: jobs
           )
         }
-        // An adjustment entered in another currency is never added to the job's pay. It gets
-        // its own section, one per currency.
+        // The breakdown holds all the job's adjustments, as the shared pay engine's does. An
+        // adjustment entered in another currency is shown apart, in a section per currency.
         let ownAdjustments: [PayrollAdjustment] = jobAdjustments.filter {
           $0.currency == job.currency
         }
@@ -291,10 +291,10 @@ extension DashboardViewModel {
         {
           otherCurrencies.append(adjustment.currency)
         }
-        let adjustmentTotals: PayrollAdjustmentTotals = adjustmentSum(ownAdjustments)
+        let adjustmentTotals: PayrollAdjustmentTotals = adjustmentSum(jobAdjustments)
         // The job's tax setting, so its adjustments sort into before and after tax alike.
         let taxEnabled: Bool =
-          jobShifts.contains(where: \.taxEnabled) || adjustmentSum(jobAdjustments).taxEnabled
+          jobShifts.contains(where: \.taxEnabled) || adjustmentTotals.taxEnabled
         let payoutTaxSettings: PayoutTaxSettings = fallbackTaxSettings.adjusted(
           payoutMonth: selection.payoutMonth, halfTaxMonth: job.half_tax_month)
         let otherCurrencyBreakdowns: [PayrollCardJobBreakdown] = otherCurrencies.map { currency in
@@ -333,9 +333,37 @@ extension DashboardViewModel {
           total + breakDeductionAmount(for: shift)
         }
         let postDeductionParts = payrollBreakDeductionParts(for: jobShifts)  // swiftlint:disable:this explicit_type_interface line_length
-        let gross = totals.gross + adjustmentTotals.gross  // swiftlint:disable:this explicit_type_interface
-        let net = totals.net + adjustmentTotals.net  // swiftlint:disable:this explicit_type_interface
-        let tax = taxEnabled ? gross - net : nil  // swiftlint:disable:this explicit_type_interface
+        func breakdown(
+          _ adjustments: [PayrollAdjustment], _ sum: PayrollAdjustmentTotals
+        ) -> PayrollCardJobBreakdown {
+          let gross: Double = totals.gross + sum.gross
+          let net: Double = totals.net + sum.net
+          return PayrollCardJobBreakdown(
+            id: job.id,
+            title: job.name,
+            colorHex: job.color,
+            currency: job.currency,
+            basePay: shiftBasePay,
+            supplementPay: shiftSupplementPay,
+            supplementBreakdowns: supplementBreakdowns,
+            postDeductions: shiftPostDeductions,
+            postDeductionParts: postDeductionParts,
+            payoutDate: payoutDate,
+            gross: gross,
+            net: taxEnabled ? net : nil,
+            tax: taxEnabled ? gross - net : nil,
+            taxEnabled: taxEnabled,
+            adjustments: adjustments,
+            earningsPeriodStart: Date.fromISODateString(window.start),
+            earningsPeriodEnd: Date.fromISODateString(window.end),
+            payoutTaxSettings: payoutTaxSettings
+          )
+        }
+        var jobBreakdown: PayrollCardJobBreakdown = breakdown(jobAdjustments, adjustmentTotals)
+        if !otherCurrencyBreakdowns.isEmpty {
+          jobBreakdown.currencySections =
+            [breakdown(ownAdjustments, adjustmentSum(ownAdjustments))] + otherCurrencyBreakdowns
+        }
 
         return PayrollCardVariant(
           id: job.id,
@@ -350,33 +378,12 @@ extension DashboardViewModel {
           ],
           currency: job.currency,
           payoutDate: payoutDate,
-          gross: gross,
-          net: taxEnabled ? net : nil,
-          tax: tax,
+          gross: jobBreakdown.gross,
+          net: jobBreakdown.net,
+          tax: jobBreakdown.tax,
           taxEnabled: taxEnabled,
           hasPayrollAdjustments: !jobAdjustments.isEmpty,
-          jobBreakdowns: [
-            PayrollCardJobBreakdown(
-              id: job.id,
-              title: job.name,
-              colorHex: job.color,
-              currency: job.currency,
-              basePay: shiftBasePay,
-              supplementPay: shiftSupplementPay,
-              supplementBreakdowns: supplementBreakdowns,
-              postDeductions: shiftPostDeductions,
-              postDeductionParts: postDeductionParts,
-              payoutDate: payoutDate,
-              gross: gross,
-              net: taxEnabled ? net : nil,
-              tax: tax,
-              taxEnabled: taxEnabled,
-              adjustments: ownAdjustments,
-              earningsPeriodStart: Date.fromISODateString(window.start),
-              earningsPeriodEnd: Date.fromISODateString(window.end),
-              payoutTaxSettings: payoutTaxSettings
-            )
-          ] + otherCurrencyBreakdowns
+          jobBreakdowns: [jobBreakdown]
         )
       }
     }
@@ -423,8 +430,7 @@ extension DashboardViewModel {
 
     // Jobs paid in different currencies are never added together. The card shows the default
     // job's currency, as Home's total does, and the details list one total per currency.
-    let currencyTotals: [PayrollCurrencyTotal] = PayrollCurrencyTotal.byCurrency(
-      selectedPayoutJobs.flatMap(\.jobBreakdowns))
+    let currencyTotals: [PayrollCurrencyTotal] = PayrollCurrencyTotal.byCurrency(selectedPayoutJobs)
     let mainCurrency: String? = selectedPayoutJobs.first { $0.id == defaultJobId }?.currency
     let shown: PayrollCurrencyTotal? =
       currencyTotals.first { $0.currency == mainCurrency } ?? currencyTotals.first
@@ -453,7 +459,9 @@ extension DashboardViewModel {
   }
 
   /// Home's payouts. Overlapping shifts count once, as in the month total. A payout sums each job
-  /// on its own, so the left-out shift goes before the shifts are split by job.
+  /// on its own, so the left-out shift goes before the shifts are split by job. An adjustment in
+  /// another currency than its job's is set apart here, after the build the shared pay engine
+  /// matches.
   nonisolated static func buildHomePayrollCards(  // swiftlint:disable:this type_contents_order
     _ input: PayrollCardVariantBuildInput
   ) -> DashboardPayrollCardSnapshot {
@@ -465,7 +473,13 @@ extension DashboardViewModel {
     input.previousMonthShifts = counted(input.previousMonthShifts)
     input.earlierMonthShifts = counted(input.earlierMonthShifts)
     input.laterMonthShifts = input.laterMonthShifts.map(counted)
-    return buildPayrollCardSnapshot(input)
+    let built: DashboardPayrollCardSnapshot = buildPayrollCardSnapshot(input)
+    return DashboardPayrollCardSnapshot(
+      displayedYear: built.displayedYear,
+      displayedMonth: built.displayedMonth,
+      variants: built.variants.map(\.splitByCurrency),
+      previousPayoutVariants: built.previousPayoutVariants.map(\.splitByCurrency)
+    )
   }
 
   nonisolated static func buildPayrollCardSnapshot(  // swiftlint:disable:this type_contents_order

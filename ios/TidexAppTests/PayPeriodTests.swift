@@ -716,7 +716,7 @@ internal final class PayPeriodTests: XCTestCase {
         makeAdjustment(payoutDate: "2027-01-15", amount: 200, currency: "kr"),
       ])
 
-    let payout = try XCTUnwrap(cards.variants.first)
+    let payout = try XCTUnwrap(cards.variants.first).splitByCurrency
     XCTAssertEqual(payout.currency, "kr")
     XCTAssertEqual(payout.gross, 1_200, accuracy: 0.001)
     XCTAssertEqual(
@@ -728,7 +728,9 @@ internal final class PayPeriodTests: XCTestCase {
       jobs: [job], now: "2027-01-05", shifts: [],
       adjustments: [makeAdjustment(payoutDate: "2027-01-15", amount: 300, currency: "$")])
     XCTAssertEqual(
-      onlyDollars.variants.first?.jobBreakdowns.map { "\(Int($0.gross)) \($0.currency)" },
+      onlyDollars.variants.first?.splitByCurrency.jobBreakdowns.map {
+        "\(Int($0.gross)) \($0.currency)"
+      },
       ["0 kr", "300 $"], "money in another currency keeps the payout on Home")
   }
 
