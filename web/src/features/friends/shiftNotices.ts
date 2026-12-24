@@ -2,19 +2,20 @@
 // Whichever reaches the app first announces it. The two meet on the shift's ID, because a
 // friend can add two shifts on one day.
 
-/** The friend list as last seen: the window asked for, and each sharer's shifts in it. */
+/** The friend list as last seen: the window asked for, each sharer's shifts in it and who the viewer had blocked. */
 export type ShareSnapshot<S> = {
   from: string;
   to: string;
   shifts: ReadonlyMap<string, ReadonlyMap<string, S>>;
+  blocked: ReadonlySet<string>;
 };
 
 const DAY_MS = 86_400_000;
 
 /**
  * What the live list says is new about a sharer since `before`: that they started sharing, or the
- * shifts they added. The server widens the window to whole ISO weeks, and a shift that only came
- * into view when those weeks moved was not added.
+ * shifts they added. Unblocking a sharer is not a start. The server widens the window to whole ISO
+ * weeks, and a shift that only came into view when those weeks moved was not added.
  */
 export function shareChange<S extends { id: string; shift_date: string }>(
   before: ShareSnapshot<S>,
@@ -22,7 +23,7 @@ export function shareChange<S extends { id: string; shift_date: string }>(
   now: ReadonlyMap<string, S>,
 ): "started" | S[] {
   const earlier = before.shifts.get(friendId);
-  if (!earlier) return "started";
+  if (!earlier) return before.blocked.has(friendId) ? [] : "started";
   const shifted = (date: string, toDay: number) => {
     const time = Date.parse(`${date}T00:00:00Z`);
     const weekday = (new Date(time).getUTCDay() + 6) % 7;

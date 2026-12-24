@@ -65,7 +65,7 @@ export function ShareNotices() {
       current.set(friend.id, new Map(payloads.get(friend.id)?.shifts.map((s) => [s.id, s])));
     }
     const before = seen.current;
-    seen.current = { from, to, shifts: current };
+    seen.current = { from, to, shifts: current, blocked: new Set(bootstrap.blockedFriends.map((f) => f.id)) };
     if (!before || !live.current.enabled) return;
 
     for (const friend of bootstrap.friends) {

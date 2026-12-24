@@ -39,6 +39,7 @@ const seen = {
   from: "2026-12-04",
   to: "2027-02-02",
   shifts: new Map([["bea", byId(shift("a"))]]),
+  blocked: new Set(["ada"]),
 };
 
 test("shifts that only came into view when the window's weeks moved were not added", () => {
@@ -46,6 +47,7 @@ test("shifts that only came into view when the window's weeks moved were not add
   expect(shareChange(seen, "bea", now)).toEqual([shift("padded", "2027-02-07")]);
 });
 
-test("a new sharer started sharing", () => {
+test("a new sharer started sharing, an unblocked one did not", () => {
   expect(shareChange(seen, "cleo", byId(shift("b")))).toBe("started");
+  expect(shareChange(seen, "ada", byId(shift("b")))).toEqual([]);
 });
