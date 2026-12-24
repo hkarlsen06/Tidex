@@ -14,7 +14,7 @@ import {
   query,
 } from "./_generated/server";
 import { getViewer, requireViewer, userByClerkId, userByUuid } from "./lib/auth";
-import { blocksOf, pairBlock, pairBlocked, recordBlock, removeBlock } from "./lib/blocks";
+import { blocksOf, deleteShareKeepingBlock, pairBlock, pairBlocked, recordBlock, removeBlock } from "./lib/blocks";
 import { clerkUsersWithVerifiedEmail } from "./lib/clerk";
 import { isObjectionable } from "./lib/messaging";
 import { queueScreenshot, queueShareStarted } from "./lib/notify";
@@ -532,11 +532,11 @@ export async function shareBetween(ctx: QueryCtx, ownerId: string, viewerId: str
     .unique();
 }
 
-/** The user stops sharing with `viewerId`. A block by the other user keeps the row. */
+/** The user stops sharing with `viewerId`, blocked or not. A block on the pair stays. */
 export async function removeShareFor(ctx: MutationCtx, userId: string, viewerId: string) {
   const share = await shareBetween(ctx, userId, viewerId);
-  if (share === null || (await pairBlock(ctx, userId, viewerId)).byThem) return false;
-  await ctx.db.delete(share._id);
+  if (share === null) return false;
+  await deleteShareKeepingBlock(ctx, share);
   return true;
 }
 
@@ -551,8 +551,8 @@ export const removeSharer = mutation({
   handler: async (ctx, { owner_id }) => {
     const { user } = await requireViewer(ctx);
     const share = await shareBetween(ctx, owner_id, user.id);
-    if (share === null || (await pairBlock(ctx, user.id, owner_id)).byThem) return false;
-    await ctx.db.delete(share._id);
+    if (share === null) return false;
+    await deleteShareKeepingBlock(ctx, share);
     return true;
   },
 });

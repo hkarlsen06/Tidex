@@ -208,3 +208,57 @@ test("deleting an account removes the blocks it made and the blocks on it", asyn
   while (!(await t.mutation(internal.account.step, { user_id: bo.id, first: false })));
   expect(await blockRows(t)).toEqual([[ada.id, cy.id]]);
 });
+
+test("an owner the viewer blocked can stop sharing for good", async () => {
+  const t = convexTest(schema, modules);
+  const owner = await addUser(t);
+  const viewer = await addUser(t);
+  await share(owner, viewer);
+  expect(await block(viewer, owner)).toBe("ok");
+
+  expect(await owner.as.mutation(api.sharing.removeShare, { viewer_id: viewer.id })).toBe(true);
+  expect(await shareRows(t)).toEqual([]);
+  // The viewer's block stands, and lifting it later brings no schedule back.
+  expect(await share(owner, viewer)).toMatchObject({ success: false, code: "blocked" });
+  expect(await unblock(viewer, owner)).toBe("ok");
+  expect(await lists(viewer)).toEqual({ friends: [], blocked: [], sharers: [] });
+  expect(await viewer.as.query(api.sharing.sharedMonth, { owner_id: owner.id, year: 2026, month: 12 })).toBeNull();
+});
+
+test("removing a share never lifts a block that lived only on that share", async () => {
+  const t = convexTest(schema, modules);
+  const admin = await addUser(t, { role: "admin" });
+  const ada = await addUser(t);
+  const oldBlock = async (owner: User, viewer: User) => {
+    await share(owner, viewer);
+    await t.run(async (ctx) => {
+      for (const s of await ctx.db.query("shift_shares").collect()) {
+        if (s.owner_id === owner.id && s.viewer_id === viewer.id) await ctx.db.patch(s._id, { hidden: true, blocked: true, blocked_by_user_id: ada.id });
+      }
+    });
+  };
+
+  // Ada blocked each of them before user_blocks existed, then the one share between them goes.
+  const sharedWith = await addUser(t);
+  await oldBlock(ada, sharedWith);
+  expect(await ada.as.mutation(api.sharing.removeShare, { viewer_id: sharedWith.id })).toBe(true);
+
+  const sharer = await addUser(t);
+  await oldBlock(sharer, ada);
+  expect(await ada.as.mutation(api.sharing.removeSharer, { owner_id: sharer.id })).toBe(true);
+
+  const leaver = await addUser(t);
+  await oldBlock(leaver, ada);
+  expect(await leaver.as.mutation(api.sharing.removeShare, { viewer_id: ada.id })).toBe(true);
+
+  const supportCase = await addUser(t);
+  await oldBlock(supportCase, ada);
+  const [row] = await shareRows(t);
+  expect(await admin.as.mutation(api.admin.deleteShare, { share_id: row!.id })).toMatchObject({ success: true });
+
+  expect(await shareRows(t)).toEqual([]);
+  for (const other of [sharedWith, sharer, leaver, supportCase]) {
+    expect(await share(other, ada)).toMatchObject({ success: false, code: "blocked" });
+  }
+  expect((await lists(ada)).blocked.sort()).toEqual([sharedWith.id, sharer.id, leaver.id, supportCase.id].sort());
+});

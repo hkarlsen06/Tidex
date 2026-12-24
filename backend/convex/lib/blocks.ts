@@ -102,6 +102,17 @@ export async function recordBlock(ctx: MutationCtx, blockerId: string, blockedId
   await ctx.db.insert("user_blocks", { blocker_id: blockerId, blocked_id: blockedId, created_at: new Date().toISOString() });
 }
 
+/**
+ * Deletes a share. A block from before user_blocks lives on the row itself, so it moves to
+ * the table first: removing a share must never lift a block.
+ */
+export async function deleteShareKeepingBlock(ctx: MutationCtx, share: Share) {
+  const blocker = share.blocked_by_user_id;
+  if (blocker === share.owner_id) await recordBlock(ctx, blocker, share.viewer_id);
+  if (blocker === share.viewer_id) await recordBlock(ctx, blocker, share.owner_id);
+  await ctx.db.delete(share._id);
+}
+
 /** Takes `blockerId`'s block of `blockedId` out of user_blocks. Whether there was one. */
 export async function removeBlock(ctx: MutationCtx, blockerId: string, blockedId: string) {
   const row = await blockRow(ctx, blockerId, blockedId);

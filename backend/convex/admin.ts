@@ -11,7 +11,7 @@ import {
   query,
 } from "./_generated/server";
 import { requireViewer, userByUuid } from "./lib/auth";
-import { blockedShareCheck } from "./lib/blocks";
+import { blockedShareCheck, deleteShareKeepingBlock } from "./lib/blocks";
 import { deviceName } from "./lib/deviceNames";
 import { getClerkUser, setClerkBan } from "./lib/clerk";
 import { messagePayload } from "./lib/messaging";
@@ -1173,7 +1173,7 @@ export const deleteShare = mutation({
     const admin = await requireAdmin(ctx);
     const share = await shareById(ctx, share_id);
     if (share === null) return { success: false, message: "Share not found" };
-    await ctx.db.delete(share._id);
+    await deleteShareKeepingBlock(ctx, share);
     await logAction(ctx, admin, "shift_share_deleted", share_id, undefined, {});
     return { success: true };
   },
