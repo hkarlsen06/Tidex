@@ -57,6 +57,15 @@ async function holdingScheduled<R>(fn: () => Promise<R>) {
   }
 }
 
+function osloWallClock(at: number) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Oslo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(new Date(at)).map((p) => [p.type, p.value]),
+  );
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
+}
+
 /** Every request to a push service: the browser endpoint or the APNs device token it went to. */
 let pushed: string[] = [];
 const realFetch = globalThis.fetch;
@@ -126,4 +135,31 @@ test("a banned user's saved calendar URL stops working until the ban is lifted",
 
   await setBanned(t, user.id, false);
   expect(await feed()).toBe(200);
+});
+
+test("a banned user gets no shift reminder in the browser", async () => {
+  const t = convexTest(schema, modules);
+  const user = await addUser(t);
+  await user.as.mutation(api.webPush.subscribe, { ...browserKeys(), expected_user_id: user.id });
+  await user.as.mutation(api.notificationPreferences.upsert, { expected_user_id: user.id, shift_reminder_minutes_array: [10] });
+  const job = uuid();
+  await user.as.mutation(api.jobs.insert, { row: { id: job, name: "Café" }, expected_user_id: user.id, payroll_revision: "2026-11" });
+  // Starts 13 to 14 minutes from now, so the 10-minute reminder is due in 3 to 4 minutes.
+  const wall = osloWallClock(Math.ceil((Date.now() + 13 * 60_000) / 60_000) * 60_000);
+  await user.as.mutation(api.userShifts.insert, {
+    row: { id: uuid(), job_id: job, shift_date: wall.date, start_time: wall.time, end_time: "23:59" },
+    expected_user_id: user.id,
+    payroll_revision: "2026-11",
+  });
+  const window = { user_id: user.id, from: Date.now() - 5 * 60_000, to: Date.now() + 5 * 60_000 };
+  expect(await holdingScheduled(() => t.mutation(internal.webReminders.claim, window))).toBe(1);
+  const scheduled = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
+  const send = scheduled.find((s) => s.name.includes("webReminders") && s.name.includes("send"))!;
+
+  await setBanned(t, user.id, true);
+  expect(await t.action(internal.webReminders.send, send.args[0] as never)).toEqual({ skipped: true });
+  expect(pushed).toEqual([]);
+  // The next pass plans nothing for them either.
+  expect(await t.run((ctx) => ctx.db.query("web_reminder_deliveries").collect())).toEqual([]);
+  expect(await holdingScheduled(() => t.mutation(internal.webReminders.claim, window))).toBe(0);
 });

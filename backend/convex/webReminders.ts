@@ -53,10 +53,12 @@ export const subscribers = internalQuery({
   handler: async (ctx) => [...new Set((await ctx.db.query("web_push_subscriptions").collect()).map((s) => s.user_id))],
 });
 
-/** Everything the planner reads for one user, or null without a schedule time zone or a subscription. */
+/** Everything the planner reads for one user, or null without a schedule time zone or a subscription, or for a banned user. */
 async function plannerInput(ctx: QueryCtx, userId: string, from: number, to: number): Promise<ReminderInput | null> {
   const timeZone = await scheduleTimeZone(ctx, userId);
   if (timeZone === null) return null;
+  // A ban can leave the browser's subscription in place, so their reminders stop here.
+  if ((await userByUuid(ctx, userId))?.banned_at !== undefined) return null;
   const subscriptions = await ctx.db
     .query("web_push_subscriptions")
     .withIndex("by_user", (q) => q.eq("user_id", userId))
