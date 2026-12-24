@@ -205,7 +205,11 @@ enum CurrencyConfig {
 
     switch config.display {
     case .prefix:
-      return "\(config.value)\(formattedNumber)"
+      // The minus goes before the symbol: -$596, not $-596.
+      guard amount < 0, let magnitude = formatter.string(from: NSNumber(value: -amount)) else {
+        return "\(config.value)\(formattedNumber)"
+      }
+      return "\(formatter.minusSign ?? "-")\(config.value)\(magnitude)"
 
     case .suffix:
       return "\(formattedNumber) \(config.value)"

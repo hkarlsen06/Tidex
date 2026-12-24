@@ -134,4 +134,14 @@ final class JobCurrencyAggregateResolverTests: XCTestCase {
     XCTAssertTrue(resolution.secondary.isEmpty)
     XCTAssertFalse(resolution.hasMixedCurrency)
   }
+
+  func testANegativeAmountPutsTheMinusBeforeTheCurrencySymbol() {
+    let dollars = CurrencyConfig.format(-596, currency: "$")
+    let kroner = CurrencyConfig.format(-596, currency: "kr")
+
+    XCTAssertTrue(dollars.hasSuffix("$596"), dollars)
+    XCTAssertFalse(dollars.hasPrefix("$"), dollars)
+    XCTAssertTrue(kroner.hasSuffix("596 kr"), kroner)
+    XCTAssertEqual(CurrencyConfig.format(596, currency: "$"), "$596")
+  }
 }
