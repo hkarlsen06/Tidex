@@ -20,6 +20,6 @@ export const fixed = (value: number) => fixed2.format(value);
 /** A calendar day as a Date at UTC midnight, so no time zone shifts it. */
 export const dayDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
-/** A calendar day (YYYY-MM-DD) in the locale, read at UTC so the browser's zone cannot shift it. */
+/** A calendar day (YYYY-MM-DD) in the locale, Gregorian like iOS, read at UTC so the browser's zone cannot shift it. */
 export const formatDay = (iso: string, locale: string, options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(dayDate(iso));
+  new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC", calendar: "gregory" }).format(dayDate(iso));

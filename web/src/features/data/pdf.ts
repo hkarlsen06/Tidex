@@ -171,7 +171,7 @@ export async function buildPdf(input: PdfInput): Promise<Blob> {
     const top = MARGIN + 50;
     const nameValue = userName || userContact;
     const nameDetail = userName && userContact ? userContact : undefined;
-    const generated = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(report.generatedAt);
+    const generated = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", calendar: "gregory" }).format(report.generatedAt);
     const fields: Field[] = [
       { label: t("data.export.pdf.periodLabel"), value: periodLine, width: 205 },
       { label: trimLabel(t("data.export.pdf.exportedLabel")), value: generated, width: 140 },
