@@ -164,10 +164,12 @@ elif args[:2] == ["simctl", "io"] and "screenshot" in args:
                                    env=dict(base_env, POLICY_BUILD_BLOCK="1"),
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         deadline = time.monotonic() + HANG
-        while not (root / "build-pid").exists() and time.monotonic() < deadline:
+        # The file exists for a moment before the mock compile has written its pid.
+        pid = root / "build-pid"
+        while not (pid.exists() and pid.read_text()) and time.monotonic() < deadline:
             time.sleep(0.01)
-        assert (root / "build-pid").exists(), "mock compile never started"
-        child = int((root / "build-pid").read_text())
+        assert pid.exists() and pid.read_text(), "mock compile never started"
+        child = int(pid.read_text())
         process.send_signal(signal.SIGTERM)
         _, stderr = process.communicate(timeout=HANG)
         assert process.returncode == 143, (script, process.returncode, stderr)
