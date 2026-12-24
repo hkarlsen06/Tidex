@@ -39,6 +39,34 @@ async function seedMonth(accounts: Accounts, user: TestUser) {
   });
 }
 
+test("a connection lost for longer than a session token keeps the app and what was typed in it", { tag: "@clerk" }, async ({ page, accounts, context }, info) => {
+  test.skip(!info.project.name.startsWith("desktop"), "The session doesn't depend on width, and the wait is long.");
+  test.setTimeout(240_000);
+  const user = await accounts.create();
+  await accounts.signIn(page, user);
+  await page.goto("/settings/feedback");
+  const field = page.getByRole("textbox", { name: "Feedback" });
+  await field.fill("The harbor shift list is great");
+
+  // Clerk's session token lasts a minute, and offline there is no new one to get. Offline in
+  // Playwright leaves Clerk's own requests through, so those are cut too.
+  const clerk = (url: URL) => url.hostname.includes("clerk");
+  await page.waitForLoadState("networkidle");
+  await context.route(clerk, (route) => route.abort());
+  await context.setOffline(true);
+  await expect(page.getByTestId("sync-pill")).toContainText("Offline");
+  await page.waitForTimeout(100_000);
+  await expect(heading(page, "Feedback")).toBeVisible();
+  await expect(field).toHaveValue("The harbor shift list is great");
+
+  // Back online the same session carries on, and the text is sent.
+  await context.unroute(clerk);
+  await context.setOffline(false);
+  await expect(page.getByTestId("sync-pill")).toHaveCount(0, { timeout: 60_000 });
+  await page.getByRole("button", { name: "Send Feedback" }).click();
+  await expect(page.getByText("Thank you for your feedback!")).toBeVisible();
+});
+
 test("the sync pill and the screens that need the server follow the connection", async ({ page, accounts, context }) => {
   const user = await accounts.create();
   await accounts.signIn(page, user);

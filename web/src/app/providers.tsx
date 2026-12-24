@@ -1,9 +1,10 @@
 import { ClerkProvider, useAuth } from "@clerk/react";
 import { ConvexProviderWithAuth, ConvexReactClient } from "convex/react";
 import { MotionConfig } from "motion/react";
-import { type ReactNode, useCallback, useMemo } from "react";
+import { type ReactNode, useCallback, useMemo, useRef } from "react";
 import { useAuthAttempt } from "./authRetry";
 import { GateProvider } from "./gate";
+import { tokenWhenReachable } from "./sessionToken";
 
 const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL);
 
@@ -14,14 +15,15 @@ const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL);
 function useConvexAuthFromClerk() {
   const { isLoaded, isSignedIn, getToken, sessionId } = useAuth();
   const attempt = useAuthAttempt();
+  // Which fetcher Convex listens to now: an earlier one stops asking Clerk.
+  const fetcher = `${sessionId ?? ""}:${attempt}`;
+  const current = useRef(fetcher);
+  current.current = fetcher;
   const fetchAccessToken = useCallback(
-    async ({ forceRefreshToken }: { forceRefreshToken: boolean }) => {
-      try {
-        return await getToken({ skipCache: forceRefreshToken });
-      } catch {
-        return null;
-      }
-    },
+    ({ forceRefreshToken }: { forceRefreshToken: boolean }) =>
+      // Offline, Clerk can't give a token. Null would make Convex report the session as lost and
+      // close every open screen, so that waits for the connection instead.
+      tokenWhenReachable(() => getToken({ skipCache: forceRefreshToken }), { superseded: () => current.current !== fetcher }),
     // A new function per session, or per Retry, makes Convex fetch a fresh token.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sessionId, attempt],
