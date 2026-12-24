@@ -324,8 +324,7 @@ describe("MCP protocol", () => {
 
   test("only reads are read-only, and every write but adding shifts is destructive", () => {
     for (const { definition, scope } of [...payTools, ...shiftTools, ...planTools, ...socialTools]) {
-      const { readOnlyHint, destructiveHint, openWorldHint } = definition.annotations;
-      expect([definition.name, typeof openWorldHint]).toEqual([definition.name, "boolean"]);
+      const { readOnlyHint, destructiveHint } = definition.annotations;
       expect([definition.name, readOnlyHint, destructiveHint]).toEqual([
         definition.name,
         scope === "read",

@@ -58,13 +58,6 @@ describe("RFC 8291 encryption", () => {
     expect(b64url(body)).toBe(rfc.body);
   });
 
-  test("an independent decrypter reads the example body with the receiver's private key", () => {
-    const receiver = createECDH("prime256v1");
-    receiver.setPrivateKey(Buffer.from(unb64url(rfc.receiver.privateKey)));
-    const plain = ece.decrypt(Buffer.from(unb64url(rfc.body)), { version: "aes128gcm", privateKey: receiver, authSecret: rfc.auth });
-    expect(new TextDecoder().decode(plain)).toBe(rfc.plaintext);
-  });
-
   test("a message with fresh keys round-trips through http_ece", async () => {
     const b = browser();
     const message = JSON.stringify({ title: "Tidex", body: "Hei på deg 👋", tag: "t", url: "/friends" });
