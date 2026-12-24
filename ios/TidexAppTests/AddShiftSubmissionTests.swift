@@ -284,4 +284,27 @@ extension AddShiftSubmissionTests {
     XCTAssertEqual(model.mode, .single)
     XCTAssertEqual(model.selectedDates, ["2027-01-13"])
   }
+
+  func testARepeatingShiftIsCheckedAgainstAnotherInEveryMonthItRuns() {
+    // Every Tuesday from 6 January 2026.
+    let tuesdays = RecurringShiftRow(
+      id: "tuesdays", user_id: "user-1", job_id: "job",
+      start_time: "08:00", end_time: "16:00", repeat_interval_weeks: 0,
+      selected_days: ["2": "2026-01-06"], end_condition: nil, exclusions: nil,
+      date_specific_pause_windows: nil, date_specific_supplements: nil)
+    // A new weekly shift from Tuesday 20 January, for a month. 17 February is earlier in its
+    // month than the 20th.
+    let dates = ["2026-01-20", "2026-01-27", "2026-02-03", "2026-02-10", "2026-02-17"]
+
+    XCTAssertEqual(
+      ShiftConflictDetector.detectConflicts(
+        dates: dates, startTime: "09:00", endTime: "17:00", existingShifts: [],
+        existingRecurringShifts: [tuesdays]),
+      Set(dates))
+    XCTAssertEqual(
+      ShiftConflictDetector.detectConflicts(
+        dates: ["2026-01-30", "2026-02-03"], startTime: "09:00", endTime: "17:00",
+        existingShifts: [], existingRecurringShifts: [tuesdays]),
+      ["2026-02-03"])
+  }
 }

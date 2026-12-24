@@ -203,8 +203,14 @@ struct ShiftConflictDetector {
     let calendar = Calendar.gregorianCurrent
     var dates: [String] = []
 
-    // Generate virtual shifts for months containing the dates
-    var current = minDateObj
+    // Generate virtual shifts for every month the dates touch. Stepping from the earliest date
+    // itself would pass the last date before reaching its month whenever that date is earlier in
+    // its month, so step from the first of the month.
+    guard
+      var current = calendar.date(from: calendar.dateComponents([.year, .month], from: minDateObj))
+    else {
+      return []
+    }
     while current <= maxDateObj {
       let year = calendar.component(.year, from: current)
       let month = calendar.component(.month, from: current)
