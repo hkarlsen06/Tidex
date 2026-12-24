@@ -403,6 +403,10 @@ extension ShiftsViewModel {
     // Evict old cache entries if over limit
     evictCacheIfNeeded()
 
+    // The user can move to another month while this one is computed. It stays cached for their
+    // return, and the month on screen keeps its own shifts.
+    guard displayYear == year, displayMonth == month else { return computedShifts }
+
     // ATOMIC UPDATE: Set shifts, events, and committed state together.
     applyCommittedMonthSnapshot(
       shifts: computedShifts,
@@ -548,6 +552,13 @@ extension ShiftsViewModel {
 
       // Evict old cache entries if over limit
       evictCacheIfNeeded()
+
+      // Reaching a cached month does not cancel this load. When the user has moved on, this
+      // month stays cached for their return and the month on screen keeps its own shifts.
+      guard displayYear == loadYear, displayMonth == loadMonth else {
+        self.isLoading = false
+        return
+      }
 
       // ATOMIC UPDATE: Set shifts, events, and committed state together.
       applyCommittedMonthSnapshot(
