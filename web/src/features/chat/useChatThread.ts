@@ -295,16 +295,24 @@ export function useChatThread(threadId: string) {
     [editMutation],
   );
 
+  const serverMessages = useRef(data.messages);
+  serverMessages.current = data.messages;
+
   const remove = useCallback(
     async (message: ChatMessage) => {
+      let id = message.id;
       if (message.sendState !== "sent" && message.client_id) {
-        const entry = outbox.get(message.client_id);
-        if (entry?.status === "failed") outbox.remove(message.client_id);
-        else outbox.update(message.client_id, { discarded: true });
-        return;
+        const clientId = message.client_id;
+        const entry = outbox.get(clientId);
+        if (entry) {
+          if (entry.status === "failed") outbox.remove(clientId);
+          else outbox.update(clientId, { discarded: true });
+          return;
+        }
+        // The send landed while the person was confirming: delete the copy the server now has.
+        id = serverMessages.current.find((m) => m.deleted_at === null && m.client_id?.toLowerCase() === clientId)?.id ?? null;
       }
-      if (!message.id) return;
-      const id = message.id;
+      if (!id) return;
       setHidden((prev) => new Set(prev).add(id));
       setError(null);
       try {
