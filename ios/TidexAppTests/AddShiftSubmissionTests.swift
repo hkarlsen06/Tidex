@@ -257,6 +257,25 @@ final class AddShiftSubmissionTests: XCTestCase {
     XCTAssertTrue(model.canSubmitEvent)
   }
 
+  func testARestoredDraftOpensOnTheMonthOfItsEarliestDate() throws {
+    let (first, defaults) = try makeModel()
+    let shown = (year: first.displayYear, month: first.displayMonthNumber)
+    defer {
+      first.clearDraft()
+      first.monthContext.navigateTo(year: shown.year, month: shown.month)
+    }
+    first.selectedDates = ["2027-03-10", "2027-02-20"]
+    first.saveDraft()
+
+    // Another tab left the calendar on a month with none of the drafted dates.
+    let restored = AddShiftViewModel(draftDefaults: defaults)
+    restored.monthContext.navigateTo(year: 2_026, month: 6)
+    restored.loadDraft()
+
+    XCTAssertEqual(restored.selectedDates, ["2027-03-10", "2027-02-20"])
+    XCTAssertEqual([restored.displayYear, restored.displayMonthNumber], [2_027, 2])
+  }
+
   func testPaymentNamesMatchWholeWordsAndKeepRealEmployerNamesPossible() {
     XCTAssertTrue(AddShiftViewModel.hasPaymentLikeName("NAV"))
     XCTAssertTrue(AddShiftViewModel.hasPaymentLikeName("Quarterly bonuses"))

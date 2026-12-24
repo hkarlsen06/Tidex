@@ -118,12 +118,35 @@ extension AddShiftViewModel {
       eventRangeAnchorDate = isEventAllDay ? self.eventStartDate : self.eventDate
     }
 
+    showMonthOfEarliestRestoredDate()
+
     addShiftViewModelLogger.info(
       """
       Loaded draft: mode=\(draft.mode.rawValue), dates=\(draft.selectedDates.count), \
       days=\(draft.selectedDays.count), jobSelected=\(draft.jobId != nil)
       """
     )
+  }
+
+  /// The calendar opens on the month the other tabs showed. Restored dates in another month
+  /// would be saved without ever being seen, so the calendar opens on the earliest of them.
+  private func showMonthOfEarliestRestoredDate() {
+    let earliest: Date?
+    switch mode {
+    case .single:
+      earliest = selectedDates.compactMap { Date.fromISODateString($0) }.min()
+
+    case .recurring:
+      earliest = nil
+
+    case .events:
+      earliest = isEventAllDay ? min(eventStartDate, eventEndDate) : eventDate
+    }
+    guard let earliest else { return }
+    let month = Calendar.gregorianCurrent.dateComponents([.year, .month], from: earliest)
+    if let year = month.year, let month = month.month {
+      monthContext.navigateTo(year: year, month: month)
+    }
   }
 
   /// Clear the saved draft
