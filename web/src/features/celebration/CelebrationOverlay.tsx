@@ -2,6 +2,7 @@ import { earningsTotals, partitionConflicts } from "@payroll";
 import { useReducedMotion } from "motion/react";
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { useQueuedWrites } from "@/data/connection";
+import { useJobs } from "@/data/reads";
 import { useViewer } from "@/data/viewer";
 import { t } from "@/i18n";
 import { Button } from "@/ui/Button";
@@ -242,6 +243,9 @@ function CelebrationBody({ data }: { data: CelebrationData }) {
 
   const amount = counted ? data.newDisplayValue : initialCountUpValue(data);
   const featured = data.featuredShift;
+  // The card is one shift, so it takes its job's currency, as Home's does. The amount above it is the month's.
+  const jobs = useJobs();
+  const featuredCurrency = jobs?.find((job) => job.id === featured?.jobId)?.currency ?? data.currency;
 
   return (
     <div data-testid="celebration-sheet" className="flex flex-col items-center text-center">
@@ -256,7 +260,7 @@ function CelebrationBody({ data }: { data: CelebrationData }) {
             <StaggerItem className="w-full text-start">
               <FeaturedShiftCard
                 shift={featured}
-                currency={data.currency}
+                currency={featuredCurrency}
                 footer={data.message === "bestShiftThisMonth" ? { kind: "best" } : null}
                 highlight
               />
