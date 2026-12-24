@@ -131,7 +131,7 @@ struct SecuritySettingsView: View {  // swiftlint:disable:this explicit_acl expl
         }
         .contentShape(Rectangle())
       }
-      .disabled(viewModel.isOfflineLimited)
+      .disabled(viewModel.isLocked)
     }
   }
 
@@ -243,7 +243,7 @@ struct SecuritySettingsView: View {  // swiftlint:disable:this explicit_acl expl
       } label: {
         content
       }
-      .disabled(viewModel.isConnectingProvider || viewModel.isOfflineLimited)
+      .disabled(viewModel.isConnectingProvider || viewModel.isLocked)
       .accessibilityValue(isBusy ? Text(.commonLoading) : Text(verbatim: ""))
       .accessibilityHint(
         isConnected ? Text(.settingsAccessibilityDisconnectHint) : Text(verbatim: ""))

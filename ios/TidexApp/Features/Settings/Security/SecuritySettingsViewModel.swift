@@ -36,6 +36,12 @@ final class SecuritySettingsViewModel {
   /// Whether security settings were opened while account security data is unavailable offline
   private(set) var isOfflineLimited = false
 
+  /// Whether the sign-in methods can't be changed now: offline, or while an admin acts as this
+  /// user. The password and the linked accounts are Clerk's, whose user is then the admin.
+  var isLocked: Bool {
+    isOfflineLimited || ImpersonationManager.shared.isImpersonating
+  }
+
   /// Password form state
   var showPasswordForm = false
   var currentPassword = ""
@@ -95,6 +101,7 @@ final class SecuritySettingsViewModel {
 
   /// Set or change password
   func setPassword() async {
+    guard !isLocked else { return }
     // Validate password
     guard !newPassword.isEmpty else {
       errorMessage = String(localized: .securityPasswordErrorsRequired)
@@ -165,6 +172,7 @@ final class SecuritySettingsViewModel {
   }
 
   private func link(provider: String, _ connect: (User) async throws -> Void) async {
+    guard !isLocked else { return }
     isConnectingProvider = true
     errorMessage = nil
 
@@ -173,11 +181,12 @@ final class SecuritySettingsViewModel {
       try await connect(user)
       Haptics.play(.success)
       await loadSecurityInfo()
-    } catch where AuthService.isCancellation(error) {
+    } catch  where AuthService.isCancellation(error) {
       logger.debug("User cancelled \(provider) linking")
     } catch {
       logger.error("Failed to link \(provider): \(error)")
-      errorMessage = ErrorTranslations.translate(error, fallback: .securityConnectionsErrorsLinkFailed)
+      errorMessage = ErrorTranslations.translate(
+        error, fallback: .securityConnectionsErrorsLinkFailed)
     }
 
     isConnectingProvider = false
@@ -185,6 +194,7 @@ final class SecuritySettingsViewModel {
 
   /// Disconnect a provider account
   func disconnectProvider(_ provider: String) async {
+    guard !isLocked else { return }
     isConnectingProvider = true
     errorMessage = nil
 
@@ -208,7 +218,8 @@ final class SecuritySettingsViewModel {
 
     } catch {
       logger.error("Failed to unlink \(provider): \(error)")
-      errorMessage = ErrorTranslations.translate(error, fallback: .securityConnectionsErrorsUnlinkFailed)
+      errorMessage = ErrorTranslations.translate(
+        error, fallback: .securityConnectionsErrorsUnlinkFailed)
     }
 
     isConnectingProvider = false

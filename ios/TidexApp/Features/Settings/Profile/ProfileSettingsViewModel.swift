@@ -149,7 +149,9 @@ final class ProfileSettingsViewModel {
       originalDisplayName = displayName
 
       // Clerk holds the email and the sign-in methods. They are on the device already.
-      let clerkUser = Clerk.shared.user
+      // While an admin acts as someone else, Clerk's user is still the admin. The rows show the
+      // other person's values, and nothing on this screen writes to Clerk.
+      let clerkUser = isActingAsAnotherUser ? nil : Clerk.shared.user
       email = clerkUser?.primaryEmailAddress?.emailAddress ?? session.user.email ?? ""
 
       do {
@@ -230,7 +232,7 @@ final class ProfileSettingsViewModel {
 
   /// Save the display name
   private func saveName() async {
-    guard let currentUserId = userId else { return }
+    guard !isActingAsAnotherUser, let currentUserId = userId else { return }
     guard displayName != originalDisplayName else { return }
 
     let normalizedDisplayName = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -344,7 +346,13 @@ extension ProfileSettingsViewModel {
 
   /// Whether the user can change their email (has password auth)
   var canChangeEmail: Bool {
-    hasPassword && !isOAuthOnly
+    hasPassword && !isOAuthOnly && !isActingAsAnotherUser
+  }
+
+  /// Whether an admin is acting as this user. The name, the email and the sign-in methods are
+  /// saved through Clerk, whose user is then still the admin, so a save would change the admin.
+  var isActingAsAnotherUser: Bool {
+    ImpersonationManager.shared.isImpersonating
   }
 
   /// Validate email format
@@ -390,7 +398,8 @@ extension ProfileSettingsViewModel {
 
   /// Check the code, make the new address the primary one and drop the old one
   func confirmEmailChange() async {
-    guard !isChangingEmail, let pending = pendingEmailAddress, let user = Clerk.shared.user
+    guard !isChangingEmail, !isActingAsAnotherUser, let pending = pendingEmailAddress,
+      let user = Clerk.shared.user
     else { return }
 
     isChangingEmail = true

@@ -271,7 +271,8 @@ extension ProfileSettingsView {
         value: viewModel.displayName,
         placeholder: String(localized: .profilePersonalInfoNamePlaceholder),
         isSaving: viewModel.isSavingName,
-        action: viewModel.isOfflineProfileFallback ? nil : { startEditingName() }
+        action: viewModel.isOfflineProfileFallback || viewModel.isActingAsAnotherUser
+          ? nil : { startEditingName() }
       )
 
       ProfileValueRow(
@@ -305,7 +306,7 @@ extension ProfileSettingsView {
   }
 
   private func startEditingName() {
-    guard !viewModel.isOfflineProfileFallback else { return }
+    guard !viewModel.isOfflineProfileFallback, !viewModel.isActingAsAnotherUser else { return }
     draftDisplayName = viewModel.displayName
     showNameEditAlert = true
   }
@@ -360,7 +361,8 @@ extension ProfileSettingsView {
 
       ProfileSignOutEverywhereRow(
         isSigningOutGlobal: isSigningOutGlobal,
-        isDisabled: isSigningOut || isSigningOutGlobal
+        // It ends every session of the signed-in account, which is the admin's while acting.
+        isDisabled: isSigningOut || isSigningOutGlobal || viewModel.isActingAsAnotherUser
       ) {
         showSignOutEverywhereAlert = true
       }
