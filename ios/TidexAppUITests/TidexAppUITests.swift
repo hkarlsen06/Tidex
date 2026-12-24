@@ -106,8 +106,20 @@ final class TidexAppUITests: XCTestCase {
       saved.label, "create|200.0|2026-11-15|20.0;update:future|250.0|2026-12-01|30.0")
   }
 
+  /// Drags the wage slider to its top end and returns the wage the screen then shows. XCTest
+  /// can stop a drag a step short of the end, so callers compare the saved wage with this one.
   @MainActor
-  func testCurrentPayWageRowShowsTheWageAndChangesOnlyTheWage() {
+  private func raiseWage(with slider: XCUIElement, in app: XCUIApplication) throws -> Double {
+    slider.adjust(toNormalizedSliderPosition: 1)
+    let label = app.staticTexts["pay-settings.hourly-wage"].firstMatch.label
+    let number = try XCTUnwrap(label.range(of: "[0-9]+\\.[0-9]{2}", options: .regularExpression))
+    let wage = try XCTUnwrap(Double(label[number]))
+    XCTAssertGreaterThan(wage, 500, label)
+    return wage
+  }
+
+  @MainActor
+  func testCurrentPayWageRowShowsTheWageAndChangesOnlyTheWage() throws {
     let app = makeApp(scenario: "design-review")
     app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "pay-settings-review"
     app.launch()
@@ -127,15 +139,15 @@ final class TidexAppUITests: XCTestCase {
     XCTAssertTrue(slider.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     XCTAssertFalse(app.switches["pay-settings.tax-toggle"].exists, "Only the wage is edited")
     for _ in 0..<3 where !slider.isHittable { app.swipeUp() }
-    slider.adjust(toNormalizedSliderPosition: 1)
+    let newWage = try raiseWage(with: slider, in: app)
     app.buttons["Save"].tap()
     let saved = app.staticTexts["pay-history.saved-result"]
     XCTAssertTrue(saved.waitForExistence(timeout: defaultTimeout), app.debugDescription)
-    XCTAssertEqual(saved.label, "create|550.0|2026-11-15|20.0")
+    XCTAssertEqual(saved.label, "create|\(newWage)|2026-11-15|20.0")
   }
 
   @MainActor
-  func testCheckingWageAndPaydaySavesBoth() {
+  func testCheckingWageAndPaydaySavesBoth() throws {
     let app = makeApp(scenario: "design-review")
     app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "pay-settings-review"
     app.launch()
@@ -156,7 +168,7 @@ final class TidexAppUITests: XCTestCase {
       app.debugDescription)
     let slider = app.sliders.firstMatch
     for _ in 0..<3 where !slider.isHittable { app.swipeUp() }
-    slider.adjust(toNormalizedSliderPosition: 1)
+    let newWage = try raiseWage(with: slider, in: app)
     let day = app.buttons["22nd of each month"]
     for _ in 0..<8 where !day.isHittable { app.swipeUp() }
     day.tap()
@@ -169,11 +181,11 @@ final class TidexAppUITests: XCTestCase {
     let saved = app.staticTexts["pay-history.saved-result"]
     XCTAssertTrue(saved.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     // The wage entry from today, then October as the last period paid on the 15th.
-    XCTAssertEqual(saved.label, "create|550.0|2026-11-15|20.0;payday|22|2026-10-31")
+    XCTAssertEqual(saved.label, "create|\(newWage)|2026-11-15|20.0;payday|22|2026-10-31")
   }
 
   @MainActor
-  func testOneChangeSavesANewHourlyWageAndTaxTogether() {
+  func testOneChangeSavesANewHourlyWageAndTaxTogether() throws {
     let app = makeApp(scenario: "design-review")
     app.launchEnvironment["TIDEX_DESIGN_SCREEN"] = "pay-settings-review"
     app.launch()
@@ -198,9 +210,7 @@ final class TidexAppUITests: XCTestCase {
     attachAppStoreScreenshot(app, name: "pay-new-change-wage-and-tax")
     let slider = app.sliders.firstMatch
     for _ in 0..<3 where !slider.isHittable { app.swipeUp() }
-    slider.adjust(toNormalizedSliderPosition: 1)
-    let shownRate = app.staticTexts["pay-settings.hourly-wage"].firstMatch
-    XCTAssertTrue(shownRate.label.contains("550"), shownRate.label)
+    let newWage = try raiseWage(with: slider, in: app)
     let preset = app.buttons["25%"]
     for _ in 0..<6 where !preset.isHittable { app.swipeUp() }
     preset.tap()
@@ -208,7 +218,7 @@ final class TidexAppUITests: XCTestCase {
     let saved = app.staticTexts["pay-history.saved-result"]
     XCTAssertTrue(saved.waitForExistence(timeout: defaultTimeout), app.debugDescription)
     // One entry from the first day a tax change can start, with the new wage and tax.
-    XCTAssertEqual(saved.label, "create|550.0|2026-11-16|25.0")
+    XCTAssertEqual(saved.label, "create|\(newWage)|2026-11-16|25.0")
   }
 
   @MainActor
