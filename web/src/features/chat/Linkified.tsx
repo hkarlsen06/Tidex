@@ -7,8 +7,15 @@ import { Fragment } from "react";
 // A tidex:// link opens the matching screen here, as it does in the app; one the web has no
 // screen for stays text.
 
-const PATTERN =
-  /(?:\b(?:https?|tidex):\/\/[^\s<>()[\]{}"']+)|(?<![@\w.-])(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<>()[\]{}"']*)?/gi;
+// Letters and digits of any script, as NSDataDetector and ICU's \w read them. An ASCII-only class
+// cuts a domain at its first æ, ø or å and links the rest of it, which is someone else's site.
+const WORD = String.raw`\p{L}\p{M}\p{N}`;
+const PATTERN = new RegExp(
+  String.raw`(?:\b(?:https?|tidex):\/\/[^\s<>()[\]{}"']+)` +
+    // A bare domain: not the tail of a longer word or an address, and not the name before an "@".
+    String.raw`|(?<![@${WORD}_.-])(?:[${WORD}](?:[${WORD}-]{0,61}[${WORD}])?\.)+\p{L}{2,}(?![${WORD}_.+-]*@)(?:\/[^\s<>()[\]{}"']*)?`,
+  "giu",
+);
 const TRAILING = /[.,!?;:)\]}]+$/;
 
 function href(text: string): string {
@@ -16,18 +23,25 @@ function href(text: string): string {
   return `https://${text}`;
 }
 
+/** The links in a message: where each starts, the text shown and the address it opens. */
+export function linksIn(text: string): { start: number; raw: string; url: string }[] {
+  const links = [];
+  for (const match of text.matchAll(PATTERN)) {
+    const raw = match[0].replace(TRAILING, "");
+    if (!raw.includes(".") && !raw.includes("://")) continue;
+    links.push({ start: match.index, raw, url: href(raw) });
+  }
+  return links;
+}
+
 export function Linkified({ text, linkClassName }: { text: string; linkClassName?: string }) {
   const navigate = useNavigate();
   const parts: React.ReactNode[] = [];
   let last = 0;
-  for (const match of text.matchAll(PATTERN)) {
-    const raw = match[0].replace(TRAILING, "");
-    if (!raw.includes(".") && !raw.includes("://")) continue;
-    const url = href(raw);
+  for (const { start, raw, url } of linksIn(text)) {
     const inApp = /^tidex:/i.test(url);
     const route = inApp ? webRouteForDeepLink(url) : null;
     if (inApp && route === null) continue;
-    const start = match.index;
     parts.push(<Fragment key={`t${start}`}>{text.slice(last, start)}</Fragment>);
     parts.push(
       route === null ? (
