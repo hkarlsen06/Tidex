@@ -276,6 +276,14 @@ describe("reviewed catalogue payroll outcomes", () => {
     expect(entry("hk_kiosk_355").version.rates["1"]).toBe(206.03);
     expect(entry("hk_kiosk_355").version.rates["106"]).toBe(288.95);
   });
+  test("Grossist qualified categories add 12 kr to the adult and foreman rates on every schedule", () => {
+    for (const id of ["grossist_virke_1", "grossist_virke_2", "grossist_virke_3"]) {
+      const rates = entry(id).version.rates;
+      expect(rates["11"] - rates["1"]).toBeCloseTo(12, 8);
+      expect(rates["12"] - rates["2"]).toBeCloseTo(12, 8);
+    }
+    expect(entry("grossist_virke_1").version.rates["11"]).toBe(292.72);
+  });
   test("Riksavtalen pays no weekend UB on a Saturday holiday eve, before or after 15:00", () => {
     expect(supplement("riksavtalen_hotel", "2027-05-15", "14:00", "16:00")).toBe(215.29);
     expect(supplement("riksavtalen_hotel", "2027-05-08", "14:00", "16:00")).toBe(63.04);

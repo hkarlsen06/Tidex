@@ -87,6 +87,18 @@ In Handel at level 1, an overtime hour at 14:00 on Thursday 30 April 2026 pays 1
 
 Sources: [Handelsoverenskomsten 2026-2028 section 3.11](https://hk.no/shared-files/6846/), [Overenskomst for Renholdsbedrifter 2026-2028 section 7](https://arbeidsmandsforbundet.no/wp-content/uploads/2026/12/Renholdsbedrifter-2026-2028.pdf), [Renholdsoverenskomsten Virke 2024-2026 section 7](https://www.virke.no/globalassets/6.tariff-og-lonn/tariffavtaler/renholdsoverenskomsten-2024-2026-virke-naf.pdf), read on 24 December 2026.
 
+## Fagbrev in the Grossist agreement
+
+Grossistoverenskomsten Virke-Fellesforbundet section 7.1 point 3, unchanged by the møtebok of 19 June 2026: "Fagarbeidere med relevant offentlig fagbrev skal ha et tillegg på kr. 12, (gjeldende fra 1. oktober 2024) per time på den til enhver tid gjeldende lønn. Fagbrevtillegg utbetales fra den 1. i måneden etter bestått fagprøve."
+
+The catalogue had no category for it. Levels 11 and 12 are the adult warehouse worker and the working foreman or mechanic with 12.00 added: 292.72 and 296.08 on day work.
+
+The 2-shift and 3-shift entries convert the minimum rates for the 36.5-hour and 35.5-hour weeks. Section 7.1 says nothing about converting the 12 kr. Bilag 1 part B c raises "Andre lønnssatser som er uttrykt i kroner og øre per time" the same way "når det er på det rene at arbeidstakernes ukentlige fortjeneste ellers ville synke", which can be read to cover it. No party source settles it, so the catalogue adds 12.00 flat on every schedule and the note names the other reading. Converted, it would be 12.33 on 2 shifts and 12.68 on 3 shifts.
+
+There is no separate Virke-HK Grossist agreement. HK's wholesale members are under Landsoverenskomsten appendix 3.
+
+Sources: [Grossistoverenskomsten 2024-2026](https://www.virke.no/globalassets/6.tariff-og-lonn/tariffavtaler/2020/grossistoverenskomsten-virke-fellesforbundet-2024-2026-korrig.-19.11.24.pdf) and [Riksmeklerens møtebok of 19 June 2026](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/grossistoverenskomsten-fellesforbundet/protokoll-19.06.26---hovedoppgjoret-2026---riksmeklerens-motebok-virke-fellesforbundet.pdf), read on 24 December 2026. A second reader found the clause and the figures without seeing the catalogue.
+
 ## HK-Virke kiosks
 
 The kiosk appendix, "Kiosker" on pages 75-76 of Landsoverenskomsten 2026-2028, replaces sections 1.1.1, 2.8, 2.17 and 14.3 of the retail agreement and adds a seniority supplement to section 14.1. It is its own pair of tariffs, `hk_kiosk` and `hk_kiosk_355`, and `hk_retail` is unchanged. The readings below were checked on 16 December 2026 against the PDF with SHA-256 `c01a2bffe53382497c28f579d5e9986033cc6d8ab17a623aac3a1766014b6d6d`.

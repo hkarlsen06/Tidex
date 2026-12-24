@@ -202,6 +202,10 @@ for (const shifts of [1, 2, 3]) {
   const ratio = 37.5 / hours;
   const overtime = standardOvertime(hours, "07:00", "14:00", shifts !== 1);
   if (shifts !== 1) overtime.enabled = false;
+  // Section 7.1 point 3 adds 12 kr "på den til enhver tid gjeldende lønn". It is not converted for the shorter weeks.
+  const fagbrev = 12;
+  const fagbrevEn = `Qualified categories add ${fagbrev.toFixed(2)} for a relevant public fagbrev.${shifts === 1 ? "" : " Tidex adds it without converting it for the shorter week. If your payslip converts it, enter your own hourly wage."}`;
+  const fagbrevNb = `Fagarbeidersatsene har ${fagbrev.toFixed(2).replace(".", ",")} i tillegg for relevant offentlig fagbrev.${shifts === 1 ? "" : " Tidex legger det til uten å omregne det for den kortere uken. Omregner lønnsslippen din det, legger du inn din egen timelønn."}`;
   retailTariffs.push(
     tariff({
       id: `grossist_virke_${shifts}`,
@@ -211,6 +215,7 @@ for (const shifts of [1, 2, 3]) {
       source: grossistSource,
       sources: [
         "https://www.virke.no/globalassets/6.tariff-og-lonn/tariffavtaler/2020/grossistoverenskomsten-virke-fellesforbundet-2024-2026-korrig.-19.11.24.pdf",
+        "https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/grossistoverenskomsten-fellesforbundet/protokoll-19.06.26---hovedoppgjoret-2026---riksmeklerens-motebok-virke-fellesforbundet.pdf",
       ],
       categories: [
         [-1, "16–17 years", "16–17 år", 196.5 * ratio],
@@ -221,6 +226,18 @@ for (const shifts of [1, 2, 3]) {
           "Working foreman or mechanic",
           "Arbeidende formann eller mekaniker",
           284.08 * ratio,
+        ],
+        [
+          11,
+          "Adult warehouse worker, qualified",
+          "Voksen lagerarbeider, med fagbrev",
+          280.72 * ratio + fagbrev,
+        ],
+        [
+          12,
+          "Working foreman or mechanic, qualified",
+          "Arbeidende formann eller mekaniker, med fagbrev",
+          284.08 * ratio + fagbrev,
         ],
       ],
       rules:
@@ -249,8 +266,8 @@ for (const shifts of [1, 2, 3]) {
               },
             ],
       overtime,
-      noteEn: `${retailNoteEn} ${shifts === 1 ? "Early work must be agreed locally." : "Shift overtime depends on the scheduled shift and is entered manually."} Company-specific BTA and the 150% combined shift/overtime cap require the local agreement.`,
-      noteNb: `${retailNoteNb} ${shifts === 1 ? "Tidlig arbeid må være avtalt lokalt." : "Skiftovertid følger arbeidsplanen og legges inn manuelt."} Bedriftstilpasset arbeidstid og grensen på150% for samlet skift/overtid krever lokal avtale.`,
+      noteEn: `${retailNoteEn} ${shifts === 1 ? "Early work must be agreed locally." : "Shift overtime depends on the scheduled shift and is entered manually."} Company-specific BTA and the 150% combined shift/overtime cap require the local agreement. ${fagbrevEn}`,
+      noteNb: `${retailNoteNb} ${shifts === 1 ? "Tidlig arbeid må være avtalt lokalt." : "Skiftovertid følger arbeidsplanen og legges inn manuelt."} Bedriftstilpasset arbeidstid og grensen på150% for samlet skift/overtid krever lokal avtale. ${fagbrevNb}`,
     }),
   );
 }
