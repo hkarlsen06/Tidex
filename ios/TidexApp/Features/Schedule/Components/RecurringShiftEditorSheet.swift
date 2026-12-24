@@ -382,7 +382,7 @@ struct RecurringShiftEditorSheet: View {
       repeatIntervalWeeks: editedRepeatInterval,
       selectedDays: editedSelectedDays,
       endCondition: editedEndCondition,
-      exclusions: normalizeExclusions(editedExclusions)
+      restoredDates: recurringShift.effectiveExclusions.filter { !editedExclusions.contains($0) }
     )
 
     onSave?(result)
@@ -435,7 +435,9 @@ struct RecurringShiftEditResult {
   let repeatIntervalWeeks: Int
   let selectedDays: SelectedDays
   let endCondition: EndCondition?
-  let exclusions: [String]
+  /// The removed dates the user put back. The editor can only put dates back, and a save
+  /// applies them to the current list.
+  let restoredDates: [String]
 }
 
 // MARK: - Preview

@@ -169,7 +169,8 @@ extension LocalStoreActor {
     endCondition: OptionalEdit<EndCondition> = .unchanged,
     exclusions: [String]?,
     dateSpecificSupplements: [String: CustomSupplementsData]?,
-    dateSpecificNotes: [String: String]? = nil
+    dateSpecificNotes: [String: String]? = nil,
+    restoredDates: [String] = []
   ) throws -> RecurringShiftRow {
     let descriptor = FetchDescriptor<LocalRecurringShift>(
       predicate: #Predicate { $0.id == id }
@@ -224,6 +225,15 @@ extension LocalStoreActor {
         localShift.exclusions = newData
         newDirtyFields.insert(.exclusions)
       }
+    }
+
+    // Dates put back in the series editor leave the list as it is now. The editor's own copy
+    // can be older than a pull, and saving it whole would put back a date removed elsewhere.
+    let removedDates = localShift.decodedExclusions
+    let stillRemoved = removedDates.filter { !restoredDates.contains($0) }
+    if stillRemoved.count != removedDates.count {
+      localShift.decodedExclusions = stillRemoved
+      newDirtyFields.insert(.exclusions)
     }
 
     if let newSupplements = dateSpecificSupplements {

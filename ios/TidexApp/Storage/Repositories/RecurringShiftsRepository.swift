@@ -242,7 +242,7 @@ extension RecurringShiftsRepository {
   ///   - repeatIntervalWeeks: New repeat interval (optional)
   ///   - selectedDays: New selected days (optional)
   ///   - endCondition: Change to the end condition. Nil repeats for ever
-  ///   - exclusions: New exclusions (optional)
+  ///   - restoredDates: Removed dates to put back. They leave the list as it is now
   ///   - dateSpecificSupplements: New date-specific supplements (optional)
   /// - Returns: Updated RecurringShiftRow if successful
   func updateRecurringShift(
@@ -253,7 +253,7 @@ extension RecurringShiftsRepository {
     repeatIntervalWeeks: Int? = nil,
     selectedDays: SelectedDays? = nil,
     endCondition: OptionalEdit<EndCondition> = .unchanged,
-    exclusions: [String]? = nil,
+    restoredDates: [String] = [],
     dateSpecificSupplements: [String: CustomSupplementsData]? = nil,
     dateSpecificNotes: [String: String]? = nil
   ) async throws -> RecurringShiftRow? {
@@ -266,9 +266,10 @@ extension RecurringShiftsRepository {
         repeatIntervalWeeks: repeatIntervalWeeks,
         selectedDays: selectedDays,
         endCondition: endCondition,
-        exclusions: exclusions,
+        exclusions: nil,
         dateSpecificSupplements: dateSpecificSupplements,
-        dateSpecificNotes: dateSpecificNotes
+        dateSpecificNotes: dateSpecificNotes,
+        restoredDates: restoredDates
       )
 
       logger.info("Updated local recurring shift: \(id)")

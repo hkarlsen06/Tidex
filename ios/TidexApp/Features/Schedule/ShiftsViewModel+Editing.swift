@@ -27,7 +27,7 @@ extension ShiftsViewModel {
         repeatIntervalWeeks: editResult.repeatIntervalWeeks,
         selectedDays: editResult.selectedDays,
         endCondition: .changed(editResult.endCondition),
-        exclusions: editResult.exclusions
+        restoredDates: editResult.restoredDates
       )
 
       kScheduleLogger.info("✅ Updated recurring shift \(editResult.recurringId)")

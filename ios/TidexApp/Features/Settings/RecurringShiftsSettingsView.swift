@@ -165,7 +165,7 @@ struct RecurringShiftsSettingsView: View {
         repeatIntervalWeeks: editResult.repeatIntervalWeeks,
         selectedDays: editResult.selectedDays,
         endCondition: .changed(editResult.endCondition),
-        exclusions: editResult.exclusions
+        restoredDates: editResult.restoredDates
       )
 
       await loadRecurringShifts()

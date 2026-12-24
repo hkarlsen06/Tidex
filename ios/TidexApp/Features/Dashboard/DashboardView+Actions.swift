@@ -57,7 +57,7 @@ extension DashboardView {
         repeatIntervalWeeks: editResult.repeatIntervalWeeks,
         selectedDays: editResult.selectedDays,
         endCondition: .changed(editResult.endCondition),
-        exclusions: editResult.exclusions
+        restoredDates: editResult.restoredDates
       )
 
       // Post notification for other views

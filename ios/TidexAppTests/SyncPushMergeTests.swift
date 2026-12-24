@@ -526,3 +526,47 @@ extension SyncPushMergeTests {
     XCTAssertEqual(merged.dirtyFieldKeys, [.dateSpecificNotes])
   }
 }
+
+// MARK: - G: the series editor saves only the dates the user put back
+
+extension SyncPushMergeTests {
+
+  /// The editor opens with 4 and 11 May removed. While it is open, a pull brings in 18 May,
+  /// removed on another device.
+  private func makeRepeatingShiftPulledWhileTheEditorIsOpen(
+    in store: LocalStoreActor
+  ) async throws -> String {
+    let id = try await makeRepeatingShift(in: store, removedDates: ["2026-05-04", "2026-05-11"])
+    _ = try await mergeServerRepeatingShift(
+      store, id: id, removedDates: ["2026-05-04", "2026-05-11", "2026-05-18"])
+    return id
+  }
+
+  internal func testADatePutBackInTheSeriesEditorKeepsADateRemovedWhileItWasOpen() async throws {
+    let store = try makeStoreActor()
+    let id = try await makeRepeatingShiftPulledWhileTheEditorIsOpen(in: store)
+
+    _ = try await store.updateRecurringShift(
+      id: id, startTime: nil, endTime: nil, repeatIntervalWeeks: nil, selectedDays: nil,
+      exclusions: nil, dateSpecificSupplements: nil, restoredDates: ["2026-05-04"])
+
+    let stored = try await store.recurringShiftCopy(id: id)
+    let saved = try XCTUnwrap(stored)
+    XCTAssertEqual(saved.decodedExclusions, ["2026-05-11", "2026-05-18"])
+    XCTAssertEqual(saved.dirtyFieldKeys, [.exclusions])
+  }
+
+  internal func testSavingAnotherFieldInTheSeriesEditorLeavesTheRemovedDatesAlone() async throws {
+    let store = try makeStoreActor()
+    let id = try await makeRepeatingShiftPulledWhileTheEditorIsOpen(in: store)
+
+    _ = try await store.updateRecurringShift(
+      id: id, startTime: "10:00", endTime: nil, repeatIntervalWeeks: nil, selectedDays: nil,
+      exclusions: nil, dateSpecificSupplements: nil)
+
+    let stored = try await store.recurringShiftCopy(id: id)
+    let saved = try XCTUnwrap(stored)
+    XCTAssertEqual(saved.decodedExclusions, ["2026-05-04", "2026-05-11", "2026-05-18"])
+    XCTAssertEqual(saved.dirtyFieldKeys, [.startTime], "The removed dates were not edited")
+  }
+}
