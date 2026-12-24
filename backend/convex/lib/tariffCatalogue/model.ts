@@ -225,6 +225,11 @@ export const mayEvesNoteEn = (from = "") =>
   `Overtime on 30 April and 16 May pays 50%, because the agreement names 1 and 17 May apart from the public holidays. If your employer counts them as days before a holiday, overtime is 100% then${from && ` from ${from}`}.`;
 export const mayEvesNoteNb = (from = "") =>
   `Overtid 30. april og 16. mai gir 50 %, fordi avtalen nevner 1. og 17. mai ved siden av helligdagene. Regner arbeidsgiveren din dem som dager før helligdag, gir overtiden 100 %${from && ` fra kl. ${from}`}.`;
+/** For reduced-week entries whose fagbrev supplement is added after the wage is converted: the other reading. */
+export const flatFagbrevEn = (amount: number) =>
+  `The ${amount.toFixed(2)} for fagbrev is added without converting it for the shorter week. If your payslip converts it, enter your own hourly wage.`;
+export const flatFagbrevNb = (amount: number) =>
+  `Fagbrevtillegget på ${amount.toFixed(2).replace(".", ",")} legges til uten omregning for den kortere uken. Omregner lønnsslippen din det, legger du inn din egen timelønn.`;
 export function datedPercent(
   dates: string[],
   from: `${number}:${number}`,

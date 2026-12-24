@@ -4,6 +4,8 @@ import {
   calendars,
   datedPercent,
   daysBeforeHolidays,
+  flatFagbrevEn,
+  flatFagbrevNb,
   holidayRules,
   mayEvesNoteEn,
   mayEvesNoteNb,
@@ -169,7 +171,8 @@ for (const week of [37.5, 35.5]) {
           i + 11,
           `${years[i]} years, qualified`,
           `${years[i]} år, med fagbrev`,
-          (r + 10) * ratio,
+          // Section 2.7.1.1 converts only "Grunnlønn §19.2", so the 10 kr is added after the conversion.
+          r * ratio + 10,
         ],
       ),
     ],
@@ -190,8 +193,8 @@ for (const week of [37.5, 35.5]) {
       dailyThresholdFrom: "2024-04-01",
       retainedSupplements: holidayRules(100, "15:00", false, "15:00"),
     },
-    noteEn: dailyNoteEn(week),
-    noteNb: dailyNoteNb(week),
+    noteEn: `${dailyNoteEn(week)}${week === 37.5 ? "" : ` ${flatFagbrevEn(10)}`}`,
+    noteNb: `${dailyNoteNb(week)}${week === 37.5 ? "" : ` ${flatFagbrevNb(10)}`}`,
   });
   retailTariffs.push(entry);
 }

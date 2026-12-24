@@ -99,6 +99,26 @@ There is no separate Virke-HK Grossist agreement. HK's wholesale members are und
 
 Sources: [Grossistoverenskomsten 2024-2026](https://www.virke.no/globalassets/6.tariff-og-lonn/tariffavtaler/2020/grossistoverenskomsten-virke-fellesforbundet-2024-2026-korrig.-19.11.24.pdf) and [Riksmeklerens møtebok of 19 June 2026](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/grossistoverenskomsten-fellesforbundet/protokoll-19.06.26---hovedoppgjoret-2026---riksmeklerens-motebok-virke-fellesforbundet.pdf), read on 24 December 2026. A second reader found the clause and the figures without seeing the catalogue.
 
+## Fagbrev on reduced weeks
+
+Three agreements give a fagbrev supplement in kroner and convert the wage for shorter weeks, and none says whether the supplement is converted too.
+
+- Energistasjonsoverenskomsten section 19.2: "Fagarbeider med relevant fagbrev gis et fagbrevtillegg på kr 10,00 per time fra 1. april 2016." Section 2.7.1.1 converts for the 35.5-hour week with "Grunnlønn §19.2 x 37,5 t" over 35.5 hours, and names nothing else.
+- Overenskomst for Renholdsbedrifter (NHO) section 2: "Fagarbeider gis et lønnstillegg på kr 15,50 pr. time." Section 1 point 5: "omregnes timesatsene med tillegg på henholdsvis 5,63 % og 11,61 %".
+- Renholdsoverenskomsten (Virke), protocol of 18 June 2026: "Fagarbeidertillegget heves med kr. 1.00 og blir kr. 15,50".
+
+Read by the words, the wage is converted and the supplement is added on top. Read by purpose, the supplement is part of the hourly rate and is converted with it, so the week's pay stays the same. No party source settles it, so the catalogue converts the wage and adds the supplement unconverted, which both readings owe. The coverage note of each reduced-week entry names the other reading. An earlier version converted the supplement.
+
+| Entry, lowest qualified level | Before | Now |
+| --- | --- | --- |
+| Energy stations, 35.5 h | 217.69 | 217.13 |
+| Cleaning, 35.5 h | 277.59 | 276.71 |
+| Cleaning, 33.6 h | 293.30 | 291.50 |
+
+The 37.5-hour entries are unchanged. The security entries already add 14.50 unconverted. A saved entry keeps its hourly wage. Only a new entry, or one whose level or agreement is chosen again, gets the new rate.
+
+Sources: [Energistasjonsoverenskomsten 2024-2026](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/bensinstasjonoversenskomsten-virkehk/energistasjonsoverkomsten-2024-2026-virke-hk2.pdf), [Overenskomst for Renholdsbedrifter 2026-2028](https://arbeidsmandsforbundet.no/wp-content/uploads/2026/12/Renholdsbedrifter-2026-2028.pdf), [Virke's protocol of 18 June 2026](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/renholdsoverenskomsten-naf/protokoll-18.06.26---hovedoppgjoret-2026---renholdsoverenskomsten-virke-naf.pdf), read on 24 December 2026. A second reader found the clauses without seeing the catalogue.
+
 ## HK-Virke kiosks
 
 The kiosk appendix, "Kiosker" on pages 75-76 of Landsoverenskomsten 2026-2028, replaces sections 1.1.1, 2.8, 2.17 and 14.3 of the retail agreement and adds a seniority supplement to section 14.1. It is its own pair of tariffs, `hk_kiosk` and `hk_kiosk_355`, and `hk_retail` is unchanged. The readings below were checked on 16 December 2026 against the PDF with SHA-256 `c01a2bffe53382497c28f579d5e9986033cc6d8ab17a623aac3a1766014b6d6d`.

@@ -4,6 +4,8 @@ import {
   calendars,
   datedPercent,
   daysBeforeHolidays,
+  flatFagbrevEn,
+  flatFagbrevNb,
   mayEvesNoteEn,
   mayEvesNoteNb,
   holidayDates,
@@ -37,7 +39,8 @@ for (const employer of ["nho", "virke"])
           i + 11,
           `${labelsEn[i]}, qualified`,
           `${labelsNb[i]}, med fagbrev`,
-          (r + 15.5) * adjustment,
+          // Section 1 point 5 converts "timesatsene", and section 2 gives the 15.50 as a supplement on top.
+          r * adjustment + 15.5,
         ],
       ),
     ];
@@ -113,8 +116,8 @@ for (const employer of ["nho", "virke"])
       categories,
       rules,
       overtime,
-      noteEn: `${scopeEn} Qualified categories include fagbrev. Reduced-week rates include statutory conversion. ${employer === "nho" ? `Overtime starts after 9 hours in a day or ${hours} hours in a week.` : "Weekly overtime only."} Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment. ${mayEvesNoteEn()}`,
-      noteNb: `${scopeNb} Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. ${employer === "nho" ? `Overtid begynner etter 9 timer på en dag eller ${String(hours).replace(".", ",")} timer i uken.` : "Bare ukentlig overtid."} Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt. ${mayEvesNoteNb()}`,
+      noteEn: `${scopeEn} Qualified categories include fagbrev. Reduced-week rates include statutory conversion. ${hours === 37.5 ? "" : `${flatFagbrevEn(15.5)} `}${employer === "nho" ? `Overtime starts after 9 hours in a day or ${hours} hours in a week.` : "Weekly overtime only."} Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment. ${mayEvesNoteEn()}`,
+      noteNb: `${scopeNb} Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. ${hours === 37.5 ? "" : `${flatFagbrevNb(15.5)} `}${employer === "nho" ? `Overtid begynner etter 9 timer på en dag eller ${String(hours).replace(".", ",")} timer i uken.` : "Bare ukentlig overtid."} Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt. ${mayEvesNoteNb()}`,
     });
     cleaningTariffs.push(adult);
     if (hours === 37.5) {

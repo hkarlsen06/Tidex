@@ -284,6 +284,18 @@ describe("reviewed catalogue payroll outcomes", () => {
     }
     expect(entry("grossist_virke_1").version.rates["11"]).toBe(292.72);
   });
+  test("reduced weeks convert the wage and add the fagbrev supplement unconverted", () => {
+    const fagbrev = (id: string, level: number) =>
+      entry(id).version.rates[String(level + 10)] - entry(id).version.rates[String(level)];
+    for (const id of ["energy_hk_virke", "energy_hk_virke_355"])
+      for (const level of [1, 6]) expect(fagbrev(id, level)).toBeCloseTo(10, 8);
+    for (const employer of ["nho", "virke"])
+      for (const week of ["375", "355", "336"])
+        for (const level of [1, 4]) expect(fagbrev(`cleaning_${employer}_${week}`, level)).toBeCloseTo(15.5, 8);
+    expect(entry("energy_hk_virke_355").version.rates["11"]).toBeCloseTo(217.13, 2);
+    expect(entry("cleaning_nho_355").version.rates["11"]).toBeCloseTo(276.71, 2);
+    expect(entry("cleaning_virke_336").version.rates["11"]).toBeCloseTo(291.5, 2);
+  });
   test("Riksavtalen pays no weekend UB on a Saturday holiday eve, before or after 15:00", () => {
     expect(supplement("riksavtalen_hotel", "2027-05-15", "14:00", "16:00")).toBe(215.29);
     expect(supplement("riksavtalen_hotel", "2027-05-08", "14:00", "16:00")).toBe(63.04);

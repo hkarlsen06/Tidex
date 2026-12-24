@@ -626,7 +626,7 @@
       "display_name": "Energistasjon, HK–Virke, 35,5 t",
       "display_name_en": "Energy stations, HK–Virke, 35.5 h",
       "display_name_nb": "Energistasjon, HK–Virke, 35,5 t",
-      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Overtid begynner etter 9 timer på en dag eller 35,5 timer i uken. Overtid etter den planlagte arbeidsdagen og minstebetaling ved tilkalling må tilpasses manuelt.",
+      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Overtid begynner etter 9 timer på en dag eller 35,5 timer i uken. Overtid etter den planlagte arbeidsdagen og minstebetaling ved tilkalling må tilpasses manuelt. Fagbrevtillegget på 10,00 legges til uten omregning for den kortere uken. Omregner lønnsslippen din det, legger du inn din egen timelønn.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -926,7 +926,7 @@
       "display_name": "Renhold, NHO, 35,5 t",
       "display_name_en": "Cleaning, NHO, 35.5 h",
       "display_name_nb": "Renhold, NHO, 35,5 t",
-      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Overtid begynner etter 9 timer på en dag eller 35,5 timer i uken. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt. Overtid 30. april og 16. mai gir 50 %, fordi avtalen nevner 1. og 17. mai ved siden av helligdagene. Regner arbeidsgiveren din dem som dager før helligdag, gir overtiden 100 %.",
+      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Fagbrevtillegget på 15,50 legges til uten omregning for den kortere uken. Omregner lønnsslippen din det, legger du inn din egen timelønn. Overtid begynner etter 9 timer på en dag eller 35,5 timer i uken. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt. Overtid 30. april og 16. mai gir 50 %, fordi avtalen nevner 1. og 17. mai ved siden av helligdagene. Regner arbeidsgiveren din dem som dager før helligdag, gir overtiden 100 %.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -969,7 +969,7 @@
       "display_name": "Renhold, NHO, 33,6 t",
       "display_name_en": "Cleaning, NHO, 33.6 h",
       "display_name_nb": "Renhold, NHO, 33,6 t",
-      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Overtid begynner etter 9 timer på en dag eller 33,6 timer i uken. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt. Overtid 30. april og 16. mai gir 50 %, fordi avtalen nevner 1. og 17. mai ved siden av helligdagene. Regner arbeidsgiveren din dem som dager før helligdag, gir overtiden 100 %.",
+      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Fagbrevtillegget på 15,50 legges til uten omregning for den kortere uken. Omregner lønnsslippen din det, legger du inn din egen timelønn. Overtid begynner etter 9 timer på en dag eller 33,6 timer i uken. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt. Overtid 30. april og 16. mai gir 50 %, fordi avtalen nevner 1. og 17. mai ved siden av helligdagene. Regner arbeidsgiveren din dem som dager før helligdag, gir overtiden 100 %.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -1098,7 +1098,7 @@
       "display_name": "Renhold, Virke, 35,5 t",
       "display_name_en": "Cleaning, Virke, 35.5 h",
       "display_name_nb": "Renhold, Virke, 35,5 t",
-      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Bare ukentlig overtid. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt. Overtid 30. april og 16. mai gir 50 %, fordi avtalen nevner 1. og 17. mai ved siden av helligdagene. Regner arbeidsgiveren din dem som dager før helligdag, gir overtiden 100 %.",
+      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Fagbrevtillegget på 15,50 legges til uten omregning for den kortere uken. Omregner lønnsslippen din det, legger du inn din egen timelønn. Bare ukentlig overtid. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt. Overtid 30. april og 16. mai gir 50 %, fordi avtalen nevner 1. og 17. mai ved siden av helligdagene. Regner arbeidsgiveren din dem som dager før helligdag, gir overtiden 100 %.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -1141,7 +1141,7 @@
       "display_name": "Renhold, Virke, 33,6 t",
       "display_name_en": "Cleaning, Virke, 33.6 h",
       "display_name_nb": "Renhold, Virke, 33,6 t",
-      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Bare ukentlig overtid. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt. Overtid 30. april og 16. mai gir 50 %, fordi avtalen nevner 1. og 17. mai ved siden av helligdagene. Regner arbeidsgiveren din dem som dager før helligdag, gir overtiden 100 %.",
+      "description": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Fagbrevtillegget på 15,50 legges til uten omregning for den kortere uken. Omregner lønnsslippen din det, legger du inn din egen timelønn. Bare ukentlig overtid. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt. Overtid 30. april og 16. mai gir 50 %, fordi avtalen nevner 1. og 17. mai ved siden av helligdagene. Regner arbeidsgiveren din dem som dager før helligdag, gir overtiden 100 %.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -22226,12 +22226,12 @@
         "4": 216.62323943661968,
         "5": 222.9612676056338,
         "6": 271.0352112676056,
-        "11": 217.69014084507043,
-        "12": 220.84859154929575,
-        "13": 224.0281690140845,
-        "14": 227.18661971830983,
-        "15": 233.5246478873239,
-        "16": 281.59859154929575,
+        "11": 217.1267605633803,
+        "12": 220.2852112676056,
+        "13": 223.46478873239437,
+        "14": 226.62323943661968,
+        "15": 232.9612676056338,
+        "16": 281.0352112676056,
         "-1": 158.28169014084506
       },
       "supplements": {
@@ -22585,9 +22585,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Overtime starts after 9 hours in a day or 35.5 hours in a week. Overtime after your scheduled day and minimum call-out payments need manual adjustment.",
-      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Overtime starts after 9 hours in a day or 35.5 hours in a week. Overtime after your scheduled day and minimum call-out payments need manual adjustment.",
-      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Overtid begynner etter 9 timer på en dag eller 35,5 timer i uken. Overtid etter den planlagte arbeidsdagen og minstebetaling ved tilkalling må tilpasses manuelt."
+      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Overtime starts after 9 hours in a day or 35.5 hours in a week. Overtime after your scheduled day and minimum call-out payments need manual adjustment. The 10.00 for fagbrev is added without converting it for the shorter week. If your payslip converts it, enter your own hourly wage.",
+      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Overtime starts after 9 hours in a day or 35.5 hours in a week. Overtime after your scheduled day and minimum call-out payments need manual adjustment. The 10.00 for fagbrev is added without converting it for the shorter week. If your payslip converts it, enter your own hourly wage.",
+      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Overtid begynner etter 9 timer på en dag eller 35,5 timer i uken. Overtid etter den planlagte arbeidsdagen og minstebetaling ved tilkalling må tilpasses manuelt. Fagbrevtillegget på 10,00 legges til uten omregning for den kortere uken. Omregner lønnsslippen din det, legger du inn din egen timelønn."
     },
     {
       "id": "catalogue:2026-11:grossist_virke_1",
@@ -25215,10 +25215,10 @@
         "2": 264.772158,
         "3": 271.881057,
         "4": 275.947812,
-        "11": 277.58507699999996,
-        "12": 281.14480799999995,
-        "13": 288.25370699999996,
-        "14": 292.320462,
+        "11": 276.712427,
+        "12": 280.272158,
+        "13": 287.381057,
+        "14": 291.447812,
         "-1": 207.08761500000003
       },
       "supplements": {
@@ -25542,9 +25542,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Overtime starts after 9 hours in a day or 35.5 hours in a week. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment. Overtime on 30 April and 16 May pays 50%, because the agreement names 1 and 17 May apart from the public holidays. If your employer counts them as days before a holiday, overtime is 100% then.",
-      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Overtime starts after 9 hours in a day or 35.5 hours in a week. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment. Overtime on 30 April and 16 May pays 50%, because the agreement names 1 and 17 May apart from the public holidays. If your employer counts them as days before a holiday, overtime is 100% then.",
-      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Overtid begynner etter 9 timer på en dag eller 35,5 timer i uken. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt. Overtid 30. april og 16. mai gir 50 %, fordi avtalen nevner 1. og 17. mai ved siden av helligdagene. Regner arbeidsgiveren din dem som dager før helligdag, gir overtiden 100 %."
+      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. The 15.50 for fagbrev is added without converting it for the shorter week. If your payslip converts it, enter your own hourly wage. Overtime starts after 9 hours in a day or 35.5 hours in a week. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment. Overtime on 30 April and 16 May pays 50%, because the agreement names 1 and 17 May apart from the public holidays. If your employer counts them as days before a holiday, overtime is 100% then.",
+      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. The 15.50 for fagbrev is added without converting it for the shorter week. If your payslip converts it, enter your own hourly wage. Overtime starts after 9 hours in a day or 35.5 hours in a week. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment. Overtime on 30 April and 16 May pays 50%, because the agreement names 1 and 17 May apart from the public holidays. If your employer counts them as days before a holiday, overtime is 100% then.",
+      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Fagbrevtillegget på 15,50 legges til uten omregning for den kortere uken. Omregner lønnsslippen din det, legger du inn din egen timelønn. Overtid begynner etter 9 timer på en dag eller 35,5 timer i uken. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt. Overtid 30. april og 16. mai gir 50 %, fordi avtalen nevner 1. og 17. mai ved siden av helligdagene. Regner arbeidsgiveren din dem som dager før helligdag, gir overtiden 100 %."
     },
     {
       "id": "catalogue:2026-11:cleaning_nho_336",
@@ -25604,10 +25604,10 @@
         "2": 279.76162600000004,
         "3": 287.272979,
         "4": 291.569964,
-        "11": 293.299919,
-        "12": 297.061176,
-        "13": 304.57252900000003,
-        "14": 308.86951400000004,
+        "11": 291.50036900000003,
+        "12": 295.26162600000004,
+        "13": 302.772979,
+        "14": 307.069964,
         "-1": 218.81140500000004
       },
       "supplements": {
@@ -25931,9 +25931,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Overtime starts after 9 hours in a day or 33.6 hours in a week. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment. Overtime on 30 April and 16 May pays 50%, because the agreement names 1 and 17 May apart from the public holidays. If your employer counts them as days before a holiday, overtime is 100% then.",
-      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Overtime starts after 9 hours in a day or 33.6 hours in a week. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment. Overtime on 30 April and 16 May pays 50%, because the agreement names 1 and 17 May apart from the public holidays. If your employer counts them as days before a holiday, overtime is 100% then.",
-      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Overtid begynner etter 9 timer på en dag eller 33,6 timer i uken. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt. Overtid 30. april og 16. mai gir 50 %, fordi avtalen nevner 1. og 17. mai ved siden av helligdagene. Regner arbeidsgiveren din dem som dager før helligdag, gir overtiden 100 %."
+      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. The 15.50 for fagbrev is added without converting it for the shorter week. If your payslip converts it, enter your own hourly wage. Overtime starts after 9 hours in a day or 33.6 hours in a week. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment. Overtime on 30 April and 16 May pays 50%, because the agreement names 1 and 17 May apart from the public holidays. If your employer counts them as days before a holiday, overtime is 100% then.",
+      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. The 15.50 for fagbrev is added without converting it for the shorter week. If your payslip converts it, enter your own hourly wage. Overtime starts after 9 hours in a day or 33.6 hours in a week. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment. Overtime on 30 April and 16 May pays 50%, because the agreement names 1 and 17 May apart from the public holidays. If your employer counts them as days before a holiday, overtime is 100% then.",
+      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Fagbrevtillegget på 15,50 legges til uten omregning for den kortere uken. Omregner lønnsslippen din det, legger du inn din egen timelønn. Overtid begynner etter 9 timer på en dag eller 33,6 timer i uken. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt. Overtid 30. april og 16. mai gir 50 %, fordi avtalen nevner 1. og 17. mai ved siden av helligdagene. Regner arbeidsgiveren din dem som dager før helligdag, gir overtiden 100 %."
     },
     {
       "id": "catalogue:2026-11:cleaning_virke_375",
@@ -26919,10 +26919,10 @@
         "2": 264.772158,
         "3": 271.881057,
         "4": 275.947812,
-        "11": 277.58507699999996,
-        "12": 281.14480799999995,
-        "13": 288.25370699999996,
-        "14": 292.320462,
+        "11": 276.712427,
+        "12": 280.272158,
+        "13": 287.381057,
+        "14": 291.447812,
         "-1": 207.08761500000003
       },
       "supplements": {
@@ -27244,9 +27244,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Weekly overtime only. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment. Overtime on 30 April and 16 May pays 50%, because the agreement names 1 and 17 May apart from the public holidays. If your employer counts them as days before a holiday, overtime is 100% then.",
-      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Weekly overtime only. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment. Overtime on 30 April and 16 May pays 50%, because the agreement names 1 and 17 May apart from the public holidays. If your employer counts them as days before a holiday, overtime is 100% then.",
-      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Bare ukentlig overtid. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt. Overtid 30. april og 16. mai gir 50 %, fordi avtalen nevner 1. og 17. mai ved siden av helligdagene. Regner arbeidsgiveren din dem som dager før helligdag, gir overtiden 100 %."
+      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. The 15.50 for fagbrev is added without converting it for the shorter week. If your payslip converts it, enter your own hourly wage. Weekly overtime only. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment. Overtime on 30 April and 16 May pays 50%, because the agreement names 1 and 17 May apart from the public holidays. If your employer counts them as days before a holiday, overtime is 100% then.",
+      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. The 15.50 for fagbrev is added without converting it for the shorter week. If your payslip converts it, enter your own hourly wage. Weekly overtime only. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment. Overtime on 30 April and 16 May pays 50%, because the agreement names 1 and 17 May apart from the public holidays. If your employer counts them as days before a holiday, overtime is 100% then.",
+      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Fagbrevtillegget på 15,50 legges til uten omregning for den kortere uken. Omregner lønnsslippen din det, legger du inn din egen timelønn. Bare ukentlig overtid. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt. Overtid 30. april og 16. mai gir 50 %, fordi avtalen nevner 1. og 17. mai ved siden av helligdagene. Regner arbeidsgiveren din dem som dager før helligdag, gir overtiden 100 %."
     },
     {
       "id": "catalogue:2026-11:cleaning_virke_336",
@@ -27306,10 +27306,10 @@
         "2": 279.76162600000004,
         "3": 287.272979,
         "4": 291.569964,
-        "11": 293.299919,
-        "12": 297.061176,
-        "13": 304.57252900000003,
-        "14": 308.86951400000004,
+        "11": 291.50036900000003,
+        "12": 295.26162600000004,
+        "13": 302.772979,
+        "14": 307.069964,
         "-1": 218.81140500000004
       },
       "supplements": {
@@ -27631,9 +27631,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Weekly overtime only. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment. Overtime on 30 April and 16 May pays 50%, because the agreement names 1 and 17 May apart from the public holidays. If your employer counts them as days before a holiday, overtime is 100% then.",
-      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. Weekly overtime only. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment. Overtime on 30 April and 16 May pays 50%, because the agreement names 1 and 17 May apart from the public holidays. If your employer counts them as days before a holiday, overtime is 100% then.",
-      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Bare ukentlig overtid. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt. Overtid 30. april og 16. mai gir 50 %, fordi avtalen nevner 1. og 17. mai ved siden av helligdagene. Regner arbeidsgiveren din dem som dager før helligdag, gir overtiden 100 %."
+      "coverage_note": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. The 15.50 for fagbrev is added without converting it for the shorter week. If your payslip converts it, enter your own hourly wage. Weekly overtime only. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment. Overtime on 30 April and 16 May pays 50%, because the agreement names 1 and 17 May apart from the public holidays. If your employer counts them as days before a holiday, overtime is 100% then.",
+      "coverage_note_en": "Hourly minimum and ordinary time supplements. Confirm your employment contract and work schedule. Local allowances, paid absence and expense reimbursements are not included. Qualified categories include fagbrev. Reduced-week rates include statutory conversion. The 15.50 for fagbrev is added without converting it for the shorter week. If your payslip converts it, enter your own hourly wage. Weekly overtime only. Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment. Overtime on 30 April and 16 May pays 50%, because the agreement names 1 and 17 May apart from the public holidays. If your employer counts them as days before a holiday, overtime is 100% then.",
+      "coverage_note_nb": "Timesats og ordinære tillegg. Kontroller arbeidsavtalen og arbeidstidsordningen din. Lokale tillegg, betalt fravær og utgiftsrefusjon er ikke inkludert. Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. Fagbrevtillegget på 15,50 legges til uten omregning for den kortere uken. Omregner lønnsslippen din det, legger du inn din egen timelønn. Bare ukentlig overtid. Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt. Overtid 30. april og 16. mai gir 50 %, fordi avtalen nevner 1. og 17. mai ved siden av helligdagene. Regner arbeidsgiveren din dem som dager før helligdag, gir overtiden 100 %."
     },
     {
       "id": "catalogue:2026-11:hospitality_allmenngjort",
