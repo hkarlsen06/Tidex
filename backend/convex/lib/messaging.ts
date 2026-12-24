@@ -7,6 +7,19 @@ import { userByUuid } from "./auth";
 // message_supported_rich_content_kind, message_preview_kind, get_message_payload and
 // get_thread_summary.
 
+/**
+ * The name one user sees for another in a chat or a push: their name, else their username.
+ * Never their email, which a chat partner may not have been given.
+ */
+export async function displayNameOf(ctx: QueryCtx, userId: string, user: Doc<"users"> | null) {
+  if (user?.name !== undefined) return user.name;
+  const profile = await ctx.db
+    .query("profiles")
+    .withIndex("by_uuid", (q) => q.eq("id", userId))
+    .unique();
+  return profile?.username ?? "Someone";
+}
+
 export async function membership(ctx: QueryCtx, threadId: string, userId: string) {
   return await ctx.db
     .query("thread_memberships")
@@ -397,7 +410,7 @@ export async function threadSummary(
     avatar_url: avatarUrl,
     metadata: thread.metadata ?? {},
     counterpart_user_id: otherId,
-    counterpart_display_name: otherId === null ? null : (other?.name ?? other?.email ?? "Someone"),
+    counterpart_display_name: otherId === null ? null : await displayNameOf(ctx, otherId, other),
     counterpart_profile_picture_url: counterpartPictureUrl,
     counterpart_oauth_avatar_url: otherId === null ? null : (other?.avatar_url ?? null),
     counterpart_last_read_message_id: counterpartState?.last_read_message_id ?? null,

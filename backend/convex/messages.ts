@@ -14,6 +14,7 @@ import { getViewer, requireViewer, userByUuid } from "./lib/auth";
 import {
   canAccessThread,
   canPostToThread,
+  displayNameOf,
   isObjectionable,
   messagePayload,
   metadataError,
@@ -147,7 +148,7 @@ export const thread = query({
           ? null
           : {
               user_id: otherId,
-              display_name: other?.name ?? other?.email ?? "Someone",
+              display_name: await displayNameOf(ctx, otherId, other),
               profile_picture_url: counterpartPictureUrl,
               oauth_avatar_url: other?.avatar_url ?? null,
             },

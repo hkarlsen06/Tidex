@@ -2,6 +2,7 @@ import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { userByUuid } from "./auth";
+import { displayNameOf } from "./messaging";
 
 // Pushes waiting in notifications_outbox. Each function here ports one Postgres
 // trigger or RPC that queued a push, with the same titles, bodies, payloads and
@@ -25,7 +26,7 @@ export async function sender(ctx: MutationCtx, userId: string, preloadedUser?: D
       : await ctx.storage.getUrl(settings.profile_picture_storage_id);
   return {
     user,
-    name: user?.name ?? user?.email ?? "Someone",
+    name: await displayNameOf(ctx, userId, user),
     avatarUrl: picture ?? user?.avatar_url ?? null,
   };
 }

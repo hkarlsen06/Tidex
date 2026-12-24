@@ -313,9 +313,12 @@ export const friendsBootstrap = query({
         const p = loadedProfiles.get(id)!.summary;
         const i: Share | undefined = incomingBy.get(id);
         const o: Share | undefined = outgoingBy.get(id);
+        // An email is shown only by sharing: someone I share with, who doesn't share with me,
+        // hasn't given me theirs. Builds that label them by email get the username instead.
+        const shown = i === undefined ? { ...p, email: null, firstName: p.firstName ?? p.username } : p;
         return {
           json: {
-            ...p,
+            ...shown,
             sharesWithMe:
               i === undefined
                 ? null
@@ -332,7 +335,7 @@ export const friendsBootstrap = query({
                 : { showEarningsToThem: o.show_earnings, sharedAt: o.created_at, ownerMuted: o.owner_muted },
           },
           blockedBy: i?.blocked_by_user_id ?? o?.blocked_by_user_id,
-          sortName: (p.firstName ?? p.username ?? p.email ?? "").toLowerCase(),
+          sortName: (shown.firstName ?? shown.username ?? shown.email ?? "").toLowerCase(),
         };
       });
     const bySortName = (a: { sortName: string }, b: { sortName: string }) =>
