@@ -254,7 +254,9 @@ struct AddShiftScreenContent: View {
               await viewModel.submitSingleShifts()
 
             case .recurring:
-              await viewModel.submitRecurringShift()
+              // The preview checks the form as it is now against the saved shifts.
+              viewModel.error = nil
+              viewModel.showPreview()
 
             case .events:
               await viewModel.submitEvent()
