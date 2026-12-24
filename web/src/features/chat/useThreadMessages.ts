@@ -11,6 +11,8 @@ export type Reaction = Message["reactions"][number];
 const HEAD_LIMIT = 50;
 const PAGE_LIMIT = 50;
 const CHANGES_LIMIT = 200;
+/** A failed page isn't asked for again this soon: the failure itself re-renders and scrolls the list. */
+const OLDER_RETRY_MS = 2000;
 
 /** Oldest first, by created_at then id, the order the server pages in. */
 export const byTime = (a: Message, b: Message) =>
@@ -99,11 +101,13 @@ export function useThreadMessages(threadId: string) {
   const mergedRef = useRef(merged);
   mergedRef.current = merged;
   const busy = useRef(false);
+  const failedAt = useRef(0);
   const hasMoreRef = useRef(hasMore);
   hasMoreRef.current = hasMore;
-  /** Loads the page before the oldest message shown; resolves to whether more remain. */
+  /** Loads the page before the oldest message shown; resolves to whether it loaded and more remain. */
   const loadOlder = useCallback(async (): Promise<boolean> => {
     if (busy.current || !hasMoreRef.current) return hasMoreRef.current;
+    if (Date.now() - failedAt.current < OLDER_RETRY_MS) return false;
     const oldest = mergedRef.current[0];
     if (!oldest) return false;
     busy.current = true;
@@ -118,6 +122,9 @@ export function useThreadMessages(threadId: string) {
       hasMoreRef.current = page.has_more;
       setOlder((prev) => ({ messages: [...page.messages, ...prev.messages], hasMore: page.has_more }));
       return page.has_more;
+    } catch {
+      failedAt.current = Date.now();
+      return false;
     } finally {
       busy.current = false;
       setLoadingOlder(false);
