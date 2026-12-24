@@ -177,6 +177,7 @@ export function FriendSchedule({ friend, start, highlight }: { friend: Friend; s
         showEarnings={showEarnings}
         currencyOf={currencyOf}
         jobNameOf={(shift) => jobOf(shift)?.name ?? null}
+        jobs={[...jobs.values()]}
         cellMode={cellMode}
         onCellMode={setCellMode}
         superimposing={superimposing}

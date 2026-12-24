@@ -1,7 +1,8 @@
 import { CheckCircle2, CircleUserRound, Info, User, Users, X } from "lucide-react";
 import { Fragment, type ReactNode, useCallback, useMemo, useState } from "react";
+import { useUserSettings } from "@/data/settings";
 import { t } from "@/i18n";
-import { CalendarGrid } from "@/features/schedule/CalendarGrid";
+import { CalendarGrid, workplaceColors } from "@/features/schedule/CalendarGrid";
 import { CellModeSwitch } from "@/features/schedule/CellModeSwitch";
 import { NO_PREVIEW } from "@/features/schedule/copyPreview";
 import { IDLE, toggled, withDragged } from "@/features/schedule/interaction";
@@ -28,6 +29,8 @@ type Props = {
   showEarnings: boolean;
   currencyOf: (shift: FriendShift) => string;
   jobNameOf: (shift: FriendShift) => string | null;
+  /** The friend's jobs, whose colours tint the days; a shift without a job takes the default one's. */
+  jobs: readonly { id: string; color?: string | null; is_default?: boolean | null }[];
   cellMode: CellMode;
   onCellMode: (mode: CellMode) => void;
   superimposing: boolean;
@@ -51,6 +54,7 @@ export function FriendCalendar({
   showEarnings,
   currencyOf,
   jobNameOf,
+  jobs,
   cellMode,
   onCellMode,
   superimposing,
@@ -67,6 +71,9 @@ export function FriendCalendar({
     setSelected([]);
   }
   const own = useScheduleData(year, month);
+  const colorStyle = useUserSettings()?.calendar_content_color_style;
+  // The viewer's own days, laid over while superimposing, stay in the text colour, as on iOS.
+  const jobColors = superimposing ? null : workplaceColors(jobs, colorStyle);
   const days = useMemo(() => monthGridDays(year, month), [year, month]);
   const friendByDate = useMemo(() => groupByDate(shown), [shown]);
   const selecting = showEarnings && !superimposing;
@@ -85,8 +92,14 @@ export function FriendCalendar({
   // While superimposing the cells show the viewer's own day; the friend's stay behind a placeholder.
   const summaries = useMemo(() => {
     if (superimposing) return new Map([...(own?.summaries ?? [])].map(([date, summary]) => [date, { ...summary, hasConflict: false }]));
-    return new Map([...friendByDate].map(([date, list]) => [date, friendDaySummary(list, currencyOf)]));
-  }, [superimposing, own, friendByDate, currencyOf]);
+    const defaultJobId = jobs.find((job) => job.is_default)?.id ?? null;
+    return new Map(
+      [...friendByDate].map(([date, list]) => {
+        const day = friendDaySummary(list, currencyOf);
+        return [date, { ...day, openJobId: day.openJobId ?? defaultJobId, closeJobId: day.closeJobId ?? defaultJobId }];
+      }),
+    );
+  }, [superimposing, own, friendByDate, currencyOf, jobs]);
 
   const selectable = useCallback((date: string) => friendByDate.has(date), [friendByDate]);
   const openDay = (date: string) => {
@@ -150,6 +163,7 @@ export function FriendCalendar({
         summaries={summaries}
         today={localToday()}
         mode={mode}
+        jobColors={jobColors}
         interaction={selecting ? { kind: "selecting", dates } : IDLE}
         preview={NO_PREVIEW}
         selectable={selectable}
