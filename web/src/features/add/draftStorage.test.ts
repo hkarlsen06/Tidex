@@ -39,3 +39,10 @@ test("saving and clearing another account's draft, as an admin impersonating doe
   expect(loadDraft("admin", TODAY)).toEqual(draft);
   expect(loadDraft("target", TODAY)).toBeNull();
 });
+
+test("a picked job alone is kept, an untouched form is not", () => {
+  saveDraft("u1", { ...emptyDraft(TODAY), jobId: "other" }, TODAY);
+  expect(loadDraft("u1", TODAY)?.jobId).toBe("other");
+  saveDraft("u1", emptyDraft(TODAY), TODAY);
+  expect(loadDraft("u1", TODAY)).toBeNull();
+});

@@ -52,6 +52,12 @@ const storage = () => {
   }
 };
 
+/**
+ * A picked job is worth keeping too, as iOS counts it. The job the form stands in by itself is
+ * not in `jobId`, so an untouched form is not stored.
+ */
+const worthKeeping = (draft: AddDraft, today: string) => draft.jobId !== null || hasContent(draft, today);
+
 /** The unsent form this person left, if it is under an hour old and still holds something. */
 export function loadDraft(userId: string, today: string, now = Date.now()): AddDraft | null {
   try {
@@ -60,7 +66,7 @@ export function loadDraft(userId: string, today: string, now = Date.now()): AddD
     const parsed = schema.safeParse(JSON.parse(raw));
     if (!parsed.success) return null;
     const { savedAt, draft } = parsed.data;
-    if (now - savedAt > DRAFT_TTL_MS || !hasContent(draft as AddDraft, today)) return null;
+    if (now - savedAt > DRAFT_TTL_MS || !worthKeeping(draft as AddDraft, today)) return null;
     return draft as AddDraft;
   } catch {
     return null;
@@ -75,7 +81,7 @@ export const clearDraft = (userId: string) => {
 
 /** Stores the form, or removes the stored one when it holds nothing. */
 export function saveDraft(userId: string, draft: AddDraft, today: string, now = Date.now()) {
-  if (!hasContent(draft, today)) return clearDraft(userId);
+  if (!worthKeeping(draft, today)) return clearDraft(userId);
   try {
     storage()?.setItem(key(userId), JSON.stringify({ savedAt: now, draft }));
   } catch {}
