@@ -232,6 +232,24 @@ const steps: Step[] = [
         .take(budget),
       budget,
     ),
+  async (ctx, user, budget) =>
+    remove(
+      ctx,
+      await ctx.db
+        .query("user_blocks")
+        .withIndex("by_blocker_blocked", (q) => q.eq("blocker_id", user.id))
+        .take(budget),
+      budget,
+    ),
+  async (ctx, user, budget) =>
+    remove(
+      ctx,
+      await ctx.db
+        .query("user_blocks")
+        .withIndex("by_blocked", (q) => q.eq("blocked_id", user.id))
+        .take(budget),
+      budget,
+    ),
   byUser("feedback"),
   byUser("calendar_subscription_tokens"),
   byUser("mcp_rate_limits"),

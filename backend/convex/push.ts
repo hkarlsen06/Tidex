@@ -105,12 +105,12 @@ async function stillEligible(ctx: QueryCtx, n: Outbox) {
     case "shared_shift_added": {
       if (n.owner_id === undefined || !(await prefsAllowShared())) return false;
       const s = await share(n.owner_id, n.recipient_id);
-      return s !== null && s.blocked_by_user_id === undefined && !s.hidden && !s.muted && !s.owner_muted;
+      return s !== null && !s.hidden && !s.muted && !s.owner_muted && !(await pairBlocked(ctx, n.owner_id, n.recipient_id));
     }
     case "share_started": {
       if (n.owner_id === undefined || !(await prefsAllowShared())) return false;
       const s = await share(n.owner_id, n.recipient_id);
-      return s !== null && s.blocked_by_user_id === undefined;
+      return s !== null && !(await pairBlocked(ctx, n.owner_id, n.recipient_id));
     }
     case "shifts_screenshotted":
       return n.owner_id !== undefined && !(await pairBlocked(ctx, n.owner_id, n.recipient_id));

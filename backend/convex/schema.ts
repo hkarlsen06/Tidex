@@ -313,6 +313,16 @@ export default defineSchema({
     .index("by_owner_revision", ["owner_id", "revision"])
     .index("by_viewer_revision", ["viewer_id", "revision"]),
 
+  // One user's block of another. It needs no share and outlives one. Blocks from before this
+  // table are only on shift_shares.blocked_by_user_id, and lib/blocks.ts counts both.
+  user_blocks: defineTable({
+    blocker_id: uuid,
+    blocked_id: uuid,
+    created_at: ts,
+  })
+    .index("by_blocker_blocked", ["blocker_id", "blocked_id"])
+    .index("by_blocked", ["blocked_id"]),
+
   // ---- Messaging ----
   // thread_events, inbox_events, user_inbox_sync_state and threads.state_version are
   // not here. They fed Realtime and the versioned sync RPCs. The app subscribes to

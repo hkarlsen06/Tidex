@@ -2,7 +2,7 @@ import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { userByUuid } from "./auth";
-import { displayNameOf } from "./messaging";
+import { blockedCounterpartIds, displayNameOf } from "./messaging";
 
 // Pushes waiting in notifications_outbox. Each function here ports one Postgres
 // trigger or RPC that queued a push, with the same titles, bodies, payloads and
@@ -446,10 +446,11 @@ export async function queueShiftAdded(ctx: MutationCtx, shift: Doc<"user_shifts"
       )
       .collect()
   ).filter((n) => n.attempts === 0 && !n.retry_destinations && n.due_at > now.toISOString());
+  const blockedIds = await blockedCounterpartIds(ctx, shift.user_id);
   for (const share of shares) {
     if (
       share.viewer_id === shift.user_id ||
-      share.blocked_by_user_id !== undefined ||
+      blockedIds.has(share.viewer_id) ||
       share.hidden ||
       share.muted ||
       share.owner_muted

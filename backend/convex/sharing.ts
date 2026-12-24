@@ -14,6 +14,7 @@ import {
   query,
 } from "./_generated/server";
 import { getViewer, requireViewer, userByClerkId, userByUuid } from "./lib/auth";
+import { blocksOf, pairBlock, pairBlocked, recordBlock, removeBlock } from "./lib/blocks";
 import { clerkUsersWithVerifiedEmail } from "./lib/clerk";
 import { isObjectionable } from "./lib/messaging";
 import { queueScreenshot, queueShareStarted } from "./lib/notify";
@@ -300,9 +301,12 @@ export const friendsBootstrap = query({
   handler: async (ctx, { preview_start_date, preview_end_date, payroll_revision }) => {
     const { user } = await requireViewer(ctx);
     const { incoming, outgoing } = await sharesWith(ctx, user.id);
+    const blocks = await blocksOf(ctx, user.id, { incoming, outgoing });
     const incomingBy = new Map(incoming.map((s) => [s.owner_id, s]));
     const outgoingBy = new Map(outgoing.map((s) => [s.viewer_id, s]));
-    const ids = [...new Set([...incomingBy.keys(), ...outgoingBy.keys()])];
+    // People I blocked stay listed with no share left, so I can unblock them.
+    const blockedByMe = [...blocks].filter(([, block]) => block.byMe).map(([id]) => id);
+    const ids = [...new Set([...incomingBy.keys(), ...outgoingBy.keys(), ...blockedByMe])];
     const loadedProfiles = new Map(
       await Promise.all(ids.map(async (id) => [id, await loadedProfileOf(ctx, id)] as const)),
     );
@@ -334,14 +338,14 @@ export const friendsBootstrap = query({
                 ? null
                 : { showEarningsToThem: o.show_earnings, sharedAt: o.created_at, ownerMuted: o.owner_muted },
           },
-          blockedBy: i?.blocked_by_user_id ?? o?.blocked_by_user_id,
+          block: blocks.get(id),
           sortName: (shown.firstName ?? shown.username ?? shown.email ?? "").toLowerCase(),
         };
       });
     const bySortName = (a: { sortName: string }, b: { sortName: string }) =>
       a.sortName < b.sortName ? -1 : a.sortName > b.sortName ? 1 : 0;
 
-    const visibleIncoming = incoming.filter((s) => s.blocked_by_user_id === undefined);
+    const visibleIncoming = incoming.filter((s) => !blocks.has(s.owner_id));
     const range = {
       from: preview_start_date === undefined ? undefined : weekStart(preview_start_date),
       to: preview_end_date === undefined ? undefined : weekEnd(preview_end_date),
@@ -402,8 +406,9 @@ export const friendsBootstrap = query({
 
     return {
       sharers,
-      friends: friendRows.filter((f) => f.blockedBy === undefined).sort(bySortName).map((f) => f.json),
-      blockedFriends: friendRows.filter((f) => f.blockedBy === user.id).sort(bySortName).map((f) => f.json),
+      friends: friendRows.filter((f) => f.block === undefined).sort(bySortName).map((f) => f.json),
+      // Someone who blocked me is in neither list, so I can't tell.
+      blockedFriends: friendRows.filter((f) => f.block?.byMe === true).sort(bySortName).map((f) => f.json),
       capacity: { canAdd: true, currentCount: outgoing.length, limit: 0 },
       previewPayloads,
     };
@@ -419,7 +424,7 @@ export const sharedMonth = query({
       .query("shift_shares")
       .withIndex("by_owner_viewer", (q) => q.eq("owner_id", owner_id).eq("viewer_id", user.id))
       .unique();
-    if (share === null || share.blocked_by_user_id !== undefined) return null;
+    if (share === null || (await pairBlocked(ctx, user.id, owner_id))) return null;
     const first = isoDate(Date.UTC(year, month - 1, 1));
     const last = isoDate(Date.UTC(year, month, 0));
     return {
@@ -530,7 +535,7 @@ export async function shareBetween(ctx: QueryCtx, ownerId: string, viewerId: str
 /** The user stops sharing with `viewerId`. A block by the other user keeps the row. */
 export async function removeShareFor(ctx: MutationCtx, userId: string, viewerId: string) {
   const share = await shareBetween(ctx, userId, viewerId);
-  if (share === null || (share.blocked_by_user_id ?? userId) !== userId) return false;
+  if (share === null || (await pairBlock(ctx, userId, viewerId)).byThem) return false;
   await ctx.db.delete(share._id);
   return true;
 }
@@ -546,7 +551,7 @@ export const removeSharer = mutation({
   handler: async (ctx, { owner_id }) => {
     const { user } = await requireViewer(ctx);
     const share = await shareBetween(ctx, owner_id, user.id);
-    if (share === null || (share.blocked_by_user_id ?? user.id) !== user.id) return false;
+    if (share === null || (await pairBlock(ctx, user.id, owner_id)).byThem) return false;
     await ctx.db.delete(share._id);
     return true;
   },
@@ -602,23 +607,28 @@ export const updateSharer = mutation({
   handler: async (ctx, args) => await updateSharerFor(ctx, (await requireViewer(ctx)).user.id, args),
 });
 
-/** Port of block_user_pair. Hides both directions of the pair's share. */
+/**
+ * Port of block_user_pair. The block is a user_blocks row, so it needs no share between the
+ * two. Shares that exist are hidden as well, as older blocks were.
+ */
 export const blockUser = mutation({
   args: { other_user_id: v.string() },
   handler: async (ctx, { other_user_id }) => {
     const { user } = await requireViewer(ctx);
     if (other_user_id === user.id) reject("invalid", "Cannot block yourself");
-    const [mine, theirs] = await Promise.all([
+    const [other, mine, theirs] = await Promise.all([
+      userByUuid(ctx, other_user_id),
       shareBetween(ctx, user.id, other_user_id),
       shareBetween(ctx, other_user_id, user.id),
     ]);
+    if (other === null) reject("not_found", "User not found");
     const shares = [mine, theirs];
-    if (shares.every((s) => s === null)) reject("not_found", "No sharing relationship exists for this user pair");
     // One block per pair. Overwriting the other user's block would let the blocked user
     // take it over and then unblock themselves.
-    if (shares.some((s) => s !== null && s.blocked_by_user_id !== undefined && s.blocked_by_user_id !== user.id)) {
+    if ((await pairBlock(ctx, user.id, other_user_id, shares)).byThem) {
       reject("blocked_by_other", "The other user has blocked this pair");
     }
+    await recordBlock(ctx, user.id, other_user_id);
     const toBlock = shares.filter((s): s is Share => s !== null);
     const firstRev = await reserveRevisions(ctx, toBlock.length);
     await Promise.all(
@@ -646,7 +656,8 @@ export const unblockUser = mutation({
       shareBetween(ctx, other_user_id, user.id),
     ]);
     const shares = [mine, theirs].filter((s): s is Share => s !== null && s.blocked_by_user_id === user.id);
-    if (shares.length === 0) reject("not_found", "No active block exists for this user pair");
+    const removed = await removeBlock(ctx, user.id, other_user_id);
+    if (!removed && shares.length === 0) reject("not_found", "No active block exists for this user pair");
     const firstRev = await reserveRevisions(ctx, shares.length);
     await Promise.all(
       shares.map((share, i) =>
@@ -677,9 +688,6 @@ export type ShareResult = { success: true } | { success: false; code: ShareFailu
 
 const shareFailure = (code: ShareFailureCode): ShareResult => ({ success: false, code, error: shareErrors[code] });
 
-/** Whether either user blocked the pair, in either direction of their shares. */
-const isBlockedPair = (shares: (Share | null)[]) => shares.some((s) => s?.blocked_by_user_id !== undefined);
-
 /**
  * Starts sharing the owner's shifts with `targetId`, and tells them. Shared by
  * createShare, shareBack and the MCP server.
@@ -698,7 +706,7 @@ export async function startShareFor(
     shareBetween(ctx, targetId, ownerId),
   ]);
   if (targetUser === null) return shareFailure("not_found");
-  if (isBlockedPair([mine, theirs])) return shareFailure("blocked");
+  if (await pairBlocked(ctx, ownerId, targetId, [mine, theirs])) return shareFailure("blocked");
   if (mine !== null) return shareFailure("exists");
   await ctx.db.insert("shift_shares", {
     id: crypto.randomUUID(),
@@ -743,7 +751,7 @@ export const invitePreview = query({
       shareBetween(ctx, user_id, user.id),
     ]);
     if (inviter === null) return null;
-    if (isBlockedPair([mine, theirs])) return null;
+    if (await pairBlocked(ctx, user.id, user_id, [mine, theirs])) return null;
     const { firstName, username, profilePictureUrl, oauthAvatarUrl } = await profileOf(ctx, user_id, inviter);
     return { id: user_id, firstName, username, profilePictureUrl, oauthAvatarUrl, alreadySharing: mine !== null };
   },

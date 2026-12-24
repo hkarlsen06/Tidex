@@ -11,6 +11,7 @@ import {
   query,
 } from "./_generated/server";
 import { requireViewer, userByUuid } from "./lib/auth";
+import { blockedShareCheck } from "./lib/blocks";
 import { deviceName } from "./lib/deviceNames";
 import { getClerkUser, setClerkBan } from "./lib/clerk";
 import { messagePayload } from "./lib/messaging";
@@ -183,8 +184,9 @@ export const listUsers = query({
         .map((m) => m.sender_user_id),
     );
     const friends = new Map<string, Set<string>>();
+    const isBlocked = await blockedShareCheck(ctx);
     for (const s of await ctx.db.query("shift_shares").collect()) {
-      if (s.blocked_by_user_id !== undefined) continue;
+      if (isBlocked(s)) continue;
       for (const [a, b] of [
         [s.owner_id, s.viewer_id],
         [s.viewer_id, s.owner_id],
@@ -755,7 +757,8 @@ export const stats = query({
       ],
     };
 
-    const shares = (await ctx.db.query("shift_shares").collect()).filter((s) => s.blocked_by_user_id === undefined);
+    const isBlocked = await blockedShareCheck(ctx);
+    const shares = (await ctx.db.query("shift_shares").collect()).filter((s) => !isBlocked(s));
     const messages = await ctx.db.query("messages").collect();
     const threadCount = (await ctx.db.query("threads").collect()).length;
     const friendsSection = {

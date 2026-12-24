@@ -1,6 +1,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { userByUuid } from "./auth";
+import { blocksOf, pairBlocked } from "./blocks";
 
 // Shared rules and payloads for messaging. Ports of can_access_thread,
 // can_post_to_thread, is_user_pair_abuse_blocked, is_objectionable_text,
@@ -27,42 +28,11 @@ export async function membership(ctx: QueryCtx, threadId: string, userId: string
     .unique();
 }
 
-/** True when either direction of the pair's share is blocked. */
-export async function pairBlocked(ctx: QueryCtx, userId: string, otherId: string) {
-  if (userId === otherId) return false;
-  const [mine, theirs] = await Promise.all([
-    ctx.db
-      .query("shift_shares")
-      .withIndex("by_owner_viewer", (q) => q.eq("owner_id", userId).eq("viewer_id", otherId))
-      .unique(),
-    ctx.db
-      .query("shift_shares")
-      .withIndex("by_owner_viewer", (q) => q.eq("owner_id", otherId).eq("viewer_id", userId))
-      .unique(),
-  ]);
-  return mine?.blocked_by_user_id !== undefined || theirs?.blocked_by_user_id !== undefined;
-}
+export { pairBlocked };
 
-/** Counterpart user ids blocked in either direction for `userId` (2 queries total). */
+/** Counterpart user ids blocked in either direction for `userId`. */
 export async function blockedCounterpartIds(ctx: QueryCtx, userId: string): Promise<Set<string>> {
-  const [outgoing, incoming] = await Promise.all([
-    ctx.db
-      .query("shift_shares")
-      .withIndex("by_owner_revision", (q) => q.eq("owner_id", userId))
-      .collect(),
-    ctx.db
-      .query("shift_shares")
-      .withIndex("by_viewer_revision", (q) => q.eq("viewer_id", userId))
-      .collect(),
-  ]);
-  const blocked = new Set<string>();
-  for (const s of outgoing) {
-    if (s.blocked_by_user_id !== undefined) blocked.add(s.viewer_id);
-  }
-  for (const s of incoming) {
-    if (s.blocked_by_user_id !== undefined) blocked.add(s.owner_id);
-  }
-  return blocked;
+  return new Set((await blocksOf(ctx, userId)).keys());
 }
 
 /** The other user of a direct thread, or null for other kinds. */

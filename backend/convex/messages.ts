@@ -19,6 +19,7 @@ import {
   messagePayload,
   metadataError,
   normalizeBody,
+  pairBlocked,
   richContentKind,
   threadAccess,
   threadSummary,
@@ -282,7 +283,7 @@ async function sharesEarnings(ctx: QueryCtx, ownerId: string, viewerId: string) 
     .query("shift_shares")
     .withIndex("by_owner_viewer", (q) => q.eq("owner_id", ownerId).eq("viewer_id", viewerId))
     .unique();
-  return share !== null && share.blocked_by_user_id === undefined && share.show_earnings;
+  return share !== null && share.show_earnings && !(await pairBlocked(ctx, ownerId, viewerId));
 }
 
 /** Whether the owner shares earnings with the sender and with every other active member now. */

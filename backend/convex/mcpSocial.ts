@@ -10,7 +10,7 @@ import { localNowInTimeZone, weekdayName } from "./lib/mcp/payPeriod";
 import { type McpTool, tool } from "./lib/mcp/registry";
 import { addDays, clockTime, endsNextDay } from "./lib/mcp/shiftTimes";
 import * as specs from "./lib/mcp/social";
-import { canAccessThread, counterpartOf, pairBlocked, richContentKind } from "./lib/messaging";
+import { blockedCounterpartIds, canAccessThread, counterpartOf, pairBlocked, richContentKind } from "./lib/messaging";
 import { PAYROLL_REVISION } from "./lib/payrollCompatibility";
 import { overtimeWeekStart } from "./lib/shared/liveActivityPay";
 import { projectedRecurringShifts } from "./lib/shared/liveActivityScheduling";
@@ -45,8 +45,6 @@ async function personOf(ctx: QueryCtx, userId: string) {
   const profile = await ctx.db.query("profiles").withIndex("by_uuid", (q) => q.eq("id", userId)).unique();
   return { id: userId, name: user?.name ?? null, username: profile?.username ?? null };
 }
-
-const blocked = (share: Share | null | undefined) => share?.blocked_by_user_id !== undefined;
 
 async function directThreadState(ctx: QueryCtx, userId: string, friendId: string) {
   const [low, high] = userId < friendId ? [userId, friendId] : [friendId, userId];
@@ -95,9 +93,8 @@ async function resolveFriendId(ctx: QueryCtx, userId: string, ref: string): Prom
   const { incoming, outgoing } = await sharesWith(ctx, userId);
   const theirs = new Map(incoming.map((s) => [s.owner_id, s]));
   const mine = new Map(outgoing.map((s) => [s.viewer_id, s]));
-  const ids = [...new Set([...theirs.keys(), ...mine.keys()])].filter(
-    (id) => !blocked(theirs.get(id)) && !blocked(mine.get(id)),
-  );
+  const blockedIds = await blockedCounterpartIds(ctx, userId);
+  const ids = [...new Set([...theirs.keys(), ...mine.keys()])].filter((id) => !blockedIds.has(id));
   const trimmed = ref.trim();
   if (ids.includes(trimmed)) return trimmed;
 
@@ -120,7 +117,7 @@ async function resolveFriendId(ctx: QueryCtx, userId: string, ref: string): Prom
 async function sharesBetween(ctx: QueryCtx, userId: string, friendId: string) {
   const mine = await shareBetween(ctx, userId, friendId);
   const theirs = await shareBetween(ctx, friendId, userId);
-  if ((mine === null && theirs === null) || blocked(mine) || blocked(theirs)) fail(NOT_A_FRIEND);
+  if ((mine === null && theirs === null) || (await pairBlocked(ctx, userId, friendId))) fail(NOT_A_FRIEND);
   return { mine, theirs };
 }
 
@@ -174,9 +171,8 @@ export const listFriends = internalQuery({
     const { incoming, outgoing } = await sharesWith(ctx, user_id);
     const theirs = new Map(incoming.map((s) => [s.owner_id, s]));
     const mine = new Map(outgoing.map((s) => [s.viewer_id, s]));
-    const ids = [...new Set([...theirs.keys(), ...mine.keys()])].filter(
-      (id) => !blocked(theirs.get(id)) && !blocked(mine.get(id)),
-    );
+    const blockedIds = await blockedCounterpartIds(ctx, user_id);
+    const ids = [...new Set([...theirs.keys(), ...mine.keys()])].filter((id) => !blockedIds.has(id));
     const friends = await Promise.all(
       ids.map(async (id) =>
         friendEntry(await personOf(ctx, id), theirs.get(id) ?? null, mine.get(id) ?? null, await directThreadState(ctx, user_id, id)),
@@ -198,7 +194,7 @@ export const friendSchedule = internalQuery({
   handler: async (ctx, args) => {
     const friendId = await resolveFriendId(ctx, args.user_id, args.friend);
     const share = await shareBetween(ctx, friendId, args.user_id);
-    if (share === null || blocked(share)) fail("That person doesn't share their shifts with the user. Use list_friends.");
+    if (share === null || (await pairBlocked(ctx, args.user_id, friendId))) fail("That person doesn't share their shifts with the user. Use list_friends.");
     if (share.hidden) {
       fail("The user hid this friend's schedule. Show it again with update_sharing (hidden: false) first.");
     }

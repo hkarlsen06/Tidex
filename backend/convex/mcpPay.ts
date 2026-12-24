@@ -28,6 +28,7 @@ import {
 } from "./lib/mcp/payPeriod";
 import { recurringView } from "./lib/mcp/recurring";
 import { type McpTool, tool } from "./lib/mcp/registry";
+import { blockedCounterpartIds } from "./lib/messaging";
 import { PAYROLL_REVISION } from "./lib/payrollCompatibility";
 import { scheduleTimeZone } from "./lib/scheduleTimeZone";
 import { sharesWith } from "./sharing";
@@ -101,11 +102,7 @@ export const getOverview = internalQuery({
     const jobName = (jobId: string) => jobs.find((j) => j.id === jobId)?.name ?? null;
     const recurringShifts = live(rawRecurring).map((r) => recurringView(r, jobName(r.job_id)));
 
-    const blockedIds = new Set(
-      [...shares.incoming, ...shares.outgoing]
-        .filter((s) => s.blocked_by_user_id !== undefined)
-        .map((s) => (s.owner_id === user_id ? s.viewer_id : s.owner_id)),
-    );
+    const blockedIds = await blockedCounterpartIds(ctx, user_id);
     const friendIds = new Set(
       [...shares.incoming.map((s) => s.owner_id), ...shares.outgoing.map((s) => s.viewer_id)].filter(
         (id) => !blockedIds.has(id),
