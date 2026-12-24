@@ -17,7 +17,7 @@ export const legalNo = {
     },
     title: 'Vilkår for bruk',
     lastUpdatedLabel: 'Sist oppdatert',
-    lastUpdatedDate: '2026-12-11',
+    lastUpdatedDate: '2026-12-24',
     dateLocale: 'nb-NO',
     sections: [
       {
@@ -78,7 +78,7 @@ export const legalNo = {
           { text: 'Du eier alle data du registrerer i tjenesten.' },
           { text: 'Du gir oss tillatelse til å lagre og behandle dataene for å tilby tjenesten.' },
           { text: 'Vi lagrer kun rådata om skift – lønnsberegninger gjøres i sanntid på server eller enhet.' },
-          { text: 'Når du sletter kontoen din, slettes dataene dine umiddelbart fra våre aktive systemer, også fra databasen som eldre versjoner av appen bruker. Kopier i sikkerhetskopier slettes innen 28 dager.' },
+          { text: 'Når du sletter kontoen din, slettes dataene dine umiddelbart fra våre aktive systemer, bortsett fra e-postadressen din i loggen over administratorhandlinger og kontoslettinger, som vi fjerner etter 90 dager. Kopier i sikkerhetskopier slettes innen 28 dager.' },
         ],
       },
       {
@@ -225,9 +225,9 @@ export const legalNo = {
       {
         heading: '4. Datalagring og -behandling',
         list: [
-          { boldLabel: 'Lagring:', text: 'Konto-, app- og fildata lagres på servere vi drifter selv, leid av Gigahost i Norge. Vi kjører programvaren Convex med åpen kildekode (database og fillagring) på disse serverne. Eldre versjoner av appen bruker programvaren Supabase med åpen kildekode (PostgreSQL, autentisering og fillagring) på de samme serverne, som vi slår av når de versjonene ikke lenger er i bruk.' },
+          { boldLabel: 'Lagring:', text: 'Konto-, app- og fildata lagres på servere vi drifter selv, leid av Gigahost i Norge. Vi kjører programvaren Convex med åpen kildekode (database og fillagring) på disse serverne.' },
           { boldLabel: 'Sikkerhetskopier:', text: 'Vi tar sikkerhetskopi av databasen hver natt og hver time. Sikkerhetskopiene oppbevares i opptil 28 dager, på serveren vår og i Cloudflare R2-lagring i EU.' },
-          { boldLabel: 'E-post:', text: 'E-post om kontoen din, som koder for innlogging og for å tilbakestille passord, sendes av Clerk. Eldre versjoner av appen sender dem fra vår egen e-postserver.' },
+          { boldLabel: 'E-post:', text: 'E-post om kontoen din, som koder for innlogging og for å tilbakestille passord, sendes av Clerk.' },
           { boldLabel: 'Lagring på enheten:', text: 'iOS-appen lagrer økttokens i iOS-nøkkelringen og kan mellomlagre appdata lokalt på enheten for å støtte innlogging og appytelse.' },
           { boldLabel: 'Lagring i nettleseren:', text: 'Nettappen lagrer innstillinger og uferdig arbeid i nettleseren din, for eksempel tema, visning av vaktplanen, fremdrift i oppsettet, en ventende venneinvitasjon og en pågående klokkeøkt. Service worker-en husker i 24 timer hvilke påminnelser den har vist, lagrer teksten på knappen for å markere som lest, og beholder et bilde du deler til Tidex i opptil 24 timer. Når du logger ut, tømmes den lokale lagringen bortsett fra Clerks innloggingsdata og to oppsettflagg. Resten kan du fjerne ved å slette nettstedsdata i nettleseren.' },
           { boldLabel: 'Informasjonskapsler:', text: 'Tidex setter ingen egne informasjonskapsler og bruker ingen kapsler til reklame eller analyse. Clerk setter kapslene som holder deg innlogget, og registreringen har en robotsjekk fra Clerk og Cloudflare.' },

@@ -17,7 +17,7 @@ export const legalEn = {
     },
     title: 'Terms of use',
     lastUpdatedLabel: 'Last updated',
-    lastUpdatedDate: '2026-12-11',
+    lastUpdatedDate: '2026-12-24',
     dateLocale: 'en-US',
     sections: [
       {
@@ -78,7 +78,7 @@ export const legalEn = {
           { text: 'You own every piece of data you add to the service.' },
           { text: 'You allow us to store and process the data so we can operate the service.' },
           { text: 'We only store raw shift data — salary calculations happen in real time on the server or your device.' },
-          { text: 'When you delete your account, your data is removed immediately from our active systems, including the database older versions of the app use. Copies in backups are removed within 28 days.' },
+          { text: 'When you delete your account, your data is removed immediately from our active systems, except your email address in our log of admin actions and account deletions, which we remove after 90 days. Copies in backups are removed within 28 days.' },
         ],
       },
       {
@@ -225,9 +225,9 @@ export const legalEn = {
       {
         heading: '4. Storage and processing',
         list: [
-          { boldLabel: 'Storage:', text: 'Account, app, and file data is stored on servers we run ourselves, rented from Gigahost in Norway. We run the open-source Convex software (database and file storage) on these servers. Older versions of the app use the open-source Supabase software (PostgreSQL, authentication, and file storage) on the same servers, which we shut down once those versions are no longer in use.' },
+          { boldLabel: 'Storage:', text: 'Account, app, and file data is stored on servers we run ourselves, rented from Gigahost in Norway. We run the open-source Convex software (database and file storage) on these servers.' },
           { boldLabel: 'Backups:', text: 'We back up the database every night and every hour. Backups are kept for up to 28 days, on our server and in Cloudflare R2 storage in the EU.' },
-          { boldLabel: 'Email:', text: 'Emails about your account, such as sign-in and password reset codes, are sent by Clerk. Older versions of the app send them from our own mail server.' },
+          { boldLabel: 'Email:', text: 'Emails about your account, such as sign-in and password reset codes, are sent by Clerk.' },
           { boldLabel: 'On-device storage:', text: 'The iOS app stores session tokens in the iOS Keychain and may cache app data locally on your device to support sign-in and app performance.' },
           { boldLabel: 'Browser storage:', text: 'The web app keeps settings and unfinished work in your browser, such as theme, schedule view, setup progress, a pending friend invite and a running clock session. Its service worker remembers for 24 hours which reminders it has shown, keeps the text of the mark-as-read button, and keeps an image you share to Tidex for up to 24 hours. Signing out clears local storage except Clerk\'s sign-in data and two setup flags. You can remove the rest by clearing site data in your browser.' },
           { boldLabel: 'Cookies:', text: 'Tidex sets no cookies of its own and uses no advertising or analytics cookies. Clerk sets the cookies that keep you signed in, and sign-up includes a bot check from Clerk and Cloudflare.' },
