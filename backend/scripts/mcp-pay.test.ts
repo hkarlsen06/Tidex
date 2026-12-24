@@ -91,7 +91,7 @@ describe("tariff pay", () => {
 
   test("custom pay carries no agreement marker, also when switched from a tariff", () => {
     const tariff = newPay({ tariff_type_id: "hk_retail", tariff_level: level });
-    const switched = snapshotFields(settings({ hourly_wage: 200, overtime_weekly_hours: 37.5 }), tariff, { date: "2026-12-01", currency: "kr" });
+    const switched = snapshotFields(settings({ hourly_wage: 200, supplements: [], overtime_weekly_hours: 37.5 }), tariff, { date: "2026-12-01", currency: "kr" });
     expect(switched.overtime).not.toHaveProperty("followsAgreement");
     expect(newPay({ hourly_wage: 200 }).overtime).not.toHaveProperty("followsAgreement");
   });
@@ -366,10 +366,23 @@ describe("saving pay", () => {
 
   test("switching from tariff to custom pay clears the tariff level", () => {
     const tariff = storedSnapshot("w1", undefined, newPay({ tariff_type_id: "hk_retail", tariff_level: 1 }));
-    const custom = snapshotFields(settings({ hourly_wage: 250 }), tariff, { date: "2026-11-20", currency: "kr" });
+    const custom = snapshotFields(settings({ hourly_wage: 250, supplements: [] }), tariff, { date: "2026-11-20", currency: "kr" });
     const update = snapshotUpdate(tariff, custom);
     expect(update?.clear).toEqual(["wage_level", "tariff_type_id"]);
     expect(update?.set.supplements).toEqual({ rules: [] });
+  });
+
+  test("a wage alone on an agreement entry is refused with the agreement to repeat, so a raise can't drop its supplements", () => {
+    const tariff = storedSnapshot("w1", undefined, newPay({ tariff_type_id: "hk_retail", tariff_level: 1 }));
+    const on = { date: "2026-11-20", currency: "kr" };
+    const message = refused(() => snapshotFields(settings({ hourly_wage: 250 }), tariff, on));
+    expect(message).toContain('tariff_type_id "hk_retail"');
+    expect(message).toContain("tariff_level 1");
+    expect(refused(() => snapshotFields(settings({ hourly_wage: 250, overtime_enabled: true }), tariff, on))).toBe(message);
+    // The same call with the agreement keeps its rules, and a custom job takes a wage alone.
+    const raised = snapshotFields(settings({ tariff_type_id: "hk_retail", tariff_level: 1, hourly_wage: 250 }), tariff, on);
+    expect(raised).toMatchObject({ hourly_wage: 250, wage_level: 1, supplements: tariff.supplements });
+    expect(snapshotFields(settings({ hourly_wage: 250 }), newPay({ hourly_wage: 200 }), on).hourly_wage).toBe(250);
   });
 
   test("set_pay supports removing a dated pay change and refuses removing base pay", () => {

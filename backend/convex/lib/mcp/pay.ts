@@ -280,7 +280,7 @@ function tariffPay(
   if (dateStr < version.effective_date || dateStr > version.valid_through) {
     throw new ToolError(
       `Tidex has ${type.display_name_en} rates from ${version.effective_date} to ${version.valid_through}, not for ${dateStr}. ` +
-        "Pass hourly_wage for custom pay on that date.",
+        "Pass hourly_wage with supplements (an empty list for none) for custom pay on that date.",
     );
   }
   const wageAddition = choice.hourly_wage === undefined ? addition : wageAdditionFor(choice.hourly_wage, rate);
@@ -322,6 +322,15 @@ export function snapshotFields(settings: PaySettings, base: StoredSnapshot | nul
     if (sameAgreement && stored?.followsAgreement === false) payFields.overtime = clone(stored) as OvertimeConfig;
   } else if (pay?.type === "custom") {
     const keep = isCustom(base);
+    // A wage alone reads as a raise. On an agreement it would drop the agreement's supplements and
+    // overtime, so switching to custom pay takes the supplements list as well.
+    if (base !== null && !keep && pay.hourly_wage !== undefined && pay.supplements === undefined) {
+      throw new ToolError(
+        `This pay is on a collective agreement (tariff_type_id "${base.tariff_type_id ?? ""}", tariff_level ${base.wage_level}). ` +
+          `To set the wage and keep the agreement's supplements and overtime, call again with tariff_type_id "${base.tariff_type_id ?? ""}", ` +
+          `tariff_level ${base.wage_level} and hourly_wage. To switch to custom pay, pass hourly_wage with supplements (an empty list for none).`,
+      );
+    }
     if (pay.hourly_wage === undefined && !keep) {
       throw new ToolError("hourly_wage is required when setting custom pay or switching from a tariff.");
     }
@@ -879,7 +888,8 @@ const flatPayProperties = {
     type: "number",
     exclusiveMinimum: 0,
     description:
-      "Hourly wage in the job currency. Alone, it sets custom pay. With tariff_type_id and tariff_level, it is the user's whole wage on the agreement, " +
+      "Hourly wage in the job currency. Alone, it sets the wage of custom pay, and is refused on pay that is on an agreement: " +
+      "pass it with supplements (an empty list for none) to switch that pay to custom pay. With tariff_type_id and tariff_level, it is the user's whole wage on the agreement, " +
       "such as the table rate plus a trade certificate supplement, and keeps the agreement's supplements and overtime. It may be below the table rate. " +
       "Without it, tariff pay uses the level's table rate, and a new level on the same agreement keeps the user's amount above the table (wage_addition).",
   },

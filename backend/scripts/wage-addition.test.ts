@@ -222,7 +222,7 @@ describe("set_pay on agreement pay", () => {
     await run({ tariff_type_id: "hk_retail", tariff_level: 6, hourly_wage: level6 });
     expect((await saved()).wage_addition).toBeUndefined();
     await run({ tariff_type_id: "hk_retail", tariff_level: 6, hourly_wage: 300 });
-    await run({ hourly_wage: 310 });
+    await run({ hourly_wage: 310, supplements: [] });
     expect(await saved()).toMatchObject({ hourly_wage: 310 });
     expect((await saved()).wage_addition).toBeUndefined();
   });
