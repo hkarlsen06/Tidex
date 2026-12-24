@@ -111,3 +111,46 @@ describe("set_pay on a job with dated pay changes", () => {
     expect("note" in newest).toBe(false);
   });
 });
+
+describe("send_message called again", () => {
+  async function friends() {
+    const t = convexTest(schema, modules);
+    const [me, ola] = [crypto.randomUUID(), crypto.randomUUID()];
+    await t.run(async (ctx) => {
+      for (const id of [me, ola]) await ctx.db.insert("users", { id, clerk_user_id: `user_${id}`, created_at: NOW, revision: 1 });
+      await ctx.db.insert("mcp_rate_limits", { user_id: me, window_start: Date.now(), calls: 1, writes: 1 });
+    });
+    await t.mutation(internal.sharing.startShare, { owner_id: me, target_id: ola, show_earnings: false });
+    const send = (args: Record<string, unknown>) => t.mutation(internal.mcpSocial.sendMessage, { user_id: me, friend: ola, text: "Can you take Friday?", ...args });
+    const stored = () => t.run((ctx) => ctx.db.query("messages").collect());
+    const sends = () => t.run(async (ctx) => (await ctx.db.query("mcp_rate_limits").first())?.sends ?? 0);
+    return { t, send, stored, sends };
+  }
+
+  test("the same text again within a minute is the first message, not a second one", async () => {
+    const { send, stored, sends } = await friends();
+    const first = await send({});
+    expect("already_sent" in first).toBe(false);
+    const again = await send({});
+    expect(again).toMatchObject({ already_sent: true, message: { id: first.message.id } });
+    expect(await stored()).toHaveLength(1);
+    expect(await sends()).toBe(1);
+
+    // Other text, and a call that brings its own client_id, always send.
+    await send({ text: "Or Saturday?" });
+    await send({ client_id: crypto.randomUUID() });
+    expect(await stored()).toHaveLength(3);
+  });
+
+  test("the same text after more than a minute is a new message", async () => {
+    const { t, send, stored } = await friends();
+    const first = await send({});
+    await t.run(async (ctx) => {
+      const row = (await ctx.db.query("messages").first())!;
+      await ctx.db.patch(row._id, { created_at: new Date(Date.now() - 61_000).toISOString() });
+    });
+    const later = await send({});
+    expect(later.message.id).not.toBe(first.message.id);
+    expect(await stored()).toHaveLength(2);
+  });
+});

@@ -177,14 +177,16 @@ export const sendMessage = {
     title: "Send message",
     description:
       "Sends a plain-text message to a friend (who gets a push notification). Pass friend (ID, username or name) or thread_id. " +
-      `At most ${MAX_SENDS} messages and share invitations per 10 minutes. Confirm with the user first.`,
+      `At most ${MAX_SENDS} messages and share invitations per 10 minutes. Confirm with the user first. ` +
+      "Without client_id, the same text to the same conversation within 60 seconds counts as a retry: the first message is returned with already_sent: true. " +
+      "Pass a new client_id to send the same text again.",
     inputSchema: {
       type: "object",
       properties: {
         friend: friendRef,
         thread_id: threadId,
         text: { type: "string", minLength: 1, maxLength: MAX_MESSAGE_LENGTH },
-        client_id: { type: "string", format: "uuid", description: "Optional UUID for idempotent retries." },
+        client_id: { type: "string", format: "uuid", description: "Optional UUID. The same client_id never sends twice, and a new one always sends." },
       },
       required: ["text"],
       additionalProperties: false,

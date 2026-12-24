@@ -34,6 +34,9 @@ import { getOrCreateDirectFor, inboxFor, markReadFor } from "./threads";
 
 type Share = Doc<"shift_shares">;
 
+/** How long the same text without a client_id counts as a retry of the first send. */
+const RESEND_WINDOW_MS = 60_000;
+
 const NOT_A_FRIEND = "That person isn't one of the user's friends. Use list_friends.";
 const NO_CONVERSATION = "No conversation with that thread_id. Use get_messages.";
 
@@ -418,7 +421,25 @@ export const sendMessage = internalMutation({
     await sharesBetween(ctx, user.id, friendId);
     const thread = await getOrCreateDirectFor(ctx, user.id, friendId);
     if (thread === null) fail(NOT_A_FRIEND);
-    const clientId = args.client_id ?? crypto.randomUUID();
+    // An agent that retries after a timeout rarely brings a client_id. The same text sent through
+    // MCP in the last minute is that retry, and sending its client_id again returns the message.
+    const recent =
+      args.client_id !== undefined
+        ? []
+        : await ctx.db
+            .query("messages")
+            .withIndex("by_thread_created_at", (q) =>
+              q.eq("thread_id", thread.thread_id).gte("created_at", new Date(Date.now() - RESEND_WINDOW_MS).toISOString()),
+            )
+            .collect();
+    const repeat = recent.find(
+      (m) =>
+        m.sender_user_id === user.id &&
+        m.deleted_at === undefined &&
+        m.body === args.text &&
+        (m.metadata as { sent_via?: unknown } | null)?.sent_via === "mcp",
+    );
+    const clientId = args.client_id ?? repeat?.client_id ?? crypto.randomUUID();
     const retried = await ctx.db
       .query("messages")
       .withIndex("by_thread_sender_client", (q) =>
@@ -432,7 +453,11 @@ export const sendMessage = internalMutation({
       metadata: { sent_via: "mcp" },
     });
     if (retried === null) await countSend(ctx, user.id);
-    return { thread_id: thread.thread_id, message: messageOut(sent, user.id, await namesOf(ctx, [user.id])) };
+    return {
+      thread_id: thread.thread_id,
+      ...(retried === null ? {} : { already_sent: true }),
+      message: messageOut(sent, user.id, await namesOf(ctx, [user.id])),
+    };
   },
 });
 
