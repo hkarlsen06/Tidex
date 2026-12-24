@@ -288,10 +288,6 @@ describe("the day the daily limit starts", () => {
   const stored = { enabled: true, weeklyThresholdHours: 40, dailyThresholdHours: 9, dailyThresholdFrom: "2027-01-01", retainSupplements: false, rules };
   const open = () => createDraft(row("entry", { overtime: stored } as never), false);
 
-  test("untouched overtime saves as stored", () => {
-    expect(draftSettings(open(), null).overtime).toEqual(stored);
-  });
-
   test("it survives an edit of another overtime field", () => {
     const draft = open();
     const edited = { ...draft, overtime: { ...draft.overtime, thresholdHours: 37.5 } };

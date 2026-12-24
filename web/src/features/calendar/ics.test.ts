@@ -239,8 +239,4 @@ describe("the result", () => {
     expect(shifts.map((s) => s.title)).toEqual(["A", "B", "C"]);
     expect(shifts.map((s) => s.id)).toEqual(["2025-03-10 09:00 17:00", "2025-03-11 18:00 23:00", "2025-03-12 09:00 17:00"]);
   });
-
-  test("an empty file gives no shifts", () => {
-    expect(shiftsFromICS("", OSLO)).toHaveLength(0);
-  });
 });

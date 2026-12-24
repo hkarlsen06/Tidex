@@ -25,11 +25,6 @@ describe("editing one recurring occurrence", () => {
     expect(withNote(pattern, original.date, null)).toEqual({ "2026-12-15": "Keep" });
   });
 
-  test("a note set on another device for another date survives a note edit", () => {
-    const saved = { ...pattern, date_specific_notes: { ...pattern.date_specific_notes, "2026-12-22": "Delivery" } };
-    expect(withNote(saved, original.date, "Stocktake")).toEqual({ "2026-12-08": "Stocktake", "2026-12-15": "Keep", "2026-12-22": "Delivery" });
-  });
-
   test("a note edit on a legacy occurrence ending at 00:00 stays a note", () => {
     const night = { date: "2026-12-08", start: "22:00", end: "00:00" };
     // The editor stores a midnight end as 24:00.

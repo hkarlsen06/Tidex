@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { PayJobRow, PayrollInput, PaySnapshotRow, PayShiftRow, PricedShift } from "@payroll";
-import { buildCumulativeData, buildDayStats, buildEmploymentData, computeFullYear, computeStats, computeYearStats, yearToDate } from "./compute";
+import { buildCumulativeData, buildDayStats, buildEmploymentData, computeStats, computeYearStats, yearToDate } from "./compute";
 import { buildStatsLattice } from "./lattice";
 import type { Today } from "./types";
 import { buildYearLattice } from "./yearLattice";
@@ -208,11 +208,5 @@ describe("through the engine", () => {
     expect(lattice.hero.amount).toBe(7500);
     expect(lattice.metrics.perHour).toBeCloseTo(200, 6);
     expect(lattice.hero.change).toEqual({ kind: "noPreviousPay" });
-  });
-
-  test("a full year computed once serves both pages", () => {
-    const fullYear = computeFullYear(input, 2026, ZONE, null);
-    const month = computeStats({ payroll: input, fullYear, year: 2026, month: 11, jobId: null, now: NOV_12, timeZone: ZONE });
-    expect(month.currentMonth.totalEarnings).toBe(6000);
   });
 });

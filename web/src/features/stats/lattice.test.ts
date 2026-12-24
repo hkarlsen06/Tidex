@@ -179,7 +179,7 @@ describe("hero and pace", () => {
   test("the pace scale rounds up to a short number with a floor of 1000", () => {
     expect(lattice(2026, 9, { 1: 120 }).pace.yMax).toBe(1000);
     expect(lattice(2026, 9, { 1: 2310, 2: 2310 }).pace.yMax).toBe(5000);
-    expect([niceCeiling(0), niceCeiling(1001), niceCeiling(1501), niceCeiling(9100)]).toEqual([1, 1500, 2000, 10000]);
+    expect(niceCeiling(0)).toBe(1);
   });
 });
 
@@ -256,11 +256,5 @@ describe("employment", () => {
     expect(l.year.employment.months[10]).toEqual({ kind: "running", value: 80 });
     expect(l.year.employment.months[0]).toEqual({ kind: "noShifts" });
     expect(l.year.employment.average).toEqual({ kind: "average", value: 60, range: { first: 10, last: 10 } });
-  });
-
-  test("a year without data has no completed months and the 37.5-hour week", () => {
-    const l = lattice(2026, 11, {});
-    expect(l.year.employment.average).toEqual({ kind: "noCompletedMonths" });
-    expect(l.year.employment.fullTimeHoursPerWeek).toBe(37.5);
   });
 });

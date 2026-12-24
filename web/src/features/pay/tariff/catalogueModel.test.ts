@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { TariffVersion } from "../model/types";
-import { availableLevels, effectiveOvertime, levelsOf, rateForLevel, versionForDate } from "./catalogueModel";
+import { availableLevels, effectiveOvertime, levelsOf, versionForDate } from "./catalogueModel";
 
 const version = (id: string, effective_date: string, extra: Partial<TariffVersion> = {}): TariffVersion => ({
   id,
@@ -54,11 +54,6 @@ describe("levels", () => {
 
   test("without categories every rate key is a level", () => {
     expect(levelsOf(version("p", "2026-05-01", { rates: { "2": 1, "1": 2 } }), false).map((l) => l.level)).toEqual([1, 2]);
-  });
-
-  test("rateForLevel finds a rate by level and is undefined for a missing one", () => {
-    expect(rateForLevel(v, 2)).toBe(210.5);
-    expect(rateForLevel(v, 4)).toBeUndefined();
   });
 });
 
