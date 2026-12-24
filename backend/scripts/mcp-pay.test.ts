@@ -218,6 +218,23 @@ describe("custom pay", () => {
     expect(snapshotFields(settings({ overtime_enabled: true }), newPay({ hourly_wage: 215 }), on).overtime.rules).toHaveLength(4);
   });
 
+  test("overtime switched off keeps its hours and rates, so switching it on brings them back", () => {
+    const own = {
+      enabled: true,
+      weeklyThresholdHours: 37.5,
+      retainSupplements: true,
+      rules: [{ days: [1, 2, 3, 4, 5, 6, 7], appliesOnHolidays: true, from: "00:00", to: "24:00", percent: 40 }],
+    };
+    const base = { ...newPay({ hourly_wage: 100, break_enabled: false }), overtime: own };
+    const on = { date: "2026-12-01", currency: "kr" };
+    const off = snapshotFields(settings({ overtime_enabled: false }), base, on);
+    expect(off.overtime).toEqual({ ...own, enabled: false });
+    // Five 9-hour days pay no overtime while it is off.
+    const week = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"].map((d): [string, string, string] => [d, "08:00", "17:00"]);
+    expect(gross([storedSnapshot("w1", undefined, off)], week)).toBe(4500);
+    expect(snapshotFields(settings({ overtime_enabled: true }), off, on).overtime).toEqual(own);
+  });
+
   test("a supplement adds its amount per hour in its window, including across midnight", () => {
     const night = storedSnapshot(
       "w1",

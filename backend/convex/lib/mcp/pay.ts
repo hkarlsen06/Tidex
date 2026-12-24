@@ -130,15 +130,25 @@ function enabledOvertime(
 ): OvertimeConfig {
   const weekly = choice.weekly_threshold_hours ?? stored?.weeklyThresholdHours ?? 40;
   const daily = choice.daily_threshold_hours ?? stored?.dailyThresholdHours;
-  if (stored?.enabled !== true || !Array.isArray(stored.rules)) return seededOvertime(weekly, daily);
+  // Rates saved while overtime was off come back when it is switched on, as in the pay editor.
+  if (!hasRates(stored)) return seededOvertime(weekly, daily);
   const { dailyThresholdHours: storedDaily, dailyThresholdFrom: storedFrom, ...rest } = clone(stored) as OvertimeConfig;
   return {
     ...rest,
+    enabled: true,
     weeklyThresholdHours: weekly,
     ...(daily ? { dailyThresholdHours: daily } : {}),
     // The first day of a daily limit belongs to those hours, as in the pay editor.
     ...(daily && daily === storedDaily && storedFrom !== undefined ? { dailyThresholdFrom: storedFrom } : {}),
   };
+}
+
+const hasRates = (stored: Partial<OvertimeConfig> | null | undefined): stored is Partial<OvertimeConfig> =>
+  typeof stored === "object" && stored !== null && Array.isArray(stored.rules) && stored.rules.length > 0;
+
+/** Overtime switched off keeps its hours and rates, as the pay editor's switch does. */
+function disabledOvertime(stored: Partial<OvertimeConfig> | null | undefined): OvertimeConfig {
+  return hasRates(stored) ? { ...(clone(stored) as OvertimeConfig), enabled: false } : OVERTIME_OFF;
 }
 
 const BREAK_METHODS = ["proportional", "base_only", "end_of_shift", "fixed_offset"] as const;
@@ -357,7 +367,7 @@ export function snapshotFields(settings: PaySettings, base: StoredSnapshot | nul
             : OVERTIME_OFF
           : overtime.enabled
             ? enabledOvertime(overtime, keep ? baseOvertime : undefined)
-            : OVERTIME_OFF,
+            : disabledOvertime(keep ? baseOvertime : undefined),
     };
   } else {
     if (base === null) throw new ToolError("Give either hourly_wage (custom pay) or tariff_type_id and tariff_level.");
@@ -919,8 +929,8 @@ const flatPayProperties = {
   overtime_enabled: {
     type: "boolean",
     description:
-      "Turns overtime on or off. Overtime that was off gets the standard rules (50% weekdays before 21:00, 100% evenings/Sundays/holidays). " +
-      "Overtime that is already on keeps its rates.",
+      "Turns overtime on or off. Off keeps the overtime rates, and on brings them back. " +
+      "Overtime that never had rates gets the standard ones (50% weekdays before 21:00, 100% evenings/Sundays/holidays).",
   },
   overtime_weekly_hours: { type: "number", exclusiveMinimum: 0, maximum: 168, description: "Weekly hours before overtime starts (default 40)." },
   overtime_daily_hours: {
