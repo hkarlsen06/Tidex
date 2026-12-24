@@ -72,9 +72,6 @@ internal struct SyncEventRow: Codable, Sendable {
 
 /// Extended recurring shift row with sync metadata fields
 internal struct SyncRecurringShiftRow: Codable, Sendable {
-  private static let timeZoneOffsetSeparatorMinimumIndex: Int = 2
-  private static let timePrefixLength: Int = 5
-
   internal let id: String
   internal let user_id: String
   internal let job_id: String?
@@ -91,31 +88,15 @@ internal struct SyncRecurringShiftRow: Codable, Sendable {
   internal let revision: Int64
   internal let deleted_at: String?
 
-  /// Clean start time (removes timezone suffix from timetz)
+  /// The start time as the pay engines read it, so "08:00:00+01:00" is "08:00". Text that is no
+  /// clock time stays as it is.
   internal var cleanStartTime: String {
-    cleanTime(start_time)
+    WagePeriodBuilder.cleanTime(start_time) ?? start_time
   }
 
-  /// Clean end time (removes timezone suffix from timetz)
+  /// The end time, read the same way.
   internal var cleanEndTime: String {
-    cleanTime(end_time)
-  }
-
-  private func cleanTime(_ time: String) -> String {
-    var cleaned: String = time
-
-    if let plusIndex = cleaned.firstIndex(of: "+") {
-      cleaned = String(cleaned[..<plusIndex])
-    }
-
-    if let minusIndex = cleaned.lastIndex(of: "-"),
-      cleaned.distance(from: cleaned.startIndex, to: minusIndex)
-        > Self.timeZoneOffsetSeparatorMinimumIndex
-    {
-      cleaned = String(cleaned[..<minusIndex])
-    }
-
-    return String(cleaned.prefix(Self.timePrefixLength))
+    WagePeriodBuilder.cleanTime(end_time) ?? end_time
   }
 
   /// Convert to regular RecurringShiftRow

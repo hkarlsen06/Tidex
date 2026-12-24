@@ -107,14 +107,15 @@ struct RecurringShiftRow: Codable, Identifiable, Equatable {
     exclusions ?? []
   }
 
-  /// Clean start time (removes timezone suffix from timetz)
+  /// The start time as the pay engines read it, so "08:00:00+01:00" is "08:00". Text that is no
+  /// clock time stays as it is.
   var cleanStartTime: String {
-    cleanTime(start_time)
+    WagePeriodBuilder.cleanTime(start_time) ?? start_time
   }
 
-  /// Clean end time (removes timezone suffix from timetz)
+  /// The end time, read the same way.
   var cleanEndTime: String {
-    cleanTime(end_time)
+    WagePeriodBuilder.cleanTime(end_time) ?? end_time
   }
 
   func makeVirtualShift(
@@ -138,26 +139,6 @@ struct RecurringShiftRow: Codable, Identifiable, Equatable {
       recurring_id: self.id,
       recurring_anchor_weekday: weekday
     )
-  }
-
-  /// Remove timezone suffix from timetz (e.g., "08:00:00+01:00" -> "08:00")
-  private func cleanTime(_ time: String) -> String {
-    var cleaned = time
-
-    // Remove +TZ suffix
-    if let plusIndex = cleaned.firstIndex(of: "+") {
-      cleaned = String(cleaned[..<plusIndex])
-    }
-
-    // Remove -TZ suffix (but not time part)
-    if let minusIndex = cleaned.lastIndex(of: "-"),
-      cleaned.distance(from: cleaned.startIndex, to: minusIndex) > 2
-    {
-      cleaned = String(cleaned[..<minusIndex])
-    }
-
-    // Keep only HH:mm
-    return String(cleaned.prefix(5))
   }
 
   private enum CodingKeys: String, CodingKey {
