@@ -122,8 +122,16 @@ export function MultiDateCalendar({
       if (drag.current && event.cancelable) event.preventDefault();
     };
     element.addEventListener("touchmove", block, { passive: false });
+    // A press or drag ends wherever it is let go, outside the grid too.
+    const release = (event: PointerEvent) => {
+      if (event.isPrimary) finish();
+    };
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
     return () => {
       element.removeEventListener("touchmove", block);
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
       window.clearTimeout(press.current?.timer);
     };
   }, []);
@@ -202,8 +210,6 @@ export function MultiDateCalendar({
         onKeyDown={focus.onKeyDown}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        onPointerUp={finish}
-        onPointerCancel={finish}
         onContextMenu={(event) => onDragSelect && event.preventDefault()}
       >
         <AutoHeight>
