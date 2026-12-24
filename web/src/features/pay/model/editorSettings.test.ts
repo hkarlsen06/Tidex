@@ -10,7 +10,7 @@ import { SNAPSHOT_SECTIONS, type SnapshotSection, type SnapshotSettings } from "
 
 // The i18n runtime loads its catalogs with a Vite-only import.
 mock.module("@/i18n", () => ({ currentLanguage: () => "en", currentLocale: () => "en-GB", t: (key: string) => key }));
-const { applyBreakPatch, applyTariffOvertimeDefault, createDraft, draftSettings, setOvertimeEnabled } = await import("./draft");
+const { applyBreakPatch, applyTariffOvertimeDefault, createDraft, draftSettings, rebaseDraft, setOvertimeEnabled } = await import("./draft");
 const { savedSettings } = await import("./editorSettings");
 
 // Another device saves while the wage editor is open. Saving writes what the person changed and
@@ -77,6 +77,25 @@ describe("savedSettings", () => {
     const edit = correcting(raise, (d) => ({ ...d, customWage: 260, taxPercentage: 35 }));
     const january = save(edit, [baseline, raise])("2027-01-15");
     expect([january.hourlyWage, january.taxPercentage]).toEqual([260, 35]);
+  });
+});
+
+describe("a new change moved to another entry's dates", () => {
+  // The date field commits every finished segment, so typing a date passes through other entries.
+  test("keeps what the person changed, also where it matched an entry passed on the way", () => {
+    const later = row("later", { from_date: "2027-06-01", hourly_wage: 270 });
+    const typed = { ...createDraft(baseline, false), customWage: 250 };
+    const moved = rebaseDraft(rebaseDraft(typed, raise), later);
+    expect(draftSettings(moved, null).hourlyWage).toBe(250);
+
+    const edit: WageEdit = { draft: rebaseDraft(typed, raise), date: "2027-01-01", openingDate: "2026-12-04", entry: null, sections: new Set(["wage"]) };
+    expect(save(edit, [baseline, { ...raise, revision: 2, hourly_wage: 255 }])("2027-01-15").hourlyWage).toBe(250);
+  });
+
+  test("a section the person left alone follows each entry", () => {
+    const later = row("later", { from_date: "2027-06-01", hourly_wage: 270 });
+    const moved = rebaseDraft(rebaseDraft({ ...createDraft(baseline, false), taxPercentage: 35 }, raise), later);
+    expect([draftSettings(moved, null).hourlyWage, draftSettings(moved, null).taxPercentage]).toEqual([270, 35]);
   });
 });
 

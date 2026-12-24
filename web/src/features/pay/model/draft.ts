@@ -48,6 +48,8 @@ export type WageDraft = {
   breakOffsetMinutes: number | null;
   taxEnabled: boolean;
   taxPercentage: number;
+  /** Sections an earlier rebase kept as the person's own, also where one now matches `source`. */
+  keptSections: ReadonlySet<SnapshotSection>;
   /** What `load` set, so untouched supplements and overtime save exactly as stored. */
   untouched: {
     supplements: { rows: SupplementRuleDraft[]; saved: { rules: SupplementRule[] } } | null;
@@ -141,6 +143,7 @@ export function createDraft(source: SnapshotRow | null, canUseTariff: boolean): 
     breakOffsetMinutes: null,
     taxEnabled: false,
     taxPercentage: 0,
+    keptSections: new Set(),
     untouched: { supplements: null, local: null, overtime: null },
   };
   if (source === null) return empty;
@@ -295,7 +298,7 @@ export function editedSections(draft: WageDraft): Set<SnapshotSection> {
   if (draft.source === null) return new Set(SNAPSHOT_SECTIONS);
   const current = draftSettings(draft, null);
   const opening = draftSettings(createDraft(draft.source, draft.canUseTariff), null);
-  return new Set(SNAPSHOT_SECTIONS.filter((section) => !hasSameSettings(current, opening, section)));
+  return new Set(SNAPSHOT_SECTIONS.filter((section) => draft.keptSections.has(section) || !hasSameSettings(current, opening, section)));
 }
 
 /**
@@ -310,21 +313,25 @@ export function draftOver(draft: WageDraft, row: SnapshotRow, fromDate: string |
   return result;
 }
 
+/** True when `section` of `current` still has `original`'s settings. */
+function isUnedited(current: SnapshotSettings, original: SnapshotSettings, section: SnapshotSection): boolean {
+  return (
+    hasSameSettings(current, original, section) ||
+    // A custom job's editor shows copied agreement rules with the user's combinations.
+    (section === "supplements" &&
+      sameValue(agreementRules(current.supplements.rules), withUserCombinations(agreementRules(original.supplements.rules))))
+  );
+}
+
 /**
  * `rebasingUneditedSettings(from:onto:)`: when a new change moves to another entry's dates, the
- * sections the user has not touched follow that entry.
+ * sections the user has not touched follow that entry. The `kept` ones are the user's.
  */
-export function rebasingUneditedSettings(current: SnapshotSettings, previous: SnapshotRow, next: SnapshotRow): SnapshotSettings {
-  const original = settingsFromRow(previous);
+function rebasingUneditedSettings(current: SnapshotSettings, next: SnapshotRow, kept: ReadonlySet<SnapshotSection>): SnapshotSettings {
   const replacement = settingsFromRow(next);
   let result = current;
   for (const section of SNAPSHOT_SECTIONS) {
-    const untouched =
-      hasSameSettings(current, original, section) ||
-      // A custom job's editor shows copied agreement rules with the user's combinations.
-      (section === "supplements" &&
-        sameValue(agreementRules(current.supplements.rules), withUserCombinations(agreementRules(original.supplements.rules))));
-    if (untouched) result = copySettings(result, section, replacement);
+    if (!kept.has(section)) result = copySettings(result, section, replacement);
   }
   return result;
 }
@@ -344,12 +351,17 @@ export function rebaseDraft(draft: WageDraft, next: SnapshotRow): WageDraft {
   const previous = draft.source;
   if (previous === null || previous.id === next.id) return draft;
   const current = draftSettings(draft, null);
+  // A date typed segment by segment passes through other entries, one of which may have the very
+  // value the person typed. Once theirs, a section stays theirs.
+  const original = settingsFromRow(previous);
+  const keptSections = new Set(SNAPSHOT_SECTIONS.filter((section) => draft.keptSections.has(section) || !isUnedited(current, original, section)));
   const inheritsWage =
+    !keptSections.has("wage") &&
     current.hourlyWage === previous.hourly_wage &&
     current.wageLevel === (previous.wage_level ?? null) &&
     current.tariffTypeId === (previous.tariff_type_id ?? null) &&
     current.wageAddition === (previous.wage_addition ?? null);
-  const loaded = load({ ...draft, source: next }, rebasingUneditedSettings(current, previous, next));
+  const loaded = load({ ...draft, source: next, keptSections }, rebasingUneditedSettings(current, next, keptSections));
   return inheritsWage ? { ...loaded, usesSavedTariffRates: loaded.usePreset } : loaded;
 }
 
