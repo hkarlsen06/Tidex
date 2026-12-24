@@ -46,6 +46,8 @@ private struct SelectionSummary {
   let gross: Double
   let hasTaxEnabled: Bool
   let currencyAggregate: JobCurrencyAggregateResolution?
+  /// Every shift on a selected day, also in months other than the one on screen.
+  let shifts: [ShiftWithComputations]
 }
 
 internal struct CalendarPayTotals {
@@ -349,6 +351,12 @@ final class ShiftsViewModel: MonthNavigable {
 
   /// Whether any selected shift has tax enabled (for header display)
   /// Looks across ALL cached months, not just the currently displayed month
+  /// The shifts on the selected days in every month visited, each once. Delete removes these, and
+  /// its dialog counts them.
+  var selectedShifts: [ShiftWithComputations] {
+    selectionSummary?.shifts ?? []
+  }
+
   var selectedHasTaxEnabled: Bool {
     selectionSummary?.hasTaxEnabled ?? false
   }
@@ -474,10 +482,12 @@ final class ShiftsViewModel: MonthNavigable {
     var net: Double = 0
     var hasTaxEnabled = false
     var includedShifts: [ShiftWithComputations] = []
+    var selected: [ShiftWithComputations] = []
 
     func consume(_ shifts: [ShiftWithComputations]) {
       for shift in shifts where selectedDates.contains(shift.shiftDate) {
         if seenIds.insert(shift.id).inserted {
+          selected.append(shift)
           if !excludedFromTotalIds.contains(shift.id) {
             gross += shift.grossPay
             net += shift.taxEnabled ? shift.netPay : shift.grossPay
@@ -490,12 +500,24 @@ final class ShiftsViewModel: MonthNavigable {
       }
     }
 
+    // The month on screen first: it is the freshest copy of its shifts.
+    consume(shifts)
+
     for (_, cacheEntry) in monthCache {
       consume(cacheEntry.shifts)
     }
 
-    // Also check current month's shifts (may not be in cache yet)
-    consume(shifts)
+    // A month that has left the cache keeps its selected shifts as they were last seen, so a
+    // reload does not shrink what Delete covers.
+    for shift in selectionSummary?.shifts ?? [] {
+      let parts = shift.shiftDate.split(separator: "-")
+      guard parts.count == 3, let year = Int(parts[0]), let month = Int(parts[1]) else { continue }
+      let isLoaded =
+        monthCache["\(year)-\(month)"] != nil || (year == committedYear && month == committedMonth)
+      if !isLoaded {
+        consume([shift])
+      }
+    }
 
     let currencyAggregate =
       includedShifts.isEmpty
@@ -510,7 +532,8 @@ final class ShiftsViewModel: MonthNavigable {
       net: net,
       gross: gross,
       hasTaxEnabled: hasTaxEnabled,
-      currencyAggregate: currencyAggregate
+      currencyAggregate: currencyAggregate,
+      shifts: selected
     )
   }
 

@@ -43,6 +43,9 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
   /// Whether deletion is in progress
   let isDeleting: Bool
 
+  /// The shifts on every selected day, also outside the month shown. Nil counts this month's.
+  let selectedShifts: [ShiftWithComputations]?
+
   /// Selected earnings from ViewModel (computed across all months)
   let selectedEarnings: (net: Double, gross: Double)?
   let selectedCurrencyAggregate: JobCurrencyAggregateResolution?
@@ -147,6 +150,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     selectedEarnings: (net: Double, gross: Double)?,
     selectedCurrencyAggregate: JobCurrencyAggregateResolution?,
     selectedHasTaxEnabled: Bool,
+    selectedShifts: [ShiftWithComputations]? = nil,
     onDelete: (() -> Void)? = nil,
     onConfirmDelete: (() -> Void)? = nil,
     onCancelDelete: (() -> Void)? = nil,
@@ -192,6 +196,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
     _selectedDates = selectedDates
     self.confirmingDelete = confirmingDelete
     self.isDeleting = isDeleting
+    self.selectedShifts = selectedShifts
     self.selectedEarnings = selectedEarnings
     self.selectedCurrencyAggregate = selectedCurrencyAggregate
     self.selectedHasTaxEnabled = selectedHasTaxEnabled
@@ -308,12 +313,16 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
 
   /// Recurring shifts in a selection are only removed on the selected dates.
   private var selectionIncludesRecurringShift: Bool {
-    shifts.contains { selectedDates.contains($0.shiftDate) && $0.shift.recurring_id != nil }
+    shiftsToDelete.contains { $0.shift.recurring_id != nil }
+  }
+
+  /// What Delete removes: the shifts on the selected days, not the days themselves.
+  private var shiftsToDelete: [ShiftWithComputations] {
+    selectedShifts ?? shifts.filter { selectedDates.contains($0.shiftDate) }
   }
 
   private var deleteTargetCount: Int {
-    let selectedShiftCount = shifts.filter { selectedDates.contains($0.shiftDate) }.count
-    return max(selectedShiftCount, selectedDates.count)
+    shiftsToDelete.count
   }
 
   // MARK: - Body

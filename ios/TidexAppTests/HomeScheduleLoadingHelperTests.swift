@@ -33,6 +33,34 @@ final class HomeScheduleLoadingHelperTests: XCTestCase {
   }
 
   @MainActor
+  func testDeleteCoversSelectedDaysInAMonthThatIsNoLongerOnScreen() async throws {
+    let suite = "HomeScheduleLoadingHelperTests.\(UUID().uuidString)"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let model = ShiftsViewModel(
+      authSessionManager: try await storedIdentity(isImpersonating: false, defaults: defaults))
+    func shift(_ id: String, _ date: String) -> ShiftWithComputations {
+      TestFixtures.computedShift(
+        id: id, shiftDate: date, startTime: "08:00", endTime: "12:00", gross: 800)
+    }
+
+    // Two shifts on one November day are selected, then the user moves to December.
+    model.committedYear = 2_026
+    model.committedMonth = 11
+    model.shifts = [shift("a", "2026-11-30"), shift("b", "2026-11-30")]
+    model.selectedDates = ["2026-11-30"]
+    model.committedMonth = 12
+    model.shifts = [shift("c", "2026-12-01"), shift("d", "2026-12-02")]
+    model.selectedDates.insert("2026-12-01")
+
+    // Two days are selected, and they hold three shifts.
+    XCTAssertEqual(Set(model.selectedShifts.map(\.id)), ["a", "b", "c"])
+
+    model.selectedDates.remove("2026-11-30")
+    XCTAssertEqual(model.selectedShifts.map(\.id), ["c"])
+  }
+
+  @MainActor
   func testAShiftEndingAt2400IsTheNextUpcomingShift() async throws {
     let suite = "HomeScheduleLoadingHelperTests.\(UUID().uuidString)"
     let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

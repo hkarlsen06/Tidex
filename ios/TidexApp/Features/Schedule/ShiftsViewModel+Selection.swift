@@ -50,9 +50,19 @@ extension ShiftsViewModel {
     shiftForOperation = nil
   }
 
-  /// Delete all shifts for selected dates. Throws so the screen can show the failure.
+  /// Asks before deleting. Selected days that hold no shift any more leave nothing to ask about.
+  func beginDeletingSelectedShifts() {
+    if selectedShifts.isEmpty {
+      clearSelection()
+    } else {
+      confirmingDelete = true
+    }
+  }
+
+  /// Delete the shifts on every selected date, also in months other than the one on screen.
+  /// Throws so the screen can show the failure.
   func deleteSelectedShifts() async throws {
-    let shiftsToDelete = shifts.filter { selectedDates.contains($0.shiftDate) }
+    let shiftsToDelete = selectedShifts
     guard !shiftsToDelete.isEmpty else {
       return
     }
