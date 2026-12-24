@@ -472,9 +472,11 @@ export const updateShift = internalMutation({
           date_specific_supplements: seriesRow.date_specific_supplements as Record<string, unknown> | null | undefined,
         },
         parsedId.date,
-        moves
+        // A call that names only the job the series already has changes nothing: without a note
+        // it must not go the note-only way, where a blank note removes the date's note.
+        moves || args.note === undefined
           ? { kind: "change", date: args.date, start: args.start, end: args.end, note: args.note, jobChanged }
-          : { kind: "note", note: args.note ?? "" },
+          : { kind: "note", note: args.note },
       ),
     );
 
