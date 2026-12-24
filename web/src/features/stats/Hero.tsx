@@ -184,7 +184,7 @@ function RollingCount({ value, text, fractionDigits }: { value: number; text: st
   if (!useRollingNumbers(currentLocale())) return <span className="tabular">{text}</span>;
   return (
     <span className="tabular inline-flex" role="text" aria-label={text}>
-      <AnimateNumber aria-hidden locales={currentLocale()} format={{ maximumFractionDigits: fractionDigits }} transition={ROLL}>
+      <AnimateNumber aria-hidden locales={currentLocale()} format={{ maximumFractionDigits: fractionDigits, roundingMode: "halfEven" }} transition={ROLL}>
         {value}
       </AnimateNumber>
     </span>

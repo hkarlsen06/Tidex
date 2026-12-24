@@ -24,9 +24,9 @@ const dateFormat = (key: string, options: Intl.DateTimeFormatOptions) =>
 
 export const sentenceCase = (text: string) => text.charAt(0).toLocaleUpperCase(currentLocale()) + text.slice(1);
 
-/** 0 or 1 fraction digits. */
+/** 0 or 1 fraction digits, half-even like Swift. */
 export const hours = (value: number) =>
-  formatter("one", (locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })).format(value);
+  formatter("one", (locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1, roundingMode: "halfEven" })).format(value);
 
 export const count = (value: number) => formatter("int", (locale) => new Intl.NumberFormat(locale)).format(value);
 
