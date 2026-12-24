@@ -1,5 +1,5 @@
-// Calendar dates as YYYY-MM-DD strings, and the device-calendar arithmetic the app's
-// SharingComputeCore does with `TimeZone.current`, here with an explicit IANA time zone.
+// Calendar dates as YYYY-MM-DD strings, and local dates and times in an explicit IANA time zone
+// for the questions that depend on now: today's date, and whether a shift has ended.
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DAY_MS = 86_400_000;
@@ -89,25 +89,6 @@ export function instantDate(instant: Instant): Date {
   return new Date(REFERENCE_DATE_MS + Math.floor(instant) * 1000);
 }
 
-/**
- * The calendar the weekly overtime walk runs on. A day starts at local midnight, and a shift's
- * minute offsets count elapsed time from that midnight, as in the app.
- */
-export type PayCalendar = {
-  /** Local midnight of a calendar date, or null for an invalid date. */
-  dateStart(dateISO: string): Instant | null;
-  /** Start of the local day holding `instant`. */
-  dayStart(instant: Instant): Instant;
-  /** The local midnight `days` calendar days after the local midnight `dayStart`. */
-  addDays(dayStart: Instant, days: number): Instant;
-  /** Local calendar date of `instant`. */
-  isoDate(instant: Instant): string;
-  /** 1 = Monday ... 7 = Sunday, in local time. */
-  weekday(instant: Instant): number;
-  /** Local midnight starting the ISO week holding `instant`. */
-  isoWeekStart(instant: Instant): Instant;
-};
-
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
 function formatter(timeZone: string): Intl.DateTimeFormat {
@@ -182,22 +163,4 @@ export function zonedWallClock(instant: Date, timeZone: string): WallClock {
 export function zonedISODate(instant: Date, timeZone: string): string {
   const wall = wallClock(instant.getTime(), timeZone);
   return formatYMD(wall.year, wall.month, wall.day);
-}
-
-export function zonedCalendar(timeZone: string): PayCalendar {
-  const dateStart = (dateISO: string): Instant | null =>
-    isValidISODate(dateISO)
-      ? toInstant(
-        zonedInstant(timeZone, Number(dateISO.slice(0, 4)), Number(dateISO.slice(5, 7)), Number(dateISO.slice(8, 10))),
-      )
-      : null;
-  const isoDate = (instant: Instant) => zonedISODate(instantDate(instant), timeZone);
-  return {
-    dateStart,
-    dayStart: (instant) => dateStart(isoDate(instant))!,
-    addDays: (dayStart, days) => dateStart(addDays(isoDate(dayStart), days))!,
-    isoDate,
-    weekday: (instant) => isoWeekday(isoDate(instant)),
-    isoWeekStart: (instant) => dateStart(isoWeekMonday(isoDate(instant)))!,
-  };
 }

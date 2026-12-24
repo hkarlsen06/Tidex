@@ -132,7 +132,6 @@ export function presentationForShift(
     person.recurring,
     snapshotFor,
     { currency } as UserSettings,
-    timeZone,
   );
   const tax = shiftPayoutTax(shift, {
     jobs: person.jobs,

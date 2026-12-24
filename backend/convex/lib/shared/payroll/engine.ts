@@ -8,7 +8,6 @@ import {
   monthEnd,
   monthStart,
   monthsInRange,
-  zonedCalendar,
 } from "./dates";
 import { payoutScheduleFor, payWindowForDate } from "./payPeriod";
 import { PRESET_SUPPLEMENT_RULES } from "./presets";
@@ -79,13 +78,14 @@ export function payrollReadRange(startDate: string, endDate: string): { startDat
 
 /**
  * Prices every stored and recurring shift from `startDate` to `endDate` (inclusive), in output
- * order. `timeZone` is the user's IANA zone. Overtime days, weeks and holidays follow it.
+ * order. Overtime days, weeks and holidays follow each shift's own date and clock times, so the
+ * figures are the same in every time zone. `_timeZone` no longer changes anything.
  */
 export function computeShiftsInRange(
   input: PayrollInput,
   startDate: string,
   endDate: string,
-  timeZone: string,
+  _timeZone?: string,
 ): PricedShift[] {
   const context = makePayrollContext(
     input.settings,
@@ -123,7 +123,6 @@ export function computeShiftsInRange(
     ...applyOvertime(
       ordered.filter((shift) => !excluded.has(shift.shift.id)),
       context,
-      timeZone,
     ),
     ...ordered.filter((shift) => excluded.has(shift.shift.id)),
   ];
@@ -133,8 +132,8 @@ export function computeShiftsInRange(
     .sort(inOutputOrder);
 }
 
-export function computeShiftsForMonth(input: PayrollInput, year: number, month: number, timeZone: string): PricedShift[] {
-  return computeShiftsInRange(input, monthStart(year, month), monthEnd(year, month), timeZone);
+export function computeShiftsForMonth(input: PayrollInput, year: number, month: number, _timeZone?: string): PricedShift[] {
+  return computeShiftsInRange(input, monthStart(year, month), monthEnd(year, month));
 }
 
 function inOutputOrder(a: PricedShift, b: PricedShift): number {
@@ -266,8 +265,8 @@ function withWageAddition(shift: PricedShift, context: PayrollContext): PricedSh
   return { ...shift, computed: { ...shift.computed, ...withWageAdditionPart(shift.computed, addition) } };
 }
 
-/** Weekly overtime per job and ISO week, walked on the user's calendar. */
-function applyOvertime(shifts: PricedShift[], context: PayrollContext, timeZone: string): PricedShift[] {
+/** Weekly and daily overtime per job and ISO week, on each shift's own date and clock times. */
+function applyOvertime(shifts: PricedShift[], context: PayrollContext): PricedShift[] {
   const byId = new Map(shifts.map((shift) => [shift.shift.id, shift]));
   const adjusted = applyWeeklyOvertime(
     shifts.map((shift) => ({ ...pricingRow(shift.shift), computed: shift.computed })),
@@ -277,7 +276,6 @@ function applyOvertime(shifts: PricedShift[], context: PayrollContext, timeZone:
         return snapshotForDate(shift.shift.shift_date, snapshotsForJob(shift.jobId, context));
       },
       effectiveJobIdForShift: (row) => byId.get(row.id)!.jobId,
-      calendar: zonedCalendar(timeZone),
       compareShiftIds: compareCodeUnits,
     },
   );

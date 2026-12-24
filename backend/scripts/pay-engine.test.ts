@@ -274,7 +274,7 @@ describe("clock and calendar", () => {
     ],
   };
 
-  test("the overtime week starts again at local midnight on Monday", () => {
+  test("the overtime week starts again at midnight on Monday", () => {
     const shifts = priced(
       input({
         snapshots: [snapshot("pay", "work", { hourly_wage: 100, overtime })],
@@ -314,10 +314,43 @@ describe("clock and calendar", () => {
     expect(shifts.get("night")!.computed.paidHours).toBe(6);
   });
 
-  // Cairo's clocks go from 00:00 to 01:00 on Friday 24 April 2026, so Friday starts at 01:00 and
-  // the night shift's minutes run an hour late. Its last 7.5 hours are Saturday's, and Saturday
-  // reaches 9 hours 90 minutes into the second shift.
-  test("the day after a skipped midnight starts at 00:00", () => {
+  // Overtime follows the shift's own date and clock times. On the Sundays the clocks change,
+  // 18:00-02:00 is six hours of Sunday and two of Monday, as on any other Sunday. After the weekly
+  // limit of 4 hours, 22:00-24:00 is overtime at 100%, and the new week starts at 00:00.
+  // Sunday 18:00-02:00 is six hours of Sunday's week and two of Monday's, so Monday 08:00-12:00
+  // reaches the 4-hour limit at 10:00.
+  test("the Sundays the clocks change count like any other Sunday", () => {
+    const sundayNight = (sunday: string, monday: string) =>
+      priced(
+        input({
+          snapshots: [
+            snapshot("pay", "work", {
+              hourly_wage: 200,
+              overtime: {
+                ...overtime,
+                weeklyThresholdHours: 4,
+                rules: overtime.rules.map((rule) => ({ ...rule, percent: 100 })),
+              },
+            }),
+          ],
+          shifts: [shift("night", "work", sunday, "18:00", "02:00"), shift("morning", "work", monday, "08:00", "12:00")],
+        }),
+        Number(sunday.slice(0, 4)),
+        Number(sunday.slice(5, 7)),
+      );
+    for (const [sunday, monday] of [["2026-03-29", "2026-03-30"], ["2026-10-25", "2026-10-26"], ["2026-06-07", "2026-06-08"]] as const) {
+      const shifts = sundayNight(sunday, monday);
+      const overtimeOf = (id: string) =>
+        shifts.get(id)!.computed.wagePeriods.filter((period) => period.isOvertime).map((period) => [period.fromMin, period.toMin]);
+      expect([sunday, overtimeOf("night"), shifts.get("night")!.computed.gross]).toEqual([sunday, [[22 * 60, 24 * 60]], 2000]);
+      expect([monday, overtimeOf("morning"), shifts.get("morning")!.computed.gross]).toEqual([monday, [[10 * 60, 12 * 60]], 1200]);
+    }
+  });
+
+  // Cairo's clocks skipped midnight on Friday 24 April 2026. The night shift is still 1.5 hours of
+  // Friday and 6.5 of Saturday, so Saturday reaches 9 hours 150 minutes into the second shift. The
+  // zone is passed as callers pass it, and changes nothing.
+  test("a clock change in the user's zone moves no day", () => {
     const shifts = priced(
       input({
         snapshots: [
@@ -336,51 +369,8 @@ describe("clock and calendar", () => {
       "Africa/Cairo",
     );
     expect(shifts.get("friday-night")!.computed.overtimeMinutes).toBe(0);
-    expect(shifts.get("saturday")!.computed.overtimeMinutes).toBe(453);
-    expect(shifts.get("saturday")!.computed.gross).toBe(3206.25);
-  });
-
-  // The Azores' clocks went from 01:00 back to 00:00 on Sunday 25 October 2026, so Sunday was 25
-  // hours long and Monday started at the night shift's minute 1500. Monday has 3 hours when the
-  // second shift starts, and reaches 7.5 hours 270 minutes into it.
-  test("a day whose midnight repeats starts at the first one", () => {
-    const shifts = priced(
-      input({
-        snapshots: [
-          snapshot("pay", "work", {
-            hourly_wage: 300,
-            overtime: { ...overtime, weeklyThresholdHours: 40, dailyThresholdHours: 7.5 },
-          }),
-        ],
-        shifts: [
-          shift("sunday-night", "work", "2026-10-25", "20:00", "04:00"),
-          shift("monday", "work", "2026-10-26", "05:00", "13:00"),
-        ],
-      }),
-      2026,
-      10,
-      "Atlantic/Azores",
-    );
-    expect(shifts.get("sunday-night")!.computed.overtimeMinutes).toBe(0);
-    expect(shifts.get("monday")!.computed.overtimeMinutes).toBe(210);
-    expect(shifts.get("monday")!.computed.gross).toBe(2925);
-  });
-
-  // Greenland's clocks went forward on Saturday 28 March 2026. In the week after, Foundation has
-  // no week for 23:00-24:00, and the app used to start a week of its own there. Sunday's hour is
-  // the old week's first, Monday's first hour the new week's, and the rest is overtime.
-  test("Sunday's last hour in Greenland belongs to the week that ends at midnight", () => {
-    const shifts = priced(
-      input({
-        snapshots: [snapshot("pay", "work", { hourly_wage: 150, overtime: { ...overtime, weeklyThresholdHours: 1 } })],
-        shifts: [shift("sunday-night", "work", "2026-03-29", "23:00", "05:30")],
-      }),
-      2026,
-      3,
-      "America/Nuuk",
-    );
-    expect(shifts.get("sunday-night")!.computed.overtimeMinutes).toBe(270);
-    expect(shifts.get("sunday-night")!.computed.gross).toBe(1312.5);
+    expect(shifts.get("saturday")!.computed.overtimeMinutes).toBe(393);
+    expect(shifts.get("saturday")!.computed.gross).toBe(3081.25);
   });
 
   test("a shift is earned once it has ended in the user's zone", () => {

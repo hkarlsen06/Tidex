@@ -23,128 +23,6 @@
       "step": 0.5
     }
   },
-  "calendar": [
-    {
-      "timeZone": "Europe/Oslo",
-      "date": "2026-03-29",
-      "dayStart": "2026-03-28T23:00:00.000Z",
-      "nextDayStart": "2026-03-29T22:00:00.000Z",
-      "weekStart": "2026-03-22T23:00:00.000Z",
-      "lateWeekStart": "2026-03-29T22:00:00.000Z"
-    },
-    {
-      "timeZone": "Europe/Oslo",
-      "date": "2026-10-25",
-      "dayStart": "2026-10-24T22:00:00.000Z",
-      "nextDayStart": "2026-10-25T23:00:00.000Z",
-      "weekStart": "2026-10-18T22:00:00.000Z",
-      "lateWeekStart": "2026-10-18T22:00:00.000Z"
-    },
-    {
-      "timeZone": "Africa/Cairo",
-      "date": "2026-04-23",
-      "dayStart": "2026-04-22T22:00:00.000Z",
-      "nextDayStart": "2026-04-23T22:00:00.000Z",
-      "weekStart": "2026-04-19T22:00:00.000Z",
-      "lateWeekStart": "2026-04-19T22:00:00.000Z"
-    },
-    {
-      "timeZone": "Africa/Cairo",
-      "date": "2026-04-24",
-      "dayStart": "2026-04-23T22:00:00.000Z",
-      "nextDayStart": "2026-04-24T21:00:00.000Z",
-      "weekStart": "2026-04-19T22:00:00.000Z",
-      "lateWeekStart": "2026-04-19T22:00:00.000Z"
-    },
-    {
-      "timeZone": "America/Santiago",
-      "date": "2026-09-06",
-      "dayStart": "2026-09-06T04:00:00.000Z",
-      "nextDayStart": "2026-09-07T03:00:00.000Z",
-      "weekStart": "2026-08-31T04:00:00.000Z",
-      "lateWeekStart": "2026-09-07T03:00:00.000Z"
-    },
-    {
-      "timeZone": "Asia/Beirut",
-      "date": "2026-03-29",
-      "dayStart": "2026-03-28T22:00:00.000Z",
-      "nextDayStart": "2026-03-29T21:00:00.000Z",
-      "weekStart": "2026-03-22T22:00:00.000Z",
-      "lateWeekStart": "2026-03-29T21:00:00.000Z"
-    },
-    {
-      "timeZone": "America/Havana",
-      "date": "2026-03-08",
-      "dayStart": "2026-03-08T05:00:00.000Z",
-      "nextDayStart": "2026-03-09T04:00:00.000Z",
-      "weekStart": "2026-03-02T05:00:00.000Z",
-      "lateWeekStart": "2026-03-09T04:00:00.000Z"
-    },
-    {
-      "timeZone": "Atlantic/Azores",
-      "date": "2026-03-29",
-      "dayStart": "2026-03-29T01:00:00.000Z",
-      "nextDayStart": "2026-03-30T00:00:00.000Z",
-      "weekStart": "2026-03-23T01:00:00.000Z",
-      "lateWeekStart": "2026-03-30T00:00:00.000Z"
-    },
-    {
-      "timeZone": "America/Havana",
-      "date": "2025-11-01",
-      "dayStart": "2025-11-01T04:00:00.000Z",
-      "nextDayStart": "2025-11-02T04:00:00.000Z",
-      "weekStart": "2025-10-27T04:00:00.000Z",
-      "lateWeekStart": "2025-10-27T04:00:00.000Z"
-    },
-    {
-      "timeZone": "America/Havana",
-      "date": "2025-11-02",
-      "dayStart": "2025-11-02T04:00:00.000Z",
-      "nextDayStart": "2025-11-03T05:00:00.000Z",
-      "weekStart": "2025-10-27T04:00:00.000Z",
-      "lateWeekStart": "2025-10-27T04:00:00.000Z"
-    },
-    {
-      "timeZone": "Atlantic/Azores",
-      "date": "2026-10-24",
-      "dayStart": "2026-10-24T00:00:00.000Z",
-      "nextDayStart": "2026-10-25T00:00:00.000Z",
-      "weekStart": "2026-10-19T00:00:00.000Z",
-      "lateWeekStart": "2026-10-19T00:00:00.000Z"
-    },
-    {
-      "timeZone": "Atlantic/Azores",
-      "date": "2026-10-25",
-      "dayStart": "2026-10-25T00:00:00.000Z",
-      "nextDayStart": "2026-10-26T01:00:00.000Z",
-      "weekStart": "2026-10-19T00:00:00.000Z",
-      "lateWeekStart": "2026-10-19T00:00:00.000Z"
-    },
-    {
-      "timeZone": "America/Nuuk",
-      "date": "2026-03-29",
-      "dayStart": "2026-03-29T01:00:00.000Z",
-      "nextDayStart": "2026-03-30T01:00:00.000Z",
-      "weekStart": "2026-03-23T02:00:00.000Z",
-      "lateWeekStart": "2026-03-23T02:00:00.000Z"
-    },
-    {
-      "timeZone": "America/Nuuk",
-      "date": "2026-04-04",
-      "dayStart": "2026-04-04T01:00:00.000Z",
-      "nextDayStart": "2026-04-05T01:00:00.000Z",
-      "weekStart": "2026-03-30T01:00:00.000Z",
-      "lateWeekStart": "2026-03-30T01:00:00.000Z"
-    },
-    {
-      "timeZone": "America/Scoresbysund",
-      "date": "2026-03-30",
-      "dayStart": "2026-03-30T01:00:00.000Z",
-      "nextDayStart": "2026-03-31T01:00:00.000Z",
-      "weekStart": "2026-03-30T01:00:00.000Z",
-      "lateWeekStart": "2026-03-30T01:00:00.000Z"
-    }
-  ],
   "scenarios": [
     {
       "name": "two currencies and three kinds of pay period",
@@ -5181,9 +5059,9 @@
               "durationHours": 6,
               "paidHours": 6,
               "basePay": 600,
-              "supplementPay": 400,
-              "gross": 1000,
-              "overtimeMinutes": 180,
+              "supplementPay": 550,
+              "gross": 1150,
+              "overtimeMinutes": 240,
               "preOvertimeGross": 600,
               "excluded": false,
               "taxEnabled": true,
@@ -5193,8 +5071,8 @@
               "scheduledPayoutDate": "2026-04-25",
               "wageSnapshotId": "00000000-0000-4000-8000-000000000311",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000311",
-              "netPay": 800,
-              "taxAmount": 200,
+              "netPay": 920,
+              "taxAmount": 230,
               "supplementRows": [
                 {
                   "fromMin": 1200,
@@ -5206,9 +5084,9 @@
                 },
                 {
                   "fromMin": 1260,
-                  "toMin": 1380,
+                  "toMin": 1440,
                   "rate": 150,
-                  "hours": 2,
+                  "hours": 3,
                   "isOvertime": true,
                   "group": ""
                 }
@@ -5225,9 +5103,9 @@
               "durationHours": 8,
               "paidHours": 8,
               "basePay": 800,
-              "supplementPay": 100,
-              "gross": 900,
-              "overtimeMinutes": 120,
+              "supplementPay": 50,
+              "gross": 850,
+              "overtimeMinutes": 60,
               "preOvertimeGross": 800,
               "excluded": false,
               "taxEnabled": true,
@@ -5237,14 +5115,14 @@
               "scheduledPayoutDate": "2026-04-25",
               "wageSnapshotId": "00000000-0000-4000-8000-000000000311",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000311",
-              "netPay": 720,
-              "taxAmount": 180,
+              "netPay": 680,
+              "taxAmount": 170,
               "supplementRows": [
                 {
-                  "fromMin": 840,
+                  "fromMin": 900,
                   "toMin": 960,
                   "rate": 50,
-                  "hours": 2,
+                  "hours": 1,
                   "isOvertime": true,
                   "group": ""
                 }
@@ -5253,11 +5131,11 @@
             }
           ],
           "totals": {
-            "gross": 3800,
-            "net": 3040,
-            "supplement": 1000,
-            "completedGross": 3800,
-            "completedNet": 3040
+            "gross": 3900,
+            "net": 3120,
+            "supplement": 1100,
+            "completedGross": 3900,
+            "completedNet": 3120
           },
           "aggregate": {
             "primary": {
@@ -5265,13 +5143,13 @@
               "jobId": "00000000-0000-4000-8000-000000000301",
               "jobName": "Sykehus",
               "currency": "kr",
-              "grossAmount": 3800,
-              "netAmount": 3040,
+              "grossAmount": 3900,
+              "netAmount": 3120,
               "shiftCount": 4,
               "completedShiftCount": 4,
               "plannedShiftCount": 0,
               "hasTaxEnabled": true,
-              "displayAmount": 3040
+              "displayAmount": 3120
             },
             "secondaryKeys": [],
             "hasMixedCurrency": false
@@ -5398,10 +5276,10 @@
               "durationHours": 8,
               "paidHours": 8,
               "basePay": 800,
-              "supplementPay": 0,
-              "gross": 800,
-              "overtimeMinutes": 0,
-              "preOvertimeGross": null,
+              "supplementPay": 50,
+              "gross": 850,
+              "overtimeMinutes": 60,
+              "preOvertimeGross": 800,
               "excluded": false,
               "taxEnabled": true,
               "taxPercentage": 20,
@@ -5410,18 +5288,27 @@
               "scheduledPayoutDate": "2026-11-25",
               "wageSnapshotId": "00000000-0000-4000-8000-000000000311",
               "taxSnapshotId": "00000000-0000-4000-8000-000000000311",
-              "netPay": 640,
-              "taxAmount": 160,
-              "supplementRows": [],
+              "netPay": 680,
+              "taxAmount": 170,
+              "supplementRows": [
+                {
+                  "fromMin": 900,
+                  "toMin": 960,
+                  "rate": 50,
+                  "hours": 1,
+                  "isOvertime": true,
+                  "group": ""
+                }
+              ],
               "breakRows": []
             }
           ],
           "totals": {
-            "gross": 3850,
-            "net": 3080,
-            "supplement": 1050,
-            "completedGross": 3850,
-            "completedNet": 3080
+            "gross": 3900,
+            "net": 3120,
+            "supplement": 1100,
+            "completedGross": 3900,
+            "completedNet": 3120
           },
           "aggregate": {
             "primary": {
@@ -5429,13 +5316,345 @@
               "jobId": "00000000-0000-4000-8000-000000000301",
               "jobName": "Sykehus",
               "currency": "kr",
-              "grossAmount": 3850,
-              "netAmount": 3080,
+              "grossAmount": 3900,
+              "netAmount": 3120,
               "shiftCount": 4,
               "completedShiftCount": 4,
               "plannedShiftCount": 0,
               "hasTaxEnabled": true,
-              "displayAmount": 3080
+              "displayAmount": 3120
+            },
+            "secondaryKeys": [],
+            "hasMixedCurrency": false
+          }
+        }
+      ],
+      "stats": [],
+      "payoutCards": [],
+      "adjustmentTotals": []
+    },
+    {
+      "name": "the Sundays the clocks change count like any other Sunday",
+      "settings": {
+        "user_id": "00000000-0000-4000-8000-000000000001",
+        "theme": "system",
+        "payroll_day": 25,
+        "updated_at": "2026-09-01T12:00:00.000Z",
+        "revision": 1
+      },
+      "jobs": [
+        {
+          "id": "00000000-0000-4000-8000-000000001601",
+          "name": "Kveldsvakt",
+          "currency": "kr",
+          "is_default": true,
+          "sort_order": 0,
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 1
+        }
+      ],
+      "snapshots": [
+        {
+          "id": "00000000-0000-4000-8000-000000001611",
+          "job_id": "00000000-0000-4000-8000-000000001601",
+          "hourly_wage": 200,
+          "supplements": {
+            "rules": []
+          },
+          "overtime": {
+            "enabled": true,
+            "weeklyThresholdHours": 4,
+            "rules": [
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "appliesOnHolidays": false,
+                "from": "00:00",
+                "to": "24:00",
+                "percent": 100
+              },
+              {
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "appliesOnHolidays": true,
+                "from": "00:00",
+                "to": "24:00",
+                "percent": 100
+              }
+            ]
+          },
+          "tax_enabled": false,
+          "break_enabled": false,
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 1
+        }
+      ],
+      "shifts": [
+        {
+          "id": "00000000-0000-4000-8000-000000001621",
+          "job_id": "00000000-0000-4000-8000-000000001601",
+          "shift_date": "2026-03-29",
+          "start_time": "18:00",
+          "end_time": "02:00",
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 1
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000001622",
+          "job_id": "00000000-0000-4000-8000-000000001601",
+          "shift_date": "2026-10-25",
+          "start_time": "18:00",
+          "end_time": "02:00",
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 2
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000001623",
+          "job_id": "00000000-0000-4000-8000-000000001601",
+          "shift_date": "2026-03-30",
+          "start_time": "08:00",
+          "end_time": "12:00",
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 3
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000001624",
+          "job_id": "00000000-0000-4000-8000-000000001601",
+          "shift_date": "2026-10-26",
+          "start_time": "08:00",
+          "end_time": "12:00",
+          "user_id": "00000000-0000-4000-8000-000000000001",
+          "created_at": "2026-09-01T12:00:00.000Z",
+          "updated_at": "2026-09-01T12:00:00.000Z",
+          "revision": 4
+        }
+      ],
+      "recurring": [],
+      "adjustments": [],
+      "months": [
+        {
+          "year": 2026,
+          "month": 3,
+          "shifts": [
+            {
+              "id": "00000000-0000-4000-8000-000000001621",
+              "jobId": "00000000-0000-4000-8000-000000001601",
+              "shiftDate": "2026-03-29",
+              "startTime": "18:00",
+              "endTime": "02:00",
+              "recurringId": null,
+              "durationHours": 8,
+              "paidHours": 8,
+              "basePay": 1600,
+              "supplementPay": 400,
+              "gross": 2000,
+              "overtimeMinutes": 120,
+              "preOvertimeGross": 1600,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2026-04-25",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000001611",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000001611",
+              "netPay": 2000,
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1320,
+                  "toMin": 1440,
+                  "rate": 200,
+                  "hours": 2,
+                  "isOvertime": true,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000001623",
+              "jobId": "00000000-0000-4000-8000-000000001601",
+              "shiftDate": "2026-03-30",
+              "startTime": "08:00",
+              "endTime": "12:00",
+              "recurringId": null,
+              "durationHours": 4,
+              "paidHours": 4,
+              "basePay": 800,
+              "supplementPay": 400,
+              "gross": 1200,
+              "overtimeMinutes": 120,
+              "preOvertimeGross": 800,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2026-04-25",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000001611",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000001611",
+              "netPay": 1200,
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 600,
+                  "toMin": 720,
+                  "rate": 200,
+                  "hours": 2,
+                  "isOvertime": true,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
+            }
+          ],
+          "totals": {
+            "gross": 3200,
+            "net": 3200,
+            "supplement": 800,
+            "completedGross": 3200,
+            "completedNet": 3200
+          },
+          "aggregate": {
+            "primary": {
+              "key": "00000000-0000-4000-8000-000000001601|kr",
+              "jobId": "00000000-0000-4000-8000-000000001601",
+              "jobName": "Kveldsvakt",
+              "currency": "kr",
+              "grossAmount": 3200,
+              "netAmount": 3200,
+              "shiftCount": 2,
+              "completedShiftCount": 2,
+              "plannedShiftCount": 0,
+              "hasTaxEnabled": false,
+              "displayAmount": 3200
+            },
+            "secondaryKeys": [],
+            "hasMixedCurrency": false
+          }
+        },
+        {
+          "year": 2026,
+          "month": 10,
+          "shifts": [
+            {
+              "id": "00000000-0000-4000-8000-000000001622",
+              "jobId": "00000000-0000-4000-8000-000000001601",
+              "shiftDate": "2026-10-25",
+              "startTime": "18:00",
+              "endTime": "02:00",
+              "recurringId": null,
+              "durationHours": 8,
+              "paidHours": 8,
+              "basePay": 1600,
+              "supplementPay": 400,
+              "gross": 2000,
+              "overtimeMinutes": 120,
+              "preOvertimeGross": 1600,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2026-11-25",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000001611",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000001611",
+              "netPay": 2000,
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 1320,
+                  "toMin": 1440,
+                  "rate": 200,
+                  "hours": 2,
+                  "isOvertime": true,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000001624",
+              "jobId": "00000000-0000-4000-8000-000000001601",
+              "shiftDate": "2026-10-26",
+              "startTime": "08:00",
+              "endTime": "12:00",
+              "recurringId": null,
+              "durationHours": 4,
+              "paidHours": 4,
+              "basePay": 800,
+              "supplementPay": 400,
+              "gross": 1200,
+              "overtimeMinutes": 120,
+              "preOvertimeGross": 800,
+              "excluded": false,
+              "taxEnabled": false,
+              "taxPercentage": 0,
+              "effectiveTaxPercentage": 0,
+              "halfTaxApplied": false,
+              "scheduledPayoutDate": "2026-11-25",
+              "wageSnapshotId": "00000000-0000-4000-8000-000000001611",
+              "taxSnapshotId": "00000000-0000-4000-8000-000000001611",
+              "netPay": 1200,
+              "taxAmount": 0,
+              "supplementRows": [
+                {
+                  "fromMin": 600,
+                  "toMin": 720,
+                  "rate": 200,
+                  "hours": 2,
+                  "isOvertime": true,
+                  "group": ""
+                }
+              ],
+              "breakRows": []
+            }
+          ],
+          "totals": {
+            "gross": 3200,
+            "net": 3200,
+            "supplement": 800,
+            "completedGross": 3200,
+            "completedNet": 3200
+          },
+          "aggregate": {
+            "primary": {
+              "key": "00000000-0000-4000-8000-000000001601|kr",
+              "jobId": "00000000-0000-4000-8000-000000001601",
+              "jobName": "Kveldsvakt",
+              "currency": "kr",
+              "grossAmount": 3200,
+              "netAmount": 3200,
+              "shiftCount": 2,
+              "completedShiftCount": 2,
+              "plannedShiftCount": 0,
+              "hasTaxEnabled": false,
+              "displayAmount": 3200
             },
             "secondaryKeys": [],
             "hasMixedCurrency": false

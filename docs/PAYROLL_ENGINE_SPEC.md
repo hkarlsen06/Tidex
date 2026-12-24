@@ -1,6 +1,6 @@
 # Tidex Payroll Engine Specification
 
-> **Version:** 3.7
+> **Version:** 3.8
 > **Last Updated:** 2026-12-24
 > **Source of Truth:** The app's payroll code (`ios/Shared/SharingComputeCore.swift` and `ios/TidexApp/Services/Payroll`). `backend/convex/lib/shared/payroll` is its TypeScript port, held to the app by `ios/TidexAppTests/Fixtures/PayEngineVectors.json`.
 > **Purpose:** Enable re-implementation in any language (Swift, Kotlin, Go, etc.) with identical results
@@ -72,13 +72,13 @@ PayrollCalculator.computeShift(shift, snapshot: wageSnapshot)
 
 **Shared TypeScript engine (Convex and the web app):**
 ```typescript
-computeShiftsForMonth(input, year, month, timeZone)
+computeShiftsForMonth(input, year, month)
 // backend/convex/lib/shared/payroll/engine.ts
 computeShift(shift, settings, presetRules, snapshot, job?)
 // backend/convex/lib/shared/payroll/calc.ts
 ```
 
-`computeShiftsForMonth` ports `SharingComputeCore.computeShiftsInRange`. It takes the user's time zone where the app uses the device's. `backend/scripts/pay-engine-vectors.ts` writes rows and the port's results to `PayEngineVectors.json`, and `PayEngineVectorTests` runs the app's own code on the same rows.
+`computeShiftsForMonth` ports `SharingComputeCore.computeShiftsInRange`. It still accepts a time zone as a fourth argument and ignores it, because no pay figure depends on a time zone (F.13). `backend/scripts/pay-engine-vectors.ts` writes rows and the port's results to `PayEngineVectors.json`, and `PayEngineVectorTests` runs the app's own code on the same rows.
 
 The TypeScript `settings` and `job` parameters are compatibility arguments for older call sites. Payroll day, payout date, and tax snapshot selection are resolved by the caller. On iOS, `SharingComputeCore` resolves those settings. `PayrollEngine` maps the app models into that shared engine.
 
@@ -1224,17 +1224,19 @@ Implemented in `SharingComputeCore` and in `applyWeeklyOvertime` in `backend/con
 
 - The snapshot on the shift's date holds the `overtime` config. The engine ignores the config when it is off, when the weekly threshold is not above 0, when `dailyThresholdHours` is set but not above 0 or above 24, when `dailyThresholdFrom` is set but not a valid YYYY-MM-DD date, or when `baseRate` or `premiumBaseMultiplier` is set but not above 0. It also ignores a config with an invalid rule, meaning one without days, with days outside 1-7, with `percent` not above 0, or with `from` not before `to`. Undated rules must cover every minute of each weekday, both as an ordinary day and as a holiday, or the engine ignores the config too.
 - `followsAgreement` doesn't change pay. On an agreement entry it says whether the settings are the agreement's own, which the agreement upkeep keeps current ([payroll-history.md](payroll-history.md)).
-- Paid minutes add up per effective job and ISO week. A week starts at local midnight on Monday, and the engine splits a shift that crosses it. Within a week, periods count in time order, and shift ids break ties.
-- Each week also counts ordinary minutes per local calendar day, for `dailyThresholdHours`. A minute is past the threshold once the week has `weeklyThresholdHours × 60` minutes, or its day has `dailyThresholdHours × 60` ordinary minutes. Several shifts on one day share the day's count, a shift across midnight counts toward each day, and a break the engine removed counts toward neither. A minute that is overtime only because of its day doesn't count toward the week, so no minute is paid twice and a week's ordinary minutes stop at the weekly threshold. Without `dailyThresholdHours`, and on days before `dailyThresholdFrom`, the weekly count includes every minute, as before. A segment whose snapshot has no valid config counts as ordinary for both.
+- Paid minutes add up per effective job and ISO week. A week starts at 00:00 on Monday, and the engine splits a shift that crosses it. Within a week, periods count in time order, and shift ids break ties.
+- Each week also counts ordinary minutes per calendar day, for `dailyThresholdHours`. A minute is past the threshold once the week has `weeklyThresholdHours × 60` minutes, or its day has `dailyThresholdHours × 60` ordinary minutes. Several shifts on one day share the day's count, a shift across midnight counts toward each day, and a break the engine removed counts toward neither. A minute that is overtime only because of its day doesn't count toward the week, so no minute is paid twice and a week's ordinary minutes stop at the weekly threshold. Without `dailyThresholdHours`, and on days before `dailyThresholdFrom`, the weekly count includes every minute, as before. A segment whose snapshot has no valid config counts as ordinary for both.
 - A count within 0.000001 minutes of a threshold has reached it. Fractional break ends leave float residue, and without this margin a count just under the threshold hid it for the rest of the segment. Older versions missed some weekly overtime this way, so a few past weeks now show a few more overtime minutes.
 - A minute past a threshold is overtime when a rule matches it. The engine pays it `rate + rate × premiumBaseMultiplier × percent / 100`. `rate` is the config's `baseRate`, else the period's base rate, and `percent` is the highest among the matching rules. The engine drops the ordinary supplement unless `retainSupplements` keeps it or `retainedSupplements` lists the supplements that apply instead.
-- A rule matches by weekday, local time and date. `dates` limits it to those dates and `excludedDates` removes some. On a Norwegian public holiday only rules with `appliesOnHolidays` match. A rule with all seven days and `appliesOnHolidays` matches only holidays.
+- A rule matches by weekday, clock time and date. `dates` limits it to those dates and `excludedDates` removes some. On a Norwegian public holiday only rules with `appliesOnHolidays` match. A rule with all seven days and `appliesOnHolidays` matches only holidays.
 - A minute after the threshold that no rule matches keeps its ordinary rate and is not overtime.
 - `overtimeMinutes` is the shift's overtime and `preOvertimeGross` its gross before overtime.
 
-Period times become instants by adding their minutes to local midnight of the shift date. On the days the clocks change, that puts every time after the change an hour off the wall clock, for the week split and for rule matching. The TypeScript port does the same in the time zone it is given.
+Overtime counts on the clock of the shift's own date. A period's minutes count from 00:00 on the shift date, every day has 24 hours, and the part of a shift past 24:00 belongs to the next date from its 00:00. No time zone enters the calculation, so the days the clocks change count like any other day, and the figures are the same on every device and server. With a weekly threshold of 4 hours, a Sunday 18:00-02:00 shift has its overtime at 22:00-24:00 and starts Monday's week at 00:00, on 29 March 2026 and 25 October 2026 as on any other Sunday. `PayrollDayCalendar` in `SharingComputeCore.swift` and `calendar` in `calc.ts` hold these days and weeks.
 
-A local day runs from its first instant to the first instant of the next day, and an ISO week from the first instant of its Monday. Where the clocks skip midnight, as in Cairo and Santiago, the day starts at 01:00 and the day after it still starts at 00:00. The app used to start that next day at 01:00 too, so its first hour counted toward the day before. Where the clocks repeat midnight, as in Havana and the Azores, the day starts at the first 00:00. The app used to count a shift's minutes from the second, an hour late. In the week after Greenland's spring change, Foundation's `Calendar.dateInterval(of: .weekOfYear, for:)` has no week for 23:00-24:00. The app used to start a week of its own at that day's midnight, so the hour left its real week and joined the next days. `PayrollDayCalendar` in `SharingComputeCore.swift` now gives the same day and week starts as `zonedCalendar` in `dates.ts`, and `PayEngineVectors.json` holds such days in its `calendar` rows.
+Before version 3.8 the engine counted from the first instant of the local day, in the device's time zone in the app and the user's in the TypeScript port. After a clock change every time was then an hour off the clock, for the week split, the daily count and rule matching. That Sunday shift had one hour of overtime instead of two in March. Past weeks around a clock change can now show different overtime.
+
+Paid hours are clock hours, here and in the rest of the engine. A 22:00-06:00 shift across a clock change pays 8 hours, though the person worked 7 or 9.
 
 ---
 
@@ -2005,7 +2007,7 @@ The app and widget use the same Foundation-only payroll code in `ios/Shared`. Th
 
 ### Notes for Non-TypeScript Implementations
 
-1. **Time handling**: Shift times are local wall-clock times. Pay inside one shift needs no time zone. Weekly overtime, "today" and completed shifts use the user's zone (F.13)
+1. **Time handling**: Shift times are local wall-clock times. No pay figure needs a time zone, overtime included (F.13). Only "today" and whether a shift has ended use the user's zone
 2. **Date parsing**: Parse plain dates as calendar dates, not as instants
 3. **Numeric precision**: Use decimal types or fixed-point arithmetic for currency
 4. **JSON parsing**: `supplements.rules` may be nested inside `{ rules: [...] }` object

@@ -535,7 +535,7 @@ describe("MCP pay periods, tax and earnings", () => {
       input.to,
       "Europe/Oslo",
     );
-    const pay = computeShiftsWithPay({ ...input, timeZone: "Europe/Oslo" }).shifts;
+    const pay = computeShiftsWithPay(input).shifts;
     expect(pay.map((s) => s.gross_pay)).toEqual(app.map((s) => s.computed.gross));
   });
 

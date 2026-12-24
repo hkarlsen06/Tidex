@@ -5,7 +5,6 @@ import {
   projectedRecurringShifts,
 } from "../shared/liveActivityScheduling";
 import { applyWeeklyOvertime, computeShift } from "../shared/payroll/calc";
-import { zonedCalendar } from "../shared/payroll/dates";
 import type { UserSettings, WageSnapshot } from "../shared/payroll/types";
 import { withWageAdditionPart } from "../shared/payroll/wageAddition";
 import {
@@ -150,15 +149,13 @@ export function shiftPayoutTax(shift: LiveActivityRegularShift, input: PayTaxInp
  * SharingComputeCore.computeShiftsInRange: weekly overtime from the Monday/Sunday
  * before `from`, overlap exclusion (keeping the lowest paid shift), payout-date
  * tax snapshot lookup, Norwegian half-tax month, and a positive own-wage addition
- * in supplement pay instead of base pay. `timeZone` is the user's zone, which overtime
- * days and weeks follow across a clock change. UTC when unknown.
+ * in supplement pay instead of base pay.
  */
 export function computeShiftsWithPay(input: PayTaxInput & {
   from: string;
   to: string;
   regular: LiveActivityRegularShift[];
   recurring: LiveActivityRecurringShift[];
-  timeZone?: string | null;
 }): { shifts: ComputedShiftPay[]; shifts_without_pay_setup: number } {
   const start = overtimeWeekStart(input.from);
   const dates: string[] = [];
@@ -205,7 +202,6 @@ export function computeShiftsWithPay(input: PayTaxInput & {
     {
       snapshotForShift: (shift) => input.snapshotFor(shift as LiveActivityRegularShift),
       effectiveJobIdForShift: (shift) => shift.job_id ?? null,
-      ...(input.timeZone ? { calendar: zonedCalendar(input.timeZone) } : {}),
     },
   );
   const excludedShifts = priced.filter((s) => excluded.has(s.id));
@@ -478,7 +474,6 @@ export function workedEarningsReport(input: {
   snapshotForJobDate: (jobId: string, date: string) => WageSnapshot | null;
   fallbackPayrollDay?: number;
   fallbackHalfTaxMonth?: 11 | 12 | null;
-  timeZone?: string | null;
   filterJobId?: string;
 }) {
   const computed = computeShiftsWithPay(input);
@@ -543,7 +538,6 @@ export function payoutEarningsReport(input: {
   snapshotForJobDate: (jobId: string, date: string) => WageSnapshot | null;
   fallbackPayrollDay?: number;
   fallbackHalfTaxMonth?: 11 | 12 | null;
-  timeZone?: string | null;
   filterJobId?: string;
 }) {
   const targetJobs = input.filterJobId ? input.jobs.filter((j) => j.id === input.filterJobId) : input.jobs;
@@ -567,7 +561,6 @@ export function payoutEarningsReport(input: {
       snapshotFor: input.snapshotFor,
       fallbackPayrollDay: input.fallbackPayrollDay,
       fallbackHalfTaxMonth: input.fallbackHalfTaxMonth,
-      timeZone: input.timeZone,
     }).shifts;
   }
 

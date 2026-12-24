@@ -174,7 +174,6 @@ async function pricedShifts(
     snapshotFor: (shift) => applicableWageSnapshot(shift, inputs.snapshots),
     fallbackPayrollDay: inputs.settings?.payroll_day,
     fallbackHalfTaxMonth: inputs.settings?.half_tax_month,
-    timeZone: inputs.timeZone,
   });
   return { computed: computed.shifts, out: (shift: ComputedShiftPay) => scheduleShiftOut(shift, oneOffNotes, recurringNotes) };
 }
@@ -295,7 +294,6 @@ export const getEarnings = internalQuery({
         snapshotForJobDate,
         fallbackPayrollDay: settings?.payroll_day,
         fallbackHalfTaxMonth: settings?.half_tax_month,
-        timeZone,
         filterJobId,
       });
     }
@@ -321,7 +319,6 @@ export const getEarnings = internalQuery({
       snapshotForJobDate,
       fallbackPayrollDay: settings?.payroll_day,
       fallbackHalfTaxMonth: settings?.half_tax_month,
-      timeZone,
       filterJobId,
     });
   },

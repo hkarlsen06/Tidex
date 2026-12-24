@@ -553,7 +553,7 @@ enum SharingComputeCore {
       let scoped = snapshotsForJob(jobId: shift.jobId, context: context)
       let snapshot = snapshotForDate(shift.shiftDate, from: scoped)
       let config = runtimeOvertimeConfig(snapshot?.effectiveOvertime)
-      guard let shiftDayStart = dayStartFromISO(shift.shiftDate) else { continue }
+      guard let shiftDayStart = dayCalendar.dayStart(ofISODate: shift.shiftDate) else { continue }
 
       for period in shift.computed.wagePeriods {
         let absoluteStart = shiftDayStart.addingTimeInterval(period.fromMin * 60)
@@ -568,7 +568,8 @@ enum SharingComputeCore {
             supplementRate: period.supplementRate,
             supplements: period.supplements
           )
-          let key = "\(shift.jobId ?? "__nil__")|\(isoDateString(isoWeekStart(for: partStart)))"
+          let week = dayCalendar.isoDate(of: isoWeekStart(for: partStart))
+          let key = "\(shift.jobId ?? "__nil__")|\(week)"
           let segment = SharingOvertimeSegment(
             shift: shift,
             period: partPeriod,
@@ -674,13 +675,13 @@ enum SharingComputeCore {
     var pieces: [SharingOvertimePiece] = []
     let retainedPeriods = buildWagePeriods(
       startTime: segment.shift.startTime, endTime: segment.shift.endTime,
-      weekday: weekday(from: segment.shiftDayStart),
+      weekday: dayCalendar.weekday(of: segment.shiftDayStart),
       baseRate: config.baseRate ?? segment.period.baseRate,
       rules: segment.shift.customSupplements?.rules.isEmpty == true
         ? [] : config.retainedSupplements ?? [], shiftDate: segment.shift.shiftDate)
 
     while cursor < segment.absoluteEnd {
-      let day = isoDateString(cursor)
+      let day = dayCalendar.isoDate(of: cursor)
       let dayMinutes = counters.days[day] ?? 0
       // Days before the daily threshold's first day count weekly overtime only.
       let dayLimit = config.dailyThresholdFrom.map { day < $0 } == true ? .infinity : dailyMinutes
@@ -750,7 +751,7 @@ enum SharingComputeCore {
       let minutes = minutesBetween(cursor, next)
       guard minutes > 0 else { break }
       counters.week += minutes
-      counters.days[isoDateString(cursor), default: 0] += minutes
+      counters.days[dayCalendar.isoDate(of: cursor), default: 0] += minutes
       cursor = next
     }
   }
@@ -887,7 +888,7 @@ enum SharingComputeCore {
     config: SharingRPCOvertimeConfig,
     at date: Date
   ) -> Double? {
-    let minute = minutesBetween(sharingCalendar.startOfDay(for: date), date)
+    let minute = minutesBetween(dayCalendar.dayStart(for: date), date)
     return config.rules.compactMap { rule -> Double? in
       guard sharingOvertimeRuleCanMatch(rule, at: date),
         let from = timeToMinutes(rule.from),
@@ -905,15 +906,11 @@ enum SharingComputeCore {
     _ rule: SharingRPCOvertimeRule,
     at date: Date
   ) -> Bool {
-    guard rule.days.contains(weekday(from: date)) else { return false }
-    let components = sharingCalendar.dateComponents([.year, .month, .day], from: date)
-    guard let year = components.year, let month = components.month, let day = components.day else {
-      return false
-    }
-    let iso = String(format: "%04d-%02d-%02d", year, month, day)
+    guard rule.days.contains(dayCalendar.weekday(of: date)) else { return false }
+    let iso = dayCalendar.isoDate(of: date)
     if rule.excludedDates?.contains(iso) == true { return false }
     if let dates = rule.dates { return dates.contains(iso) }
-    if NorwegianHolidays.isPublicHoliday(date) {
+    if NorwegianHolidays.isPublicHoliday(isoDate: iso) {
       return rule.appliesOnHolidays
     }
     return !isHolidayOnlyRule(rule)
@@ -972,21 +969,16 @@ enum SharingComputeCore {
   private static func expandedISOWeekRange(startDate: String, endDate: String) -> (
     startDate: String, endDate: String
   ) {
-    guard let start = dateFromISO(startDate), let end = dateFromISO(endDate) else {
+    guard let start = dayCalendar.dayStart(ofISODate: startDate),
+      let end = dayCalendar.dayStart(ofISODate: endDate)
+    else {
       return (startDate, endDate)
     }
     let expandedStart = isoWeekStart(for: start)
     let endWeekStart = isoWeekStart(for: end)
     let expandedEnd = dayCalendar.dayStart(for: endWeekStart, addingDays: 6)
     let carryInStart = dayCalendar.dayStart(for: expandedStart, addingDays: -1)
-    return (isoDateString(carryInStart), isoDateString(expandedEnd))
-  }
-
-  private static func weekday(from date: Date) -> Int {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = .current
-    let value = calendar.component(.weekday, from: date)
-    return value == 1 ? 7 : value - 1
+    return (dayCalendar.isoDate(of: carryInStart), dayCalendar.isoDate(of: expandedEnd))
   }
 
   private static func minutesBetween(_ start: Date, _ end: Date) -> Double {
@@ -1034,7 +1026,7 @@ enum SharingComputeCore {
     return calendar
   }()
 
-  private static let dayCalendar = PayrollDayCalendar(timeZone: .current)
+  private static let dayCalendar = PayrollDayCalendar()
 
   private static func makePayrollContext(
     settings: SharingRPCUserSettings,
@@ -1432,11 +1424,6 @@ enum SharingComputeCore {
     isoDateFormatter.date(from: dateString)
   }
 
-  /// The first instant of a date. `dateFromISO` gives the second 00:00 where midnight repeats.
-  private static func dayStartFromISO(_ dateString: String) -> Date? {
-    dateFromISO(dateString).map(dayCalendar.dayStart)
-  }
-
   private static func daysBetween(_ from: String, _ to: String) -> Int {
     guard let fromDate = dateFromISO(from),
       let toDate = dateFromISO(to)
@@ -1579,36 +1566,49 @@ extension SharingComputeCore {
   }
 }
 
-/// Where local days and ISO weeks start for overtime, as `zonedCalendar` in
-/// backend/convex/lib/shared/payroll/dates.ts gives them. A day starts at its first instant, also
-/// where the clocks skip midnight (Cairo, Santiago) or repeat it (Havana, the Azores).
+/// The days and ISO weeks overtime counts in, as `calendar` in
+/// backend/convex/lib/shared/payroll/calc.ts. A shift's minutes count from midnight of its own
+/// date on a clock that never changes, so every day has 24 hours and no time zone moves a day or
+/// a week.
 struct PayrollDayCalendar {
-  private let calendar: Calendar
-
-  init(timeZone: TimeZone) {
+  private let calendar: Calendar = {
     var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = timeZone
-    self.calendar = calendar
+    calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+    return calendar
+  }()
+
+  /// Midnight of a YYYY-MM-DD date, or nil for text that is not a real date.
+  func dayStart(ofISODate dateString: String) -> Date? {
+    let parts = dateString.split(separator: "-", omittingEmptySubsequences: false)
+    guard parts.map(\.count) == [4, 2, 2],
+      let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]),
+      let date = calendar.date(from: DateComponents(year: year, month: month, day: day)),
+      isoDate(of: date) == dateString
+    else { return nil }
+    return date
   }
 
-  /// The first instant of `date`'s day. A formatter reads a date whose midnight repeats as the
-  /// second 00:00, an hour into the day.
+  func isoDate(of date: Date) -> String {
+    let parts = calendar.dateComponents([.year, .month, .day], from: date)
+    return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+  }
+
+  /// 1 is Monday and 7 is Sunday.
+  func weekday(of date: Date) -> Int {
+    (calendar.component(.weekday, from: date) + 5) % 7 + 1
+  }
+
   func dayStart(for date: Date) -> Date {
     calendar.startOfDay(for: date)
   }
 
-  /// The first instant of the day `days` calendar days from `date`'s. Adding a day to a day that
-  /// starts at 01:00, because the clocks skipped its midnight, gives 01:00 the next day.
+  /// Midnight `days` days from `date`'s day.
   func dayStart(for date: Date, addingDays days: Int) -> Date {
-    let start = calendar.startOfDay(for: date)
-    guard let moved = calendar.date(byAdding: .day, value: days, to: start) else { return start }
-    return calendar.startOfDay(for: moved)
+    dayStart(for: date).addingTimeInterval(Double(days) * 86_400)
   }
 
-  /// Monday's first instant in `date`'s ISO week. `Calendar.dateInterval(of: .weekOfYear, for:)`
-  /// returns nil from 23:00 to midnight in the week after Greenland's spring clock change.
+  /// Monday's midnight in `date`'s ISO week.
   func isoWeekStart(for date: Date) -> Date {
-    let daysFromMonday = (calendar.component(.weekday, from: date) + 5) % 7
-    return dayStart(for: date, addingDays: -daysFromMonday)
+    dayStart(for: date, addingDays: 1 - weekday(of: date))
   }
 }

@@ -9,7 +9,6 @@ import {
   classifiedWagePeriods,
   computeShiftsForMonth,
   groupedSupplementSegments,
-  instantDate,
   monthlyEarningsChange,
   monthStats,
   nextYearMonth,
@@ -39,7 +38,6 @@ import {
   sortedPayrollSelectionJobs,
   summarizeShiftTotals,
   type YearMonth,
-  zonedCalendar,
   zonedISODate,
 } from "../convex/lib/shared/payroll";
 import type { OvertimeConfig, SupplementRule } from "../convex/lib/shared/payroll/types";
@@ -347,7 +345,10 @@ function archivedDefaultScenario(): Scenario {
   };
 }
 
-/** Weekly overtime across the spring-forward and fall-back Sundays, where the week ends. */
+/**
+ * Weekly overtime across the spring-forward and fall-back Sundays, where the week ends. Overtime
+ * follows the shift's own date and clock times, so these Sundays count like any other.
+ */
 function daylightSavingScenario(): Scenario {
   const job = uuid(301);
   const sundayEvening: OvertimeConfig["rules"] = [
@@ -388,6 +389,51 @@ function daylightSavingScenario(): Scenario {
       shift(326, "2026-10-25", "00:00", "06:00"),
       shift(327, "2026-10-25", "20:00", "02:00"),
       shift(328, "2026-10-26", "08:00", "16:00"),
+    ]),
+    recurring_shifts: [],
+    payroll_adjustments: [],
+    months: [
+      { year: 2026, month: 3 },
+      { year: 2026, month: 10 },
+    ],
+    statsMonths: [],
+    payoutMonths: [],
+    adjustmentCases: [],
+  };
+}
+
+/**
+ * Sunday 18:00-02:00 on the two days the clocks change in Norway, with a weekly limit of 4 hours.
+ * Each is six hours of Sunday, with 22:00-24:00 as overtime at 100%, and two ordinary hours of
+ * Monday's new week, and pays 2000. Monday 08:00-12:00 then reaches the limit at 10:00 and pays
+ * 1200, which shows that Monday's week holds 00:00-02:00 and nothing else of the Sunday shift.
+ */
+function clockChangeSundayScenario(): Scenario {
+  const job = uuid(1601);
+  const always: OvertimeConfig["rules"] = [
+    { days: [1, 2, 3, 4, 5, 6, 7], appliesOnHolidays: false, from: "00:00", to: "24:00", percent: 100 },
+    { days: [1, 2, 3, 4, 5, 6, 7], appliesOnHolidays: true, from: "00:00", to: "24:00", percent: 100 },
+  ];
+  return {
+    name: "the Sundays the clocks change count like any other Sunday",
+    user_settings: { theme: "system", payroll_day: 25 },
+    jobs: stored([{ id: job, name: "Kveldsvakt", currency: "kr", is_default: true, sort_order: 0 }]),
+    wage_snapshots: stored([
+      {
+        id: uuid(1611),
+        job_id: job,
+        hourly_wage: 200,
+        supplements: { rules: [] },
+        overtime: { enabled: true, weeklyThresholdHours: 4, rules: always },
+        tax_enabled: false,
+        break_enabled: false,
+      },
+    ]),
+    user_shifts: stored([
+      { id: uuid(1621), job_id: job, shift_date: "2026-03-29", start_time: "18:00", end_time: "02:00" },
+      { id: uuid(1622), job_id: job, shift_date: "2026-10-25", start_time: "18:00", end_time: "02:00" },
+      { id: uuid(1623), job_id: job, shift_date: "2026-03-30", start_time: "08:00", end_time: "12:00" },
+      { id: uuid(1624), job_id: job, shift_date: "2026-10-26", start_time: "08:00", end_time: "12:00" },
     ]),
     recurring_shifts: [],
     payroll_adjustments: [],
@@ -1318,62 +1364,17 @@ function retailHolidayScenario(): Scenario {
   };
 }
 
-/**
- * Overtime counts hours per local day and ISO week. On these days the clocks skip midnight, so the
- * day starts at 01:00, or repeat it, so the day has two. The Greenland days are in the week after
- * its spring change, where Foundation has no week for the day's last hour. The app's calendar must
- * start each day and week where this engine's does. Oslo is here as the ordinary case. Every date
- * has passed, because a country can still move a clock change that lies ahead, and the app and
- * this engine then learn of it at different times.
- */
-const CALENDAR_DAYS: [timeZone: string, date: string][] = [
-  ["Europe/Oslo", "2026-03-29"],
-  ["Europe/Oslo", "2026-10-25"],
-  ["Africa/Cairo", "2026-04-23"],
-  ["Africa/Cairo", "2026-04-24"],
-  ["America/Santiago", "2026-09-06"],
-  ["Asia/Beirut", "2026-03-29"],
-  ["America/Havana", "2026-03-08"],
-  ["Atlantic/Azores", "2026-03-29"],
-  ["America/Havana", "2025-11-01"],
-  ["America/Havana", "2025-11-02"],
-  ["Atlantic/Azores", "2026-10-24"],
-  ["Atlantic/Azores", "2026-10-25"],
-  ["America/Nuuk", "2026-03-29"],
-  ["America/Nuuk", "2026-04-04"],
-  ["America/Scoresbysund", "2026-03-30"],
-];
-
-const HALF_AN_HOUR_BEFORE_NEXT_DAY = 23.5 * 3600;
-
-function calendarVectors() {
-  return CALENDAR_DAYS.map(([timeZone, date]) => {
-    const calendar = zonedCalendar(timeZone);
-    const dayStart = calendar.dateStart(date);
-    if (dayStart === null) throw new Error(`${date} is not a date`);
-    return {
-      timeZone,
-      date,
-      dayStart: instantDate(dayStart).toISOString(),
-      nextDayStart: instantDate(calendar.addDays(dayStart, 1)).toISOString(),
-      weekStart: instantDate(calendar.isoWeekStart(dayStart)).toISOString(),
-      /** The week's start as seen from 23:30 on an ordinary day. */
-      lateWeekStart: instantDate(calendar.isoWeekStart(dayStart + HALF_AN_HOUR_BEFORE_NEXT_DAY)).toISOString(),
-    };
-  });
-}
-
 export function buildPayEngineVectors() {
   const now = new Date(NOW);
   return {
     timeZone: TIME_ZONE,
     now: NOW,
     limits: PAY_LIMITS,
-    calendar: calendarVectors(),
     scenarios: [
       shopScenario(),
       archivedDefaultScenario(),
       daylightSavingScenario(),
+      clockChangeSundayScenario(),
       otherJobSnapshotScenario(),
       noSnapshotScenario(),
       fractionalMinuteScenario(),

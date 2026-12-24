@@ -42,6 +42,12 @@ enum NorwegianHolidays {
     return holidays.contains { $0.date == dateString }
   }
 
+  /// Whether a calendar date (YYYY-MM-DD) is a public holiday.
+  static func isPublicHoliday(isoDate: String) -> Bool {
+    guard let year = Int(isoDate.prefix(4)) else { return false }
+    return getHolidays(for: year).contains { $0.date == isoDate }
+  }
+
   /// Get the name of a holiday (if the date is a holiday)
   /// - Parameters:
   ///   - date: The date to check
