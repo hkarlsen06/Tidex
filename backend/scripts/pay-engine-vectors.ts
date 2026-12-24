@@ -9,6 +9,7 @@ import {
   classifiedWagePeriods,
   computeShiftsForMonth,
   groupedSupplementSegments,
+  instantDate,
   monthlyEarningsChange,
   monthStats,
   nextYearMonth,
@@ -38,6 +39,7 @@ import {
   sortedPayrollSelectionJobs,
   summarizeShiftTotals,
   type YearMonth,
+  zonedCalendar,
   zonedISODate,
 } from "../convex/lib/shared/payroll";
 import type { OvertimeConfig, SupplementRule } from "../convex/lib/shared/payroll/types";
@@ -1316,12 +1318,42 @@ function retailHolidayScenario(): Scenario {
   };
 }
 
+/**
+ * Overtime counts hours per local day. On these days the clocks skip midnight, so the day starts
+ * at 01:00, and the app's calendar must start each day where this engine's does. Oslo is here as
+ * the ordinary case.
+ */
+const CALENDAR_DAYS: [timeZone: string, date: string][] = [
+  ["Europe/Oslo", "2026-03-29"],
+  ["Africa/Cairo", "2026-04-23"],
+  ["Africa/Cairo", "2026-04-24"],
+  ["America/Santiago", "2026-09-06"],
+  ["Asia/Beirut", "2026-03-29"],
+  ["America/Havana", "2026-03-08"],
+  ["Atlantic/Azores", "2026-03-29"],
+];
+
+function calendarVectors() {
+  return CALENDAR_DAYS.map(([timeZone, date]) => {
+    const calendar = zonedCalendar(timeZone);
+    const dayStart = calendar.dateStart(date);
+    if (dayStart === null) throw new Error(`${date} is not a date`);
+    return {
+      timeZone,
+      date,
+      dayStart: instantDate(dayStart).toISOString(),
+      nextDayStart: instantDate(calendar.addDays(dayStart, 1)).toISOString(),
+    };
+  });
+}
+
 export function buildPayEngineVectors() {
   const now = new Date(NOW);
   return {
     timeZone: TIME_ZONE,
     now: NOW,
     limits: PAY_LIMITS,
+    calendar: calendarVectors(),
     scenarios: [
       shopScenario(),
       archivedDefaultScenario(),

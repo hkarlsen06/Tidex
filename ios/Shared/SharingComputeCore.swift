@@ -746,10 +746,7 @@ enum SharingComputeCore {
   ) {
     var cursor = segment.absoluteStart
     while cursor < segment.absoluteEnd {
-      let nextDay =
-        sharingCalendar.date(byAdding: .day, value: 1, to: sharingCalendar.startOfDay(for: cursor))
-        ?? segment.absoluteEnd
-      let next = min(segment.absoluteEnd, nextDay)
+      let next = min(segment.absoluteEnd, dayCalendar.dayStart(for: cursor, addingDays: 1))
       let minutes = minutesBetween(cursor, next)
       guard minutes > 0 else { break }
       counters.week += minutes
@@ -857,11 +854,9 @@ enum SharingComputeCore {
     minutesToThreshold: Double
   ) -> Date {
     var boundary = segmentEnd
-    let dayStart = sharingCalendar.startOfDay(for: date)
-
-    if let nextDay = sharingCalendar.date(byAdding: .day, value: 1, to: dayStart),
-      nextDay > date
-    {
+    let dayStart = dayCalendar.dayStart(for: date)
+    let nextDay = dayCalendar.dayStart(for: date, addingDays: 1)
+    if nextDay > date {
       boundary = min(boundary, nextDay)
     }
 
@@ -961,9 +956,7 @@ enum SharingComputeCore {
     var cursor = start
 
     while cursor < end {
-      let weekEnd =
-        sharingISOCalendar.date(byAdding: .day, value: 7, to: isoWeekStart(for: cursor))
-        ?? end
+      let weekEnd = dayCalendar.dayStart(for: isoWeekStart(for: cursor), addingDays: 7)
       let partEnd = min(end, weekEnd)
       result.append((cursor, partEnd))
       cursor = partEnd
@@ -1049,6 +1042,8 @@ enum SharingComputeCore {
     calendar.timeZone = .current
     return calendar
   }()
+
+  private static let dayCalendar = PayrollDayCalendar(timeZone: .current)
 
   private static func makePayrollContext(
     settings: SharingRPCUserSettings,
@@ -1585,5 +1580,31 @@ extension SharingComputeCore {
       baseRate: roundTo(period.baseRate - addition, decimals: 2),
       supplementRate: period.supplementRate + addition, isOvertime: period.isOvertime,
       supplements: parts.filter(\.isOvertime) + others)
+  }
+}
+
+/// Where local days start for overtime, as `zonedCalendar` in
+/// backend/convex/lib/shared/payroll/dates.ts gives them. A day starts at its first instant, also
+/// where the clocks skip midnight, as in Cairo and Santiago.
+struct PayrollDayCalendar {
+  private let calendar: Calendar
+
+  init(timeZone: TimeZone) {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = timeZone
+    self.calendar = calendar
+  }
+
+  /// The first instant of `date`'s day.
+  func dayStart(for date: Date) -> Date {
+    calendar.startOfDay(for: date)
+  }
+
+  /// The first instant of the day `days` calendar days from `date`'s. Adding a day to a day that
+  /// starts at 01:00, because the clocks skipped its midnight, gives 01:00 the next day.
+  func dayStart(for date: Date, addingDays days: Int) -> Date {
+    let start = calendar.startOfDay(for: date)
+    guard let moved = calendar.date(byAdding: .day, value: days, to: start) else { return start }
+    return calendar.startOfDay(for: moved)
   }
 }

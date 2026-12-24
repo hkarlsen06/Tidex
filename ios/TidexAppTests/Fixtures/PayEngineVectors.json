@@ -23,6 +23,50 @@
       "step": 0.5
     }
   },
+  "calendar": [
+    {
+      "timeZone": "Europe/Oslo",
+      "date": "2026-03-29",
+      "dayStart": "2026-03-28T23:00:00.000Z",
+      "nextDayStart": "2026-03-29T22:00:00.000Z"
+    },
+    {
+      "timeZone": "Africa/Cairo",
+      "date": "2026-04-23",
+      "dayStart": "2026-04-22T22:00:00.000Z",
+      "nextDayStart": "2026-04-23T22:00:00.000Z"
+    },
+    {
+      "timeZone": "Africa/Cairo",
+      "date": "2026-04-24",
+      "dayStart": "2026-04-23T22:00:00.000Z",
+      "nextDayStart": "2026-04-24T21:00:00.000Z"
+    },
+    {
+      "timeZone": "America/Santiago",
+      "date": "2026-09-06",
+      "dayStart": "2026-09-06T04:00:00.000Z",
+      "nextDayStart": "2026-09-07T03:00:00.000Z"
+    },
+    {
+      "timeZone": "Asia/Beirut",
+      "date": "2026-03-29",
+      "dayStart": "2026-03-28T22:00:00.000Z",
+      "nextDayStart": "2026-03-29T21:00:00.000Z"
+    },
+    {
+      "timeZone": "America/Havana",
+      "date": "2026-03-08",
+      "dayStart": "2026-03-08T05:00:00.000Z",
+      "nextDayStart": "2026-03-09T04:00:00.000Z"
+    },
+    {
+      "timeZone": "Atlantic/Azores",
+      "date": "2026-03-29",
+      "dayStart": "2026-03-29T01:00:00.000Z",
+      "nextDayStart": "2026-03-30T00:00:00.000Z"
+    }
+  ],
   "scenarios": [
     {
       "name": "two currencies and three kinds of pay period",

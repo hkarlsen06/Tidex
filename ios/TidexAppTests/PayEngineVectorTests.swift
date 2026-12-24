@@ -34,6 +34,28 @@ final class PayEngineVectorTests: XCTestCase {
     XCTAssertEqual(PayLimits.dailyOvertimeHours, limits.dailyOvertimeHours)
   }
 
+  /// Overtime counts hours per local day. The rows are days whose midnight the clocks skip, in
+  /// zones a test can't move the pay code to, so this checks the calendar the pay code counts on.
+  func testLocalDaysStartWhereTheSharedEngineStartsThem() throws {
+    let instants = ISO8601DateFormatter()
+    instants.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    for row in try loadVectors().calendar {
+      let label = "\(row.timeZone) \(row.date)"
+      let zone = try XCTUnwrap(TimeZone(identifier: row.timeZone), label)
+      // SharingComputeCore reads a shift's date with a formatter like this one.
+      let dates = DateFormatter()
+      dates.dateFormat = "yyyy-MM-dd"
+      dates.calendar = Calendar(identifier: .gregorian)
+      dates.locale = Locale(identifier: "en_US_POSIX")
+      dates.timeZone = zone
+      let date = try XCTUnwrap(dates.date(from: row.date), label)
+      let calendar = PayrollDayCalendar(timeZone: zone)
+      XCTAssertEqual(calendar.dayStart(for: date), instants.date(from: row.dayStart), label)
+      XCTAssertEqual(
+        calendar.dayStart(for: date, addingDays: 1), instants.date(from: row.nextDayStart), label)
+    }
+  }
+
   func testShiftsArePricedAsTheSharedEngineDoes() throws {
     for scenario in try loadVectors().scenarios {
       let app = try PayEngineAppRows(scenario)

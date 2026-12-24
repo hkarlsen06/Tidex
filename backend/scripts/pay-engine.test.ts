@@ -287,6 +287,32 @@ describe("clock and calendar", () => {
     expect(shifts.get("night")!.computed.paidHours).toBe(6);
   });
 
+  // Cairo's clocks go from 00:00 to 01:00 on Friday 24 April 2026, so Friday starts at 01:00 and
+  // the night shift's minutes run an hour late. Its last 7.5 hours are Saturday's, and Saturday
+  // reaches 9 hours 90 minutes into the second shift.
+  test("the day after a skipped midnight starts at 00:00", () => {
+    const shifts = priced(
+      input({
+        snapshots: [
+          snapshot("pay", "work", {
+            hourly_wage: 250,
+            overtime: { ...overtime, weeklyThresholdHours: 40, dailyThresholdHours: 9 },
+          }),
+        ],
+        shifts: [
+          shift("friday-night", "work", "2026-04-24", "22:30", "06:30"),
+          shift("saturday", "work", "2026-04-25", "08:17", "17:20"),
+        ],
+      }),
+      2026,
+      4,
+      "Africa/Cairo",
+    );
+    expect(shifts.get("friday-night")!.computed.overtimeMinutes).toBe(0);
+    expect(shifts.get("saturday")!.computed.overtimeMinutes).toBe(453);
+    expect(shifts.get("saturday")!.computed.gross).toBe(3206.25);
+  });
+
   test("a shift is earned once it has ended in the user's zone", () => {
     const payroll = input({
       snapshots: [snapshot("pay", "work")],

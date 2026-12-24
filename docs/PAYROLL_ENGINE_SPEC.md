@@ -1,7 +1,7 @@
 # Tidex Payroll Engine Specification
 
-> **Version:** 3.6
-> **Last Updated:** 2026-12-04
+> **Version:** 3.7
+> **Last Updated:** 2026-12-24
 > **Source of Truth:** The app's payroll code (`ios/Shared/SharingComputeCore.swift` and `ios/TidexApp/Services/Payroll`). `backend/convex/lib/shared/payroll` is its TypeScript port, held to the app by `ios/TidexAppTests/Fixtures/PayEngineVectors.json`.
 > **Purpose:** Enable re-implementation in any language (Swift, Kotlin, Go, etc.) with identical results
 
@@ -1233,6 +1233,8 @@ Implemented in `SharingComputeCore` and in `applyWeeklyOvertime` in `backend/con
 - `overtimeMinutes` is the shift's overtime and `preOvertimeGross` its gross before overtime.
 
 Period times become instants by adding their minutes to local midnight of the shift date. On the days the clocks change, that puts every time after the change an hour off the wall clock, for the week split and for rule matching. The TypeScript port does the same in the time zone it is given.
+
+A local day runs from its first instant to the first instant of the next day. Where the clocks skip midnight, as in Cairo and Santiago, the day starts at 01:00 and the day after it still starts at 00:00. The app used to start that next day at 01:00 too, so its first hour counted toward the day before. `PayrollDayCalendar` in `SharingComputeCore.swift` now gives the same day starts as `zonedCalendar` in `dates.ts`, and `PayEngineVectors.json` holds such days in its `calendar` rows.
 
 ---
 

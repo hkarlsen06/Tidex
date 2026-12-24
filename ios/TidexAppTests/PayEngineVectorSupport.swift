@@ -136,9 +136,18 @@ struct PayEngineVectors: Decodable {
     let dailyOvertimeHours: PayLimits.Range
   }
 
+  /// Where the shared engine starts a local day, as UTC timestamps.
+  struct CalendarDay: Decodable {
+    let timeZone: String
+    let date: String
+    let dayStart: String
+    let nextDayStart: String
+  }
+
   let timeZone: String
   let now: String
   let limits: Limits
+  let calendar: [CalendarDay]
   let scenarios: [PayEngineScenario]
 }
 
