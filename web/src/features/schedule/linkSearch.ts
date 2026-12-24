@@ -5,7 +5,18 @@ import type { AddMode } from "@/features/add/model";
 
 // What a push or `tidex://` link puts in a route's search.
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * A day that exists, in a year the calendars can draw. A link is typed by anyone, and a date such as
+ * 2026-13-45 or 9999-12-31 has the shape of one but throws in the date math of the screen it opens.
+ */
+export function isRealDate(value: unknown): value is string {
+  const [, year, month, day] = (typeof value === "string" && ISO_DATE.exec(value)) || [];
+  if (!year || Number(year) < 1970 || Number(year) > 2199) return false;
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  return date.toISOString().slice(0, 10) === value;
+}
 
 /** A search value that holds a list: `a,b,c` as the push payload writes it, or the router's own array. */
 function list(value: unknown): string[] {
@@ -14,7 +25,7 @@ function list(value: unknown): string[] {
 }
 
 /** The dates (YYYY-MM-DD, sorted) a link names; anything that isn't a date is dropped. */
-export const linkDates = (value: unknown) => [...new Set(list(value).filter((d) => ISO_DATE.test(d)))].sort();
+export const linkDates = (value: unknown) => [...new Set(list(value).filter(isRealDate))].sort();
 
 export type ScheduleLink = { dates?: string[]; shiftIds?: string[]; action?: "highlight" };
 

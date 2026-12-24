@@ -11,6 +11,11 @@ describe("push links", () => {
     expect(linkDates(["2026-01-03", 5, "2026-01-02"])).toEqual(["2026-01-02", "2026-01-03"]);
   });
 
+  test("a date that doesn't exist, or that no calendar can draw, is dropped", () => {
+    expect(linkDates("2026-13-45,2026-02-30,9999-12-31,0000-00-00,2026-02-28")).toEqual(["2026-02-28"]);
+    expect(parseAddSearch({ date: "2026-13-45" })).toEqual({});
+  });
+
   test("a link with nothing usable opens plain Schedule", () => {
     expect(parseScheduleSearch({ dates: "soon", shiftIds: "", action: "open" })).toEqual({});
   });

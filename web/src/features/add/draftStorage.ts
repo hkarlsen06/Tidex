@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isRealDate } from "@/features/schedule/linkSearch";
 import { type AddDraft, emptyDraft, hasContent } from "./model";
 
 // Zod probes for eval before its first parse, and the CSP's refusal shows as a violation in the console.
@@ -10,7 +11,7 @@ export const DRAFT_SAVE_DELAY_MS = 500;
 // One slot per user, so an admin's own draft survives what they do in an impersonated account.
 const key = (userId: string) => `tidex.addShiftDraft.${userId}`;
 
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const date = z.string().refine(isRealDate);
 const time = z.string().regex(/^\d{2}:\d{2}$/);
 const endCondition = z.union([
   z.null(),
