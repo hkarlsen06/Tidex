@@ -262,7 +262,7 @@ extension DashboardViewModel {
     }
   }
 
-  func updateShiftPause(_ editResult: ShiftPauseEditResult) async {  // swiftlint:disable:this cyclomatic_complexity explicit_acl function_body_length line_length type_contents_order
+  func updateShiftPause(_ editResult: ShiftPauseEditResult) async throws {  // swiftlint:disable:this cyclomatic_complexity explicit_acl function_body_length line_length type_contents_order
     guard !isUpdatingShift else { return }  // swiftlint:disable:this conditional_returns_on_newline
 
     isUpdatingShift = true
@@ -319,6 +319,7 @@ extension DashboardViewModel {
     } catch {
       dashboardViewModelLogger.error(
         "❌ Failed to update shift pause windows: \(error.localizedDescription)")
+      throw error
     }
   }
 

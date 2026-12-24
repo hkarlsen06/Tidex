@@ -433,6 +433,15 @@ internal struct ShiftsView: View {  // swiftlint:disable:this type_body_length
     }
   }
 
+  /// The sheet is closed by the time these saves finish, so a failure is told in an alert.
+  private func reportingFailure(_ save: () async throws -> Void) async {
+    do {
+      try await save()
+    } catch {
+      operationErrorMessage = ErrorTranslations.translate(error)
+    }
+  }
+
   private func close(
     _ selection: Binding<ShiftWithComputations?>, then action: PendingScheduleSheetAction
   ) {
@@ -459,7 +468,7 @@ internal struct ShiftsView: View {  // swiftlint:disable:this type_body_length
       onUpdatePause: { pauseResult in
         selection.wrappedValue = nil
         Task {
-          await viewModel.updateShiftPause(pauseResult)
+          await reportingFailure { try await viewModel.updateShiftPause(pauseResult) }
         }
       },
       onEditRecurring: { recurringId in
@@ -740,14 +749,14 @@ internal struct ShiftsView: View {  // swiftlint:disable:this type_body_length
             onSave: { editResult in
               recurringShiftToEdit = nil
               Task {
-                await viewModel.updateRecurringShift(editResult)
+                await reportingFailure { try await viewModel.updateRecurringShift(editResult) }
               }
             },
             onDelete: {
               let recurringId = recurring.id
               recurringShiftToEdit = nil
               Task {
-                await viewModel.deleteRecurringShift(recurringId)
+                await reportingFailure { try await viewModel.deleteRecurringShift(recurringId) }
               }
             }
           )

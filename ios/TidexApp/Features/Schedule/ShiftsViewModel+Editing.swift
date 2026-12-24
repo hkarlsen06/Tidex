@@ -10,7 +10,7 @@ extension ShiftsViewModel {
 
   /// Update a recurring shift pattern
   /// - Parameter editResult: The result from the recurring shift edit form
-  func updateRecurringShift(_ editResult: RecurringShiftEditResult) async {
+  func updateRecurringShift(_ editResult: RecurringShiftEditResult) async throws {
     // Prevent duplicate taps
     guard !isUpdatingRecurring else {
       return
@@ -44,6 +44,8 @@ extension ShiftsViewModel {
 
     } catch {
       kScheduleLogger.error("❌ Failed to update recurring shift: \(error.localizedDescription)")
+      isUpdatingRecurring = false
+      throw error
     }
 
     isUpdatingRecurring = false
@@ -75,7 +77,7 @@ extension ShiftsViewModel {
 
   /// Delete a recurring shift pattern
   /// - Parameter recurringId: The ID of the recurring shift to delete
-  func deleteRecurringShift(_ recurringId: String) async {
+  func deleteRecurringShift(_ recurringId: String) async throws {
     // Prevent duplicate taps
     guard !isDeletingRecurring else {
       return
@@ -101,6 +103,8 @@ extension ShiftsViewModel {
 
     } catch {
       kScheduleLogger.error("❌ Failed to delete recurring shift: \(error.localizedDescription)")
+      isDeletingRecurring = false
+      throw error
     }
 
     isDeletingRecurring = false
@@ -354,7 +358,7 @@ extension ShiftsViewModel {
     )
   }
 
-  func updateShiftPause(_ editResult: ShiftPauseEditResult) async {
+  func updateShiftPause(_ editResult: ShiftPauseEditResult) async throws {
     guard !isUpdatingShift else {
       return
     }
@@ -411,6 +415,7 @@ extension ShiftsViewModel {
       notifyShiftsDidChange(context: changeContext)
     } catch {
       kScheduleLogger.error("❌ Failed to update shift pause windows: \(error.localizedDescription)")
+      throw error
     }
   }
 

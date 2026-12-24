@@ -81,7 +81,12 @@ struct DashboardView: View {  // swiftlint:disable:this explicit_acl explicit_to
       onUpdatePause: { pauseResult in
         selectedShift = nil
         Task {
-          await viewModel.updateShiftPause(pauseResult)
+          // The sheet is closed by now, so a failed save is told in the alert.
+          do {
+            try await viewModel.updateShiftPause(pauseResult)
+          } catch {
+            operationErrorMessage = ErrorTranslations.translate(error)
+          }
         }
       },
       onEditRecurring: { recurringId in
