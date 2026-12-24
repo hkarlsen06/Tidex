@@ -813,7 +813,8 @@ export default defineSchema({
     .index("by_uuid", ["id"])
     .index("by_status_due_at", ["status", "due_at"])
     .index("by_idempotency_key", ["idempotency_key"])
-    .index("by_recipient_type_thread", ["recipient_id", "notification_type", "thread_id"])
+    .index("by_recipient_type_thread", ["recipient_id", "notification_type", "thread_id", "status", "created_at"])
+    .index("by_recipient_message", ["recipient_id", "data_payload.message_id"])
     .index("by_owner_type_status", ["owner_id", "notification_type", "status"])
     .index("by_broadcast", ["broadcast_id"]),
 

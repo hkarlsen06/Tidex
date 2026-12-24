@@ -129,6 +129,29 @@ export function threadMessageFields(
   };
 }
 
+/**
+ * One recipient's pushes of a type in a thread with one status, optionally only those created
+ * since a time. Sent rows stay for over a month, so never read a thread's rows without a status.
+ */
+const threadPushes = (
+  ctx: MutationCtx,
+  recipientId: string,
+  type: "thread_message" | "thread_typing",
+  threadId: string,
+  status: Doc<"notifications_outbox">["status"],
+  createdSince = "",
+) =>
+  ctx.db
+    .query("notifications_outbox")
+    .withIndex("by_recipient_type_thread", (q) =>
+      q
+        .eq("recipient_id", recipientId)
+        .eq("notification_type", type)
+        .eq("thread_id", threadId)
+        .eq("status", status)
+        .gte("created_at", createdSince),
+    );
+
 /** queue_thread_message_notification, run after `send` has bumped the unread counts. */
 export async function queueThreadMessage(
   ctx: MutationCtx,
@@ -160,40 +183,29 @@ export async function queueThreadMessage(
             .withIndex("by_thread_user", (q) => q.eq("thread_id", message.thread_id).eq("user_id", m.user_id))
             .unique();
       if (state?.muted) return;
-      const [recipientUser, typingRows, pendingRows] = await Promise.all([
+      const [recipientUser, pendingTyping, sendingTyping, pendingRows] = await Promise.all([
         userByUuid(ctx, m.user_id),
-        ctx.db
-          .query("notifications_outbox")
-          .withIndex("by_recipient_type_thread", (q) =>
-            q.eq("recipient_id", m.user_id).eq("notification_type", "thread_typing").eq("thread_id", message.thread_id),
-          )
-          .collect(),
-        ctx.db
-          .query("notifications_outbox")
-          .withIndex("by_recipient_type_thread", (q) =>
-            q.eq("recipient_id", m.user_id).eq("notification_type", "thread_message").eq("thread_id", message.thread_id),
-          )
-          .collect(),
+        threadPushes(ctx, m.user_id, "thread_typing", message.thread_id, "pending").collect(),
+        threadPushes(ctx, m.user_id, "thread_typing", message.thread_id, "sending").collect(),
+        threadPushes(ctx, m.user_id, "thread_message", message.thread_id, "pending").collect(),
       ]);
       const no = isNorwegian(recipientUser?.locale);
 
       // A real message replaces a pending typing push.
       await Promise.all(
-        typingRows
-          .filter((typing) => typing.status === "pending" || typing.status === "sending")
-          .map((typing) =>
-            ctx.db.patch(typing._id, {
-              status: "skipped",
-              error_message: "Superseded by a real thread message",
-              processed_at: now,
-              updated_at: now,
-            }),
-          ),
+        [...pendingTyping, ...sendingTyping].map((typing) =>
+          ctx.db.patch(typing._id, {
+            status: "skipped",
+            error_message: "Superseded by a real thread message",
+            processed_at: now,
+            updated_at: now,
+          }),
+        ),
       );
 
       const fields = threadMessageFields(message, threadKind, from, state?.unread_count ?? 0, no);
       // Only fresh pushes can be combined. Retries may target a subset of devices.
-      const pending = pendingRows.filter((n) => n.status === "pending" && n.attempts === 0 && !n.retry_destinations);
+      const pending = pendingRows.filter((n) => n.attempts === 0 && !n.retry_destinations);
       if (pending.length > 0) {
         await Promise.all(pending.map((n) => ctx.db.patch(n._id, { ...fields, due_at: now, updated_at: now })));
         await scheduleSender(ctx, now);
@@ -223,13 +235,12 @@ export async function queueMessageWithdrawal(ctx: MutationCtx, message: Doc<"mes
       const announced = (
         await ctx.db
           .query("notifications_outbox")
-          .withIndex("by_recipient_type_thread", (q) =>
-            q.eq("recipient_id", recipientId).eq("notification_type", "thread_message").eq("thread_id", message.thread_id),
-          )
+          .withIndex("by_recipient_message", (q) => q.eq("recipient_id", recipientId).eq("data_payload.message_id", message.id))
           .collect()
       ).filter(
         (n) =>
-          (n.data_payload as Record<string, unknown> | undefined)?.message_id === message.id &&
+          n.notification_type === "thread_message" &&
+          n.thread_id === message.thread_id &&
           (n.status === "sent" || n.status === "sending" || (n.status === "pending" && n.attempts > 0)),
       );
       if (announced.length === 0) return;
@@ -332,20 +343,14 @@ export async function queueTyping(ctx: MutationCtx, threadId: string, senderId: 
   if (state?.muted) return false;
   if (state?.last_read_at !== undefined && Date.parse(state.last_read_at) >= now - 30_000) return false;
   if ((state?.unread_count ?? 0) > 0) return false;
-  const recent = (
-    await ctx.db
-      .query("notifications_outbox")
-      .withIndex("by_recipient_type_thread", (q) =>
-        q.eq("recipient_id", recipient.user_id).eq("notification_type", "thread_typing").eq("thread_id", threadId),
-      )
-      .collect()
-  ).some(
-    (n) =>
-      n.status === "pending" ||
-      n.status === "sending" ||
-      ((n.status === "sent" || n.status === "skipped") && Date.parse(n.created_at) >= now - 120_000),
-  );
-  if (recent) return false;
+  const since = new Date(now - 120_000).toISOString();
+  const recent = await Promise.all([
+    threadPushes(ctx, recipient.user_id, "thread_typing", threadId, "pending").first(),
+    threadPushes(ctx, recipient.user_id, "thread_typing", threadId, "sending").first(),
+    threadPushes(ctx, recipient.user_id, "thread_typing", threadId, "sent", since).first(),
+    threadPushes(ctx, recipient.user_id, "thread_typing", threadId, "skipped", since).first(),
+  ]);
+  if (recent.some((n) => n !== null)) return false;
   const from = await sender(ctx, senderId);
   const no = isNorwegian((await userByUuid(ctx, recipient.user_id))?.locale);
   await enqueue(ctx, {
