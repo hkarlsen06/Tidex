@@ -344,32 +344,34 @@ export const begin = internalMutation({
       .withIndex("by_user", (q) => q.eq("user_id", user_id))
       .unique();
     if (job === null) {
-      await ctx.db.insert("account_deletions", { user_id, clerk_user_ids, created_at: new Date().toISOString() });
-      return { user_id, first: true };
+      const now = new Date().toISOString();
+      await ctx.db.insert("account_deletions", { user_id, clerk_user_ids, created_at: now });
+      // Written with the job, so a deletion whose first batch fails and resumes later is audited too.
+      await ctx.db.insert("admin_audit_log", {
+        id: crypto.randomUUID(),
+        admin_id: user_id,
+        admin_email: viewer.user.email ?? "unknown",
+        action: "user_deleted_self",
+        target_user_id: user_id,
+        target_email: viewer.user.email ?? "unknown",
+        metadata: { deletion_type: "self_service", deleted_at: now },
+        created_at: now,
+      });
+      return { user_id };
     }
     await ctx.db.patch(job._id, { clerk_user_ids: [...new Set([...job.clerk_user_ids, ...clerk_user_ids])] });
-    return { user_id, first: false };
+    return { user_id };
   },
 });
 
 /** One batch of deletion. Returns true when only the users row was left and is gone. */
 export const step = internalMutation({
-  args: { user_id: v.string(), first: v.boolean() },
-  handler: async (ctx, { user_id, first }) => {
+  // `first` once told this to write the audit row, which `begin` now writes. A run that
+  // started before that still sends it.
+  args: { user_id: v.string(), first: v.optional(v.boolean()) },
+  handler: async (ctx, { user_id }) => {
     const user = await userByUuid(ctx, user_id);
     if (user === null) return true;
-    if (first) {
-      await ctx.db.insert("admin_audit_log", {
-        id: crypto.randomUUID(),
-        admin_id: user.id,
-        admin_email: user.email ?? "unknown",
-        action: "user_deleted_self",
-        target_user_id: user.id,
-        target_email: user.email ?? "unknown",
-        metadata: { deletion_type: "self_service", deleted_at: new Date().toISOString() },
-        created_at: new Date().toISOString(),
-      });
-    }
     let budget = BATCH;
     for (const run of steps) {
       budget -= await run(ctx, user, budget);
@@ -406,10 +408,10 @@ export const clerkDeleted = internalMutation({
 
 /** Deletes the Convex data, then the Clerk users. Safe to run again after a failure. */
 export const process = internalAction({
-  args: { user_id: v.string(), first: v.boolean() },
-  handler: async (ctx, { user_id, first }) => {
-    let firstStep = first;
-    while (!(await ctx.runMutation(internal.account.step, { user_id, first: firstStep }))) firstStep = false;
+  // `first` is unused, as in `step`. A run scheduled before that still sends it.
+  args: { user_id: v.string(), first: v.optional(v.boolean()) },
+  handler: async (ctx, { user_id }) => {
+    while (!(await ctx.runMutation(internal.account.step, { user_id })));
     const pending = await ctx.runQuery(internal.account.job, { user_id });
     for (const clerkUserId of pending?.clerk_user_ids ?? []) {
       await deleteClerkUser(clerkUserId);
@@ -424,7 +426,7 @@ export const resume = internalMutation({
   handler: async (ctx) => {
     const stale = new Date(Date.now() - 10 * 60_000).toISOString();
     for (const job of await ctx.db.query("account_deletions").collect()) {
-      if (job.created_at < stale) await ctx.scheduler.runAfter(0, internal.account.process, { user_id: job.user_id, first: false });
+      if (job.created_at < stale) await ctx.scheduler.runAfter(0, internal.account.process, { user_id: job.user_id });
     }
   },
 });
@@ -434,7 +436,7 @@ export const deleteAccount = action({
   handler: async (ctx): Promise<{ success: boolean; error?: string }> => {
     const target = await ctx.runMutation(internal.account.begin, {});
     if ("error" in target) throw new ConvexError({ code: "forbidden", message: target.error });
-    await ctx.runAction(internal.account.process, { user_id: target.user_id, first: target.first });
+    await ctx.runAction(internal.account.process, { user_id: target.user_id });
     return { success: true };
   },
 });

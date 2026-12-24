@@ -50,3 +50,28 @@ test("a signed-out deletion request cannot start a job", async () => {
   await expect(t.action(api.account.deleteAccount, {})).rejects.toThrow(/forbidden/);
   expect(await job()).toBeNull();
 });
+
+test("a deletion that stops before its first batch and resumes later is audited once", async () => {
+  const { t, user_id, owner } = await fixture();
+  const audited = () => t.run(async (ctx) =>
+    (await ctx.db.query("admin_audit_log").collect()).filter((row) => row.action === "user_deleted_self" && row.target_user_id === user_id).length);
+  const realFetch = globalThis.fetch;
+  const savedKey = process.env.CLERK_SECRET_KEY;
+  process.env.CLERK_SECRET_KEY = "test";
+  globalThis.fetch = (async () => Response.json({ deleted: true })) as unknown as typeof fetch;
+  try {
+    // The app's request dies after the job is saved. A second tap finds the job already there.
+    await owner.mutation(internal.account.begin, {});
+    await owner.mutation(internal.account.begin, {});
+    expect(await audited()).toBe(1);
+
+    // crons.ts resumes the stalled job without the person.
+    await t.action(internal.account.process, { user_id });
+    expect(await t.run((ctx) => ctx.db.query("users").collect())).toEqual([]);
+    expect(await audited()).toBe(1);
+  } finally {
+    globalThis.fetch = realFetch;
+    if (savedKey === undefined) delete process.env.CLERK_SECRET_KEY;
+    else process.env.CLERK_SECRET_KEY = savedKey;
+  }
+});
