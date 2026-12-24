@@ -107,6 +107,9 @@ export function ShiftDetailsSheet({
     const supplements = next.supplements.kind === "changed" ? next.supplements.value : undefined;
     const noteOnly = !draftChanged({ ...next, noteEdited: false, supplements: { kind: "unchanged" } }) && next.supplements.kind === "unchanged";
 
+    // A second save while the first is on its way would resend the occurrence's row id, and the server
+    // answers that it already has that row without taking the new values.
+    if (saving) return;
     setSaving(true);
     const ok = await writes.editShift(
       row,
@@ -285,6 +288,7 @@ export function ShiftDetailsSheet({
           }
           value={deductedMinutes > 0 ? `${deductedMinutes} ${t("common.min.short")}` : undefined}
           onClick={() => setPanel("pauses")}
+          disabled={saving}
           chevron
         />
         <ListRow
@@ -292,6 +296,7 @@ export function ShiftDetailsSheet({
           iconClassName="text-text-2"
           title={t("settings.pay.editor.supplementsTitle")}
           onClick={() => setPanel("supplements")}
+          disabled={saving}
           chevron
         />
         {shown.jobId && (
