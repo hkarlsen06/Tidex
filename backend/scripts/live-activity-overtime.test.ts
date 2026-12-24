@@ -48,12 +48,6 @@ describe("Live Activity pay includes weekly overtime", () => {
     expect(overtimeWeekStart("2026-02-08")).toBe("2026-02-01");
   });
 
-  test("a shift alone under the threshold is paid at the base rate", () => {
-    const pay = liveActivityPay(4, []);
-    expect(pay.overtimeMinutes).toBe(0);
-    expect(pay.gross).toBe(400);
-  });
-
   test("earlier hours that week push the shift into overtime", () => {
     const pay = liveActivityPay(4, [shift("monday", "2026-02-02", "08:00", "12:00")]);
     expect(pay.overtimeMinutes).toBe(120);

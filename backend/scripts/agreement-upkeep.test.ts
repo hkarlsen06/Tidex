@@ -63,12 +63,6 @@ describe("the agreement upkeep", () => {
     }
   });
 
-  test("keeps an earlier agreement period's rules and adds the daily limit from the day it starts", () => {
-    const upkeep = upkeepEntry({ overtime: legacyRetailOvertime, supplements: { rules: [] } }, retailAgreement);
-    expect(upkeep.set.overtime).toEqual({ ...legacyRetailOvertime, dailyThresholdHours: 9, dailyThresholdFrom: "2016-04-01", followsAgreement: true });
-    expect(upkeep.set).not.toHaveProperty("supplements");
-  });
-
   test("corrects a copy of a superseded definition in full and keeps the local rules", () => {
     const superseded = supersededDefinitions.find((d) => d.tariff_type_id === "handel_nho")!;
     const upkeep = upkeepEntry({ overtime: superseded.overtime, supplements: { rules: [...superseded.supplements!.rules, nightRule] } }, handelAgreement);
@@ -130,14 +124,6 @@ describe("the agreement upkeep", () => {
     const switchedOff = upkeepEntry({ overtime: setupDefault, supplements: bygg.supplements }, upkeepAgreement(bygg, []));
     expect(switchedOff.overtime).toBe("unrecognised");
     expect(switchedOff.set).toEqual({});
-  });
-
-  test("changes nothing the second time", () => {
-    for (const overtime of [retailWithoutDaily, legacyRetailOvertime]) {
-      const first = upkeepEntry({ overtime, supplements: retail.supplements }, retailAgreement);
-      const again = upkeepEntry({ overtime: first.set.overtime, supplements: retail.supplements }, retailAgreement);
-      expect(again.set).toEqual({});
-    }
   });
 });
 

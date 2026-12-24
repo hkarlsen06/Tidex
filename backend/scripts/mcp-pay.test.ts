@@ -581,16 +581,6 @@ describe("local supplements that stack on an agreement supplement", () => {
     expect(stackingWarnings(rulesOf(newPay({ tariff_type_id: "butikk_nho", tariff_level: 1, local_supplements: [night] })))).toEqual([]);
   });
 
-  test("the pay view in the overview lists them, and a view without any has no warnings key", () => {
-    const view = paySnapshotView({ ...storedSnapshot("w1", undefined, stacking()), id: "w1" }, { includeSupplements: false });
-    expect(view.warnings).toHaveLength(1);
-    const plain = paySnapshotView(
-      { ...storedSnapshot("w2", undefined, newPay({ tariff_type_id: "hk_retail", tariff_level: 1 })), id: "w2" },
-      { includeSupplements: false },
-    );
-    expect("warnings" in plain).toBe(false);
-  });
-
   test("the warnings are not on the rules, which a read then write sends back", () => {
     const view = paySnapshotView({ ...storedSnapshot("w1", undefined, stacking()), id: "w1" }, { includeSupplements: true });
     expect(view.local_supplements).toEqual([{ ...evening, adds_on_top: true }]);

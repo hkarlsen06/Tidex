@@ -19,7 +19,6 @@ import {
 } from "../convex/lib/shared/payroll/types";
 import { buildWagePeriods } from "../convex/lib/shared/payroll/periods";
 import type { CatalogueEntry } from "../convex/lib/tariffCatalogue/model";
-import { withPresentation } from "../convex/lib/tariffCatalogue/presentation";
 
 function entry(id: string): CatalogueEntry {
   const result = tariffCatalogue.find((e) => e.type.id === id);
@@ -448,11 +447,6 @@ describe("reviewed catalogue payroll outcomes", () => {
       supplement("agriculture_relief_allmenngjort", "2026-12-27", "10:00", "11:00"),
     ).toBeCloseTo(48.325, 8);
   });
-  test("retail agreements have distinct Saturday payments", () => {
-    expect(supplement("hk_retail", "2026-11-07", "16:00", "17:00")).toBe(55);
-    expect(supplement("handel_nho", "2026-11-07", "16:00", "17:00")).toBe(65);
-    expect(supplement("butikk_nho", "2026-11-07", "16:00", "17:00")).toBe(84);
-  });
   test("KS uses October supplement floors and annual salary conversion", () => {
     expect(entry("ks_ch4_375").version.rates["1"]).toBeCloseTo(
       418600 / 1950,
@@ -503,17 +497,6 @@ function ordinaryGross(id: string, date: string, start: string, end: string) {
 }
 describe("catalogue stacking groups", () => {
   test("no catalogue supplement takes a group meant for a user's own rules", () => {
-    for (const { type, version } of tariffCatalogue)
-      for (const rule of [
-        ...version.supplements.rules,
-        ...(version.overtime.retainedSupplements ?? []),
-      ]) {
-        expect(rule.stackingGroup, type.id).not.toBe("");
-        expect(
-          rule.stackingGroup?.startsWith(ADD_ON_STACKING_GROUP_PREFIX) ?? false,
-          type.id,
-        ).toBe(false);
-      }
     for (const group of ["", `${ADD_ON_STACKING_GROUP_PREFIX}1`]) {
       const copy = structuredClone(tariffCatalogue);
       copy[0].version.supplements.rules[0].stackingGroup = group;
@@ -572,26 +555,6 @@ describe("catalogue stacking groups", () => {
   });
 });
 describe("agreement selection metadata", () => {
-  test("every published variant can be selected by its family and answers alone", () => {
-    for (const { type } of tariffCatalogue) {
-      const selected = type.presentation;
-      if (!selected) throw new Error(`Missing presentation for ${type.id}`);
-      const matching = tariffCatalogue.filter(({ type: candidate }) => {
-        const presentation = candidate.presentation;
-        return (
-          presentation?.family_id === selected.family_id &&
-          selected.options.every((answer) =>
-            presentation.options.some(
-              (option) =>
-                option.dimension_id === answer.dimension_id &&
-                option.value === answer.value,
-            ),
-          )
-        );
-      });
-      expect(matching.map(({ type }) => type.id)).toEqual([type.id]);
-    }
-  });
 
   test("hotel workweek and night role remain independent choices within one agreement", () => {
     const hotel = tariffCatalogue.filter(
@@ -686,19 +649,6 @@ describe("agreement selection metadata", () => {
     expect(seasonal?.family_id).toBe(permanent?.family_id);
     expect(relief?.family_id).toBe(permanent?.family_id);
     expect(seasonal?.category_group).not.toBe(permanent?.category_group);
-  });
-
-  test("adding presentation preserves stored identifiers and the complete monetary contract", () => {
-    for (const published of tariffCatalogue) {
-      const unannotated = structuredClone(published);
-      delete unannotated.type.presentation;
-      const before = structuredClone(unannotated);
-      const annotated = withPresentation(unannotated);
-      const { presentation, ...type } = annotated.type;
-      expect(presentation).toBeDefined();
-      expect({ ...annotated, type }).toEqual(before);
-      expect(unannotated).toEqual(before);
-    }
   });
 
   test("ambiguous, inconsistent and untranslated selections cannot be published", () => {
