@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
-import { type ActionCtx, internalAction, internalMutation, internalQuery } from "./_generated/server";
+import { type ActionCtx, internalAction, internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
 import {
   buildLiveActivityEndPayload,
   buildLiveActivityHeaders,
@@ -18,7 +18,7 @@ import {
   zonedShiftRange,
 } from "./lib/shared/liveActivityScheduling";
 import { userByUuid } from "./lib/auth";
-import { isOpenDelivery } from "./lib/liveActivityDelivery";
+import { isOpenDelivery, OPEN_DELIVERY_STATUSES } from "./lib/liveActivityDelivery";
 import { forgetDeadToken } from "./lib/pushDevices";
 import { computeLiveActivityShift, overtimeWeekStart } from "./lib/shared/liveActivityPay";
 import { type JobPayMeta, shiftPayoutTax } from "./lib/mcp/earnings";
@@ -171,10 +171,32 @@ const fallbackEndPresentation = (shiftId: string, now: Date): LiveActivityPresen
 
 // ---------- Inputs and state changes ----------
 
+/** Each device's open delivery. A device with several gets the one with the lowest shift id, then the oldest. */
+async function openDeliveriesByDevice(ctx: QueryCtx) {
+  const byDevice = new Map<string, Doc<"live_activity_deliveries">>();
+  for (const status of OPEN_DELIVERY_STATUSES) {
+    const rows = ctx.db.query("live_activity_deliveries").withIndex("by_status_updated_at", (q) => q.eq("status", status));
+    for await (const row of rows) {
+      const best = byDevice.get(row.push_device_id);
+      if (
+        best === undefined ||
+        row.shift_id < best.shift_id ||
+        (row.shift_id === best.shift_id && row._creationTime < best._creationTime)
+      ) {
+        byDevice.set(row.push_device_id, row);
+      }
+    }
+  }
+  return byDevice;
+}
+
 /**
  * One page of the iOS devices that can start an activity or have one open, with their owners'
  * shifts. Each device takes several reads, and Convex allows 4096 in one function, so reading
  * every device at once would stop Live Activities for everyone as Tidex grows.
+ *
+ * `people` leaves out anyone with nothing to start or end now. Another page may hold the same
+ * person in full, for another of their devices, so never add an empty entry for them here.
  */
 export const inputs = internalQuery({
   args: { cursor: v.union(v.string(), v.null()) },
@@ -183,18 +205,20 @@ export const inputs = internalQuery({
     // Shifts from the start of the overtime week count toward the current shift's pay.
     const from = overtimeWeekStart(isoDateOffset(now, -2));
     const to = isoDateOffset(now, 2);
+    // The dates a shift running now can have. The local date is UTC's or a day either side, and
+    // an overnight shift has the local date before that.
+    const nearFrom = isoDateOffset(now, -2);
+    const nearTo = isoDateOffset(now, 1);
+    const openByDevice = await openDeliveriesByDevice(ctx);
+    // Whether each owner to look up has an open delivery on a device of this page.
+    const owners = new Map<string, boolean>();
     const people = new Map<string, unknown>();
     const banned = new Map<string, boolean>();
     const devices = [];
     const page = await ctx.db.query("push_devices").paginate({ cursor, numItems: DEVICES_PER_PAGE });
     for (const d of page.page) {
       if (d.platform !== "ios") continue;
-      const open = (
-        await ctx.db
-          .query("live_activity_deliveries")
-          .withIndex("by_push_device_shift", (q) => q.eq("push_device_id", d.id))
-          .collect()
-      ).find((x) => isOpenDelivery(x.status));
+      const open = openByDevice.get(d.id);
       if (d.live_activity_push_to_start_token === undefined && open === undefined) continue;
       // A banned user's shifts stay out of the pass, so it starts nothing on their phone and ends what is open.
       if (!banned.has(d.user_id)) banned.set(d.user_id, (await userByUuid(ctx, d.user_id))?.banned_at !== undefined);
@@ -217,38 +241,45 @@ export const inputs = internalQuery({
                 start_sent_at: open.start_sent_at ?? null,
               },
       });
-      if (isBanned || people.has(d.user_id)) continue;
-      const live = <T extends { deleted_at?: string }>(rows: T[]) => rows.filter((r) => r.deleted_at === undefined);
+      if (!isBanned) owners.set(d.user_id, owners.get(d.user_id) === true || open !== undefined);
+    }
+    const live = <T extends { deleted_at?: string }>(rows: T[]) => rows.filter((r) => r.deleted_at === undefined);
+    for (const [userId, hasOpenDelivery] of owners) {
+      const regular = live(
+        await ctx.db
+          .query("user_shifts")
+          .withIndex("by_user_shift_date", (q) => q.eq("user_id", userId).gte("shift_date", from).lte("shift_date", to))
+          .collect(),
+      );
+      const recurring = live(
+        await ctx.db
+          .query("recurring_shifts")
+          .withIndex("by_user_revision", (q) => q.eq("user_id", userId))
+          .collect(),
+      );
+      const shiftNearby =
+        recurring.length > 0 || regular.some((s) => s.shift_date >= nearFrom && s.shift_date <= nearTo);
+      if (!hasOpenDelivery && !shiftNearby) continue;
       const settings = await ctx.db
         .query("user_settings")
-        .withIndex("by_user_revision", (q) => q.eq("user_id", d.user_id))
+        .withIndex("by_user_revision", (q) => q.eq("user_id", userId))
         .unique();
-      people.set(d.user_id, {
+      people.set(userId, {
         currency: settings?.currency,
         payrollDay: settings?.payroll_day,
         halfTaxMonth: settings?.half_tax_month,
         jobs: live(
           await ctx.db
             .query("jobs")
-            .withIndex("by_user_revision", (q) => q.eq("user_id", d.user_id))
+            .withIndex("by_user_revision", (q) => q.eq("user_id", userId))
             .collect(),
         ),
-        regular: live(
-          await ctx.db
-            .query("user_shifts")
-            .withIndex("by_user_shift_date", (q) => q.eq("user_id", d.user_id).gte("shift_date", from).lte("shift_date", to))
-            .collect(),
-        ).map(asRegularShift),
-        recurring: live(
-          await ctx.db
-            .query("recurring_shifts")
-            .withIndex("by_user_revision", (q) => q.eq("user_id", d.user_id))
-            .collect(),
-        ).map(asRecurringShift),
+        regular: regular.map(asRegularShift),
+        recurring: recurring.map(asRecurringShift),
         snapshots: live(
           await ctx.db
             .query("wage_snapshots")
-            .withIndex("by_user_revision", (q) => q.eq("user_id", d.user_id))
+            .withIndex("by_user_revision", (q) => q.eq("user_id", userId))
             .collect(),
         ).map(asSnapshot),
       });

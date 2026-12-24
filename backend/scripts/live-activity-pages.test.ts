@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { exportPKCS8, generateKeyPair } from "jose";
 import { internal } from "../convex/_generated/api";
@@ -14,6 +14,7 @@ const VARS = ["APNS_KEY_ID", "APNS_TEAM_ID", "APNS_PRIVATE_KEY", "APNS_RECIPIENT
 const saved = VARS.map((name) => [name, process.env[name]] as const);
 const realFetch = globalThis.fetch;
 afterEach(() => {
+  setSystemTime();
   globalThis.fetch = realFetch;
   for (const [name, value] of saved) {
     if (value === undefined) delete process.env[name];
@@ -103,4 +104,35 @@ test("a start whose update token never arrived stops blocking the device once it
   expect(await t.action(internal.liveActivities.run, {})).toMatchObject({ started: 0, waitingForUpdateToken: 1 });
   expect(await t.action(internal.liveActivities.run, {})).toMatchObject({ started: 1, waitingForUpdateToken: 1 });
   expect(pushed).toEqual(["token-ended"]);
+});
+
+test("a shift starts its activity in time zones where its date is two days behind or one ahead of UTC's", async () => {
+  const { privateKey } = await generateKeyPair("ES256", { extractable: true });
+  Object.assign(process.env, { APNS_KEY_ID: "key", APNS_TEAM_ID: "team", APNS_PRIVATE_KEY: await exportPKCS8(privateKey), APNS_RECIPIENTS: "all" });
+  const pushed: string[] = [];
+  globalThis.fetch = (async (url: string) => {
+    pushed.push(url.split("/").at(-1)!);
+    return new Response("");
+  }) as unknown as typeof fetch;
+
+  for (const { at, time_zone, shift_date, start_time, end_time } of [
+    // 16:00 on 9 June in Honolulu, in a shift that began the evening before.
+    { at: "2026-06-10T02:00:00.000Z", time_zone: "Pacific/Honolulu", shift_date: "2026-06-08", start_time: "20:00", end_time: "18:00" },
+    // 01:00 on 11 June in Tonga.
+    { at: "2026-06-10T12:00:00.000Z", time_zone: "Pacific/Tongatapu", shift_date: "2026-06-11", start_time: "00:00", end_time: "08:00" },
+  ]) {
+    setSystemTime(new Date(at));
+    const t = convexTest(schema, modules);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("push_devices", {
+        id: "device", user_id: "user", fcm_token: "fcm", platform: "ios", live_activity_push_to_start_token: time_zone,
+        time_zone, last_seen_at: at, created_at: at, updated_at: at,
+      });
+      await ctx.db.insert("user_shifts", {
+        id: "shift", user_id: "user", job_id: "job", shift_date, start_time, end_time, updated_at: at, revision: 1,
+      });
+    });
+    expect(await t.action(internal.liveActivities.run, {})).toMatchObject({ started: 1 });
+  }
+  expect(pushed).toEqual(["Honolulu", "Tongatapu"]);
 });
