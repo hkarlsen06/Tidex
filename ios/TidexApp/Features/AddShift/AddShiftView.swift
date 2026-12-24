@@ -198,13 +198,11 @@ struct AddShiftView: View {
 
   private func handleDeepLink(_ deepLink: AppCoordinator.DeepLink?) {
     guard case .addShift(let mode, let date) = deepLink else { return }
-    if let date, Date.fromISODateString(date) != nil {
-      SharedMonthContext.shared.preselectedDate = date
+    var transaction = Transaction()
+    transaction.disablesAnimations = true
+    withTransaction(transaction) {
+      viewModel.applyDeepLink(mode: mode, date: date)
     }
-    if let mode {
-      viewModel.applyDeepLinkMode(mode)
-    }
-    applyPendingPreselectedDateWithoutAnimation()
     coordinator.clearPendingDeepLink()
   }
 

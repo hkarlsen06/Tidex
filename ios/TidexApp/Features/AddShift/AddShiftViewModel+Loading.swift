@@ -103,6 +103,18 @@ extension AddShiftViewModel {
     applyPreselectedDate()
   }
 
+  /// Apply a link into Add. The date goes first: selecting it returns the form to Single, and the
+  /// link's mode must be what the user ends up in.
+  func applyDeepLink(mode: AddShiftMode?, date: String?) {
+    if let date, Date.fromISODateString(date) != nil {
+      monthContext.preselectedDate = date
+    }
+    checkPreselectedDate()
+    if let mode {
+      applyDeepLinkMode(mode)
+    }
+  }
+
   /// Apply a mode requested by external navigation.
   /// If initial load is still restoring a draft, defer until loadData() completes so
   /// draft restoration cannot overwrite the requested mode.

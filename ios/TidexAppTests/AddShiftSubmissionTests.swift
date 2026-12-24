@@ -260,3 +260,28 @@ final class AddShiftSubmissionTests: XCTestCase {
     return (AddShiftViewModel(draftDefaults: defaults), defaults)
   }
 }
+
+extension AddShiftSubmissionTests {
+  func testALinkWithAModeAndADateOpensThatModeOnThatDate() throws {
+    let (model, _) = try makeModel()
+    let shown = (year: model.displayYear, month: model.displayMonthNumber)
+    defer {
+      model.clearDraft()
+      model.monthContext.navigateTo(year: shown.year, month: shown.month)
+    }
+    // Add is already open and loaded when the link arrives.
+    model.hasLoadedInitialData = true
+
+    model.applyDeepLink(mode: .events, date: "2026-12-01")
+    XCTAssertEqual(model.mode, .events)
+    XCTAssertEqual(model.eventDate.toISODateString(), "2026-12-01")
+
+    model.applyDeepLink(mode: .recurring, date: "2027-01-12")
+    XCTAssertEqual(model.mode, .recurring)
+    XCTAssertEqual(model.displayMonthNumber, 1)
+
+    model.applyDeepLink(mode: nil, date: "2027-01-13")
+    XCTAssertEqual(model.mode, .single)
+    XCTAssertEqual(model.selectedDates, ["2027-01-13"])
+  }
+}
