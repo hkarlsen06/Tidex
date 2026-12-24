@@ -69,6 +69,18 @@ final class AssistantEarningsTests: XCTestCase {
     XCTAssertNil(earnings.net)
   }
 
+  func testThisWeekRunsMondayToSundayWhereTheDeviceWeekStartsOnSunday() throws {
+    var sundayFirst = Calendar.gregorianCurrent
+    sundayFirst.firstWeekday = 1
+    // Sunday 8 March 2026 ends the week that began on Monday 2 March.
+    let sunday = try XCTUnwrap(Date.fromDateAndTime("2026-03-08", time: "12:00"))
+
+    let week = EarningsPeriod.thisWeek.days(around: sunday, calendar: sundayFirst)
+
+    XCTAssertEqual(week.first.toISODateString(), "2026-03-02")
+    XCTAssertEqual(week.last.toISODateString(), "2026-03-08")
+  }
+
   func testLastMonthInJanuaryIsDecemberOfThePreviousYear() throws {
     let midJanuary = try XCTUnwrap(Date.fromDateAndTime("2026-01-15", time: "12:00"))
 

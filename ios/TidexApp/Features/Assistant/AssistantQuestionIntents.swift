@@ -29,7 +29,10 @@ enum EarningsPeriod: String, AppEnum {
     let interval: DateInterval?
     switch self {
     case .thisWeek:
-      interval = calendar.dateInterval(of: .weekOfYear, for: now)
+      // Monday to Sunday, the week the Shifts tab totals, whatever the device's first weekday.
+      var mondayFirst = calendar
+      mondayFirst.firstWeekday = 2
+      interval = mondayFirst.dateInterval(of: .weekOfYear, for: now)
 
     case .thisMonth:
       interval = calendar.dateInterval(of: .month, for: now)
