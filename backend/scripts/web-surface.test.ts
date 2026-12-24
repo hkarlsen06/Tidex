@@ -233,6 +233,45 @@ describe("userShifts.insertMany", () => {
     expect((await a.as.query(api.userShifts.list, { payroll_revision: PAYROLL }))!.length).toBe(2);
   });
 
+  test("a full import by someone with many friends fits Convex's limits and queues one push each", async () => {
+    const t = convexTest({ schema, modules, transactionLimits: true });
+    const a = await addUser(t);
+    const friends = await Promise.all(Array.from({ length: 14 }, () => addUser(t)));
+    await t.run(async (ctx) => {
+      for (const friend of friends) {
+        const share = { show_earnings: false, blocked: false, muted: false, owner_muted: false, hidden: false };
+        await ctx.db.insert("shift_shares", { id: uuid(), owner_id: a.id, viewer_id: friend.id, ...share, created_at: now(), revision: 1 });
+      }
+    });
+    const job = uuid();
+    await a.as.mutation(api.jobs.insert, { row: { id: job, name: "Shop" }, expected_user_id: a.id, payroll_revision: PAYROLL });
+    const rows = Array.from({ length: 200 }, (_, i) => ({
+      id: uuid(),
+      job_id: job,
+      shift_date: new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10),
+      start_time: "09:00",
+      end_time: "17:00",
+    }));
+    const importRows = () => a.as.mutation(api.userShifts.insertMany, { expected_user_id: a.id, payroll_revision: PAYROLL, rows });
+    const queued = async () =>
+      (await t.run((ctx) => ctx.db.query("notifications_outbox").collect())).map((n) => [n.recipient_id, n.status, n.data_payload.shift_count]);
+
+    await importRows();
+    const each = (status: string, count: number) => friends.map((f) => [f.id, status, count]).sort();
+    expect((await queued()).sort()).toEqual(each("pending", 200));
+    // The reply can get lost, and the web app then sends the same rows again.
+    await importRows();
+    expect((await queued()).sort()).toEqual(each("pending", 200));
+
+    await t.run(async (ctx) => {
+      const row = await ctx.db.query("jobs").first();
+      await ctx.db.patch(row!._id, { archived_at: now(), is_default: false });
+    });
+    const { confirmation_token } = await a.as.mutation(api.jobs.deleteArchived, { job_id: job });
+    await a.as.mutation(api.jobs.deleteArchived, { job_id: job, confirmation_token });
+    expect((await queued()).sort()).toEqual(each("skipped", 0));
+  });
+
   test("rejects the whole batch on a bad row, a foreign id, the wrong user or too many rows", async () => {
     const t = convexTest(schema, modules);
     const a = await addUser(t);

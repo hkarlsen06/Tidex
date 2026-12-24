@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { mutation } from "./_generated/server";
 import { requireViewer } from "./lib/auth";
-import { cancelShiftAdded, queueShiftAdded } from "./lib/notify";
+import { cancelShiftsAdded, queueShiftsAdded } from "./lib/notify";
 import { byKeys, ownRowsQuery } from "./lib/ownRows";
 import { isValidISODate } from "./lib/shared/payroll/dates";
 import type { EndCondition, RecurringDraft, SelectedDays } from "./lib/shared/recurring/types";
@@ -21,8 +21,8 @@ const shifts = syncedTable("user_shifts", {
     if (changed.has("job_id")) await requireLiveJob(ctx, shift.user_id, shift.job_id);
   },
   // queue_shift_added_notification and cancel_shift_added_notification_for_deleted_shift
-  afterInsert: queueShiftAdded,
-  afterRemove: cancelShiftAdded,
+  afterInsert: (ctx, shift) => queueShiftsAdded(ctx, [shift]),
+  afterRemove: (ctx, shift) => cancelShiftsAdded(ctx, [shift]),
 });
 
 export const { insert, update, remove } = shifts;
@@ -47,9 +47,11 @@ export const insertMany = mutation({
     requireExpectedUser(user.id, expected_user_id);
     if (rows.length > MAX_BATCH) reject("invalid", `At most ${MAX_BATCH} rows per call`);
     const results = [];
+    const added: Doc<"user_shifts">[] = [];
     for (const row of rows as (Record<string, unknown> & { id: string })[]) {
-      results.push(await shifts.insertFor(ctx, user.id, { row, payroll_revision }));
+      results.push(await shifts.insertFor(ctx, user.id, { row, payroll_revision }, async (_ctx, shift) => void added.push(shift)));
     }
+    await queueShiftsAdded(ctx, added);
     return results;
   },
 });
