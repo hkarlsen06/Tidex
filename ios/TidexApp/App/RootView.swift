@@ -114,17 +114,10 @@ private struct RootContent: View {
             LoadingView()
 
           case .sessionUnavailable:
-            ContentUnavailableView {
-              Label(
-                String(localized: .authErrorSessionTimedOut),
-                systemImage: "person.crop.circle.badge.exclamationmark"
-              )
-            } actions: {
-              Button(String(localized: .commonRetry)) {
-                Task { await coordinator.checkSession() }
-              }
-              .tidexEmptyStateAction()
-            }
+            SessionUnavailableView(
+              onRetry: { await coordinator.checkSession() },
+              onLogOut: { await coordinator.signOutKeepingUnsyncedChanges() }
+            )
 
           case .unauthenticated:
             if !hasCompletedPreAuthOnboarding, !showAuthAfterOnboarding {

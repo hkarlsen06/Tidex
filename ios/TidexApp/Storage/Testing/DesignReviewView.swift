@@ -86,6 +86,11 @@
           ResetPasswordView()
         case "accept-terms":
           AcceptTermsView(isUpdate: true, coordinator: AppCoordinator.shared)
+        case "session-unavailable":
+          ZStack {
+            TidexAppBackground()
+            SessionUnavailableView(onRetry: {}, onLogOut: {})
+          }
         case "calendar-import":
           CalendarImportView()
         case "event-details":

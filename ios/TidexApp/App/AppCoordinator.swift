@@ -622,7 +622,7 @@ final class AppCoordinator {
   /// required before presenting an impersonated account or an identity not stored locally.
   private func enterAuthenticatedState(session: AuthSession?) async {
     guard let session else {
-      appState = Clerk.shared.session == nil ? .unauthenticated : .sessionUnavailable
+      appState = Self.stateWithoutTidexSession(hasClerkSession: Clerk.shared.session != nil)
       return
     }
     guard AuthSessionManager.shared.isCurrentForPresentation(session) else { return }
@@ -759,6 +759,12 @@ final class AppCoordinator {
       )
       self.appState = fallbackState
     }
+  }
+
+  /// Where the app goes when no Tidex user could be loaded. Over a session Clerk still holds,
+  /// the Login screen can't sign anyone in, so the user gets the screen with Retry and Log out.
+  nonisolated static func stateWithoutTidexSession(hasClerkSession: Bool) -> AppState {
+    hasClerkSession ? .sessionUnavailable : .unauthenticated
   }
 
   nonisolated static func recoverableAuthState(
@@ -1465,7 +1471,7 @@ final class AppCoordinator {
           previousState: previousState
         )
       )
-      appState = .unauthenticated
+      appState = Self.stateWithoutTidexSession(hasClerkSession: Clerk.shared.session != nil)
     }
   }
 

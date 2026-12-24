@@ -297,6 +297,13 @@ extension OfflineAuthTests {
       .sessionUnavailable)
   }
 
+  func testARefusedSessionCheckKeepsRetryAndLogOutWhileClerkHoldsASession() {
+    XCTAssertEqual(
+      AppCoordinator.stateWithoutTidexSession(hasClerkSession: true), .sessionUnavailable)
+    XCTAssertEqual(
+      AppCoordinator.stateWithoutTidexSession(hasClerkSession: false), .unauthenticated)
+  }
+
   func testRecoveryKeepsAnOwnedAccountAvailableOffline() {
     XCTAssertEqual(
       AppCoordinator.recoverableAuthState(
