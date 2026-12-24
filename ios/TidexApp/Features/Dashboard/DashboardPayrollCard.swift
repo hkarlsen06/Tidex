@@ -73,6 +73,47 @@ struct PayrollCardJobBreakdown: Identifiable, Equatable {  // swiftlint:disable:
   var payoutTaxSettings: PayoutTaxSettings?
 }
 
+/// A payout's total in one currency. Amounts in different currencies are never added together.
+internal struct PayrollCurrencyTotal: Equatable {
+  internal let currency: String
+  internal let gross: Double
+  /// Pay after tax for the jobs with tax, added to pay before tax for the others.
+  internal let payout: Double
+  internal let tax: Double
+  internal let taxEnabledByJob: [Bool]
+
+  internal var taxEnabled: Bool { taxEnabledByJob.contains(true) }
+
+  /// One total per currency, in the order of the jobs.
+  internal static func byCurrency(_ jobs: [some PayrollCurrencyAmounts]) -> [Self] {
+    var currencies: [String] = []
+    for job in jobs where !currencies.contains(job.currency) {
+      currencies.append(job.currency)
+    }
+    return currencies.map { currency in
+      let paid = jobs.filter { $0.currency == currency }
+      return Self(
+        currency: currency,
+        gross: paid.reduce(0) { $0 + $1.gross },
+        payout: paid.reduce(0) { $0 + ($1.taxEnabled ? $1.net ?? $1.gross : $1.gross) },
+        tax: paid.reduce(0) { $0 + ($1.tax ?? 0) },
+        taxEnabledByJob: paid.map(\.taxEnabled))
+    }
+  }
+}
+
+/// What one job is paid in a payout.
+internal protocol PayrollCurrencyAmounts {
+  var currency: String { get }
+  var gross: Double { get }
+  var net: Double? { get }
+  var tax: Double? { get }
+  var taxEnabled: Bool { get }
+}
+
+extension PayrollCardVariant: PayrollCurrencyAmounts {}
+extension PayrollCardJobBreakdown: PayrollCurrencyAmounts {}
+
 struct DashboardPayrollCardSnapshot: Equatable {  // swiftlint:disable:this explicit_acl explicit_top_level_acl
   let displayedYear: Int  // swiftlint:disable:this explicit_acl
   let displayedMonth: Int  // swiftlint:disable:this explicit_acl

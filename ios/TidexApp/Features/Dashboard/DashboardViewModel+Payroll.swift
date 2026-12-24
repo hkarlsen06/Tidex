@@ -382,11 +382,16 @@ extension DashboardViewModel {
       ]
     }
 
-    let taxEnabled = selectedPayoutJobs.contains(where: \.taxEnabled)  // swiftlint:disable:this explicit_type_interface
-    let gross = selectedPayoutJobs.reduce(0) { $0 + $1.gross }  // swiftlint:disable:this explicit_type_interface
-    // swiftlint:disable:next explicit_type_interface
-    let net = selectedPayoutJobs.reduce(0) { $0 + ($1.net ?? $1.gross) }
-    let tax = taxEnabled ? gross - net : nil  // swiftlint:disable:this explicit_type_interface
+    // Jobs paid in different currencies are never added together. The card shows the default
+    // job's currency, as Home's total does, and the details list one total per currency.
+    let currencyTotals: [PayrollCurrencyTotal] = PayrollCurrencyTotal.byCurrency(selectedPayoutJobs)
+    let mainCurrency: String? = selectedPayoutJobs.first { $0.id == defaultJobId }?.currency
+    let shown: PayrollCurrencyTotal? =
+      currencyTotals.first { $0.currency == mainCurrency } ?? currencyTotals.first
+    let taxEnabled: Bool = shown?.taxEnabled ?? false
+    let gross: Double = shown?.gross ?? 0
+    let net: Double = shown?.payout ?? 0
+    let tax: Double? = taxEnabled ? gross - net : nil
 
     return [
       PayrollCardVariant(
@@ -395,7 +400,7 @@ extension DashboardViewModel {
         colorHex: nil,
         usesDefaultTitle: true,
         badges: selectedPayoutJobs.flatMap(\.badges),
-        currency: selectedPayoutJobs.first?.currency ?? fallbackCurrency,
+        currency: shown?.currency ?? fallbackCurrency,
         payoutDate: payoutDate,
         gross: gross,
         net: taxEnabled ? net : nil,

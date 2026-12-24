@@ -35,29 +35,14 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
   @State private var curatedAdjustmentContext: PayrollAdjustmentCuratedContext?
   @State private var paySettingsBreakdown: PayrollCardJobBreakdown?
 
-  private var totalNet: Double {
-    displayedBreakdowns.reduce(0) { $0 + displayAmount(for: $1) }
+  /// One total per currency. Jobs paid in different currencies are never added together.
+  private var currencyTotals: [PayrollCurrencyTotal] {
+    PayrollCurrencyTotal.byCurrency(displayedBreakdowns)
   }
 
-  private var totalGross: Double {
-    displayedBreakdowns.reduce(0) { $0 + $1.gross }
-  }
-
-  private var totalTax: Double {
-    displayedBreakdowns.reduce(0) { $0 + ($1.tax ?? 0) }
-  }
-
-  private var showTaxBreakdown: Bool {
-    totalTax > 0
-  }
-
-  /// True when the total adds net pay for some jobs and pay before tax for others.
+  /// True when a total adds net pay for some jobs and pay before tax for others.
   private var hasMixedTaxBasis: Bool {
-    Set(displayedBreakdowns.map(\.taxEnabled)).count > 1
-  }
-
-  private var totalLabel: LocalizedStringResource {
-    Self.totalLabel(taxEnabledByJob: displayedBreakdowns.map(\.taxEnabled))
+    currencyTotals.contains { Set($0.taxEnabledByJob).count > 1 }
   }
 
   /// Names the tax basis of the summed total, or falls back to "Total estimate" when jobs mix net and gross.
@@ -185,22 +170,9 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
       if displayedBreakdowns.count > 1 {
         workplaceDivider
 
-        if showTaxBreakdown {
-          earningsRow(
-            label: String(localized: .dashboardPayrollDetailsTotalGross),
-            value: formatCurrency(totalGross, currency: variant.currency)
-          )
-          earningsRow(
-            label: String(localized: .dashboardPayrollDetailsTotalTax),
-            value: "−\(formatCurrency(totalTax, currency: variant.currency))"
-          )
+        ForEach(currencyTotals, id: \.currency) { total in
+          totalRows(total)
         }
-
-        earningsRow(
-          label: String(localized: totalLabel),
-          value: formatCurrency(totalNet, currency: variant.currency),
-          isHighlighted: true
-        )
 
         if hasMixedTaxBasis {
           Text(.dashboardPayrollDetailsMixedBasisNote)
@@ -754,6 +726,26 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
       isHighlighted: isHighlighted
     )
     .accessibilityElement(children: .combine)
+  }
+
+  @ViewBuilder
+  private func totalRows(_ total: PayrollCurrencyTotal) -> some View {
+    if total.tax > 0 {
+      earningsRow(
+        label: String(localized: .dashboardPayrollDetailsTotalGross),
+        value: formatCurrency(total.gross, currency: total.currency)
+      )
+      earningsRow(
+        label: String(localized: .dashboardPayrollDetailsTotalTax),
+        value: "−\(formatCurrency(total.tax, currency: total.currency))"
+      )
+    }
+
+    earningsRow(
+      label: String(localized: Self.totalLabel(taxEnabledByJob: total.taxEnabledByJob)),
+      value: formatCurrency(total.payout, currency: total.currency),
+      isHighlighted: true
+    )
   }
 
   private func displayAmount(for breakdown: PayrollCardJobBreakdown) -> Double {

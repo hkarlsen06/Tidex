@@ -670,6 +670,33 @@ internal final class PayPeriodTests: XCTestCase {
     XCTAssertEqual(try XCTUnwrap(cards.variants.first).gross, 2_800, accuracy: 0.001)
   }
 
+  internal func testAPayoutNeverAddsJobsPaidInDifferentCurrencies() throws {
+    let jobs = [
+      TestFixtures.job(id: "kroner", isDefault: true, currency: "kr", payrollDay: 15),
+      TestFixtures.job(id: "dollars", isDefault: false, currency: "$", payrollDay: 15),
+    ]
+    let cards = try payoutCards(
+      jobs: jobs, now: "2027-01-05",
+      shifts: [
+        TestFixtures.computedShift(
+          id: "kr", shiftDate: "2026-12-21", startTime: "09:00", endTime: "17:00",
+          jobId: "kroner", gross: 10_000),
+        TestFixtures.computedShift(
+          id: "usd", shiftDate: "2026-12-22", startTime: "09:00", endTime: "17:00",
+          jobId: "dollars", gross: 800),
+      ])
+
+    let payout = try XCTUnwrap(cards.variants.first)
+    XCTAssertEqual(payout.currency, "kr")
+    XCTAssertEqual(payout.gross, 10_000, accuracy: 0.001, "the card shows kroner only")
+    XCTAssertEqual(
+      Set(
+        PayrollCurrencyTotal.byCurrency(payout.jobBreakdowns).map {
+          "\(Int($0.payout)) \($0.currency)"
+        }),
+      ["10000 kr", "800 $"], "the details list one total per currency")
+  }
+
   internal func testDashboardSkipsAPaydayWithNothingToPay() throws {
     // The new job's payday on the 25th comes first, but it has no shifts in November.
     let jobs = [
