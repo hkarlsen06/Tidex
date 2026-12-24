@@ -34,7 +34,9 @@ export type EventDraft = {
 /** EventDetailsSheet.handleAllDayChanged: the draft with All day switched. */
 export function withAllDay(draft: EventDraft, allDay: boolean): EventDraft {
   const anchorTime = allDay && draft.reminders.length > 0 ? (draft.anchorTime ?? DEFAULT_REMINDER_ANCHOR) : draft.anchorTime;
-  return { ...draft, allDay, anchorTime };
+  if (allDay) return { ...draft, allDay, anchorTime };
+  // A timed event is on one day: the first one picked while it was all day.
+  return { ...draft, allDay, date: draft.startDate, endDate: draft.startDate, anchorTime: null };
 }
 
 const stored = (end: string | null, start: string | null) => (end === "00:00" && start && start !== "00:00" ? "24:00" : end);
