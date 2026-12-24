@@ -150,6 +150,16 @@ export function EventDetailsSheet({
   // as iOS does, and Save sends them with the rest.
   function startEditing() {
     cancelAutosave((base.current ?? current).id);
+    // The form starts from the event as it is now, which another tab may have changed. Reminders
+    // changed here and not written yet stay in it.
+    const from = base.current?.id === current.id ? base.current : current;
+    const seen = draftOf(from);
+    const unwritten = queued.current.has(current.id) || draft!.reminders.join() !== seen.reminders.join() || draft!.anchorTime !== seen.anchorTime;
+    const fresh = draftOf(current);
+    setDraft(unwritten ? { ...fresh, reminders: draft!.reminders, anchorTime: draft!.anchorTime } : fresh);
+    base.current = unwritten
+      ? { ...current, notification_minutes_array: from.notification_minutes_array, notification_anchor_time: from.notification_anchor_time }
+      : current;
     setEditing(true);
   }
 
