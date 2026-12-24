@@ -132,7 +132,8 @@ export function RecurringEditorSheet({
         onOpenChange={onOpenChange}
         size="lg"
         title={t("recurring.editTitle")}
-        dismissible={changes === null}
+        // An emptied time can't be saved, but it is still an edit a swipe must not throw away.
+        dismissible={changes === null && form.start !== null && form.end !== null}
         footer={
           <SheetActions onCancel={() => onOpenChange(false)} cancelDisabled={saving}>
             <Button onClick={save} disabled={changes === null} loading={saving}>

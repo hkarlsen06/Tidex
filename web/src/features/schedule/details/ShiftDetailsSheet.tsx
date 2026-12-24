@@ -333,7 +333,7 @@ export function ShiftDetailsSheet({
     </div>
   );
 
-  const canSave = draft !== null && draftChanged(draft) && !saving;
+  const canSave = draft !== null && draftSchedule(draft) !== null && draftChanged(draft) && !saving;
 
   return (
     <>

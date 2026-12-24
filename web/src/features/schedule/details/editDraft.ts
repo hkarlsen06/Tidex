@@ -59,7 +59,8 @@ export function draftSchedule(draft: EditDraft): Schedule | null {
 /** ShiftDetailsSheet.hasChanges. */
 export function draftChanged(draft: EditDraft): boolean {
   const next = draftSchedule(draft);
-  if (!next) return false;
+  // The saved shift has both times, so an emptied one is a change: the sheet must not be swiped away.
+  if (!next) return true;
   const { base } = draft;
   return next.date !== base.date || next.start !== base.start || next.end !== base.end || draft.jobId !== base.jobId || draft.supplements.kind === "changed" || draft.noteEdited;
 }
