@@ -114,6 +114,13 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
   const [addingJob, setAddingJob] = useState(false);
   const sendToSetup = (id: string, then: PendingSetup["then"]) => setPaySetup({ jobId: id, then });
 
+  // A save can finish after the person has left Add.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => void (mounted.current = false);
+  }, []);
+
   const finish = (firstDay: string, celebrate?: { dates: Iterable<string>; first: boolean }) => {
     discard.current = true;
     clearDraft(viewer.id);
@@ -124,6 +131,8 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
       celebrateDates(dates);
       if (celebrate.first && dates.length > 0) celebrateFirstShift();
     }
+    // Whoever left before the save finished stays on the screen and month they went to.
+    if (!mounted.current) return;
     sharedMonth.goTo(Number(firstDay.slice(0, 4)), Number(firstDay.slice(5, 7)));
     void navigate({ to: "/schedule" });
   };
@@ -169,11 +178,6 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
   };
 
   // A save that fails after the screen has gone has no banner to show in, so it shows as a toast.
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => void (mounted.current = false);
-  }, []);
   const fail = (partial: boolean) => {
     const message = lastError.current ?? t("common.error.generic");
     if (mounted.current) setFailure({ message, partial });
