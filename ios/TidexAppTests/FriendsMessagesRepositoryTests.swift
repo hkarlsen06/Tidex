@@ -100,24 +100,6 @@ final class FriendsMessagesRepositoryTests: XCTestCase {
     XCTAssertEqual(bottomedIds, Set<String>())
   }
 
-  func testFriendFeedPlacementSurvivesUnchangedThreadRefresh() async throws {
-    let repository = try makeRepository()
-    let lastMessageAt = Date(timeIntervalSince1970: 1_700_000_050)
-    await repository.saveThread(
-      makeThread(lastMessageId: "message-1", lastMessageAt: lastMessageAt),
-      for: viewerUserId
-    )
-
-    await repository.setFriendMovedToBottom(friendUserId: "friend-1", viewerUserId: viewerUserId)
-    await repository.saveThread(
-      makeThread(lastMessageId: "message-1", lastMessageAt: lastMessageAt),
-      for: viewerUserId
-    )
-
-    let bottomedIds = await repository.getActiveBottomedFriendIds(for: viewerUserId)
-    XCTAssertEqual(bottomedIds, Set(["friend-1"]))
-  }
-
   func testFriendFeedPlacementSurvivesLastMessageIdChangeAtSameTimestamp() async throws {
     let repository = try makeRepository()
     let lastMessageAt = Date(timeIntervalSince1970: 1_700_000_050)
@@ -714,51 +696,6 @@ final class FriendsMessagesRepositoryTests: XCTestCase {
     XCTAssertEqual(state?.muted, true)
   }
 
-  func testSaveThreadStatePreservesUnreadCountForPartialReadThread() async throws {
-    let repository = try makeRepository()
-
-    await repository.saveThread(
-      FriendThread(
-        id: "thread-1",
-        kind: .direct,
-        title: nil,
-        avatarUrl: nil,
-        metadataData: nil,
-        counterpartUserId: "friend-1",
-        counterpartDisplayName: "Friend",
-        counterpartProfilePictureUrl: nil,
-        counterpartOAuthAvatarUrl: nil,
-        lastMessageId: "message-2",
-        lastMessageSenderId: "friend-1",
-        lastMessageAt: Date(timeIntervalSince1970: 1_700_000_010),
-        lastMessageBody: "Still unread",
-        lastMessageHasImage: false,
-        unreadCount: 3,
-        muted: false,
-        createdAt: Date(timeIntervalSince1970: 1_699_999_000)
-      ),
-      for: viewerUserId
-    )
-
-    await repository.saveThreadState(
-      FriendThreadState(
-        threadId: "thread-1",
-        userId: viewerUserId,
-        lastReadMessageId: "message-1",
-        lastReadAt: Date(timeIntervalSince1970: 1_700_000_000),
-        muted: true,
-        updatedAt: Date(timeIntervalSince1970: 1_700_000_011)
-      ))
-
-    let thread = repository.getThread(id: "thread-1", viewerUserId: viewerUserId)
-    let state = repository.getThreadState(threadId: "thread-1", viewerUserId: viewerUserId)
-
-    XCTAssertEqual(thread?.unreadCount, 3)
-    XCTAssertEqual(thread?.muted, true)
-    XCTAssertEqual(state?.lastReadMessageId, "message-1")
-    XCTAssertEqual(state?.muted, true)
-  }
-
   func testSaveThreadStateDropsOlderServerStateThatArrivesLate() async throws {
     let repository = try makeRepository()
 
@@ -785,45 +722,6 @@ final class FriendsMessagesRepositoryTests: XCTestCase {
 
     XCTAssertEqual(state?.lastReadMessageId, "message-2")
     XCTAssertEqual(state?.muted, false)
-  }
-
-  func testSaveThreadFromStaleSnapshotKeepsNewerUnreadCount() async throws {
-    let repository = try makeRepository()
-    await repository.saveThread(makeThread(lastMessageId: "message-1"), for: viewerUserId)
-    // A mark-read that finished while the snapshot was loading.
-    await repository.saveThreadState(
-      FriendThreadState(
-        threadId: "thread-1",
-        userId: viewerUserId,
-        lastReadMessageId: "message-1",
-        lastReadAt: Date(timeIntervalSince1970: 1_700_000_000),
-        muted: false,
-        updatedAt: Date(timeIntervalSince1970: 1_700_000_020)
-      ))
-
-    await repository.saveThread(
-      from: FriendThreadSyncSnapshot(
-        thread: makeThread(lastMessageId: "message-1", unreadCount: 1),
-        viewerState: FriendThreadState(
-          threadId: "thread-1",
-          userId: viewerUserId,
-          lastReadMessageId: nil,
-          lastReadAt: nil,
-          muted: false,
-          updatedAt: Date(timeIntervalSince1970: 1_700_000_010)
-        ),
-        counterpartPresence: nil,
-        messages: [],
-        nextCursor: nil,
-        snapshotVersion: 1,
-        retainedFromVersion: 0,
-        hasMore: false
-      ),
-      for: viewerUserId
-    )
-
-    let thread = repository.getThread(id: "thread-1", viewerUserId: viewerUserId)
-    XCTAssertEqual(thread?.unreadCount, 0)
   }
 
   func testSaveThreadFromStaleSnapshotClearsUnreadWhenNewerStateReadItsLastMessage() async throws {

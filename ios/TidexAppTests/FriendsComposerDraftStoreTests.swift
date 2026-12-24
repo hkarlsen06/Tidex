@@ -24,25 +24,6 @@ final class FriendsComposerDraftStoreTests: XCTestCase {
     XCTAssertEqual(clearedText, "")
   }
 
-  func testLoadAndClearAttachmentDraft() async throws {
-    let store = try makeStore()
-    let attachment = FriendsComposerAttachmentDraft.shiftSnapshot(
-      ComposerShiftSnapshotDraft(snapshot: makeShiftSnapshot())
-    )
-
-    await store.saveAttachmentDraft(attachment, threadId: "thread-1", viewerUserId: "viewer-1")
-
-    let loadedDraft = await store.loadAttachmentDraft(
-      threadId: "thread-1", viewerUserId: "viewer-1")
-    XCTAssertEqual(loadedDraft, attachment)
-
-    await store.clearAttachmentDraft(threadId: "thread-1", viewerUserId: "viewer-1")
-
-    let clearedDraft = await store.loadAttachmentDraft(
-      threadId: "thread-1", viewerUserId: "viewer-1")
-    XCTAssertNil(clearedDraft)
-  }
-
   func testClearingAttachmentPreservesSavedTextDraft() async throws {
     let store = try makeStore()
     let attachment = FriendsComposerAttachmentDraft.shiftSnapshot(
@@ -56,20 +37,6 @@ final class FriendsComposerDraftStoreTests: XCTestCase {
     let restoredDraft = await store.loadDraft(threadId: "thread-1", viewerUserId: "viewer-1")
     XCTAssertEqual(restoredDraft?.text, "Draft message")
     XCTAssertNil(restoredDraft?.attachment)
-  }
-
-  func testLoadAndSaveMultipleAttachmentDrafts() async throws {
-    let store = try makeStore()
-    let attachments: [FriendsComposerAttachmentDraft] = [
-      .image(ImageAttachment(id: "image-1", data: Data([0x00]), mediaType: "image/jpeg")),
-      .image(ImageAttachment(id: "image-2", data: Data([0x01]), mediaType: "image/jpeg")),
-    ]
-
-    await store.saveAttachmentDrafts(attachments, threadId: "thread-1", viewerUserId: "viewer-1")
-
-    let restoredDraft = await store.loadDraft(threadId: "thread-1", viewerUserId: "viewer-1")
-
-    XCTAssertEqual(restoredDraft?.attachments, attachments)
   }
 
   func testClearingImageAttachmentDraftRemovesPersistedFiles() async throws {

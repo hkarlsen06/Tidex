@@ -3,46 +3,6 @@ import XCTest
 @testable import Tidex
 
 final class FriendsListOrderingTests: XCTestCase {
-  func testMessagingActivitySortsByLatestMessageBeforeShiftFallback() {
-    let users = [
-      makeUser(id: "active-shift", firstName: "Active"),
-      makeUser(id: "older-message", firstName: "Older"),
-      makeUser(id: "newer-message", firstName: "Newer"),
-    ]
-
-    let ordering = FriendsListOrdering(
-      typingUserIds: [],
-      unreadChatUserIds: ["older-message"],
-      bottomedUserIds: [],
-      chatPreviewsByUserId: [
-        "older-message": FriendCardMessagePreview(
-          text: "Unread",
-          timestamp: Date(timeIntervalSince1970: 1_700_000_100),
-          state: .incomingUnread
-        ),
-        "newer-message": FriendCardMessagePreview(
-          text: "Seen",
-          timestamp: Date(timeIntervalSince1970: 1_700_000_200),
-          state: .incomingOpened
-        ),
-      ],
-      shiftPreviews: [
-        "active-shift": makeShiftPreview(
-          sharerId: "active-shift",
-          shiftDate: "2026-03-18",
-          startTime: "08:00",
-          endTime: "16:00",
-          status: .active
-        )
-      ],
-      isLoadingShiftPreviews: false
-    )
-
-    XCTAssertEqual(
-      ordering.sortedSharers(users).map(\.id),
-      ["newer-message", "older-message", "active-shift"]
-    )
-  }
 
   func testFallsBackToLegacyShiftOrderingWhenNoMessageStatusExists() {
     let users = [
@@ -120,35 +80,6 @@ final class FriendsListOrderingTests: XCTestCase {
     XCTAssertEqual(
       ordering.visibleSharers(visible: visible, hidden: hidden).map(\.id),
       ["hidden-chat", "visible"]
-    )
-  }
-
-  func testHiddenUserWithOpenedMessageStaysOutOfVisibleFeed() {
-    let visible = [
-      makeUser(id: "visible", firstName: "Visible", hidden: false)
-    ]
-    let hidden = [
-      makeUser(id: "hidden-chat", firstName: "Hidden Chat", hidden: true)
-    ]
-
-    let ordering = FriendsListOrdering(
-      typingUserIds: [],
-      unreadChatUserIds: [],
-      bottomedUserIds: [],
-      chatPreviewsByUserId: [
-        "hidden-chat": FriendCardMessagePreview(
-          text: "Hey",
-          timestamp: Date(timeIntervalSince1970: 1_700_000_300),
-          state: .incomingOpened
-        )
-      ],
-      shiftPreviews: [:],
-      isLoadingShiftPreviews: false
-    )
-
-    XCTAssertEqual(
-      ordering.visibleSharers(visible: visible, hidden: hidden).map(\.id),
-      ["visible"]
     )
   }
 

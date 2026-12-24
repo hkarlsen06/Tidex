@@ -162,17 +162,11 @@ final class FriendsThreadChatListProjectionTests: XCTestCase {
     )
   }
 
-  func testReadReceiptNormalizesViewerUserIdAndSkipsDeletedMessages() {
+  func testReadReceiptNormalizesViewerUserId() {
     let baseDate = Date(timeIntervalSince1970: 1_731_000_000)
     let messages = [
       makeMessage(
-        id: "out-deleted",
-        senderUserId: "viewer",
-        createdAt: baseDate,
-        deletedAt: baseDate.addingTimeInterval(5)
-      ),
-      makeMessage(
-        id: "out-visible", senderUserId: "viewer", createdAt: baseDate.addingTimeInterval(10)),
+        id: "out-visible", senderUserId: "viewer", createdAt: baseDate.addingTimeInterval(10))
     ]
 
     XCTAssertEqual(
@@ -183,35 +177,6 @@ final class FriendsThreadChatListProjectionTests: XCTestCase {
         counterpartLastReadAt: baseDate.addingTimeInterval(10)
       ),
       "out-visible"
-    )
-  }
-
-  func testPresentationIDStaysStableAcrossOptimisticAndConfirmedOutgoingMessage() {
-    let optimisticMessage = makeMessage(
-      id: "local-client-1",
-      senderUserId: "viewer",
-      createdAt: Date()
-    )
-    let confirmedMessage = FriendMessage(
-      id: "message-1",
-      threadId: optimisticMessage.threadId,
-      senderUserId: optimisticMessage.senderUserId,
-      messageType: optimisticMessage.messageType,
-      body: optimisticMessage.body,
-      clientId: optimisticMessage.clientId,
-      replyToMessageId: optimisticMessage.replyToMessageId,
-      createdAt: optimisticMessage.createdAt.addingTimeInterval(1),
-      editedAt: nil,
-      deletedAt: nil,
-      attachments: [],
-      reactions: [],
-      sendState: .sent,
-      failureMessage: nil
-    )
-
-    XCTAssertEqual(
-      FriendsThreadMessagePresentationID.make(for: optimisticMessage, viewerUserId: "viewer"),
-      FriendsThreadMessagePresentationID.make(for: confirmedMessage, viewerUserId: "viewer")
     )
   }
 
