@@ -252,33 +252,40 @@ describe("retail's holiday rules", () => {
 
 type T = ReturnType<typeof convexTest>;
 
-describe("HK–Virke's 100% overtime from 13:00 on Saturdays and the days before a helligdag", () => {
-  const cases = ["hk_retail", "hk_kiosk", "hk_kiosk_355"].map((id) => {
-    const current = version(id);
-    const before = supersededDefinitions.find((d) => d.tariff_type_id === id && d.replaced_on === "2026-12-24")!.overtime!;
-    return { current, before, agreement: upkeepAgreement(current, []) };
+// HK–Virke's 100% from 13:00 on Saturdays and the days before a helligdag, in retail and kiosks,
+// and Riksavtalen's overtime by the clock on Sundays and holidays.
+describe("the overtime definitions replaced on 24 December 2026", () => {
+  const cases = supersededDefinitions
+    .filter((d) => d.replaced_on === "2026-12-24")
+    .map((d) => ({ id: d.tariff_type_id, current: version(d.tariff_type_id), before: d.overtime!, agreement: upkeepAgreement(version(d.tariff_type_id), []) }));
+
+  test("are HK retail, the kiosks and Riksavtalen", () => {
+    expect(cases.map(({ id }) => id).sort()).toEqual([
+      "hk_kiosk", "hk_kiosk_355", "hk_retail",
+      "riksavtalen_guard_355", "riksavtalen_guard_375", "riksavtalen_hotel", "riksavtalen_manual_355", "riksavtalen_manual_375", "riksavtalen_other_355",
+    ]);
   });
 
-  test("reaches every copy of the definition it replaces", () => {
-    for (const { current, before, agreement } of cases) {
+  test("reach every copy of the definition they replace", () => {
+    for (const { id, current, before, agreement } of cases) {
       const { dailyThresholdHours: _hours, dailyThresholdFrom: _start, ...withoutDaily } = before;
       for (const overtime of [before, { ...before, followsAgreement: true }, withoutDaily]) {
         const { set } = upkeepEntry({ overtime, supplements: current.supplements }, agreement);
-        expect(set).toEqual({ overtime: { ...(current.overtime as OvertimeConfig), followsAgreement: true } });
+        expect([id, set]).toEqual([id, { overtime: { ...(current.overtime as OvertimeConfig), followsAgreement: true } }]);
         expect(upkeepEntry({ ...set, supplements: current.supplements }, agreement).set).toEqual({});
       }
     }
   });
 
-  test("stays out of overtime the user set", () => {
-    for (const { current, before, agreement } of cases) {
+  test("stay out of overtime the user set", () => {
+    for (const { id, current, before, agreement } of cases) {
       for (const overtime of [
         { ...before, followsAgreement: false },
         { ...before, weeklyThresholdHours: 35, followsAgreement: false },
         // Saved by a build that writes no marker.
         { ...before, weeklyThresholdHours: 35 },
       ]) {
-        expect(upkeepEntry({ overtime, supplements: current.supplements }, agreement).set).toEqual({});
+        expect([id, upkeepEntry({ overtime, supplements: current.supplements }, agreement).set]).toEqual([id, {}]);
       }
     }
   });

@@ -162,6 +162,18 @@ The final rate table gives 24.87 for manual work by night guards. The earlier vo
 
 Sources: [Riksavtalen sections 4.2 and 4.3](https://www.nhoreiseliv.no/contentassets/3b3a903b8ed84576a60df30606b3fe5b/riksavtalen-2024---2026.pdf), [final 2026 rate table](https://www.fellesforbundet.no/globalassets/lonn-og-tariffsaker/tariffavtaler/overenskomster-20262028/satser-landsoverenskomst-fra-1.-juni-2026.pdf).
 
+## Riksavtalen overtime follows the clock
+
+Section 4.1 point 1.2 says: "For overtidstimer betales den individuelle timelønn + 50 %. For overtidsarbeid mellom kl. 21.00 og 06.00 betales et tillegg på 100 %." Point 1.3 says: "For arbeid på ordinære fridager betales: Individuell timelønn + 100 % x antall arbeidede timer." Section 4.2 point 2.2 pays a holiday that falls on the worker's day off "1. Individuell timelønn. 2. Høytids-/helligdagstillegg = 100 % av individuell lønn. 3. Overtidsgodtgjørelse = 100 % av individuell lønn."
+
+The section names no rate for Sundays or holidays. Hotels and restaurants schedule ordinary work on them, and the 100% belongs to the worker's own days off, which Tidex doesn't store. An earlier version paid 100% for every overtime hour on Sundays and holidays. On a scheduled Sunday that is more than the text gives, and under the rule below the catalogue pays what both readings owe: 50%, and 100% from 21:00 to 06:00, on every day. The coverage note names the day-off rule and tells a worker who works days off to change the overtime rates. Holiday pay under section 4.2 is a supplement and stays during overtime.
+
+At level 1 on a 37.5-hour week, an overtime hour at 10:00 on a Sunday pays 215.29 + 31.52 + 107.65 = 354.46 instead of 462.10. On Christmas Day it pays the wage, 100% holiday pay and 50% overtime, 538.23 instead of 645.87.
+
+Riksmeklerens møtebok of 28 May 2026 changes sections 1.1, 1.4, 1.16 and 11 and adds sick-pay advances, and says "Partenes øvrige krav tas ikke til følge." Section 4.1 is unchanged for 2026-2028.
+
+Sources: [Riksavtalen 2024-2026 sections 4.1 and 4.2](https://www.nhoreiseliv.no/contentassets/3b3a903b8ed84576a60df30606b3fe5b/riksavtalen-2024---2026.pdf), [Riksmeklerens møtebok 28 May 2026](https://www.riksmekleren.no/assets/2026-005-M%C3%B8tebok-og-forslag_2026-05-28-145541_jcmi.pdf), read on 24 December 2026.
+
 ## Public-sector hourly equivalents and overtime bases differ
 
 KS chapter 4 uses published annual minima divided by the annual hours for the selected weekly schedule. Teaching is excluded because its hourly conversion uses a separate formula. The revised ordinary supplements apply from October. Night extension past 06:00 is not applied indiscriminately to morning work.

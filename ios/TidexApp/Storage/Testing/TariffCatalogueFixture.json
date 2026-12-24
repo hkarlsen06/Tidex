@@ -82,7 +82,7 @@
       "display_name": "Hotell og restaurant, 37,5 t, ordinært nattarbeid",
       "display_name_en": "Hotel and restaurant, 37.5 h, ordinary night work",
       "display_name_nb": "Hotell og restaurant, 37,5 t, ordinært nattarbeid",
-      "description": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen.",
+      "description": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen. Overtid gir 50 %, og 100 % kl. 21–06, alle dager. På ordinære fridager gir hver time 100 %, og en helligdag på en fridag gir både helligdagstillegg og 100 % overtid. Tidex kjenner ikke fridagene dine, så endre overtidssatsene hvis du jobber på dem.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -130,7 +130,7 @@
       "display_name": "Hotell og restaurant, 37,5 t, nattevakt",
       "display_name_en": "Hotel and restaurant, 37.5 h, night guard",
       "display_name_nb": "Hotell og restaurant, 37,5 t, nattevakt",
-      "description": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen.",
+      "description": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen. Overtid gir 50 %, og 100 % kl. 21–06, alle dager. På ordinære fridager gir hver time 100 %, og en helligdag på en fridag gir både helligdagstillegg og 100 % overtid. Tidex kjenner ikke fridagene dine, så endre overtidssatsene hvis du jobber på dem.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -178,7 +178,7 @@
       "display_name": "Hotell og restaurant, 37,5 t, nattevakt med avtalt manuelt arbeid",
       "display_name_en": "Hotel and restaurant, 37.5 h, night guard with agreed manual work",
       "display_name_nb": "Hotell og restaurant, 37,5 t, nattevakt med avtalt manuelt arbeid",
-      "description": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen.",
+      "description": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen. Overtid gir 50 %, og 100 % kl. 21–06, alle dager. På ordinære fridager gir hver time 100 %, og en helligdag på en fridag gir både helligdagstillegg og 100 % overtid. Tidex kjenner ikke fridagene dine, så endre overtidssatsene hvis du jobber på dem.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -226,7 +226,7 @@
       "display_name": "Hotell og restaurant, 35,5 t, ordinært nattarbeid",
       "display_name_en": "Hotel and restaurant, 35.5 h, ordinary night work",
       "display_name_nb": "Hotell og restaurant, 35,5 t, ordinært nattarbeid",
-      "description": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen.",
+      "description": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen. Overtid gir 50 %, og 100 % kl. 21–06, alle dager. På ordinære fridager gir hver time 100 %, og en helligdag på en fridag gir både helligdagstillegg og 100 % overtid. Tidex kjenner ikke fridagene dine, så endre overtidssatsene hvis du jobber på dem.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -274,7 +274,7 @@
       "display_name": "Hotell og restaurant, 35,5 t, nattevakt",
       "display_name_en": "Hotel and restaurant, 35.5 h, night guard",
       "display_name_nb": "Hotell og restaurant, 35,5 t, nattevakt",
-      "description": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen.",
+      "description": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen. Overtid gir 50 %, og 100 % kl. 21–06, alle dager. På ordinære fridager gir hver time 100 %, og en helligdag på en fridag gir både helligdagstillegg og 100 % overtid. Tidex kjenner ikke fridagene dine, så endre overtidssatsene hvis du jobber på dem.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -322,7 +322,7 @@
       "display_name": "Hotell og restaurant, 35,5 t, nattevakt med avtalt manuelt arbeid",
       "display_name_en": "Hotel and restaurant, 35.5 h, night guard with agreed manual work",
       "display_name_nb": "Hotell og restaurant, 35,5 t, nattevakt med avtalt manuelt arbeid",
-      "description": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen.",
+      "description": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen. Overtid gir 50 %, og 100 % kl. 21–06, alle dager. På ordinære fridager gir hver time 100 %, og en helligdag på en fridag gir både helligdagstillegg og 100 % overtid. Tidex kjenner ikke fridagene dine, så endre overtidssatsene hvis du jobber på dem.",
       "country": "NO",
       "is_default": false,
       "presentation": {
@@ -2957,7 +2957,8 @@
               3,
               4,
               5,
-              6
+              6,
+              7
             ],
             "from": "00:00",
             "to": "06:00",
@@ -2971,7 +2972,8 @@
               3,
               4,
               5,
-              6
+              6,
+              7
             ],
             "from": "06:00",
             "to": "21:00",
@@ -2985,18 +2987,10 @@
               3,
               4,
               5,
-              6
-            ],
-            "from": "21:00",
-            "to": "24:00",
-            "percent": 100,
-            "appliesOnHolidays": false
-          },
-          {
-            "days": [
+              6,
               7
             ],
-            "from": "00:00",
+            "from": "21:00",
             "to": "24:00",
             "percent": 100,
             "appliesOnHolidays": false
@@ -3012,6 +3006,36 @@
               7
             ],
             "from": "00:00",
+            "to": "06:00",
+            "percent": 100,
+            "appliesOnHolidays": true
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "06:00",
+            "to": "21:00",
+            "percent": 50,
+            "appliesOnHolidays": true
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "21:00",
             "to": "24:00",
             "percent": 100,
             "appliesOnHolidays": true
@@ -3027,9 +3051,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only.",
-      "coverage_note_en": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only.",
-      "coverage_note_nb": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen."
+      "coverage_note": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only. Overtime is 50%, and 100% from 21:00 to 06:00, on every day. On your ordinary days off every hour pays 100%, and a public holiday on a day off pays both holiday pay and 100% overtime. Tidex doesn't know your days off, so change the overtime rates if you work them.",
+      "coverage_note_en": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only. Overtime is 50%, and 100% from 21:00 to 06:00, on every day. On your ordinary days off every hour pays 100%, and a public holiday on a day off pays both holiday pay and 100% overtime. Tidex doesn't know your days off, so change the overtime rates if you work them.",
+      "coverage_note_nb": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen. Overtid gir 50 %, og 100 % kl. 21–06, alle dager. På ordinære fridager gir hver time 100 %, og en helligdag på en fridag gir både helligdagstillegg og 100 % overtid. Tidex kjenner ikke fridagene dine, så endre overtidssatsene hvis du jobber på dem."
     },
     {
       "id": "catalogue:2026-11:riksavtalen_guard_375",
@@ -3661,7 +3685,8 @@
               3,
               4,
               5,
-              6
+              6,
+              7
             ],
             "from": "00:00",
             "to": "06:00",
@@ -3675,7 +3700,8 @@
               3,
               4,
               5,
-              6
+              6,
+              7
             ],
             "from": "06:00",
             "to": "21:00",
@@ -3689,18 +3715,10 @@
               3,
               4,
               5,
-              6
-            ],
-            "from": "21:00",
-            "to": "24:00",
-            "percent": 100,
-            "appliesOnHolidays": false
-          },
-          {
-            "days": [
+              6,
               7
             ],
-            "from": "00:00",
+            "from": "21:00",
             "to": "24:00",
             "percent": 100,
             "appliesOnHolidays": false
@@ -3716,6 +3734,36 @@
               7
             ],
             "from": "00:00",
+            "to": "06:00",
+            "percent": 100,
+            "appliesOnHolidays": true
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "06:00",
+            "to": "21:00",
+            "percent": 50,
+            "appliesOnHolidays": true
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "21:00",
             "to": "24:00",
             "percent": 100,
             "appliesOnHolidays": true
@@ -3731,9 +3779,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only.",
-      "coverage_note_en": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only.",
-      "coverage_note_nb": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen."
+      "coverage_note": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only. Overtime is 50%, and 100% from 21:00 to 06:00, on every day. On your ordinary days off every hour pays 100%, and a public holiday on a day off pays both holiday pay and 100% overtime. Tidex doesn't know your days off, so change the overtime rates if you work them.",
+      "coverage_note_en": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only. Overtime is 50%, and 100% from 21:00 to 06:00, on every day. On your ordinary days off every hour pays 100%, and a public holiday on a day off pays both holiday pay and 100% overtime. Tidex doesn't know your days off, so change the overtime rates if you work them.",
+      "coverage_note_nb": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen. Overtid gir 50 %, og 100 % kl. 21–06, alle dager. På ordinære fridager gir hver time 100 %, og en helligdag på en fridag gir både helligdagstillegg og 100 % overtid. Tidex kjenner ikke fridagene dine, så endre overtidssatsene hvis du jobber på dem."
     },
     {
       "id": "catalogue:2026-11:riksavtalen_manual_375",
@@ -4380,7 +4428,8 @@
               3,
               4,
               5,
-              6
+              6,
+              7
             ],
             "from": "00:00",
             "to": "06:00",
@@ -4394,7 +4443,8 @@
               3,
               4,
               5,
-              6
+              6,
+              7
             ],
             "from": "06:00",
             "to": "21:00",
@@ -4408,18 +4458,10 @@
               3,
               4,
               5,
-              6
-            ],
-            "from": "21:00",
-            "to": "24:00",
-            "percent": 100,
-            "appliesOnHolidays": false
-          },
-          {
-            "days": [
+              6,
               7
             ],
-            "from": "00:00",
+            "from": "21:00",
             "to": "24:00",
             "percent": 100,
             "appliesOnHolidays": false
@@ -4435,6 +4477,36 @@
               7
             ],
             "from": "00:00",
+            "to": "06:00",
+            "percent": 100,
+            "appliesOnHolidays": true
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "06:00",
+            "to": "21:00",
+            "percent": 50,
+            "appliesOnHolidays": true
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "21:00",
             "to": "24:00",
             "percent": 100,
             "appliesOnHolidays": true
@@ -4450,9 +4522,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only.",
-      "coverage_note_en": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only.",
-      "coverage_note_nb": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen."
+      "coverage_note": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only. Overtime is 50%, and 100% from 21:00 to 06:00, on every day. On your ordinary days off every hour pays 100%, and a public holiday on a day off pays both holiday pay and 100% overtime. Tidex doesn't know your days off, so change the overtime rates if you work them.",
+      "coverage_note_en": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only. Overtime is 50%, and 100% from 21:00 to 06:00, on every day. On your ordinary days off every hour pays 100%, and a public holiday on a day off pays both holiday pay and 100% overtime. Tidex doesn't know your days off, so change the overtime rates if you work them.",
+      "coverage_note_nb": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen. Overtid gir 50 %, og 100 % kl. 21–06, alle dager. På ordinære fridager gir hver time 100 %, og en helligdag på en fridag gir både helligdagstillegg og 100 % overtid. Tidex kjenner ikke fridagene dine, så endre overtidssatsene hvis du jobber på dem."
     },
     {
       "id": "catalogue:2026-11:riksavtalen_other_355",
@@ -5020,7 +5092,8 @@
               3,
               4,
               5,
-              6
+              6,
+              7
             ],
             "from": "00:00",
             "to": "06:00",
@@ -5034,7 +5107,8 @@
               3,
               4,
               5,
-              6
+              6,
+              7
             ],
             "from": "06:00",
             "to": "21:00",
@@ -5048,18 +5122,10 @@
               3,
               4,
               5,
-              6
-            ],
-            "from": "21:00",
-            "to": "24:00",
-            "percent": 100,
-            "appliesOnHolidays": false
-          },
-          {
-            "days": [
+              6,
               7
             ],
-            "from": "00:00",
+            "from": "21:00",
             "to": "24:00",
             "percent": 100,
             "appliesOnHolidays": false
@@ -5075,6 +5141,36 @@
               7
             ],
             "from": "00:00",
+            "to": "06:00",
+            "percent": 100,
+            "appliesOnHolidays": true
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "06:00",
+            "to": "21:00",
+            "percent": 50,
+            "appliesOnHolidays": true
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "21:00",
             "to": "24:00",
             "percent": 100,
             "appliesOnHolidays": true
@@ -5090,9 +5186,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only.",
-      "coverage_note_en": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only.",
-      "coverage_note_nb": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen."
+      "coverage_note": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only. Overtime is 50%, and 100% from 21:00 to 06:00, on every day. On your ordinary days off every hour pays 100%, and a public holiday on a day off pays both holiday pay and 100% overtime. Tidex doesn't know your days off, so change the overtime rates if you work them.",
+      "coverage_note_en": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only. Overtime is 50%, and 100% from 21:00 to 06:00, on every day. On your ordinary days off every hour pays 100%, and a public holiday on a day off pays both holiday pay and 100% overtime. Tidex doesn't know your days off, so change the overtime rates if you work them.",
+      "coverage_note_nb": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen. Overtid gir 50 %, og 100 % kl. 21–06, alle dager. På ordinære fridager gir hver time 100 %, og en helligdag på en fridag gir både helligdagstillegg og 100 % overtid. Tidex kjenner ikke fridagene dine, så endre overtidssatsene hvis du jobber på dem."
     },
     {
       "id": "catalogue:2026-11:riksavtalen_guard_355",
@@ -5724,7 +5820,8 @@
               3,
               4,
               5,
-              6
+              6,
+              7
             ],
             "from": "00:00",
             "to": "06:00",
@@ -5738,7 +5835,8 @@
               3,
               4,
               5,
-              6
+              6,
+              7
             ],
             "from": "06:00",
             "to": "21:00",
@@ -5752,18 +5850,10 @@
               3,
               4,
               5,
-              6
-            ],
-            "from": "21:00",
-            "to": "24:00",
-            "percent": 100,
-            "appliesOnHolidays": false
-          },
-          {
-            "days": [
+              6,
               7
             ],
-            "from": "00:00",
+            "from": "21:00",
             "to": "24:00",
             "percent": 100,
             "appliesOnHolidays": false
@@ -5779,6 +5869,36 @@
               7
             ],
             "from": "00:00",
+            "to": "06:00",
+            "percent": 100,
+            "appliesOnHolidays": true
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "06:00",
+            "to": "21:00",
+            "percent": 50,
+            "appliesOnHolidays": true
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "21:00",
             "to": "24:00",
             "percent": 100,
             "appliesOnHolidays": true
@@ -5794,9 +5914,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only.",
-      "coverage_note_en": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only.",
-      "coverage_note_nb": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen."
+      "coverage_note": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only. Overtime is 50%, and 100% from 21:00 to 06:00, on every day. On your ordinary days off every hour pays 100%, and a public holiday on a day off pays both holiday pay and 100% overtime. Tidex doesn't know your days off, so change the overtime rates if you work them.",
+      "coverage_note_en": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only. Overtime is 50%, and 100% from 21:00 to 06:00, on every day. On your ordinary days off every hour pays 100%, and a public holiday on a day off pays both holiday pay and 100% overtime. Tidex doesn't know your days off, so change the overtime rates if you work them.",
+      "coverage_note_nb": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen. Overtid gir 50 %, og 100 % kl. 21–06, alle dager. På ordinære fridager gir hver time 100 %, og en helligdag på en fridag gir både helligdagstillegg og 100 % overtid. Tidex kjenner ikke fridagene dine, så endre overtidssatsene hvis du jobber på dem."
     },
     {
       "id": "catalogue:2026-11:riksavtalen_manual_355",
@@ -6443,7 +6563,8 @@
               3,
               4,
               5,
-              6
+              6,
+              7
             ],
             "from": "00:00",
             "to": "06:00",
@@ -6457,7 +6578,8 @@
               3,
               4,
               5,
-              6
+              6,
+              7
             ],
             "from": "06:00",
             "to": "21:00",
@@ -6471,18 +6593,10 @@
               3,
               4,
               5,
-              6
-            ],
-            "from": "21:00",
-            "to": "24:00",
-            "percent": 100,
-            "appliesOnHolidays": false
-          },
-          {
-            "days": [
+              6,
               7
             ],
-            "from": "00:00",
+            "from": "21:00",
             "to": "24:00",
             "percent": 100,
             "appliesOnHolidays": false
@@ -6498,6 +6612,36 @@
               7
             ],
             "from": "00:00",
+            "to": "06:00",
+            "percent": 100,
+            "appliesOnHolidays": true
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "06:00",
+            "to": "21:00",
+            "percent": 50,
+            "appliesOnHolidays": true
+          },
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "from": "21:00",
             "to": "24:00",
             "percent": 100,
             "appliesOnHolidays": true
@@ -6513,9 +6657,9 @@
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
-      "coverage_note": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only.",
-      "coverage_note_en": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only.",
-      "coverage_note_nb": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen."
+      "coverage_note": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only. Overtime is 50%, and 100% from 21:00 to 06:00, on every day. On your ordinary days off every hour pays 100%, and a public holiday on a day off pays both holiday pay and 100% overtime. Tidex doesn't know your days off, so change the overtime rates if you work them.",
+      "coverage_note_en": "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only. Overtime is 50%, and 100% from 21:00 to 06:00, on every day. On your ordinary days off every hour pays 100%, and a public holiday on a day off pays both holiday pay and 100% overtime. Tidex doesn't know your days off, so change the overtime rates if you work them.",
+      "coverage_note_nb": "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen. Overtid gir 50 %, og 100 % kl. 21–06, alle dager. På ordinære fridager gir hver time 100 %, og en helligdag på en fridag gir både helligdagstillegg og 100 % overtid. Tidex kjenner ikke fridagene dine, så endre overtidssatsene hvis du jobber på dem."
     },
     {
       "id": "catalogue:2026-11:vekteroverenskomst",

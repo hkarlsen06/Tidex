@@ -1,4 +1,4 @@
-import type { SupplementRule } from "../shared/payroll/types";
+import type { OvertimeConfig, SupplementRule } from "../shared/payroll/types";
 import {
   allDays,
   calendars,
@@ -166,6 +166,23 @@ const riksCategories = (reduced: boolean): CategoryInput[] => [
     ),
   ),
 ];
+/**
+ * Section 4.1 point 1.2: 50%, and 100% between 21:00 and 06:00. The section names no Sunday or
+ * holiday rate, so the clock decides on every day. Point 1.3 pays 100% on a worker's ordinary days
+ * off, which Tidex doesn't know. Holiday pay is a supplement and stays during overtime.
+ */
+function riksOvertime(week: number): OvertimeConfig {
+  const byClock = (appliesOnHolidays: boolean) =>
+    (
+      [
+        ["00:00", "06:00", 100],
+        ["06:00", "21:00", 50],
+        ["21:00", "24:00", 100],
+      ] as const
+    ).map(([from, to, percent]) => ({ ...overtimeRule(allDays, from, to, percent), appliesOnHolidays }));
+  // A rule for all seven days that applies on holidays counts on holidays only.
+  return { enabled: true, weeklyThresholdHours: week, retainSupplements: true, rules: [...byClock(false), ...byClock(true)] };
+}
 for (const week of [37.5, 35.5])
   for (const role of ["other", "guard", "manual"]) {
     const reduced = week === 35.5;
@@ -286,11 +303,11 @@ for (const week of [37.5, 35.5])
         sources: [riksRulesSource],
         categories: riksCategories(reduced),
         rules,
-        overtime: standardOvertime(week, "06:00", "24:00", true),
+        overtime: riksOvertime(week),
         noteEn:
-          "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only.",
+          "Fixed hourly pay and ordinary UB. Holiday pay follows the shift's start day. Work-plan overtime, percentage-paid servers and local allowances are not included. Weekly overtime threshold only. Overtime is 50%, and 100% from 21:00 to 06:00, on every day. On your ordinary days off every hour pays 100%, and a public holiday on a day off pays both holiday pay and 100% overtime. Tidex doesn't know your days off, so change the overtime rates if you work them.",
         noteNb:
-          "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen.",
+          "Fast timelønn og ordinære tillegg. Helligdagsbetaling følger vaktens startdag. Overtid etter arbeidsplan, prosentlønnede servitører og lokale tillegg er ikke inkludert. Overtid beregnes bare etter uketerskelen. Overtid gir 50 %, og 100 % kl. 21–06, alle dager. På ordinære fridager gir hver time 100 %, og en helligdag på en fridag gir både helligdagstillegg og 100 % overtid. Tidex kjenner ikke fridagene dine, så endre overtidssatsene hvis du jobber på dem.",
       }),
     );
   }

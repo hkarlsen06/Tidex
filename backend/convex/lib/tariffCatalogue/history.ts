@@ -172,6 +172,32 @@ export const supersededDefinitions: SupersededDefinition[] = [
       overtime: { enabled: true, weeklyThresholdHours, retainSupplements: false, rules: retailOvertime, ...hkDailyLimit, retainedSupplements: kioskRetained },
     }),
   ),
+  ...[
+    ["riksavtalen_hotel", 37.5] as const,
+    ["riksavtalen_guard_375", 37.5] as const,
+    ["riksavtalen_manual_375", 37.5] as const,
+    ["riksavtalen_other_355", 35.5] as const,
+    ["riksavtalen_guard_355", 35.5] as const,
+    ["riksavtalen_manual_355", 35.5] as const,
+  ].map(
+    ([tariff_type_id, weeklyThresholdHours]): SupersededDefinition => ({
+      // Before overtime followed the clock on Sundays and holidays too (section 4.1 point 1.2).
+      tariff_type_id,
+      replaced_on: "2026-12-24",
+      overtime: {
+        enabled: true,
+        weeklyThresholdHours,
+        retainSupplements: true,
+        rules: [
+          { days: [1, 2, 3, 4, 5, 6], from: "00:00", to: "06:00", percent: 100, appliesOnHolidays: false },
+          { days: [1, 2, 3, 4, 5, 6], from: "06:00", to: "21:00", percent: 50, appliesOnHolidays: false },
+          { days: [1, 2, 3, 4, 5, 6], from: "21:00", to: "24:00", percent: 100, appliesOnHolidays: false },
+          { days: [7], from: "00:00", to: "24:00", percent: 100, appliesOnHolidays: false },
+          { days: allDays, from: "00:00", to: "24:00", percent: 100, appliesOnHolidays: true },
+        ],
+      },
+    }),
+  ),
 ];
 
 /**

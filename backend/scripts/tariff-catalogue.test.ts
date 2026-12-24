@@ -186,6 +186,20 @@ describe("reviewed catalogue payroll outcomes", () => {
       for (const date of ["2026-11-11", "2026-04-30", "2027-04-30", "2028-05-16"]) expect([id, date, ...day(date)]).toEqual([id, date, 50, 50]);
     }
   });
+  test("Riksavtalen overtime is 50%, and 100% from 21:00 to 06:00, on Sundays and holidays too", () => {
+    for (const id of ["riksavtalen_hotel", "riksavtalen_guard_375", "riksavtalen_manual_375", "riksavtalen_other_355", "riksavtalen_guard_355", "riksavtalen_manual_355"]) {
+      const wage = entry(id).version.rates["1"];
+      // The second hour of each shift is overtime. It keeps the hour's ordinary supplements, so the
+      // premium is what it pays above the same hour as ordinary time.
+      const premium = (date: string, start: string, middle: string, end: string) =>
+        Math.round(((overtimeOutcome(id, date, start, end).wagePeriods.at(-1)!.totalRate - ordinaryGross(id, date, middle, end)) / wage) * 100);
+      const day = (date: string) => [premium(date, "03:00", "04:00", "05:00"), premium(date, "09:00", "10:00", "11:00"), premium(date, "21:00", "22:00", "23:00")];
+      // A Tuesday, a Sunday, and Christmas Day 2026, which is a Friday.
+      for (const date of ["2026-11-10", "2026-11-15", "2026-12-25"]) expect([id, date, ...day(date)]).toEqual([id, date, 100, 50, 100]);
+      // Christmas Day keeps its 100% holiday pay beside the 50%.
+      expect(overtimeOutcome(id, "2026-12-25", "09:00", "11:00").wagePeriods.at(-1)!.totalRate).toBeCloseTo(2.5 * wage, 8);
+    }
+  });
   test("HK pays the Sunday rate on the red days Virke's guidance names", () => {
     const red = ["2026-12-25", "2026-12-26", "2027-01-01", "2027-03-25", "2027-03-26", "2027-03-28", "2027-03-29", "2027-05-01", "2027-05-17"];
     for (const date of red) expect([date, supplement("hk_retail", date, "10:00", "18:00")]).toEqual([date, 8 * 115]);
