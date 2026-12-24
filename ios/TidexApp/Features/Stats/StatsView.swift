@@ -289,6 +289,8 @@ struct StatsView: View {  // swiftlint:disable:this explicit_acl explicit_top_le
 
   private var statsContent: some View {
     let page: StatsContent.Page = statsPage
+    // Until the first numbers arrive the page would read as a period with no shifts.
+    let isLoadingFirstNumbers: Bool = !hasDisplayedData && viewModel.isLoading
     return ScrollView {
       StatsContent(
         page: page,
@@ -303,6 +305,17 @@ struct StatsView: View {  // swiftlint:disable:this explicit_acl explicit_top_le
         onScrubbingChange: { isScrubbing = $0 }
       )
       .statsContentFrame()
+      .redacted(reason: isLoadingFirstNumbers ? .placeholder : [])
+      .shimmer(isActive: isLoadingFirstNumbers)
+      .allowsHitTesting(!isLoadingFirstNumbers)
+      .accessibilityHidden(isLoadingFirstNumbers)
+      .overlay {
+        if isLoadingFirstNumbers {
+          Color.clear
+            .accessibilityElement()
+            .accessibilityLabel(Text(.commonLoading))
+        }
+      }
       .contentShape(Rectangle())
       .monthSwipeGesture(
         onSwipeLeft: {

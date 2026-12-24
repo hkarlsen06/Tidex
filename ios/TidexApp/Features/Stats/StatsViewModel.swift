@@ -279,6 +279,8 @@ final class StatsViewModel {  // swiftlint:disable:this explicit_acl explicit_to
     hasDeferredLoad = false
     let generation = nextLoadGeneration()  // swiftlint:disable:this explicit_type_interface
     activeLoadTask?.cancel()
+    // Set before the task starts, so a period without numbers yet never draws as an empty one.
+    isLoading = true
     activeLoadTask = Task { @MainActor [weak self] in
       await self?.performLoadStats(generation: generation)
     }
