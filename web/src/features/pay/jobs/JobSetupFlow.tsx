@@ -179,7 +179,9 @@ function FlowFooter({ step, first, canContinue, saving, last, onBack, onContinue
           </motion.div>
         )}
       </AnimatePresence>
-      <Button className="flex-1" disabled={!canContinue} loading={saving} onClick={onContinue}>
+      {/* One button serves every step, so the second click of a double click would skip one or save.
+          Keyboard presses have detail 0. */}
+      <Button className="flex-1" disabled={!canContinue} loading={saving} onClick={(e) => e.detail > 1 || onContinue()}>
         {last ? t("common.save") : t("common.continue")}
       </Button>
     </div>
