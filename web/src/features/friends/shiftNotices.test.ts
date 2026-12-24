@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createShiftNotices } from "./shiftNotices";
+import { createShiftNotices, shareChange } from "./shiftNotices";
 
 const shift = (id: string, shift_date = "2026-12-04") => ({ id, shift_date });
 
@@ -31,4 +31,21 @@ test("a push that doesn't list its shifts is news", () => {
   const notices = createShiftNotices();
   notices.live("bea", [shift("a")]);
   expect(notices.push("bea", [])).toBe(true);
+});
+
+// Seen on Sunday 2027-01-03: the server's weeks ran from Monday 11-30 to Sunday 02-07.
+const byId = (...shifts: ReturnType<typeof shift>[]) => new Map(shifts.map((s) => [s.id, s]));
+const seen = {
+  from: "2026-12-04",
+  to: "2027-02-02",
+  shifts: new Map([["bea", byId(shift("a"))]]),
+};
+
+test("shifts that only came into view when the window's weeks moved were not added", () => {
+  const now = byId(shift("a"), shift("padded", "2027-02-07"), shift("next-week", "2027-02-08"));
+  expect(shareChange(seen, "bea", now)).toEqual([shift("padded", "2027-02-07")]);
+});
+
+test("a new sharer started sharing", () => {
+  expect(shareChange(seen, "cleo", byId(shift("b")))).toBe("started");
 });

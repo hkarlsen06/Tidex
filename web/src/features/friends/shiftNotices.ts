@@ -2,6 +2,37 @@
 // Whichever reaches the app first announces it. The two meet on the shift's ID, because a
 // friend can add two shifts on one day.
 
+/** The friend list as last seen: the window asked for, and each sharer's shifts in it. */
+export type ShareSnapshot<S> = {
+  from: string;
+  to: string;
+  shifts: ReadonlyMap<string, ReadonlyMap<string, S>>;
+};
+
+const DAY_MS = 86_400_000;
+
+/**
+ * What the live list says is new about a sharer since `before`: that they started sharing, or the
+ * shifts they added. The server widens the window to whole ISO weeks, and a shift that only came
+ * into view when those weeks moved was not added.
+ */
+export function shareChange<S extends { id: string; shift_date: string }>(
+  before: ShareSnapshot<S>,
+  friendId: string,
+  now: ReadonlyMap<string, S>,
+): "started" | S[] {
+  const earlier = before.shifts.get(friendId);
+  if (!earlier) return "started";
+  const shifted = (date: string, toDay: number) => {
+    const time = Date.parse(`${date}T00:00:00Z`);
+    const weekday = (new Date(time).getUTCDay() + 6) % 7;
+    return new Date(time + (toDay - weekday) * DAY_MS).toISOString().slice(0, 10);
+  };
+  const from = shifted(before.from, 0);
+  const to = shifted(before.to, 6);
+  return [...now.values()].filter((s) => !earlier.has(s.id) && s.shift_date >= from && s.shift_date <= to);
+}
+
 export function createShiftNotices() {
   const announced = new Set<string>();
 
