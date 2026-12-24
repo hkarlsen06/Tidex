@@ -28,13 +28,14 @@ describe("week groups", () => {
     expect(isoWeekKey("2027-01-04")).toEqual({ key: "2027-W01", weekNumber: 1 });
   });
 
-  test("weekly gross counts shifts that count and leaves excluded ones out", () => {
-    const shifts = [priced("a", "2026-12-07", "08:00", "16:00", 1600), priced("b", "2026-12-08", "08:00", "16:00", 1200), priced("c", "2026-12-14", "08:00", "16:00", 900)];
+  test("weekly totals are after tax where the job has tax on, and leave excluded shifts out", () => {
+    const taxed = { ...priced("a", "2026-12-07", "08:00", "16:00", 1600), taxEnabled: true, taxPercentage: 25 };
+    const shifts = [taxed, priced("b", "2026-12-08", "08:00", "16:00", 1200), priced("c", "2026-12-09", "08:00", "16:00", 500), priced("d", "2026-12-14", "08:00", "16:00", 900)];
     const byDate = buildDayItems(shifts, [], range);
     const items = listItemsForMonth(byDate, { start: "2026-12-01", end: "2026-12-31" }, { jobId: null, today: null });
     const groups = groupWeeks(items, { ...rules, excluded: new Set(["b"]) });
-    expect(groups.map((g) => [g.key, g.gross])).toEqual([
-      ["2026-W50", [{ currency: "NOK", amount: 1600 }]],
+    expect(groups.map((g) => [g.key, g.total])).toEqual([
+      ["2026-W50", [{ currency: "NOK", amount: 1200 + 500 }]],
       ["2026-W51", [{ currency: "NOK", amount: 900 }]],
     ]);
   });

@@ -151,8 +151,8 @@ export type WeekGroup = {
   key: string;
   weekNumber: number;
   items: ListItem[];
-  /** Gross pay of the shifts that count, per currency (WeekHeaderView shows gross). */
-  gross: Amount[];
+  /** Pay of the shifts that count, per currency, after tax where the job has tax on, as the rows show it. */
+  total: Amount[];
 };
 
 /** The ISO week a date is in: its Thursday decides the week-year, and the week counts from that year's first Thursday. */
@@ -196,7 +196,7 @@ export function listItemsForMonth(
   return items.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.kind === "today" ? 1 : b.kind === "today" ? -1 : compareDayItems(a, b)));
 }
 
-/** ISO-week groups of the list rows with weekly gross totals; excluded shifts add nothing. */
+/** ISO-week groups of the list rows with weekly totals; excluded shifts add nothing. */
 export function groupWeeks(
   items: readonly ListItem[],
   rules: { excluded: ReadonlySet<string>; currencyOf: (jobId: string | null) => string },
@@ -205,9 +205,9 @@ export function groupWeeks(
   for (const item of items) {
     const { key, weekNumber } = isoWeekKey(item.date);
     let group = groups.get(key);
-    if (!group) groups.set(key, (group = { key, weekNumber, items: [], gross: [] }));
+    if (!group) groups.set(key, (group = { key, weekNumber, items: [], total: [] }));
     group.items.push(item);
-    if (item.kind === "shift" && !rules.excluded.has(item.id)) addAmount(group.gross, rules.currencyOf(item.shift.jobId), shiftGrossPay(item.shift));
+    if (item.kind === "shift" && !rules.excluded.has(item.id)) addAmount(group.total, rules.currencyOf(item.shift.jobId), shiftNetPay(item.shift));
   }
   return [...groups.values()].sort((a, b) => (a.key < b.key ? -1 : 1));
 }

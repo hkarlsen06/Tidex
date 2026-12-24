@@ -79,7 +79,7 @@ function eventEntries(event: EventData, actions: RowActions): Entry[] {
 
 function WeekHeader({ group, fallbackCurrency }: { group: WeekGroup; fallbackCurrency: string }) {
   const label = `${t("shifts.weekLabel")} ${group.weekNumber}`;
-  const total = (group.gross.length > 0 ? group.gross : [{ amount: 0, currency: fallbackCurrency }]).map((g) => formatMoney(g.amount, g.currency)).join(" + ");
+  const total = (group.total.length > 0 ? group.total : [{ amount: 0, currency: fallbackCurrency }]).map((g) => formatMoney(g.amount, g.currency)).join(" + ");
   return (
     <h3 className="tabular flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1 pt-4 pb-1 text-subheadline font-semibold" aria-label={t("shifts.accessibility.weekTotal", label, total)}>
       <span><span className="font-medium text-text-2">{t("shifts.weekLabel")}</span> <span className="text-text">{group.weekNumber}</span></span>

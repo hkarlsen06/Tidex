@@ -872,6 +872,12 @@ test("the calendar header totals the month, a selection and a copy", async ({ pa
   await page.getByRole("radio", { name: "Earnings" }).click();
   await expect(cell(page, d1)).toContainText("1,120");
   await expect(cell(page, d1)).toContainText("1,600");
+
+  // The list's week total is after tax, like its rows.
+  await showList(page);
+  await expect(page.getByTestId("schedule-list").getByTestId("shift-pay").first()).toHaveText("1,120 kr");
+  await expect(weekTotal(page)).toHaveText("3,360 kr");
+  await shot(page, "schedule", "list-week-after-tax");
 });
 
 test("a day is a rounded tile with its number top trailing, today's badge in the corner and times that fill it", async ({ page, accounts }) => {
