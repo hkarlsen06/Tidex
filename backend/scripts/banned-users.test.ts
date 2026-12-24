@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { createECDH } from "node:crypto";
 import { convexTest } from "convex-test";
+import { exportPKCS8, generateKeyPair } from "jose";
 import { api, internal } from "../convex/_generated/api";
 import { b64url } from "../convex/lib/webPush";
 import schema from "../convex/schema";
@@ -162,4 +163,45 @@ test("a banned user gets no shift reminder in the browser", async () => {
   // The next pass plans nothing for them either.
   expect(await t.run((ctx) => ctx.db.query("web_reminder_deliveries").collect())).toEqual([]);
   expect(await holdingScheduled(() => t.mutation(internal.webReminders.claim, window))).toBe(0);
+});
+
+test("a banned user's phone starts no Live Activity, and the one on screen is ended", async () => {
+  const { privateKey } = await generateKeyPair("ES256", { extractable: true });
+  Object.assign(process.env, { APNS_KEY_ID: "key", APNS_TEAM_ID: "team", APNS_PRIVATE_KEY: await exportPKCS8(privateKey) });
+  const t = convexTest(schema, modules);
+  const working = await addUser(t);
+  const banned = await addUser(t);
+  const at = new Date();
+  const iso = at.toISOString();
+  const day = (offset: number) => new Date(at.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
+  await t.run(async (ctx) => {
+    for (const user of [working, banned]) {
+      await ctx.db.insert("push_devices", {
+        id: `device-${user.id}`, user_id: user.id, fcm_token: `fcm-${user.id}`, platform: "ios", live_activity_push_to_start_token: `start-${user.id}`,
+        time_zone: "UTC", last_seen_at: iso, created_at: iso, updated_at: iso,
+      });
+      // At work whatever the hour: yesterday's and today's shifts fill both days.
+      for (const offset of [-1, 0]) {
+        await ctx.db.insert("user_shifts", {
+          id: `${user.id}-${offset}`, user_id: user.id, job_id: "job", shift_date: day(offset), start_time: "00:00", end_time: "24:00", updated_at: iso, revision: 1,
+        });
+      }
+    }
+    // The banned user's second phone was showing today's shift when the ban came.
+    await ctx.db.insert("push_devices", {
+      id: "device-open", user_id: banned.id, fcm_token: "fcm-open", platform: "ios", live_activity_push_to_start_token: "start-open",
+      time_zone: "UTC", last_seen_at: iso, created_at: iso, updated_at: iso,
+    });
+    await ctx.db.insert("live_activity_deliveries", {
+      id: uuid(), push_device_id: "device-open", shift_id: `${banned.id}-0`, status: "active", update_token: "update-open",
+      start_sent_at: iso, active_at: iso, attempts: 1, created_at: iso, updated_at: iso,
+    });
+  });
+  await setBanned(t, banned.id, true);
+
+  expect(await t.action(internal.liveActivities.run, {})).toMatchObject({ started: 1, ended: 1, failed: 0 });
+  expect(pushed.sort()).toEqual([`start-${working.id}`, "update-open"]);
+  // Nothing is left open, so the next pass sends them nothing.
+  expect(await t.action(internal.liveActivities.run, {})).toMatchObject({ started: 0, ended: 0, failed: 0 });
+  expect(pushed.length).toBe(2);
 });

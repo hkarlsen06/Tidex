@@ -15,6 +15,7 @@ import {
   projectedRecurringShifts,
   zonedShiftRange,
 } from "./lib/shared/liveActivityScheduling";
+import { userByUuid } from "./lib/auth";
 import { isOpenDelivery } from "./lib/liveActivityDelivery";
 import { computeLiveActivityShift, overtimeWeekStart } from "./lib/shared/liveActivityPay";
 import { type JobPayMeta, shiftPayoutTax } from "./lib/mcp/earnings";
@@ -181,6 +182,7 @@ export const inputs = internalQuery({
     const from = overtimeWeekStart(isoDateOffset(now, -2));
     const to = isoDateOffset(now, 2);
     const people = new Map<string, unknown>();
+    const banned = new Map<string, boolean>();
     const devices = [];
     const page = await ctx.db.query("push_devices").paginate({ cursor, numItems: DEVICES_PER_PAGE });
     for (const d of page.page) {
@@ -192,6 +194,10 @@ export const inputs = internalQuery({
           .collect()
       ).find((x) => isOpenDelivery(x.status));
       if (d.live_activity_push_to_start_token === undefined && open === undefined) continue;
+      // A banned user's shifts stay out of the pass, so it starts nothing on their phone and ends what is open.
+      if (!banned.has(d.user_id)) banned.set(d.user_id, (await userByUuid(ctx, d.user_id))?.banned_at !== undefined);
+      const isBanned = banned.get(d.user_id) === true;
+      if (isBanned && open === undefined) continue;
       devices.push({
         id: d.id,
         user_id: d.user_id,
@@ -209,7 +215,7 @@ export const inputs = internalQuery({
                 start_sent_at: open.start_sent_at ?? null,
               },
       });
-      if (people.has(d.user_id)) continue;
+      if (isBanned || people.has(d.user_id)) continue;
       const live = <T extends { deleted_at?: string }>(rows: T[]) => rows.filter((r) => r.deleted_at === undefined);
       const settings = await ctx.db
         .query("user_settings")
