@@ -74,6 +74,10 @@ struct DurationPicker: View {
     .onAppear {
       initializeFromEndCondition()
     }
+    // Starting fresh or restoring a draft changes the condition from outside.
+    .onChange(of: endCondition) {
+      initializeFromEndCondition()
+    }
   }
 
   // MARK: - Helpers
