@@ -305,6 +305,7 @@ extension ShiftsView {
                 weekNumber: weekGroup.weekNumber,
                 totalGross: weekGroup.totalGross
               )
+              .userCurrency(weekTotalCurrency)
               .listRowInsets(.top, 8)
               .listRowInsets(.bottom, 4)
               .listRowBackground(Color.clear)
@@ -604,6 +605,14 @@ extension ShiftsView {
     return items
   }
 
+  /// Week totals never add currencies: they show the listed job's currency when one job is
+  /// chosen, otherwise the month's main currency, as the month total does.
+  private var weekTotalCurrency: String {
+    let presentation = viewModel.calendarPresentation
+    return selectedListJobId.flatMap { presentation.jobsById[$0]?.currency }
+      ?? presentation.monthlyCurrencyAggregate.primary.currency
+  }
+
   private func weekGroups(for items: [ShiftListItem]) -> [ListWeekGroup] {
     var calendar = Calendar(identifier: .iso8601)
     calendar.firstWeekday = 2  // Monday
@@ -611,6 +620,7 @@ extension ShiftsView {
 
     var weekMap:
       [String: (weekNumber: Int, year: Int, totalGross: Double, items: [ShiftListItem])] = [:]
+    let totalCurrency = weekTotalCurrency
 
     for item in items {
       guard let date = Date.fromISODateString(item.sortDate) else { continue }
@@ -619,11 +629,11 @@ extension ShiftsView {
       let yearForWeek = calendar.component(.yearForWeekOfYear, from: date)
       let weekKey = "\(yearForWeek)-W\(String(format: "%02d", weekOfYear))"
 
-      // Calculate gross (only for shifts, excluding conflicting shifts)
+      // Gross for shifts in the total's currency, without the shifts an overlap replaces.
       let itemGross: Double
       if case .shift(let shift) = item {
-        // Don't include excluded shifts in totals
-        itemGross = viewModel.excludedFromTotalIds.contains(shift.id) ? 0 : shift.grossPay
+        itemGross = viewModel.calendarPresentation.gross(
+          of: [shift], in: totalCurrency, excluding: viewModel.excludedFromTotalIds)
       } else {
         itemGross = 0
       }
@@ -712,6 +722,7 @@ extension ShiftsView {
           weekNumber: weekGroup.weekNumber,
           totalGross: weekGroup.totalGross
         )
+        .userCurrency(weekTotalCurrency)
         .listRowInsets(.top, 8)
         .listRowInsets(.bottom, 4)
         .listRowBackground(Color.clear)
@@ -963,6 +974,7 @@ extension ShiftsView {
           handleShiftTapped(shift)
         }
       )
+      .userCurrency(viewModel.calendarPresentation.currency(of: shift))
 
       // Show countdown text below next upcoming shift
       if isNextUpcoming {

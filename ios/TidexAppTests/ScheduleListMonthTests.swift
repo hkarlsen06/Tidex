@@ -35,4 +35,31 @@ final class ScheduleListMonthTests: XCTestCase {
     XCTAssertFalse(month.overlaps(start: "2025-11-28", end: "2025-11-30"))
     XCTAssertFalse(month.overlaps(start: "2026-01-01", end: "2026-01-04"))
   }
+
+  func testWeekTotalsAndRowsKeepEachShiftInItsJobsCurrency() {
+    let jobs = [
+      TestFixtures.job(id: "kroner", isDefault: true, currency: "kr"),
+      TestFixtures.job(id: "dollars", isDefault: false, currency: "$"),
+    ]
+    func shift(_ id: String, day: String, job: String?, gross: Double) -> ShiftWithComputations {
+      TestFixtures.computedShift(
+        id: id, shiftDate: day, startTime: "08:00", endTime: "16:00", jobId: job, gross: gross)
+    }
+    // One week: a shift without a job, a dollar shift, and a shift an overlap replaces.
+    let shifts = [
+      shift("default", day: "2026-03-02", job: nil, gross: 3_200),
+      shift("usd", day: "2026-03-03", job: "dollars", gross: 980),
+      shift("replaced", day: "2026-03-04", job: "kroner", gross: 500),
+    ]
+    let schedule = ShiftsCalendarPresentation.build(
+      shifts: shifts, year: 2_026, month: 3, jobs: jobs, currency: "kr",
+      excludedFromTotalIds: ["replaced"])
+
+    XCTAssertEqual(shifts.map(schedule.currency(of:)), ["kr", "$", "kr"])
+    XCTAssertEqual(schedule.monthlyCurrencyAggregate.primary.currency, "kr")
+    XCTAssertEqual(
+      schedule.gross(of: shifts, in: "kr", excluding: ["replaced"]), 3_200, accuracy: 0.001,
+      "3 200 kr and 980 $ are not 4 180 kr")
+    XCTAssertEqual(schedule.gross(of: shifts, in: "$", excluding: []), 980, accuracy: 0.001)
+  }
 }

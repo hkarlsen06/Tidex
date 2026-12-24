@@ -62,6 +62,24 @@ internal struct ShiftsCalendarPresentation {
   internal let jobsById: [String: Job]
   internal let defaultJobId: String?
   internal let hasMultipleActiveJobs: Bool
+  /// The settings currency, for a shift whose job is not among the active ones.
+  internal var fallbackCurrency: String = "kr"
+
+  /// The currency a shift is paid in: its job's, or the default job's for a shift without one.
+  internal func currency(of shift: ShiftWithComputations) -> String {
+    (shift.shift.job_id ?? defaultJobId).flatMap { jobsById[$0]?.currency } ?? fallbackCurrency
+  }
+
+  /// Pay before tax for the shifts paid in `currency`. Like the month total, it leaves out shifts
+  /// in another currency and shifts that an overlapping shift replaces.
+  internal func gross(
+    of shifts: [ShiftWithComputations], in currency: String, excluding excludedIds: Set<String>
+  ) -> Double {
+    shifts.reduce(0) { total, shift in
+      excludedIds.contains(shift.id) || self.currency(of: shift) != currency
+        ? total : total + shift.grossPay
+    }
+  }
 
   static func empty(currency: String = "kr") -> Self {  // swiftlint:disable:this explicit_acl
     Self(
@@ -76,7 +94,8 @@ internal struct ShiftsCalendarPresentation {
       ),
       jobsById: [:],
       defaultJobId: nil,
-      hasMultipleActiveJobs: false
+      hasMultipleActiveJobs: false,
+      fallbackCurrency: currency
     )
   }
 
@@ -136,7 +155,8 @@ internal struct ShiftsCalendarPresentation {
       ),
       jobsById: Dictionary(uniqueKeysWithValues: jobs.map { ($0.id, $0) }),
       defaultJobId: jobs.first(where: \.is_default)?.id,
-      hasMultipleActiveJobs: jobs.count > 1
+      hasMultipleActiveJobs: jobs.count > 1,
+      fallbackCurrency: currency
     )
   }
 }

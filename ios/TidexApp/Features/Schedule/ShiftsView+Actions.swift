@@ -50,13 +50,20 @@ extension ShiftsView {
   }
 
   private func makeShareableCalendar(includeEarnings: Bool) -> ShareableCalendarView {
-    ShareableCalendarView(
+    // The image shows the total the Schedule header shows: the month's main currency, without
+    // shifts paid in another currency.
+    let presentation = viewModel.calendarPresentation
+    let currency = presentation.monthlyCurrencyAggregate.primary.currency
+    let otherCurrencyIds = viewModel.shifts
+      .filter { presentation.currency(of: $0) != currency }
+      .map(\.id)
+    return ShareableCalendarView(
       shifts: viewModel.shifts,
       year: viewModel.committedYear,
       month: viewModel.committedMonth,
-      currency: viewModel.currency,
+      currency: currency,
       includeEarnings: includeEarnings,
-      excludedFromTotalIds: viewModel.excludedFromTotalIds,
+      excludedFromTotalIds: viewModel.excludedFromTotalIds.union(otherCurrencyIds),
       colorScheme: colorScheme
     )
   }

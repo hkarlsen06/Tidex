@@ -13,6 +13,7 @@ struct MixedDaySheet: View {
   var title: LocalizedStringResource?
 
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.userCurrency) private var currency
 
   private var sortedItems: [DayPresentationItem] {
     items.sorted { lhs, rhs in
@@ -77,5 +78,6 @@ struct MixedDaySheet: View {
       jobColorHex: shiftJob?.color,
       onTap: { onShiftTapped(shift) }
     )
+    .userCurrency(shiftJob?.currency ?? currency)
   }
 }
