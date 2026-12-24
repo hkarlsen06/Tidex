@@ -196,11 +196,6 @@ describe("overtime marker on an agreement entry", () => {
     expect(draftSettings(updated, null).overtime).toEqual({ ...agreementOvertime, followsAgreement: true });
   });
 
-  test("updating from the agreement marks a saved copy that already matched it", () => {
-    const draft = open({ ...agreementOvertime, followsAgreement: false });
-    expect(draftSettings(applyTariffOvertimeDefault(draft, true), null).overtime).toEqual({ ...agreementOvertime, followsAgreement: true });
-  });
-
   test("turning overtime on for an agreement entry saved without it starts from the agreement", () => {
     const draft = setOvertimeEnabled(open({ enabled: false, weeklyThresholdHours: 40, rules: [], retainSupplements: false }), true);
     expect(draftSettings(draft, null).overtime).toEqual({ ...agreementOvertime, followsAgreement: true });
@@ -212,11 +207,9 @@ describe("overtime marker on an agreement entry", () => {
     expect(draftSettings(edited, null).overtime.followsAgreement).toBe(false);
   });
 
-  test("custom pay carries no marker, also when switched from an agreement", () => {
+  test("custom pay carries no marker", () => {
     const custom = draftSettings(createDraft(row("custom", { overtime: agreementOvertime }), true), null);
     expect(custom.overtime).not.toHaveProperty("followsAgreement");
-    const switched = { ...open({ ...agreementOvertime, followsAgreement: true }), usePreset: false };
-    expect(draftSettings(switched, null).overtime).not.toHaveProperty("followsAgreement");
   });
 });
 

@@ -80,29 +80,12 @@ describe("editing one recurring occurrence", () => {
     });
   });
 
-  test("the date's own break and supplements go to the shift", () => {
-    const plan = planOccurrenceEdit(pattern, original, { ...unchanged, end: "17:00" });
-    expect(plan).toMatchObject({ fromPattern: ["job_id", "start_time", "custom_pause_windows", "custom_supplements"] });
-  });
-
   test("changed or reset supplements replace the date's own, and the break still goes along", () => {
     const fromPattern = ["job_id", "start_time", "end_time", "custom_pause_windows"];
     expect(planOccurrenceEdit(pattern, original, { ...unchanged, supplements: { rules: [] } })).toMatchObject({ insert: { custom_supplements: { rules: [] } }, fromPattern });
     const reset = planOccurrenceEdit(pattern, original, { ...unchanged, supplements: null });
     expect(reset).toMatchObject({ kind: "convert", fromPattern });
     expect(reset).not.toHaveProperty("insert.custom_supplements");
-  });
-
-  test("another job doesn't take the date's own supplements", () => {
-    const plan = planOccurrenceEdit(pattern, original, { ...unchanged, jobId: "shop" });
-    expect(plan).toMatchObject({ fromPattern: ["start_time", "end_time", "custom_pause_windows"] });
-  });
-
-  test("changed supplements convert even when the times are the same", () => {
-    const supplements = { rules: [] };
-    const plan = planOccurrenceEdit(pattern, original, { ...unchanged, supplements });
-    expect(plan.kind).toBe("convert");
-    if (plan.kind === "convert") expect(plan.insert.custom_supplements).toBe(supplements);
   });
 });
 

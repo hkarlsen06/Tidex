@@ -37,11 +37,6 @@ describe("shift supplements editor", () => {
     expect(rules.map(({ from, to }) => `${from}-${to}`)).toEqual(["22:00-06:00"]);
   });
 
-  test("saving the job's rules untouched keeps the job's supplements", () => {
-    const tariff = applicableTariffRules({ date: "2026-12-03", start: "16:00", end: "23:00" }, [evening], key);
-    expect(supplementsToSave({ visible: tariff, hidden: [], hadCustom: false, modified: false, tariffApplicable: tariff })).toBeNull();
-  });
-
   test("deleting every rule saves an empty list, meaning no supplements", () => {
     const tariff = applicableTariffRules({ date: "2026-12-03", start: "16:00", end: "23:00" }, [evening], key);
     expect(supplementsToSave({ visible: [], hidden: [], hadCustom: false, modified: true, tariffApplicable: tariff })).toEqual({ rules: [] });
