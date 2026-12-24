@@ -132,6 +132,74 @@ export const purgeDiagnostics = internalMutation({
   },
 });
 
+const isEmail = (value: unknown): value is string => typeof value === "string" && value.includes("@");
+
+/**
+ * New in Convex: the email of a deleted account leaves both admin logs once the entry is 90 days old, the
+ * limit the privacy policy names. The deletion writes the last entry about an account, so none keeps the
+ * email longer than that. The rest of the entry stays, with its time, action and random account id.
+ *
+ * ponytail: reads every entry past 90 days each night. The logs had 203 rows in December 2026. Keep a
+ * cursor when they grow past a few thousand.
+ */
+export const clearDeletedEmails = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const cutoff = ago(90 * DAY_MS);
+    const known = new Map<string, boolean>();
+    // Entries from before Convex lost the id of a deleted account, so the email itself is looked up.
+    const isGone = async (id: unknown, email: string) => {
+      const key = typeof id === "string" ? id : email.toLowerCase();
+      const cached = known.get(key);
+      if (cached !== undefined) return cached;
+      const user =
+        typeof id === "string"
+          ? await ctx.db.query("users").withIndex("by_uuid", (q) => q.eq("id", id)).first()
+          : await ctx.db.query("users").withIndex("by_email", (q) => q.eq("email", key)).first();
+      known.set(key, user === null);
+      return user === null;
+    };
+    /** `metadata` without the emails of deleted accounts, or undefined when it holds none. */
+    const cleaned = async (metadata: unknown, targetId: string | undefined) => {
+      // Entries copied from Postgres hold some metadata as JSON text.
+      const isText = typeof metadata === "string";
+      const fields = { ...((isText ? JSON.parse(metadata) : (metadata ?? {})) as Record<string, unknown>) };
+      let found = false;
+      for (const [key, value] of Object.entries(fields)) {
+        if (!key.endsWith("_email") || !isEmail(value)) continue;
+        const id = fields[key.replace(/_email$/, "_id")] ?? (key === "target_email" ? targetId : undefined);
+        if (!(await isGone(id, value))) continue;
+        delete fields[key];
+        found = true;
+      }
+      return found ? (isText ? JSON.stringify(fields) : fields) : undefined;
+    };
+
+    let cleared = 0;
+    for await (const entry of ctx.db.query("admin_audit_log").withIndex("by_created_at", (q) => q.lt("created_at", cutoff))) {
+      // Someone who deleted their account and signed up again has a live account with the same email.
+      const deletedSelf = entry.action === "user_deleted_self";
+      const target = isEmail(entry.target_email) && (deletedSelf || (await isGone(entry.target_user_id, entry.target_email)));
+      const admin = isEmail(entry.admin_email) && (deletedSelf || (await isGone(entry.admin_id, entry.admin_email)));
+      const metadata = await cleaned(entry.metadata, entry.target_user_id);
+      if (!target && !admin && metadata === undefined) continue;
+      await ctx.db.patch(entry._id, {
+        ...(target ? { target_email: undefined } : {}),
+        ...(admin ? { admin_email: "unknown" } : {}),
+        ...(metadata === undefined ? {} : { metadata }),
+      });
+      cleared++;
+    }
+    for await (const entry of ctx.db.query("impersonation_audit_log").withIndex("by_created_at", (q) => q.lt("created_at", cutoff))) {
+      const metadata = await cleaned(entry.metadata, entry.target_user_id);
+      if (metadata === undefined) continue;
+      await ctx.db.patch(entry._id, { metadata });
+      cleared++;
+    }
+    return cleared;
+  },
+});
+
 /** purge-app-activity-hours: older than 32 days. */
 export const purgeActivityHours = internalMutation({
   args: {},

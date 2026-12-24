@@ -18,6 +18,7 @@ crons.cron("live activities", "1,16,31,46 * * * *", internal.liveActivities.run,
 crons.cron("purge soft deletes", "30 3 * * *", internal.maintenance.purgeSoftDeletes, {});
 crons.cron("clean up outbox", "0 4 * * 0", internal.maintenance.cleanupOutbox, {});
 crons.cron("purge auth diagnostics", "45 4 * * *", internal.maintenance.purgeDiagnostics, {});
+crons.cron("clear emails of deleted accounts", "55 4 * * *", internal.maintenance.clearDeletedEmails, {});
 crons.cron("purge app activity hours", "50 4 * * *", internal.maintenance.purgeActivityHours, {});
 crons.cron("purge stale typing and uploads", "10 * * * *", internal.maintenance.purgeStaleMessagingRows, {});
 crons.cron("purge orphaned upload files", "20 5 * * *", internal.maintenance.purgeOrphanFiles, {});
