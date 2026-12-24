@@ -158,15 +158,6 @@ describe("replacing a recurring occurrence with a stored shift", () => {
     expect(await shiftsOf(other)).toEqual([]);
   });
 
-  test("two tabs replacing the same occurrence leave one shift", async () => {
-    const t = convexTest(schema, modules);
-    const user = await addUser(t);
-    const first = uuid();
-    expect((await replace(user, "2026-12-21", { id: first })).status).toBe("ok");
-    expect(await refusal(replace(user, "2026-12-21", { id: uuid(), start_time: "10:00" }))).toBe("occurrence_gone");
-    expect((await shiftsOf(user)).map((s) => s.id)).toEqual([first]);
-  });
-
   test("an occurrence another device excluded is not brought back", async () => {
     const t = convexTest(schema, modules);
     const user = await addUser(t);

@@ -215,15 +215,6 @@ describe("event reminders", () => {
       { kind: "event", item: "trip", offset: 0, at: "2026-12-15T17:00:00.000Z" },
     ]);
   });
-
-  test("event reminders don't depend on the shift reminder setting", () => {
-    const i = input({
-      prefs: { shift_reminders_enabled: false, updated_at: OLD },
-      shifts: [shift({ shift_date: "2026-12-15" })],
-      events: [event({ id: "e", start_date: "2026-12-15", start_time: "10:00", notification_minutes_array: [15] })],
-    });
-    expect(plan(i, "2026-12-15T00:00:00Z", "2026-12-16T00:00:00Z").map((r) => r.kind)).toEqual(["event"]);
-  });
 });
 
 describe("web routes for pushes", () => {

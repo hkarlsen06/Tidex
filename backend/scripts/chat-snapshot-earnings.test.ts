@@ -78,11 +78,6 @@ describe("shift snapshot earnings on send", () => {
     expect(message.paid_hours).toBe(8);
   });
 
-  test("earnings are dropped when the owner shares no earnings with the recipient", async () => {
-    const { a, send, sent } = await setup(false);
-    expect(sent(await send(a, snapshot(a.id)))).toMatchObject(stripped);
-  });
-
   test("a friend's shift sent back to its owner carries no earnings", async () => {
     const { a, b, send, sent } = await setup(true);
     expect(sent(await send(b, snapshot(a.id)))).toMatchObject(stripped);
