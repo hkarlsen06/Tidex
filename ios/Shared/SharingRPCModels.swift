@@ -246,27 +246,13 @@ enum PauseWindowSupport {
   }
 
   private static func normalizedTime(_ value: String) -> String? {
-    let parts = value.split(separator: ":")
-    guard parts.count == 2,
-      let hours = Int(parts[0]),
-      let minutes = Int(parts[1]),
-      minutes >= 0,
-      minutes < 60,
-      hours >= 0,
-      hours <= 24
-    else {
-      return nil
-    }
-
-    guard hours < 24 || minutes == 0 else { return nil }
-    return String(format: "%02d:%02d", hours, minutes)
+    guard let minutes = WagePeriodBuilder.clockMinutes(value) else { return nil }
+    return String(format: "%02d:%02d", minutes / 60, minutes % 60)
   }
 
+  /// A time no one can read counts as 00:00.
   private static func timeToMinutes(_ hhmm: String) -> Int {
-    let normalized = normalizedTime(hhmm) ?? "00:00"
-    let parts = normalized.split(separator: ":").compactMap { Int($0) }
-    guard parts.count == 2 else { return 0 }
-    return (parts[0] * 60) + parts[1]
+    WagePeriodBuilder.clockMinutes(hhmm) ?? 0
   }
 
   /// An end on a midnight is 24:00 of the day it closes; a start there is 00:00 of the next.
@@ -582,27 +568,11 @@ struct SharingRPCRecurringShiftRow: Codable, Sendable {
   let dateSpecificSupplements: [String: SharingRPCCustomSupplements]?
 
   var cleanStartTime: String {
-    Self.cleanTime(startTime)
+    WagePeriodBuilder.cleanTime(startTime) ?? startTime
   }
 
   var cleanEndTime: String {
-    Self.cleanTime(endTime)
-  }
-
-  private static func cleanTime(_ time: String) -> String {
-    var cleaned = time
-
-    if let plusIndex = cleaned.firstIndex(of: "+") {
-      cleaned = String(cleaned[..<plusIndex])
-    }
-
-    if let minusIndex = cleaned.lastIndex(of: "-"),
-      cleaned.distance(from: cleaned.startIndex, to: minusIndex) > 2
-    {
-      cleaned = String(cleaned[..<minusIndex])
-    }
-
-    return String(cleaned.prefix(5))
+    WagePeriodBuilder.cleanTime(endTime) ?? endTime
   }
 
   private enum CodingKeys: String, CodingKey {

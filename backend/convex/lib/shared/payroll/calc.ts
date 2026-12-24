@@ -3,7 +3,7 @@ import {
   applyCustomPauseWindowClipping,
   normalizeCustomPauseWindows,
 } from "./pauseWindows";
-import { buildWagePeriods } from "./periods";
+import { buildWagePeriods, clockMinutes } from "./periods";
 import { type Instant, instantDate, isValidISODate, toInstant } from "./dates";
 import { DEFAULT_BREAK_MINUTES, DEFAULT_BREAK_THRESHOLD_HOURS, isValidDailyThreshold, isValidDailyThresholdFrom } from "./limits";
 import { isNorwegianPublicHolidayDate } from "./norwegianHolidays";
@@ -506,8 +506,8 @@ function nextOvertimeBoundary(
   const minuteOfDay = minutesBetween(dayStart, date);
   for (const rule of config.rules) {
     if (!overtimeRuleCanMatch(rule, date)) continue;
-    const from = timeToMinutes(rule.from);
-    const to = timeToMinutes(rule.to);
+    const from = clockMinutes(rule.from);
+    const to = clockMinutes(rule.to);
     if (from == null || to == null) continue;
     for (const value of [from, to]) {
       if (value <= minuteOfDay) continue;
@@ -585,8 +585,8 @@ function runtimeOvertimeConfig(
 }
 
 function isValidOvertimeRule(rule: OvertimeRule): boolean {
-  const from = timeToMinutes(rule.from);
-  const to = timeToMinutes(rule.to);
+  const from = clockMinutes(rule.from);
+  const to = clockMinutes(rule.to);
   return rule.days.length > 0 &&
     rule.days.every((day) => Number.isInteger(day) && day >= 1 && day <= 7) &&
     Number.isFinite(rule.percent) &&
@@ -605,7 +605,7 @@ function rulesCoverFullDay(rules: OvertimeRule[], holiday: boolean): boolean {
         (holiday ? rule.appliesOnHolidays : !isHolidayOnlyRule(rule))
       )
       .map((rule) =>
-        [timeToMinutes(rule.from), timeToMinutes(rule.to)] as const
+        [clockMinutes(rule.from), clockMinutes(rule.to)] as const
       )
       .filter((interval): interval is readonly [number, number] =>
         interval[0] != null && interval[1] != null
@@ -632,8 +632,8 @@ function overtimePercent(config: OvertimeConfig, date: Instant): number | null {
   const matches = config.rules
     .filter((rule) => overtimeRuleCanMatch(rule, date))
     .filter((rule) => {
-      const from = timeToMinutes(rule.from);
-      const to = timeToMinutes(rule.to);
+      const from = clockMinutes(rule.from);
+      const to = clockMinutes(rule.to);
       return from != null && to != null && minute >= from && minute < to;
     })
     .map((rule) => rule.percent);
@@ -652,17 +652,6 @@ function overtimeRuleCanMatch(rule: OvertimeRule, date: Instant): boolean {
 function isHolidayOnlyRule(rule: OvertimeRule): boolean {
   return rule.appliesOnHolidays && rule.days.length === 7 &&
     new Set(rule.days).size === 7;
-}
-
-function timeToMinutes(value: string): number | null {
-  const match = /^(\d{2}):(\d{2})$/.exec(value);
-  if (!match) return null;
-  const hours = Number(match[1]);
-  const minutes = Number(match[2]);
-  if (!Number.isInteger(hours) || !Number.isInteger(minutes)) return null;
-  if (minutes < 0 || minutes >= 60 || hours < 0 || hours > 24) return null;
-  if (hours === 24 && minutes !== 0) return null;
-  return hours * 60 + minutes;
 }
 
 function splitByISOWeek(start: Instant, end: Instant): Array<[Instant, Instant]> {

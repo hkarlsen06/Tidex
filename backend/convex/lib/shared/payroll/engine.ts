@@ -10,6 +10,7 @@ import {
   monthsInRange,
 } from "./dates";
 import { payoutScheduleFor, payWindowForDate } from "./payPeriod";
+import { cleanClockTime } from "./periods";
 import { PRESET_SUPPLEMENT_RULES } from "./presets";
 import type { PayrollInput, PayRecurringRow, PayShiftRow } from "./rows";
 import type { RecurringDraft } from "../recurring/types";
@@ -163,24 +164,14 @@ export function partitionConflicts(shifts: PricedShift[]): { includedShifts: Pri
   return { includedShifts: shifts.filter((shift) => !analysis.excludedIds.has(shift.shift.id)), analysis };
 }
 
-/** SharingRPCRecurringShiftRow.cleanTime: "08:00:00+01" or "08:00:00-05" as "08:00". */
-function cleanRecurringTime(time: string): string {
-  let cleaned = time;
-  const plus = cleaned.indexOf("+");
-  if (plus !== -1) cleaned = cleaned.slice(0, plus);
-  const minus = cleaned.lastIndexOf("-");
-  if (minus > 2) cleaned = cleaned.slice(0, minus);
-  return [...cleaned].slice(0, 5).join("");
-}
-
 function virtualShift(recurring: PayRecurringRow, id: string, date: string, weekday: number): PayShiftRow {
   return {
     id,
     user_id: recurring.user_id,
     job_id: recurring.job_id ?? null,
     shift_date: date,
-    start_time: cleanRecurringTime(recurring.start_time),
-    end_time: cleanRecurringTime(recurring.end_time),
+    start_time: cleanClockTime(recurring.start_time) ?? recurring.start_time,
+    end_time: cleanClockTime(recurring.end_time) ?? recurring.end_time,
     custom_pause_windows: recurring.date_specific_pause_windows?.[date] ?? null,
     custom_supplements: recurring.date_specific_supplements?.[date] ?? null,
     recurring_id: recurring.id,

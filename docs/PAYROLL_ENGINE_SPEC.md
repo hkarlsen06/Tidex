@@ -708,8 +708,8 @@ const isCrossMidnight = endTime <= startTime;
 
 **Treatment in calculation:**
 ```typescript
-let start = toMin(startHHMM); // e.g., 22:00 = 1320
-let end = toMin(endHHMM);     // e.g., 06:00 = 360
+let start = clockMinutes(startHHMM); // e.g., 22:00 = 1320
+let end = clockMinutes(endHHMM);     // e.g., 06:00 = 360
 if (end <= start) {
   end += 24 * 60;             // 360 + 1440 = 1800
 }
@@ -890,21 +890,23 @@ const CURRENCY_PRECISION = 100;       // 2 decimal places (cents)
 
 ### F.2 Time Conversion
 
-```typescript
-function toMin(hhmm: string): number {
-  const [h, m] = hhmm.split(":").map(Number);
-  return h * 60 + m;
-}
-// "09:00" → 540
-// "17:30" → 1050
-// "24:00" → 1440
-```
+`clockMinutes` in `periods.ts` and `WagePeriodBuilder.clockMinutes` in the app turn a clock time into minutes from midnight. Both engines use it for a shift's start and end, pause windows, supplement rule times, `shiftStartBefore` and overtime rule times.
+
+- A time is one or two hour digits, a colon and exactly two minute digits. The engine ignores what follows them, such as seconds or a UTC offset. "09:00", "9:00", "09:00:00" and "09:00:00+01" are all 540.
+- "24:00" is 1440 and the latest time. "24:30", "25:00" and "09:60" are no times.
+- Anything else is no time, such as "7:5", "0900", " 09:00" or "09:000".
+- A shift whose start or end is no time has no periods and pays nothing. The engine drops such a pause window, skips such a supplement rule, and ignores an overtime config that has such a rule time (F.13).
+- The occurrences of a recurring shift carry the hour and minute text alone, "17:00" for a stored "17:00:00+00".
+
+Before version 3.8 the engines disagreed on some of these. The app read "7:5" as 07:05 and read no time with seconds. The TypeScript port needed two hour digits in pause windows and overtime rules.
+
+Conflict detection (G.6) has its own, looser reading. It takes the first two whole numbers between the colons, and 00:00 when it finds fewer.
 
 ### F.3 Duration Calculation
 
 ```typescript
-let start = toMin(startTime);  // e.g., 540
-let end = toMin(endTime);      // e.g., 1050
+let start = clockMinutes(startTime);  // e.g., 540
+let end = clockMinutes(endTime);      // e.g., 1050
 
 // Handle cross-midnight
 if (end <= start) {

@@ -80,7 +80,7 @@ struct WagePeriodBuilder {
   }
 
   static func shiftMinutes(startTime: String, endTime: String) -> (Int, Int)? {
-    guard let start = toMinutes(startTime), let end = toMinutes(endTime) else { return nil }
+    guard let start = clockMinutes(startTime), let end = clockMinutes(endTime) else { return nil }
     return (start, end <= start ? end + 24 * 60 : end)
   }
 
@@ -92,11 +92,11 @@ struct WagePeriodBuilder {
     guard (1...7).contains(weekday) else { return [] }
     return rules.flatMap { rule -> [RuleWindow] in
       if let limit = rule.shiftStartBefore {
-        guard let shiftStartTime, let start = toMinutes(shiftStartTime),
-          let before = toMinutes(limit), start < before
+        guard let shiftStartTime, let start = clockMinutes(shiftStartTime),
+          let before = clockMinutes(limit), start < before
         else { return [] }
       }
-      guard let from = toMinutes(rule.from), let to = toMinutes(rule.to) else { return [] }
+      guard let from = clockMinutes(rule.from), let to = clockMinutes(rule.to) else { return [] }
       // The same start and end, such as 00:00-00:00, is a whole day. The editors could not set an
       // end of 24:00, so that is how people saved an all-day supplement.
       let length = to > from ? to - from : to + 24 * 60 - from
@@ -138,20 +138,26 @@ struct WagePeriodBuilder {
 
   // MARK: - Private Helpers
 
-  /// Convert HH:mm string to minutes since midnight
-  private static func toMinutes(_ hhmm: String) -> Int? {
-    let parts = hhmm.split(separator: ":", omittingEmptySubsequences: false)
-    guard parts.count == 2,
-      let hours = Int(parts[0]),
-      let minutes = Int(parts[1]),
-      minutes >= 0,
-      minutes < 60,
-      hours >= 0,
-      hours <= 24,
-      hours < 24 || minutes == 0
-    else {
-      return nil
-    }
+  /// The hour and minute of a stored clock time, as `cleanClockTime` in
+  /// backend/convex/lib/shared/payroll/periods.ts: one or two hour digits, a colon and exactly two
+  /// minute digits. Seconds or a UTC offset after them are dropped, so "08:00:00+01" is "08:00" and
+  /// "9:00" stays "9:00". Nil for anything else, such as "7:5".
+  static func cleanTime(_ time: String) -> String? {
+    let text = Array(time.utf8)
+    func isDigit(_ index: Int) -> Bool { index < text.count && (48...57).contains(text[index]) }
+    let colon = isDigit(1) ? 2 : 1
+    guard isDigit(0), colon < text.count, text[colon] == 58, isDigit(colon + 1),
+      isDigit(colon + 2), !isDigit(colon + 3)
+    else { return nil }
+    return String(time.unicodeScalars.prefix(colon + 3))
+  }
+
+  /// Minutes from midnight of a stored clock time, up to "24:00". Nil for a time no one can read.
+  static func clockMinutes(_ time: String) -> Int? {
+    guard let parts = cleanTime(time)?.split(separator: ":"),
+      let hours = Int(parts[0]), let minutes = Int(parts[1]),
+      minutes < 60, hours <= 24, hours < 24 || minutes == 0
+    else { return nil }
     return hours * 60 + minutes
   }
 

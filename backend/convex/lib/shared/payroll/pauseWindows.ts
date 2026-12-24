@@ -1,3 +1,4 @@
+import { clockMinutes } from "./periods";
 import type { CustomPauseWindows, HHMM, PauseWindow, WagePeriod } from "./types";
 
 type PauseInterval = {
@@ -5,20 +6,15 @@ type PauseInterval = {
   end: number;
 };
 
-const DATE_RE = /^\d{2}:\d{2}$/;
-
 function normalizeTime(value: string): HHMM | null {
-  if (!DATE_RE.test(value)) return null;
-  const [hours, minutes] = value.split(":").map(Number);
-  if (!Number.isInteger(hours) || !Number.isInteger(minutes)) return null;
-  if (hours < 0 || hours > 24 || minutes < 0 || minutes > 59) return null;
-  if (hours === 24 && minutes !== 0) return null;
-  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}` as HHMM;
+  const total = clockMinutes(value);
+  if (total === null) return null;
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}` as HHMM;
 }
 
+/** A time no one can read counts as 00:00, as in the app. */
 function toMinutes(value: string): number {
-  const [hours, minutes] = value.split(":").map(Number);
-  return (hours * 60) + minutes;
+  return clockMinutes(value) ?? 0;
 }
 
 /** An end on a midnight is 24:00 of the day it closes; a start there is 00:00 of the next. */

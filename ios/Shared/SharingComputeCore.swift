@@ -812,8 +812,8 @@ enum SharingComputeCore {
       Set(rule.days).isSubset(of: Set(1...7)),
       rule.percent.isFinite,
       rule.percent > 0,
-      let from = timeToMinutes(rule.from),
-      let to = timeToMinutes(rule.to)
+      let from = WagePeriodBuilder.clockMinutes(rule.from),
+      let to = WagePeriodBuilder.clockMinutes(rule.to)
     else {
       return false
     }
@@ -834,8 +834,8 @@ enum SharingComputeCore {
         } else if isHolidayOnlyRule(rule) {
           return nil
         }
-        guard let from = timeToMinutes(rule.from),
-          let to = timeToMinutes(rule.to)
+        guard let from = WagePeriodBuilder.clockMinutes(rule.from),
+          let to = WagePeriodBuilder.clockMinutes(rule.to)
         else {
           return nil
         }
@@ -870,7 +870,9 @@ enum SharingComputeCore {
 
     let minuteOfDay = minutesBetween(dayStart, date)
     for rule in config.rules where sharingOvertimeRuleCanMatch(rule, at: date) {
-      guard let from = timeToMinutes(rule.from), let to = timeToMinutes(rule.to) else {
+      guard let from = WagePeriodBuilder.clockMinutes(rule.from),
+        let to = WagePeriodBuilder.clockMinutes(rule.to)
+      else {
         continue
       }
       for value in [Double(from), Double(to)] where value > minuteOfDay {
@@ -891,8 +893,8 @@ enum SharingComputeCore {
     let minute = minutesBetween(dayCalendar.dayStart(for: date), date)
     return config.rules.compactMap { rule -> Double? in
       guard sharingOvertimeRuleCanMatch(rule, at: date),
-        let from = timeToMinutes(rule.from),
-        let to = timeToMinutes(rule.to),
+        let from = WagePeriodBuilder.clockMinutes(rule.from),
+        let to = WagePeriodBuilder.clockMinutes(rule.to),
         minute >= Double(from),
         minute < Double(to)
       else {
@@ -930,22 +932,6 @@ enum SharingComputeCore {
       }
     }
     return false
-  }
-
-  private nonisolated static func timeToMinutes(_ value: String) -> Int? {
-    let parts = value.split(separator: ":", omittingEmptySubsequences: false)
-    guard parts.count == 2,
-      let hours = Int(parts[0]),
-      let minutes = Int(parts[1]),
-      minutes >= 0,
-      minutes < 60,
-      hours >= 0,
-      hours <= 24,
-      hours < 24 || minutes == 0
-    else {
-      return nil
-    }
-    return hours * 60 + minutes
   }
 
   private static func splitByISOWeek(start: Date, end: Date) -> [(Date, Date)] {

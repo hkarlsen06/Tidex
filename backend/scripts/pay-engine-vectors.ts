@@ -40,7 +40,7 @@ import {
   type YearMonth,
   zonedISODate,
 } from "../convex/lib/shared/payroll";
-import type { OvertimeConfig, SupplementRule } from "../convex/lib/shared/payroll/types";
+import type { HHMM, OvertimeConfig, SupplementRule } from "../convex/lib/shared/payroll/types";
 import { tariffCatalogue } from "../convex/lib/tariffCatalogue";
 
 /** A catalogue agreement's rules and overtime, so these vectors follow the agreement when it changes. */
@@ -441,6 +441,96 @@ function clockChangeSundayScenario(): Scenario {
       { year: 2026, month: 3 },
       { year: 2026, month: 10 },
     ],
+    statsMonths: [],
+    payoutMonths: [],
+    adjustmentCases: [],
+  };
+}
+
+/**
+ * Clock times as older rows can hold them: with seconds, with a UTC offset, or with one hour digit.
+ * Both engines read the hour and the two minute digits and ignore the rest. "7:5" and "24:30" are
+ * no times, so those shifts pay nothing and such a pause is dropped.
+ */
+export function storedTimeFormatsScenario(): Scenario {
+  const job = uuid(1701);
+  const stored_ = (time: string) => time as HHMM;
+  const shift = (n: number, date: string, start: string, end: string, extra: Partial<PayShiftRow> = {}) => ({
+    id: uuid(n),
+    job_id: job,
+    shift_date: date,
+    start_time: start,
+    end_time: end,
+    ...extra,
+  });
+  return {
+    name: "stored times with seconds, an offset or one hour digit",
+    user_settings: { theme: "system", payroll_day: 25 },
+    jobs: stored([{ id: job, name: "Arkiv", currency: "kr", is_default: true, sort_order: 0 }]),
+    wage_snapshots: stored([
+      {
+        id: uuid(1711),
+        job_id: job,
+        hourly_wage: 200,
+        // 50 kr from 18:00 to 06:00.
+        supplements: { rules: [{ days: [1, 2, 3, 4, 5, 6, 7], from: stored_("18:00:00"), to: stored_("6:00"), rate: 50 }] },
+        overtime: {
+          enabled: true,
+          weeklyThresholdHours: 30,
+          rules: [
+            { days: [1, 2, 3, 4, 5, 6, 7], appliesOnHolidays: false, from: stored_("0:00"), to: stored_("24:00:00"), percent: 50 },
+            { days: [1, 2, 3, 4, 5, 6, 7], appliesOnHolidays: true, from: stored_("00:00:00+01"), to: stored_("24:00"), percent: 100 },
+          ],
+        },
+        tax_enabled: false,
+        break_enabled: false,
+      },
+    ]),
+    user_shifts: stored([
+      // Three 8-hour days.
+      shift(1721, "2026-09-07", "08:00:00", "16:00:00"),
+      shift(1722, "2026-09-08", "08:00:00+02", "16:00:00+02"),
+      shift(1723, "2026-09-09", "9:00", "17:00:00-05"),
+      // No time, so no hours.
+      shift(1724, "2026-09-10", "7:5", "15:00"),
+      // 16:00 to midnight. The week reaches 30 hours at 22:00, so the last two hours are overtime.
+      shift(1725, "2026-09-10", "16:00", "24:00:00"),
+      // Two pauses of 30 minutes. The third is no time and is dropped.
+      shift(1726, "2026-09-14", "08:00", "16:00", {
+        custom_pause_windows: {
+          windows: [
+            { start: stored_("9:00"), end: stored_("9:30") },
+            { start: stored_("12:00:00"), end: stored_("12:30:00+02") },
+            { start: stored_("7:5"), end: stored_("8:30") },
+          ],
+        },
+      }),
+      // The only pause is no time, so nothing is deducted.
+      shift(1727, "2026-09-15", "08:00", "16:00", {
+        custom_pause_windows: { windows: [{ start: stored_("8:5"), end: stored_("9:00") }] },
+      }),
+      // Past 24:00 is no time.
+      shift(1728, "2026-09-16", "16:00", "24:30"),
+    ]),
+    recurring_shifts: stored([
+      {
+        id: uuid(1741),
+        job_id: job,
+        start_time: "9:00:00",
+        end_time: "13:00:00+02",
+        repeat_interval_weeks: 0,
+        selected_days: { "4": "2026-09-17" },
+        end_condition: { type: "end_date" as const, date: "2026-09-24" },
+        exclusions: [],
+        // 17 September loses half an hour. 24 September has 25 kr an hour of its own.
+        date_specific_pause_windows: { "2026-09-17": { windows: [{ start: stored_("10:00:00"), end: stored_("10:30") }] } },
+        date_specific_supplements: {
+          "2026-09-24": { rules: [{ from: stored_("9:00"), to: stored_("13:00:00"), rate: 25, isCustom: true }] },
+        },
+      },
+    ]),
+    payroll_adjustments: [],
+    months: [{ year: 2026, month: 9 }],
     statsMonths: [],
     payoutMonths: [],
     adjustmentCases: [],
@@ -1375,6 +1465,7 @@ export function buildPayEngineVectors() {
       archivedDefaultScenario(),
       daylightSavingScenario(),
       clockChangeSundayScenario(),
+      storedTimeFormatsScenario(),
       otherJobSnapshotScenario(),
       noSnapshotScenario(),
       fractionalMinuteScenario(),

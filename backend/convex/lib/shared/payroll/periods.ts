@@ -8,9 +8,21 @@ function supplementParts(groups: Map<string, number>): SupplementPart[] {
     .map(([group, rate]) => ({ group, rate }));
 }
 
-function toMin(hhmm: string): number | null {
-  if (!/^\d{1,2}:\d{2}$/.test(hhmm)) return null;
-  const [hours, minutes] = hhmm.split(":").map(Number);
+/**
+ * The hour and minute of a stored clock time, as WagePeriodBuilder.cleanTime in the app: one or two
+ * hour digits, a colon and exactly two minute digits. Seconds or a UTC offset after them are
+ * dropped, so "08:00:00+01" is "08:00" and "9:00" stays "9:00". Null for anything else, such as
+ * "7:5".
+ */
+export function cleanClockTime(time: string): string | null {
+  return /^\d{1,2}:\d{2}(?!\d)/.exec(time)?.[0] ?? null;
+}
+
+/** Minutes from midnight of a stored clock time, up to "24:00". Null for a time no one can read. */
+export function clockMinutes(time: string): number | null {
+  const cleaned = cleanClockTime(time);
+  if (cleaned === null) return null;
+  const [hours, minutes] = cleaned.split(":").map(Number) as [number, number];
   if (hours > 24 || minutes >= 60 || (hours === 24 && minutes !== 0)) return null;
   return hours * 60 + minutes;
 }
@@ -36,21 +48,21 @@ export function buildWagePeriods(
   rules: SupplementRule[],
   shiftDate?: string,
 ): WagePeriod[] {
-  const start = toMin(startHHMM);
-  let end = toMin(endHHMM);
+  const start = clockMinutes(startHHMM);
+  let end = clockMinutes(endHHMM);
   if (start == null || end == null) return [];
   if (end <= start) end += 24 * 60;
 
   const windows: { from: number; to: number; rate: number; group: string }[] = [];
   for (const rule of rules) {
     if (rule.shiftStartBefore != null) {
-      const before = toMin(rule.shiftStartBefore);
+      const before = clockMinutes(rule.shiftStartBefore);
       if (before == null || start >= before) continue;
     }
     if (rule.shiftStartDates && (!shiftDate || !rule.shiftStartDates.includes(shiftDate))) continue;
     if (shiftDate && rule.excludedShiftStartDates?.includes(shiftDate)) continue;
-    const from = toMin(rule.from);
-    const to = toMin(rule.to);
+    const from = clockMinutes(rule.from);
+    const to = clockMinutes(rule.to);
     if (from == null || to == null) continue;
     // The same start and end, such as 00:00-00:00, is a whole day. The editors could not set an end
     // of 24:00, so that is how people saved an all-day supplement.

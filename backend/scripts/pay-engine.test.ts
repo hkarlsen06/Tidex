@@ -16,7 +16,14 @@ import {
 } from "../convex/lib/shared/payroll";
 import { applyCustomPauseWindowClipping } from "../convex/lib/shared/payroll/pauseWindows";
 import type { OvertimeConfig } from "../convex/lib/shared/payroll/types";
-import { buildPayEngineVectors, dailyOvertimeScenario, PAY_ENGINE_VECTORS_PATH, payslipScenario, roundingScenario } from "./pay-engine-vectors";
+import {
+  buildPayEngineVectors,
+  dailyOvertimeScenario,
+  PAY_ENGINE_VECTORS_PATH,
+  payslipScenario,
+  roundingScenario,
+  storedTimeFormatsScenario,
+} from "./pay-engine-vectors";
 
 test("the committed pay engine vectors are what the engine produces", async () => {
   // Rewrite them with: bun backend/scripts/pay-engine-vectors.ts
@@ -84,6 +91,35 @@ test("half a cent rounds up, and the payout sheet's rows add up to gross", () =>
     ["16:00", 1894, 1600, 405, 111],
     // 17.25 h at 219.26 is 3782.235.
     ["06:15", 3782.24, 3891.87, 0, 109.63],
+  ]);
+});
+
+test("a stored time is its hour and two minute digits, whatever follows them", () => {
+  const rows = pricedScenario(storedTimeFormatsScenario()).map((row) => [
+    `${row.shift.shift_date} ${row.shift.start_time}-${row.shift.end_time}`,
+    row.computed.paidHours,
+    row.computed.gross,
+    row.computed.overtimeMinutes,
+  ]);
+  expect(rows).toEqual([
+    // Seconds, an offset and one hour digit: 8 hours at 200 each.
+    ["2026-09-07 08:00:00-16:00:00", 8, 1600, 0],
+    ["2026-09-08 08:00:00+02-16:00:00+02", 8, 1600, 0],
+    ["2026-09-09 9:00-17:00:00-05", 8, 1600, 0],
+    // 2 h at 200, 4 h at 250 with the 18:00:00-6:00 supplement, then 2 h of 50% overtime at 300
+    // once the week has 30 hours. The overtime rules run 0:00 to 24:00:00.
+    ["2026-09-10 16:00-24:00:00", 8, 2000, 120],
+    // One minute digit is no time. Shifts on one date come in the order of their start text.
+    ["2026-09-10 7:5-15:00", 0, 0, 0],
+    // The 9:00-9:30 and 12:00:00-12:30:00+02 pauses come off, and the 7:5 one does not exist.
+    ["2026-09-14 08:00-16:00", 7, 1400, 0],
+    // A pause from 8:5 does not exist either.
+    ["2026-09-15 08:00-16:00", 8, 1600, 0],
+    ["2026-09-16 16:00-24:30", 0, 0, 0],
+    // The recurring shift is stored as 9:00:00-13:00:00+02. 17 September has a pause from 10:00:00
+    // to 10:30, and 24 September has 25 kr an hour from 9:00 to 13:00:00.
+    ["2026-09-17 9:00-13:00", 3.5, 700, 0],
+    ["2026-09-24 9:00-13:00", 4, 900, 0],
   ]);
 });
 
