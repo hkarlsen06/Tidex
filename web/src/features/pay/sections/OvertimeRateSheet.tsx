@@ -50,6 +50,8 @@ function Editor({ open, initial, pay, premiumBase, onSave, onDelete, onCancel }:
   const [percent, setPercent] = useState<number | null>(rate.percent);
   // The days to return to when the rate switches back from public holidays.
   const [weekDays, setWeekDays] = useState<number[]>(rate.days.kind === "week" ? rate.days.days : [...ALL_DAYS]);
+  // A field that holds no time, while the rate keeps the last one it held. Done waits for it.
+  const [noTime, setNoTime] = useState({ start: false, end: false });
   const current: OvertimeRate = { ...rate, percent: percent ?? 0 };
   const isHoliday = rate.days.kind === "publicHolidays";
   const allDay = isAllDay(rate);
@@ -75,11 +77,13 @@ function Editor({ open, initial, pay, premiumBase, onSave, onDelete, onCancel }:
   const timeValue = (minutes: number) => formatMinutes(minutes % DAY_MINUTES);
   const setStart = (time: string | null) => {
     const minutes = time === null ? null : timeToMinutes(time);
-    if (minutes !== null) setRate({ ...rate, start: minutes });
+    setNoTime((held) => ({ ...held, start: minutes === null }));
+    if (minutes !== null) setRate((r) => ({ ...r, start: minutes }));
   };
   const setEnd = (time: string | null) => {
     const minutes = time === null ? null : timeToMinutes(time);
-    if (minutes !== null) setRate({ ...rate, end: minutes === 0 ? DAY_MINUTES : minutes });
+    setNoTime((held) => ({ ...held, end: minutes === null }));
+    if (minutes !== null) setRate((r) => ({ ...r, end: minutes === 0 ? DAY_MINUTES : minutes }));
   };
 
   return (
@@ -89,7 +93,7 @@ function Editor({ open, initial, pay, premiumBase, onSave, onDelete, onCancel }:
       title={t(initial ? "settings.pay.editor.overtime.rate.editTitle" : "settings.pay.editor.overtime.rate.newTitle")}
       footer={
         <SheetActions onCancel={onCancel}>
-          <Button disabled={!isRateValid(current)} onClick={() => onSave(current)}>
+          <Button disabled={noTime.start || noTime.end || !isRateValid(current)} onClick={() => onSave(current)}>
             {t("common.done")}
           </Button>
         </SheetActions>
@@ -137,12 +141,15 @@ function Editor({ open, initial, pay, premiumBase, onSave, onDelete, onCancel }:
             <ToggleRow
               title={t("settings.pay.editor.overtime.allDay")}
               checked={allDay}
-              onCheckedChange={(on) => setRate({ ...rate, start: on ? 0 : 18 * 60, end: DAY_MINUTES })}
+              onCheckedChange={(on) => {
+                setNoTime({ start: false, end: false });
+                setRate({ ...rate, start: on ? 0 : 18 * 60, end: DAY_MINUTES });
+              }}
             />
             <Collapse open={!allDay}>
               <div className="time-field-pair px-4 py-3">
-                <TimeTextField field="start" label={t("common.start")} value={timeValue(rate.start)} onValueChange={setStart} />
-                <TimeTextField field="end" label={t("common.end")} value={timeValue(rate.end)} onValueChange={setEnd} />
+                <TimeTextField field="start" label={t("common.start")} value={noTime.start ? null : timeValue(rate.start)} onValueChange={setStart} />
+                <TimeTextField field="end" label={t("common.end")} value={noTime.end ? null : timeValue(rate.end)} onValueChange={setEnd} />
               </div>
             </Collapse>
             <Collapse open={rate.days.kind === "week" && rate.days.days.length !== ALL_DAYS.length}>
