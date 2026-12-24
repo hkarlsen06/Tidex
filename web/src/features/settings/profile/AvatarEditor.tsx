@@ -13,11 +13,14 @@ import { useAvatarUpload } from "./useAvatarUpload";
 /** ProfileAvatarButton: the 96 pt avatar with a camera badge. Tapping it picks, crops and uploads a photo. */
 export function AvatarEditor({
   src,
+  removable,
   name,
   onError,
   disabled,
 }: {
   src: string | null | undefined;
+  /** Whether there is an uploaded picture. One from Google or Apple can't be removed here. */
+  removable: boolean;
   name: string;
   onError: (message: string | null) => void;
   disabled?: boolean;
@@ -46,6 +49,7 @@ export function AvatarEditor({
   const close = () => {
     image?.close();
     setImage(null);
+    avatar.clearError();
   };
 
   useEffect(() => onError(avatar.error), [avatar.error, onError]);
@@ -100,16 +104,18 @@ export function AvatarEditor({
           <Button block onClick={pick}>
             {t("profile.personalInfo.changeImage")}
           </Button>
-          <Button
-            variant="destructive"
-            block
-            onClick={() => {
-              setActions(false);
-              void avatar.remove().then((ok) => ok && toast.success(t("settings.accessibility.profilePictureUpdated")));
-            }}
-          >
-            {t("profile.personalInfo.removeImage")}
-          </Button>
+          {removable && (
+            <Button
+              variant="destructive"
+              block
+              onClick={() => {
+                setActions(false);
+                void avatar.remove().then((ok) => ok && toast.success(t("settings.accessibility.profilePictureUpdated")));
+              }}
+            >
+              {t("profile.personalInfo.removeImage")}
+            </Button>
+          )}
           <Button variant="secondary" block onClick={() => setActions(false)}>
             {t("common.cancel")}
           </Button>
@@ -119,6 +125,7 @@ export function AvatarEditor({
       <AvatarCropSheet
         image={image}
         busy={avatar.busy}
+        error={avatar.error}
         onCancel={close}
         onConfirm={(crop) =>
           void avatar.upload(image!, crop).then((ok) => {

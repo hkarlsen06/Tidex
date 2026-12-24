@@ -47,7 +47,7 @@ export function ProfileScreen() {
       <SettingsError error={error} onDismiss={() => setError(null)} />
 
       <div className="mb-6 flex flex-col items-center gap-2 pt-2 text-center wrap-anywhere">
-        <AvatarEditor src={avatar} name={name || viewer.displayName} onError={setError} disabled={offline} />
+        <AvatarEditor src={avatar} removable={!!settings?.profile_picture_url} name={name || viewer.displayName} onError={setError} disabled={offline} />
         <p className="max-w-full text-title2 font-semibold text-balance text-text">{name || t("profile.personalInfo.namePlaceholder")}</p>
         {/* The line is held while the username loads, so it fades in without moving the page, and closes if there is none. */}
         <Collapse open={username !== null} gap={8}>
