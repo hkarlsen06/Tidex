@@ -856,5 +856,36 @@ extension WageEditorDraftTests {
     XCTAssertEqual(input.hourlyWage, 238.5)
     XCTAssertNil(input.savedWageAddition)
   }
+
+  /// The catalogue's agriculture rates start on 22 December 2026. An entry saved for a date before
+  /// that has no version for its date, and still opens and saves with the wage and rules it had.
+  func testAnAgreementEntryDatedBeforeTheFirstVersionKeepsItsSavedWageAndRules() throws {
+    let weekend = SupplementRule(days: [6, 7], from: "00:00", to: "24:00", rate: 45.7)
+    let entry = TestFixtures.agreementWageSnapshot(
+      id: "farm", fromDate: "2026-11-20", supplements: [weekend], overtime: agreementOvertime,
+      hourlyWage: 182.8)
+    let december = TariffVersion(
+      id: "version", tariff_type_id: "hotel", effective_date: "2026-12-22", name: nil,
+      rates: ["3": 193.3], supplements: SupplementRulesSnapshot(rules: []),
+      overtime: agreementOvertime)
+    XCTAssertNil(TariffVersionService.applicableVersion(in: [december], on: "2026-11-20"))
+
+    var draft = WageEditorDraft(source: entry, canUseTariff: true)
+    XCTAssertTrue(draft.canSave)
+    XCTAssertEqual(draft.tableRate, 182.8)
+    draft.taxEnabled = true
+
+    let input = draft.input(fromDate: Date.fromISODateString("2026-11-20"))
+    XCTAssertEqual(input.hourlyWage, 182.8)
+    XCTAssertEqual(input.wageLevel, 3)
+    XCTAssertEqual(input.tariffTypeId, "hotel")
+    XCTAssertEqual(input.supplements, entry.supplements)
+    XCTAssertEqual(input.overtime, agreementOvertime)
+    XCTAssertTrue(input.taxEnabled)
+    // The planner accepts the edit as a correction of the same entry.
+    let writes = try WageChangePlanner.writes(
+      for: .correcting(snapshotId: "farm"), settings: input, in: [entry])
+    XCTAssertEqual(writes.count, 1)
+  }
   // swiftlint:disable:next file_length
 }

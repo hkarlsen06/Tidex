@@ -10,7 +10,8 @@ import { SNAPSHOT_SECTIONS, type SnapshotSection, type SnapshotSettings } from "
 
 // The i18n runtime loads its catalogs with a Vite-only import.
 mock.module("@/i18n", () => ({ currentLanguage: () => "en", currentLocale: () => "en-GB", t: (key: string) => key }));
-const { applyBreakPatch, applyTariffOvertimeDefault, createDraft, draftSettings, rebaseDraft, setOvertimeEnabled } = await import("./draft");
+const { applyBreakPatch, applyTariffOvertimeDefault, canSaveDraft, createDraft, draftSettings, draftTableRate, rebaseDraft, setOvertimeEnabled } =
+  await import("./draft");
 const { savedSettings } = await import("./editorSettings");
 
 // Another device saves while the wage editor is open. Saving writes what the person changed and
@@ -323,5 +324,29 @@ describe("the day the daily limit starts", () => {
   test("a start date that is not a real day makes the overtime invalid", () => {
     expect(isOvertimeValidForEditing({ ...stored, dailyThresholdFrom: "2027-02-30" })).toBe(false);
     expect(isOvertimeValidForEditing(stored)).toBe(true);
+  });
+});
+
+// The catalogue's agriculture rates start on 22 December 2026, so an entry saved for a date before
+// that opens with no version for its date.
+describe("an agreement entry dated before the catalogue's first version", () => {
+  const supplements = { rules: [{ days: [6, 7], from: "00:00", to: "24:00", percent: 25 }] as SupplementRule[] };
+  const overtime = {
+    enabled: true,
+    weeklyThresholdHours: 40,
+    retainSupplements: true,
+    rules: [false, true].map((appliesOnHolidays) => ({ days: [1, 2, 3, 4, 5, 6, 7], from: "00:00", to: "24:00", percent: 40, appliesOnHolidays })),
+  };
+  const saved = row("farm", { from_date: "2026-11-20", hourly_wage: 182.8, wage_level: 1, tariff_type_id: "agriculture_relief_allmenngjort", supplements, overtime } as never);
+
+  test("opens on its saved rate and saves an edit with the wage, grade and rules it had", () => {
+    const draft = createDraft(saved, true);
+    expect(draft.tariffVersion).toBeNull();
+    expect(canSaveDraft(draft)).toBe(true);
+    expect(draftTableRate(draft)).toBe(182.8);
+
+    const edited = draftSettings({ ...draft, taxPercentage: 30 }, "2026-11-20");
+    expect(edited).toMatchObject({ hourlyWage: 182.8, wageLevel: 1, wageAddition: null, tariffTypeId: "agriculture_relief_allmenngjort", supplements, taxPercentage: 30 });
+    expect(edited.overtime).toMatchObject(overtime);
   });
 });

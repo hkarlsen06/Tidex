@@ -529,3 +529,44 @@ describe("the nightly run", () => {
     expect((third as { failed: { id: string }[] }).failed.map((f) => f.id)).toEqual(clash);
   });
 });
+
+// The agriculture minimums rose on 22 December 2026, and the catalogue now starts there. An entry
+// saved between 6 November and 21 December holds the earlier rate and has no version for its date.
+describe("an agriculture entry saved before the 22 December 2026 rates", () => {
+  const FARM = "00000000-0000-4000-8000-000000000051";
+  const relief = version("agriculture_relief_allmenngjort");
+  const saved = snapshot(FARM, USER, SHOP, {
+    from_date: "2026-11-20", hourly_wage: 182.8, wage_level: 1, tariff_type_id: "agriculture_relief_allmenngjort",
+    supplements: relief.supplements, overtime: relief.overtime,
+  });
+
+  test("keeps its wage and rules through the upkeep and a sync, and prices its shifts from them", async () => {
+    expect(upkeepEntry(saved, upkeepAgreement(relief, [])).set).toEqual({});
+
+    const t = await seed();
+    await t.run((ctx) => ctx.db.insert("wage_snapshots", saved as never));
+    const before = (await state(t)).snapshots[FARM];
+    setUsers("all");
+    await t.mutation(internal.agreementUpkeep.run, {});
+    setUsers(undefined);
+    expect((await state(t)).snapshots[FARM]).toEqual(before);
+
+    const device = t.withIdentity({ subject: "user_a", sid: "sess_a" });
+    for (const payroll_revision of ["2026-11", "2026-12"]) {
+      const pulled = await device.query(api.sync.pull, { table: "wage_snapshots", after: 0, payroll_revision });
+      expect(pulled.rows.find((row) => row.id === FARM)).toMatchObject({
+        from_date: "2026-11-20", hourly_wage: 182.8, wage_level: 1, tariff_type_id: "agriculture_relief_allmenngjort",
+        supplements: relief.supplements, overtime: relief.overtime,
+      });
+    }
+    // A device saves a tax change on it, and the wage stays the one the entry was saved with.
+    const edit = { id: FARM, expected_user_id: USER, expected_revision: 1, set: { tax_enabled: true, tax_percentage: 20 }, payroll_revision: "2026-12" };
+    expect(await device.mutation(api.wageSnapshots.update, edit)).toMatchObject({ status: "ok" });
+    expect((await state(t)).snapshots[FARM]).toMatchObject({ hourly_wage: 182.8, supplements: relief.supplements, overtime: relief.overtime });
+
+    // Sunday 22 November, 10:00 to 12:00: two hours at 182.80 plus 25%.
+    const wage = { ...saved, tax_enabled: false, tax_percentage: 0, break_enabled: false, break_method: "none", break_threshold_hours: 0, break_deduction_minutes: 0 } as never as WageSnapshot;
+    const shift = { id: "shift", user_id: USER, job_id: SHOP, shift_date: "2026-11-22", start_time: "10:00", end_time: "12:00" } as ShiftRow;
+    expect(computeShift(shift, {}, [], wage).wagePeriods.map((period) => period.totalRate)).toEqual([228.5]);
+  });
+});
