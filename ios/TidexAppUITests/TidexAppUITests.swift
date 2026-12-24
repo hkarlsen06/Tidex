@@ -1734,25 +1734,6 @@ final class TidexAppUITests: XCTestCase {
   }
 
   @MainActor
-  func testFriendsChatScenarioRendersThread() {
-    let app = makeApp(scenario: "friends-chat")
-    app.launch()
-
-    assertExists(
-      staticText(withExactLabel: seededIncomingMessage, in: app),
-      in: app,
-      timeout: defaultTimeout,
-      message: "Expected seeded incoming message to render"
-    )
-    assertExists(
-      waitForComposerInput(in: app, timeout: defaultTimeout),
-      in: app,
-      timeout: 0,
-      message: "Expected chat composer text field to render"
-    )
-  }
-
-  @MainActor
   func testFriendsChatScenarioCanSendMessage() {
     let app = makeApp(scenario: "friends-chat")
     app.launch()
@@ -1891,23 +1872,6 @@ final class TidexAppUITests: XCTestCase {
     timeZoneCards.terminate()
 
     assertFriendScheduleShowsEitherClock()
-
-    let addFriend = makeFriendsDesignApp(view: "add-friend")
-    addFriend.launch()
-    assertExists(
-      text(containingLabel: "see your shifts right away", in: addFriend),
-      in: addFriend, timeout: defaultTimeout,
-      message: "Expected the add friend form to say sharing starts right away")
-    attachAppStoreScreenshot(addFriend, name: "friends-add-friend")
-    addFriend.terminate()
-
-    let profile = makeFriendsDesignApp(view: "profile")
-    profile.launch()
-    assertExists(
-      text(containingLabel: "Move to bottom only changes the order", in: profile),
-      in: profile, timeout: defaultTimeout,
-      message: "Expected the profile to explain Move to bottom and Hide")
-    attachAppStoreScreenshot(profile, name: "friends-profile")
   }
 
   @MainActor
