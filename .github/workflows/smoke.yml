@@ -46,7 +46,28 @@ jobs:
       - name: Audit iOS localization
         run: bun run ios:l10n:audit
 
+      # Debug builds use Xcode's compilation cache, so with an earlier run's cache only
+      # changed code compiles. Each run on main saves its own, because caches never update.
+      - name: Restore the compilation cache
+        id: compilation-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/Library/Developer/Xcode/DerivedData/CompilationCache.noindex
+            ~/Library/Caches/org.swift.swiftpm
+          key: xcode-27.2-${{ github.sha }}-${{ github.run_attempt }}
+          restore-keys: xcode-27.2-
+
       # SwiftLint doesn't compile anything, so a test file that no longer builds
       # would otherwise go unnoticed until someone runs the tests.
       - name: Build the app and the test targets
         run: XCODE_BUILD_AGENT_ACTION=build-for-testing ./scripts/xcode-build-agent.sh
+
+      - name: Save the compilation cache
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/Library/Developer/Xcode/DerivedData/CompilationCache.noindex
+            ~/Library/Caches/org.swift.swiftpm
+          key: ${{ steps.compilation-cache.outputs.cache-primary-key }}
