@@ -251,6 +251,10 @@ for (const rota of [false, true]) {
       nb: `Privat barnehage PBL, ${rota ? "turnus" : "dagarbeid"}`,
       legalDate: "2026-05-01",
       source: pblSource,
+      sources: [
+        "https://pbl.no/assets/lonnstabell-01052026-detaljert.pdf",
+        "https://pbl.no/assets/protokoll-hovedoppgjor-2026.pdf",
+      ],
       categories,
       rules,
       overtime,

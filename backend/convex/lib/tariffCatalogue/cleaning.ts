@@ -115,7 +115,7 @@ for (const employer of ["nho", "virke"])
           : "https://www.virke.no/tariff-og-lonn/finn-tariffavtale/renholdsoverenskomsten/",
       sources: [
         employer === "nho"
-          ? "https://arbeidsmandsforbundet.no/wp-content/uploads/2025/01/Renholdsbedrifter%E2%80%93NHO-Service-og-Handel%E2%80%93overenskomst-2024-2026.pdf"
+          ? "https://arbeidsmandsforbundet.no/wp-content/uploads/2026/12/Renholdsbedrifter-2026-2028.pdf"
           : "https://www.virke.no/globalassets/6.tariff-og-lonn/tariffavtaler/renholdsoverenskomsten-2024-2026-virke-naf.pdf",
       ],
       categories,

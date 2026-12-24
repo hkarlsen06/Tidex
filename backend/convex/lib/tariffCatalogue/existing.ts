@@ -319,7 +319,7 @@ for (const week of [37.5, 35.5])
 const securitySource =
   "https://www.nhosh.no/contentassets/385855c87911442eaf6c8fccaf866049/tariffbrev-2026-vekter.pdf";
 const securityText =
-  "https://www.virke.no/globalassets/uploaded-files/finn-tariffavtale/vekteroverenskomsten-2024-2026-nho-service-og-handel-naf.pdf";
+  "https://arbeidsmandsforbundet.no/wp-content/uploads/2026/12/Vekteroverenskomsten-2026-2028-endelig-utgave.pdf";
 const securityBands = [
   "0–12 months",
   "1–3 years",
