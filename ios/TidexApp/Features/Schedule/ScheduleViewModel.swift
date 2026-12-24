@@ -7,9 +7,6 @@ import os.log
 let kScheduleLogger: Logger = Logger(
   subsystem: "com.tidex.app", category: "ShiftsViewModel")
 private let kScheduleMonthNameFormatter: DateFormatter = FormatterCache.monthNameFormatter()
-let kScheduleISODateFormatter: DateFormatter = FormatterCache.isoDateFormatter(
-  timeZone: Date.localTimeZone
-)
 
 // MARK: - Shifts Error
 

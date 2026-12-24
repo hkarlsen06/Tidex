@@ -28,8 +28,9 @@ extension ShiftsViewModel {
 
     kScheduleLogger.info("Deep linking to shift date: \(shiftDateString)")
 
-    // Parse the shift date (format: "yyyy-MM-dd")
-    guard let shiftDate = kScheduleISODateFormatter.date(from: shiftDateString) else {
+    // Parse the shift date (format: "yyyy-MM-dd"). The formatter is read on each use, so it has
+    // the phone's time zone of now and not the one the app started in.
+    guard let shiftDate = FormatterCache.isoDateFormatter().date(from: shiftDateString) else {
       kScheduleLogger.warning("Failed to parse shift date: \(shiftDateString)")
       return
     }
