@@ -268,14 +268,17 @@ extension ShiftsView {
   private var shiftsPanelForWideLayout: some View {
     if let listEmptyState {
       ScrollView {
-        scheduleEmptyState(
-          listEmptyState,
-          monthName: viewModel.displayMonthName,
-          isFutureMonth: viewModel.isFutureMonth,
-          onAddShift: { openAddShift() }
-        )
+        VStack(spacing: 0) {
+          filterBarAboveEmptyState
+          scheduleEmptyState(
+            listEmptyState,
+            monthName: viewModel.displayMonthName,
+            isFutureMonth: viewModel.isFutureMonth,
+            onAddShift: { openAddShift() }
+          )
+          .padding(.top, Spacing.xxl)
+        }
         .padding(.horizontal, Spacing.md)
-        .padding(.top, Spacing.xxl)
         .padding(.bottom, MonthPickerLayout.totalBottomInset + Spacing.md)
       }
       .refreshable {
@@ -480,15 +483,18 @@ extension ShiftsView {
     // user has no shifts at all
     if let listEmptyState {
       ScrollView {
-        scheduleEmptyState(
-          listEmptyState,
-          monthName: viewModel.displayMonthName,
-          isFutureMonth: viewModel.isFutureMonth,
-          onAddShift: { openAddShift() }
-        )
+        VStack(spacing: 0) {
+          filterBarAboveEmptyState
+          scheduleEmptyState(
+            listEmptyState,
+            monthName: viewModel.displayMonthName,
+            isFutureMonth: viewModel.isFutureMonth,
+            onAddShift: { openAddShift() }
+          )
+          .padding(.top, Spacing.xxl)
+        }
         .frame(maxWidth: AdaptiveMaxWidth.tabContent)
         .tidexContainerMargins()
-        .padding(.top, Spacing.xxl)
         // Add bottom padding for floating MonthPicker
         .padding(.bottom, MonthPickerLayout.totalBottomInset + Spacing.md)
       }
@@ -875,6 +881,17 @@ extension ShiftsView {
     }
 
     return event.start_date
+  }
+
+  /// A job with no shifts in the month leaves the list without rows. The filter stays above the
+  /// empty state, so there is a way back to the other jobs' shifts.
+  @ViewBuilder
+  private var filterBarAboveEmptyState: some View {
+    if shouldShowListJobFilter, selectedListJobId != nil {
+      listJobFilterBar
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, Spacing.xxs)
+    }
   }
 
   @ViewBuilder
