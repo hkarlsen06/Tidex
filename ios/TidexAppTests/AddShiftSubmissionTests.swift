@@ -228,6 +228,35 @@ final class AddShiftSubmissionTests: XCTestCase {
     XCTAssertEqual(model.submitBlockers, [.missingTimes])
   }
 
+  func testATimedEventNeedsAPickedDateWhileAnotherMonthIsOnScreen() throws {
+    let (model, _) = try makeModel()
+    let shown = (year: model.displayYear, month: model.displayMonthNumber)
+    defer {
+      model.clearDraft()
+      model.monthContext.navigateTo(year: shown.year, month: shown.month)
+    }
+    model.mode = .events
+    model.eventNote = "Dentist"
+    model.startTime = try time(hour: 9)
+    model.endTime = try time(hour: 10)
+
+    // Today is the date until one is picked, and three months on it is nowhere on screen.
+    let calendar = Calendar.gregorianCurrent
+    let later = try XCTUnwrap(calendar.date(byAdding: .month, value: 3, to: Date()))
+    let month = calendar.dateComponents([.year, .month], from: later)
+    model.monthContext.navigateTo(
+      year: try XCTUnwrap(month.year), month: try XCTUnwrap(month.month))
+    XCTAssertEqual(model.submitBlockers, [.noEventDate])
+    XCTAssertFalse(model.canSubmitEvent)
+
+    let picked = String(
+      format: "%04d-%02d-15", try XCTUnwrap(month.year), try XCTUnwrap(month.month))
+    model.toggleEventCalendarDate(picked)
+    XCTAssertEqual(model.eventDate.toISODateString(), picked)
+    XCTAssertTrue(model.submitBlockers.isEmpty)
+    XCTAssertTrue(model.canSubmitEvent)
+  }
+
   func testPaymentNamesMatchWholeWordsAndKeepRealEmployerNamesPossible() {
     XCTAssertTrue(AddShiftViewModel.hasPaymentLikeName("NAV"))
     XCTAssertTrue(AddShiftViewModel.hasPaymentLikeName("Quarterly bonuses"))

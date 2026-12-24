@@ -508,6 +508,8 @@ internal final class AddShiftViewModel {
 
         // Reload shifts and publish the new month's cell data together.
         reloadShiftsForDisplayedMonth()
+        // Whether a timed event still needs a date depends on the month on screen.
+        publishStateToCoordinator()
       }
   }
 

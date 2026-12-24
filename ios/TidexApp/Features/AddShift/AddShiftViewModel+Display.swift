@@ -47,8 +47,18 @@ extension AddShiftViewModel {
 
   var canSubmitEvent: Bool {
     hasEventNote
-      && (isEventAllDay ? isEventDateRangeValid : hasValidEventTimes)
+      && (isEventAllDay ? isEventDateRangeValid : hasValidEventTimes && !needsEventDate)
       && hasValidEventReminderConfiguration
+  }
+
+  /// A timed event shows its date only as the marked day in the calendar, and the date is today
+  /// until another is picked. With another month on screen nothing shows where the event would
+  /// land, so a date has to be picked there first.
+  var needsEventDate: Bool {
+    guard !isEventAllDay else { return false }
+    let calendar = Calendar.gregorianCurrent
+    return calendar.isDateInToday(eventDate)
+      && !calendar.isDate(eventDate, equalTo: displayMonth, toGranularity: .month)
   }
 
   var eventCalendarSelectedDates: Set<String> {
@@ -320,6 +330,9 @@ extension AddShiftViewModel {
           blockers.append(.invalidEventDateRange)
         }
       } else {
+        if needsEventDate {
+          blockers.append(.noEventDate)
+        }
         if eventTimesCrossMidnight {
           blockers.append(.eventCrossesMidnight)
         } else if !hasValidEventTimes {
