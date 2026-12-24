@@ -254,8 +254,11 @@ final class SharingViewModel: MonthNavigable {
     sharingService: SharingService? = nil,
     sharedShiftsRepository: SharedShiftsRepository? = nil,
     monthContext: SharedMonthContext? = nil,
-    visibilityStore: FriendsVisibilityStore? = nil
+    visibilityStore: FriendsVisibilityStore? = nil,
+    currentUserId: String? = nil
   ) {
+    // Tests pass the signed-in user, since they have no session to read it from.
+    self.cachedUserId = currentUserId
     self.sharingService = sharingService ?? SharingService.shared
     self.sharedShiftsRepository = sharedShiftsRepository ?? SharedShiftsRepository.shared
     self.monthContext = monthContext ?? SharedMonthContext.shared
@@ -538,17 +541,15 @@ final class SharingViewModel: MonthNavigable {
   }
 
   private func persistShiftPreviews(_ previews: [SharerShiftPreview], userId: String) async {
-    guard !previews.isEmpty else { return }
-
-    await sharedShiftsRepository.saveShiftPreviews(previews, for: userId)
-
-    let widgetSharers = sharers.filter { !chatOnlyUserIds.contains($0.id) }
-    if !widgetSharers.isEmpty {
-      NativeWidgetStorage.updateFriendWidgetStorage(
-        sharers: widgetSharers,
-        previews: previews
-      )
+    if !previews.isEmpty {
+      await sharedShiftsRepository.saveShiftPreviews(previews, for: userId)
     }
+
+    // Written even when empty, so the last friend who stops sharing leaves the widgets.
+    NativeWidgetStorage.updateFriendWidgetStorage(
+      sharers: sharers.filter { !chatOnlyUserIds.contains($0.id) },
+      previews: previews
+    )
   }
 
   func handleBlockedUser(_ userId: String) {
