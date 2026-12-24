@@ -13,7 +13,7 @@
     "preview": "vite preview",
     "pretest": "bun run i18n",
     "test": "bun test src",
-    "e2e": "playwright test"
+    "e2e": "$(command -v ios-agent >/dev/null && echo ios-agent heavy tidex-e2e --) playwright test"
   },
   "dependencies": {
     "@clerk/react": "6.20.1",

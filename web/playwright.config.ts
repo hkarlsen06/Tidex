@@ -32,8 +32,9 @@ export default defineConfig<{ auth: AuthMode }>({
   outputDir: "test-results",
   fullyParallel: true,
   // On the shared backend every test signs in through dev Clerk, which rate-limits. On the throwaway
-  // backend, more than 8 workers make a run on a 12-core Mac no faster, and more tests time out.
-  workers: SHARED_BACKEND ? 2 : 8,
+  // backend, 8 workers finish soonest on an idle 12-core Mac, but agents share this one with Xcode
+  // builds and simulators, and each worker is a Chrome of its own. E2E_WORKERS raises it for one run.
+  workers: SHARED_BACKEND ? 2 : Number(process.env.E2E_WORKERS ?? 4),
   // A test that fails once and then passes shows as flaky in the summary instead of failing the run.
   retries: 1,
   timeout: 90_000,
