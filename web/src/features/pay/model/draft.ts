@@ -3,6 +3,7 @@ import type { OvertimeConfig, OvertimeDraft, SnapshotSection, SnapshotSettings, 
 import { PRESET_OVERTIME_CONFIG, roundToCents, WAGE_ADDITION_LIMIT, wageWithAddition } from "@payroll";
 import type { WageSnapshotRow } from "@/data/reads";
 import { currentLanguage } from "@/i18n";
+import { defaultHourlyWage } from "@/ui/currency";
 import {
   DEFAULT_WEEKLY_THRESHOLD_HOURS,
   DISABLED_OVERTIME,
@@ -326,6 +327,15 @@ export function rebasingUneditedSettings(current: SnapshotSettings, previous: Sn
     if (untouched) result = copySettings(result, section, replacement);
   }
   return result;
+}
+
+/**
+ * OnboardingData's pay answers, for a job that has no pay yet. Tax starts at 22 % for when the user
+ * turns it on, and WageScreen starts the wage at the default of the currency's range: 200 is a
+ * krone wage, and 200 euros an hour saves as typed.
+ */
+export function newPayDraft(currency: string): WageDraft {
+  return { ...createDraft(null, offersAgreements(currency, null)), customWage: defaultHourlyWage(currency), taxPercentage: 22 };
 }
 
 /** `WageEditorDraft.rebase(onto:)`. */

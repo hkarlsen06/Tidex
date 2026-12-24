@@ -14,7 +14,7 @@ import { radioNavigation } from "@/ui/radioNavigation";
 import { Swap } from "@/ui/Swap";
 import { type BaselineInput, useJobActions } from "../data/useJobActions";
 import { todayISO as todayISOForFlow, usePayData } from "../data/usePayData";
-import { canSaveDraft, createDraft, draftSettings, offersAgreements, type WageDraft } from "../model/draft";
+import { canSaveDraft, draftSettings, newPayDraft, type WageDraft } from "../model/draft";
 import { DISABLED_OVERTIME } from "../model/overtime";
 import { AddJobPayDetailsCard, DayOfMonthGrid } from "../payout";
 import { HalfTaxMonthPicker, SupplementsEditorSection, TaxDeductionSection } from "../sections";
@@ -22,12 +22,6 @@ import { useOpenGeneration } from "../sections/controls";
 import { WageEditorWageSection } from "../editor/WageEditorWageSection";
 
 type Step = "details" | "schedule" | "wage" | "supplements" | "deductions";
-
-/** OnboardingData's pay answers: a wage draft plus the two deduction switches. */
-function newPayDraft(currency: string): WageDraft {
-  // OnboardingData starts tax at 22 % for when the user turns it on.
-  return { ...createDraft(null, offersAgreements(currency, null)), taxPercentage: 22 };
-}
 
 /** `OnboardingData.baselineSnapshotInput`. */
 export function baselineInput(draft: WageDraft): BaselineInput {
