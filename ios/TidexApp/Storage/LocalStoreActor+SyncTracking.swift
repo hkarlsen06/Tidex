@@ -97,6 +97,18 @@ extension LocalStoreActor {
     return true
   }
 
+  /// Marks a row as conflicted with the server row it lost to, or with none when the server
+  /// refused the write.
+  /// A pending delete stays pending when the server row only changed, and the next sync sends
+  /// the delete again. As a conflict the deleted row would show again, and keeping the local
+  /// version would push it as an edit. A delete the server refused has no snapshot and becomes
+  /// a conflict, because the server still has the row.
+  internal func markConflict<Row: SyncPushTrackedModel>(_ row: Row, serverSnapshot: Row.Snapshot?) {
+    if row.syncStatus == .pendingDelete, serverSnapshot != nil { return }
+    row.syncStatus = .conflict
+    row.conflictServerSnapshot = serverSnapshot?.encoded()
+  }
+
   /// Drops the dirty fields a server merge settled and sets the status to match.
   /// A pending delete stays pending.
   internal func settleMergedDirtyFields<Row: SyncPushTrackedModel>(

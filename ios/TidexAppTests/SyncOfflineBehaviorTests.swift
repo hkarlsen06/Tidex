@@ -551,6 +551,62 @@ internal final class SyncOfflineBehaviorTests: XCTestCase {
     XCTAssertFalse(hasPending)
   }
 
+  // MARK: - Delete that meets a conflict
+
+  internal func testDeletedShiftStaysDeletedWhenTheServerRowKeepsChanging() async throws {
+    let store = LocalStoreActor(modelContainer: try makeContainer())
+    _ = try await makeShift(id: "shift-1", in: store)
+    await store.resolveShiftConflictKeepServer(
+      id: "shift-1", serverSnapshot: serverShiftSnapshot(startTime: "09:00", revision: 3))
+    _ = try await store.markShiftPendingDelete(id: "shift-1")
+
+    // The push does this when another device changes the row during both delete attempts.
+    await store.markShiftConflict(
+      id: "shift-1", serverSnapshot: serverShiftSnapshot(startTime: "10:00", revision: 5))
+
+    let stored = try await storedShift(id: "shift-1", in: store)
+    XCTAssertEqual(
+      stored.syncStatus, .pendingDelete,
+      "As a conflict the shift shows again, and keeping the local version would never delete it")
+    let queued = try await store.dirtyUserShiftCopies(userId: userId)
+    XCTAssertEqual(queued.map(\.id), ["shift-1"], "The next sync sends the delete again")
+    let conflicts = try await store.countConflicts(userId: userId)
+    XCTAssertEqual(conflicts, 0)
+  }
+
+  internal func testDeletedPayrollAdjustmentStaysDeletedWhenTheServerRowKeepsChanging()
+    async throws
+  {
+    let store = LocalStoreActor(modelContainer: try makeContainer())
+    let adjustment = try await makeAdjustment(in: store)
+    await store.markPayrollAdjustmentClean(id: adjustment.id)
+    try await store.markPayrollAdjustmentPendingDelete(id: adjustment.id)
+    let stored = try await storedAdjustment(id: adjustment.id, in: store)
+
+    await store.markPayrollAdjustmentConflict(
+      id: adjustment.id, serverSnapshot: stored.localValuesSnapshot)
+
+    let afterConflict = try await storedAdjustment(id: adjustment.id, in: store)
+    XCTAssertEqual(afterConflict.syncStatus, .pendingDelete)
+    let hasConflicts = try await store.hasConflicts(userId: userId)
+    XCTAssertFalse(hasConflicts)
+  }
+
+  internal func testDeleteTheServerRefusedBecomesAConflict() async throws {
+    let store = LocalStoreActor(modelContainer: try makeContainer())
+    _ = try await makeShift(id: "shift-1", in: store)
+    await store.resolveShiftConflictKeepServer(
+      id: "shift-1", serverSnapshot: serverShiftSnapshot(startTime: "09:00", revision: 3))
+    _ = try await store.markShiftPendingDelete(id: "shift-1")
+
+    // A rejected delete has no server row to compare with. The row has to show again, because
+    // the server still has it.
+    await store.markShiftConflict(id: "shift-1", serverSnapshot: nil)
+
+    let stored = try await storedShift(id: "shift-1", in: store)
+    XCTAssertEqual(stored.syncStatus, .conflict)
+  }
+
   // MARK: - Pull does not overwrite a row that became dirty
 
   internal func testPullDoesNotOverwriteDirtyShift() async throws {

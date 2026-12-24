@@ -63,8 +63,7 @@ extension LocalStoreActor {
 
     }
 
-    existing.syncStatus = .conflict
-    existing.conflictServerSnapshot = serverSnapshot?.encoded()
+    markConflict(existing, serverSnapshot: serverSnapshot)
   }
 
   internal func updateJobConflictSnapshot(id: String, serverSnapshot: JobServerSnapshot) {
@@ -194,8 +193,7 @@ extension LocalStoreActor {
 
     }
 
-    existing.syncStatus = .conflict
-    existing.conflictServerSnapshot = serverSnapshot?.encoded()
+    markConflict(existing, serverSnapshot: serverSnapshot)
   }
 
   /// Update conflict snapshot for a shift already in conflict
@@ -329,8 +327,7 @@ extension LocalStoreActor {
 
     }
 
-    existing.syncStatus = .conflict
-    existing.conflictServerSnapshot = serverSnapshot?.encoded()
+    markConflict(existing, serverSnapshot: serverSnapshot)
   }
 
   internal func updateEventConflictSnapshot(id: String, serverSnapshot: EventServerSnapshot) {
@@ -480,8 +477,7 @@ extension LocalStoreActor {
 
     }
 
-    existing.syncStatus = .conflict
-    existing.conflictServerSnapshot = serverSnapshot?.encoded()
+    markConflict(existing, serverSnapshot: serverSnapshot)
   }
 
   internal func updateRecurringShiftConflictSnapshot(
@@ -632,8 +628,7 @@ extension LocalStoreActor {
 
     }
 
-    existing.syncStatus = .conflict
-    existing.conflictServerSnapshot = serverSnapshot?.encoded()
+    markConflict(existing, serverSnapshot: serverSnapshot)
   }
 
   internal func updateWageSnapshotConflictSnapshot(
@@ -777,8 +772,7 @@ extension LocalStoreActor {
 
     }
 
-    existing.syncStatus = .conflict
-    existing.conflictServerSnapshot = serverSnapshot?.encoded()
+    markConflict(existing, serverSnapshot: serverSnapshot)
   }
 
   internal func updateUserSettingsConflictSnapshot(

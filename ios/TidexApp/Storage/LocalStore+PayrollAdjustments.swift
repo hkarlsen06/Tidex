@@ -335,8 +335,7 @@ extension LocalStoreActor {
     guard let existing = try? getPayrollAdjustment(id: id) else {
       return
     }
-    existing.syncStatus = .conflict
-    existing.conflictServerSnapshot = serverSnapshot?.encoded()
+    markConflict(existing, serverSnapshot: serverSnapshot)
   }
 
   /// Resolves a payroll adjustment conflict by replacing the local values with the server values.
