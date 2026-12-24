@@ -326,13 +326,13 @@ extension SharedShiftsListView {
 
   /// Shifts grouped by ISO week for list display
   private var weekGroups:
-    [(weekKey: String, weekNumber: Int, totalGross: Double, shifts: [ShiftWithComputations])]
+    [(weekKey: String, weekNumber: Int, total: Double, shifts: [ShiftWithComputations])]
   {
     var calendar = Calendar(identifier: .iso8601)
     calendar.firstWeekday = 2
     calendar.minimumDaysInFirstWeek = 4
 
-    var weekMap: [String: (weekNumber: Int, totalGross: Double, shifts: [ShiftWithComputations])] =
+    var weekMap: [String: (weekNumber: Int, total: Double, shifts: [ShiftWithComputations])] =
       [:]
     let excludedIds = excludedFromTotalIds
 
@@ -341,21 +341,21 @@ extension SharedShiftsListView {
       let weekOfYear = calendar.component(.weekOfYear, from: date)
       let yearForWeek = calendar.component(.yearForWeekOfYear, from: date)
       let weekKey = "\(yearForWeek)-W\(String(format: "%02d", weekOfYear))"
-      let gross =
+      let pay =
         excludedIds.contains(shift.id) ? 0 : shift.taxEnabled ? shift.netPay : shift.grossPay
 
       if var existing = weekMap[weekKey] {
         existing.shifts.append(shift)
-        existing.totalGross += gross
+        existing.total += pay
         weekMap[weekKey] = existing
       } else {
-        weekMap[weekKey] = (weekNumber: weekOfYear, totalGross: gross, shifts: [shift])
+        weekMap[weekKey] = (weekNumber: weekOfYear, total: pay, shifts: [shift])
       }
     }
 
     return weekMap.map {
       (
-        weekKey: $0.key, weekNumber: $0.value.weekNumber, totalGross: $0.value.totalGross,
+        weekKey: $0.key, weekNumber: $0.value.weekNumber, total: $0.value.total,
         shifts: $0.value.shifts
       )
     }
@@ -398,8 +398,8 @@ extension SharedShiftsListView {
           } header: {
             WeekHeaderView(
               weekNumber: weekGroup.weekNumber,
-              totalGross: weekGroup.totalGross,
-              totalGrossTextOverride: sharer.showEarnings
+              total: weekGroup.total,
+              totalTextOverride: sharer.showEarnings
                 ? nil
                 : CurrencyConfig.formatEmpty(currency: currency)
             )

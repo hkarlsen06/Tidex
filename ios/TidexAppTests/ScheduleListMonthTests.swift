@@ -41,13 +41,18 @@ final class ScheduleListMonthTests: XCTestCase {
       TestFixtures.job(id: "kroner", isDefault: true, currency: "kr"),
       TestFixtures.job(id: "dollars", isDefault: false, currency: "$"),
     ]
-    func shift(_ id: String, day: String, job: String?, gross: Double) -> ShiftWithComputations {
+    func shift(
+      _ id: String, day: String, job: String?, gross: Double, tax: Double? = nil
+    ) -> ShiftWithComputations {
       TestFixtures.computedShift(
-        id: id, shiftDate: day, startTime: "08:00", endTime: "16:00", jobId: job, gross: gross)
+        id: id, shiftDate: day, startTime: "08:00", endTime: "16:00", jobId: job, gross: gross,
+        taxEnabled: tax != nil, taxPercentage: tax ?? 0)
     }
-    // One week: a shift without a job, a dollar shift, and a shift an overlap replaces.
+    // One week: a taxed and an untaxed shift in kroner, a dollar shift, and a shift an overlap
+    // replaces.
     let shifts = [
-      shift("default", day: "2026-03-02", job: nil, gross: 3_200),
+      shift("default", day: "2026-03-02", job: nil, gross: 3_200, tax: 25),
+      shift("untaxed", day: "2026-03-02", job: "kroner", gross: 600),
       shift("usd", day: "2026-03-03", job: "dollars", gross: 980),
       shift("replaced", day: "2026-03-04", job: "kroner", gross: 500),
     ]
@@ -55,11 +60,11 @@ final class ScheduleListMonthTests: XCTestCase {
       shifts: shifts, year: 2_026, month: 3, jobs: jobs, currency: "kr",
       excludedFromTotalIds: ["replaced"])
 
-    XCTAssertEqual(shifts.map(schedule.currency(of:)), ["kr", "$", "kr"])
+    XCTAssertEqual(shifts.map(schedule.currency(of:)), ["kr", "kr", "$", "kr"])
     XCTAssertEqual(schedule.monthlyCurrencyAggregate.primary.currency, "kr")
     XCTAssertEqual(
-      schedule.gross(of: shifts, in: "kr", excluding: ["replaced"]), 3_200, accuracy: 0.001,
-      "3 200 kr and 980 $ are not 4 180 kr")
-    XCTAssertEqual(schedule.gross(of: shifts, in: "$", excluding: []), 980, accuracy: 0.001)
+      schedule.pay(of: shifts, in: "kr", excluding: ["replaced"]), 2_400 + 600, accuracy: 0.001,
+      "After tax, as the rows below the total show it, and without the dollars")
+    XCTAssertEqual(schedule.pay(of: shifts, in: "$", excluding: []), 980, accuracy: 0.001)
   }
 }

@@ -913,7 +913,7 @@ internal struct ShiftsView: View {  // swiftlint:disable:this type_body_length
   struct ListWeekGroup: Identifiable {
     let weekKey: String
     let weekNumber: Int
-    let totalGross: Double
+    let total: Double
     let items: [ShiftListItem]
     let isOutsideMonth: Bool
 

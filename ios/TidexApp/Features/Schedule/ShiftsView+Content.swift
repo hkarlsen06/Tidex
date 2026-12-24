@@ -307,7 +307,7 @@ extension ShiftsView {
             } header: {
               WeekHeaderView(
                 weekNumber: weekGroup.weekNumber,
-                totalGross: weekGroup.totalGross
+                total: weekGroup.total
               )
               .userCurrency(weekTotalCurrency)
               .listRowInsets(.top, 8)
@@ -626,8 +626,7 @@ extension ShiftsView {
     calendar.firstWeekday = 2  // Monday
     calendar.minimumDaysInFirstWeek = 4
 
-    var weekMap:
-      [String: (weekNumber: Int, year: Int, totalGross: Double, items: [ShiftListItem])] = [:]
+    var weekMap: [String: (weekNumber: Int, year: Int, total: Double, items: [ShiftListItem])] = [:]
     let totalCurrency = weekTotalCurrency
 
     for item in items {
@@ -637,22 +636,22 @@ extension ShiftsView {
       let yearForWeek = calendar.component(.yearForWeekOfYear, from: date)
       let weekKey = "\(yearForWeek)-W\(String(format: "%02d", weekOfYear))"
 
-      // Gross for shifts in the total's currency, without the shifts an overlap replaces.
-      let itemGross: Double
+      // Pay for shifts in the total's currency, without the shifts an overlap replaces.
+      let itemPay: Double
       if case .shift(let shift) = item {
-        itemGross = viewModel.calendarPresentation.gross(
+        itemPay = viewModel.calendarPresentation.pay(
           of: [shift], in: totalCurrency, excluding: viewModel.excludedFromTotalIds)
       } else {
-        itemGross = 0
+        itemPay = 0
       }
 
       if var existing = weekMap[weekKey] {
         existing.items.append(item)
-        existing.totalGross += itemGross
+        existing.total += itemPay
         weekMap[weekKey] = existing
       } else {
         weekMap[weekKey] = (
-          weekNumber: weekOfYear, year: yearForWeek, totalGross: itemGross, items: [item]
+          weekNumber: weekOfYear, year: yearForWeek, total: itemPay, items: [item]
         )
       }
     }
@@ -663,7 +662,7 @@ extension ShiftsView {
     return weekMap.map { entry in
       let isOutside = !entry.value.items.contains { $0.sortDate.hasPrefix(committedPrefix) }
       return ListWeekGroup(
-        weekKey: entry.key, weekNumber: entry.value.weekNumber, totalGross: entry.value.totalGross,
+        weekKey: entry.key, weekNumber: entry.value.weekNumber, total: entry.value.total,
         items: entry.value.items,
         isOutsideMonth: isOutside
       )
@@ -728,7 +727,7 @@ extension ShiftsView {
       } header: {
         WeekHeaderView(
           weekNumber: weekGroup.weekNumber,
-          totalGross: weekGroup.totalGross
+          total: weekGroup.total
         )
         .userCurrency(weekTotalCurrency)
         .listRowInsets(.top, 8)

@@ -1,11 +1,11 @@
 import SwiftUI
 
 /// Header view for a week group in the shifts list
-/// Shows week number and total earnings for the week
+/// Shows the week number and the week's pay, after tax where the shifts' jobs have tax on
 internal struct WeekHeaderView: View {
   internal let weekNumber: Int
-  internal let totalGross: Double
-  internal let totalGrossTextOverride: String?
+  internal let total: Double
+  internal let totalTextOverride: String?
 
   @Environment(\.userCurrency) private var currency: String
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
@@ -51,7 +51,7 @@ internal struct WeekHeaderView: View {
   }
 
   private var totalText: String {
-    totalGrossTextOverride ?? formatCurrency(totalGross)
+    totalTextOverride ?? formatCurrency(total)
   }
 
   /// Stacks the week and its total at accessibility text sizes so neither is squeezed.
@@ -61,10 +61,10 @@ internal struct WeekHeaderView: View {
       : AnyLayout(HStackLayout(alignment: .center, spacing: 0))
   }
 
-  internal init(weekNumber: Int, totalGross: Double, totalGrossTextOverride: String? = nil) {
+  internal init(weekNumber: Int, total: Double, totalTextOverride: String? = nil) {
     self.weekNumber = weekNumber
-    self.totalGross = totalGross
-    self.totalGrossTextOverride = totalGrossTextOverride
+    self.total = total
+    self.totalTextOverride = totalTextOverride
   }
 
   // MARK: - Formatting
@@ -78,8 +78,8 @@ internal struct WeekHeaderView: View {
 
 #Preview {
   VStack(spacing: Spacing.md) {
-    WeekHeaderView(weekNumber: 3, totalGross: 12_500)
-    WeekHeaderView(weekNumber: 4, totalGross: 8_750.50)
+    WeekHeaderView(weekNumber: 3, total: 12_500)
+    WeekHeaderView(weekNumber: 4, total: 8_750.50)
   }
   .padding()
   .background(Color.tidexBackground)

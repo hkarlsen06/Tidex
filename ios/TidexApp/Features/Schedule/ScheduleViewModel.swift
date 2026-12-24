@@ -69,14 +69,15 @@ internal struct ShiftsCalendarPresentation {
     (shift.shift.job_id ?? defaultJobId).flatMap { jobsById[$0]?.currency } ?? fallbackCurrency
   }
 
-  /// Pay before tax for the shifts paid in `currency`. Like the month total, it leaves out shifts
-  /// in another currency and shifts that an overlapping shift replaces.
-  internal func gross(
+  /// Pay for the shifts paid in `currency`, after tax where the job has tax on, as each shift's own
+  /// row shows it. Like the month total, it leaves out shifts in another currency and shifts that an
+  /// overlapping shift replaces.
+  internal func pay(
     of shifts: [ShiftWithComputations], in currency: String, excluding excludedIds: Set<String>
   ) -> Double {
     shifts.reduce(0) { total, shift in
       excludedIds.contains(shift.id) || self.currency(of: shift) != currency
-        ? total : total + shift.grossPay
+        ? total : total + (shift.taxEnabled ? shift.netPay : shift.grossPay)
     }
   }
 
