@@ -35,6 +35,8 @@ internal final class LocalStore {
   /// Blocks editing and sync when the persistent store could not be opened.
   internal let isStorageUnavailable: Bool
 
+  private var timeZoneObserver: (any NSObjectProtocol)?
+
   private static func ensureStoreParentDirectoryExists() {
     guard
       let appGroupURL = FileManager.default.containerURL(
@@ -74,6 +76,25 @@ internal final class LocalStore {
         isStoredInMemoryOnly: usesScreenshotMemoryStore,
         allowsSave: true
       ))
+    keepStoredDaysInThePhonesTimeZone()
+  }
+
+  /// Day values are stored for the time zone the phone was in. See `StoredDay`.
+  private func keepStoredDaysInThePhonesTimeZone() {
+    guard !isStorageUnavailable else { return }
+    // Before anything reads: the phone may have changed time zone since the last run.
+    StoredDayAnchoring.settle(in: ModelContext(container))
+
+    // It can also change while the app runs. Then the screens load again.
+    let storeActor = storeActor
+    timeZoneObserver = NotificationCenter.default.addObserver(
+      forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main
+    ) { _ in
+      Task {
+        guard await storeActor.anchorStoredDays() > 0 else { return }
+        await MainActor.run { NotificationCenter.default.postShiftsDidChange() }
+      }
+    }
   }
 
   internal init(configuration: ModelConfiguration) {
@@ -145,9 +166,10 @@ internal final class LocalStore {
 /// All sync operations should use this actor to prevent data races
 @ModelActor
 internal actor LocalStoreActor {
-  let isoDateFormatter: DateFormatter = FormatterCache.isoDateFormatter(
-    timeZone: Date.localTimeZone
-  )
+  /// Read on each use, so it follows the phone's time zone and matches the models' day strings.
+  var isoDateFormatter: DateFormatter {
+    FormatterCache.isoDateFormatter(timeZone: Date.localTimeZone)
+  }
 
   /// Delete all data from all tables.
   /// Kept manual: `testResetAllDataClearsExistingRowsAndLeavesTheContainerUsable` crashed the

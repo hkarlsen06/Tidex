@@ -68,19 +68,15 @@ final class LocalPayrollAdjustment {
   }
 
   var payoutDateString: String {
-    FormatterCache.isoDateFormatter(timeZone: Date.localTimeZone).string(from: payoutDate)
+    StoredDay.string(for: payoutDate)
   }
 
   var earnedFromDateString: String? {
-    earnedFromDate.map {
-      FormatterCache.isoDateFormatter(timeZone: Date.localTimeZone).string(from: $0)
-    }
+    earnedFromDate.map { StoredDay.string(for: $0) }
   }
 
   var earnedToDateString: String? {
-    earnedToDate.map {
-      FormatterCache.isoDateFormatter(timeZone: Date.localTimeZone).string(from: $0)
-    }
+    earnedToDate.map { StoredDay.string(for: $0) }
   }
 
   init(

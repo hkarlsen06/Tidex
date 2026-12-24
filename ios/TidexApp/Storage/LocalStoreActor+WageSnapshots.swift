@@ -110,6 +110,7 @@ extension LocalStoreActor {
     wageAddition: Double? = nil,
     commit: Bool = true
   ) throws -> WageSnapshot {
+    let fromDate = fromDate.map { StoredDay.startOfDay(of: $0) }
     let id = UUID().lowercasedString
     let now = Date()
 

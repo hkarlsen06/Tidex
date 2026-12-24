@@ -554,6 +554,12 @@ final class SyncCoordinator: Sendable {
     do {
       try Task.checkCancellation()
 
+      // A pull writes days for the phone's time zone and a push reads them, so the stored days
+      // must belong to that zone first.
+      if await storeActor.anchorStoredDays() > 0 {
+        await MainActor.run { NotificationCenter.default.postShiftsDidChange() }
+      }
+
       var syncState = try await storeActor.syncStateCopyCreatingIfNeeded(userId: userId)
       if syncState.convexCursorsResetAt == nil {
         // The cursors come from Postgres. Start over once, so the pull returns every row and

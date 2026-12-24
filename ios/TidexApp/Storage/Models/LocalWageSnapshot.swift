@@ -155,7 +155,7 @@ final class LocalWageSnapshot {
   /// from_date as ISO string (YYYY-MM-DD) or nil for baseline
   var fromDateString: String? {
     guard let date = fromDate else { return nil }
-    return FormatterCache.isoDateFormatter(timeZone: Date.localTimeZone).string(from: date)
+    return StoredDay.string(for: date)
   }
 
   /// Whether this is a baseline (undated) snapshot

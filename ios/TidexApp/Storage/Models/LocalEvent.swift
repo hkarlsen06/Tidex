@@ -59,11 +59,11 @@ final class LocalEvent {
   }
 
   var startDateString: String {
-    FormatterCache.isoDateFormatter(timeZone: Date.localTimeZone).string(from: startDate)
+    StoredDay.string(for: startDate)
   }
 
   var endDateString: String {
-    FormatterCache.isoDateFormatter(timeZone: Date.localTimeZone).string(from: endDate)
+    StoredDay.string(for: endDate)
   }
 
   init(

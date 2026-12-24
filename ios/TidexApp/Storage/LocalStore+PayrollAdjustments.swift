@@ -91,6 +91,9 @@ extension LocalStoreActor {
     earnedToDate: Date?,
     payoutDate: Date
   ) throws -> PayrollAdjustment {
+    let payoutDate = StoredDay.startOfDay(of: payoutDate)
+    let earnedFromDate = earnedFromDate.map { StoredDay.startOfDay(of: $0) }
+    let earnedToDate = earnedToDate.map { StoredDay.startOfDay(of: $0) }
     let id = UUID().lowercasedString
     let now = Date()
     let snapshot = PayrollAdjustmentServerSnapshot(
@@ -182,9 +185,9 @@ extension LocalStoreActor {
     existing.taxTreatment = taxTreatment
     existing.descriptionText = description
     existing.note = note
-    existing.earnedFromDate = earnedFromDate
-    existing.earnedToDate = earnedToDate
-    existing.payoutDate = payoutDate
+    existing.earnedFromDate = earnedFromDate.map { StoredDay.startOfDay(of: $0) }
+    existing.earnedToDate = earnedToDate.map { StoredDay.startOfDay(of: $0) }
+    existing.payoutDate = StoredDay.startOfDay(of: payoutDate)
     existing.localUpdatedAt = Date()
     existing.syncStatus = .dirty
     // Only the changed fields, so a push does not overwrite fields another device changed.

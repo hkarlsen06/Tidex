@@ -309,8 +309,10 @@ extension SyncCoordinator {
     let pageStartTime = Date()
 
     for (index, row) in rows.enumerated() {
-      if let existing = try await storeActor.userShiftCopy(id: row.id) {
-        affectedMonths.insert(ShiftChangeAffectedMonth(date: existing.shiftDate))
+      if let existing = try await storeActor.userShiftCopy(id: row.id),
+        let month = ShiftChangeAffectedMonth(dateISO: existing.shiftDateString)
+      {
+        affectedMonths.insert(month)
       }
 
       let result = try await applyIsolated(table: .userShifts, id: row.id) {

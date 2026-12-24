@@ -135,7 +135,7 @@ final class LocalUserShift {
 
   /// Shift date as ISO string (YYYY-MM-DD)
   var shiftDateString: String {
-    FormatterCache.isoDateFormatter(timeZone: Date.localTimeZone).string(from: shiftDate)
+    StoredDay.string(for: shiftDate)
   }
 
   /// Whether this shift is soft-deleted
