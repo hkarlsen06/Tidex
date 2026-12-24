@@ -1531,17 +1531,20 @@ internal final class FriendsThreadViewModel {
     }
   }
 
+  /// Returns whether the oldest row changed, so a caller that keeps paging won't repeat a request.
+  /// The row can also get newer, when a sync drops older rows, and paging must go on then.
   private func loadOlderMessages(before oldestLoadedMessage: FriendMessage) async -> Bool {
     guard !isLoadingOlderMessages else { return false }
 
     isLoadingOlderMessages = true
     defer { isLoadingOlderMessages = false }
 
+    let cursor = oldestLoadedMessage.paginationCursor
     do {
       let page = try await service.listThreadMessagesV2(
         threadId: route.threadId,
         limit: Pagination.pageSize,
-        before: oldestLoadedMessage.paginationCursor
+        before: cursor
       )
 
       let olderMessages = page.messages
@@ -1550,7 +1553,7 @@ internal final class FriendsThreadViewModel {
 
       await repository.saveMessages(olderMessages, in: route.threadId, for: viewerUserId)
       loadFromCache()
-      return true
+      return messages.first?.paginationCursor != cursor
     } catch {
       kThreadLogger.error("Failed to load older messages: \(error.localizedDescription)")
       return false

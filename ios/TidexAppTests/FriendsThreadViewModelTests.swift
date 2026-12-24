@@ -924,6 +924,44 @@ final class FriendsThreadViewModelTests: XCTestCase {
     XCTAssertEqual(viewModel.messages.map(\.id), [olderMessage.id, newestMessage.id])
   }
 
+  func testScrollToMissingReplyTargetStopsWhenAPageLeavesTheOldestRowInPlace() async throws {
+    func message(_ id: String, replyingTo replyToMessageId: String? = nil, at seconds: TimeInterval)
+      -> FriendMessage
+    {
+      FriendMessage(
+        id: id, threadId: "thread-1", senderUserId: "friend-1", messageType: .user, body: id,
+        clientId: "client-\(id)", replyToMessageId: replyToMessageId,
+        createdAt: Date(timeIntervalSince1970: seconds), editedAt: nil, deletedAt: nil,
+        metadataData: nil, attachments: [])
+    }
+    let rows = (0..<50).map { message("message-\($0)", at: 1_700_000_000 + TimeInterval($0)) }
+    let reply = message("reply", replyingTo: "missing", at: 1_700_000_100)
+    let mockService = MockFriendsMessagingService()
+    mockService.threadSummary = makeThread()
+    var cursorRequestCount = 0
+    mockService.listThreadMessagesHandler = { _, _, cursor in
+      guard cursor != nil else { return rows }
+      cursorRequestCount += 1
+      // The empty page ends an endless walk, so a regression fails instead of hanging.
+      return cursorRequestCount <= 3 ? rows : []
+    }
+    let viewModel = FriendsThreadViewModel(
+      route: makeRoute(),
+      viewerUserId: "viewer-1",
+      service: mockService,
+      repository: try makeRepository(),
+      realtimeCoordinator: MockFriendsRealtimeCoordinator()
+    )
+    await viewModel.load()
+    XCTAssertEqual(viewModel.messages.map(\.id), rows.map(\.id))
+
+    await viewModel.scrollToReplyTarget(for: reply)
+
+    XCTAssertEqual(cursorRequestCount, 1)
+    XCTAssertTrue(viewModel.hasMoreHistoricalMessages)
+    XCTAssertNil(viewModel.replyScrollTargetMessageId)
+  }
+
   func testQuotedMessageIsFetchedOnLoadAndNotOnInit() async throws {
     let repository = try makeRepository()
     let route = makeRoute()
