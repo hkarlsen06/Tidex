@@ -8,6 +8,7 @@ import { useRowMotion } from "@/ui/rowMotion";
 import { scrollBehavior } from "@/ui/scrollBehavior";
 import { Spinner } from "@/ui/Spinner";
 import { Swap } from "@/ui/Swap";
+import { noteNewest } from "./arrival";
 import { dayKey, dayLabel, firstName, type PreviewKind, previewText } from "./format";
 import { type GroupPosition, groupPosition, joinsNext, shouldGroup } from "./grouping";
 import { MessageRow, type RowStatus, TypingRow } from "./MessageRow";
@@ -74,17 +75,19 @@ export function MessageList(props: MessageListProps) {
   // A message that arrives in the open thread is read out. The list is no live region, so older
   // pages loading at the top stay quiet. null until the first page is in.
   const [arrival, setArrival] = useState("");
-  const newestKey = useRef<string | null>(null);
+  const newestSeen = useRef<string | null>(null);
   const newest = messages.at(-1);
+  // An unsent message carries this device's clock, so only the server's messages are compared.
+  const newestSent = messages.findLast((m) => m.id !== null);
   useEffect(() => {
     if (props.status !== "success") return;
-    const key = newest?.key ?? "";
-    if (newestKey.current !== null && newest && key !== newestKey.current && newest.sender_user_id !== viewerId) {
+    const { arrived, seen } = noteNewest(newestSeen.current, newestSent?.created_at ?? "");
+    newestSeen.current = seen;
+    if (arrived && newest && newest.sender_user_id !== viewerId) {
       const kind: PreviewKind = (newest.body ?? "").trim() ? "text" : newest.isShiftSnapshot ? "shift_snapshot" : newest.attachments.length ? "image" : "unknown";
       setArrival(`${firstName(props.counterpartName)}: ${previewText(newest.body, kind)}`);
     }
-    newestKey.current = key;
-  }, [props.status, newest, viewerId, props.counterpartName]);
+  }, [props.status, newest, newestSent, viewerId, props.counterpartName]);
 
   const rows = useMemo(() => {
     const now = Date.now();
@@ -168,13 +171,14 @@ export function MessageList(props: MessageListProps) {
   }, [reportNewestVisible]);
 
   // Keep the newest message in view while pinned, and the reading position when older pages load.
-  const previous = useRef<{ first?: string; last?: string; height: number; top: number; count: number }>({ height: 0, top: 0, count: 0 });
+  const previous = useRef<{ first?: string; last?: string; sentAt: string; height: number; top: number; count: number }>({ sentAt: "", height: 0, top: 0, count: 0 });
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
     const before = previous.current;
     const first = messages[0]?.key;
     const last = messages.at(-1)?.key;
+    const { seen: sentAt } = noteNewest(before.sentAt, messages.findLast((m) => m.id !== null)?.created_at ?? "");
     if (before.count === 0 && messages.length > 0) {
       scrollToBottom();
     } else if (first !== before.first && last === before.last && messages.length > before.count) {
@@ -189,14 +193,14 @@ export function MessageList(props: MessageListProps) {
         scrollToBottom();
       } else if (pinnedRef.current) {
         scrollToBottom();
-      } else {
+      } else if (noteNewest(before.sentAt, newest.created_at).arrived) {
         setUnread((n) => n + 1);
         setPill(true);
       }
     } else if (pinnedRef.current) {
       scrollToBottom();
     }
-    previous.current = { first, last, height: el.scrollHeight, top: el.scrollTop, count: messages.length };
+    previous.current = { first, last, sentAt, height: el.scrollHeight, top: el.scrollTop, count: messages.length };
   }, [messages, scrollToBottom, viewerId]);
 
   useLayoutEffect(() => {

@@ -10,6 +10,7 @@ import { t } from "@/i18n";
 import { Avatar } from "@/ui/Avatar";
 import { cn } from "@/ui/cn";
 import { fade, RISE, spring } from "@/ui/motion";
+import { noteNewest } from "./arrival";
 import { chatInitials, type PreviewKind, previewText } from "./format";
 import { type ThreadSummary, useInbox } from "./inbox";
 import { isThreadOpen } from "./presence";
@@ -45,7 +46,8 @@ export function ChatNotifications() {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [toast, setToast] = useState<ChatToast | null>(null);
-  const lastMessages = useRef<Map<string, string | null> | null>(null);
+  // The time of each thread's newest message so far.
+  const lastMessages = useRef<Map<string, string> | null>(null);
   // The last message of each thread that came in while the tab was hidden, so its push can still show the toast.
   const unseen = useRef(new Map<string, string>());
   const typingShownAt = useRef(new Map<string, number>());
@@ -58,13 +60,16 @@ export function ChatNotifications() {
   useEffect(() => {
     if (!inbox) return;
     const previous = lastMessages.current;
-    const current = new Map(inbox.threads.map((thread) => [thread.thread_id, thread.last_message_id]));
+    const current = new Map<string, string>();
     lastMessages.current = current;
-    if (previous === null) return;
     for (const thread of inbox.threads) {
-      if (thread.kind !== "direct" || thread.last_message_id === null) continue;
-      if (previous.get(thread.thread_id) === thread.last_message_id) continue;
-      unseen.current.delete(thread.thread_id);
+      // A thread new to the list counts as one with nothing seen yet.
+      const seenAt = previous === null ? null : (previous.get(thread.thread_id) ?? "");
+      const { arrived, seen } = noteNewest(seenAt, thread.last_message_at);
+      current.set(thread.thread_id, seen);
+      // A message that is gone has no toast left to give.
+      if (unseen.current.get(thread.thread_id) !== thread.last_message_id) unseen.current.delete(thread.thread_id);
+      if (!arrived || thread.kind !== "direct" || thread.last_message_id === null) continue;
       if (thread.last_message_sender_id === viewer.id || thread.muted || thread.unread_count === 0) continue;
       if (isThreadOpen(thread.thread_id)) continue;
       if (document.visibilityState === "visible") show(messageToast(thread));
