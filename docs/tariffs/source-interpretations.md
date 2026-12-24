@@ -20,6 +20,18 @@ PBL section 5.1.2 says: "Det kan ikke betales flere tillegg etter pkt. 5 for sam
 
 Sources: [Handelsoverenskomsten sections 3.9.2 and 3.9.4](https://hk.no/shared-files/6846/), [energy stations section 2.5.2](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/bensinstasjonoversenskomsten-virkehk/energistasjonsoverkomsten-2024-2026-virke-hk2.pdf), [energy stations 2026 protocol](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/energistasjonsoverenskomsten-hk/protokoll-05.10.26---hovedoppgjoret-2026---energistasjonsoverenskomsten-virke-hk.pdf), [PBL section 5.1.2](https://pbl.no/tariff-og-loenn/hovedavtale-og-hovedtariffavtale-2024-2026).
 
+## KS supplements in the same hour
+
+The KS entries pay weekend pay (section 5.2), holiday pay (5.3) and evening and night pay (5.4) in separate groups, so an evening hour on a Sunday that is also a holiday gets all three. Hovedtariffavtalen 2026-2028 section 5 has no rule about supplements that fall in the same hour.
+
+It had one until 2014. Hovedtariffavtalen 2012-2014 section 5.1.2, "Sammenfall": "Det kan ikke betales flere tillegg etter § 5 for sammenfallende tidsrom, dog betales tillegg etter pkt. 5.4 for samme tidsrom som det betales etter pkt. 5.2, 5.3 eller 5.5." The 2014-2016 agreement dropped the clause, and no later edition has it.
+
+Norsk Sykepleierforbund answers the question for its members: "Kan man få utbetalt flere tillegg for samme tidsrom? Ja. For eksempel vil en kveldsvakt en lørdag bli godtgjort både med kvelds- og nattillegg og lørdags- og søndagstillegg. Hvis denne vakten i tillegg er 17. mai, vil du også få godtgjøring for helge- og høytidsarbeid."
+
+The catalogue already matches this, so no pay changed on 24 December 2026. Two weaknesses remain. The NSF answer does not name the KS area, and its example is a Saturday, not a Sunday. One municipal handbook, from Ringsaker, pays the higher of weekend and holiday pay, as the old clause did. No statement from KS or Fagforbundet was found. If KS publishes one that keeps the old rule, weekend and holiday pay would share a group, as in PBL.
+
+Sources: [Hovedtariffavtalen 2026-2028](https://www.ks.no/globalassets/fagomrader/lonn-og-tariff/tariff-2024/hovedtariffavtalen-2026-2028---interaktiv-til-nettsiden.pdf), [Hovedtariffavtalen 2012-2014](https://www.unio.no/wp-content/uploads/2020/09/Hovedtariffavtalen-KS-2012-14.pdf), [Hovedtariffavtalen 2014-2016](https://www.unio.no/wp-content/uploads/2020/09/KS-Hovedtariffavtalen-010514-300416.pdf), [NSF's answers](https://www.nsf.no/ofte-stilte-sporsmal?page=10), read on 24 December 2026.
+
 ## Holiday eves outside ordinary time
 
 HK-Virke section 2.17 says: "På jul-, nyttårs- og pinseaften slutter ordinær arbeidstid kl. 13.15. Dette regnes som hel dag og betales med ordinær lønn." Section 3.3 pays "Overtidsarbeid ... med 100 %" including "5. etter kl. 13.15 på jul-, nyttårs- og pinseaften". All work after 13:15 on those eves is therefore 100% overtime for everyone, and section 14.3 c) drops UB: "Det skal ikke betales tillegg for timer som det betales overtidsgodtgjøring eller skifttillegg for."
