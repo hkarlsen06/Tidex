@@ -62,16 +62,6 @@ struct AuthSession: Sendable {
   var normalizedUserId: String { user.normalizedId }
 }
 
-struct SharedKeychainAccessTokenPayload: Equatable {
-  let token: String
-  let expiresAt: Int
-
-  init(session: AuthSession) {
-    self.token = session.accessToken
-    self.expiresAt = Int(session.expiresAt)
-  }
-}
-
 /// Resolves the signed-in user for the rest of the app.
 ///
 /// Clerk owns the session and refreshes its token. This adds the Tidex user from
