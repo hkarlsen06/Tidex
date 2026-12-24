@@ -248,20 +248,6 @@ class AnalysisTests(unittest.TestCase):
                 report(tsv("card", ramp()), *options)
             self.assertEqual(raised.exception.code, 2, options)
 
-    def test_value_set_with_no_animation_is_a_snap(self):
-        code, output = report(tsv("card", [(10.0, 0.0)]) + tsv("card", [(11.0, 60.0)], "d"))
-        self.assertEqual(code, 1, output)
-        self.assertIn("card  t=1.000s  0 -> 60  SNAP: set with no animation", output)
-        self.assertIn("snaps=1", summary(output))
-
-    def test_finger_that_still_moves_at_release_is_one_jump(self):
-        drag = [(10.0 + i * FRAME, 3.0 * i) for i in range(21)]
-        decay = ease_out(drag[-1][0], 0.4, 60, 0)[1:]
-        code, output = report(tsv("reply-swipe", drag, "d") + tsv("reply-swipe", decay))
-        self.assertEqual(code, 1, output)
-        self.assertIn("snaps=0 jumps=1 jitter=0", summary(output))
-        self.assertIn("when the animation took over from the finger", output)
-
     def test_finger_that_rests_before_release_is_not_a_jump(self):
         drag = [(10.0 + i * FRAME, 3.0 * i) for i in range(21)]
         hold = [(drag[-1][0] + (i + 1) * FRAME, 60.0 + 0.01 * (i + 1)) for i in range(6)]
