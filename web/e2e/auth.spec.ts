@@ -93,6 +93,40 @@ test("the terms gate comes before the app", async ({ page, accounts }) => {
   await expect(heading(page, "Home")).toBeVisible();
 });
 
+test("the lists are asked for while the user is still unknown, behind the splash", async ({ page, accounts }) => {
+  const user = await accounts.create();
+  await accounts.signIn(page, user);
+
+  // From the request for users:current on, nothing the server sends reaches the tab until the test lets it.
+  let holding = false;
+  let released = false;
+  const held: (() => void)[] = [];
+  const asked = new Set<string>();
+  await page.routeWebSocket(/\/api\/.*sync/, (ws) => {
+    const server = ws.connectToServer();
+    ws.onMessage((message) => {
+      const { modifications = [] } = JSON.parse(String(message)) as { modifications?: { type: string; udfPath?: string }[] };
+      for (const { type, udfPath } of modifications) if (type === "Add" && udfPath) asked.add(udfPath);
+      if (asked.has("users:current") && !released) holding = true;
+      server.send(message);
+    });
+    server.onMessage((message) => (holding ? held.push(() => ws.send(message)) : ws.send(message)));
+  });
+  await page.goto("/");
+
+  const lists = ["events:list", "jobs:list", "payrollAdjustments:list", "recurringShifts:list", "userShifts:list", "wageSnapshots:list"];
+  await expect.poll(() => [...asked].filter((name) => name.endsWith(":list")).sort()).toEqual(lists);
+  expect(asked).toContain("userSettings:mine");
+  await expect.poll(() => held.length).toBeGreaterThan(0);
+  await expect(page.getByRole("status", { name: "Loading" })).toBeVisible();
+  await expect(heading(page, "Home")).toBeHidden();
+
+  released = true;
+  holding = false;
+  for (const send of held) send();
+  await expect(heading(page, "Home")).toBeVisible();
+});
+
 test("tabs reach every main screen", async ({ page, accounts }) => {
   const user = await accounts.create();
   await accounts.signIn(page, user);

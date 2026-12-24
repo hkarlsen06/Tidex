@@ -48,9 +48,15 @@ declare module "@tanstack/react-router" {
   }
 }
 
+// Matches the address itself, which needs no route chunk, so it answers before the first screen's code loads.
+const onAppRoute = () => {
+  const [routes] = router.getMatchedRoutes(router.latestLocation.pathname);
+  return routes.some((route) => route.id.startsWith("/_app"));
+};
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Providers navigate={(href, replace) => router.navigate({ href, replace })}>
+    <Providers navigate={(href, replace) => router.navigate({ href, replace })} onAppRoute={onAppRoute}>
       <RouterProvider router={router} />
     </Providers>
   </StrictMode>,

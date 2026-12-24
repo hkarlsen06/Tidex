@@ -1,14 +1,17 @@
 import { api } from "@convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
-import { useQuery } from "convex/react";
+import { type ConvexReactClient, useQuery } from "convex/react";
 import { useOptionalViewer } from "./viewer";
 import { PAYROLL_REVISION } from "./writes";
 
 // The viewer's live rows, kept current by Convex. Each hook returns undefined while
 // loading and null before the viewer exists. Rows have the shape sync:pull returns.
 
+// prewarmLists and the hooks share these, because Convex reuses a subscription only for equal arguments.
+const LIST_ARGS = { payroll_revision: PAYROLL_REVISION };
+
 function useArgs() {
-  return useOptionalViewer() ? { payroll_revision: PAYROLL_REVISION } : ("skip" as const);
+  return useOptionalViewer() ? LIST_ARGS : ("skip" as const);
 }
 
 /** Every job, archived ones included, in the iOS order (sort_order, then name). */
@@ -18,6 +21,27 @@ export const useEvents = () => useQuery(api.events.list, useArgs());
 export const useRecurringShifts = () => useQuery(api.recurringShifts.list, useArgs());
 export const useWageSnapshots = () => useQuery(api.wageSnapshots.list, useArgs());
 export const usePayrollAdjustments = () => useQuery(api.payrollAdjustments.list, useArgs());
+
+/** How long prewarmed lists stay subscribed while the gate decides: its loading cap. */
+const PREWARM_MS = 15_000;
+
+/**
+ * Starts loading the lists the first screens read, before the viewer is known. Nothing reads the
+ * results here, so a list that throws payroll_update_required still throws in the screen that
+ * uses it, inside the router's error screen.
+ */
+export function prewarmLists(convex: ConvexReactClient) {
+  for (const query of [
+    api.jobs.list,
+    api.wageSnapshots.list,
+    api.userShifts.list,
+    api.recurringShifts.list,
+    api.payrollAdjustments.list,
+    api.events.list,
+  ]) {
+    convex.prewarmQuery({ query, args: LIST_ARGS, extendSubscriptionFor: PREWARM_MS });
+  }
+}
 
 /** notification_preferences, null when the viewer has none yet (the app then shows defaults). */
 export function useNotificationPreferences() {

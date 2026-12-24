@@ -34,7 +34,9 @@ function useConvexAuthFromClerk() {
   );
 }
 
-export function Providers({ navigate, children }: { navigate: (href: string, replace: boolean) => void; children: ReactNode }) {
+type ProvidersProps = { navigate: (href: string, replace: boolean) => void; onAppRoute: () => boolean; children: ReactNode };
+
+export function Providers({ navigate, onAppRoute, children }: ProvidersProps) {
   return (
     <ClerkProvider
       publishableKey={import.meta.env.VITE_CLERK_PUBLISHABLE_KEY}
@@ -47,7 +49,7 @@ export function Providers({ navigate, children }: { navigate: (href: string, rep
     >
       <ConvexProviderWithAuth client={convex} useAuth={useConvexAuthFromClerk}>
         <MotionConfig reducedMotion="user">
-          <GateProvider>{children}</GateProvider>
+          <GateProvider onAppRoute={onAppRoute}>{children}</GateProvider>
         </MotionConfig>
       </ConvexProviderWithAuth>
     </ClerkProvider>

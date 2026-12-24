@@ -4,6 +4,7 @@ import { useAction, useConvex, useConvexAuth, useMutation, useQuery } from "conv
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { currentLanguage } from "@/i18n";
 import { errorCode } from "@/data/errors";
+import { prewarmLists } from "@/data/reads";
 import { authDraft } from "@/features/auth/draft";
 import { type UserSettings, useUserSettings } from "@/data/settings";
 import { toViewer, type Viewer, ViewerContext } from "@/data/viewer";
@@ -89,7 +90,7 @@ function useMaintenance(): { maintenance: Maintenance; refresh: () => Promise<vo
   return { maintenance, refresh };
 }
 
-function useGateState(): GateValue {
+function useGateState(onAppRoute: () => boolean): GateValue {
   const { isLoaded, isSignedIn, sessionId } = useAuth();
   const convexAuth = useConvexAuth();
   const convex = useConvex();
@@ -127,7 +128,8 @@ function useGateState(): GateValue {
 
   const user = current ?? null;
   const viewer = useMemo(() => (user ? toViewer(user) : null), [user]);
-  const settings = useUserSettings({ enabled: viewer !== null });
+  // Asked for together with users:current, not after it. It is null until the user exists.
+  const settings = useUserSettings({ enabled: authenticated });
   const terms = useTermsReference(viewer !== null);
 
   // A new account records the terms Sign up showed before anything else is decided.
@@ -182,8 +184,18 @@ function useGateState(): GateValue {
     else gate = { kind: "app", viewer, settings };
   }
 
-  // The launch budget includes Clerk loading, before we know whether a session exists.
   const waiting = gate.kind === "loading";
+
+  // Loads the first screens' lists while the gate waits for the user, once per Clerk session. This
+  // effect comes after the queries above, so the user is asked for first and long lists don't delay it.
+  const prewarmed = useRef<string | null>(null);
+  useEffect(() => {
+    if (!waiting || !authenticated || !sessionId || prewarmed.current === sessionId || !onAppRoute()) return;
+    prewarmed.current = sessionId;
+    prewarmLists(convex);
+  }, [waiting, authenticated, sessionId, onAppRoute, convex]);
+
+  // The launch budget includes Clerk loading, before we know whether a session exists.
   const attempt = useAuthAttempt();
   useEffect(() => {
     if (!waiting) {
@@ -221,8 +233,9 @@ function useGateState(): GateValue {
   return { gate, retry, recheckMaintenance };
 }
 
-export function GateProvider({ children }: { children: ReactNode }) {
-  const value = useGateState();
+/** `onAppRoute` says whether the address is a signed-in screen's. The gate runs outside the router. */
+export function GateProvider({ onAppRoute, children }: { onAppRoute: () => boolean; children: ReactNode }) {
+  const value = useGateState(onAppRoute);
   useSessionEndCleanup();
   const viewer = "viewer" in value.gate ? value.gate.viewer : null;
   return (
