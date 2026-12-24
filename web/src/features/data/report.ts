@@ -8,6 +8,7 @@ import {
   type PayrollInput,
   type PricedShift,
 } from "@payroll";
+import { jobFilter } from "@/features/stats/compute";
 import type { DateRange } from "./period";
 
 /** A shift in the report. `type` is 0 weekday, 1 Saturday, 2 Sunday or public holiday. */
@@ -41,12 +42,17 @@ export function shiftType(dateISO: string): ExportedShift["type"] {
 
 /**
  * The shifts of `range` priced by the app's pay engine, conflict losers left out, with
- * recurring shifts expanded (DataSettingsViewModel.fetchExportData).
+ * recurring shifts expanded (DataSettingsViewModel.fetchExportData). With `jobId`, only that job's
+ * shifts, in its currency: Stats exports the job its filter shows.
  */
-export function buildShiftReport(input: PayrollInput, range: DateRange, now: Date, timeZone: string): ShiftReport {
-  const included = partitionConflicts(computeShiftsInRange(input, range.from, range.to, timeZone)).includedShifts;
+export function buildShiftReport(input: PayrollInput, range: DateRange, now: Date, timeZone: string, jobId: string | null = null): ShiftReport {
+  // Overlaps are resolved against every job first, as Stats does, so the file has the shifts the
+  // job's Stats page counts.
+  const keep = jobFilter(input.jobs, jobId);
+  const included = partitionConflicts(computeShiftsInRange(input, range.from, range.to, timeZone)).includedShifts.filter(({ shift }) => keep(shift));
   const fallback = input.settings?.currency ?? "kr";
-  const currency = resolveJobCurrencyAggregate(included, input.jobs, fallback, now, timeZone).primary.currency;
+  const currency =
+    input.jobs.find((job) => job.id === jobId)?.currency ?? resolveJobCurrencyAggregate(included, input.jobs, fallback, now, timeZone).primary.currency;
   const currencies = currencyOfEach(included, input.jobs, fallback);
   const jobNames = new Map<string, string>();
   for (const job of input.jobs) if (!jobNames.has(job.id)) jobNames.set(job.id, job.name);

@@ -43,7 +43,7 @@ const monthOf = (shift: PricedShift) => Number(shift.shift.shift_date.slice(5, 7
 const dayOf = (shift: PricedShift) => Number(shift.shift.shift_date.slice(8, 10));
 
 /** Whether a row belongs to the filtered job: its own rows, plus rows with no job when it is the default job. */
-function jobFilter(jobs: PayrollInput["jobs"], jobId: string | null): (row: { job_id?: string | null }) => boolean {
+export function jobFilter(jobs: PayrollInput["jobs"], jobId: string | null): (row: { job_id?: string | null }) => boolean {
   if (jobId === null) return () => true;
   const defaultJob = jobs.find((job) => job.deleted_at == null && job.archived_at == null && job.is_default);
   const legacy = defaultJob?.id === jobId;

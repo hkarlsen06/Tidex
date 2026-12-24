@@ -195,6 +195,7 @@ function Body({
           page={model.kind === "ready" ? model.page : null}
           period={period}
           currency={model.kind === "ready" ? model.currency : ""}
+          jobId={model.kind === "ready" ? model.jobId : null}
           year={year}
           month={month}
           controls={controls}

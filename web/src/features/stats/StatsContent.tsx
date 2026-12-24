@@ -37,6 +37,7 @@ export function StatsContent({
   page,
   period,
   currency,
+  jobId,
   year,
   month,
   controls,
@@ -48,6 +49,8 @@ export function StatsContent({
   /** The chosen period, which is the page's once it has loaded. */
   period: StatsPeriod;
   currency: string;
+  /** The job the page is filtered to, which the exported PDF follows. */
+  jobId: string | null;
   /** The displayed year and month, from the shared month. */
   year: number;
   month: number;
@@ -85,8 +88,8 @@ export function StatsContent({
       testId="stats-add-shift"
     />
   );
-  // The PDF of the shown period, exported at once as iOS does (StatsContent.exportShifts).
-  const exporter = useShiftExport({ from: range.from, to: range.to });
+  // The PDF of the shown period and job, exported at once as iOS does (StatsContent.exportShifts).
+  const exporter = useShiftExport({ from: range.from, to: range.to }, jobId);
   const exportError = exporter.error;
   useEffect(() => {
     if (exportError) {

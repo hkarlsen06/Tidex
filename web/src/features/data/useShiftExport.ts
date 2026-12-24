@@ -20,8 +20,11 @@ type State = {
   ready: File | null;
 };
 
-/** Builds the CSV or PDF of the live data and keeps it for the Share row; `run` also returns it. */
-export function useShiftExport(range: DateRange | null) {
+/**
+ * Builds the CSV or PDF of the live data and keeps it for the Share row; `run` also returns it.
+ * `jobId` keeps the file to one job, for Stats with its job filter on.
+ */
+export function useShiftExport(range: DateRange | null, jobId: string | null = null) {
   const viewer = useViewer();
   const settings = useUserSettings();
   const jobs = useJobs();
@@ -59,6 +62,7 @@ export function useShiftExport(range: DateRange | null) {
           range,
           now,
           timeZone,
+          jobId,
         );
 
         const name = exportFilename(range, format, locale, viewer.displayName);
@@ -86,7 +90,7 @@ export function useShiftExport(range: DateRange | null) {
         return null;
       }
     },
-    [range, viewer],
+    [range, jobId, viewer],
   );
 
   const clearError = useCallback(() => setState((s) => ({ ...s, error: null })), []);

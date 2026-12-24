@@ -52,3 +52,21 @@ test("a report with one currency has one total, and an empty one a zero total in
   const empty = buildShiftReport(payroll([]), NOVEMBER, NOW, ZONE);
   expect(totalsByCurrency(empty)).toEqual([{ currency: empty.currency, hours: 0, base: 0, supplement: 0, total: 0 }]);
 });
+
+test("a report for one job has the shifts that job's Stats page counts, in the job's currency", () => {
+  // B's shift on 3 November runs an hour longer than A's, so A's is the one that counts that day.
+  const input = payroll([
+    shift("1", "a", "2026-11-03"),
+    { ...shift("2", "b", "2026-11-03"), end_time: "17:00" },
+    shift("3", "b", "2026-11-04"),
+    shift("4", null, "2026-11-05"),
+  ]);
+  const of = (jobId: string | null) => buildShiftReport(input, NOVEMBER, NOW, ZONE, jobId);
+
+  expect(of(null).shifts.map((s) => s.id)).toEqual(["1", "3", "4"]);
+  expect(of("b").currency).toBe("$");
+  expect(of("b").shifts.map((s) => s.id)).toEqual(["3"]);
+  // A is the default job, so the shift without a job is its.
+  expect(of("a").currency).toBe("kr");
+  expect(of("a").shifts.map((s) => s.id)).toEqual(["1", "4"]);
+});
