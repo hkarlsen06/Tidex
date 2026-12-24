@@ -59,6 +59,7 @@ final class ConnectivityMonitor {
         try? await Task.sleep(for: Self.restoreDebounce)
         guard !Task.isCancelled, self?.isOnline == true else { return }
         SyncStatusManager.shared.connectivityRestored()
+        await PendingDeviceUnregistration.retry()
         await AppCoordinator.shared.handleConnectivityRestored()
       }
     }

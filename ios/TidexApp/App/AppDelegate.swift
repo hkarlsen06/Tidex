@@ -706,6 +706,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         "devices:registerPush", payload)
 
       if response.success {
+        // The server's row for this phone now belongs to this session.
+        PendingDeviceUnregistration.clear()
         await MainActor.run {
           PushNotificationManager.shared.registrationSucceeded()
         }
@@ -771,6 +773,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     } catch {
       launchLog.error(
         "[APNs] Failed to unregister token: \(error.localizedDescription, privacy: .private)")
+      // Usually offline. The session ends with this sign-out, so the removal is retried
+      // without one when the app next has a connection.
+      if let deviceId = UIDevice.current.identifierForVendor?.uuidString,
+        let sessionId = AuthSessionManager.shared.localSession()?.clerkSessionId
+      {
+        PendingDeviceUnregistration(
+          deviceId: deviceId, apnsToken: token, clerkSessionId: sessionId
+        ).remember()
+      }
     }
   }
 

@@ -43,6 +43,7 @@ final class AppLifecycleHandler {
       Task { await AppGate.shared.refresh() }
     }
     recordAppActivity()
+    Task { await PendingDeviceUnregistration.retry() }
 
     clockSessionReconciliationTask = Task { @MainActor [weak self] in
       await ClockSessionReconciler.shared.reconcileIfNeeded(referenceDate: Date())

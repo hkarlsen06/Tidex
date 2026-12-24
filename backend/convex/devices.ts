@@ -3,7 +3,7 @@ import type { Doc } from "./_generated/dataModel";
 import { type MutationCtx, mutation } from "./_generated/server";
 import { clerkSessionId, requireViewer } from "./lib/auth";
 import { isOpenDelivery } from "./lib/liveActivityDelivery";
-import { apnsPlaceholder } from "./lib/pushDevices";
+import { apnsPlaceholder, deletePushDevice } from "./lib/pushDevices";
 import { reject } from "./lib/syncWrite";
 import { literals } from "./lib/validators";
 import { endedSession } from "./webPush";
@@ -156,6 +156,27 @@ export const unregisterPush = mutation({
     if (device_token === "") return null;
     for (const d of await ownDevices(ctx, user.id)) {
       if (d.apns_token === device_token || d.fcm_token === device_token) await ctx.db.delete(d._id);
+    }
+    return null;
+  },
+});
+
+/**
+ * For a phone that signed out offline. It could not remove its registration then, and has no
+ * session left to do it with, so this takes no sign-in. The row has to match the device id, the
+ * APNs token and the Clerk session the phone registered under, which together only that phone
+ * knows. A sign-in on the phone since has put a new session on the row, so a late call leaves
+ * it alone. Answers the same whether or not a row matched.
+ */
+export const forgetSignedOutDevice = mutation({
+  args: { device_id: v.string(), apns_token: v.string(), clerk_session_id: v.string() },
+  handler: async (ctx, { device_id, apns_token, clerk_session_id }) => {
+    if (device_id === "" || clerk_session_id === "" || !HEX_TOKEN.test(apns_token)) return null;
+    for (const d of await ctx.db
+      .query("push_devices")
+      .withIndex("by_apns_token", (q) => q.eq("apns_token", apns_token))
+      .collect()) {
+      if (d.device_id === device_id && d.clerk_session_id === clerk_session_id) await deletePushDevice(ctx, d);
     }
     return null;
   },

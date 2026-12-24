@@ -187,3 +187,30 @@ test("a token comes back under a new device id to the row that lost it", async (
   expect(await registrations()).toEqual([]);
   expect(await t.run((ctx) => ctx.db.query("live_activity_deliveries").collect())).toEqual([]);
 });
+
+test("a phone that signed out offline removes its own registration later, without a session", async () => {
+  const t = convexTest(schema, modules);
+  await t.run((ctx) => ctx.db.insert("users", { id: "u", clerk_user_id: "clerk", created_at: new Date().toISOString(), revision: 1 }));
+  const push = { platform: "ios" as const, device_id: "phone", apns_token: OLD };
+  const signedIn = t.withIdentity({ subject: "clerk", sid: "sess_old" });
+  await signedIn.mutation(api.devices.registerPush, push);
+  await signedIn.mutation(api.devices.registerLiveActivityDevice, { device_id: "phone", push_to_start_token: "c".repeat(64), time_zone: "Europe/Oslo" });
+  await signedIn.mutation(api.devices.registerLiveActivityUpdateToken, { device_id: "phone", shift_id: "shift", activity_id: "activity", push_token: "d".repeat(64) });
+  const rows = () => t.run(async (ctx) => (await ctx.db.query("push_devices").collect()).length);
+  const mine = { device_id: "phone", apns_token: OLD, clerk_session_id: "sess_old" };
+
+  // Each of the three has to match the same row, and the answer never says whether one did.
+  for (const wrong of [{ device_id: "other" }, { apns_token: NEW }, { clerk_session_id: "sess_guess" }]) {
+    expect(await t.mutation(api.devices.forgetSignedOutDevice, { ...mine, ...wrong })).toBeNull();
+  }
+  expect(await rows()).toBe(1);
+
+  expect(await t.mutation(api.devices.forgetSignedOutDevice, mine)).toBeNull();
+  expect(await rows()).toBe(0);
+  expect(await t.run((ctx) => ctx.db.query("live_activity_deliveries").collect())).toEqual([]);
+
+  // Someone signed in on the phone before the retry arrived. Their registration stays.
+  await t.withIdentity({ subject: "clerk", sid: "sess_new" }).mutation(api.devices.registerPush, push);
+  await t.mutation(api.devices.forgetSignedOutDevice, mine);
+  expect(await rows()).toBe(1);
+});
