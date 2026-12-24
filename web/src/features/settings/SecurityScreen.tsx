@@ -1,8 +1,9 @@
 import { useUser } from "@clerk/react";
-import { Check, KeyRound, WifiOff } from "lucide-react";
+import { Check, KeyRound, Lock, WifiOff } from "lucide-react";
 import { type ComponentType, useState } from "react";
 import { AppleLogo, GoogleLogo } from "@/features/auth/components";
 import { useOffline } from "@/data/connection";
+import { useViewer } from "@/data/viewer";
 import { t } from "@/i18n";
 import { Collapse } from "@/ui/Collapse";
 import { confirm } from "@/ui/Confirm";
@@ -22,6 +23,9 @@ const PROVIDERS: { id: Provider; strategy: "oauth_google" | "oauth_apple"; icon:
 /** SecuritySettingsView: the password and the connected Google and Apple accounts, all from Clerk. */
 export function SecurityScreen() {
   const { user, isLoaded } = useUser();
+  // While an admin acts as someone else, Clerk's user is still the admin. The password and the
+  // connected accounts here are the admin's own, so the page says nothing about them and locks.
+  const acting = useViewer().is_impersonating;
   const offline = useOffline();
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [busy, setBusy] = useState<Provider | null>(null);
@@ -94,15 +98,21 @@ export function SecurityScreen() {
           {t("security.offline.manageUnavailable")}
         </p>
       </Collapse>
+      {acting && (
+        <p className="flex items-center gap-2 px-4 pb-6 text-footnote text-text-2" role="status">
+          <Lock className="size-4 shrink-0 text-text-3" aria-hidden />
+          {t("web.settings.impersonating")}
+        </p>
+      )}
 
       <ListSection>
         <ListRow
           icon={KeyRound}
           title={t("security.password.title")}
-          subtitle={t(hasPassword ? "security.password.hasPassword" : "security.password.noPassword")}
-          value={hasPassword ? undefined : <span className="text-link">{t("security.password.set")}</span>}
+          subtitle={acting ? undefined : t(hasPassword ? "security.password.hasPassword" : "security.password.noPassword")}
+          value={hasPassword || acting ? undefined : <span className="text-link">{t("security.password.set")}</span>}
           chevron
-          disabled={!isLoaded || offline}
+          disabled={!isLoaded || offline || acting}
           onClick={() => setPasswordOpen(true)}
         />
       </ListSection>
@@ -112,7 +122,7 @@ export function SecurityScreen() {
         footer={
           <>
             {t("security.connections.sectionSubtitle")}
-            {(connected("google") || connected("apple")) && lastMethod && (
+            {!acting && (connected("google") || connected("apple")) && lastMethod && (
               <span className="mt-1 block">{t("security.connections.addOtherMethod")}</span>
             )}
           </>
@@ -140,13 +150,17 @@ export function SecurityScreen() {
               icon={provider.icon}
               iconClassName="text-text"
               title={t(provider.title)}
-              subtitle={t(
-                isConnected
-                  ? (`security.connections.${provider.id}.connected` as const)
-                  : (`security.connections.${provider.id}.notConnected` as const),
-              )}
-              trailing={status}
-              disabled={!isLoaded || offline || busy !== null || (isConnected && !removable)}
+              subtitle={
+                acting
+                  ? undefined
+                  : t(
+                      isConnected
+                        ? (`security.connections.${provider.id}.connected` as const)
+                        : (`security.connections.${provider.id}.notConnected` as const),
+                    )
+              }
+              trailing={acting ? undefined : status}
+              disabled={!isLoaded || offline || acting || busy !== null || (isConnected && !removable)}
               onClick={isConnected ? () => void disconnect(provider) : () => void connect(provider)}
             />
           );

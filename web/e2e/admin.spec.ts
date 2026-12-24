@@ -94,6 +94,16 @@ test("an admin opens stats and users, impersonates a user who has not accepted t
   await expect(page.getByText(target.email)).toBeVisible();
   await expect(page.getByText(admin.email)).toBeHidden();
 
+  // The sign-in is the admin's own too: no logging out their other devices, no changing their password or connected accounts.
+  const locked = page.getByText("Not available while you are impersonating a user.");
+  await expect(page.getByRole("button", { name: "Log out everywhere", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Log out", exact: true })).toBeEnabled();
+  await page.goto("/settings/security");
+  await expect(heading(page, "Login and security")).toBeVisible();
+  await expect(locked).toBeVisible();
+  for (const name of [/^Password/, /^Google/, /^Apple/]) await expect(page.getByRole("button", { name })).toBeDisabled();
+  await shot(page, "admin", "security-locked");
+
   // Stop: the admin is back with their own data.
   await banner.getByRole("button", { name: "Stop impersonating" }).click();
   await expect(banner).toBeHidden();

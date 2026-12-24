@@ -1,6 +1,7 @@
 import { LogOut } from "lucide-react";
 import { useState } from "react";
 import { useSignOut } from "@/app/session";
+import { useViewer } from "@/data/viewer";
 import { t } from "@/i18n";
 import { confirm } from "@/ui/Confirm";
 import { ListRow, ListSection } from "@/ui/List";
@@ -12,6 +13,8 @@ const SigningOut = ({ className }: { className?: string }) => <Spinner className
 /** ProfileSettingsView.sessionsSection: log out here, or on every device. */
 export function SessionsSection() {
   const signOut = useSignOut();
+  // While an admin acts as someone else, the sessions "everywhere" would end are the admin's own.
+  const acting = useViewer().is_impersonating;
   const [signingOut, setSigningOut] = useState<"here" | "everywhere" | null>(null);
 
   const logOut = async (everywhere: boolean) => {
@@ -34,7 +37,7 @@ export function SessionsSection() {
   };
 
   return (
-    <ListSection header={t("profile.sessions.title")}>
+    <ListSection header={t("profile.sessions.title")} footer={acting ? t("web.settings.impersonating") : undefined}>
       <ListRow
         icon={signingOut === "here" ? SigningOut : LogOut}
         title={signingOut === "here" ? t("userMenu.loggingOut") : t("userMenu.logout")}
@@ -45,7 +48,7 @@ export function SessionsSection() {
         icon={signingOut === "everywhere" ? SigningOut : LogOut}
         title={signingOut === "everywhere" ? t("userMenu.logoutEverywhereLoading") : t("userMenu.logoutEverywhere")}
         onClick={() => void logOut(true)}
-        disabled={signingOut !== null}
+        disabled={signingOut !== null || acting}
         destructive
       />
     </ListSection>
