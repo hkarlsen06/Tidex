@@ -695,6 +695,9 @@ internal final class PayPeriodTests: XCTestCase {
           "\(Int($0.payout)) \($0.currency)"
         }),
       ["10000 kr", "800 $"], "the details list one total per currency")
+    XCTAssertEqual(
+      payout.otherCurrencyTotals.map { "\(Int($0.payout)) \($0.currency)" }, ["800 $"],
+      "the card names the dollars beside its amount")
   }
 
   internal func testAnAdjustmentInAnotherCurrencyStaysOutOfTheJobsPay() throws {

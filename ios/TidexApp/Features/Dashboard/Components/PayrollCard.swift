@@ -13,6 +13,9 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
   let tax: Double?  // swiftlint:disable:this explicit_acl
   let taxEnabled: Bool  // swiftlint:disable:this explicit_acl
   var hasPayrollAdjustments: Bool = false  // swiftlint:disable:this explicit_acl
+  /// Names what the payout holds in other currencies. The amount never includes them.
+  internal var otherCurrencies: String?
+  internal var otherCurrenciesHavePay: Bool = false
   /// Progress through the month until payroll (0-100), shows a subtle progress bar when provided
   var progress: Double?  // swiftlint:disable:this explicit_acl
   /// When true, shows skeleton state with shimmer animation (for loading)
@@ -43,7 +46,7 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
   }
 
   private var hasPayoutData: Bool {
-    gross > 0
+    gross > 0 || otherCurrenciesHavePay
   }
 
   private var showPayout: Bool {
@@ -118,7 +121,7 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
       }
     } trailingTop: {
       // Right side: amount
-      if !isLoading, gross != 0 || hasPayrollAdjustments {
+      if !isLoading, gross != 0 || hasPayrollAdjustments || otherCurrencies != nil {
         HStack(alignment: .firstTextBaseline, spacing: 1) {
           CurrencyCountUpText(
             amount: primaryAmount,
@@ -133,13 +136,7 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
           )
           .font(.tidexTitle)
 
-          if hasPayrollAdjustments {
-            Image(systemName: "plus.forwardslash.minus")
-              .font(.tidexCaption)
-              .foregroundStyle(Color.tidexTextSecondary)
-              .padding(.leading, Spacing.xxxs)
-              .accessibilityLabel(Text(.dashboardPayrollCardIncludesAdjustments))
-          }
+          amountNotes
         }
         .foregroundStyle(Color.tidexTextPrimary)
       } else if isLoading {
@@ -287,6 +284,24 @@ struct PayrollCard: View {  // swiftlint:disable:this explicit_acl explicit_top_
 }
 
 extension PayrollCard {
+  /// What follows the amount: the adjustments mark and the payout's other currencies.
+  @ViewBuilder fileprivate var amountNotes: some View {
+    if hasPayrollAdjustments {
+      Image(systemName: "plus.forwardslash.minus")
+        .font(.tidexCaption)
+        .foregroundStyle(Color.tidexTextSecondary)
+        .padding(.leading, Spacing.xxxs)
+        .accessibilityLabel(Text(.dashboardPayrollCardIncludesAdjustments))
+    }
+
+    if let otherCurrencies {
+      Text(otherCurrencies)
+        .font(.tidexFootnote)
+        .foregroundStyle(Color.tidexTextSecondary)
+        .padding(.leading, Spacing.xs)
+    }
+  }
+
   fileprivate func receivedButton(action: @escaping () -> Void) -> some View {
     let tint: Color = isMarkedReceived ? .tidexSuccess : .tidexBlue  // swiftlint:disable:this explicit_type_interface
     let textTint: Color = isMarkedReceived ? .tidexSuccess : .tidexBlueText  // swiftlint:disable:this explicit_type_interface line_length

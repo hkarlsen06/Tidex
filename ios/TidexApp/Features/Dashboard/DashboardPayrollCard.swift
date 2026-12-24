@@ -118,6 +118,26 @@ internal protocol PayrollCurrencyAmounts {
   var taxEnabled: Bool { get }
 }
 
+extension PayrollCardVariant {  // swiftlint:disable:this no_grouping_extension
+  /// What the payout holds in other currencies than the card's amount, which never includes them.
+  internal var otherCurrencyTotals: [PayrollCurrencyTotal] {
+    PayrollCurrencyTotal.byCurrency(jobBreakdowns).filter {
+      $0.currency != currency && $0.gross != 0
+    }
+  }
+
+  /// "+ $800" for one other currency and "+ 2 currencies" for more, as Stats writes it.
+  internal var otherCurrenciesText: String? {
+    let others: [PayrollCurrencyTotal] = otherCurrencyTotals
+    guard let first = others.first else { return nil }  // swiftlint:disable:this conditional_returns_on_newline
+    return others.count == 1
+      ? String(
+        localized: .statsHeroOtherCurrency(
+          CurrencyConfig.format(first.payout, currency: first.currency)))
+      : String(localized: .statsHeroOtherCurrencies(others.count))
+  }
+}
+
 extension PayrollCardVariant: PayrollCurrencyAmounts {}
 extension PayrollCardJobBreakdown: PayrollCurrencyAmounts {}
 

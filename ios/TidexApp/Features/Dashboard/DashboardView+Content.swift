@@ -408,6 +408,8 @@ extension DashboardView {
       tax: selectedVariant.tax,
       taxEnabled: selectedVariant.taxEnabled,
       hasPayrollAdjustments: selectedVariant.hasPayrollAdjustments,
+      otherCurrencies: selectedVariant.otherCurrenciesText,
+      otherCurrenciesHavePay: selectedVariant.otherCurrencyTotals.contains { $0.gross > 0 },
       progress: payrollProgress,
       isLoading: isLoading,
       showsLoadingShimmer: showsLoadingShimmer,
