@@ -78,6 +78,8 @@ export function RecurringEditorSheet({
   // Which showing of the editor a write was started from: one that ends after the editor was closed,
   // or opened on another pattern, must not close what is on screen by then.
   const showing = useRef(0);
+  // The Duration picker keeps its own state, so each seeding of the form mounts a new one.
+  const [seeding, setSeeding] = useState(0);
 
   // The form starts from the saved pattern each time the editor opens, and a saved edit does not reset it.
   useEffect(() => {
@@ -87,6 +89,7 @@ export function RecurringEditorSheet({
     const next = formFromPattern(pattern);
     setOpened(pattern);
     setForm(next);
+    setSeeding((n) => n + 1);
     setView(monthOf(Object.values(next.days).sort()[0], today));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, patternId]);
@@ -164,7 +167,7 @@ export function RecurringEditorSheet({
             />
           </Section>
 
-          <EndConditionPicker key={`${pattern.id}-${open}`} value={form.endCondition} today={today} onChange={(endCondition) => update({ endCondition })} />
+          <EndConditionPicker key={seeding} value={form.endCondition} today={today} onChange={(endCondition) => update({ endCondition })} />
 
           {savedExclusions.length > 0 && (
             <Section title={t("recurring.exclusions.title")}>
