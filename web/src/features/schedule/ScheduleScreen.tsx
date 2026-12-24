@@ -20,7 +20,7 @@ import { NO_PREVIEW, useCopyPreview } from "./copyPreview";
 import { DaySheet } from "./DaySheet";
 import { headerTotals } from "./headerTotals";
 import { canMove, slotContent } from "./interaction";
-import { groupWeeks, listItemsForMonth } from "./model";
+import { buildDayItems, groupWeeks, listItemsForMonth } from "./model";
 import { CELL_MODE_KEY, CELL_MODES, type CellMode, useStoredChoice, VIEW_MODE_KEY, VIEW_MODES, type ViewMode } from "./prefs";
 import { MonthHeader } from "./MonthHeader";
 import { NextShiftCard } from "./NextShiftCard";
@@ -239,12 +239,11 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
   const nextShiftId = useMemo(() => (isCurrent ? (nextOf(timedShifts(monthAll), data?.clock.now.getTime() ?? 0)?.shift.shift.id ?? null) : null), [isCurrent, monthAll, data?.clock.now]);
   const totals = useMemo(() => {
     if (!data) return null;
-    const selected = a.selectedShifts.filter((shift) => !data.excluded.has(shift.shift.id));
     const copying = interaction.kind === "copying";
     const inMonth = copying ? new Map([...preview.byDate].filter(([date]) => date >= monthRange.start && date <= monthRange.end)) : null;
     return headerTotals({
       monthShifts,
-      selectedShifts: selected,
+      selectedShifts: a.countedSelection,
       selectedCount: interaction.kind === "selecting" ? interaction.dates.length : 0,
       copyPreview: inMonth,
       copyTaxEnabled: copying ? interaction.source.taxEnabled : false,
@@ -253,7 +252,7 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
       now: data.clock.now,
       timeZone: data.clock.timeZone,
     });
-  }, [data, monthShifts, a.selectedShifts, interaction, preview, monthRange.start, monthRange.end]);
+  }, [data, monthShifts, a.countedSelection, interaction, preview, monthRange.start, monthRange.end]);
 
   // The image shows the month as it stands when Share opens, whatever is selected or being copied,
   // and stays fixed while the sheet is open so a sync or a clock tick doesn't redraw it.
@@ -274,16 +273,20 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
     setSharingMonth(true);
   };
 
-  const detailShift = a.shiftId ? (data?.priced.shifts.find((s) => s.shift.id === a.shiftId) ?? null) : null;
+  // A selected day of another month is not among the shown shifts, so the selection is searched too.
+  const detailShift = a.shiftId ? ([...(data?.priced.shifts ?? []), ...a.selectedShifts].find((s) => s.shift.id === a.shiftId) ?? null) : null;
   const detailEvent = a.eventId ? (data?.events.find((e) => e.id === a.eventId) ?? null) : null;
 
   const sheetDay = a.daySheet;
   const sheetItems = useMemo(() => {
     if (!data || !sheetDay) return [];
-    const items = data.byDate.get(sheetDay.date) ?? [];
+    const items =
+      data.byDate.get(sheetDay.date) ??
+      buildDayItems(a.shiftsOn(sheetDay.date), [], { start: sheetDay.date, end: sheetDay.date }).get(sheetDay.date) ??
+      [];
     if (!sheetDay.operation) return items;
     return items.filter((item) => item.kind === "shift" && (sheetDay.operation !== "move" || canMove(item.shift)));
-  }, [data, sheetDay]);
+  }, [data, sheetDay, a.shiftsOn]);
   const operationLabel = { edit: t("shifts.editButton"), details: t("shifts.details"), copy: t("common.copy"), move: t("shifts.move") };
 
   const slot = (

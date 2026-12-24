@@ -1,8 +1,9 @@
+import { computeShiftsInRange, partitionConflicts } from "@payroll";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useMemo, useState } from "react";
 import type { EventRow } from "@/data/reads";
 import { sharedMonth } from "@/features/month/store";
-import { type PricedShift } from "@/features/shifts/pricing";
+import { browserTimeZone, type PricedShift, usePayrollInput } from "@/features/shifts/pricing";
 import { useShiftWrites } from "@/features/shifts/useShiftWrites";
 import { t } from "@/i18n";
 import { confirm, type ConfirmRequest } from "@/ui";
@@ -52,7 +53,26 @@ export function useScheduleActions(data: ScheduleData | null) {
   }, []);
 
   const selectable = useCallback((date: string) => (data?.summaries.get(date)?.shiftCount ?? 0) > 0, [data]);
-  const shiftsOn = useCallback((date: string) => shiftsOf(data?.byDate.get(date)), [data]);
+  // A selection survives a month change, as on iOS, so its shifts are priced from the selected
+  // dates themselves, not from the month on screen.
+  const input = usePayrollInput();
+  const timeZone = browserTimeZone();
+  const selection = useMemo(() => {
+    const dates = interaction.kind === "selecting" ? interaction.dates : [];
+    if (!input || dates.length === 0) return { shifts: [], counted: [] };
+    const wanted = new Set(dates);
+    const range = computeShiftsInRange(input, dates[0]!, dates[dates.length - 1]!, timeZone);
+    const { excludedIds } = partitionConflicts(range).analysis;
+    const shifts = range.filter((shift) => wanted.has(shift.shift.shift_date));
+    return { shifts, counted: shifts.filter((shift) => !excludedIds.has(shift.shift.id)) };
+  }, [input, interaction, timeZone]);
+  const shiftsOn = useCallback(
+    (date: string) => {
+      const shown = shiftsOf(data?.byDate.get(date));
+      return shown.length > 0 ? shown : selection.shifts.filter((shift) => shift.shift.shift_date === date);
+    },
+    [data, selection],
+  );
 
   const addOn = useCallback(
     (date: string) => {
@@ -148,10 +168,11 @@ export function useScheduleActions(data: ScheduleData | null) {
     if (failed) setInteraction(IDLE);
   }, [interaction, writes, settle]);
 
-  const selectedShifts = useMemo(() => (interaction.kind === "selecting" ? interaction.dates.flatMap(shiftsOn) : []), [interaction, shiftsOn]);
-
   /** Asks the way iOS's delete alert does, then removes the selected days' shifts. */
+  const selectedShifts = selection.shifts;
   const deleteSelected = useCallback(async () => {
+    // Another device can empty the selected days; then there is nothing to ask about.
+    if (selectedShifts.length === 0) return setInteraction(IDLE);
     if (!(await confirm(deleteRequest(selectedShifts)))) return;
     if (await settle(() => writes.deleteShifts(selectedShifts.map((shift) => shift.shift)))) setInteraction(IDLE);
   }, [writes, selectedShifts, settle]);
@@ -188,6 +209,7 @@ export function useScheduleActions(data: ScheduleData | null) {
     selectable,
     shiftsOn,
     selectedShifts,
+    countedSelection: selection.counted,
     addOn,
     startCopy,
     startMove,
