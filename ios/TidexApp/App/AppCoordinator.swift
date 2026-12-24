@@ -386,7 +386,7 @@ final class AppCoordinator {
   /// session first, so updating keeps the user signed in.
   private func handleInitialSession() async {
     var exchangeOutcome: LegacySessionExchange.Outcome?
-    if Clerk.shared.session == nil, LegacySessionExchange.hasLegacySession {
+    if legacySessionLaunchStep() == .exchange {
       let outcome = await LegacySessionExchange.run()
       exchangeOutcome = outcome
       AuthDiagnosticsReporter.shared.record(
@@ -396,6 +396,11 @@ final class AppCoordinator {
         authEvent: "legacy_session_exchange",
         metadata: ["outcome": .string(String(describing: outcome))]
       )
+    }
+    // A sign-in by hand can finish while the exchange waits, before the events loop listens,
+    // and the app can quit between the ticket sign-in and its discard.
+    if legacySessionLaunchStep() == .discard {
+      LegacySessionExchange.discardLeftoverSession()
     }
     didReceiveInitialSession = true
     recordAuthStateEvent("initial_session", hasSession: Clerk.shared.session != nil)
@@ -422,6 +427,12 @@ final class AppCoordinator {
       // the exchange. That needs the network.
       await checkSignInAndUpdateState()
     }
+  }
+
+  private func legacySessionLaunchStep() -> LegacySessionExchange.LaunchStep {
+    LegacySessionExchange.launchStep(
+      hasClerkSession: Clerk.shared.session != nil,
+      hasLegacySession: LegacySessionExchange.hasLegacySession)
   }
 
   /// An update installed offline could not exchange the GoTrue session at launch. Try again
@@ -1362,6 +1373,8 @@ final class AppCoordinator {
     WidgetAppGroup.markSignedOut()
     // A sign-out that keeps unsynced data keeps UserDefaults, so clear the demo shift here.
     OnboardingFirstShiftCarryoverStore.clear()
+    // A GoTrue session still in the keychain would sign this account in at the next launch.
+    LegacySessionExchange.discardLeftoverSession()
 
     // After the cached user is gone, so a refresh still in flight can't index again.
     await AssistantSpotlight.removeAll()

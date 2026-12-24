@@ -170,6 +170,20 @@ final class OfflineAuthTests: XCTestCase {
       actorId: isImpersonating ? "administrator" : id)
   }
 
+  // MARK: - Legacy session at launch
+
+  func testAGoTrueSessionLeftBesideAClerkSessionIsDiscardedNotExchanged() {
+    // Kept, it would sign the old account in again at the first launch after a sign-out.
+    XCTAssertEqual(
+      LegacySessionExchange.launchStep(hasClerkSession: true, hasLegacySession: true), .discard)
+    XCTAssertEqual(
+      LegacySessionExchange.launchStep(hasClerkSession: false, hasLegacySession: true), .exchange)
+    XCTAssertEqual(
+      LegacySessionExchange.launchStep(hasClerkSession: true, hasLegacySession: false), .none)
+    XCTAssertEqual(
+      LegacySessionExchange.launchStep(hasClerkSession: false, hasLegacySession: false), .none)
+  }
+
   // MARK: - Sign-out user id
 
   func testSignOutUserIdPrefersCoordinatorUser() {

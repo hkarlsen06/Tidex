@@ -80,6 +80,21 @@ enum LegacySessionExchange {
     legacyGoTrue.currentSession != nil
   }
 
+  enum LaunchStep: Equatable {
+    case none
+    /// No Clerk session yet, so trade the GoTrue session for one.
+    case exchange
+    /// A Clerk session exists already, so the GoTrue session is left over.
+    case discard
+  }
+
+  /// What a launch does with a stored GoTrue session. One that stays beside a Clerk session
+  /// would sign its account in again at the first launch after a sign-out.
+  nonisolated static func launchStep(hasClerkSession: Bool, hasLegacySession: Bool) -> LaunchStep {
+    guard hasLegacySession else { return .none }
+    return hasClerkSession ? .discard : .exchange
+  }
+
   /// Set when the user starts a sign-in or sign-up by hand, so the exchange can't sign them
   /// in to the old account behind their back.
   private static var manualSignInStarted = false
@@ -126,5 +141,12 @@ enum LegacySessionExchange {
   /// Ends the GoTrue session for this device and removes it from the keychain.
   static func discardLegacySession() async {
     try? await legacyGoTrue.signOut(scope: .local)
+  }
+
+  /// Removes a GoTrue session that outlived a Clerk sign-in or a sign-out. The SDK takes it
+  /// out of the keychain before its request to GoTrue, so the caller need not wait for that.
+  static func discardLeftoverSession() {
+    guard hasLegacySession else { return }
+    Task { await discardLegacySession() }
   }
 }
