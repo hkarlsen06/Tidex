@@ -285,9 +285,6 @@ final class SyncCoordinator: Sendable {
       lastSyncAttemptedAt = startTime
       return SyncStatusManager.shared.initialSyncGeneration
     }
-    // Fire and forget. The call can take up to the request timeout, and the sync must not hold
-    // the syncing lock for that long.
-    Task { await self.updateRemoteLastSyncedAt(userId: userId, syncedAt: startTime) }
 
     // Update global sync status for UI indicators (only for manual pull-to-refresh)
     if reason == .manualRefresh {
@@ -389,23 +386,6 @@ final class SyncCoordinator: Sendable {
           "userId": userId,
         ]
       )
-    }
-  }
-
-  // swiftlint:disable:next type_contents_order
-  private func updateRemoteLastSyncedAt(userId: String, syncedAt: Date) async {
-    struct Args: Encodable, Sendable {
-      let lastSyncedAt: String
-      enum CodingKeys: String, CodingKey { case lastSyncedAt = "last_synced_at" }
-    }
-
-    do {
-      let _: ConvexAPI.Ignored = try await ConvexAPI.app.mutation(
-        "sharing:setLastSyncedAt", Args(lastSyncedAt: formatTimestamp(syncedAt)))
-      syncCoordinatorLogger.debug("Updated remote last_synced_at for \(userId.prefix(8))")
-    } catch {
-      syncCoordinatorLogger.warning(
-        "Failed to update remote last_synced_at: \(error.localizedDescription)")
     }
   }
 
