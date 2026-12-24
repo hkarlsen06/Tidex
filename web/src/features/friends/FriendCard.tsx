@@ -221,7 +221,8 @@ const LONG_PRESS_MS = 500;
 /**
  * One friend in the list (FriendCard). Tapping the card opens the chat; the avatar, a long
  * press or a right click opens the profile; the shift tile opens their calendar. With
- * `calendarOnly` (Home's next shifts) the card shows no message, typing or unread count, and a tap opens the calendar.
+ * `calendarOnly` (Home's next shifts) the card shows no message, typing or unread count, has no
+ * way to the profile, and a tap anywhere opens the calendar.
  */
 export function FriendCard({
   entry: listed,
@@ -251,9 +252,10 @@ export function FriendCard({
   // Home lists cards too; only the Friends list's cards open screens whose Back returns to it.
   const state = calendarOnly ? undefined : openedFromList;
   const profile = () => void navigate({ to: "/friends/$friendId", params: { friendId: friend.id }, search: { profile: true }, state });
+  const calendar = () => void navigate({ to: "/friends/$friendId", params: { friendId: friend.id }, state });
   const cancelPress = () => clearTimeout(press.current);
   const startPress = (event: PointerEvent) => {
-    if (event.pointerType !== "touch") return;
+    if (calendarOnly || event.pointerType !== "touch") return;
     pressed.current = false;
     press.current = setTimeout(() => {
       pressed.current = true;
@@ -274,6 +276,7 @@ export function FriendCard({
       <div
         className="relative flex items-end gap-4 p-3 select-none [-webkit-touch-callout:none]"
         onContextMenu={(event) => {
+          if (calendarOnly) return;
           event.preventDefault();
           profile();
         }}
@@ -294,7 +297,7 @@ export function FriendCard({
                   pressed.current = false;
                   return;
                 }
-                if (calendarOnly) profile();
+                if (calendarOnly) calendar();
                 else void open(friend.id, entry.threadId, state);
               }}
               data-card-main
@@ -325,17 +328,23 @@ export function FriendCard({
             )}
           </div>
           <div className="flex min-h-[52px] items-center gap-2">
-            <Link
-              to="/friends/$friendId"
-              params={{ friendId: friend.id }}
-              search={{ profile: true }}
-              state={state}
-              aria-label={t("friends.accessibility.viewProfile")}
-              aria-current={selected ? "page" : undefined}
-              className="relative z-10 shrink-0 rounded-full"
-            >
-              <RingAvatar entry={entry} now={now} size={52} />
-            </Link>
+            {calendarOnly ? (
+              <span className="shrink-0">
+                <RingAvatar entry={entry} now={now} size={52} />
+              </span>
+            ) : (
+              <Link
+                to="/friends/$friendId"
+                params={{ friendId: friend.id }}
+                search={{ profile: true }}
+                state={state}
+                aria-label={t("friends.accessibility.viewProfile")}
+                aria-current={selected ? "page" : undefined}
+                className="relative z-10 shrink-0 rounded-full"
+              >
+                <RingAvatar entry={entry} now={now} size={52} />
+              </Link>
+            )}
             {/* The last message and the typing dots crossfade in one place. */}
             <Swap id={entry.typing ? "typing" : entry.message ? "message" : "none"} resize={false} className="flex min-w-0 flex-1 *:flex *:min-w-0 *:flex-1">
               {entry.typing ? (

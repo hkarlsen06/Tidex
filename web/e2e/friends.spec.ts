@@ -508,8 +508,10 @@ test("without a job, only Home lists friends' next shifts, and a tap opens the c
   await expect(card.getByText("See you at the harbor")).toHaveCount(0);
 
   await card.getByRole("button", { name: "Bea Testesen", exact: true }).click();
-  await expect(page).toHaveURL(/\/friends\/[^/]+$/);
+  // The calendar alone, not the profile sheet over it.
+  await expect(page).toHaveURL(/\/friends\/[^/?]+$/);
   await expect(heading(page, "Bea Testesen")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   for (const path of ["/stats", "/schedule", "/add"]) {
     await page.goto(path);
