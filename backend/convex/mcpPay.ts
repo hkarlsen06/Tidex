@@ -145,22 +145,23 @@ export const createJob = internalMutation({
     half_tax_month: v.optional(v.union(v.literal(11), v.literal(12))),
     pay_period: v.optional(v.any()),
     settings: v.any(),
-    today: v.string(),
   },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx, args.user_id);
+    // Today on the user's own calendar, which decides the pay in effect and the tariff's validity.
+    const { today } = localNowInTimeZone(await scheduleTimeZone(ctx, user.id));
     const jobs = await jobsOf(ctx, user.id);
     const active = activeJobs(jobs);
     const existing = active.find((j) => j.name.toLowerCase() === args.name.toLowerCase());
     if (existing !== undefined) {
       const snaps = await snapshotsOf(ctx, user.id, existing.id);
       return {
-        job: jobView(existing, snaps, { today: args.today, includePayHistory: true }),
+        job: jobView(existing, snaps, { today: today, includePayHistory: true }),
         already_existed: true,
       };
     }
     const currency = args.currency ?? active.find((j) => j.is_default)?.currency ?? "kr";
-    const fields = checked(() => snapshotFields(args.settings as PaySettings, null, { date: args.today, currency }));
+    const fields = checked(() => snapshotFields(args.settings as PaySettings, null, { date: today, currency }));
     const { sortOrder, isDefault } = placement(active);
     const { row: job } = await jobWrites.insert(ctx, user.id, {
       row: jobRow({
@@ -181,7 +182,7 @@ export const createJob = internalMutation({
       ...writes,
     });
     return {
-      job: jobView(job as Doc<"jobs">, [snapshot as Doc<"wage_snapshots">], { today: args.today, includePayHistory: true }),
+      job: jobView(job as Doc<"jobs">, [snapshot as Doc<"wage_snapshots">], { today: today, includePayHistory: true }),
       already_existed: false,
     };
   },
@@ -334,10 +335,11 @@ export const setPay = internalMutation({
     job: v.optional(v.string()),
     from_date: v.optional(v.string()),
     settings: v.any(),
-    today: v.string(),
   },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx, args.user_id);
+    // Today on the user's own calendar, which decides the pay in effect and the tariff's validity.
+    const { today } = localNowInTimeZone(await scheduleTimeZone(ctx, user.id));
     const jobs = await jobsOf(ctx, user.id);
     const job = matchJob(jobs, args.job, { includeArchived: true });
     if (job.archived_at !== undefined) fail("The job is archived. Restore it with save_job (archived: false) first.");
@@ -348,7 +350,7 @@ export const setPay = internalMutation({
     const target = snapshots.find((s) => s.from_date === args.from_date);
     const base = target ?? (args.from_date === undefined ? null : snapshotInEffect(snapshots, args.from_date));
     const fields = checked(() =>
-      snapshotFields(args.settings as PaySettings, base, { date: args.from_date ?? args.today, currency: job.currency }),
+      snapshotFields(args.settings as PaySettings, base, { date: args.from_date ?? today, currency: job.currency }),
     );
     const warnings = stackingWarnings(fields.supplements.rules);
     // The pay editors carry a change into later entries that matched the edited one. This tool
@@ -368,7 +370,7 @@ export const setPay = internalMutation({
               "To change them too, call set_pay again with each of those dates as from_date.",
           }
         : {}),
-      job: jobView(job, rows, { today: args.today, includePayHistory: true }),
+      job: jobView(job, rows, { today: today, includePayHistory: true }),
     });
 
     if (target === undefined) {
@@ -441,7 +443,6 @@ export const payTools: McpTool[] = [
           half_tax_month: args.half_tax_month,
           pay_period: args.pay_period,
           settings: args.settings,
-          today: args.today,
         })
       : ctx.runMutation(internal.mcpPay.updateJob, {
           user_id,
@@ -465,7 +466,6 @@ export const payTools: McpTool[] = [
           job: args.job,
           from_date: args.from_date,
           settings: args.settings,
-          today: args.today,
         }),
   ),
 ];

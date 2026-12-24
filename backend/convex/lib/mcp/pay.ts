@@ -22,7 +22,6 @@ import {
   readOnly,
   requiredString,
   time,
-  today,
 } from "./args";
 import type { ToolSpec } from "./registry";
 import { parseDate, parseTime, ToolError } from "./shiftTimes";
@@ -1063,7 +1062,6 @@ export const saveJob = {
         ...(halfTax ? { half_tax_month: halfTax } : {}),
         ...(payPeriod ? { pay_period: payPeriod } : {}),
         settings,
-        today: today(),
       };
     }
 
@@ -1199,7 +1197,6 @@ export const setPay = {
       ...(job !== undefined ? { job } : {}),
       ...(fromDate !== undefined ? { from_date: fromDate } : {}),
       settings,
-      today: today(),
     };
   },
 } satisfies ToolSpec;

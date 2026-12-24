@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { api, internal } from "../convex/_generated/api";
 import { setPay } from "../convex/lib/mcp/pay";
@@ -21,6 +21,10 @@ const EXCLUDED = ["00000000-0000-4000-8000-0000000000ff"];
 const now = "2026-12-16T00:00:00.000Z";
 const CURRENT = "2026-12";
 const OLDER = "2026-11";
+
+// The mutations read today from the clock, so the tests that depend on the date set it.
+const TODAY = new Date("2026-12-15T12:00:00Z");
+afterEach(() => setSystemTime());
 const retail = tariffCatalogue.find((e) => e.type.id === "hk_retail")!.version;
 const level6 = retail.rates["6"]!;
 const level5 = retail.rates["5"]!;
@@ -189,7 +193,8 @@ describe("set_pay on agreement pay", () => {
     const run = (args: Record<string, unknown>) => {
       const parsed = setPay.parse({ job: JOB, ...args });
       if (parsed.action !== "set") throw new Error("expected set");
-      return t.mutation(internal.mcpPay.setPay, { user_id: USER, job: JOB, settings: parsed.settings, today: "2026-12-15" });
+      setSystemTime(TODAY);
+      return t.mutation(internal.mcpPay.setPay, { user_id: USER, job: JOB, settings: parsed.settings });
     };
     return { run, saved: () => t.run(async (ctx) => (await ctx.db.query("wage_snapshots").collect())[0]!), t };
   }

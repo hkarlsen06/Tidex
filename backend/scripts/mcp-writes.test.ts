@@ -1,7 +1,7 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { internal } from "../convex/_generated/api";
-import { setPay } from "../convex/lib/mcp/pay";
+import { saveJob, setPay } from "../convex/lib/mcp/pay";
 import schema from "../convex/schema";
 
 // The write tools' mutations against convex-test's database, so each test reads back the rows
@@ -16,6 +16,10 @@ const modules = Object.fromEntries(
 const USER = "user-1";
 const JOB = "job-1";
 const NOW = "2026-12-01T00:00:00.000Z";
+
+// The mutations read today from the clock, so the tests that depend on the date set it.
+const TODAY = new Date("2026-12-15T12:00:00Z");
+afterEach(() => setSystemTime());
 
 const wage = (id: string, fields: Record<string, unknown> = {}) => ({
   id,
@@ -88,7 +92,8 @@ describe("set_pay on a job with dated pay changes", () => {
   const run = (t: Awaited<ReturnType<typeof account>>, args: Record<string, unknown>) => {
     const parsed = setPay.parse({ job: JOB, ...args });
     if (parsed.action !== "set") throw new Error("expected set");
-    return t.mutation(internal.mcpPay.setPay, { user_id: USER, job: JOB, from_date: parsed.from_date, settings: parsed.settings, today: "2026-12-15" });
+    setSystemTime(TODAY);
+    return t.mutation(internal.mcpPay.setPay, { user_id: USER, job: JOB, from_date: parsed.from_date, settings: parsed.settings });
   };
 
   test("a change that later entries override says which dates still have their own pay", async () => {
@@ -109,6 +114,30 @@ describe("set_pay on a job with dated pay changes", () => {
     expect(newest.job.current_pay).toMatchObject({ tax_percent: 35 });
     expect("later_pay_changes" in newest).toBe(false);
     expect("note" in newest).toBe(false);
+  });
+});
+
+describe("today in set_pay and save_job", () => {
+  test("the pay in effect follows the user's own date, not the UTC date", async () => {
+    const t = await account();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("profiles", { id: USER, schedule_time_zone: "Pacific/Auckland", created_at: NOW, updated_at: NOW, revision: 1 });
+      await ctx.db.insert("wage_snapshots", wage("wage-new-year", { from_date: "2027-01-01", hourly_wage: 250 }));
+    });
+    // Noon UTC on 31 December is already 1 January in Auckland.
+    setSystemTime(new Date("2026-12-31T12:00:00Z"));
+
+    const parsed = setPay.parse({ job: JOB, from_date: "2026-06-01", tax_percent: 35 });
+    if (parsed.action !== "set") throw new Error("expected set");
+    const changed = await t.mutation(internal.mcpPay.setPay, { user_id: USER, job: JOB, from_date: parsed.from_date, settings: parsed.settings });
+    expect(changed.job.current_pay).toMatchObject({ hourly_wage: 250 });
+
+    const created = saveJob.parse({ name: "Shop", hourly_wage: 300 });
+    if (created.mode !== "create") throw new Error("expected create");
+    const { mode: _mode, ...job } = created;
+    const existing = await t.mutation(internal.mcpPay.createJob, { user_id: USER, ...job });
+    expect(existing.already_existed).toBe(true);
+    expect(existing.job.current_pay).toMatchObject({ hourly_wage: 250 });
   });
 });
 

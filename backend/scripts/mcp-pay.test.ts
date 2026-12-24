@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { internal } from "../convex/_generated/api";
 import type { Doc } from "../convex/_generated/dataModel";
@@ -36,6 +36,10 @@ const modules = Object.fromEntries(
 
 const USER = "user-1";
 const JOB = "job-1";
+
+// The mutations read today from the clock, so the tests that depend on the date set it.
+const TODAY = new Date("2026-12-15T12:00:00Z");
+afterEach(() => setSystemTime());
 function settings(args: Record<string, unknown>) {
   const parsed = setPay.parse({ job: JOB, ...args });
   if (parsed.action !== "set") throw new Error("expected set");
@@ -596,7 +600,8 @@ describe("local supplements that stack on an agreement supplement", () => {
     const run = (args: Record<string, unknown>) => {
       const parsed = setPay.parse({ job: JOB, ...args });
       if (parsed.action !== "set") throw new Error("expected set");
-      return t.mutation(internal.mcpPay.setPay, { user_id: USER, job: JOB, settings: parsed.settings, today: "2026-12-15" });
+      setSystemTime(TODAY);
+      return t.mutation(internal.mcpPay.setPay, { user_id: USER, job: JOB, settings: parsed.settings });
     };
     const first = await run({ tariff_type_id: "hk_retail", tariff_level: 1, local_supplements: [evening] });
     expect(first.warnings).toBeUndefined();
