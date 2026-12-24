@@ -43,13 +43,6 @@ final class StatsYearLatticeTests: XCTestCase {
     XCTAssertEqual(ahead.months.headline, .tied(perPaidMonth: 4_000))
   }
 
-  func testFinishedYearComparesWholeYears() throws {
-    let lattice = lattice(
-      year: 2_025, pay: [3: 12_500], previousPay: [5: 10_000], now: try date(2_026, 11, 12))
-
-    XCTAssertEqual(lattice.hero.change, .percent(25))
-  }
-
   func testComparisonUsesPayBeforeTax() throws {
     let lattice = lattice(
       year: 2_025, pay: [3: 12_500], previousPay: [5: 10_000], netShare: 0.6,

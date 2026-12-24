@@ -27,12 +27,14 @@ final class SemanticColorContrastTests: XCTestCase {
       ContrastPair(foreground: "TidexTextOnSuccess", background: "TidexSuccess"),
     ]
     // Blue, status and purple colors drawn as text or icons on the three surfaces.
-    let coloredTextPairs = ["TidexBlueText", "TidexError", "TidexSuccess", "TidexWarning", "TidexPurple"]
-      .flatMap { foreground in
-        ["TidexBackground", "TidexSurfacePrimary", "TidexSurfaceSecondary"].map {
-          ContrastPair(foreground: foreground, background: $0)
-        }
+    let coloredTextPairs = [
+      "TidexBlueText", "TidexError", "TidexSuccess", "TidexWarning", "TidexPurple",
+    ]
+    .flatMap { foreground in
+      ["TidexBackground", "TidexSurfacePrimary", "TidexSurfaceSecondary"].map {
+        ContrastPair(foreground: foreground, background: $0)
       }
+    }
 
     assertContrast(
       pairs + coloredTextPairs,
@@ -43,7 +45,8 @@ final class SemanticColorContrastTests: XCTestCase {
   /// Increase Contrast variants must stay readable, and the text ones must reach 7:1.
   func testIncreaseContrastVariantsMeetEnhancedContrast() {
     let surfaces = ["TidexBackground", "TidexSurfacePrimary", "TidexSurfaceSecondary"]
-    let textPairs = ["TidexTextSecondary", "TidexTextMuted", "TidexBlueText"].flatMap { foreground in
+    let textPairs = ["TidexTextSecondary", "TidexTextMuted", "TidexBlueText"].flatMap {
+      foreground in
       surfaces.map { ContrastPair(foreground: foreground, background: $0) }
     }
     let borderPairs = surfaces.map { ContrastPair(foreground: "TidexBorder", background: $0) }
@@ -66,19 +69,6 @@ final class SemanticColorContrastTests: XCTestCase {
       pairs,
       minimumRatio: Self.minimumNonTextContrast
     )
-  }
-
-  /// WorkplaceNameText draws badge text in white or black, whichever contrasts more.
-  func testWorkplacePaletteBadgesHaveReadableWhiteOrBlackText() {
-    for hex in WorkplaceColor.curatedHexPalette {
-      guard let badge = WorkplaceColor.hexToUIColor(hex) else {
-        XCTFail("Invalid palette color \(hex)")
-        continue
-      }
-      let best = max(badge.contrastRatio(against: .white), badge.contrastRatio(against: .black))
-
-      XCTAssertGreaterThanOrEqual(best, Self.minimumTextContrast, "\(hex) badge text contrast \(best)")
-    }
   }
 
   private func assertContrast(

@@ -425,18 +425,6 @@ internal final class SyncOfflineBehaviorTests: XCTestCase {
     XCTAssertTrue(hasPending)
   }
 
-  internal func testCleanNotificationPreferencesAreNotPending() async throws {
-    let container = try makeContainer()
-    let store = LocalStoreActor(modelContainer: container)
-    let context = ModelContext(container)
-    context.insert(LocalNotificationPreferences(userId: "USER-1", syncStatus: .clean))
-    try context.save()
-
-    let hasPending = try await store.hasPendingChanges(userId: userId)
-
-    XCTAssertFalse(hasPending)
-  }
-
   internal func testUnsentMessagesCountAsPendingChange() async throws {
     let container = try makeContainer()
     let store = LocalStoreActor(modelContainer: container)

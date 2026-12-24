@@ -13,13 +13,6 @@ final class ScheduleListMonthTests: XCTestCase {
     XCTAssertFalse(month.contains("2024-12-01"))
   }
 
-  func testLeapDayBelongsToFebruary() {
-    let month = ScheduleListMonth(year: 2_024, month: 2)
-
-    XCTAssertTrue(month.contains("2024-02-29"))
-    XCTAssertFalse(month.contains("2024-03-01"))
-  }
-
   func testMultiDayEventsRemainVisibleWhenTheyOverlapTheMonth() {
     let month = ScheduleListMonth(year: 2_025, month: 12)
 

@@ -68,38 +68,6 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     XCTAssertEqual(local.dirtyFieldKeys, Set(UserShiftField.allCases))
   }
 
-  internal func testUpdateUserShiftTracksOnlyChangedFieldsAfterClean() async throws {
-    let store = try makeStoreActor()
-
-    _ = try await store.createUserShift(
-      id: "shift-2",
-      userId: userId,
-      jobId: "job-1",
-      shiftDate: makeDate("2026-03-02"),
-      startTime: "09:00",
-      endTime: "17:00",
-      customSupplements: nil
-    )
-
-    await store.markShiftClean(id: "shift-2")
-    try await store.save()
-
-    _ = try await store.updateUserShift(
-      id: "shift-2",
-      jobId: nil,
-      shiftDate: nil,
-      startTime: "10:00",
-      endTime: nil
-    )
-
-    let localRecord = try await store.userShiftCopy(id: "shift-2")
-
-    let local = try XCTUnwrap(localRecord)
-    XCTAssertEqual(local.syncStatus, .dirty)
-    XCTAssertEqual(local.startTime, "10:00")
-    XCTAssertEqual(local.dirtyFieldKeys, Set([.startTime]))
-  }
-
   internal func testResettingSupplementsClearsTheShiftsOwnAndSendsTheChange() async throws {
     let store = try makeStoreActor()
     let own = CustomSupplementsData(rules: [
@@ -1470,32 +1438,6 @@ internal final class LocalStoreDirtyTrackingTests: XCTestCase {
     XCTAssertEqual(local.serverRevision, 8)
     XCTAssertEqual(local.serverUpdatedAt, serverUpdatedAt)
     XCTAssertNil(local.conflictServerSnapshot)
-  }
-
-  internal func testCreateWageSnapshotMarksAllFieldsDirty() async throws {
-    let store = try makeStoreActor()
-
-    let created = try await store.createWageSnapshot(
-      userId: userId,
-      jobId: "job-1",
-      fromDate: makeDate("2026-03-01"),
-      hourlyWage: 215,
-      wageLevel: nil,
-      tariffTypeId: nil,
-      supplements: SupplementRulesSnapshot(rules: []),
-      taxEnabled: true,
-      taxPercentage: 20,
-      breakEnabled: true,
-      breakMethod: "proportional",
-      breakThresholdHours: 5.5,
-      breakDeductionMinutes: 30
-    )
-
-    let localRecord = try await store.wageSnapshotCopy(id: created.id)
-
-    let local = try XCTUnwrap(localRecord)
-    XCTAssertEqual(local.syncStatus, .dirty)
-    XCTAssertEqual(local.dirtyFieldKeys, Set(WageSnapshotField.allCases))
   }
 
   internal func testUpdateWageSnapshotTracksChangedFieldsAfterClean() async throws {

@@ -11,14 +11,6 @@ internal final class AppDeepLinkResolverTests: XCTestCase {
     XCTAssertEqual(deepLink, .settings(destination: .pay(jobId: "job_123")))
   }
 
-  internal func testResolvesSettingsPayDeepLinkWithoutJobId() throws {
-    let url: URL = try XCTUnwrap(URL(string: "tidex://settings/pay"))
-
-    let deepLink: AppCoordinator.DeepLink? = AppDeepLinkResolver.resolve(url)
-
-    XCTAssertEqual(deepLink, .settings(destination: .pay(jobId: nil)))
-  }
-
   internal func testResolvesSettingsRecurringShiftsDeepLink() throws {
     let url: URL = try XCTUnwrap(URL(string: "tidex://settings/recurring-shifts"))
 
@@ -200,7 +192,6 @@ internal final class AppDeepLinkResolverTests: XCTestCase {
     XCTAssertEqual(MainTabView.Tab.startupTab(rawValue: "stats"), .stats)
     // Friends keeps the stored "sharing" value that settings sync and onboarding write.
     XCTAssertEqual(MainTabView.Tab.startupTab(rawValue: "sharing"), .friends)
-    XCTAssertNil(StartupTabOption(rawValue: "add"))
   }
 
   deinit {

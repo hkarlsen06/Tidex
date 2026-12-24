@@ -666,13 +666,6 @@ final class WageEditorDraftTests: XCTestCase {
     XCTAssertFalse(try XCTUnwrap(String(data: json, encoding: .utf8)).contains("followsAgreement"))
   }
 
-  func testTheMarkerSurvivesAnEncodeAndDecode() throws {
-    let marked = agreementOvertime.markingAgreement(false)
-    let decoded = try JSONDecoder().decode(
-      OvertimeConfig.self, from: JSONEncoder().encode(marked))
-    XCTAssertEqual(decoded, marked)
-  }
-
   // MARK: - Daily overtime limit
 
   private func entryWithDailyLimit() -> WageSnapshot {

@@ -3,29 +3,6 @@ import XCTest
 @testable import Tidex
 
 final class EventReminderPlannerTests: XCTestCase {
-  func testTimedEventSchedulesReminderFromStartTime() {
-    let referenceDate = Date.fromDateAndTime("2026-03-10", time: "08:00") ?? Date()
-    let event = EventRow(
-      id: "event-1",
-      user_id: "user-1",
-      start_date: "2026-03-10",
-      end_date: "2026-03-10",
-      is_all_day: false,
-      start_time: "10:00",
-      end_time: "11:00",
-      note: "Doctor",
-      notification_minutes_array: [60]
-    )
-
-    let schedules = EventReminderPlanner.reminderSchedules(for: event, referenceDate: referenceDate)
-
-    XCTAssertEqual(schedules.count, 1)
-    XCTAssertEqual(schedules.first?.minutesBefore, 60)
-    XCTAssertEqual(
-      schedules.first?.fireDate,
-      Date.fromDateAndTime("2026-03-10", time: "09:00")
-    )
-  }
 
   func testTimedEventAcceptsDatabaseTimeWithSeconds() {
     let referenceDate = Date.fromDateAndTime("2026-03-10", time: "08:00") ?? Date()

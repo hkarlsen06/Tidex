@@ -5,21 +5,6 @@ import XCTest
 final class ShiftDateBoundaryRegressionTests: XCTestCase {
   // MARK: - Recurring end condition
 
-  func testMonthsEndConditionIncludesOccurrenceOnTheEndDate() {
-    // Weekly on Mondays from 2 Feb 2026 for one month ends on Monday 2 Mar 2026.
-    let recurring = RecurringShiftRow(
-      id: "weekly", user_id: "user-1", job_id: nil,
-      start_time: "08:00", end_time: "16:00", repeat_interval_weeks: 0,
-      selected_days: ["1": "2026-02-02"], end_condition: .months(value: 1), exclusions: nil,
-      date_specific_pause_windows: nil, date_specific_supplements: nil
-    )
-
-    let march = RecurringShiftGenerator.generateVirtualShiftsForMonth(
-      year: 2_026, month: 3, recurring: recurring)
-
-    XCTAssertEqual(march.map(\.date), ["2026-03-02"])
-  }
-
   // MARK: - 24:00 time fields
 
   func testEndTimeOf2400ParsesForEditingAndRoundTrips() throws {

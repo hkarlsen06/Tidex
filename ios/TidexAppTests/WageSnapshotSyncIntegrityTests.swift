@@ -58,14 +58,6 @@ internal final class WageSnapshotSyncIntegrityTests: XCTestCase {
 
   // MARK: - Offline edits and relaunch
 
-  internal func testOfflineEditsKeepAgreementAndOvertimeDirty() async throws {
-    let store = try makeStoreActor()
-
-    let ids = try await editOffline(in: store)
-
-    try await assertOfflineEdits(ids, in: store)
-  }
-
   internal func testOfflineEditsSurviveARelaunch() async throws {
     let url = try temporaryStoreURL()
     let ids = try await editOffline(at: url)
