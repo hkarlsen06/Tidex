@@ -58,9 +58,16 @@ export function detectLanguage(preferred: readonly string[]): { language: Langua
 
 /** Loads the browser's language before the first render, and sets `<html lang dir>`. */
 export async function initI18n(preferred: readonly string[] = navigator.languages) {
-  const { language, locale } = detectLanguage(preferred.length ? preferred : [navigator.language]);
+  let { language, locale } = detectLanguage(preferred.length ? preferred : [navigator.language]);
   const load = loaders[`./generated/${language}.json`];
-  const messages = load ? (await load()).default : english;
+  let messages = english;
+  try {
+    if (load) messages = (await load()).default;
+  } catch (error) {
+    // The app starts in English when the language's chunk can't be downloaded.
+    console.error(error);
+    ({ language, locale } = { language: "en", locale: "en" });
+  }
   state = { language, locale, messages, plural: new Intl.PluralRules(locale) };
   document.documentElement.lang = language;
   document.documentElement.dir = textDirection();
