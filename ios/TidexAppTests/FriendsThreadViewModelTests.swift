@@ -1004,6 +1004,71 @@ final class FriendsThreadViewModelTests: XCTestCase {
     XCTAssertEqual(mockService.fetchMessageSyncPayloadCallCount, 1)
   }
 
+  func testDeletedQuotedMessageIsNotFetchedAgainOnReload() async throws {
+    let mockService = MockFriendsMessagingService()
+    mockService.syncPayloadMessage = makeQuoteMessage("message-0", deletedAt: Date())
+    let reply = makeQuoteMessage("message-1", replyingTo: "message-0")
+    let viewModel = try await makeViewModel(showing: reply, service: mockService)
+
+    await viewModel.load()
+    await drainMainActorTasks()
+    XCTAssertEqual(mockService.fetchMessageSyncPayloadCallCount, 1)
+
+    for _ in 0..<2 {
+      viewModel.reloadFromCache()
+      await drainMainActorTasks()
+    }
+
+    XCTAssertEqual(mockService.fetchMessageSyncPayloadCallCount, 1)
+    XCTAssertNil(viewModel.quotedMessage(for: reply))
+  }
+
+  func testQuotedMessageIsFetchedAgainOnReloadAfterFailure() async throws {
+    let mockService = MockFriendsMessagingService()
+    mockService.fetchMessageSyncPayloadError = TestError.failed
+    let reply = makeQuoteMessage("message-1", replyingTo: "message-0")
+    let viewModel = try await makeViewModel(showing: reply, service: mockService)
+
+    await viewModel.load()
+    await drainMainActorTasks()
+    let callCountAfterLoad = mockService.fetchMessageSyncPayloadCallCount
+    XCTAssertGreaterThan(callCountAfterLoad, 0)
+
+    viewModel.reloadFromCache()
+    await drainMainActorTasks()
+
+    XCTAssertGreaterThan(mockService.fetchMessageSyncPayloadCallCount, callCountAfterLoad)
+  }
+
+  private func makeQuoteMessage(
+    _ id: String, replyingTo replyToMessageId: String? = nil, deletedAt: Date? = nil
+  ) -> FriendMessage {
+    FriendMessage(
+      id: id, threadId: "thread-1", senderUserId: "friend-1", messageType: .user, body: id,
+      clientId: "client-\(id)", replyToMessageId: replyToMessageId,
+      createdAt: Date(timeIntervalSince1970: 1_700_000_000), editedAt: nil, deletedAt: deletedAt,
+      metadataData: nil, attachments: [])
+  }
+
+  /// A chat whose cache and server both hold only the reply, so its original must be fetched.
+  private func makeViewModel(
+    showing reply: FriendMessage, service: MockFriendsMessagingService
+  ) async throws -> FriendsThreadViewModel {
+    let repository = try makeRepository()
+    await repository.saveThread(makeThread(), for: "viewer-1")
+    await repository.saveMessages([reply], in: "thread-1", for: "viewer-1")
+    service.threadSummary = makeThread()
+    service.threadMessages = [reply]
+    return FriendsThreadViewModel(
+      route: makeRoute(),
+      viewerUserId: "viewer-1",
+      service: service,
+      sharingPreviewService: MockSharingPreviewService(previews: []),
+      repository: repository,
+      realtimeCoordinator: MockFriendsRealtimeCoordinator()
+    )
+  }
+
   func testRefreshShowsMessagesBeforeSlowCounterpartStateReturns() async throws {
     let repository = try makeRepository()
     let route = makeRoute()
@@ -2142,6 +2207,7 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
   var editError: Error?
   var deleteError: Error?
   var markThreadReadError: Error?
+  var fetchMessageSyncPayloadError: Error?
   var queueThreadTypingNotificationError: Error?
   var sendMessageCallCount = 0
   var fetchMessageSyncPayloadCallCount = 0
@@ -2301,6 +2367,9 @@ private final class MockFriendsMessagingService: FriendsMessagingServiceProvidin
   func fetchMessageSyncPayloadV2(messageId _: String) async throws -> FriendMessage {
     fetchMessageSyncPayloadCallCount += 1
     await Task.yield()
+    if let fetchMessageSyncPayloadError {
+      throw fetchMessageSyncPayloadError
+    }
     return try XCTUnwrap(syncPayloadMessage ?? sentMessage)
   }
 
@@ -2510,6 +2579,12 @@ private func makeJPEGData(_ color: UIColor) -> Data {
     color.setFill()
     context.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
   }
+}
+
+/// Lets tasks already queued on the main actor finish, including a mock fetch that yields once.
+@MainActor
+private func drainMainActorTasks() async {
+  for _ in 0..<10 { await Task { @MainActor in }.value }
 }
 
 /// Waits for work the view model finishes in the background, such as sending a message.

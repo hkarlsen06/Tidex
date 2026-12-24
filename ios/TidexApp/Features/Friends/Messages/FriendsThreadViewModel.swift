@@ -201,6 +201,8 @@ internal final class FriendsThreadViewModel {
   private let isAppActive: () -> Bool
   @ObservationIgnored private var hasLoaded = false
   @ObservationIgnored private var loadingQuotedMessageIds: Set<String> = []
+  /// Reply targets the server returned as deleted. Failed fetches stay out: access can return.
+  @ObservationIgnored private var deletedQuotedMessageIds: Set<String> = []
   @ObservationIgnored private var didSendTypingStart = false
   @ObservationIgnored private var lastTypingStartSentAt: Date?
   @ObservationIgnored private var localTypingStopTask: Task<Void, Never>?
@@ -1566,6 +1568,7 @@ internal final class FriendsThreadViewModel {
       .subtracting(loadedMessageIds)
       .subtracting(Set(quotedMessagesById.keys))
       .subtracting(loadingQuotedMessageIds)
+      .subtracting(deletedQuotedMessageIds)
 
     guard !replyTargetIds.isEmpty else { return }
 
@@ -1585,6 +1588,7 @@ internal final class FriendsThreadViewModel {
           // swiftlint:disable:next conditional_returns_on_newline
           guard quotedMessage.threadId == route.threadId else { return }
           guard quotedMessage.deletedAt == nil else {
+            deletedQuotedMessageIds.insert(messageId)
             quotedMessagesById.removeValue(forKey: messageId)
             return
           }
