@@ -113,3 +113,17 @@ test("a friend's message is not pushed to a banned user", async () => {
   expect(pushed.length).toBe(before);
   expect(await statuses()).toEqual(["sent", "skipped"]);
 });
+
+test("a banned user's saved calendar URL stops working until the ban is lifted", async () => {
+  const t = convexTest(schema, modules);
+  const user = await addUser(t);
+  const { raw_token } = await user.as.mutation(api.calendarSubscriptions.create, {});
+  const feed = async () => (await t.fetch(`/calendar-feed/${raw_token}.ics`)).status;
+  expect(await feed()).toBe(200);
+
+  await setBanned(t, user.id, true);
+  expect(await feed()).toBe(404);
+
+  await setBanned(t, user.id, false);
+  expect(await feed()).toBe(200);
+});

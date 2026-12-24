@@ -26,13 +26,16 @@ export const resolve = internalMutation({
         .collect()
     ).find((t) => t.revoked_at === undefined);
     if (token === undefined) return null;
+    const user = await userByUuid(ctx, token.user_id);
+    // The saved URL needs no sign-in, so a ban has to stop it here. Lifting the ban brings it back.
+    if (user?.banned_at !== undefined) return null;
     if (token.last_used_at === undefined || Date.parse(token.last_used_at) < Date.now() - TOUCH_EVERY_MS) {
       await ctx.db.patch(token._id, { last_used_at: new Date().toISOString() });
     }
     return {
       user_id: token.user_id,
       content_mode: token.content_mode,
-      locale: (await userByUuid(ctx, token.user_id))?.locale ?? null,
+      locale: user?.locale ?? null,
     };
   },
 });
