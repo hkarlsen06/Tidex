@@ -1,3 +1,4 @@
+import { upkeepAgreement, upkeepEntry } from "../agreementUpkeep";
 import { PAY_LIMITS } from "../shared/payroll/limits";
 import { ADD_ON_STACKING_GROUP_PREFIX, type BreakMethod, type OvertimeConfig, type SupplementRule } from "../shared/payroll/types";
 import { supplementStackingConflicts } from "../shared/payroll/supplementStacking";
@@ -317,9 +318,15 @@ export function snapshotFields(settings: PaySettings, base: StoredSnapshot | nul
     const sameAgreement = !isCustom(base) && base?.tariff_type_id === pay.tariff_type_id;
     payFields = tariffPay(pay, on.date, local ?? localRules(storedRules(base)), sameAgreement ? base.wage_addition : undefined);
     // Overtime the user changed on this agreement stays theirs through a level change, as in the
-    // pay editor. followsAgreement is false only on overtime the user changed.
-    const stored = base?.overtime as Partial<OvertimeConfig> | null | undefined;
-    if (sameAgreement && stored?.followsAgreement === false) payFields.overtime = clone(stored) as OvertimeConfig;
+    // pay editor. Older builds save it without followsAgreement, so the agreement upkeep decides
+    // whose it is: marked as the user's, or a copy of no definition of this agreement.
+    if (sameAgreement && typeof base.overtime === "object" && base.overtime !== null) {
+      const { version } = tariffEntry(pay.tariff_type_id);
+      const upkeep = upkeepEntry({ overtime: base.overtime, supplements: base.supplements }, upkeepAgreement(version, []));
+      if (upkeep.overtime === "user" || upkeep.overtime === "unrecognised") {
+        payFields.overtime = upkeep.set.overtime ?? (clone(base.overtime) as OvertimeConfig);
+      }
+    }
   } else if (pay?.type === "custom") {
     const keep = isCustom(base);
     // A wage alone reads as a raise. On an agreement it would drop the agreement's supplements and

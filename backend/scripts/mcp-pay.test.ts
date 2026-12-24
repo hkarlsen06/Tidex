@@ -112,6 +112,20 @@ describe("tariff pay", () => {
     expect(other.overtime).toMatchObject({ enabled: true, followsAgreement: true });
   });
 
+  test("overtime an older build saved without the marker counts as the user's unless it copies the agreement", () => {
+    const first = retail.version.categories[0]!.level;
+    const on = { date: "2026-12-01", currency: "kr" };
+    const change = settings({ tariff_type_id: "hk_retail", tariff_level: level });
+    // The user's own week and one rate, saved by a build that drops followsAgreement.
+    const own = { enabled: true, weeklyThresholdHours: 35, retainSupplements: true, rules: [{ days: [1, 2, 3, 4, 5, 6, 7], appliesOnHolidays: true, from: "00:00", to: "24:00", percent: 40 }] };
+    const edited = { ...newPay({ tariff_type_id: "hk_retail", tariff_level: first }), overtime: own };
+    expect(snapshotFields(change, edited, on).overtime).toEqual(own);
+    // The agreement's own overtime without the marker is still the agreement's.
+    const { followsAgreement: _marker, ...copy } = newPay({ tariff_type_id: "hk_retail", tariff_level: first }).overtime;
+    const copied = { ...newPay({ tariff_type_id: "hk_retail", tariff_level: first }), overtime: copy };
+    expect(snapshotFields(change, copied, on).overtime).toEqual({ ...retail.version.overtime, followsAgreement: true });
+  });
+
   test("negative and three-digit tariff levels are accepted when the tariff has them", () => {
     const entry = tariffCatalogue.find((e) => e.version.categories.some((c) => c.level >= 100))!;
     const high = entry.version.categories.find((c) => c.level >= 100)!.level;
