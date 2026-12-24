@@ -106,6 +106,8 @@ export function CalendarImport() {
         const results = await insertMany({ expected_user_id: viewer.id, payroll_revision: PAYROLL_REVISION, rows });
         created += results.filter((r) => r.status === "ok").length;
       }
+      // Everything landed, so choosing the file again is a new import: shifts deleted since go in under new ids.
+      ids.current.clear();
       if (first && created > 0) celebrateFirstShift();
       setAdded(created);
       setFile(null);
