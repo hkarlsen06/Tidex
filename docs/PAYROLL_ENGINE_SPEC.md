@@ -184,7 +184,7 @@ The TypeScript `settings` and `job` parameters are compatibility arguments for o
 | Column | Type | Nullable | Default | Purpose |
 |--------|------|----------|---------|---------|
 | `user_id` | `uuid` | No | - | Primary key, FK to `auth.users` |
-| `payroll_day` | `integer` | Yes | `15` | Day of month (1-31) when payroll is received |
+| `payroll_day` | `integer` | Yes | - | Day of month (1-31) when payroll is received |
 | `half_tax_month` | `integer` | Yes | - | Month (11 or 12) for half-tax; `NULL` = disabled |
 | `monthly_goal` | `integer` | Yes | `20000` | Monthly earnings goal in the active/default job currency |
 | `monthly_goals_by_month` | `jsonb` | No | `{}` | Sparse `YYYY-MM` monthly goal overrides |
@@ -202,7 +202,8 @@ The TypeScript `settings` and `job` parameters are compatibility arguments for o
 - Wage settings have been moved to `wage_snapshots` (historical accuracy)
 - `payroll_day`, `half_tax_month`, `monthly_goal` are now primarily owned by the `jobs` table; `user_settings` keeps mirrored copies for legacy client compatibility during the transition window
 - DB triggers keep `user_settings` and the default job in sync in both directions
-- `payroll_day` is used to calculate payout dates for snapshot selection; resolution order: shift job's `payroll_day` → default job's `payroll_day` → `user_settings.payroll_day` → app fallback (`1`)
+- `payroll_day` is used to calculate payout dates for snapshot selection. The pay engines take the payday of the shift's job, or of the default job for a shift without a job, then `user_settings.payroll_day`, then 1
+- The MCP tools end that chain on 15 instead of 1. They show and create a job with payday 15 when none is set (`backend/convex/lib/mcp/pay.ts`), and their earnings pass `user_settings.payroll_day` to `payoutScheduleFor`, which uses 15 when it gets none
 - `half_tax_month` applies to payout month, not worked month
 
 ### B.4.5 `jobs` — Employer/Workplace Entities
@@ -217,7 +218,9 @@ Each user has one or more jobs. New table added in the multi-job rollout.
 | `color` | `text` | Yes | `NULL` | Hex color string (`#RRGGBB`) or NULL |
 | `is_default` | `boolean` | No | `false` | Exactly one active default per user |
 | `sort_order` | `smallint` | No | `0` | Display ordering |
-| `payroll_day` | `integer` | Yes | `15` | Day of month (1-31) payroll is received for this job |
+| `payroll_day` | `integer` | Yes | - | Day of month (1-31) payroll is received for this job |
+| `pay_period` | `json` | Yes | `NULL` | How the job groups worked days into payouts (E.1). `NULL` is the calendar month |
+| `pay_period_history` | `json` | Yes | `NULL` | Earlier pay periods, `[{until, pay_period}]` sorted by `until` (E.1) |
 | `payday_history` | `json` | Yes | `NULL` | Earlier paydays, `[{until, payroll_day}]` sorted by `until`. A monthly pay window ending on or before `until` was paid on that `payroll_day`; later windows use `payroll_day` |
 | `half_tax_month` | `integer` | Yes | `NULL` | Month (11 or 12) for half-tax; `NULL` = disabled |
 | `monthly_goal` | `integer` | Yes | `20000` | Monthly earnings goal for this job |
@@ -236,8 +239,7 @@ Each user has one or more jobs. New table added in the multi-job rollout.
 - A default job cannot be deleted; the user must designate another job as default first
 - Archived jobs (`archived_at IS NOT NULL`) remain visible in historical shift views but are excluded from Add Shift pickers
 - Soft-deleted jobs (`deleted_at IS NOT NULL`) are excluded from all active queries
-- `payroll_day` resolution for payout date: shift job value → default job value → `user_settings.payroll_day` → `1`
-- `PayoutSchedule` and `backend/convex/lib/mcp/payPeriod.ts` pick each monthly window's payday from `payday_history` by the window's last day. A month where the payday moved can pay two windows or none
+- `PayoutSchedule` picks each monthly window's payday from `payday_history` by the window's last day (E.1). A month where the payday moved can pay two windows or none
 - Job `currency` is captured at job creation and used for dashboard grouping, payout variants, and mixed-currency breakdowns
 
 ### B.4.6 `payroll_adjustments` — Manual Payout Corrections
@@ -538,63 +540,17 @@ const defaultJob = jobs.find(j => j.is_default && j.archived_at == null)
 
 **Payroll day resolution:**
 ```typescript
-const payrollDayForJob = (targetJobId?: string | null): number =>
-  jobsById.get(targetJobId ?? "")?.payroll_day
-  ?? defaultJob?.payroll_day
+const payrollDayForJob = (shiftJobId?: string | null): number =>
+  jobsById.get(shiftJobId ?? defaultJob?.id ?? "")?.payroll_day
   ?? userSettings?.payroll_day
-  ?? 1;  // hard fallback
+  ?? 1;  // The MCP tools use 15 here (B.4)
 ```
 
-#### Step 2: Build Snapshot Buckets
+#### Step 2: Group snapshots by job
 
-Snapshots are grouped into buckets keyed by `job_id` (or `"__legacy__"` for `job_id = NULL`):
+Both engines group the snapshots by `job_id`, keep the rows without a job in a group of their own, and choose a scope for each shift (E.3).
 
-```typescript
-const buildSnapshotBuckets = (snapshots: WageSnapshot[]) => {
-  const map = new Map<string, { dated: WageSnapshot[]; baseline: WageSnapshot | null }>();
-
-  for (const snapshot of snapshots) {
-    const key = snapshot.job_id ?? "__legacy__";
-    const bucket = map.get(key) ?? { dated: [], baseline: null };
-
-    if (snapshot.from_date === null) {
-      bucket.baseline = snapshot;
-    } else {
-      bucket.dated.push(snapshot);
-    }
-    map.set(key, bucket);
-  }
-
-  for (const bucket of map.values()) {
-    bucket.dated.sort((a, b) => b.from_date.localeCompare(a.from_date));
-  }
-
-  return map;
-};
-```
-
-**Reference TypeScript snapshot resolution with job-scoped fallback chain:**
-```typescript
-const resolveSnapshotForDate = (buckets, snapshots, date, jobId?) => {
-  const preferredKeys = [jobId ?? "__legacy__", "__legacy__"];
-
-  // Try dated snapshots first
-  for (const key of preferredKeys) {
-    const dated = buckets.get(key)?.dated.find(s => s.from_date <= date);
-    if (dated) return dated;
-  }
-
-  // Then baselines
-  for (const key of preferredKeys) {
-    const baseline = buckets.get(key)?.baseline;
-    if (baseline) return baseline;
-  }
-
-  return snapshots.find(s => s.from_date === null) ?? null;
-};
-```
-
-**Active iOS snapshot scope selection:**
+**Snapshot scope selection, as the app writes it:**
 ```swift
 let effectiveJobId = shift.job_id ?? defaultJobId
 let scopedSnapshots = snapshotsForJob(
@@ -652,11 +608,11 @@ for (const shift of shifts) {
   const shiftJobId = shift.job_id ?? defaultJobId;
 
   // Wage/supplement/break snapshot: use shift date, job-scoped
-  const snapshot = resolveSnapshotForDate(snapshotBuckets, snapshots, shift.shift_date, shiftJobId);
+  const snapshot = snapshotForDate(shift.shift_date, snapshotsForJob(shiftJobId)); // E.3
 
   // Tax snapshot: use payout date for THIS shift's job
-  const payoutDate = calculatePayoutDate(shift.shift_date, payrollDayForJob(shiftJobId));
-  const taxSnapshot = resolveSnapshotForDate(snapshotBuckets, snapshots, payoutDate, shiftJobId);
+  const payoutDate = payoutScheduleFor(shiftJobId).payoutDate(shift.shift_date); // E.1
+  const taxSnapshot = snapshotForDate(payoutDate, snapshotsForJob(shiftJobId)); // E.3
 
   const computed = computeShift(
     shift, userSettings, PRESET_SUPPLEMENT_RULES, snapshot,
@@ -736,38 +692,36 @@ This ensures stable identity for React keys and conflict detection.
 
 ## E) Wage Snapshot Selection and Payout Date Logic
 
-### E.1 Payout Date Calculation
+### E.1 Pay periods and the payout date
 
-Implemented in `PayrollEngine.calculatePayoutDate(...)`:
+`PayoutSchedule` in `ios/Shared/PayPeriod.swift` gives each worked day a pay window and a payout date. `backend/convex/lib/shared/payroll/payPeriod.ts` is its port. Dates are `YYYY-MM-DD` strings and the arithmetic counts calendar days, so no time zone is involved.
 
-```typescript
-function calculatePayoutDate(
-  earningsYear: number,
-  earningsMonth: number, // 1-12
-  payrollDay: number
-): string {
-  // Payout month is earnings month + 1
-  let payoutYear = earningsYear;
-  let payoutMonth = earningsMonth + 1;
+**The period.** `jobs.pay_period` holds one of two kinds:
 
-  if (payoutMonth > 12) {
-    payoutMonth = 1;
-    payoutYear += 1;
-  }
+- `{ type: "monthly", startDay, payoutMonthOffset }`. A window runs from `startDay` (1-28) of one month to the day before `startDay` of the next. `payoutMonthOffset` is 0 when pay comes in the month the window ends, and 1 for the month after.
+- `{ type: "biweekly", anchorEnd, payoutDelayDays }`. A window is 14 days. `anchorEnd` is the last day of any one window, and every other window ends a multiple of 14 days from it. `payoutDelayDays` is 0-27.
 
-  // Handle edge case: payroll_day exceeds days in payout month
-  const daysInPayoutMonth = new Date(payoutYear, payoutMonth, 0).getDate();
-  const effectivePayrollDay = Math.min(payrollDay, daysInPayoutMonth);
+A missing or invalid value is the calendar month, which is monthly with `startDay` 1 and `payoutMonthOffset` 1.
 
-  return `${payoutYear}-${padZero(payoutMonth)}-${padZero(effectivePayrollDay)}`;
-}
-```
+**The window of a day.**
 
-**Example:**
-- Shift on 2025-01-15, payroll day = 20
-- Earnings month = January (1)
-- Payout month = February (2)
-- Payout date = 2025-02-20
+- Monthly: the window starts on `startDay` of the day's own month, or of the month before when the day of the month is below `startDay`.
+- Biweekly: the window ends `14 × ceil(d / 14)` days after `anchorEnd`, where `d` is the number of days from `anchorEnd` to the day, and starts 13 days earlier.
+
+**The payout date of a window.** This is the nominal payday, before E.2 moves it off weekends and holidays. Tax follows it (E.3, F.11).
+
+- Monthly: start from the month the window ends in and add one month when the offset is 1. The stored `payoutMonthOffset` counts only when `startDay` is above 1 and the payday is on or after `startDay`. Otherwise the offset is 1, because a payday in the end month would not come after the window's last day. Without that rule, work from 28 September to 27 October with payday 10 would be paid on 10 October. The date is the payday in that month, held between 1 and the month's last day.
+- Biweekly: the window's last day plus `payoutDelayDays`. The payday is not used.
+
+A day that is no real date has no window, and its payout date is the stored string itself.
+
+**The payday.** It is the job's `payroll_day` with the fallbacks in B.4. `jobs.payday_history` holds earlier paydays as `[{ until, payroll_day }]`, sorted by `until`. A window takes the first entry whose `until` is on or after the window's last day, and the job's `payroll_day` when there is none.
+
+**Period changes.** `jobs.pay_period_history` holds earlier periods as `[{ until, pay_period }]`, sorted by `until`. A day takes the first entry whose `until` is on or after it, and `jobs.pay_period` when there is none. The engine drops an entry whose period equals the one after it. A change cuts a window short, so the window holds only the days on its own side of the change. It is paid when its whole period would have been, and it looks up its payday by its last day after the cut.
+
+**Limits.** Each history holds at most 50 entries, with real dates in rising order, and paydays from 1 to 31. A history that breaks a rule counts as empty.
+
+**Windows paid in a month.** `windows(paidInYear:month:)` and `payWindowsPaidInMonth` list the windows whose payout date is in the month, earliest first. A calendar-month job has one. A changed payday or period can give a month two windows or none, and a biweekly job has two or three.
 
 ### E.2 Payout Date Adjustment for Holidays
 
@@ -808,7 +762,7 @@ function isInvalidPayrollDay(date: Date, locale: Locale): boolean {
 1. **Wage/Supplement/Break Snapshot**: Looked up by **shift date** + **shift's job_id**
 2. **Tax Snapshot**: Looked up by **payout date** + **shift's job_id** (payout date uses the job's payroll day)
 
-**Active iOS scope chain for each lookup:**
+**Scope chain for each lookup, in both engines (`snapshotsForJob`):**
 
 ```
 1. Explicit shift job bucket, when that bucket has any snapshots
@@ -818,53 +772,15 @@ function isInvalidPayrollDay(date: Date, locale: Locale): boolean {
 5. null (calculation uses defaults)
 ```
 
-Within the selected scope, `SnapshotsService.snapshotForDate` chooses the latest dated snapshot where `from_date <= targetDate`, then the scope baseline (`from_date = NULL`). It does not continue to the next fallback scope after choosing a non-empty scope.
+A shift without a job counts as the default job's. Within the selected scope, `snapshotForDate` chooses the latest dated snapshot where `from_date <= targetDate`, then the scope baseline (`from_date = NULL`). It does not continue to the next fallback scope after choosing a non-empty scope.
 
-**Reference TypeScript fallback chain:**
-
-```
-1. Job-specific bucket → dated snapshot where from_date <= targetDate
-2. Legacy bucket ("__legacy__") → dated snapshot where from_date <= targetDate
-3. Job-specific bucket → baseline snapshot (from_date = NULL)
-4. Legacy bucket ("__legacy__") → baseline snapshot
-5. Any snapshot with from_date = NULL
-6. null (calculation uses defaults)
-```
-
-These chains preserve rollout compatibility for snapshots created before the multi-job backfill (`job_id = NULL`) while keeping the active iOS app job-scoped for normal local-first reads.
-
-**Lookup algorithm** (linear scan within pre-sorted bucket, O(n) per shift):
-
-```typescript
-const resolveSnapshotForDate = (
-  buckets: Map<string, SnapshotBucket>,
-  snapshots: WageSnapshot[],
-  date: string,
-  jobId?: string | null
-): WageSnapshot | null => {
-  const preferredKeys = [jobId ?? "__legacy__", "__legacy__"];
-
-  // Try dated snapshots first (bucket is sorted DESC by from_date)
-  for (const key of preferredKeys) {
-    const dated = buckets.get(key)?.dated.find(s => s.from_date <= date);
-    if (dated) return dated;
-  }
-
-  // Then baselines
-  for (const key of preferredKeys) {
-    const baseline = buckets.get(key)?.baseline ?? null;
-    if (baseline) return baseline;
-  }
-
-  return snapshots.find(s => s.from_date === null) ?? null;
-};
-```
+Steps 3 and 4 keep snapshots from before the multi-job backfill (`job_id = NULL`) in use.
 
 **Selection rules:**
-1. Select the job-specific snapshot scope for the runtime path (active Swift scope chain or reference TypeScript bucket chain)
+1. Select the scope with the chain above
 2. Find the latest dated snapshot in that scope where `from_date <= targetDate`
 3. If none, use that scope's baseline snapshot (`from_date = NULL`)
-4. If still none after the runtime path's fallback scopes are exhausted, return null (calculation uses defaults)
+4. If the scope has neither, return null (calculation uses defaults)
 
 **Inclusive from_date:** A snapshot with `from_date = 2025-02-01` applies to target dates >= 2025-02-01
 
@@ -929,21 +845,18 @@ const weekday = WEEKDAYS[date.getUTCDay()]; // 1-7 (Mon-Sun)
 ### F.5 Base Rate Resolution
 
 ```typescript
-function resolveBaseRate(shift: ShiftRow, snapshot: WageSnapshot | null): number {
-  // Priority 1: New snapshot system
-  if (snapshot?.hourly_wage && snapshot.hourly_wage > 0) {
+function resolveBaseRate(snapshot: WageSnapshot | null): number {
+  // The snapshot's wage, when it is a number above 0
+  if (snapshot && Number.isFinite(snapshot.hourly_wage) && snapshot.hourly_wage > 0) {
     return snapshot.hourly_wage;
   }
 
-  // Priority 2: Legacy per-shift snapshot (backward compatibility)
-  if (shift.hourly_wage_snapshot && shift.hourly_wage_snapshot > 0) {
-    return shift.hourly_wage_snapshot;
-  }
-
-  // Priority 3: Fallback to tariff level 1
+  // Else level 1 of the built-in table
   return PRESET_WAGE_RATES["1"]; // 184.54
 }
 ```
+
+The TypeScript `computeShift` still reads a per-shift `hourly_wage_snapshot` before the fallback. No stored row has that field, and the range engine never passes it.
 
 ### F.6 Supplement Rules Resolution
 
@@ -1062,6 +975,13 @@ function applyBreakDeduction(
         remaining -= cut;
       }
       notes.push("Deducted from base/lowest supplement periods first");
+    } else if (method === "fixed_offset") {
+      // A real clock interval, so it removes the rates paid in those minutes.
+      const latest = Math.max(0, totalMinutes - remaining);
+      const offset = Number.isFinite(offsetMinutes) ? Math.min(Math.max(0, Math.round(offsetMinutes)), latest) : latest;
+      const from = adjusted[0].fromMin + offset;
+      adjusted = removeInterval(adjusted, from, from + remaining); // splits the periods it crosses
+      notes.push("Deducted at a fixed time after shift start");
     }
     // trim empty periods
     adjusted = adjusted.filter(p => p.toMin > p.fromMin);
@@ -1143,82 +1063,24 @@ const taxAmount = gross * (effectiveTaxPct / 100);
 const net = gross - taxAmount;
 ```
 
-### F.12 Complete Computation Flow (Pseudocode)
+### F.12 Order of the computation
 
-```
-FUNCTION computeShift(shift, snapshot, presetRules):
-  // 1. Parse times
-  start_minutes = toMinutes(shift.start_time)
-  end_minutes = toMinutes(shift.end_time)
-  IF end_minutes <= start_minutes THEN
-    end_minutes += 1440  // Cross-midnight
+One shift, in `computeShift`:
 
-  // 2. Get weekday (1-7)
-  date = parseDate(shift.shift_date)
-  weekday = WEEKDAYS[date.dayOfWeek]
+1. Read the start and end (F.2) and add 24 hours to an end at or before the start (F.3).
+2. Find the weekday of the shift date (F.4).
+3. Resolve the base rate (F.5) and the supplement rules (F.6).
+4. Build the wage periods (F.7, F.8). Their total is `durationHours`.
+5. Remove the shift's own pause windows, or else the automatic break (F.9). What remains is `paidHours`.
+6. Add up base pay and supplement pay (F.10).
 
-  // 3. Resolve base rate
-  baseRate = snapshot?.hourly_wage OR shift.hourly_wage_snapshot OR 184.54
+A date range, in `computeShiftsInRange`:
 
-  // 4. Resolve supplement rules
-  rules = shift.custom_supplements OR snapshot.supplements OR presetRules
-
-  // 5. Build wage periods
-  periods = buildWagePeriods(start, end, weekday, baseRate, rules)
-  originalPeriods = copy(periods)
-
-  // 6. Calculate raw duration
-  totalMinutes = SUM(period.toMin - period.fromMin FOR period IN periods)
-  durationHours = totalMinutes / 60
-
-  // 7. Apply pause handling
-  IF shift.custom_pause_windows EXISTS THEN
-    periods, deductedHours, appliedPauseWindows =
-      clipPeriodsByPauseWindows(periods, shift.custom_pause_windows, shift.start_time, shift.end_time)
-    breakAudit = {
-      method: "none",
-      thresholdHours: 0,
-      source: "custom_pause_windows",
-      deductedHours,
-      appliedPauseWindows,
-      notes: appliedPauseWindows.length ? ["Deducted using custom pause windows"] : []
-    }
-  ELSE
-    breakEnabled = snapshot.break_enabled OR true
-    breakMethod = snapshot.break_method OR "proportional"
-    threshold = snapshot.break_threshold_hours OR 5.5
-    breakMinutes = breakEnabled ? (snapshot.break_deduction_minutes OR 30) : 0
-    periods, breakAudit = applyBreakDeduction(periods, breakMethod, threshold, breakMinutes/60)
-  ENDIF
-
-  // 8. Calculate paid hours
-  paidMinutes = SUM(period.toMin - period.fromMin FOR period IN periods)
-  paidHours = paidMinutes / 60
-
-  // 9. Calculate pay
-  basePay = 0
-  supplementPay = 0
-  FOR period IN periods:
-    hours = (period.toMin - period.fromMin) / 60
-    basePay += hours * period.baseRate
-    supplementPay += hours * period.supplementRate
-
-  basePay = ROUND(basePay, 2)
-  supplementPay = ROUND(supplementPay, 2)
-  gross = ROUND(basePay + supplementPay, 2)
-
-  RETURN {
-    id: shift.id,
-    durationHours,
-    paidHours,
-    basePay,
-    supplementPay,
-    gross,
-    wagePeriods: periods,
-    originalWagePeriods: originalPeriods,
-    breakAudit
-  }
-```
+1. Read stored shifts and recurring occurrences from the Sunday before the range's first ISO week to the Sunday that ends its last (D.2).
+2. Price each shift with the snapshot on its date, and read its tax from the snapshot on its payout date (E.1, E.3, F.11).
+3. Leave out the shifts that conflict exclusion drops (G.6).
+4. Apply weekly and daily overtime to the shifts that count (F.13).
+5. Keep the shifts inside the range, and move a positive own-wage addition out of the base rate (C, "Own-wage addition").
 
 ### F.13 Weekly and daily overtime
 
@@ -1229,7 +1091,7 @@ Implemented in `SharingComputeCore` and in `applyWeeklyOvertime` in `backend/con
 - Paid minutes add up per effective job and ISO week. A week starts at 00:00 on Monday, and the engine splits a shift that crosses it. Within a week, periods count in time order, and shift ids break ties.
 - Each week also counts ordinary minutes per calendar day, for `dailyThresholdHours`. A minute is past the threshold once the week has `weeklyThresholdHours × 60` minutes, or its day has `dailyThresholdHours × 60` ordinary minutes. Several shifts on one day share the day's count, a shift across midnight counts toward each day, and a break the engine removed counts toward neither. A minute that is overtime only because of its day doesn't count toward the week, so no minute is paid twice and a week's ordinary minutes stop at the weekly threshold. Without `dailyThresholdHours`, and on days before `dailyThresholdFrom`, the weekly count includes every minute, as before. A segment whose snapshot has no valid config counts as ordinary for both.
 - A count within 0.000001 minutes of a threshold has reached it. Fractional break ends leave float residue, and without this margin a count just under the threshold hid it for the rest of the segment. Older versions missed some weekly overtime this way, so a few past weeks now show a few more overtime minutes.
-- A minute past a threshold is overtime when a rule matches it. The engine pays it `rate + rate × premiumBaseMultiplier × percent / 100`. `rate` is the config's `baseRate`, else the period's base rate, and `percent` is the highest among the matching rules. The engine drops the ordinary supplement unless `retainSupplements` keeps it or `retainedSupplements` lists the supplements that apply instead.
+- A minute past a threshold is overtime when a rule matches it. The engine pays it `rate + rate × premiumBaseMultiplier × percent / 100`. `rate` is the config's `baseRate`, else the period's base rate. `premiumBaseMultiplier` is 1 when the config has none, and `percent` is the highest among the matching rules. The engine drops the ordinary supplement unless `retainSupplements` keeps it or `retainedSupplements` lists the supplements that apply instead.
 - A rule matches by weekday, clock time and date. `dates` limits it to those dates and `excludedDates` removes some. On a Norwegian public holiday only rules with `appliesOnHolidays` match. A rule with all seven days and `appliesOnHolidays` matches only holidays.
 - A minute after the threshold that no rule matches keeps its ordinary rate and is not overtime.
 - `overtimeMinutes` is the shift's overtime and `preOvertimeGross` its gross before overtime.
@@ -2052,7 +1914,6 @@ Verified this document against:
 - Replaced retired Next.js UI, SSR, API route, DAL cache, and Effect-service descriptions with active iOS local-first read/sync behavior
 - Added exact pause windows, break audit source metadata, private shift notes, recurring date-specific notes, job currencies, monthly goal overrides, and sync metadata
 - Added payroll adjustments, including schema, tax treatments, payout filtering, and gross/net aggregation behavior
-- Corrected cross-midnight supplement behavior: rules are matched by the shift weekday and projected into the extended timeline; next-calendar-day rules are not automatically applied
 - Clarified job-scoped snapshot fallback differences between shared TypeScript and iOS local rollout compatibility
 - Updated the implementation appendix to real current file paths
 
