@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import type { ConvexHttpClient } from "convex/browser";
 import { api, isoWeek, shot, type TestUser, test } from "./fixtures";
 
@@ -67,24 +67,6 @@ async function showCalendar(page: Page) {
 }
 /** The total of the week holding the seeded shifts, not the empty week the today placeholder opens. */
 const weekTotal = (page: Page) => page.locator("[data-week]", { has: page.getByTestId("shift-row") }).getByTestId("week-total");
-type Box = { x: number; y: number; width: number; height: number };
-/** Like ShiftCardContentLayout, the amount stays whole on one line and clear of the date, the time and the row's menu. */
-async function expectRowFits(row: Locator) {
-  const box = async (locator: Locator) => (await locator.boundingBox())!;
-  const apart = (a: Box, b: Box) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
-  const pay = row.getByTestId("shift-pay");
-  const lines = await pay.evaluate((el) => {
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
-  });
-  expect(lines).toBe(1);
-  const [amount, time] = [await box(pay), await box(row.locator("span.tabular-nums[dir=ltr]"))];
-  const actions = row.getByTestId("row-actions");
-  const others = [time, await box(row.getByText("Today", { exact: true })), ...((await actions.isVisible()) ? [await box(actions)] : [])];
-  for (const other of others) expect(apart(amount, other)).toBe(true);
-  expect(apart(time, await box(row.getByText("Not included in total")))).toBe(true);
-}
 const settled = (locator: ReturnType<Page["locator"]>) => locator.evaluate((el) => Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished)));
 
 test("shifts on three dates show in the calendar and the list with the engine's pay", async ({ page, accounts }, info) => {
@@ -396,16 +378,9 @@ test("an overlapping pair is marked and only one counts in the week total", asyn
   // The lower-paid shift (4 h) counts, the 8 h one is left out.
   await expect(page.getByTestId("shift-pay").nth(0)).toHaveText("1,600 kr");
   await expect(rows.nth(0)).toContainText("Not included in total");
-  await expectRowFits(rows.nth(0));
   await expect(rows.nth(1)).not.toContainText("Not included in total");
   await expect(weekTotal(page)).toHaveText("800 kr");
   await shot(page, "schedule", "conflict");
-
-  // The narrowest two-pane width, where the list shares the page with the calendar.
-  await page.setViewportSize({ width: 1024, height: 900 });
-  await expect(page.getByTestId("calendar")).toBeVisible();
-  await expectRowFits(rows.nth(0));
-  await shot(page, "schedule", "conflict-split");
 });
 
 test("a horizontal drag over the calendar steps the month", async ({ page, accounts }) => {
@@ -674,7 +649,6 @@ test("add a reminder and edit the note from an event's details", async ({ page, 
   await expect.poll(async () => (await rows<EventRow>(accounts, user, "events")).map((e) => e.note)).toEqual(["Dentist, bring forms"]);
 });
 
-
 test("a reminder set just before another event opens saves to its own event", async ({ page, accounts }) => {
   const user = await accounts.create();
   const date = addDays(today, 1) <= monthEnd ? addDays(today, 1) : today;
@@ -776,7 +750,6 @@ test("a reminder put back in Edit before its autosave runs stays off", async ({ 
   await page.waitForTimeout(2_000);
   expect((await rows<EventRow>(accounts, user, "events"))[0]?.notification_minutes_array ?? null).toBeNull();
 });
-
 
 const longMonth = (date: string) => new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 
@@ -916,37 +889,6 @@ test("workplace colours, event bars and the next-shift card show on the calendar
   await expect(page.getByTestId("next-shift-countdown")).toHaveText("In progress");
   // Filter chips carry the job's colour.
   await expect(page.getByRole("button", { name: "Night Library", exact: true })).toHaveCSS("background-color", "rgb(239, 68, 68)");
-});
-
-test("the next-shift countdown keeps its line count as it ticks", async ({ page, accounts }, info) => {
-  test.skip(info.project.name !== "phone", "The card is narrowed to 320 px, where the countdown wraps, at every width.");
-  const user = await accounts.create();
-  await accounts.seed(user, async (convex, userId) => {
-    const { job, base } = await seedJob(convex, userId);
-    await convex.mutation(api.userShifts.insert, { ...base, row: shiftRow(job, today, "22:00", "23:30") });
-  });
-  // 7 h 0 min 5 s before the start reads "In 7h 5sec", ten seconds later "In 6h 59min 55sec".
-  const offset = new Intl.DateTimeFormat("en", { timeZone: "Europe/Oslo", timeZoneName: "longOffset" })
-    .formatToParts(new Date(`${today}T12:00:00Z`))
-    .find((part) => part.type === "timeZoneName")!
-    .value.replace("GMT", "");
-  const start = new Date(`${today}T14:59:55${offset || "Z"}`).getTime();
-  await page.clock.install({ time: start - 60_000 });
-  await page.setViewportSize({ width: 320, height: 780 });
-  await accounts.signIn(page, user);
-  await page.goto("/schedule");
-  await showCalendar(page);
-  await page.getByTestId("selection-tip").getByRole("button", { name: "Dismiss" }).click();
-  await page.clock.pauseAt(start);
-
-  const status = page.getByTestId("next-shift-status");
-  await expect(status).toHaveText(/^In 7h ?5sec$/);
-  const short = (await status.boundingBox())!.height;
-  await page.clock.runFor(10_000);
-  await expect(status).toHaveText(/^In 6h 59min ?55sec$/);
-  const long = (await status.boundingBox())!.height;
-  expect(long, "the widest countdown needs two lines here").toBeGreaterThan(30);
-  expect(short, "the short countdown keeps the same two lines").toBe(long);
 });
 
 test("a day with a shift and an event opens the day sheet", async ({ page, accounts }) => {

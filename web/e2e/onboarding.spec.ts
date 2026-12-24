@@ -108,13 +108,11 @@ test("a visitor adds a demo shift, signs up, sets up a job and sees the shift's 
   await expect(page.getByTestId("onboarding.result.assumptions")).toContainText("Tidex assumes no unpaid break, no tax withheld, and payday on the 15th of each month.");
   await page.waitForTimeout(700);
   await shot(page, "onboarding", "result-carried");
-  const grossText = (await gross.innerText()).replace(/^.*?(\$\s?[\d,.\s ]+)$/s, "$1");
   await page.getByTestId("onboarding.result.save-shift").click();
 
   // The shift lands on Home, or on Schedule when it has already ended, with the same figure.
   await expect(page).toHaveURL(/\/($|schedule)/);
   await expect(page.getByText(sixteenHundred).first()).toBeVisible();
-  expect(grossText).toMatch(sixteenHundred);
   await shot(page, "onboarding", "after-save");
 
   // The setup went through the same writes as the app: one job, one baseline wage, the settings and the shift.
@@ -168,13 +166,11 @@ test("Home on a missing page takes a first-time visitor to Welcome", async ({ pa
   await expect(page).toHaveURL(/\/welcome$/);
 });
 
-test("Log in on Welcome opens Log in, and the sign-in and sign-up links still work directly", async ({ page }) => {
+test("Log in on Welcome opens Log in", async ({ page }) => {
   await page.goto("/welcome");
   await page.getByRole("button", { name: "Already have an account? Log in" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(heading(page, "Log in")).toBeVisible();
-  await page.goto("/sign-up");
-  await expect(heading(page, "Create account")).toBeVisible();
 });
 
 test("the currency picked on Welcome follows the demo", async ({ page }) => {

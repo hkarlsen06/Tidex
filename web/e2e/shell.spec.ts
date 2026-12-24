@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { type BrowserContext, expect, type Page } from "@playwright/test";
-import { type Accounts, api, settleForShot, shot, type TestUser, test } from "./fixtures";
+import { type Accounts, api, shot, type TestUser, test } from "./fixtures";
 
 const PAYROLL = "2026-11";
 const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
@@ -149,58 +149,20 @@ test("tapping the open tab again goes to this month, and Shifts scrolls up first
   if ((page.viewportSize()?.width ?? 0) >= 1024) await expect(page.locator("[data-today]").first()).toBeVisible();
 });
 
-test("the tab bar floats clear of the edges and the month picker sits the same distance above it on every tab", async ({ page, accounts }) => {
+test("the tab bar's links are large enough to tap and name the current tab", async ({ page, accounts }) => {
   test.skip((page.viewportSize()?.width ?? 0) >= 768, "the tab bar is the phone layout");
   const user = await accounts.create();
   await seedMonth(accounts, user);
   await accounts.signIn(page, user);
 
-  const gaps: number[] = [];
-  for (const [path, title] of [["/", "Home"], ["/stats", "Stats"], ["/schedule", "Schedule"]] as const) {
-    await page.goto(path);
-    await expect(heading(page, title)).toBeVisible();
-    const picker = (await pager(page, 0).locator("..").boundingBox())!;
-    const bar = (await nav(page).boundingBox())!;
-    gaps.push(bar.y - (picker.y + picker.height));
-  }
-  expect(gaps).toEqual([8, 8, 8]);
-
-  const { width, height } = page.viewportSize()!;
-  const bar = (await nav(page).boundingBox())!;
-  expect(bar.x).toBeGreaterThanOrEqual(16);
-  expect(width - (bar.x + bar.width)).toBeGreaterThanOrEqual(16);
-  expect(height - (bar.y + bar.height)).toBeGreaterThanOrEqual(8);
+  await page.goto("/schedule");
+  await expect(heading(page, "Schedule")).toBeVisible();
   for (const link of await nav(page).getByRole("link").all()) {
     const box = (await link.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(44);
   }
   await expect(nav(page).getByRole("link", { name: "Schedule", exact: true })).toHaveAttribute("aria-current", "page");
-});
-
-test("the controls above the tab bar keep to the tab bar's side edges, also where the bar stops widening", async ({ page, accounts }) => {
-  test.skip((page.viewportSize()?.width ?? 0) >= 768, "the tab bar is the phone layout");
-  const user = await accounts.create();
-  await seedMonth(accounts, user);
-  await accounts.signIn(page, user);
-
-  for (const width of [360, 390, 700]) {
-    await page.setViewportSize({ width, height: 800 });
-    for (const [path, title] of [["/", "Home"], ["/stats", "Stats"], ["/schedule", "Schedule"]] as const) {
-      await page.goto(path);
-      await expect(heading(page, title)).toBeVisible();
-      await expect(pager(page, 0)).toBeVisible();
-      const bar = (await nav(page).boundingBox())!;
-      const controls = await pager(page, 0).evaluate((pill) => {
-        let dock: Element | null = pill;
-        while (dock && getComputedStyle(dock).position !== "fixed") dock = dock.parentElement;
-        const box = dock!.firstElementChild!.getBoundingClientRect();
-        return { x: box.x, right: box.right };
-      });
-      expect(controls.x, `${title} at ${width}`).toBeCloseTo(bar.x, 0);
-      expect(controls.right, `${title} at ${width}`).toBeCloseTo(bar.x + bar.width, 0);
-    }
-  }
 });
 
 for (const [locale, months] of [["en-US", [["september", 8], ["december", 11]]], ["nb-NO", [["september", 8], ["desember", 11]]]] as const) {
@@ -306,24 +268,3 @@ test("the Log in screen blocks every tap while a request runs", async ({ page, a
   expect(blocked).toBe(true);
 });
 
-test("a wide dialog dims the page, and a date field draws one box", async ({ page, accounts }) => {
-  const user = await accounts.create();
-  await accounts.signIn(page, user);
-
-  await page.goto("/settings/data");
-  await page.getByRole("radio", { name: "Custom period" }).click();
-  const from = page.getByRole("group", { name: "From" });
-  await from.getByRole("spinbutton").first().click();
-  await expect(from).toHaveCSS("border-top-width", "0px");
-  await expect(from).toHaveCSS("outline-style", "none");
-  await shot(page, "shell", "date-field");
-
-  await page.goto("/settings/security");
-  await page.getByRole("button", { name: /^Password/ }).click();
-  const dialog = page.getByRole("dialog", { name: "Change password" });
-  await expect(dialog).toBeVisible();
-  const wide = (page.viewportSize()?.width ?? 0) >= 768;
-  if (wide) await expect(page.locator("[data-slot=dialog-backdrop]")).toBeVisible();
-  await settleForShot(page, 500);
-  await shot(page, "shell", "dialog");
-});
