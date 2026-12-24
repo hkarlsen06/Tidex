@@ -37,9 +37,13 @@ export function Reports() {
   const page = shown?.page;
   const stale = fresh === undefined && shown !== undefined;
   const [selectedId, setSelectedId] = useState<string | null>(reportId ?? null);
-  // A report linked by id opens once; later visits to the tab show the list.
+  // A report linked by id opens once, also when its push is tapped with this tab already up; later
+  // visits to the tab show the list. A status filter could leave the linked report out.
   useEffect(() => {
-    if (reportId) void navigate({ to: "/settings/admin/reports", search: {}, replace: true });
+    if (!reportId) return;
+    setSelectedId(reportId);
+    setFilter("all");
+    void navigate({ to: "/settings/admin/reports", search: {}, replace: true });
   }, [reportId, navigate]);
   const selected = page?.reports.find((r) => r.id === selectedId) ?? null;
 
