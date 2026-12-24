@@ -1,6 +1,7 @@
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { t } from "@/i18n";
+import { useIsSplit } from "@/ui/useMediaQuery";
 import { useGate } from "./gate";
 import { TABS } from "./tabs";
 
@@ -8,8 +9,9 @@ const APP = "Tidex";
 /** A screen's heading can arrive after the route does, so the title waits this long for one. */
 const HEADING_WAIT_MS = 1500;
 
-const headingOf = () => {
-  const heading = document.querySelector<HTMLElement>("main h1");
+/** `beside`: the screen's list and its h1 come first, so the open item's heading is the second one. */
+const headingOf = (beside: boolean) => {
+  const heading = document.querySelectorAll<HTMLElement>("main h1")[beside ? 1 : 0];
   return (heading?.getAttribute("aria-label") ?? heading?.textContent ?? "").trim();
 };
 
@@ -27,6 +29,8 @@ export function RouteAnnouncer() {
   const pathname = useRouterState({ select: (s) => (s.resolvedLocation ?? s.location).pathname });
   // A screen replaces the splash or a gate screen without the path changing.
   const screen = useGate().gate.kind;
+  // From 1024 px an open friend or chat sits beside the Friends list.
+  const beside = useIsSplit() && /^\/friends\/./.test(pathname);
   const [announcement, setAnnouncement] = useState("");
 
   useEffect(() => {
@@ -38,7 +42,7 @@ export function RouteAnnouncer() {
       if (alive) setAnnouncement(name);
     };
     const look = () => {
-      const heading = headingOf();
+      const heading = headingOf(beside);
       if (heading) return apply(heading);
       if (Date.now() - started >= HEADING_WAIT_MS) return apply(tabTitle(pathname));
       timer = window.setTimeout(look, 100);
@@ -48,7 +52,7 @@ export function RouteAnnouncer() {
       alive = false;
       window.clearTimeout(timer);
     };
-  }, [pathname, screen]);
+  }, [pathname, screen, beside]);
 
   return (
     <div role="status" aria-live="polite" aria-atomic className="sr-only" data-testid="route-announcer">
