@@ -141,7 +141,7 @@ extension DashboardViewModel {
 
   /// Update a shift with new date/time values
   /// - Parameter editResult: The result from the shift edit form
-  func updateShift(_ editResult: ShiftEditResult) async throws {  // swiftlint:disable:this cyclomatic_complexity explicit_acl function_body_length line_length type_contents_order
+  func updateShift(_ editResult: ShiftEditResult) async throws {  // swiftlint:disable:this explicit_acl function_body_length line_length type_contents_order
     // Prevent duplicate taps
     guard !isUpdatingShift else { throw ShiftSaveError.alreadyInProgress }
 
@@ -165,8 +165,8 @@ extension DashboardViewModel {
 
       if editResult.isVirtualShiftConversion {
         // Virtual shift conversion:
-        // 1. Add exclusion to the recurring shift for the original date
-        // 2. Create a new regular shift with the edited values
+        // 1. Create a new regular shift with the edited values
+        // 2. Add exclusion to the recurring shift for the original date
         dashboardViewModelLogger.info("🔄 Converting virtual shift to regular shift")
 
         // Get user ID
@@ -196,46 +196,40 @@ extension DashboardViewModel {
           )
           dashboardViewModelLogger.info("✅ Updated recurring note for \(editResult.originalDate)")
         } else {
-          if var updatedNotes = recurringShift?.date_specific_notes {
-            updatedNotes.removeValue(forKey: editResult.originalDate)
-            _ = try await recurringShiftsRepository.updateDateSpecificNotes(
-              id: recurringId,
-              dateSpecificNotes: updatedNotes
-            )
-          }
-
-          // Step 1: Add exclusion for the original date
-          try await RecurringShiftsRepository.shared.addExclusion(
-            id: recurringId,
-            date: editResult.originalDate
-          )
-          dashboardViewModelLogger.info("✅ Added exclusion for \(editResult.originalDate)")
-
           let sourceJobId =  // swiftlint:disable:this explicit_type_interface
             displayedMonthShifts.first(where: { $0.id == editResult.shiftId })?.shift.job_id
             ?? recurringShifts.first(where: { $0.id == recurringId })?.job_id
-
-          // Step 2: Create a new regular shift with the edited values
           let rules = editResult.replacementRules(from: recurringShift)
-          _ = try await shiftsRepository.createShift(
-            userId: userId,
-            jobId: sourceJobId,
-            shiftDate: newDate,
-            startTime: editResult.startTime,
-            endTime: editResult.endTime,
-            note: resolvedNote,
-            customPauseWindows: rules.breaks,
-            customSupplements: rules.supplements
-          )
-          dashboardViewModelLogger.info("✅ Created new shift on \(editResult.shiftDate)")
 
-          if var updatedNotes = recurringShift?.date_specific_notes {
-            updatedNotes.removeValue(forKey: editResult.originalDate)
-            _ = try await recurringShiftsRepository.updateDateSpecificNotes(
-              id: recurringId,
-              dateSpecificNotes: updatedNotes
-            )
-          }
+          try await RecurringOccurrenceConversion.run(
+            createShift: {
+              _ = try await self.shiftsRepository.createShift(
+                userId: userId,
+                jobId: sourceJobId,
+                shiftDate: newDate,
+                startTime: editResult.startTime,
+                endTime: editResult.endTime,
+                note: resolvedNote,
+                customPauseWindows: rules.breaks,
+                customSupplements: rules.supplements
+              )
+              dashboardViewModelLogger.info("✅ Created new shift on \(editResult.shiftDate)")
+            },
+            removeOccurrence: {
+              try await RecurringShiftsRepository.shared.addExclusion(
+                id: recurringId,
+                date: editResult.originalDate
+              )
+              dashboardViewModelLogger.info("✅ Added exclusion for \(editResult.originalDate)")
+            },
+            clearNote: {
+              guard var updatedNotes = recurringShift?.date_specific_notes else { return }
+              updatedNotes.removeValue(forKey: editResult.originalDate)
+              _ = try await self.recurringShiftsRepository.updateDateSpecificNotes(
+                id: recurringId,
+                dateSpecificNotes: updatedNotes
+              )
+            })
         }
 
       } else {

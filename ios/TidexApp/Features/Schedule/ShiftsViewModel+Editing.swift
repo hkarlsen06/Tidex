@@ -264,8 +264,8 @@ extension ShiftsViewModel {
     resolvedNote: String?
   ) async throws {
     // Virtual shift conversion:
-    // 1. Add exclusion to the recurring shift for the original date
-    // 2. Create a new regular shift with the edited values
+    // 1. Create a new regular shift with the edited values
+    // 2. Add exclusion to the recurring shift for the original date
     kScheduleLogger.info("🔄 Converting virtual shift to regular shift")
 
     // Get user ID - use cached value or fall back to AppCoordinator
@@ -296,23 +296,23 @@ extension ShiftsViewModel {
       )
       kScheduleLogger.info("✅ Updated recurring note for \(editResult.originalDate)")
     } else {
-      try await clearDateSpecificNote(
-        on: editResult.originalDate, recurringId: recurringId, recurringShift: recurringShift)
-
-      // Step 1: Add exclusion for the original date
-      try await RecurringShiftsRepository.shared.addExclusion(
-        id: recurringId,
-        date: editResult.originalDate
-      )
-      kScheduleLogger.info("✅ Added exclusion for \(editResult.originalDate)")
-
-      // Step 2: Create a new regular shift with the edited values
-      try await createRegularShift(
-        from: editResult, recurringShift: recurringShift, userId: userId,
-        newDate: newDate, note: resolvedNote)
-
-      try await clearDateSpecificNote(
-        on: editResult.originalDate, recurringId: recurringId, recurringShift: recurringShift)
+      try await RecurringOccurrenceConversion.run(
+        createShift: {
+          try await self.createRegularShift(
+            from: editResult, recurringShift: recurringShift, userId: userId,
+            newDate: newDate, note: resolvedNote)
+        },
+        removeOccurrence: {
+          try await RecurringShiftsRepository.shared.addExclusion(
+            id: recurringId,
+            date: editResult.originalDate
+          )
+          kScheduleLogger.info("✅ Added exclusion for \(editResult.originalDate)")
+        },
+        clearNote: {
+          try await self.clearDateSpecificNote(
+            on: editResult.originalDate, recurringId: recurringId, recurringShift: recurringShift)
+        })
     }
   }
 

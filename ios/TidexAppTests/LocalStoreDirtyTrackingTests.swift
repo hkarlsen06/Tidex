@@ -1982,3 +1982,70 @@ extension LocalStoreDirtyTrackingTests {
       breakEnabled: nil, breakMethod: nil, breakThresholdHours: nil, breakDeductionMinutes: nil)
   }
 }
+
+// MARK: - Turning one occurrence of a repeating shift into a single shift
+
+extension LocalStoreDirtyTrackingTests {
+
+  private func makeRepeatingShiftWithNote(in store: LocalStoreActor) async throws -> String {
+    let created = try await store.createRecurringShift(
+      userId: userId, jobId: "job-1", startTime: "09:00", endTime: "17:00",
+      repeatIntervalWeeks: 1, selectedDays: ["1": "2026-03-02"], endCondition: nil,
+      exclusions: nil, dateSpecificSupplements: nil,
+      dateSpecificNotes: ["2026-03-09": "Bring keys"])
+    return created.id
+  }
+
+  /// The steps the schedule and the dashboard pass in, against the store.
+  private func convertOccurrence(
+    of id: String, in store: LocalStoreActor, createShift: () async throws -> Void
+  ) async throws {
+    try await RecurringOccurrenceConversion.run(
+      createShift: createShift,
+      removeOccurrence: {
+        _ = try await store.addRecurringShiftExclusion(id: id, date: "2026-03-09")
+      },
+      clearNote: {
+        _ = try await store.updateRecurringShiftDateSpecificNotes(id: id, dateSpecificNotes: [:])
+      })
+  }
+
+  internal func testAnOccurrenceWhoseShiftCannotBeCreatedKeepsItsDateAndNote() async throws {
+    let store = try makeStoreActor()
+    let id = try await makeRepeatingShiftWithNote(in: store)
+
+    do {
+      // The job was archived, so the single shift cannot be saved.
+      try await convertOccurrence(of: id, in: store) { throw JobPaySetupError.jobNotAvailable }
+      XCTFail("The failed save must reach the caller")
+    } catch {
+      XCTAssertEqual(error as? JobPaySetupError, .jobNotAvailable)
+    }
+
+    let stored = try await store.recurringShiftCopy(id: id)
+    let shift = try XCTUnwrap(stored)
+    XCTAssertEqual(shift.decodedExclusions, [], "The occurrence is gone and nothing replaced it")
+    XCTAssertEqual(shift.decodedDateSpecificNotes, ["2026-03-09": "Bring keys"])
+  }
+
+  internal func testAConvertedOccurrenceLeavesTheRepeatingShiftWithItsNoteOnTheNewShift()
+    async throws
+  {
+    let store = try makeStoreActor()
+    let id = try await makeRepeatingShiftWithNote(in: store)
+
+    try await convertOccurrence(of: id, in: store) {
+      _ = try await store.createUserShift(
+        id: "single-1", userId: self.userId, jobId: "job-1",
+        shiftDate: Date.fromDateAndTime("2026-03-09", time: "00:00") ?? Date(),
+        startTime: "10:00", endTime: "17:00", note: "Bring keys", customSupplements: nil)
+    }
+
+    let stored = try await store.recurringShiftCopy(id: id)
+    let shift = try XCTUnwrap(stored)
+    XCTAssertEqual(shift.decodedExclusions, ["2026-03-09"])
+    XCTAssertEqual(shift.decodedDateSpecificNotes, [:])
+    let single = try await store.userShiftCopy(id: "single-1")
+    XCTAssertEqual(try XCTUnwrap(single).note, "Bring keys")
+  }
+}
