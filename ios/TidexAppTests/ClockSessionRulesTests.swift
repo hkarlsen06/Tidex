@@ -257,7 +257,8 @@ internal final class ClockSessionRulesTests: XCTestCase {
   internal func testAShiftEndedInItsFirstMinuteIsNotSavedAsTwentyFourHours() throws {
     func endNow(_ date: String, _ time: String, start: String) throws -> String? {
       ClockSessionRules.endNowTime(
-        from: try XCTUnwrap(Date.fromDateAndTime(date, time: time)), start: start)
+        from: try XCTUnwrap(Date.fromDateAndTime(date, time: time)), start: start,
+        shiftDate: "2026-03-03")
     }
 
     XCTAssertNil(try endNow("2026-03-03", "08:00", start: "08:00"), "08:00-08:00 is 24 hours")
@@ -286,5 +287,46 @@ extension ClockSessionRulesTests {
       session: session,
       ongoing: TestFixtures.shift(shiftDate: date, startTime: start, endTime: end, jobId: job),
       ongoingJobId: job)
+  }
+}
+
+extension ClockSessionRulesTests {
+  internal func testAShiftTheClockChangeWouldSaveAlmostADayLongIsRefused() throws {
+    let saved: TimeZone = NSTimeZone.default
+    NSTimeZone.default = try XCTUnwrap(TimeZone(identifier: "Europe/Oslo"))
+    defer { NSTimeZone.default = saved }
+    func instant(_ utc: String) throws -> Date {
+      try XCTUnwrap(ISO8601DateFormatter().date(from: utc))
+    }
+    func refusal(_ start: String, _ end: String) throws -> DashboardViewModel.ClockError? {
+      do {
+        try ClockSessionRules.checkClockChange(start: try instant(start), end: try instant(end))
+        return nil
+      } catch let error as DashboardViewModel.ClockError {
+        return error
+      }
+    }
+
+    // Oslo repeats 02:00-03:00 on 2026-10-25: from the first 02:45 to the second 02:15 is 30
+    // minutes, but a shift stored as 02:45-02:15 would be paid as 23.5 hours.
+    let secondPass: Date = try instant("2026-10-25T01:15:00Z")
+    XCTAssertEqual(try refusal("2026-10-25T00:45:00Z", "2026-10-25T01:15:00Z"), .invalidRange)
+    XCTAssertNil(
+      ClockSessionRules.endNowTime(from: secondPass, start: "02:45", shiftDate: "2026-10-25"))
+    // Past the repeated hour the stored times name the right day again.
+    XCTAssertNil(try refusal("2026-10-25T00:45:00Z", "2026-10-25T02:05:00Z"))
+    XCTAssertEqual(
+      ClockSessionRules.endNowTime(
+        from: try instant("2026-10-25T01:55:00Z"), start: "02:45", shiftDate: "2026-10-25"),
+      "02:55")
+    // A night shift ended in the repeated hour still ends the day after it began.
+    XCTAssertEqual(
+      ClockSessionRules.endNowTime(from: secondPass, start: "22:00", shiftDate: "2026-10-24"),
+      "02:15")
+    XCTAssertNil(try refusal("2026-10-24T20:00:00Z", "2026-10-25T01:15:00Z"))
+    // 23 hours 15 minutes across the spring change, stored as 03:30-03:45, would be paid as 15
+    // minutes.
+    XCTAssertEqual(
+      try refusal("2026-03-28T02:30:00Z", "2026-03-29T01:45:00Z"), .maxDurationExceeded)
   }
 }

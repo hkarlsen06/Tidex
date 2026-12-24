@@ -2,11 +2,50 @@ import Foundation
 
 extension ClockSessionRules {
   /// The end to store for a saved shift that ends at `date`. An end equal to the start reads as a
-  /// 24-hour shift, so a shift cannot end in its first minute.
-  internal static func endNowTime(from date: Date, start: String) -> String? {
+  /// 24-hour shift, so a shift cannot end in its first minute, nor at a time the clock change
+  /// would pay on another day.
+  internal static func endNowTime(from date: Date, start: String, shiftDate: String) -> String? {
     let timeLength: Int = 5
     let end: String = endTimeString(from: date, start: start)
-    return end == String(start.prefix(timeLength)) ? nil : end
+    guard end != String(start.prefix(timeLength)),
+      paidEndDay(shiftDate: shiftDate, startTime: start, endTime: end) == date.toISODateString()
+    else {
+      return nil
+    }
+    return end
+  }
+
+  /// The day pay reads a stored shift as ending on. A shift stores wall times, and pay reads an
+  /// end not after the start as the next day. Across a clock change the wall times can name
+  /// another day than the real one: from the first 02:45 to the second 02:15 is 30 minutes, but
+  /// a row 02:45-02:15 pays 23.5 hours.
+  private static func paidEndDay(shiftDate: String, startTime: String, endTime: String) -> String? {
+    let timeLength: Int = 5
+    return Date.shiftEndDate(
+      shiftDate: shiftDate, startTime: String(startTime.prefix(timeLength)),
+      endTime: String(endTime.prefix(timeLength))
+    )?
+    .toISODateString()
+  }
+
+  /// Throws when pay would read a clocked shift from `start` to `end` as ending on another day
+  /// than it did.
+  internal static func checkClockChange(start: Date, end: Date) throws {
+    let startTime: String = timeString(from: start)
+    let endDay: String = end.toISODateString()
+    guard
+      let paidDay = paidEndDay(
+        shiftDate: start.toISODateString(), startTime: startTime,
+        endTime: endTimeString(from: end, start: startTime)),
+      paidDay != endDay
+    else {
+      return
+    }
+    // Paid a day late, the stored end is not after the start. Paid a day early, the stored times
+    // span 24 hours or more.
+    throw paidDay > endDay
+      ? DashboardViewModel.ClockError.invalidRange
+      : DashboardViewModel.ClockError.maxDurationExceeded
   }
 
   /// What a clock session does once a saved shift is running.

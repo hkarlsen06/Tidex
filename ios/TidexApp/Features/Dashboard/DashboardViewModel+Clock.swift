@@ -152,6 +152,7 @@ extension DashboardViewModel {
     {
       throw ClockError.maxDurationExceeded
     }
+    try ClockSessionRules.checkClockChange(start: start, end: end)
 
     isClockActionInProgress = true
     defer { isClockActionInProgress = false }

@@ -95,7 +95,10 @@ extension DashboardViewModel {
   ///   - now: Optional reference time for testing
   func endShiftNow(_ shift: ShiftWithComputations, at now: Date = Date()) async throws {  // swiftlint:disable:this explicit_acl line_length type_contents_order
     guard !isUpdatingShift else { return }  // swiftlint:disable:this conditional_returns_on_newline
-    guard let endTime = ClockSessionRules.endNowTime(from: now, start: shift.startTime) else {
+    guard
+      let endTime = ClockSessionRules.endNowTime(
+        from: now, start: shift.startTime, shiftDate: shift.shiftDate)
+    else {
       throw ClockError.invalidRange
     }
 
@@ -119,7 +122,10 @@ extension DashboardViewModel {
   /// This is used by dashboard clock actions when an ongoing normal shift exists.
   func endShiftNow(_ shift: ShiftRow, at now: Date = Date()) async throws {  // swiftlint:disable:this explicit_acl line_length type_contents_order
     guard !isUpdatingShift else { return }  // swiftlint:disable:this conditional_returns_on_newline
-    guard let endTime = ClockSessionRules.endNowTime(from: now, start: shift.start_time) else {
+    guard
+      let endTime = ClockSessionRules.endNowTime(
+        from: now, start: shift.start_time, shiftDate: shift.shift_date)
+    else {
       throw ClockError.invalidRange
     }
 
