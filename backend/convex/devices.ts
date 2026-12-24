@@ -3,6 +3,7 @@ import type { Doc } from "./_generated/dataModel";
 import { type MutationCtx, mutation } from "./_generated/server";
 import { clerkSessionId, requireViewer } from "./lib/auth";
 import { isOpenDelivery } from "./lib/liveActivityDelivery";
+import { apnsPlaceholder } from "./lib/pushDevices";
 import { reject } from "./lib/syncWrite";
 import { literals } from "./lib/validators";
 import { endedSession } from "./webPush";
@@ -85,11 +86,17 @@ export const registerPush = mutation({
     const matches = args.device_id === undefined ? [] : await matchingDevices(ctx, user.id, args.device_id);
     let existing = newest(matches);
     if (existing === undefined) {
-      // Older clients can omit the device id, or supply a new one after a reinstall.
       const mine = await ownDevices(ctx, user.id);
-      existing = fcm !== undefined
-        ? mine.find((d) => d.fcm_token === fcm)
-        : newest(mine.filter((d) => d.platform === args.platform));
+      if (fcm !== undefined) {
+        existing = mine.find((d) => d.fcm_token === fcm);
+      } else {
+        // A reinstall can keep the token under a new device id. A row that lost its alert
+        // token still names it in fcm_token, and would block the insert below.
+        const sameToken = mine.filter((d) => d.apns_token === apns || d.fcm_token === apnsPlaceholder(apns!));
+        // Older clients omit the device id. Any other row is another of the user's phones
+        // and keeps its registration.
+        existing = newest(sameToken) ?? newest(mine.filter((d) => d.platform === args.platform && d.device_id === undefined));
+      }
     }
 
     if (existing !== undefined) {
@@ -116,7 +123,7 @@ export const registerPush = mutation({
       return { success: true, action: "updated" };
     }
 
-    const fcmToken = fcm ?? `apns_${apns!.slice(0, 32)}`;
+    const fcmToken = fcm ?? apnsPlaceholder(apns!);
     const taken = await ctx.db
       .query("push_devices")
       .withIndex("by_fcm_token", (q) => q.eq("fcm_token", fcmToken))

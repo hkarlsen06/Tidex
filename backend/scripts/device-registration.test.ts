@@ -1,7 +1,8 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { createHmac } from "node:crypto";
 import { convexTest } from "convex-test";
-import { api } from "../convex/_generated/api";
+import { exportPKCS8, generateKeyPair } from "jose";
+import { api, internal } from "../convex/_generated/api";
 import schema from "../convex/schema";
 
 const root = new URL("../convex/", import.meta.url).pathname;
@@ -11,7 +12,13 @@ const modules = Object.fromEntries(
     .map((path) => [`../convex/${path}`, () => import(`../convex/${path}`)]),
 );
 
-afterEach(() => setSystemTime());
+const realFetch = globalThis.fetch;
+const savedEnv = { ...process.env };
+afterEach(() => {
+  setSystemTime();
+  globalThis.fetch = realFetch;
+  process.env = { ...savedEnv };
+});
 
 test("a reconnect coalesces duplicate registrations but rotates both tokens immediately", async () => {
   const t = convexTest(schema, modules);
@@ -87,4 +94,96 @@ test("a Clerk session that ended elsewhere takes the phone registered under it",
     if (saved === undefined) delete process.env.CLERK_WEBHOOK_SECRET;
     else process.env.CLERK_WEBHOOK_SECRET = saved;
   }
+});
+
+const OLD = "a".repeat(64);
+const NEW = "b".repeat(64);
+
+/** One user with APNs configured. `push` sends them a notification, and `apns` answers for each device token. */
+async function apnsFixture() {
+  const { privateKey } = await generateKeyPair("ES256", { extractable: true });
+  Object.assign(process.env, { APNS_KEY_ID: "key", APNS_TEAM_ID: "team", APNS_PRIVATE_KEY: await exportPKCS8(privateKey), APNS_RECIPIENTS: "all" });
+  for (const name of ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "APNS_SANDBOX_KEY_ID", "APNS_SANDBOX_PRIVATE_KEY"]) delete process.env[name];
+  const t = convexTest(schema, modules);
+  await t.run((ctx) => ctx.db.insert("users", { id: "u", clerk_user_id: "clerk", created_at: new Date().toISOString(), revision: 1 }));
+  const user = t.withIdentity({ subject: "clerk" });
+  const register = (device_id: string, apns_token: string) => user.mutation(api.devices.registerPush, { platform: "ios", device_id, apns_token });
+  const push = async (apns: (token: string) => number | Promise<number>) => {
+    globalThis.fetch = (async (url: string) => {
+      const status = await apns(url.split("/").at(-1)!);
+      return new Response(status === 410 ? JSON.stringify({ reason: "Unregistered" }) : null, { status });
+    }) as unknown as typeof fetch;
+    const now = new Date().toISOString();
+    await t.run((ctx) => ctx.db.insert("notifications_outbox", {
+      id: crypto.randomUUID(), recipient_id: "u", notification_type: "admin_broadcast", title: "Tidex", body: "News", data_payload: {},
+      idempotency_key: crypto.randomUUID(), status: "pending", due_at: now, attempts: 0, created_at: now, updated_at: now,
+    }));
+    await t.action(internal.push.run, {});
+  };
+  const registrations = () => t.run(async (ctx) =>
+    (await ctx.db.query("push_devices").collect())
+      .map((d) => ({ device_id: d.device_id, apns_token: d.apns_token ?? null, start_token: d.live_activity_push_to_start_token ?? null }))
+      .sort((a, b) => (a.device_id ?? "").localeCompare(b.device_id ?? "")));
+  return { t, user, register, push, registrations };
+}
+
+test("each of a user's iPhones keeps its own registration", async () => {
+  const { register, registrations } = await apnsFixture();
+  await register("iphone", OLD);
+  expect(await register("ipad", NEW)).toEqual({ success: true, action: "inserted" });
+  expect(await registrations()).toEqual([
+    { device_id: "ipad", apns_token: NEW, start_token: null },
+    { device_id: "iphone", apns_token: OLD, start_token: null },
+  ]);
+});
+
+test("a reinstall leaves one registration once APNs reports the old token dead", async () => {
+  const { register, push, registrations } = await apnsFixture();
+  // A reinstall changes identifierForVendor, which the app sends as its device id.
+  await register("before", OLD);
+  await register("after", NEW);
+  expect((await registrations()).map((d) => d.device_id)).toEqual(["after", "before"]);
+
+  await push((token) => (token === OLD ? 410 : 200));
+  expect(await registrations()).toEqual([{ device_id: "after", apns_token: NEW, start_token: null }]);
+});
+
+test("a token registered while a push is in flight outlives the report of the old one", async () => {
+  const { register, push, registrations } = await apnsFixture();
+  await register("phone", OLD);
+  await push(async () => {
+    await register("phone", NEW);
+    return 410;
+  });
+  expect(await registrations()).toEqual([{ device_id: "phone", apns_token: NEW, start_token: null }]);
+});
+
+test("a token comes back under a new device id to the row that lost it", async () => {
+  const { t, user, register, push, registrations } = await apnsFixture();
+  const start = "c".repeat(64);
+  await register("before", OLD);
+  await user.mutation(api.devices.registerLiveActivityDevice, { device_id: "before", push_to_start_token: start, time_zone: "Europe/Oslo" });
+  // The row keeps its push-to-start token, so it stays, still named after the alert token.
+  await push(() => 410);
+  expect(await registrations()).toEqual([{ device_id: "before", apns_token: null, start_token: start }]);
+
+  expect(await register("after", OLD)).toEqual({ success: true, action: "updated" });
+  expect(await registrations()).toEqual([{ device_id: "after", apns_token: OLD, start_token: start }]);
+
+  // A dead push-to-start token is compared the same way, and takes a row with nothing left.
+  await push(() => 410);
+  const row = (await t.run((ctx) => ctx.db.query("push_devices").unique()))!;
+  const now = new Date().toISOString();
+  const starting = (id: string) => t.run((ctx) => ctx.db.insert("live_activity_deliveries", {
+    id, push_device_id: row.id, shift_id: id, status: "starting", attempts: 1, created_at: now, updated_at: now,
+  }));
+  await starting("first");
+  const failStart = (delivery_id: string, push_to_start_token: string) =>
+    t.mutation(internal.liveActivities.failStart, { delivery_id, error: "APNs rejected Live Activity start", invalidate_token: true, push_to_start_token });
+  await failStart("first", "d".repeat(64));
+  expect(await registrations()).toEqual([{ device_id: "after", apns_token: null, start_token: start }]);
+  await starting("second");
+  await failStart("second", start);
+  expect(await registrations()).toEqual([]);
+  expect(await t.run((ctx) => ctx.db.query("live_activity_deliveries").collect())).toEqual([]);
 });

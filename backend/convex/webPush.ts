@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { clerkSessionId, getViewer, requireViewer } from "./lib/auth";
+import { deletePushDevice } from "./lib/pushDevices";
 import { reject, requireExpectedUser } from "./lib/syncWrite";
 import { literals } from "./lib/validators";
 import { isAllowedPushEndpoint, validSubscriptionKeys, vapidFromEnv, type WebPushOutcome } from "./lib/webPush";
@@ -128,13 +129,7 @@ export const forgetSession = internalMutation({
       .query("push_devices")
       .withIndex("by_clerk_session_id", (q) => q.eq("clerk_session_id", clerk_session_id))
       .collect()) {
-      for (const delivery of await ctx.db
-        .query("live_activity_deliveries")
-        .withIndex("by_push_device_shift", (q) => q.eq("push_device_id", device.id))
-        .collect()) {
-        await ctx.db.delete(delivery._id);
-      }
-      await ctx.db.delete(device._id);
+      await deletePushDevice(ctx, device);
     }
     return null;
   },

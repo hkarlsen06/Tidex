@@ -17,6 +17,7 @@ import {
 } from "./lib/shared/liveActivityScheduling";
 import { userByUuid } from "./lib/auth";
 import { isOpenDelivery } from "./lib/liveActivityDelivery";
+import { forgetDeadToken } from "./lib/pushDevices";
 import { computeLiveActivityShift, overtimeWeekStart } from "./lib/shared/liveActivityPay";
 import { type JobPayMeta, shiftPayoutTax } from "./lib/mcp/earnings";
 import type { UserSettings, WageSnapshot } from "./lib/shared/payroll/types";
@@ -333,8 +334,15 @@ export const completeStart = internalMutation({
 });
 
 export const failStart = internalMutation({
-  args: { delivery_id: v.string(), error: v.string(), invalidate_token: v.boolean() },
-  handler: async (ctx, { delivery_id, error, invalidate_token }) => {
+  args: {
+    delivery_id: v.string(),
+    error: v.string(),
+    invalidate_token: v.boolean(),
+    // The push-to-start token that failed. A run that started before this existed sends none,
+    // and with no token to compare the device keeps its own for the next start to report.
+    push_to_start_token: v.optional(v.string()),
+  },
+  handler: async (ctx, { delivery_id, error, invalidate_token, push_to_start_token }) => {
     const d = await deliveryById(ctx, delivery_id);
     if (d === null || d.status !== "starting" || d.start_sent_at !== undefined) return;
     const now = new Date().toISOString();
@@ -344,12 +352,8 @@ export const failStart = internalMutation({
       last_error: error.slice(0, 1000),
       updated_at: now,
     });
-    if (!invalidate_token) return;
-    const device = await ctx.db
-      .query("push_devices")
-      .withIndex("by_uuid", (q) => q.eq("id", d.push_device_id))
-      .unique();
-    if (device !== null) await ctx.db.patch(device._id, { live_activity_push_to_start_token: undefined, updated_at: now });
+    if (!invalidate_token || push_to_start_token === undefined) return;
+    await forgetDeadToken(ctx, d.push_device_id, "live_activity_push_to_start_token", push_to_start_token);
   },
 });
 
@@ -539,6 +543,7 @@ export const run = internalAction({
             delivery_id: deliveryId,
             error: "APNs rejected Live Activity start",
             invalidate_token: "invalidToken" in result && result.invalidToken === true,
+            push_to_start_token: device.token,
           });
           summary.failed += 1;
         }

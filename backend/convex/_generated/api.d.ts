@@ -54,6 +54,7 @@ import type * as lib_notify from "../lib/notify.js";
 import type * as lib_olderBuilds from "../lib/olderBuilds.js";
 import type * as lib_ownRows from "../lib/ownRows.js";
 import type * as lib_payrollCompatibility from "../lib/payrollCompatibility.js";
+import type * as lib_pushDevices from "../lib/pushDevices.js";
 import type * as lib_revision from "../lib/revision.js";
 import type * as lib_savedRules from "../lib/savedRules.js";
 import type * as lib_scheduleTimeZone from "../lib/scheduleTimeZone.js";
@@ -192,6 +193,7 @@ declare const fullApi: ApiFromModules<{
   "lib/olderBuilds": typeof lib_olderBuilds;
   "lib/ownRows": typeof lib_ownRows;
   "lib/payrollCompatibility": typeof lib_payrollCompatibility;
+  "lib/pushDevices": typeof lib_pushDevices;
   "lib/revision": typeof lib_revision;
   "lib/savedRules": typeof lib_savedRules;
   "lib/scheduleTimeZone": typeof lib_scheduleTimeZone;

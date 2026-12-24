@@ -5,6 +5,7 @@ import { internalAction, internalMutation, internalQuery, type ActionCtx, type Q
 import { userByUuid } from "./lib/auth";
 import { blockedCounterpartIds, canAccessThread, counterpartOf, pairBlocked } from "./lib/messaging";
 import { notificationPresentation } from "./lib/notificationPresentation";
+import { forgetDeadToken } from "./lib/pushDevices";
 import { senderIconUrl, sendWebPush, topicFor, vapidFromEnv, type WebPushMessage, type WebPushOptions, type WebPushOutcome } from "./lib/webPush";
 import { webRouteForPush } from "./lib/webRoutes";
 import { recordWebPushResults, sendableSubscriptions, webPushResult } from "./webPush";
@@ -212,7 +213,11 @@ const statusUpdate = v.object({
 export const record = internalMutation({
   args: {
     updates: v.array(statusUpdate),
-    dead_token_device_ids: v.array(v.string()),
+    // The APNs tokens that failed as dead, with the row each was read from.
+    dead_tokens: v.optional(v.array(v.object({ device_id: v.string(), apns_token: v.string() }))),
+    // A run that started before dead_tokens existed sends ids alone. With no token to compare,
+    // they are left for the next send to report.
+    dead_token_device_ids: v.optional(v.array(v.string())),
     environments: v.array(v.object({ device_id: v.string(), environment: v.union(v.literal("production"), v.literal("sandbox")) })),
     web_results: v.optional(v.array(webPushResult)),
   },
@@ -220,19 +225,16 @@ export const record = internalMutation({
     const now = new Date().toISOString();
     const broadcasts = new Set<string>();
     const updatePairs = args.updates.flatMap((u) => u.ids.map((id) => ({ id, u })));
-    const [outboxRows, deadDevices, envDevices] = await Promise.all([
+    // One at a time and before the reads below: a batch can report a device twice, and a
+    // deleted row must not be patched with its environment.
+    for (const { device_id, apns_token } of args.dead_tokens ?? []) {
+      await forgetDeadToken(ctx, device_id, "apns_token", apns_token);
+    }
+    const [outboxRows, envDevices] = await Promise.all([
       Promise.all(
         updatePairs.map(({ id }) =>
           ctx.db
             .query("notifications_outbox")
-            .withIndex("by_uuid", (q) => q.eq("id", id))
-            .unique(),
-        ),
-      ),
-      Promise.all(
-        args.dead_token_device_ids.map((id) =>
-          ctx.db
-            .query("push_devices")
             .withIndex("by_uuid", (q) => q.eq("id", id))
             .unique(),
         ),
@@ -266,7 +268,6 @@ export const record = internalMutation({
           updated_at: now,
         });
       }),
-      ...deadDevices.map((d) => (d !== null ? ctx.db.patch(d._id, { apns_token: undefined }) : undefined)),
       ...args.environments.map(({ environment }, i) => {
         const d = envDevices[i]!;
         return d !== null && d.apns_environment !== environment
@@ -650,7 +651,7 @@ export const run = internalAction({
     const jobs = coalesce(claimed);
 
     const updates: Infer<typeof statusUpdate>[] = [];
-    const deadTokens: string[] = [];
+    const deadTokens: { device_id: string; apns_token: string }[] = [];
     const environments: { device_id: string; environment: ApnsEnvironment }[] = [];
     const webResults: { id: Id<"web_push_subscriptions">; outcome: WebPushOutcome; auth: string }[] = [];
     const retryOrFail = (rows: Outbox[], error: string) => {
@@ -708,7 +709,7 @@ export const run = internalAction({
                 console.error(`[Push] APNs request failed for ${n.id} on device ${device.id}:`, error);
                 return { success: false, retryable: true };
               }
-              if (result.invalidToken) deadTokens.push(device.id);
+              if (result.invalidToken) deadTokens.push({ device_id: device.id, apns_token: device.apns_token });
               if (result.environment !== undefined) environments.push({ device_id: device.id, environment: result.environment });
               const silent = result.success ? prefetch(n) : null;
               if (silent !== null) {
@@ -754,7 +755,7 @@ export const run = internalAction({
 
     await ctx.runMutation(internal.push.record, {
       updates,
-      dead_token_device_ids: deadTokens,
+      dead_tokens: deadTokens,
       environments,
       ...(webResults.length === 0 ? {} : { web_results: webResults }),
     });
