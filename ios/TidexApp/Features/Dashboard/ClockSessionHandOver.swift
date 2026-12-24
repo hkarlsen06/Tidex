@@ -1,6 +1,14 @@
 import Foundation
 
 extension ClockSessionRules {
+  /// The end to store for a saved shift that ends at `date`. An end equal to the start reads as a
+  /// 24-hour shift, so a shift cannot end in its first minute.
+  internal static func endNowTime(from date: Date, start: String) -> String? {
+    let timeLength: Int = 5
+    let end: String = endTimeString(from: date, start: start)
+    return end == String(start.prefix(timeLength)) ? nil : end
+  }
+
   /// What a clock session does once a saved shift is running.
   internal enum HandOver: Equatable {
     /// The shift began first, on the session's job, and already holds the session's time.

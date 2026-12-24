@@ -102,7 +102,7 @@ extension DashboardViewModel {
     )
   }
 
-  func routeClockOut(at now: Date = Date()) async -> ClockOutRoute {  // swiftlint:disable:this explicit_acl line_length type_contents_order
+  func routeClockOut(at now: Date = Date()) async throws -> ClockOutRoute {  // swiftlint:disable:this explicit_acl line_length type_contents_order
     guard !isClockActionInProgress else { return .none }  // swiftlint:disable:this conditional_returns_on_newline
     await refreshClockActiveState(referenceDate: now)
 
@@ -116,14 +116,14 @@ extension DashboardViewModel {
     case .persisted(let ongoingShift):
       isClockActionInProgress = true
       defer { isClockActionInProgress = false }
-      await endShiftNow(ongoingShift, at: now)
+      try await endShiftNow(ongoingShift, at: now)
       await refreshClockActiveState(referenceDate: Date())
       return .persistedEnded
 
     case .computed(let ongoingShift):
       isClockActionInProgress = true
       defer { isClockActionInProgress = false }
-      await endShiftNow(ongoingShift, at: now)
+      try await endShiftNow(ongoingShift, at: now)
       await refreshClockActiveState(referenceDate: Date())
       return .persistedEnded
     }

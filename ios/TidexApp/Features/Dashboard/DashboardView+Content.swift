@@ -622,13 +622,25 @@ extension DashboardView {
   }
 
   private func clockOut() async {  // swiftlint:disable:this type_contents_order
-    let route = await viewModel.routeClockOut()  // swiftlint:disable:this explicit_type_interface
-    if case .temporaryReview(let session) = route {
-      await presentTemporaryClockReview(session)
-    } else if case .persistedEnded = route {
-      AccessibilityNotification.Announcement(String(localized: .dashboardAccessibilityClockedOut))
-        .post()
+    do {
+      let route = try await viewModel.routeClockOut()  // swiftlint:disable:this explicit_type_interface
+      if case .temporaryReview(let session) = route {
+        await presentTemporaryClockReview(session)
+      } else if case .persistedEnded = route {
+        AccessibilityNotification.Announcement(String(localized: .dashboardAccessibilityClockedOut))
+          .post()
+      }
+    } catch {
+      showEndShiftError(error)
     }
+  }
+
+  // swiftlint:disable:next type_contents_order
+  /// A shift that could not be ended stays as it was, and Home says why.
+  func showEndShiftError(_ error: Error) {
+    operationErrorMessage =
+      (error as? DashboardViewModel.ClockError)?.errorDescription
+      ?? ErrorTranslations.translate(error)
   }
 
   // swiftlint:disable:next type_contents_order

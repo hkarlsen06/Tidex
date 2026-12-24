@@ -547,7 +547,11 @@ struct DashboardView: View {  // swiftlint:disable:this explicit_acl explicit_to
           guard !viewModel.isUpdatingShift else { return }  // swiftlint:disable:this conditional_returns_on_newline
           featuredShiftActionTarget = nil
           Task {
-            await viewModel.endShiftNow(shift)
+            do {
+              try await viewModel.endShiftNow(shift)
+            } catch {
+              showEndShiftError(error)
+            }
           }
         }
         Button(String(localized: .commonCancel), role: .cancel) {

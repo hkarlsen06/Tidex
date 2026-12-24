@@ -93,8 +93,11 @@ extension DashboardViewModel {
   /// - Parameters:
   ///   - shift: The shift to end now
   ///   - now: Optional reference time for testing
-  func endShiftNow(_ shift: ShiftWithComputations, at now: Date = Date()) async {  // swiftlint:disable:this explicit_acl line_length type_contents_order
+  func endShiftNow(_ shift: ShiftWithComputations, at now: Date = Date()) async throws {  // swiftlint:disable:this explicit_acl line_length type_contents_order
     guard !isUpdatingShift else { return }  // swiftlint:disable:this conditional_returns_on_newline
+    guard let endTime = ClockSessionRules.endNowTime(from: now, start: shift.startTime) else {
+      throw ClockError.invalidRange
+    }
 
     ((UIApplication.shared.delegate as? AppDelegate) ?? AppDelegate.shared)?.endLiveActivity(
       for: shift.id)  // swiftlint:disable:this multiline_arguments_brackets
@@ -103,23 +106,22 @@ extension DashboardViewModel {
       shiftId: shift.id,
       shiftDate: shift.shiftDate,
       startTime: String(shift.startTime.prefix(5)),  // swiftlint:disable:this no_magic_numbers
-      endTime: ClockSessionRules.endTimeString(from: now, start: shift.startTime),
+      endTime: endTime,
       isVirtualShiftConversion: shift.isVirtual,
       recurringId: shift.shift.recurring_id,
       originalDate: shift.shiftDate
     )
 
-    do {
-      try await updateShift(editResult)
-    } catch {
-      dashboardViewModelLogger.error("❌ Failed to end active shift: \(error.localizedDescription)")
-    }
+    try await updateShift(editResult)
   }
 
   /// End a persisted (non-virtual) shift immediately.
   /// This is used by dashboard clock actions when an ongoing normal shift exists.
-  func endShiftNow(_ shift: ShiftRow, at now: Date = Date()) async {  // swiftlint:disable:this explicit_acl line_length type_contents_order
+  func endShiftNow(_ shift: ShiftRow, at now: Date = Date()) async throws {  // swiftlint:disable:this explicit_acl line_length type_contents_order
     guard !isUpdatingShift else { return }  // swiftlint:disable:this conditional_returns_on_newline
+    guard let endTime = ClockSessionRules.endNowTime(from: now, start: shift.start_time) else {
+      throw ClockError.invalidRange
+    }
 
     ((UIApplication.shared.delegate as? AppDelegate) ?? AppDelegate.shared)?.endLiveActivity(
       for: shift.id)  // swiftlint:disable:this multiline_arguments_brackets
@@ -128,18 +130,13 @@ extension DashboardViewModel {
       shiftId: shift.id,
       shiftDate: shift.shift_date,
       startTime: String(shift.start_time.prefix(5)),  // swiftlint:disable:this no_magic_numbers
-      endTime: ClockSessionRules.endTimeString(from: now, start: shift.start_time),
+      endTime: endTime,
       isVirtualShiftConversion: false,
       recurringId: nil,
       originalDate: shift.shift_date
     )
 
-    do {
-      try await updateShift(editResult)
-    } catch {
-      dashboardViewModelLogger.error(
-        "❌ Failed to end persisted shift: \(error.localizedDescription)")
-    }
+    try await updateShift(editResult)
   }
 
   /// Update a shift with new date/time values

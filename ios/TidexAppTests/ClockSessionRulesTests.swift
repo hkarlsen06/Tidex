@@ -203,52 +203,29 @@ internal final class ClockSessionRulesTests: XCTestCase {
 
   /// `session.test.ts` in the web app checks the same hand-overs.
   internal func testAClockSessionHandsItsTimeToTheRunningShiftWithoutLosingOrMovingIt() throws {
-    func session(_ date: String, _ time: String, job: String?) throws -> TemporaryClockSession {
-      let start: Date = try XCTUnwrap(Date.fromDateAndTime(date, time: time))
-      return TemporaryClockSession(
-        id: "clock-1", userId: "user-1", jobId: job, startedAt: start.addingTimeInterval(20),
-        createdAt: start)
-    }
-    func handOver(
-      _ session: TemporaryClockSession, _ date: String, _ start: String, _ end: String,
-      job: String
-    ) -> ClockSessionRules.HandOver {
-      ClockSessionRules.handOver(
-        session: session,
-        ongoing: TestFixtures.shift(shiftDate: date, startTime: start, endTime: end, jobId: job),
-        ongoingJobId: job)
-    }
-
     XCTAssertEqual(
-      handOver(
-        try session("2026-03-03", "07:30", job: "a"), "2026-03-03", "08:00", "16:00", job: "a"),
+      try handOver("2026-03-03 07:30", "2026-03-03", "08:00", "16:00", job: "a"),
       .backfill(start: "07:30"), "clocked in early for the same job")
     XCTAssertEqual(
-      handOver(
-        try session("2026-03-03", "08:10", job: "a"), "2026-03-03", "08:00", "16:00", job: "a"),
+      try handOver("2026-03-03 08:10", "2026-03-03", "08:00", "16:00", job: "a"),
       .clear, "the shift already holds the session's time")
     XCTAssertEqual(
-      handOver(
-        try session("2026-03-02", "23:30", job: "a"), "2026-03-03", "00:00", "08:00", job: "a"),
+      try handOver("2026-03-02 23:30", "2026-03-03", "00:00", "08:00", job: "a"),
       .saveBefore(shiftDate: "2026-03-02", startTime: "23:30", endTime: "24:00"),
       "clocked in before midnight for a shift that starts at midnight")
     XCTAssertEqual(
-      handOver(
-        try session("2026-03-03", "07:30", job: "a"), "2026-03-03", "08:00", "16:00", job: "b"),
+      try handOver("2026-03-03 07:30", "2026-03-03", "08:00", "16:00", job: "b"),
       .saveBefore(shiftDate: "2026-03-03", startTime: "07:30", endTime: "08:00"),
       "time for one job is not moved into another job's shift")
     XCTAssertEqual(
-      handOver(
-        try session("2026-03-03", "09:00", job: "a"), "2026-03-03", "08:00", "16:00", job: "b"),
+      try handOver("2026-03-03 09:00", "2026-03-03", "08:00", "16:00", job: "b"),
       .keep, "clocked in for one job while another job's shift runs")
     XCTAssertEqual(
-      handOver(
-        try session("2026-03-03", "22:00", job: "a"), "2026-03-03", "23:00", "22:30", job: "a"),
+      try handOver("2026-03-03 22:00", "2026-03-03", "23:00", "22:30", job: "a"),
       .saveBefore(shiftDate: "2026-03-03", startTime: "22:00", endTime: "23:00"),
       "an earlier start would end the overnight shift on the day it starts")
     XCTAssertEqual(
-      handOver(
-        try session("2026-03-02", "21:00", job: "a"), "2026-03-03", "02:00", "08:00", job: "b"),
+      try handOver("2026-03-02 21:00", "2026-03-03", "02:00", "08:00", job: "b"),
       .saveBefore(shiftDate: "2026-03-02", startTime: "21:00", endTime: "02:00"),
       "the saved time runs past midnight on the day it began")
   }
@@ -277,7 +254,37 @@ internal final class ClockSessionRulesTests: XCTestCase {
       ClockSessionRules.handOverTarget(in: [ended], session: session, defaultJobId: "b", at: now))
   }
 
+  internal func testAShiftEndedInItsFirstMinuteIsNotSavedAsTwentyFourHours() throws {
+    func endNow(_ date: String, _ time: String, start: String) throws -> String? {
+      ClockSessionRules.endNowTime(
+        from: try XCTUnwrap(Date.fromDateAndTime(date, time: time)), start: start)
+    }
+
+    XCTAssertNil(try endNow("2026-03-03", "08:00", start: "08:00"), "08:00-08:00 is 24 hours")
+    XCTAssertNil(try endNow("2026-03-03", "08:00", start: "08:00:00"))
+    XCTAssertEqual(try endNow("2026-03-03", "08:01", start: "08:00"), "08:01")
+    XCTAssertEqual(try endNow("2026-03-04", "00:00", start: "16:00"), "24:00")
+    XCTAssertEqual(try endNow("2026-03-04", "02:30", start: "22:00"), "02:30")
+  }
+
   deinit {
     // Required by SwiftLint for XCTestCase subclasses.
+  }
+}
+
+extension ClockSessionRulesTests {
+  /// What a session on job a, clocked in at `clockIn` ("yyyy-MM-dd HH:mm"), does once the shift runs.
+  fileprivate func handOver(
+    _ clockIn: String, _ date: String, _ start: String, _ end: String, job: String
+  ) throws -> ClockSessionRules.HandOver {
+    let parts: [String] = clockIn.split(separator: " ").map(String.init)
+    let clockedIn: Date = try XCTUnwrap(Date.fromDateAndTime(parts[0], time: parts[1]))
+    let session: TemporaryClockSession = TemporaryClockSession(
+      id: "clock-1", userId: "user-1", jobId: "a", startedAt: clockedIn.addingTimeInterval(20),
+      createdAt: clockedIn)
+    return ClockSessionRules.handOver(
+      session: session,
+      ongoing: TestFixtures.shift(shiftDate: date, startTime: start, endTime: end, jobId: job),
+      ongoingJobId: job)
   }
 }
