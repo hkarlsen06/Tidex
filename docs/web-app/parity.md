@@ -23,8 +23,8 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Feature | Web | Note |
 |---|---|---|
 | Maintenance gate | Same as iOS | Both poll app-config.json every 60 seconds, block signed-in and signed-out users, show `maintenanceMessage` in place of the standard text when it is set, and keep the last answer when a check fails. |
-| Update-required gate | Differs | The web ignores minimumVersion, because the browser always loads the deployed build. A stale chunk reloads the page instead. |
-| Session unavailable with Retry | Same as iOS | Same 15-second cap. The web lands here where iOS can open a stored local session offline, and it adds a Log out button. |
+| Update-required gate | Differs | The web ignores minimumVersion, because the browser always loads the deployed build. A stale chunk reloads the page once, when the person goes to another screen. Hovering a link, which preloads its code, does not. |
+| Session unavailable with Retry | Same as iOS | Same 15-second cap. The web lands here where iOS can open a stored local session offline, and it adds a Log out button. Once the app is open, a lost connection keeps it open, and the session token is fetched when the connection returns. |
 | Account deleted or banned elsewhere | Same as iOS | Neither has a dedicated screen. Both fall back to Log in. |
 | Session ended outside the app's sign-out | Differs | As on iOS, the first load that finds the session gone clears the device state. The web also drops the browser's push subscription on that load, and the server drops it as soon as the session ends, through the Clerk webhook. |
 | Loading screen while Clerk and the Tidex user resolve | Same as iOS | |
@@ -364,6 +364,28 @@ On purpose according to a code comment or the launch checklist:
 - A signed-in onboarding funnel step waits under its own account until it is sent.
 - The session-unavailable screen has a Log out button, which the launch checklist asks for on every blocking screen.
 
+Found in the web audit of 2026-12-24 and kept as they are, decided that day. In the first four the web is the correct one, and the iOS side is in the table of iOS bugs below:
+
+- Schedule's week totals show one total per currency. iOS adds the currencies together.
+- Schedule's list rows show each amount in its job's currency. iOS shows the settings currency.
+- Delete with days selected in more than one month deletes every selected day's shifts. iOS counts them all and deletes only the shown month's.
+- A new wage change keeps what the person edited when its date moves across other entries. iOS lets an edited value that equals the entry before follow the next entry.
+- Chat shows an email address as plain text, where iOS links it with mailto, and opens an `http://` link as `https://`.
+- A legacy shift without a job shows the default job's badge in Schedule.
+- The conflict badge counts conflicts in the shown month only.
+- A touch drag over Schedule selects only the days the finger crosses. iOS selects the whole range from the first day, deselects when that day was selected, and takes days back when the finger returns. Not checked on a phone.
+- The shared month image leaves out other months' days and week numbers and shows only the primary currency, and its before-tax line differs. The shared shift image has no Customized badge and no units. iOS has one Share menu item.
+- Small formatting differences: sentence case of dates, the spacing around the dash in a time range, multi-day event intervals, arrows and ordinals in payday text in right-to-left languages, the weekday in a friend's preview, the export file name's prefix, and line breaks in a maintenance message.
+- Add job lists Tariff before Custom, where iOS lists Custom first. Both start on Custom.
+- The pay editor writes only the sections that changed and leaves an unchanged pay period alone.
+- The "unusually large" payment suggestion compares with a different set of shifts.
+- Switching an event to All day keeps its typed times, so switching back restores them. iOS clears them.
+- A friend's schedule resolves the repeated hour at the end of summer time differently, and differs in how it shows an end date, where it goes after a friend is removed, which days it selects while laid over, how it highlights new shifts (by id), and the invite spinner offline. Moving a friend to the bottom keeps the sheet open.
+- The profile shows the Google or Apple photo where iOS shows initials. Remove image is offered only for an uploaded picture.
+- Reports open on All, where iOS opens on Open. The feedback history shows one line per entry, where iOS shows two.
+- The Security screen and Log out everywhere are locked while impersonating, like the profile name and email, because Clerk's user is still the admin.
+- The PDF report prints English labels, dates and digits in a language its font can't print: Arabic, Bengali, Chinese, Hebrew, Hindi, Japanese, Korean, Persian, Tamil, Thai and Urdu.
+
 No reason recorded:
 
 - Import calendar from the onboarding result finishes onboarding first.
@@ -389,6 +411,11 @@ No reason recorded:
 - The webhook covers ended, removed and revoked sessions. A session that expires without one of those events keeps its browser's push subscription until the app loads there or a send gets 404 or 410.
 - A clock session left running through a whole stored shift, or whose split the server refused, is saved beside that shift on clock-out. Conflict analysis groups overlaps by date, so when the two rows have different dates both are paid. iOS does the same.
 - Add's calendar has no month swipe, though iOS has one and the web Schedule does.
+- In the PDF report, a name or job name written in a script its font lacks (Arabic, Bengali, Chinese, Hebrew, Hindi, Japanese, Korean, Persian, Tamil, Thai, Urdu) comes out blank. Found 2026-12-24, with the owner.
+- The copy preview adds a copy's amount in another currency to the primary currency's total. iOS does the same. Rare, left alone 2026-12-24.
+- A text message deleted while offline is still sent when the connection returns and then removed, because it is already in Convex's queue. The friend can get a notification for it. Accepted 2026-12-24.
+- Any website can open `/share` with its own picture through a form post to `/share-target`, which the Web Share Target has to accept. The person still has to pick a friend and press Send. Accepted 2026-12-24.
+- Whether a screen reader reads the animated money amounts has not been checked with one.
 - Add's calendar keeps the earlier web cells, where iOS draws them as the same tiles as Schedule.
 - A friend's calendar keeps its own month with prev and next arrows. iOS moves the shared month, shows the month pill, changes month on a swipe and shows the friend's current or next shift under the calendar.
 - `clearSignedOutState` in `web/src/app/storage.ts` keeps `preAuthPreferredCurrency` and removes `hasDismissedConnectAICard`, the reverse of iOS. After signing out and in again, the dismissed Connect AI card shows again.
@@ -411,6 +438,9 @@ Paths are under `ios/TidexApp/`. The last column says what the web does.
 | `Storage/LocalStoreActor+ServerMerge.swift` (autoMergeJob) | A payday saved before the phone has pulled another device's payday change replaces all of the job's paydays when the two merge. `SyncPushMergeTests` expects this. | Applies the edit to the current paydays, because it is always online. |
 | `Features/Schedule/ShiftsViewModel+Editing.swift` (convertVirtualShift) | Editing one time of a recurring occurrence saves both times as the phone saw them, undoing another device's change to the other time. | Takes the untouched time from the live pattern. |
 | `Storage/Repositories/NotificationPreferencesRepository.swift`, `Storage/Sync/SyncCoordinator+NotificationPreferences.swift` | An iPhone with its own notification settings ignores server changes, and its next edit sends every field back, undoing a web change to friend shift alerts. | The Settings note says so. |
+| `Features/Schedule/Components/WeekHeaderView.swift` and the Schedule list rows | A week's total adds amounts in different currencies together, and a list row shows its amount in the settings currency, not the job's. Found 2026-12-24. | One total per currency, and the job's currency on the row. |
+| `Features/Schedule/ShiftsViewModel+Selection.swift`, `Features/Schedule/ShiftsView+Actions.swift` | A selection kept across months is counted in full, but Delete removes only the shown month's shifts. Found 2026-12-24. | Deletes every selected day's shifts. |
+| `Features/Settings/Pay/Models/WageEditorDraft.swift` (rebase), `Features/Settings/Pay/WageSnapshotEditorInput.swift` (rebasingUneditedSettings) | Moving a new wage change's date across other entries undoes an edit whose value equals the entry it was opened on or passed. Found 2026-12-24. | Keeps what the person edited. |
 | `Features/AddShift/AddShiftViewModel+Loading.swift` | With Add already loaded, a link with a mode and a date opens Single, because the date is applied after the mode and forces Single. | Applies the date, then the mode. |
 
 ## Checked at launch
