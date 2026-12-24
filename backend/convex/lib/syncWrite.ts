@@ -246,7 +246,7 @@ export function syncedTable<T extends IdTable>(
   return { insert, update, remove, insertFor, updateFor, removeFor, insertRow, updateArgs };
 }
 
-/** The job a shift, recurring shift, wage snapshot or payroll adjustment points to. */
+/** The job a shift, recurring shift or wage snapshot points to. A payroll adjustment may point to an archived one (payrollAdjustments.ts). */
 export async function requireLiveJob(ctx: MutationCtx, userId: string, jobId: string) {
   const job = await ctx.db
     .query("jobs")
