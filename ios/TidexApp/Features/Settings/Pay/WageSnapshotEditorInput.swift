@@ -59,16 +59,28 @@ struct WageSnapshotEditorInput: Equatable {
   /// When a new change moves to another period, carry forward that period's
   /// settings while retaining the fields the user has deliberately changed.
   func rebasingUneditedSettings(from previous: WageSnapshot, onto next: WageSnapshot) -> Self {
-    let original = Self(from: previous)
+    rebasingSettings(onto: next, keeping: editedSections(since: Self(from: previous)))
+  }
+
+  /// The sections that no longer have `original`'s settings.
+  func editedSections(since original: Self) -> Set<WageSnapshotEditorSection> {
+    Set(
+      WageSnapshotEditorSection.allCases.filter { section in
+        !(hasSameSettings(as: original, in: section)
+          || section == .supplements
+            // A custom job's editor shows copied agreement rules with the user's combinations.
+            && supplements.rules.agreementRules
+              == original.supplements.rules.agreementRules.withUserCombinations())
+      })
+  }
+
+  /// `next`'s settings in every section but the `kept` ones, which are the user's.
+  func rebasingSettings(onto next: WageSnapshot, keeping kept: Set<WageSnapshotEditorSection>)
+    -> Self
+  {
     let replacement = Self(from: next)
     var result = self
-    for section in WageSnapshotEditorSection.allCases
-    where hasSameSettings(as: original, in: section)
-      || section == .supplements
-        // A custom job's editor shows copied agreement rules with the user's combinations.
-        && supplements.rules.agreementRules
-          == original.supplements.rules.agreementRules.withUserCombinations()
-    {
+    for section in WageSnapshotEditorSection.allCases where !kept.contains(section) {
       result.copySettings(in: section, from: replacement)
     }
     return result

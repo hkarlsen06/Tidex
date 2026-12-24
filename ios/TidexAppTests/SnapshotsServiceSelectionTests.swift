@@ -83,6 +83,30 @@ final class SnapshotsServiceSelectionTests: XCTestCase {
     XCTAssertEqual(rebased.overtime, .seededDefaults)
   }
 
+  func testANewChangeKeepsAnEditThatMatchesAnEntryItsDatePassesOnTheWay() {
+    // Choosing a date passes through other entries, and the raise already has the typed wage.
+    let baseline = TestFixtures.wageSnapshot(
+      id: "baseline", hourlyWage: 200, taxEnabled: true, taxPercentage: 20)
+    let raise = TestFixtures.wageSnapshot(
+      id: "raise", fromDate: "2027-01-01", hourlyWage: 250, taxEnabled: true, taxPercentage: 20)
+    let later = TestFixtures.wageSnapshot(
+      id: "later", fromDate: "2027-06-01", hourlyWage: 270, taxEnabled: true, taxPercentage: 20)
+
+    var typed = WageEditorDraft(source: baseline, canUseTariff: false)
+    typed.customWage = 250
+    typed.rebase(onto: raise)
+    typed.rebase(onto: later)
+    XCTAssertEqual(typed.input(fromDate: nil).hourlyWage, 250, "the typed wage stays the user's")
+
+    var taxed = WageEditorDraft(source: baseline, canUseTariff: false)
+    taxed.taxPercentage = 35
+    taxed.rebase(onto: raise)
+    taxed.rebase(onto: later)
+    XCTAssertEqual(
+      taxed.input(fromDate: nil).hourlyWage, 270, "an untouched wage follows the entry")
+    XCTAssertEqual(taxed.input(fromDate: nil).taxPercentage, 35)
+  }
+
   func testPayReviewUsesWorkDateForWagesAndClampedNextMonthPaydayForTax() throws {
     let baseline = TestFixtures.wageSnapshot(
       id: "baseline", hourlyWage: 200,

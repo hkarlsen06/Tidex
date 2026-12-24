@@ -41,6 +41,9 @@ struct WageEditorDraft {
   var taxEnabled = false
   var taxPercentage: Double = 0
 
+  /// Sections an earlier rebase kept as the user's own, also where one now matches `source`.
+  private var keptSections: Set<WageSnapshotEditorSection> = []
+
   private var untouchedSupplements:
     (rows: [OnboardingSupplementRule], saved: SupplementRulesSnapshot)?
   /// The local rows an agreement entry opened with, and the rules they saved as.
@@ -195,11 +198,14 @@ struct WageEditorDraft {
   mutating func rebase(onto next: WageSnapshot) {
     guard let previous = source, previous.id != next.id else { return }
     let current = input(fromDate: nil)
+    // The date picker passes through other entries on its way, and one of them may have the very
+    // value the user typed. Once theirs, a section stays theirs.
+    keptSections.formUnion(current.editedSections(since: WageSnapshotEditorInput(from: previous)))
     let inheritsWage =
-      current.hourlyWage == previous.hourly_wage
+      !keptSections.contains(.wage) && current.hourlyWage == previous.hourly_wage
       && current.wageLevel == previous.wage_level && current.tariffTypeId == previous.tariff_type_id
     source = next
-    load(current.rebasingUneditedSettings(from: previous, onto: next))
+    load(current.rebasingSettings(onto: next, keeping: keptSections))
     if inheritsWage { usesSavedTariffRates = usePreset }
   }
 
