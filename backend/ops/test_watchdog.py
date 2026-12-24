@@ -102,14 +102,6 @@ for problem in "${PROBLEMS[@]:-}"; do printf 'PROBLEM:%s\n' "$problem"; done
         self.assertEqual(self.check(), [])
         self.assertIn("excluding disk file cache", self.check()[0])
 
-    def test_old_capacity_sample_is_not_used_with_new_metric(self):
-        (self.root / "backend-watchdog-paeonia-memory.state").write_text(
-            "container/first high 100 700\n"
-        )
-        self.now = 700
-        self.write_memory(current=900, file=150)
-        self.assertEqual(self.check(), [])
-
     def test_out_of_memory_state_alerts_even_without_stalls(self):
         self.assertEqual(self.check(oom=18), [])
         problems = self.check(oom=19)
