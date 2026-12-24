@@ -237,6 +237,33 @@ describe("pay without a saved rate", () => {
   });
 });
 
+describe("rounding", () => {
+  // Test case 3 in docs/PAYROLL_ENGINE_SPEC.md. The break takes 7.5 minutes of the two evening
+  // hours and 22.5 of the six after midnight. Base is 7.5 hours at 185, and the supplement 1.875
+  // hours at 45. Rounding the two periods' base pay apart gave 346.88 + 1040.63, one øre too much.
+  test("a shift's base pay and supplement pay are each rounded once, not per period", () => {
+    const shifts = priced(
+      input({
+        snapshots: [
+          snapshot("pay", "work", {
+            hourly_wage: 185,
+            supplements: { rules: [{ days: [1, 2, 3, 4, 5], from: "21:00", to: "24:00", rate: 45 }] },
+            break_enabled: true,
+            break_method: "proportional",
+            break_threshold_hours: 5.5,
+            break_deduction_minutes: 30,
+          }),
+        ],
+        shifts: [shift("night", "work", "2025-01-15", "22:00", "06:00")],
+      }),
+      2025,
+      1,
+    );
+    const { basePay, supplementPay, gross } = shifts.get("night")!.computed;
+    expect([basePay, supplementPay, gross]).toEqual([1387.5, 84.38, 1471.88]);
+  });
+});
+
 describe("clock and calendar", () => {
   const overtime: OvertimeConfig = {
     enabled: true,

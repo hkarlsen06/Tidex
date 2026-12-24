@@ -1643,9 +1643,9 @@ const snapshot = createSnapshot({
 {
   durationHours: 8.00,        // 22:00 to 06:00 = 8 hours
   paidHours: 7.50,            // 8h - 0.5h break
-  basePay: 1387.51,           // 346.88 (1.875h × 185) + 1040.63 (5.625h × 185)
-  supplementPay: 84.38,       // 1.875h × 45 (proportional: 2h loses 2/8 × 0.5h)
-  gross: 1471.89,
+  basePay: 1387.50,           // 7.5h × 185, rounded once (F.10), not per period
+  supplementPay: 84.38,       // 1.875h × 45 = 84.375 (proportional: 2h loses 2/8 × 0.5h)
+  gross: 1471.88,
 }
 ```
 
@@ -1917,13 +1917,13 @@ const shifts = [
     id: "shift-a",
     shift_date: "2025-01-15",
     start_time: "09:00",
-    end_time: "17:00", // Gross: 1480 NOK
+    end_time: "17:00", // Gross: 1387.50 (7.5 paid hours × 185)
   }),
   createShift({
     id: "shift-b",
     shift_date: "2025-01-15",
     start_time: "14:00",
-    end_time: "22:00", // Gross: 1850 NOK (higher due to evening supplement)
+    end_time: "22:00", // Gross: 1491.56 (higher due to evening supplement)
   }),
 ];
 ```
@@ -1931,14 +1931,14 @@ const shifts = [
 **Expected:**
 ```typescript
 // shift-a and shift-b overlap (14:00-17:00)
-// shift-a has lower gross (1480) → included in totals
-// shift-b has higher gross (1850) → excluded from totals, shown with strikethrough
+// shift-a has lower gross (1387.50) → included in totals
+// shift-b has higher gross (1491.56) → excluded from totals, shown with strikethrough
 
 const excludedIds = buildExcludedShiftIds(shifts);
 expect(excludedIds.has("shift-b")).toBe(true);
 expect(excludedIds.has("shift-a")).toBe(false);
 
-// Monthly total = 1480 (only shift-a counted)
+// Monthly total = 1387.50 (only shift-a counted)
 ```
 
 ### Test Case 14: Payroll Adjustment with Half-Tax
