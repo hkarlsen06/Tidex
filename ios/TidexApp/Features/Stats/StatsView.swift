@@ -265,7 +265,8 @@ struct StatsView: View {  // swiftlint:disable:this explicit_acl explicit_top_le
     let range: (from: String, to: String) = DataSettingsViewModel.dateRange(
       year: viewModel.displayYear, month: period == .month ? viewModel.displayMonth : nil)
     Task {
-      await exporter.exportShifts(format: .pdf, range: range, locale: Locale.current)
+      await exporter.exportShifts(
+        format: .pdf, range: range, jobId: viewModel.selectedJobId, locale: Locale.current)
       exportedFile = exporter.shareURL.map(ExportedFile.init)
     }
   }

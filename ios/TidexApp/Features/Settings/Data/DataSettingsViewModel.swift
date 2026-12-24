@@ -249,9 +249,9 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
   }
 
   /// Exports one range, whatever preset is selected. Stats exports the month or year on screen
-  /// this way, without opening this screen first.
+  /// this way, without opening this screen first, and passes the job its filter shows.
   func exportShifts(
-    format: ExportFormat, range: (from: String, to: String), locale: Locale
+    format: ExportFormat, range: (from: String, to: String), jobId: String? = nil, locale: Locale
   ) async {
     if userId == nil {
       userId = await resolveUserIdForLocalData()
@@ -284,7 +284,7 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
       }
 
       // Build export data from local storage
-      let exportData = try await fetchExportData(from: range.from, to: range.to)
+      let exportData = try await fetchExportData(from: range.from, to: range.to, jobId: jobId)
 
       let userName = AppCoordinator.shared.userDisplayName.trimmingCharacters(
         in: .whitespacesAndNewlines
@@ -458,7 +458,9 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
   }
 
   /// Build export data from local storage.
-  private func fetchExportData(from: String, to: String) async throws -> ExportResponse {
+  private func fetchExportData(from: String, to: String, jobId: String?) async throws
+    -> ExportResponse
+  {
     guard let userId else {
       throw ExportError.unauthorized
     }
@@ -486,13 +488,20 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
         jobs: context.jobs
       )
     )
-    let included = ConflictExclusion.partition(shifts: computed).includedShifts
-    let currency = JobCurrencyAggregateResolver.resolve(
-      shifts: included,
-      jobs: context.jobs,
-      fallbackCurrency: context.settings?.currency ?? "kr",
-      referenceDate: Date()
-    ).primary.currency
+    // Overlaps are resolved against every job first, as Stats does, so the file has the shifts
+    // the job's Stats page counts.
+    let jobScope = StatsJobScope(jobId: jobId, jobs: context.jobs)
+    let included = ConflictExclusion.partition(shifts: computed).includedShifts.filter {
+      jobScope?.contains(jobId: $0.shift.job_id) ?? true
+    }
+    let currency =
+      context.jobs.first { $0.id == jobId }?.currency
+      ?? JobCurrencyAggregateResolver.resolve(
+        shifts: included,
+        jobs: context.jobs,
+        fallbackCurrency: context.settings?.currency ?? "kr",
+        referenceDate: Date()
+      ).primary.currency
 
     let jobNames = Dictionary(
       context.jobs.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
