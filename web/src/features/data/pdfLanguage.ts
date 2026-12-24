@@ -30,6 +30,10 @@ export type PdfLabel = (typeof PDF_LABELS)[number];
 
 export const englishLabel = (key: PdfLabel): string => en[key];
 
+/** The catalog text that names another currency's total after the shift types: "+ 90 $". */
+export const OTHER_CURRENCY = "stats.hero.otherCurrency" satisfies MessageKey;
+export const englishOtherCurrency = (amount: string): string => en[OTHER_CURRENCY].replace("%@", amount);
+
 /** English with the locale's region, so dates keep the region's order where the browser knows it. */
 export function englishLocale(locale: string): string {
   try {

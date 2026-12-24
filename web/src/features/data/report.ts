@@ -4,7 +4,9 @@ import {
   isoWeekday,
   partitionConflicts,
   resolveJobCurrencyAggregate,
+  shiftsInCurrency,
   type PayrollInput,
+  type PricedShift,
 } from "@payroll";
 import type { DateRange } from "./period";
 
@@ -20,11 +22,13 @@ export type ExportedShift = {
   baseWage: number;
   supplement: number;
   total: number;
+  /** The currency of the shift's job. */
+  currency: string;
 };
 
 export type ShiftReport = {
   generatedAt: Date;
-  /** One symbol for every amount in the file, as on iOS. */
+  /** The main currency. The pay figures at the top of the PDF are in it. */
   currency: string;
   shifts: ExportedShift[];
 };
@@ -41,26 +45,44 @@ export function shiftType(dateISO: string): ExportedShift["type"] {
  */
 export function buildShiftReport(input: PayrollInput, range: DateRange, now: Date, timeZone: string): ShiftReport {
   const included = partitionConflicts(computeShiftsInRange(input, range.from, range.to, timeZone)).includedShifts;
-  const currency = resolveJobCurrencyAggregate(included, input.jobs, input.settings?.currency ?? "kr", now, timeZone).primary.currency;
+  const fallback = input.settings?.currency ?? "kr";
+  const currency = resolveJobCurrencyAggregate(included, input.jobs, fallback, now, timeZone).primary.currency;
+  const currencies = currencyOfEach(included, input.jobs, fallback);
   const jobNames = new Map<string, string>();
   for (const job of input.jobs) if (!jobNames.has(job.id)) jobNames.set(job.id, job.name);
 
   return {
     generatedAt: now,
     currency,
-    shifts: included.map(({ shift, computed }) => ({
-      id: shift.id,
-      date: shift.shift_date,
-      startTime: shift.start_time,
-      endTime: shift.end_time,
-      type: shiftType(shift.shift_date),
-      jobName: (shift.job_id != null ? jobNames.get(shift.job_id) : undefined) ?? "",
-      hours: computed.paidHours,
-      baseWage: computed.basePay,
-      supplement: computed.supplementPay,
-      total: computed.gross,
-    })),
+    shifts: included.map((priced) => {
+      const { shift, computed } = priced;
+      return {
+        id: shift.id,
+        date: shift.shift_date,
+        startTime: shift.start_time,
+        endTime: shift.end_time,
+        type: shiftType(shift.shift_date),
+        jobName: (shift.job_id != null ? jobNames.get(shift.job_id) : undefined) ?? "",
+        hours: computed.paidHours,
+        baseWage: computed.basePay,
+        supplement: computed.supplementPay,
+        total: computed.gross,
+        currency: currencies.get(priced) ?? fallback,
+      };
+    }),
   };
+}
+
+/**
+ * Each shift's currency by the pay engine's rule: its job's, the default job's when it has no
+ * job, then the settings currency.
+ */
+function currencyOfEach(shifts: PricedShift[], jobs: PayrollInput["jobs"], fallback: string): Map<PricedShift, string> {
+  const found = new Map<PricedShift, string>();
+  for (const currency of new Set([...jobs.map((job) => job.currency ?? fallback), fallback])) {
+    for (const shift of shiftsInCurrency(shifts, currency, jobs, fallback)) found.set(shift, currency);
+  }
+  return found;
 }
 
 export type ReportTotals = { hours: number; base: number; supplement: number; total: number };
@@ -73,3 +95,17 @@ export const totalsOf = (shifts: ExportedShift[]): ReportTotals => ({
   supplement: sum(shifts, (s) => s.supplement),
   total: sum(shifts, (s) => s.total),
 });
+
+export type CurrencyTotals = ReportTotals & { currency: string };
+
+/**
+ * One total per currency that has shifts, the main currency first
+ * (ExportResponse.totalsByCurrency). Amounts in different currencies are never added together.
+ */
+export function totalsByCurrency(report: ShiftReport): CurrencyTotals[] {
+  const totals = [...new Set([report.currency, ...report.shifts.map((shift) => shift.currency)])].flatMap((currency) => {
+    const paid = report.shifts.filter((shift) => shift.currency === currency);
+    return paid.length === 0 ? [] : [{ currency, ...totalsOf(paid) }];
+  });
+  return totals.length > 0 ? totals : [{ currency: report.currency, ...totalsOf([]) }];
+}

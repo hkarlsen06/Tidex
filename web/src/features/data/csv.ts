@@ -1,14 +1,14 @@
 import { t } from "@/i18n";
 import { escapeCell } from "./cell";
 import { fixed, formatDay } from "./format";
-import { totalsOf, type ShiftReport } from "./report";
+import { type ShiftReport, totalsByCurrency } from "./report";
 
 /** The PDF's sum label without its colon. */
 const csvSumLabel = () => t("data.export.pdf.sumLabel").replaceAll(":", "");
 
 /**
- * generateCSV: UTF-8, `;` between cells, `\n` line ends, one row per shift in order, then the
- * totals row. Numbers use "." and two decimals whatever the locale.
+ * generateCSV: UTF-8, `;` between cells, `\n` line ends, one row per shift in order, then one
+ * totals row per currency. Numbers use "." and two decimals whatever the locale.
  */
 export function buildCsv(report: ShiftReport, locale: string): string {
   const headers = [
@@ -21,6 +21,8 @@ export function buildCsv(report: ShiftReport, locale: string): string {
     t("data.export.csv.basePay"),
     t("data.export.table.supplement"),
     t("data.export.table.total"),
+    // Last, so the columns before it keep their place for older spreadsheets.
+    t("settings.pay.global.currency"),
   ];
 
   const rows = report.shifts.map((shift) => [
@@ -33,10 +35,21 @@ export function buildCsv(report: ShiftReport, locale: string): string {
     fixed(shift.baseWage),
     fixed(shift.supplement),
     fixed(shift.total),
+    shift.currency,
   ]);
 
-  const totals = totalsOf(report.shifts);
-  const totalsRow = [csvSumLabel(), "", "", "", "", fixed(totals.hours), fixed(totals.base), fixed(totals.supplement), fixed(totals.total)];
+  const totalsRows = totalsByCurrency(report).map((totals) => [
+    csvSumLabel(),
+    "",
+    "",
+    "",
+    "",
+    fixed(totals.hours),
+    fixed(totals.base),
+    fixed(totals.supplement),
+    fixed(totals.total),
+    totals.currency,
+  ]);
 
-  return [headers, ...rows, totalsRow].map((row) => row.map(escapeCell).join(";")).join("\n") + "\n";
+  return [headers, ...rows, ...totalsRows].map((row) => row.map(escapeCell).join(";")).join("\n") + "\n";
 }

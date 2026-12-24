@@ -2,9 +2,9 @@ import type { jsPDF } from "jspdf";
 import { t } from "@/i18n";
 import { endTimeText } from "@/features/shifts/time";
 import { formatDay, formatNumber } from "./format";
-import { englishLabel, englishLocale, PDF_LABELS, type PdfLabel, printsIn } from "./pdfLanguage";
+import { englishLabel, englishLocale, englishOtherCurrency, OTHER_CURRENCY, PDF_LABELS, type PdfLabel, printsIn } from "./pdfLanguage";
 import { type DateRange, periodText } from "./period";
-import { type ExportedShift, type ShiftReport, totalsOf } from "./report";
+import { type ExportedShift, type ShiftReport, totalsByCurrency, totalsOf } from "./report";
 
 /** The TTF files as binary strings: Inter, subset to Latin, Greek and Cyrillic (fonts/subset.py). */
 export type PdfFonts = { regular: string; semibold: string; bold: string };
@@ -81,15 +81,21 @@ export async function buildPdf(input: PdfInput): Promise<Blob> {
   const doc = new PDF({ unit: "pt", format: "a4", orientation: "portrait", compress: true });
   const hasGlyph = registerFonts(doc, input.fonts);
   // A language the fonts can't print gets the report in English, with English dates and digits.
-  const ownLanguage = printsIn(hasGlyph, PDF_LABELS.map((key) => t(key)), input.locale);
+  const ownLanguage = printsIn(hasGlyph, [...PDF_LABELS.map((key) => t(key)), t(OTHER_CURRENCY, "")], input.locale);
   const locale = ownLanguage ? input.locale : englishLocale(input.locale);
   const label = ownLanguage ? (key: PdfLabel) => t(key) : englishLabel;
+  const otherCurrency = ownLanguage ? (amount: string) => t(OTHER_CURRENCY, amount) : englishOtherCurrency;
 
   const title = label("data.export.pdf.documentTitle");
   doc.setProperties({ title, author: userName || "Tidex", creator: "Tidex" });
 
   const text = (value: string, rect: Rect, style: Style) => draw(doc, value, rect, style);
-  const totals = totalsOf(shifts);
+  // Pay is never added across currencies. The figures at the top are the main currency's, and the
+  // table ends with one sum row per currency.
+  const byCurrency = totalsByCurrency(report);
+  const mixed = byCurrency.length > 1;
+  const totals = byCurrency.find((entry) => entry.currency === currency) ?? { currency, ...totalsOf([]) };
+  const hours = totalsOf(shifts).hours;
   const money = (value: number) => `${formatNumber(value, 0, locale)} ${currency}`;
   const upper = (value: string) => value.toLocaleUpperCase(locale);
 
@@ -98,15 +104,16 @@ export async function buildPdf(input: PdfInput): Promise<Blob> {
     `${label("data.export.pdf.weekdays")} ${countOf(0)}`,
     `${label("data.export.pdf.saturdays")} ${countOf(1)}`,
     `${label("data.export.pdf.sundaysHolidays")} ${countOf(2)}`,
+    ...byCurrency.filter((entry) => entry !== totals).map((entry) => otherCurrency(`${formatNumber(entry.total, 0, locale)} ${entry.currency}`)),
   ].join("   ·   ");
 
-  // Month subtotals only help when the report spans more than one month.
+  // Month subtotals only help when the report spans more than one month, and would add currencies.
   const monthTotals = new Map<string, number[]>();
   for (const key of new Set(shifts.map((shift) => shift.date.slice(0, 7)))) {
     const month = totalsOf(shifts.filter((shift) => shift.date.startsWith(key)));
     monthTotals.set(key, [month.hours, month.base, month.supplement, month.total]);
   }
-  const showsMonthTotals = monthTotals.size > 1;
+  const showsMonthTotals = monthTotals.size > 1 && !mixed;
   const showsJob = new Set(shifts.map((shift) => shift.jobName).filter(Boolean)).size > 1;
 
   // Widths add up to the content width. Without a job column the time column takes the spare
@@ -202,7 +209,7 @@ export async function buildPdf(input: PdfInput): Promise<Blob> {
       { label: trimLabel(label("data.export.pdf.totalPay")), value: money(totals.total), width: 125 },
       { label: label("data.export.pdf.basePay"), value: money(totals.base), width: 125 },
       { label: label("data.export.pdf.supplements"), value: money(totals.supplement), width: 110 },
-      { label: label("stats.hours"), value: formatNumber(totals.hours, 2, locale), width: 85 },
+      { label: label("stats.hours"), value: formatNumber(hours, 2, locale), width: 85 },
       { label: label("stats.shifts"), value: String(shifts.length), width: 70 },
     ];
     let x = MARGIN;
@@ -287,7 +294,7 @@ export async function buildPdf(input: PdfInput): Promise<Blob> {
       formatNumber(shift.hours, 2, locale),
       formatNumber(shift.baseWage, 0, locale),
       shift.supplement === 0 ? "–" : formatNumber(shift.supplement, 0, locale),
-      formatNumber(shift.total, 0, locale),
+      formatNumber(shift.total, 0, locale) + (shift.currency === currency ? "" : ` ${shift.currency}`),
     ];
     values.forEach((value, offset) => {
       const column = offset + 1;
@@ -298,15 +305,22 @@ export async function buildPdf(input: PdfInput): Promise<Blob> {
     rowInMonth += 1;
   }
 
-  if (y + TOTALS_HEIGHT > BOTTOM_LIMIT) beginPage();
+  // The sum rows stay together on a page.
+  if (y + TOTALS_HEIGHT * byCurrency.length > BOTTOM_LIMIT) beginPage();
   y += 6;
   line(MARGIN, PAGE_WIDTH - MARGIN, y, TEXT, 1);
   y += 4;
   const totalRowHeight = TOTALS_HEIGHT - 10;
-  text(trimLabel(label("data.export.pdf.sumLabel")), { x: MARGIN + CELL_PADDING, y, w: 200, h: totalRowHeight }, S.total);
-  [formatNumber(totals.hours, 2, locale), formatNumber(totals.base, 0, locale), formatNumber(totals.supplement, 0, locale), formatNumber(totals.total, 0, locale)].forEach(
-    (value, offset) => text(value, cell(hoursColumn + offset, totalRowHeight), { ...S.total, align: "right" }),
-  );
+  for (const entry of byCurrency) {
+    text(trimLabel(label("data.export.pdf.sumLabel")), { x: MARGIN + CELL_PADDING, y, w: 200, h: totalRowHeight }, S.total);
+    [
+      formatNumber(entry.hours, 2, locale),
+      formatNumber(entry.base, 0, locale),
+      formatNumber(entry.supplement, 0, locale),
+      formatNumber(entry.total, 0, locale) + (mixed ? ` ${entry.currency}` : ""),
+    ].forEach((value, offset) => text(value, cell(hoursColumn + offset, totalRowHeight), { ...S.total, align: "right" }));
+    y += totalRowHeight;
+  }
 
   return doc.output("blob");
 }
