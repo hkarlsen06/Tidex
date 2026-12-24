@@ -116,6 +116,129 @@ internal final class SyncOfflineBehaviorTests: XCTestCase {
     XCTAssertEqual(state?.cursor(for: .userSettings), 20)
   }
 
+  // MARK: - Pulling only changed tables
+
+  internal func testSyncWithoutRemoteChangesPullsNothing() async {
+    let run = await runPull(revisions: { Self.revisions() })
+    XCTAssertEqual(run.requests, ["revisions"])
+    XCTAssertTrue(run.pulledTables.isEmpty)
+    XCTAssertNil(run.error)
+  }
+
+  internal func testSyncPullsOnlyTablesWithNewerRowsInTableOrder() async {
+    let run = await runPull(revisions: {
+      Self.revisions(changed: [.userSettings, .jobs, .events])
+    })
+    XCTAssertEqual(run.pulledTables, [.jobs, .events, .userSettings])
+    XCTAssertEqual(run.requests.count, 4)
+    XCTAssertNil(run.error)
+  }
+
+  internal func testSyncPullsEveryTableWhenAllChanged() async {
+    let run = await runPull(revisions: { Self.revisions(changed: SyncTable.allCases) })
+    XCTAssertEqual(run.pulledTables, SyncTable.allCases)
+    XCTAssertEqual(run.requests.count, 9)
+  }
+
+  internal func testTableMissingFromTheRevisionsIsPulled() async {
+    let run = await runPull(revisions: {
+      Self.revisions().filter { $0.key != SyncTable.events.tableName }
+    })
+    XCTAssertEqual(run.pulledTables, [.events])
+  }
+
+  internal func testSyncsTheCheckCannotHelpPullWithoutIt() async {
+    let first = await runPull(cursor: 0, revisions: { Self.revisions() })
+    XCTAssertEqual(first.pulledTables, SyncTable.allCases, "First sync")
+    XCTAssertFalse(first.requests.contains("revisions"), "First sync")
+
+    let single = await runPull(tables: [.jobs], revisions: { Self.revisions() })
+    XCTAssertEqual(single.requests, ["jobs"], "Single table")
+
+    let watched = await runPull(
+      tables: [.jobs, .events], skipsUnchanged: false, revisions: { Self.revisions() })
+    XCTAssertEqual(watched.pulledTables, [.jobs, .events], "Tables the watcher found changed")
+    XCTAssertFalse(watched.requests.contains("revisions"), "Tables the watcher found changed")
+  }
+
+  internal func testServerErrorOnTheRevisionCheckPullsEveryTable() async {
+    let run = await runPull(revisions: {
+      throw ConvexAPI.Failure.server(code: nil, message: "Server error")
+    })
+    XCTAssertEqual(run.pulledTables, SyncTable.allCases)
+    XCTAssertNil(run.error, "The pulls succeeded, so the sync did too")
+  }
+
+  /// The recorded error is what makes the sync skip its push phase.
+  internal func testOfflineOrCancelledRevisionCheckSendsNoPulls() async {
+    for code in [URLError.Code.notConnectedToInternet, .cancelled] {
+      let run = await runPull(revisions: { throw URLError(code) })
+      XCTAssertEqual(run.requests, ["revisions"])
+      XCTAssertEqual((run.error as? URLError)?.code, code)
+    }
+  }
+
+  private struct PullRun {
+    let pulledTables: [SyncTable]
+    let requests: [String]
+    let error: Error?
+  }
+
+  /// Runs the pull phase against a fake server whose pages are empty, so no local store is used.
+  private func runPull(
+    tables: [SyncTable] = SyncTable.allCases,
+    cursor: Int64 = 10,
+    skipsUnchanged: Bool = true,
+    revisions: @escaping @Sendable () async throws -> [String: Double]
+  ) async -> PullRun {
+    let requests = EventOrder()
+    let phase = SyncCoordinator.PullPhase()
+    await SyncCoordinator().pullAllTables(
+      into: phase,
+      tables: tables,
+      userId: userId,
+      startCursors: Dictionary(uniqueKeysWithValues: tables.map { ($0, cursor) }),
+      skipsUnchanged: skipsUnchanged,
+      fetchRevisions: {
+        await requests.record("revisions")
+        return try await revisions()
+      },
+      fetchPage: { table, after, _ in
+        await requests.record(table.tableName)
+        return Self.emptyPage(table, cursor: after)
+      })
+    let outcome = await phase.snapshot(timedOut: false)
+    return PullRun(
+      pulledTables: outcome.tableResults.map(\.table),
+      requests: await requests.events,
+      error: outcome.error)
+  }
+
+  /// A `sync:revisions` reply for a phone whose cursors are all at 10.
+  private nonisolated static func revisions(changed: [SyncTable] = []) -> [String: Double] {
+    Dictionary(
+      uniqueKeysWithValues: SyncTable.allCases.map {
+        ($0.tableName, changed.contains($0) ? 11 : 10)
+      })
+  }
+
+  private nonisolated static func emptyPage(_ table: SyncTable, cursor: Int64)
+    -> SyncDownloadedPage
+  {
+    switch table {
+    case .jobs: .jobs(SyncPullPage(rows: [], cursor: cursor, done: true))
+    case .userShifts: .userShifts(SyncPullPage(rows: [], cursor: cursor, done: true))
+    case .events: .events(SyncPullPage(rows: [], cursor: cursor, done: true))
+    case .recurringShifts: .recurringShifts(SyncPullPage(rows: [], cursor: cursor, done: true))
+    case .wageSnapshots: .wageSnapshots(SyncPullPage(rows: [], cursor: cursor, done: true))
+    case .payrollAdjustments:
+      .payrollAdjustments(SyncPullPage(rows: [], cursor: cursor, done: true))
+    case .userSettings: .userSettings(SyncPullPage(rows: [], cursor: cursor, done: true))
+    case .notificationPreferences:
+      .notificationPreferences(SyncPullPage(rows: [], cursor: cursor, done: true))
+    }
+  }
+
   private let userId: String = "user-1"
 
   private func makeContainer() throws -> ModelContainer {

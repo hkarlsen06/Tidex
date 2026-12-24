@@ -390,7 +390,7 @@ final class SyncCoordinator: Sendable {
   }
 
   /// Keeps completed pull results available when the timeout cancels the remaining tables.
-  private actor PullPhase {
+  actor PullPhase {
     private var tableResults: [TablePullResult] = []
     private var error: Error?
 
@@ -471,21 +471,58 @@ final class SyncCoordinator: Sendable {
     error is CancellationError || (error as? URLError)?.code == .cancelled
   }
 
-  /// Pulls every table and records failures in `phase` instead of throwing. A network error or
+  /// Leaves out the tables without newer rows on the server, at the cost of one `sync:revisions`
+  /// request. A single table or a first sync gains nothing from it, so those skip the request.
+  /// When the server answers with an error every table is kept. Throws a network error or
+  /// cancellation, since the pulls would fail too.
+  private static func changedRequests(
+    in requests: [(table: SyncTable, cursor: Int64)],
+    skipsUnchanged: Bool,
+    fetchRevisions: @Sendable () async throws -> [String: Double]
+  ) async throws -> [(table: SyncTable, cursor: Int64)] {
+    guard skipsUnchanged, requests.count > 1, requests.contains(where: { $0.cursor > 0 })
+    else { return requests }
+    do {
+      let revisions = try await fetchRevisions()
+      return requests.filter { $0.table.hasChanges(in: revisions, after: $0.cursor) }
+    } catch {
+      syncCoordinatorLogger.error("Revision check failed: \(error.localizedDescription)")
+      if isCancellation(error) { throw error }
+      if await isNetworkError(error) { throw error }
+      return requests
+    }
+  }
+
+  /// Pulls the tables and records failures in `phase` instead of throwing. A network error or
   /// cancellation stops the phase, since the remaining requests would fail too.
-  private func pullAllTables(
+  ///
+  /// `skipsUnchanged` is false when the caller already knows that every table changed.
+  /// Tests replace `fetchRevisions` and `fetchPage`, which downloads each table's first page.
+  func pullAllTables(
     into phase: PullPhase,
     tables: [SyncTable],
     userId: String,
-    startCursors: [SyncTable: Int64]
+    startCursors: [SyncTable: Int64],
+    skipsUnchanged: Bool,
+    fetchRevisions: @Sendable () async throws -> [String: Double] = SyncConvex.revisions,
+    fetchPage: @escaping @Sendable (SyncTable, Int64, Int) async throws -> SyncDownloadedPage =
+      SyncDownloadedPage.fetch
   ) async {
-    let requests = tables.compactMap { table in
+    let candidates = tables.compactMap { table in
       startCursors[table].map { (table: table, cursor: $0) }
+    }
+    let requests: [(table: SyncTable, cursor: Int64)]
+    do {
+      requests = try await Self.changedRequests(
+        in: candidates, skipsUnchanged: skipsUnchanged, fetchRevisions: fetchRevisions)
+    } catch {
+      await phase.record(error)
+      return
     }
     for offset in stride(from: 0, to: requests.count, by: 2) {
       if Task.isCancelled { return }
       let pair = Array(requests[offset..<min(offset + 2, requests.count)])
-      let finished = await SyncDownloadedPage.consumePair(pair, limit: pageSize) {
+      let finished = await SyncDownloadedPage.consumePair(pair, limit: pageSize, fetch: fetchPage) {
         table, start, download in
         if Task.isCancelled { return false }
         do {
@@ -561,13 +598,15 @@ final class SyncCoordinator: Sendable {
         state.markSyncStarted(at: startTime)
       }
 
-      // Phase 1: Pull all tables (get latest server state).
+      // Phase 1: Pull the tables that changed (get latest server state).
       // A failed pull does not skip the push phase, so local edits still reach the server.
       // Push handles a stale revision by rebasing onto the server row the conflict reply returns.
       let pullPhase = PullPhase()
       let pullFinished: Void? = await Self.withTimeout(nanoseconds: Self.pullTimeout) {
         await self.pullAllTables(
-          into: pullPhase, tables: tables, userId: userId, startCursors: startCursors)
+          into: pullPhase, tables: tables, userId: userId, startCursors: startCursors,
+          // `SyncRevisionWatcher` already compared the revisions.
+          skipsUnchanged: reason != .remoteChange)
       }
       try Task.checkCancellation()
       if pullFinished == nil {

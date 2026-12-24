@@ -73,7 +73,7 @@ final class SyncRevisionWatcher {
     Task {
       let state = try? await storeActor.syncStateCopy(userId: userId)
       let changed = SyncTable.allCases.filter { table in
-        Int64(revisions[table.tableName] ?? 0) > (state?.cursor(for: table) ?? 0)
+        table.hasChanges(in: revisions, after: state?.cursor(for: table) ?? 0)
       }
       guard !changed.isEmpty, self.userId == userId else { return }
       await SyncCoordinator.shared.sync(reason: .remoteChange, userId: userId, tables: changed)

@@ -42,6 +42,13 @@ extension SyncTable {
     case .notificationPreferences: "notificationPreferences"
     }
   }
+
+  /// Whether the server has rows newer than `cursor`, given the reply of `sync:revisions`.
+  /// A table missing from the reply counts as changed, so it still gets pulled.
+  func hasChanges(in revisions: [String: Double], after cursor: Int64) -> Bool {
+    guard let newest = revisions[tableName] else { return true }
+    return newest > Double(cursor)
+  }
 }
 
 /// The sync contract of `backend/convex/sync.ts` and `backend/convex/lib/syncWrite.ts`.
@@ -135,6 +142,11 @@ internal enum SyncConvex {
   ) async throws -> SyncPullPage<Row> {
     try await ConvexAPI.app.query(
       "sync:pull", PullArgs(table: table.rawValue, after: after, limit: limit))
+  }
+
+  /// The newest revision of each synced table for the signed-in user, keyed by table name.
+  static func revisions() async throws -> [String: Double] {
+    try await ConvexAPI.app.query("sync:revisions")
   }
 
   /// Every row of a table for the signed-in user, deleted rows included. Pages until the server
