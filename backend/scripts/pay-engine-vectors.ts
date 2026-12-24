@@ -1319,9 +1319,10 @@ function retailHolidayScenario(): Scenario {
 }
 
 /**
- * Overtime counts hours per local day. On these days the clocks skip midnight, so the day starts
- * at 01:00, or repeat it, so the day has two. The app's calendar must start each day where this
- * engine's does. Oslo is here as the ordinary case.
+ * Overtime counts hours per local day and ISO week. On these days the clocks skip midnight, so the
+ * day starts at 01:00, or repeat it, so the day has two. The Greenland days are in the week after
+ * its spring change, where Foundation has no week for the day's last hour. The app's calendar must
+ * start each day and week where this engine's does. Oslo is here as the ordinary case.
  */
 const CALENDAR_DAYS: [timeZone: string, date: string][] = [
   ["Europe/Oslo", "2026-03-29"],
@@ -1337,7 +1338,12 @@ const CALENDAR_DAYS: [timeZone: string, date: string][] = [
   ["America/Havana", "2027-11-07"],
   ["Atlantic/Azores", "2026-10-24"],
   ["Atlantic/Azores", "2026-10-25"],
+  ["America/Nuuk", "2026-03-29"],
+  ["America/Nuuk", "2026-04-04"],
+  ["America/Scoresbysund", "2026-03-30"],
 ];
+
+const HALF_AN_HOUR_BEFORE_NEXT_DAY = 23.5 * 3600;
 
 function calendarVectors() {
   return CALENDAR_DAYS.map(([timeZone, date]) => {
@@ -1349,6 +1355,9 @@ function calendarVectors() {
       date,
       dayStart: instantDate(dayStart).toISOString(),
       nextDayStart: instantDate(calendar.addDays(dayStart, 1)).toISOString(),
+      weekStart: instantDate(calendar.isoWeekStart(dayStart)).toISOString(),
+      /** The week's start as seen from 23:30 on an ordinary day. */
+      lateWeekStart: instantDate(calendar.isoWeekStart(dayStart + HALF_AN_HOUR_BEFORE_NEXT_DAY)).toISOString(),
     };
   });
 }

@@ -34,10 +34,10 @@ final class PayEngineVectorTests: XCTestCase {
     XCTAssertEqual(PayLimits.dailyOvertimeHours, limits.dailyOvertimeHours)
   }
 
-  /// Overtime counts hours per local day. The rows are days whose midnight the clocks skip or
-  /// repeat, in zones a test can't move the pay code to, so this checks the calendar the pay
-  /// code counts on.
-  func testLocalDaysStartWhereTheSharedEngineStartsThem() throws {
+  /// Overtime counts hours per local day and ISO week. The rows are days whose midnight the
+  /// clocks skip or repeat, and Greenland's week after its spring change, in zones a test can't
+  /// move the pay code to. So this checks the calendar the pay code counts on.
+  func testLocalDaysAndWeeksStartWhereTheSharedEngineStartsThem() throws {
     let instants = ISO8601DateFormatter()
     instants.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
     for row in try loadVectors().calendar {
@@ -54,6 +54,12 @@ final class PayEngineVectorTests: XCTestCase {
       XCTAssertEqual(calendar.dayStart(for: date), instants.date(from: row.dayStart), label)
       XCTAssertEqual(
         calendar.dayStart(for: date, addingDays: 1), instants.date(from: row.nextDayStart), label)
+      let dayStart = calendar.dayStart(for: date)
+      XCTAssertEqual(
+        calendar.isoWeekStart(for: dayStart), instants.date(from: row.weekStart), label)
+      XCTAssertEqual(
+        calendar.isoWeekStart(for: dayStart.addingTimeInterval(23.5 * 3600)),
+        instants.date(from: row.lateWeekStart), label)
     }
   }
 

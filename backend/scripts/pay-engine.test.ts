@@ -339,6 +339,23 @@ describe("clock and calendar", () => {
     expect(shifts.get("monday")!.computed.gross).toBe(2925);
   });
 
+  // Greenland's clocks went forward on Saturday 28 March 2026. In the week after, Foundation has
+  // no week for 23:00-24:00, and the app used to start a week of its own there. Sunday's hour is
+  // the old week's first, Monday's first hour the new week's, and the rest is overtime.
+  test("Sunday's last hour in Greenland belongs to the week that ends at midnight", () => {
+    const shifts = priced(
+      input({
+        snapshots: [snapshot("pay", "work", { hourly_wage: 150, overtime: { ...overtime, weeklyThresholdHours: 1 } })],
+        shifts: [shift("sunday-night", "work", "2026-03-29", "23:00", "05:30")],
+      }),
+      2026,
+      3,
+      "America/Nuuk",
+    );
+    expect(shifts.get("sunday-night")!.computed.overtimeMinutes).toBe(270);
+    expect(shifts.get("sunday-night")!.computed.gross).toBe(1312.5);
+  });
+
   test("a shift is earned once it has ended in the user's zone", () => {
     const payroll = input({
       snapshots: [snapshot("pay", "work")],

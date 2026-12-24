@@ -968,8 +968,7 @@ enum SharingComputeCore {
   }
 
   private static func isoWeekStart(for date: Date) -> Date {
-    sharingISOCalendar.dateInterval(of: .weekOfYear, for: date)?.start
-      ?? sharingCalendar.startOfDay(for: date)
+    dayCalendar.isoWeekStart(for: date)
   }
 
   private static func expandedISOWeekRange(startDate: String, endDate: String) -> (
@@ -980,10 +979,8 @@ enum SharingComputeCore {
     }
     let expandedStart = isoWeekStart(for: start)
     let endWeekStart = isoWeekStart(for: end)
-    let expandedEnd = sharingISOCalendar.date(byAdding: .day, value: 6, to: endWeekStart) ?? end
-    let carryInStart =
-      sharingISOCalendar.date(byAdding: .day, value: -1, to: expandedStart)
-      ?? expandedStart
+    let expandedEnd = dayCalendar.dayStart(for: endWeekStart, addingDays: 6)
+    let carryInStart = dayCalendar.dayStart(for: expandedStart, addingDays: -1)
     return (isoDateString(carryInStart), isoDateString(expandedEnd))
   }
 
@@ -1035,12 +1032,6 @@ enum SharingComputeCore {
 
   private static let sharingCalendar: Calendar = {
     var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = .current
-    return calendar
-  }()
-
-  private static let sharingISOCalendar: Calendar = {
-    var calendar = Calendar(identifier: .iso8601)
     calendar.timeZone = .current
     return calendar
   }()
@@ -1585,7 +1576,7 @@ extension SharingComputeCore {
   }
 }
 
-/// Where local days start for overtime, as `zonedCalendar` in
+/// Where local days and ISO weeks start for overtime, as `zonedCalendar` in
 /// backend/convex/lib/shared/payroll/dates.ts gives them. A day starts at its first instant, also
 /// where the clocks skip midnight (Cairo, Santiago) or repeat it (Havana, the Azores).
 struct PayrollDayCalendar {
@@ -1609,5 +1600,12 @@ struct PayrollDayCalendar {
     let start = calendar.startOfDay(for: date)
     guard let moved = calendar.date(byAdding: .day, value: days, to: start) else { return start }
     return calendar.startOfDay(for: moved)
+  }
+
+  /// Monday's first instant in `date`'s ISO week. `Calendar.dateInterval(of: .weekOfYear, for:)`
+  /// returns nil from 23:00 to midnight in the week after Greenland's spring clock change.
+  func isoWeekStart(for date: Date) -> Date {
+    let daysFromMonday = (calendar.component(.weekday, from: date) + 5) % 7
+    return dayStart(for: date, addingDays: -daysFromMonday)
   }
 }
