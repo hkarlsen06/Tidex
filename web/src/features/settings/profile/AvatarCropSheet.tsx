@@ -9,11 +9,13 @@ import { type Crop, CROP_VIEW, clampCrop, drawCrop } from "./avatarImage";
 export function AvatarCropSheet({
   image,
   busy,
+  error,
   onCancel,
   onConfirm,
 }: {
   image: ImageBitmap | null;
   busy: boolean;
+  error: string | null;
   onCancel: () => void;
   onConfirm: (crop: Crop) => void;
 }) {
@@ -26,7 +28,7 @@ export function AvatarCropSheet({
       size="sm"
       hideClose
     >
-      {image && <CropEditor image={image} busy={busy} onCancel={onCancel} onConfirm={onConfirm} />}
+      {image && <CropEditor image={image} busy={busy} error={error} onCancel={onCancel} onConfirm={onConfirm} />}
     </Sheet>
   );
 }
@@ -34,11 +36,13 @@ export function AvatarCropSheet({
 function CropEditor({
   image,
   busy,
+  error,
   onCancel,
   onConfirm,
 }: {
   image: ImageBitmap;
   busy: boolean;
+  error: string | null;
   onCancel: () => void;
   onConfirm: (crop: Crop) => void;
 }) {
@@ -106,6 +110,11 @@ function CropEditor({
           className="flex-1"
         />
       </label>
+      {error && (
+        <p className="text-center text-footnote text-danger" role="alert">
+          {error}
+        </p>
+      )}
       <div className="flex w-full flex-col gap-2 pt-2">
         <Button block loading={busy} onClick={() => onConfirm(crop)}>
           {t("profile.imageCrop.confirm")}
