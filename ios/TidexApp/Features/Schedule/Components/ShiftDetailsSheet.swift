@@ -16,6 +16,9 @@ struct ShiftEditResult {
   let note: String?
   let noteWasEdited: Bool
   let supplements: OptionalEdit<CustomSupplementsData>
+  /// Breaks changed in the same edit. They go along when the edit turns an occurrence into a
+  /// shift of its own.
+  let breaks: OptionalEdit<CustomPauseWindows>
 
   init(
     shiftId: String,
@@ -27,7 +30,8 @@ struct ShiftEditResult {
     originalDate: String,
     note: String? = nil,
     noteWasEdited: Bool = false,
-    supplements: OptionalEdit<CustomSupplementsData> = .unchanged
+    supplements: OptionalEdit<CustomSupplementsData> = .unchanged,
+    breaks: OptionalEdit<CustomPauseWindows> = .unchanged
   ) {
     self.shiftId = shiftId
     self.shiftDate = shiftDate
@@ -39,6 +43,7 @@ struct ShiftEditResult {
     self.note = note
     self.noteWasEdited = noteWasEdited
     self.supplements = supplements
+    self.breaks = breaks
   }
 
   /// The breaks and supplements for the shift that replaces an occurrence of `pattern`. What was
@@ -47,7 +52,7 @@ struct ShiftEditResult {
     breaks: CustomPauseWindows?, supplements: CustomSupplementsData?
   ) {
     (
-      pattern?.date_specific_pause_windows?[originalDate],
+      breaks.applied(to: pattern?.date_specific_pause_windows?[originalDate]),
       supplements.applied(to: pattern?.date_specific_supplements?[originalDate])
     )
   }
@@ -157,6 +162,8 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
   /// Supplements chosen in edit mode, saved when the user taps Save. Nil goes back to the job's
   /// standard supplements, and an empty rule list means none.
   @State private var supplementsEdit = OptionalEdit<CustomSupplementsData>.unchanged
+  /// Breaks changed in edit mode, saved with the other edits when the user taps Save.
+  @State private var breaksEdit = OptionalEdit<CustomPauseWindows>.unchanged
 
   /// Edited note text
   @State private var editedNote = ""
@@ -580,9 +587,14 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     }
     .sheet(isPresented: $showingPauseEditor) {
       CustomPauseWindowsEditorSheet(
-        shift: shift,
+        shift: supplementsEditorShift,
         onSave: { customPauseWindows in
           showingPauseEditor = false
+          if isEditing {
+            // Saving the breaks here closed the sheet and dropped the other edits on it.
+            breaksEdit = .changed(customPauseWindows)
+            return
+          }
           guard let target = pauseEditTarget() else {
             return
           }
@@ -833,6 +845,7 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
   /// Initialize edit state from the shift data
   private func initializeEditState() {
     supplementsEdit = .unchanged
+    breaksEdit = .unchanged
 
     // Parse shift date
     if let date = Date.fromISODateString(shift.shiftDate) {
@@ -873,7 +886,7 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
       shift_date: editedDate.toISODateString(),
       start_time: start.toHourMinuteString(),
       end_time: ShiftTimeFieldFormat.storedEndTime(from: end, start: start),
-      note: row.note, custom_pause_windows: row.custom_pause_windows,
+      note: row.note, custom_pause_windows: breaksEdit.applied(to: row.custom_pause_windows),
       custom_supplements: supplements, created_at: row.created_at, updated_at: row.updated_at,
       recurring_id: row.recurring_id, recurring_anchor_weekday: row.recurring_anchor_weekday)
     return ShiftWithComputations(
@@ -892,7 +905,8 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
     let saved = ShiftSchedule(shift.shift)
 
     return newDate != saved.shiftDate || newStartTime != saved.startTime
-      || newEndTime != saved.endTime || supplementsEdit.isChanged || noteWasEdited
+      || newEndTime != saved.endTime || supplementsEdit.isChanged || breaksEdit.isChanged
+      || noteWasEdited
   }
 
   private var trimmedEditedNote: String? {
@@ -962,12 +976,26 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
       return
     }
 
-    let isNoteOnlySave =
+    let keepsTimesAndSupplements: Bool =
       newDate == saved.shiftDate
       && newStartTime == saved.startTime
       && newEndTime == saved.endTime
       && !supplementsEdit.isChanged
-      && noteWasEdited
+    let isNoteOnlySave = keepsTimesAndSupplements && !breaksEdit.isChanged && noteWasEdited
+
+    // Breaks alone save as they do outside edit mode.
+    if case .changed(let breaks) = breaksEdit, keepsTimesAndSupplements, !noteWasEdited {
+      isSaving = false
+      if let target = pauseEditTarget() {
+        onUpdatePause?(ShiftPauseEditResult(target: target, customPauseWindows: breaks))
+      }
+      dismiss()
+      return
+    }
+    // An occurrence with new times, a new date or new supplements becomes a shift of its own
+    // and takes the breaks along. Any other shift stays where it is and gets them after the save.
+    let breaksToSaveAfter: OptionalEdit<CustomPauseWindows> =
+      isVirtualShift && !(keepsTimesAndSupplements && noteWasEdited) ? .unchanged : breaksEdit
 
     // Create the edit result with all necessary information
     let editResult = ShiftEditResult(
@@ -980,12 +1008,16 @@ struct ShiftDetailsSheet: View {  // swiftlint:disable:this explicit_acl explici
       originalDate: shift.shiftDate,
       note: noteWasEdited ? trimmedEditedNote : nil,
       noteWasEdited: noteWasEdited,
-      supplements: supplementsEdit
+      supplements: supplementsEdit,
+      breaks: breaksEdit
     )
 
     Task {
       do {
         try await onUpdate(editResult)
+        if case .changed(let breaks) = breaksToSaveAfter, let target = pauseEditTarget() {
+          onUpdatePause?(ShiftPauseEditResult(target: target, customPauseWindows: breaks))
+        }
 
         if isNoteOnlySave {
           optimisticNoteOverride = trimmedEditedNote

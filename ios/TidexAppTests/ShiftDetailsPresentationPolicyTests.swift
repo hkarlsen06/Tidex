@@ -38,6 +38,27 @@ internal final class ShiftDetailsPresentationPolicyTests: XCTestCase {
     XCTAssertNil(rules(on: "2027-01-19").breaks)
   }
 
+  internal func testABreakChangedWithTheTimesGoesAlongToTheNewShift() {
+    let ownBreak = CustomPauseWindows(windows: [PauseWindow(start: "12:00", end: "13:00")])
+    let newBreak = CustomPauseWindows(windows: [PauseWindow(start: "14:00", end: "14:30")])
+    let pattern = RecurringShiftRow(
+      id: "pattern", user_id: "user-1", job_id: "job-1", start_time: "10:00", end_time: "15:00",
+      repeat_interval_weeks: 0, selected_days: ["2": "2027-01-05"], end_condition: nil,
+      exclusions: nil, date_specific_pause_windows: ["2027-01-12": ownBreak],
+      date_specific_supplements: nil)
+    func breaks(_ edit: OptionalEdit<CustomPauseWindows>) -> CustomPauseWindows? {
+      ShiftEditResult(
+        shiftId: "virtual", shiftDate: "2027-01-12", startTime: "10:00", endTime: "16:00",
+        isVirtualShiftConversion: true, recurringId: pattern.id, originalDate: "2027-01-12",
+        breaks: edit
+      ).replacementRules(from: pattern).breaks
+    }
+
+    XCTAssertEqual(breaks(.changed(newBreak)), newBreak)
+    XCTAssertNil(breaks(.changed(nil)), "Removing the break in the same edit removes it")
+    XCTAssertEqual(breaks(.unchanged), ownBreak)
+  }
+
   private func makeSharedUser(showEarnings: Bool = true) -> SharedUser {
     SharedUser(
       id: "11111111-2222-4333-8444-555555555555",
