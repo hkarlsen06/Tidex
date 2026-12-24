@@ -203,6 +203,7 @@ export const saveEvent = {
     description:
       "Creates a private calendar event (omit id) or updates an existing event (pass id from get_schedule). " +
       "Events with start and end are timed on one day; without them they are all-day and may span to end_date. " +
+      "To move a timed event, pass both start and end: a new start alone keeps the old end, so the event's length changes. " +
       "Reminders are local phone notifications scheduled the next time the app syncs.",
     inputSchema: { type: "object", properties: eventProperties, additionalProperties: false },
     annotations: { title: "Create or update event", ...overwrites },
