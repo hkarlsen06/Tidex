@@ -141,7 +141,8 @@ export const addShifts = {
     title: "Add shifts",
     description:
       "Adds 1 to 50 one-off shifts in one call. Omit job to use the default job, or pass a job ID or name. " +
-      "If a shift with the same job, date and times already exists, it is returned without creating a duplicate.",
+      "If a shift with the same job, date and times already exists, it is returned without creating a duplicate. " +
+      "Each shift comes back with the hours and pay get_schedule shows for it.",
     inputSchema: {
       type: "object",
       properties: {

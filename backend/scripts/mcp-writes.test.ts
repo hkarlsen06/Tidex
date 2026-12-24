@@ -117,6 +117,29 @@ describe("set_pay on a job with dated pay changes", () => {
   });
 });
 
+describe("add_shifts", () => {
+  test("returns each shift with the hours and pay get_schedule shows for it", async () => {
+    const t = await account();
+    const added = await t.mutation(internal.mcpShifts.addShifts, {
+      user_id: USER,
+      shifts: [
+        { date: "2026-11-10", start: "08:00", end: "16:00", note: "Open up" },
+        { date: "2026-11-12", start: "22:00", end: "06:00" },
+      ],
+    });
+    expect(added.added).toBe(2);
+    expect(added.shifts[0]).toMatchObject({ date: "2026-11-10", note: "Open up", paid_hours: 8, gross_pay: 1600, net_pay: 1120 });
+
+    const week = await t.query(internal.mcpShifts.getSchedule, { user_id: USER, from: "2026-11-09", to: "2026-11-15", include_events: false });
+    expect(added.shifts).toEqual(week.shifts);
+
+    // A repeated call adds nothing and still reports the pay.
+    const again = await t.mutation(internal.mcpShifts.addShifts, { user_id: USER, shifts: [{ date: "2026-11-10", start: "08:00", end: "16:00" }] });
+    expect(again).toMatchObject({ added: 0, already_existed: 1 });
+    expect(again.shifts).toEqual([week.shifts[0]!]);
+  });
+});
+
 describe("today in set_pay and save_job", () => {
   test("the pay in effect follows the user's own date, not the UTC date", async () => {
     const t = await account();

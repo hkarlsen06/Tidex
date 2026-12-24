@@ -22,6 +22,7 @@ import { eventView } from "./lib/mcp/plans";
 import { planOccurrence, type Series, seriesDates, storedEndCondition } from "./lib/mcp/recurring";
 import { type McpTool, tool } from "./lib/mcp/registry";
 import {
+  addDays,
   clockTime,
   endsNextDay,
   movedTimes,
@@ -123,6 +124,61 @@ const asSeries = (r: Doc<"recurring_shifts">): Series => ({
 const recurringNotesOf = (r: Doc<"recurring_shifts">) =>
   (r.date_specific_notes as Record<string, string> | undefined) ?? {};
 
+/** The pay setup a schedule is priced with. It doesn't depend on the dates asked for. */
+async function payInputsOf(ctx: QueryCtx, userId: string) {
+  const [timeZone, jobs, settings, rawSnapshots, rawRecurring] = await Promise.all([
+    scheduleTimeZone(ctx, userId),
+    jobsOf(ctx, userId),
+    userSettingsOf(ctx, userId),
+    ctx.db.query("wage_snapshots").withIndex("by_user_revision", (q) => q.eq("user_id", userId)).collect(),
+    ctx.db.query("recurring_shifts").withIndex("by_user_revision", (q) => q.eq("user_id", userId)).collect(),
+  ]);
+  return { timeZone, jobs, settings, snapshots: live(rawSnapshots).map(asSnapshot), recurring: live(rawRecurring) };
+}
+
+/**
+ * The shifts from `from` to `to` with hours and pay, as get_schedule prints them. add_shifts
+ * prices what it added through this too, so the two tools can't give different figures.
+ */
+async function pricedShifts(
+  ctx: QueryCtx,
+  userId: string,
+  inputs: Awaited<ReturnType<typeof payInputsOf>>,
+  range: { from: string; to: string },
+) {
+  const liveShifts = live(
+    await ctx.db
+      .query("user_shifts")
+      .withIndex("by_user_shift_date", (q) =>
+        q.eq("user_id", userId).gte("shift_date", overtimeWeekStart(range.from)).lte("shift_date", range.to),
+      )
+      .collect(),
+  );
+
+  const oneOffNotes = new Map<string, string>();
+  for (const s of liveShifts) {
+    if (s.note) oneOffNotes.set(s.id, s.note);
+  }
+  const recurringNotes = new Map<string, Record<string, string>>();
+  for (const r of inputs.recurring) {
+    const notes = recurringNotesOf(r);
+    if (Object.keys(notes).length > 0) recurringNotes.set(r.id, notes);
+  }
+
+  const computed = computeShiftsWithPay({
+    from: range.from,
+    to: range.to,
+    regular: liveShifts.map(asRegularShift),
+    recurring: inputs.recurring.map(asRecurringShift),
+    jobs: inputs.jobs,
+    snapshotFor: (shift) => applicableWageSnapshot(shift, inputs.snapshots),
+    fallbackPayrollDay: inputs.settings?.payroll_day,
+    fallbackHalfTaxMonth: inputs.settings?.half_tax_month,
+    timeZone: inputs.timeZone,
+  });
+  return { computed: computed.shifts, out: (shift: ComputedShiftPay) => scheduleShiftOut(shift, oneOffNotes, recurringNotes) };
+}
+
 // ---------- Reads ----------
 
 export const getSchedule = internalQuery({
@@ -135,53 +191,14 @@ export const getSchedule = internalQuery({
     include_events: v.boolean(),
   },
   handler: async (ctx, args) => {
-    const timeZone = await scheduleTimeZone(ctx, args.user_id);
+    const inputs = await payInputsOf(ctx, args.user_id);
+    const { timeZone, jobs } = inputs;
     const { today } = localNowInTimeZone(timeZone);
     const range = checked(() => resolveDateQuery({ month: args.month, from: args.from, to: args.to }, today, "two_weeks"));
 
-    const [jobs, settings, rawSnapshots, rawShifts, rawRecurring] = await Promise.all([
-      jobsOf(ctx, args.user_id),
-      userSettingsOf(ctx, args.user_id),
-      ctx.db.query("wage_snapshots").withIndex("by_user_revision", (q) => q.eq("user_id", args.user_id)).collect(),
-      ctx.db
-        .query("user_shifts")
-        .withIndex("by_user_shift_date", (q) =>
-          q.eq("user_id", args.user_id).gte("shift_date", overtimeWeekStart(range.from)).lte("shift_date", range.to),
-        )
-        .collect(),
-      ctx.db.query("recurring_shifts").withIndex("by_user_revision", (q) => q.eq("user_id", args.user_id)).collect(),
-    ]);
-
     const filterJobId = args.job !== undefined ? matchJob(jobs, args.job, { includeArchived: true }).id : undefined;
-    const snapshots = live(rawSnapshots).map(asSnapshot);
-    const liveShifts = live(rawShifts);
-    const liveRecurring = live(rawRecurring);
-
-    const oneOffNotes = new Map<string, string>();
-    for (const s of liveShifts) {
-      if (s.note) oneOffNotes.set(s.id, s.note);
-    }
-    const recurringNotes = new Map<string, Record<string, string>>();
-    for (const r of liveRecurring) {
-      const notes = recurringNotesOf(r);
-      if (Object.keys(notes).length > 0) recurringNotes.set(r.id, notes);
-    }
-
-    const computed = computeShiftsWithPay({
-      from: range.from,
-      to: range.to,
-      regular: liveShifts.map(asRegularShift),
-      recurring: liveRecurring.map(asRecurringShift),
-      jobs,
-      snapshotFor: (shift) => applicableWageSnapshot(shift, snapshots),
-      fallbackPayrollDay: settings?.payroll_day,
-      fallbackHalfTaxMonth: settings?.half_tax_month,
-      timeZone,
-    });
-
-    const visibleShifts = filterJobId
-      ? computed.shifts.filter((s) => s.job_id === filterJobId)
-      : computed.shifts;
+    const { computed, out } = await pricedShifts(ctx, args.user_id, inputs, range);
+    const visibleShifts = filterJobId ? computed.filter((s) => s.job_id === filterJobId) : computed;
     const unpaidCount = visibleShifts.filter((s) => !s.pay_set_up).length;
 
     let events: ReturnType<typeof eventView>[] | undefined;
@@ -201,7 +218,7 @@ export const getSchedule = internalQuery({
       today,
       time_zone: timeZone,
       summary: summarizeShiftsByCurrency(visibleShifts),
-      shifts: visibleShifts.map((s) => scheduleShiftOut(s, oneOffNotes, recurringNotes)),
+      shifts: visibleShifts.map(out),
       ...(events !== undefined ? { events } : {}),
       ...(unpaidCount > 0 ? { shifts_without_pay_setup: unpaidCount } : {}),
     };
@@ -327,7 +344,6 @@ export const addShifts = internalMutation({
   },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx, args.user_id);
-    const jobs = await jobsOf(ctx, user.id);
 
     // Pre-fetch existing shifts on every unique date in the batch so retries and duplicates stay idempotent.
     const dates = [...new Set(args.shifts.map((s) => s.date))];
@@ -344,7 +360,7 @@ export const addShifts = internalMutation({
       );
     }
 
-    const resultShifts: ReturnType<typeof basicShiftOut>[] = [];
+    const rows: ShiftFields[] = [];
     let added = 0;
     let alreadyExisted = 0;
 
@@ -358,7 +374,7 @@ export const addShifts = internalMutation({
       });
       if (existing !== undefined) {
         alreadyExisted += 1;
-        resultShifts.push(basicShiftOut(existing, jobs));
+        rows.push(existing);
         continue;
       }
       const note = draft.note?.trim();
@@ -376,10 +392,20 @@ export const addShifts = internalMutation({
       dayShifts.push(inserted);
       existingByDate.set(draft.date, dayShifts);
       added += 1;
-      resultShifts.push(basicShiftOut(inserted, jobs));
+      rows.push(inserted);
     }
 
-    return { shifts: resultShifts, added, already_existed: alreadyExisted };
+    // Hours and pay as get_schedule gives them for each shift's week, Monday to Sunday, now that
+    // the batch is saved: overtime and overlaps depend on the week's other shifts.
+    const inputs = await payInputsOf(ctx, user.id);
+    const priced = new Map<string, ReturnType<typeof scheduleShiftOut>>();
+    const weeks = new Set(rows.map((row) => addDays(overtimeWeekStart(row.shift_date), 1)));
+    for (const monday of weeks) {
+      const { computed, out } = await pricedShifts(ctx, user.id, inputs, { from: monday, to: addDays(monday, 6) });
+      for (const shift of computed) priced.set(shift.id, out(shift));
+    }
+
+    return { shifts: rows.map((row) => priced.get(row.id) ?? basicShiftOut(row, inputs.jobs)), added, already_existed: alreadyExisted };
   },
 });
 
