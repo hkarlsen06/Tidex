@@ -277,12 +277,12 @@ test.describe("tariff", () => {
     // and the job stays on the agreement.
     const wage = page.getByRole("textbox", { name: "Hourly wage" });
     await expect(wage).toBeVisible();
-    await expect(page.getByText("If a trade certificate supplement or similar raises your hourly wage, change it here.")).toBeVisible();
+    await expect(page.getByText("If you have a trade certificate supplement or similar, enter the supplement or your whole hourly wage.")).toBeVisible();
     const tableRate = Number(await wage.inputValue());
     const raised = Math.round((tableRate + 18.5) * 100) / 100;
     await wage.fill(raised.toFixed(2));
-    await expect(page.getByText(/^18\.50 kr above the agreement rate/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Use agreement rate" })).toBeVisible();
+    // The fixed supplement field follows the wage, and says how far it is above the table rate.
+    await expect(page.getByRole("textbox", { name: "Fixed supplement" })).toHaveValue(/^18[.,]50?$/);
     await settleForShot(page, 400);
     await shot(page, "onboarding", "wage-tariff-own-wage");
 
