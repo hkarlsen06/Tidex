@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, expect, test } from "bun:test";
-import { clearDraft, loadDraft, saveDraft } from "./draftStorage";
+import { clearDraft, draftSaver, loadDraft, saveDraft } from "./draftStorage";
 import { type AddDraft, emptyDraft, idsForRows } from "./model";
 
 const TODAY = "2026-12-04";
@@ -45,4 +45,20 @@ test("a picked job alone is kept, an untouched form is not", () => {
   expect(loadDraft("u1", TODAY)?.jobId).toBe("other");
   saveDraft("u1", emptyDraft(TODAY), TODAY);
   expect(loadDraft("u1", TODAY)).toBeNull();
+});
+
+test("a form closing after sign-out does not write its draft back", () => {
+  const real = globalThis.localStorage;
+  globalThis.localStorage = (globalThis as unknown as { window: { localStorage: Storage } }).window.localStorage;
+  try {
+    memory.set("tidex.signedInUser", "clerk_1");
+    const save = draftSaver("u1");
+    save(draft, TODAY);
+    expect(loadDraft("u1", TODAY)).toEqual(draft);
+    memory.clear();
+    save(draft, TODAY);
+    expect(loadDraft("u1", TODAY)).toBeNull();
+  } finally {
+    globalThis.localStorage = real;
+  }
 });

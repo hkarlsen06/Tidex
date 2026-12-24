@@ -27,7 +27,7 @@ import { BottomDock } from "@/app/BottomDock";
 import { AddBar } from "./AddBar";
 import { AddHeader } from "./AddHeader";
 import { AddSkeleton } from "./AddSkeleton";
-import { clearDraft, DRAFT_SAVE_DELAY_MS, loadDraft, saveDraft } from "./draftStorage";
+import { clearDraft, DRAFT_SAVE_DELAY_MS, draftSaver, loadDraft } from "./draftStorage";
 import { JobPickerSheet } from "./JobPickerSheet";
 import { eventDays, effectiveJobId, emptyDraft, formReducer, hasContent, idsForRows, initialState, submitBlockers } from "./model";
 import { EventsMode } from "./EventsMode";
@@ -81,15 +81,16 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
   const latest = useRef({ draft, today });
   latest.current = { draft, today };
   const discard = useRef(false);
+  const [save] = useState(() => draftSaver(viewer.id));
   useEffect(() => {
-    const id = window.setTimeout(() => saveDraft(viewer.id, draft, today), DRAFT_SAVE_DELAY_MS);
+    const id = window.setTimeout(() => save(draft, today), DRAFT_SAVE_DELAY_MS);
     return () => window.clearTimeout(id);
-  }, [draft, today, viewer.id]);
+  }, [draft, today, save]);
   useEffect(
     () => () => {
-      if (!discard.current) saveDraft(viewer.id, latest.current.draft, latest.current.today);
+      if (!discard.current) save(latest.current.draft, latest.current.today);
     },
-    [viewer.id],
+    [save],
   );
 
   const jobs = data?.jobs ?? [];
@@ -134,7 +135,7 @@ export function AddScreen({ link = {} }: { link?: AddLink }) {
   const keepRowIds = (rows: readonly object[]) => {
     const { ids, rowIds } = idsForRows(draft, rows);
     const store = () => {
-      saveDraft(viewer.id, { ...draft, rowIds }, today);
+      save({ ...draft, rowIds }, today);
       dispatch({ type: "rowIds", rowIds: { ...rowIds } });
     };
     store();

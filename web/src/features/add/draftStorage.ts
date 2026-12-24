@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { signedInUser } from "@/app/storage";
 import { isRealDate } from "@/features/schedule/linkSearch";
 import { type AddDraft, emptyDraft, hasContent } from "./model";
 
@@ -85,6 +86,17 @@ export function saveDraft(userId: string, draft: AddDraft, today: string, now = 
   try {
     storage()?.setItem(key(userId), JSON.stringify({ savedAt: now, draft }));
   } catch {}
+}
+
+/**
+ * `saveDraft` for one open form. It writes nothing once sign-out has cleared this browser or
+ * another account has taken it over, since the form closes, and saves, only after that.
+ */
+export function draftSaver(userId: string) {
+  const owner = signedInUser.get();
+  return (draft: AddDraft, today: string) => {
+    if (signedInUser.get() === owner) saveDraft(userId, draft, today);
+  };
 }
 
 /** OnboardingFirstShiftCarryoverStore.moveToAddShiftDraft: the demo shift as the Add form's draft. False when it holds nothing. */
