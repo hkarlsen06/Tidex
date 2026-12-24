@@ -10,6 +10,7 @@ import { sharedMonth } from "@/features/month/store";
 import { useInbox } from "@/features/chat/inbox";
 import { ChatNotifications, useUnreadThreadCount } from "@/features/chat/shell";
 import { FriendsShell } from "@/features/friends/shell";
+import { useClockTitle } from "@/features/home/clock/useClockTitle";
 import { PushHost, useAppBadge } from "@/features/push";
 import { Avatar } from "@/ui/Avatar";
 import { cn } from "@/ui/cn";
@@ -132,6 +133,7 @@ export function Shell() {
   const viewer = useViewer();
   const badges = useTabBadges();
   useAppBadge(badges.sharing ?? 0);
+  useClockTitle();
   const label = (id: TabId, key: (typeof TABS)[number]["label"]) => (id === "profile" ? viewer.firstName : t(key));
   // The tab shows the first name, so the accessible name also says what the tab is.
   const accessibleName = (id: TabId) => {

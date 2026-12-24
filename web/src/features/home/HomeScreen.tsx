@@ -220,8 +220,6 @@ function LoadedDashboard({
     if (!clock.session) setReviewOpen(false);
   }, [clock.session]);
 
-  useClockTitle(clock.active.kind === "temporary" ? clock.active.session.startedAt : null, now);
-
   const announce = (message: string) => {
     setAnnouncement("");
     window.setTimeout(() => setAnnouncement(message), 50);
@@ -498,27 +496,6 @@ function FeaturedSlot({
       {content}
     </FadeKey>
   );
-}
-
-/** While clocked in, the tab title shows the time on the clock so another tab can see it. */
-function useClockTitle(startedAt: number | null, now: number) {
-  const original = useRef<string | null>(null);
-  useEffect(() => {
-    if (startedAt === null) return;
-    original.current ??= document.title;
-    return () => {
-      if (original.current !== null) document.title = original.current;
-      original.current = null;
-    };
-  }, [startedAt]);
-  useEffect(() => {
-    if (startedAt === null) return;
-    const total = Math.max(0, Math.floor((now - startedAt) / 1000));
-    const h = Math.floor(total / 3600);
-    const m = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
-    const s = String(total % 60).padStart(2, "0");
-    document.title = `${h}:${m}:${s} · ${t("dashboard.accessibility.clockedIn")} · Tidex`;
-  }, [startedAt, now]);
 }
 
 /** The error view (DashboardView errorView): shown only when nothing has loaded. */
