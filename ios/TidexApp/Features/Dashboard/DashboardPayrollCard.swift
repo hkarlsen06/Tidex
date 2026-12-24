@@ -71,6 +71,13 @@ struct PayrollCardJobBreakdown: Identifiable, Equatable {  // swiftlint:disable:
   var earningsPeriodStart: Date?
   var earningsPeriodEnd: Date?
   var payoutTaxSettings: PayoutTaxSettings?
+  /// Set on a section that holds a job's adjustments entered in another currency than the job's.
+  /// Such a section has no shifts and takes no new adjustments.
+  internal var otherCurrencyOfJobId: String?
+
+  /// The job the section belongs to.
+  internal var jobId: String { otherCurrencyOfJobId ?? id }
+  internal var isJobCurrency: Bool { otherCurrencyOfJobId == nil }
 }
 
 /// A payout's total in one currency. Amounts in different currencies are never added together.
@@ -358,8 +365,9 @@ enum DashboardPayrollVariantPicker {  // swiftlint:disable:this explicit_acl exp
 }
 
 extension PayrollCardVariant {  // swiftlint:disable:this file_types_order no_grouping_extension
+  /// Money in any currency counts, so 1000 kr and a correction of -$1000 don't cancel out.
   var isPayableForDashboardPayroll: Bool {  // swiftlint:disable:this explicit_acl
-    gross != 0
+    gross != 0 || jobBreakdowns.contains { $0.gross != 0 }
   }
 }
 

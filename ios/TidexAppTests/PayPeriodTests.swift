@@ -697,6 +697,65 @@ internal final class PayPeriodTests: XCTestCase {
       ["10000 kr", "800 $"], "the details list one total per currency")
   }
 
+  internal func testAnAdjustmentInAnotherCurrencyStaysOutOfTheJobsPay() throws {
+    // 1 000 kr of shifts and a correction of -$1 000 are not the same money, so the payout
+    // neither drops to zero nor disappears.
+    let job = TestFixtures.job(id: "job", isDefault: true, currency: "kr", payrollDay: 15)
+    let cards = try payoutCards(
+      jobs: [job], now: "2027-01-05",
+      shifts: [
+        TestFixtures.computedShift(
+          id: "shift", shiftDate: "2026-12-21", startTime: "09:00", endTime: "17:00",
+          jobId: "job", gross: 1_000)
+      ],
+      adjustments: [
+        makeAdjustment(payoutDate: "2027-01-15", amount: -1_000, currency: "$"),
+        makeAdjustment(payoutDate: "2027-01-15", amount: 200, currency: "kr"),
+      ])
+
+    let payout = try XCTUnwrap(cards.variants.first)
+    XCTAssertEqual(payout.currency, "kr")
+    XCTAssertEqual(payout.gross, 1_200, accuracy: 0.001)
+    XCTAssertEqual(
+      payout.jobBreakdowns.map { "\(Int($0.gross)) \($0.currency)" }, ["1200 kr", "-1000 $"])
+    XCTAssertEqual(payout.jobBreakdowns.map(\.jobId), ["job", "job"])
+    XCTAssertEqual(payout.jobBreakdowns.map(\.isJobCurrency), [true, false])
+
+    let onlyDollars = try payoutCards(
+      jobs: [job], now: "2027-01-05", shifts: [],
+      adjustments: [makeAdjustment(payoutDate: "2027-01-15", amount: 300, currency: "$")])
+    XCTAssertEqual(
+      onlyDollars.variants.first?.jobBreakdowns.map { "\(Int($0.gross)) \($0.currency)" },
+      ["0 kr", "300 $"], "money in another currency keeps the payout on Home")
+  }
+
+  internal func testThePreviousMonthsFigureCountsOnlyTheCurrencyItIsShownIn() {
+    let jobs = [
+      TestFixtures.job(id: "kroner", isDefault: true, currency: "kr", payrollDay: 15),
+      TestFixtures.job(id: "dollars", isDefault: false, currency: "$", payrollDay: 15),
+    ]
+    let home = DashboardViewModel.buildDashboardDataOffMain(
+      .init(
+        displayedMonthShifts: [], displayedMonthEvents: [],
+        previousMonthShifts: [
+          TestFixtures.computedShift(
+            id: "kr", shiftDate: "2026-11-20", startTime: "09:00", endTime: "17:00",
+            jobId: "kroner", gross: 10_000),
+          TestFixtures.computedShift(
+            id: "usd", shiftDate: "2026-11-21", startTime: "09:00", endTime: "17:00",
+            jobId: "dollars", gross: 800),
+        ],
+        previousPayrollAdjustments: [
+          makeAdjustment(payoutDate: "2026-12-15", amount: 500, currency: "kr"),
+          makeAdjustment(payoutDate: "2026-12-15", amount: 70, currency: "$"),
+        ],
+        snapshots: [], settings: UserSettings.defaults(for: "user-1"),
+        displayYM: (2_026, 12), previousYM: (2_026, 11), currency: "kr", jobs: jobs))
+
+    XCTAssertEqual(home.currency, "kr")
+    XCTAssertEqual(home.previousMonthGross, 10_500, accuracy: 0.001)
+  }
+
   internal func testDashboardSkipsAPaydayWithNothingToPay() throws {
     // The new job's payday on the 25th comes first, but it has no shifts in November.
     let jobs = [
@@ -810,9 +869,10 @@ internal final class PayPeriodTests: XCTestCase {
   }
 
   /// Home's payout cards for the month `now` is in, from the months Home loads.
-  private func payoutCards(jobs: [Job], now: String, shifts: [ShiftWithComputations])
-    throws -> DashboardPayrollCardSnapshot
-  {
+  private func payoutCards(
+    jobs: [Job], now: String, shifts: [ShiftWithComputations],
+    adjustments: [PayrollAdjustment] = []
+  ) throws -> DashboardPayrollCardSnapshot {
     let now = try XCTUnwrap(Date.fromISODateString(now))
     let month = now.yearMonth()
     let previous = Date.previousYearMonth(from: month)
@@ -827,7 +887,9 @@ internal final class PayPeriodTests: XCTestCase {
         earlierMonthShifts: shiftsIn(Date.previousYearMonth(from: previous)),
         laterMonthShifts: DashboardPayrollSelector.laterMonths(after: month, now: now)
           .map(shiftsIn),
-        payrollAdjustmentsByPayoutMonth: [:], previousPayrollAdjustments: [], snapshots: [],
+        payrollAdjustmentsByPayoutMonth: adjustments.isEmpty
+          ? [:] : [PayrollReadMonth(year: month.year, month: month.month): adjustments],
+        previousPayrollAdjustments: [], snapshots: [],
         settings: UserSettings.defaults(for: "user-1"), jobs: jobs, displayYM: month,
         fallbackCurrency: "kr",
         fallbackPayrollDate: now, fallbackPreviousGross: 0, fallbackPreviousNet: nil,
@@ -928,13 +990,15 @@ internal final class PayPeriodTests: XCTestCase {
     XCTAssertEqual(owner(of: "2026-11-02"), [])
   }
 
-  private func makeAdjustment(payoutDate: String) -> PayrollAdjustment {
+  private func makeAdjustment(
+    payoutDate: String, amount: Double = 500, currency: String = "kr"
+  ) -> PayrollAdjustment {
     PayrollAdjustment(
-      id: "adjustment",
+      id: "adjustment-\(amount)-\(currency)",
       user_id: "user-1",
       job_id: "job",
-      amount: 500,
-      currency: "kr",
+      amount: amount,
+      currency: currency,
       category: .bonus,
       tax_treatment: .grossTaxable,
       description: "Bonus",

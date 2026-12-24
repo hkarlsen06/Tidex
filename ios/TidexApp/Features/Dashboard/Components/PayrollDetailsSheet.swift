@@ -122,7 +122,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
     }
     .sheet(item: $paySettingsBreakdown) { breakdown in
       if let workDate = breakdown.earningsPeriodStart {
-        PaySettingsSheet(jobId: breakdown.id, workDate: workDate)
+        PaySettingsSheet(jobId: breakdown.jobId, workDate: workDate)
       }
     }
     .onChange(of: variant) { _, _ in
@@ -265,11 +265,13 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
       }
 
       // Line items sit without dividers; a divider only precedes a subtotal, like a receipt.
-      EarningsBreakdownCard<EmptyView>.Row(
-        label: String(localized: .shiftsBasePay),
-        value: formatCurrency(breakdown.basePay, currency: breakdown.currency)
-      )
-      .accessibilityElement(children: .combine)
+      if breakdown.isJobCurrency {
+        EarningsBreakdownCard<EmptyView>.Row(
+          label: String(localized: .shiftsBasePay),
+          value: formatCurrency(breakdown.basePay, currency: breakdown.currency)
+        )
+        .accessibilityElement(children: .combine)
+      }
 
       if breakdown.supplementPay > 0 {
         supplementBreakdownSection(breakdown)
@@ -280,7 +282,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
       }
 
       if breakdown.taxEnabled,
-        !taxableAdjustments(for: breakdown).isEmpty || onCreateAdjustment != nil
+        !taxableAdjustments(for: breakdown).isEmpty || canAddAdjustment(to: breakdown)
       {
         taxableAdjustmentBreakdownSection(breakdown)
       }
@@ -305,7 +307,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
       }
 
       if !breakdown.taxEnabled,
-        !directPayoutAdjustments(for: breakdown).isEmpty || onCreateAdjustment != nil
+        !directPayoutAdjustments(for: breakdown).isEmpty || canAddAdjustment(to: breakdown)
       {
         directPayoutAdjustmentBreakdownSection(breakdown)
       }
@@ -321,7 +323,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
       )
       .accessibilityElement(children: .combine)
 
-      if !breakdown.taxEnabled {
+      if !breakdown.taxEnabled, breakdown.isJobCurrency {
         Text(.settingsPayReviewTaxOff)
           .font(.tidexFootnote)
           .foregroundStyle(Color.tidexTextSecondary)
@@ -390,7 +392,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
           adjustmentCard(adjustment, currency: breakdown.currency) {
             adjustmentFormContext = PayrollAdjustmentFormContext(
               breakdown: breakdown,
-              jobOptions: displayedBreakdowns.map {
+              jobOptions: displayedBreakdowns.filter(\.isJobCurrency).map {
                 PayrollAdjustmentJobOption(id: $0.id, title: $0.title)  // swiftlint:disable:this anonymous_argument_in_multiline_closure line_length
               },
               adjustment: adjustment
@@ -402,7 +404,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
           Button {
             adjustmentFormContext = PayrollAdjustmentFormContext(
               breakdown: breakdown,
-              jobOptions: displayedBreakdowns.map {
+              jobOptions: displayedBreakdowns.filter(\.isJobCurrency).map {
                 PayrollAdjustmentJobOption(id: $0.id, title: $0.title)  // swiftlint:disable:this anonymous_argument_in_multiline_closure line_length
               },
               adjustment: nil
@@ -431,7 +433,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
       breakdown,
       kind: .taxable,
       adjustments: taxableAdjustments(for: breakdown),
-      showsAddButton: onCreateAdjustment != nil
+      showsAddButton: canAddAdjustment(to: breakdown)
     )
   }
 
@@ -442,7 +444,7 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
       breakdown,
       kind: .directPayout,
       adjustments: directPayoutAdjustments(for: breakdown),
-      showsAddButton: onCreateAdjustment != nil && !breakdown.taxEnabled
+      showsAddButton: canAddAdjustment(to: breakdown) && !breakdown.taxEnabled
     )
   }
 
@@ -748,6 +750,11 @@ struct PayrollDetailsSheet: View {  // swiftlint:disable:this explicit_acl expli
     )
   }
 
+  /// A section for another currency only shows what was entered in it.
+  private func canAddAdjustment(to breakdown: PayrollCardJobBreakdown) -> Bool {
+    onCreateAdjustment != nil && breakdown.isJobCurrency
+  }
+
   private func displayAmount(for breakdown: PayrollCardJobBreakdown) -> Double {
     breakdown.taxEnabled ? (breakdown.net ?? breakdown.gross) : breakdown.gross
   }
@@ -870,7 +877,7 @@ struct PayrollAdjustmentFormContext: Identifiable {
     breakdown: PayrollCardJobBreakdown, jobOptions: [PayrollAdjustmentJobOption],
     adjustment: PayrollAdjustment?
   ) {
-    self.jobId = breakdown.id
+    self.jobId = breakdown.jobId
     self.currency = breakdown.currency
     self.taxEnabled = breakdown.taxEnabled
     self.payoutDate = breakdown.payoutDate
@@ -1415,7 +1422,8 @@ extension PayrollCardJobBreakdown {
       adjustments: nextAdjustments,
       earningsPeriodStart: earningsPeriodStart,
       earningsPeriodEnd: earningsPeriodEnd,
-      payoutTaxSettings: payoutTaxSettings
+      payoutTaxSettings: payoutTaxSettings,
+      otherCurrencyOfJobId: otherCurrencyOfJobId
     )
   }
 

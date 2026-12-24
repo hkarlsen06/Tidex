@@ -262,24 +262,64 @@ extension DashboardViewModel {
           jobs: jobs,
           jobId: job.id
         )
-        let adjustmentTotals = PayrollAdjustmentCalculator.totals(  // swiftlint:disable:this explicit_type_interface
-          adjustments: jobAdjustments,
-          taxSettings: { adjustment in
-            payrollTaxSettings(
-              for: adjustment,
-              fallback: fallbackTaxSettings,
-              snapshots: snapshots,
-              jobs: jobs,
-              jobId: job.id,
-              defaultJobId: defaultJobId
-            )
-          },
-          halfTaxMonth: halfTaxMonth,
-          payoutMonth: selection.payoutMonth,
-          jobs: jobs
-        )
+        func adjustmentSum(_ adjustments: [PayrollAdjustment]) -> PayrollAdjustmentTotals {
+          PayrollAdjustmentCalculator.totals(
+            adjustments: adjustments,
+            taxSettings: { adjustment in
+              payrollTaxSettings(
+                for: adjustment,
+                fallback: fallbackTaxSettings,
+                snapshots: snapshots,
+                jobs: jobs,
+                jobId: job.id,
+                defaultJobId: defaultJobId
+              )
+            },
+            halfTaxMonth: halfTaxMonth,
+            payoutMonth: selection.payoutMonth,
+            jobs: jobs
+          )
+        }
+        // An adjustment entered in another currency is never added to the job's pay. It gets
+        // its own section, one per currency.
+        let ownAdjustments: [PayrollAdjustment] = jobAdjustments.filter {
+          $0.currency == job.currency
+        }
+        var otherCurrencies: [String] = []
+        for adjustment in jobAdjustments
+        where adjustment.currency != job.currency && !otherCurrencies.contains(adjustment.currency)
+        {
+          otherCurrencies.append(adjustment.currency)
+        }
+        let adjustmentTotals: PayrollAdjustmentTotals = adjustmentSum(ownAdjustments)
+        // The job's tax setting, so its adjustments sort into before and after tax alike.
         let taxEnabled: Bool =
-          jobShifts.contains(where: \.taxEnabled) || adjustmentTotals.taxEnabled
+          jobShifts.contains(where: \.taxEnabled) || adjustmentSum(jobAdjustments).taxEnabled
+        let payoutTaxSettings: PayoutTaxSettings = fallbackTaxSettings.adjusted(
+          payoutMonth: selection.payoutMonth, halfTaxMonth: job.half_tax_month)
+        let otherCurrencyBreakdowns: [PayrollCardJobBreakdown] = otherCurrencies.map { currency in
+          let adjustments: [PayrollAdjustment] = jobAdjustments.filter { $0.currency == currency }
+          let sum: PayrollAdjustmentTotals = adjustmentSum(adjustments)
+          return PayrollCardJobBreakdown(
+            id: "\(job.id)-\(currency)",
+            title: "\(job.name) · \(currency)",
+            colorHex: job.color,
+            currency: currency,
+            basePay: 0,
+            supplementPay: 0,
+            supplementBreakdowns: [],
+            postDeductions: 0,
+            postDeductionParts: [],
+            payoutDate: payoutDate,
+            gross: sum.gross,
+            net: taxEnabled ? sum.net : nil,
+            tax: taxEnabled ? sum.gross - sum.net : nil,
+            taxEnabled: taxEnabled,
+            adjustments: adjustments,
+            payoutTaxSettings: payoutTaxSettings,
+            otherCurrencyOfJobId: job.id
+          )
+        }
         let shiftBasePay = jobShifts.reduce(0) { total, shift in  // swiftlint:disable:this explicit_type_interface
           total + displayedBasePay(for: shift)
         }
@@ -331,13 +371,12 @@ extension DashboardViewModel {
               net: taxEnabled ? net : nil,
               tax: tax,
               taxEnabled: taxEnabled,
-              adjustments: jobAdjustments,
+              adjustments: ownAdjustments,
               earningsPeriodStart: Date.fromISODateString(window.start),
               earningsPeriodEnd: Date.fromISODateString(window.end),
-              payoutTaxSettings: fallbackTaxSettings.adjusted(
-                payoutMonth: selection.payoutMonth, halfTaxMonth: job.half_tax_month)
+              payoutTaxSettings: payoutTaxSettings
             )
-          ]
+          ] + otherCurrencyBreakdowns
         )
       }
     }
@@ -384,7 +423,8 @@ extension DashboardViewModel {
 
     // Jobs paid in different currencies are never added together. The card shows the default
     // job's currency, as Home's total does, and the details list one total per currency.
-    let currencyTotals: [PayrollCurrencyTotal] = PayrollCurrencyTotal.byCurrency(selectedPayoutJobs)
+    let currencyTotals: [PayrollCurrencyTotal] = PayrollCurrencyTotal.byCurrency(
+      selectedPayoutJobs.flatMap(\.jobBreakdowns))
     let mainCurrency: String? = selectedPayoutJobs.first { $0.id == defaultJobId }?.currency
     let shown: PayrollCurrencyTotal? =
       currencyTotals.first { $0.currency == mainCurrency } ?? currencyTotals.first

@@ -1124,21 +1124,33 @@ extension DashboardViewModel {
       year: displayYM.year, month: displayYM.month, day: payrollDay)  // swiftlint:disable:this line_length multiline_arguments_brackets
     let payrollHasPassed = now > payrollDate  // swiftlint:disable:this explicit_type_interface
 
+    let fallbackCurrency = settings?.currency ?? "kr"  // swiftlint:disable:this explicit_type_interface
+    let earnings = EarningsTotals.compute(  // swiftlint:disable:this explicit_type_interface
+      shiftsByMonth: [(displayYM.month, displayedMonthShifts)],
+      jobs: displayJobs,
+      fallbackCurrency: fallbackCurrency,
+      halfTaxMonth: halfTaxMonth,
+      now: now
+    )
+    let currentMonthAggregate = earnings.aggregate  // swiftlint:disable:this explicit_type_interface
     // Previous month totals using PayrollEngine (for payroll card)
     // This correctly applies half-tax and conflict exclusion
+    let previousPay = Self.previousMonthPay(  // swiftlint:disable:this explicit_type_interface
+      in: currentMonthAggregate.primary.currency, shifts: previousMonthShifts,
+      adjustments: previousAdjustments, jobs: displayJobs, fallbackCurrency: fallbackCurrency)
     let prevTotals = PayrollEngine.summarizeShiftTotals(  // swiftlint:disable:this explicit_type_interface
-      shifts: previousMonthShifts,
+      shifts: previousPay.shifts,
       halfTaxMonth: halfTaxMonth,
       earningsMonth: previousYM.month,
       now: now
     )
     let fallbackTaxSettings = payrollTaxSettings(  // swiftlint:disable:this explicit_type_interface
-      from: previousMonthShifts,
+      from: previousPay.shifts,
       fallbackDate: payrollDate.toISODateString(),
       jobId: nil
     )
     let adjustmentTotals = PayrollAdjustmentCalculator.totals(  // swiftlint:disable:this explicit_type_interface
-      adjustments: previousAdjustments,
+      adjustments: previousPay.adjustments,
       taxSettings: { adjustment in
         payrollTaxSettings(
           for: adjustment,
@@ -1152,20 +1164,10 @@ extension DashboardViewModel {
       jobs: displayJobs
     )
     let prevTaxEnabled =  // swiftlint:disable:this explicit_type_interface
-      previousMonthShifts.contains(where: \.taxEnabled) || adjustmentTotals.taxEnabled
+      previousPay.shifts.contains(where: \.taxEnabled) || adjustmentTotals.taxEnabled
     let previousGross = prevTotals.gross + adjustmentTotals.gross  // swiftlint:disable:this explicit_type_interface
     let previousNet = prevTotals.net + adjustmentTotals.net  // swiftlint:disable:this explicit_type_interface
     let prevTax: Double? = prevTaxEnabled ? previousGross - previousNet : nil
-
-    let fallbackCurrency = settings?.currency ?? "kr"  // swiftlint:disable:this explicit_type_interface
-    let earnings = EarningsTotals.compute(  // swiftlint:disable:this explicit_type_interface
-      shiftsByMonth: [(displayYM.month, displayedMonthShifts)],
-      jobs: displayJobs,
-      fallbackCurrency: fallbackCurrency,
-      halfTaxMonth: halfTaxMonth,
-      now: now
-    )
-    let currentMonthAggregate = earnings.aggregate  // swiftlint:disable:this explicit_type_interface
     let displayTotals = earnings.totals  // swiftlint:disable:this explicit_type_interface
     let displayTaxEnabled = earnings.taxEnabled  // swiftlint:disable:this explicit_type_interface
     let completedShiftsCount = currentMonthAggregate.primary.completedShiftCount  // swiftlint:disable:this explicit_type_interface line_length
@@ -1232,6 +1234,22 @@ extension DashboardViewModel {
   }
 
   /// Build dashboard data off the main actor to avoid blocking animations.
+  /// The previous month's shifts and adjustments in one currency. Their sum is shown in that
+  /// currency, so pay in another currency stays out of it.
+  nonisolated static func previousMonthPay(  // swiftlint:disable:this type_contents_order
+    in currency: String,
+    shifts: [ShiftWithComputations],
+    adjustments: [PayrollAdjustment],
+    jobs: [Job],
+    fallbackCurrency: String
+  ) -> (shifts: [ShiftWithComputations], adjustments: [PayrollAdjustment]) {
+    (
+      shifts: JobCurrencyAggregateResolver.shifts(
+        in: shifts, currency: currency, jobs: jobs, fallbackCurrency: fallbackCurrency),
+      adjustments: adjustments.filter { $0.currency == currency }
+    )
+  }
+
   nonisolated static func buildDashboardDataOffMain(  // swiftlint:disable:this function_body_length line_length type_contents_order
     _ input: DashboardDataBuildInput
   ) -> DashboardData {
@@ -1258,21 +1276,32 @@ extension DashboardViewModel {
     )
     let payrollHasPassed = now > payrollDate  // swiftlint:disable:this explicit_type_interface
 
+    let earnings = EarningsTotals.compute(  // swiftlint:disable:this explicit_type_interface
+      shiftsByMonth: [(displayYM.month, displayedMonthShifts)],
+      jobs: jobs,
+      fallbackCurrency: currency,
+      halfTaxMonth: halfTaxMonth,
+      now: now
+    )
+    let currentMonthAggregate = earnings.aggregate  // swiftlint:disable:this explicit_type_interface
+    let previousPay = previousMonthPay(  // swiftlint:disable:this explicit_type_interface
+      in: currentMonthAggregate.primary.currency, shifts: previousMonthShifts,
+      adjustments: previousPayrollAdjustments, jobs: jobs, fallbackCurrency: currency)
     let prevTotals = PayrollEngine.summarizeShiftTotals(  // swiftlint:disable:this explicit_type_interface
-      shifts: previousMonthShifts,
+      shifts: previousPay.shifts,
       halfTaxMonth: halfTaxMonth,
       earningsMonth: previousYM.month,
       now: now
     )
     let fallbackTaxSettings = payrollTaxSettings(  // swiftlint:disable:this explicit_type_interface
-      from: previousMonthShifts,
+      from: previousPay.shifts,
       fallbackDate: payrollDate.toISODateString(),
       snapshots: snapshots,
       jobs: jobs,
       jobId: nil
     )
     let adjustmentTotals = PayrollAdjustmentCalculator.totals(  // swiftlint:disable:this explicit_type_interface
-      adjustments: previousPayrollAdjustments,
+      adjustments: previousPay.adjustments,
       taxSettings: { adjustment in
         payrollTaxSettings(
           for: adjustment,
@@ -1288,19 +1317,10 @@ extension DashboardViewModel {
       jobs: jobs
     )
     let prevTaxEnabled =  // swiftlint:disable:this explicit_type_interface
-      previousMonthShifts.contains(where: \.taxEnabled) || adjustmentTotals.taxEnabled
+      previousPay.shifts.contains(where: \.taxEnabled) || adjustmentTotals.taxEnabled
     let previousGross = prevTotals.gross + adjustmentTotals.gross  // swiftlint:disable:this explicit_type_interface
     let previousNet = prevTotals.net + adjustmentTotals.net  // swiftlint:disable:this explicit_type_interface
     let prevTax: Double? = prevTaxEnabled ? previousGross - previousNet : nil
-
-    let earnings = EarningsTotals.compute(  // swiftlint:disable:this explicit_type_interface
-      shiftsByMonth: [(displayYM.month, displayedMonthShifts)],
-      jobs: jobs,
-      fallbackCurrency: currency,
-      halfTaxMonth: halfTaxMonth,
-      now: now
-    )
-    let currentMonthAggregate = earnings.aggregate  // swiftlint:disable:this explicit_type_interface
     let displayTotals = earnings.totals  // swiftlint:disable:this explicit_type_interface
     let displayTaxEnabled = earnings.taxEnabled  // swiftlint:disable:this explicit_type_interface
     let completedShiftsCount = currentMonthAggregate.primary.completedShiftCount  // swiftlint:disable:this explicit_type_interface line_length
