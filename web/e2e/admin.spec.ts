@@ -88,6 +88,12 @@ test("an admin opens stats and users, impersonates a user who has not accepted t
   await expect(page.getByRole("heading", { name: "This page does not exist" })).toBeVisible();
   await expect(banner).toBeVisible();
 
+  // The name and email are saved through the admin's own sign-in, so neither can be edited as someone else.
+  await page.goto("/settings/profile");
+  await expect(page.getByRole("button", { name: /^Name/ })).toBeDisabled();
+  await expect(page.getByText(target.email)).toBeVisible();
+  await expect(page.getByText(admin.email)).toBeHidden();
+
   // Stop: the admin is back with their own data.
   await banner.getByRole("button", { name: "Stop impersonating" }).click();
   await expect(banner).toBeHidden();

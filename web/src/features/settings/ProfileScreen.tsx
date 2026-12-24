@@ -33,9 +33,12 @@ export function ProfileScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const name = viewer.name?.trim() ?? "";
-  const email = user?.primaryEmailAddress?.emailAddress ?? viewer.email ?? "";
-  const oauthOnly = user ? !user.passwordEnabled && user.verifiedExternalAccounts.length > 0 : false;
-  const canChangeEmail = !!user && user.passwordEnabled && !oauthOnly;
+  // While an admin acts as someone else, Clerk's user is still the admin. A name or email saved
+  // through Clerk would change the admin's own account, so both rows show the other person's and lock.
+  const acting = viewer.is_impersonating;
+  const email = (acting ? null : user?.primaryEmailAddress?.emailAddress) ?? viewer.email ?? "";
+  const oauthOnly = user && !acting ? !user.passwordEnabled && user.verifiedExternalAccounts.length > 0 : false;
+  const canChangeEmail = !!user && !acting && user.passwordEnabled && !oauthOnly;
   const avatar = settings?.profile_picture_url ?? viewer.avatar_url;
   const close = (open: boolean) => !open && setEditing(null);
 
@@ -57,7 +60,9 @@ export function ProfileScreen() {
         footer={
           offline
             ? t("profile.offline.editingUnavailable")
-            : oauthOnly
+            : acting
+              ? t("web.settings.impersonating")
+              : oauthOnly
               ? t("profile.emailChange.oauthOnlyHint")
               : canChangeEmail
                 ? undefined
@@ -68,7 +73,7 @@ export function ProfileScreen() {
           title={t("profile.personalInfo.nameLabel")}
           value={name || t("profile.personalInfo.namePlaceholder")}
           chevron
-          disabled={offline}
+          disabled={offline || acting}
           onClick={() => setEditing("name")}
         />
         <ListRow
