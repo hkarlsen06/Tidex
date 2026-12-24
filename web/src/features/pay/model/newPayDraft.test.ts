@@ -12,3 +12,9 @@ test("a new job's wage starts at its currency's default, so clicking through sav
   }
   expect(newPayDraft("€").customWage).toBe(25);
 });
+
+test("a new job starts on a custom wage where agreements are offered, as on iOS", () => {
+  const draft = newPayDraft("kr", true);
+  expect(draft.canUseTariff).toBe(true);
+  expect(draft.usePreset).toBe(false);
+});

@@ -334,8 +334,9 @@ export function rebasingUneditedSettings(current: SnapshotSettings, previous: Sn
  * turns it on, and WageScreen starts the wage at the default of the currency's range: 200 is a
  * krone wage, and 200 euros an hour saves as typed.
  */
-export function newPayDraft(currency: string): WageDraft {
-  return { ...createDraft(null, offersAgreements(currency, null)), customWage: defaultHourlyWage(currency), taxPercentage: 22 };
+export function newPayDraft(currency: string, canUseTariff = offersAgreements(currency, null)): WageDraft {
+  // OnboardingData.wageType starts as custom, also where agreements are offered.
+  return { ...createDraft(null, canUseTariff), usePreset: false, customWage: defaultHourlyWage(currency), taxPercentage: 22 };
 }
 
 /** `WageEditorDraft.rebase(onto:)`. */
