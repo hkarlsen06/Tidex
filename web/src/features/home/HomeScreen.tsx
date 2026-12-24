@@ -185,7 +185,13 @@ function LoadedDashboard({
   // Payout received override, per displayed month.
   const key = receivedKey(viewer.id, data.displayYM);
   const [markedReceived, setMarkedReceived] = useState(() => localStorage.getItem(key) === "true");
-  useEffect(() => setMarkedReceived(localStorage.getItem(key) === "true"), [key]);
+  useEffect(() => {
+    const read = () => setMarkedReceived(localStorage.getItem(key) === "true");
+    read();
+    // Marked or unmarked in another tab.
+    window.addEventListener("storage", read);
+    return () => window.removeEventListener("storage", read);
+  }, [key]);
   const setReceived = (received: boolean) => {
     if (received) localStorage.setItem(key, "true");
     else localStorage.removeItem(key);
