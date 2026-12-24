@@ -384,7 +384,7 @@ function ScheduleContent({ link }: { link: ScheduleLink }) {
                 </div>
               </Collapse>
               <Collapse open={isCurrent && idle && !showTip}>
-                <NextShiftCard shifts={monthAll} onOpen={(shift) => a.setShiftId(shift.shift.id)} />
+                <NextShiftCard shifts={data.priced.shifts} onOpen={(shift) => a.setShiftId(shift.shift.id)} />
               </Collapse>
               <Collapse open={!data.hasAnyShift && !split}>
                 <div className="pt-6">
