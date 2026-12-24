@@ -84,6 +84,20 @@ export async function asUser<T>(userId: string, run: (convex: ConvexHttpClient) 
   return await run(convex);
 }
 
+/**
+ * Runs a write again when it lost to parallel tests' writes. They all bump one revision counter, and
+ * the backend gives up after its own retries. A write that lost saved nothing, so it is safe to repeat.
+ */
+async function retryConflicts<T>(write: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await write();
+    } catch (error) {
+      if (attempt === 5 || !String(error).includes("changed while this mutation was being run")) throw error;
+    }
+  }
+}
+
 export function newEmail(): string {
   return `tidex-e2e-${randomUUID().slice(0, 8)}+clerk_test@example.com`;
 }
@@ -151,7 +165,7 @@ export const test = base.extend<{ accounts: Accounts; auth: AuthMode }, { backen
         if (auth === "fake") {
           const id = fakeUserId();
           await asUser(id, async (convex) => {
-            await convex.action(api.e2e.createUser, { email, name: `${firstName} ${lastName}` });
+            await retryConflicts(() => convex.action(api.e2e.createUser, { email, name: `${firstName} ${lastName}` }));
             if (terms) await convex.mutation(api.users.acceptTerms, {});
             if (onboarded) await convex.mutation(api.users.finishOnboarding, {});
           });
