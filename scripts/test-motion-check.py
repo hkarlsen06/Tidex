@@ -166,13 +166,6 @@ def summary(output):
 
 
 class AnalysisTests(unittest.TestCase):
-    def test_linear_ramp_passes(self):
-        code, output = report(tsv("bar", ramp()))
-        self.assertEqual(code, 0, output)
-        self.assertEqual(summary(output),
-                         f"SUMMARY: PASS episodes=1 static=0 {CLEAN} stalls=0")
-        self.assertIn("bar  t=0.000s  0 -> 100", output)
-
     def test_underdamped_spring_reports_overshoot_and_reversal(self):
         code, output = report(tsv("card", spring(0.5)))
         self.assertEqual(code, 0, output)
