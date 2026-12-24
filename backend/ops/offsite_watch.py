@@ -10,8 +10,7 @@ import time
 
 CONFIG = "config-{}.tar.gz"
 CONVEX = (CONFIG, "export-{}.zip")
-PROJECTS = {"network": (CONFIG,), "paeonia": CONVEX, "tidex-convex": CONVEX,
-            "tidex": (CONFIG, "db-{}.sql.gz", "storage-{}.tar.gz")}
+PROJECTS = {"network": (CONFIG,), "paeonia": CONVEX, "tidex-convex": CONVEX}
 MARKER = Path("/run/backend-watchdog-offsite")
 
 

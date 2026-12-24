@@ -103,7 +103,7 @@ for problem in "${PROBLEMS[@]:-}"; do printf 'PROBLEM:%s\n' "$problem"; done
         self.assertIn("excluding disk file cache", self.check()[0])
 
     def test_old_capacity_sample_is_not_used_with_new_metric(self):
-        (self.root / "supabase-watchdog-paeonia-memory.state").write_text(
+        (self.root / "backend-watchdog-paeonia-memory.state").write_text(
             "container/first high 100 700\n"
         )
         self.now = 700
@@ -131,7 +131,7 @@ for problem in "${PROBLEMS[@]:-}"; do printf 'PROBLEM:%s\n' "$problem"; done
         self.assertIn("kernel killed", problems[0])
 
     def test_corrupt_saved_counter_is_replaced_by_a_baseline(self):
-        (self.root / "supabase-watchdog-paeonia-memory-events.state").write_text(
+        (self.root / "backend-watchdog-paeonia-memory-events.state").write_text(
             "container/first invalid\n"
         )
         self.assertEqual(self.check(stall=3_000_000), [])

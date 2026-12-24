@@ -12,7 +12,6 @@ stamp=$(date -u +%Y%m%d-%H%M%S)
 archive="config-$stamp.tar.gz"
 cd /
 unit=etc/systemd/system
-envoy=srv/tidex/tidex-sb/volumes/api/envoy
 files=(
   etc/hosts etc/nsswitch.conf etc/resolv.conf etc/netplan/00-installer-config.yaml
   etc/host-dns{,-4,-6}.conf etc/one-s-guard.nft
@@ -26,20 +25,18 @@ files=(
   etc/apt/sources.list.d/tailscale.list usr/share/keyrings/tailscale-archive-keyring.gpg
   usr/local/sbin/wait-one-s-tailnet usr/local/libexec/uptime-export-tidex-devices
   "$unit"/{host-dns@,one-s-guard,caddy,caddy-private,down-south-tunnel@,backup-failed@}.service
-  "$unit"/{network-backup,backend-network,backend-alerts,supabase-watchdog}.{service,timer}
+  "$unit"/{network-backup,backend-network,backend-alerts,backend-watchdog}.{service,timer}
   srv/backup/{alert.env,send-alert,watchdog.sh,watchdog_alerts.py,network_watch.py,offsite_watch.py}
   srv/backup/{security-watch.conf,security-watch.py,network-backup.sh,network-restore.md}
-  srv/tidex/{auth-smoke.sh,healthcheck.py}
+  srv/tidex/healthcheck.py
   srv/{paeonia,tidex}/convex/docker-compose.yml
-  srv/tidex/tidex-sb/compose-migration.json
-  "$envoy"/{cds.yaml,envoy.yaml,lds.template.yaml,docker-entrypoint.sh}
 )
 shopt -s nullglob
-for path in srv/backup/signed_in_probe.{py,cjs} var/lib/backend-watchdog/{paeonia,tidex}-monitor.json \
+for path in srv/backup/{README.md,expect-snapshot} srv/backup/*.{sh,py,cjs,conf} var/lib/backend-watchdog/{paeonia,tidex}-monitor.json \
   etc/ssh/sshd_config.d/*.conf etc/netplan/*.yaml etc/docker/daemon.json \
   etc/resolv.pre-tailscale-backup.conf etc/systemd/resolved.conf.d/*.conf \
   etc/cloudflared/*.{json,yml,yaml,env,pem,crt,key,conf} etc/caddy/*.{conf,caddy} usr/local/sbin/wait-caddy-* \
-  "$unit"/{ssh,docker,caddy,caddy-private,host-dns@,down-south-tunnel@,one-s-guard,supabase-watchdog,backend-*}.service.d/*.conf; do
+  "$unit"/{ssh,docker,caddy,caddy-private,host-dns@,down-south-tunnel@,one-s-guard,backend-*}.service.d/*.conf; do
   [[ ! -f "$path" ]] || files+=("$path")
 done
 printf '%s\n' "${files[@]}" | LC_ALL=C sort -u > "$work/list"
@@ -52,7 +49,7 @@ xargs -d '\n' sha256sum < "$work/list" > "$work/SHA256SUMS"
   rclone version
   caddy version
   caddy list-modules --versions --skip-standard
-  systemctl list-unit-files --no-pager --no-legend 'host-dns@*' 'one-s-guard*' 'caddy*' 'down-south-tunnel@*' 'backend-*' 'supabase-watchdog*' 'network-backup*' 'ssh.*' 'tailscaled.service'
+  systemctl list-unit-files --no-pager --no-legend 'host-dns@*' 'one-s-guard*' 'caddy*' 'down-south-tunnel@*' 'backend-*' 'network-backup*' 'ssh.*' 'tailscaled.service'
   find /etc/systemd/system/ -type l \( -name 'host-dns@*.service' -o -name 'down-south-tunnel@*.service' \) -printf '%P\n'
 } > "$work/software.txt"
 sha256sum --check --status "$work/SHA256SUMS"

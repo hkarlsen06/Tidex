@@ -3,29 +3,11 @@
 # Watchdog problems and recoveries go into the durable mail queue.
 set -u
 umask 077
-STATE=/var/tmp/supabase-watchdog.state
+STATE=/var/tmp/backend-watchdog.state
 touch "$STATE"
 declare -a PROBLEMS=()
 
-check_legacy_bridge() {
-  local container state latest
-  for container in supabase-auth supabase-db supabase-envoy; do
-    state=$(docker inspect -f '{{.State.Status}} {{.State.Health.Status}}' "$container" 2>/dev/null)
-    [ "$state" = "running healthy" ] || PROBLEMS+=("tidex upgrade bridge: $container is not healthy")
-  done
-  source /srv/backup/tidex.conf
-  latest=$(ls -t "$DEST"/db-[0-9]*.sql.gz 2>/dev/null | head -1)
-  if [ -z "$latest" ] || [ $(( $(date +%s) - $(stat -c %Y "$latest") )) -gt $((26*3600)) ]; then
-    PROBLEMS+=("tidex upgrade bridge: nightly backup older than 26h")
-  fi
-  latest=$(ls -t "$DEST"/db-hourly-*.sql.gz 2>/dev/null | head -1)
-  if [ -z "$latest" ] || [ $(( $(date +%s) - $(stat -c %Y "$latest") )) -gt $((3*3600)) ]; then
-    PROBLEMS+=("tidex upgrade bridge: hourly backup older than 3h")
-  fi
-}
-
-check_legacy_bridge
-if ! health=$(timeout 45 python3 /srv/tidex/healthcheck.py --legacy-refresh 2>&1); then
+if ! health=$(timeout 45 python3 /srv/tidex/healthcheck.py 2>&1); then
   PROBLEMS+=("${health:-tidex: production healthcheck failed without a diagnostic}")
 fi
 # Paeonia: self-hosted Convex in /srv/paeonia/convex. Backups by paeonia-backup.sh.
@@ -115,8 +97,8 @@ docker logs --since 6m convex-postgres-1 2>&1 \
   | grep -q -E "terminated by signal|out of memory|not properly shut down" \
   && PROBLEMS+=("paeonia: convex-postgres-1 lost a process or crashed in the last few minutes (docker logs convex-postgres-1)")
 # Paeonia capacity: warn before memory pressure and when tasks stall on it.
-MEMORY_STATE=/run/supabase-watchdog-paeonia-memory.state
-MEMORY_EVENTS_STATE=/run/supabase-watchdog-paeonia-memory-events.state
+MEMORY_STATE=/run/backend-watchdog-paeonia-memory.state
+MEMORY_EVENTS_STATE=/run/backend-watchdog-paeonia-memory-events.state
 MEMORY_PROBLEM="paeonia: convex-backend-1 memory excluding disk file cache at or above 70% of its mem_limit for at least 10 minutes"
 MEMORY_ACTIVE=0
 OOM_KILLED=0

@@ -30,7 +30,6 @@ usr/local/sbin/wait-one-s-tailnet
 srv/backup/zone-inventory.json srv/backup/retired-tidex-20261212.json
 srv/convex-runtime/source/release.json srv/convex-runtime/source/Dockerfile.backend
 srv/convex-runtime/build/cf39368-amd64/images.json srv/convex-runtime/build/e48d3c8-amd64/images.json
-srv/tidex/tidex-sb/compose-migration.json srv/tidex/tidex-sb/volumes/api/envoy/envoy.yaml
 srv/paeonia/convex/docker-compose.yml srv/tidex/convex/docker-compose.yml
 srv/backup/watchdog.sh srv/backup/watchdog_alerts.py srv/backup/send-alert
 srv/backup/network_watch.py srv/backup/offsite_watch.py srv/backup/security-watch.conf

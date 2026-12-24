@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
-"""Check production Convex, Clerk and retained migration routes without real sessions."""
+"""Check production Convex, Clerk and saved calendar addresses without real sessions."""
 
-import argparse
 import json
-from pathlib import Path
 import urllib.error
 import urllib.request
 
@@ -43,27 +41,9 @@ def calendars():
         assert status == 404 and headers.get("x-calendar-feed-request-id"), f"{host} did not reach the Convex calendar handler, HTTP {status}"
 
 
-def legacy_refresh():
-    lines = Path("/srv/tidex/tidex-sb/.env").read_text().splitlines()
-    values = dict(line.split("=", 1) for line in lines if "=" in line and not line.startswith("#"))
-    for host in ("api.tidex.no", "identity.tidex.no"):
-        status, body, _ = request(
-            f"https://{host}/auth/v1/token?grant_type=refresh_token",
-            data=b'{"refresh_token":"aftercare-routing-probe"}',
-            headers={"Content-Type": "application/json", "apikey": values["ANON_KEY"].strip('"')},
-        )
-        assert status == 400 and json.loads(body).get("msg") == "Refresh token is not valid", f"{host} did not reach GoTrue refresh, HTTP {status}"
-
-
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--legacy-refresh", action="store_true", help="Check GoTrue while the upgrade bridge is retained")
-    args = parser.parse_args()
-    checks = [convex, clerk, calendars]
-    if args.legacy_refresh:
-        checks.append(legacy_refresh)
     failed = False
-    for check in checks:
+    for check in (convex, clerk, calendars):
         try:
             check()
         except (AssertionError, OSError, ValueError, KeyError, TypeError) as error:

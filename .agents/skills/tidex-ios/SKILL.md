@@ -30,7 +30,7 @@ App and extension folders are synchronized groups. `ios/Shared` is synchronized 
 
 ## Backend access
 
-Use the existing `ConvexAPI` client for queries, mutations and actions, and `ConvexRealtime` for subscriptions. Clerk provides the session token. Keep authorization and privileged operations in `backend/convex/`. Inspect the affected service and handler before choosing a route. Administrative deployment keys stay out of the app. Supabase remains only for the legacy GoTrue session refresh, so new features use Convex.
+Use the existing `ConvexAPI` client for queries, mutations and actions, and `ConvexRealtime` for subscriptions. Clerk provides the session token. Keep authorization and privileged operations in `backend/convex/`. Inspect the affected service and handler before choosing a route. Administrative deployment keys stay out of the app.
 
 Debug and Release builds share one app identity, the production Clerk instance and the production Convex backend (`ios/production-backend.xcconfig`), so a Debug build run from Xcode changes your real account and data. The production Clerk instance has no maximum session lifetime and a one-year inactivity timeout since 2026-11-14, so the Xcode build configuration does not affect session lifetime.
 

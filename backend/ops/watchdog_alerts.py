@@ -14,7 +14,7 @@ import sys
 import time
 
 ROOT = Path("/var/lib/backend-watchdog")
-LEGACY = Path("/var/tmp/supabase-watchdog.state")
+LEGACY = Path("/var/tmp/backend-watchdog.state")
 
 
 @contextlib.contextmanager
