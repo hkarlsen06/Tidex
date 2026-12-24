@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, expect, spyOn, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, setDefaultTimeout, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -7,6 +7,9 @@ import {
   main, collectTranslationWork, formatMatches, normalizeTranslationsPayload, askClaude,
   xcstringsStringify, TARGET_LANGUAGES,
 } from "./translate-xcstrings.mjs";
+
+// Each test starts several processes, which takes longer than bun's 5 seconds on a busy Mac.
+setDefaultTimeout(60_000);
 
 const originalPath = process.env.PATH;
 let stubDirectory;
