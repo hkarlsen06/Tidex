@@ -51,6 +51,19 @@ export function presetFor(range: DateRange, today: Today): PeriodPreset {
 export const isValidRange = (range: DateRange) =>
   isValidISODate(range.from) && isValidISODate(range.to) && range.from <= range.to;
 
+/** The two dates of the custom period; an end is null while its field is partly typed. */
+export type OpenRange = { from: string | null; to: string | null };
+
+/**
+ * `range` with one end set to `value`. A start after the end, or an end before the start, stops at
+ * the other end, so the range can't run backwards: the iOS pickers bound each other the same way.
+ */
+export function withEnd(range: OpenRange, end: keyof OpenRange, value: string | null): OpenRange {
+  const other = end === "from" ? range.to : range.from;
+  const crosses = value !== null && other !== null && (end === "from" ? value > other : value < other);
+  return { ...range, [end]: crosses ? other : value };
+}
+
 const parts = (iso: string) => {
   const [year, month, day] = iso.split("-").map(Number);
   return { year, month, day };

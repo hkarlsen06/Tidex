@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { exportFilename, fileNamePrefix, periodText, presetFor, presetRange } from "./period";
+import { exportFilename, fileNamePrefix, periodText, presetFor, presetRange, withEnd } from "./period";
 
 describe("export file names", () => {
   const name = (from: string, to: string) => exportFilename({ from, to }, "pdf", "en-US", "Ola Nordmann");
@@ -33,5 +33,24 @@ describe("periods", () => {
     expect(periodText({ from: "2026-01-01", to: "2026-12-31" }, "en-US")).toBe("2026");
     expect(periodText({ from: "2026-09-01", to: "2026-09-30" }, "en-US")).toBe("September 2026");
     expect(periodText({ from: "2026-09-02", to: "2026-10-15" }, "en-US")).toBe("Sep 2, 2026 – Oct 15, 2026");
+  });
+});
+
+describe("the custom period's two dates", () => {
+  const range = { from: "2026-03-10", to: "2026-03-20" };
+
+  test("take a date that keeps the start on or before the end", () => {
+    expect(withEnd(range, "from", "2026-03-20")).toEqual({ from: "2026-03-20", to: "2026-03-20" });
+    expect(withEnd(range, "to", "2027-01-05")).toEqual({ from: "2026-03-10", to: "2027-01-05" });
+  });
+
+  test("stop at the other date instead of crossing it", () => {
+    expect(withEnd(range, "from", "2026-04-01")).toEqual({ from: "2026-03-20", to: "2026-03-20" });
+    expect(withEnd(range, "to", "2025-12-31")).toEqual({ from: "2026-03-10", to: "2026-03-10" });
+  });
+
+  test("are free while the other one is partly typed", () => {
+    expect(withEnd(range, "from", null)).toEqual({ from: null, to: "2026-03-20" });
+    expect(withEnd({ from: null, to: "2026-03-20" }, "to", "2020-01-01")).toEqual({ from: null, to: "2020-01-01" });
   });
 });
