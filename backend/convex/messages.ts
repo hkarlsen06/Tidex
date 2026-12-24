@@ -25,7 +25,7 @@ import {
   threadSummary,
   toWireSnapshot,
 } from "./lib/messaging";
-import { queueReaction, queueThreadMessage } from "./lib/notify";
+import { queueMessageWithdrawal, queueReaction, queueThreadMessage } from "./lib/notify";
 import { nextRevision, reserveRevisions } from "./lib/revision";
 import { reject, requireExpectedUser } from "./lib/syncWrite";
 import { ensureState, requireAccess, threadById } from "./threads";
@@ -597,6 +597,11 @@ export async function softDeleteMessage(ctx: MutationCtx, message: Doc<"messages
     );
   }
   await refreshThreadPreview(ctx, message.thread_id);
+  await queueMessageWithdrawal(
+    ctx,
+    message,
+    recipients.map((m) => m.user_id),
+  );
 }
 
 /** Port of delete_message. Returns the thread summary, with the preview moved back. */

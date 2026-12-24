@@ -1,6 +1,6 @@
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
-import type { MutationCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { userByUuid } from "./auth";
 import { blockedCounterpartIds, displayNameOf } from "./messaging";
 
@@ -12,7 +12,7 @@ import { blockedCounterpartIds, displayNameOf } from "./messaging";
 export const isNorwegian = (locale: string | undefined) => /^(no|nb|nn)([-_]|$)/i.test(locale ?? "en");
 
 /** The name and avatar a push shows for a user, as the SQL picked them. */
-export async function sender(ctx: MutationCtx, userId: string, preloadedUser?: Doc<"users"> | null) {
+export async function sender(ctx: QueryCtx, userId: string, preloadedUser?: Doc<"users"> | null) {
   const [user, settings] = await Promise.all([
     preloadedUser !== undefined ? preloadedUser : userByUuid(ctx, userId),
     ctx.db
@@ -88,6 +88,47 @@ export async function scheduleSender(ctx: MutationCtx, dueAt: string) {
 
 // ---- Messaging ----
 
+/**
+ * What a chat push says about `message`: its text, or the unread count from four up. push.ts
+ * builds it again just before sending, because the message can be edited or deleted first.
+ */
+export function threadMessageFields(
+  message: Doc<"messages">,
+  threadKind: string,
+  from: { name: string; avatarUrl: string | null },
+  unreadCount: number,
+  no: boolean,
+) {
+  const preview = (message.body ?? "").replace(/\s+/g, " ").slice(0, 120) || undefined;
+  const richKind = (message.metadata?.content?.kind ?? "").trim();
+  const count = Math.max(unreadCount, 1);
+  const single =
+    preview ??
+    (richKind === "shift_snapshot"
+      ? no
+        ? `${from.name} delte en vakt`
+        : `${from.name} shared a shift`
+      : no
+        ? "Sendte et bilde"
+        : "Sent a photo");
+  return {
+    owner_id: message.sender_user_id,
+    title: from.name,
+    body: count >= 4 ? (no ? `${count} nye meldinger` : `${count} new messages`) : single,
+    data_payload: {
+      type: "thread_message",
+      thread_id: message.thread_id,
+      message_id: message.id,
+      thread_kind: threadKind,
+      sender_user_id: message.sender_user_id,
+      sender_name: from.name,
+      sender_avatar_url: from.avatarUrl,
+      message_count: count,
+      message_created_at: message.created_at,
+    },
+  };
+}
+
 /** queue_thread_message_notification, run after `send` has bumped the unread counts. */
 export async function queueThreadMessage(
   ctx: MutationCtx,
@@ -108,8 +149,6 @@ export async function queueThreadMessage(
           .withIndex("by_thread_user", (q) => q.eq("thread_id", message.thread_id))
           .collect(),
   ]);
-  const preview = (message.body ?? "").replace(/\s+/g, " ").slice(0, 120) || undefined;
-  const richKind = (message.metadata?.content?.kind ?? "").trim();
   const now = new Date().toISOString();
   const recipients = members.filter((m) => m.status === "active" && m.user_id !== message.sender_user_id);
   await Promise.all(
@@ -152,32 +191,7 @@ export async function queueThreadMessage(
           ),
       );
 
-      const count = Math.max(state?.unread_count ?? 0, 1);
-      const single =
-        preview ??
-        (richKind === "shift_snapshot"
-          ? no
-            ? `${from.name} delte en vakt`
-            : `${from.name} shared a shift`
-          : no
-            ? "Sendte et bilde"
-            : "Sent a photo");
-      const fields = {
-        owner_id: message.sender_user_id,
-        title: from.name,
-        body: count >= 4 ? (no ? `${count} nye meldinger` : `${count} new messages`) : single,
-        data_payload: {
-          type: "thread_message",
-          thread_id: message.thread_id,
-          message_id: message.id,
-          thread_kind: threadKind,
-          sender_user_id: message.sender_user_id,
-          sender_name: from.name,
-          sender_avatar_url: from.avatarUrl,
-          message_count: count,
-          message_created_at: message.created_at,
-        },
-      };
+      const fields = threadMessageFields(message, threadKind, from, state?.unread_count ?? 0, no);
       // Only fresh pushes can be combined. Retries may target a subset of devices.
       const pending = pendingRows.filter((n) => n.status === "pending" && n.attempts === 0 && !n.retry_destinations);
       if (pending.length > 0) {
@@ -192,6 +206,46 @@ export async function queueThreadMessage(
           idempotency_key: `thread_message:${message.id}:${m.user_id}`,
         });
       }
+    }),
+  );
+}
+
+/**
+ * After a message is deleted: a silent push to each phone that was sent its notification, so the
+ * app takes the text off the lock screen. Best effort, since iOS limits silent pushes and drops
+ * them for a force-quit app. Builds before this one ignore the push. A push still waiting is
+ * handled in push.ts, which checks the message before it sends.
+ */
+export async function queueMessageWithdrawal(ctx: MutationCtx, message: Doc<"messages">, recipientIds: string[]) {
+  const now = Date.now();
+  await Promise.all(
+    recipientIds.map(async (recipientId) => {
+      const announced = (
+        await ctx.db
+          .query("notifications_outbox")
+          .withIndex("by_recipient_type_thread", (q) =>
+            q.eq("recipient_id", recipientId).eq("notification_type", "thread_message").eq("thread_id", message.thread_id),
+          )
+          .collect()
+      ).filter(
+        (n) =>
+          (n.data_payload as Record<string, unknown> | undefined)?.message_id === message.id &&
+          (n.status === "sent" || n.status === "sending" || (n.status === "pending" && n.attempts > 0)),
+      );
+      if (announced.length === 0) return;
+      // An alert still on its way to Apple has to land first, or nothing is there to remove.
+      const inFlight = announced.some((n) => n.status === "sending");
+      await enqueue(ctx, {
+        owner_id: message.sender_user_id,
+        recipient_id: recipientId,
+        notification_type: "thread_message_withdrawn",
+        thread_id: message.thread_id,
+        title: "",
+        body: "",
+        data_payload: { type: "thread_message_withdrawn", thread_id: message.thread_id, message_id: message.id },
+        idempotency_key: `thread_message_withdrawn:${message.id}:${recipientId}`,
+        due_at: new Date(now + (inFlight ? 30_000 : 0)).toISOString(),
+      });
     }),
   );
 }

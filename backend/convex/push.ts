@@ -5,6 +5,7 @@ import { internalAction, internalMutation, internalQuery, type ActionCtx, type Q
 import { userByUuid } from "./lib/auth";
 import { blockedCounterpartIds, canAccessThread, counterpartOf, pairBlocked } from "./lib/messaging";
 import { notificationPresentation } from "./lib/notificationPresentation";
+import { isNorwegian, sender, threadMessageFields } from "./lib/notify";
 import { forgetDeadToken } from "./lib/pushDevices";
 import { senderIconUrl, sendWebPush, topicFor, vapidFromEnv, type WebPushMessage, type WebPushOptions, type WebPushOutcome } from "./lib/webPush";
 import { webRouteForPush } from "./lib/webRoutes";
@@ -124,6 +125,66 @@ async function stillEligible(ctx: QueryCtx, n: Outbox) {
 }
 
 /**
+ * What a chat push announces now. Its row was queued for one message and rewritten for each
+ * newer one while it waited, and any of them may have been deleted or edited since. The newest
+ * one left is announced with its current text, and null means none is left. Undefined leaves
+ * the push as queued, when its rows name no message that still exists.
+ */
+async function currentThreadMessage(ctx: QueryCtx, rows: Outbox[], recipient: Doc<"users"> | null) {
+  const newestRow = rows.reduce((a, b) => (newer(b, a) ? b : a));
+  const threadId = newestRow.thread_id ?? str(data(newestRow).thread_id);
+  if (threadId === null) return undefined;
+  // The key names the message a row was queued for, and the payload the newest one it took on.
+  const ids = new Set(rows.flatMap((n) => [n.idempotency_key.split(":")[1], str(data(n).message_id)]));
+  const named = (
+    await Promise.all(
+      [...ids].map((id) =>
+        id == null
+          ? null
+          : ctx.db
+              .query("messages")
+              .withIndex("by_uuid", (q) => q.eq("id", id))
+              .unique(),
+      ),
+    )
+  ).filter((m): m is Doc<"messages"> => m !== null && m.thread_id === threadId);
+  if (named.length === 0) return undefined;
+  // A thread's order is by time and then id, which decides between messages of one millisecond.
+  const before = (a: Doc<"messages">, b: Doc<"messages">) =>
+    a.created_at < b.created_at || (a.created_at === b.created_at && a.id < b.id);
+  const oldest = named.reduce((a, b) => (before(b, a) ? b : a));
+  const newest = named.reduce((a, b) => (before(a, b) ? b : a));
+  let message: Doc<"messages"> | null = null;
+  for await (const m of ctx.db
+    .query("messages")
+    .withIndex("by_thread_created_at", (q) =>
+      q.eq("thread_id", threadId).gte("created_at", oldest.created_at).lte("created_at", newest.created_at),
+    )
+    .order("desc")
+    .filter((q) =>
+      q.and(
+        q.eq(q.field("deleted_at"), undefined),
+        q.eq(q.field("message_type"), "user"),
+        q.neq(q.field("sender_user_id"), newestRow.recipient_id),
+      ),
+    )) {
+    if (before(m, oldest) || before(newest, m)) continue;
+    message = m;
+    break;
+  }
+  if (message === null) return null;
+  const [from, state] = await Promise.all([
+    sender(ctx, message.sender_user_id),
+    ctx.db
+      .query("thread_user_state")
+      .withIndex("by_thread_user", (q) => q.eq("thread_id", threadId).eq("user_id", newestRow.recipient_id))
+      .unique(),
+  ]);
+  const kind = str(data(newestRow).thread_kind) ?? "direct";
+  return threadMessageFields(message, kind, from, state?.unread_count ?? 0, isNorwegian(recipient?.locale));
+}
+
+/**
  * Just before sending: the claimed rows still in "sending" (a newer message can
  * supersede a typing push), whether the recipient may still get them, and the
  * recipient's current devices and badge. Devices are read here, not once per batch,
@@ -150,7 +211,10 @@ export const deliverable = internalQuery({
     ]);
     const rows = rawRows.filter((n): n is Outbox => n !== null && n.status === "sending");
     // A ban doesn't remove the user's devices, so their pushes stop here.
-    const eligible = rows.length > 0 && recipient?.banned_at === undefined && (await stillEligible(ctx, rows[0]!));
+    const allowed = rows.length > 0 && recipient?.banned_at === undefined && (await stillEligible(ctx, rows[0]!));
+    const threadMessage =
+      allowed && rows[0]!.notification_type === "thread_message" ? await currentThreadMessage(ctx, rows, recipient) : undefined;
+    const eligible = allowed && threadMessage !== null;
     const devices = rawDevices.map((d) => ({
       id: d.id,
       apns_token: d.apns_token ?? null,
@@ -162,6 +226,7 @@ export const deliverable = internalQuery({
       devices,
       web_subscriptions: webSubscriptions,
       badge: eligible ? await unreadDirectCount(ctx, recipient_id) : 0,
+      thread_message: threadMessage,
     };
   },
 });
@@ -207,6 +272,9 @@ const statusUpdate = v.object({
   attempts: v.optional(v.number()),
   retry_destinations: v.optional(v.array(v.string())),
   error_message: v.optional(v.string()),
+  // What a chat push announced, when the sender built it again from the messages left. Saved on
+  // the row, so deleting that message later finds the notification to take back.
+  announced: v.optional(v.object({ owner_id: v.string(), title: v.string(), body: v.string(), data_payload: v.any() })),
 });
 
 /** Records a batch's results, clears dead tokens and finishes admin broadcasts. */
@@ -255,6 +323,7 @@ export const record = internalMutation({
         if (n === null || n.status !== "sending") return;
         if (n.broadcast_id !== undefined) broadcasts.add(n.broadcast_id);
         return ctx.db.patch(n._id, {
+          ...u.announced,
           status: u.status,
           attempts: u.attempts ?? n.attempts,
           error_message: u.error_message,
@@ -446,6 +515,23 @@ function prefetch(n: Outbox): { payload: Payload; headers: Record<string, string
   const createdAt = str(data(n).message_created_at);
   if (createdAt !== null) payload.message_created_at = createdAt;
   return { payload, headers: { "apns-push-type": "background", "apns-priority": "5", "apns-collapse-id": `friend-prefetch:${thread}` } };
+}
+
+/**
+ * The silent push that takes a deleted message's notification off the phone. Builds that don't
+ * know "withdraw" ignore it, as they do every delivery_mode but "prefetch".
+ */
+function withdrawal(n: Outbox): { payload: Payload; headers: Record<string, string> } | null {
+  if (n.notification_type !== "thread_message_withdrawn") return null;
+  const payload: Payload = {
+    aps: { "content-available": 1 },
+    delivery_mode: "withdraw",
+    type: n.notification_type,
+    thread_id: str(data(n).thread_id),
+    message_id: str(data(n).message_id),
+    recipient_user_id: n.recipient_id,
+  };
+  return { payload, headers: { "apns-push-type": "background", "apns-priority": "5" } };
 }
 
 /** Every shift a shared-shift batch holds, or null when its payload doesn't list them all. */
@@ -675,9 +761,13 @@ export const run = internalAction({
           const current = coalesce(now.rows)[0];
           if (current === undefined) continue;
           const ids = current.rows.map((r) => r.id);
-          const n = current.notification;
+          const n: Outbox = now.thread_message == null ? current.notification : { ...current.notification, ...now.thread_message };
           if (!mayPush(allowed, n.recipient_id)) {
             updates.push({ ids, status: "skipped", error_message: "Recipient is not in APNS_RECIPIENTS" });
+            continue;
+          }
+          if (now.thread_message === null) {
+            updates.push({ ids, status: "skipped", error_message: "The message was deleted before delivery" });
             continue;
           }
           if (!now.eligible) {
@@ -692,11 +782,15 @@ export const run = internalAction({
           // Only retain opaque row identifiers. Recheck current ownership, eligibility and tokens on every attempt.
           const retry = n.retry_destinations;
           const devices = apns ? now.devices.filter((d) => !retry || retry.includes(`apns:${d.id}`)) : [];
-          const browsers = vapid === null ? [] : now.web_subscriptions.filter((b) => !retry || retry.includes(`web:${b.id}`));
+          // A browser can't take a notification back without showing another, so it gets none.
+          const withdrawn = withdrawal(n);
+          const browsers =
+            vapid === null || withdrawn !== null ? [] : now.web_subscriptions.filter((b) => !retry || retry.includes(`web:${b.id}`));
           if (devices.length === 0 && browsers.length === 0) {
             updates.push({ ids, status: "skipped" });
             continue;
           }
+          const announced = now.thread_message == null ? {} : { announced: now.thread_message };
           const web = browsers.length === 0 ? null : { message: webMessage(n, now.badge), options: await webOptions(n) };
           const results = await Promise.all([
             ...devices.map(async (device): Promise<SendResult> => {
@@ -704,7 +798,14 @@ export const run = internalAction({
               // A transport error on one device must not undo another device's delivery.
               let result: SendResult;
               try {
-                result = await sendToApns(ctx, device.apns_token, alertPayload(n, now.badge), apnsHeaders(n), device.apns_environment, tokenCache);
+                result = await sendToApns(
+                  ctx,
+                  device.apns_token,
+                  withdrawn?.payload ?? alertPayload(n, now.badge),
+                  withdrawn?.headers ?? apnsHeaders(n),
+                  device.apns_environment,
+                  tokenCache,
+                );
               } catch (error) {
                 console.error(`[Push] APNs request failed for ${n.id} on device ${device.id}:`, error);
                 return { success: false, retryable: true };
@@ -739,9 +840,9 @@ export const run = internalAction({
           const missed = destinations.filter((_, i) => results[i]!.retryable && !results[i]!.success);
           if (missed.length > 0) {
             const update = retryOrFail(current.rows, `${missed.length} push destinations unavailable`);
-            updates.push({ ...update, retry_destinations: missed.sort() });
+            updates.push({ ...update, retry_destinations: missed.sort(), ...announced });
           } else if (results.some((r) => r.success)) {
-            updates.push({ ids, status: "sent" });
+            updates.push({ ids, status: "sent", ...announced });
           } else {
             updates.push({ ids, status: "failed", error_message: "All devices failed" });
           }
