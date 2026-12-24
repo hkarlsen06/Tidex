@@ -133,7 +133,11 @@ extension StatsYearLattice {
     months: [YearMonthStats],
     today: StatsLattice.Today
   ) -> Months {
-    let best = StatsLattice.bestIndex(pay)
+    // A month after this one is only scheduled, so it cannot have been the best one yet.
+    let reached = months.indices.filter { index in
+      FocusMonth(year: year, month: months[index].month).monthIndex <= today.monthIndex
+    }
+    let best = StatsLattice.bestIndex(reached.map { pay[$0] }).map { reached[$0] }
     let rows = months.indices.map { index in
       let month = months[index]
       let monthIndex = FocusMonth(year: year, month: month.month).monthIndex

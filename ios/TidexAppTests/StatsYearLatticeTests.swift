@@ -31,6 +31,18 @@ final class StatsYearLatticeTests: XCTestCase {
     XCTAssertEqual(future.months.rows.filter(\.isAhead).count, 12)
   }
 
+  func testTheBestMonthIsOneThatHasBeenReached() throws {
+    // December has the most pay, but in November it is only scheduled.
+    let now = try date(2_026, 11, 12)
+    let running = lattice(year: 2_026, pay: [10: 9_000, 11: 4_000, 12: 16_900], now: now)
+    let ahead = lattice(year: 2_027, pay: [1: 3_000, 2: 5_000], now: now)
+
+    XCTAssertEqual(running.months.rows.filter(\.isBest).map(\.id), [10])
+    XCTAssertEqual(running.months.headline, .best(month: 10, amount: 9_000))
+    XCTAssertFalse(ahead.months.rows.contains(where: \.isBest))
+    XCTAssertEqual(ahead.months.headline, .tied(perPaidMonth: 4_000))
+  }
+
   func testFinishedYearComparesWholeYears() throws {
     let lattice = lattice(
       year: 2_025, pay: [3: 12_500], previousPay: [5: 10_000], now: try date(2_026, 11, 12))
