@@ -131,7 +131,7 @@ async function stillEligible(ctx: QueryCtx, n: Outbox) {
 export const deliverable = internalQuery({
   args: { ids: v.array(v.string()), recipient_id: v.string(), web: v.optional(v.boolean()) },
   handler: async (ctx, { ids, recipient_id, web }) => {
-    const [rawRows, rawDevices, webSubscriptions] = await Promise.all([
+    const [rawRows, rawDevices, webSubscriptions, recipient] = await Promise.all([
       Promise.all(
         ids.map((id) =>
           ctx.db
@@ -145,9 +145,11 @@ export const deliverable = internalQuery({
         .withIndex("by_user", (q) => q.eq("user_id", recipient_id))
         .collect(),
       web === true ? sendableSubscriptions(ctx, recipient_id) : Promise.resolve([]),
+      userByUuid(ctx, recipient_id),
     ]);
     const rows = rawRows.filter((n): n is Outbox => n !== null && n.status === "sending");
-    const eligible = rows.length > 0 && (await stillEligible(ctx, rows[0]!));
+    // A ban doesn't remove the user's devices, so their pushes stop here.
+    const eligible = rows.length > 0 && recipient?.banned_at === undefined && (await stillEligible(ctx, rows[0]!));
     const devices = rawDevices.map((d) => ({
       id: d.id,
       apns_token: d.apns_token ?? null,
