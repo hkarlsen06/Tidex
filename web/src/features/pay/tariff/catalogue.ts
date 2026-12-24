@@ -1,5 +1,6 @@
 // Port of Services/Data/TariffVersionService.swift: the catalogue is cached in memory and
-// localStorage for 24 hours, and a failed fetch falls back to the saved copy however old.
+// localStorage for 24 hours. A copy from an earlier page load is shown only until a fresh one
+// arrives, and a failed fetch falls back to it however old.
 import { api } from "@convex/_generated/api";
 import { useConvex } from "convex/react";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
@@ -45,7 +46,14 @@ function readDisk(): Cache {
   const empty: Cache = { types: null, versions: {}, typesFailed: false, versionsFailed: {} };
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") as Pick<Cache, "types" | "versions"> | null;
-    return saved ? { ...empty, types: saved.types ?? null, versions: saved.versions ?? {} } : empty;
+    if (!saved) return empty;
+    // As on iOS, a saved copy counts as expired, so rates corrected since then are fetched.
+    const expired = <T>(entry: Entry<T>): Entry<T> => ({ at: 0, value: entry.value });
+    return {
+      ...empty,
+      types: saved.types ? expired(saved.types) : null,
+      versions: Object.fromEntries(Object.entries(saved.versions ?? {}).map(([id, entry]) => [id, expired(entry)])),
+    };
   } catch {
     return empty;
   }
