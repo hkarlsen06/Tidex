@@ -672,7 +672,10 @@ async function readableStorageId(ctx: QueryCtx, attachmentId: string) {
     .unique();
   const message = attachment === null ? null : await messageById(ctx, attachment.message_id);
   if (message === null) return null;
-  if (await canAccessThread(ctx, message.thread_id, viewer.user.id)) return attachment!.storage_id;
+  // A deleted message's pictures are gone for its members, the sender too.
+  if (message.deleted_at === undefined && (await canAccessThread(ctx, message.thread_id, viewer.user.id))) {
+    return attachment!.storage_id;
+  }
   // can_read_message_attachment_object let admins see images in reported threads.
   const reported =
     viewer.actor.role === "admin" &&

@@ -254,7 +254,11 @@ export async function messagePayload(
     reactions?: Doc<"message_reactions">[];
     attachments?: Doc<"message_attachments">[];
   },
+  withDeletedContent = false,
 ) {
+  // A deleted message keeps its place in the sync stream, so each app drops its copy, but
+  // not its text, card or pictures. Only the admin report view asks for those.
+  const gone = message.deleted_at !== undefined && !withDeletedContent;
   const [reactions, attachments] = await Promise.all([
     preloaded?.reactions !== undefined
       ? preloaded.reactions
@@ -262,25 +266,27 @@ export async function messagePayload(
           .query("message_reactions")
           .withIndex("by_message_user_emoji", (q) => q.eq("message_id", message.id))
           .collect(),
-    preloaded?.attachments !== undefined
-      ? preloaded.attachments
-      : ctx.db
-          .query("message_attachments")
-          .withIndex("by_message", (q) => q.eq("message_id", message.id))
-          .collect(),
+    gone
+      ? []
+      : preloaded?.attachments !== undefined
+        ? preloaded.attachments
+        : ctx.db
+            .query("message_attachments")
+            .withIndex("by_message", (q) => q.eq("message_id", message.id))
+            .collect(),
   ]);
   return {
     id: message.id,
     thread_id: message.thread_id,
     sender_user_id: message.sender_user_id,
     message_type: message.message_type,
-    body: message.body ?? null,
+    body: gone ? null : (message.body ?? null),
     client_id: message.client_id,
     reply_to_message_id: message.reply_to_message_id ?? null,
     created_at: message.created_at,
     edited_at: message.edited_at ?? null,
     deleted_at: message.deleted_at ?? null,
-    metadata: message.metadata ?? {},
+    metadata: gone ? {} : (message.metadata ?? {}),
     revision: message.revision,
     attachments: attachments.map((a) => ({
       id: a.id,

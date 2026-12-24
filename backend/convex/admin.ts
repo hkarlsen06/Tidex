@@ -994,7 +994,7 @@ export const reportMessages = query({
     const reported = await userByUuid(ctx, report.reported_user_id);
     return {
       reportedAvatarUrl: await avatarOf(ctx, reported),
-      messages: await Promise.all(window.map((m) => messagePayload(ctx, m, admin.id))),
+      messages: await Promise.all(window.map((m) => messagePayload(ctx, m, admin.id, undefined, true))),
     };
   },
 });
