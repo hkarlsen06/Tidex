@@ -1,46 +1,15 @@
 // Port of OvertimeConfig (Models/WageSnapshot.swift) and Settings/Pay/Models/OvertimeRates.swift.
-import { isValidDailyThreshold, isValidDailyThresholdFrom, PAY_LIMITS } from "@payroll";
+import { isValidDailyThreshold, isValidDailyThresholdFrom, normalizeOvertime, PAY_LIMITS } from "@payroll";
 import { newId } from "@/data/ids";
 import type { OvertimeConfig, OvertimeDraft, OvertimeRule, OvertimeRuleDraft } from "./types";
+
+export { DISABLED_OVERTIME, normalizeOvertime } from "@payroll";
 
 export const DEFAULT_WEEKLY_THRESHOLD_HOURS = 40;
 /** Where the daily limit starts when someone switches it on. */
 export const DEFAULT_DAILY_THRESHOLD_HOURS = 9;
 export const DAY_MINUTES = 24 * 60;
 export const ALL_DAYS: readonly number[] = [1, 2, 3, 4, 5, 6, 7];
-
-export const DISABLED_OVERTIME: OvertimeConfig = {
-  enabled: false,
-  weeklyThresholdHours: DEFAULT_WEEKLY_THRESHOLD_HOURS,
-  rules: [],
-  retainSupplements: false,
-};
-
-const stringArray = (value: unknown) => Array.isArray(value) && value.every((item) => typeof item === "string");
-
-/** OvertimeRule's decoder: days, appliesOnHolidays, from, to and percent are required; dates lists are optional. */
-function decodesAsRule(rule: OvertimeRule): boolean {
-  return (
-    Array.isArray(rule?.days) &&
-    rule.days.every((day) => typeof day === "number") &&
-    typeof rule.appliesOnHolidays === "boolean" &&
-    typeof rule.from === "string" &&
-    typeof rule.to === "string" &&
-    typeof rule.percent === "number" &&
-    (rule.dates == null || stringArray(rule.dates)) &&
-    (rule.excludedDates == null || stringArray(rule.excludedDates))
-  );
-}
-
-/** What the Swift decoder does with a stored overtime column: null is disabled, retainSupplements defaults to false. */
-export function normalizeOvertime(config: OvertimeConfig | null | undefined): OvertimeConfig {
-  // WageSnapshot decodes overtime with `try?`: a value missing a required field, here or in any rule, reads as disabled.
-  if (!config || typeof config.enabled !== "boolean" || typeof config.weeklyThresholdHours !== "number" || !Array.isArray(config.rules)) {
-    return DISABLED_OVERTIME;
-  }
-  if (!config.rules.every(decodesAsRule)) return DISABLED_OVERTIME;
-  return { ...config, retainSupplements: config.retainSupplements ?? false };
-}
 
 const asHHMM = (time: string) => time as OvertimeRule["from"];
 const sortedUnique = (days: Iterable<number>) => [...new Set(days)].sort((a, b) => a - b);

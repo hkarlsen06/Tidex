@@ -1,32 +1,7 @@
 import type { BreakMethod, OvertimeConfig, SupplementRule } from "@payroll";
 
-export type { BreakMethod, OvertimeConfig, OvertimeRule, SupplementRule } from "@payroll";
-
-/** One snapshot's settings, as the editor writes them (WageSnapshotEditorInput.swift). Dates are yyyy-MM-dd. */
-export type SnapshotSettings = {
-  /** null for the job's baseline. */
-  fromDate: string | null;
-  hourlyWage: number;
-  /** null for a custom wage. */
-  wageLevel: number | null;
-  /** hourlyWage minus the agreement level's table rate. null at the table rate and on custom pay. */
-  wageAddition: number | null;
-  supplements: { rules: SupplementRule[] };
-  overtime: OvertimeConfig;
-  taxEnabled: boolean;
-  taxPercentage: number;
-  breakEnabled: boolean;
-  breakMethod: BreakMethod;
-  breakThresholdHours: number;
-  breakDeductionMinutes: number;
-  /** Minutes after the shift starts when the break begins. Set only with the fixed_offset method. */
-  breakOffsetMinutes: number | null;
-  tariffTypeId: string | null;
-};
-
-/** `supplements` holds the rules without `origin`, `localSupplements` the ones the user added on top of an agreement. */
-export type SnapshotSection = "wage" | "supplements" | "localSupplements" | "overtime" | "tax" | "breaks";
-export const SNAPSHOT_SECTIONS: readonly SnapshotSection[] = ["wage", "supplements", "localSupplements", "overtime", "tax", "breaks"];
+export { SNAPSHOT_SECTIONS } from "@payroll";
+export type { BreakMethod, OvertimeConfig, OvertimeRule, SnapshotSection, SnapshotSettings, SupplementRule } from "@payroll";
 
 /** A custom supplement row in the editor (OnboardingSupplementRule.swift). */
 export type SupplementRuleDraft = {

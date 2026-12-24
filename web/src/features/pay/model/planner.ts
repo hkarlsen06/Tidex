@@ -1,9 +1,8 @@
 // Port of Features/Settings/Pay/Models/WageChangePlanner.swift. This decides which snapshot
 // prices which shift after a pay change, so it follows the Swift line by line.
+import { carryForward, copySettings, hasSameSettings, sectionsDiffering, settingsFromRow, type SnapshotSection, type SnapshotSettings, snapshotOn } from "@payroll";
 import type { WageSnapshotRow } from "@/data/reads";
 import { firstWindowPaidOnOrAfter, type PayoutSchedule, type PayWindow } from "./schedule";
-import { copySettings, hasSameSettings, sectionsDiffering, settingsFromRow, sharesSettings, snapshotOn } from "./settings";
-import type { SnapshotSection, SnapshotSettings } from "./types";
 
 /** The planner needs only these columns, so tests can pass plain objects. */
 export type PlannerSnapshot = Pick<WageSnapshotRow, "id" | "from_date"> & Partial<WageSnapshotRow> & Pick<WageSnapshotRow, "hourly_wage" | "supplements">;
@@ -18,7 +17,11 @@ export class WageChangePlanError extends Error {
   }
 }
 
-const fromRow = (row: PlannerSnapshot) => settingsFromRow(row as WageSnapshotRow);
+/** The writes that carry the edited sections into the entries after `afterDate`. */
+const carriedWrites = (edited: SnapshotSection[], original: SnapshotSettings, settings: SnapshotSettings, afterDate: string | null, others: PlannerSnapshot[]) =>
+  carryForward(edited, original, settings, afterDate, others).map(
+    ({ snapshot, settings: carried }): WageSnapshotWrite => ({ kind: "update", id: snapshot.id, settings: carried }),
+  );
 
 /** Every write one save makes, in order. Throws WageChangePlanError. */
 export function planWrites(target: WageChangeTarget, settings: SnapshotSettings, snapshots: PlannerSnapshot[]): WageSnapshotWrite[] {
@@ -31,7 +34,7 @@ function changeStartingOn(date: string, settings: SnapshotSettings, snapshots: P
   const base = snapshotOn(date, snapshots);
   if (base === null) return [{ kind: "create", settings: { ...settings, fromDate: date } }];
 
-  const original = fromRow(base);
+  const original = settingsFromRow(base);
   const edited = sectionsDiffering(settings, original);
   if (edited.length === 0) return [];
 
@@ -41,7 +44,7 @@ function changeStartingOn(date: string, settings: SnapshotSettings, snapshots: P
     base.from_date === date ? { kind: "update", id: base.id, settings: entry } : { kind: "create", settings: { ...entry, fromDate: date } };
   return [
     write,
-    ...carryForward(
+    ...carriedWrites(
       edited,
       original,
       settings,
@@ -55,7 +58,7 @@ function correction(id: string, settings: SnapshotSettings, snapshots: PlannerSn
   const entry = snapshots.find((s) => s.id === id);
   if (entry === undefined) throw new WageChangePlanError("entryNotFound");
 
-  const original = fromRow(entry);
+  const original = settingsFromRow(entry);
   const isBaseline = entry.from_date == null;
   const startDate = isBaseline ? null : (settings.fromDate ?? entry.from_date ?? null);
   const isMoved = startDate !== (entry.from_date ?? null);
@@ -71,7 +74,7 @@ function correction(id: string, settings: SnapshotSettings, snapshots: PlannerSn
   corrected = { ...corrected, fromDate: startDate };
   return [
     { kind: "update", id, settings: corrected },
-    ...carryForward(
+    ...carriedWrites(
       edited,
       original,
       settings,
@@ -79,29 +82,6 @@ function correction(id: string, settings: SnapshotSettings, snapshots: PlannerSn
       snapshots.filter((s) => s.id !== id),
     ),
   ];
-}
-
-/** Later snapshots take the edit for each section they still had the old value in, until one changed it on purpose. */
-function carryForward(
-  sections: SnapshotSection[],
-  oldSettings: SnapshotSettings,
-  newSettings: SnapshotSettings,
-  afterDate: string | null,
-  others: PlannerSnapshot[],
-): WageSnapshotWrite[] {
-  const later = others
-    .filter((s) => s.from_date != null && (afterDate === null || s.from_date > afterDate))
-    .sort((a, b) => (a.from_date ?? "").localeCompare(b.from_date ?? ""));
-  let carrying = [...sections];
-  const writes: WageSnapshotWrite[] = [];
-  for (const snapshot of later) {
-    let input = fromRow(snapshot);
-    carrying = carrying.filter((section) => sharesSettings(input, oldSettings, section));
-    if (carrying.length === 0) break;
-    for (const section of carrying) input = copySettings(input, section, newSettings);
-    writes.push({ kind: "update", id: snapshot.id, settings: input });
-  }
-  return writes;
 }
 
 /** A later entry with its own tax that starts before the first payout a tax change from `date` affects. */
@@ -115,14 +95,14 @@ export function laterTaxOverride(
 ): TaxOverride | null {
   const payout = firstWindowPaidOnOrAfter(schedule, date);
   const replacedRow = snapshotOn(date, snapshots);
-  const replaced = replacedRow === null ? null : fromRow(replacedRow);
+  const replaced = replacedRow === null ? null : settingsFromRow(replacedRow);
   const later = snapshots
     .filter((s) => s.from_date != null && s.from_date > date && s.from_date <= payout.payoutDate)
     .sort((a, b) => (a.from_date ?? "").localeCompare(b.from_date ?? ""));
-  const isCarried = later.every((entry) => replaced !== null && hasSameSettings(fromRow(entry), replaced, "tax"));
+  const isCarried = later.every((entry) => replaced !== null && hasSameSettings(settingsFromRow(entry), replaced, "tax"));
   const last = later.at(-1);
   if (isCarried || last === undefined || last.from_date == null) return null;
-  if (hasSameSettings(fromRow(last), settings, "tax")) return null;
+  if (hasSameSettings(settingsFromRow(last), settings, "tax")) return null;
   return { start: last.from_date, payout };
 }
 

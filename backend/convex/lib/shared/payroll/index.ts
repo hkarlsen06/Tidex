@@ -10,6 +10,7 @@ export * from "./limits";
 export * from "./norwegianHolidays";
 export * from "./overtimeRates";
 export * from "./pauseWindows";
+export * from "./payChange";
 export * from "./payout";
 export * from "./payPeriod";
 export * from "./presets";

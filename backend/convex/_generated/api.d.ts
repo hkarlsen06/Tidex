@@ -25,6 +25,7 @@ import type * as impersonation from "../impersonation.js";
 import type * as jobs from "../jobs.js";
 import type * as lib_agreementUpkeep from "../lib/agreementUpkeep.js";
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_blocks from "../lib/blocks.js";
 import type * as lib_calendarFeed_date from "../lib/calendarFeed/date.js";
 import type * as lib_calendarFeed_ics from "../lib/calendarFeed/ics.js";
 import type * as lib_calendarFeed_locale from "../lib/calendarFeed/locale.js";
@@ -76,6 +77,7 @@ import type * as lib_shared_payroll_midnightEnds from "../lib/shared/payroll/mid
 import type * as lib_shared_payroll_norwegianHolidays from "../lib/shared/payroll/norwegianHolidays.js";
 import type * as lib_shared_payroll_overtimeRates from "../lib/shared/payroll/overtimeRates.js";
 import type * as lib_shared_payroll_pauseWindows from "../lib/shared/payroll/pauseWindows.js";
+import type * as lib_shared_payroll_payChange from "../lib/shared/payroll/payChange.js";
 import type * as lib_shared_payroll_payPeriod from "../lib/shared/payroll/payPeriod.js";
 import type * as lib_shared_payroll_payout from "../lib/shared/payroll/payout.js";
 import type * as lib_shared_payroll_periods from "../lib/shared/payroll/periods.js";
@@ -164,6 +166,7 @@ declare const fullApi: ApiFromModules<{
   jobs: typeof jobs;
   "lib/agreementUpkeep": typeof lib_agreementUpkeep;
   "lib/auth": typeof lib_auth;
+  "lib/blocks": typeof lib_blocks;
   "lib/calendarFeed/date": typeof lib_calendarFeed_date;
   "lib/calendarFeed/ics": typeof lib_calendarFeed_ics;
   "lib/calendarFeed/locale": typeof lib_calendarFeed_locale;
@@ -215,6 +218,7 @@ declare const fullApi: ApiFromModules<{
   "lib/shared/payroll/norwegianHolidays": typeof lib_shared_payroll_norwegianHolidays;
   "lib/shared/payroll/overtimeRates": typeof lib_shared_payroll_overtimeRates;
   "lib/shared/payroll/pauseWindows": typeof lib_shared_payroll_pauseWindows;
+  "lib/shared/payroll/payChange": typeof lib_shared_payroll_payChange;
   "lib/shared/payroll/payPeriod": typeof lib_shared_payroll_payPeriod;
   "lib/shared/payroll/payout": typeof lib_shared_payroll_payout;
   "lib/shared/payroll/periods": typeof lib_shared_payroll_periods;

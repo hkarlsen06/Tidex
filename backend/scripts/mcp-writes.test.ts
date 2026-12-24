@@ -96,24 +96,68 @@ describe("set_pay on a job with dated pay changes", () => {
     return t.mutation(internal.mcpPay.setPay, { user_id: USER, job: JOB, from_date: parsed.from_date, settings: parsed.settings });
   };
 
-  test("a change that later entries override says which dates still have their own pay", async () => {
+  const stored = (t: Awaited<ReturnType<typeof account>>) =>
+    t.run(async (ctx) => Object.fromEntries((await ctx.db.query("wage_snapshots").collect()).map((s) => [s.from_date ?? "base", s])));
+
+  test("a change reaches later entries that still had the old setting, up to the first with its own", async () => {
     const t = await account();
-    await t.run((ctx) => ctx.db.insert("wage_snapshots", wage("wage-june", { from_date: "2026-06-01", hourly_wage: 220 })));
+    await t.run(async (ctx) => {
+      await ctx.db.insert("wage_snapshots", wage("raise", { from_date: "2026-06-01", hourly_wage: 220 }));
+      await ctx.db.insert("wage_snapshots", wage("tax-card", { from_date: "2026-09-01", hourly_wage: 220, tax_percentage: 40 }));
+      await ctx.db.insert("wage_snapshots", wage("later", { from_date: "2027-01-01", hourly_wage: 240 }));
+    });
 
-    // Base pay covers the days before 1 June, so today's tax stays 30.
+    const result = await run(t, { from_date: "2026-03-01", tax_percent: 35, hourly_wage: 210 });
+    const pay = Object.fromEntries(Object.entries(await stored(t)).map(([from, s]) => [from, [s.hourly_wage, s.tax_percentage]]));
+    expect(pay).toEqual({
+      base: [200, 30],
+      "2026-03-01": [210, 35],
+      "2026-06-01": [220, 35],
+      "2026-09-01": [220, 40],
+      "2027-01-01": [240, 30],
+    });
+
+    expect(result.later_pay_changes).toEqual([
+      { from_date: "2026-06-01", changed: ["tax"], kept: ["wage"] },
+      { from_date: "2026-09-01", changed: [], kept: ["wage", "tax"] },
+      { from_date: "2027-01-01", changed: [], kept: ["wage", "tax"] },
+    ]);
+    expect(result.note).toContain("already worked from 2026-03-01");
+    expect(result.note).toContain("got the new one too: 2026-06-01 (tax).");
+    // The overview in the result shows the pay after every write.
+    expect(result.job.current_pay).toMatchObject({ hourly_wage: 220, tax_percent: 40 });
+
+    // The same call again finds the pay as it is.
+    const again = await run(t, { from_date: "2026-03-01", tax_percent: 35, hourly_wage: 210 });
+    expect(again.changed).toBe(false);
+    expect("later_pay_changes" in again || "note" in again).toBe(false);
+  });
+
+  test("a change to base pay reaches later entries, and one from a coming date says nothing about past shifts", async () => {
+    const t = await account();
+    await t.run((ctx) => ctx.db.insert("wage_snapshots", wage("raise", { from_date: "2026-06-01", hourly_wage: 220 })));
+
     const base = await run(t, { tax_percent: 35 });
-    expect(base.job.current_pay).toMatchObject({ hourly_wage: 220, tax_percent: 30 });
-    expect(base.later_pay_changes).toEqual(["2026-06-01"]);
-    expect(base.note).toContain("2026-06-01");
+    expect(base.job.current_pay).toMatchObject({ hourly_wage: 220, tax_percent: 35 });
+    expect(base.later_pay_changes).toEqual([{ from_date: "2026-06-01", changed: ["tax"], kept: [] }]);
+    expect(base.note).toContain("already worked on base pay");
 
-    const march = await run(t, { from_date: "2026-03-01", tax_percent: 35 });
-    expect(march.later_pay_changes).toEqual(["2026-06-01"]);
+    const coming = await run(t, { from_date: "2027-02-01", hourly_wage: 250 });
+    expect("later_pay_changes" in coming || "note" in coming).toBe(false);
+    expect((await stored(t))["2026-06-01"].hourly_wage).toBe(220);
+  });
 
-    // Nothing starts after the newest entry, so the change holds from its date on.
-    const newest = await run(t, { from_date: "2026-06-01", tax_percent: 35 });
-    expect(newest.job.current_pay).toMatchObject({ tax_percent: 35 });
-    expect("later_pay_changes" in newest).toBe(false);
-    expect("note" in newest).toBe(false);
+  test("leaving an agreement takes later copies of it along and keeps their own tax", async () => {
+    const t = await account();
+    await run(t, { tariff_type_id: "hk_retail", tariff_level: 1 });
+    await run(t, { from_date: "2026-12-20", tax_percent: 20 });
+    expect((await stored(t))["2026-12-20"]).toMatchObject({ tariff_type_id: "hk_retail", overtime: { followsAgreement: true } });
+
+    await run(t, { hourly_wage: 260, supplements: [] });
+    const { base, "2026-12-20": later } = await stored(t);
+    expect(later).toMatchObject({ hourly_wage: 260, supplements: { rules: [] }, tax_percentage: 20 });
+    expect([later.tariff_type_id, later.wage_level]).toEqual([undefined, undefined]);
+    expect(later.overtime).toEqual(base.overtime);
   });
 });
 

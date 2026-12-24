@@ -10,6 +10,8 @@ import {
   findTariffs,
   jobRow,
   jobView,
+  laterPayChanges,
+  payChangeNote,
   type PaySettings,
   placement,
   snapshotFields,
@@ -350,46 +352,37 @@ export const setPay = internalMutation({
       snapshotFields(args.settings as PaySettings, base, { date: args.from_date ?? today, currency: job.currency }),
     );
     const warnings = stackingWarnings(fields.supplements.rules);
-    // The pay editors carry a change into later entries that matched the edited one. This tool
-    // writes one entry, so it names the later ones, which still decide pay from their dates.
-    const later = snapshots
-      .flatMap((s) => (s.from_date !== undefined && (args.from_date === undefined || s.from_date > args.from_date) ? [s.from_date] : []))
-      .sort();
-    const reach = args.from_date === undefined ? `for dates before ${later[0]}` : `from ${args.from_date} up to ${later[0]}`;
-    const formatResult = (changed: boolean, rows: Doc<"wage_snapshots">[]) => ({
-      changed,
-      ...(warnings.length > 0 ? { warnings } : {}),
-      ...(later.length > 0
-        ? {
-            later_pay_changes: later,
-            note:
-              `This sets pay ${reach}. The pay changes dated ${later.join(", ")} keep their own settings. ` +
-              "To change them too, call set_pay again with each of those dates as from_date.",
-          }
-        : {}),
-      job: jobView(job, rows, { today: today, includePayHistory: true }),
-    });
-
+    // As in the pay editors, the change reaches later entries that still had the old settings.
+    const { updates, later } = laterPayChanges(base, fields, args.from_date, snapshots.filter((s) => s !== target));
+    const update = target === undefined ? null : snapshotUpdate(target, fields);
+    const changed = target === undefined || update !== null;
+    let rows = snapshots;
+    const replaceRow = (row: Doc<"wage_snapshots">) => (rows = [...rows.filter((s) => s.id !== row.id), row]);
     if (target === undefined) {
       const { row } = await wageSnapshotWrites.insert(ctx, user.id, {
         row: snapshotRow(crypto.randomUUID(), job.id, args.from_date, fields),
         ...writes,
       });
-      return formatResult(true, [...snapshots, row as Doc<"wage_snapshots">]);
+      replaceRow(row as Doc<"wage_snapshots">);
     }
-    const update = snapshotUpdate(target, fields);
-    if (update === null) return formatResult(false, snapshots);
-    const result = await wageSnapshotWrites.update(ctx, user.id, {
-      id: target.id,
-      expected_revision: target.revision,
-      ...update,
-      ...writes,
-    });
-    if (result.status !== "ok") fail("Pay settings changed during the update. Try again.");
-    return formatResult(
-      true,
-      snapshots.map((s) => (s.id === target.id ? (result.row as Doc<"wage_snapshots">) : s)),
-    );
+    for (const change of [...(target !== undefined && update !== null ? [{ snapshot: target, update }] : []), ...updates]) {
+      const result = await wageSnapshotWrites.update(ctx, user.id, {
+        id: change.snapshot.id,
+        expected_revision: change.snapshot.revision,
+        ...change.update,
+        ...writes,
+      });
+      if (result.status !== "ok") fail("Pay settings changed during the update. Try again.");
+      replaceRow(result.row as Doc<"wage_snapshots">);
+    }
+    const note = changed ? payChangeNote(later, args.from_date, today) : null;
+    return {
+      changed,
+      ...(warnings.length > 0 ? { warnings } : {}),
+      ...(later.length > 0 ? { later_pay_changes: later } : {}),
+      ...(note !== null ? { note } : {}),
+      job: jobView(job, rows, { today, includePayHistory: true }),
+    };
   },
 });
 

@@ -1,5 +1,16 @@
 import { upkeepAgreement, upkeepEntry } from "../agreementUpkeep";
 import { PAY_LIMITS } from "../shared/payroll/limits";
+import {
+  agreementRules,
+  carryForward,
+  hasSameSettings,
+  localRules,
+  sectionsDiffering,
+  settingsFromRow,
+  SNAPSHOT_SECTIONS,
+  type SnapshotSection,
+  type SnapshotSettings,
+} from "../shared/payroll/payChange";
 import { ADD_ON_STACKING_GROUP_PREFIX, type BreakMethod, type OvertimeConfig, type SupplementRule } from "../shared/payroll/types";
 import { supplementStackingConflicts } from "../shared/payroll/supplementStacking";
 import { roundToCents, WAGE_ADDITION_LIMIT, wageAdditionFor, wageWithAddition } from "../shared/payroll/wageAddition";
@@ -266,10 +277,6 @@ const clone = <T>(value: T): T => structuredClone(value);
 const storedRules = (snapshot: StoredSnapshot | null): SupplementRule[] =>
   ((snapshot?.supplements as { rules?: SupplementRule[] } | null | undefined)?.rules ?? []) as SupplementRule[];
 
-/** The rules a user added on top of an agreement. A tariff change keeps them. */
-export const localRules = (rules: SupplementRule[]) => rules.filter((rule) => rule.origin === "local");
-const agreementRules = (rules: SupplementRule[]) => rules.filter((rule) => rule.origin !== "local");
-
 /**
  * A tariff level's pay on `date`, as OnboardingData builds it. Tariff pay is always in kr. The wage
  * is `choice.hourly_wage` when given, else the table rate plus `addition`, the user's own wage
@@ -430,6 +437,100 @@ export function snapshotUpdate(prev: StoredSnapshot, fields: SnapshotFields) {
   // addition `prev` has is in `clear` above.
   if (fields.wage_addition !== undefined && WAGE_FIELDS.some((key) => key in set)) set.wage_addition = fields.wage_addition;
   return Object.keys(set).length === 0 && clear.length === 0 ? null : { set, clear: [...clear] };
+}
+
+const SECTION_NAMES: Record<SnapshotSection, string> = {
+  wage: "wage",
+  supplements: "supplements",
+  localSupplements: "local_supplements",
+  overtime: "overtime",
+  tax: "tax",
+  breaks: "breaks",
+};
+
+/** `prev` with only the carried sections' columns taken from `settings`. */
+function carriedFields(prev: StoredSnapshot, sections: readonly SnapshotSection[], settings: SnapshotSettings): SnapshotFields {
+  const fields: Record<string, unknown> = { ...prev };
+  const put = (values: Partial<SnapshotFields>) => {
+    for (const [key, value] of Object.entries(values)) {
+      if (value === undefined) delete fields[key];
+      else fields[key] = value;
+    }
+  };
+  for (const section of sections) {
+    if (section === "wage") {
+      put({
+        hourly_wage: settings.hourlyWage,
+        wage_level: settings.wageLevel ?? undefined,
+        tariff_type_id: settings.tariffTypeId ?? undefined,
+        wage_addition: settings.wageAddition ?? undefined,
+        // Leaving an agreement drops its marker from the overtime, and keeps the daily limit.
+        ...(settings.tariffTypeId === null && prev.tariff_type_id !== undefined ? { overtime: settings.overtime } : {}),
+      });
+    } else if (section === "overtime") put({ overtime: settings.overtime });
+    else if (section === "tax") {
+      put({ tax_enabled: settings.taxEnabled, tax_percentage: settings.taxEnabled ? settings.taxPercentage : undefined });
+    } else if (section === "breaks") {
+      put({
+        break_enabled: settings.breakEnabled,
+        break_method: settings.breakMethod,
+        break_threshold_hours: settings.breakThresholdHours,
+        break_deduction_minutes: Math.round(settings.breakDeductionMinutes),
+        break_offset_minutes: settings.breakOffsetMinutes ?? undefined,
+      });
+    } else put({ supplements: settings.supplements });
+  }
+  return fields as SnapshotFields;
+}
+
+/**
+ * What changing `base` into `fields` does to the job's later pay changes, by the pay editors' rule:
+ * each part of the change reaches the later entries that still had the old value, up to the first one
+ * with its own. `fromDate` is undefined for base pay, and `others` leaves the changed entry out.
+ */
+export function laterPayChanges<S extends StoredSnapshot & { from_date?: string }>(
+  base: StoredSnapshot | null,
+  fields: SnapshotFields,
+  fromDate: string | undefined,
+  others: S[],
+) {
+  const after = settingsFromRow(fields);
+  const before = base === null ? null : settingsFromRow(base);
+  const edited = before === null ? SNAPSHOT_SECTIONS : sectionsDiffering(after, before);
+  const carried = before === null ? [] : carryForward(edited, before, after, fromDate ?? null, others);
+  const updates = carried.flatMap(({ snapshot, sections, settings }) => {
+    const update = snapshotUpdate(snapshot, carriedFields(snapshot, sections, settings));
+    return update === null ? [] : [{ snapshot, update }];
+  });
+  const names = (sections: readonly SnapshotSection[]) => sections.map((section) => SECTION_NAMES[section]);
+  const later = others
+    .flatMap((s) => (s.from_date !== undefined && (fromDate === undefined || s.from_date > fromDate) ? [{ from: s.from_date, snapshot: s }] : []))
+    .sort((a, b) => a.from.localeCompare(b.from))
+    .flatMap(({ from, snapshot }) => {
+      const changed = carried.find((c) => c.snapshot === snapshot)?.sections ?? [];
+      const own = settingsFromRow(snapshot);
+      const kept = edited.filter((section) => !changed.includes(section) && !hasSameSettings(own, after, section));
+      return changed.length === 0 && kept.length === 0 ? [] : [{ from_date: from, changed: names(changed), kept: names(kept) }];
+    });
+  return { updates, later };
+}
+
+/** What else a pay change did, in words the agent can pass on, or null when it did nothing else. */
+export function payChangeNote(later: ReturnType<typeof laterPayChanges>["later"], fromDate: string | undefined, today: string): string | null {
+  const list = (key: "changed" | "kept") =>
+    later.filter((change) => change[key].length > 0).map((change) => `${change.from_date} (${change[key].join(", ")})`).join("; ");
+  const changed = list("changed");
+  const kept = list("kept");
+  const notes = [
+    fromDate === undefined
+      ? "Shifts already worked on base pay are recalculated."
+      : fromDate < today
+        ? `Shifts already worked from ${fromDate} on are recalculated.`
+        : "",
+    changed && `Later pay changes that still had the old setting got the new one too: ${changed}.`,
+    kept && `Later pay changes with their own setting keep it from their date on: ${kept}. To change one, call set_pay with its date as from_date.`,
+  ].filter(Boolean);
+  return notes.length === 0 ? null : `${notes.join(" ")} Tell the user.`;
 }
 
 /** JSON with sorted keys, so stored and built JSON compare by value. */
@@ -1170,7 +1271,10 @@ export const setPay = {
       "Sets a job's base pay (omit from_date), sets or updates pay starting on from_date (e.g. a raise), or removes a dated pay change (pass from_date and remove: true). " +
       "Pass only the fields to change; omitted pay, tax and break fields stay as they are on that date. " +
       "Base pay covers the dates before the first dated change, and each dated change holds until the next one, so a change to base pay reprices earlier shifts. " +
-      "For a raise or a new tax rate from a date on, pass from_date. The result lists later_pay_changes that keep their own settings. " +
+      "For a raise or a new tax rate from a date on, pass from_date. " +
+      "As in the app, the change also reaches later pay changes that still have the old setting, and stops at the first one with its own. " +
+      "When it starts in the past, shifts already worked are recalculated. If either applies (get_overview lists the job's pay_history), tell the user before you call this. " +
+      "In the result, later_pay_changes says what each later pay change took (changed) and kept (kept), and note sums up what else changed. " +
       "Omit job to update the default job. " +
       "The result has a warnings list when a local supplement is paid on top of an agreement supplement for the same hours. Tell the user, because both are paid.",
     inputSchema: {
