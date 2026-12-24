@@ -1258,6 +1258,13 @@ final class AppCoordinator {
     await LiveActivityPushTokenService.shared.unregisterCurrentDevice()
     // Same for APNs, so the next user of this device doesn't get this user's pushes.
     await AppDelegate.shared?.unregisterCachedAPNsToken()
+    if global {
+      // A device still on a GoTrue session could trade it for a new Clerk session afterwards.
+      // Best-effort. It runs before the cleanup, because the call saves a token to the shared
+      // keychain.
+      _ = try? await ConvexAPI.app.mutation(
+        "users:endLegacySessions", as: ConvexAPI.Ignored.self)
+    }
 
     // Clear all cached data
     await clearAllCachedData(retainingLocalDataFor: retainedUserId)

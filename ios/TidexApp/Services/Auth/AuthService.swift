@@ -297,10 +297,6 @@ final class AuthService: EmailAuthProviding {
   /// This revokes every other Clerk session of the user, then ends this one.
   func signOutGlobal() async throws {
 
-    // A device still on a GoTrue session could trade it for a new Clerk session afterwards.
-    // Best-effort, like the revocations below.
-    _ = try? await ConvexAPI.app.mutation("users:endLegacySessions", as: ConvexAPI.Ignored.self)
-
     // Best-effort: this device still signs out when the session list is unavailable.
     if let user = Clerk.shared.user, let sessions = try? await user.getSessions() {
       let currentId = Clerk.shared.session?.id
