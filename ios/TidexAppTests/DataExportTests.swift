@@ -25,6 +25,40 @@ internal final class DataExportTests: XCTestCase {
     XCTAssertEqual(year.to, "2026-12-31")
   }
 
+  internal func testCSVKeepsCurrenciesApartAndNamesEachRowsCurrencyLast() throws {
+    func shift(_ id: String, total: Double, currency: String?) -> ExportedShift {
+      ExportedShift(
+        id: id, date: "2026-05-13", startTime: "16:00", endTime: "22:00", type: 0,
+        jobName: id, recurringId: nil,
+        calc: ExportedShift.ShiftCalculation(
+          hours: 6, baseWage: total, supplement: 0, total: total),
+        currency: currency)
+    }
+    let data: ExportResponse = ExportResponse(
+      generatedAt: Date(), currencySymbol: "kr",
+      shifts: [
+        shift("a", total: 1_200, currency: "kr"), shift("b", total: 90, currency: "$"),
+        shift("c", total: 800, currency: nil),
+      ])
+
+    XCTAssertEqual(data.totalsByCurrency.map(\.currency), ["kr", "$"])
+    XCTAssertEqual(data.totalsByCurrency.map(\.total), [2_000, 90], "1 200 kr, 800 kr and 90 $")
+
+    let url: URL = try DataSettingsViewModel.generateCSV(
+      from: data, range: (from: "2026-05-01", to: "2026-05-31"), localeIdentifier: "en")
+    let rows: [[String]] = try String(contentsOf: url, encoding: .utf8)
+      .split(separator: "\n").map { $0.components(separatedBy: ";") }
+
+    // Header, three shifts, then one sum row per currency. The currency is the last column.
+    XCTAssertEqual(rows.count, 6)
+    XCTAssertEqual(Set(rows.map(\.count)), [10])
+    XCTAssertEqual(rows[0].last, String(localized: .settingsPayGlobalCurrency))
+    XCTAssertEqual(rows[0][8], String(localized: .dataExportTableTotal))
+    XCTAssertEqual(rows[1...3].map { $0[9] }, ["kr", "$", "kr"])
+    XCTAssertEqual(rows[4].suffix(2), ["2000.00", "kr"])
+    XCTAssertEqual(rows[5].suffix(2), ["90.00", "$"])
+  }
+
   internal func testCSVIncludesJobColumn() throws {
     let shift: ExportedShift = ExportedShift(
       id: "shift-1",

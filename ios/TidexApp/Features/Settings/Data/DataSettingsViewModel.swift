@@ -101,6 +101,48 @@ internal struct ExportedShift: Codable, Sendable {
   internal let jobName: String
   internal let recurringId: String?
   internal let calc: ShiftCalculation
+  /// The currency of the shift's job. Nil reads as the export's main currency.
+  internal var currency: String?
+}
+
+/// An export's totals in one currency. Amounts in different currencies are never added together.
+internal struct ExportCurrencyTotal: Equatable, Sendable {
+  internal let currency: String
+  internal let shiftCount: Int
+  internal let hours: Double
+  internal let baseWage: Double
+  internal let supplement: Double
+  internal let total: Double
+}
+
+extension ExportResponse {
+  internal func currency(of shift: ExportedShift) -> String {
+    shift.currency ?? currencySymbol
+  }
+
+  /// One total per currency that has shifts, the main currency first.
+  internal var totalsByCurrency: [ExportCurrencyTotal] {
+    var currencies: [String] = [currencySymbol]
+    for shift in shifts where !currencies.contains(currency(of: shift)) {
+      currencies.append(currency(of: shift))
+    }
+    let totals: [ExportCurrencyTotal] = currencies.compactMap { currency in
+      let paid: [ExportedShift] = shifts.filter { self.currency(of: $0) == currency }
+      guard !paid.isEmpty else { return nil }
+      return ExportCurrencyTotal(
+        currency: currency,
+        shiftCount: paid.count,
+        hours: paid.reduce(0) { $0 + $1.calc.hours },
+        baseWage: paid.reduce(0) { $0 + $1.calc.baseWage },
+        supplement: paid.reduce(0) { $0 + $1.calc.supplement },
+        total: paid.reduce(0) { $0 + $1.calc.total })
+    }
+    return totals.isEmpty
+      ? [
+        ExportCurrencyTotal(
+          currency: currencySymbol, shiftCount: 0, hours: 0, baseWage: 0, supplement: 0, total: 0)
+      ] : totals
+  }
 }
 
 // MARK: - View Model
@@ -454,11 +496,21 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
 
     let jobNames = Dictionary(
       context.jobs.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+    // A shift is paid in its job's currency, or the default job's when it has no job.
+    let fallbackCurrency = context.settings?.currency ?? "kr"
+    let jobCurrencies = Dictionary(
+      context.jobs.map { ($0.id, $0.currency) }, uniquingKeysWith: { first, _ in first })
+    let defaultJobId = context.jobs.first(where: \.is_default)?.id
 
     return ExportResponse(
       generatedAt: Date(),
       currencySymbol: currency,
-      shifts: included.map { makeExportedShift(from: $0, jobNames: jobNames) }
+      shifts: included.map { shift in
+        var exported = makeExportedShift(from: shift, jobNames: jobNames)
+        exported.currency =
+          (shift.shift.job_id ?? defaultJobId).flatMap { jobCurrencies[$0] } ?? fallbackCurrency
+        return exported
+      }
     )
   }
 
@@ -553,10 +605,14 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
     let bottomLimit = pageHeight - 50
 
     let renderer = UIGraphicsPDFRenderer(bounds: pageRect, format: format)
+    // Pay is never added across currencies. The figures at the top are the main currency's, and
+    // the table ends with one sum row per currency.
+    let currencyTotals = data.totalsByCurrency
+    let isMixedCurrency = currencyTotals.count > 1
     let totalHours = data.shifts.reduce(0.0) { $0 + $1.calc.hours }
-    let totalBaseWage = data.shifts.reduce(0.0) { $0 + $1.calc.baseWage }
-    let totalSupplement = data.shifts.reduce(0.0) { $0 + $1.calc.supplement }
-    let totalWage = data.shifts.reduce(0.0) { $0 + $1.calc.total }
+    let totalBaseWage = currencyTotals[0].baseWage
+    let totalSupplement = currencyTotals[0].supplement
+    let totalWage = currencyTotals[0].total
 
     let weekdayCount = data.shifts.filter { $0.type == 0 }.count
     let saturdayCount = data.shifts.filter { $0.type == 1 }.count
@@ -573,7 +629,7 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
           shifts.reduce(0.0) { $0 + $1.calc.total },
         ]
       }
-    let showsMonthTotals = monthTotals.count > 1
+    let showsMonthTotals = monthTotals.count > 1 && !isMixedCurrency
     let showsJob = Set(data.shifts.map(\.jobName).filter { !$0.isEmpty }).count > 1
 
     // Paper is always white, so resolve brand assets for light appearance.
@@ -607,11 +663,17 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
     }
 
     let periodText = Self.pdfPeriodText(range: range, locale: locale)
-    let shiftTypeText = [
-      "\(String(localized: .dataExportPdfWeekdays)) \(weekdayCount)",
-      "\(String(localized: .dataExportPdfSaturdays)) \(saturdayCount)",
-      "\(String(localized: .dataExportPdfSundaysHolidays)) \(sundayCount)",
-    ].joined(separator: "   ·   ")
+    let shiftTypeText =
+      ([
+        "\(String(localized: .dataExportPdfWeekdays)) \(weekdayCount)",
+        "\(String(localized: .dataExportPdfSaturdays)) \(saturdayCount)",
+        "\(String(localized: .dataExportPdfSundaysHolidays)) \(sundayCount)",
+      ]
+      + currencyTotals.dropFirst().map { other in
+        String(
+          localized: .statsHeroOtherCurrency(
+            "\(Self.formatNumber(other.total, decimals: 0, locale: locale)) \(other.currency)"))
+      }).joined(separator: "   ·   ")
 
     // Widths add up to the 515 pt content width. Without a job column, the time column
     // takes the spare width so the money columns stay against the right edge.
@@ -951,7 +1013,8 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
           Self.formatNumber(shift.calc.baseWage, decimals: 0, locale: locale),
           shift.calc.supplement == 0
             ? "–" : Self.formatNumber(shift.calc.supplement, decimals: 0, locale: locale),
-          Self.formatNumber(shift.calc.total, decimals: 0, locale: locale),
+          Self.formatNumber(shift.calc.total, decimals: 0, locale: locale)
+            + (data.currency(of: shift) == currencySymbol ? "" : " \(data.currency(of: shift))"),
         ]
         for (offset, value) in values.enumerated() {
           let column = offset + 1
@@ -968,7 +1031,7 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
         rowInMonth += 1
       }
 
-      if yPosition + totalsHeight > bottomLimit {
+      if yPosition + totalsHeight * CGFloat(currencyTotals.count) > bottomLimit {
         beginPage()
       }
 
@@ -982,26 +1045,30 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
       yPosition += 4
 
       let totalRowHeight = totalsHeight - 10
-      Self.drawPDFText(
-        sumLabel,
-        in: CGRect(x: margin + cellPadding, y: yPosition, width: 200, height: totalRowHeight),
-        font: totalFont,
-        color: textColor
-      )
-      let totals = [
-        Self.formatNumber(totalHours, decimals: 2, locale: locale),
-        Self.formatNumber(totalBaseWage, decimals: 0, locale: locale),
-        Self.formatNumber(totalSupplement, decimals: 0, locale: locale),
-        Self.formatNumber(totalWage, decimals: 0, locale: locale),
-      ]
-      for (offset, value) in totals.enumerated() {
+      for currencyTotal in currencyTotals {
         Self.drawPDFText(
-          value,
-          in: cellRect(hoursColumn + offset, height: totalRowHeight),
+          sumLabel,
+          in: CGRect(x: margin + cellPadding, y: yPosition, width: 200, height: totalRowHeight),
           font: totalFont,
-          color: textColor,
-          alignment: .right
+          color: textColor
         )
+        let totals = [
+          Self.formatNumber(currencyTotal.hours, decimals: 2, locale: locale),
+          Self.formatNumber(currencyTotal.baseWage, decimals: 0, locale: locale),
+          Self.formatNumber(currencyTotal.supplement, decimals: 0, locale: locale),
+          Self.formatNumber(currencyTotal.total, decimals: 0, locale: locale)
+            + (isMixedCurrency ? " \(currencyTotal.currency)" : ""),
+        ]
+        for (offset, value) in totals.enumerated() {
+          Self.drawPDFText(
+            value,
+            in: cellRect(hoursColumn + offset, height: totalRowHeight),
+            font: totalFont,
+            color: textColor,
+            alignment: .right
+          )
+        }
+        yPosition += totalRowHeight
       }
     }
 
@@ -1111,12 +1178,17 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
         String(format: "%.2f", shift.calc.baseWage),
         String(format: "%.2f", shift.calc.supplement),
         String(format: "%.2f", shift.calc.total),
+        data.currency(of: shift),
       ]
 
       csvContent += row.map { Self.escapeCSV($0) }.joined(separator: ";") + "\n"
     }
 
-    csvContent += csvTotalsRow(for: data.shifts).joined(separator: ";") + "\n"
+    // One sum row per currency.
+    for total in data.totalsByCurrency {
+      csvContent +=
+        csvTotalsRow(for: total).map { Self.escapeCSV($0) }.joined(separator: ";") + "\n"
+    }
 
     // Save to temp file
     let filename = Self.buildFilename(
@@ -1138,16 +1210,13 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
       String(localized: .dataExportCsvBasePay),
       String(localized: .dataExportTableSupplement),
       String(localized: .dataExportTableTotal),
+      // Last, so the columns before it keep their place for older spreadsheets.
+      String(localized: .settingsPayGlobalCurrency),
     ]
   }
 
   /// Totals row for the CSV export, aligned with the table columns.
-  private nonisolated static func csvTotalsRow(for shifts: [ExportedShift]) -> [String] {
-    let totalHours = shifts.reduce(0.0) { $0 + $1.calc.hours }
-    let totalBaseWage = shifts.reduce(0.0) { $0 + $1.calc.baseWage }
-    let totalSupplement = shifts.reduce(0.0) { $0 + $1.calc.supplement }
-    let totalWage = shifts.reduce(0.0) { $0 + $1.calc.total }
-
+  private nonisolated static func csvTotalsRow(for total: ExportCurrencyTotal) -> [String] {
     let sumLabel = String(localized: .dataExportPdfSumLabel).replacingOccurrences(of: ":", with: "")
     return [
       sumLabel,
@@ -1155,10 +1224,11 @@ final class DataSettingsViewModel {  // swiftlint:disable:this explicit_acl expl
       "",
       "",
       "",
-      String(format: "%.2f", totalHours),
-      String(format: "%.2f", totalBaseWage),
-      String(format: "%.2f", totalSupplement),
-      String(format: "%.2f", totalWage),
+      String(format: "%.2f", total.hours),
+      String(format: "%.2f", total.baseWage),
+      String(format: "%.2f", total.supplement),
+      String(format: "%.2f", total.total),
+      total.currency,
     ]
   }
 
