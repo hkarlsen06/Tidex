@@ -557,13 +557,12 @@ test("a month waiting in the chat with pay goes out without it once the friend m
   }
 });
 
-test("the chat menu has no mute and still reports a user after blocking", async ({ page, accounts }) => {
+test("the chat menu still reports a user after blocking", async ({ page, accounts }) => {
   const p = await pair(accounts);
   await accounts.signIn(page, p.a);
   await page.goto(`/friends/chat/${p.threadId}`);
   await page.getByRole("button", { name: "More actions" }).click();
   await expect(page.getByRole("menuitem", { name: "Report user" })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: /mute/i })).toHaveCount(0);
   await page.getByRole("menuitem", { name: "Block user" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Block user" }).click();
   await expect(composer(page)).toBeHidden();

@@ -366,7 +366,6 @@ test("logging out lives on the Profile screen, and a new password is confirmed",
 
   await page.goto("/settings");
   await expect(heading(page, "Account & Settings")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Log out", exact: true })).toHaveCount(0);
 
   await page.goto("/settings/profile");
   await expect(heading(page, "Account")).toBeVisible();

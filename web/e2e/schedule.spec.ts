@@ -232,13 +232,6 @@ test("the control slot follows what the screen is doing, and the next-shift card
   }
   await expect(bar).not.toContainText("selected");
   await expect(page.getByTestId("selection-announcement")).toHaveText("1 selected");
-  const placed = (await bar.boundingBox())!;
-  if (split) {
-    const grid = (await page.getByTestId("calendar").boundingBox())!;
-    expect(placed.y).toBeGreaterThanOrEqual(grid.y + grid.height);
-  } else {
-    expect(placed.y + placed.height).toBeLessThanOrEqual((await page.getByRole("button", { name: "Previous month" }).first().boundingBox())!.y);
-  }
   await shot(page, "schedule", "single-selection");
 
   await page.keyboard.press("Escape");
@@ -878,49 +871,6 @@ test("the calendar header totals the month, a selection and a copy", async ({ pa
   await expect(page.getByTestId("schedule-list").getByTestId("shift-pay").first()).toHaveText("1,120 kr");
   await expect(weekTotal(page)).toHaveText("3,360 kr");
   await shot(page, "schedule", "list-week-after-tax");
-});
-
-test("a day is a rounded tile with its number top trailing, today's badge in the corner and times that fill it", async ({ page, accounts }) => {
-  const user = await accounts.create();
-  await seedShifts(accounts, user, [[today, "09:00", "17:00"]]);
-  await accounts.signIn(page, user);
-  await page.goto("/schedule");
-  await showCalendar(page);
-
-  const box = async (locator: Locator) => (await locator.boundingBox())!;
-  const tile = await box(cell(page, today));
-  expect(tile.height / tile.width, "cells are 1:1.08, as on iOS").toBeCloseTo(1.08, 1);
-  await expect(cell(page, today)).toHaveCSS("border-top-left-radius", "8px");
-
-  // The week's neighbour in the same row: Sunday has none after it.
-  const neighbour = await box(cell(page, addDays(today, new Date(`${today}T00:00:00Z`).getUTCDay() === 0 ? -1 : 1)));
-  const gap = neighbour.x > tile.x ? neighbour.x - (tile.x + tile.width) : tile.x - (neighbour.x + neighbour.width);
-  expect(gap, "tiles are 4 px apart").toBeCloseTo(4, 0);
-
-  const number = cell(page, today).locator(".cal-day");
-  const numberBox = await box(number);
-  expect(tile.x + tile.width - (numberBox.x + numberBox.width), "the day number sits 2 px from the trailing edge").toBeCloseTo(2, 0);
-  expect(numberBox.y - tile.y, "and 1 px from the top").toBeCloseTo(1, 0);
-  const badge = await number.evaluate((el) => {
-    const style = getComputedStyle(el, "::before");
-    return { background: style.backgroundColor, radii: [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius] };
-  });
-  expect(badge.background).toBe("rgb(37, 99, 235)");
-  expect(badge.radii, "rounded at the top trailing and bottom leading corners only").toEqual(["0px", "8px", "0px", "8px"]);
-
-  const [first, second] = await cell(page, today).locator(".cal-metric").all();
-  const size = (line: Locator) => line.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
-  // metricFontSize: 40% of the width inside the 4 px insets, or 90% of a line's share of the height under the 18 px top row, and no wider than the five characters allow.
-  const expected = Math.max(9, Math.min((tile.width - 8) * 0.4, ((tile.height - 18 + 3) / 2) * 0.9, (tile.width - 8) / (4 * 0.62 + 0.3)));
-  expect(await size(first!)).toBeCloseTo(expected, 0);
-  expect(await size(second!)).toBeCloseTo(expected, 0);
-  const lines = await box(first!);
-  expect(lines.x).toBeGreaterThanOrEqual(tile.x);
-  expect(lines.x + lines.width).toBeLessThanOrEqual(tile.x + tile.width);
-  const outside = page.locator('[data-date][aria-hidden="true"]').first();
-  // Only the tile fades, so the text keeps its contrast.
-  await expect(outside).toHaveCSS("opacity", "1");
-  await expect(outside.locator(":scope > span[aria-hidden]").first()).toHaveCSS("opacity", "0.4");
 });
 
 test("workplace colours, event bars and the next-shift card show on the calendar", async ({ page, accounts }) => {

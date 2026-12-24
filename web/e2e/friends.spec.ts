@@ -174,7 +174,6 @@ test("A views B's shared month, with earnings hidden until B shares them", async
   const ada = await accounts.create({ firstName: "Ada" });
   const bea = await accounts.create({ firstName: "Bea" });
   const adaId = await tidexId(accounts, ada);
-  const beaId = await tidexId(accounts, bea);
   const dates = await accounts.seed(bea, async (convex, id) => {
     const seeded = await seedSchedule(convex, id);
     await convex.mutation(api.sharing.shareBack, { recipient_id: adaId, show_earnings: false });
@@ -216,7 +215,6 @@ test("A views B's shared month, with earnings hidden until B shares them", async
   await page.getByRole("button", { name: "Next month" }).click();
   await page.getByRole("button", { name: "Previous month" }).click();
   await expect(schedule.getByText("09:00–17:00")).toBeVisible();
-  expect(beaId).toBeTruthy();
 });
 
 test("mute, hide, remove, block and unblock a friend", async ({ page, accounts }) => {
