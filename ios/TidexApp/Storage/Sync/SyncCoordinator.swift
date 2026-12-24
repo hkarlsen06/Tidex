@@ -564,6 +564,10 @@ final class SyncCoordinator: Sendable {
         syncState = try await storeActor.syncStateCopyCreatingIfNeeded(userId: userId)
         syncCoordinatorLogger.info("Reset the pull cursors for Convex")
       }
+      if await Self.restartNotificationPreferencesPullOnce(userId: userId, storeActor: storeActor) {
+        syncState = try await storeActor.syncStateCopyCreatingIfNeeded(userId: userId)
+        syncCoordinatorLogger.info("Reset the notification settings cursor once")
+      }
       // Read the cursors here so the pull task does not capture the SwiftData model.
       let startCursors = Dictionary(
         uniqueKeysWithValues: tables.map { ($0, syncState.cursor(for: $0)) })

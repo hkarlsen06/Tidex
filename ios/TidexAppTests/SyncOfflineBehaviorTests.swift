@@ -947,6 +947,38 @@ internal final class SyncOfflineBehaviorTests: XCTestCase {
     XCTAssertEqual(stored.shiftReminderMinutesArray, [60])
   }
 
+  internal func testNotificationPreferencesPullStartsOverOnceForAPhoneThatMissedAChange()
+    async throws
+  {
+    let container = try makeContainer()
+    let context = ModelContext(container)
+    let state = LocalSyncState(userId: userId, lastRevisionUserShifts: 812)
+    state.updateCursor(for: .notificationPreferences, to: 41)
+    context.insert(state)
+    try context.save()
+    let storeActor = LocalStoreActor(modelContainer: container)
+    let suite = "notification-preferences-restart-\(UUID().uuidString)"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+
+    let first = await SyncCoordinator.restartNotificationPreferencesPullOnce(
+      userId: userId, storeActor: storeActor, defaults: defaults)
+    let afterFirst = try await storeActor.syncStateCopyCreatingIfNeeded(userId: userId)
+    XCTAssertTrue(first)
+    XCTAssertEqual(afterFirst.cursor(for: .notificationPreferences), 0)
+    XCTAssertEqual(afterFirst.cursor(for: .userShifts), 812, "Only this table starts over")
+
+    // The pull then moves the cursor on, and a later sync must not start over again.
+    await storeActor.updateSyncState(userId: userId) { @Sendable state in
+      state.updateCursor(for: .notificationPreferences, to: 57)
+    }
+    let second = await SyncCoordinator.restartNotificationPreferencesPullOnce(
+      userId: userId, storeActor: storeActor, defaults: defaults)
+    let afterSecond = try await storeActor.syncStateCopyCreatingIfNeeded(userId: userId)
+    XCTAssertFalse(second)
+    XCTAssertEqual(afterSecond.cursor(for: .notificationPreferences), 57)
+  }
+
   // MARK: - Pull poison row
 
   internal func testConvexCursorResetStartsEveryTableAtZeroOnce() {

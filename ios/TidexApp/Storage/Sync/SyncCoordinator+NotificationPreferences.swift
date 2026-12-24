@@ -5,6 +5,31 @@ import os.log
 
 extension SyncCoordinator {
 
+  // MARK: - One-time pull from the start
+
+  static func notificationPreferencesRestartKey(userId: String) -> String {
+    "sync.notificationPreferencesPulledFromStart.\(userId)"
+  }
+
+  /// Earlier builds moved the cursor past notification settings they never applied, so a phone
+  /// could have missed a change made on the web for good. Starts that one table over, once per
+  /// user. The pull leaves settings with an unsent edit alone.
+  /// Returns true when it moved the cursor.
+  static func restartNotificationPreferencesPullOnce(
+    userId: String, storeActor: LocalStoreActor, defaults: UserDefaults = .standard
+  ) async -> Bool {
+    let key = notificationPreferencesRestartKey(userId: userId)
+    guard !defaults.bool(forKey: key) else { return false }
+    await storeActor.updateSyncState(userId: userId) { state in
+      state.updateCursor(for: .notificationPreferences, to: 0)
+    }
+    // Remember it only when the cursor was saved, so a failed save tries again next sync.
+    let saved = try? await storeActor.syncStateCopyCreatingIfNeeded(userId: userId)
+    guard saved?.cursor(for: .notificationPreferences) == 0 else { return false }
+    defaults.set(true, forKey: key)
+    return true
+  }
+
   // MARK: - Notification Preferences Pull
 
   func pullNotificationPreferencesPage(
