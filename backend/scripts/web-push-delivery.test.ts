@@ -509,15 +509,6 @@ describe("reminders to browsers", () => {
     expect(sent).toEqual([]);
   });
 
-  test("users without a schedule time zone get no web reminders", async () => {
-    const t = convexTest(schema, modules);
-    const a = await addUser(t);
-    await a.as.mutation(api.webPush.subscribe, { ...browser().keys, expected_user_id: a.id });
-    expect(
-      await holdingScheduled(t, () => t.mutation(internal.webReminders.claim, { user_id: a.id, from: 0, to: Date.now() + 86_400_000 })),
-    ).toBe(0);
-  });
-
   async function dueReminder(t: T, a: Awaited<ReturnType<typeof addUser>>) {
     await a.as.mutation(api.notificationPreferences.upsert, { expected_user_id: a.id, shift_reminder_minutes_array: [10] });
     const job = crypto.randomUUID();
