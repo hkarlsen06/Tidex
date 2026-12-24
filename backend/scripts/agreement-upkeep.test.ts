@@ -253,15 +253,18 @@ describe("retail's holiday rules", () => {
 type T = ReturnType<typeof convexTest>;
 
 // HK–Virke's 100% from 13:00 on Saturdays and the days before a helligdag, in retail and kiosks,
-// and Riksavtalen's overtime by the clock on Sundays and holidays.
+// Riksavtalen's overtime by the clock on Sundays and holidays, and Handel's and cleaning's 50% on
+// 30 April and 16 May.
 describe("the overtime definitions replaced on 24 December 2026", () => {
   const cases = supersededDefinitions
     .filter((d) => d.replaced_on === "2026-12-24")
     .map((d) => ({ id: d.tariff_type_id, current: version(d.tariff_type_id), before: d.overtime!, agreement: upkeepAgreement(version(d.tariff_type_id), []) }));
 
-  test("are HK retail, the kiosks and Riksavtalen", () => {
+  test("are HK retail, the kiosks, Riksavtalen, Handel and cleaning", () => {
     expect(cases.map(({ id }) => id).sort()).toEqual([
-      "hk_kiosk", "hk_kiosk_355", "hk_retail",
+      "cleaning_nho_336", "cleaning_nho_355", "cleaning_nho_375", "cleaning_nho_apprentice",
+      "cleaning_virke_336", "cleaning_virke_355", "cleaning_virke_375", "cleaning_virke_apprentice",
+      "handel_nho", "hk_kiosk", "hk_kiosk_355", "hk_retail",
       "riksavtalen_guard_355", "riksavtalen_guard_375", "riksavtalen_hotel", "riksavtalen_manual_355", "riksavtalen_manual_375", "riksavtalen_other_355",
     ]);
   });

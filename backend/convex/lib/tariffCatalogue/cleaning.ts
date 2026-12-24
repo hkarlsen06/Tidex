@@ -3,7 +3,9 @@ import {
   allDays,
   calendars,
   datedPercent,
-  dateOffset,
+  daysBeforeHolidays,
+  mayEvesNoteEn,
+  mayEvesNoteNb,
   holidayDates,
   scopeEn,
   scopeNb,
@@ -91,7 +93,8 @@ for (const employer of ["nho", "virke"])
       to: "24:00",
       percent: 100,
       appliesOnHolidays: true,
-      dates: holidayDates.map((date) => dateOffset(date, -1)),
+      // The agreements name 1 and 17 May apart from the helligdager, so 30 April and 16 May are left out.
+      dates: daysBeforeHolidays,
     });
     const adult = tariff({
       id: `cleaning_${employer}_${String(hours).replace(".", "")}`,
@@ -110,8 +113,8 @@ for (const employer of ["nho", "virke"])
       categories,
       rules,
       overtime,
-      noteEn: `${scopeEn} Qualified categories include fagbrev. Reduced-week rates include statutory conversion. ${employer === "nho" ? `Overtime starts after 9 hours in a day or ${hours} hours in a week.` : "Weekly overtime only."} Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment.`,
-      noteNb: `${scopeNb} Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. ${employer === "nho" ? `Overtid begynner etter 9 timer på en dag eller ${String(hours).replace(".", ",")} timer i uken.` : "Bare ukentlig overtid."} Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt.`,
+      noteEn: `${scopeEn} Qualified categories include fagbrev. Reduced-week rates include statutory conversion. ${employer === "nho" ? `Overtime starts after 9 hours in a day or ${hours} hours in a week.` : "Weekly overtime only."} Daily work-plan thresholds, notice-related premiums, rammetimetall and minimum call-outs need manual adjustment. ${mayEvesNoteEn()}`,
+      noteNb: `${scopeNb} Fagbrev er inkludert i fagarbeidersatsene. Redusert uke er omregnet etter avtalen. ${employer === "nho" ? `Overtid begynner etter 9 timer på en dag eller ${String(hours).replace(".", ",")} timer i uken.` : "Bare ukentlig overtid."} Daglig arbeidsplan, varslingsrelaterte tillegg, rammetimetall og minstebetaling ved tilkalling må tilpasses manuelt. ${mayEvesNoteNb()}`,
     });
     cleaningTariffs.push(adult);
     if (hours === 37.5) {
@@ -134,9 +137,9 @@ for (const employer of ["nho", "virke"])
             retainedSupplements: rules,
           },
           noteEn:
-            "Published apprentice rates for 37.5-hour weeks. Overtime uses the unskilled adult entry wage, including its supplements. Work-plan triggers and local arrangements require manual adjustment.",
+            `Published apprentice rates for 37.5-hour weeks. Overtime uses the unskilled adult entry wage, including its supplements. Work-plan triggers and local arrangements require manual adjustment. ${mayEvesNoteEn()}`,
           noteNb:
-            "Publiserte lærlingesatser for 37,5-timersuke. Overtid bruker begynnerlønnen for ufaglærte voksne, med tilhørende tillegg. Arbeidsplan og lokale avtaler må tilpasses manuelt.",
+            `Publiserte lærlingesatser for 37,5-timersuke. Overtid bruker begynnerlønnen for ufaglærte voksne, med tilhørende tillegg. Arbeidsplan og lokale avtaler må tilpasses manuelt. ${mayEvesNoteNb()}`,
         }),
       );
     }

@@ -3,9 +3,10 @@ import {
   allDays,
   calendars,
   datedPercent,
-  dateOffset,
-  holidayDates,
+  daysBeforeHolidays,
   holidayRules,
+  mayEvesNoteEn,
+  mayEvesNoteNb,
   overtimeRule,
   scopeEn,
   scopeNb,
@@ -85,8 +86,8 @@ export const retailTariffs: CatalogueEntry[] = [
         (rule) => rule.dates !== undefined,
       ),
     },
-    noteEn: dailyNoteEn(37.5),
-    noteNb: dailyNoteNb(37.5),
+    noteEn: `${dailyNoteEn(37.5)} ${mayEvesNoteEn("13:00")}`,
+    noteNb: `${dailyNoteNb(37.5)} ${mayEvesNoteNb("13")}`,
   }),
   tariff({
     id: "butikk_nho",
@@ -134,7 +135,8 @@ retailTariffs[0].version.overtime.rules.push({
   to: "24:00",
   percent: 100,
   appliesOnHolidays: true,
-  dates: holidayDates.map((date) => dateOffset(date, -1)),
+  // Section 3.11 names 1 and 17 May apart from the helligdager, so 30 April and 16 May are left out.
+  dates: daysBeforeHolidays,
 });
 
 for (const week of [37.5, 35.5]) {

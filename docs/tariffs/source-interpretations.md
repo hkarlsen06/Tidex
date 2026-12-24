@@ -75,6 +75,18 @@ The 1 December 2026 decision left this out because a dated rule would have locke
 
 Source: [HK-Virke 2026-2028 section 3.3 and the kiosk appendix on pages 75-76](https://www.virke.no/globalassets/6.tariff-og-lonn/protokoller-og-lonnssatser/landsoverenskomsten-hk/landsoverenskomsten-2026-2028-virke-hk2.pdf), read on 24 December 2026.
 
+## The days before 1 and 17 May
+
+Handelsoverenskomsten section 3.11 pays 100% overtime "på søndager og helligdager, 1. og 17. mai" and "på lørdager og dager før helligdager etter kl. 13.00". The cleaning agreements pay 100% "For overtidsarbeid på søn- og helligdager samt på dager før disse" (NHO section 7 point 5 b, and the same words in Virke section 7).
+
+Both name 1 and 17 May apart from the helligdager: Handel in the same list, and the cleaning agreements in the appendix "Godtgjørelse for helligdager og 1. og 17. mai". Read by the words, 30 April and 16 May are not days before a helligdag and pay 50%. Read by practice, 1 and 17 May count as helligdager and the days before them pay 100%. No party source settles it, so the catalogue pays what both readings owe: 50% on 30 April and 16 May, unless the day is a Saturday or Sunday or the next day is also Ascension Day or a Whit holiday. The coverage note names the other reading. An earlier version paid 100%.
+
+Overtime on 1 and 17 May themselves stays 100%. Handel's text says so, and the cleaning entries are unchanged there.
+
+In Handel at level 1, an overtime hour at 14:00 on Thursday 30 April 2026 pays 195.80 + 97.90 = 293.70 instead of 391.60. In NHO cleaning at level 1 on a 37.5-hour week, it pays 247.29 + 123.65 = 370.94 instead of 494.58.
+
+Sources: [Handelsoverenskomsten 2026-2028 section 3.11](https://hk.no/shared-files/6846/), [Overenskomst for Renholdsbedrifter 2026-2028 section 7](https://arbeidsmandsforbundet.no/wp-content/uploads/2026/12/Renholdsbedrifter-2026-2028.pdf), [Renholdsoverenskomsten Virke 2024-2026 section 7](https://www.virke.no/globalassets/6.tariff-og-lonn/tariffavtaler/renholdsoverenskomsten-2024-2026-virke-naf.pdf), read on 24 December 2026.
+
 ## HK-Virke kiosks
 
 The kiosk appendix, "Kiosker" on pages 75-76 of Landsoverenskomsten 2026-2028, replaces sections 1.1.1, 2.8, 2.17 and 14.3 of the retail agreement and adds a seniority supplement to section 14.1. It is its own pair of tariffs, `hk_kiosk` and `hk_kiosk_355`, and `hk_retail` is unchanged. The readings below were checked on 16 December 2026 against the PDF with SHA-256 `c01a2bffe53382497c28f579d5e9986033cc6d8ab17a623aac3a1766014b6d6d`.

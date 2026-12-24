@@ -200,6 +200,21 @@ describe("reviewed catalogue payroll outcomes", () => {
       expect(overtimeOutcome(id, "2026-12-25", "09:00", "11:00").wagePeriods.at(-1)!.totalRate).toBeCloseTo(2.5 * wage, 8);
     }
   });
+  test("Handel and cleaning pay 50% overtime on 30 April and 16 May, and 100% on the days before a helligdag", () => {
+    const cleaning = ["nho", "virke"].flatMap((employer) => ["375", "355", "336", "apprentice"].map((kind) => `cleaning_${employer}_${kind}`));
+    for (const id of ["handel_nho", ...cleaning]) {
+      const level = id.endsWith("apprentice") ? 21 : 1;
+      const overtime = entry(id).version.overtime;
+      const base = overtime.baseRate ?? entry(id).version.rates[String(level)];
+      // The second hour is overtime, 14:00 to 15:00.
+      const hour = (date: string) => overtimeOutcome(id, date, "13:00", "15:00", level).wagePeriods.at(-1)!.totalRate;
+      // Thursday 30 April 2026, Friday 30 April 2027 and Tuesday 16 May 2028 pay what an ordinary Tuesday does.
+      const ordinary = hour("2026-11-10");
+      for (const date of ["2026-04-30", "2027-04-30", "2028-05-16"]) expect([id, date, hour(date)]).toEqual([id, date, ordinary]);
+      // The Wednesdays before Maundy Thursday and Ascension Day pay 100% instead of 50%.
+      for (const date of ["2026-04-01", "2026-05-13"]) expect(hour(date) - ordinary).toBeCloseTo(0.5 * base * (overtime.premiumBaseMultiplier ?? 1), 8);
+    }
+  });
   test("HK pays the Sunday rate on the red days Virke's guidance names", () => {
     const red = ["2026-12-25", "2026-12-26", "2027-01-01", "2027-03-25", "2027-03-26", "2027-03-28", "2027-03-29", "2027-05-01", "2027-05-17"];
     for (const date of red) expect([date, supplement("hk_retail", date, "10:00", "18:00")]).toEqual([date, 8 * 115]);
