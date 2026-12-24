@@ -173,7 +173,7 @@ const SESSION_ENDED = new Set(["session.ended", "session.removed", "session.revo
 /**
  * POST /clerk-webhook, Clerk's webhook, signed with CLERK_WEBHOOK_SECRET. A session that ended
  * anywhere, such as by Log out everywhere on another device, takes the browser push
- * subscriptions saved under it.
+ * subscriptions and phone registrations saved under it.
  */
 http.route({
   path: "/clerk-webhook",

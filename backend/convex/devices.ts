@@ -1,10 +1,11 @@
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { type MutationCtx, mutation } from "./_generated/server";
-import { requireViewer } from "./lib/auth";
+import { clerkSessionId, requireViewer } from "./lib/auth";
 import { isOpenDelivery } from "./lib/liveActivityDelivery";
 import { reject } from "./lib/syncWrite";
 import { literals } from "./lib/validators";
+import { endedSession } from "./webPush";
 
 // Ports of register_push_device, unregister_my_push_device,
 // register_live_activity_device, register_live_activity_update_token,
@@ -67,6 +68,10 @@ export const registerPush = mutation({
     const apns = args.apns_token || undefined;
     const fcm = args.fcm_token || undefined;
     if (apns === undefined && fcm === undefined) reject("invalid", "Either apnsToken or fcmToken is required");
+    // A token of an ended session passes for up to a minute, and an open app registers again.
+    const identity = await ctx.auth.getUserIdentity();
+    const sessionId = identity === null ? undefined : clerkSessionId(identity);
+    if (sessionId !== undefined && (await endedSession(ctx, sessionId)) !== null) reject("session_ended");
 
     // A device token belongs to whoever registered it last.
     if (apns !== undefined) {
@@ -103,6 +108,7 @@ export const registerPush = mutation({
         apns_environment: apns !== undefined && apns !== existing.apns_token ? undefined : existing.apns_environment,
         apns_token: apns ?? existing.apns_token,
         fcm_token: fcm ?? existing.fcm_token,
+        clerk_session_id: sessionId,
       });
       for (const d of matches) {
         if (d._id !== existing._id) await ctx.db.delete(d._id);
@@ -127,6 +133,7 @@ export const registerPush = mutation({
       device_model: args.device_model,
       app_version: args.app_version,
       time_zone: "Europe/Oslo",
+      clerk_session_id: sessionId,
       last_seen_at: now,
       created_at: now,
       updated_at: now,

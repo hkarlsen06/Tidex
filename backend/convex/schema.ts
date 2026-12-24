@@ -707,6 +707,10 @@ export default defineSchema({
     apns_environment: v.optional(literals("production", "sandbox")),
     live_activity_push_to_start_token: optString,
     time_zone: v.string(),
+    // The Clerk session (the token's `sid`) that registered it last. Clerk's webhook for that
+    // session ending deletes the row. Rows registered before this field existed have none
+    // until the app registers again.
+    clerk_session_id: optString,
     last_seen_at: ts,
     created_at: ts,
     updated_at: ts,
@@ -716,7 +720,8 @@ export default defineSchema({
     .index("by_user_device", ["user_id", "device_id"])
     .index("by_fcm_token", ["fcm_token"])
     .index("by_apns_token", ["apns_token"])
-    .index("by_live_activity_push_to_start_token", ["live_activity_push_to_start_token"]),
+    .index("by_live_activity_push_to_start_token", ["live_activity_push_to_start_token"])
+    .index("by_clerk_session_id", ["clerk_session_id"]),
 
   // Browsers that get Web Push. Kept apart from push_devices, whose rows the APNs sender
   // reads. An endpoint belongs to whoever subscribed it last.

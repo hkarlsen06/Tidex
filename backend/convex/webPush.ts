@@ -107,9 +107,10 @@ export const unsubscribe = mutation({
 });
 
 /**
- * Drops the subscriptions saved under a Clerk session that ended, wherever it ended, so a
- * browser nobody opens again stops showing that account's notifications. It also records the
- * end, so a tab still holding one of the session's tokens can't save its subscription again.
+ * Drops the browser subscriptions and phone registrations saved under a Clerk session that
+ * ended, wherever it ended, so a browser or phone nobody opens again stops showing that
+ * account's notifications. It also records the end, so a tab or app still holding one of the
+ * session's tokens can't register again.
  */
 export const forgetSession = internalMutation({
   args: { clerk_session_id: v.string() },
@@ -122,6 +123,18 @@ export const forgetSession = internalMutation({
       .withIndex("by_clerk_session_id", (q) => q.eq("clerk_session_id", clerk_session_id))
       .collect()) {
       await ctx.db.delete(s._id);
+    }
+    for (const device of await ctx.db
+      .query("push_devices")
+      .withIndex("by_clerk_session_id", (q) => q.eq("clerk_session_id", clerk_session_id))
+      .collect()) {
+      for (const delivery of await ctx.db
+        .query("live_activity_deliveries")
+        .withIndex("by_push_device_shift", (q) => q.eq("push_device_id", device.id))
+        .collect()) {
+        await ctx.db.delete(delivery._id);
+      }
+      await ctx.db.delete(device._id);
     }
     return null;
   },
@@ -144,7 +157,8 @@ export const mine = query({
   },
 });
 
-async function endedSession(ctx: QueryCtx, clerkSessionId: string) {
+/** The record of a Clerk session's end, if its webhook has arrived. */
+export async function endedSession(ctx: QueryCtx, clerkSessionId: string) {
   return await ctx.db
     .query("ended_clerk_sessions")
     .withIndex("by_clerk_session_id", (q) => q.eq("clerk_session_id", clerkSessionId))

@@ -412,7 +412,6 @@ Paths are under `ios/TidexApp/`. The last column says what the web does.
 | `Features/Schedule/ShiftsViewModel+Editing.swift` (convertVirtualShift) | Editing one time of a recurring occurrence saves both times as the phone saw them, undoing another device's change to the other time. | Takes the untouched time from the live pattern. |
 | `Storage/Repositories/NotificationPreferencesRepository.swift`, `Storage/Sync/SyncCoordinator+NotificationPreferences.swift` | An iPhone with its own notification settings ignores server changes, and its next edit sends every field back, undoing a web change to friend shift alerts. | The Settings note says so. |
 | `Features/AddShift/AddShiftViewModel+Loading.swift` | With Add already loaded, a link with a mode and a date opens Single, because the date is applied after the mode and forces Single. | Applies the date, then the mode. |
-| `Services/Auth/AuthService.swift` (signOutGlobal) | Log out everywhere leaves the other phones' push tokens registered, so a lost phone keeps showing the user's chat previews until the app opens there. | The Clerk webhook drops other browsers' subscriptions. |
 
 ## Checked at launch
 
