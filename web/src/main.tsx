@@ -13,19 +13,6 @@ import "./styles/app.css";
 
 await initI18n();
 
-// A deploy replaces the hashed chunks, so a tab opened before it can't load a lazy route
-// any more. Loading the page again picks up the new build. Offline, a reload would swap the
-// working app for the browser's error page, and a chunk that never loads would reload forever,
-// so each build reloads once (the entry script's hashed URL names the build).
-window.addEventListener("vite:preloadError", () => {
-  if (!navigator.onLine) return;
-  try {
-    if (sessionStorage.getItem("tidex.preloadReload") === import.meta.url) return;
-    sessionStorage.setItem("tidex.preloadReload", import.meta.url);
-  } catch {}
-  window.location.reload();
-});
-
 void takeSharedImage();
 
 const router = createRouter({
@@ -34,6 +21,21 @@ const router = createRouter({
   scrollRestoration: true,
   defaultErrorComponent: RouteError,
   defaultViewTransition: navTransition(),
+});
+
+// A deploy replaces the hashed chunks, so a tab opened before it can't load a lazy route
+// any more. Loading the page again picks up the new build, but only when the person is going
+// somewhere: links preload their code on hover (defaultPreload), and that failing must not
+// reload the page under an open form. Offline, a reload would swap the working app for the
+// browser's error page, and a chunk that never loads would reload forever, so each build
+// reloads once (the entry script's hashed URL names the build).
+window.addEventListener("vite:preloadError", () => {
+  if (!router.state.isLoading || !navigator.onLine) return;
+  try {
+    if (sessionStorage.getItem("tidex.preloadReload") === import.meta.url) return;
+    sessionStorage.setItem("tidex.preloadReload", import.meta.url);
+  } catch {}
+  window.location.reload();
 });
 
 trackAppHistory(router);
