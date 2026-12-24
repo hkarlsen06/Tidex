@@ -57,7 +57,11 @@ export function EventDetailsSheet({
   const [error, setError] = useState<string | null>(null);
   const [wasOpen, setWasOpen] = useState(open);
   const [lastId, setLastId] = useState(event?.id);
+  // Which showing of the sheet a write was started from: one that ends after the sheet was closed,
+  // or opened on another event, must not close what is on screen by then.
+  const showing = useRef(0);
   if (open !== wasOpen || event?.id !== lastId) {
+    showing.current += 1;
     setWasOpen(open);
     setLastId(event?.id);
     if (open && event) {
@@ -113,13 +117,14 @@ export function EventDetailsSheet({
     const sent = { ...from, ...set, ...Object.fromEntries(clear.map((column) => [column, null])) } as EventRow;
     // The sheet may show another event by now; its base stays as it is.
     if (base.current?.id === from.id) base.current = sent;
+    const here = showing.current;
     setSaving(true);
     setError(null);
     const ok = await writes.updateEvent(from, set as never, clear as never);
     setSaving(false);
     // Nothing was written, so the next save sends this change again.
     if (!ok && base.current === sent) base.current = from;
-    if (ok && dismiss) close();
+    if (ok && dismiss && showing.current === here) close();
     return ok;
   }
 
@@ -160,7 +165,8 @@ export function EventDetailsSheet({
       confirmLabel: t("common.delete"),
       destructive: true,
     });
-    if (ok && (await writes.removeEvent(current))) close();
+    const here = showing.current;
+    if (ok && (await writes.removeEvent(current)) && showing.current === here) close();
   }
 
   const timedInvalid = !draft.allDay && draft.start && draft.end && !eventRowFromDraft({ ...draft, note: draft.note || "x" });

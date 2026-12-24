@@ -1,7 +1,7 @@
 import { type CustomPauseWindows, type CustomSupplementsData, normalizeCustomPauseWindows, type PricedShift } from "@payroll";
 import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuTrigger } from "@ui-sdk/react/menu";
 import { CalendarMinus, CircleMinus, Copy, Ellipsis, ImageUp, MessageCircle, Move, NotebookText, Pause, Pencil, Repeat, Settings, Share, SlidersHorizontal, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRecurringShifts, useShifts } from "@/data/reads";
 import { useSendShiftToChat } from "@/features/chat/useSendShiftToChat";
 import { currentLocale, t } from "@/i18n";
@@ -75,11 +75,18 @@ export function ShiftDetailsSheet({
     const pattern = patterns?.find((p) => p.id === row.recurring_id);
     return (pattern ? notesOf(pattern)[row.shift_date] : null) ?? null;
   };
+  // Which showing of the sheet a write was started from. A write that ends after the sheet was closed,
+  // or opened on another shift, must not close or reset what is on screen by then.
+  const showing = useRef(0);
   if (open !== wasOpen) {
+    showing.current += 1;
     setWasOpen(open);
     setPanel(null);
+    setSaving(false);
     setDraft(open && startInEditMode && shift ? draftFrom(shift.shift, noteOf(shift)) : null);
   }
+  const shownId = useRef<string | null>(null);
+  shownId.current = shown?.shift.id ?? null;
   if (!shown) return writes.sheets;
 
   const row = shown.shift;
@@ -93,6 +100,10 @@ export function ShiftDetailsSheet({
   const breakdown = shiftBreakdown(shown);
   const close = () => onOpenChange(false);
   const editing = draft !== null;
+  const startedHere = () => {
+    const key = `${showing.current}:${row.id}`;
+    return () => key === `${showing.current}:${shownId.current}`;
+  };
 
   const currentSupplements = draft?.supplements.kind === "changed" ? draft.supplements.value : (row.custom_supplements ?? null);
 
@@ -110,6 +121,7 @@ export function ShiftDetailsSheet({
     // A second save while the first is on its way would resend the occurrence's row id, and the server
     // answers that it already has that row without taking the new values.
     if (saving) return;
+    const stillHere = startedHere();
     setSaving(true);
     const ok = await writes.editShift(
       row,
@@ -123,6 +135,7 @@ export function ShiftDetailsSheet({
       },
       draftChanges(next),
     );
+    if (!stillHere()) return;
     setSaving(false);
     if (!ok) return;
     if (noteOnly && next.noteEdited) setDraft(null);
@@ -140,7 +153,8 @@ export function ShiftDetailsSheet({
 
   async function savePauses(windows: CustomPauseWindows | null) {
     setPanel(null);
-    if (await writes.setPauseWindows(row, windows)) close();
+    const stillHere = startedHere();
+    if ((await writes.setPauseWindows(row, windows)) && stillHere()) close();
   }
 
   async function remove() {
@@ -149,7 +163,8 @@ export function ShiftDetailsSheet({
         ? { title: t("shifts.excludeConfirmTitle"), message: t("shifts.excludeConfirmMessage"), confirmLabel: t("shifts.excludeButton"), destructive: true }
         : { title: t("shifts.deleteConfirmTitle"), message: t("shifts.deleteConfirmMessage"), confirmLabel: t("common.delete"), destructive: true },
     );
-    if (ok && (await writes.deleteShifts([row]))) close();
+    const stillHere = startedHere();
+    if (ok && (await writes.deleteShifts([row])) && stillHere()) close();
   }
 
   async function stopAfter() {
@@ -160,7 +175,8 @@ export function ShiftDetailsSheet({
       confirmLabel: t("shifts.recurring.stopAfterDateButton"),
       destructive: true,
     });
-    if (ok && row.recurring_id && (await writes.stopAfter(row.recurring_id, row.shift_date))) close();
+    const stillHere = startedHere();
+    if (ok && row.recurring_id && (await writes.stopAfter(row.recurring_id, row.shift_date)) && stillHere()) close();
   }
 
   const header = (

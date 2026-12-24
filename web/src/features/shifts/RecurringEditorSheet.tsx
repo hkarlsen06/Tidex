@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { RecurringShiftRow } from "@/data/reads";
 import { MonthYearPicker } from "@/features/month/MonthPager";
 import { currentLocale, t, textDirection } from "@/i18n";
@@ -75,9 +75,14 @@ export function RecurringEditorSheet({
   const [view, setView] = useState({ year: 0, month: 0 });
   const [saving, setSaving] = useState(false);
   const patternId = pattern?.id;
+  // Which showing of the editor a write was started from: one that ends after the editor was closed,
+  // or opened on another pattern, must not close what is on screen by then.
+  const showing = useRef(0);
 
   // The form starts from the saved pattern each time the editor opens, and a saved edit does not reset it.
   useEffect(() => {
+    showing.current += 1;
+    setSaving(false);
     if (!open || !pattern) return;
     const next = formFromPattern(pattern);
     setOpened(pattern);
@@ -98,8 +103,10 @@ export function RecurringEditorSheet({
 
   const save = async () => {
     if (!changes || saving) return;
+    const here = showing.current;
     setSaving(true);
     const ok = await writes.updateRecurring(opened, changes.set, changes.clear, (saved) => rebasePatternChanges(changes, opened, saved));
+    if (showing.current !== here) return;
     setSaving(false);
     if (ok) onOpenChange(false);
   };
@@ -111,7 +118,8 @@ export function RecurringEditorSheet({
       confirmLabel: t("recurring.deleteConfirmButton"),
       destructive: true,
     });
-    if (sure && (await writes.deletePattern(pattern))) onOpenChange(false);
+    const here = showing.current;
+    if (sure && (await writes.deletePattern(pattern)) && showing.current === here) onOpenChange(false);
   };
 
   return (
