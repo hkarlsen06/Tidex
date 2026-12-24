@@ -269,9 +269,16 @@ enum NativeWidgetStorage {
     guard await canApplyResults(for: userId, generation: generation) else { return }
 
     logger.info("No shifts to store for widget")
-    clearWidgetStorage()
+    if clearStoredShifts() {
+      await ShiftReminderScheduler.shared.cancelAllReminders()
+      await SmartNotificationScheduler.shared.cancelAllSmartNotifications()
+    }
     await AssistantSpotlight.reindex(userId: userId, shifts: [], jobs: jobs)
     await checkLiveActivityState()
+
+    // Events have reminders of their own, so a user without shifts still gets them.
+    guard await canApplyResults(for: userId, generation: generation) else { return }
+    await EventReminderScheduler.shared.scheduleAllReminders(for: userId)
   }
 
   private static func scheduleReminders(for userId: String, shifts: [StoredShift]) {
@@ -298,25 +305,29 @@ enum NativeWidgetStorage {
     return (firstDayOfPreviousMonth, endDate)
   }
 
-  /// Clear widget storage (e.g., on logout)
+  /// Clears the widget storage and cancels every scheduled reminder, as sign-out needs.
   static func clearWidgetStorage() {
-    guard let userDefaults = sharedUserDefaults() else {
-      logger.warning("Unable to access App Group UserDefaults")
-      return
-    }
+    guard clearStoredShifts() else { return }
 
-    userDefaults.removeObject(forKey: WidgetAppGroup.shiftsKey)
-    userDefaults.removeObject(forKey: WidgetAppGroup.monthlyTotalsKey)
-    reloadWidgetTimelines()
-
-    // Cancel all scheduled shift reminders
     Task {
       await ShiftReminderScheduler.shared.cancelAllReminders()
       await EventReminderScheduler.shared.cancelAllReminders()
       await SmartNotificationScheduler.shared.cancelAllSmartNotifications()
     }
+  }
 
+  /// Removes the shifts and totals the widgets show. Returns false without the App Group.
+  private static func clearStoredShifts() -> Bool {
+    guard let userDefaults = sharedUserDefaults() else {
+      logger.warning("Unable to access App Group UserDefaults")
+      return false
+    }
+
+    userDefaults.removeObject(forKey: WidgetAppGroup.shiftsKey)
+    userDefaults.removeObject(forKey: WidgetAppGroup.monthlyTotalsKey)
+    reloadWidgetTimelines()
     logger.info("Widget storage cleared")
+    return true
   }
 
   // MARK: - Private Helpers
