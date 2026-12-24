@@ -18,7 +18,11 @@ struct SingleShiftContent: View {
     layout {
       // No gap under the header row, as on Schedule.
       VStack(spacing: 0) {
-        CalendarHeaderRow(totals: viewModel.toolbarTotals, secondaryStyle: .delta)
+        CalendarHeaderRow(
+          totals: viewModel.toolbarTotals, secondaryStyle: .delta,
+          secondaryCurrency: viewModel.toolbarTotals?.secondaryCurrency
+        )
+        .userCurrency(viewModel.toolbarTotals?.primaryCurrency ?? viewModel.currency)
         AddShiftCalendarView(viewModel: viewModel)
       }
       .frame(maxWidth: calendarMaxWidth)
@@ -100,7 +104,11 @@ struct RecurringShiftContent: View {
     VStack(alignment: .leading, spacing: Spacing.mlg) {
       titleSection
 
-      CalendarHeaderRow(totals: viewModel.toolbarTotals, secondaryStyle: .delta)
+      CalendarHeaderRow(
+        totals: viewModel.toolbarTotals, secondaryStyle: .delta,
+        secondaryCurrency: viewModel.toolbarTotals?.secondaryCurrency
+      )
+      .userCurrency(viewModel.toolbarTotals?.primaryCurrency ?? viewModel.currency)
 
       RecurringCalendarView(viewModel: viewModel)
         .monthSwipeGesture(

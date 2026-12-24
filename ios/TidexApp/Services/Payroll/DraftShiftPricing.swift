@@ -57,23 +57,40 @@ struct DraftShiftPricing {
           settings: settings, visibleRange: range, jobs: jobs))
     }
     let monthPrefix = String(format: "%04d-%02d-", year, month)
-    func total(_ priced: [ShiftWithComputations]) -> (amount: Double, afterTax: Bool) {
-      let counted = ConflictExclusion.partition(shifts: priced).includedShifts
+    let fallbackCurrency = settings?.currency ?? "kr"
+    func counted(_ priced: [ShiftWithComputations]) -> [ShiftWithComputations] {
+      ConflictExclusion.partition(shifts: priced).includedShifts
         .filter { $0.shiftDate.hasPrefix(monthPrefix) }
+    }
+    /// The month's main currency, picked the way the Schedule header picks it.
+    func mainCurrency(_ counted: [ShiftWithComputations]) -> String {
+      JobCurrencyAggregateResolver.resolve(
+        shifts: counted, jobs: jobs, fallbackCurrency: fallbackCurrency
+      ).primary.currency
+    }
+    /// Amounts in different currencies are never added together.
+    func total(
+      _ counted: [ShiftWithComputations], in currency: String
+    ) -> (amount: Double, afterTax: Bool) {
+      let paid = JobCurrencyAggregateResolver.shifts(
+        in: counted, currency: currency, jobs: jobs, fallbackCurrency: fallbackCurrency)
       return (
-        counted.reduce(0) { $0 + ($1.taxEnabled ? $1.netPay : $1.grossPay) },
-        counted.contains(where: \.taxEnabled)
+        paid.reduce(0) { $0 + ($1.taxEnabled ? $1.netPay : $1.grossPay) },
+        paid.contains(where: \.taxEnabled)
       )
     }
 
-    let saved = total(price(shifts, recurring))
+    let savedShifts = counted(price(shifts, recurring))
     let priced: [ShiftWithComputations]
     switch draft {
     case .none:
+      let currency = mainCurrency(savedShifts)
+      let saved = total(savedShifts, in: currency)
       return Self(
         earningsByDate: [:],
         totals: CalendarHeaderTotals(
-          primary: saved.amount, secondary: nil, primaryIsAfterTax: saved.afterTax))
+          primary: saved.amount, secondary: nil, primaryIsAfterTax: saved.afterTax,
+          primaryCurrency: currency))
 
     case .shifts(let rows):
       priced = price(shifts + rows, recurring)
@@ -82,11 +99,16 @@ struct DraftShiftPricing {
       priced = price(shifts, recurring + [row])
     }
 
-    let withDraft = total(priced)
-    let added = withDraft.amount - saved.amount
     let drafted = priced.filter {
       $0.id.hasPrefix(draftId) || $0.shift.recurring_id == draftId
     }
+    // The total is the one Schedule will show once the drafts are saved. What the drafts add is
+    // in their own job's currency, which can be another one.
+    let allShifts = counted(priced)
+    let currency = mainCurrency(allShifts)
+    let draftCurrency = drafted.isEmpty ? currency : mainCurrency(drafted)
+    let withDraft = total(allShifts, in: draftCurrency)
+    let added = withDraft.amount - total(savedShifts, in: draftCurrency).amount
     return Self(
       earningsByDate: Dictionary(
         drafted.map { shift in
@@ -98,8 +120,9 @@ struct DraftShiftPricing {
           )
         }, uniquingKeysWith: { first, _ in first }),
       totals: CalendarHeaderTotals(
-        primary: withDraft.amount, secondary: added > 0 ? added : nil,
-        primaryIsAfterTax: withDraft.afterTax)
+        primary: total(allShifts, in: currency).amount, secondary: added > 0 ? added : nil,
+        primaryIsAfterTax: withDraft.afterTax, primaryCurrency: currency,
+        secondaryCurrency: draftCurrency)
     )
   }
 }

@@ -14,6 +14,9 @@ struct CalendarHeaderTotals: Equatable {
   let secondary: Double?
   /// Whether `primary` is after estimated tax. Labels the added amount in the delta style.
   var primaryIsAfterTax: Bool = false
+  /// The currencies of the two amounts, when the totals know them. Nil uses the row's currency.
+  var primaryCurrency: String?
+  var secondaryCurrency: String?
 }
 
 /// "+1,600 kr after tax": an added amount written as a signed number with its tax basis,

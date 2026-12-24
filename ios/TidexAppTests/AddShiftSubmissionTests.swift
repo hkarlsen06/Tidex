@@ -307,4 +307,34 @@ extension AddShiftSubmissionTests {
         existingShifts: [], existingRecurringShifts: [tuesdays]),
       ["2026-02-03"])
   }
+
+  func testAShiftInAnotherCurrencyIsNotAddedToTheMonthsTotal() throws {
+    let jobs = [
+      TestFixtures.job(id: "kroner", isDefault: true, currency: "kr"),
+      TestFixtures.job(id: "dollars", isDefault: false, currency: "$"),
+    ]
+    let pricing = DraftShiftPricing.compute(
+      year: 2_026, month: 7,
+      shifts: [
+        TestFixtures.shift(
+          shiftDate: "2026-07-06", startTime: "08:00", endTime: "16:00", jobId: "kroner")
+      ],
+      recurring: [],
+      draft: .shifts([
+        DraftShiftPricing.draftShift(
+          date: "2026-07-07", startTime: "08:00", endTime: "12:00", jobId: "dollars")
+      ]),
+      snapshots: [
+        TestFixtures.wageSnapshot(hourlyWage: 200, breakEnabled: false, jobId: "kroner"),
+        TestFixtures.wageSnapshot(hourlyWage: 30, breakEnabled: false, jobId: "dollars"),
+      ],
+      jobs: jobs, settings: nil)
+
+    XCTAssertEqual(
+      try XCTUnwrap(pricing.totals.primary), 1_600, accuracy: 0.001,
+      "1 600 kr and 120 $ are not 1 720 kr")
+    XCTAssertEqual(pricing.totals.primaryCurrency, "kr")
+    XCTAssertEqual(try XCTUnwrap(pricing.totals.secondary), 120, accuracy: 0.001)
+    XCTAssertEqual(pricing.totals.secondaryCurrency, "$")
+  }
 }

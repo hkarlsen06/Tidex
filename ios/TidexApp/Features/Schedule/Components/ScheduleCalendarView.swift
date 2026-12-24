@@ -324,7 +324,7 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
         totals: headerTotals,
         selectionCount: selectedDates.count >= 2 ? selectedDates.count : nil,
         secondaryStyle: headerSecondaryStyle,
-        secondaryCurrency: selectedDates.isEmpty ? nil : selectedCurrencyAggregate?.primary.currency
+        secondaryCurrency: headerSecondaryCurrency
       )
       .userCurrency(headerDisplayCurrency)
       .contentShape(Rectangle())
@@ -435,7 +435,17 @@ struct ShiftsCalendarView: View {  // swiftlint:disable:this explicit_acl explic
   }
 
   private var headerDisplayCurrency: String {
-    monthlyCurrencyAggregate.primary.currency
+    if isCopyMode, let currency = copyPreview?.totals.primaryCurrency {
+      return currency
+    }
+    return monthlyCurrencyAggregate.primary.currency
+  }
+
+  private var headerSecondaryCurrency: String? {
+    if isCopyMode, let copyPreview {
+      return copyPreview.totals.secondaryCurrency
+    }
+    return selectedDates.isEmpty ? nil : selectedCurrencyAggregate?.primary.currency
   }
 
   private var activeCurrencyAggregate: JobCurrencyAggregateResolution? {
