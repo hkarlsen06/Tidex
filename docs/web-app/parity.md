@@ -99,7 +99,8 @@ This inventory compares the web app at app.tidex.no (`web/`) with the iOS app (`
 | Add-shift row for empty periods, screen-reader period announcements | Same as iOS | |
 | Loading, error and empty states | Differs | The web shows a skeleton where iOS renders local data. The noLocalData and notAuthenticated states and the stale-data error copy can't occur, logged 06:40. |
 | Detail space kept on an empty period | Same as iOS | |
-| Stats PDF, Data PDF and CSV contents | Same as iOS | Both sum mixed currencies, an iOS bug the web keeps until both are fixed, logged 04:35. |
+| Stats PDF, Data PDF and CSV contents | Differs until the next iOS release | The web keeps currencies apart since 2026-12-24: each row names its job's currency, the file ends with one sum row per currency, the PDF's figures at the top are the main currency's, and the CSV has the currency as a new last column. The Stats PDF holds only the job the page is filtered to. iOS has both fixes waiting for its next release; the released build adds the currencies together and exports every job. |
+| The year's best month | Differs until the next iOS release | Picked among the months up to today since 2026-12-24, so a month that is only scheduled is never the best. iOS has the same fix waiting for its next release. |
 | Data period presets and custom range | Same as iOS | |
 | CSV formula guard | Differs | The web escapes text that starts like a formula, where iOS writes it raw, logged 04:22. |
 | Sharing an export | Differs | The web uses navigator.share or a download, because the browser has no share sheet. |
@@ -341,7 +342,7 @@ Logged decisions:
 - The CSV export escapes text that starts like a formula, logged 04:22.
 - The composer says which photos it left out, logged 04:22.
 - Broadcast waits for the recipient count before Send, logged 04:22.
-- Exports sum mixed currencies as iOS does, until both are fixed, logged 04:35.
+- Exports summed mixed currencies as iOS did, logged 04:35. Changed 2026-12-24: the web totals each currency on its own, as iOS does from its next release.
 - Reminder settings stay editable when the browser blocks notifications, logged 06:40.
 - Stats has no noLocalData or notAuthenticated state and no stale-data error copy, logged 06:40.
 - A reminder the server sends twice shows again quietly, logged 08:50.
@@ -411,6 +412,7 @@ No reason recorded:
 - A clock session left running through a whole stored shift, or whose split the server refused, is saved beside that shift on clock-out. Conflict analysis groups overlaps by date, so when the two rows have different dates both are paid. iOS does the same.
 - Add's calendar has no month swipe, though iOS has one and the web Schedule does.
 - In the PDF report, a name or job name written in a script its font lacks (Arabic, Bengali, Chinese, Hebrew, Hindi, Japanese, Korean, Persian, Tamil, Thai, Urdu) comes out blank. Found 2026-12-24, with the owner.
+- In the PDF report, a custom period's two dates are cut with an ellipsis in Vietnamese, Latvian, Brazilian Portuguese, Russian and Ukrainian, where they are wider than the field. Whole months and years fit. In Swahili a long weekday name is still cut when the table has a job column. Found 2026-12-24.
 - The copy preview adds a copy's amount in another currency to the primary currency's total. iOS did the same until `a6b42d4ab` and now shows what the copies add in their own currency. Rare, left alone 2026-12-24.
 - A text message deleted while offline is still sent when the connection returns and then removed, because it is already in Convex's queue. The friend can get a notification for it. Accepted 2026-12-24.
 - Any website can open `/share` with its own picture through a form post to `/share-target`, which the Web Share Target has to accept. The person still has to pick a friend and press Send. Accepted 2026-12-24.
@@ -433,7 +435,7 @@ Paths are under `ios/TidexApp/`. The last column says what the web does.
 | `Features/Dashboard/TemporaryClockSession.swift` (ClockSessionReconciler) | A clock-in from the day before a shift that starts at 00:00 is dropped when the shift starts. A session from 00:30 before a 23:00 to 01:00 shift turns that shift into 00:30 to 01:00. | Saves the earlier time as its own shift. |
 | `Features/Dashboard/Components/PayrollDetailsSheet.swift`, `Features/Dashboard/DashboardPayrollCard.swift` | A payout adds jobs in different currencies into one total, and drops a job whose amounts cancel out across currencies, such as 1000 kr and a -$1000 correction. | One total per currency, and the job stays. |
 | `Features/Dashboard/DashboardViewModel+Payroll.swift` | The fallback payout passes the job id "default" to Add adjustment. | Hides Add adjustment there. |
-| `Features/Settings/Data/DataSettingsViewModel.swift`, `Features/Stats/StatsView.swift` | The Data PDF, CSV and Stats PDF add amounts in different currencies into one total. | Same as iOS until both are fixed, logged 04:35. |
+| `Features/Settings/Data/DataSettingsViewModel.swift`, `Features/Stats/StatsView.swift` | The Data PDF, CSV and Stats PDF add amounts in different currencies into one total. | One sum row per currency since 2026-12-24. |
 | `Storage/LocalStoreActor+ServerMerge.swift` (autoMergeJob) | A payday saved before the phone has pulled another device's payday change replaces all of the job's paydays when the two merge. `SyncPushMergeTests` expects this. | Applies the edit to the current paydays, because it is always online. |
 | `Features/Schedule/ShiftsViewModel+Editing.swift` (convertVirtualShift) | Editing one time of a recurring occurrence saves both times as the phone saw them, undoing another device's change to the other time. | Takes the untouched time from the live pattern. |
 | `Storage/Repositories/NotificationPreferencesRepository.swift`, `Storage/Sync/SyncCoordinator+NotificationPreferences.swift` | An iPhone with its own notification settings ignores server changes, and its next edit sends every field back, undoing a web change to friend shift alerts. | The Settings note says so. |
