@@ -10,8 +10,10 @@ import {
 } from "./lib/shared/liveActivityPayload";
 import {
   findOngoingShift,
+  isShiftOngoingAtLocalClock,
   type LiveActivityRecurringShift,
   type LiveActivityRegularShift,
+  localClock,
   projectedRecurringShifts,
   zonedShiftRange,
 } from "./lib/shared/liveActivityScheduling";
@@ -372,6 +374,25 @@ export const cancelStart = internalMutation({
   },
 });
 
+/**
+ * The start was sent, the shift is over and the app never reported an update token, so no push
+ * can end the activity. Closing the delivery lets the device's next shift start. A token that
+ * arrives late reopens it in devices:registerLiveActivityUpdateToken.
+ */
+export const abandonStart = internalMutation({
+  args: { delivery_id: v.string() },
+  handler: async (ctx, { delivery_id }) => {
+    const d = await deliveryById(ctx, delivery_id);
+    if (d === null || d.status !== "starting" || d.start_sent_at === undefined || d.update_token !== undefined) return;
+    await ctx.db.patch(d._id, {
+      status: "failed",
+      claimed_at: undefined,
+      last_error: "No update token arrived before the shift ended",
+      updated_at: new Date().toISOString(),
+    });
+  },
+});
+
 /** claim_live_activity_end */
 export const claimEnd = internalMutation({
   args: { delivery_id: v.string() },
@@ -454,6 +475,13 @@ async function allInputs(ctx: ActionCtx): Promise<Inputs> {
   }
 }
 
+/** Whether a shift is running now by its own times, also when another shift is the ongoing one. */
+function shiftStillRunning(shiftId: string, now: Date, timeZone: string, person: Person): boolean {
+  const clock = localClock(now, timeZone);
+  const projected = projectedRecurringShifts(person.recurring, [clock.previousDate, clock.date]);
+  return [...person.regular, ...projected].some((s) => s.id === shiftId && isShiftOngoingAtLocalClock(s, clock));
+}
+
 /** One pass of process-live-activities. crons.ts runs it at :01, :16, :31 and :46. */
 export const run = internalAction({
   args: {},
@@ -482,8 +510,11 @@ export const run = internalAction({
           if (delivery.update_token === null) {
             if (delivery.start_sent_at === null) {
               await ctx.runMutation(internal.liveActivities.cancelStart, { delivery_id: delivery.id });
-            } else {
+            } else if (shiftStillRunning(delivery.shift_id, now, device.time_zone, person)) {
+              // Another shift took its place as the ongoing one, and the token can still come.
               summary.waitingForUpdateToken += 1;
+            } else {
+              await ctx.runMutation(internal.liveActivities.abandonStart, { delivery_id: delivery.id });
             }
             continue;
           }
