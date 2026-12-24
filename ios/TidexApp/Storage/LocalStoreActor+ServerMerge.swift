@@ -850,7 +850,9 @@ extension LocalStoreActor {
 
     // Read the dirty fields here, in the same actor turn as the merge, so a local edit saved
     // after the coordinator read the row is kept.
-    let localDirtyFields = SyncMerge.fieldsToKeepLocally(existing, server: newSnapshot)
+    var localDirtyFields = SyncMerge.fieldsToKeepLocally(existing, server: newSnapshot)
+    mergeMonthlyGoalsChangedOnBothSides(
+      existing, serverRow: serverRow, keepingLocal: &localDirtyFields)
 
     mergeServerFields(into: existing, from: serverRow, keepingLocal: localDirtyFields)
 

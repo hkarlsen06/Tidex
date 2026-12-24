@@ -570,3 +570,81 @@ extension SyncPushMergeTests {
     XCTAssertEqual(saved.dirtyFieldKeys, [.startTime], "The removed dates were not edited")
   }
 }
+
+// MARK: - H: each month's goal merges on its own
+
+extension SyncPushMergeTests {
+
+  /// Settings in sync with the server, with a goal for March.
+  private func makeSyncedSettings(in store: LocalStoreActor) async throws {
+    _ = try await store.createUserSettings(
+      userId: userId, monthlyGoalsByMonth: ["2026-03": 32_000])
+    await store.markUserSettingsClean(userId: userId)
+  }
+
+  private func setGoals(_ goals: [String: Int], in store: LocalStoreActor) async throws {
+    _ = try await store.updateUserSettings(
+      userId: userId, monthlyGoal: nil, monthlyGoalsByMonth: goals, defaultShiftsView: nil,
+      profilePictureUrl: nil, payrollDay: nil, theme: nil, halfTaxMonth: nil, currency: nil,
+      defaultStartupTab: nil)
+  }
+
+  /// Merges the row another device saved, as a pull and a push conflict both do.
+  private func mergeServerSettings(
+    _ store: LocalStoreActor, goals: [String: Int]
+  ) async throws -> LocalUserSettings {
+    let updatedAt = Date()
+    let row = SyncUserSettingsRow(
+      user_id: userId, created_at: nil,
+      updated_at: ISO8601DateFormatter().string(from: updatedAt), last_active: nil,
+      monthly_goal: nil, monthly_goals_by_month: goals, default_shifts_view: nil,
+      profile_picture_url: nil, payroll_day: nil, theme: "system",
+      calendar_content_color_style: nil, show_dashboard_clock_buttons: nil,
+      half_tax_month: nil, currency: nil, default_startup_tab: nil, revision: 2)
+    await store.autoMergeUserSettings(
+      userId: userId, serverRow: row, serverUpdatedAt: updatedAt, serverRevision: 2,
+      newSnapshot: UserSettingsServerSnapshot.from(
+        row: row.toUserSettings(), updatedAt: updatedAt, revision: 2))
+    let stored = try await store.userSettingsCopy(userId: userId)
+    return try XCTUnwrap(stored)
+  }
+
+  internal func testGoalsSetForDifferentMonthsOnTwoDevicesBothStay() async throws {
+    let store = try makeStoreActor()
+    try await makeSyncedSettings(in: store)
+
+    // This phone sets April before it has seen that another device set May.
+    try await setGoals(["2026-03": 32_000, "2026-04": 35_000], in: store)
+    let merged = try await mergeServerSettings(
+      store, goals: ["2026-03": 32_000, "2026-05": 40_000])
+
+    XCTAssertEqual(
+      merged.monthlyGoalsByMonth, ["2026-03": 32_000, "2026-04": 35_000, "2026-05": 40_000])
+    XCTAssertEqual(merged.syncStatus, .dirty)
+    XCTAssertEqual(merged.dirtyFieldKeys, [.monthlyGoalsByMonth])
+  }
+
+  internal func testAGoalRemovedHereStaysRemovedWhenAnotherDeviceSetsAnotherMonth() async throws {
+    let store = try makeStoreActor()
+    try await makeSyncedSettings(in: store)
+
+    try await setGoals([:], in: store)
+    let merged = try await mergeServerSettings(
+      store, goals: ["2026-03": 32_000, "2026-05": 40_000])
+
+    XCTAssertEqual(merged.monthlyGoalsByMonth, ["2026-05": 40_000])
+    XCTAssertEqual(merged.dirtyFieldKeys, [.monthlyGoalsByMonth])
+  }
+
+  internal func testTheSameGoalSetOnTwoDevicesIsNoLongerUnsent() async throws {
+    let store = try makeStoreActor()
+    try await makeSyncedSettings(in: store)
+
+    try await setGoals(["2026-03": 32_000, "2026-04": 35_000], in: store)
+    let merged = try await mergeServerSettings(
+      store, goals: ["2026-03": 32_000, "2026-04": 35_000])
+
+    XCTAssertEqual(merged.monthlyGoalsByMonth, ["2026-03": 32_000, "2026-04": 35_000])
+    XCTAssertEqual(merged.syncStatus, .clean)
+  }
+}

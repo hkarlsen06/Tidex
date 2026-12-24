@@ -198,6 +198,26 @@ extension LocalStoreActor {
       }
     }
   }
+
+  /// Merges the goals per month that this device and another both changed. Each month is its own
+  /// edit, so a goal set elsewhere for one month survives a goal set here for another.
+  internal func mergeMonthlyGoalsChangedOnBothSides(
+    _ settings: LocalUserSettings,
+    serverRow: SyncUserSettingsRow,
+    keepingLocal keep: inout Set<UserSettingsField>
+  ) {
+    guard keep.contains(.monthlyGoalsByMonth),
+      let base = UserSettingsServerSnapshot.decode(from: settings.lastSyncedSnapshot)
+    else {
+      return
+    }
+    let server = serverRow.monthly_goals_by_month ?? [:]
+    let merged = SyncMerge.mergedEntries(
+      local: settings.monthlyGoalsByMonth, base: base.monthlyGoalsByMonth, server: server)
+    settle(.monthlyGoalsByMonth, merged, server: server, keep: &keep) {
+      settings.monthlyGoalsByMonth = $0
+    }
+  }
 }
 
 private func decodedColumn<Value: Decodable>(_ data: Data?) -> Value? {
