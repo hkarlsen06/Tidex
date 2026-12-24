@@ -27649,8 +27649,8 @@
     {
       "id": "catalogue:2026-11:agriculture_seasonal_allmenngjort",
       "tariff_type_id": "agriculture_seasonal_allmenngjort",
-      "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "effective_date": "2026-12-22",
+      "legal_effective_date": "2026-12-22",
       "name": "Jordbruk, sesonghjelp allmenngjort",
       "categories": [
         {
@@ -27675,10 +27675,10 @@
         }
       ],
       "rates": {
-        "1": 162.9,
-        "2": 168.4,
-        "3": 182.8,
-        "-1": 142.9
+        "1": 173.4,
+        "2": 178.9,
+        "3": 193.3,
+        "-1": 153.4
       },
       "supplements": {
         "rules": []
@@ -27722,9 +27722,10 @@
       },
       "source_url": "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/",
       "source_urls": [
-        "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/"
+        "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/",
+        "https://lovdata.no/dokument/SF/forskrift/2026-12-08-2767"
       ],
-      "verified_on": "2026-12-01",
+      "verified_on": "2026-12-24",
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
@@ -27735,8 +27736,8 @@
     {
       "id": "catalogue:2026-11:agriculture_permanent_allmenngjort",
       "tariff_type_id": "agriculture_permanent_allmenngjort",
-      "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "effective_date": "2026-12-22",
+      "legal_effective_date": "2026-12-22",
       "name": "Jordbruk, fast ansatt allmenngjort",
       "categories": [
         {
@@ -27756,9 +27757,9 @@
         }
       ],
       "rates": {
-        "1": 182.8,
-        "2": 197.3,
-        "-1": 152.4
+        "1": 193.3,
+        "2": 207.8,
+        "-1": 162.9
       },
       "supplements": {
         "rules": []
@@ -27802,9 +27803,10 @@
       },
       "source_url": "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/",
       "source_urls": [
-        "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/"
+        "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/",
+        "https://lovdata.no/dokument/SF/forskrift/2026-12-08-2767"
       ],
-      "verified_on": "2026-12-01",
+      "verified_on": "2026-12-24",
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",
@@ -27815,8 +27817,8 @@
     {
       "id": "catalogue:2026-11:agriculture_relief_allmenngjort",
       "tariff_type_id": "agriculture_relief_allmenngjort",
-      "effective_date": "2026-11-06",
-      "legal_effective_date": "2025-06-15",
+      "effective_date": "2026-12-22",
+      "legal_effective_date": "2026-12-22",
       "name": "Jordbruk, røkter og avløser i fast turnus",
       "categories": [
         {
@@ -27831,8 +27833,8 @@
         }
       ],
       "rates": {
-        "1": 182.8,
-        "2": 197.3
+        "1": 193.3,
+        "2": 207.8
       },
       "supplements": {
         "rules": [
@@ -27944,9 +27946,10 @@
       },
       "source_url": "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/",
       "source_urls": [
-        "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/"
+        "https://www.arbeidstilsynet.no/lonn-og-ansettelse/lonn/minstelonn/",
+        "https://lovdata.no/dokument/SF/forskrift/2026-12-08-2767"
       ],
-      "verified_on": "2026-12-01",
+      "verified_on": "2026-12-24",
       "review_on": "2027-03-01",
       "valid_through": "2028-12-31",
       "catalogue_revision": "2026-11",

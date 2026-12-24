@@ -19,9 +19,10 @@ function minimum(
   en: string,
   nb: string,
   categories: CategoryInput[],
-  legalDate = "2025-06-15",
+  legalDate: string,
   extraEn = "",
   extraNb = "",
+  dated: { activationDate?: string; verifiedOn?: string; sources?: string[] } = {},
 ): CatalogueEntry {
   return tariff({
     id,
@@ -29,11 +30,20 @@ function minimum(
     nb,
     categories,
     legalDate,
+    ...dated,
     source: minimumSource,
     noteEn: `${statutoryNoteEn} ${extraEn}`.trim(),
     noteNb: `${statutoryNoteNb} ${extraNb}`.trim(),
   });
 }
+// The regulation of 8 December 2026 replaced the 2024 one on 22 December 2026 and raised every
+// rate by 10.50. Entries dated before that day have no reviewed agriculture version.
+const agricultureFrom = "2026-12-22";
+const agricultureDated = {
+  activationDate: agricultureFrom,
+  verifiedOn: "2026-12-24",
+  sources: ["https://lovdata.no/dokument/SF/forskrift/2026-12-08-2767"],
+};
 export const statutoryTariffs: CatalogueEntry[] = [
   minimum(
     "hospitality_allmenngjort",
@@ -108,29 +118,34 @@ export const statutoryTariffs: CatalogueEntry[] = [
     "Agriculture, seasonal statutory minimum",
     "Jordbruk, sesonghjelp allmenngjort",
     [
-      [-1, "Under 18", "Under 18 år", 142.9],
-      [1, "Up to 12 weeks", "Til og med 12 ukers ansiennitet", 162.9],
+      [-1, "Under 18", "Under 18 år", 153.4],
+      [1, "Up to 12 weeks", "Til og med 12 ukers ansiennitet", 173.4],
       [
         2,
         "Over 12 weeks, up to 6 months",
         "Over 12 uker, til og med 6 måneder",
-        168.4,
+        178.9,
       ],
-      [3, "Over 6 months", "Over 6 måneders ansiennitet", 182.8],
+      [3, "Over 6 months", "Over 6 måneders ansiennitet", 193.3],
     ],
-    "2025-06-15",
+    agricultureFrom,
     "Rates do not apply below 16 or above 70.",
     "Satsene gjelder ikke under 16 eller over 70 år.",
+    agricultureDated,
   ),
   minimum(
     "agriculture_permanent_allmenngjort",
     "Agriculture, permanent statutory minimum",
     "Jordbruk, fast ansatt allmenngjort",
     [
-      [-1, "Under 18", "Under 18 år", 152.4],
-      [1, "Unskilled adult", "Ufaglært voksen", 182.8],
-      [2, "Qualified adult", "Fagarbeider voksen", 197.3],
+      [-1, "Under 18", "Under 18 år", 162.9],
+      [1, "Unskilled adult", "Ufaglært voksen", 193.3],
+      [2, "Qualified adult", "Fagarbeider voksen", 207.8],
     ],
+    agricultureFrom,
+    "",
+    "",
+    agricultureDated,
   ),
 ];
 const relief = minimum(
@@ -138,9 +153,13 @@ const relief = minimum(
   "Agriculture, regular animal-care rota",
   "Jordbruk, røkter og avløser i fast turnus",
   [
-    [1, "Unskilled adult", "Ufaglært voksen", 182.8],
-    [2, "Qualified adult", "Fagarbeider voksen", 197.3],
+    [1, "Unskilled adult", "Ufaglært voksen", 193.3],
+    [2, "Qualified adult", "Fagarbeider voksen", 207.8],
   ],
+  agricultureFrom,
+  "",
+  "",
+  agricultureDated,
 );
 relief.version.supplements.rules = [
   { days: [6, 7], from: "00:00", to: "24:00", percent: 25 },

@@ -367,6 +367,25 @@ describe("reviewed catalogue payroll outcomes", () => {
       expect(entry(id).version.rates["2"]).toBeCloseTo(282.95 * factor, 8);
     }
   });
+  test("agriculture minimums carry the rates in force from 22 December 2026", () => {
+    const expected: Record<string, Record<string, number>> = {
+      agriculture_seasonal_allmenngjort: { "-1": 153.4, "1": 173.4, "2": 178.9, "3": 193.3 },
+      agriculture_permanent_allmenngjort: { "-1": 162.9, "1": 193.3, "2": 207.8 },
+      agriculture_relief_allmenngjort: { "1": 193.3, "2": 207.8 },
+    };
+    for (const [id, rates] of Object.entries(expected)) {
+      const { version } = entry(id);
+      expect(version.rates).toEqual(rates);
+      // The 2024 regulation's lower rates applied until 21 December, so the new ones must not
+      // reach an entry dated before the regulation of 8 December 2026 took effect.
+      expect(version.legal_effective_date).toBe("2026-12-22");
+      expect(version.effective_date).toBe("2026-12-22");
+    }
+    // A relief worker's Sunday hour: 193.30 plus 25%.
+    expect(
+      supplement("agriculture_relief_allmenngjort", "2026-12-27", "10:00", "11:00"),
+    ).toBeCloseTo(48.325, 8);
+  });
   test("retail agreements have distinct Saturday payments", () => {
     expect(supplement("hk_retail", "2026-11-07", "16:00", "17:00")).toBe(55);
     expect(supplement("handel_nho", "2026-11-07", "16:00", "17:00")).toBe(65);
@@ -469,7 +488,7 @@ describe("catalogue stacking groups", () => {
     ["grossist_virke_1", 1684.32, 2358.05, 1122.88, 2807.2, 2245.76, 2245.76, 4126.58, 3228.28],
     ["grossist_virke_2", 2076.56, 2768.75, 1384.37, 2768.75, 2768.75, 2768.75, 2768.75, 2768.75],
     ["grossist_virke_3", 2312.97, 3083.96, 1541.98, 3083.96, 3083.96, 3083.96, 3083.96, 3083.96],
-    ["agriculture_relief_allmenngjort", 1096.8, 1828, 914, 1462.4, 1828, 1828, 2339.84, 2339.84],
+    ["agriculture_relief_allmenngjort", 1159.8, 1933, 966.5, 1546.4, 1933, 1933, 2474.24, 2474.24],
     ["electrical_allmenngjort_365", 1826.78, 2435.71, 1217.85, 2435.71, 2435.71, 2435.71, 3350.04, 3350.04],
     ["electrical_allmenngjort_355", 2028, 2704.01, 1352, 2704.01, 2704.01, 2704.01, 3644.05, 3644.05],
     ["electrical_allmenngjort_336", 2119.23, 2825.66, 1412.82, 2825.66, 2825.66, 2825.66, 3818.92, 3818.92],
