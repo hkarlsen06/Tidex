@@ -501,30 +501,16 @@ export const setMyUsername = mutation({
   },
 });
 
+/**
+ * Stores nothing, because nothing reads the time. Older iOS builds still call this on every
+ * sync, so the endpoint and its return value stay.
+ */
 export const setLastSyncedAt = mutation({
   args: { last_synced_at: v.optional(v.string()) },
   handler: async (ctx, args) => {
-    const { user } = await requireViewer(ctx);
+    await requireViewer(ctx);
     const parsed = args.last_synced_at === undefined ? Number.NaN : Date.parse(args.last_synced_at);
-    const now = new Date().toISOString();
-    const lastSyncedAt = Number.isNaN(parsed) ? now : new Date(parsed).toISOString();
-    const profile = await ctx.db
-      .query("profiles")
-      .withIndex("by_uuid", (q) => q.eq("id", user.id))
-      .unique();
-    const revision = await nextRevision(ctx);
-    if (profile === null) {
-      await ctx.db.insert("profiles", {
-        id: user.id,
-        last_synced_at: lastSyncedAt,
-        created_at: now,
-        updated_at: now,
-        revision,
-      });
-    } else {
-      await ctx.db.patch(profile._id, { last_synced_at: lastSyncedAt, updated_at: now, revision });
-    }
-    return lastSyncedAt;
+    return new Date(Number.isNaN(parsed) ? Date.now() : parsed).toISOString();
   },
 });
 
