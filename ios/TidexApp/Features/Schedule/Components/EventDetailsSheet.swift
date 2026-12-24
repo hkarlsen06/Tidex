@@ -244,7 +244,7 @@ struct EventDetailsSheet: View {
     ToolbarItem(placement: .topBarLeading) {
       if isEditing {
         Button(String(localized: .commonCancel)) {
-          resetDraft()
+          resetDraft(keepingSavedReminders: true)
           withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
             isEditing = false
           }
@@ -578,7 +578,11 @@ struct EventDetailsSheet: View {
     }
   }
 
-  private func resetDraft() {
+  /// Reminders save on their own outside edit mode, so `event` can hold older ones than the
+  /// sheet has saved. Cancelling an edit goes back to the saved ones.
+  private func resetDraft(keepingSavedReminders: Bool = false) {
+    let savedReminderTimes = lastSavedReminderTimes
+    let savedReminderAnchorTime = lastSavedReminderAnchorTime
     isResettingDraft = true
     reminderAutosaveTask?.cancel()
     editedNote = event.note
@@ -588,8 +592,14 @@ struct EventDetailsSheet: View {
     eventEndDate = Date.fromISODateString(event.end_date) ?? eventStartDate
     editedStartTime = EventSheetFormatter.date(from: event.start_time)
     editedEndTime = EventSheetFormatter.date(from: event.end_time)
-    reminderTimes = LocalEvent.normalizedReminderMinutes(event.notification_minutes_array)
-    reminderAnchorTime = EventSheetFormatter.date(from: event.notification_anchor_time)
+    reminderTimes =
+      keepingSavedReminders
+      ? savedReminderTimes
+      : LocalEvent.normalizedReminderMinutes(event.notification_minutes_array)
+    reminderAnchorTime =
+      keepingSavedReminders
+      ? savedReminderAnchorTime
+      : EventSheetFormatter.date(from: event.notification_anchor_time)
     lastSavedReminderTimes = reminderTimes
     lastSavedReminderAnchorTime = reminderAnchorTime
     errorMessage = nil
