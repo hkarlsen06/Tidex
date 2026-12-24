@@ -179,6 +179,8 @@ export function useChatThread(threadId: string) {
     async (clientId: string) => {
       const queued = outbox.get(clientId);
       if (!queued || queued.user_id !== viewer.id) return;
+      // Deleted while it waited for the network or a retry: it never leaves this tab.
+      if (queued.discarded) return outbox.remove(clientId);
       try {
         // The share can change while the message waits, so this runs before every upload. The
         // server checks again on send, in case this tab hasn't heard of the change yet.
@@ -196,6 +198,7 @@ export function useChatThread(threadId: string) {
           }
           attachments.push(uploaded);
         }
+        if (outbox.get(clientId)?.discarded) return outbox.remove(clientId);
         const sent = await sendMutation({
           expected_user_id: message.user_id,
           thread_id: threadId,
