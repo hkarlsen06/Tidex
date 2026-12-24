@@ -132,8 +132,11 @@ function change(year: number, total: number, previousTotal: number, toDate: Year
 }
 
 function makeMonths(year: number, pay: number[], previousPay: number[], months: YearMonthStats[], today: Today): Months {
-  const best = bestIndex(pay);
   const todayIndex = today.year * 12 + today.month;
+  // A month after this one is only scheduled, so it cannot have been the best one yet.
+  const reached = months.flatMap((month, index) => (monthIndex({ year, month: month.month }) <= todayIndex ? [index] : []));
+  const bestReached = bestIndex(reached.map((index) => pay[index]!));
+  const best = bestReached === null ? null : reached[bestReached]!;
   const rows = months.map((month, index): MonthRow => {
     const index12 = monthIndex({ year, month: month.month });
     return {

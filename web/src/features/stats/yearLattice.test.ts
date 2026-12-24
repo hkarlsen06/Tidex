@@ -53,6 +53,16 @@ describe("months ledger", () => {
     expect(future.months.rows.filter((r) => r.isAhead)).toHaveLength(12);
   });
 
+  test("the best month is one that has been reached", () => {
+    // December has the most pay, but in November it is only scheduled.
+    const running = lattice(2026, { 10: 9000, 11: 4000, 12: 16900 });
+    const ahead = lattice(2027, { 1: 3000, 2: 5000 });
+    expect(running.months.rows.filter((r) => r.isBest).map((r) => r.id)).toEqual([10]);
+    expect(running.months.headline).toEqual({ kind: "best", month: 10, amount: 9000 });
+    expect(ahead.months.rows.some((r) => r.isBest)).toBe(false);
+    expect(ahead.months.headline).toEqual({ kind: "tied", perPaidMonth: 4000 });
+  });
+
   test("rows and pay per hour use the hero's basis", () => {
     const l = lattice(2025, { 3: 12500 }, { previousPay: { 5: 10000 }, netShare: 0.6, previousNetShare: 0.9 });
     expect(l.hero.qualifier).toEqual({ kind: "taxed", gross: 12500 });
