@@ -102,6 +102,8 @@ On tariff pay, `local_supplements` holds the rules the employer pays on top of t
 | `update_sharing` | reaches others | Starts sharing with a Tidex user (`username_or_email`, earnings hidden unless `show_my_earnings: true`) or updates sharing flags (`show_my_earnings`, `notify_them`, `hidden`, `notify_me`) for an existing `friend`. | share-started push on new shares, if the other person allows it |
 | `stop_sharing` | deletes | Stops sharing the user's shifts with a `friend`. Blocked pairs are refused so deleting a share can't lift a block. | none |
 
+Friends write their own message text, names, usernames and job names, and a message could be written to steer an agent. The tools return that text as JSON fields, and the server instructions and the descriptions of `list_friends`, `get_friend_schedule` and `get_messages` tell agents to treat it as data.
+
 Blocking, unblocking, reporting, typing indicators, screenshot reports, username and profile picture changes, and attachments stay in the app.
 
 ### Adding a tool
