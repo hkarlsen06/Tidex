@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { computeShiftsForMonth, computeShiftsInRange, type OvertimeConfig, type PaySnapshotRow, type PricedShift, type SupplementRule } from "@payroll";
-import { shiftBreakdown } from "./breakdown";
+import { shareCardBreakdown, shiftBreakdown } from "./breakdown";
 
 const ALL_DAYS = [1, 2, 3, 4, 5, 6, 7];
 const rules: SupplementRule[] = [
@@ -144,5 +144,29 @@ describe("shift details breakdown", () => {
     }
     expect(wrong).toEqual([]);
     expect(withBreakAndOvertime).toBeGreaterThan(200);
+  });
+});
+
+describe("shared image", () => {
+  test("after a break its base and supplement rows add up to the gross pay under them", () => {
+    // 16:00-24:00 at 200 with 22 from 18:00 and 45 from 21:00, and a 30 minute break spread over the shift.
+    const shift = priced({
+      supplements: { rules: rules.slice(0, 2) },
+      break_enabled: true,
+      break_method: "proportional",
+      break_threshold_hours: 5.5,
+      break_deduction_minutes: 30,
+    });
+    const card = shareCardBreakdown(shift)!;
+    expect(shiftBreakdown(shift).breakDeduction).not.toBeNull();
+    expect(card.base).toBe(1500);
+    expect(card.base + card.supplementTotal).toBeCloseTo(shift.computed.basePay + shift.computed.supplementPay, 6);
+    expect(card.segments.reduce((sum, segment) => sum + segment.hours * segment.rate, 0)).toBeCloseTo(card.supplementTotal, 1);
+    // The details sheet shows the same shift before the break, with the break as its own row.
+    expect(shiftBreakdown(shift).base).toBe(1600);
+  });
+
+  test("a shift with no supplement pay has no base and supplement rows", () => {
+    expect(shareCardBreakdown(priced({ supplements: { rules: [] } }))).toBeNull();
   });
 });

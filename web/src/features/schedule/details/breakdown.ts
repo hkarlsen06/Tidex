@@ -84,3 +84,13 @@ export function shiftBreakdown(priced: PricedShift): ShiftBreakdown {
     hasComponents: hasSupplement || hasOvertime || parts !== null,
   };
 }
+
+/**
+ * The rows of the shared image (ShareableShiftCard.swift). The image has no break row, so its base
+ * and supplement rows are what was paid after the break, and add up to the gross under them.
+ */
+export function shareCardBreakdown(priced: PricedShift): { base: number; supplementTotal: number; segments: SupplementSegment[] } | null {
+  const segments = groupSupplementSegments(classifiedWagePeriods(priced));
+  const { basePay, supplementPay } = priced.computed;
+  return supplementPay > 0 && segments.length > 0 ? { base: basePay, supplementTotal: supplementPay, segments } : null;
+}

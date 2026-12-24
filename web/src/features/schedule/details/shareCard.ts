@@ -3,7 +3,7 @@ import { currentLocale, t, textDirection } from "@/i18n";
 import { formatMoney } from "@/ui";
 import { formatDate } from "@/features/shifts/dates";
 import { formatTimeRange } from "@/features/shifts/format";
-import { isWageAddition, shiftBreakdown, supplementSegmentTimeRange } from "./breakdown";
+import { isWageAddition, shareCardBreakdown, shiftBreakdown, supplementSegmentTimeRange } from "./breakdown";
 
 // ShareableShiftCard.swift drawn on a canvas: the iOS card is rendered by SwiftUI's ImageRenderer,
 // which has no browser counterpart, so the same rows are laid out by hand at the same 360 pt width
@@ -49,32 +49,23 @@ function earningsRows(priced: PricedShift, currency: string): Row[] {
   const money = (amount: number) => formatMoney(amount, currency, { decimals: true });
   const hours = new Intl.NumberFormat(currentLocale(), { maximumFractionDigits: 2 });
   const rows: Row[] = [];
-  const segments = [
-    ...breakdown.supplement.segments.map((segment) => ({
-      segment,
-      label: isWageAddition(segment) ? t("shifts.wageAddition") : t("shifts.supplementLabel"),
-    })),
-    ...breakdown.overtime.segments.map((segment) => ({ segment, label: t("shifts.overtimeLabel") })),
-  ];
-  const hasSupplements = segments.length > 0;
-  if (hasSupplements) {
-    rows.push({ kind: "pair", label: t("shifts.basePay"), value: money(breakdown.base) }, { kind: "rule" });
-    rows.push({
-      kind: "pair",
-      label: breakdown.overtime.segments.length > 0 ? t("shifts.supplementsAndOvertime") : t("shifts.totalSupplement"),
-      value: money(breakdown.supplement.amount + breakdown.overtime.amount),
-    });
-    for (const { segment, label } of segments) {
+  const paid = shareCardBreakdown(priced);
+  if (paid) {
+    const overtime = paid.segments.some((segment) => segment.isOvertime);
+    rows.push({ kind: "pair", label: t("shifts.basePay"), value: money(paid.base) }, { kind: "rule" });
+    rows.push({ kind: "pair", label: overtime ? t("shifts.supplementsAndOvertime") : t("shifts.totalSupplement"), value: money(paid.supplementTotal) });
+    for (const segment of paid.segments) {
       rows.push({
         kind: "tile",
         range: isWageAddition(segment) ? "" : supplementSegmentTimeRange(segment),
         detail: `${hours.format(segment.hours)} × ${money(segment.rate)}`,
-        label,
+        label: segment.isOvertime ? t("shifts.overtimeLabel") : isWageAddition(segment) ? t("shifts.wageAddition") : t("shifts.supplementLabel"),
         amount: money(segment.hours * segment.rate),
       });
     }
     rows.push({ kind: "rule" });
   }
+  const hasSupplements = paid !== null;
   const gross = breakdown.tax ? breakdown.tax.gross : breakdown.headline.amount;
   rows.push({ kind: "pair", label: t("shifts.grossPay"), value: money(gross), highlight: !breakdown.tax && !hasSupplements });
   if (breakdown.tax) {
