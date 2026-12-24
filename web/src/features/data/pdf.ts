@@ -39,6 +39,8 @@ const TABLE_HEADER_HEIGHT = 22;
 const MONTH_HEADER_HEIGHT = 26;
 const ROW_HEIGHT = 18;
 const TOTALS_HEIGHT = 30;
+/** Where the weekday starts in the date cell, after the day number. */
+const WEEKDAY_X = 22;
 
 // Paper is always white, so the brand blue and greys are the light-appearance ones.
 const BRAND: Rgb = [37, 99, 235];
@@ -119,9 +121,17 @@ export async function buildPdf(input: PdfInput): Promise<Blob> {
   // Widths add up to the content width. Without a job column the time column takes the spare
   // width, so the money columns stay against the right edge.
   const JOB_WIDTH = 81;
+  const DATE_WIDTH = 60;
+  const timeTitle = `${label("data.export.table.start")}–${label("data.export.table.end")}`;
+  const timeWidth = showsJob ? 80 : 80 + JOB_WIDTH;
+  // A language with long weekday names ("Thứ 2", "Ceturtd.") gets a wider date column, from the
+  // time column as far as the times still fit there.
+  const weekdayWidth = Math.max(...Array.from({ length: 7 }, (_, day) => measure(doc, formatDay(`2026-06-0${day + 1}`, locale, { weekday: "short" }), S.row)));
+  const timeNeed = Math.ceil(Math.max(measure(doc, upper(timeTitle), S.label), measure(doc, "00:00–00:00", S.rowDark))) + CELL_PADDING * 2;
+  const dateGrowth = Math.max(0, Math.min(Math.ceil(weekdayWidth) + WEEKDAY_X + CELL_PADDING * 2 - DATE_WIDTH, timeWidth - timeNeed));
   const columns: Column[] = [
-    { title: label("data.export.table.date"), width: 60, align: "left" },
-    { title: `${label("data.export.table.start")}–${label("data.export.table.end")}`, width: showsJob ? 80 : 80 + JOB_WIDTH, align: "left" },
+    { title: label("data.export.table.date"), width: DATE_WIDTH + dateGrowth, align: "left" },
+    { title: timeTitle, width: timeWidth - dateGrowth, align: "left" },
     ...(showsJob ? [{ title: label("data.export.table.job"), width: JOB_WIDTH, align: "left" } satisfies Column] : []),
     { title: label("data.export.table.hours"), width: 54, align: "right" },
     { title: label("data.export.table.base"), width: 78, align: "right" },
@@ -182,15 +192,18 @@ export async function buildPdf(input: PdfInput): Promise<Blob> {
     const nameValue = userName || userContact;
     const nameDetail = userName && userContact ? userContact : undefined;
     const generated = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", calendar: "gregory" }).format(report.generatedAt);
+    // The export time is last and ends at the margin. A long one, such as "May 28, 2026 at
+    // 10:48 PM", takes the width it lacks from the period.
+    const exportedWidth = Math.max(140, Math.ceil(measure(doc, generated, S.value)));
     const fields: Field[] = [
-      { label: label("data.export.pdf.periodLabel"), value: periodLine, width: 205 },
-      { label: trimLabel(label("data.export.pdf.exportedLabel")), value: generated, width: 140 },
+      { label: label("data.export.pdf.periodLabel"), value: periodLine, width: 345 - exportedWidth },
+      { label: trimLabel(label("data.export.pdf.exportedLabel")), value: generated, width: exportedWidth },
     ];
     if (nameValue) fields.unshift({ label: label("data.export.pdf.nameLabel"), value: nameValue, detail: nameDetail, width: 170 });
 
     let x = MARGIN;
     for (const field of fields) {
-      const w = field.width - 12;
+      const w = field === fields.at(-1) ? field.width : field.width - 12;
       text(upper(field.label), { x, y: top, w, h: 12 }, S.label);
       text(field.value, { x, y: top + 14, w, h: 16 }, S.value);
       if (field.detail) text(field.detail, { x, y: top + 30, w, h: 12 }, S.meta);
@@ -286,7 +299,7 @@ export async function buildPdf(input: PdfInput): Promise<Blob> {
     // The day number right-aligned, the weekday after it, so the column scans cleanly.
     const dateRect = cell(0, ROW_HEIGHT);
     text(String(Number(shift.date.slice(8, 10))), { ...dateRect, w: 16 }, { ...S.rowStrong, align: "right" });
-    text(formatDay(shift.date, locale, { weekday: "short" }), { ...dateRect, x: dateRect.x + 22, w: dateRect.w - 22 }, S.row);
+    text(formatDay(shift.date, locale, { weekday: "short" }), { ...dateRect, x: dateRect.x + WEEKDAY_X, w: dateRect.w - WEEKDAY_X }, S.row);
 
     const values = [
       `${shift.startTime}–${endTimeText(shift.endTime)}`,
