@@ -594,7 +594,7 @@
 
 /*
  * Windows High Contrast drops backgrounds and shadows, which is all that marks a switch, a picked
- * segment or day, or a selected row here. Give those a border or outline in system colours.
+ * segment or day, a selected row or the open tab here. Give those a border or outline in system colours.
  */
 @media (forced-colors: active) {
   [role="switch"] {
@@ -606,7 +606,9 @@
   [role="switch"] > * {
     background: ButtonText;
   }
-  :is([role="radio"], [role="tab"], [role="option"], button):is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]):not(:focus-visible) {
+  :is([role="radio"], [role="tab"], [role="option"], button):is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]):not(:focus-visible),
+  /* The open tab. Scoped to nav, because a back link to a parent path also gets aria-current. */
+  nav a[aria-current="page"]:not(:focus-visible) {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
