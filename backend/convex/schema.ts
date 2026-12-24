@@ -65,6 +65,8 @@ export default defineSchema({
     // raw_app_meta_data.providers for migrated users, Clerk's accounts for new ones.
     providers: v.optional(v.array(v.string())),
     banned_at: optTs,
+    // Set by Log out everywhere. sessionExchange refuses the user's GoTrue sessions from then on.
+    legacy_sessions_ended_at: optTs,
     last_sign_in_at: optTs,
     created_at: ts,
     revision: v.number(),

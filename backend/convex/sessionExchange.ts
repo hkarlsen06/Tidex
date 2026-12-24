@@ -79,6 +79,7 @@ export const claim = internalMutation({
       .unique();
     if (user === null) return { error: "not_found" as const, clerk_user_id: null };
     if (user.banned_at !== undefined) return { error: "banned" as const, clerk_user_id: null };
+    if (user.legacy_sessions_ended_at !== undefined) return { error: "logged_out" as const, clerk_user_id: null };
     if (user.clerk_user_id === undefined) return { error: "no_clerk_user" as const, clerk_user_id: null };
     const used = await ctx.db.query("exchanged_gotrue_tokens")
       .withIndex("by_hash", (q) => q.eq("token_hash", token_hash))
@@ -106,6 +107,7 @@ export const exchange = action({
         impersonation: "This session belongs to an impersonation. Sign in again.",
         not_found: "No account for this session",
         banned: "This account is banned",
+        logged_out: "This account was logged out on every device. Sign in again.",
         no_clerk_user: "This account has no Clerk user. Sign in again.",
       };
       return fail(code, messages[code]);

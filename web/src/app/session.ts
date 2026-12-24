@@ -1,5 +1,7 @@
 import { useAuth, useClerk } from "@clerk/react";
+import { useMutation } from "convex/react";
 import { useCallback, useLayoutEffect } from "react";
+import { api } from "@convex/_generated/api";
 import { endBrowserPush, useForgetBrowserPush } from "@/features/push/usePushSubscription";
 import { settleSharedImages } from "@/features/share/sharedImage";
 import { clearSignedOutState, signedInUser } from "./storage";
@@ -14,9 +16,13 @@ import { setThemePreference } from "./theme";
 export function useSignOut() {
   const clerk = useClerk();
   const forgetPush = useForgetBrowserPush();
+  const endLegacySessions = useMutation(api.users.endLegacySessions);
   return useCallback(
     async ({ everywhere = false }: { everywhere?: boolean } = {}) => {
       if (everywhere && clerk.user) {
+        // An iPhone still on a GoTrue session could trade it for a new Clerk session afterwards.
+        // Log-out must not wait on a server it can't reach.
+        await Promise.race([endLegacySessions({}).catch(() => {}), new Promise((done) => setTimeout(done, 3000))]);
         const sessions = await clerk.user.getSessions();
         await Promise.all(sessions.filter((s) => s.id !== clerk.session?.id).map((s) => s.revoke()));
       }
@@ -24,7 +30,7 @@ export function useSignOut() {
       await forgetPush();
       await clerk.signOut();
     },
-    [clerk, forgetPush],
+    [clerk, forgetPush, endLegacySessions],
   );
 }
 

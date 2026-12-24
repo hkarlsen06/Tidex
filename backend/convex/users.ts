@@ -167,6 +167,23 @@ export const setLocale = mutation({
 });
 
 /**
+ * Log out everywhere calls this before it ends the Clerk sessions. A device that still holds
+ * a GoTrue session could otherwise trade it for a new Clerk session. GoTrue signs a new
+ * token on every refresh, so no time on the token tells an old session from a new one, and
+ * the exchange refuses them all. Marks the signed-in user, also during impersonation.
+ */
+export const endLegacySessions = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const { actor } = await requireViewer(ctx);
+    if (actor.supabase_user_id !== undefined && actor.legacy_sessions_ended_at === undefined) {
+      await ctx.db.patch(actor._id, { legacy_sessions_ended_at: new Date().toISOString(), revision: await nextRevision(ctx) });
+    }
+    return null;
+  },
+});
+
+/**
  * The app calls this after the person changes their name or primary email in Clerk. It
  * copies both from the Clerk user to the `users` row, so `users.current` stays in step.
  * The values come from Clerk, never from the app.
